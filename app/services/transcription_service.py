@@ -287,6 +287,8 @@ def prepare_smaller_model_retry_task(
 
     new_task = TranscriptionTask(failed_task.file_path)
     apply_run_options(new_task, task_run_options(failed_task))
+    new_task.source_identity = failed_task.source_identity
+    new_task.live_marks = list(failed_task.live_marks)
     new_task.language = failed_task.language
     new_task.missing_parts = getattr(failed_task, "missing_parts", 0)
     new_task.download_id = getattr(failed_task, "download_id", 0)

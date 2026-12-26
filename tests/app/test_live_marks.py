@@ -122,6 +122,35 @@ def test_no_fallback_star_on_another_utterance(tmp_path, monkeypatch):
     assert "3.00" in str(app.log.call_args_list)
 
 
+@pytest.mark.parametrize("missing_clock", [True, False])
+def test_only_computer_survives(tmp_path, monkeypatch, missing_clock):
+    from tests.core.test_live_mix import pair
+    paths, clocks = pair(tmp_path, monkeypatch)
+    app, session = stopped(tmp_path, monkeypatch)
+    session.mode = "dual"
+    session.marks = [6.85]
+    session.hold_for_transcription = False
+    session.deliver_recording = Mock()
+    session.delivered_files = lambda ext: paths[1:] if ext == ".wav" else clocks[:1] if missing_clock else clocks
+    for _ in range(2):
+        tab._accurate(app)
+        settle(app)
+        task, = app._enqueue_checked_file.call_args.args
+        assert task.live_marks == ([] if missing_clock else pytest.approx([1.15]))
+        assert ("6.85" in str(app.log.call_args_list)) == missing_clock
+
+
+def test_smaller_retry_retains_marks():
+    from app.services.transcription_service import SmallerModelRetryPlan, prepare_smaller_model_retry_task
+    from core.task import TranscriptionTask
+    task = TranscriptionTask("meeting.wav")
+    task.live_marks = [.7]
+    task.source_identity = (11, 22, 33)
+    retry = prepare_smaller_model_retry_task(task, SmallerModelRetryPlan("faster_whisper", "small", "small"))
+    assert retry.source_identity == task.source_identity
+    assert retry.live_marks == [.7] and retry.live_marks is not task.live_marks
+
+
 def test_dispatched_marks_survive_history(tmp_path, monkeypatch):
     from core.task import TranscriptionTask, task_run_options, apply_run_options
     monkeypatch.setenv("WTS_PROFILE_DIR", str(tmp_path / "profile"))

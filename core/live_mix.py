@@ -167,7 +167,15 @@ def separate_marks(paths: list[str], clocks: list[str], stamps: dict[str, os.sta
     from bisect import bisect_right
 
     choices: list[list[tuple[int, float]]] = [[] for _ in marks]
-    mapped: list[list[float]] = [[], []]
+    mapped: list[list[float]] = [[] for _ in paths]
+    # A dual take can have one empty WAV but two clocks. Delivery keeps
+    # the native basename, possibly followed by a collision suffix.
+    computer = len(paths) == 1 and Path(paths[0]).stem.startswith(("live-computer", "live-loopback"))
+    if len(paths) == 1:
+        prefix = "live-loopback" if computer else "live-mic"
+        clocks = [clock for clock in clocks if Path(clock).stem.startswith(prefix)]
+    if len(clocks) != len(paths):
+        return mapped, list(marks)
     for i, (path, clock) in enumerate(zip(paths, clocks)):
         try:
             with open(path, "rb") as audio:
@@ -190,7 +198,8 @@ def separate_marks(paths: list[str], clocks: list[str], stamps: dict[str, os.sta
                     audio.seek(44 + 2 * left)
                     pcm = audio.read(2 * (right - left))
                     turns: list[tuple[float, float]] = []
-                    _voiced(pcm, span.rate, 0., QUIET_PLAYBACK_RMS if i else SegmenterConfig().silence_rms,
+                    playback = i == 1 or computer
+                    _voiced(pcm, span.rate, 0., QUIET_PLAYBACK_RMS if playback else SegmenterConfig().silence_rms,
                             turns, 1.)
                     if turns:
                         choices[j].append((i, frame / span.rate))
