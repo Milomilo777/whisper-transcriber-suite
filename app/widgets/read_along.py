@@ -7,7 +7,7 @@ import tkinter as tk
 from tkinter import ttk
 from typing import Any
 
-from app import rtl_layout
+from app import i18n, rtl_layout
 from app.domain.draft_text import Cue, plain_text
 from app.i18n import _
 from app.theme import fonts, script_fonts, tokens
@@ -123,7 +123,9 @@ class DraftBox(ttk.Frame):
                     mins, sec = divmod(int(seconds), 60)
                     stamp = f"{mins // 60:02}:{mins % 60:02}:{sec:02}  "
                     reader.add_text(stamp, stamp, "clock")
-                reader.add_text(text + "\n", text + "\n", rtl=begins_rtl(text))
+                rtl = begins_rtl(text)
+                shown = i18n.reading_order(text, rtl) if rtl and reader.shaped is None else text
+                reader.add_text(shown + "\n", text + "\n", rtl=rtl)
                 count += 1
                 if time.perf_counter() >= deadline:
                     break

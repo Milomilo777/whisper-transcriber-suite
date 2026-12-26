@@ -98,3 +98,41 @@ def test_large_queue_does_not_measure_every_name_in_one_tick(monkeypatch):
         assert "transcribing" in tree.item(first, "values")[1].lower()
     finally:
         root.destroy()
+
+
+def test_scaled_queue_keeps_every_column_and_header_button(monkeypatch):
+    import tkinter as tk
+    from tkinter import ttk
+    import pytest
+    from app import dpi
+    from app.widgets.tabs import build_queue_tab
+
+    try:
+        root = tk.Tk()
+    except tk.TclError as exc:
+        pytest.skip(str(exc))
+    scale = root.tk.call("tk", "scaling")
+    try:
+        root.tk.call("tk", "scaling", 2.0)
+        monkeypatch.setattr(dpi, "_process_factor", 1.5)
+        root.geometry("960x640")
+        app = Mock(device_badge_var=tk.StringVar(root), status_var=tk.StringVar(root))
+        parent = ttk.Frame(root)
+        parent.pack(fill="both", expand=True)
+        build_queue_tab(app, parent)
+        header = app.queue_clear_btn.master.master
+        title = next(w for w in header.winfo_children() if isinstance(w, ttk.Label)
+                     and str(w.cget("text")) == "Your transcription jobs")
+        app.queue_clear_btn.configure(text="Remove all completed transcription jobs from the queue")
+        app.queue_clear_btn.pack()
+        root.update()
+        assert app.tree.xview() == (0., 1.)
+        assert app.queue_clear_btn.winfo_width() == app.queue_clear_btn.winfo_reqwidth()
+        assert str(title.cget("text")) == "Queue"
+        root.geometry("1440x900")
+        root.update()
+        assert app.tree.xview() == (0., 1.)
+        assert str(title.cget("text")) == "Your transcription jobs"
+    finally:
+        root.tk.call("tk", "scaling", scale)
+        root.destroy()

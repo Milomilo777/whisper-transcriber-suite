@@ -33,6 +33,7 @@ from app.dpi import place_over, px
 from app.theme import fonts, tokens
 from app.widgets.disclosure import Disclosure
 from app.widgets.reading_text import copy_the_text
+from app.widgets.wrap_row import wrap_to_width
 from core import distribution, offline, updates, yt_dlp_update
 from core.backends.availability import normalise_engine
 from core.config import DEFAULT_CONFIG, effective_stats_url
@@ -496,9 +497,8 @@ class OfflineStatusBar(ttk.Frame):
         row = ttk.Frame(self)
         row.pack(fill="x")
         self.text_var = tk.StringVar(master=self, value="")
-        # The button is packed first: Tk gives space in pack order, so a long text then shrinks
-        # (is cut) instead of pushing the button out of the window.
-        self.label = ttk.Label(row, textvariable=self.text_var, anchor="w")
+        # Reserve the log button and let long translations wrap beside it.
+        self.label = wrap_to_width(ttk.Label(row, textvariable=self.text_var, anchor="w", width=1))
         button = ttk.Button(row, text=_("Network log"), command=self.open_log)
         button.pack(side="right")
         self.label.pack(side="left", fill="x", expand=True)
