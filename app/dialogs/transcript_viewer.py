@@ -5260,7 +5260,9 @@ class TranscriptViewer(tk.Toplevel):
         return False
 
     def _on_close(self) -> None:
-        if self._closing or self._keep_open_for_cue_draft():
+        if self._keep_open_for_cue_draft():
+            return
+        if self._closing:  # VLC may still be releasing the withdrawn window.
             return
         decisions: _ResultDiscardDecisions = {}
         if not _confirm_completed_results(lambda: [self], decisions):
