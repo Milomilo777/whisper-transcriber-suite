@@ -90,6 +90,19 @@ class _Speech:
             self.lengths.extend((total - (end - start), total))
             last = end
 
+    def last_voice(self, start: float, end: float) -> float:
+        # Ignore isolated clicks. Require some sustained activity in the
+        # half second before the proposed end of a sentence.
+        index = bisect_right(self.times, end)
+        while index:
+            moment = end if index % 2 else self.times[index - 1]
+            if moment <= start:
+                break
+            if self.through(moment) - self.through(max(start, moment - .5)) >= .15:
+                return moment
+            index -= 1 if index % 2 else 2
+        return 0.
+
     def through(self, seconds: float) -> float:
         i = bisect_right(self.times, seconds)
         if not i:
@@ -151,12 +164,32 @@ def load(info: os.stat_result) -> _Labels | None:
         return None
 
 
+def _trim_pause(rows: list[dict[str, Any]], speech: list[_Speech]) -> None:
+    """A decoded end snapped to the next utterance can bridge a long silent gap.
+
+    Use the two native tracks only for a short opening utterance, with at most
+    one second of the next utterance inside the cue. Never override timed words.
+    """
+    for row, following in zip(rows, rows[1:]):
+        start, end = float(row["start"]), float(row["end"])
+        if row.get("words") or end - start < 12 or abs(float(following["start"]) - end) > .02:
+            continue
+        last = max(s.last_voice(start, start + 10.) for s in speech)
+        if not (start < last <= start + 10 and last + 10 < end - 1.):
+            continue
+        if (all(s.through(end - 1.) - s.through(last) < .25 for s in speech)
+                and any(s.through(last) - s.through(start) >= .25 for s in speech)
+                and any(s.through(end + 1.) > s.through(end - 1.) for s in speech)):
+            row["end"] = round(last + .4, 3)
+
+
 def apply(info: os.stat_result, rows: list[dict[str, Any]],
           prepared: dict[str, _Labels | None] | None = None) -> int | None:
     decoded = load(info) if prepared is None else prepared.get(_key(info))
     if decoded is None:
         return None
     labels, speech = decoded
+    _trim_pause(rows, speech)
     diarized = any(row.get("speaker") for row in rows)
     updates = []
     for row in rows:

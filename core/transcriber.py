@@ -3592,13 +3592,18 @@ def _run_post_pipeline(
         try:
             from . import live_sidecar
 
-            if marks := getattr(task, "live_marks", None):
-                live_sidecar.apply_marks(marks, segments_data)
             count = live_sidecar.apply(source, segments_data, getattr(task, "live_labels", {}))
             if count is not None:
                 speaker_count = count
         except Exception:
             log("WARN: Live speaker labels were not applied.", log_cb)
+        if marks := getattr(task, "live_marks", None):
+            try:
+                from .live_sidecar import apply_marks
+
+                apply_marks(marks, segments_data)
+            except Exception:
+                log("WARN: Live marks were not applied.", log_cb)
 
     # After every check of the recognised text and before the chapter titles, which
     # quote it. The checkpoint keeps the raw text, so a resume corrects it once too.

@@ -227,3 +227,33 @@ def test_silent_padding_cannot_vote(tmp_path, monkeypatch):
             dict(text="Hi", start=.1, end=.89)]
     live_sidecar.apply(os.stat(mixed), rows)
     assert [r.get("speaker") for r in rows] == ["Computer", None, None]
+
+
+@pytest.mark.parametrize("bridge", ["padding", "words", "voice", "unrelated"])
+def test_live_line_stops_before_long_pause(tmp_path, monkeypatch, bridge):
+    monkeypatch.setenv("WTS_PROFILE_DIR", str(tmp_path / "profile"))
+    path = tmp_path / "لقاء.wav"
+    path.write_bytes(bytes(44 + 32000 * 65))
+    mic = [(23., 24.)] if bridge == "voice" else []
+    live_sidecar.save(path.stat(), ("Me", "Computer"), [mic, [(1., 4.), (61., 64.)]])
+    rows = [dict(start=.7, end=61.2, text="می‌روم"),
+            dict(start=62. if bridge == "unrelated" else 61.2, end=64., text="ไทย")]
+    if bridge == "words":
+        rows[0]["words"] = [dict(start=1., end=61.2)]
+    live_sidecar.apply(path.stat(), rows)
+    assert rows[0]["end"] == (4.4 if bridge == "padding" else 61.2)
+    assert rows[1]["end"] == 64.
+
+
+def test_stationary_noise_does_not_vote_over_a_voice():
+    signal = np.random.default_rng(34).integers(-1500, 1500, 48000, dtype="<i2")
+    signal[24000:33600] = 8000
+    turns = []
+    live_mix._voiced(signal.tobytes(), 48000, 0., .002, turns, 1.)
+    assert turns == [(.5, .7)]
+    turns.clear()
+    ramp = np.random.default_rng(72).uniform(-1, 1, 48000) * np.linspace(500, 8000, 48000)
+    live_mix._voiced(ramp.astype("<i2").tobytes(), 48000, 0., .002, turns, 1.)
+    assert not turns
+    live_mix._voiced(bytes(96000), 48000, 0., .002, turns, 1.)
+    assert not turns

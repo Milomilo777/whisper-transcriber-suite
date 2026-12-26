@@ -67,7 +67,24 @@ def _voiced(pcm: bytes, rate: int, start: float, threshold: float,
     size = max(1, rate // 50)
     samples = np.arange(0, len(values), size)
     energy = np.add.reduceat(values * values, samples)
-    loud = energy > (threshold * 32768) ** 2 * np.minimum(size, len(values) - samples)
+    power = energy / np.minimum(size, len(values) - samples)
+    gate = (threshold * 32768) ** 2
+    # System sound can include amplified steady hiss. Estimate its floor
+    # only in a block with many rapid sign changes and a stable low band.
+    # This affects source votes, never samples in the recording.
+    if len(power) >= 12:
+        crossings = np.add.reduceat(np.diff(np.signbit(values), prepend=False), samples, dtype=np.int64)
+        noisy = power[crossings > size * .1]
+        # Automatic gain can raise a continuous noise bed after speech.
+        # In that case the crossing rate stays stable even as power rises.
+        if (len(power) >= 25 and len(noisy) >= .95 * len(power)
+                and np.std(crossings) < .15 * np.mean(crossings)):
+            return
+        if len(noisy) >= 12:
+            low, middle = np.percentile(noisy, (20, 50))
+            if 0 < low <= middle < 1.5 * low:
+                gate = max(gate, 3.0 * low)
+    loud = power > gate
     edges = np.flatnonzero(np.diff(loud, prepend=False, append=False)) * size
     for left, right in zip(edges[::2], edges[1::2]):
         a = start + int(left) / rate
