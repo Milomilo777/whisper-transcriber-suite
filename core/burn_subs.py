@@ -1234,6 +1234,7 @@ def burn(
     on_process: Callable[[Any], None] | None = None,
     placeholder: str = "",
     manual_target: ManualTarget | None = None,
+    verify_video: Callable[[], None] | None = None,
 ) -> str:
     """Write ``out_path`` with the SRT subtitles burned into the video.
 
@@ -1247,6 +1248,8 @@ def burn(
     removed with the burn's other leftovers. For a manual save, pass the
     destination snapshot from the picker as ``manual_target``. While it runs the burn is listed
     for ``abandon_active_burns``, after which it stops and starts no ffmpeg.
+    A chained download uses ``verify_video`` to recheck the transcription's
+    source before each encoder attempt and before publishing the result.
 
     Returns:
         The final output path. It differs from ``out_path`` when the destination
@@ -1410,6 +1413,8 @@ def burn(
         for codec in codecs:
             if _stop_requested():
                 raise BurnCancelled("Subtitle burn cancelled")
+            if verify_video is not None:
+                verify_video()
             try:
                 _run_ffmpeg(_cmd(codec), timeout=timeout, **kwargs)
                 break
@@ -1434,6 +1439,8 @@ def burn(
                 if _closing_now():
                     raise BurnCancelled("Subtitle burn cancelled") from e
                 raise
+        if verify_video is not None:
+            verify_video()
         # Claim publication atomically with shutdown's cleanup snapshot. Close
         # can wait for this rename and its retries without deleting the encode.
         with _active_lock:
