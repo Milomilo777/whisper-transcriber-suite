@@ -287,11 +287,12 @@ def prepare_smaller_model_retry_task(
 
     new_task = TranscriptionTask(failed_task.file_path)
     apply_run_options(new_task, task_run_options(failed_task))
-    new_task.source_identity = failed_task.source_identity
-    new_task.live_marks = list(failed_task.live_marks)
     new_task.language = failed_task.language
     new_task.missing_parts = getattr(failed_task, "missing_parts", 0)
     new_task.download_id = getattr(failed_task, "download_id", 0)
+    if failed_task.live_marks:
+        new_task.source_identity = failed_task.source_identity
+        new_task.live_marks = list(failed_task.live_marks)
     new_task.whisper_task = failed_task.whisper_task
     new_task.open_when_done = failed_task.open_when_done
     new_task.output_formats = list(failed_task.output_formats) if failed_task.output_formats else None

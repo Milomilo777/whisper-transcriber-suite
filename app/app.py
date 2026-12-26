@@ -7251,9 +7251,9 @@ class App(tk.Tk):
             nt.repair_name = getattr(t, "repair_name", None)
             nt.repair_identity = getattr(t, "repair_identity", None)
             nt.source_identity = getattr(t, "source_identity", None)
-            nt.live_marks = list(getattr(t, "live_marks", ()) or ())
             nt.missing_parts = getattr(t, "missing_parts", 0)
             nt.download_id = getattr(t, "download_id", 0)
+            nt.live_marks = list(getattr(t, "live_marks", ()) or ())
             if getattr(t, "language", None):
                 nt.language = t.language
             nt.languages = getattr(t, "languages", None)
