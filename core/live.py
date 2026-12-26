@@ -488,6 +488,7 @@ class LiveEvent:
     detail: str = ""
     speaker: str = ""
     raw_text: str = ""
+    journal_line: int = 0
 
 
 # --------------------------------------------------------------- session
@@ -779,16 +780,23 @@ class LiveSession:
                 moment = self.marks[self._written_marks]
                 self._written_marks += 1
             with self._artifact_lock:
-                cue = next((i for i, (a, b) in enumerate(self._journal_spans, 1) if a <= moment < b), 0)
+                cue = self.cue_for_mark(moment)
                 self._journal(f"★ {moment:.2f} s" + (f" → #{cue}" if cue else ""))
             self._mark_events.put(LiveEvent("mark", start=moment))
 
-    def _journal_speech(self, text: str, start: float, size: int) -> None:
+    def cue_for_mark(self, moment: float) -> int:
+        # Append-only. Both delayed delivery and overlaps use the first
+        # journal entry covering this instant, regardless of UI poll order.
+        return next((i for i, (a, b) in enumerate(self._journal_spans, 1) if a <= moment < b), 0)
+
+    def _journal_speech(self, text: str, start: float, size: int) -> int:
         end = start + size / self.config.bytes_per_second()
         with self._artifact_lock:
             self._journal_spans.append((start, end))
-            marked = any(start <= t < end for t in self.marks)
+            cue = len(self._journal_spans)
+            marked = any(start <= t < end and self.cue_for_mark(t) == cue for t in self.marks)
             self._journal(("★ " if marked else "") + text)
+            return cue
 
     def wait_drained(self, timeout: float | None = None) -> bool:
         """Block until every queued chunk is transcribed (or discarded).
@@ -1393,7 +1401,7 @@ class LiveSession:
         self._publish_text(result, text, language, start_s, len(pcm))
 
     def _publish_text(self, result: Any, text: str, language: str, start_s: float,
-                      size: int, speaker: str = "", *, journaled: bool = False) -> None:
+                      size: int, speaker: str = "", *, journaled: int = 0) -> None:
         raw = text
         if speaker:
             raw = " ".join(text.splitlines()).strip()
@@ -1402,7 +1410,7 @@ class LiveSession:
         # before the UI can show them.
         if not journaled:
             self._text_events += 1
-            self._journal_speech(text, start_s, size)
+            journaled = self._journal_speech(text, start_s, size)
         if self.on_result is not None and isinstance(result, dict):
             try:
                 self.on_result(result)
@@ -1413,7 +1421,7 @@ class LiveSession:
             text=text,
             start=start_s,
             end=start_s + (size / float(self.config.bytes_per_second())),
-            speaker=speaker, raw_text=raw if speaker else "",
+            speaker=speaker, raw_text=raw if speaker else "", journal_line=journaled,
             language=language,
         ))
 

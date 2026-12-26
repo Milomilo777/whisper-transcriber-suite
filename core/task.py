@@ -267,6 +267,10 @@ def task_run_options(task: TranscriptionTask, *, dispatched: bool = False) -> di
             dispatch["formats"] = list(formats)
         if identity := getattr(task, "source_identity", None):
             dispatch["source_identity"] = list(identity)
+            if marks := getattr(task, "live_marks", None):
+                from .live_sidecar import save_marks
+
+                save_marks(identity, dispatch["owner"], task.file_path, marks)
         if missing := getattr(task, "missing_parts", 0):
             dispatch["missing_parts"] = missing
         if download := getattr(task, "download_id", 0):
@@ -353,6 +357,11 @@ def apply_run_options(task: TranscriptionTask, options: Any) -> None:
         identity = dispatch.get("source_identity")
         if isinstance(identity, list) and len(identity) == 3 and all(type(v) is int for v in identity):
             task.source_identity = (identity[0], identity[1], identity[2])
+            owner = dispatch.get("owner")
+            if isinstance(owner, str) and owner:
+                from .live_sidecar import load_marks
+
+                task.live_marks = load_marks(task.source_identity, owner, task.file_path)
     source = options.get("comparison_source")
     if isinstance(source, str) and "\x00" not in source and os.path.isabs(source):
         from .task_settings import history_snapshot

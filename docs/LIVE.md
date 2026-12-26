@@ -96,6 +96,12 @@ about 1.5 seconds before the press. The words may arrive later. Save as
 JSON to keep the stars on the transcript lines. The recovery journal
 records mark times too. A mark outside all Live lines appears in the log.
 The accurate pass places marks on the closest lines of that take.
+For overlapping voices, Live uses the first line written to its journal.
+If mixing fails, a mark follows a single clearly audible source using its
+recording clock. The log lists marks that could not be placed.
+For crash recovery, the app saves times in the profile’s `live-marks`
+folder, keyed to that recording and Queue attempt. These files contain
+no words or audio.
 
 For two sources the app keeps both originals and creates one playable
 WAV. It aligns both clocks, fills gaps with silence and softens peaks

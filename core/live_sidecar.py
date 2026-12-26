@@ -23,6 +23,48 @@ def _key(info: os.stat_result) -> str:
     return hashlib.sha256(str(identity).encode("ascii")).hexdigest()
 
 
+def _mark_path(identity: tuple[int, int, int], owner: str, path: str) -> Path:
+    # History already carries this recording stamp and the attempt owner.
+    # Changing either prevents a retry from inheriting someone else's stars.
+    key = hashlib.sha256(repr((identity, owner, path)).encode("utf-8", "surrogatepass")).hexdigest()
+    return user_data_dir() / "live-marks" / (key + ".json")
+
+
+def save_marks(identity: tuple[int, int, int], owner: str, path: str, marks: list[float]) -> None:
+    from .convert import _remove_staging, _stage_output_chunks
+
+    try:
+        target = _mark_path(identity, owner, path)
+        payload = json.dumps(marks, allow_nan=False).encode("ascii")
+        if len(payload) > _LIMIT or not owner:
+            raise ValueError("Cannot store Live marks")
+        target.parent.mkdir(parents=True, exist_ok=True)
+        staged = _stage_output_chunks(str(target), [payload])
+        try:
+            os.replace(staged, target)
+        except BaseException:
+            _remove_staging(staged)
+            raise
+    except Exception:
+        logger.warning("Could not preserve %d Live marks for recovery", len(marks))
+
+
+def load_marks(identity: tuple[int, int, int], owner: str, path: str) -> list[float]:
+    try:
+        with _mark_path(identity, owner, path).open("rb") as f:
+            data = f.read(_LIMIT + 1)
+        if len(data) <= _LIMIT:
+            marks = json.loads(data)
+            if isinstance(marks, list) and all(type(t) in (float, int) and 0 <= t < float("inf") for t in marks):
+                return marks
+    except FileNotFoundError:
+        return []
+    except Exception:
+        pass
+    logger.warning("Could not restore Live marks from the saved attempt")
+    return []
+
+
 def _path(key: str) -> Path:
     return user_data_dir() / "live-labels" / (key + ".json")
 

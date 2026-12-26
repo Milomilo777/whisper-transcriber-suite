@@ -212,7 +212,7 @@ class DualSession(live.LiveSession):
     #: Recognised playback: start, 16 kHz audio, words.
     _reference: deque[tuple[float, bytes, str]] = field(default_factory=deque, init=False, repr=False)
     #: Computer lines recognised before an earlier microphone chunk.
-    _later: list[tuple[Any, str, str, float, int]] = field(default_factory=list, init=False, repr=False)
+    _later: list[tuple[int, tuple[Any, str, str, float, int]]] = field(default_factory=list, init=False, repr=False)
     _heard: str = field(default="", init=False)
     _played: str | None = field(default=None, init=False)
     _spoken: bool = field(default=False, init=False)
@@ -558,8 +558,8 @@ class DualSession(live.LiveSession):
 
     def _publish_later(self) -> None:
         waiting, self._later = self._later, []
-        for line in waiting:
-            super()._publish_text(*line, self.labels[1], journaled=True)
+        for cue, line in waiting:
+            super()._publish_text(*line, self.labels[1], journaled=cue)
 
     def _aligned_reference(self, start: float, size: int) -> bytes:
         rate = self.config.sample_rate
@@ -572,15 +572,15 @@ class DualSession(live.LiveSession):
         return bytes(window)
 
     def _publish_text(self, result: Any, text: str, language: str, start_s: float,
-                      size: int, speaker: str = "", *, journaled: bool = False) -> None:
+                      size: int, speaker: str = "", *, journaled: int = 0) -> None:
         if self._source == 1:
             self._heard = text
             mic = self._tracks[0].next
             if mic is not None and mic.start < start_s:
                 # Only the window waits. The words are on disk first.
                 self._text_events += 1
-                self._journal_speech(f"{self.labels[1]}: {' '.join(text.splitlines()).strip()}", start_s, size)
-                self._later.append((result, text, language, start_s, size))
+                cue = self._journal_speech(f"{self.labels[1]}: {' '.join(text.splitlines()).strip()}", start_s, size)
+                self._later.append((cue, (result, text, language, start_s, size)))
                 return
         elif self._played and same_words(text, self._played, exact=self._spoken):
             return

@@ -161,6 +161,51 @@ def _blocks(tracks: list[tuple[BinaryIO, list[_Span]]], frames: int,
         output = np.pad(output[_WINDOW:], (0, _WINDOW))
 
 
+def separate_marks(paths: list[str], clocks: list[str], stamps: dict[str, os.stat_result],
+                   marks: list[float]) -> tuple[list[list[float]], list[float]]:
+    """Only a uniquely audible native track can own a mark after mix failure."""
+    from bisect import bisect_right
+
+    choices: list[list[tuple[int, float]]] = [[] for _ in marks]
+    mapped: list[list[float]] = [[], []]
+    for i, (path, clock) in enumerate(zip(paths, clocks)):
+        try:
+            with open(path, "rb") as audio:
+                _check(audio, stamps.get(path))
+                spans = _clock(audio, Path(clock), stamps.get(clock))
+                starts = [s.start for s in spans]
+                for j, moment in enumerate(marks):
+                    k = bisect_right(starts, moment) - 1
+                    if k < 0 or not spans[k].speech:
+                        continue
+                    span = spans[k]
+                    duration = span.frames / span.rate
+                    if k + 1 < len(spans) and starts[k + 1] - span.start <= duration + .03:
+                        duration = starts[k + 1] - span.start
+                    if moment >= span.start + duration:
+                        continue
+                    frame = span.first + (moment - span.start) * span.frames / duration
+                    left = max(span.first, int(frame) - span.rate // 20)
+                    right = min(span.first + span.frames, int(frame) + span.rate // 20)
+                    audio.seek(44 + 2 * left)
+                    pcm = audio.read(2 * (right - left))
+                    turns: list[tuple[float, float]] = []
+                    _voiced(pcm, span.rate, 0., QUIET_PLAYBACK_RMS if i else SegmenterConfig().silence_rms,
+                            turns, 1.)
+                    if turns:
+                        choices[j].append((i, frame / span.rate))
+        except Exception:
+            logger.warning("Cannot map Live marks on track %d", i + 1)
+    skipped = []
+    for moment, matches in zip(marks, choices):
+        if len(matches) == 1:
+            index, seconds = matches[0]
+            mapped[index].append(seconds)
+        else:
+            skipped.append(moment)
+    return mapped, skipped
+
+
 def _mix(paths: Sequence[str], clocks: Sequence[str], labels: tuple[str, str],
          stamps: dict[str, os.stat_result], background: bool) -> Path:
     folder = Path(paths[0]).parent

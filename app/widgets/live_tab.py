@@ -1540,6 +1540,7 @@ def _start_session(app: Any, mode: str) -> None:
     if english and (mode == "dual" or not _translation_allowed(app)):
         return
     _expire_take(app)
+    app._live_cues = {}
     app._live_session_start_line = len(app.live_lines)
     if getattr(app, "_live_phones", None) is not None:
         app._live_phones.resume()
@@ -2135,6 +2136,7 @@ def _accurate(app: Any) -> None:
     session.keep_recording = True
     config = dict(app.app_config)
     existing = getattr(app, "_live_mix", None)
+    skipped_marks: list[float] = []
     completed: queue.SimpleQueue[list[TranscriptionTask]] = queue.SimpleQueue()
     consumed = False
 
@@ -2161,6 +2163,8 @@ def _accurate(app: Any) -> None:
         if not tasks:
             show_error(app, _("Could not save the file"), str(session.recording_path))
             return
+        for moment in skipped_marks:
+            app.log(f"Live: no unique recording for ★ at {moment:.2f} s")
         for task in tasks:
             app.log(for_person(_("Saved {name}", name=task.file_path)))
         if len(tasks) == 1:
@@ -2175,6 +2179,7 @@ def _accurate(app: Any) -> None:
             folder = _recording_folder(config)
             if session.hold_for_transcription:
                 session.finish_recording()
+            clocks: list[str] = []
             stamps: dict[str, os.stat_result] = {}
             if existing is not None:
                 path, identity = existing
@@ -2199,9 +2204,16 @@ def _accurate(app: Any) -> None:
                         clocks = []
                     paths = mix(paths, session.labels, clocks=clocks, stamps=stamps, background=True)
             tasks = [TranscriptionTask(path) for path in paths]
-            for task in tasks:
+            marks = list(getattr(session, "marks", []))
+            per_file = [marks] if len(paths) == 1 else [[], []]
+            if marks and len(paths) == 2:
+                from core.live_mix import separate_marks
+
+                per_file, missing = separate_marks(paths, clocks, stamps, marks)
+                skipped_marks.extend(missing)
+            for task, times in zip(tasks, per_file):
                 task.language = session.language
-                task.live_marks = list(getattr(session, "marks", []))
+                task.live_marks = times
                 task.source_identity = repair_identity(Path(task.file_path))
                 stamp = stamps.get(task.file_path)
                 if stamp and task.source_identity != (stamp.st_size, stamp.st_mtime_ns, stamp.st_ino):
@@ -2683,9 +2695,12 @@ def _log_pending_marks(app: Any) -> None:
 def _place_mark(app: Any, moment: float) -> None:
     start = getattr(app, "_live_session_start_line", 0)
     at = app._live_offset + moment
-    for i in range(len(app._live_segments) - 1, start - 1, -1):
+    lookup = getattr(app.live_session, "cue_for_mark", None)
+    cue = lookup(moment) if lookup else 0
+    target = getattr(app, "_live_cues", {}).get(cue)
+    for i in range(start, len(app._live_segments)):
         row = app._live_segments[i]
-        if row["start"] <= at < row["end"]:
+        if (i == target if cue else row["start"] <= at < row["end"]):
             row["marked"] = True
             app._live_saved_count = min(getattr(app, "_live_saved_count", 0), i)
             break
@@ -2730,9 +2745,15 @@ def _poll_once(app: Any) -> int:
                         "text": replace_lone_surrogates(getattr(ev, "raw_text", "") or ev.text),
                         "start": offset + ev.start, "end": offset + ev.end,
                     })
+                    cue = getattr(ev, "journal_line", 0)
+                    if cue:
+                        if not hasattr(app, "_live_cues"):
+                            app._live_cues = {}
+                        app._live_cues[cue] = len(segments) - 1
                     pending = getattr(app, "_live_pending_marks", [])
                     if pending:
-                        left = [t for t in pending if not ev.start <= t < ev.end]
+                        left = [t for t in pending if not ev.start <= t < ev.end
+                                or (cue and session.cue_for_mark(t) != cue)]
                         if len(left) != len(pending):
                             segments[-1]["marked"] = True
                             app._live_pending_marks = left
@@ -3122,7 +3143,8 @@ def _save(app: Any) -> bool:
         return False
     for session, artifact in aliases:
         session.protect_path(artifact)
-    if getattr(app, "live_lines", None) is lines:
+    if (getattr(app, "live_lines", None) is lines
+            and getattr(app, "_live_segments", [])[:len(segments)] == segments):
         app._live_saved_count = max(getattr(app, "_live_saved_count", 0), count)
     _note_saved_path(app, path)
     app.log(for_person(_("Saved {name}", name=str(path)), detail=f"Live transcript saved to {path}"))
@@ -3227,6 +3249,7 @@ def _clear(app: Any) -> None:
         if len(app.live_lines) > max(visible_start, saved_count):
             session.cleared_unsaved_text = True
     _log_pending_marks(app)
+    app._live_cues = {}
     app._live_session_start_line = 0
     for session, _mark in getattr(app, "_live_held", None) or []:
         # The recorder holds bound callbacks to the session. Dropping the
