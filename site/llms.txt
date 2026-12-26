@@ -59,7 +59,7 @@ The desktop app suggests a speech model trained for one language in 20 languages
 
 Live has a Caption window that shows the newest lines in large text above other programs. On Windows it can record the microphone and computer sound together and mark each line Me or Computer.
 
-Transcripts open as running text. Double-click a sentence to correct it in version 2.7.0, and let Find and replace fix the same words in new transcripts. With VLC, playback runs from 0.5x to 2x. Mark lines with M, save selected lines as an MP3 or MP4 clip, and export Word or PDF from the viewer.
+Transcripts open as running text. Double-click a sentence to correct it, and let Find and replace fix the same words in new transcripts. With VLC, playback runs from 0.5x to 2x. Mark lines with M, save selected lines as an MP3 or MP4 clip, and export Word or PDF from the viewer.
 
 The offline AI tools (summary, action items, questions, translation) install with one button and need no Python. They need at least 6 GB of memory and a model download of 1.28 GB, on a Mac also macOS 13.3 or newer, and they work best in English. The optional Voice tab reads Persian and English offline with tiny-ava after a download of about 46 MB; on Windows it is an installer choice, and the Portable version hides it.
 

@@ -36,9 +36,7 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 
 ### Fixed
 
-- **Separate voices from music first** now pauses between processing windows in the built-in separator. Cancel stops a wait for the cache, and damaged cached audio is rebuilt before reuse.
-
-- **Separate voices from music first** (Advanced → Silence & noise) works in every direct download, on Windows, macOS and Linux. It needed the separate Demucs package, which none of them had, so it was skipped with a warning. The app now downloads a 30 MB model once and separates the voice itself; an installed Demucs is still used. Thanks to the person who reported it.
+- **Separate voices from music first** (Advanced → Silence & noise) works in every direct download, on Windows, macOS and Linux. It needed the separate Demucs package, which none of them had, so it was skipped with a warning. The app now downloads a 30 MB model once and separates the voice itself; an installed Demucs is still used. It pauses and stops with the job, and damaged cached audio is rebuilt. Thanks to the person who reported it.
 - On a Mac, **Best video** as MP4 prefers H.264 or HEVC with AAC sound, so QuickTime Player shows the picture. Where they exist only below 720p, a sharper MP4 is taken. For the highest resolution choose a video format in the list, or MKV.
 - Running a captions-only download again uses its caption file instead of leaving a second one such as `Title.en (1).vtt`.
 - Files that a cut-off yt-dlp update left in the cache folder are deleted.
@@ -126,6 +124,30 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 - Cancelling a transcription during the check for skipped speech and resuming it no longer writes the lines found at the end twice.
 - On Windows, a question such as the one about unsaved edits appears at once, also while a transcription runs. It could stay invisible for seconds or longer while its window no longer answered, so the app looked frozen.
 - On Windows, a window that opened maximised lies completely on its screen when it is made smaller again, also on a second monitor and at 150 % display scaling.
+- Very long video names no longer lose their file ending when they are shortened.
+- Starting the app a second time after the computer slept no longer discards the saved text of a running Live session.
+- A quick drag of the **Caption window** ends with the size you gave it.
+- Live with microphone and computer sound on Windows no longer loses sound while it is converted.
+- When the computer switches to another sound output during Live, the last sound of the old output is kept.
+- A slow Windows sound driver (MME) no longer makes Live lose speech.
+- Answering **No** to saving the Live text on exit discards only the lines you saw. Lines that arrive later are asked about again.
+- Transcript edits made while the app asks whether to close are no longer lost, and a clip or export that starts then is waited for.
+- A time range that is interrupted and cannot be resumed keeps the speech recognised so far.
+- A batch or a retry no longer uses a recording that was replaced in the meantime.
+- After a crash of the transcription process, files that were in the folder before are no longer shown as its results.
+- When History cannot be written, the message still names the recovery files.
+- Cleaning up after a download no longer deletes a file of yours that took the place of a temporary one.
+- An interrupted conversion on macOS and Linux no longer leaves an incomplete file that looks finished.
+- A graphics library that works is no longer removed after its setup.
+- On Windows, a transcription started from a source install stops when the app ends unexpectedly. It could go on in the background.
+- Renaming a speaker also changes the name on the single words.
+- Undo in the transcript viewer no longer takes more and more memory with repeated large edits.
+- On Linux, a stalled VLC no longer freezes the app when the transcript viewer closes.
+- On Linux, buttons use simpler marks where the system fonts lack the usual ones, and the tray icon stays visible on dark panels.
+- On Linux, the last entries of a long Live model menu can be reached on a small screen.
+- The local server continues with the next job after an error it cannot format, or when a notification fails.
+- An upload to the local server that is interrupted keeps its progress.
+- An empty `WHISPER_TELEMETRY_URL` switches usage statistics off for that start.
 
 ## [2.7.0] - 2026-12-24
 

@@ -160,6 +160,8 @@ reset):
   **Transcribe with Whisper Transcriber Suite** entry in the Explorer right-click menu, and the **Clone Your
   Voice / Text to Voice** (Voice) tab (unticked by default). It installs to `C:\Program Files\WhisperTranscriberSuite\` with a Start
   menu shortcut.
+- **Chocolatey:** `choco install whisper-transcriber-suite` installs the same Windows installer from the
+  [community repository](https://community.chocolatey.org/packages/whisper-transcriber-suite). A new version can arrive there a few days later.
 - **Portable ZIP:** unzip anywhere, even a USB stick (no admin rights), and double-click
   **Run Whisper Transcriber Suite.bat**.
 - **SmartScreen** shows *Windows protected your PC* because the build is not code-signed: click
@@ -242,6 +244,7 @@ No file at hand? **Try it now (sample clip)** transcribes an 18-second public-do
 The button appears when the queue is empty and returns after the sample finishes if the queue contains only finished samples.
 
 Prefer to see it first? [Watch the step-by-step video tour](https://www.youtube.com/watch?v=pfnjrinmayA) (13 minutes, with chapters).
+Two short tutorials: [install it on Windows without Python](https://youtu.be/psPJr650OGw) and [turn audio or video into an SRT file](https://youtu.be/us6feDdxmnA).
 
 ## System requirements
 
