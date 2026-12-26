@@ -147,3 +147,27 @@ def test_a_run_saves_and_writes_the_divided_lines(endpoint_case, monkeypatch, mo
     if mode == "resume":
         lines.insert(0, ("saved", 0.0, 0.5))
     assert _shape(saved[0]) == _shape(endpoint_case.writes[-1]) == lines
+
+
+@pytest.mark.parametrize("text", ["گفت‌وگو بعدش", "开始结束", "one two"])
+@pytest.mark.parametrize("resume", [False, True])
+def test_pause_without_word_times_keeps_one_cue(endpoint_case, monkeypatch, text, resume):
+    import faster_whisper.transcribe as fw
+    from core import vad_window
+
+    monkeypatch.setitem(tr.config, "word_timestamps", False)
+    monkeypatch.setattr(tr, "_pcm_duration", lambda path, **kwargs: None)
+    monkeypatch.setattr(tr, "get_duration", lambda path: 60.)
+    task = output_task(endpoint_case)
+    if resume:
+        tr._write_periodic_checkpoint(task, [{"start": 0., "end": .6, "text": "saved"}], 1., "en", .99, None)
+        monkeypatch.setattr(tr._resume_seam, "overlap", lambda saved, cursor: (1., ""))
+    raw = fw.Segment(id=1, seek=0, start=0., end=4., text=text, tokens=[1], avg_logprob=-.1,
+                     compression_ratio=1., no_speech_prob=0., words=None, temperature=0.)
+    chunks = [{"start": 0, "end": 32000}, {"start": 640000, "end": 672000}]
+    with vad_window.clamp_vad_cue_bounds(400):
+        restored = list(fw.restore_speech_timestamps(iter([raw]), chunks, 16000))
+    install_model(monkeypatch, restored, duration=59. if resume else 60.)
+    assert tr.resume_transcription(task) if resume else tr.transcribe(task) is None
+    expected = [("saved", 0., .6), (text, 1., 43.)] if resume else [(text, 0., 42.)]
+    assert _shape(endpoint_case.writes[-1]) == expected

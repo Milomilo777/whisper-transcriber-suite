@@ -126,17 +126,10 @@ def _pieces(segment: Any) -> list[_Piece]:
         return [(str(w.word or ""), float(w.start), float(w.start), float(w.end)) for w in words]
     text, start = str(getattr(segment, "text", "") or ""), float(segment.start)
     end = float(segment.end)
-    # A repeated prefix occupies speech time, never a removed VAD pause.
-    gaps = getattr(segment, "_vad_pauses", ())
-    step = (end - start - sum(b - a for a, b in gaps)) / max(1, len(text))
+    step = (end - start) / max(1, len(text))
     out, at = [], 0
     for part in _split(text):
-        when = start + at * step
-        for a, b in gaps:
-            if when < a:
-                break
-            when += b - a
-        out.append((part, when, start, end))
+        out.append((part, start + at * step, start, end))
         at += len(part)
     return out
 
@@ -263,9 +256,6 @@ def _rest(segment: Any, skip: int, pieces: Sequence[_Piece], cursor: float) -> A
     if skip and not _letters(text):
         return None
     start = max(cursor, pieces[skip][1] if skip else float(segment.start))
-    for a, b in getattr(segment, "_vad_pauses", ()):
-        if a <= start < b:
-            start = b
     if not skip and start == segment.start:
         return segment
     changes: dict[str, Any] = {"start": start, "end": max(start, float(segment.end))}

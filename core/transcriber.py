@@ -4519,8 +4519,6 @@ def _shift_segments(segments: Any, offset: float) -> Any:
             window_end = getattr(s, "_decode_window_end", None)
             if window_end is not None:
                 shifted._decode_window_end = window_end + offset
-            if pauses := getattr(s, "_vad_pauses", None):
-                shifted._vad_pauses = [(a + offset, b + offset) for a, b in pauses]
             yield shifted
         except Exception:  # noqa: BLE001 — non-NamedTuple fallback
             try:
@@ -5104,9 +5102,8 @@ def transcribe(
                     progress_cb(percent)
                 if not bounded:
                     continue
-                for part in _vad_window.divide_at_pauses(seg, bounded[0]):
-                    segments_data.append(part)
-                    draft.append(len(segments_data) - 1, part)
+                segments_data.append(bounded[0])
+                draft.append(len(segments_data) - 1, bounded[0])
                 decode_cursor = max(decode_cursor, segment_decode_end(seg, float(bounded[0]["end"])))
                 segments_since_checkpoint += 1
 
@@ -6510,9 +6507,8 @@ def resume_transcription(
                 # is unknown (ffprobe failed).
                 percent = _decode_percent(float(cue["end"]), total_dur, ceiling=99) if total_dur > 0.0 else 99
                 log(f"[{percent}%] {fmt(cue['start'])} --> {fmt(cue['end'])} | {cue['text']}", log_cb)
-                for part in _vad_window.divide_at_pauses(seg, cue, tail_start):
-                    new_segments_data.append(part)
-                    draft.append(len(prior_segments) + len(new_segments_data) - 1, part)
+                new_segments_data.append(cue)
+                draft.append(len(prior_segments) + len(new_segments_data) - 1, cue)
                 decode_cursor = max(decode_cursor, segment_decode_end(seg, float(cue["end"]), tail_start))
 
                 if progress_cb:
