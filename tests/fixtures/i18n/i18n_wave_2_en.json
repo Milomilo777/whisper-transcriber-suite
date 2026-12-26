@@ -1212,7 +1212,7 @@
   ],
   [
    "tooltip#34",
-   "How the audio is prepared before the model hears it: skip silent stretches (VAD), reduce background noise, or isolate vocals from music (Demucs) — plus flagging of lines that look hallucinated. 'Apply noisy-audio preset' at the bottom sets these for a typical non-studio recording."
+   "How the audio is prepared before the model hears it: skip silent stretches (VAD), reduce background noise, or isolate vocals from music — plus flagging of lines that look hallucinated. 'Apply noisy-audio preset' at the bottom sets these for a typical non-studio recording."
   ],
   [
    "tooltip#35",
@@ -1228,7 +1228,7 @@
   ],
   [
    "tooltip#38",
-   "Pre-process noisy audio with Demucs vocals separation\n\nDemucs isolates vocals from background music/noise before transcribing. Can improve accuracy on noisy recordings; adds processing time."
+   "Separates the voice from background music before transcribing. Helps when loud music covers the speech; leave it off for clear recordings. The first use downloads a small model (30 MB)."
   ],
   [
    "tooltip#39",
@@ -1236,7 +1236,7 @@
   ],
   [
    "tooltip#40",
-   "One click for a non-studio recording (street noise, a crowded room, a phone call): turns on VAD + denoise (fixed 'medium', not 'auto') + hallucination flagging, and raises the VAD threshold so background noise is less likely to be misread as speech. Does NOT turn on Demucs — that's a much heavier download/step, opt into it above separately if this preset alone isn't enough."
+   "One click for a non-studio recording (street noise, a crowded room, a phone call): turns on VAD + denoise (fixed 'medium', not 'auto') + hallucination flagging, and raises the VAD threshold so background noise is less likely to be misread as speech. Does not separate voices from music: turn that on above if music covers the speech."
   ],
   [
    "tooltip#41",

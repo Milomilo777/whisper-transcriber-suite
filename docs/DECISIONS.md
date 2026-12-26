@@ -1384,7 +1384,11 @@ and in pieces of 5 seconds with half a second of context, so memory does not gro
 Demucs is still preferred; when it fails, the built-in model takes over. When next to nothing is left, or anything
 fails, the original recording is used and the log says why.
 
-**Measured** (100 s of read speech under three pieces of music; words that differ from what the same Whisper model writes
+The worker now feeds the speech decoder's mono samples to both model channels, resampled to 44.1 kHz.
+It keeps the 16 kHz sample count through the round trip. A partial run records either the original
+recording or the revision and digest of the full stem, so a resume cannot join different preparations.
+
+**Measured with the original stereo reader** (100 s of read speech under three pieces of music; words that differ from what the same Whisper model writes
 for the clean recording; English with small, Persian with large-v3-turbo):
 
 | Recording | English as it is | separated | Persian as it is | separated |
