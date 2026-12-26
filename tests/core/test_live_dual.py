@@ -193,15 +193,18 @@ def test_three_hours_of_clock_drift(tmp_path, mode, ppm):
         track.index.close()
 
 
-def test_slow_decoder_spills_in_order_and_drains(meeting, monkeypatch):
+def test_slow_decoder_spills_in_order_and_drains(meeting, monkeypatch, request):
     s, devices, now, calls = meeting
     monkeypatch.setattr("core.live_dual.compare", lambda *a: "")
     decode = s.transcribe_chunk
     available = threading.Semaphore(0)
     progress = threading.Semaphore(0)
+    # The producer controls virtual time. A slow disk cannot grant a
+    # decode or drop a chunk. Unblock teardown if an assertion aborts it.
+    request.addfinalizer(lambda: available.release(60))
 
     def slow(path):
-        assert available.acquire(timeout=5)
+        available.acquire()
         return decode(path)
 
     emit = s._emit

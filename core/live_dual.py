@@ -55,6 +55,7 @@ class _Track:
         self.failed_index = False
         self.end = 0.
         self._delayed: list[tuple[bytes, int, float]] = []
+        self._delayed_duration = 0.
         self.start: float | None = None
         self.rate = 0
         self.frames = self.indexed = self.written = self.read = self.waiting = 0
@@ -128,8 +129,8 @@ class _Track:
         if not self._delayed:
             return
         packets, self._delayed = self._delayed, []
-        duration = sum(len(data) / (2 * hz) for data, hz, _ in packets)
-        begin = packets[-1][2] - duration
+        begin = packets[-1][2] - self._delayed_duration
+        self._delayed_duration = 0.
         if begin - self.end <= .18:
             begin = self.end
         for data, hz, _ in packets:
@@ -150,12 +151,17 @@ class _Track:
             observing = interval < .5 and (len(recent) < 4 or any(
                 stamp - previous[2] < .8 * len(data) / (2 * hz)
                 for previous, (data, hz, stamp) in zip(recent, recent[1:])))
-            if len(self._delayed) < 64 and (catching_up or observing):
+            # Once samples have caught up to within one device tick,
+            # a later stall must not move the entire buffered prefix.
+            lag = self._delayed[-1][2] - self.end - self._delayed_duration
+            if lag > .01 and len(self._delayed) < 64 and (catching_up or observing):
                 self._delayed.append((pcm, rate, now))
+                self._delayed_duration += duration
                 return
             self._drain_delayed()
         if self.frames and now - self.end - duration > .18:
             self._delayed.append((pcm, rate, now))
+            self._delayed_duration = duration
             return
         self._feed(pcm, rate, now)
 

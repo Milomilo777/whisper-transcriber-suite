@@ -9573,9 +9573,11 @@ class App(tk.Tk):
                 cache[key] = fitted, tags
             elif len(self.queue) >= 50 and (measured >= 80 or budget <= 0 or
                                            (index < first_visible and measured >= 4)):
-                # On first display or a resize, let Tk clip the remaining
-                # names until their turn. All rows are immediately usable.
-                fitted, tags = ltr_base(os.path.basename(t.file_path)), ()
+                # Shape a screenful immediately, even before measurement.
+                # Four rows above the viewport may already have been fitted.
+                fitted, tags = os.path.basename(t.file_path), ()
+                if first_visible <= index < first_visible + 96:
+                    fitted = ltr_base(fitted)
             else:
                 started = time.perf_counter()
                 name = os.path.basename(t.file_path)
