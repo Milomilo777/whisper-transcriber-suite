@@ -299,3 +299,18 @@ def test_common_buttons_follow_available_width(create, monkeypatch, rtl):
             assert calls == ["_remove_fillers", "_open_json_folder", "_restart", "_open_in_system_player"]
         else:
             assert "More" in shown
+
+
+@pytest.mark.parametrize("language,rtl", [("fa", True), ("ar", True), ("en", False)])
+def test_correct_by_ear_mirrors_late_controls_once(create, language, rtl):
+    v = create({"fa": "می‌روم", "ar": "العربية", "en": "English"}[language], rtl)
+    v._correct_by_ear(0)
+    v.update()
+    ear = v._ear
+    for _ in range(2):
+        buttons = {str(b["text"]): b for b in widgets(ear) if isinstance(b, ttk.Button)}
+        assert (buttons["Next"].winfo_x() > buttons["Close"].winfo_x()) == rtl
+        assert ear.counter.pack_info()["side"] == ("left" if rtl else "right")
+        assert ear.box.get("1.0", "end-1c") == v.segments[0]["text"]
+        rtl_layout.mirror_window(v)
+        v.update()
