@@ -68,6 +68,8 @@ def downloaded(history: HistoryDB, entries: list[Entry]) -> set[VideoKey]:
         rows = list(group)
         seen: set[str] = set()
         changed: set[str] = set()
+        anonymous: set[str] = set()
+        named_legacy: set[str] = set()
         for row in rows:
             if row["file_path"] is not None:
                 continue
@@ -77,8 +79,11 @@ def downloaded(history: HistoryDB, entries: list[Entry]) -> set[VideoKey]:
                 continue
             key = _download_key(info, row["url"], by_url)
             path = os.path.normcase(paths[0])
-            if key is None and not info:
-                continue  # Unidentifiable legacy link.
+            if not info:
+                if key is None:
+                    anonymous.add(path)
+                    continue
+                named_legacy.add(path)
             if info.get("section_start") is not None or info.get("section_end") is not None:
                 key = None
             if path in latest:
@@ -87,6 +92,11 @@ def downloaded(history: HistoryDB, entries: list[Entry]) -> set[VideoKey]:
             seen.add(path)
             if key is not None and key in wanted and key not in done and _survives(paths, info.get("stamp")):
                 done.add(key)
+        # An unidentified completion still ends any earlier association.
+        # Only a legacy batch with no stamps in this same second retains
+        # its single identifiable link, regardless of row order.
+        for path in anonymous - named_legacy:
+            latest[path] = None
         for row in rows:
             if isinstance(row["file_path"], str):
                 path = os.path.normcase(row["file_path"])

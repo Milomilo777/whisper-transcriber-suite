@@ -1,6 +1,8 @@
 from types import SimpleNamespace
 from unittest.mock import Mock
 
+import pytest
+
 from app.widgets import live_tab as tab
 
 
@@ -47,3 +49,43 @@ def test_clear_revokes_link_and_preserves_unsaved_lines():
     phones.close.assert_called_once()
     phones.resume.assert_not_called()
     assert session.cleared_unsaved_text is True
+
+
+@pytest.mark.parametrize("previous", [None, [], ["می‌روم", "中文"]])
+def test_start_retires_previous_link_before_model_load(previous):
+    phones = Mock()
+    app = SimpleNamespace(_live_phones=phones, live_lines=previous or [], live_status_var=Mock())
+    if previous is not None:
+        app._live_session_start_line = 0
+    app.live_status_var.set.side_effect = RuntimeError("before model load")
+    with pytest.raises(RuntimeError, match="before model load"):
+        tab._start_session(app, "mic")
+    if previous is None:
+        phones.resume.assert_called_once()
+        phones.close.assert_not_called()
+    else:
+        phones.close.assert_called_once()
+        phones.resume.assert_not_called()
+
+
+@pytest.mark.parametrize("recording", [False, True])
+def test_fresh_link_after_clear_belongs_to_the_next_or_current_take(monkeypatch, recording):
+    from app.widgets import live_share_window
+
+    fresh = Mock()
+    monkeypatch.setattr(live_share_window, "PhoneWindow", lambda app: fresh)
+    monkeypatch.setattr(tab.distribution, "is_store_build", lambda: False)
+    app = SimpleNamespace(live_session=Mock() if recording else None, _live_phones=None,
+                          live_lines=[], live_status_var=Mock(), log=Mock())
+    tab._clear(app)
+    tab._open_phones(app)
+    app.live_session = None
+    app.live_status_var.set.side_effect = RuntimeError("before model load")
+    with pytest.raises(RuntimeError, match="before model load"):
+        tab._start_session(app, "mic")
+    if recording:
+        fresh.close.assert_called_once()
+        fresh.resume.assert_not_called()
+    else:
+        fresh.resume.assert_called_once()
+        fresh.close.assert_not_called()

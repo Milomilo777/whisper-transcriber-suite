@@ -62,7 +62,11 @@ def test_capture_failure(monkeypatch, mode, blocked):
     tab._check_health(app)
     denied = mode == "mic" and blocked
     assert ("Windows" in app._live_stop_reason) == denied
-    assert ("raw driver error" in app.live_status_var.set.call_args.args[0]) != denied
+    status = app.live_status_var.set.call_args.args[0]
+    assert "raw driver error" not in status
+    advice = tab._WINDOWS_BLOCKED if denied else "Check that the audio device is connected and selected."
+    assert status == f"Stopped listening: {advice}"
+    assert tab.show_error.call_args.args[2] == advice
     assert tab.show_error.call_args.kwargs["detail"] == "raw driver error"
     if mode == "loopback":
         tab._windows_mic_blocked.assert_not_called()

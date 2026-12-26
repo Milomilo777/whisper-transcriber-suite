@@ -229,7 +229,7 @@ def test_playlist_probe_lifetime(monkeypatch, case):
         assert not calls
 
 
-@pytest.mark.parametrize("duration,complete", [(904, False), (3, True), (None, True), (30, True)])
+@pytest.mark.parametrize("duration,complete", [(904, False), (3, True), (None, True), (30, False)])
 def test_creator_track_ends_far_too_early(monkeypatch, tmp_path, duration, complete):
     payload = dict(MANUAL, duration=duration)
     task, _, _, media, events = exercise(monkeypatch, tmp_path, payload)

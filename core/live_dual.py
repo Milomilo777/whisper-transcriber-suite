@@ -364,6 +364,11 @@ class DualSession(live.LiveSession):
             # Both native loops observe this signal. A blocked microphone
             # join must not leave the other recorder listening after Stop.
             if any(track.device for track in self._tracks):
+                for track in self._tracks:
+                    if track.mode == "loopback" and track.device is not None:
+                        request = getattr(track.device, "request_stop", None)
+                        if request is not None:
+                            request()
                 self.startup_cancel.set()
         for track in self._tracks:
             if track.device:
@@ -455,8 +460,11 @@ class DualSession(live.LiveSession):
         candidates = []
         frontier = float("inf") if self._capture_done.is_set() else now - .25
         for i, track in enumerate(self._tracks):
-            if (track.start is not None and not track._delayed
-                    and now - track.end > track.segmenter.config.silence_hold_s):
+            # Playback may go completely idle at the end of a backlog.
+            # Date the pause from the newest packet, including pending
+            # packets that flush() will place on the clock first.
+            last = track._delayed[-1][2] if track._delayed else track.end
+            if (track.start is not None or track._delayed) and now - last > track.segmenter.config.silence_hold_s:
                 self._flush_track(track)
             try:
                 span = track.peek()

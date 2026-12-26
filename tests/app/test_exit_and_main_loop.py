@@ -237,7 +237,7 @@ def _exit_self(order: list[str], monkeypatch: Any) -> types.SimpleNamespace:
     monkeypatch.setattr(app_module, "stop_live_session", lambda _app: order.append("live"))
     monkeypatch.setattr(app_module, "stop_voice_clone_worker",
                         lambda _app: order.append("voice"))
-    return types.SimpleNamespace(
+    owner = types.SimpleNamespace(
         _exit_from_tray=True,
         app_config={},
         tray=None,
@@ -253,6 +253,8 @@ def _exit_self(order: list[str], monkeypatch: Any) -> types.SimpleNamespace:
             stop_all=lambda **_k: order.append("workers")),
         destroy=lambda: order.append("destroy"),
     )
+    owner.on_exit = App.on_exit.__get__(owner)
+    return owner
 
 
 def test_on_exit_hides_the_window_before_stopping_workers(monkeypatch: Any) -> None:

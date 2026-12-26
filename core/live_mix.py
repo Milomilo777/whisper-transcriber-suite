@@ -198,6 +198,8 @@ def separate_marks(paths: list[str], clocks: list[str], stamps: dict[str, os.sta
                     right = min(span.first + span.frames, int(frame) + span.rate // 20)
                     audio.seek(44 + 2 * left)
                     pcm = audio.read(2 * (right - left))
+                    if len(pcm) != 2 * (right - left):
+                        raise OSError("Incomplete Live audio")
                     turns: list[tuple[float, float]] = []
                     playback = i == 1 or computer
                     _voiced(pcm, span.rate, 0., QUIET_PLAYBACK_RMS if playback else SegmenterConfig().silence_rms,
@@ -206,6 +208,9 @@ def separate_marks(paths: list[str], clocks: list[str], stamps: dict[str, os.sta
                         choices[j].append((i, frame / span.rate))
         except Exception:
             logger.warning("Cannot map Live marks on track %d", i + 1)
+            # An unreadable peer is not evidence of silence. Keep both
+            # recordings and report the times whose ownership is unknown.
+            return mapped, list(marks)
     skipped = []
     for moment, matches in zip(marks, choices):
         if len(matches) == 1:
