@@ -296,11 +296,12 @@ def test_partial_retry_and_recovery_copies(tmp_path, endpoint_case, monkeypatch,
             {"می‌شود", "中文"} if mode == "changed" else {"می‌شود"})
 
 
-@pytest.mark.parametrize("lock", ["brief", "busy", "replaced"])
+@pytest.mark.parametrize("lock", ["brief", "busy", "replaced", "history_edit", "archive_edit"])
 def test_locked_archive_requires_a_verified_original(tmp_path, monkeypatch, lock):
     import builtins
     from contextlib import ExitStack
-    manager = _manager(tmp_path, _write)
+    manager = _manager(tmp_path, _write, max_jobs=1)
+    exclusive = lock in ("busy", "history_edit", "archive_edit") and jobs.os.name == "nt"
     job = manager.get(manager.submit_upload("ไทย.wav", b"media", ["srt"]))
     save = manager._archive_outputs
     attempts = []
@@ -308,7 +309,7 @@ def test_locked_archive_requires_a_verified_original(tmp_path, monkeypatch, lock
 
     def archive(job):
         result = save(job)
-        if lock == "busy" and jobs.os.name == "nt":
+        if exclusive:
             import ctypes
             kernel = ctypes.WinDLL("kernel32", use_last_error=True)
             kernel.CreateFileW.restype = ctypes.c_void_p
@@ -321,7 +322,7 @@ def test_locked_archive_requires_a_verified_original(tmp_path, monkeypatch, lock
         def busy(file, *args, **kwargs):
             if str(file) == result[0] and args and args[0] == "rb":
                 attempts.append(file)
-                if lock == "busy" and jobs.os.name == "nt":
+                if exclusive:
                     return real_open(file, *args, **kwargs)
                 if lock != "brief" or len(attempts) < 2:
                     raise PermissionError("sharing violation")
@@ -341,8 +342,28 @@ def test_locked_archive_requires_a_verified_original(tmp_path, monkeypatch, lock
         assert not Path(job.media_path).exists()
         saved, = row["output_paths"]
         assert Path(saved).is_relative_to(tmp_path / ("archive" if lock == "brief" else "jobs"))
-        assert bool(job.warning) == (lock == "busy")
+        assert bool(job.warning) == (lock != "brief")
         monkeypatch.setattr(builtins, "open", real_open)
+        if lock in ("history_edit", "archive_edit"):
+            from app.dialogs import viewer_exports
+
+            def candidates():
+                return manager.output_candidates(job, "srt")
+
+            working, published = candidates()
+            assert working == saved and working in job.output_digests
+            original = Path(published).read_bytes()
+            target = saved if lock == "history_edit" else published
+            edited = "می‌شود 中文".encode()
+            viewer_exports.write_atomically(target, edited, expect_stamp=viewer_exports.file_stamp(target))
+            held = candidates()
+            manager.submit_upload("second.wav", b"media", ["srt"])
+            assert manager.get(job.job_id) is None and not Path(saved).exists()
+            moved, = _history()[0]["output_paths"]
+            assert Path(moved).read_bytes() == (edited if lock == "history_edit" else original)
+            assert Path(published).read_bytes() == (original if lock == "history_edit" else edited)
+            assert jobs.read_output(job, held, refresh=candidates)[1] == original
+            return
         assert _manager(tmp_path, _write)._discard_dir(job.work_dir)
         moved, = _history()[0]["output_paths"]
         assert "می‌شود" in Path(moved).read_text("utf-8")

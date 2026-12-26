@@ -1101,13 +1101,22 @@ class JobManager:
                 if not identical:
                     os.makedirs(os.path.dirname(dest), exist_ok=True)
                     _copy_output_atomic(src, dest, exclusive=published)
+                relocated[src] = dest
                 if job is not None:
                     if src in job.shared_history:
                         # A failed archive put the working copy in History.
                         # A successful retry might already contain edits.
                         job.shared_history[dest] = job.shared_history[src]
+                        previous = job.archived_outputs.get(src)
+                        expected = job.output_digests.get(src)
+                        if previous and previous != dest and expected is not None:
+                            # History follows the edit. A reader holding
+                            # this job still needs the producer's bytes.
+                            try:
+                                _verify_output(dest, expected)
+                            except OSError:
+                                continue
                     job.archived_outputs[src] = dest
-                relocated[src] = dest
             except OSError as e:
                 logger.warning("server: could not keep %s: %s",
                                os.path.basename(src), e)
