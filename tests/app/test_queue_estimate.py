@@ -72,3 +72,32 @@ def test_restore_reads_only_local_lengths(tmp_path, monkeypatch):
     restore_lengths(tasks)
     assert seen == ["local"]
     assert [t.media_seconds for t in tasks] == [None, 7]
+
+
+def test_partial_summary_counts_only_known_jobs_without_a_finish_time():
+    now = datetime(2026, 1, 1, 13, 30)
+    rates = {("tiny", False): [2]}
+    known = [job(str(i)) for i in range(5)]
+    unknown = [job("نام‌شخص", None), job("ไทย", model="base")]
+    line = summary(known + unknown, rates, 1, now)
+    assert "5 of 7" in line and "about" in line.lower() and "ready" not in line
+    assert not summary(known + unknown * 2, rates, 1, now)
+    assert not summary(known[:2] + unknown, rates, 1, now)
+    assert not summary(known + [job("paused", status="paused")], rates, 1, now)
+    assert "ready" in summary(known, rates, 1, now)
+
+
+def test_no_parallel_finish_time_for_ranges_or_cached_aliases(tmp_path):
+    rates = {("tiny", False): [1]}
+    tasks = [job(str(tmp_path / f"درس‌{i}.wav"), 14400) for i in range(4)]
+    for i, task in enumerate(tasks):
+        task.clip_start, task.clip_end = 3600 * i, 3600 * (i + 1)
+    assert estimate(tasks, rates, 4) == (4, 3600)
+    tasks[0].queue_file_id = tasks[2].queue_file_id = (10, 4)
+    assert estimate(tasks, rates, 4) is None
+    tasks[2].queue_file_id = None
+    tasks[1].file_path = str(tmp_path / "sub" / ".." / "درس‌0.wav")
+    assert estimate(tasks, rates, 4) is None
+    assert estimate(tasks, rates, 1) == (4, 14400)
+    tasks[0].status = "finished"
+    assert estimate(tasks, rates, 4) == (3, 3600)
