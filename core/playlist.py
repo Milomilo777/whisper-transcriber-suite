@@ -50,10 +50,28 @@ def video_key(raw: dict[str, Any], url: str) -> tuple[str, str] | None:
     return site, video_id
 
 
+def _available(raw: dict[str, Any]) -> bool:
+    return not (raw.get("is_live") or raw.get("live_status") in ("is_live", "is_upcoming")
+                or raw.get("availability") == "private")
+
+
+def single_video(info: dict[str, Any]) -> dict[str, Any] | None:
+    """Unwrap only a single raw result, before filtering or deduplication."""
+    while isinstance(entries := info.get("entries"), list):
+        if len(entries) != 1 or not isinstance(entries[0], dict):
+            return None
+        if any(info.get(key) not in (None, 1, "1") for key in ("playlist_count", "n_entries")):
+            return None
+        info = entries[0]
+    # A fully resolved clip need not have a page of its own. Never substitute
+    # its temporary media URL for the original link in the form or History.
+    if _available(info) and (info.get("formats") or _entry(info, "")):
+        return info
+    return None
+
+
 def _entry(raw: dict[str, Any], section: str) -> Entry | None:
-    if raw.get("is_live") or raw.get("live_status") in ("is_live", "is_upcoming"):
-        return None
-    if raw.get("availability") == "private":
+    if not _available(raw):
         return None
     # A fully extracted entry's url is often an expiring media stream.
     url = raw.get("webpage_url") if raw.get("formats") else raw.get("url") or raw.get("webpage_url")

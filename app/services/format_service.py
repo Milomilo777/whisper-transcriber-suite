@@ -33,7 +33,7 @@ from app.domain.cookies import (
 )
 from core import distribution, offline, yt_dlp_update
 from core.integrations import smtv as smtv_mod
-from core.playlist import MAX_SHOWN, entries_from_probe, is_watch_link, video_key
+from core.playlist import MAX_SHOWN, entries_from_probe, is_watch_link, single_video, video_key
 from core.js_runtime import (
     mentions_missing_js_runtime,
     missing_js_runtime_hint,
@@ -640,8 +640,11 @@ class FormatService:
 
         # A watch link can have playlist metadata but still owns just one file.
         if kind == "formats" and isinstance(payload.get("entries"), list):
-            self._handle_collection(url, payload)
-            return
+            video = single_video(payload)
+            if video is None:
+                self._handle_collection(url, payload)
+                return
+            payload = video
 
         # A lookup that worked: an earlier "may be out of date" offer no longer applies.
         hide_offer = getattr(app, "hide_yt_dlp_offer", None)

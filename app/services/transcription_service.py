@@ -31,7 +31,7 @@ from core._proc import WORKER_STOP_EXIT_CODE, new_session_kwargs, python_command
 from core._proc import stop_transcription_tree as kill_process_tree
 from core.speed_meter import apply_final_speed, apply_live_speed, reset_speed
 from core.task import (
-    NO_SPEECH_NOTE, TranscriptionTask, apply_run_options, input_identities, source_unchanged,
+    NO_SPEECH_NOTE, TranscriptionTask, input_identities, relocate_task, source_unchanged,
     task_output_stem, task_run_options,
 )
 from core.media_audio import audio_ordinal
@@ -289,24 +289,26 @@ def prepare_smaller_model_retry_task(
     """Build a fresh task with its own output stem and a worker-side checkpoint guard."""
     from uuid import uuid4
 
-    new_task = TranscriptionTask(failed_task.file_path)
-    apply_run_options(new_task, task_run_options(failed_task, dispatched=True))
-    new_task.language = failed_task.language
+    # Copy the live selection directly. The History round trip would write
+    # and re-read the marks sidecar on the UI thread, even for ordinary jobs.
+    new_task = relocate_task(failed_task, failed_task.file_path)
+    new_task.preserve_existing_run = failed_task.preserve_existing_run
+    new_task.comparison_source = failed_task.comparison_source
+    new_task.source_identity = failed_task.source_identity
+    new_task.source_digest = failed_task.source_digest
+    new_task.repair_name = failed_task.repair_name
+    new_task.repair_identity = failed_task.repair_identity
+    new_task.repair_digest = failed_task.repair_digest
     new_task.missing_parts = getattr(failed_task, "missing_parts", 0)
     new_task.download_id = getattr(failed_task, "download_id", 0)
-    # apply_run_options restored both input identities independently of
-    # marks. Keep the in-memory marks even if their receipt could not be saved.
     new_task.live_marks = list(failed_task.live_marks)
-    new_task.whisper_task = failed_task.whisper_task
     new_task.open_when_done = failed_task.open_when_done
-    new_task.output_formats = list(failed_task.output_formats) if failed_task.output_formats else None
     new_task.retry_output_id = uuid4().hex[:12]
     new_task.retry_model = (plan.backend, plan.model_name)
     new_task.retry_checkpoint_id = (
         failed_task.resume_checkpoint_id or failed_task.resume_from_checkpoint
     )
     new_task.retry_checkpoint_owner = failed_task.run_id
-    task_settings.inherit(new_task, failed_task)
     return new_task
 
 
@@ -4046,6 +4048,22 @@ class TranscriptionService:
         if newly_finished:
             task.status = "finished"
             task.progress = 100
+            # A reader may still be rendering slices or copying the original
+            # text. Failed and cancelled jobs can reopen their drafts later.
+            if getattr(task, "draft_cues", None):
+                reader = getattr(task, "draft_window", None)
+                if reader is None:
+                    task.draft_cues = []
+                else:
+                    def release(event: Any) -> None:
+                        if event.widget is reader and getattr(task, "draft_window", None) in (None, reader):
+                            task.draft_cues = []
+
+                    from tkinter import TclError
+                    try:
+                        reader.bind("<Destroy>", release, add="+")
+                    except TclError:  # The reader closed during teardown.
+                        task.draft_cues = []
             # The result card says it: History lists every other result.
             task.not_in_history = not persisted
             if persisted and getattr(task, "comparison_source", None):
