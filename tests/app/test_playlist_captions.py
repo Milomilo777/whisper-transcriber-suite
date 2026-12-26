@@ -227,3 +227,12 @@ def test_playlist_probe_lifetime(monkeypatch, case):
         assert killed.call_count == int(case in ("during_spawn", "during_resume"))
     else:
         assert not calls
+
+
+@pytest.mark.parametrize("duration,complete", [(904, False), (3, True), (None, True), (30, True)])
+def test_creator_track_ends_far_too_early(monkeypatch, tmp_path, duration, complete):
+    payload = dict(MANUAL, duration=duration)
+    task, _, _, media, events = exercise(monkeypatch, tmp_path, payload)
+    assert task.caption_only == complete
+    assert media.call_count == int(not complete)
+    assert any(e[0] == "done_full" for e in events) == complete

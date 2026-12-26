@@ -4214,7 +4214,8 @@ class DownloadService:
                 return False
             parent = _caption_stage_parent(os.path.abspath(task.folder))
             with tempfile.TemporaryDirectory(dir=parent, prefix=".tracks-", ignore_cleanup_errors=True) as stage:
-                self._run_caption_only_task(task, generation, manual_code=code, stage_folder=stage)
+                self._run_caption_only_task(task, generation, manual_code=code, stage_folder=stage,
+                                            video_duration=info.get("duration"))
             return task.caption_only
         except Exception:
             # A broken optional lookup or unusable track must not cost the user their transcript.
@@ -4223,7 +4224,7 @@ class DownloadService:
 
     def _run_caption_only_task(
         self, task: VideoDownloadTask, run_generation: int | None = None, *, manual_code: str = "",
-        stage_folder: str | None = None,
+        stage_folder: str | None = None, video_duration: float | None = None,
     ) -> None:
         """"Use captions instead" shortcut: fetch only the existing captions
         and convert them to the transcript formats chosen in Advanced
@@ -4303,8 +4304,18 @@ class DownloadService:
 
         try:
             segments = _convert.parse_to_segments(caption_path)
-            if manual_code and not segments:
-                return
+            if manual_code:
+                if not segments:
+                    return
+                # A creator can publish just the opening of a lecture. A successful
+                # fetch then has no fragment warnings. Leave short clips and ordinary
+                # silent endings alone, and compare only whole recordings.
+                if (isinstance(video_duration, (int, float)) and math.isfinite(video_duration)
+                        and task.section_start is None and task.section_end is None):
+                    end = max(cue["end"] for cue in segments)
+                    if end < video_duration / 2 and video_duration - end > 60:
+                        logger.info("Creator subtitles end before the midpoint. Using media instead.")
+                        return
         except _convert.ConvertError as e:
             if manual_code:
                 return
