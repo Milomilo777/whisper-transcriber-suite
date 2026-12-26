@@ -1617,10 +1617,19 @@ def _vocal_input(task: Any, log_cb: Callable[[str], None] | None) -> str:
     import hashlib
 
     from . import separator
+    from .vocal_split import wait_for_resume
 
     source = _audio_input(task)
     task.vocal_render = "raw"
-    prepared = separator.separate_vocals(source, enabled=True, log=log_cb)
+
+    _wait_for_preparation(task)
+    if task.cancelled:
+        return source
+    token = wait_for_resume.set(lambda: _wait_for_preparation(task))
+    try:
+        prepared = separator.separate_vocals(source, enabled=True, log=log_cb)
+    finally:
+        wait_for_resume.reset(token)
     if prepared == source or task.cancelled:
         return source
     digest = hashlib.sha256()
@@ -4925,6 +4934,9 @@ def transcribe(
         meter.start()
         _clue_phase(task, "worker.language")
         try:
+            _wait_while_paused(task, meter)
+            if task.cancelled:
+                raise _language_prior.PreflightCancelled()
             _check_processed_source(task, source_before_processing)
             # audio_path already represents the clip/denoised input. Cap the
             # span on the source timeline so no sample can run past the clip.
@@ -4933,8 +4945,11 @@ def transcribe(
                 task, base_model, audio_path, _meter_end - _clip_start_s,
                 runtime_cfg, transcribe_kwargs, log_cb, backend_name=backend_name,
             )
-            if prior is not None:
-                check_decode_input()
+            _wait_while_paused(task, meter)
+            if task.cancelled:
+                raise _language_prior.PreflightCancelled()
+            _check_processed_source(task, source_before_processing)
+            check_decode_input()
             # faster-whisper runs the VAD inside transcribe(), before it
             # returns the lazy iterator, so the window scope covers it.
             with _vad_window.windowed_vad(_vad_window_seconds()):
@@ -5383,7 +5398,6 @@ def _transcribe_via_alt_backend(
     # time left, only the final average. The clock stops while the engine
     # reports the task paused (it polls ``paused`` in its wait loop).
     meter = _speed_meter.SpeedMeter(duration)
-    meter.start()
     task.speed_live = False
 
     def _paused_for_backend() -> bool:
@@ -5393,6 +5407,10 @@ def _transcribe_via_alt_backend(
         meter.resume()
         return False
 
+    _clue_phase(task, "worker.segments")
+    if _stopped_early(task, log_cb, slice_to_clean, denoise_to_clean):
+        return
+    meter.start()
     # Check before entering the backend's accounting scope. A cached
     # engine can still carry the preceding job's completed duration.
     try:
@@ -5402,7 +5420,6 @@ def _transcribe_via_alt_backend(
             if temporary:
                 _remove_quietly(temporary)
         raise
-    _clue_phase(task, "worker.segments")
     try:
         try:
             segments_data, lang_info = backend.transcribe_to_segments(
@@ -5652,9 +5669,16 @@ def _maybe_denoise(
     return out, (out if transient else "")
 
 
+def _wait_for_preparation(task: TranscriptionTask) -> None:
+    """The speed clock has not started while preparing the sound."""
+    while _task_paused(task):
+        time.sleep(0.2)
+
+
 def _stopped_early(task: TranscriptionTask, log_cb: Callable[[str], None] | None, *temp_files: str | None) -> bool:
     """Whether Cancel came while the audio was prepared. An optional step that a cancel stops
     gives back the original audio, so its result does not tell."""
+    _wait_for_preparation(task)
     if not task.cancelled:
         return False
     for path in filter(None, temp_files):
@@ -6373,6 +6397,11 @@ def resume_transcription(
 
             _clue_phase(task, "worker.language")
             check_decode_input = audio_input_guard(transcribe_slice, require_stamp=True)
+            _wait_while_paused(task, meter)
+            if task.cancelled:
+                return True  # the saved checkpoint is still the entire prefix
+            _check_processed_source(task, observed_source)
+            check_decode_input()
             with _vad_window.windowed_vad(_vad_window_seconds()):
                 new_segments_iter, info = runner.transcribe(
                     transcribe_slice, **transcribe_kwargs
