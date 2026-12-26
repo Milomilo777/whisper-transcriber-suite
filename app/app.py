@@ -2524,6 +2524,8 @@ class App(tk.Tk):
         f.add_command(label=_("Search transcripts..."), command=self._open_search_dialog)
         f.add_separator()
         f.add_command(label=_("Convert transcript..."), command=self.convert_transcript)
+        from app.dialogs.translate_subtitles import open_translation
+        f.add_command(label=_("Translate subtitles…"), command=lambda: open_translation(self))
         # oTranscribe round-trip: a secondary workflow most users never touch, so
         # one line here with its own submenu.
         otr = tk.Menu(f, tearoff=0)
@@ -3665,6 +3667,9 @@ class App(tk.Tk):
                 pass
             return
 
+        from app.dialogs.translate_subtitles import defer_close
+        if defer_close(self, self.on_exit):
+            return
         active = [t for t in self.queue if t.status not in ("finished", "cancelled", "error")]
         active_downloads = [
             t for t in self.download_queue if t.status not in ("finished", "cancelled", "error")

@@ -64,8 +64,12 @@ settings** before adding a batch.
 - **Several files** — Set the options above first. Drop the files onto the
   window, or select them with **Browse files…** and confirm **Add files**.
   The app queues them automatically. Go straight to **Queue**.
+- **A folder** — Choose **Queue → Add a folder**. Review subfolders and
+  files that already have transcripts, then choose **Add to queue**.
+  **Do next** moves a waiting job to the front for this session.
 
-Watch progress in **Queue**. When a job finishes, its output
+Watch progress in **Queue**. Double-click a running transcription to read
+and copy the draft. The wording may change. When a job finishes, its output
 files appear **next to the original file**. The **Last result** card on the
 **Transcribe** tab has an **Open transcript** button.
 
@@ -79,10 +83,13 @@ files appear **next to the original file**. The **Last result** card on the
 1. Open the **Download** tab.
 2. Paste a video URL (YouTube, X/Twitter, and many more sites).
 3. (Optional) drag the **Start/End** sliders for a clip.
-4. Tick **Auto-transcribe after download** if you want subtitles
-   automatically.
-5. Click **Download**. The row shows progress, then "transcribing" if
-   auto-transcribe is on.
+4. Click **Download and transcribe** to make a transcript, or **Download**
+   for the recording alone.
+
+For a playlist or channel, paste its own link. Choose the videos and tick
+**Auto-transcribe after download** for transcripts. You can use the
+creators’ subtitles when available to avoid downloading those recordings.
+See [playlist limits and recovery](../INSTALL.md#download-a-playlist-or-channel).
 
 If a site needs a login, the queue shows the real error plus a hint to enable
 **"Cookies from browser"** in Advanced settings.
@@ -91,9 +98,18 @@ If a site needs a login, the queue shows the real error plus a hint to enable
 
 ## 4. View & edit a transcript
 
-After a transcription, open the result to review it in the built-in viewer:
-click a segment to jump, edit text, remove filler words, and (if VLC is
-installed) play the media with the words highlighting as it plays.
+Open the result in the viewer. Click a line to jump there and double-click
+to listen. The app plays sound without VLC. Install VLC to see the picture
+too. Choose **Correct by ear** to edit while listening. Use `Tab` to replay
+and `Enter` to keep a correction and move on. On Mac, use `Return`. Press **Save changes** when
+you finish. You can also remove filler words and follow highlighted words
+when the transcript has word times.
+
+For [short subtitles](../SUBTITLED_VIDEO.md#short-subtitles), use **Export**
+to save a separate SRT. For a page that opens offline, choose **Save
+shareable page**. Check whether **Put the sound into the page** is ticked.
+With sound included, anyone with the file can hear the entire recording,
+even if you transcribed only part of it.
 
 ---
 

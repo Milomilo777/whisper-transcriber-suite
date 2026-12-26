@@ -78,7 +78,7 @@ class ShapedRows:
         self._widths: dict[str, int] = {}
         # Rows made before: a box filled again after an edit has most of its lines unchanged.
         self._wrapped = False
-        self._known: dict[tuple[str, bool], list[rtl_shaping.Row]] = {}
+        self._known: dict[tuple[str, bool, int], list[rtl_shaping.Row]] = {}
         self.clear()
 
     def clear(self) -> None:
@@ -118,12 +118,19 @@ class ShapedRows:
     def _rows(self, line: str, rtl: bool) -> list[rtl_shaping.Row]:
         if self._look[0] <= 1:  # no size yet: <Configure> will come
             return [rtl_shaping.Row(line, range(len(line)), [False] * len(line), 0, len(line))]
-        found = self._known.get((line, rtl))
+        # A separately tagged clock already takes space on the first row.
+        # If Tk wraps a shaped row again, it puts the opening words last.
+        occupied = 0
+        if self._lines[-1].places and rtl_shaping.has_rtl_letter(line):
+            occupied = self._measure(self._box.get("end-1c linestart", "end-1c"))
+        key = line, rtl, occupied
+        found = self._known.get(key)
         if found is None:
             box = self._box
             edge = sum(box.winfo_pixels(box.cget(name)) for name in ("padx", "borderwidth", "highlightthickness"))
             room = self._look[0] - 2 * edge - px(8) - 2
-            found = self._known[line, rtl] = rtl_shaping.rows(line, "R" if rtl else "L", self._measure, room)
+            found = self._known[key] = rtl_shaping.rows(
+                line, "R" if rtl else "L", self._measure, room, occupied=occupied)
         return found
 
     def add(self, text: str, tags: tuple[str, ...], rtl: bool) -> None:
