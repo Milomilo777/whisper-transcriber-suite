@@ -11,7 +11,7 @@ from pathlib import Path
 import subprocess
 import sys
 from threading import Event, Thread
-from typing import Any
+from typing import Any, cast
 
 from . import hardware
 from ._proc import kill_process_tree, new_session_kwargs, python_command
@@ -383,9 +383,11 @@ def _run(request: dict[str, Any], cancel: Event) -> list[Word]:
                else [*python_command(), "-m", "core.reread"])
     if cancel.is_set():
         raise InterruptedError
-    with subprocess.Popen[bytes](command, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
-                          stderr=subprocess.DEVNULL, cwd=Path(__file__).resolve().parent.parent,
-                          **new_session_kwargs()) as process:
+    # Session flags do not select text mode. Both JSON pipes carry bytes.
+    child = subprocess.Popen(command, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+                             stderr=subprocess.DEVNULL, cwd=Path(__file__).resolve().parent.parent,
+                             **new_session_kwargs())
+    with cast("subprocess.Popen[bytes]", child) as process:
         payload = json.dumps(request).encode("ascii")
         try:
             while not cancel.is_set():

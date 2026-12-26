@@ -623,6 +623,7 @@ class Recorder:
     _thread: Optional[threading.Thread] = field(default=None, repr=False)
     expected_mic: tuple[str, str] | None = field(default=None, kw_only=True)
     _mic_device_index: Optional[int] = field(default=None, init=False, repr=False)
+    _live_mme: bool = field(default=False, init=False, repr=False)
     _started_at: float = 0.0
     _stopped_at: float = 0.0
     _wrote_wave: bool = False
@@ -705,6 +706,7 @@ class Recorder:
                 # Pin the actual input default so a later default change cannot
                 # switch devices between validation, stream open and rate retry.
                 self._mic_device_index = selected
+                self._live_mme = host == "MME" and self.on_frames is not None
             except RecorderUnavailable:
                 raise
             except Exception as error:
@@ -951,7 +953,18 @@ class Recorder:
             if self.startup_cancel.is_set():
                 return
             try:
-                opened = sd.RawInputStream(**stream_kwargs)
+                # MME can discard sound during a scheduling stall without
+                # setting the overflow flag. Request extra native buffers
+                # while still reading one short block at a time.
+                if self._live_mme:
+                    try:
+                        opened = sd.RawInputStream(**stream_kwargs, latency=1.)
+                    except Exception:  # A device may refuse that buffer size.
+                        if self.startup_cancel.is_set():
+                            return
+                        opened = sd.RawInputStream(**stream_kwargs)
+                else:
+                    opened = sd.RawInputStream(**stream_kwargs)
             except Exception as first:  # noqa: BLE001
                 # Some supported entries only open at the device's own
                 # rate. Retry once at that rate; the live engine resamples.

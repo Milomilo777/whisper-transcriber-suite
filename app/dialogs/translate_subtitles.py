@@ -1,0 +1,436 @@
+"""A side-by-side subtitle editor. Only committed lines appear in the table."""
+from __future__ import annotations
+
+import queue
+import sqlite3
+import threading
+import tkinter as tk
+import weakref
+from collections.abc import Callable
+from functools import lru_cache
+from pathlib import Path
+from tkinter import filedialog, font, messagebox, ttk
+from typing import Any
+
+from app import rtl_layout, shortcuts
+from app.dpi import px
+from app.domain.languages import SUBTITLE_LANGUAGES, subtitle_language_label
+from app.i18n import _, ngettext, one_row, reading_order
+from app.theme import script_fonts
+from app.widgets.reading_text import EditView, ReadingText, begins_rtl
+from app.widgets.status_bar import clip_to_width
+from core.subtitle_translate import (
+    Draft, IncompleteDraft, InvalidRow, InvalidTarget, SourceChanged, StaleDraft, UnsupportedFormat, last_target,
+)
+from core.writers.base import fmt_srt_time
+
+
+def _worker(parent: tk.Misc, work: Callable[[], Any], done: Callable[[Any, Exception | None], None]) -> None:
+    results: queue.SimpleQueue[tuple[Any, Exception | None]] = queue.SimpleQueue()
+
+    def run() -> None:
+        try:
+            results.put((work(), None))
+        except Exception as exc:
+            results.put((None, exc))
+
+    def poll() -> None:
+        try:
+            result = results.get_nowait()
+        except queue.Empty:
+            parent.after(20, poll)
+        else:
+            done(*result)
+
+    threading.Thread(target=run, name="subtitle-draft", daemon=False).start()
+    parent.after(20, poll)
+
+
+def _error(error: Exception) -> str:
+    if isinstance(error, InvalidRow):
+        return _("Check the text and times in subtitle {number}.", number=error.args[0])
+    if isinstance(error, InvalidTarget):
+        return _("Choose a language or enter a code such as es.")
+    if isinstance(error, UnsupportedFormat):
+        return _("Choose an SRT, VTT or transcript JSON file.")
+    if isinstance(error, StaleDraft):
+        return _("Another window changed this draft. Copy your text and reopen the draft.")
+    if isinstance(error, IncompleteDraft):
+        return _("The saved draft is incomplete. It was left unchanged.")
+    if isinstance(error, sqlite3.Error):
+        return _("Could not access the draft. Check the free disk space and try again.")
+    if isinstance(error, OSError):
+        return _("Could not access the file. Check the folder permissions and free disk space.")
+    return _("Check that every subtitle has text and valid start and end times.")
+
+
+def open_translation(parent: tk.Misc, path: str = "", segments: list[dict] | None = None,
+                     seek: Callable[[float], None] | None = None) -> None:
+    title = _("Translate subtitles…")
+    if not path:
+        path = filedialog.askopenfilename(parent=parent, title=title,
+                                          filetypes=[(_("Subtitles"), "*.srt *.vtt *.json")])
+        if not path:
+            return
+    picker = tk.Toplevel(parent)
+    picker.title(title)
+    frame = ttk.Frame(picker, padding=16)
+    frame.pack(fill="both", expand=True)
+    ttk.Label(frame, text=_("Target language")).pack(anchor="w")
+    codes = {subtitle_language_label(name): tags.split(",")[0]
+             for name, tags in SUBTITLE_LANGUAGES if tags}
+    choice = ttk.Combobox(frame, values=list(codes), width=30)
+    choice.pack(fill="x", pady=8)
+    ttk.Label(frame, wraplength=320, text=_(
+        "Save creates a plain subtitle file. Source styles are not copied.")).pack(anchor="w")
+    snapshot = [dict(s) for s in segments] if segments is not None else None
+
+    def loaded(draft: Draft, error: Exception | None) -> None:
+        if error:
+            start.configure(state="normal")
+            choice.configure(state="normal")
+            messagebox.showerror(title, _error(error), parent=picker)
+            return
+        if draft.damaged:
+            messagebox.showwarning(title, _("The old draft could not be read. It was kept at {path}.",
+                                            path=str(draft.damaged)), parent=picker)
+        if draft.carried is not None:
+            copied = ngettext("Copied {n} translation from an earlier draft.",
+                              "Copied {n} translations from an earlier draft.", draft.carried)
+            remaining = ngettext("{n} line still needs a translation.",
+                                 "{n} lines still need a translation.", draft.empty)
+            messagebox.showinfo(title, copied + "\n" + remaining, parent=picker)
+        picker.destroy()
+        Editor(parent, draft, seek)
+
+    def load() -> None:
+        if start.instate(["disabled"]):
+            return
+        value = choice.get().strip()
+        code = codes.get(value, value.lower())
+        start.configure(state="disabled")
+        choice.configure(state="disabled")
+        _worker(picker, lambda: Draft.open(Path(path), code, segments=snapshot), loaded)
+
+    def restore(code: str, error: Exception | None) -> None:
+        if code and not choice.get():
+            choice.set(next((name for name, tag in codes.items() if tag.lower() == code.lower()), code))
+        start.configure(state="normal")
+
+    start = ttk.Button(frame, text=_("Open"), command=load, style="Accent.TButton", state="disabled")
+    start.pack(anchor="e", pady=(12, 0))
+    picker.bind("<Return>", lambda event: load())
+    picker.bind("<Escape>", lambda event: picker.destroy())
+    rtl_layout.mirror_window(picker)
+    choice.focus_set()
+    _worker(picker, last_target, restore)
+
+
+def _cell(text: str) -> str:
+    text = " ".join(text[:300].split())
+    return one_row(reading_order(text, rtl=begins_rtl(text)))
+
+
+_editors: weakref.WeakSet[Editor] = weakref.WeakSet()
+
+
+def defer_close(owner: tk.Misc, resume: Callable[[], None]) -> bool:
+    """Close one child at a time. A failed keep cancels the whole close request."""
+    for editor in list(_editors):
+        if editor.master is owner or editor.app_root is owner:
+            editor.close(resume)
+            return True
+    return False
+
+
+class Editor(tk.Toplevel):
+    def __init__(self, parent: tk.Misc, draft: Draft, seek: Callable[[float], None] | None = None):
+        super().__init__(parent)
+        root: tk.Misc = parent
+        while root.master is not None:
+            root = root.master
+        self.app_root = root
+        self._closing = False
+        self.draft = draft
+        self.busy = False
+        self.current = draft.position
+        self.title(_("Translate subtitles…") + f"  {draft.source.name} → {draft.target}")
+        self.geometry(f"{min(900, self.winfo_screenwidth()-48)}x{min(560, self.winfo_screenheight()-96)}")
+        self.protocol("WM_DELETE_WINDOW", self.close)
+        self.status = tk.StringVar(self)
+        body = ttk.Frame(self, padding=12)
+        body.pack(fill="both", expand=True)
+        bar = ttk.Frame(body)
+        bar.pack(fill="x", pady=(0, 8))
+        search = ttk.Entry(bar, width=14)
+        search.pack(side="left", fill="x", expand=True)
+        search.bind("<Return>", lambda event: self.find(search.get()))
+        shortcuts.bind_shortcut(self, "f", search.focus_set)
+        ttk.Button(bar, text=_("Find next"), command=lambda: self.find(search.get())).pack(side="left", padx=8)
+        ttk.Button(bar, text=_("Next empty line"), command=lambda: self.find("")).pack(side="left")
+        footer = ttk.Frame(body)
+        footer.pack(side="bottom", fill="x", pady=(8, 0))
+        ttk.Button(footer, text=_("Save"), command=self.save).pack(side="right")
+        keep = _("Keep and continue ({shortcut})", shortcut=shortcuts.accel_text("Return"))
+        ttk.Button(footer, text=keep, command=self.advance,
+                   style="Accent.TButton").pack(side="right", padx=8)
+        ttk.Label(footer, textvariable=self.status, width=1).pack(side="left", fill="x", expand=True)
+        fields = ttk.Frame(body)
+        fields.pack(side="bottom", fill="x", pady=(8, 0))
+        self.original = ReadingText(fields, width=1, height=3, wrap="word", takefocus=False)
+        self.original.pack(fill="x", pady=(0, 4))
+        self.box = tk.Text(fields, width=1, height=4, wrap="word", undo=True)
+        self.box.pack(fill="x")
+        script_fonts.use_text_font(self.original)
+        script_fonts.use_text_font(self.box)
+        self.view = EditView(self.box)
+        shortcuts.bind_shortcut(self.box, "Return", self.advance)
+        self.tree = tree = ttk.Treeview(body, columns=("time", "source", "target"),
+                                        show="headings", selectmode="browse", height=4)
+        face = font.Font(root=tree, font=ttk.Style(tree).lookup("Treeview", "font"))
+        clock_width = face.measure("⚠ 00:00:00,000") + 20
+        for key, heading in (("time", _("Time")), ("source", _("Original")), ("target", _("Translation"))):
+            tree.heading(key, text=heading)
+            tree.column(key, width=clock_width if key == "time" else 180, stretch=key != "time",
+                        minwidth=clock_width if key == "time" else 50)
+        scroll = ttk.Scrollbar(body, command=tree.yview)
+        scroll.pack(side="right", fill="y")
+        self._fit_pending = False
+
+        @lru_cache(maxsize=128)
+        def preview(raw: str, width: int, tag: str) -> str:
+            spec = tree.tag_configure(tag, "font") if tag else ""
+
+            def measure(s: str) -> int:
+                return int(tree.tk.call("font", "measure", spec or str(face), _cell(s)))
+
+            return _cell(clip_to_width(" ".join(raw.split()), width, measure))
+
+        self._preview = preview
+
+        def scrolled(first: float, last: float) -> None:
+            scroll.set(first, last)
+            self._fit_later()
+
+        tree.configure(yscrollcommand=scrolled)
+        tree.bind("<Configure>", self._fit_later)
+        tree.bind("<ButtonRelease-1>", self._fit_later)
+        tree.pack(fill="both", expand=True)
+        tree.bind("<<TreeviewSelect>>", self._selected)
+        if seek:
+            tree.bind("<Double-1>", lambda event: self._seek(event, seek))
+        rtl_layout.mirror_window(self)
+        self._populate(0)
+        self._show()
+        _editors.add(self)
+
+    def destroy(self) -> None:
+        _editors.discard(self)
+        super().destroy()
+
+    def _seek(self, event: tk.Event, seek: Callable[[float], None]) -> None:
+        row = self.tree.identify_row(event.y)
+        if row:
+            seek(self.draft.lines[int(row)].start)
+
+    def _populate(self, start: int) -> None:
+        stop = min(start + 100, len(self.draft.lines))
+        for i in range(start, stop):
+            if not self.tree.exists(str(i)):
+                self._row(i)
+        if stop < len(self.draft.lines):
+            self.after(1, self._populate, stop)
+
+    def _row(self, i: int) -> None:
+        line = self.draft.lines[i]
+        mark = "⚠ " if self.draft.warning(i) else ""
+        time = mark + fmt_srt_time(line.start)
+        values = (time, _cell(line.prefix + line.original), _cell(line.translation))
+        tags = script_fonts.tree_row_tags(self.tree, *values, language=self.draft.target)
+        if self.tree.exists(str(i)):
+            self.tree.item(str(i), values=values, tags=tags)
+            self._fit_later()
+        else:
+            self.tree.insert("", i, iid=str(i), values=values, tags=tags)
+
+    def _fit_later(self, event: tk.Event | None = None) -> None:
+        if not self._fit_pending:
+            self._fit_pending = True
+            self.after_idle(self._fit_visible)
+
+    def _fit_visible(self) -> None:
+        # Tk clips the right edge, which loses the beginning of Persian.
+        # Fit logical prefixes before shaping, only for the rows on screen.
+        self._fit_pending = False
+        tree = self.tree
+        rows = dict.fromkeys(tree.identify_row(y) for y in range(0, tree.winfo_height(), 8))
+        for iid in rows:
+            if not iid:
+                continue
+            line = self.draft.lines[int(iid)]
+            tags = tree.item(iid, "tags")
+            for column, raw in (("source", line.prefix + line.original), ("target", line.translation)):
+                width = int(tree.column(column, "width")) - px(14)
+                shown = self._preview(raw[:300], width, tags[0] if tags else "")
+                if tree.set(iid, column) != shown:
+                    tree.set(iid, column, shown)
+
+    def _select(self) -> None:
+        iid = str(self.current)
+        if not self.tree.exists(iid):
+            self._row(self.current)
+        if self.tree.selection() != (iid,):
+            self.tree.selection_set(iid)
+        self.tree.focus(iid)
+        self.tree.see(iid)
+
+    def _show(self) -> None:
+        self.current = self.draft.position
+        self._select()
+        line = self.draft.lines[self.current]
+        self.original.configure(state="normal")
+        self.original.clear_text()
+        text = line.prefix + line.original
+        rtl = begins_rtl(line.original)
+        self.original.add_text(reading_order(text, rtl=rtl), text, rtl=rtl)
+        self.original.configure(state="disabled")
+        self.box.delete("1.0", "end")
+        self.box.insert("1.0", line.translation)
+        self.box.edit_reset()
+        self.view.follow()
+        self.box.focus_set()
+        self.status.set(f"{self.current + 1} / {len(self.draft.lines)}" +
+                        ("  " + _("Too long to read") if self.draft.warning(self.current) else ""))
+
+    def _selected(self, event: tk.Event) -> None:
+        selection = self.tree.selection()
+        if selection and int(selection[0]) != self.current:
+            if self.busy:
+                self._select()
+            else:
+                self._keep(int(selection[0]))
+
+    def _keep(self, destination: int, after: Callable[[], None] | None = None,
+              *, closing: bool = False) -> None:
+        if self.busy:
+            return
+        old = self.current
+        text = self.box.get("1.0", "end-1c")
+        if destination == old and text == self.draft.lines[old].translation:
+            if after:
+                after()
+            return
+        self.busy = True
+        self.box.configure(state="disabled")
+
+        def kept(result: Any, error: Exception | None) -> None:
+            self.busy = False
+            self.box.configure(state="normal")
+            if error:
+                self._select()
+                if closing and after:
+                    if messagebox.askyesno(
+                        _("Discard changes?"),
+                        _error(error) + "\n\n" + _("Discard your unsaved changes to this line and close?"),
+                        parent=self, default="no",
+                    ):
+                        after()
+                    else:
+                        self._closing = False
+                        self.box.focus_set()
+                else:
+                    messagebox.showerror(_("Could not save the draft"), _error(error), parent=self)
+                return
+            self._row(old)
+            self._show()
+            if after:
+                after()
+
+        _worker(self, lambda: self.draft.keep(old, text, destination), kept)
+
+    def advance(self, event: tk.Event | None = None) -> str:
+        self._keep(min(self.current + 1, len(self.draft.lines) - 1))
+        return "break"
+
+    def find(self, query: str) -> None:
+        def search() -> None:
+            index = self.draft.find(query)
+            if index is None:
+                self.status.set(_("No match"))
+            else:
+                self._keep(index)
+
+        self._keep(self.current, search)
+
+    def close(self, resume: Callable[[], None] | None = None) -> None:
+        if self._closing:
+            return
+        self._closing = True
+
+        def finish() -> None:
+            self.destroy()
+            if resume:
+                resume()
+
+        def flush() -> None:
+            if self.busy:
+                self.after(25, flush)
+            else:
+                self._keep(self.current, finish, closing=True)
+
+        flush()
+
+    def save(self) -> None:
+        self._keep(self.current, self._confirm)
+
+    def _confirm(self) -> None:
+        missing = self.draft.empty
+        if missing and not messagebox.askyesno(
+            _("Translate subtitles…"),
+            ngettext("Keep the original text for {n} untranslated line?",
+                     "Keep the original text for {n} untranslated lines?", missing),
+            parent=self, default="no",
+        ):
+            return
+        ext = self.draft.source.suffix.lower()
+        if ext == ".json":
+            ext = ".srt"
+        name = self.draft.source.stem + "." + self.draft.target + ext
+        if name != self.draft.suggested_name:
+            self._save_as(bool(missing))
+        else:
+            self._publish(bool(missing))
+
+    def _save_as(self, originals: bool, *, snapshot: bool = False) -> None:
+        name = self.draft.suggested_name
+        if snapshot:
+            name = "snapshot-" + name
+        other = filedialog.asksaveasfilename(parent=self, title=_("Save as…"), initialfile=name,
+                                             defaultextension=Path(name).suffix)
+        if other:
+            self._publish(originals, Path(other), snapshot=snapshot)
+
+    def _publish(self, originals: bool, destination: Path | None = None, *, snapshot: bool = False) -> None:
+        self.busy = True
+        self.box.configure(state="disabled")
+
+        def saved(path: Path, error: Exception | None) -> None:
+            self.busy = False
+            self.box.configure(state="normal")
+            if isinstance(error, SourceChanged):
+                if messagebox.askyesno(
+                    _("Translate subtitles…"),
+                    _("The original file changed or is unavailable. Reopen it for the latest version. "
+                      "Save a copy using the text and times from when you opened it?"),
+                    parent=self, default="no",
+                ):
+                    self._save_as(originals, snapshot=True)
+            elif error:
+                messagebox.showerror(_("Could not save subtitles"), _error(error), parent=self)
+                if isinstance(error, OSError):
+                    self._save_as(originals, snapshot=snapshot)
+            else:
+                self.status.set(_("Saved {name}", name=path.name))
+
+        _worker(self, lambda: self.draft.save(use_original=originals, destination=destination,
+                                              snapshot=snapshot), saved)

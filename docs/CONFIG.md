@@ -143,6 +143,11 @@ Every outbound connection the app can make. Transcription with a local engine wo
 
 Two features use packages the app never installs: semantic search (`core.search`, needs `sentence-transformers`) and voiceprint speaker matching (`core.voiceprint`, needs `pyannote.audio`). When a user has installed those packages by hand, their models (`all-MiniLM-L6-v2`, `pyannote/embedding`) download from Hugging Face on first use.
 
+**Live → Show on phones** uses a separate, unencrypted local connection for text. A reader with
+the link can see earlier lines from the same session. Switching tabs or closing the QR window
+leaves sharing active. Use **Stop sharing** or **Clear** to end it immediately.
+After **Stop**, starting again ends sharing. Choose **Show on phones** for a new link.
+
 Opening a link (Help menu, About dialog, release page) hands the URL to the system browser; the app itself sends nothing for it. Work offline does not stop the browser.
 
 ## Field reference
@@ -874,7 +879,7 @@ The app keeps these in `config.json` to remember what was on screen. They are no
 | `demucs_enabled` | bool | `false` | Separates the voice from music before transcribing. The built-in model (UVR MDX-NET, 30 MB, downloaded on first use) does it, or Demucs when that package is installed. |
 | `demucs_cache_mb` | int | `2048` | Disk budget (MB) for separated audio kept for reuse. |
 | `live_model` | string | `"tiny"` | Model of the Live tab. |
-| `live_keep_recording` | bool | `false` | Keeps the Live tab's session recording after Stop; off = it is deleted. |
+| `live_keep_recording` | bool | `false` | **Keep the audio** saves a Live recording after Stop. With one source and this off, the last take stays available until Clear, a new Start or exit. A recording needed for recovery can stay longer. Live keeps both originals when recording two sources. |
 | `caption_window_geometry` | string | `""` | Last size and position of the Live tab's caption window (`WxH+X+Y`, size at 100 % display scale); empty = bottom of the screen. |
 | `caption_window_font_size` | int | `28` | Text size of the caption window (pixels at 100 % display scale), 16 to 70. |
 | `auto_transcribe_after_download` | bool | `false` | Remembers the last download button used. When true, Enter selects Download and transcribe. |

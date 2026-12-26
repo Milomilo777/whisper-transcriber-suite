@@ -411,11 +411,27 @@ def _mark_parent_lost(reason: str) -> None:
     timer.start()
 
 
+def _pipe_owner() -> tuple[int, float] | None:
+    """Prefer the spawning app to a launcher that waits for this worker."""
+    import math
+
+    value = os.environ.get("WHISPER_WORKER_OWNER", "")
+    if value:
+        try:
+            pid, started = value.split(":")
+            identity = int(pid), float(started)
+            if 0 < identity[0] <= 0xFFFFFFFF and math.isfinite(identity[1]) and identity[1] > 0:
+                return identity
+        except (ValueError, OverflowError):
+            pass
+    return parent_identity()
+
+
 def _begin_session() -> None:
     """Arm parent-loss handling for one main() run."""
     global _session_active, _parent
     _end_session()
-    identity = parent_identity()
+    identity = _pipe_owner()
     with _state_lock:
         _parent = identity
         _session_active = True

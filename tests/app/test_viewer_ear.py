@@ -307,12 +307,22 @@ def _finish_check(viewer, watch):
         time.sleep(.005)
 
 
+def _stage_recovery(viewer, monkeypatch, lines, typing=None):
+    store = tv.viewer_recovery.Recovery(viewer.json_path, viewer._disk_stamp)
+    store.submit(lines, typing)
+    assert store.idle.wait(5)
+    monkeypatch.setattr(tv.viewer_recovery, "pid_alive", lambda pid: False)
+    watch = viewer._recovery
+    watch.found = watch.store.read()
+    assert watch.found == (lines, typing)
+
+
 @pytest.mark.parametrize("when", ["before", "during", "edit", "decline_after_edit"])
 def test_stale_recovery_never_replaces_another_revision(viewer, monkeypatch, when):
     watch = viewer._recovery
     assert watch.ready.wait(4)
     viewer.after_cancel(watch.timer)
-    watch.found = ([{"text": "obsolete"}], None)
+    _stage_recovery(viewer, monkeypatch, [{"text": "obsolete"}])
     source = Path(viewer.json_path)
     original = source.stat()
     checks = []
@@ -348,7 +358,7 @@ def test_recovered_typing_is_not_saved_on_open(viewer, monkeypatch):
     watch = viewer._recovery
     assert watch.ready.wait(4)
     viewer.after_cancel(watch.timer)
-    watch.found = ([dict(viewer.segments[0], text="kept"), viewer.segments[1]], (1, "第二章"))
+    _stage_recovery(viewer, monkeypatch, [dict(viewer.segments[0], text="kept"), viewer.segments[1]], (1, "第二章"))
     monkeypatch.setattr(viewer_recovery.messagebox, "askyesno", lambda *a, **kw: True)
     _finish_check(viewer, watch)
     assert viewer._dirty and viewer._ear.draft() == (1, "第二章")

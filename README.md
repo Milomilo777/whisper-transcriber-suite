@@ -40,7 +40,7 @@ link downloads, phone upload over Wi-Fi and live captions. Chapters and subtitle
 - **Get suggestions for more languages.** 20 languages now have a suggested model trained for them, 13 more than before. The accuracy figures come from their publishers or a public leaderboard.
 - **Keep live captions in sight.** The **Caption window** shows the newest lines in large text above other programs.
 - **Record both sides of a call.** On Windows, Live can take your microphone and computer sound together and mark each line Me or Computer.
-- **Correct while you read.** Double-click a sentence to fix it. The app can apply the same correction to new transcripts.
+- **Correct while you read.** Use **Edit** to fix a line while listening. Without playback you can double-click a sentence to fix it. The app can apply the same correction to new transcripts.
 - **Save a part of a recording** as an MP3 or MP4 clip, and export Word and PDF from the viewer.
 - **Install the offline AI tools with one button** on computers with 6 GB of memory or more (Mac: macOS 13.3 or newer).
 - **Listen in Persian and English.** The optional Voice tab reads both offline after a download of about 46 MB. On Windows, tick it in the installer; the Portable version hides it.
@@ -56,7 +56,7 @@ link downloads, phone upload over Wi-Fi and live captions. Chapters and subtitle
 | [Label speakers](#speaker-labels) | See who said what without a Hugging Face account. |
 | [Follow live captions](#live-transcription) | Capture a microphone or, on Windows, system audio, or both together. |
 | [Download videos](#download-videos) | Save a video or [burn subtitles into an MP4](#subtitled-video-from-a-link). |
-| [Review and edit](#transcript-viewer-and-shareable-page) | Click a segment to hear it, correct the text and share an offline page. |
+| [Review and edit](#transcript-viewer-and-shareable-page) | Double-click a segment to hear it, correct the text and share an offline page. |
 | [Text to Voice](#text-to-voice-and-voice-cloning-optional) | Read text aloud locally with an optional voice engine. |
 | [Phone and LAN](#from-your-phone-the-local-network-and-the-api) | Send a file over Wi-Fi or automate jobs with the [API](#the-api). |
 | [Privacy](#what-leaves-your-computer) | Download a model once, then [work offline](#work-offline). |
@@ -196,7 +196,7 @@ reset):
   Fedora 45 (GNOME). Other distributions, graphics cards, a real microphone and screen scaling have not been tested.
 - It runs on the CPU only and has no voice cloning. It cannot install extra Python packages, so NVIDIA Parakeet, the
   Persian Nemotron model, Google Cloud Speech-to-Text and the optional word-timing refinement need the install from source.
-- The built-in player needs VLC from your distribution's packages, on Ubuntu, Debian and Mint `sudo apt install vlc`.
+- To see video in the built-in player, install VLC from your distribution's packages, on Ubuntu, Debian and Mint `sudo apt install vlc`.
   The Snap and Flatpak versions of VLC do not work with it. Restart the app after installing VLC. Fedora's own VLC plays
   H.264 video, the usual MP4, without a picture.
 - With PipeWire, Live needs the package `pipewire-alsa`, which most desktops have. On Debian 13 with KDE run
@@ -482,6 +482,8 @@ the computer and the app runs its default Whisper engine.
   lines Whisper sometimes writes on weak audio.
 - **Initial prompt and hotwords** (Advanced → Names and unusual words) bias the spelling of names and terms.
 - **Automatic chapters** (on by default) write a `<name>.chapters.json` file used by the viewer and the web page.
+- With **Separate voices from music first**, clear passages keep their original sound. The log shows
+  how many seconds had music reduced.
 - **Adaptive denoise** (optional, off by default; Advanced → Silence & noise) measures each recording first and
   in Auto strength only cleans it when the measurement says that helps. It re-measures its own output and goes back to the
   original if it removed speech. It uses the bundled ffmpeg only ([docs/DENOISE.md](docs/DENOISE.md)).
@@ -546,8 +548,12 @@ than the CPU ([docs/INSTALL.md](docs/INSTALL.md); how the speed is measured: [do
   faster-whisper and the multilingual models other than Large v3 Turbo and models trained for one language.
 - **Mixed-language audio (experimental):** for a recording in two languages, tick it under More options and pick
   the second language. Each stretch is written in whichever of the two it sounds like (faster-whisper only).
-- Translation into languages other than English is offered only by the optional
+- Automatic translation into languages other than English is offered only by the optional
   [AI tools](#ai-tools-for-a-finished-transcript-optional), as a bilingual SRT.
+- **File → Translate subtitles…** lets you type a translation beside an SRT, WebVTT or transcript JSON
+  without a model. **Ctrl+Enter** (**Command+Return** on Mac) keeps a line and advances. A moved file finds its draft. Editing the
+  source starts a new version that can reuse unchanged lines. **Save** creates a separate language-coded
+  SRT or VTT with the original times and no styles. [How to resume and export](docs/TRANSLATE_SUBTITLES.md).
 
 ### Languages of the app itself
 
@@ -612,11 +618,17 @@ elsewhere can be converted too.
   10), **Per-word timestamps**, **Output: English translation**, **Time range** (transcribe only part of a
   recording) and **Mixed-language audio**.
 - While a job runs, a line shows its progress and time left, with **Show in Queue**.
+- **Read along** lets you read and copy the draft while the job runs. The text may change.
 - The **Last result** card opens the files or their folder, opens the transcript viewer, saves a shareable
   page, opens the subtitles in Subtitle Edit (Windows) and shows the speed of the run.
 
 ### Queue (Transcription Queue)
 
+- **Add a folder** on Transcribe or Queue reviews up to 1,000 recordings. Include subfolders and skip
+  files with an existing transcript. Double-click a running or paused transcription to read the draft.
+- **Do next** puts a waiting transcription first. **Alt+Up** and **Alt+Down** move it one place for this
+  session. When lengths and speeds are known, the queue estimates a finish time. An estimate for only
+  some jobs says how many it covers.
 - Every job with one status (progress and time left while it runs), its language and elapsed time; the running job's **speed and time left** (faster-whisper) are below the list.
 - **Pause**, **Resume**, **Cancel**, **Re-run** and **Remove**, plus **Remove waiting** and
   **Re-run selected** for many rows at once. **Remove ended jobs** never deletes files.
@@ -659,7 +671,7 @@ a QR code for phones. Details: [From your phone, the local network and the API](
 
 ### Menus
 
-- **File:** Browse…, Recent files (the last 10), Open transcript viewer…, Search transcripts…, Convert transcript…, oTranscribe (import .otr → SRT, open its website), Statistics…, Work offline, Advanced settings…, Exit.
+- **File:** Browse…, Recent files (the last 10), Open transcript viewer…, Search transcripts…, Translate subtitles…, Convert transcript…, oTranscribe (import .otr → SRT, open its website), Statistics…, Work offline, Advanced settings…, Exit.
 - **View:** Light, Dark or System theme (System follows the operating system live on Windows and macOS), a chime when a job
   ends, and the interface language (**Interface language…**).
 - **Help:** Check for updates…, Check privacy…, Privacy policy, Usage statistics, Open log folder, Report a problem…, About.
@@ -689,11 +701,23 @@ replace, `Ctrl+S` save. On a Mac, use `Cmd` instead of `Ctrl`.
 
 Open a finished transcript with **Open transcript** (or **File → Open transcript viewer…**):
 
-- Opens as running text (**Reading view**); double-click a sentence to correct it.
+- Opens as running text (**Reading view**); double-click a sentence to play it when the recording is available, or to correct it when playback is unavailable.
   Untick **Reading view** to work with the lines. The app remembers your choice.
 - A list of segments with time, speaker and text, and a search box that filters it.
-- **Click a segment to play the media from there**, with the spoken word highlighted as it plays (playback uses
-  VLC; without it an **Open in system player** button appears).
+- **Click a segment to move there and double-click to play**, with the spoken word highlighted as it plays.
+  The built-in player can play sound without VLC. Install VLC to watch the video here too. If playback
+  is unavailable, look for **Open in system player**.
+- **Correct by ear** plays one line at a time. Press **Tab** to replay it and **Enter** (**Return** on Mac)
+  to keep your correction and move on. Reopen the same unchanged transcript after a crash to recover saved edits.
+- **Fix them too** applies a spelling correction to matching lines. Check the count first. You can undo
+  the group or remember the correction for future transcripts.
+- Right-click a line for **Change speaker on this line…**, or use **Export → Copy all marked lines with
+  times** to collect highlights, including lines hidden by a search.
+- Select up to five minutes of consecutive lines and choose **Read this part again…** from the right-click
+  menu. Try a local model and language just for this passage while the queue is idle. Compare both texts
+  before choosing **Use the new text**. Undo restores the old lines.
+- In **File → Search transcripts…**, if no line matches every word, **Closest passages (partial matches)**
+  can show up to three passages per transcript. Open a result at its first line. This works offline without a model.
 - **Word-confidence colours** show the words the model was unsure of.
 - Hover over a flagged line or select it with the keyboard to see why it was marked, then press **F8** for the next one.
 - **Edit** the text, **find and replace** (`Ctrl+F`; Persian spelling variants such as the half-space,
@@ -712,7 +736,11 @@ Open a finished transcript with **Open transcript** (or **File → Open transcri
 
 **Save shareable page** writes the transcript as **one `.html` file** that opens in any browser, offline:
 timestamps, speakers, chapters and a search box; click a word or a line to play the recording from there, with
-the spoken word highlighted. The media is linked, not copied, so keep the page next to the media file. The page
+the spoken word highlighted. With linked media, keep the page next to the media file. The link may
+reveal file and folder names. **Put the sound into the page** includes the entire selected soundtrack as
+an MP3, even if you transcribed only part of it. Anyone with the file can hear it. Check this choice
+before sharing. It starts ticked for known estimates up to 17 MB. Allow about 19 MB per hour plus
+the text, up to 200 MB. Open the saved page in a browser if a mail preview blocks playback. The page
 loads nothing from the internet.
 
 ## Speaker labels
@@ -737,7 +765,14 @@ Guide with screenshots: [transcripts with speaker labels](https://whisper-transc
 - Paste a link on the Transcribe tab, or use the **Download** tab, for any site
   [yt-dlp](https://github.com/yt-dlp/yt-dlp) supports: YouTube, X (Twitter), Facebook, Instagram, TikTok,
   Vimeo and many more.
-- **One video at a time.** A YouTube link that also names a playlist downloads only that video.
+- **Playlists and channels.** In the full edition, paste a playlist or channel link to see up to 500 videos. Choose up to
+  200 at a time. Previous downloads are marked. A YouTube link to a specific video that also names
+  a playlist downloads only that video.
+- Choose **Use the video’s own subtitles when available (skip the download)** for a transcript from a
+  matching creator track. Automatic captions do not count. Without a match, the usual download settings apply.
+- Repeated failures can pause a playlist. Resolve the problem and press **Resume**. At the next start
+  you can restore unfinished downloads from History. Check the restored queue before resuming paused downloads. Some links cannot be
+  saved, and an interrupted transfer may start again from the beginning.
 - YouTube needs a small JavaScript helper (Deno). It is bundled with the Windows and Mac builds and the Linux AppImage; in a source
   install, a YouTube link shows an **Install YouTube helper** button (about 42 MB, checksum-verified, no admin
   rights).
@@ -756,6 +791,10 @@ Guide with screenshots: [transcripts with speaker labels](https://whisper-transc
 Guide: [YouTube video to text](https://whisper-transcriber-suite.com/youtube-to-text/).
 
 ## Subtitled video from a link
+
+Long subtitles split automatically for the video. Word times help place the breaks. Without them the app
+estimates the timing. In the viewer, **Export → Short subtitles for video (.srt)** writes a separate file.
+**Subtitle Quality → Split long subtitles** changes the transcript itself and supports Undo.
 
 Tick **Make subtitled video** under **More options** on the Download tab: the app downloads the video, transcribes it and burns
 the subtitles in with ffmpeg, in one queued job. The result is `<title>-subbed.mp4`
@@ -785,6 +824,16 @@ whatever the computer is playing (Windows) ([docs/LIVE.md](docs/LIVE.md)).
 - **Microphone + computer sound** (Windows) takes down both sides at once and marks each line **Me** or
   **Computer**.
 - **Caption window** shows the newest lines in large text above other programs.
+- **★ Mark** or **F7** marks a moment about 1.5 seconds before the press, even if the words appear later.
+  Save as JSON to keep the marks.
+- In the full edition, **Show on phones** lets listeners scan a QR code on trusted Wi-Fi for read-only
+  captions. Closing the QR window or changing tabs keeps sharing on. **Stop sharing**, **Clear** or exit
+  ends the link. **Stop** gives readers up to three minutes to finish. Pressing **Start** again ends
+  sharing immediately. Choose **Show on phones** for a new link.
+- After **Stop**, **Save recording and make an accurate transcript** queues the recording with the
+  Transcribe model. A two-source mix can keep the **Me** and **Computer** labels. Overlaps can confuse them.
+  A single-source transcript also saves as Word, PDF, SRT or JSON. With **Keep the audio** off, the last
+  single recording stays until Clear, a new Start or exit, and can stay longer for recovery.
 - The sound is cut into chunks at natural pauses (at most 12 seconds by default), so words are rarely split in
   half. Silent chunks are never sent to the model.
 - Text follows speech by the pause (about half a second), the chunk length (2 to 12 seconds) and the model's
@@ -939,7 +988,9 @@ The app does use the network for:
 Cloud speech engines (Gemini API or Google Cloud Speech-to-Text) receive audio when you choose them.
 A remote AI provider can receive transcript text when you use it. The optional desktop finish webhook
 also sends transcript text if you select **Also send the transcript text**, even with a local engine and AI off.
-**File → Work offline** stops all of it. Every connection is listed in
+**File → Work offline** blocks outgoing online requests. It leaves local caption sharing available.
+**Show on phones** sends text, including earlier lines, over unencrypted HTTP. Anyone who can reach the
+link can read it. Use **Stop sharing** to end access. Text already displayed can stay on a phone. Every connection is listed in
 [docs/CONFIG.md](docs/CONFIG.md#network-use).
 
 | What | When | Turn it off |
@@ -1049,10 +1100,9 @@ output for MAXQDA, ATLAS.ti or NVivo (aTrain), or a full subtitle editor with ma
   Snap package; the other way is to install from source with a script.
 - Capturing the system audio in Live works on Windows only. Live does not tell individual speakers apart (with
   microphone and computer sound together it only marks each line Me or Computer) and does not translate.
-- Translation is to English only (and not with Large v3 Turbo, English-only models or a model trained for one
-  language); other languages only
-  through the optional AI tools.
-- One video per link: playlists download only the linked video.
+- Whisper's own translation is to English only (and not with Large v3 Turbo, English-only models or a model trained for one
+  language). For other languages, translate by hand or use the optional AI tools for a bilingual SRT.
+- A link to one video selects only that video, even in a playlist. Use the playlist link itself to choose up to 200 at once.
 - The web page and API run one job at a time and are meant for trusted networks.
 - Whisper can still invent or repeat text on very weak, noisy or overlapping speech; the quality aids reduce
   this but cannot remove it.
@@ -1159,7 +1209,7 @@ job, or right-click any finished job in the Queue → **Burn subtitles into vide
 ### Can it translate?
 
 Into English, yes, in the same pass (**Output: English translation**, not with Large v3 Turbo or a model trained for one language). Into other
-languages only through the optional AI tools, which write a bilingual SRT.
+languages, you can translate by hand in **Translate subtitles…** or use the optional AI tools, which write a bilingual SRT.
 
 ### Can it transcribe a live microphone or system audio?
 
@@ -1233,6 +1283,7 @@ For the Portable ZIP, delete its folder.
 Yes, optionally: **Advanced → Silence & noise → adaptive denoise** measures the noise first, cleans, in Auto strength, only when
 that helps, and goes back to the original if cleaning removed speech.
 When loud music covers the speech, **Separate voices from music first** in the same section tries to reduce the music.
+It keeps the original sound in passages it identifies as clear. The log reports how many seconds it cleaned.
 Leave it off for clear speech, where separation can remove words. The built-in option downloads a 30 MB model
 on first use. If Demucs is installed, the app tries it first. If separation fails, you get a warning and the
 app transcribes the recording itself.

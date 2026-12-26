@@ -2524,6 +2524,8 @@ class App(tk.Tk):
         f.add_command(label=_("Search transcripts..."), command=self._open_search_dialog)
         f.add_separator()
         f.add_command(label=_("Convert transcript..."), command=self.convert_transcript)
+        from app.dialogs.translate_subtitles import open_translation
+        f.add_command(label=_("Translate subtitles…"), command=lambda: open_translation(self))
         # oTranscribe round-trip: a secondary workflow most users never touch, so
         # one line here with its own submenu.
         otr = tk.Menu(f, tearoff=0)
@@ -3665,6 +3667,9 @@ class App(tk.Tk):
                 pass
             return
 
+        from app.dialogs.translate_subtitles import defer_close
+        if defer_close(self, self.on_exit):
+            return
         active = [t for t in self.queue if t.status not in ("finished", "cancelled", "error")]
         active_downloads = [
             t for t in self.download_queue if t.status not in ("finished", "cancelled", "error")
@@ -6704,16 +6709,18 @@ class App(tk.Tk):
         cfg = dict(self.app_config)
         active: list[TranscriptionTask] = []
         folder_batch = bool(tasks and getattr(tasks[0], "from_folder", False))
-        if sys.platform == "darwin" or folder_batch:
+        index_batch = folder_batch or len(tasks) > 1
+        if sys.platform == "darwin" or index_batch:
             active = [t for t in self.queue if t.status in ("waiting", "running", "paused")
-                      and (folder_batch or getattr(t, "queue_file_id", None) is None)]
+                      and (index_batch or getattr(t, "queue_file_id", None) is None)]
 
         def check() -> tuple[bool, str, str] | None:
-            from core.media_audio import check_added_files, recording_digest, repair_identity
+            from core.media_audio import check_added_files, start_recording_samples
             from core.task import cache_queue_identity
+            start_recording_samples(tasks)
             for source in [*active, *tasks]:
                 cache_queue_identity(source)
-                if folder_batch:
+                if index_batch:
                     from app.services.folder_scan import source_key
                     source.folder_source_key = source_key(source.file_path)
             if validate_source is not None and not validate_source():
@@ -6731,8 +6738,10 @@ class App(tk.Tk):
             from core.config import load_project_overrides
             folders: dict[str, str] = {}
             chapters = settings.get("auto_chapters_enabled", cfg.get("auto_chapters_enabled", True))
+            projects = {}
             for task in tasks:
                 project = load_project_overrides(task.file_path)
+                projects[task.file_path] = project
                 formats = output_formats_for(task, cfg.get("output_formats"), project=project)
                 task.checked_output_template = template
                 task.output_formats = formats
@@ -6745,17 +6754,9 @@ class App(tk.Tk):
                     folders.setdefault(os.path.normcase(folder), folder)
             result = check_output_folders_writable(list(folders.values()))
             if result[0]:
-                for task in tasks:
-                    if task.source_identity:
-                        try:
-                            path = Path(task.file_path)
-                            if repair_identity(path) == task.source_identity:
-                                task.source_digest = recording_digest(path)
-                        except OSError:
-                            pass
                 check_added_files(tasks)
                 for task in tasks:
-                    _find_saved_part(task, cfg, load_project_overrides(task.file_path))
+                    _find_saved_part(task, cfg, projects[task.file_path])
             if result[0] and validate_source is not None and not validate_source():
                 return None
             return result
@@ -6926,6 +6927,9 @@ class App(tk.Tk):
                 stamp = completed.get(download_guard.norm(file_path))
                 if stamp is not None:
                     task.source_identity = stamp[2], stamp[3], stamp[1]
+                    evidence = getattr(source_download, "completed_sample", None)
+                    if evidence and evidence[:2] == (download_guard.norm(file_path), tuple(stamp)):
+                        task.source_digest = evidence[2]
             else:
                 try:
                     task.source_identity = repair_identity(Path(file_path))
@@ -6965,7 +6969,7 @@ class App(tk.Tk):
             # download row is handed back instead of mirroring a run that
             # will never happen.
             changed = source_download is not None and (
-                task.source_identity is None or not source_unchanged(task)
+                task.source_identity is None or not source_unchanged(task, quick=True)
             )
             if getattr(source_download, "translate_to_english", False):
                 # The worker checks the actual model again if it changed
@@ -7431,6 +7435,9 @@ class App(tk.Tk):
             nt.repair_name = getattr(t, "repair_name", None)
             nt.repair_identity = getattr(t, "repair_identity", None)
             nt.repair_digest = getattr(t, "repair_digest", "")
+            if nt.repair_name:
+                nt.source_identity = getattr(t, "source_identity", None)
+                nt.source_digest = getattr(t, "source_digest", "")
             if getattr(t, "language", None):
                 nt.language = t.language
             nt.languages = getattr(t, "languages", None)
@@ -7628,7 +7635,7 @@ class App(tk.Tk):
         def enqueue_if_unchanged(valid: bool, selection: tuple[str, str]) -> None:
             if not current() or not _model_still_ready(self, selection):
                 return
-            if valid and missing_input_file(task.file_path) and source_unchanged(fresh):
+            if valid and missing_input_file(task.file_path) and source_unchanged(fresh, quick=True):
                 _queue_approved(self, fresh)
                 self.refresh()
             else:

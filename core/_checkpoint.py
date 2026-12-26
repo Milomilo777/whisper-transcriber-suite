@@ -835,6 +835,7 @@ def write_checkpoint(
     protect_foreign: bool = False,
     keep_previous: bool = False,
     published_receipts: list[str] | None = None,
+    published_digests: dict[str, bytes] | None = None,
     source_identity: os.stat_result | None | Literal["auto"] = "auto",
 ) -> Path:
     """Atomically persist a checkpoint.
@@ -929,6 +930,15 @@ def write_checkpoint(
             # resume sees the same string; the file is machine-read only.
             json.dump(payload, f, ensure_ascii=True)
             _flush_to_disk(f)
+        # Server uploads can retire this exact write after partial export.
+        # If comparison is unavailable the checkpoint must still be saved.
+        if receipt and published_digests is not None:
+            published_digests.clear()
+            try:
+                with tmp.open("rb") as staged:
+                    published_digests[resume_id] = hashlib.file_digest(staged, "sha256").digest()
+            except OSError:
+                logger.warning("Could not fingerprint progress for server cleanup")
         # Two writers can still legitimately race AT the rename itself
         # (two app instances resuming the same source at nearly the same
         # moment): on Windows a destination mid-replace by one thread can
@@ -1126,7 +1136,8 @@ def delete_checkpoint(source_path: str, *, expected_resume_id: str = "", expecte
         logger.warning("Could not delete checkpoint %s: %s", path, e)
 
 
-def retire_archived_partial(source_path: str, owner: str, receipt: str, digest: bytes) -> None:
+def retire_archived_partial(source_path: str, owner: str, receipt: str,
+                            checkpoint_digest: bytes, digest: bytes) -> None:
     """Retire staged server progress only when its cues match the verified archive."""
     from .writers.srt import write
 
@@ -1134,7 +1145,12 @@ def retire_archived_partial(source_path: str, owner: str, receipt: str, digest: 
         return
     path = checkpoint_path(source_path)
     with _checkpoint_lock(path):
-        data = load_checkpoint(source_path)
+        # Distinct raw text, words or metadata can render to the same SRT.
+        # Authenticate the complete write before comparing its rendered cues.
+        raw = path.read_bytes()
+        if hashlib.sha256(raw).digest() != checkpoint_digest:
+            return
+        data = json.loads(raw)
         if (not data or data.get("source_path") != os.path.abspath(source_path)
                 or data.get("owner_run_id") != owner or data.get("resume_id") != receipt):
             return
