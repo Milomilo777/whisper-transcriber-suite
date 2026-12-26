@@ -28,6 +28,7 @@ import weakref
 import urllib.error
 import urllib.request
 from collections.abc import Container, Iterator
+from concurrent.futures import Future
 
 from core import distribution, download_guard, offline
 from core.keep_awake import keep_awake
@@ -1955,6 +1956,10 @@ def _recover_download(row: dict[str, Any], holds: dict[str, object]) -> VideoDow
 class DownloadService:
     def __init__(self, app: "App") -> None:
         self.app = app
+        self._queue_write: Future[list[int]] | None = None
+        self._saving: dict[VideoDownloadTask, str] = {}
+        self._removed: set[VideoDownloadTask] = set()
+        self._retry_save = 0.0
 
     def _refused_store_policy(
         self, task: "VideoDownloadTask | None" = None, generation: int | None = None,
@@ -2328,7 +2333,7 @@ class DownloadService:
                 active.transcribe_language = task.transcribe_language
                 active.translate_to_english = task.translate_to_english
                 active.queue_options_dirty = True
-                self.save_queue()
+                app.refresh_download_queue()
             self._select_download(active)
             used()
             return True
@@ -2877,16 +2882,55 @@ class DownloadService:
         app.refresh_download_queue()
         self.process_queue()
 
-    def save_queue(self) -> None:
-        """Called before painting a changed queue. Progress ticks do no I/O."""
+    def _accept_write(self) -> None:
+        """Apply a committed snapshot on Tk. Edits made since submission stay dirty."""
+        write, self._queue_write = self._queue_write, None
+        assert write is not None
+        try:
+            rows = write.result()
+        except Exception:
+            for task in self._saving:
+                task.queue_options_dirty = True
+            if not self._retry_save:
+                logger.warning("Could not save the download queue")
+                self.app.log(for_person(_("Could not save the download queue. Retrying."), problem=True))
+            self._retry_save = time.monotonic() + 1
+        else:
+            self._retry_save = 0
+            live = set(self.app.download_queue)
+            for (task, state), row in zip(self._saving.items(), rows):
+                if row:
+                    task.history_id = row
+                task.saved_queue_state = state if row else ""
+                if not row and state == task.status == "waiting":
+                    # A clear or terminal event won. Keep the request visible,
+                    # but only an explicit Resume may create a replacement.
+                    task.status, task.paused = "paused", True
+                if state == "cancelled" or not row:
+                    self._removed.discard(task)
+                elif task not in live:
+                    # Removed while the first INSERT was blocked. Retire the
+                    # newly assigned ID even if the queue is already empty.
+                    self._removed.add(task)
+        finally:
+            self._saving.clear()
+
+    def save_queue(self, *, wait: bool = True) -> None:
+        """One writer at a time. Only an explicit flush waits for its receipt."""
+        if self._queue_write is not None:
+            if not wait and not self._queue_write.done():
+                return
+            self._accept_write()
+        if not wait and self._retry_save and time.monotonic() < self._retry_save:
+            return
         history = _app_attr(self.app, "history")
         if history is None:
             return
-        tasks = []
+        tasks = {}
         changes = []
         try:
-            for task in self.app.download_queue:
-                state = task.status
+            for task in [*self.app.download_queue, *self._removed]:
+                state = "cancelled" if task in self._removed else task.status
                 if state == "running":
                     if not task.queue_options_dirty or not task.history_id:
                         continue
@@ -2894,6 +2938,8 @@ class DownloadService:
                     continue
                 elif state == task.saved_queue_state and not task.queue_options_dirty:
                     continue
+                if state == "paused" and task.history_id and not task.saved_queue_state:
+                    continue  # a cleared pause has no row left to update
                 if state == "cancelled" and not task.saved_queue_state:
                     continue
                 if not _public_link(task.url):
@@ -2904,17 +2950,40 @@ class DownloadService:
                 except (AttributeError, TypeError, ValueError):
                     logger.warning("Could not save a download's options")
                     continue
-                tasks.append(task)
-                changes.append((task.history_id, task.url, task.title, task.folder, task.format_label,
+                tasks[task] = state
+                row = 0 if state == "waiting" and not task.saved_queue_state else task.history_id
+                changes.append((row, task.url, task.title, task.folder, task.format_label,
                                 state, options))
-            if changes:
-                for task, change, row in zip(tasks, changes, history.queue_downloads(changes)):
-                    if row:
-                        task.history_id = row
-                    task.saved_queue_state = change[5] if row else ""
-                    task.queue_options_dirty = False
         except Exception:
             logger.warning("Could not save the download queue")
+            return
+        if not changes:
+            self._retry_save = 0
+            return
+        from core._threads import safe_thread
+
+        self._saving = tasks
+        for task in tasks:
+            task.queue_options_dirty = False
+        result = self._queue_write = Future[list[int]]()
+
+        def write() -> None:
+            try:
+                result.set_result(history.queue_downloads(changes))
+            except Exception as exc:
+                result.set_exception(exc)
+
+        try:
+            safe_thread(write, name="download-queue-save")
+        except Exception as exc:
+            result.set_exception(exc)
+        if wait:
+            self._accept_write()
+
+    def flush_pending_queue(self) -> None:
+        """An immediate exit after removing the last row has no active-job prompt."""
+        if self._queue_write is not None or self._retry_save or self._removed:
+            self.save_queue()
 
     def save_before_exit(self) -> None:
         """Retry dirty writes, then check that History still holds the promised jobs."""
@@ -3134,11 +3203,20 @@ class DownloadService:
         # Don't start a new download once shutdown has begun (Audit P2-5).
         if getattr(app, "_closing", False):
             return
+        if self._queue_write is not None or self._retry_save:
+            if self._queue_write is not None and not self._queue_write.done():
+                return
+            if self._queue_write is None and time.monotonic() < self._retry_save:
+                return
+            # Collect the receipt and paint a pause if History was cleared.
+            app.refresh_download_queue()
+            if self._queue_write is not None or self._retry_save:
+                return
         if app.download_current or time.monotonic() < self._next_download:
             return
         task = next((t for t in app.download_queue
                      if t.status == "waiting" and not _awaits_media(t, app.download_queue)), None)
-        if not task:
+        if not task or getattr(task, "queue_options_dirty", False):
             return
         if getattr(task, "from_playlist", False) and offline.is_offline():
             self._hold_playlist("offline")

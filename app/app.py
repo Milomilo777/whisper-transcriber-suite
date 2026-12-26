@@ -3734,6 +3734,9 @@ class App(tk.Tk):
 
         if waiting_for_translation():
             return
+        service = _inst_attr(self, "download_service")
+        if isinstance(service, DownloadService):
+            service.flush_pending_queue()
         active = [t for t in self.queue if t.status not in ("finished", "cancelled", "error")]
         active_downloads = [
             t for t in self.download_queue if t.status not in ("finished", "cancelled", "error")
@@ -9690,7 +9693,7 @@ class App(tk.Tk):
     def refresh_download_queue(self) -> None:
         service = _inst_attr(self, "download_service")
         if isinstance(service, DownloadService):
-            service.save_queue()
+            service.save_queue(wait=False)
         from app.widgets.tabs import download_status_label, missing_parts_text, task_status_label
 
         from app.i18n import current_language
