@@ -19,13 +19,13 @@ APP = pathlib.Path(__file__).resolve().parents[2] / "app"
 # must be the default. The value is what ``default=`` has to be.
 DESTRUCTIVE = {
     ("app/dialogs/viewer_ear.py", "'Unsaved transcript edits'"): "no",  # discard the typing
-    ("app/dialogs/translate_subtitles.py", "'Discard changes?'"): "no",
     ("app/app.py", "title"): "no",                    # switch engine; exit with queued tasks
     ("app/app.py", "'Cancel transcription?'"): "no",
     ("app/app.py", "'Cancel download?'"): "no",
     ("app/app.py", "'Stop web access'"): "no",        # stops server and cancels active server jobs
     ("app/dialogs/advanced.py", "title"): "no",       # move storage folder
     ("app/dialogs/advanced.py", "'Advanced settings'"): "no",          # close without saving the changes
+    ("app/dialogs/translate_subtitles.py", "'Discard changes?'"): "no",
     ("app/dialogs/transcript_viewer.py", "'Discard changes?'"): "no",  # text being typed
     ("app/dialogs/transcript_viewer.py", "'Transcript changed on disk'"): "no",   # overwrite
     ("app/dialogs/transcript_viewer.py", "'Open in Subtitle Edit'"): "no",        # outdated subtitle
@@ -42,7 +42,6 @@ DESTRUCTIVE = {
 # "Yes" is the helpful, harmless answer (open, save, download, show, continue).
 HARMLESS = {
     ("app/dialogs/viewer_recovery.py", "'Unsaved transcript edits'"),  # restore as one edit
-    ("app/dialogs/translate_subtitles.py", "'Translate subtitles…'"),  # new copy with original lines
     ("app/app.py", "'Convert transcript'"),
     ("app/app.py", "'Open transcript'"),
     ("app/app.py", "'Offline mode is on'"),
@@ -57,6 +56,7 @@ HARMLESS = {
     ("app/app.py", "'Locate file…'"),                          # Yes = queue a separate run
     ("app/dialogs/model_download.py", "title"),
     ("app/dialogs/transcript_viewer.py", "'Unsaved transcript edits'"),   # Yes = save
+    ("app/dialogs/translate_subtitles.py", "'Translate subtitles…'"),  # new copy with original lines
     ("app/dialogs/transcript_viewer.py", "'Bilingual subtitle'"),
     ("app/dialogs/transcript_viewer.py", "'Unsaved edits'"),              # Yes = save
     ("app/dialogs/transcript_viewer.py", "'Remove fillers'"),             # an edit, not saved yet
