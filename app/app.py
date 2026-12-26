@@ -1854,6 +1854,9 @@ class App(tk.Tk):
     queue_clear_btn: "ttk.Button"  # "Remove ended jobs", while there is one
     queue_repair_row: "ttk.Frame"  # the repair buttons under a failed job's reason
     queue_detail_var: tk.StringVar  # how fast the selected job runs or ran
+    queue_estimate_var: tk.StringVar
+    queue_estimate_label: ttk.Label
+    queue_next_btn: ttk.Button
     queue_detail_label: "ttk.Label"
     queue_status_line: "ttk.Frame"  # the last words and the processor, while a job runs
     queue_failure_var: tk.StringVar
@@ -7034,6 +7037,8 @@ class App(tk.Tk):
             m.add_command(label=_("Resume"), command=lambda: self.resume(task))
         if states["cancel"]:
             m.add_command(label=_("Cancel"), command=lambda: self.cancel(task))
+        if task.status == "waiting":
+            m.add_command(label=_("Do next"), command=lambda: self.move_waiting(0, task))
         if task.status == "waiting" and states["remove"]:
             m.add_command(label=_("Remove"), command=lambda: self.remove_task(task))
         if task.status in ("finished", "cancelled", "error"):
@@ -7304,6 +7309,7 @@ class App(tk.Tk):
             # Continue with the options the interrupted run started with.
             task_settings.inherit(nt, t)
             nt.resume = True
+            nt.media_seconds = getattr(t, "media_seconds", None)
             nt.retry_output_id = getattr(t, "retry_output_id", "")
             nt.preserve_existing_run = getattr(t, "preserve_existing_run", False)
             nt.open_when_done = getattr(t, "open_when_done", False)
@@ -8159,6 +8165,19 @@ class App(tk.Tk):
             self._bulk_rerun(tasks)
         self._update_queue_action_bar()
 
+    def move_waiting(self, direction: int, task: TranscriptionTask | None = None) -> str:
+        from app.domain.queue_estimate import move_waiting
+
+        if task is None:
+            selected = self._selected_tasks()
+            if len(selected) != 1:
+                return "break"
+            task = selected[0]
+        if move_waiting(self.queue, task, direction):
+            self.refresh()
+            self.show_task_in_queue(task)
+        return "break"
+
     def _update_queue_action_bar(self) -> None:
         """Enable/disable the Queue action-bar buttons for the selection.
 
@@ -8182,6 +8201,10 @@ class App(tk.Tk):
         from app.widgets.tabs import queue_result_task, resume_pending, show_in_order
 
         order: list[tuple[Any, bool]] = []
+        next_button = _inst_attr(self, "queue_next_btn")
+        if next_button is not None:
+            chosen = self._selected_tasks()
+            order.append((next_button, len(chosen) == 1 and chosen[0].status == "waiting"))
         hint = _inst_attr(self, "queue_select_hint")
         if hint is not None:
             order.append((hint, not self._selected_tasks()))
@@ -8220,6 +8243,20 @@ class App(tk.Tk):
         var = _inst_attr(self, "queue_detail_var")
         if var is None:
             return  # absent on test doubles
+        estimate_var = _inst_attr(self, "queue_estimate_var")
+        if estimate_var is not None:
+            from datetime import datetime
+            from app.domain.queue_estimate import summary
+            try:
+                estimate = summary(self.queue, _inst_attr(self, "_queue_rates", {}),
+                                   self.transcription_service.worker_limit(), datetime.now(),
+                                   bool(self.app_config.get("diarization_enabled")))
+            except Exception:
+                logger.debug("Queue estimate unavailable", exc_info=True)
+                estimate = ""
+            if estimate_var.get() != estimate:
+                estimate_var.set(estimate)
+                show_in_slot(self.queue_estimate_label, bool(estimate), fill="x")
         line = queue_detail_line(self._selected_tasks(), _inst_attr(self, "workers"))
         if var.get() != line:
             var.set(line)
@@ -10893,6 +10930,10 @@ class App(tk.Tk):
                 _queue_approved(self, task)
                 remember(name, identity, span)
                 enqueued += 1
+            if enqueued and _inst_attr(self, "queue_estimate_var") is not None:
+                from app.domain.queue_estimate import restore_lengths
+                restored = self.queue[-enqueued:]
+                self._run_input_check(lambda: restore_lengths(restored), lambda result: None)
             self.refresh()
             line = f"Re-enqueued {enqueued} interrupted transcription(s)"
             self.log(for_details(line + (f" ({resumed} will resume from checkpoint)" if resumed else "")))

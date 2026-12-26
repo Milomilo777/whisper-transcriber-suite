@@ -4066,6 +4066,12 @@ class TranscriptionService:
                     app.note_job_success()
             except Exception:  # noqa: BLE001
                 logger.exception("Could not count the finished job")
+        if newly_finished:
+            try:
+                from app.domain.queue_estimate import remember
+                remember(app.__dict__.setdefault("_queue_rates", {}), task)
+            except Exception:
+                logger.debug("Cannot estimate from this run", exc_info=True)
         desktop_alert.job_ended(app, task)
         app.update_overall_progress()
         if not any(

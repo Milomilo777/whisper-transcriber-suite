@@ -2191,6 +2191,11 @@ def build_queue_tab(app: "App", parent: ttk.Frame) -> None:
     ttk.Label(app.overall_row, textvariable=app.overall_var).pack(side="left", padx=(0, 8))
     app.pb = ttk.Progressbar(app.overall_row, length=px(400))
     app.pb.pack(side="left", fill="x", expand=True)
+    estimate_slot = ttk.Frame(below)
+    estimate_slot.pack(fill="x")
+    app.queue_estimate_var = tk.StringVar(master=parent)
+    app.queue_estimate_label = ttk.Label(estimate_slot, textvariable=app.queue_estimate_var,
+                                         foreground=tokens.themed(tokens.TEXT_MUTED))
 
     # What the running job writes just now, and the processor: only while one runs.
     status_slot = ttk.Frame(below)
@@ -2207,6 +2212,8 @@ def build_queue_tab(app: "App", parent: ttk.Frame) -> None:
     bind_context_menu(app.tree, app.menu_row)
     # Double-click on a finished row -> its transcript (App.queue_row_double_click).
     app.tree.bind("<Double-Button-1>", app.queue_row_double_click)
+    app.tree.bind("<Alt-Up>", lambda event: app.move_waiting(-1))
+    app.tree.bind("<Alt-Down>", lambda event: app.move_waiting(1))
     app.row_map = {}
 
     # R2 — the per-task action bar. The right-click context menu is not discoverable for a
@@ -2218,6 +2225,7 @@ def build_queue_tab(app: "App", parent: ttk.Frame) -> None:
     action_bar = ttk.Frame(filled)
     action_bar.pack(fill="x", padx=10, pady=(0, 6), before=tree_frame)
     app.queue_action_bar = action_bar
+    app.queue_next_btn = ttk.Button(action_bar, text=_("Do next"), command=lambda: app.move_waiting(0))
     # The finished job's result (queue_result_task) first: it is what the list is for.
     app.queue_result_buttons = {
         "view": ttk.Button(action_bar, text=_("Open transcript"), command=app._action_bar_view_transcript,
