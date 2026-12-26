@@ -1454,8 +1454,12 @@ def _saved_media_stamp(saved: Any, path: str) -> list[int] | None:
     now = _media_stamp(path)
     if now is None or not isinstance(saved, list) or len(saved) != len(now):
         return None
-    # FAT, exFAT and shares can number an unchanged file anew at each mount.
-    same = saved_stamp(saved) == now or (saved[2:] == now[2:] and not keeps_file_identity(path))
+    # FAT, exFAT and shares can number an unchanged file anew at remount.
+    # A different file ID on the same device can be an actual replacement,
+    # even when the size and modification time were copied exactly.
+    previous = saved_stamp(saved)
+    same = previous == now or (previous[0] != now[0] and previous[2:] == now[2:]
+                               and not keeps_file_identity(path))
     return now if same else None
 
 
