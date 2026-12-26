@@ -1107,8 +1107,11 @@ def build_live_tab(app: Any, parent: Any) -> None:
     actions.add(ttk.Button(actions, text=_("Copy all"), command=lambda: _copy(app)))
     actions.add(ttk.Button(actions, text=_("Caption window"), command=lambda: _open_captions(app)))
     if not distribution.is_store_build():
-        actions.add(ttk.Button(actions, text=_("Show on phones"), command=lambda: _open_phones(app)))
-        parent.bind("<Unmap>", lambda _event: _close_phones(app), add="+")
+        phones = ttk.Frame(actions)
+        app.live_phone_btn = ttk.Button(phones, text=_("Show on phones"), command=lambda: _open_phones(app))
+        app.live_phone_btn.pack(side="left")
+        app.live_end_share = ttk.Button(phones, text=_("Stop sharing"), command=lambda: _close_phones(app))
+        actions.add(phones)
     actions.add(ttk.Button(actions, text=pgettext("button", "Clear"), command=lambda: _clear(app)))
 
     # The sound library asks the sound service of the system while it is imported, and that
@@ -1468,7 +1471,9 @@ def _start_session(app: Any, mode: str) -> None:
     from core.live_model import main_model_identity
 
     _expire_take(app)
-    _close_phones(app)
+    app._live_session_start_line = len(app.live_lines)
+    if getattr(app, "_live_phones", None) is not None:
+        app._live_phones.resume()
     app.live_status_var.set(_("Loading the speech model…"))
     if getattr(app, "live_gap_label", None) is not None:
         try:
@@ -1783,7 +1788,6 @@ def _prepare_live_model(app: Any, language: str | None) -> str | None:
 
 
 def _started(app: Any, transcriber: Any, session: Any) -> None:
-    app._live_session_start_line = len(app.live_lines)
     if getattr(app, "_live_cancel_pending", False) or _exit_in_progress(app):
         # The user hit Stop while the model was still loading (see
         # _stop). Tear this session down immediately instead of
@@ -1825,6 +1829,8 @@ def _started(app: Any, transcriber: Any, session: Any) -> None:
 
 def _start_failed(app: Any, error: Exception, mode: str = "") -> None:
     app._live_cancel_pending = False
+    if getattr(app, "_live_phones", None) is not None:
+        app._live_phones.stopped()
     app.live_session = None
     app.live_transcriber = None
     _set_running(app, False)
@@ -2668,13 +2674,16 @@ def _open_phones(app: Any) -> None:
     from app.widgets.live_share_window import PhoneWindow
 
     if app._live_phones is not None:
+        app._live_phones.window.deiconify()
         app._live_phones.window.lift()
         return
     phones = app._live_phones = PhoneWindow(app)
+    if hasattr(app, "live_end_share"):
+        app.live_end_share.pack(side="left", padx=(tokens.SPACE_SM, 0))
     start = getattr(app, "_live_session_start_line", 0)
     for text, language in zip(app.live_lines[start:], app._live_languages[start:]):
         phones.publish(text, language)
-    if app.live_session is None:
+    if app.live_session is None and getattr(app, "_live_startup", None) is None:
         phones.stopped()
 
 
@@ -3066,7 +3075,9 @@ def _clear(app: Any) -> None:
             app.live_status_var.set(_("Could not save the transcript"))
             return
     _expire_take(app)
-    _close_phones(app)
+    app._live_session_start_line = len(app.live_lines)
+    if getattr(app, "_live_phones", None) is not None:
+        app._live_phones.resume()
     app._live_languages = []
     if session is not None:
         visible_start = getattr(app, "_live_session_start_line", 0)

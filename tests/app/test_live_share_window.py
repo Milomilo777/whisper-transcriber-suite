@@ -14,7 +14,7 @@ def test_phone_window_timing_and_shutdown(monkeypatch):
     except tk.TclError:
         pytest.skip("Tk display required")
     app.withdraw()
-    monkeypatch.setattr(live_share, "_address", lambda: "127.0.0.1")
+    monkeypatch.setattr(live_share, "_addresses", lambda: ["127.0.0.1"])
     try:
         win = app._live_phones = phones.PhoneWindow(app)
         end = time.monotonic() + HANG_TIMEOUT
@@ -35,6 +35,12 @@ def test_phone_window_timing_and_shutdown(monkeypatch):
         assert not win.hint.winfo_manager()
         win.stopped()
         assert 175 < win.deadline - time.monotonic() <= 180
+        link = win.share.url
+        win.window.tk.call(win.window.protocol("WM_DELETE_WINDOW"))
+        assert app._live_phones is win and win.window.state() == "withdrawn"
+        win.resume()
+        assert not win.deadline and win.share.url == link
+        win.stopped()
         win.deadline -= 181
         win.window.after_cancel(win.timer)
         win._poll()

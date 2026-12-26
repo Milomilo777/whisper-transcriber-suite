@@ -11,7 +11,7 @@ from core import live_share as share
 
 @pytest.fixture
 def service(monkeypatch):
-    monkeypatch.setattr(share, "_address", lambda: "127.0.0.1")
+    monkeypatch.setattr(share, "_addresses", lambda: ["127.0.0.1"])
     monkeypatch.setattr(share, "_private", lambda ip: ip == "127.0.0.1")
     server = share.CaptionShare()
     server.start()
@@ -64,7 +64,8 @@ def test_stop_with_idle_reader(service):
 def test_hotspot_without_gateway(monkeypatch):
     monkeypatch.setattr(socket, "getaddrinfo", lambda *a: [
         (0, 0, 0, "", (ip, 0)) for ip in ("127.0.0.1", "203.0.113.1", "192.168.43.2")])
-    assert share._address() == "192.168.43.2"
+    monkeypatch.setattr(share, "primary_lan_ip", lambda: "")
+    assert share._addresses()[0] == "192.168.43.2"
     assert not any(map(share._private, ["0.0.0.0", "127.0.0.1", "172.32.0.1", "169.254.0.3"]))
 
 
@@ -104,3 +105,36 @@ def test_catch_up_and_bound_connections(service):
         assert not server.verify_request(object(), ("127.0.0.1", 1000))
     finally:
         server.clients = saved
+
+
+def test_resume_keeps_link_and_resets_even_at_same_cursor(service):
+    service.publish("می‌روم", "fa")
+    link = service.url
+    service.resume()
+    service.publish("ใหม่", "th")
+    assert service.url == link
+    for cursor in (0, 1):
+        data = json.loads(service.read(cursor))
+        assert data["reset"] and data["lines"] == [["ใหม่", "th", "ltr"]]
+        assert not json.loads(service.read(data["next"]))["lines"]
+
+
+def test_route_first_then_other_private_addresses(monkeypatch):
+    monkeypatch.setattr(share, "primary_lan_ip", lambda: "192.168.1.4")
+    monkeypatch.setattr(share.sys, "platform", "win32")
+    monkeypatch.setattr(socket, "getaddrinfo", lambda *args: [
+        (0, 0, 0, "", (ip, 0)) for ip in ("172.19.0.1", "203.0.113.1", "192.168.1.4")])
+    assert share._addresses() == ["192.168.1.4", "172.19.0.1"]
+
+
+def test_reader_count_is_recent_devices(service, monkeypatch):
+    url = urlsplit(service.url)
+    client = http.client.HTTPConnection(url.netloc, timeout=2)
+    for _ in range(2):
+        client.request("GET", url.path + "lines?after=0")
+        client.getresponse().read()
+    client.close()
+    assert service.readers() == 1
+    now = time.monotonic()
+    monkeypatch.setattr(time, "monotonic", lambda: now + 20)
+    assert service.readers() == 0

@@ -117,8 +117,10 @@ During Live, choose **Show on phones** beside **Caption window**. On the
 same trusted Wi-Fi, scan the QR code or use **Copy phone link**. A private
 IPv4 network is enough, including a phone hotspot without internet. Guest
 networks can isolate devices. If nobody connects for 20 seconds the
-window suggests checking the firewall. With several network adapters the
-address may belong to another network.
+window suggests checking the firewall. The default route comes first. If you
+have several private addresses, choose the Wi-Fi address in the window.
+Changing it creates a new link. The count estimates how many devices
+are reading, using distinct addresses seen in the last 12 seconds.
 
 Anyone who can reach the computer from a private network and has the link
 can read this session's captions, including earlier lines. HTTP is
@@ -127,9 +129,11 @@ only where everyone agrees. The page has no uploads or audio. It follows
 new lines until you scroll back. Use **A−**, **A+** or **◐** to change
 the display. The page catches up after a short disconnection.
 
-**Stop sharing**, closing the QR window, leaving the Live tab, **Clear**,
-a new **Start** or quitting ends the link. After **Stop**, readers have
-three minutes to finish. Already displayed text can remain on their
+Closing the QR window or switching tabs keeps sharing on. **Stop sharing**,
+**Clear** or quitting ends the link. After **Stop**, readers have three
+minutes to finish. Starting again within that time keeps the link and
+replaces the previous captions. A warning symbol and dimmed text mean
+the page lost contact. Already displayed text can remain on readers’
 screens. Each new link has a fresh key. Up to 100 connections can read
 at once. This feature is absent from the Microsoft Store edition.
 

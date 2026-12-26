@@ -1,4 +1,4 @@
-"""A private caption link, active only while this window is open."""
+"""A private caption link, kept until sharing ends."""
 from __future__ import annotations
 
 import queue
@@ -7,6 +7,7 @@ import time
 import tkinter as tk
 from tkinter import ttk
 from typing import Any
+from urllib.parse import urlsplit
 
 from app import rtl_layout
 from app.dpi import scaled
@@ -25,14 +26,17 @@ class PhoneWindow:
         self.window = win = tk.Toplevel(app)
         win.title(_("Show on phones"))
         win.transient(app)
-        win.protocol("WM_DELETE_WINDOW", self.close)
-        win.bind("<Escape>", lambda _event: self.close())
+        win.protocol("WM_DELETE_WINDOW", win.withdraw)
+        win.bind("<Escape>", lambda _event: win.withdraw())
         win.bind("<Destroy>", lambda event: self.close() if event.widget is win else None)
         pad = tokens.SPACE_MD
         self.note = ttk.Label(win, wraplength=scaled(win, 380), text=_(
             "Scan on the same Wi-Fi. Anyone with this link can read this session’s captions."
         ))
         self.note.pack(padx=pad, pady=pad)
+        self.network = ttk.Combobox(win, state="readonly")
+        rtl_layout.keep_ltr(self.network)
+        self.network.bind("<<ComboboxSelected>>", self._switch)
         self.qr = ttk.Label(win)
         self.qr.pack()
         self.link = ttk.Entry(win, state="readonly", width=44)
@@ -49,19 +53,37 @@ class PhoneWindow:
         self.started = 0.
         self.hinted = False
         self.timer = win.after(100, self._poll)
+        self._launch("")
+
+    def _switch(self, _event: Any) -> None:
+        address = self.network.get()
+        if address == urlsplit(self.share.url).hostname:
+            return
+        self.network.configure(state="disabled")
+        self.copy.configure(state="disabled")
+        self.link.configure(state="normal")
+        self.link.delete(0, "end")
+        self.link.configure(state="readonly")
+        self.qr.configure(image="")
+        self.started = 0.
+        self._launch(address)
+
+    def _launch(self, address: str) -> None:
         try:
-            threading.Thread(target=self._start, daemon=True, name="live-share-start").start()
+            threading.Thread(target=self._start, args=(address,), daemon=True, name="live-share-start").start()
         except RuntimeError:
             self.result.put(None)
 
-    def _start(self) -> None:
+    def _start(self, address: str) -> None:
         try:
             if self.closed.is_set():
                 return
-            self.share.start()
+            if address:
+                self.share.stop(keep_lines=True)
+            self.share.start(address)
             self.result.put(qr_png_base64(self.share.url, scale=6, border=4))
         except Exception:
-            self.share.stop()
+            self.share.stop(keep_lines=True)
             self.result.put(None)
         finally:
             if self.closed.is_set():
@@ -82,15 +104,12 @@ class PhoneWindow:
         else:
             if image is None:
                 self.note.configure(text=_("Could not start web access"))
-                return
-            self.started = time.monotonic()
-            self.link.configure(state="normal")
-            self.link.insert(0, self.share.url)
-            self.link.configure(state="readonly")
-            self.copy.configure(state="normal")
-            if image:
-                self.photo = tk.PhotoImage(master=self.window, data=image)
-                self.qr.configure(image=self.photo)
+                self.network.configure(state="readonly")
+            else:
+                self._display(image)
+        button = getattr(self.app, "live_phone_btn", None)
+        if button is not None and self.started:
+            button.configure(text=_("Phones reading: {count}", count=self.share.readers()))
         if self.share.connected.is_set():
             if self.hinted:
                 self.hint.pack_forget()
@@ -98,7 +117,26 @@ class PhoneWindow:
         elif self.started and not self.hinted and time.monotonic() - self.started >= 20:
             self.hint.pack(padx=tokens.SPACE_MD, pady=tokens.SPACE_MD)
             self.hinted = True
-        self.timer = self.window.after(250, self._poll)
+        self.timer = self.window.after(500, self._poll)
+
+    def _display(self, image: str) -> None:
+        self.note.configure(text=_("Scan on the same Wi-Fi. Anyone with this link can read this session’s captions."))
+        if len(self.share.addresses) > 1:
+            self.network.configure(values=self.share.addresses, state="readonly")
+            self.network.set(urlsplit(self.share.url).hostname or "")
+            self.network.pack(before=self.qr, pady=(0, tokens.SPACE_MD))
+        self.started = time.monotonic()
+        self.link.configure(state="normal")
+        self.link.insert(0, self.share.url)
+        self.link.configure(state="readonly")
+        self.copy.configure(state="normal")
+        if image:
+            self.photo = tk.PhotoImage(master=self.window, data=image)
+            self.qr.configure(image=self.photo)
+
+    def resume(self) -> None:
+        self.deadline = 0.
+        self.share.resume()
 
     def publish(self, text: str, language: str) -> None:
         self.share.publish(text, language)
@@ -116,6 +154,9 @@ class PhoneWindow:
         except RuntimeError:
             self.share.stop()
         try:
+            if hasattr(self.app, "live_phone_btn"):
+                self.app.live_phone_btn.configure(text=_("Show on phones"))
+                self.app.live_end_share.pack_forget()
             self.window.after_cancel(self.timer)
             self.window.destroy()
         except tk.TclError:

@@ -10,8 +10,11 @@ import socket
 import socketserver
 import sys
 import threading
+import time
 import unicodedata
 from typing import Any
+
+from .phone_link import primary_lan_ip
 
 _NETWORKS = tuple(map(ipaddress.ip_network, ("10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16")))
 
@@ -21,7 +24,9 @@ def _private(ip: str) -> bool:
     return any(address in network for network in _NETWORKS)
 
 
-def _address() -> str:
+def _addresses() -> list[str]:
+    primary = primary_lan_ip()
+    found = [primary] if primary and _private(primary) else []
     # Local interface discovery also works on a hotspot with no default route.
     try:
         interfaces = socket.getaddrinfo(socket.gethostname(), None, socket.AF_INET, socket.SOCK_STREAM)
@@ -29,7 +34,7 @@ def _address() -> str:
         interfaces = []
     for *_, address in interfaces:
         if _private(str(address[0])):
-            return str(address[0])
+            found.append(str(address[0]))
     if sys.platform.startswith("linux") or sys.platform == "darwin":
         # /etc/hosts often maps the machine name only to loopback. Read each
         # interface's IPv4 address directly without sending a network packet.
@@ -44,10 +49,10 @@ def _address() -> str:
                     record = ioctl(probe, code, struct.pack("256s", name.encode()))
                     ip = socket.inet_ntoa(record[20:24])
                     if _private(ip):
-                        return ip
+                        found.append(ip)
                 except OSError:
                     continue
-    raise OSError("No private network address")
+    return list(dict.fromkeys(found))
 
 
 class _Reader(socketserver.StreamRequestHandler):
@@ -105,6 +110,8 @@ class _Reader(socketserver.StreamRequestHandler):
                     f"Connection: {'close' if close else 'keep-alive'}\r\n\r\n"
                 ).encode() + body)
                 self.server.share.connected.set()
+                if route:
+                    self.server.seen(self.client_address[0])
                 if close:
                     return
             self.wfile.write(b"HTTP/1.1 404 Not Found\r\nContent-Length: 0\r\nConnection: close\r\n\r\n")
@@ -116,15 +123,22 @@ class _Server(socketserver.ThreadingTCPServer):
     daemon_threads = True
     request_queue_size = 100
 
-    def __init__(self, share: CaptionShare):
+    def __init__(self, share: CaptionShare, address: str):
         self.share = share
         self.key = secrets.token_urlsafe(20).encode()
         self.closing = threading.Event()
         self.lock = threading.Lock()
         self.clients: set[socket.socket] = set()
-        super().__init__((_address(), 0), _Reader)
+        self.recent: dict[str, float] = {}
+        super().__init__((address, 0), _Reader)
         ip, port = self.server_address[:2]
         self.host = f"{ip}:{port}".encode()
+
+    def seen(self, ip: str) -> None:
+        with self.lock:
+            if len(self.recent) >= 100 and ip not in self.recent:
+                del self.recent[min(self.recent, key=self.recent.__getitem__)]
+            self.recent[ip] = time.monotonic()
 
     def verify_request(self, request: socket.socket, client_address: Any) -> bool:
         with self.lock:
@@ -145,15 +159,42 @@ class _Server(socketserver.ThreadingTCPServer):
 class CaptionShare:
     def __init__(self) -> None:
         self.url = ""
+        self.addresses: list[str] = []
+        self._base = 0
         self.connected = threading.Event()
         self._server: _Server | None = None
         self._lock = threading.Lock()
         self._lines: list[tuple[str, str, str]] = []
 
-    def start(self) -> None:
+    def readers(self) -> int:
+        server = self._server
+        if not server:
+            return 0
+        cutoff = time.monotonic() - 12
+        with server.lock:
+            return sum(t >= cutoff for t in server.recent.values())
+
+    def resume(self) -> None:
+        with self._lock:
+            # Even an empty take has a distinct cursor range.
+            self._base += len(self._lines) + 1
+            self._lines.clear()
+
+    def start(self, address: str = "") -> None:
         if self._server is not None:
             return
-        server = _Server(self)
+        if not self.addresses:
+            self.addresses = _addresses()
+        for ip in self.addresses:
+            if address and ip != address:
+                continue
+            try:
+                server = _Server(self, ip)
+                break
+            except OSError:
+                continue
+        else:
+            raise OSError("No usable private network address")
         self.connected.clear()
         self.url = f"http://{server.host.decode()}/{server.key.decode()}/"
         try:
@@ -164,7 +205,7 @@ class CaptionShare:
             raise
         self._server = server
 
-    def stop(self) -> None:
+    def stop(self, *, keep_lines: bool = False) -> None:
         server, self._server = self._server, None
         if server is None:
             return
@@ -179,8 +220,8 @@ class CaptionShare:
         server.shutdown()
         server.server_close()
         self.url = ""
-        with self._lock:
-            self._lines.clear()
+        if not keep_lines:
+            self.resume()
 
     def publish(self, text: str, language: str = "") -> None:
         strong = next((d for c in text if (d := unicodedata.bidirectional(c)) in ("L", "R", "AL")), "L")
@@ -190,8 +231,12 @@ class CaptionShare:
 
     def read(self, after: int) -> bytes:
         with self._lock:
-            lines = self._lines[after:after + 200]
-        return json.dumps({"next": after + len(lines), "lines": lines}, ensure_ascii=False).encode()
+            index = max(0, after - self._base)
+            lines = self._lines[index:index + 200]
+            result = {"next": self._base + index + len(lines), "lines": lines}
+            if after < self._base:
+                result["reset"] = True
+        return json.dumps(result, ensure_ascii=False).encode()
 
 
 _PAGE = """<!doctype html><html lang="und"><meta charset="utf-8">
@@ -201,6 +246,7 @@ _PAGE = """<!doctype html><html lang="und"><meta charset="utf-8">
 .light{color-scheme:light}body{margin:auto;max-width:38em;padding:0 .6em 1em;overflow-wrap:anywhere}
 header{position:sticky;top:0;background:Canvas;padding:.35em 0;border-bottom:1px solid GrayText}
 button{font:24px system-ui;padding:.2em .65em}p{white-space:pre-wrap;margin:.5em 0}
+.lost main{opacity:.4}.lost header:after{content:"⚠";float:right}
 </style><header><button>A−</button> <button>A+</button> <button>◐</button></header>
 <main></main><script nonce="NONCE">
 let after=0,size=180;
@@ -214,14 +260,18 @@ async function poll(){
  const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),5000);
  try{
   const r=await fetch('lines?after='+after,{signal:controller.signal,cache:'no-store'});
+  if(r.status===404){root.classList.add('lost');clearTimeout(timer);return}
+  if(!r.ok)throw Error();
   const data=await r.json(), follow=innerHeight+scrollY>=root.scrollHeight-40;
+  root.classList.remove('lost');
+  if(data.reset)box.textContent='';
   for(const [text,lang,dir] of data.lines){
    const p=document.createElement('p');p.lang=lang;p.dir=dir;p.textContent=text;box.append(p)
   }
   after=data.next;
   if(data.lines.length===200)delay=0;
   if(follow)scrollTo(0,root.scrollHeight)
- }catch{delay=2000}
+ }catch{root.classList.add('lost');delay=2000}
  clearTimeout(timer);setTimeout(poll,delay)
 }
 poll()</script></html>"""
