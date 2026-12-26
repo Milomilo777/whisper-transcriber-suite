@@ -17,12 +17,23 @@ def populate(root, *names):
         path.touch()
 
 
+def finished_history(outputs):
+    return SimpleNamespace(list_transcriptions=lambda limit: [
+        dict(status="finished", file_path=path, output_paths=paths, run_options={})
+        for path, paths in outputs.items()
+    ])
+
+
+def write_subtitle(path):
+    path.write_text("1\n00:00:00,000 --> 00:00:01,000\nHello\n", encoding="utf-8")
+
+
 def test_tree_natural_order_and_skips(tmp_path):
     populate(tmp_path, "Lecture 10.mp3", "Lecture 2.wav", "Lecture 10-subbed.mp4",
              "Lecture 2.srt", "Lecture 10.txt", ".hidden/a.wav", "._file.wav",
              "中文/می‌خواهم ۲.wav", "中文/می‌خواهم ۲.vtt", "中文/新/abc.mp4",
              "中文/新/abc.docx", "orphan-subbed.mp4", "tmp.f137.mp4")
-    (tmp_path / "中文/می‌خواهم ۲.json").write_text('{"segments":[]}', encoding="utf-8")
+    (tmp_path / "中文/می‌خواهم ۲.json").write_text('{"segments":[{"text":"spoken"}]}', encoding="utf-8")
     result = fs.scan([str(tmp_path)])
     assert [Path(p).name for p in result.selected()] == [
         "Lecture 2.wav", "Lecture 10.mp3", "orphan-subbed.mp4", "abc.mp4"]
@@ -44,12 +55,12 @@ def test_segment_wrapper_requires_text_on_every_row(tmp_path):
     import json
 
     rows = {"می‌روم": [None, 17], "中文": [{"start": 0, "end": 1, "scene": "x.jpg"}],
-            "mixed": [{"text": "ok"}, {"text": 22}], "empty": [], "bài": [{"text": "yes"}]}
+            "mixed": [{"text": "ok"}, {"text": 22}], "empty": [], "one": [{"text": "one"}], "bài": [{"text": "yes"}]}
     for name, segments in rows.items():
         (tmp_path / f"{name}.mp3").touch()
         (tmp_path / f"{name}.json").write_text(json.dumps({"segments": segments}))
     result = fs.scan([str(tmp_path)])
-    assert result.done == {str(tmp_path / f"{name}.mp3") for name in ("empty", "bài")}
+    assert result.done == {str(tmp_path / f"{name}.mp3") for name in ("one", "bài")}
 
 
 def test_translation_checks_english_writer_stem_and_template(tmp_path):
@@ -69,10 +80,13 @@ def test_translation_checks_english_writer_stem_and_template(tmp_path):
 
 
 def test_cap_counts_unfinished_after_history_filter(tmp_path):
-    populate(tmp_path, *(f"{i:04}.wav" for i in range(1001)), "done.srt")
-    outputs = {os.path.normcase(str(tmp_path / f"{i:04}.wav")): [str(tmp_path / "done.srt")]
-               for i in range(1000)}
-    history = SimpleNamespace(finished_outputs=lambda: outputs)
+    populate(tmp_path, *(f"{i:04}.wav" for i in range(1001)))
+    outputs = {}
+    for i in range(1000):
+        subtitle = tmp_path / f"{i:04}.srt"
+        write_subtitle(subtitle)
+        outputs[str(subtitle.with_suffix(".wav"))] = [str(subtitle)]
+    history = finished_history(outputs)
     result = fs.scan([str(tmp_path)], history=history)
     assert result.selected() == [str(tmp_path / "1000.wav")]
     assert len(result.done) == 1000 and not result.capped
@@ -113,6 +127,8 @@ def test_recognises_writer_array_including_large_transcript(tmp_path):
 
 def test_history_one_query_existing_outputs_only(tmp_path):
     populate(tmp_path, "a.wav", "b.wav", "c.wav", "other/a.srt", "other/b.srt")
+    write_subtitle(tmp_path / "other/a.srt")
+    write_subtitle(tmp_path / "other/b.srt")
     db = HistoryDB(tmp_path / "test.sqlite")
     try:
         for name, status in [("a", "finished"), ("b", "failed"), ("c", "finished")]:
@@ -130,7 +146,7 @@ def test_history_one_query_existing_outputs_only(tmp_path):
 @pytest.mark.skipif(os.name == "nt", reason="creating symlinks can require elevation")
 def test_only_follows_chosen_root_link(tmp_path):
     populate(tmp_path, "media/a.wav", "outside/b.wav", "outside/a.json")
-    (tmp_path / "outside/a.json").write_text('{"segments": []}')
+    (tmp_path / "outside/a.json").write_text('{"segments": [{"text":"spoken"}]}')
     root = tmp_path / "media"
     (root / "loop").symlink_to(root)
     (root / "file.wav").symlink_to(tmp_path / "outside/b.wav")
@@ -154,7 +170,7 @@ def test_cap_dedupe_and_cancel(tmp_path):
 @pytest.mark.parametrize("attr", [0x1000, 0x400000, 0x40000, 0x400])
 def test_never_probe_cloud_files_or_junctions(tmp_path, monkeypatch, attr):
     populate(tmp_path, "movie.ts", "a.wav", "a.json")
-    (tmp_path / "a.json").write_text('{"segments": []}')
+    (tmp_path / "a.json").write_text('{"segments": [{"text":"spoken"}]}')
     original = os.lstat
 
     def metadata(path, *args, **kwargs):
@@ -205,7 +221,7 @@ def test_multi_drop_shows_skipped_and_can_override(tmp_path, folder_app, monkeyp
     from app.dialogs import add_folder as dialog
 
     populate(tmp_path, "one/录音.wav", "two/آواز/تست.wav")
-    (tmp_path / "one/录音.json").write_text('{"segments":[]}')
+    (tmp_path / "one/录音.json").write_text('{"segments":[{"text":"spoken"}]}')
     release = threading.Event()
     monkeypatch.setattr(dialog, "media_duration", lambda path: release.wait(5))
     try:
@@ -279,7 +295,7 @@ def test_long_skipped_paths_scroll_without_widening_dialog(folder_app, monkeypat
 @pytest.mark.skipif(os.name == "nt", reason="creating symlinks can require elevation")
 def test_root_below_link_is_allowed_but_linked_template_subfolder_is_not(tmp_path):
     populate(tmp_path, "folder/sub/hello.wav", "original.wav", "folder/original.json")
-    (tmp_path / "folder/original.json").write_text('{"segments": []}')
+    (tmp_path / "folder/original.json").write_text('{"segments": [{"text":"spoken"}]}')
     (tmp_path / "link").symlink_to(tmp_path / "folder")
     assert fs.scan([str(tmp_path / "link/sub")]).files == [str(tmp_path / "folder/sub/hello.wav")]
     assert fs.is_local_file(str(tmp_path / "link/sub/hello.wav"))
@@ -291,8 +307,9 @@ def test_root_below_link_is_allowed_but_linked_template_subfolder_is_not(tmp_pat
 @pytest.mark.skipif(os.name == "nt", reason="creating symlinks can require elevation")
 def test_history_output_below_link_checks_only_the_file(tmp_path):
     populate(tmp_path, "中文/می‌روم.wav", "中文/missing.wav", "exports/می‌روم.srt")
+    write_subtitle(tmp_path / "exports/می‌روم.srt")
     (tmp_path / "alias").symlink_to(tmp_path / "exports")
-    history = SimpleNamespace(finished_outputs=lambda: {
+    history = finished_history({
         str(tmp_path / f"中文/{name}.wav"): [str(tmp_path / f"alias/{name}.srt")]
         for name in ("می‌روم", "missing")
     })
@@ -304,8 +321,9 @@ def test_history_output_below_link_checks_only_the_file(tmp_path):
 @pytest.mark.skipif(os.name == "nt", reason="creating symlinks can require elevation")
 def test_history_matches_old_source_spelling_under_chosen_alias(tmp_path):
     populate(tmp_path, "media/sub/เสียง.wav", "media/sub/เสียง.srt")
+    write_subtitle(tmp_path / "media/sub/เสียง.srt")
     (tmp_path / "alias").symlink_to(tmp_path / "media")
-    history = SimpleNamespace(finished_outputs=lambda: {
+    history = finished_history({
         str(tmp_path / "alias/sub/เสียง.wav"): [str(tmp_path / "alias/sub/เสียง.srt")]
     })
     result = fs.scan([str(tmp_path / "alias")], history=history)
@@ -315,7 +333,8 @@ def test_history_matches_old_source_spelling_under_chosen_alias(tmp_path):
 def test_history_online_only_output_does_not_hide_source(tmp_path, monkeypatch):
     populate(tmp_path, "عربي.wav", "عربي.srt")
     source, output = tmp_path / "عربي.wav", tmp_path / "عربي.srt"
-    history = SimpleNamespace(finished_outputs=lambda: {os.path.normcase(str(source)): [str(output)]})
+    write_subtitle(output)
+    history = finished_history({os.path.normcase(str(source)): [str(output)]})
     original = os.lstat
 
     def metadata(path, *args, **kwargs):

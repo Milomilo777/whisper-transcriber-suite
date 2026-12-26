@@ -37,6 +37,7 @@ from app.model_text import localize_size_text
 from app.offline_text import RefusalText, english_error, refusal_text, shown_error
 from app.dialogs.transcript_viewer import confirm_unsaved_before_exit as confirm_unsaved_viewers_before_exit
 from app.dialogs.transcript_viewer import dirty_viewers as _dirty_viewers_now
+from app.dialogs.transcript_viewer import export_revision as _viewer_export_revision
 from app.dialogs.transcript_viewer import open_viewer as _open_transcript_viewer
 from app.dialogs.transcript_viewer import open_result_subtitle
 from app.domain.log_line import (
@@ -327,6 +328,12 @@ def _migrate_recent_dismissals(config: dict[str, Any], history: HistoryDB) -> No
         save_config(config)
     except Exception:
         logger.warning("Could not update recent file preferences", exc_info=True)
+
+
+def _pick_dropped_file(app: Any, path: str) -> None:
+    app.nb.select(app.t1)  # The box scrolls best once its tab is shown.
+    _show_file_in_box(app, path)
+    app.log(for_details(f"Picked: {os.path.basename(path)} (drag-and-drop)"))
 
 
 def _show_file_in_box(app: Any, path: str) -> None:
@@ -2166,6 +2173,8 @@ class App(tk.Tk):
         # Opt-in drag-and-drop on the main window. tkinterdnd2 is in
         # requirements.txt but the desktop app stays usable even if
         # the import fails — we just log and skip.
+        self._pending_pick = object()
+        self.fv.trace_add("write", lambda *_: setattr(self, "_pending_pick", object()))
         self._install_drag_drop()
 
         # System tray + watched folder. Both are best-effort: missing
@@ -3669,8 +3678,24 @@ class App(tk.Tk):
                 pass
             return
 
-        from app.dialogs.translate_subtitles import defer_close
-        if defer_close(self, self.on_exit):
+        from app.dialogs.translate_subtitles import defer_close, dismiss_pickers
+
+        def waiting_for_translation() -> bool:
+            # A failed keep cancels this Exit. Restore the explicit command
+            # only in its continuation, which may run before close returns.
+            forced = self._exit_from_tray
+
+            def resume() -> None:
+                self._exit_from_tray = forced
+                self.on_exit()
+
+            self._exit_from_tray = False
+            if defer_close(self, resume):
+                return True
+            self._exit_from_tray = forced
+            return False
+
+        if waiting_for_translation():
             return
         active = [t for t in self.queue if t.status not in ("finished", "cancelled", "error")]
         active_downloads = [
@@ -3740,6 +3765,7 @@ class App(tk.Tk):
         # Keep exact response discard decisions only for this exit attempt.
         # Transcript edit decisions remain separate from completed AI results.
         result_decisions: dict[tuple[int, str], tuple[object, object, str]] = {}
+        discarded_edits: list[tuple[object, object]] = []
         # Unsaved work is asked about after "exit anyway?" and before anything
         # irreversible, in this order: transcript viewers with unsaved edits
         # (Save / Discard / Cancel each; a Save must succeed), then the live
@@ -3749,7 +3775,9 @@ class App(tk.Tk):
         self._exit_prompt_open = True
         try:
             try:
-                keep_open = not confirm_unsaved_viewers_before_exit(result_decisions=result_decisions)
+                keep_open = not confirm_unsaved_viewers_before_exit(
+                    result_decisions=result_decisions, discarded_edits=discarded_edits,
+                )
             except Exception:  # noqa: BLE001
                 # Edits are at stake: an unexpected failure keeps the app open.
                 logger.exception("Transcript viewer exit check failed")
@@ -3762,7 +3790,7 @@ class App(tk.Tk):
                     keep_open = not live_save_before_exit(self)
                 except Exception:  # noqa: BLE001
                     logger.exception("Live transcript exit check failed")
-                    keep_open = False
+                    keep_open = True
         finally:
             self._exit_prompt_open = False
         if keep_open:
@@ -3772,27 +3800,39 @@ class App(tk.Tk):
         # The process ends right after the teardown below and kills worker threads, so a
         # transcript viewer's export rebuild (a Word file can take tens of seconds) is
         # waited for first, within a limit, with the window still showing why.
-        decided = list(_dirty_viewers_now())  # kept dirty on purpose (Discard), not asked again
-        _finish_viewer_exports(self)
-        # Nothing could be typed into a viewer meanwhile (the wait window holds the grab),
-        # but whatever became dirty anyway is asked about now, never dropped by the exit.
-        self._exit_prompt_open = True
-        try:
+        while True:
+            # Include saves made while the wait's timeout warning was open.
+            export_revision = _viewer_export_revision()
+            _finish_viewer_exports(self)
+            # The Live question and export wait both pump Tk. A recovery or a
+            # second reading can apply an edit without a keystroke in the viewer.
+            decided = [v for v in _dirty_viewers_now()
+                       if any(v is owner and v.segments is revision for owner, revision in discarded_edits)]
+            self._exit_prompt_open = True
             try:
-                if not confirm_unsaved_viewers_before_exit(decided, result_decisions=result_decisions):
+                if not confirm_unsaved_viewers_before_exit(
+                    decided, result_decisions=result_decisions, discarded_edits=discarded_edits,
+                ):
                     self._exit_from_tray = False
                     return
             except Exception:  # noqa: BLE001 - edits are at stake: stay open
                 logger.exception("Transcript viewer exit check failed")
                 self._exit_from_tray = False
                 return
-        finally:
-            self._exit_prompt_open = False
+            finally:
+                self._exit_prompt_open = False
+            # Give a new export its own bounded wait. A timeout alone does not restart it.
+            if export_revision == _viewer_export_revision():
+                break
 
+        # A translation can finish opening during a question or an export.
+        if waiting_for_translation():
+            return
         # Confirmation passed (or there was nothing to confirm): flip the
         # closing flag so watcher events / stability-checks in flight
         # short-circuit before touching destroyed widgets.
         self._closing = True
+        dismiss_pickers(self)
         # No restyle of windows that are about to be destroyed (getattr: the exit tests use stand-ins).
         theme_watch = getattr(self, "_system_theme_watch", None)
         if theme_watch is not None:
@@ -6974,14 +7014,24 @@ class App(tk.Tk):
             return
         # A later track picker can run the event loop again. Keep the whole
         # batch out of the live queue until every selection is settled.
+        multi = [t for t in tasks if t.audio_check and len(t.audio_check[1]) > 1]
+        shared = (len(multi) > 1 and all(getattr(t, "from_folder", False) for t in tasks)
+                  and all(t.audio_check == multi[0].audio_check for t in multi))
+        track = None
+        if shared:
+            from app.dialogs.media_audio import choose_audio_track
+
+            checked = multi[0].audio_check
+            assert checked is not None
+            label = ngettext("Choose a track for {n} recording", "Choose a track for {n} recordings", len(multi))
+            track = choose_audio_track(self, label, checked[1])
+            if not _model_still_ready(self, selection):
+                return
         selected = []
         for task in tasks:
-            if getattr(task, "from_folder", False) and task.audio_check is not None:
-                from core.media_audio import default_audio_track
-                tracks = task.audio_check[1]
-                if len(tracks) > 1:
-                    task.audio_track = default_audio_track(tracks)
-                accepted = True
+            if shared and task.audio_check and len(task.audio_check[1]) > 1:
+                task.audio_track = track
+                accepted = track is not None
             else:
                 accepted = choose_queued_audio(self, task)
             if not _model_still_ready(self, selection):
@@ -11644,6 +11694,13 @@ class App(tk.Tk):
         and anything unusable is reported in the log.
         """
         choices = batch_choices(self)
+        pick = self._pending_pick = object()
+        field = _inst_attr(self, "fv")
+        initial = field.get() if field is not None else None
+
+        def current() -> bool:
+            return self._pending_pick is pick and (field is None or field.get() == initial)
+
         if require_media:
             def deliver(result: _OpenedPaths) -> None:
                 if self._closing:
@@ -11651,7 +11708,7 @@ class App(tk.Tk):
                 if not mac_native.ready_for_documents(self):
                     self.after(mac_native.DRAIN_POLL_MS, lambda: deliver(result))
                     return
-                App._accept_paths(self, result, empty_payload, choices)
+                App._accept_paths(self, result, empty_payload, choices, current)
 
             self._run_input_check(lambda: App._collect_paths(items, True, expand=False), deliver)
             return
@@ -11662,7 +11719,7 @@ class App(tk.Tk):
                 if backend != _model_selection(self)[0]:
                     self.log(for_person(_("Could not check the files or folders."), problem=True))
                     return
-                App._accept_paths(self, result, empty_payload, choices)
+                App._accept_paths(self, result, empty_payload, choices, current)
 
             self._run_input_check(lambda: App._collect_paths(items, False, expand=False), checked)
             return
@@ -11727,7 +11784,8 @@ class App(tk.Tk):
 
         return _OpenedPaths(paths, urls, [], unsupported, unreadable, too_long, messages)
 
-    def _accept_paths(self, result: _OpenedPaths, empty_payload: bool, choices: BatchChoices | None = None) -> None:
+    def _accept_paths(self, result: _OpenedPaths, empty_payload: bool, choices: BatchChoices | None = None,
+                      current: Callable[[], bool] = lambda: True) -> None:
         paths, urls, folders, unsupported, unreadable, too_long, messages = result
         for message in messages:
             self.log(message)
@@ -11750,12 +11808,18 @@ class App(tk.Tk):
                            f"drop the others one at a time."))
         if folders:
             from app.dialogs.add_folder import add_folder
-            add_folder(self, folders, dropped=True, files=paths, **({"choices": choices} if choices else {}))
+            # Only a single pick can overwrite the field. Independent batches
+            # must still get their own review and queue entries.
+            if len(folders) == 1 and not paths:
+                add_folder(self, folders, dropped=True, choices=choices, current=current)
+            elif choices:
+                add_folder(self, folders, dropped=True, files=paths, choices=choices)
+            else:
+                add_folder(self, folders, dropped=True, files=paths)
         elif paths:
             if len(paths) == 1:
-                self.nb.select(self.t1)  # first: the box scrolls best once its tab is shown
-                _show_file_in_box(self, paths[0])
-                self.log(for_details(f"Picked: {os.path.basename(paths[0])} (drag-and-drop)"))
+                if current():
+                    _pick_dropped_file(self, paths[0])
             else:
                 if choices is None:
                     self._bulk_enqueue(paths)
