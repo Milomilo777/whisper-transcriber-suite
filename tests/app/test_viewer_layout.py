@@ -245,3 +245,31 @@ def test_bottom_row_stays_under_pointer_until_preview_can_open(create, monkeypat
     tree.selection_remove(row)
     v.update()
     assert not v._line_text.winfo_ismapped()
+
+
+@pytest.mark.parametrize("spoken", ["First line", "گفت‌وگو", "中文"])
+def test_plain_double_click_edits_even_with_a_player(create, monkeypatch, spoken):
+    from types import SimpleNamespace
+    v = create(spoken)
+    calls = []
+    v.vlc_player = SimpleNamespace(is_playing=lambda: False)
+    monkeypatch.setattr(v, "_toggle_play", lambda: calls.append("play"))
+    monkeypatch.setattr(v, "_correct_line_at", lambda i: calls.append(("edit", i)) or "break")
+    monkeypatch.setattr(v, "_seek_to", lambda *_: None)
+    v._reading_enabled.set(True)
+    v._toggle_reading()
+    v.update()
+    box = v._reading_text
+    x, y, w, h = box.bbox("1.0")
+    point = dict(x=x + w // 2, y=y + h // 2)
+    try:
+        for state, action in [(0, ("edit", 0)), (8 if tv.shortcuts.is_mac() else 4, "play")]:
+            calls.clear()
+            box.event_generate("<Motion>", **point)
+            for when in (1000, 1100):
+                box.event_generate("<Button-1>", **point, time=when + state * 1000, state=state)
+            assert calls == [action]
+        assert "Double-click to edit" in v._reading_hint["text"]
+        assert ("Cmd+" if tv.shortcuts.is_mac() else "Ctrl+") in v._reading_hint["text"]
+    finally:
+        v.vlc_player = None

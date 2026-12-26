@@ -1736,7 +1736,8 @@ class TranscriptViewer(tk.Toplevel):
             return
         reading = self._reading_enabled.get()
         playable = self.__dict__.get("vlc_player") is not None
-        hint.configure(text=_("Double-click a sentence to play it.") if reading and playable
+        hint.configure(text=_("Double-click to edit. {key}+double-click to play.",
+                              key="Cmd" if shortcuts.is_mac() else "Ctrl") if reading and playable
                        else _("Double-click a sentence to correct it.") if reading
                        else _("Right-click a line to correct it."))
         if reading or not self._flag_reason.cget("text"):
@@ -1819,7 +1820,9 @@ class TranscriptViewer(tk.Toplevel):
             tag = f"paragraph_{index}"
             self._insert_reading_text(widget, paragraph.display_text() + "\n\n", tag, paragraph.text)
             widget.tag_bind(tag, "<Button-1>", lambda event, i=index: self._seek_reading_point(event, i))
-            widget.tag_bind(tag, "<Double-Button-1>", lambda event, i=index: self._play_reading_point(event, i))
+            widget.tag_bind(tag, "<Double-Button-1>", lambda event, i=index: self._edit_reading_point(event, i))
+            widget.tag_bind(tag, shortcuts.bind_sequences("Double-Button-1")[0],
+                            lambda event, i=index: self._play_reading_point(event, i))
         widget.mark_set("insert", "1.0")
         widget.configure(state="disabled")
         widget.yview_moveto(fraction)
@@ -1838,11 +1841,14 @@ class TranscriptViewer(tk.Toplevel):
         start = _cue_seek_seconds(self.segments[self._line_under(event, index)])
         self._seek_to(self._reading_paragraphs[index].start if start is None else start)
 
-    def _play_reading_point(self, event: "tk.Event[Any]", index: int) -> str:
+    def _edit_reading_point(self, event: "tk.Event[Any]", index: int) -> str:
         if sys.platform == "darwin" and int(event.state) & 0x4:
             return "break"
-        if self.vlc_player is None:
-            return self._correct_line_at(self._line_under(event, index))
+        return self._correct_line_at(self._line_under(event, index))
+
+    def _play_reading_point(self, event: "tk.Event[Any]", index: int) -> str:
+        if self.vlc_player is None or (sys.platform == "darwin" and int(event.state) & 0x4):
+            return "break"
         self._seek_reading_point(event, index)
         if not self.vlc_player.is_playing():
             self._toggle_play()
