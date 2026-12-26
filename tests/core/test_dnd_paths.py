@@ -79,6 +79,9 @@ class _FakeVar:
     def __init__(self) -> None:
         self.value: str = ""
 
+    def get(self) -> str:
+        return self.value
+
     def set(self, v: str) -> None:
         self.value = v
 

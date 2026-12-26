@@ -519,6 +519,7 @@ def test_download_dialog_retry_resets_the_start_time(monkeypatch):
     dlg.cancel_event = threading.Event()  # type: ignore[attr-defined]
     dlg.cancel_btn = types.SimpleNamespace(configure=lambda **_k: None)  # type: ignore[attr-defined]
     dlg.started = 0.0  # type: ignore[attr-defined]
+    dlg.status_var = types.SimpleNamespace(set=lambda _text: None)  # type: ignore[assignment]
     monkeypatch.setattr(_threads, "safe_thread", lambda *a, **k: None)
     dlg._start_worker()
     assert time.time() - dlg.started < 5

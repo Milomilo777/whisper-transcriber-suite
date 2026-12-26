@@ -32,7 +32,7 @@ def _model_that_raises(error):
     return scope["construct"]
 
 
-def test_vad_speech_collection_numpy_allocation_at_worker(monkeypatch, capsys):
+def test_vad_speech_collection_numpy_allocation_at_worker(monkeypatch, capsys, tmp_path):
     import numpy as np
 
     from core import speech_collect
@@ -54,7 +54,9 @@ def test_vad_speech_collection_numpy_allocation_at_worker(monkeypatch, capsys):
     monkeypatch.setattr(tr, "PIPELINE", None)
     monkeypatch.setattr(tr, "_ALT_BACKEND", None)
     monkeypatch.setattr(np, "concatenate", fail)
-    event = next(e for e in _run(monkeypatch, capsys, tr.transcribe) if e["event"] == "error")
+    source = tmp_path / "talk.wav"
+    source.write_bytes(b"RIFF")
+    event = next(e for e in _run(monkeypatch, capsys, tr.transcribe, source) if e["event"] == "error")
     assert event["failure_site"] == "worker.vad"
     assert event["exception_family"] == "MemoryError"
     assert event["observed_code"] == "numpy_alloc_failed"

@@ -10,6 +10,7 @@ from core.writers import bilingual_srt
 
 class _ExitViewer(SimpleNamespace):
     _keep_open_for_cue_draft = viewer.TranscriptViewer._keep_open_for_cue_draft
+    segments: list = []
 
 
 def _failed_result(tmp_path, monkeypatch):
