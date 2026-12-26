@@ -284,7 +284,7 @@ def plan_smaller_model_retry(
     """Choose a smaller model using the engine and model that actually failed."""
     from core.backends.availability import normalise_engine
     from core.hardware import smaller_model_for
-    from core.model_manager import catalog_resolve_entry
+    from core.model_manager import catalog_resolve_entry, model_downloaded
 
     backend = normalise_engine(config.get("transcribe_backend"))
     if (
@@ -295,10 +295,13 @@ def plan_smaller_model_retry(
         return None
     # Use the size of the model rather than free host RAM: a CUDA failure
     # may have exhausted VRAM while plenty of host RAM is still available.
-    smaller = smaller_model_for(
-        getattr(task, "failed_model", ""),
-        translate=getattr(task, "whisper_task", "") == "translate",
-    )
+    translating = getattr(task, "whisper_task", "") == "translate"
+    smaller = smaller_model_for(getattr(task, "failed_model", ""), translate=translating)
+    # Follow the same size and language ladder, keeping the original fallback.
+    candidate = smaller
+    while candidate and not model_downloaded(config, candidate):
+        candidate = smaller_model_for(candidate, translate=translating)
+    smaller = candidate or smaller
     entry = catalog_resolve_entry(config, smaller) if smaller else None
     if smaller is None or entry is None:
         return None
