@@ -377,6 +377,9 @@ class Compare(tk.Toplevel):
             self.recording = _recording(self.source)
             if self.recording is None:
                 return None
+            # A replacement at the same path may have gaps in its timestamps.
+            if request["indexed"]:
+                request["indexed"] = bool(viewer_sound.direct_duration(self.source, self.track, self.cancel))
             words = reread.run(request, self.cancel)
             return words if _recording(self.source) == self.recording else None
 

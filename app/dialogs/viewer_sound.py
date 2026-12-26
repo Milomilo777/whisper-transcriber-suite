@@ -100,22 +100,28 @@ def _indexed_duration(source: str, ordinal: int, cancel: Event) -> int:
         return round(end * tick * 1000)
 
 
-def prepare(
-    source: str, ordinal: int, cancel: Event, first_play: Event | None = None,
-) -> tuple[str, int, int]:
+def direct_duration(source: str, ordinal: int, cancel: Event) -> int:
+    """Return milliseconds when direct seeking is safe, or zero for full decoding."""
     if not ordinal and not truncated_wave(Path(source)):
         try:
-            return source, 0, _duration(source)
+            return _duration(source)
         except (EOFError, wave.Error):
             pass
     if source.lower().endswith((".m4a", ".mp4", ".mov", ".m4v", ".mp3", ".mkv", ".mka",
                                 ".webm", ".ogg", ".oga", ".opus", ".flac")):
         try:
-            length = _indexed_duration(source, ordinal, cancel)
-            if length:
-                return source, ordinal, length
+            return _indexed_duration(source, ordinal, cancel)
         except (ValueError, OSError, IndexError):
             pass
+    return 0
+
+
+def prepare(
+    source: str, ordinal: int, cancel: Event, first_play: Event | None = None,
+) -> tuple[str, int, int]:
+    length = direct_duration(source, ordinal, cancel)
+    if length:
+        return source, ordinal, length
     if first_play is not None:
         first_play.wait()
     if cancel.is_set():

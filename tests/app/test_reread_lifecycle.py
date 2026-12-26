@@ -29,7 +29,7 @@ def test_override_does_not_borrow_the_tiny_budget(tmp_path, monkeypatch):
     assert reread.fits(external.slug)
 
 
-@pytest.mark.parametrize("change", ["during", "after", "same", "cached"])
+@pytest.mark.parametrize("change", ["during", "after", "same", "cached", "indexed", "gap"])
 def test_only_the_recording_that_was_read_can_be_applied(tmp_path, monkeypatch, change):
     path = tmp_path / "گفت‌وگو.wav"
     path.write_bytes(b"original")
@@ -40,6 +40,22 @@ def test_only_the_recording_that_was_read_can_be_applied(tmp_path, monkeypatch, 
     dlg = rr.Compare.__new__(rr.Compare)
     lines = [dict(start=0, end=1, text="old")]
     player = SimpleNamespace(loaded=True, route=(str(other), 0, 1000)) if change == "cached" else None
+    if change in ("indexed", "gap"):
+        import shutil
+        if not shutil.which("ffmpeg"):
+            pytest.skip("ffmpeg required for audio fixtures")
+        path = path.with_suffix(".mkv")
+        cmd = ["ffmpeg", "-nostdin", "-v", "error", "-f", "lavfi", "-i", "sine=duration=3"]
+        for gap in (False, True) if change == "gap" else (False,):
+            output = tmp_path / "录音.mkv"
+            effect = ["-af", r"asetpts=PTS+gte(T\,1)/TB"] if gap else []
+            subprocess.run([*cmd, *effect, "-c:a", "libopus", str(output)], check=True,
+                           creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+            os.replace(output, path)
+            if not gap:
+                route = rr.viewer_sound.prepare(str(path), 0, Event())
+                assert route[0] == str(path)
+                player = SimpleNamespace(loaded=True, route=route)
     dlg.viewer = SimpleNamespace(master=SimpleNamespace(), segments=lines, _ear=None, _sound=player,
                                  media_path=str(path), _apply_edit=Mock())
     dlg.source, dlg.track, dlg.sound = str(path), 0, None
@@ -57,6 +73,9 @@ def test_only_the_recording_that_was_read_can_be_applied(tmp_path, monkeypatch, 
     monkeypatch.setattr(rr.live_model, "is_downloaded", lambda c: True)
 
     def worker(request, cancel):
+        if change in ("indexed", "gap"):
+            assert request["indexed"] is (change == "indexed")
+            return [(.1, .5, "original")]
         text = Path(request["path"]).read_text()
         if change == "during":
             os.replace(other, path)
