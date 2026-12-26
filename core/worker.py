@@ -106,7 +106,7 @@ try:
     from .keep_awake import keep_awake
     from .logging_setup import setup_logging, worker_log_filename
     from .storage import profile_reader
-    from .task import TranscriptionTask, valid_retry_output_id
+    from .task import RESUME_REFUSED, TranscriptionTask, valid_retry_output_id
     from .media_audio import audio_ordinal, joined_past_reach
     from .translate_task import normalise_task
     from .transcriber import (
@@ -1691,10 +1691,7 @@ def _main() -> int:
                         task, progress_cb, log_cb, language_cb=language_cb,
                     ):
                         if task.resume_from_checkpoint or task.resume_offer_token:
-                            raise RuntimeError(
-                                "The saved checkpoint could not be resumed with these settings. "
-                                "Choose Re-run to start again."
-                            )
+                            raise RuntimeError(RESUME_REFUSED)
                         transcribe(task, progress_cb, log_cb, language_cb=language_cb)
             except Exception:
                 # The first CPU retry can fail before even one progress tick.

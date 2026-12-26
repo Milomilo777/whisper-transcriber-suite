@@ -5,6 +5,8 @@ import uuid
 from typing import Any, Callable
 
 NO_SPEECH_NOTE = "No speech recognised (check the audio track, or the file may be music only)"
+RESUME_REFUSED = ("The saved checkpoint could not be resumed with these settings. "
+                  "Choose Re-run to start again.")
 
 
 class TranscriptionTask:
@@ -81,6 +83,7 @@ class TranscriptionTask:
         # Desktop approval belongs to this queue entry, not to the next
         # worker that happens to be free. Never persist approval across runs.
         self.queue_selection: str = ""
+        self.follows_model_picker = False
         self.waiting_model = ""
         self.sample_model = ""
         self.from_folder = False
@@ -111,6 +114,8 @@ class TranscriptionTask:
         self.vocal_render = ""  # raw or the revision and digest of the full voice stem
         # A failed attempt offers only the checkpoint generation it can resume.
         self.resume_checkpoint_id: str = ""
+        self.partial_model = ""
+        self.resume_draft: tuple[str, int, list[tuple[float, float, str]]] | None = None
         self.resume_legacy_digest: str = ""
         self.resume_from_checkpoint: str = ""
         # An ordinary startup resume guards the offered file separately
