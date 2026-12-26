@@ -440,3 +440,45 @@ def test_preview_uses_one_play_button_and_readable_model_name(tmp_path, monkeypa
         assert "not downloaded" in dlg.model.cget("values")[1]
     finally:
         root.destroy()
+
+
+@pytest.mark.parametrize("cue,first,last", [
+    ("A", "A", "B"), ("می‌نا", "می‌نا", "سارا"), ("王", "陳", "陳"),
+    (None, "علي", "سارة"), ("A", "A", "A"), ("می‌نا", "می‌نا", "می‌نا"),
+    (None, "李", "李"), ("Alex", None, None),
+])
+def test_reread_word_speakers_survive_save(cue, first, last):
+    import json
+    from core.writers import json_writer
+
+    def saved(rows):
+        return json.loads(json_writer.write(rows, preserve_metadata=True))
+
+    rows = saved([dict(start=0, end=2, speaker=cue, text="hi there", words=[
+        dict(start=0, end=1, word="hi", speaker=first),
+        dict(start=1, end=2, word=" there", speaker=last)]),
+        dict(start=2, end=3, speaker="B", text="old")])
+    before = saved(rows)
+    part = reread.Selection(rows, [0, 1])
+    preview = part.preview([(0., 1., "hello"), (1., 2., " there"), (2., 3., "new")])
+    after = saved(part.replace(rows, preview))
+    assert after[1]["text"] == "new" and rows == before
+    if len({label for label in (cue, first, last) if label}) > 1:
+        assert preview[0].uncertain and after[0] == dict(before[0], marked=True)
+    else:
+        assert not preview[0].uncertain and after[0]["text"] == "hello there"
+        assert [w.get("speaker") for w in after[0]["words"]] == [first, last]
+
+
+@pytest.mark.parametrize("left,right", [("yes", "indeed"), ("می‌روم", "باشه"), ("大家", "学习")])
+def test_instant_word_on_speaker_cut_has_one_owner(left, right):
+    rows = [dict(start=0, end=1, text=left, speaker="A"),
+            dict(start=1, end=2, text=right, speaker="B")]
+    words = [(1., 1., left), (1.1, 1.9, " " + right)]
+    for indices in ([1], [0], [0, 1]):
+        part = reread.Selection(rows, indices)
+        assert [line.text for line in part.preview(words)] == [rows[i]["text"] for i in indices]
+        assert all(line.uncertain for line in part.preview([(1., 1., "unknown")]))
+    both = reread.Selection(rows, [0, 1])
+    assert both.preview([(1.2, 1.2, left)])[1].text == left
+    assert both.preview([(1., 1., right)])[1].text == right

@@ -158,11 +158,15 @@ class Selection:
             previous = middle
             index = bisect_right(self.cuts, middle) - 1
             boundary = bisect_right(self.cuts, a)
+            # An instantaneous word exactly at the cut touches both cues.
+            on_cut = a == b and index >= 0 and self.cuts[index] == a
+            if on_cut:
+                boundary = index
             if (0 < boundary < len(self.rows) and a >= self.rows[boundary-1]["end"]
                     and b <= self.rows[boundary]["start"] and a < b):
                 self.gap_words += 1
                 continue
-            if boundary < len(self.cuts) and self.cuts[boundary] < b:
+            if on_cut or (boundary < len(self.cuts) and self.cuts[boundary] < b):
                 if boundary + 1 < len(self.cuts) and self.cuts[boundary + 1] < b:
                     uncertain.update(range(boundary - 1, bisect_right(self.cuts, b)))
                     continue
@@ -175,7 +179,8 @@ class Selection:
                     index = boundary if right else boundary - 1
             if 0 <= index < len(self.rows):
                 cue = self.rows[index]
-                if a >= cue["end"] or b < cue["start"] or a < b == cue["start"]:
+                if (a > cue["end"] or a == cue["end"] < b
+                        or b < cue["start"] or a < b == cue["start"]):
                     self.gap_words += 1
                     continue
                 # As in the JSON writer, bound even straddling words to the cue.
@@ -187,14 +192,28 @@ class Selection:
                 buckets[index].append(timed)
         lines = []
         for i, parts in enumerate(buckets):
+            original = self.rows[i]
+            old_words = original.get("words")
+            labels: set[str] = set()
+            if isinstance(old_words, list):
+                labels = {str(w["speaker"]) for w in old_words
+                          if isinstance(w, dict) and w.get("speaker") not in (None, "")}
+            # New word boundaries cannot reconstruct an internal speaker change.
+            speaker = original.get("speaker")
+            if labels and speaker not in (None, ""):
+                labels.add(str(speaker))
             text = "".join(p["word"] for p in parts).strip()
-            if i in uncertain:
+            if i in uncertain or len(labels) > 1:
                 lines.append(Reading("", [], uncertain=True))
             elif not any(c.isalnum() for c in text):
                 lines.append(Reading("", []))
             elif _loop(text):
                 lines.append(Reading("", [], loop=True))
             else:
+                if labels:
+                    label = next(iter(labels))
+                    for item in parts:
+                        item["speaker"] = label
                 lines.append(Reading(text, parts))
         _mark_cross_line_loops(lines)
         return lines
