@@ -66,6 +66,8 @@ class PhoneWindow:
         self.link.configure(state="readonly")
         self.qr.configure(image="")
         self.started = 0.
+        if hasattr(self.app, "live_phone_btn"):
+            self.app.live_phone_btn.configure(text=_("Show on phones"))
         self._launch(address)
 
     def _launch(self, address: str) -> None:
@@ -104,6 +106,8 @@ class PhoneWindow:
         else:
             if image is None:
                 self.note.configure(text=_("Could not start web access"))
+                if hasattr(self.app, "live_phone_btn"):
+                    self.app.live_phone_btn.configure(text=_("Could not start web access"))
                 self.network.configure(state="readonly")
             else:
                 self._display(image)

@@ -51,3 +51,30 @@ def test_phone_window_timing_and_shutdown(monkeypatch):
         assert not win.share.url
     finally:
         app.destroy()
+
+
+def test_failed_switch_drops_stale_reader_count(monkeypatch):
+    try:
+        app = tk.Tk()
+    except tk.TclError:
+        pytest.skip("Tk display required")
+    app.withdraw()
+    app.live_phone_btn = tk.Button(app, text="Phones reading: 5")
+    app.live_end_share = tk.Button(app)
+    monkeypatch.setattr(phones.PhoneWindow, "_launch", lambda *args: None)
+    try:
+        win = app._live_phones = phones.PhoneWindow(app)
+        win.window.after_cancel(win.timer)
+        win.started = time.monotonic()
+        win.network.set("192.168.1.2")
+        win._switch(None)
+        assert app.live_phone_btn["text"] == "Show on phones"
+        win.result.put(None)
+        win._poll()
+        assert app.live_phone_btn["text"] == "Could not start web access"
+        win.window.after_cancel(win.timer)
+        win.result.put("")
+        win._poll()
+        assert app.live_phone_btn["text"] == "Phones reading: 0"
+    finally:
+        app.destroy()
