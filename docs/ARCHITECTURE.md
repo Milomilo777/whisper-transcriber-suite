@@ -80,6 +80,7 @@ core/
 ├── opener.py               start open / xdg-open and read how it ended
 ├── language_prior.py       auto-language choice over several windows; checks an unlikely winner by forced decodes
 ├── job_progress.py         one monotonic progress counter (transcription 0-85 %, speaker detection 85-99 %)
+├── vocal_split.py          built-in voice/music separation (UVR MDX-NET through onnxruntime) in its own process; separator.py caches the result and prefers an installed Demucs
 ├── speaker_cluster.py      window embeddings, capped spectral clustering and turn votes for unknown speaker counts; diarization.py retains legacy labels on failure
 ├── backends/               ASR engines (faster-whisper, Apple-silicon MLX, whisper.cpp, NVIDIA, cloud)
 ├── writers/                one module per output format

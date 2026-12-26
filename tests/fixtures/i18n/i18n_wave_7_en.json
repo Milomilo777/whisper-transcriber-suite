@@ -35,7 +35,7 @@
    "• Voice Activity Detection (Silero VAD), tunable",
    "• Word-level timestamps (opt-in)",
    "• Optional stable-ts word-alignment refinement",
-   "• Optional Demucs vocal-separation pre-processing",
+   "• Separate voices from music first (slow)",
    "Output formats",
    "Files written next to your source",
    "• SubRip — .srt",
@@ -525,7 +525,7 @@
    ],
    [
     "about.bullet",
-    "Optional Demucs vocal-separation pre-processing"
+    "Separate voices from music first (slow)"
    ],
    [
     "about.section",

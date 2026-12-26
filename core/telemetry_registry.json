@@ -242,6 +242,7 @@
         "core.updates",
         "core.vad_window",
         "core.verified_download",
+        "core.vocal_split",
         "core.voice_clone",
         "core.voice_clone_worker",
         "core.voiceprint",
