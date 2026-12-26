@@ -41,6 +41,7 @@ DESTRUCTIVE = {
 # "Yes" is the helpful, harmless answer (open, save, download, show, continue).
 HARMLESS = {
     ("app/dialogs/viewer_recovery.py", "'Unsaved transcript edits'"),  # restore as one edit
+    ("app/dialogs/translate_subtitles.py", "'Translate subtitles…'"),  # new copy with original lines
     ("app/app.py", "'Convert transcript'"),
     ("app/app.py", "'Open transcript'"),
     ("app/app.py", "'Offline mode is on'"),

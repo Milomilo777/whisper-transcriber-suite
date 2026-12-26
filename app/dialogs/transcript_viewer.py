@@ -1606,6 +1606,11 @@ class TranscriptViewer(tk.Toplevel):
             self._right_notebook.add(ai_tab, text=_("AI Tools"))
         quality_tab = ttk.Frame(self._right_notebook, padding=6)
         self._right_notebook.add(quality_tab, text=_("Subtitle Quality"))
+        from app.dialogs.translate_subtitles import open_translation
+        ttk.Button(
+            ai_tab if ai_tab is not None else quality_tab, text=_("Translate subtitles…"),
+            command=lambda: open_translation(self, self.json_path, self.segments, self._seek_to),
+        ).pack(anchor="w", pady=(0, 4))
         self._build_quality_panel(quality_tab)
         # Right-to-left interface: first tab at the right (the tabs are never picked by index).
         rtl_layout.mirror_notebook(self._right_notebook)
