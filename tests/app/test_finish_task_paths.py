@@ -330,3 +330,43 @@ def test_failed_worker_process_is_stopped_even_if_the_refresh_raises(tmp_path, m
     svc.poll()
     assert app.workers == [w1] and t.status == "running"
     assert stopped == [bad_proc]
+
+
+def test_done_with_unavailable_output_keeps_paths_without_success(tmp_path, monkeypatch):
+    calls = _Calls()
+    app, hist = _app(tmp_path, calls)
+    svc = TranscriptionService(app)
+    monkeypatch.setattr(svc, "_post_usage_stats", lambda *a, **kw: None)
+    task = _task(str(tmp_path / "中文.mp3"), hist)
+    task.output_formats = ["srt"]
+    app.workers.append(_worker(1, "tok1", task))
+    out = tmp_path / "中文.srt"
+    out.write_text("می‌شود", encoding="utf-8")
+    event = _done_event(task, out)
+    out.rename(out.with_suffix(".kept"))
+    app.worker_events.put(event)
+    svc.poll()
+    row = hist.list_transcriptions()[0]
+    assert task.status == row["status"] == "error"
+    assert not calls.shown and row["output_paths"] == [str(out)]
+    assert "reconnect" in row["error"].lower()
+
+
+def test_watchdog_checks_publication_off_event_thread():
+    import threading
+    from tests.core.test_worker_lifecycle_c251b import _app
+    from tests.core.test_hard_worker_death_resume import _Dead
+
+    app = _app()
+    svc = TranscriptionService(app)
+    caller = threading.get_ident()
+    checks = []
+    def collect():
+        checks.append(threading.get_ident())
+        return {}
+
+    app.workers.append(dict(task=SimpleNamespace(run_id="0123456789abcdef"), process=_Dead(),
+                            id=1, dead_since=0, collect_exit_clue=collect))
+    svc._expire_dead_workers(svc.DEAD_WORKER_GRACE_S + 1)
+    assert app.worker_events.get(timeout=5)["event"] == "worker_exit"
+    assert len(checks) == 1 and checks[0] != caller

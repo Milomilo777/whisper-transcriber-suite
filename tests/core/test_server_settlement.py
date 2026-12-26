@@ -187,3 +187,31 @@ def test_download_uses_verified_archive_when_working_copy_changes(tmp_path, reco
     Path(archive).write_bytes(b"another edit")
     with pytest.raises(FileNotFoundError):
         jobs.read_output(job, candidates(), refresh=candidates)
+
+
+def test_upload_with_read_only_destination_names_local_recovery(tmp_path, endpoint_case, monkeypatch):
+    import json
+    from core import convert
+
+    publish = convert._publish_new_output
+
+    def read_only(path, payload):
+        if path.endswith(".partial.srt"):
+            raise PermissionError("read-only")
+        return publish(path, payload)
+
+    def stop(task, *_):
+        task.cancelled = True
+        tr._save_partial_subtitles(task, [dict(start=0., end=.4, text="می‌شود 中文")], None)
+
+    monkeypatch.setattr(convert, "_publish_new_output", read_only)
+    manager = _manager(tmp_path, stop)
+    jid = manager.submit_upload("中文.wav", endpoint_case.audio.read_bytes(), ["srt"])
+    job = manager.get(jid)
+    manager._run_one(job)
+    row, = _history()
+    assert row["status"] == job.status == "cancelled"
+    saved, = tmp_path.rglob("*.output-recovery.json")
+    assert json.loads(saved.read_bytes())["segments"][0]["text"] == "می‌شود 中文"
+    assert str(saved) in row["error"]
+    assert job.warning and str(tmp_path) not in job.warning
