@@ -1709,7 +1709,11 @@ def _note_claim_files(task: Any, files: list[str]) -> None:
 
 def _listing(folder: str) -> "frozenset[str]":
     """Never treat an unreadable folder as empty when establishing ownership."""
-    return frozenset(download_guard.norm(os.path.join(folder, n)) for n in os.listdir(folder))
+    try:
+        names = os.listdir(folder)
+    except FileNotFoundError:
+        return frozenset()  # deleted while the job waited: yt-dlp makes it again
+    return frozenset(download_guard.norm(os.path.join(folder, n)) for n in names)
 
 
 def _retire_restored_parts(task: VideoDownloadTask) -> list[str]:
