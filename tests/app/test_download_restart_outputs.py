@@ -17,7 +17,8 @@ from tests.app.test_playlist_queue import videos, queue, add
 
 
 @pytest.mark.parametrize("case", ["last", "edges", "middle", "sparse", "exact", "region", "full", "wrong",
-                                  "stretched", "interlude", "short_end", "unknown_end", "unknown_short_end"])
+                                  "stretched", "interlude", "short_end", "unknown_end", "unknown_short_end",
+                                  "short_start", "short_start_30", "short_complete"])
 def test_complete_creator_language(tmp_path, monkeypatch, case):
     app, service = queue(monkeypatch)
     app.download_events, app.app_config, app.entry_file = Queue(), {}, __file__
@@ -28,8 +29,8 @@ def test_complete_creator_language(tmp_path, monkeypatch, case):
     info = dict(id="0", duration=1800, subtitles={k: [{}] for k in langs})
     if case.startswith("unknown"):
         info.pop("duration")
-    if case == "short_end":
-        info["duration"] = 25
+    if case.startswith("short"):
+        info["duration"] = 30 if case.endswith("_30") else 25
     monkeypatch.setattr(fs, "probe_video", Mock(return_value=SimpleNamespace(returncode=0, stdout=json.dumps(info))))
     monkeypatch.setattr(ds.offline, "is_offline", lambda: False)
     monkeypatch.setattr(service, "maybe_update_yt_dlp", Mock())
@@ -51,6 +52,7 @@ def test_complete_creator_language(tmp_path, monkeypatch, case):
             times = {"last": [1796], "edges": [0, 1796], "middle": range(500, 1300, 4),
                      "stretched": [0], "interlude": [0, *range(140, 1800, 4)],
                      "short_end": [22], "unknown_end": [1796], "unknown_short_end": [22],
+                     "short_start": [0], "short_start_30": [0], "short_complete": range(0, 24, 3),
                      "sparse": range(0, 1800, 60)}.get(case, range(0, 1800, 4))
             path.write_text("WEBVTT\n\n" + "".join(
                 f"{stamp(i)} --> {stamp(1800 if case == 'stretched' else i+3)}\n中文 می‌روم {code}\n\n"
@@ -60,7 +62,7 @@ def test_complete_creator_language(tmp_path, monkeypatch, case):
 
     monkeypatch.setattr(ds.subprocess, "Popen", spawn)
     service._run_claimed_task(task, 1)
-    ok = case in ("exact", "region", "full", "interlude")
+    ok = case in ("exact", "region", "full", "interlude", "short_complete")
     assert task.caption_only == ok
     assert service._media_phase.call_count == int(not ok)
     if ok:
@@ -119,7 +121,8 @@ def restore(db):
     return w, task
 
 
-@pytest.mark.parametrize("change", ["none", "replace", "job", "active", "foreign", "folder", "missing", "row"])
+@pytest.mark.parametrize("change", ["none", "replace", "job", "active", "foreign", "folder", "missing", "row",
+                                    "legacy"])
 def test_cancel_restored_claim(tmp_path, monkeypatch, change):
     monkeypatch.setattr(ds, "_claims_path", lambda: tmp_path/"claims.json")
     with HistoryDB(tmp_path/"history.db") as db:
@@ -151,6 +154,8 @@ def test_cancel_restored_claim(tmp_path, monkeypatch, change):
             record["job"] += 1
         if change == "missing":
             record.pop("identities")
+        if change == "legacy":
+            record.pop("checked_inventory", None)
         ds._save_claims(claims)
         try:
             App.cancel_download(w, task)
@@ -162,7 +167,8 @@ def test_cancel_restored_claim(tmp_path, monkeypatch, change):
 
 
 @pytest.mark.parametrize("mode", ["resume", "restart", "edit", "missing", "edited_caption", "new", "collision",
-                                  "interrupted", "restamped", "in_memory"])
+                                  "interrupted", "restamped", "in_memory", "changed_during_export",
+                                  "late_number", "late_changed"])
 def test_resumed_subtitle_receipts(tmp_path, monkeypatch, mode):
     monkeypatch.setattr(ds, "_claims_path", lambda: tmp_path/"claims.json")
     monkeypatch.setattr(ds.offline, "is_offline", lambda: False)
@@ -193,7 +199,31 @@ def test_resumed_subtitle_receipts(tmp_path, monkeypatch, mode):
 
     with HistoryDB(tmp_path/"history.db") as db:
         w, task = job(tmp_path, db)
-        run(w, task)
+        with monkeypatch.context() as patch:
+            if mode == "changed_during_export":
+                export = ds.write_subtitle_extra_formats
+
+                def change_then_export(path, **kwargs):
+                    source.write_text("WEBVTT\n\n00:00:00.000 --> 00:00:03.000\nDifferent\n", encoding="utf8")
+                    return export(path, **kwargs)
+
+                patch.setattr(ds, "write_subtitle_extra_formats", change_then_export)
+            run(w, task)
+        if mode.startswith("late_"):
+            media = tmp_path/"درس‌ها.mp3"
+            media.write_bytes(b"unrelated")
+            plan = [ds.download_guard.PlannedItem(str(media), str(media))]
+            s = w.download_service
+            _, _, _, number = s._claim_names(task, ["tool", "-o", str(media)], plan, [])
+            assert number == 1
+            if mode == "late_changed":
+                source.with_suffix(".txt").write_bytes(b"edited")
+            s._renumber_subtitles(task, plan, 0, number)
+            source = tmp_path/"درس‌ها (1).fa.vtt"
+            part = tmp_path/"درس‌ها (1).mp3.part"
+            part.write_bytes(b"part")
+            ds._note_claim_files(task, [str(part)])
+            ds._release_run_claims(task)
         before = files()
         assert len(before) >= 3
         if mode != "interrupted":
@@ -232,12 +262,84 @@ def test_resumed_subtitle_receipts(tmp_path, monkeypatch, mode):
         after = files()
         if mode == "new":
             assert len(after) == len(before)*2
+        elif mode == "changed_during_export":
+            assert "Different" in source.read_text(encoding="utf8")
+            assert any(text in p.read_text(encoding="utf8") for p in tmp_path.glob("*.txt"))
+        elif mode == "edited_caption":
+            assert before < after and len(after - before) == 2
+            renamed, = tmp_path.glob("* (1).vtt")
+            assert json.loads(renamed.with_suffix(".otr").read_text(encoding="utf8"))["media"] == renamed.name
         else:
-            assert len(after) == len(before)+int(mode in ("edit", "edited_caption", "restamped"))
+            assert len(after) == len(before)+int(mode in ("edit", "restamped", "late_changed"))
             assert before <= after
+        if mode.startswith("late_"):
+            assert json.loads(source.with_suffix(".otr").read_text(encoding="utf8"))["media"] == source.name
+            if mode == "late_changed":
+                assert (tmp_path/"درس‌ها.fa.txt").read_bytes() == b"edited"
         if mode == "edit":
             assert old.read_bytes() == b"edit"
         if mode == "edited_caption":
             assert source.read_bytes() == b"edit"
         if mode == "collision":
             assert source.read_bytes() == b"prior"
+
+
+@pytest.mark.parametrize("stage", ["before_plan", "mixed_case", "before_launch", "no_plan", "own"])
+def test_never_adopt_sibling_fragment(tmp_path, monkeypatch, stage):
+    monkeypatch.setattr(ds, "_claims_path", lambda: tmp_path/"claims.json")
+    with HistoryDB(tmp_path/"history.db") as db:
+        w, task = job(tmp_path, db)
+        dest = str(tmp_path/"Talk درس‌ها.mp3")
+        other = Path(dest+".part-frag1")
+        if stage == "mixed_case":
+            other = Path(dest+".PART-FraG1")
+        if stage in ("before_plan", "mixed_case"):
+            other.write_bytes(b"foreign")
+        plan = [ds.download_guard.PlannedItem(dest, dest)]
+        s = w.download_service
+        _, items, _, number = s._claim_names(task, ["tool", "-o", dest], plan, [])
+        ds._release_run_claims(task)
+        if stage in ("before_plan", "mixed_case"):
+            assert number == 1
+            assert items[0].final != dest
+            assert other.read_bytes() == b"foreign"
+            return
+        if stage in ("before_launch", "no_plan"):
+            other = Path(dest+".part-Frag1")
+            other.write_bytes(b"foreign")
+        task._start_listing = ds._listing(task.folder)
+        part = Path(dest+".part")
+        part.write_bytes(b"mine")
+        if stage == "own":
+            other.write_bytes(b"mine")
+        task.created_paths = task.partial_paths = [dest]
+        if stage == "no_plan":
+            ds._save_claims({})
+            s.remove_partial_files(task)
+        else:
+            ds._note_claim_files(task, [dest])
+            App.pause_download(w, task)
+            monkeypatch.setattr(ds, "_SESSION", "next")
+            w, task = restore(db)
+            App.cancel_download(w, task)
+        if stage == "own":
+            assert not other.exists()
+        else:
+            assert other.read_bytes() == b"foreign"
+        assert not part.exists()
+
+
+def test_no_partial_authority_without_directory_listing(tmp_path, monkeypatch):
+    monkeypatch.setattr(ds, "_claims_path", lambda: tmp_path/"claims.json")
+    monkeypatch.setattr(ds.offline, "is_offline", lambda: False)
+    with HistoryDB(tmp_path/"history.db") as db:
+        w, task = job(tmp_path, db)
+        s = w.download_service
+        monkeypatch.setattr(s, "_plan_pass", lambda *args: None)
+        spawn = Mock(side_effect=AssertionError("started without inventory"))
+        with monkeypatch.context() as patch:
+            patch.setattr(ds.os, "listdir", Mock(side_effect=PermissionError("unreadable")))
+            patch.setattr(ds.subprocess, "Popen", spawn)
+            with pytest.raises((OSError, ds.DownloadRefused)):
+                s._run_media_locked(task, ["tool", "-o", str(tmp_path/"file.mp3")], None)
+        spawn.assert_not_called()
