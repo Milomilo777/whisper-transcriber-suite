@@ -326,6 +326,7 @@ class Compare(tk.Toplevel):
         box.configure(state="disabled")
 
     def clear(self, event: object = None) -> None:
+        self._close_sound()
         self.preview = []
         self.recording = None
         self.fill(self.new, [])
@@ -411,6 +412,8 @@ class Compare(tk.Toplevel):
         self.timer = self.after(80, poll)
 
     def read(self) -> None:
+        player = self.viewer._sound or self.sound
+        route = player.route if player and player.loaded else None
         self.clear()
         choice = self.models[self.model.current()]
         lang = self.languages[self.language.current()]
@@ -437,8 +440,6 @@ class Compare(tk.Toplevel):
         self.status.configure(text=_("Downloading…") if download else
                               " ".join(filter(None, (_("Transcribing this part…"), self.estimate()))))
         part = self.part
-        player = self.viewer._sound or self.sound
-        route = player.route if player and player.loaded else None
         # A temporary soundtrack may have been decoded before the source was replaced.
         request = dict(path=os.path.abspath(self.source), track=self.track,
                        indexed=bool(route and route[:2] == (self.source, self.track)),
@@ -461,11 +462,16 @@ class Compare(tk.Toplevel):
 
         self.background(work, self.compared, job=True)
 
-    def stale(self) -> None:
-        self.clear()
+    def _close_sound(self) -> None:
         if self.sound:
+            if self.listen_timer:
+                self.after_cancel(self.listen_timer)
+                self.listen_timer = None
             self.sound.close()
             self.sound = None
+
+    def stale(self) -> None:
+        self.clear()
         if self.viewer._sound and self.viewer.media_path == self.source:
             self.viewer._load_media()
         self.status.configure(text=_("The recording changed. Close this window and select the lines again."))
@@ -474,6 +480,8 @@ class Compare(tk.Toplevel):
         if words is None:
             self.stale()
             return
+        # Play stays available while reading. Its copy predates the preview.
+        self._close_sound()
         try:
             self.preview = self.part.preview(words)
         except ValueError:
@@ -528,7 +536,10 @@ class Compare(tk.Toplevel):
             v._toggle_play()
         if self.sound is None:
             self.sound = viewer_sound.Playback()
-            self.sound.open(self.source, self.track, round(self.part.start * 1000))
+            source = self.source
+            expected = self.recording if self.preview else None
+            self.sound.open(source, self.track, round(self.part.start * 1000),
+                            verify=(lambda: _recording(source) == expected) if expected else None)
         else:
             self.sound.seek(round(self.part.start * 1000))
         self.sound.play()
@@ -541,6 +552,9 @@ class Compare(tk.Toplevel):
             return
         sound.poll()
         if sound.state == "Error":
+            if sound.obsolete:
+                self.stale()
+                return
             self.status.configure(text=_("Could not play this recording."))
         elif sound.get_time() >= round(self.part.end * 1000):
             sound.pause()
