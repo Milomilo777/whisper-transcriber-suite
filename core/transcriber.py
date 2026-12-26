@@ -4827,7 +4827,7 @@ def transcribe(
         task.vocal_render = ""
         if config.get("demucs_enabled", False):
             audio_path = _vocal_input(task, log_cb)
-            if _stopped_early(task, log_cb):
+            if _stopped_early(task, log_cb, audio_path):
                 return
         _note_input_origin(task, _audio_input(task), audio_path, "vocals")
 
@@ -4913,7 +4913,7 @@ def transcribe(
             transient=bool(_clip_slice_path),
             log_cb=log_cb,
         )
-        if _stopped_early(task, log_cb, _clip_slice_path, _denoise_tmp):
+        if _stopped_early(task, log_cb, audio_path, _clip_slice_path, _denoise_tmp):
             return
         _note_input_origin(task, _before_denoise, audio_path, "denoised")
 
@@ -4934,13 +4934,14 @@ def transcribe(
         meter.start()
         _clue_phase(task, "worker.language")
         try:
+            check_decode_input = audio_input_guard(audio_path, require_stamp=True)
             _wait_while_paused(task, meter)
             if task.cancelled:
                 raise _language_prior.PreflightCancelled()
             _check_processed_source(task, source_before_processing)
             # audio_path already represents the clip/denoised input. Cap the
             # span on the source timeline so no sample can run past the clip.
-            check_decode_input = audio_input_guard(audio_path, require_stamp=True)
+            check_decode_input()
             prior = _apply_language_prior(
                 task, base_model, audio_path, _meter_end - _clip_start_s,
                 runtime_cfg, transcribe_kwargs, log_cb, backend_name=backend_name,
@@ -5294,7 +5295,7 @@ def _transcribe_via_alt_backend(
     task.vocal_render = ""
     if config.get("demucs_enabled", False):
         audio_path = _vocal_input(task, log_cb)
-        if _stopped_early(task, log_cb):
+        if _stopped_early(task, log_cb, audio_path):
             return
     _note_input_origin(task, _audio_input(task), audio_path, "vocals")
 
@@ -5372,7 +5373,7 @@ def _transcribe_via_alt_backend(
         transient=bool(slice_to_clean),
         log_cb=log_cb,
     )
-    if _stopped_early(task, log_cb, slice_to_clean, denoise_to_clean):
+    if _stopped_early(task, log_cb, transcribe_path, slice_to_clean, denoise_to_clean):
         return
     _note_input_origin(task, before_denoise, transcribe_path, "denoised")
     _remember_audio_end(task, transcribe_path, offset=clip_start_s if is_clipped else 0.0)
@@ -5408,7 +5409,7 @@ def _transcribe_via_alt_backend(
         return False
 
     _clue_phase(task, "worker.segments")
-    if _stopped_early(task, log_cb, slice_to_clean, denoise_to_clean):
+    if _stopped_early(task, log_cb, transcribe_path, slice_to_clean, denoise_to_clean):
         return
     meter.start()
     # Check before entering the backend's accounting scope. A cached
@@ -5675,10 +5676,16 @@ def _wait_for_preparation(task: TranscriptionTask) -> None:
         time.sleep(0.2)
 
 
-def _stopped_early(task: TranscriptionTask, log_cb: Callable[[str], None] | None, *temp_files: str | None) -> bool:
+def _stopped_early(task: TranscriptionTask, log_cb: Callable[[str], None] | None,
+                   prepared: str, *temp_files: str | None) -> bool:
     """Whether Cancel came while the audio was prepared. An optional step that a cancel stops
     gives back the original audio, so its result does not tell."""
-    _wait_for_preparation(task)
+    if task.paused:
+        # A cache path can be replaced while the original recording stays unchanged.
+        check_prepared = audio_input_guard(prepared, require_stamp=True)
+        _wait_for_preparation(task)
+        if not task.cancelled:
+            check_prepared()
     if not task.cancelled:
         return False
     for path in filter(None, temp_files):
@@ -6166,7 +6173,7 @@ def resume_transcription(
             elif isinstance(saved, str) and saved.startswith(separator.RENDER_REVISION + ":"):
                 _clue_phase(task, "worker.prepare")
                 full_audio = _vocal_input(task, log_cb)
-                if _stopped_early(task, log_cb):
+                if _stopped_early(task, log_cb, full_audio):
                     return True
             if not task.vocal_render or saved != task.vocal_render:
                 reason = "the app could not separate voices the same way as before"
@@ -6341,7 +6348,7 @@ def resume_transcription(
             transient=True,
             log_cb=log_cb,
         )
-        if _stopped_early(task, log_cb, slice_path, denoise_tmp):
+        if _stopped_early(task, log_cb, transcribe_slice, slice_path, denoise_tmp):
             return True
         _note_input_origin(task, slice_path, transcribe_slice, "denoised")
 
