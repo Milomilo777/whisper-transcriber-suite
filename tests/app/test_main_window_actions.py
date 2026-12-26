@@ -17,7 +17,7 @@ class _AppStub:
 
 
 class _Variable:
-    def __init__(self, *, value, **_kwargs):
+    def __init__(self, *, value="", **_kwargs):
         self.value = value
 
     def get(self):

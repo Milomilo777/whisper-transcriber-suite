@@ -60,7 +60,8 @@ def _event(kind: str, **more: Any) -> dict[str, Any]:
 
 def test_a_finished_job_is_taken_in_and_the_next_one_starts(rig: SimpleNamespace) -> None:
     out = rig.running.file_path + ".srt"
-    open(out, "w").close()
+    with open(out, "w", encoding="utf-8") as stream:
+        stream.write("1\n00:00:00,000 --> 00:00:01,000\nHello\n")
     rig.app.worker_events.put(_event("progress", percent=80))
     rig.app.worker_events.put(_event("done", outputs=[out]))
 
