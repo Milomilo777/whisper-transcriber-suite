@@ -95,6 +95,49 @@ def test_recording_replaced_in_preflight_pause(endpoint_case, monkeypatch):
         tr.transcribe(task)
 
 
+@pytest.mark.parametrize("phase", ["voice", "denoise", "worker.language", "worker.segments"])
+def test_prepared_path_replaced_during_pause(endpoint_case, monkeypatch, tmp_path, phase):
+    task = output_task(endpoint_case)
+    prepared = tmp_path / "صدای‌من 音声.wav"
+    prepared.write_bytes(b"voice")
+    other = tmp_path / "other.wav"
+    other.write_bytes(b"other")
+    install_model(monkeypatch, [Segment(0, 1)])
+    monkeypatch.setitem(tr.config, "demucs_enabled", True)
+
+    def separate(*args, **kwargs):
+        task.paused = phase == "voice"
+        return str(prepared)
+
+    def denoise(path, **kwargs):
+        task.paused = phase == "denoise"
+        return path, ""
+
+    def announce(job, name, *args, **kwargs):
+        if name == phase:
+            job.paused = True
+
+    def replace(paused):
+        if paused:
+            other.replace(prepared)
+            task.paused = False
+
+    def decode(*args, **kwargs):
+        pytest.fail("decoder received a different render")
+
+    monkeypatch.setattr("core.separator.separate_vocals", separate)
+    monkeypatch.setattr(tr, "_maybe_denoise", denoise)
+    monkeypatch.setattr(tr, "_clue_phase", announce)
+    monkeypatch.setattr(tr, "set_job_paused", replace)
+    monkeypatch.setattr(tr.MODEL, "transcribe", decode)
+    if phase == "worker.segments":
+        monkeypatch.setitem(tr.config, "transcribe_backend", "whisper_cpp")
+        monkeypatch.setattr(tr, "_get_alt_backend", lambda *a, **kw: types.SimpleNamespace(transcribe_to_segments=decode))
+    with pytest.raises((AudioInputChanged, RuntimeError), match="changed"):
+        tr.transcribe(task)
+    assert not other.exists() and not endpoint_case.writes
+
+
 def test_cancel_in_pause_before_resume_decode(run, monkeypatch):
     def pause(message):
         if "transcribing tail slice" in message:
