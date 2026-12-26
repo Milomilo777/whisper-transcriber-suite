@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 from collections.abc import Iterable
+from itertools import groupby
 import os
 from urllib.parse import parse_qs, urlsplit
 
@@ -59,26 +60,53 @@ def downloaded(history: HistoryDB, entries: list[Entry]) -> set[VideoKey]:
     by_url = {e.url: (e.site, e.id) for e in entries}
     wanted = set(by_url.values())
     done: set[VideoKey] = set()
-    for row in history.playlist_history():
-        info = row.get("media_info")
-        if not isinstance(info, dict):
-            info = {}
-        if info.get("section_start") is not None or info.get("section_end") is not None:
-            continue
-        stored = info.get("video_key")
-        if isinstance(stored, list) and len(stored) == 2 and all(isinstance(x, str) for x in stored):
-            key = stored[0], stored[1]
-        elif isinstance(row["url"], str):
-            key = by_url.get(row["url"]) or _legacy_key(row["url"])
-        else:
-            continue
-        if key is None or key not in wanted or key in done:
-            continue
-        # A matching transcript can outlive the original recording. Only
-        # the media has a saved stamp, and older rows have none at all.
-        if _survives(row["output_paths"], info.get("stamp")) or _survives(row["transcripts"]):
-            done.add(key)
+    # Each completed download takes over its path. A transcript can only
+    # belong to the last recording there when transcription began. Several
+    # completions in one clock tick leave the association uncertain.
+    latest: dict[str, VideoKey | None] = {}
+    for _, group in groupby(history.playlist_history(), key=lambda row: row["at_time"]):
+        rows = list(group)
+        seen: set[str] = set()
+        changed: set[str] = set()
+        for row in rows:
+            if row["file_path"] is not None:
+                continue
+            info = row["media_info"] if isinstance(row["media_info"], dict) else {}
+            paths = row["output_paths"]
+            if not isinstance(paths, list) or not paths or not isinstance(paths[0], str):
+                continue
+            key = _download_key(info, row["url"], by_url)
+            path = os.path.normcase(paths[0])
+            if key is None and not info:
+                continue  # Unidentifiable legacy link.
+            if info.get("section_start") is not None or info.get("section_end") is not None:
+                key = None
+            if path in latest:
+                changed.add(path)
+            latest[path] = None if path in seen else key
+            seen.add(path)
+            if key is not None and key in wanted and key not in done and _survives(paths, info.get("stamp")):
+                done.add(key)
+        for row in rows:
+            if isinstance(row["file_path"], str):
+                path = os.path.normcase(row["file_path"])
+                # A replacement and transcript in the same second can be
+                # in either order. The next second has an unambiguous owner.
+                if path in changed:
+                    continue
+                key = latest.get(path)
+                if key is not None and key in wanted and key not in done and _survives(row["output_paths"]):
+                    done.add(key)
     return done
+
+
+def _download_key(info: dict, url: object, by_url: dict[str, VideoKey]) -> VideoKey | None:
+    stored = info.get("video_key")
+    if isinstance(stored, list) and len(stored) == 2 and all(isinstance(x, str) for x in stored):
+        return stored[0], stored[1]
+    if isinstance(url, str):
+        return by_url.get(url) or _legacy_key(url)
+    return None
 
 
 def manual_track(tracks: dict[str, str], spoken: str | None, translate: bool) -> str:
