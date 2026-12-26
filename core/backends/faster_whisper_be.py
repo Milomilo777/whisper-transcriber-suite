@@ -345,7 +345,30 @@ class WhisperDecode:
         self.before_pull: Callable[[], bool] | None = None
         self.retry_enabled = True
 
+    def _failure(self, exc: RuntimeError) -> str:
+        from ..hardware import cuda_error_text
+
+        kind = _cuda_failure(exc)
+        if not self.retry_enabled or not self._is_cuda() or not kind:
+            raise exc
+        text = str(exc)
+        logger.warning("CUDA decode error: %s", cuda_error_text(text))
+        # CTranslate2 can report a stale device error on the first call after
+        # an allocation failure. Keep the reduced batch for just one more try.
+        retry = self._after_oom and kind == "unknown" and (
+            "invalid device ordinal" in text.lower() or text.strip().endswith("cudaErrorInvalidDevice"))
+        self._after_oom = kind == "out_of_memory"
+        return "retry" if retry else kind
+
+    def _retry(self, options: dict[str, Any], failure: str) -> None:
+        self.before_retry()
+        if failure == "retry":
+            time.sleep(0.5)
+        else:
+            self._recover(options, failure == "out_of_memory")
+
     def detect_language(self, **kwargs: Any) -> Any:
+        self._after_oom = False
         while True:
             try:
                 runner = self._runner({})
@@ -364,15 +387,13 @@ class WhisperDecode:
                     raise RuntimeError("Language detection cancelled")
                 return results[0]
             except RuntimeError as exc:
-                failure = _cuda_failure(exc)
-                if not self.retry_enabled or not self._is_cuda() or not failure:
-                    raise
+                failure = self._failure(exc)
             # Release the eager call's references before allocating a retry.
             runner = control = None
-            self.before_retry()
-            self._recover({}, failure == "out_of_memory")
+            self._retry({}, failure)
 
     def transcribe(self, audio: Any, **kwargs: Any) -> tuple[Any, Any]:
+        self._after_oom = False
         options = dict(kwargs)
         check_input = audio_input_guard(str(audio)) if isinstance(audio, (str, os.PathLike)) else None
         vad_options = options.get("vad_parameters")
@@ -397,13 +418,9 @@ class WhisperDecode:
                         segments, info = runner.transcribe(source, **options)
                         return (control.pace(segments) if control is not None else segments), info
                 except RuntimeError as exc:
-                    failure = _cuda_failure(exc)
-                    if not self.retry_enabled or not self._is_cuda() or not failure:
-                        raise
-                    oom = failure == "out_of_memory"
+                    failure = self._failure(exc)
                 runner = control = None
-                self.before_retry()
-                self._recover(options, oom)
+                self._retry(options, failure)
 
         first, info = start(audio)
 
@@ -430,18 +447,15 @@ class WhisperDecode:
                             cursor = max(cursor, segment_decode_end(
                                 seg, float(getattr(seg, "end", 0.0) or 0.0),
                             ))
+                            self._after_oom = False
                             yield seg
                         return
                     except RuntimeError as exc:
-                        failure = _cuda_failure(exc)
-                        oom = failure == "out_of_memory"
-                        if not self.retry_enabled or not self._is_cuda() or not failure:
-                            raise
+                        failure = self._failure(exc)
                     finally:
                         _close_iterator_quietly(iterator)
                     source = iterator = None
-                    self.before_retry()
-                    self._recover(options, oom)
+                    self._retry(options, failure)
                     if check_input:
                         check_input()
                     # Pin the detected language for the remaining audio, unless

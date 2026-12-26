@@ -544,3 +544,312 @@ def test_lazy_oom_ladder_then_device_fallback_preserves_every_tail(decode, monke
         (i, i + 1, text) for i, text in enumerate(["0", "1", "2", "3", "4", "quantized", "cpu"])]
     assert [start for _, start, _ in slices] == [1, 2, 3, 4, 5, 6]
     assert all(not path.exists() for _, _, path in slices)
+
+
+ORDINAL = "parallel_for failed: cudaErrorInvalidDevice: invalid device ordinal"
+
+
+@pytest.mark.parametrize("eager", [True, False])
+def test_post_oom_ordinal_retries_reduced_tail_once(decode, monkeypatch, caplog, eager):
+    from core.backends import faster_whisper_be as be
+
+    audio, written, _ = decode
+    first = "می\u200cروم"
+    second = "بعدی"
+    error = RuntimeError(ORDINAL + r" at C:\Users\Private Name\آزمون.wav")
+    gpu = Engine([[segment(0, 5, first), RuntimeError(OOM + " /home/private/file.wav")],
+                  error if eager else [error], [segment(0, 3, second)]])
+    monkeypatch.setattr(tr, "MODEL", gpu)
+    monkeypatch.setattr(tr, "PIPELINE", gpu)
+    monkeypatch.setattr(tr, "WhisperModel", lambda *a, **k: pytest.fail("unexpected reload"))
+    waits = []
+    monkeypatch.setattr(be.time, "sleep", waits.append)
+    tr.transcribe(TranscriptionTask(audio))
+    assert [(s["start"], s["end"], s["text"]) for s in written[0]] == [(0, 5, first), (5, 8, second)]
+    assert [k["batch_size"] for _, k in gpu.calls] == [16, 8, 8]
+    assert tr.device == "cuda" and len(waits) == 1 and 0 < waits[0] <= 2
+    assert ORDINAL in caplog.text and OOM in caplog.text
+    assert "private" not in caplog.text.lower() and "آزمون" not in caplog.text
+
+
+@pytest.mark.parametrize("errors,attempts", [
+    ([ORDINAL], 1), ([OOM, ORDINAL, ORDINAL], 3),
+    ([OOM, "CUDA driver version is insufficient"], 2),
+    ([OOM, "progress", ORDINAL], 2),
+])
+def test_post_oom_real_driver_failure_stays_on_cpu(decode, monkeypatch, errors, attempts):
+    from core import hardware as hw
+
+    audio, written, _ = decode
+    scripts = [[RuntimeError(e)] for e in errors if e != "progress"]
+    if "progress" in errors:
+        scripts[-1].insert(0, segment(0, 1, "新"))
+    gpu = Engine(scripts)
+    cpu = Engine([[segment(0, 2, "尾")], [segment(0, 2, "下")]], "cpu", "int8")
+    monkeypatch.setattr(tr, "MODEL", gpu)
+    monkeypatch.setattr(tr, "PIPELINE", gpu)
+    monkeypatch.setattr(tr, "WhisperModel", lambda *a, **k: cpu)
+    monkeypatch.setitem(tr.config, "device", "cuda")
+    tr.transcribe(TranscriptionTask(audio))
+    monkeypatch.setattr(hw, "cuda_free_memory_mb", lambda *a: pytest.fail("driver was broken"))
+    tr.transcribe(TranscriptionTask(audio))
+    assert len(gpu.calls) == attempts and len(cpu.calls) == 2
+    assert written[0][-1]["text"] == "尾" and written[1][0]["text"] == "下"
+
+
+@pytest.mark.parametrize("choice,free,selected,expected", [
+    ("auto", 3584, "cuda", "cuda"), ("cuda", 8192, "cuda", "cuda"),
+    ("cpu", 8192, "cpu", "cpu"), ("auto", 8192, "cpu", "cpu"),
+    ("cuda", 3583, "cuda", "cpu"), ("cuda", None, "cuda", "cpu"),
+])
+def test_after_oom_rechecks_card_only_at_file_boundary(decode, monkeypatch, choice, free, selected, expected):
+    from core import hardware as hw
+
+    audio, written, _ = decode
+    gpu = Engine([[segment(0, 5, "one"), RuntimeError(OOM)]], compute="int8")
+    cpu = Engine([[segment(0, 2, "two")], [segment(0, 1, "cpu")]], "cpu", "int8")
+    restored = Engine([[segment(0, 1, "cuda")]])
+    loads, warmed = [], []
+
+    def load(path, *, device, compute_type):
+        loads.append((path, device, compute_type))
+        return cpu if device == "cpu" else restored
+
+    monkeypatch.setattr(tr, "MODEL", gpu)
+    monkeypatch.setattr(tr, "compute_type", "int8")
+    monkeypatch.setattr(tr, "WhisperModel", load)
+    monkeypatch.setattr(tr, "_wrap_for_batched", lambda m: m if m is restored else None)
+    monkeypatch.setattr(hw, "warm_up_cuda_model", warmed.append)
+    monkeypatch.setattr(hw, "prepare_cuda_runtime", lambda: True)
+    monkeypatch.setitem(tr.config, "model", {"name": "faster-whisper-large-v3-turbo"})
+    monkeypatch.setitem(tr.config, "device", choice)
+    monkeypatch.setattr(tr, "detect_device", lambda: (selected, "float16"))
+    tr.transcribe(TranscriptionTask(audio))
+    assert tr.device == "cpu" and [s["text"] for s in written[0]] == ["one", "two"]
+    monkeypatch.setattr(tr, "_CUDA_BATCH_SIZE", 1)
+    monkeypatch.setattr(hw, "cuda_free_memory_mb", lambda index=0: free)
+    tr.transcribe(TranscriptionTask(audio))
+    assert written[1][0]["text"] == tr.get_effective_device().device == expected
+    assert loads == [("fake-model", "cpu", "int8")] + (
+        [("fake-model", "cuda", "float16")] if expected == "cuda" else [])
+    if expected == "cuda":
+        assert warmed == [restored] and tr.PIPELINE is restored
+        assert not tr._CUDA_BATCH_SIZE and not tr.get_effective_device().downgraded
+        assert not tr.get_effective_device().fallback_reason
+
+
+@pytest.mark.parametrize("detail", [
+    r"C:\Users\Private Name\file.wav: " + OOM,
+    "/home/Private Name/صوت\u200cمن.wav: " + OOM,
+    OOM + " at Private Voice.wav",
+    OOM + " at Private Voice",
+    OOM + "\r\nPrivate Name",
+])
+def test_cuda_retry_race_reuses_cpu_and_keeps_diagnostic(decode, monkeypatch, caplog, detail):
+    from core import hardware as hw
+
+    cpu = Engine([], "cpu", "int8")
+    requests = []
+
+    def load(path, *, device, compute_type):
+        requests.append((device, compute_type))
+        if compute_type == "float16":
+            raise ValueError("Requested compute type not supported")
+        raise RuntimeError(detail)
+
+    monkeypatch.setattr(tr, "WhisperModel", load)
+    monkeypatch.setattr(hw, "prepare_cuda_runtime", lambda: True)
+    messages = []
+    result = tr._load_whisper_model_self_healing("fake", "cuda", "float16", messages.append, cpu_model=cpu)
+    assert result is cpu and requests == [("cuda", "float16"), ("cuda", "int8")]
+    reason = tr.get_effective_device().fallback_reason
+    assert OOM in reason and "cuBLAS" not in reason
+    assert OOM in caplog.text and "Private" not in caplog.text + reason + str(messages)
+
+
+@pytest.mark.parametrize("failure", [RuntimeError, ValueError])
+@pytest.mark.parametrize("suffix", ["", " for compute type int8"])
+def test_driver_breaks_during_quantized_reload(decode, monkeypatch, caplog, failure, suffix):
+    from core import hardware as hw
+
+    audio, _, _ = decode
+    gpu = Engine([RuntimeError(OOM)])
+    cpu = Engine([[segment(0, 1, "ok")]], "cpu", "int8")
+    error = "CUDA driver version is insufficient for CUDA runtime version"
+
+    def load(path, *, device, compute_type):
+        if device == "cuda":
+            raise failure(error + suffix + " /home/Private/file")
+        return cpu
+
+    monkeypatch.setattr(tr, "MODEL", gpu)
+    monkeypatch.setattr(tr, "WhisperModel", load)
+    tr.transcribe(TranscriptionTask(audio))
+    assert error in caplog.text and "Private" not in caplog.text
+    monkeypatch.setattr(hw, "cuda_free_memory_mb", lambda: pytest.fail("broken driver"))
+    tr._ensure_default_backend_loaded()
+
+
+@pytest.mark.parametrize("message,expected", [
+    ("cudaErrorInvalidDevice", [True]),
+    (ORDINAL + " after out of memory", [True, True]),
+])
+def test_post_oom_language_probe_consumes_retry(monkeypatch, message, expected):
+    from core.backends import faster_whisper_be as be
+
+    errors = iter([OOM, message, ""])
+
+    def detect():
+        if error := next(errors):
+            raise RuntimeError(error)
+        return "en"
+
+    recovered = []
+    monkeypatch.setattr(be.time, "sleep", lambda seconds: None)
+    decoder = be.WhisperDecode(lambda options: SimpleNamespace(detect_language=detect), lambda: True,
+                               lambda opts, oom: recovered.append(oom), None)
+    assert decoder.detect_language() == "en"
+    assert recovered == expected
+
+
+@pytest.mark.parametrize("model,free,expected", [
+    ("large-v3", 7679, False), ("large-v3", 7680, True),
+    ("small", 1023, False), ("small", 1024, True),
+])
+def test_memory_recovered_budget(model, free, expected, monkeypatch):
+    from core import hardware as hw
+
+    monkeypatch.setattr(hw, "cuda_free_memory_mb", lambda: free)
+    assert hw.cuda_memory_recovered(model) is expected
+
+
+@pytest.mark.parametrize("first", ["detect", "empty"])
+def test_post_oom_retry_does_not_cross_calls(first, monkeypatch):
+    from core.backends import faster_whisper_be as be
+
+    errors = iter([OOM, "", ORDINAL, ""])
+
+    def detect():
+        if error := next(errors):
+            raise RuntimeError(error)
+        return "en"
+
+    engine = SimpleNamespace(detect_language=detect, transcribe=lambda a: (iter(()), detect()))
+    recovered = []
+    monkeypatch.setattr(be.time, "sleep", lambda seconds: None)
+    decoder = be.WhisperDecode(lambda opts: engine, lambda: True, lambda opts, oom: recovered.append(oom), None)
+    if first == "detect":
+        decoder.detect_language()
+    else:
+        assert list(decoder.transcribe([])[0]) == []
+    assert decoder.detect_language() == "en"
+    assert recovered == [True, False]
+
+
+def test_forced_cpu_never_probes_after_oom(decode, monkeypatch):
+    from core import hardware as hw
+
+    monkeypatch.setattr(tr, "MODEL", Engine([], "cpu"))
+    monkeypatch.setattr(tr, "device", "cpu")
+    monkeypatch.setattr(tr, "_DEVICE_DOWNGRADED", True)
+    monkeypatch.setattr(tr, "_DEVICE_FALLBACK_REASON", OOM)
+    monkeypatch.setitem(tr.config, "device", "cpu")
+    monkeypatch.setattr(hw, "cuda_free_memory_mb", lambda: pytest.fail("CPU choice touched CUDA"))
+    tr._ensure_default_backend_loaded()
+
+
+@pytest.mark.parametrize("second", [OOM, "CUDNN_STATUS_ALLOC_FAILED /home/private", "CUDA driver version is insufficient"])
+def test_cuda_warmup_race_third_file_only_after_memory(decode, monkeypatch, second):
+    from core import hardware as hw
+
+    cpu = Engine([], "cpu", "int8")
+    gpu = Engine([])
+    warmed = []
+
+    def warm(model):
+        warmed.append(model)
+        if len(warmed) == 1:
+            raise RuntimeError(second)
+
+    monkeypatch.setattr(tr, "MODEL", cpu)
+    monkeypatch.setattr(tr, "device", "cpu")
+    monkeypatch.setattr(tr, "_DEVICE_DOWNGRADED", True)
+    monkeypatch.setattr(tr, "_DEVICE_FALLBACK_REASON", OOM)
+    monkeypatch.setitem(tr.config, "device", "cuda")
+    monkeypatch.setattr(tr, "WhisperModel", lambda *a, **kw: gpu)
+    monkeypatch.setattr(tr, "_wrap_for_batched", lambda model: model if model is gpu else None)
+    monkeypatch.setattr(hw, "cuda_free_memory_mb", lambda: 8192)
+    monkeypatch.setattr(hw, "warm_up_cuda_model", warm)
+    monkeypatch.setattr(hw, "prepare_cuda_runtime", lambda: True)
+    tr._ensure_default_backend_loaded()
+    assert tr.MODEL is cpu and tr.PIPELINE is None
+    tr._ensure_default_backend_loaded()
+    if second != "CUDA driver version is insufficient":
+        assert warmed == [gpu, gpu] and tr.MODEL is tr.PIPELINE is gpu
+    else:
+        assert warmed == [gpu] and tr.MODEL is cpu
+
+
+@pytest.mark.parametrize("message", ["CUDA error: cudaErrorInvalidDeviceFunction", "CUDA driver version is insufficient"])
+def test_post_oom_no_retry_for_other_device_errors(message, monkeypatch):
+    from core.backends import faster_whisper_be as be
+
+    engine = Engine([RuntimeError(OOM), RuntimeError(message), []])
+    recovered = []
+    monkeypatch.setattr(be.time, "sleep", lambda seconds: None)
+    decoder = be.WhisperDecode(lambda opts: engine, lambda: True, lambda opts, oom: recovered.append(oom), None)
+    assert list(decoder.transcribe([])[0]) == []
+    assert recovered == [True, False]
+
+
+@pytest.mark.parametrize("raw,expected", [
+    (" CUDA failed with error unspecified launch failure ", "CUDA failed with error unspecified launch failure"),
+    ("CUDA " + "a" * 600, "CUDA " + "a" * 495),
+    ("CUBLAS_STATUS_ALLOC_FAILED /home/private", "CUBLAS_STATUS_ALLOC_FAILED"),
+    (r"Private.wav: Library libcublas.so.12 is not found or cannot be loaded",
+     "Library libcublas.so.12 is not found or cannot be loaded"),
+    ("CUDA unknown /home/private", "unknown"),
+    ("CUDA out of memory AT Private Voice", "CUDA out of memory"),
+    ("cuda out of memory /home/private", "cuda out of memory"),
+])
+def test_cuda_diagnostic(raw, expected):
+    from core.hardware import cuda_error_text
+
+    assert cuda_error_text(raw) == expected
+
+
+def test_first_cuda_load_without_cached_cpu_builds_it(decode, monkeypatch):
+    from core import hardware as hw
+
+    cpu = Engine([], "cpu", "int8")
+    calls = []
+
+    def load(path, *, device, compute_type):
+        calls.append((device, compute_type))
+        if device == "cuda":
+            raise RuntimeError(OOM)
+        return cpu
+
+    monkeypatch.setattr(tr, "WhisperModel", load)
+    monkeypatch.setattr(hw, "prepare_cuda_runtime", lambda: True)
+    assert tr._load_whisper_model_self_healing("fake", "cuda", "float16") is cpu
+    assert calls == [("cuda", "float16"), ("cpu", "int8")]
+
+
+@pytest.mark.parametrize("failure", [OOM, "Requested compute type not supported"])
+def test_quantized_load_failed_after_memory_keeps_retry(decode, monkeypatch, failure):
+    from core import hardware as hw
+
+    audio, _, _ = decode
+    gpu = Engine([RuntimeError(OOM)])
+    cpu = Engine([[segment(0, 1, "ok")]], "cpu", "int8")
+
+    def load(path, *, device, compute_type):
+        if device == "cuda":
+            raise RuntimeError(failure)
+        return cpu
+
+    monkeypatch.setattr(tr, "MODEL", gpu)
+    monkeypatch.setattr(tr, "WhisperModel", load)
+    tr.transcribe(TranscriptionTask(audio))
+    assert hw.classify_cuda_load_failure(tr.get_effective_device().fallback_reason) == "out_of_memory"

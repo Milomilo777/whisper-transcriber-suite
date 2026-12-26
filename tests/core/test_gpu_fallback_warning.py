@@ -201,3 +201,15 @@ def test_a_warning_that_cannot_be_written_never_fails_the_task(monkeypatch, caps
 def test_the_module_docstring_lists_the_new_event():
     doc = worker.__doc__ or ""
     assert "``warning``" in doc and "gpu_fallback_cpu" in doc
+
+
+def test_worker_reports_gpu_restored_once_after_cpu(monkeypatch):
+    events = []
+    monkeypatch.setattr(worker, "emit", lambda event, **kw: events.append((event, kw)))
+    gpu = _eff(device="cuda", compute="float16", downgraded=False, reason="")
+    worker._report_gpu_fallback(gpu)
+    worker._report_gpu_fallback(_eff(reason="CUDA ran out of memory while transcribing"))
+    worker._report_gpu_fallback(gpu)
+    worker._report_gpu_fallback(gpu)
+    assert [name for name, _ in events] == ["warning", "gpu_restored"]
+    assert events[-1][1]["compute_type"] == "float16"

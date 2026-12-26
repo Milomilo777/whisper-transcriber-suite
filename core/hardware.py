@@ -862,6 +862,19 @@ def _missing_runtime_status(
     )
 
 
+def cuda_error_text(text: str) -> str:
+    """Keep native diagnostics even when a wrapper adds a private file path."""
+    if re.search(r"[\\/\r\n]|\.\w|\s(?:at|in|file|from)\s", text, re.I):
+        match = re.search(
+            r"(?:parallel_for failed: )?cudaErrorInvalidDevice(?:[: ]+invalid device ordinal)?"
+            r"|(?:CUDA (?:failed with error )?)?out of memory|(?:CU(?:BLAS|DNN)_STATUS_)?ALLOC_FAILED"
+            r"|CUDA driver version is insufficient(?: for CUDA runtime version)?"
+            r"|Library (?:lib)?cu(?:blas|dnn)[\w.]+ is not found or cannot be loaded",
+            text, re.I)
+        return match[0][:500] if match else classify_cuda_load_failure(text)
+    return text.strip()[:500]
+
+
 def classify_cuda_load_failure(exc_text: str) -> str:
     """Classify a failed CUDA ``WhisperModel`` load / warm-up from its exception
     text, so the self-healing fallback (see ``core.transcriber`` and
@@ -2058,6 +2071,13 @@ _GPU_SECONDS_PER_AUDIO_SECOND_LARGE = 63.0 / (13 * 60)
 # thresholds recommend_models() uses; with less (and a known size) the CPU figure is
 # shown, since a model that does not fit ends up on the CPU.
 _GPU_MIN_MEMORY_GB = {"large-v3": 7.5, "large-v3-turbo": 3.5}
+
+
+def cuda_memory_recovered(model: str) -> bool:
+    """Use the existing fit estimates, with at least 1 GiB free for smaller models."""
+    free = cuda_free_memory_mb()
+    return free is not None and free >= 1024 * _GPU_MIN_MEMORY_GB.get(_canonical_ram_model_key(model) or "", 1)
+
 
 # A lighter model with nearly the same accuracy, suggested when the slow one runs on the
 # CPU. Usage statistics showed most large-v3 runs on CPUs taking about twice the audio

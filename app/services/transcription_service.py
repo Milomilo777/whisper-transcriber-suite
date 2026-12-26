@@ -1103,6 +1103,7 @@ class TranscriptionService:
         worker["requested_device"] = str(
             event.get("requested_device") or worker.get("requested_device") or "")
         worker["downgraded"] = True
+        worker["fallback_reason"] = str(event.get("reason") or "")
         logger.warning("Worker %s runs on the CPU although %s was requested: %s",
                        worker.get("id"), worker["requested_device"] or "a GPU", event.get("reason", ""))
         if not already_shown:
@@ -1123,7 +1124,7 @@ class TranscriptionService:
         if app.app_config.get("cpu_warning_shown"):
             return
         if downgraded:
-            self._show_cpu_warning(True)
+            self._show_cpu_warning(True, worker.get("fallback_reason", ""))
             return
         # Is there an NVIDIA GPU on this host that cannot be used? (The old
         # check looked for a CUDA tier in probe_tiers(), but the probe only
@@ -1170,11 +1171,14 @@ class TranscriptionService:
             show(model, smaller)
             self._low_memory_warned_batch = True
 
-    def _show_cpu_warning(self, downgraded: bool) -> None:
+    def _show_cpu_warning(self, downgraded: bool, reason: str = "") -> None:
         app = self.app
         warn = getattr(app, "warn_cpu_once", None)
         if callable(warn):
-            warn(downgraded)
+            if reason:
+                warn(downgraded, reason=reason)
+            else:
+                warn(downgraded)
         app.app_config["cpu_warning_shown"] = True
         try:
             from core.config import save_config
@@ -2781,6 +2785,7 @@ class TranscriptionService:
                         event.get("requested_device", "") or ""
                     )
                     worker["downgraded"] = bool(event.get("downgraded", False))
+                    worker["fallback_reason"] = str(event.get("fallback_reason") or "")
                     # If this is the worker an ensure_worker_ready() call is
                     # awaiting, unblock it (headless Event) and close its modal
                     # FIRST: the badge refresh below can open the one-time CPU
@@ -2899,6 +2904,10 @@ class TranscriptionService:
                     pass
                 elif event_type == "warning":
                     self._handle_worker_warning(worker, event)
+                elif event_type == "gpu_restored":
+                    worker.update(device="cuda", compute_type=event.get("compute_type"),
+                                  downgraded=False, fallback_reason="")
+                    self._refresh_device_badge(warn=False)
                 elif event_type == "progress":
                     if worker["task"]:
                         if self._is_stale_task_event(worker, event):

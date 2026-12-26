@@ -130,3 +130,44 @@ def test_the_live_tab_reader_ignores_the_event():
 
     reader = object.__new__(LiveTranscriber)  # _handle touches nothing for an unknown event
     assert reader._handle(dict(WARNING)) is None
+
+
+def test_memory_warning_names_no_missing_library_or_driver(monkeypatch):
+    from app import app as ui
+    from core import config
+
+    service, app, worker, _, _, logs = _gui()
+    boxes = []
+    monkeypatch.setattr(config, "save_config", lambda *a: None)
+    monkeypatch.setattr(ui.messagebox, "showwarning", lambda title, msg, **kw: boxes.append(msg))
+    app.warn_cpu_once = lambda *a, **kw: ui.App.warn_cpu_once(app, *a, **kw)
+    _send(app, worker, event="ready", device="cpu", requested_device="cuda", downgraded=True,
+          fallback_reason="CUDA failed with error out of memory. The model does not fit.")
+    service._poll_once()
+    assert len(boxes) == 1 and "CPU" in boxes[0]
+    assert "cuBLAS" not in boxes[0] and "driver" not in boxes[0]
+    worker.update(device="cuda", downgraded=False)
+    logs.clear()
+    _send(app, worker, **{**WARNING, "reason": "CUDA ran out of memory while transcribing"})
+    service._poll_once()
+    assert len(boxes) == 1 and logs and all("cuBLAS" not in str(item) for item in logs)
+
+
+def test_gpu_restored_clears_amber_badge_silently():
+    service, app, worker, badges, warns, _ = _gui()
+    _send(app, worker, **WARNING)
+    service._poll_once()
+    _send(app, worker, event="gpu_restored", compute_type="float16")
+    service._poll_once()
+    assert badges[-1] == ("GPU", "gpu") and warns == [(True, False)]
+    assert worker["compute_type"] == "float16" and not worker["downgraded"]
+
+
+def test_missing_library_keeps_the_repair_advice(monkeypatch):
+    from app import app as ui
+
+    _, app, *_ = _gui()
+    boxes = []
+    monkeypatch.setattr(ui.messagebox, "showwarning", lambda title, msg, **kw: boxes.append(msg))
+    ui.App.warn_cpu_once(app, True, reason=WARNING["reason"])
+    assert "cuBLAS" in boxes[0] and "Re-detect hardware" in boxes[0]
