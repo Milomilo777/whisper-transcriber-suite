@@ -6976,14 +6976,7 @@ class App(tk.Tk):
         # batch out of the live queue until every selection is settled.
         selected = []
         for task in tasks:
-            if getattr(task, "from_folder", False) and task.audio_check is not None:
-                from core.media_audio import default_audio_track
-                tracks = task.audio_check[1]
-                if len(tracks) > 1:
-                    task.audio_track = default_audio_track(tracks)
-                accepted = True
-            else:
-                accepted = choose_queued_audio(self, task)
+            accepted = choose_queued_audio(self, task)
             if not _model_still_ready(self, selection):
                 return
             if accepted:
