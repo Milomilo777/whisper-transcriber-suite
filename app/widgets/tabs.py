@@ -1285,6 +1285,8 @@ def build_transcribe_tab(app: "App", parent: ttk.Frame) -> None:
     browse_btn = ttk.Button(browse_row, text=_("Browse files..."), command=app.browse)
     browse_btn.pack(side="left")
     app.transcribe_browse_btn = browse_btn
+    ttk.Button(browse_row, text=_("Add a folder"), command=lambda: app.browse_folder()).pack(
+        side="left", padx=(tokens.SPACE_SM, 0))
     # The whole area is the target, not only its button.
     def pressed(event: "tk.Event[Any]") -> None:
         # On a Mac, Tk hands a drag that begins in the corner of the caption window to this area, as a press far outside it.
@@ -2097,6 +2099,7 @@ def build_queue_tab(app: "App", parent: ttk.Frame) -> None:
               justify="center").pack(pady=(0, tokens.SPACE_LG))
     ttk.Button(middle, text=_("Add files"), command=app.add_files_from_queue,
                style="Accent.TButton").pack(ipadx=16, ipady=4)
+    ttk.Button(middle, text=_("Add a folder"), command=lambda: app.browse_folder()).pack(pady=tokens.SPACE_SM)
 
     filled = ttk.Frame(parent)
     app.queue_filled = filled
@@ -2116,6 +2119,8 @@ def build_queue_tab(app: "App", parent: ttk.Frame) -> None:
     ttk.Label(top_row, text=_("Your transcription jobs"), foreground=tokens.themed(tokens.TEXT_MUTED)).pack(
         side="left", padx=(6, 0))
     ttk.Button(top_row, text=_("Add files"), command=app.add_files_from_queue).pack(side="right")
+    ttk.Button(top_row, text=_("Add a folder"), command=lambda: app.browse_folder()).pack(
+        side="right", padx=tokens.SPACE_SM)
     # "Clear completed" also took failed and cancelled jobs off the list, and did not say
     # whether files go too (screenshot review, 2026-10-21). Shown while there is one to remove.
     clear_slot = ttk.Frame(top_row)
