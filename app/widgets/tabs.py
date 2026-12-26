@@ -1289,6 +1289,8 @@ def build_transcribe_tab(app: "App", parent: ttk.Frame) -> None:
         side="left", padx=(tokens.SPACE_SM, 0))
     # The whole area is the target, not only its button.
     def pressed(event: "tk.Event[Any]") -> None:
+        if sys.platform == "darwin" and getattr(getattr(app, "_live_captions", None), "_drag", None):
+            return  # Aqua can also report the same press inside the covered drop zone.
         # On a Mac, Tk hands a drag that begins in the corner of the caption window to this area, as a press far outside it.
         if 0 <= event.x < event.widget.winfo_width() and 0 <= event.y < event.widget.winfo_height():
             app.browse()

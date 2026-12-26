@@ -190,6 +190,7 @@ class CaptionWindow:
         self._fonts: dict[tuple[str, int], tkfont.Font] = {}
         self._redraw_id = self._bar_id = ""
         self._drag: tuple[str, int, int, Rect] | None = None
+        self.escape_pending = False
         self.font_size = parse_font_size(config.get(FONT_SIZE_KEY))
 
         self.window = window = tk.Toplevel(parent, background=tokens.CAPTION_BG)
@@ -367,6 +368,7 @@ class CaptionWindow:
 
     def _press(self, event: tk.Event[Any]) -> None:
         self._drag = (self._zone(event), event.x_root, event.y_root, self.rect())
+        self.escape_pending = sys.platform == "darwin"
         if sys.platform != "darwin":
             self.canvas.focus_force()  # the person chose this window: Escape and Tab work now
 

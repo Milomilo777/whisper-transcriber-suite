@@ -294,6 +294,10 @@ def _llm_provider_value(label: str) -> str:
 
 def _model_choice_label(base: str, downloaded: bool) -> str:
     """A Whisper-model picker label: the catalog label plus its on-disk status."""
+    if sys.platform == "darwin":  # Aqua clips the end of long entries.
+        if downloaded:
+            return _("[OK - downloaded]   {model}", model=base)
+        return _("[needs download]   {model}", model=base)
     if downloaded:
         return _("{model}   [OK - downloaded]", model=base)
     return _("{model}   [needs download]", model=base)
