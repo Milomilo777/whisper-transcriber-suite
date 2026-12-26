@@ -48,6 +48,56 @@ def _wait(mgr, job_id, states=(STATUS_FINISHED, STATUS_CANCELLED, "error"),
     raise AssertionError("job did not reach " + repr(states))
 
 
+@pytest.mark.parametrize("fails_on", [1, 2, None])
+def test_error_formatting_cannot_strand_a_job_or_its_transcript(tmp_path, monkeypatch, fails_on):
+    # Logging handlers may format the exception a variable number of times.
+    monkeypatch.setattr(J.logger, "exception", lambda *args: None)
+
+    class EngineError(RuntimeError):
+        calls = 0
+
+        def __str__(self):
+            self.calls += 1
+            if self.calls == fails_on:
+                raise MemoryError()
+            return "late failure"
+
+    def transcribe(task, *_):
+        path = os.path.splitext(task.file_path)[0] + ".srt"
+        with open(path, "wb") as stream:
+            stream.write(b"finished text")
+        task.output_paths = [path]
+        raise EngineError()
+
+    mgr = _manager(tmp_path, transcribe)
+    rows = []
+
+    def finish(rid, status, **fields):
+        rows.append((status, job.status, fields))
+        return True
+
+    db = types.SimpleNamespace(finish_transcription=finish, close=lambda: None)
+    monkeypatch.setattr(mgr, "_open_history", lambda _: (db, 1))
+    with mgr._lock:
+        job = mgr._new_job("upload", ["srt"], "en", "x.wav")
+    job.media_path = os.path.join(job.work_dir, "x.wav")
+    with open(job.media_path, "wb") as stream:
+        stream.write(b"audio")
+    mgr._run_one(job)
+    assert job.status == J.STATUS_ERROR
+    assert job.error == ("EngineError" if fails_on == 1 else "late failure")
+    assert len(job.outputs) == 1
+    with open(job.outputs[0][1], "rb") as stream:
+        assert stream.read() == b"finished text"
+    [(status, when_saved, fields)] = rows
+    assert status == "error" and when_saved == J.STATUS_RUNNING
+    assert fields["error"] == ("EngineError" if fails_on == 2 else "late failure")
+    [archive] = fields["output_paths"]
+    assert archive != job.outputs[0][1]
+    with open(archive, "rb") as stream:
+        assert stream.read() == b"finished text"
+
+
 # --- C1: two requested keys with one extension -----------------------------
 
 @pytest.mark.parametrize("formats, names, want", [

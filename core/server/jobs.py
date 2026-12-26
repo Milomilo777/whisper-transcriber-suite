@@ -1697,7 +1697,17 @@ class JobManager:
             logger.exception("job %s failed", job.job_id)
             # job.error reaches web clients and the webhook: no local paths
             # or command lines there. The local log and history keep it all.
-            job.error = public_error_text(e)
+            # A backend may itself fail to format the exception, especially
+            # after allocation failure. Neither message may stop the single
+            # queue worker before it can recover already written outputs.
+            try:
+                job.error = public_error_text(e)
+            except Exception:  # noqa: BLE001
+                job.error = type(e).__name__
+            try:
+                history_error = str(e)
+            except Exception:  # noqa: BLE001
+                history_error = type(e).__name__
             with self._lock:
                 job.settling = True
             if task is not None:
@@ -1709,7 +1719,7 @@ class JobManager:
             # a partial subtitle file: offer it as the job's output.
             self._include_partial_output(job, task)
             self._settle(job, STATUS_ERROR, history_db, history_id,
-                         time.time() - started, job.language, error=str(e),
+                         time.time() - started, job.language, error=history_error,
                          guard_created=guard_created)
             self._fire_webhook(job)
 
