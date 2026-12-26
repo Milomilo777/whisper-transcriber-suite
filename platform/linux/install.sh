@@ -63,10 +63,13 @@ if { [ -f "$VENV/pyvenv.cfg" ] || [ -L "$VENV/bin/python" ] || [ -e "$VENV/bin/p
 fi
 
 TK_MISSING=0
+# Fedora names the package of a Python that is not its own python3 after the version.
+TK_FEDORA=python3-tkinter
+[ "$(python_version python3 2>/dev/null || true)" = "$PYVER" ] || TK_FEDORA="python$PYVER-tkinter"
 warn_tk() {
   warn "python3-tk (tkinter) is missing — the GUI won't start. Install it for the desktop app:"
   warn "    Debian/Ubuntu: sudo apt install python3-tk"
-  warn "    Fedora:        sudo dnf install python3-tkinter"
+  warn "    Fedora:        sudo dnf install $TK_FEDORA"
   warn "    Arch:          sudo pacman -S tk"
   warn "The headless 'whisper-transcribe' command works without it."
 }

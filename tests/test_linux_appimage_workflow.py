@@ -130,3 +130,9 @@ def test_the_image_gets_a_newer_libxft_than_the_build_system_has():
     assert freeze < script.index('test -s "$payload/libXft.so.2"\n') < replaced < script.index('cp -a "$payload" "$appdir/usr/bin"')
     assert 'cp "$work/xft/COPYING" "$payload/notices/libXft.txt"\n' in script
     assert f"**libXft {version}**" in (BUILD.parents[2] / "THIRD_PARTY_NOTICES.md").read_text("utf8")
+
+
+def test_the_image_never_holds_vlc():
+    """Built where VLC is installed, the image hid the VLC of the desktop and the viewer showed no picture."""
+    names = (BUILD.parent / "host_libraries.txt").read_text("utf8").splitlines()
+    assert {"libvlc.so.5", "libvlccore.so.9"} <= set(names)

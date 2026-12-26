@@ -9,7 +9,7 @@ import pytest
 from tests.test_linux_update import _bash, _shell_path, _write_script
 
 
-def _run(tmp_path, versions, explicit="", existing=None):
+def _run(tmp_path, versions, explicit="", existing=None, tk=True):
     root = tmp_path / "checkout with spaces"
     source = Path(__file__).resolve().parents[1] / "platform/linux"
     for name in ("install.sh", "launchers.sh"):
@@ -21,7 +21,7 @@ def _run(tmp_path, versions, explicit="", existing=None):
     for name, minor in versions.items():
         _write_script(tmp_path / "bin" / name, f"""#!/bin/bash
 if [[ $1 == -m && $2 == venv ]]; then echo "venv:${{0##*/}}"; exit 42; fi
-if [[ $2 == 'import tkinter' ]]; then exit 0; fi
+if [[ $2 == 'import tkinter' ]]; then exit {0 if tk else 1}; fi
 exec "$HOST_PY" -S -c "import sys;sys.version_info=(3,{minor});$2" "${{@:3}}"
 """)
     if existing:
@@ -79,3 +79,13 @@ def test_broken_venv_is_not_reused(tmp_path):
     (folder / "pyvenv.cfg").touch()
     result = _run(tmp_path, {"python3": 13})
     assert result.returncode == 1 and "rename" in result.stderr
+
+
+@pytest.mark.parametrize("versions,package", [
+    ({"python3": 13}, "python3-tkinter"),
+    ({"python3": 15, "python3.13": 13}, "python3.13-tkinter"),
+    ({"python3.13": 13}, "python3.13-tkinter"),
+])
+def test_fedora_package_of_the_window_library_fits_the_python(tmp_path, versions, package):
+    result = _run(tmp_path, versions, tk=False)
+    assert result.returncode == 42 and f"dnf install {package}\n" in result.stderr

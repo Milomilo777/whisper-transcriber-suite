@@ -32,3 +32,16 @@ libbrotlicommon.so.1
 libexpat.so.1
 libuuid.so.1
 libz.so.1
+
+# VLC itself, picked up when the build computer has it: without its plug-ins it shows no picture, and
+# it hides the VLC of the desktop. The others are what VLC brings along.
+libvlc.so.5
+libvlccore.so.9
+libcap.so.2
+libdbus-1.so.3
+libgcrypt.so.20
+libgpg-error.so.0
+libidn.so.12
+liblz4.so.1
+libsystemd.so.0
+libzstd.so.1

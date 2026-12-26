@@ -143,7 +143,7 @@ The installer:
 
 The GUI needs **python3-tk** and a display:
 `sudo apt install python3-tk` (Debian/Ubuntu) · `sudo dnf install
-python3-tkinter` (Fedora) · `sudo pacman -S tk` (Arch).
+python3-tkinter` (Fedora; with Python 3.13 beside its own Python: `python3.13-tkinter`) · `sudo pacman -S tk` (Arch).
 
 The microphone needs the PortAudio library: `libportaudio2` (Debian/Ubuntu) ·
 `portaudio` (Fedora, Arch).
