@@ -1567,7 +1567,8 @@ class TranscriptViewer(tk.Toplevel):
         left.rowconfigure(0, weight=1)
         left.columnconfigure(0, weight=1)
         # Reserve the five lines only when there is a selection to read.
-        self._line_panel = ttk.Frame(left)
+        # Keep the existing widget paths of the reading controls stable.
+        self._line_panel = ttk.Frame(left, name="line_preview")
         self._line_panel.columnconfigure(0, weight=1)
         self._preview_wait: str | None = None
         self._reveal_selection = False
