@@ -111,24 +111,30 @@ def test_copy_menu_counts_all_paragraphs_only_when_lines_are_hidden(copy_viewer,
     monkeypatch.setattr(tv, "tk", widgets)
     monkeypatch.setattr(tv, "ttk", MagicMock())
     monkeypatch.setattr(tv.script_fonts, "use_text_font", lambda _w: None)
-    viewer._build_reading_controls(MagicMock(), MagicMock())
     menu = widgets.Menu.return_value
-    menu.add_command.assert_called_with(label="Copy full transcript", command=viewer._copy_full_transcript)
+    entries = []
+    menu.add_command.side_effect = lambda **kw: entries.append(kw)
+    menu.add_separator.side_effect = lambda: entries.append(None)
+    menu.index.side_effect = lambda which: len(entries) - 1 if which == "end" else None
+    viewer._build_reading_controls(MagicMock(), MagicMock())
+    copy = entries.index(dict(label="Copy full transcript", command=viewer._copy_full_transcript))
+    assert entries[copy + 1] is None
+    assert entries[-1]["command"] == viewer._open_json_folder
     post = widgets.Menu.call_args.kwargs["postcommand"]
     viewer._reading_enabled.get.return_value = False
     post()
-    menu.entryconfigure.assert_called_with("end", label="Copy all paragraphs (2)")
+    menu.entryconfigure.assert_called_with(copy, label="Copy all paragraphs (2)")
     viewer.filtered_indices = []
     viewer.segments[2]["speaker"] = "A"
     post()
-    menu.entryconfigure.assert_called_with("end", label="Copy all paragraphs (1)")
+    menu.entryconfigure.assert_called_with(copy, label="Copy all paragraphs (1)")
     viewer._reading_enabled.get.return_value = True
     post()
-    menu.entryconfigure.assert_called_with("end", label="Copy full transcript")
+    menu.entryconfigure.assert_called_with(copy, label="Copy full transcript")
     viewer._reading_enabled.get.return_value = False
     viewer.filtered_indices = [0, 1, 2]
     post()
-    menu.entryconfigure.assert_called_with("end", label="Copy full transcript")
+    menu.entryconfigure.assert_called_with(copy, label="Copy full transcript")
 
 
 @pytest.mark.parametrize("failure", ["clear", "append", "read", "truncated"])
