@@ -228,6 +228,32 @@ def test_supported_capture_preserves_negotiated_rate_and_live_tap(tmp_path, monk
         assert wav.readframes(wav.getnframes()) == backend.block
 
 
+@pytest.mark.parametrize("device,live,reject", [(6, True, False), (6, True, True), (6, False, False), (5, True, False)])
+def test_only_live_mme_requests_extra_buffering(tmp_path, monkeypatch, device, live, reject):
+    backend = DeviceBackend(monkeypatch)
+    backend.allow_stream = True
+    attempts = []
+
+    def open_stream(**kw):
+        attempts.append((kw["device"], kw["blocksize"], kw.get("latency")))
+        if reject and "latency" in kw:
+            raise OSError("unsupported latency")
+        return backend.open_stream(**kw)
+
+    monkeypatch.setattr(sys.modules["sounddevice"], "RawInputStream", open_stream)
+    tap = (lambda *_: None) if live else None
+    recorder = rec.Recorder(str(tmp_path / "mic.wav"), device_index=device, on_frames=tap)
+    backend.recorder = recorder
+    recorder.start()
+    recorder._thread.join(timeout=HANG_TIMEOUT)
+    recorder.stop()
+    assert recorder.last_error is None
+    expected = [(device, 1024, 1.0 if live and device == 6 else None)]
+    if reject:
+        expected.append((device, 1024, None))
+    assert attempts == expected
+
+
 def test_changed_system_default_cannot_switch_capture_or_native_rate_retry(tmp_path, monkeypatch):
     backend = DeviceBackend(monkeypatch)
     backend.allow_stream = True
