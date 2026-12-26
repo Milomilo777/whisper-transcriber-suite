@@ -1041,8 +1041,8 @@ def build_live_tab(app: Any, parent: Any) -> None:
     app.live_keep_check.pack(side="left", padx=(16, 0))
     help_icon(
         ctl,
-        _("When off, the last recording stays until Clear, a new Start or exit. "
-          "Unsaved text or missing speech may still need it for recovery."),
+        _("When this is off, the last recording stays until you press Clear or Start, or close the app. "
+          "It may stay longer to recover text or missing speech."),
     ).pack(side="left", padx=(4, 0))
     # Beside the button and wrapped: this line says when no sound arrives and what to check.
     wrap_to_width(ttk.Label(
@@ -1097,7 +1097,7 @@ def build_live_tab(app: Any, parent: Any) -> None:
 
     actions = WrapRow(parent, gap=tokens.SPACE_SM)
     app.live_accurate_btn = ttk.Button(
-        parent, text=_("Save recording and make an accurate transcript"),
+        parent, text=_("Save recording and transcribe again"),
         command=lambda: _accurate(app),
     )
     app.live_accurate_btn.grid(row=5, column=0, padx=15, pady=(0, 8))
@@ -2650,7 +2650,7 @@ def _mark(app: Any) -> None:
 
 def _log_pending_marks(app: Any) -> None:
     for moment in getattr(app, "_live_pending_marks", []):
-        app.log(f"Live: no transcript line for ★ at {moment:.2f} s")
+        app.log(f"Live could not match the ★ at {moment:.2f} s to a line.")
     app._live_pending_marks = []
 
 

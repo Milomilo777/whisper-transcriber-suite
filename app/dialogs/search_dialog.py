@@ -295,7 +295,7 @@ class SearchDialog(tk.Toplevel):
         if more:
             count = count.replace(str(_SHOWN_MAX), f"{_SHOWN_MAX}+")
         partial = hits and getattr(hits[0], "passage", False)
-        self.tree.heading("text", text=_("Closest passages (partial matches)") if partial else pgettext("column", "Match"))
+        self.tree.heading("text", text=_("Passages matching some words") if partial else pgettext("column", "Match"))
         self.status_var.set(count)
 
     # -- opening a result ---------------------------------------------------

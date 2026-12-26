@@ -327,7 +327,7 @@ def test_search_result_marks_the_file_name_column_but_not_the_hit_text(aqua, mon
     from app.i18n import _, pgettext
 
     fake, hit = _search_rows(monkeypatch, passage=passage)
-    heading = _("Closest passages (partial matches)") if passage else pgettext("column", "Match")
+    heading = _("Passages matching some words") if passage else pgettext("column", "Match")
     assert fake.tree.headings == {"text": heading}
     (values, _tags), = fake.tree.rows
     assert values[0] == LRM + os.path.basename(hit.json_path)

@@ -221,11 +221,11 @@ def test_the_caller_reports_progress(tmp_path, monkeypatch):
     assert request["source"] == str(Path("بابا.m4a").absolute())
     assert request == {"watch": True, "source": str(Path("بابا.m4a").absolute()), "target": str(tmp_path / "voice.wav"),
                        "model": str(Path("model").absolute())}
-    assert [line.rsplit(" ", 1)[1] for line in logs] == ["30%", "90%"]
+    assert [line.rsplit(" ", 1)[1] for line in logs] == ["(30%)", "(90%)"]
 
 
 @pytest.mark.parametrize("code, error, text", [
-    ("sys.stderr.write('bad model\\n'); sys.exit(3)", RuntimeError, "code 3: .*bad model"),
+    ("sys.stderr.write('bad model\\n'); sys.exit(3)", RuntimeError, r"code 3\)\. .*bad model"),
     ("print(json.dumps({'error': 'cannot read it'}))", RuntimeError, "cannot read it"),
     ("print(json.dumps({'level_db': -70.0}))", vs.NoVoiceFound, "no voice"),
 ])
@@ -474,7 +474,7 @@ def test_demucs_bad_result_then_success(tmp_path, monkeypatch, no_demucs, bad):
     source = str(_wav(tmp_path / "talk.wav"))
     stem = separator.separate_vocals(source, log=logs.append)
     assert stem != source and Path(stem).read_bytes().startswith(b"RIFF")
-    assert not any("used as it is" in line for line in logs)
+    assert not any("Used the original recording" in line for line in logs)
 
 
 def test_failure_detail_is_private(tmp_path, monkeypatch, no_demucs, caplog):
@@ -724,7 +724,7 @@ def test_known_progress_keeps_the_watchdog_quiet(monkeypatch):
         return False
 
     assert vs._follow(events, threading.current_thread(), logs.append, advancing) == -2
-    assert len(logs) == 3 and all(line.endswith("%") for line in logs)
+    assert len(logs) == 3 and all(line.endswith("%)") for line in logs)
 
 
 def test_relative_symlink_parent_keeps_the_input(tmp_path, monkeypatch):
@@ -785,7 +785,7 @@ def test_fast_unknown_pieces_heartbeat_even_if_the_queue_never_empties(monkeypat
         return False
 
     assert vs._follow(events, threading.current_thread(), logs.append, advancing) == -2
-    assert len(logs) == 1 and "still working" in logs[0]
+    assert len(logs) == 1 and "Separating voices from music…" in logs[0]
 
 
 def test_bad_worker_output_never_published(tmp_path, monkeypatch, no_demucs):
@@ -793,7 +793,7 @@ def test_bad_worker_output_never_published(tmp_path, monkeypatch, no_demucs):
     source = str(_wav(tmp_path / "âm thanh.wav"))
     logs = []
     assert separator.separate_vocals(source, log=logs.append) == source
-    assert "damaged result" in logs[-1] and not list(separator.cache_dir().glob("*.wav"))
+    assert "the new audio file was damaged" in logs[-1] and not list(separator.cache_dir().glob("*.wav"))
 
 
 def test_demucs_keeps_the_entire_render(tmp_path, monkeypatch, no_demucs):

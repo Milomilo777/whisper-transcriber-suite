@@ -105,7 +105,7 @@ def _act(root, button_text: str | None, *, untick_footer: bool = False, linked: 
         dialog = dialogs[0]
         if linked:
             tick = next(w for w in _widgets(dialog) if isinstance(w, ttk.Checkbutton)
-                        and "Put the sound" in str(w.cget("text")))
+                        and "Include sound" in str(w.cget("text")))
             if tick.instate(["selected"]):
                 tick.invoke()
         if seen is not None:
@@ -212,10 +212,10 @@ def test_size_controls_the_default_and_the_limit(tk_root, seconds, ticked, disab
         dialog = tk_root.winfo_children()[0]
         try:
             tick = next(w for w in _widgets(dialog) if isinstance(w, ttk.Checkbutton)
-                        and "Put the sound" in str(w.cget("text")))
+                        and "Include sound" in str(w.cget("text")))
             note = " ".join(str(w.cget("text")) for w in _widgets(dialog) if isinstance(w, ttk.Label))
             seen.extend(["MB" in str(tick.cget("text")), tick.instate(["selected"]),
-                         tick.instate(["disabled"]), "recording itself" in note])
+                         tick.instate(["disabled"]), "whole recording" in note])
         finally:
             dialog.destroy()
 

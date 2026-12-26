@@ -44,7 +44,7 @@ MODEL_SHA256 = "9d78f8566fa8198065214ab628be1de966a500c57786695aa4b13e2b27a7727d
 #: Samples per spectrum, as in UVR's own model list. The number stored in the file (4096) is
 #: wrong and lets much more of the music through.
 MODEL_FFT = 6144
-_WHAT = "downloading the voice separation model"
+_WHAT = "downloading the model to separate voices from music"
 
 MODEL_RATE = 44100
 OUTPUT_RATE = 16000
@@ -92,14 +92,14 @@ def ensure_model(log: Callable[[str], None] | None = None) -> Path:
         return path
     offline.require_online(_WHAT)
     if log:
-        log(f"Downloading the voice separation model ({MODEL_SIZE / 1e6:.0f} MB, once)")
+        log(f"Downloading the model to separate voices from music ({MODEL_SIZE / 1e6:.0f} MB, once)")
     ensure_directory(path.parent)
     cancel = _JobEvent()
     # Two jobs of a queue can need it at the same moment: the second one waits, and finds it there.
     with _extras_file_lock(str(path.parent), cancel, 1800, logger.info, strict=True) as locked:
         raise_if_cancelled(cancel, _WHAT)
         if not locked:
-            raise RuntimeError("the folder of the voice separation model is in use")
+            raise RuntimeError("the model folder is in use")
         return download_verified(MODEL_URL, path, size=MODEL_SIZE, sha256=MODEL_SHA256,
                                  what=_WHAT, cancel_event=cancel)
 
@@ -173,9 +173,9 @@ def split(source: str, target: Path, *, log: Callable[[str], None] | None = None
         if process.stdout is not None and not reader.is_alive():
             process.stdout.close()
     if level is None:
-        raise RuntimeError(f"the separation process ended with code {process.returncode}: {' '.join(said)[-300:]}")
+        raise RuntimeError(f"voice separation stopped (code {process.returncode}). {' '.join(said)[-300:]}")
     if not math.isfinite(level) or level < SILENT_DB:
-        raise NoVoiceFound("no voice was found in the recording")
+        raise NoVoiceFound("no voice was detected")
 
 
 def _follow(events: queue.Queue[dict[str, Any]], reader: threading.Thread,
@@ -196,10 +196,10 @@ def _follow(events: queue.Queue[dict[str, Any]], reader: threading.Thread,
             if not reader.is_alive() and events.empty():
                 return None
             if log and time.monotonic() - announced >= 60:
-                log("Voice separation - still working...")
+                log("Separating voices from music…")
                 announced = time.monotonic()
             if time.monotonic() - heard > STALL_TIMEOUT_S:
-                raise RuntimeError("the separation process stopped answering")
+                raise RuntimeError("voice separation stopped responding")
             continue
         heard = time.monotonic()
         if "error" in event:
@@ -210,9 +210,9 @@ def _follow(events: queue.Queue[dict[str, Any]], reader: threading.Thread,
         if log and shown < percent < 100 and (percent >= shown + 10 or heard - announced >= 30):
             announced = heard
             shown = percent - percent % 10 if percent >= shown + 10 else percent
-            log(f"Separating the voice from the music: {shown}%")
+            log(f"Separating voices from music ({shown}%)")
         elif log and heard - announced >= 60:
-            log("Voice separation - still working...")
+            log("Separating voices from music…")
             announced = heard
         if event.get("wait") and proceed:
             # The child cannot start another window until the job is running again.
@@ -360,11 +360,11 @@ def _separate(source: str, target: str, model_file: str, report: Callable[[float
         for block in to_speech.resample(None):
             power_out += write(block)
         if out.getnframes() != count[0]:
-            raise RuntimeError("the voice length does not match the recording")
+            raise RuntimeError("the separated audio differs in length from the recording")
     if length - count[0] / OUTPUT_RATE > max(5.0, length * 0.02):
         raise RuntimeError("the sound ends before the recording does")
     if not samples:
-        raise RuntimeError("the recording holds no sound")
+        raise RuntimeError("the recording has no sound")
     if power_in <= 1e-9:
         return 0.0
     return 10 * math.log10(max(power_out, 1e-20) * MODEL_RATE / OUTPUT_RATE / power_in)

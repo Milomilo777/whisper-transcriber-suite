@@ -222,7 +222,7 @@ class FixStrip:
                 self._shown = segments, fix, result
                 n = result[1]
                 self.count.configure(text=ngettext("{n} more line", "{n} more lines", n) if n else "")
-                self.apply.configure(text=_("Fix them too") if n else _("Apply"))
+                self.apply.configure(text=_("Apply to other lines") if n else _("Apply"))
                 self._enable()
                 self._fit(self.parent.winfo_width())
                 self.frame.grid()

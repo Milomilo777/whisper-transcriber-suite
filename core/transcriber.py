@@ -1640,7 +1640,7 @@ def _vocal_input(task: Any, log_cb: Callable[[str], None] | None) -> str:
                     return source
                 digest.update(block)
     except OSError as error:
-        log(f"WARN: Could not read the separated voice ({error.strerror}). Using the recording.", log_cb)
+        log(f"WARN: Could not read the separated voice ({error.strerror}). Using the original recording.", log_cb)
         return source
     task.vocal_render = f"{separator.RENDER_REVISION}:{digest.hexdigest()}"
     return prepared
@@ -3714,7 +3714,7 @@ def _run_post_pipeline(
             if count is not None:
                 speaker_count = count
         except Exception:
-            log("WARN: Live speaker labels were not applied.", log_cb)
+            log("WARN: Could not add speaker labels from Live.", log_cb)
         if marks := getattr(task, "live_marks", None):
             try:
                 from .live_sidecar import apply_marks
@@ -6169,10 +6169,10 @@ def resume_transcription(
                 if _stopped_early(task, log_cb):
                     return True
             if not task.vocal_render or saved != task.vocal_render:
-                reason = "the same voice separation is unavailable for the saved part"
+                reason = "the app could not separate voices the same way as before"
                 if not (selected or offered):
                     _keep_checkpoint_aside(task, reason, log_cb)
-                log(f"WARN: Resume: {reason}. The saved text was kept.", log_cb)
+                log(f"WARN: Could not resume because {reason}. Your saved text was kept.", log_cb)
                 return False
         if observed_source is None:
             _note_run_identity(task)

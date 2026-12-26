@@ -18,7 +18,7 @@ from core.phone_link import qr_png_base64
 
 
 def _sharing_note() -> str:
-    return _("Scan on the same Wi-Fi. Anyone with this link can read this session’s captions. "
+    return _("Connect to the same Wi-Fi and scan the code. Anyone with the link can read this session’s captions. "
              "Starting another session ends the link.")
 
 
