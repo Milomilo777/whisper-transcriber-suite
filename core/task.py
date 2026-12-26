@@ -81,6 +81,8 @@ class TranscriptionTask:
         # Desktop approval belongs to this queue entry, not to the next
         # worker that happens to be free. Never persist approval across runs.
         self.queue_selection: str = ""
+        self.waiting_model = ""
+        self.sample_model = ""
         self.from_folder = False
         self.folder_source_key: tuple[int, int] | str | None = None
         self.media_seconds: float | None = None
