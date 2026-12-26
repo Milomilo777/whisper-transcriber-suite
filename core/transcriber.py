@@ -1898,6 +1898,13 @@ def _note_run_identity(task: "TranscriptionTask", *, observed: os.stat_result | 
     try:
         task.checkpoint_source_stat = identity
         task.identity_noted = True
+        if identity is not None and str(task.file_path).lower().endswith(".wav"):
+            try:
+                from . import live_sidecar
+
+                live_sidecar.prefetch(task, identity)
+            except Exception:
+                logger.warning("Could not prepare Live speaker labels")
         task.publication_stamp = _publication_stamp(task.file_path)
         if task.publication_stamp is None and identity is not None:
             # We saw the recording but could not verify its output directory.
@@ -3635,6 +3642,28 @@ def _run_post_pipeline(
                 )
         except Exception as e:  # noqa: BLE001
             log(f"Hallucination detector failed (continuing): {e}", log_cb)
+
+    # Live's clocks refer to the full recording. Never re-stat the input or
+    # scan its folder here: the job already owns its original source stamp.
+    source = getattr(task, "checkpoint_source_stat", None)
+    if (source is not None and not getattr(task, "clip_start", None)
+            and not getattr(task, "clip_end", None) and not task.cancelled
+            and str(task.file_path).lower().endswith(".wav")):
+        try:
+            from . import live_sidecar
+
+            count = live_sidecar.apply(source, segments_data, getattr(task, "live_labels", {}))
+            if count is not None:
+                speaker_count = count
+        except Exception:
+            log("WARN: Live speaker labels were not applied.", log_cb)
+        if marks := getattr(task, "live_marks", None):
+            try:
+                from .live_sidecar import apply_marks
+
+                apply_marks(marks, segments_data)
+            except Exception:
+                log("WARN: Live marks were not applied.", log_cb)
 
     # After every check of the recognised text and before the chapter titles, which
     # quote it. The checkpoint keeps the raw text, so a resume corrects it once too.

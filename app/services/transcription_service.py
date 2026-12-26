@@ -697,6 +697,7 @@ def transcribe_command(t: Any) -> dict[str, Any]:
         "audio_track": getattr(t, "audio_track", None),
         "repair_name": getattr(t, "repair_name", None),
         "language": getattr(t, "language", None),
+        **({"live_marks": list(marks)} if (marks := getattr(t, "live_marks", None)) else {}),
         # Mixed-language audio: the two languages (None = one language).
         "languages": list(t.languages) if getattr(t, "languages", None) else None,
         # Resume-from-cancellation flag (App.resume_task / crash-resume).

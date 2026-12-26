@@ -77,11 +77,39 @@ and shows the path on the status line. If that folder is missing or is the
 watched folder, the file goes to `live-recordings` in the app's data
 folder. The original leaves the cache once the text is saved too. If the
 copy fails, the original stays and the status line shows where. An hour takes about 115 MB at 16 kHz or 346 MB at 48 kHz.
-With this option off, the app normally removes the audio after Stop
-once the text is saved or discarded, or immediately if there is no text.
+With this option off, the last recording stays available after Stop, even
+after saving the text. **Clear**, a new **Start** or closing the app
+removes it when the text is safe in the journal or a saved file.
 It can retain the file for recovery, including when transcription failed
 or skipped parts. **Clear** removes text from the window. Unsaved lines
 that were cleared stay in the session folder.
+
+After **Stop**, choose **Save recording and make an accurate transcript**.
+This saves the recording even with **Keep the audio** off. The Queue reads
+the whole recording with the Transcribe tab's model and the Live language.
+Open the result as usual. The original live text stays on the tab.
+**Save transcript…** also offers Word, PDF, SRT and JSON for a single source.
+
+While listening, choose **★ Mark** or press **F7** on the Live tab
+(on some keyboards, **Fn+F7**). A muted star shows the recording time
+about 1.5 seconds before the press. The words may arrive later. Save as
+JSON to keep the stars on the transcript lines. The recovery journal
+records mark times too. A mark outside all Live lines appears in the log.
+The accurate pass places marks on the closest lines of that take.
+For overlapping voices, Live uses the first line written to its journal.
+If mixing fails, a mark follows a single clearly audible source using its
+recording clock. The log lists marks that could not be placed.
+For crash recovery, the app saves times in the profile’s `live-marks`
+folder, keyed to that recording and Queue attempt. These files contain
+no words or audio.
+
+For two sources the app keeps both originals and creates one playable
+WAV. It aligns both clocks, fills gaps with silence and softens peaks
+without turning either voice down when the other speaks. If the clocks
+or the mixed length cannot be verified, the Queue gets the two WAVs separately.
+Speech times in the app's data folder let the full recording show **Me**
+and **Computer**. Overlapping speech can be ambiguous. A missing label
+file or a changed recording leaves the ordinary transcription available.
 
 If the device fails (it cannot be opened, or it is unplugged), or the
 speech worker dies, the tab stops the session and says why. It keeps the
@@ -95,6 +123,32 @@ sound that stands out from the room, but it is too quiet to transcribe.
 Move closer or raise its level. The recording is then kept even with
 **Keep the audio** off, because that part is missing from the text. Typing or
 steps near the microphone can also cause this hint.
+
+## Show on phones
+
+During Live, choose **Show on phones** beside **Caption window**. On the
+same trusted Wi-Fi, scan the QR code or use **Copy phone link**. A private
+IPv4 network is enough, including a phone hotspot without internet. Guest
+networks can isolate devices. If nobody connects for 20 seconds the
+window suggests checking the firewall. The default route comes first. If you
+have several private addresses, choose the Wi-Fi address in the window.
+Changing it creates a new link. The count estimates how many devices
+are reading, using distinct addresses seen in the last 12 seconds.
+
+Anyone who can reach the computer from a private network and has the link
+can read this session's captions, including earlier lines. HTTP is
+unencrypted. People on the network could see the link and text. Use this
+only where everyone agrees. The page has no uploads or audio. It follows
+new lines until you scroll back. Use **A−**, **A+** or **◐** to change
+the display. The page catches up after a short disconnection.
+
+Closing the QR window or switching tabs keeps sharing on. **Stop sharing**,
+**Clear** or quitting ends the link. After **Stop**, readers have three
+minutes to finish. Starting again within that time keeps the link and
+replaces the previous captions. A warning symbol and dimmed text mean
+the page lost contact. Already displayed text can remain on readers’
+screens. Each new link has a fresh key. Up to 100 connections can read
+at once. This feature is absent from the Microsoft Store edition.
 
 ## Recover an interrupted recording
 
@@ -165,8 +219,10 @@ and desktop idle settings.
 Closing the lid, choosing Sleep or running low on battery can still
 interrupt a recording. Even with the setting off, a stall of at least
 two seconds or a microphone report of dropped samples triggers a warning
-under the input meter or the voice sample controls. A clock change or
-slow drive can also trigger it. Short gaps may go unnoticed.
+under the input meter or the voice sample controls. On Windows, a stalled
+computer-sound reader can also trigger it after about a tenth of a second
+at 48 kHz. A clock change or slow drive can trigger the warning too.
+Short gaps may go unnoticed.
 To review the captured audio, select **Keep the audio** before **Stop**.
 In the voice sample list, ⚠ marks the affected clip. Record a new take
 if needed.

@@ -853,6 +853,8 @@ def build_live_tab(app: Any, parent: Any) -> None:
     app.live_session = None
     app.live_transcriber = None
     app._live_captions = None
+    app._live_phones = None
+    app._live_languages = []
     app.live_lines = []
     app._live_segments = []
     app._live_offset = 0.0
@@ -1039,8 +1041,8 @@ def build_live_tab(app: Any, parent: Any) -> None:
     app.live_keep_check.pack(side="left", padx=(16, 0))
     help_icon(
         ctl,
-        _("Off normally deletes the audio after you save or discard the text. "
-          "The app may keep it for recovery. Turn this on to keep the WAV."),
+        _("When off, the last recording stays until Clear, a new Start or exit. "
+          "Unsaved text or missing speech may still need it for recovery."),
     ).pack(side="left", padx=(4, 0))
     # Beside the button and wrapped: this line says when no sound arrives and what to check.
     wrap_to_width(ttk.Label(
@@ -1093,16 +1095,37 @@ def build_live_tab(app: Any, parent: Any) -> None:
     bar.grid(row=0, column=1, sticky="ns", padx=(0, 8), pady=8)
     _keep_the_end(app.live_text, bar)
 
-    actions = ttk.Frame(parent)
+    actions = WrapRow(parent, gap=tokens.SPACE_SM)
+    app.live_accurate_btn = ttk.Button(
+        parent, text=_("Save recording and make an accurate transcript"),
+        command=lambda: _accurate(app),
+    )
+    app.live_accurate_btn.grid(row=5, column=0, padx=15, pady=(0, 8))
+    app.live_accurate_btn.grid_remove()
     actions.grid(row=4, column=0, sticky="ew", padx=15, pady=(0, 15))
-    ttk.Button(actions, text=_("Save transcript…"),
-               command=lambda: _save(app)).pack(side="left")
-    ttk.Button(actions, text=_("Copy all"),
-               command=lambda: _copy(app)).pack(side="left", padx=(8, 0))
-    ttk.Button(actions, text=_("Caption window"),
-               command=lambda: _open_captions(app)).pack(side="left", padx=(8, 0))
-    ttk.Button(actions, text=pgettext("button", "Clear"),
-               command=lambda: _clear(app)).pack(side="left", padx=(8, 0))
+    actions.add(ttk.Button(actions, text=_("Save transcript…"), command=lambda: _save(app)))
+    actions.add(ttk.Button(actions, text=_("Copy all"), command=lambda: _copy(app)))
+    app.live_mark_btn = ttk.Button(actions, text="★ " + _("Mark") + "  F7", state="disabled",
+                                   command=lambda: _mark(app))
+    actions.add(app.live_mark_btn)
+
+    def shortcut(_event: Any) -> str | None:
+        if parent.winfo_ismapped() and app.live_session is not None:
+            _mark(app)
+            return "break"
+        return None
+
+    parent.winfo_toplevel().bind("<F7>", shortcut, add="+")
+    # A Text widget otherwise consumes the key before the toplevel binding.
+    app.live_text.bind("<F7>", shortcut)
+    actions.add(ttk.Button(actions, text=_("Caption window"), command=lambda: _open_captions(app)))
+    if not distribution.is_store_build():
+        phones = ttk.Frame(actions)
+        app.live_phone_btn = ttk.Button(phones, text=_("Show on phones"), command=lambda: _open_phones(app))
+        app.live_phone_btn.pack(side="left")
+        app.live_end_share = ttk.Button(phones, text=_("Stop sharing"), command=lambda: _close_phones(app))
+        actions.add(phones)
+    actions.add(ttk.Button(actions, text=pgettext("button", "Clear"), command=lambda: _clear(app)))
 
     # The sound library asks the sound service of the system while it is imported, and that
     # service may not answer: nothing here may import it, or the window never opens.
@@ -1460,6 +1483,11 @@ def _start_session(app: Any, mode: str) -> None:
     from core import live as _live
     from core.live_model import main_model_identity
 
+    _expire_take(app)
+    app._live_cues = {}
+    app._live_session_start_line = len(app.live_lines)
+    if getattr(app, "_live_phones", None) is not None:
+        app._live_phones.resume()
     app.live_status_var.set(_("Loading the speech model…"))
     if getattr(app, "live_gap_label", None) is not None:
         try:
@@ -1774,7 +1802,6 @@ def _prepare_live_model(app: Any, language: str | None) -> str | None:
 
 
 def _started(app: Any, transcriber: Any, session: Any) -> None:
-    app._live_session_start_line = len(app.live_lines)
     if getattr(app, "_live_cancel_pending", False) or _exit_in_progress(app):
         # The user hit Stop while the model was still loading (see
         # _stop). Tear this session down immediately instead of
@@ -1803,6 +1830,8 @@ def _started(app: Any, transcriber: Any, session: Any) -> None:
     app.live_transcriber = transcriber
     app.live_session = session
     app._live_listening_at = time.monotonic()
+    if getattr(app, "live_mark_btn", None) is not None:
+        app.live_mark_btn.configure(state="normal")
     app.live_status_var.set(_("Listening…"))
     app.log("Live transcription started.")
     try:
@@ -1816,6 +1845,8 @@ def _started(app: Any, transcriber: Any, session: Any) -> None:
 
 def _start_failed(app: Any, error: Exception, mode: str = "") -> None:
     app._live_cancel_pending = False
+    if getattr(app, "_live_phones", None) is not None:
+        app._live_phones.stopped()
     app.live_session = None
     app.live_transcriber = None
     _set_running(app, False)
@@ -1893,6 +1924,8 @@ def _stop(app: Any) -> None:
     # whole backlog here to a fixed 10 s join timeout. The button turns
     # into "Discard rest" for anyone who does not want to wait.
     app._live_draining = True
+    if getattr(app, "live_mark_btn", None) is not None:
+        app.live_mark_btn.configure(state="disabled")
     app._live_stop_at = time.monotonic()
     try:
         viz = getattr(app, "live_visualizer", None)
@@ -1933,7 +1966,7 @@ def _stop_completion(app: Any, session: Any) -> Callable[[], None]:
         if not done.is_set():
             app.after(_POLL_MS, finish)
             return
-        _stopped(app, _finish_recording(session, _keep_recording(app)))
+        _stopped(app, _finish_take(app, session, _keep_recording(app)))
 
     def complete() -> None:
         done.set()
@@ -1992,6 +2025,154 @@ def _discard_rest(app: Any, session: Any, transcriber: Any) -> None:
     import threading
 
     threading.Thread(target=worker, name="live-discard", daemon=True).start()
+
+
+def _finish_take(app: Any, session: Any, keep: bool) -> str:
+    button = getattr(app, "live_accurate_btn", None)
+    if button is not None:
+        stamps = {}
+        for name in ("recording_path", "computer_path"):
+            try:
+                path = getattr(session, name, "")
+                info = os.stat(path, follow_symlinks=False)
+                if info.st_size > 44:
+                    stamps[path] = info
+            except (OSError, TypeError):
+                continue
+        if stamps:
+            session._take_stamps = stamps
+            session.hold_for_transcription = not keep and session.mode != "dual"
+            app._live_take = session
+            app._live_mix = None
+            app._live_preparing = None
+            button.configure(state="normal")
+            button.grid()
+    return _finish_recording(session, keep)
+
+
+def _expire_take(app: Any) -> None:
+    session = getattr(app, "_live_take", None)
+    if session is None:
+        return
+    app._live_take = None
+    app.live_accurate_btn.grid_remove()
+    if session.hold_for_transcription:
+        _protect_saved(app, session)
+        session.expire_recording()
+
+
+def _accurate(app: Any) -> None:
+    """Save first, then use the ordinary model consent, destination and queue path."""
+    from core.media_audio import repair_identity
+    from core.task import TranscriptionTask
+
+    session = getattr(app, "_live_take", None)
+    if session is None or getattr(app, "_live_preparing", None) is session:
+        return
+    app._live_preparing = session
+    app.live_accurate_btn.configure(state="disabled")
+    session.keep_recording = True
+    config = dict(app.app_config)
+    existing = getattr(app, "_live_mix", None)
+    skipped_marks: list[float] = []
+    completed: queue.SimpleQueue[list[TranscriptionTask]] = queue.SimpleQueue()
+    consumed = False
+
+    def collect() -> None:
+        # The app's bounded callback queue can drop the worker notification.
+        # Both paths run on Tk. Claim once before a modal preflight can re-enter.
+        nonlocal consumed
+        if consumed:
+            return
+        try:
+            tasks = completed.get_nowait()
+        except queue.Empty:
+            app.after(_POLL_MS, collect)
+            return
+        consumed = True
+        ready(tasks)
+
+    def ready(tasks: list[TranscriptionTask]) -> None:
+        if getattr(app, "_live_take", None) is session:
+            app._live_preparing = None
+            app.live_accurate_btn.configure(state="normal")
+        if _exit_in_progress(app):
+            return
+        if not tasks:
+            show_error(app, _("Could not save the file"), str(session.recording_path))
+            return
+        for moment in skipped_marks:
+            app.log(f"Live: no unique recording for ★ at {moment:.2f} s")
+        for task in tasks:
+            app.log(for_person(_("Saved {name}", name=task.file_path)))
+        if len(tasks) == 1:
+            if session.mode == "dual" and getattr(app, "_live_take", None) is session:
+                app._live_mix = (tasks[0].file_path, tasks[0].source_identity)
+            app._check_task_destinations(tasks, lambda: app._enqueue_checked_file(tasks[0]))
+        else:
+            app._check_task_destinations(tasks, lambda: app._enqueue_checked_batch(tasks))
+
+    def prepare() -> None:
+        try:
+            folder = _recording_folder(config)
+            if session.hold_for_transcription:
+                session.finish_recording()
+            clocks: list[str] = []
+            stamps: dict[str, os.stat_result] = {}
+            if existing is not None:
+                path, identity = existing
+                if repair_identity(Path(path)) != identity:
+                    raise OSError("The recording changed")
+                paths = [path]
+            else:
+                try:
+                    session.deliver_recording(folder)
+                except OSError:
+                    # A clock copy can fail after both WAVs were delivered.
+                    if len(session.delivered_files(".wav")) != 2:
+                        raise
+                paths = session.delivered_files(".wav")
+                stamps = session.delivery_stamps()
+                if len(paths) == 2:
+                    from core.live_mix import prepare as mix
+
+                    try:
+                        clocks = session.delivered_files(".clock")
+                    except OSError:
+                        clocks = []
+                    paths = mix(paths, session.labels, clocks=clocks, stamps=stamps, background=True)
+            tasks = [TranscriptionTask(path) for path in paths]
+            marks = list(getattr(session, "marks", []))
+            per_file = [marks] if len(paths) == 1 else [[], []]
+            if marks and len(paths) == 2:
+                from core.live_mix import separate_marks
+
+                per_file, missing = separate_marks(paths, clocks, stamps, marks)
+                skipped_marks.extend(missing)
+            for task, times in zip(tasks, per_file):
+                task.language = session.language
+                task.live_marks = times
+                task.source_identity = repair_identity(Path(task.file_path))
+                stamp = stamps.get(task.file_path)
+                if stamp and task.source_identity != (stamp.st_size, stamp.st_mtime_ns, stamp.st_ino):
+                    raise OSError("The saved recording changed")
+                if existing is not None and task.source_identity != existing[1]:
+                    raise OSError("The mixed recording changed")
+        except Exception:
+            logger.exception("Could not prepare the live recording")
+            tasks = []
+        completed.put(tasks)
+        app.post_to_main(collect)
+
+    thread = threading.Thread(target=prepare, name="live-transcript", daemon=True)
+    try:
+        thread.start()
+    except RuntimeError:
+        ready([])
+        return
+    app._live_deliveries = [t for t in getattr(app, "_live_deliveries", []) if t.is_alive()] + [thread]
+    if hasattr(app, "after"):
+        app.after(_POLL_MS, collect)
 
 
 def _finish_recording(session: Any, keep: bool) -> str:
@@ -2066,14 +2247,18 @@ def _release_one(app: Any, session: Any, *, discard: bool = False) -> bool:
 
 
 def _output_folder(app: Any) -> str:
+    return _recording_folder(app.app_config)
+
+
+def _recording_folder(config: dict[str, Any]) -> str:
     """Where a recording goes: the folder downloads are saved to. Not a watched folder, which would
     transcribe (or upload) it by itself."""
     from app.dialogs.quick_start import default_output_folder
     from core.config import user_data_dir
     from core.watcher import _is_inside
 
-    folder = default_output_folder(app.app_config)
-    watched = str(app.app_config.get("watched_folder") or "").strip()
+    folder = default_output_folder(config)
+    watched = str(config.get("watched_folder") or "").strip()
     if not os.path.isdir(folder) or (watched and _is_inside(watched, os.path.join(folder, "recording.wav"))):
         return str(user_data_dir() / "live-recordings")
     return folder
@@ -2159,11 +2344,17 @@ def _stopped(app: Any, kept: str = "") -> None:
     # Drain whatever the tail produced before dropping the session.
     while _poll_once(app):
         pass
+    phones = getattr(app, "_live_phones", None)
+    if phones is not None:
+        phones.stopped()
     if session is not None:
         _hold_session(app, session)
     app.live_session = None
     app.live_transcriber = None
     app._live_draining = False
+    _log_pending_marks(app)
+    if getattr(app, "live_mark_btn", None) is not None:
+        app.live_mark_btn.configure(state="disabled")
     try:
         app.live_stop_btn.configure(text=pgettext("button", "Stop"))
     except Exception:  # noqa: BLE001
@@ -2193,6 +2384,7 @@ def _incomplete_note(session: Any) -> str:
 
 def stop_live_session(app: Any) -> None:
     """Tear the session down on app exit. Safe when nothing is running."""
+    _close_phones(app)
     app._live_language_check = None
     captions = getattr(app, "_live_captions", None)
     if captions is not None:  # the main window is hidden already; stopping can take seconds
@@ -2225,6 +2417,7 @@ def stop_live_session(app: Any) -> None:
             events = getattr(session, "events", None)
             if events is None or events.empty():
                 break
+        _log_pending_marks(app)
     if transcriber is not None:
         try:
             transcriber.stop()
@@ -2247,6 +2440,7 @@ def stop_live_session(app: Any) -> None:
         keep = keep or forced
         text_safe = not (unsaved and not saved)
     discard = bool(getattr(app, "_live_exit_discard", False))
+    _expire_take(app)
     if text_safe:
         _release_all(app, discard=discard)
     if session is not None:
@@ -2427,6 +2621,50 @@ def _fail_live(app: Any, reason: str, *, detail: str = "") -> None:
     ))
 
 
+def _mark(app: Any) -> None:
+    session = app.live_session
+    if session is not None and not getattr(app, "_live_draining", False):
+        session.mark()
+
+
+def _log_pending_marks(app: Any) -> None:
+    for moment in getattr(app, "_live_pending_marks", []):
+        app.log(f"Live: no transcript line for ★ at {moment:.2f} s")
+    app._live_pending_marks = []
+
+
+def _place_mark(app: Any, moment: float) -> None:
+    start = getattr(app, "_live_session_start_line", 0)
+    at = app._live_offset + moment
+    lookup = getattr(app.live_session, "cue_for_mark", None)
+    cue = lookup(moment) if lookup else 0
+    target = getattr(app, "_live_cues", {}).get(cue)
+    for i in range(start, len(app._live_segments)):
+        row = app._live_segments[i]
+        if (i == target if cue else row["start"] <= at < row["end"]):
+            row["marked"] = True
+            app._live_saved_count = min(getattr(app, "_live_saved_count", 0), i)
+            break
+    else:
+        if not hasattr(app, "_live_pending_marks"):
+            app._live_pending_marks = []
+        app._live_pending_marks.append(moment)
+
+    # Display decoration only. The original words go to Copy, phones and writers.
+    widget = getattr(app, "live_text", None)
+    if widget is not None:
+        bottom = widget.yview()[1] >= .999
+        minutes, seconds = divmod(int(moment), 60)
+        line = f"★ {minutes:02}:{seconds:02}\n"
+        widget.tag_configure("live_mark", foreground=tokens.themed(tokens.TEXT_MUTED))
+        if isinstance(widget, ReadingText):
+            widget.add_text(line, line, "live_mark")
+        else:
+            widget.insert("end", line, "live_mark")
+        if bottom:
+            widget.see("end")
+
+
 def _poll_once(app: Any) -> int:
     session = app.live_session
     if session is None:
@@ -2439,7 +2677,7 @@ def _poll_once(app: Any) -> int:
     for ev in events:
         try:
             if ev.kind == "text":
-                _append_line(app, ev.text)
+                _append_line(app, ev.text, getattr(ev, "language", "") or getattr(session, "language", ""))
                 segments = getattr(app, "_live_segments", None)
                 if ev.text and segments is not None:
                     offset = app._live_offset
@@ -2448,9 +2686,23 @@ def _poll_once(app: Any) -> int:
                         "text": replace_lone_surrogates(getattr(ev, "raw_text", "") or ev.text),
                         "start": offset + ev.start, "end": offset + ev.end,
                     })
+                    cue = getattr(ev, "journal_line", 0)
+                    if cue:
+                        if not hasattr(app, "_live_cues"):
+                            app._live_cues = {}
+                        app._live_cues[cue] = len(segments) - 1
+                    pending = getattr(app, "_live_pending_marks", [])
+                    if pending:
+                        left = [t for t in pending if not ev.start <= t < ev.end
+                                or (cue and session.cue_for_mark(t) != cue)]
+                        if len(left) != len(pending):
+                            segments[-1]["marked"] = True
+                            app._live_pending_marks = left
                 acknowledge = getattr(session, "text_reported", None)
                 if callable(acknowledge):
                     acknowledge()
+            elif ev.kind == "mark":
+                _place_mark(app, ev.start)
             elif ev.kind == "warning":
                 app.live_status_var.set(ev.detail)
                 app.log(f"Live: {ev.detail}")
@@ -2479,13 +2731,21 @@ def _poll_once(app: Any) -> int:
     return len(events)
 
 
-def _append_line(app: Any, text: str) -> None:
+def _append_line(app: Any, text: str, language: str = "") -> None:
     if not text:
         return
     # A lone surrogate half cannot be written as UTF-8 (the saves and the exit
     # autosave) and Tk may refuse it too: replace it where the text enters.
     text = replace_lone_surrogates(text)
     app.live_lines.append(text)
+    if hasattr(app, "_live_languages"):
+        app._live_languages.append(language or "und")
+    phones = getattr(app, "_live_phones", None)
+    if phones is not None:
+        try:
+            phones.publish(text, language or "und")
+        except Exception:
+            logger.warning("Could not publish a caption")
     try:
         widget = app.live_text
         at_bottom = widget.yview()[1] >= 0.999
@@ -2509,6 +2769,31 @@ def _append_line(app: Any, text: str) -> None:
 
 
 # -------------------------------------------------------- caption window
+
+
+def _close_phones(app: Any) -> None:
+    phones = getattr(app, "_live_phones", None)
+    if phones is not None:
+        phones.close()
+
+
+def _open_phones(app: Any) -> None:
+    if distribution.is_store_build():
+        return
+    from app.widgets.live_share_window import PhoneWindow
+
+    if app._live_phones is not None:
+        app._live_phones.window.deiconify()
+        app._live_phones.window.lift()
+        return
+    phones = app._live_phones = PhoneWindow(app)
+    if hasattr(app, "live_end_share"):
+        app.live_end_share.pack(side="left", padx=(tokens.SPACE_SM, 0))
+    start = getattr(app, "_live_session_start_line", 0)
+    for text, language in zip(app.live_lines[start:], app._live_languages[start:]):
+        phones.publish(text, language)
+    if app.live_session is None and getattr(app, "_live_startup", None) is None:
+        phones.stopped()
 
 
 def _open_captions(app: Any) -> None:
@@ -2715,9 +3000,9 @@ def _save(app: Any) -> bool:
         return False
     # Keep the pre-dialog snapshot intact, including when Clear or another
     # session runs inside the platform's nested file-dialog loop.
-    segments = list(getattr(app, "_live_segments", []))
+    segments = [dict(row) for row in getattr(app, "_live_segments", [])]
     exports: dict[str, str] = {}
-    if len(segments) == count and any(seg["speaker"] for seg in segments):
+    if segments and len(segments) == count:
         exports = {suffix: fmt for fmt, suffix in viewer_exports.SIBLING_FILES if suffix != ".txt"}
         exports.update({".json": "json", ".pdf": "pdf", ".html": "html"})
     path = filedialog.asksaveasfilename(
@@ -2802,7 +3087,8 @@ def _save(app: Any) -> bool:
         return False
     for session, artifact in aliases:
         session.protect_path(artifact)
-    if getattr(app, "live_lines", None) is lines:
+    if (getattr(app, "live_lines", None) is lines
+            and getattr(app, "_live_segments", [])[:len(segments)] == segments):
         app._live_saved_count = max(getattr(app, "_live_saved_count", 0), count)
     _note_saved_path(app, path)
     app.log(for_person(_("Saved {name}", name=str(path)), detail=f"Live transcript saved to {path}"))
@@ -2898,12 +3184,17 @@ def _clear(app: Any) -> None:
             app.log("Live: could not write the recovery journal. Save the transcript before clearing.")
             app.live_status_var.set(_("Could not save the transcript"))
             return
+    _expire_take(app)
+    _close_phones(app)
+    app._live_languages = []
     if session is not None:
         visible_start = getattr(app, "_live_session_start_line", 0)
         saved_count = getattr(app, "_live_saved_count", 0)
         if len(app.live_lines) > max(visible_start, saved_count):
             session.cleared_unsaved_text = True
-        app._live_session_start_line = 0
+    _log_pending_marks(app)
+    app._live_cues = {}
+    app._live_session_start_line = 0
     for session, _mark in getattr(app, "_live_held", None) or []:
         # The recorder holds bound callbacks to the session. Dropping the
         # list alone leaves a cycle and keeps the marker locked until GC.
