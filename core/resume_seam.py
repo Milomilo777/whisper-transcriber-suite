@@ -57,7 +57,9 @@ _CHARACTERS = re.compile(r"[\dA-Za-z]+(?:[.,:]\d+)*|.", re.DOTALL)
 _STOPS = ".!?\u2026\u3002\uff01\uff1f\u061f\u06d4\u0964\u0965"
 _SENTENCE_END = re.compile(rf"[{_STOPS}]\W*$")
 #: "30%." and "$5." at the end of the saved text: the other reading may write the unit as a word.
-_SPELT_OUT = re.compile(r"(?:\d\s*[^\w\s.,:;!?]+|[^\w\s.,:;!?]\s*\d[\d.,]*)\W*$")
+#: Percent, per mille, degree and currency signs only, not brackets, quotes or a hyphen.
+_UNIT = "%\u066a\u2030\u2031\u00b0$\u00a2-\u00a5\u20a0-\u20cf\ufdfc\uff05\uff04"
+_SPELT_OUT = re.compile(rf"(?:\d\s*([{_UNIT}])|([{_UNIT}])\s*\d[\d.,]*)\W*$")
 _CLAUSE_END = re.compile(rf"[{_STOPS},:;\u060c\u061b\u3001\uff0c\uff1a\uff1b]\W*$")
 
 
@@ -327,6 +329,8 @@ def new_lines(
         skip = _saved_pieces(saved_text, heard, cursor, estimated)
         if skip and estimated and _SENTENCE_END.search(saved_text):
             spelt = _SPELT_OUT.search(saved_text)
+            if spelt and (spelt[1] or spelt[2]) in "".join(word for word, *_ in heard[:skip]):
+                spelt = None  # this reading has the sign too
             end = _sentence_end(skip, heard, cursor) if spelt else skip
             # "percent" is one more word, "five dollars" for "$5" are two. Anything longer may be new:
             # said twice is better than lost.
