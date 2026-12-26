@@ -47,8 +47,8 @@ _WINDOW_S: contextvars.ContextVar[float] = contextvars.ContextVar(
 _PEAK: contextvars.ContextVar[float | None] = contextvars.ContextVar("wts_vad_peak", default=None)
 
 _MARKER = "_wts_windowed_vad"
-_CUE_PAD_MS: contextvars.ContextVar[float] = contextvars.ContextVar(
-    "wts_vad_cue_pad_ms", default=0.0,
+_CUE_PAD_MS: contextvars.ContextVar[float | None] = contextvars.ContextVar(
+    "wts_vad_cue_pad_ms", default=None,
 )
 
 
@@ -286,6 +286,64 @@ def _clamp_cue_bounds(segments: Iterable[Any], chunks: list[dict[str, int]],
         yield segment
 
 
+def _remember_pauses(segments: Iterable[Any], chunks: list[dict[str, int]], rate: int) -> Iterable[Any]:
+    """Keep gaps on the decoder object until loop and endpoint checks have passed."""
+    from .segment_ops import LONG_PAUSE_S
+
+    pauses = [(a["end"] / rate, b["start"] / rate) for a, b in zip(chunks, chunks[1:])
+              if b["start"] - a["end"] >= LONG_PAUSE_S * rate]
+    if not pauses:
+        yield from segments
+        return
+    starts = [a for a, b in pauses]
+    for seg in segments:
+        if not seg.words and hasattr(seg, "__dict__") and seg.end - seg.start > LONG_PAUSE_S:
+            end = min(seg.end, getattr(seg, "_decode_window_end", None) or seg.end)
+            inside = pauses[bisect_right(starts, seg.start):bisect_right(starts, end)]
+            if inside:
+                seg._vad_pauses = [(a, b) for a, b in inside if b < end]
+        yield seg
+
+
+def divide_at_pauses(segment: Any, cue: dict, offset: float = 0.) -> list[dict]:
+    """Estimate *text* boundaries by speech duration, using only known gaps for times."""
+    pauses = getattr(segment, "_vad_pauses", None)
+    if not pauses or cue.get("words"):
+        return [cue]
+    from .segment_ops import SegmentOpError, _is_cjk, split_viewer_cue
+    from .subtitle_split import _cuts
+
+    start, end = cue["start"], cue["end"]
+    gaps = [(a + offset, b + offset) for a, b in pauses if start < a + offset < b + offset < end]
+    if not gaps:
+        return [cue]
+    remaining = end - start - sum(b - a for a, b in gaps)
+    pieces = []
+    rest = cue
+    for index, (a, b) in enumerate(gaps):
+        text = rest["text"]
+        # Only a single ordinary space can be restored on rejoining. Punctuation
+        # inside a URL or a word is not evidence for a word boundary.
+        cuts = sorted(i for group in _cuts(text, None) for i in group
+                      if (text[i - 1] == " " and i > 1 and not text[i - 2].isspace()
+                          or _is_cjk(text[i - 1]) and _is_cjk(text[i])))
+        needed = len(gaps) - index
+        if len(cuts) < needed or remaining <= 0:
+            return [cue]
+        target = len(text) * (a - rest["start"]) / remaining
+        cut = min(cuts[:len(cuts) - needed + 1], key=lambda i: abs(i - target))
+        if not any(c.isalnum() for c in text[:cut]) or not any(c.isalnum() for c in text[cut:]):
+            return [cue]
+        try:
+            left, rest = split_viewer_cue(rest, cut)
+        except SegmentOpError:
+            return [cue]
+        left["end"], rest["start"] = a, b
+        remaining -= a - left["start"]
+        pieces.append(left)
+    return [*pieces, rest]
+
+
 def _install_cue_bound_guard() -> None:
     try:
         import faster_whisper.transcribe as fw
@@ -303,7 +361,10 @@ def _install_cue_bound_guard() -> None:
         if pad_ms and len(speech_chunks) > 1:
             timestamps = map_type(speech_chunks, sampling_rate)
             segments = _clamp_cue_bounds(segments, speech_chunks, timestamps, pad_ms)
-        return original(segments, speech_chunks, sampling_rate)
+        restored = original(segments, speech_chunks, sampling_rate)
+        if pad_ms is not None and len(speech_chunks) > 1 and isinstance(restored, Iterable):
+            return _remember_pauses(restored, speech_chunks, sampling_rate)
+        return restored
 
     setattr(restore, "_wts_vad_cue_bound_guard", True)
     fw.restore_speech_timestamps = restore
@@ -312,8 +373,8 @@ def _install_cue_bound_guard() -> None:
 @contextmanager
 def clamp_vad_cue_bounds(padding_ms: object) -> Generator[None, None, None]:
     """Keep cue edges close to speech across a removed silence."""
-    pad_ms = padding_ms if isinstance(padding_ms, (int, float)) and padding_ms > 0 else 0.0
-    if pad_ms:
+    pad_ms = padding_ms if isinstance(padding_ms, (int, float)) and padding_ms >= 0 else None
+    if pad_ms is not None:
         _install_cue_bound_guard()
     token = _CUE_PAD_MS.set(pad_ms)
     try:
