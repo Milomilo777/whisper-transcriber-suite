@@ -2037,6 +2037,10 @@ def _check_processed_source(task: TranscriptionTask, before: os.stat_result | No
         raise RuntimeError("The recording changed during audio preparation. Start a new transcription.")
 
 
+class _RepairChanged(RuntimeError):
+    """The repair selected for this run no longer matches the prepared audio."""
+
+
 def _prepare_task_input(task: TranscriptionTask, stack: ExitStack) -> bool:
     from core.paths import track_audio_readers
 
@@ -2064,7 +2068,7 @@ def _prepare_task_input(task: TranscriptionTask, stack: ExitStack) -> bool:
         selected = getattr(task, "repair_identity", None)
         digest = getattr(task, "repair_digest", "")
         if selected and media_audio.recording_changed(path, selected, current, digest):
-            raise RuntimeError("The repaired audio changed. Repair the recording again.")
+            raise _RepairChanged("The repaired audio changed. Repair the recording again.")
         task.repair_identity = current
         task._prepared_audio = str(path)
         stack.callback(setattr, task, "_prepared_audio", None)
@@ -6021,8 +6025,14 @@ def resume_transcription(
             return False
         saved_delay = _positive_duration(data.get("audio_delay")) or 0.0
         task._audio_delay = saved_delay
-        if not _prepare_task_input(task, media):
-            return True
+        try:
+            if not _prepare_task_input(task, media):
+                return True
+        except _RepairChanged as error:
+            # Like a change during slicing, refuse this resume without
+            # consuming or replacing the checkpoint.
+            log(f"Resume: {error}", log_cb)
+            return False
         if data.get("timeline") == "decoder":
             _speech_collect.remember_own_clock(_audio_input(task))
         elif (data.get("timeline") is None and saved_track is None and not data.get("repair_name")
