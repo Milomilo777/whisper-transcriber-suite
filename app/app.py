@@ -8831,14 +8831,16 @@ class App(tk.Tk):
         if self._active_dup_in_queue(failed.file_path) and not _only_other_kind_active(self.queue, failed):
             _discard_copy(repaired)
             return
-        retry = TranscriptionTask(failed.file_path)
-        apply_run_options(retry, task_run_options(failed))
+        # A previous retry can already own a saved marks receipt. Copy the
+        # settings in memory and decide about its marks only after repair.
+        retry = relocate_task(failed, failed.file_path)
+        retry.preserve_existing_run = failed.preserve_existing_run
+        retry.retry_output_id = failed.retry_output_id
+        retry.comparison_source = failed.comparison_source
         retry.source_identity = failed.source_identity or repaired.original
         retry.source_digest = failed.source_digest
-        retry.language = failed.language
         retry.missing_parts = getattr(failed, "missing_parts", 0)
         retry.download_id = getattr(failed, "download_id", 0)
-        retry.whisper_task = failed.whisper_task
         retry.repair_name = repaired.path.name
         retry.repair_identity = repaired.identity
         retry.repair_digest = repaired.digest
@@ -8855,7 +8857,6 @@ class App(tk.Tk):
             else:
                 self.log(for_details(f"Live marks left out of the repair of {failed.file_path}: "
                                      "the original timing could not be verified."))
-        task_settings.inherit(retry, failed)
         _queue_approved(self, retry)
         _drop_replaced_row(self, failed, retry)
         self.refresh()
