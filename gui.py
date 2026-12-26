@@ -338,7 +338,9 @@ def _cli_transcribe(args: argparse.Namespace) -> int:
             pass
 
     if status == "finished":
-        _cli_report(f"[cli] wrote {len(written)} output(s) next to {src}", flush=True)
+        # A full or read-only folder sends the files elsewhere: their paths follow.
+        beside = {os.path.dirname(os.path.abspath(p)) for p in written} <= {os.path.dirname(os.path.abspath(src))}
+        _cli_report(f"[cli] wrote {len(written)} output(s)" + (f" next to {src}" if beside else ":"), flush=True)
         for p in written:
             _cli_report(f"  {p}", flush=True)
     else:

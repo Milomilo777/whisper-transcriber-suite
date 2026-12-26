@@ -69,7 +69,7 @@ def estimate(queue: list[Any], rates: Rates, slots: int, speakers: bool = False)
     identities = set()
     live = {}
     for job in queue:
-        if job.status == "paused":
+        if job.status == "paused" or (job.status == "running" and getattr(job, "stall_text", "")):
             return None
         if job.status not in ("waiting", "running"):
             continue

@@ -3434,6 +3434,8 @@ class TranscriptionService:
     CANCEL_FINISH_S: float = 300.0
     CANCEL_FINISH_UNMEASURED_S: float = 900.0
     CANCEL_FINISH_MAX_S: float = 3600.0
+    # The Tk thread waits at most this long for a look at the process table.
+    SAMPLE_WAIT_S = 0.25
     CANCEL_STEP_FACTOR: float = 4.0
 
     @staticmethod
@@ -3452,6 +3454,27 @@ class TranscriptionService:
         paid = worker.get("spawn_backend") in ("cloud_stt", "google_cloud_stt")
         floor = self.CANCEL_FINISH_S if step and not paid else self.CANCEL_FINISH_UNMEASURED_S
         return min(max(floor, step * self.CANCEL_STEP_FACTOR), self.CANCEL_FINISH_MAX_S)
+
+    def _sample_work(self, w: dict[str, Any]) -> tuple[float, int | None] | None:
+        """:meth:`_work_sample`, but the window never waits long for it.
+
+        Reading the process table can hang for as long as another program hangs in the system.
+        """
+        process = w["process"]
+        late = w.get("late_sample")
+        if late is not None and late[1].is_alive():
+            return None
+        w["late_sample"] = None
+        if late is not None and late[0] is process and late[2]:
+            return late[2][0]  # a slow computer answers too, only later
+        from core._threads import safe_thread
+        found: list[tuple[float, int | None] | None] = []
+        thread = safe_thread(lambda: found.append(self._work_sample(process)), name="worker-sample")
+        thread.join(self.SAMPLE_WAIT_S)
+        if thread.is_alive():
+            w["late_sample"] = (process, thread, found)
+            return None
+        return found[0] if found else None
 
     @staticmethod
     def _work_sample(process: Any) -> tuple[float, int | None] | None:
@@ -3494,6 +3517,8 @@ class TranscriptionService:
             state["at"] = now
 
     def _clear_stall(self, w: dict[str, Any]) -> None:
+        if (stalled := w.pop("stall_task", None)) is not None:
+            stalled.stall_text = ""
         if message := w.pop("stall_notice", None):
             from app.widgets.notice import discard_notice
             discard_notice(self.app, message, "warning")
@@ -3515,7 +3540,7 @@ class TranscriptionService:
         state = self._work_clock(w, task, now)
         # Reading the process table is not free, and this is the Tk thread: no need while reports arrive.
         if now - state["sample_at"] >= 5 and now - state["at"] >= 30:
-            sample = self._work_sample(w["process"])
+            sample = self._sample_work(w)
             previous = state.get("sample")
             # Ignore the cost of the heartbeat itself and small pipe writes.
             if sample and previous and (sample[0] - previous[0] >= 0.04 or (
@@ -3524,7 +3549,8 @@ class TranscriptionService:
                 previous = None
             # Accumulate light work across several samples, but do not add
             # up heartbeat overhead indefinitely.
-            if not previous or not sample or now - state["baseline_at"] >= 15:
+            if w.get("late_sample") is None and (
+                    not previous or not sample or now - state["baseline_at"] >= 15):
                 state.update(sample=sample, baseline_at=now)
             state["sample_at"] = now
         quiet = now - state["at"]
@@ -3539,6 +3565,8 @@ class TranscriptionService:
             message = _("{name}: No progress for {minutes} min. You can cancel this file.",
                         name=os.path.basename(task.file_path), minutes=state["minute"])
             w["stall_notice"] = message
+            w["stall_task"] = task
+            task.stall_text = message  # the notice closes itself, the job line must not promise an end
             notify(self.app, message, "warning")
         return quiet
 
@@ -3578,7 +3606,8 @@ class TranscriptionService:
                 continue
             paid = worker.get("spawn_backend") in ("cloud_stt", "google_cloud_stt")
             state = worker.get("work") or {}
-            blind_write = state.get("last_stage") == "write" and (state.get("sample") or (None, None))[1] is None
+            blind_write = state.get("last_stage") == "write" and (
+                worker.get("late_sample") is not None or (state.get("sample") or (None, None))[1] is None)
             if now - wait["at"] < self._cancel_limit(worker) and (
                     paid or blind_write or min(quiet, now - wait["at"]) < 60):
                 continue

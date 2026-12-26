@@ -237,6 +237,8 @@ class TranscriptionTask:
         # covered, carried on "done" and stored in the history row.
         self.live_speed_x: float | None = None
         self.live_eta_s: float | None = None
+        # What the window says while nothing moves any more; "" while the job moves.
+        self.stall_text = ""
         self.speed_x: float = 0.0
         self.speed_audio_s: float = 0.0
         self.speed_seconds: float = 0.0

@@ -519,7 +519,7 @@ def queue_status_cell(task: object) -> str:
     if status == "running":
         if percent <= 0:
             return _opening_stage(task) or status_label("transcribing")
-        eta = getattr(task, "live_eta_s", None)
+        eta = None if getattr(task, "stall_text", "") else getattr(task, "live_eta_s", None)
         left = time_left_text(eta) if isinstance(eta, (int, float)) and math.isfinite(eta) and eta > 0 else ""
         return with_mark(STATUS_ICON["running"].strip(), display(f"{percent}%" + (" · " + left if left else "")))
     if status == "finished" and (missing := getattr(task, "missing_parts", 0)) and not getattr(
@@ -989,6 +989,8 @@ def running_job_line(box_text: str, queue: "list[Any]") -> "tuple[Any, str]":
     percent = int(getattr(job, "progress", 0) or 0)
     if job.status == "paused" or getattr(job, "paused", False):
         return job, _("Paused: {name} — {percent}%", name=name, percent=percent)
+    if stalled := getattr(job, "stall_text", ""):
+        return job, stalled
     if percent == 0 and (stage := _opening_stage(job)):
         import time
         started = getattr(job, "start_time", None)

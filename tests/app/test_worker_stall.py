@@ -319,3 +319,56 @@ def test_single_language_stage(rig):
     task.run_id = "current"
     tick(5, run_id="current", last_stage="language")
     assert "Listening" in queue_status_cell(task)
+
+
+def test_a_hanging_process_table_does_not_hold_the_window(rig):
+    import threading
+    svc, w, task, tick = rig
+    free, calls = threading.Event(), []
+
+    def hang(process):
+        calls.append(process)
+        free.wait(30)
+
+    svc._work_sample = hang
+    began = time.perf_counter()
+    try:
+        tick(185, last_stage="language")
+        assert time.perf_counter() - began < 15
+        assert len(calls) == 1
+        notice.notify.assert_called_once()
+    finally:
+        free.set()
+
+
+def test_the_job_line_says_what_the_notice_said(rig):
+    from app.domain.queue_estimate import estimate
+    from app.widgets.tabs import queue_status_cell, running_job_line
+    svc, w, task, tick = rig
+    task.progress, task.live_eta_s = 33, 120.0
+    tick(185, last_stage="language")
+    assert running_job_line("", [task])[1] == notice.notify.call_args.args[1]
+    assert "33%" in queue_status_cell(task) and "left" not in queue_status_cell(task)
+    assert estimate([task], {}, 1) is None
+    tick(5, "progress", percent=34)
+    assert task.stall_text == ""
+    task.live_eta_s = 120.0
+    assert "left" in running_job_line("", [task])[1] and "left" in queue_status_cell(task)
+
+
+def test_a_slow_process_table_still_shows_that_the_worker_works(rig):
+    svc, w, task, tick = rig
+    svc.SAMPLE_WAIT_S = 0
+    cpu = [0]
+
+    def slow(process):
+        cpu[0] += 1
+        time.sleep(0.02)
+        return cpu[0], 0
+
+    svc._work_sample = slow
+    for _ in range(80):
+        tick(5, last_stage="language")
+        if w.get("late_sample"):
+            w["late_sample"][1].join()
+    notice.notify.assert_not_called()
