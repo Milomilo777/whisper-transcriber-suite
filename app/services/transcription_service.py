@@ -4046,6 +4046,22 @@ class TranscriptionService:
         if newly_finished:
             task.status = "finished"
             task.progress = 100
+            # A reader may still be rendering slices or copying the original
+            # text. Failed and cancelled jobs can reopen their drafts later.
+            if getattr(task, "draft_cues", None):
+                reader = getattr(task, "draft_window", None)
+                if reader is None:
+                    task.draft_cues = []
+                else:
+                    def release(event: Any) -> None:
+                        if event.widget is reader and getattr(task, "draft_window", None) in (None, reader):
+                            task.draft_cues = []
+
+                    from tkinter import TclError
+                    try:
+                        reader.bind("<Destroy>", release, add="+")
+                    except TclError:  # The reader closed during teardown.
+                        task.draft_cues = []
             # The result card says it: History lists every other result.
             task.not_in_history = not persisted
             if persisted and getattr(task, "comparison_source", None):
