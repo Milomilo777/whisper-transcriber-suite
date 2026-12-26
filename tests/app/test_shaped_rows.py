@@ -94,7 +94,8 @@ def test_the_viewer_shapes_a_transcript_in_an_english_interface(linux) -> None:
 
 def test_cutting_a_row_of_the_list_remembers_only_what_is_shown(linux) -> None:
     text = "زندگی زیباست و ما خوشحالیم که " * 12
-    viewer = SimpleNamespace(tree=SimpleNamespace(column=lambda _name, _option: 400), _cell_width=0,
+    tree = SimpleNamespace(winfo_width=lambda: 640, column=lambda _name, _option: 400)
+    viewer = SimpleNamespace(tree=tree, _cell_width=0,
                              _cell_font=SimpleNamespace(measure=lambda part: 9 * len(part)))
     before = set(rtl_shaping._VISUAL_TO_LOGICAL)
     shown = tv.TranscriptViewer._row_for_cell(viewer, text)
