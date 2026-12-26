@@ -100,7 +100,7 @@ if __name__ == "__main__":
 
 try:
     from . import task_settings
-    from ._errors import OUT_OF_MEMORY_NOTE, is_memory_os_error
+    from ._errors import OUT_OF_MEMORY_NOTE, START_MEMORY_MESSAGES, is_memory_os_error
     from ._proc import parent_identity, wait_parent_gone
     from .config import load_config
     from .keep_awake import keep_awake
@@ -957,7 +957,7 @@ def _memory_failure(exc: BaseException) -> bool:
             pass
         if isinstance(current, RuntimeError):
             text = str(current).lower()
-            if text in {"std::bad_alloc", "bad allocation", "out of memory", "can't start new thread",
+            if text in START_MEMORY_MESSAGES or text in {"out of memory",
                         "mkl_malloc: failed to allocate memory",
                         "could not create a memory object"} or text.startswith((
                 "cuda failed with error out of memory", "cuda out of memory",

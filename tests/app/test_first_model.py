@@ -177,7 +177,9 @@ def test_sample_space_does_not_require_space_for_large_model(tmp_path):
     assert not qs._space_problem({}, choice, tmp_path, 1024**3, sample=True)
 
 
-def test_sample_loader_failure_never_prompts_for_the_main_model(monkeypatch):
+@pytest.mark.parametrize("detail", [{}, {"observed_code": "ct2_bad_alloc", "message": "bad allocation"}])
+def test_sample_loader_failure_never_prompts_for_the_main_model(monkeypatch, detail):
+    from core._errors import OUT_OF_MEMORY_NOTE
     from tests.app.test_transcription_dispatch_and_startup_errors import _app, _idle_worker
 
     worker = dict(_idle_worker(), ready=False, token="clip", sample_model="tiny.en")
@@ -187,10 +189,11 @@ def test_sample_loader_failure_never_prompts_for_the_main_model(monkeypatch):
     svc = TranscriptionService(app)
     monkeypatch.setattr(svc, "_stop_in_background", MagicMock())
     monkeypatch.setattr(svc, "start_worker", MagicMock())
-    app.worker_events.put({"event": "startup_error", "_token": "clip"})
+    app.worker_events.put({"event": "startup_error", "_token": "clip", **detail})
     svc._poll_once()
     assert not getattr(app, "_model_setup_scheduled", False)
     assert task.status == "error" and task.error_reason
+    assert (task.error_reason == OUT_OF_MEMORY_NOTE) == bool(detail)
     assert worker not in app.workers
 
 

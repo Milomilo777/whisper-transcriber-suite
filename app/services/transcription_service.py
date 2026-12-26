@@ -26,7 +26,7 @@ from app import desktop_alert
 from app.domain.log_line import LogLine, about_file, for_details, for_person
 from app.domain.task_outputs import is_sidecar_json, pick_transcript_json, task_transcript_json
 from core import distribution, task_settings
-from core._errors import OUT_OF_MEMORY_NOTE, kept_text_note
+from core._errors import OUT_OF_MEMORY_NOTE, START_MEMORY_MESSAGES, kept_text_note
 from core._proc import WORKER_STOP_EXIT_CODE, new_session_kwargs, python_command
 from core._proc import stop_transcription_tree as kill_process_tree
 from core.speed_meter import apply_final_speed, apply_live_speed, reset_speed
@@ -194,6 +194,11 @@ def _short_message(message: object) -> str:
     return text
 
 
+def _worker_memory_note(text: object) -> bool:
+    # The worker keeps the original OS or thread error in parentheses for diagnostics.
+    return isinstance(text, str) and (text == OUT_OF_MEMORY_NOTE or text.startswith(OUT_OF_MEMORY_NOTE + " ("))
+
+
 def failure_reason(file_path: str, message: object) -> str:
     """Why a job failed, in plain words, for the line under its Queue row.
 
@@ -203,8 +208,7 @@ def failure_reason(file_path: str, message: object) -> str:
     from core.watcher import is_media_file
 
     text = _short_message(message)
-    # The worker keeps the original OS or thread error in parentheses for diagnostics.
-    if text == OUT_OF_MEMORY_NOTE or text.startswith(OUT_OF_MEMORY_NOTE + " ("):
+    if _worker_memory_note(text):
         return OUT_OF_MEMORY_NOTE
     if text in ("The selected file changed. Choose it again.", SOURCE_CHANGED,
                 "The selected recording changed. Choose it again.",
@@ -253,10 +257,13 @@ MEMORY_FAILURE_CODES = frozenset({
 
 
 def _memory_clue(clue: Mapping[str, Any]) -> bool:
-    return (clue.get("exception_family") == "MemoryError"
-            or clue.get("observed_code") in MEMORY_FAILURE_CODES
-            or (clue.get("event") == "startup_error"
-                and clue.get("message") in ("bad allocation", "std::bad_alloc")))
+    code = clue.get("observed_code")
+    if clue.get("exception_family") == "MemoryError" or (isinstance(code, str) and code in MEMORY_FAILURE_CODES):
+        return True
+    message = clue.get("message")
+    return clue.get("event") == "startup_error" and (
+        _worker_memory_note(message) or message in START_MEMORY_MESSAGES
+    )
 
 
 def is_memory_failure(task: Any) -> bool:
@@ -2820,7 +2827,8 @@ class TranscriptionService:
                         for task in app.queue:
                             if task.status == "waiting" and getattr(task, "sample_model", "") == worker["sample_model"]:
                                 task.status = "error"
-                                task.error_reason = str(event.get("message") or _("Model setup failed"))
+                                task.error_reason = (OUT_OF_MEMORY_NOTE if memory_failure else
+                                                     str(event.get("message") or _("Model setup failed")))
                                 task.end_time = time.time()
                                 _end_unstarted(app, task)
                                 app.log(_failed_line(task, task.error_reason))

@@ -2023,6 +2023,8 @@ def _choose_default_track(task: TranscriptionTask, log_cb: Callable[[str], None]
         try:
             task.audio_track = media_audio.track_to_decode(task.file_path)
         except (OSError, ValueError, subprocess.SubprocessError) as error:
+            if is_memory_os_error(error):
+                raise
             logger.warning("Could not read the audio tracks: %s", type(error).__name__)
             log("Note: could not read the audio tracks of this file; using the first one.", log_cb)
 
@@ -4600,10 +4602,10 @@ def _read_language_window(
 
     readers = [threading.Thread(target=drain, args=(process.stdout, output), daemon=True),
                threading.Thread(target=drain, args=(process.stderr, stderr_tail, 2048), daemon=True)]
-    for reader in readers:
-        reader.start()
     end = time.monotonic() + timeout
     try:
+        for reader in readers:
+            reader.start()
         while True:
             check()
             remaining = end - time.monotonic()
@@ -4618,8 +4620,11 @@ def _read_language_window(
         if process.poll() is None:
             process.kill()
         process.wait()
-        for reader in readers:
-            reader.join()
+        for reader, stream in zip(readers, (process.stdout, process.stderr)):
+            if reader.ident is not None:
+                reader.join()
+            elif stream is not None:
+                stream.close()
     check()
     if read_errors:
         raise read_errors[0]
@@ -6346,6 +6351,8 @@ def resume_transcription(
                 full_audio, tail_start, slice_dir
             )
         except RuntimeError as e:
+            if str(e) == "can't start new thread":
+                raise
             log(
                 f"WARN: Resume: could not slice source audio ({e}); "
                 "falling back to full re-run.",

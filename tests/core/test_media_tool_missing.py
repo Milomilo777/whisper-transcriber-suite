@@ -59,7 +59,7 @@ def test_media_start_memory_reaches_queue(tmp_path, monkeypatch, tool, kind):
         if tool == "duration":
             transcriber.get_duration(str(talk))
         elif tool == "tracks":
-            media_audio.track_to_decode(str(talk))
+            transcriber._choose_default_track(task, None)
         elif tool == "language":
             transcriber._read_language_window(str(talk), 0, 1)
         else:

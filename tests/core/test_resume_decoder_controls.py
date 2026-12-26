@@ -63,6 +63,21 @@ def test_control_during_overlap_stops_the_next_pull(endpoint_case, monkeypatch, 
         assert [cue["text"] for cue in endpoint_case.writes[-1]] == [f"{text}{i}" for i in range(22)]
 
 
+def test_resume_thread_exhaustion_keeps_progress(endpoint_case, monkeypatch):
+    task = output_task(endpoint_case)
+    saved = [dict(start=0., end=0.9, text="می‌روم")]
+    transcriber._write_periodic_checkpoint(task, saved, 0.9, "fa", 0.9, None)
+
+    def exhausted(*args):
+        raise RuntimeError("can't start new thread")
+
+    monkeypatch.setattr(transcriber, "MODEL", object())
+    monkeypatch.setattr(transcriber, "_slice_audio_from", exhausted)
+    with pytest.raises(RuntimeError, match="can't start new thread"):
+        transcriber.resume_transcription(task)
+    assert _checkpoint.load_checkpoint(task.file_path)["segments"] == saved
+
+
 def test_failed_iterator_is_released_before_gpu_recovery():
     from core.backends.faster_whisper_be import WhisperDecode
 

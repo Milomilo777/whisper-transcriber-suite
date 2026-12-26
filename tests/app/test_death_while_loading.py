@@ -131,6 +131,10 @@ def test_the_chosen_files_stay_as_failed_rows_with_the_reason(host, tmp_path, en
     {"exception_family": "MemoryError"},
     {"message": "bad allocation"},
     {"message": "std::bad_alloc"},
+    {"message": "can't start new thread"},
+    {"message": OUT_OF_MEMORY_NOTE},
+    {"message": OUT_OF_MEMORY_NOTE + " (RuntimeError: bad allocation)"},
+    {"observed_code": [], "message": "bad allocation"},
 ])
 def test_load_memory_keeps_rows_without_download(host, tmp_path, detail):
     tasks = _tasks(tmp_path, "talk.wav", "گفت‌وگو.wav")
