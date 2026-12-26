@@ -1524,9 +1524,25 @@ def _media_info(task: "VideoDownloadTask", path: str) -> dict[str, Any]:
     return info
 
 
+def _alias_key(task: "VideoDownloadTask") -> tuple[str, str] | None:
+    """Generic extraction can give every lecture.mp4 on a host the same ID."""
+    from urllib.parse import urlsplit
+
+    key = getattr(task, "video_key", None)
+    if not key or key[0].lower() not in {"youtube", "vimeo", "dailymotion", "tiktok", "instagram", "facebook"}:
+        return None
+    try:
+        host = urlsplit(task.url if "://" in task.url else "//" + task.url).hostname
+    except ValueError:
+        return None
+    # A single-label intranet host may itself be named after an extractor.
+    return key if host and host.removeprefix("www.") != key[0].lower() else None
+
+
 def _same_media(first: "VideoDownloadTask", second: "VideoDownloadTask") -> bool:
     a, b = getattr(first, "video_key", None), getattr(second, "video_key", None)
-    return ((a == b if a and b else first.url == second.url)
+    return ((not a or not b or a == b)
+            and (first.url == second.url or (a is not None and a == _alias_key(first) == _alias_key(second)))
             and first.section_start == second.section_start
             and first.section_end == second.section_end
             and _media_choice(first) == _media_choice(second))
@@ -2323,7 +2339,8 @@ class DownloadService:
         if lookup is None:
             return False
         try:
-            matches = lookup(task.url, video_key=task.video_key) if task.video_key else lookup(task.url)
+            key = _alias_key(task)
+            matches = lookup(task.url, video_key=key) if key else lookup(task.url)
         except Exception:
             logger.exception("Could not look up saved downloads")
             return False
@@ -3004,7 +3021,8 @@ class DownloadService:
                 earlier = tasks.get(source)
                 if earlier is None:
                     try:
-                        record = next((r for r in history.matching_downloads(task.url)
+                        matches = history.matching_downloads(task.url, video_key=_alias_key(task))
+                        record = next((r for r in matches
                                        if r["id"] == source and r.get("media_info")), None)
                         if record:
                             earlier = self._saved_row(record, task)
