@@ -118,7 +118,18 @@ def _blocks(tracks: list[tuple[BinaryIO, list[_Span]]], frames: int,
                 begin = round(max(0., span.start) * _RATE) - offset
                 if begin >= _WINDOW:
                     break
+                # Slew contiguous native ranges onto shared boundaries. A
+                # device must never add its own tail to the next packet.
+                stop = _end(span)
+                if indices[i] + 1 < len(spans):
+                    following = round(spans[indices[i] + 1].start * _RATE)
+                    if following - stop <= .03 * _RATE:
+                        stop = following
+                length = stop - offset - begin
+                if length <= 0:
+                    raise ValueError("Invalid Live clock boundary")
                 converter = RateConverter(span.rate, _RATE)
+                pieces = []
                 remaining = span.frames * 2
                 while remaining:
                     pcm = audio.read(min(remaining, 128 * 1024))
@@ -130,11 +141,15 @@ def _blocks(tracks: list[tuple[BinaryIO, list[_Span]]], frames: int,
                                 turns[i], _end(span) / _RATE)
                     remaining -= len(pcm)
                     values = np.frombuffer(converter.convert(pcm), dtype="<i2")
-                    end = begin + len(values)
-                    if end > len(output):
-                        output = np.pad(output, (0, end - len(output)))
-                    output[begin:end] += values
-                    begin = end
+                    pieces.append(values)
+                values = np.concatenate(pieces)
+                if length != len(values):
+                    values = np.interp(np.linspace(0, len(values) - 1, length),
+                                       np.arange(len(values)), values)
+                end = begin + length
+                if end > len(output):
+                    output = np.pad(output, (0, end - len(output)))
+                output[begin:end] += values
                 indices[i] += 1
         chunk = output[:min(_WINDOW, frames - offset)]
         # Unity gain below the knee. Peak compression is instantaneous and

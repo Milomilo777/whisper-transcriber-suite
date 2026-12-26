@@ -54,6 +54,7 @@ class _Track:
         self.problem = ""
         self.failed_index = False
         self.end = 0.
+        self._delayed: list[tuple[bytes, int, float]] = []
         self.start: float | None = None
         self.rate = 0
         self.frames = self.indexed = self.written = self.read = self.waiting = 0
@@ -112,6 +113,7 @@ class _Track:
     def flush(self) -> None:
         if self.failed_index:
             return
+        self._drain_delayed()
         if self.start is not None:
             self.segmenter.flush(min_seconds=0.)
             self._write(self.start, self.frames, True)
@@ -120,7 +122,33 @@ class _Track:
             self._write(max(0., self.end - (self.frames - self.indexed) / self.rate), self.frames, False)
         self.converter = None
 
+    def _drain_delayed(self) -> None:
+        if not self._delayed:
+            return
+        packets, self._delayed = self._delayed, []
+        duration = sum(len(data) / (2 * hz) for data, hz, _ in packets)
+        begin = packets[-1][2] - duration
+        if begin - self.end <= .18:
+            begin = self.end
+        for data, hz, _ in packets:
+            begin += len(data) / (2 * hz)
+            self._feed(data, hz, begin)
+
     def feed(self, pcm: bytes, rate: int, now: float) -> None:
+        # A blocked reader can drain many consecutive microphone packets at
+        # once. Wait for the next regularly paced read before dating the burst.
+        duration = len(pcm) / (2 * rate)
+        if self._delayed:
+            if now - self._delayed[-1][2] < .8 * duration and len(self._delayed) < 64:
+                self._delayed.append((pcm, rate, now))
+                return
+            self._drain_delayed()
+        if self.mode == "mic" and self.frames and now - self.end - duration > .18:
+            self._delayed.append((pcm, rate, now))
+            return
+        self._feed(pcm, rate, now)
+
+    def _feed(self, pcm: bytes, rate: int, now: float) -> None:
         count = len(pcm) // 2
         duration = count / rate
         error = now - (self.end + duration)
@@ -427,7 +455,8 @@ class DualSession(live.LiveSession):
         candidates = []
         frontier = float("inf") if self._capture_done.is_set() else now - .25
         for i, track in enumerate(self._tracks):
-            if track.start is not None and now - track.end > track.segmenter.config.silence_hold_s:
+            if (track.start is not None and not track._delayed
+                    and now - track.end > track.segmenter.config.silence_hold_s):
                 self._flush_track(track)
             try:
                 span = track.peek()

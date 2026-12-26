@@ -257,3 +257,45 @@ def test_stationary_noise_does_not_vote_over_a_voice():
     assert not turns
     live_mix._voiced(bytes(96000), 48000, 0., .002, turns, 1.)
     assert not turns
+
+
+@pytest.mark.parametrize("delay", [0., .2, .65])
+def test_buffered_microphone_is_contiguous(tmp_path, monkeypatch, delay):
+    from core.live import SegmenterConfig
+    from core.live_dual import _Track
+
+    monkeypatch.setenv("WTS_PROFILE_DIR", str(tmp_path / "profile"))
+    folder = tmp_path / "گفت‌وگو"
+    folder.mkdir()
+    mic, other = folder / "mic.wav", folder / "other.wav"
+    pcm = np.where(np.arange(256000) < 205824, 9000, -9000).astype("<i2").tobytes()
+    for path, data in [(mic, pcm), (other, bytes(32000))]:
+        with wave.open(str(path), "wb") as wav:
+            wav.setparams((1, 2, 16000, 0, "NONE", ""))
+            wav.writeframes(data)
+    track = _Track(str(mic), mic.stat(), "mic", SegmenterConfig())
+    with track.index:
+        for i in range(250):
+            now = (i + 1) * .064
+            if i >= 16:
+                now = max(now, 17 * .064 + delay + .001 * (i - 16))
+            track.feed(pcm[i * 2048:(i + 1) * 2048], 16000, now)
+        track.flush()
+    other_clock = folder / "other.clock"
+    other_clock.write_bytes(_RECORD.pack(0., 0, 16000, 16000, False))
+    [mixed] = live_mix.prepare([str(mic), str(other)], clocks=[str(track.index.name), str(other_clock)])
+    with wave.open(mixed, "rb") as wav:
+        assert wav.readframes(300000) == pcm
+
+
+def test_slew_never_sums_one_source_twice(tmp_path, monkeypatch):
+    paths, clocks = pair(tmp_path, monkeypatch)
+    with wave.open(paths[0], "wb") as wav:
+        wav.setparams((1, 2, 16000, 0, "NONE", ""))
+        wav.writeframes(np.repeat(np.array([8000, -8000], dtype="<i2"), 16000).tobytes())
+    Path(clocks[0]).write_bytes(_RECORD.pack(0., 0, 16000, 16000, True)
+                                + _RECORD.pack(.995, 16000, 16000, 16000, True))
+    [mixed] = live_mix.prepare(paths, clocks=clocks)
+    with wave.open(mixed, "rb") as wav:
+        values = np.frombuffer(wav.readframes(32000), dtype="<i2")
+    assert np.all(np.abs(values[15800:16100]) == 8000)
