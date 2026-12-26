@@ -412,13 +412,13 @@ def stream_digest(stream: BinaryIO) -> str:
     return ""
 
 
-_SAMPLE_BLOCK = 32 * 1024
-_SAMPLE_BLOCKS = 33
+_SAMPLE_BLOCK = 4 * 1024
+_SAMPLE_BLOCKS = 257
 
 
 def content_sample(path: str | Path) -> str:
     """Tell whether a file whose times moved still has its content. Small files count in full; of
-    large ones 33 blocks (1 MB) over the whole length, so a rewritten piece of about 3 % shows.
+    large ones 257 blocks (1 MB) over the whole length: a rewritten piece of 0.4 % shows, 7 s in 30 min.
     Unlike :func:`recording_digest` it may clear a changed write time. Empty when the file cannot
     be read or is being written."""
     try:

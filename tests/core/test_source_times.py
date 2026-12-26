@@ -205,3 +205,21 @@ def test_a_recording_without_read_permission_is_named_in_plain_words(folder, nam
     assert said == f"{name} could not be read as audio or video."
     other = failure_reason(path, PermissionError(13, "Permission denied", path + ".srt"))
     assert other.startswith("Transcription failed: ")
+
+
+def test_a_rewritten_passage_of_a_few_seconds_shows(tmp_path):
+    """30 minutes of speech: 8 seconds anywhere are more than the distance between two blocks."""
+    size = 1800 * 32_000
+    path = tmp_path / "talk.wav"
+    with path.open("wb") as stream:
+        stream.truncate(size)
+    before = media_audio.content_sample(path)
+    for second in (57, 850, 1791):
+        with path.open("r+b") as stream:
+            stream.seek(second * 32_000)
+            stream.write(b"x" * (8 * 32_000))
+        assert media_audio.content_sample(path) != before
+        with path.open("r+b") as stream:
+            stream.seek(second * 32_000)
+            stream.write(bytes(8 * 32_000))
+        assert media_audio.content_sample(path) == before
