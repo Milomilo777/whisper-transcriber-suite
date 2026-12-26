@@ -14,6 +14,7 @@ _SENTENCE = ".!?…。！？؟।"
 _CLAUSE = ",;:،؛、，；："
 _CLOSING = _SENTENCE + _CLAUSE + ")]}»”’」』】）ぁぃぅぇぉっゃゅょァィゥェォッャュョー"
 _JOIN = "\u200c\u200d"
+_NUMBER_SEPARATORS = ".,،٫٬，．"
 _CJK = re.compile(r"[\u3040-\u30ff\u3400-\u9fff\uac00-\ud7af\U00020000-\U0003134f]")
 
 
@@ -90,8 +91,10 @@ def _word_edges(row: dict, text: str, start: float, end: float) -> dict[int, tup
 
 def _inside_number(text: str, i: int) -> bool:
     # A timed token can end on either side of a decimal separator.
-    point = i - 1 if text[i - 1] in ".,،٫٬，．" else i
-    return (0 < point < len(text) - 1 and text[point] in ".,،٫٬，．"
+    if text[i - 1].isdigit() and text[i].isdigit():
+        return True
+    point = i - 1 if text[i - 1] in _NUMBER_SEPARATORS else i
+    return (0 < point < len(text) - 1 and text[point] in _NUMBER_SEPARATORS
             and text[point - 1].isdigit() and text[point + 1].isdigit())
 
 
