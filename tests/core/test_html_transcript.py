@@ -547,9 +547,10 @@ def test_write_page_without_audio(tmp_path):
     assert "<audio" not in out2.read_text(encoding="utf-8")
 
 
-def test_write_page_rejects_unknown_audio_mode(tmp_path):
+@pytest.mark.parametrize("mode", ["unknown", "embedded"])
+def test_write_page_rejects_unknown_mode_or_empty_embedded_page(tmp_path, mode):
     with pytest.raises(ValueError):
-        ht.write_page([], "a.mp3", out_path=str(tmp_path / "t.html"), audio="embedded")
+        ht.write_page([], "a.mp3", out_path=str(tmp_path / "t.html"), audio=mode)
 
 
 def test_write_page_failure_leaves_no_partial_file(tmp_path, monkeypatch):
