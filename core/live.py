@@ -1109,15 +1109,9 @@ class LiveSession:
                 pass  # not empty, or already gone
 
     def expire_recording(self) -> None:
-        """Retire a temporary take independently of its still-needed text journal."""
+        """End the Accurate offer. Unsaved text still owns the original audio."""
         self.hold_for_transcription = False
         self.finish_recording()
-        with self._artifact_lock:
-            if (self.is_idle() and not self.keep_recording and self.unsaved_text
-                    and not self.cleared_unsaved_text
-                    and not self.incomplete_reason and not self.unreported_text_events
-                    and len(self._journal_lines) - self._written_marks >= self._text_events and self.retry_journal()):
-                self._remove_own(self.recording_path)
 
     def leave_for_recovery(self) -> None:
         """Clear removed these words from the window, so Save cannot cover them."""

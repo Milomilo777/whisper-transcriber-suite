@@ -79,11 +79,14 @@ def test_paused_playback_releases_final_burst_before_stop(meeting, late):
     now[0] = 6.
     s._wake.set()
     deadline = threading.Event()
+    # The journal counter advances before either event is enqueued.
+    delivered = []
     for _ in range(100):
-        if s._text_events >= 2:
+        delivered.extend(words(s))
+        if len(delivered) >= 2:
             break
         deadline.wait(.02)
-    assert [event.speaker for event in words(s)] == ["Computer", "Me"]
+    assert [event.speaker for event in delivered] == ["Computer", "Me"]
     assert sum(block.count(b"CD") for block in calls) == 60 * 320
     assert not s._tracks[1]._delayed
 
@@ -429,6 +432,42 @@ def test_quiet_start_of_a_word_reaches_the_decoder(meeting):
     s.stop()
     assert sum(c.count((380).to_bytes(2, "little")) for c in calls) >= 4700
     assert words(s)[0].start == pytest.approx(2.6, abs=.02)
+
+
+@pytest.mark.parametrize("leaf", ["live-mic.clock", "live-loopback.clock",
+                                  "live-session.wav", "live-computer.wav"])
+def test_empty_cleanup_rechecks_after_marker_retirement(meeting, monkeypatch, leaf):
+    session, *_ = meeting
+    session.start()
+    session.stop()
+    path = Path(session.work_dir) / leaf
+    finish = session._lease.finish
+
+    def swap():
+        finish()
+        path.rename(path.with_suffix(".original"))
+        path.write_bytes(b"other")
+
+    monkeypatch.setattr(session._lease, "finish", swap)
+    session.finish_recording()
+    assert path.read_bytes() == b"other"
+
+
+@pytest.mark.parametrize("valid", [False, True])
+def test_empty_wav_is_a_header_not_just_a_size(meeting, valid):
+    session, devices, *_ = meeting
+    session.start()
+    path = Path(session.recording_path)
+    if valid:
+        recorder._CaptureWave(str(path), 16000, devices["mic"].reserved_output).close()
+    else:
+        path.write_bytes(b"x" * 44)
+    session.stop()
+    session.finish_recording()
+    if valid:
+        assert not path.exists()
+    else:
+        assert path.read_bytes() == b"x" * 44
 
 
 def test_failed_start_leaves_nothing_behind(tmp_path, monkeypatch):

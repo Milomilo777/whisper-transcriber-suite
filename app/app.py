@@ -91,6 +91,7 @@ from app.widgets.platform import open_file as _open_file_helper
 from app.widgets.platform import open_folder as _open_folder_helper
 from app.widgets.platform import folder_action_label, folder_label, reveal_label
 from app.widgets.live_tab import build_live_tab, stop_live_session
+from app.widgets.live_tab import _close_phones as close_live_phones
 from app.widgets.live_tab import apply_theme as live_tab_theme
 from app.widgets.live_tab import save_before_exit as live_save_before_exit
 from app.widgets.tabs import (
@@ -3835,6 +3836,11 @@ class App(tk.Tk):
         dismiss_pickers(self)
         # No restyle of windows that are about to be destroyed (getattr: the exit tests use stand-ins).
         theme_watch = getattr(self, "_system_theme_watch", None)
+        # No further Cancel is possible. End sharing before any shutdown waits.
+        try:
+            close_live_phones(self)
+        except Exception:
+            logger.exception("Could not stop phone captions before shutdown")
         if theme_watch is not None:
             theme_watch.stop()
         # Persist window size + position so the next launch reopens at
