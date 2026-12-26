@@ -431,6 +431,42 @@ def test_quiet_start_of_a_word_reaches_the_decoder(meeting):
     assert words(s)[0].start == pytest.approx(2.6, abs=.02)
 
 
+@pytest.mark.parametrize("leaf", ["live-mic.clock", "live-loopback.clock",
+                                  "live-session.wav", "live-computer.wav"])
+def test_empty_cleanup_rechecks_after_marker_retirement(meeting, monkeypatch, leaf):
+    session, *_ = meeting
+    session.start()
+    session.stop()
+    path = Path(session.work_dir) / leaf
+    finish = session._lease.finish
+
+    def swap():
+        finish()
+        path.rename(path.with_suffix(".original"))
+        path.write_bytes(b"other")
+
+    monkeypatch.setattr(session._lease, "finish", swap)
+    session.finish_recording()
+    assert path.read_bytes() == b"other"
+
+
+@pytest.mark.parametrize("valid", [False, True])
+def test_empty_wav_is_a_header_not_just_a_size(meeting, valid):
+    session, devices, *_ = meeting
+    session.start()
+    path = Path(session.recording_path)
+    if valid:
+        recorder._CaptureWave(str(path), 16000, devices["mic"].reserved_output).close()
+    else:
+        path.write_bytes(b"x" * 44)
+    session.stop()
+    session.finish_recording()
+    if valid:
+        assert not path.exists()
+    else:
+        assert path.read_bytes() == b"x" * 44
+
+
 def test_failed_start_leaves_nothing_behind(tmp_path, monkeypatch):
     class Broken(Device):
         def start(self):

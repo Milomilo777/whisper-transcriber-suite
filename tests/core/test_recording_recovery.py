@@ -20,6 +20,30 @@ def take(root, name="take"):
     return lease, audio
 
 
+@pytest.mark.parametrize("when", ["before_truncate", "after_check"])
+def test_retire_only_the_original_marker(tmp_path, monkeypatch, when):
+    lease, audio = take(tmp_path)
+    path = lease.path
+    other = b"other owner's file"
+    if when == "before_truncate":
+        lease._stream.seek(0)
+        lease._stream.write(other)
+        lease._stream.truncate()
+    else:
+        info = recovery._info
+
+        def swap(entry, **kw):
+            stamp = info(entry, **kw)
+            if entry == path and lease._stream.closed and not stamp.st_size:
+                path.rename(path.with_name("original"))
+                path.write_bytes(other)
+            return stamp
+
+        monkeypatch.setattr(recovery, "_info", swap)
+    lease.finish()
+    assert path.read_bytes() == other
+
+
 def test_another_window_never_sees_active_or_cleanly_kept_audio(tmp_path):
     lease, audio = take(tmp_path)
     journal = audio.parent / live.JOURNAL_NAME

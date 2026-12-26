@@ -60,8 +60,10 @@ class _Track:
         self.frames = self.indexed = self.written = self.read = self.waiting = 0
         self.next: _Span | None = None
         self.index: BinaryIO | None = None
+        self.index_stamp: os.stat_result | None = None
         try:
             self.index = Path(path).with_name(f"live-{mode}.clock").open("x+b", buffering=0)
+            self.index_stamp = os.fstat(self.index.fileno())
         except OSError as error:
             self.failed_index = True
             self.problem = f"Live transcription stopped ({error})"
@@ -424,21 +426,30 @@ class DualSession(live.LiveSession):
         own = [(folder / recovery.LIVE_AUDIO, lease.audio_stamp),
                (folder / recovery.COMPUTER_AUDIO, lease.computer_stamp)]
         try:
+            empty: list[tuple[Path, os.stat_result]] = []
             for path, stamp in own:
                 info = os.stat(path, follow_symlinks=False)
-                # A bare WAV header holds no sound.
-                if stamp is None or not os.path.samestat(stamp, info) or info.st_size > 44:
-                    return False
+                if stamp is None or not os.path.samestat(stamp, info) or info.st_size not in (0, 44):
+                    raise OSError(f"Recording changed: {path}")
+                if info.st_size:
+                    with path.open("rb") as stream:
+                        header = stream.read(45)
+                    if (len(header) != 44 or header[:12] != b"RIFF$\0\0\0WAVE"
+                            or header[36:] != b"data\0\0\0\0"):
+                        raise OSError(f"Not an empty WAV: {path}")
+                empty.append((path, info))
             lease.finish()
             self._lease = None
-            for path, _ in own:
-                path.unlink()
+            for path, info in empty:
+                recovery.retire_empty(path, info, wav=True)
             for track in self._tracks:
-                if track.index is not None:
-                    Path(track.index.name).unlink()
+                if track.index is not None and track.index_stamp is not None:
+                    recovery.retire_empty(Path(track.index.name), track.index_stamp)
             folder.rmdir()
         except OSError as error:
             logger.warning("Could not remove the unused recording in %s: %s", folder, error)
+            if self._lease is not None:
+                return False
         return True
 
     def pending_chunks(self) -> int:
