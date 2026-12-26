@@ -135,7 +135,7 @@ class _Track:
             self._feed(data, hz, begin)
 
     def feed(self, pcm: bytes, rate: int, now: float) -> None:
-        # A blocked reader can drain many consecutive microphone packets at
+        # A blocked reader can drain many consecutive native packets at
         # once. Wait for the next regularly paced read before dating the burst.
         duration = len(pcm) / (2 * rate)
         if self._delayed:
@@ -143,7 +143,7 @@ class _Track:
                 self._delayed.append((pcm, rate, now))
                 return
             self._drain_delayed()
-        if self.mode == "mic" and self.frames and now - self.end - duration > .18:
+        if self.frames and now - self.end - duration > .18:
             self._delayed.append((pcm, rate, now))
             return
         self._feed(pcm, rate, now)

@@ -59,7 +59,7 @@ def _end(span: _Span) -> int:
 
 
 def _voiced(pcm: bytes, rate: int, start: float, threshold: float,
-            turns: list[tuple[float, float]], limit: float) -> None:
+            turns: list[tuple[float, float]], limit: float, scale: float = 1.) -> None:
     """Only count active 20 ms frames inside a speech span, excluding quiet padding."""
     import numpy as np
 
@@ -87,8 +87,8 @@ def _voiced(pcm: bytes, rate: int, start: float, threshold: float,
     loud = power > gate
     edges = np.flatnonzero(np.diff(loud, prepend=False, append=False)) * size
     for left, right in zip(edges[::2], edges[1::2]):
-        a = start + int(left) / rate
-        b = min(limit, start + min(len(values), int(right)) / rate)
+        a = start + int(left) * scale / rate
+        b = min(limit, start + min(len(values), int(right)) * scale / rate)
         if b <= a or len(turns) >= _MAX_SPANS:
             continue
         if turns and a <= turns[-1][1] + 1e-6:
@@ -136,9 +136,10 @@ def _blocks(tracks: list[tuple[BinaryIO, list[_Span]]], frames: int,
                     if begin < 0 or not pcm:
                         raise ValueError("Incomplete Live audio")
                     if turns is not None and span.speech:
-                        start = max(0., span.start) + (span.frames - remaining // 2) / span.rate
+                        scale = length * span.rate / (_RATE * span.frames)
+                        start = (begin + offset) / _RATE + (span.frames - remaining // 2) * scale / span.rate
                         _voiced(pcm, span.rate, start, QUIET_PLAYBACK_RMS if i else SegmenterConfig().silence_rms,
-                                turns[i], _end(span) / _RATE)
+                                turns[i], stop / _RATE, scale)
                     remaining -= len(pcm)
                     values = np.frombuffer(converter.convert(pcm), dtype="<i2")
                     pieces.append(values)

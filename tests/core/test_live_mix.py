@@ -259,8 +259,9 @@ def test_stationary_noise_does_not_vote_over_a_voice():
     assert not turns
 
 
+@pytest.mark.parametrize("mode", ["mic", "loopback"])
 @pytest.mark.parametrize("delay", [0., .2, .65])
-def test_buffered_microphone_is_contiguous(tmp_path, monkeypatch, delay):
+def test_buffered_microphone_is_contiguous(tmp_path, monkeypatch, delay, mode):
     from core.live import SegmenterConfig
     from core.live_dual import _Track
 
@@ -273,7 +274,7 @@ def test_buffered_microphone_is_contiguous(tmp_path, monkeypatch, delay):
         with wave.open(str(path), "wb") as wav:
             wav.setparams((1, 2, 16000, 0, "NONE", ""))
             wav.writeframes(data)
-    track = _Track(str(mic), mic.stat(), "mic", SegmenterConfig())
+    track = _Track(str(mic), mic.stat(), mode, SegmenterConfig())
     with track.index:
         for i in range(250):
             now = (i + 1) * .064
@@ -299,3 +300,19 @@ def test_slew_never_sums_one_source_twice(tmp_path, monkeypatch):
     with wave.open(mixed, "rb") as wav:
         values = np.frombuffer(wav.readframes(32000), dtype="<i2")
     assert np.all(np.abs(values[15800:16100]) == 8000)
+
+
+@pytest.mark.parametrize("boundary", [.75, 1.])
+def test_votes_follow_resized_audio(tmp_path, monkeypatch, boundary):
+    paths, clocks = pair(tmp_path, monkeypatch)
+    pcm = np.zeros(32000, dtype="<i2")
+    pcm[12800:16000] = 9000
+    with wave.open(paths[0], "wb") as wav:
+        wav.setparams((1, 2, 16000, 0, "NONE", ""))
+        wav.writeframes(pcm.tobytes())
+    Path(clocks[0]).write_bytes(_RECORD.pack(0., 0, 16000, 16000, True)
+                                + _RECORD.pack(boundary, 16000, 16000, 16000, False))
+    [mixed] = live_mix.prepare(paths, clocks=clocks)
+    rows = [dict(text="سلام", start=.81 * boundary, end=.98 * boundary)]
+    live_sidecar.apply(os.stat(mixed), rows)
+    assert rows[0].get("speaker") == "Me"
