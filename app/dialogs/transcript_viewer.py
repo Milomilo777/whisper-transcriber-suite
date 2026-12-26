@@ -3592,14 +3592,18 @@ class TranscriptViewer(tk.Toplevel):
         self._cut_rows = set()
         self._cut_visible_rows()
 
-    def _align_columns(self) -> None:
+    def _align_columns(self, *, text_only: bool = False) -> None:
         """Tk assigns one anchor per column. Base it on the first displayed content."""
         if not isinstance(self.tree, ttk.Treeview):
             return
-        for key in ("text", "speaker"):
+        for key in (("text",) if text_only else ("text", "speaker")):
             sample = next((s for i in self.filtered_indices
                            if (s := _seg_text(self.segments[i], key).strip())), "")
-            self.tree.column(key, anchor="e" if begins_rtl(sample) else "w")
+            anchor = "e" if begins_rtl(sample) else "w"
+            if str(self.tree.column(key, "anchor")) != anchor:
+                self.tree.column(key, anchor=anchor)
+                if key == "text":
+                    self._cut_rows.clear()
 
     def _cut_visible_rows(self) -> None:
         """Cut the rows on the screen to their column. Measuring a right-to-left one takes about

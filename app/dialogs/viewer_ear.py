@@ -153,6 +153,7 @@ class Ear(ttk.Frame):
             tags = ("active",) + tags
         v.tree.item(item, tags=tags)
         v.tree.set(item, "text", _cue_row_text(_seg_text(v.segments[index])))
+        v._align_columns(text_only=True)
         v._cut_rows.discard(index)
         v._cut_visible_rows()
         v._flag_item = ""
