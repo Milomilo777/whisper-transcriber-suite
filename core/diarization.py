@@ -123,8 +123,9 @@ def _prepare_audio_16k_mono(audio_path: str, *, clip: _Clip | None = None) -> tu
         if clip[1] is not None:
             cmd += ["-t", f"{clip[1] - clip[0]:.3f}"]
         # Direct float downmix can be louder than the PCM16 ASR slice.
-        # Match that mix before converting to the model's float samples.
-        cmd += ["-af", "aresample=16000:ochl=mono:osf=s16:async=1:first_pts=0"]
+        # Match that mix before converting to the model's float samples. aformat sets the
+        # output of that same step; aresample's own names for it differ between ffmpeg 4 and 5.
+        cmd += ["-af", "aresample=16000:async=1:first_pts=0,aformat=sample_fmts=s16:channel_layouts=mono"]
     else:
         cmd += ["-af", "aresample=16000:async=1:first_pts=0"]
     cmd += [

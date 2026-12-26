@@ -107,6 +107,12 @@ else
     warn "unknown CPU arch '$ARCH' — install ffmpeg with your package manager (e.g. 'sudo apt install ffmpeg')."
   fi
 fi
+
+# ---------------------------------------------------------------- speaker labels
+say "fetching the two models for speaker labels (35 MB) into bin/diarization…"
+python "$REPO_ROOT/tools/fetch_windows_build_deps.py" --root "$REPO_ROOT" \
+  --select diarization-segmentation --select diarization-embedding \
+  || warn "that download failed — speaker labels stay off until you run this installer again."
 deactivate
 
 # ---------------------------------------------------------------- launchers + desktop entry
