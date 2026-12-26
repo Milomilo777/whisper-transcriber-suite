@@ -42,9 +42,11 @@ import html
 import json
 import os
 import re
+import threading
 import urllib.parse
 from bisect import bisect_left
 from collections.abc import Callable
+from contextlib import nullcontext
 from pathlib import PurePath
 from typing import Any
 
@@ -53,6 +55,7 @@ from .base import coerce_seconds, is_rtl_text, karaoke_tokens, normalize_text, u
 FOOTER_URL = "https://github.com/Milomilo777/whisper-transcriber-suite"
 FOOTER_TEXT = "made with Whisper Transcriber Suite"
 AUDIO_MODES = ("linked", "none", "embedded")
+_replace_lock = threading.Lock()
 
 _BS = chr(92)  # a backslash, kept out of literal escapes on purpose
 
@@ -367,6 +370,7 @@ def write_page(
     audio: str = "linked",
     title: str | None = None,
     create_only: bool = False,
+    confirmed: os.stat_result | None = None,
     progress_cb: Callable[[float], None] | None = None,
     cancel_check: Callable[[], bool] | None = None,
 ) -> str:
@@ -376,12 +380,15 @@ def write_page(
 
     *audio*: ``"linked"`` links *audio_path* relative to the page (nothing
     when *audio_path* is empty); ``"none"`` leaves the player out. ``"embedded"``
-    encodes an MP3 on the caller's thread and always requires a new destination.
+    encodes an MP3 on the caller's thread and requires a new destination unless
+    the file chooser supplied the confirmed destination's original lstat.
     """
     if audio not in AUDIO_MODES:
         raise ValueError(f"audio must be one of {AUDIO_MODES}, not {audio!r}")
     try:
-        previous = None if create_only else os.lstat(out_path)
+        previous = None if create_only else confirmed
+        if not create_only and previous is None and audio != "embedded":
+            previous = os.lstat(out_path)
     except FileNotFoundError:
         previous = None
     href = audio_href(audio_path, out_path) if (audio == "linked" and audio_path) else None
@@ -406,30 +413,38 @@ def write_page(
         language=language, footer=footer, single_track_copy=single_track_copy,
         embedded=audio == "embedded",
     )
+    from core import convert
+
+    def install(staged: str) -> bool:
+        # Two windows can confirm the same version before either finishes.
+        with _replace_lock if previous is not None else nullcontext():
+            if cancel_check is not None and cancel_check():
+                from core.burn_subs import BurnCancelled
+
+                raise BurnCancelled("cancelled")
+            if previous is None:
+                return convert._install_new_output(staged, out_path)
+            current = os.lstat(out_path)
+            if (not os.path.samestat(previous, current)
+                    or previous.st_mtime_ns != current.st_mtime_ns
+                    or previous.st_ctime_ns != current.st_ctime_ns
+                    or previous.st_size != current.st_size):
+                raise FileExistsError(out_path)
+            os.replace(staged, out_path)
+        return True
+
     if audio == "embedded":
         from core import page_audio
 
-        page_audio.write(segments, audio_path, out_path, page, single_track_copy, progress_cb, cancel_check)
+        if previous is None and os.path.lexists(out_path):
+            raise FileExistsError(out_path)
+        page_audio.write(segments, audio_path, out_path, page, single_track_copy, progress_cb, cancel_check, install)
         return out_path
-    from core import convert
 
     staged = convert._stage_output(out_path, page.encode("utf-8"))
     moved = False
     try:
-        if cancel_check is not None and cancel_check():
-            from core.burn_subs import BurnCancelled
-
-            raise BurnCancelled("cancelled")
-        if previous is None:
-            moved = convert._install_new_output(staged, out_path)
-        else:
-            current = os.lstat(out_path)
-            if (not os.path.samestat(previous, current)
-                    or previous.st_mtime_ns != current.st_mtime_ns
-                    or previous.st_size != current.st_size):
-                raise FileExistsError(out_path)
-            os.replace(staged, out_path)
-            moved = True
+        moved = install(staged)
     finally:
         if not moved:
             convert._remove_staging(staged)

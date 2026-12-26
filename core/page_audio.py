@@ -64,6 +64,7 @@ def _track(segments: list[dict]) -> int | None:
 def write(
     segments: list[dict], source: str, target: str, page: str, repaired: bool,
     progress_cb: Callable[[float], None] | None, cancel_check: Callable[[], bool] | None,
+    install: Callable[[str], bool],
 ) -> None:
     """Encode in scratch, then stream into the real player attribute, never a text marker."""
     from . import _checkpoint, burn_subs, clip_export, convert, storage
@@ -74,8 +75,6 @@ def write(
     before, marker, after = page.partition(f' src="{PREFIX}"')
     if not marker or not segments:
         raise ValueError("No player or transcript to embed.")
-    if os.path.lexists(target):
-        raise FileExistsError(target)
     if not os.path.isfile(source):
         raise FileNotFoundError(source)
     head = (before + marker[:-1]).encode("utf-8")
@@ -129,7 +128,7 @@ def write(
         moved = False
         try:
             publish()
-            moved = convert._install_new_output(staged, target)
+            moved = install(staged)
         finally:
             if not moved:
                 convert._remove_staging(staged)
