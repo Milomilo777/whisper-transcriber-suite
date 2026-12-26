@@ -65,7 +65,7 @@ def single_video(info: dict[str, Any]) -> dict[str, Any] | None:
         info = entries[0]
     # A fully resolved clip need not have a page of its own. Never substitute
     # its temporary media URL for the original link in the form or History.
-    if _available(info) and (info.get("formats") or _entry(info, "")):
+    if info.get("formats") or _entry(info, ""):
         return info
     return None
 

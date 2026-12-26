@@ -133,6 +133,11 @@ def test_single_video_wrapper_preserves_pasted_link(monkeypatch, page, title, fl
         assert any(v.get("format_id") == "0" for v in app.audio_format_map.values())
 
 
+def test_one_live_video_with_formats_is_still_one_video():
+    live = dict(_PAYLOAD, id="live", is_live=True, live_status="is_live")
+    assert fs.single_video({"_type": "multi_video", "entries": [live]}) is live
+
+
 @pytest.mark.parametrize("extra", [{"playlist_count": 2}, {"entries": [COURSE["entries"][0], None]},
                                    {"entries": [dict(COURSE["entries"][0], availability="private")]}])
 def test_one_visible_entry_is_not_proof_of_one_video(monkeypatch, extra):
