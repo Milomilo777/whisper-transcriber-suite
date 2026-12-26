@@ -31,12 +31,12 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 
 ### Changed
 
-- **Separate voices from music first** now keeps the original sound in clear passages and reports how much of the recording it cleaned.
-
 - In the Microsoft Store edition, usage statistics are now on from the start, as in the direct edition. They send job and system details and a random install id, never recordings, transcripts or file names. Switch them off with **Help → Usage statistics**; a saved "off" stays off after the update. Store edition 2.6.0 saved "off" with its other settings, so updated installs usually stay off.
 - The Microsoft Store edition also has the tab with online videos and the Download tab for them.
 
 ### Fixed
+
+- **Separate voices from music first** now pauses between processing windows in the built-in separator. Cancel stops a wait for the cache, and damaged cached audio is rebuilt before reuse.
 
 - **Separate voices from music first** (Advanced → Silence & noise) works in every direct download, on Windows, macOS and Linux. It needed the separate Demucs package, which none of them had, so it was skipped with a warning. The app now downloads a 30 MB model once and separates the voice itself; an installed Demucs is still used. Thanks to the person who reported it.
 - On a Mac, **Best video** as MP4 prefers H.264 or HEVC with AAC sound, so QuickTime Player shows the picture. Where they exist only below 720p, a sharper MP4 is taken. For the highest resolution choose a video format in the list, or MKV.
