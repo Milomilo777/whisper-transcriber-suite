@@ -23,8 +23,12 @@ def test_midpoints_partition_once_and_undo():
     words = [(.1, .7, " padding"), (.8, 1.1, " قبل"), (.9, 1.1, " می‌آیم"),
              (1.9, 2.1, " 后"), (2.8, 3.1, "来"), (2.9, 3.1, " پایان"),
              (3.1, 3.3, " context")]
+    # All three cuts change speaker. A midpoint alone cannot resolve that.
+    assert all(line.uncertain and not line.text for line in selection.preview(words))
+    original[1]["text"], original[2]["text"] = "می‌آیم دیروز", "后会来"
+    before = [row.copy() for row in original]
     lines = selection.preview(words)
-    assert [line.text for line in lines] == ["می‌آیم", "后来"] and v.segments == cues()
+    assert [line.text for line in lines] == ["می‌آیم", "后来"] and v.segments == before
     v._apply_edit(selection.replace(v.segments, lines), "Read")
     assert v.segments[0] is original[0] and v.segments[3] is original[3]
     assert v.segments[1:3] == [
@@ -32,7 +36,7 @@ def test_midpoints_partition_once_and_undo():
         dict(original[2], text="后来", words=[dict(start=2, end=2.1, word=" 后"),
                                              dict(start=2.8, end=3, word="来")]),
     ]
-    assert v._edit_history.undo() == original and not v._edit_history.can_undo
+    assert v._edit_history.undo() == before and not v._edit_history.can_undo
 
 
 def test_selection_identity_and_invalid_timing():
@@ -127,9 +131,51 @@ def test_real_crossing_words_belong_to_their_existing_line():
     words = [(9.95, 11.87, " Analytischer"), (11.87, 12.23, " und"),
              (12.23, 13.01, " besser"), (19.07, 19.89, " können"), (19.89, 20.19, " die")]
     assert part.preview(words)[0].text == "Analytischer und besser"
+    lines[1]["speaker"], lines[2]["speaker"] = "B", "A"
+    both = reread.Selection(lines, [1, 2])
+    revised = both.replace(lines, both.preview(words))
+    assert [row["text"] for row in revised[1:]] == ["Analytischer und besser", "können die"]
+    assert revised[2]["words"][0]["start"] == 19.7
+    assert all(line.uncertain and not line.text for line in both.preview([(19.07, 19.89, " unknown")]))
+    lines[1].pop("speaker")
+    lines[2].pop("speaker")
     # A real repetition on both sides must not be silently deleted.
     lines[1]["text"] += " können"
     assert part.preview(words)[0].text == "Analytischer und besser können"
+
+
+@pytest.mark.parametrize("prior,inside,left,right", [
+    ("欢迎大家", "学习中文", "大家", "学习"),
+    ("欢迎 大家", "学习 中文", "大家", "学习"),
+    ("او می‌رود", "می‌روم خانه", "می‌رود", "می‌روم"),
+    ("او میرود", "میروم خانه", "می‌رود", "می‌روم"),
+    ("Hello there", "Welcome back", "there", "Welcome"),
+])
+def test_complete_edge_tokens(prior, inside, left, right):
+    rows = [dict(start=0, end=1, text=prior), dict(start=1, end=2, text=inside)]
+    for lines in ([1], [0, 1]):
+        part = reread.Selection(rows, lines)
+        assert part.preview([(.8, 1.1, right)])[-1].text == right
+        assert part.preview([(.9, 1.15, left), (1.2, 1.4, right)])[-1].text == right
+    assert reread.Selection(rows, [0]).preview([(.9, 1.15, left)])[0].text == left
+
+
+def test_nonadjacent_overlap_and_long_pause():
+    rows = [dict(start=0, end=9, text="صبح به‌خیر"), dict(start=1, end=2, text="درود"),
+            dict(start=3, end=5, text="خداحافظ")]
+    with pytest.raises(ValueError):
+        reread.Selection(rows, [2])
+    rows[0]["end"] = 1
+    assert reread.Selection(rows, [2]).start == 3
+    with pytest.raises(ValueError):
+        reread.Selection([*rows, dict(start=.5, end=1.5)], [0])
+    assert all(line.uncertain for line in reread.Selection(rows, [0, 1, 2]).preview([(.5, 4., "مرحبا")]))
+    rows[1].update(start=298, end=299)
+    part = reread.Selection(rows[:2], [0, 1])
+    for clock in [(148, 148.2), (1, 148.), (149, 150), (157, 158)]:
+        assert not any(line.text for line in part.preview([(*clock, "大家")]))
+        assert part.gap_words == 1
+    assert part.preview([(298.2, 298.4, "大家")])[1].text == "大家"
 
 
 def test_installed_alternative_and_speed(monkeypatch):
@@ -172,6 +218,7 @@ def test_read_then_use_one_revision(tmp_path, monkeypatch):
     path.write_text(raw, encoding="utf8")
     monkeypatch.setattr(tv, "_try_load_vlc", lambda: (None, ""))
     v = tv.TranscriptViewer(root, str(path), language="fa_IR")
+    (tmp_path / "sample.mp3").write_bytes(b"audio")
     v.media_path = str(tmp_path / "sample.mp3")
     monkeypatch.setattr(rr, "choices", lambda cfg: [rr.Choice("tiny", "Tiny", {"model_path": "model"}, True)])
     monkeypatch.setattr(rr.live_model, "is_downloaded", lambda cfg: True)
@@ -204,6 +251,7 @@ def test_read_then_use_one_revision(tmp_path, monkeypatch):
         sound = dlg.sound
         sound.play.assert_called_once()
         dlg.use.invoke()
+        settle()
         sound.close.assert_called_once()
         assert v.segments[1]["text"] == "می‌آیم" and v.segments[2]["text"] == "عربی"
         assert v._dirty and path.read_text(encoding="utf8") == raw
@@ -223,8 +271,10 @@ def test_read_then_use_one_revision(tmp_path, monkeypatch):
         with monkeypatch.context() as edits:
             edits.setattr(v, "_apply_edit", lambda *args: None)
             dlg.use.invoke()
+            settle()
             assert dlg.winfo_exists() and not notice.called
         dlg.use.invoke()
+        settle()
         assert v.segments[2] == cues()[2] and v.segments[1]["text"] == "می‌آیم"
         assert "1" in notice.call_args.args[1]
     finally:
@@ -260,12 +310,13 @@ def test_model_selection_is_private_and_offline_hides_missing(monkeypatch, tmp_p
     assert original == config
 
 
-def test_only_ordinary_question_permits_download(monkeypatch):
+def test_only_ordinary_question_permits_download(monkeypatch, tmp_path):
     app = SimpleNamespace(_ask_model_download=Mock(return_value=False))
     dlg = rr.Compare.__new__(rr.Compare)
     dlg.viewer = SimpleNamespace(master=app, _sound=None)
     dlg.clear = Mock()
-    dlg.source, dlg.track, dlg.sound = "test.wav", 0, None
+    (tmp_path / "test.wav").write_bytes(b"audio")
+    dlg.source, dlg.track, dlg.sound = str(tmp_path / "test.wav"), 0, None
     dlg.part = reread.Selection(cues(), [0])
     dlg.winfo_exists = lambda: True
     dlg.status = Mock()
@@ -311,7 +362,8 @@ def test_interrupt_while_loading(tmp_path, monkeypatch, end):
     root.withdraw()
     root.queue = []
     viewer = tk.Toplevel(root)
-    viewer.media_path = "sample.wav"
+    (tmp_path / "sample.wav").write_bytes(b"audio")
+    viewer.media_path = str(tmp_path / "sample.wav")
     viewer._chosen_audio_track = lambda: 0
     viewer._app_config = lambda: {}
     viewer._sound = None
@@ -338,5 +390,53 @@ def test_interrupt_while_loading(tmp_path, monkeypatch, end):
             root.queue.append(SimpleNamespace(status="running"))
         wait_for(lambda: not rr._slot.locked())
         assert not pid_alive(pid) and not dlg.preview
+    finally:
+        root.destroy()
+
+
+def test_uncertain_speaker_marks_only_affected_rows_and_names_gap():
+    rows = [dict(start=0, end=1, text="سلام", speaker="A"),
+            dict(start=1, end=2, text="به‌خیر", speaker="B"),
+            dict(start=90, end=91, text="old", speaker="B")]
+    part = reread.Selection(rows, [0, 1, 2])
+    words = [(.1, .4, "你好"), (.9, 1.2, " کسی"), (1.6, 1.9, " درود"),
+             (48, 49, "مرحبا"), (90, 91, "new")]
+    preview = part.preview(words)
+    assert part.gap_words == 1
+    assert [line.uncertain for line in preview] == [True, True, False]
+    result = part.replace(rows, preview)
+    assert result[:2] == [dict(row, marked=True) for row in rows[:2]]
+    assert result[2]["text"] == "new"
+    assert not part.preview([(0, 1, "درود")])[0].uncertain and not part.gap_words
+    outside = reread.Selection(rows, [1])
+    assert outside.preview(words)[0].uncertain
+
+
+def test_preview_uses_one_play_button_and_readable_model_name(tmp_path, monkeypatch):
+    import tkinter as tk
+    from tkinter import ttk
+    from app.dialogs import transcript_viewer as tv
+
+    root = tk.Tk()
+    root.withdraw()
+    path = tmp_path / "test.json"
+    path.write_text('[{"text":"a", "start":0, "end":1}]')
+    monkeypatch.setattr(tv, "_try_load_vlc", lambda: (None, ""))
+    try:
+        v = tv.TranscriptViewer(root, str(path))
+        v.media_path = "talk.wav"
+        monkeypatch.setattr(rr.Compare, "background", lambda *args: None)
+        dlg = rr.Compare(v, reread.Selection(v.segments, [0]))
+        dlg.loaded(([rr.Choice("tiny", "Tiny — fastest, lowest accuracy, multilingual", {}, True),
+                     rr.Choice("tiny.en", "Tiny.en — fastest, English only", {}, False)],
+                    rr.Defaults(0, "en", {})))
+        def buttons(w):
+            for child in w.winfo_children():
+                if isinstance(child, ttk.Button) and child.cget("text") == "Play":
+                    yield child
+                yield from buttons(child)
+        assert len(list(buttons(dlg))) == 1
+        assert dlg.model.get() == "Tiny"
+        assert "not downloaded" in dlg.model.cget("values")[1]
     finally:
         root.destroy()

@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+import hashlib
 import logging
 import math
 import os
@@ -14,14 +15,31 @@ from app.dialogs import viewer_sound
 from app.domain.languages import WHISPER_LANGUAGES, subtitle_language_label
 from app.domain.speed_text import duration_text
 from app.i18n import _, ngettext
-from app.model_text import localize_model_label
 from app.theme import script_fonts, tokens
+from app.widgets.tooltip import bind_tooltip
+from app.model_text import localize_model_label
 from app.widgets.notice import notify
 from app.widgets.reading_text import ReadingText
 from core import hardware, language_models, live_model, model_manager, offline, reread
 from core.language_prior import normalize_whisper_language
 
 _slot = Lock()
+
+
+def _recording(path: str) -> tuple[int, int, int, int, int, bytes] | None:
+    """Check file identity plus both ends without scanning hours of video over a share."""
+    try:
+        with open(path, "rb") as stream:
+            stat = os.fstat(stream.fileno())
+            digest = hashlib.sha256(stream.read(65536))
+            if stat.st_size > 65536:
+                stream.seek(-65536, os.SEEK_END)
+                digest.update(stream.read(65536))
+            if not os.path.samestat(stat, os.stat(path)):
+                return None
+            return stat.st_dev, stat.st_ino, stat.st_size, stat.st_mtime_ns, stat.st_ctime_ns, digest.digest()
+    except OSError:
+        return None
 
 
 def busy(app: Any) -> bool:
@@ -123,7 +141,9 @@ def choices(config: dict[str, Any]) -> list[Choice]:
             and config.get("model_path") and live_model.is_downloaded(config)
             and not any(c.config["model_path"] == config["model_path"] for c in result)):
         name = os.path.basename(os.path.normpath(config["model_path"]))
-        result.append(Choice(str(current or name), name, dict(config), True))
+        # A legacy folder override can disagree with the selector. Unknown
+        # models use the conservative large-model budget at both checks.
+        result.append(Choice("external", name, dict(config), True))
     return sorted(result, key=lambda c: (not c.installed, c.slug != current))
 
 
@@ -165,6 +185,7 @@ class Compare(tk.Toplevel):
         self.columnconfigure((0, 1), weight=1, uniform="side")
         self.rowconfigure(2, weight=1)
         self.model = ttk.Combobox(self, state="disabled", width=28)
+        bind_tooltip(self.model, self.model_details)
         self.languages = [None, *WHISPER_LANGUAGES.values()]
         self.language = ttk.Combobox(self, state="readonly", width=18,
                                      values=[_("Automatic"), *map(subtitle_language_label, WHISPER_LANGUAGES)])
@@ -179,10 +200,10 @@ class Compare(tk.Toplevel):
         self.status.grid(row=3, column=0, columnspan=2, sticky="ew", padx=8)
         bar = ttk.Frame(self)
         bar.grid(row=4, column=0, columnspan=2, sticky="ew", padx=8, pady=8)
+        ttk.Button(bar, text=_("Play"), command=self.play).pack(side="left", padx=(0, 8))
         self.start = ttk.Button(bar, text=_("Read again"), command=self.read, state="disabled")
         self.start.pack(side="left")
         self.progress = ttk.Progressbar(bar, mode="indeterminate", length=80)
-        self.progress.pack(side="left", padx=8)
         ttk.Button(bar, text=_("Close"), command=self.destroy).pack(side="right")
         self.use = ttk.Button(bar, text=_("Use the new text"), command=self.apply, state="disabled")
         self.use.pack(side="right", padx=8)
@@ -210,7 +231,6 @@ class Compare(tk.Toplevel):
     def side(self, column: int, label: str) -> ReadingText:
         frame = ttk.LabelFrame(self, text=label)
         frame.grid(row=2, column=column, sticky="nsew", padx=8, pady=8)
-        ttk.Button(frame, text=_("Play"), command=self.play).pack(side="bottom", pady=4)
         box = ReadingText(frame, wrap="word", height=9, width=31, state="disabled")
         script_fonts.use_text_font(box)
         scroll = ttk.Scrollbar(frame, command=box.yview)
@@ -231,6 +251,7 @@ class Compare(tk.Toplevel):
 
     def clear(self, event: object = None) -> None:
         self.preview = []
+        self.recording = None
         self.fill(self.new, [])
         self.use.configure(state="disabled")
         self.status.configure(text=self.estimate())
@@ -238,6 +259,13 @@ class Compare(tk.Toplevel):
     def estimate(self) -> str:
         choice = self.models[self.model.current()]
         return self.settings.estimate(choice.slug, self.part.end - self.part.start)
+
+    def model_details(self) -> str:
+        index = self.model.current()
+        if index < 0:
+            return ""
+        choice = self.models[index]
+        return localize_model_label(choice.config, choice.slug, choice.label)
 
     def loaded(self, result: tuple[list[Choice], Defaults]) -> None:
         models, settings = result
@@ -247,7 +275,7 @@ class Compare(tk.Toplevel):
             return
         labels = []
         for c in models:
-            label = localize_model_label(c.config, c.slug, c.label)
+            label = c.label.partition(" — ")[0]
             labels.append(label if c.installed else _("{model}   (not downloaded)", model=label))
         self.model.configure(values=labels)
         self.model.current(settings.model)
@@ -261,6 +289,7 @@ class Compare(tk.Toplevel):
         result: list[Any] = []
         finished = Event()
         self.running = True
+        self.progress.pack(side="left", padx=8)
         self.progress.start()
         for control in (self.start, self.model, self.language):
             control.configure(state="disabled")
@@ -285,13 +314,14 @@ class Compare(tk.Toplevel):
             self.timer = None
             self.running = False
             self.progress.stop()
+            self.progress.pack_forget()
             if cancel.is_set():
                 self.status.configure(text=_wait_message())
             elif not result:
                 self.status.configure(text=_("Could not read this part. Check the recording and model, then try again."))
             else:
                 done(result[0])
-            if self.models and not self.running:
+            if self.winfo_exists() and self.models and not self.running:
                 self.start.configure(state="normal")
                 self.model.configure(state="readonly")
                 self.language.configure(state="readonly")
@@ -333,34 +363,63 @@ class Compare(tk.Toplevel):
         part = self.part
         player = self.viewer._sound or self.sound
         route = player.route if player and player.loaded else None
-        request = dict(path=os.path.abspath(route[0] if route else self.source),
-                       track=route[1] if route else self.track, indexed=bool(route),
+        # A temporary soundtrack may have been decoded before the source was replaced.
+        request = dict(path=os.path.abspath(self.source), track=self.track,
+                       indexed=bool(route and route[:2] == (self.source, self.track)),
                        offset=part.offset, stop=part.stop, language=lang, model=choice.config["model_path"])
 
-        def work() -> list[reread.Word]:
+        def work() -> list[reread.Word] | None:
             if download:
                 model_manager.ensure_model(choice.config, cancel_event=self.cancel)
                 choice.installed = True
             if not live_model.is_downloaded(choice.config) or not reread.fits(choice.slug):
                 raise ValueError
-            return reread.run(request, self.cancel)
+            self.recording = _recording(self.source)
+            if self.recording is None:
+                return None
+            words = reread.run(request, self.cancel)
+            return words if _recording(self.source) == self.recording else None
 
         self.background(work, self.compared, job=True)
 
-    def compared(self, words: list[reread.Word]) -> None:
+    def stale(self) -> None:
+        self.clear()
+        if self.sound:
+            self.sound.close()
+            self.sound = None
+        if self.viewer._sound and self.viewer.media_path == self.source:
+            self.viewer._load_media()
+        self.status.configure(text=_("The recording changed. Close this window and select the lines again."))
+
+    def compared(self, words: list[reread.Word] | None) -> None:
+        if words is None:
+            self.stale()
+            return
         try:
             self.preview = self.part.preview(words)
         except ValueError:
             self.status.configure(text=_("Could not read this part. Check the recording and model, then try again."))
             return
-        self.fill(self.new, [line.text or (_("Repeated text") if line.loop else _("Nothing heard"))
+        self.fill(self.new, [line.text or (_("Unclear boundary") if line.uncertain else
+                                           _("Repeated text") if line.loop else _("Nothing heard"))
                              for line in self.preview])
         kept = sum(not line.text for line in self.preview)
-        self.status.configure(text=ngettext("Will keep and mark {n} original line.",
-                                            "Will keep and mark {n} original lines.", kept) if kept else "")
+        notice = ngettext("Will keep and mark {n} original line.",
+                          "Will keep and mark {n} original lines.", kept) if kept else ""
+        if self.part.gap_words:
+            notice = (notice + " " + _("Speech between lines was left out.")).strip()
+        self.status.configure(text=notice)
         self.use.configure(state="normal")
 
     def apply(self) -> None:
+        self.use.configure(state="disabled")
+        self.background(lambda: _recording(self.source), self.apply_checked)
+
+    def apply_checked(self, recording: tuple[int, int, int, int, int, bytes] | None) -> None:
+        if recording is None or recording != self.recording:
+            self.stale()
+            return
+        self.use.configure(state="normal")
         v = self.viewer
         try:
             if v.media_path != self.source or (v._ear and v._ear.has_changes()):
