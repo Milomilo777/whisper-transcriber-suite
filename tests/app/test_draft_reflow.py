@@ -131,3 +131,18 @@ def test_wider_reader_reuses_unwrapped_lines_but_reflows_wrapped_text(reader):
             root.update()
             time.sleep(.003)
         assert int(reader.text.index("end").split(".")[0]) < before
+
+
+def test_native_reader_keeps_rtl_punctuation_inside_the_spoken_line(reader, monkeypatch):
+    from app import i18n, rtl_shaping
+    monkeypatch.setattr(reader.text, "_shaped", None)
+    monkeypatch.setattr(rtl_shaping, "applies", lambda: False)
+    monkeypatch.setattr(i18n, "SHAPED_PLATFORMS", frozenset())
+    job = TranscriptionTask("lecture.wav")
+    speeches = ["این جلسه‌ی شماره ۲ است.", "مرحبا، 12:30!", "Hello, 12:30!"]
+    accept(job, 0, [(i, i + 1, line) for i, line in enumerate(speeches)])
+    reader.sync(job)
+    shown = reader.text.get("1.0", "end").splitlines()
+    assert all(i18n.RLE in line and line.endswith(i18n.PDF) for line in shown[:2])
+    assert shown[2].endswith(speeches[2]) and i18n.RLE not in shown[2]
+    assert [cue[2] for cue in job.draft_cues] == speeches
