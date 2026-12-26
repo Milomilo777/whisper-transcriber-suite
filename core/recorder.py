@@ -626,6 +626,8 @@ class Recorder:
     _thread: Optional[threading.Thread] = field(default=None, repr=False)
     expected_mic: tuple[str, str] | None = field(default=None, kw_only=True)
     _mic_device_index: Optional[int] = field(default=None, init=False, repr=False)
+    _alternate_mic: tuple[int, str] | None = field(default=None, init=False, repr=False)
+    fallback_mic_name: str | None = field(default=None, init=False)
     _live_mme: bool = field(default=False, init=False, repr=False)
     _started_at: float = 0.0
     _stopped_at: float = 0.0
@@ -698,7 +700,8 @@ class Recorder:
                     if (self.device_index is not None or self.recover_reference
                             or self.startup_cancel.is_set() or not _rescan_if_idle(sd)):
                         raise
-                    info = cast("dict[str, Any]", sd.query_devices(_sound_server_input(sd), kind="input"))
+                    wanted = _sound_server_input(sd)
+                    info = cast("dict[str, Any]", sd.query_devices(wanted, kind="input"))
                 if self.startup_cancel.is_set():
                     raise RecorderUnavailable("Recording cancelled")
                 host = _check_mic_host(sd, info)
@@ -710,6 +713,17 @@ class Recorder:
                 # Pin the actual input default so a later default change cannot
                 # switch devices between validation, stream open and rate retry.
                 self._mic_device_index = selected
+                self._alternate_mic = self.fallback_mic_name = None
+                # Pin a fallback only for an automatically chosen Linux sound server.
+                if wanted is not None and self.device_index is None and self.expected_mic is None:
+                    try:
+                        other = cast("dict[str, Any]", sd.query_devices(None, kind="input"))
+                        index = other.get("index")
+                        if type(index) is int and index >= 0 and index != selected:
+                            _check_mic_host(sd, other)
+                            self._alternate_mic = index, str(other.get("name") or f"Device {index}")
+                    except Exception:
+                        logger.debug("No alternative system microphone", exc_info=True)
                 self._live_mme = host == "MME" and self.on_frames is not None
             except RecorderUnavailable:
                 raise
@@ -962,6 +976,18 @@ class Recorder:
                 return stream.rest()
 
     def _mic_loop(self) -> None:
+        selected = self._mic_device_index if self._mic_device_index is not None else self.device_index
+        error = self._capture_mic(selected)
+        if (error is not None and self._alternate_mic is not None and not _uncertain_stream.is_set()
+                and not self._stop_event.is_set() and not self.startup_cancel.is_set()):
+            logger.info("Sound server unavailable (%s), trying the system microphone", error)
+            error = self._capture_mic(*self._alternate_mic)
+        if error is not None:
+            self.last_error = _mic_error_message(error)
+            logger.error("Mic opening failed: %s", self.last_error, exc_info=error)
+
+    def _capture_mic(self, selected: int | None, fallback_name: str | None = None) -> Exception | None:
+        """Return only open/start failures, after closing any failed stream."""
         wf: _CaptureWave | None = None
         wrote_any_frames = False
         reading = False
@@ -977,11 +1003,10 @@ class Recorder:
                 "dtype": "int16",
                 "blocksize": _READ_FRAMES,
             }
-            selected = self._mic_device_index if self._mic_device_index is not None else self.device_index
             if selected is not None:
                 stream_kwargs["device"] = selected
             opening = True
-            if self.startup_cancel.is_set():
+            if self.startup_cancel.is_set() or self._stop_event.is_set():
                 return
             try:
                 # MME can discard sound during a scheduling stall without
@@ -1000,7 +1025,7 @@ class Recorder:
                 # Some supported entries only open at the device's own
                 # rate. Retry once at that rate; the live engine resamples.
                 native = _device_default_rate(sd, selected)
-                if self.startup_cancel.is_set():
+                if self.startup_cancel.is_set() or self._stop_event.is_set():
                     return
                 if not native or native == int(stream_kwargs["samplerate"]):
                     raise
@@ -1009,6 +1034,8 @@ class Recorder:
                 stream_kwargs["samplerate"] = native
                 opened = sd.RawInputStream(**stream_kwargs)
             with opened as stream, ExitStack() as listening:
+                opening = False
+                self.fallback_mic_name = fallback_name
                 if self.mic_opened_at is None:
                     self.mic_opened_at = time.monotonic()
                     self._capture_tick()
@@ -1027,7 +1054,6 @@ class Recorder:
                 # for the same reasoning).
                 actual_rate = int(getattr(stream, "samplerate", self.sample_rate)) \
                     or self.sample_rate
-                opening = False
                 # Stream straight to disk — never buffer the whole take in
                 # memory (a multi-hour recording would OOM the app).
                 wf = self._open_wave(actual_rate)
@@ -1078,11 +1104,13 @@ class Recorder:
                     wrote_any_frames = True
                     self._emit_frames(block, actual_rate)
         except Exception as e:  # noqa: BLE001
+            if opening:
+                return e
             if self._stop_event.is_set() and reading:
                 # stop() aborted a read that did not return: not a failure.
                 logger.info("Mic read ended by Stop: %s", e)
             else:
-                self.last_error = _mic_error_message(e) if opening or reading else str(e)
+                self.last_error = _mic_error_message(e) if reading else str(e)
                 logger.exception("Mic recording failed: %s", e)
         finally:
             self._stream = None

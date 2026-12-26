@@ -54,6 +54,23 @@ def test_phone_window_timing_and_shutdown(monkeypatch):
         app.destroy()
 
 
+def test_phone_window_cannot_shrink_away_its_controls(monkeypatch):
+    try:
+        app = tk.Tk()
+    except tk.TclError:
+        pytest.skip("Tk display required")
+    monkeypatch.setattr(phones.PhoneWindow, "_launch", lambda *args: None)
+    try:
+        phone = app._live_phones = phones.PhoneWindow(app)
+        app.update_idletasks()
+        phone.window.geometry("1x1")
+        app.update()
+        assert phone.window.winfo_width() >= phone.copy.winfo_reqwidth()
+        assert phone.copy.winfo_ismapped()
+    finally:
+        app.destroy()
+
+
 def test_failed_switch_drops_stale_reader_count(monkeypatch):
     try:
         app = tk.Tk()
