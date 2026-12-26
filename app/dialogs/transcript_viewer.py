@@ -3781,11 +3781,15 @@ class TranscriptViewer(tk.Toplevel):
     def _on_tree_resize(self, _event: "tk.Event[tk.Misc]") -> None:
         if self._reveal_selection:
             self._reveal_selection = False
-            item = self.tree.focus()
-            if item and item in self.tree.selection():
-                self.tree.see(item)
+            # On Windows this event arrives before the list has its new height.
+            self.after_idle(self._reveal_selected_row)
         if self._cell_width and self._cells_timer is None:
             self._cells_timer = self.after(150, self._recut_cells)
+
+    def _reveal_selected_row(self) -> None:
+        item = self.tree.focus()
+        if item and item in self.tree.selection():
+            self.tree.see(item)
 
     def _on_columns_fitted(self, _event: "tk.Event[tk.Misc]") -> None:
         if self._cells_timer is None:

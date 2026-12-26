@@ -285,6 +285,8 @@ def test_common_buttons_follow_available_width(create, monkeypatch, rtl):
     for name in ("_remove_fillers", "_open_json_folder", "_restart", "_open_in_system_player"):
         monkeypatch.setattr(tv.TranscriptViewer, name, lambda self, n=name: calls.append(n))
     v = create("درس‌ یک" if rtl else "Chinese 中文", rtl)
+    if v.winfo_screenwidth() < 1330:
+        pytest.skip("the screen is narrower than the widths under test")
     v.minsize(960, 640)
     labels = ["Remove fillers", tv.reveal_label("Open folder"), tv.readable_symbols(v, "⏮ Restart"),
               "Open in system player"]
