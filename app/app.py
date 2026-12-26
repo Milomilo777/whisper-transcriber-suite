@@ -2060,6 +2060,11 @@ class App(tk.Tk):
             # Only the owning instance offers crash resume: the other's
             # "interrupted" rows may be on offer (or re-queued) there.
             self._history_owner = interrupted is not None
+            if self._history_owner:
+                try:
+                    self._launch_download_ids = self.history.recovery_download_ids()
+                except Exception:
+                    logger.warning("Could not snapshot unfinished downloads")
             if interrupted is None:
                 logger.info("Another app instance owns the history; running rows left alone")
             elif interrupted:
@@ -3636,7 +3641,17 @@ class App(tk.Tk):
                 question = _("There are queued or running tasks. Exit anyway?")
             transfers = [t for t in active_downloads if t.status in ("waiting", "running", "paused")]
             if transfers:
-                unsaved = [t for t in transfers if not getattr(t, "saved_queue_state", "")]
+                service = _inst_attr(self, "download_service")
+                if isinstance(service, DownloadService):
+                    service.save_before_exit()
+                unsaved = [
+                    t for t in transfers if not getattr(t, "saved_queue_state", "")
+                    or getattr(t, "queue_options_dirty", False)
+                    or (t.status == "paused") != (t.saved_queue_state == "paused")
+                ]
+                if any(t.status == "paused" and getattr(t, "saved_queue_state", "") in ("waiting", "running")
+                       for t in unsaved):
+                    question = _("A pause could not be saved. That download may start if you restore the queue.") + "\n\n" + question
                 if len(unsaved) < len(transfers):
                     question = _("Next time, you can resume unfinished downloads saved in History.") + "\n\n" + question
                 waiting = sum(t.status != "running" for t in unsaved)
@@ -10835,7 +10850,10 @@ class App(tk.Tk):
         downloads = []
         try:
             if isinstance(history, HistoryDB):
-                downloads = history.interrupted_downloads()
+                eligible = _inst_attr(self, "_launch_download_ids")
+                live = {t.history_id for t in self.download_queue}
+                downloads = [row for row in self.download_service.recovery_candidates()
+                             if row["id"] not in live and (eligible is None or row["id"] in eligible)]
         except Exception:
             logger.warning("Could not read interrupted downloads")
         if not candidates and not downloads:
