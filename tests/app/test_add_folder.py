@@ -196,6 +196,23 @@ def test_simple_drop_has_no_dialog(tmp_path):
     assert queued == [str(tmp_path / "1.wav"), str(tmp_path / "2.wav")]
 
 
+def test_one_recording_beside_skipped_ones_is_shown_for_review(tmp_path, monkeypatch):
+    from app import app as application
+    from app.dialogs import add_folder as module
+
+    populate(tmp_path, "1.wav", "2.wav")
+    left_out = str(tmp_path / "2.wav")
+    result = fs.ScanResult(files=[str(tmp_path / "1.wav")], unavailable=[left_out])
+    monkeypatch.setattr(module, "scan", lambda *a, **kw: result)
+    picked, shown = [], []
+    monkeypatch.setattr(application, "_pick_dropped_file", lambda app, path: picked.append(path))
+    monkeypatch.setattr(module, "FolderDialog", lambda app, stop: SimpleNamespace(show_result=shown.append))
+    app = SimpleNamespace(_closing=False, app_config={}, history=None,
+                          _run_input_check=lambda work, done: done(work()))
+    module.add_folder(app, [str(tmp_path)], dropped=True)
+    assert shown == [result] and not picked
+
+
 @pytest.fixture
 def folder_app():
     import tkinter as tk
