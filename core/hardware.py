@@ -1575,6 +1575,16 @@ def transcription_worker_env() -> dict[str, str]:
     The setting only affects CUDA allocation, so a CPU worker ignores it.
     """
     env = os.environ.copy()
+    # The Windows virtual environment launcher waits for its child. It
+    # can outlive the app and is not the owner of the worker's pipes.
+    env.pop("WHISPER_WORKER_OWNER", None)
+    try:
+        import psutil
+
+        owner = psutil.Process()
+        env["WHISPER_WORKER_OWNER"] = f"{owner.pid}:{owner.create_time()}"
+    except Exception:  # noqa: BLE001 - fall back to the direct parent
+        logger.debug("Could not identify the app for worker shutdown", exc_info=True)
     # Adapted from faster-whisper (https://github.com/SYSTRAN/faster-whisper/issues/829) — caching allocator workaround for CUDA model-unload crashes.
     if sys.platform == "win32":
         env.setdefault("CT2_CUDA_ALLOCATOR", "cub_caching")
