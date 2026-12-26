@@ -921,6 +921,19 @@ class HistoryDB:
             ).fetchall()
         return [_download_row(row) for row in rows]
 
+    def playlist_history(self) -> list[dict[str, Any]]:
+        """One snapshot for the picker. Check paths only after releasing the DB lock."""
+        with self._write_lock:
+            rows = self._conn.execute(
+                """SELECT d.url, d.output_paths, d.media_info, t.output_paths AS transcripts
+                   FROM downloads d LEFT JOIN transcriptions t
+                   ON t.file_path = CASE WHEN json_valid(d.output_paths)
+                                         THEN json_extract(d.output_paths, '$[0]') END
+                   AND t.status='finished' AND t.started_at >= d.started_at
+                   WHERE d.status='finished'"""
+            ).fetchall()
+        return [_row_to_dict(row, ("output_paths", "media_info", "transcripts")) for row in rows]
+
     def matching_downloads(self, url: str) -> list[dict[str, Any]]:
         """Candidates only. The caller checks format, clip bounds and file identity."""
         with self._write_lock:

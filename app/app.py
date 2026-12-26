@@ -136,6 +136,7 @@ from core.watcher import FolderWatcher, is_media_file
 
 if TYPE_CHECKING:
     from app.widgets.offline_status import NetworkLogWindow
+    from core.playlist import Entry
 
 from app.widgets.smtv_tab import build_smtv_tab
 
@@ -3593,6 +3594,12 @@ class App(tk.Tk):
             else:
                 title = _("Exit with queued tasks")
                 question = _("There are queued or running tasks. Exit anyway?")
+            waiting = sum(t.status in ("waiting", "paused") for t in active_downloads)
+            if waiting:
+                question = ngettext(
+                    "{n} waiting or paused download will be removed from the queue.",
+                    "{n} waiting or paused downloads will be removed from the queue.", waiting,
+                ) + "\n\n" + question
             try:
                 confirmed = messagebox.askyesno(
                     title,
@@ -6948,6 +6955,14 @@ class App(tk.Tk):
 
         self.after(400, _await_ready)
 
+    current_video_key: tuple[str, str] | None = None
+    current_video_key_url = ""
+
+    def open_playlist_dialog(self, url: str, title: str, entries: list[Entry]) -> None:
+        from app.dialogs.playlist_dialog import PlaylistDialog
+
+        PlaylistDialog(self, title, entries)
+
     def add_download(self) -> None:
         self.download_service.enqueue_from_form()
 
@@ -7480,6 +7495,9 @@ class App(tk.Tk):
         if task.caption_only:
             # The caption file the failed run fetched is used again, not written a second time.
             copy.subtitle_files = dict(getattr(task, "subtitle_files", {}))
+        copy.video_key = getattr(task, "video_key", None)
+        copy.from_playlist = getattr(task, "from_playlist", False)
+        copy.captions_first = getattr(task, "captions_first", False)
         copy.transcribe_language = getattr(task, "transcribe_language", None)
         copy.audio_language = getattr(task, "audio_language", None)
         copy.auto_transcribe = getattr(task, "auto_transcribe", None)
@@ -7771,6 +7789,17 @@ class App(tk.Tk):
         download) precisely so the partial keeps its identity.
         """
         if task.status != "paused":
+            return
+        hold = getattr(task, "playlist_hold", None)
+        if hold is not None:
+            # These rows never started. One Resume releases only this automatic hold.
+            for row in self.download_queue:
+                if row.status == "paused" and getattr(row, "playlist_hold", None) is hold:
+                    row.playlist_hold = None
+                    row.paused = False
+                    row.status = "waiting"
+            self.refresh_download_queue()
+            self.download_service.process_queue()
             return
         # Invalidate the old worker before clearing its stop flag, even
         # when another download owns the slot and dispatch must wait.
@@ -9025,23 +9054,34 @@ class App(tk.Tk):
     def refresh_download_queue(self) -> None:
         from app.widgets.tabs import download_status_label, missing_parts_text, task_status_label
 
-        # Snapshot the SELECTED tasks (by identity) before tearing the tree
-        # down -- same rationale as refresh() above: a plain delete()+
-        # re-insert() assigns brand-new iids, wiping the selection and
-        # disabling the Pause/Resume/Cancel action bar mid-download, since
-        # this runs on every drained download event (frequent while a
-        # download is active), not just periodically.
-        prev_selected = self._selected_downloads()
-        self.download_tree.delete(*self.download_tree.get_children())
-        self.download_row_map = {}
-        for task in self.download_queue:
+        from app.i18n import current_language
+
+        # Keep Tk item ids, scroll position and extended selection on progress ticks.
+        rows = list(getattr(self, "download_row_map", {}).items())
+        rebuild = "_download_cells" not in self.__dict__ or len(rows) != len(self.download_queue) or any(
+            old is not task for (_, old), task in zip(rows, self.download_queue)
+        )
+        prev_selected = self._selected_downloads() if rebuild else []
+        if rebuild:
+            self.download_tree.delete(*self.download_tree.get_children())
+            self.download_row_map = {}
+            self._download_cells: dict[str, tuple[Any, ...]] = {}
+        language = current_language()
+        for index, task in enumerate(self.download_queue):
             # While auto-transcribe runs, mirror the linked transcription's
             # live progress on the download row (otherwise a finished
             # download would sit at 100% and look idle while it transcribes).
             prog = self._download_row_progress(task)
             reason = getattr(task, "transcript_error", "")
+            elapsed = self.fmt_time(task)
+            linked = bool(getattr(task, "transcription_task", None))
+            signature = (language, task.status, prog, elapsed, task.title, task.url, task.format_label,
+                         task.subtitle_lang, task.detected_language, reason, linked,
+                         getattr(task, "subtitle_note", ""), getattr(task, "missing_parts", 0))
+            if not rebuild and self._download_cells.get(rows[index][0]) == signature:
+                continue
             status = download_status_label(task.status)
-            if task.status == "transcribing" and not getattr(task, "transcription_task", None):
+            if task.status == "transcribing" and not linked:
                 status = download_status_label("waiting")
                 prog = 0
             subtitle_note = getattr(task, "subtitle_note", "")
@@ -9058,25 +9098,18 @@ class App(tk.Tk):
             if missing and task.status == "finished":
                 status = task_status_label(task)
                 progress = f"{detail} · {missing_parts_text(missing)}" if reason else missing_parts_text(missing)
-            item_id = self.download_tree.insert(
-                "",
-                "end",
-                values=(
-                    ltr_base(task.title),
-                    task.url,
-                    task.format_label,
-                    _("Video saved · No transcript") if reason else status,
-                    progress,
-                    self.fmt_time(task),
-                ),
-                tags=script_fonts.tree_row_tags(
-                    self.download_tree, task.title,
-                    language=task.subtitle_lang or task.detected_language,
-                ),
+            values = (ltr_base(task.title), task.url, task.format_label,
+                      _("Video saved · No transcript") if reason else status, progress, elapsed)
+            tags = script_fonts.tree_row_tags(
+                self.download_tree, task.title, language=task.subtitle_lang or task.detected_language,
             )
-            self.download_row_map[item_id] = task
-        # Re-select the same task objects on their new iids (no-op when the
-        # selection was empty or its tasks left the queue).
+            if rebuild:
+                item_id = self.download_tree.insert("", "end", values=values, tags=tags)
+                self.download_row_map[item_id] = task
+            else:
+                item_id = rows[index][0]
+                self.download_tree.item(item_id, values=values, tags=tags)
+            self._download_cells[item_id] = signature
         restore = _iids_for_tasks(self.download_row_map, prev_selected)
         if restore:
             self.download_tree.selection_set(restore)
