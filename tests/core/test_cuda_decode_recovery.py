@@ -563,7 +563,8 @@ def test_post_oom_ordinal_retries_reduced_tail_once(decode, monkeypatch, caplog,
     monkeypatch.setattr(tr, "PIPELINE", gpu)
     monkeypatch.setattr(tr, "WhisperModel", lambda *a, **k: pytest.fail("unexpected reload"))
     waits = []
-    monkeypatch.setattr(be.time, "sleep", waits.append)
+    # Only the engine's own clock: other threads poll their processes with time.sleep.
+    monkeypatch.setattr(be, "time", SimpleNamespace(sleep=waits.append))
     tr.transcribe(TranscriptionTask(audio))
     assert [(s["start"], s["end"], s["text"]) for s in written[0]] == [(0, 5, first), (5, 8, second)]
     assert [k["batch_size"] for _, k in gpu.calls] == [16, 8, 8]
@@ -762,6 +763,8 @@ def test_forced_cpu_never_probes_after_oom(decode, monkeypatch):
 def test_cuda_warmup_race_third_file_only_after_memory(decode, monkeypatch, second):
     from core import hardware as hw
 
+    monkeypatch.setattr(tr, "_FAILED_CUDA_RETURNS", [])
+
     cpu = Engine([], "cpu", "int8")
     gpu = Engine([])
     warmed = []
@@ -853,3 +856,34 @@ def test_quantized_load_failed_after_memory_keeps_retry(decode, monkeypatch, fai
     monkeypatch.setattr(tr, "WhisperModel", load)
     tr.transcribe(TranscriptionTask(audio))
     assert hw.classify_cuda_load_failure(tr.get_effective_device().fallback_reason) == "out_of_memory"
+
+
+def test_a_card_that_stays_too_small_is_not_tried_for_every_file(decode, monkeypatch):
+    from core import hardware as hw
+
+    free, loads = [2000], []
+
+    def warm(model):
+        loads.append(free[0])
+        if free[0] < 6000:
+            raise RuntimeError(OOM)
+
+    monkeypatch.setattr(tr, "_FAILED_CUDA_RETURNS", [])
+    monkeypatch.setattr(tr, "MODEL", Engine([], "cpu", "int8"))
+    monkeypatch.setattr(tr, "device", "cpu")
+    monkeypatch.setattr(tr, "_DEVICE_DOWNGRADED", True)
+    monkeypatch.setattr(tr, "_DEVICE_FALLBACK_REASON", OOM)
+    monkeypatch.setitem(tr.config, "device", "cuda")
+    monkeypatch.setitem(tr.config, "model_name", "small")
+    monkeypatch.setattr(tr, "WhisperModel", lambda *a, **kw: Engine([]))
+    monkeypatch.setattr(tr, "_wrap_for_batched", lambda model: None)
+    monkeypatch.setattr(hw, "cuda_free_memory_mb", lambda: free[0])
+    monkeypatch.setattr(hw, "cuda_memory_recovered", lambda model: True)
+    monkeypatch.setattr(hw, "warm_up_cuda_model", warm)
+    monkeypatch.setattr(hw, "prepare_cuda_runtime", lambda: True)
+    for _file in range(5):
+        tr._ensure_default_backend_loaded()
+    assert loads == [2000, 2000]
+    free[0] = 8000
+    tr._ensure_default_backend_loaded()
+    assert loads[-1] == 8000 and not tr._DEVICE_DOWNGRADED

@@ -92,16 +92,19 @@ def retain(task) -> Path | None:
     run, outputs = proof
     if not run or run != task.run_id or not isinstance(outputs, dict) or list(outputs) != task.output_paths:
         return None
+    receipt = None
     try:
         folder = Path(task.file_path).parent
         data = json.dumps({str(Path(p).relative_to(folder)): d for p, d in outputs.items()}).encode()
         stamp = hashlib.blake2s(data, key=run.encode()).digest()
-        receipt = _pending(task.file_path, run)
-        with receipt.open("xb") as stream:
+        target = _pending(task.file_path, run)
+        with target.open("xb") as stream:
+            receipt = target
             stream.write(stamp + data)
         return receipt
     except (OSError, ValueError, TypeError, RecursionError):
         logging.getLogger(__name__).warning("Could not retain export receipt", exc_info=True)
+        discard(receipt)  # half of one, on a full disk
         return None
 
 

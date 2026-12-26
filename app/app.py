@@ -11572,6 +11572,12 @@ class App(tk.Tk):
                 loading_label=f"resuming {len(unique)} interrupted transcription(s) when ready.",
             )
 
+        def forget_receipt(row: dict[str, Any]) -> None:
+            """The offer is answered, so a receipt that no longer matches its files has no use."""
+            from core import output_receipt
+
+            output_receipt.discard(output_receipt.receipt_of(row))
+
         def dismiss() -> list[str]:
             copies: list[str] = []
             # User declined — clear the interrupted flag on the rows we
@@ -11593,6 +11599,7 @@ class App(tk.Tk):
             # .txt copy) instead of deleting it. The kept files are not swept
             # by the age-based startup sweep; the user removes them by hand.
             for r in unique:
+                forget_receipt(r)
                 if r["status"] == "error" or clipped(r):
                     continue
                 try:
@@ -11632,6 +11639,7 @@ class App(tk.Tk):
             sources = {path: (_resume_source_name(path), _resume_source_id(path)) for path in paths}
             checked: list[tuple[TranscriptionTask, str]] = []
             for r in unique:
+                forget_receipt(r)
                 # A failed job was offered specifically because it had
                 # saved work. The checkpoint may have gone while we waited
                 # for model readiness.

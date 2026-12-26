@@ -27,6 +27,7 @@ from .. import offline
 from ..keep_awake import keep_awake
 from ..native_path import native_path
 from .._gc_import_guard import gc_disabled_import
+from .._errors import load_error_text
 from .._liveness_tick import liveness_tick
 from ..config import load_config, user_cache_dir
 from .base import Backend, LanguageInfo
@@ -351,7 +352,7 @@ class WhisperCppBackend(Backend):
                 self._model = _open_model(Model, model_path)
         except Exception as e:  # noqa: BLE001
             self._model = None
-            self._error = f"whisper.cpp load failed: {e}"
+            self._error = load_error_text(e, f"whisper.cpp load failed: {e}")
             if status_cb:
                 status_cb(self._error)
             return False

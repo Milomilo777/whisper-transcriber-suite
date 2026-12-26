@@ -488,6 +488,7 @@ def test_finished_during_full_history(tmp_path, monkeypatch, recover):
             assert not list(tmp_path.glob(".wts-*")), "no file of ours stays beside the recording"
         else:
             assert offered and row["status"] == "interrupted"
+            assert not list(tmp_path.glob(".wts-*")) or recover == "foreign", "an answered offer keeps no receipt"
 
 
 def test_pending_finish_retries_each_row_once_per_write(tmp_path, monkeypatch):

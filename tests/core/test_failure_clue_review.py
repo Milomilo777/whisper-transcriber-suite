@@ -12,6 +12,7 @@ import pytest
 from core import failure_clue as clue
 from core import transcriber as tr
 from core import worker
+from core._errors import OUT_OF_MEMORY_NOTE
 from tests.core.test_failure_clue import injected
 from tests.core.test_worker_error_outputs import _run
 
@@ -156,7 +157,7 @@ def test_model_loader_survives_clue_capture_failure(monkeypatch, tmp_path):
     monkeypatch.setattr(tr, "WhisperModel", _model_that_raises(RuntimeError("std::bad_alloc")))
     monkeypatch.setattr(clue, "worker_clue", lambda *args, **kwargs: (_ for _ in ()).throw(RuntimeError("diagnostic failed")))
     assert tr.load_existing_model() is False
-    assert tr.get_model_error() == "std::bad_alloc"
+    assert tr.get_model_error() == OUT_OF_MEMORY_NOTE
     assert tr.get_model_failure_clue() == {}
 
 

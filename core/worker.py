@@ -101,7 +101,7 @@ if __name__ == "__main__":
 
 try:
     from . import task_settings
-    from ._errors import OUT_OF_MEMORY_NOTE, START_MEMORY_MESSAGES, is_memory_os_error
+    from ._errors import OUT_OF_MEMORY_NOTE, is_memory_os_error, memory_failure
     from ._proc import parent_identity, wait_parent_gone
     from .config import load_config
     from .keep_awake import keep_awake
@@ -950,39 +950,11 @@ class _OnceFilter(logging.Filter):
         return True
 
 
-def _memory_failure(exc: BaseException) -> bool:
-    """Recognise native allocation failures and explicitly wrapped errors."""
-    current = exc
-    for _ in range(16):
-        if isinstance(current, MemoryError) or is_memory_os_error(current):
-            return True
-        try:
-            from .failure_clue import is_ort_bad_alloc
-
-            if is_ort_bad_alloc(current):
-                return True
-        except Exception:  # noqa: BLE001 - a failed import must not hide the checks below
-            pass
-        if isinstance(current, RuntimeError):
-            text = str(current).lower()
-            if text in START_MEMORY_MESSAGES or text in {"out of memory",
-                        "mkl_malloc: failed to allocate memory",
-                        "could not create a memory object"} or text.startswith((
-                "cuda failed with error out of memory", "cuda out of memory",
-                "defaultcpuallocator: can't allocate memory",
-            )):
-                return True
-        if current.__cause__ is None:
-            return False
-        current = current.__cause__
-    return False
-
-
 def _job_error_message(exc: BaseException) -> str:
     """The error text sent to the app; an out-of-memory failure says so plainly."""
     try:
         text = str(exc) or type(exc).__name__
-        if _memory_failure(exc):
+        if memory_failure(exc):
             return f"{OUT_OF_MEMORY_NOTE} ({type(exc).__name__}: {text})"
         return text
     except BaseException:  # even formatting an allocation failure can fail
@@ -1099,7 +1071,7 @@ def _report_error(
             elif failure_site == "worker.language" and isinstance(exc, OSError) and not is_memory_os_error(exc):
                 hint = "Check that the recording and model drive are available, then retry."
             elif (failure_site == "worker.postprocess" and type(exc) is RuntimeError
-                  and clue.get("observed_code") == "none" and not _memory_failure(exc)):
+                  and clue.get("observed_code") == "none" and not memory_failure(exc)):
                 hint = "Use Resume if available, or retry the transcription."
             if hint:
                 payload["message"] = f"{hint} {payload['message']}"

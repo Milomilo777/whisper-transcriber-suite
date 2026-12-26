@@ -36,7 +36,7 @@ from .backends.faster_whisper_be import (
     BatchedInferencePipeline, WhisperModel, segment_decode_end, window_seconds)
 
 from . import _checkpoint, distribution
-from ._errors import OPEN_KEPT_TEXT, is_memory_os_error
+from ._errors import OPEN_KEPT_TEXT, is_memory_os_error, load_error_text
 from ._errors import PublicationChanged as _PublicationChanged
 from ._errors import classify_source_change as _classify_source_change
 from . import language_prior as _language_prior
@@ -190,6 +190,10 @@ def get_model_error() -> str | None:
 
 def get_model_failure_clue() -> dict[str, str]:
     return dict(_MODEL_FAILURE_CLUE or {})
+
+
+#: Free card memory (MiB) before each return to the card that failed, since the last one that worked.
+_FAILED_CUDA_RETURNS: list[int] = []
 
 
 def _remember_model_failure(exc: BaseException) -> None:
@@ -624,7 +628,7 @@ def load_existing_model(status_cb: Callable[[str], None] | None = None) -> bool:
             ok = backend.load(status_cb)
         except Exception as e:  # noqa: BLE001
             _remember_model_failure(e)
-            MODEL_ERROR = f"{backend_name} load failed: {e}"
+            MODEL_ERROR = load_error_text(e, f"{backend_name} load failed: {e}")
             if status_cb:
                 status_cb(MODEL_ERROR)
             return False
@@ -685,7 +689,7 @@ def load_existing_model(status_cb: Callable[[str], None] | None = None) -> bool:
         return True
     except Exception as e:
         _remember_model_failure(e)
-        MODEL_ERROR = str(e)
+        MODEL_ERROR = load_error_text(e, str(e))
         if status_cb:
             status_cb(f"Existing model failed to load: {e}")
         return False
@@ -3299,17 +3303,23 @@ def _ensure_default_backend_loaded(
         return
     with _DEFAULT_BACKEND_LOCK:
         if MODEL is not None:
-            from .hardware import classify_cuda_load_failure, cpu_forced, cuda_memory_recovered
+            from .hardware import classify_cuda_load_failure, cpu_forced, cuda_free_memory_mb, cuda_memory_recovered
             if (_DEVICE_DOWNGRADED and device == "cpu"
                     and classify_cuda_load_failure(_DEVICE_FALLBACK_REASON) == "out_of_memory"
                     and not cpu_forced(config)
                     and cuda_memory_recovered(_current_backend_and_model()[1])):
                 requested, compute = detect_device()
-                if requested == "cuda":
+                free = cuda_free_memory_mb() or 0
+                # A model that never fits must not be tried again for every file.
+                if requested == "cuda" and (len(_FAILED_CUDA_RETURNS) < 2 or free >= _FAILED_CUDA_RETURNS[-1] + 512):
                     # Keep the working CPU model if another job takes the memory first.
                     MODEL = _load_whisper_model_self_healing(
                         str(config["model_path"]), requested, compute, status_cb, cpu_model=MODEL)
                     PIPELINE = _wrap_for_batched(MODEL)
+                    if _DEVICE_DOWNGRADED:
+                        _FAILED_CUDA_RETURNS.append(free)
+                    else:
+                        _FAILED_CUDA_RETURNS.clear()
             return
         # Match load_existing_model()/load_model(): a fresh attempt resets
         # the previous attempt's error, and any failure records a new one.
