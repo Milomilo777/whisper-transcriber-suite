@@ -644,21 +644,18 @@ class HardwareWizard(tk.Toplevel):
                 parent=self,
             )
             return
-        status = self._cuda_status
-        if (
-            not self._user_picked
-            and tier.device == "cpu"
-            and (status is None or status.inconclusive or status.gpu_present)
-        ):
-            # Nothing was chosen and the only reason for CPU is that the GPU is
-            # unusable right now. Saving "cpu" would pin it for good, so a later
-            # driver or runtime fix would never reach the automatic CUDA pick.
+        if not self._user_picked and tier.device == "cpu":
+            # Nothing was chosen and no GPU is usable right now. Saving "cpu"
+            # would pin it for good, so a later card, driver or runtime fix
+            # would never reach the automatic CUDA pick.
             if self.app is not None:
-                self.app.log(for_person(
-                    _("Settings not saved"),
-                    detail="Hardware: no tier chosen and the NVIDIA GPU is not usable yet; "
-                           "nothing saved, the automatic pick stays in charge."
-                ))
+                detail = ("Hardware: no tier chosen and no NVIDIA GPU is usable yet; "
+                          "nothing saved, the automatic pick stays in charge.")
+                status = self._cuda_status
+                if status is None or status.inconclusive or status.gpu_present:
+                    self.app.log(for_person(_("Settings not saved"), detail=detail))
+                else:  # the processor is all there is: nothing for the person to act on
+                    self.app.log(for_details(detail))
             self._on_close()
             return
         try:

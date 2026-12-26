@@ -205,7 +205,7 @@ def test_saving_does_not_store_a_benchmark_speed(hw_file):
     from app.widgets.hardware_wizard import HardwareWizard
 
     tier = hw._probe_cpu()[0]
-    fake = _wizard_fake(_tiers=[tier], _cuda_status=_CPU_ONLY)
+    fake = _wizard_fake(_tiers=[tier], _cuda_status=_CPU_ONLY, _user_picked=True)
     HardwareWizard._save_and_close(fake)  # type: ignore[arg-type]
     import json
 
@@ -264,12 +264,16 @@ def test_a_deliberate_cpu_choice_is_still_saved(hw_file):
     assert hw_file.exists()
 
 
-def test_the_cpu_pick_is_saved_on_a_pc_without_an_nvidia_gpu(hw_file):
+@pytest.mark.parametrize("reason", [hw.NO_DRIVER_REASON, hw.NO_CARD_REASON, hw.PROCESSOR_ONLY_REASON])
+def test_the_automatic_cpu_pick_is_not_saved_without_a_gpu_either(hw_file, reason):
+    """It pinned the CPU for good: a driver installed later was never used."""
     from app.widgets.hardware_wizard import HardwareWizard
 
-    fake = _wizard_fake(_tiers=[hw._probe_cpu()[0]], _cuda_status=_CPU_ONLY)
+    status = hw.CudaStatus(usable=False, gpu_present=False, reason=reason)
+    fake = _wizard_fake(_tiers=[hw._probe_cpu()[0]], _cuda_status=status)
     HardwareWizard._save_and_close(fake)  # type: ignore[arg-type]
-    assert hw_file.exists()
+    assert not hw_file.exists()
+    assert fake._closed == [True]
 
 
 @pytest.mark.parametrize("reason", [hw.NO_DRIVER_REASON, hw.NO_CARD_REASON, hw.PROCESSOR_ONLY_REASON])
