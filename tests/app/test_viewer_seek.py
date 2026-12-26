@@ -127,3 +127,57 @@ def test_seek_stereo_clock_and_route(tmp_path, monkeypatch, ext, options):
     print(ext, options, "onset error ms", error)
     assert abs(error) < 80
     assert min(a * b for a, b in zip(left, right)) < -1_000_000
+
+
+@pytest.mark.parametrize("factor", [1.2, .96])
+def test_cumulative_drift_uses_speech_clock(tmp_path, monkeypatch, factor):
+    import wave
+    from core import speech_collect
+
+    if not shutil.which("ffmpeg"):
+        pytest.skip("ffmpeg required for sound playback")
+    source = str(tmp_path / "گفت‌وگو.mp4")
+    subprocess.run(["ffmpeg", "-nostdin", "-v", "error", "-f", "lavfi",
+                    "-i", "sine=frequency=800:duration=5:sample_rate=48000",
+                    "-af", f"volume='if(between(t,4,4.1),1,0)':eval=frame,asetpts={factor}*PTS",
+                    "-c:a", "aac", source], check=True, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+    monkeypatch.setattr(sound, "scratch_dir", lambda: tmp_path)
+    path, ordinal, _ = sound.prepare(source, 0, threading.Event())
+    assert path != source and ordinal == 0
+    speech = str(tmp_path / "speech.wav")
+    speech_collect.write_decoded(source, speech, ordinal=0, limit=1024**2, check=lambda: None)
+
+    def onset(filename):
+        with wave.open(filename) as stream:
+            samples = array("h", stream.readframes(stream.getnframes()))[::stream.getnchannels()]
+            return next(i for i, sample in enumerate(samples) if abs(sample) > 300) / stream.getframerate()
+
+    assert abs(onset(path) - onset(speech)) < .01
+
+
+@pytest.mark.parametrize("toc,expected", [
+    (b"\xf8", 80), (b"\xf1", 80), (b"\xf2", 80), (b"\xf3\x02", 80),
+    (b"\xfb", 0), (b"\xfb\x00", 0), (b"\xfb\x07", 0), (b"\xe0", 0), (None, 0),
+])
+def test_opus_cadence_and_unknown_clock(monkeypatch, toc, expected):
+    from contextlib import nullcontext
+    import av
+
+    class Packet:
+        duration = 20
+        size = 2
+        is_corrupt = False
+
+        def __init__(self, at):
+            self.pts = at
+
+        def __bytes__(self):
+            return toc
+
+    codec = SimpleNamespace(name="opus" if toc else "unknown", frame_size=0, sample_rate=48000)
+    stream = SimpleNamespace(time_base=.001, start_time=0, codec_context=codec)
+    container = SimpleNamespace(format=SimpleNamespace(name="matroska,webm"), start_time=0,
+                                streams=SimpleNamespace(audio=[stream]),
+                                demux=lambda _: [Packet(i * 20) for i in range(4)])
+    monkeypatch.setattr(av, "open", lambda *a, **kw: nullcontext(container))
+    assert sound._indexed_duration("音.webm", 0, threading.Event()) == expected

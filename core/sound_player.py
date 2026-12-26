@@ -253,7 +253,6 @@ class _Playback:
             self.decoder = decoder
             assert decoder.stdout
             frames = 0
-            retried = False
             try:
                 if pcm_path is None and self.output.stream is None:
                     # Let PortAudio enumerate devices while ffmpeg primes its pipe.
@@ -275,9 +274,9 @@ class _Playback:
                     try:
                         latency = self.output.write(block, pcm_path, False)
                     except Exception:
-                        if retried or pcm_path is not None:
+                        if pcm_path is not None:
                             raise
-                        retried = True
+                        # One retry for this block. A later disconnect is independent.
                         self.output.interrupt(close=True)
                         latency = self.output.write(block, pcm_path, True)
                     frames += len(block) // _FRAME_BYTES
