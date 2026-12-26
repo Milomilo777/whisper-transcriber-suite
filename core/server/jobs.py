@@ -568,7 +568,7 @@ class Job:
     # Keep producer-reported paths even if they cannot be offered for download.
     unconfirmed_outputs: list[str] = field(default_factory=list)
     partial_unsaved: bool = False
-    partial_checkpoint: tuple[str, str] | None = None
+    partial_checkpoint: tuple[str, str, bytes] | None = None
 
     def needs_recovery(self) -> bool:
         """A writer receipt failed. Preserve the input and all working files."""
@@ -709,6 +709,8 @@ class _ServerTask:
         # An upload cannot use a desktop resume checkpoint after cleanup.
         self.is_server = True
         self._finished_copy = ""
+        self.raw_receipts: dict[str, bytes] = {}
+        self.checkpoint_digests: dict[str, bytes] = {}
         # Set by the engine when the run found no speech. The API answers
         # with the empty transcript, just as desktop outputs contain no cues.
         self.no_speech: bool = False
@@ -1099,13 +1101,22 @@ class JobManager:
                 if not identical:
                     os.makedirs(os.path.dirname(dest), exist_ok=True)
                     _copy_output_atomic(src, dest, exclusive=published)
+                relocated[src] = dest
                 if job is not None:
                     if src in job.shared_history:
                         # A failed archive put the working copy in History.
                         # A successful retry might already contain edits.
                         job.shared_history[dest] = job.shared_history[src]
+                        previous = job.archived_outputs.get(src)
+                        expected = job.output_digests.get(src)
+                        if previous and previous != dest and expected is not None:
+                            # History follows the edit. A reader holding
+                            # this job still needs the producer's bytes.
+                            try:
+                                _verify_output(dest, expected)
+                            except OSError:
+                                continue
                     job.archived_outputs[src] = dest
-                relocated[src] = dest
             except OSError as e:
                 logger.warning("server: could not keep %s: %s",
                                os.path.basename(src), e)
@@ -1781,10 +1792,22 @@ class JobManager:
         if getattr(written, "partial_unsaved", False):
             job.partial_unsaved = True
             problem = "The server could not save the partial transcript. It kept the recording for retry."
+            earlier = ""
+            if task and (expected := task.raw_receipts.get(task._finished_copy)):
+                from core._errors import kept_text_note
+
+                try:
+                    _verify_output(task._finished_copy, expected)
+                except OSError:
+                    pass
+                else:
+                    problem += " An earlier copy is in the server's transcript-recovery folder."
+                    earlier = " " + kept_text_note(task._finished_copy)
             job.set_warning(problem)
-            return f"{problem} {job.work_dir}"
+            return replace_lone_surrogates(f"{problem} {job.work_dir}{earlier}")
         if task and (receipt := getattr(task, "published_checkpoint_id", "")):
-            job.partial_checkpoint = (task.run_id, receipt)
+            if saved_digest := task.checkpoint_digests.get(receipt):
+                job.partial_checkpoint = (task.run_id, receipt, saved_digest)
         previous = getattr(written, "previous_recovery", "")
         if task and getattr(task, "_finished_copy", "") and (not job.outputs or previous):
             from core._errors import kept_text_note
