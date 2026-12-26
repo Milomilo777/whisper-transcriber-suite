@@ -1,7 +1,7 @@
 # Build
 
 For Linux x86_64, dispatch **Build Linux AppImage** from a reviewed ref.
-The workflow builds `WhisperTranscriberSuite-vX.Y.Z-x86_64.AppImage` and
+The workflow builds `WhisperTranscriberSuite-vX.Y.Z-linux-x86_64.AppImage` and
 its matching `.AppImage.zsync` update file. Diagnostics are a separate Actions artifact.
 See [Linux build and checks](../platform/linux/README.md#building-and-checking-the-image).
 
@@ -13,9 +13,9 @@ in this order when sorted alphabetically without regard to case.
 | 1 | `WhisperTranscriberSuite-Installer-Windows-vX.Y.Z.exe` |
 | 2 | `WhisperTranscriberSuite-Portable-Windows-vX.Y.Z.zip` |
 | 3 | `WhisperTranscriberSuite-vX.Y.Z-macOS-<arch>.dmg` |
-| 4 | `WhisperTranscriberSuite-vX.Y.Z-x86_64.AppImage` |
+| 4 | `WhisperTranscriberSuite-vX.Y.Z-linux-x86_64.AppImage` |
 
-The 2.7.0 image retains its original `-linux-x86_64.AppImage` ending.
+Keep the `-linux-x86_64.AppImage` ending: the published 2.7.0 image offers no update with another name.
 
 "Installer" < "Portable" < "v…" keeps that order. v1.9.0 alone uses a
 one-off `-1-`/`-2-`/`-3-` prefix; up to v1.8.0 the older names.

@@ -1,5 +1,6 @@
 """The next Linux build and its update data travel together."""
 import json
+import re
 from pathlib import Path
 import xml.etree.ElementTree as ET
 
@@ -9,7 +10,7 @@ from core import updates
 from tools import check_public_release as policy
 
 ROOT = Path(__file__).resolve().parents[1]
-IMAGE = "WhisperTranscriberSuite-v2.8.0-x86_64.AppImage"
+IMAGE = "WhisperTranscriberSuite-v2.8.0-linux-x86_64.AppImage"
 
 
 def test_next_image_is_recognised_without_selecting_the_update_data():
@@ -19,6 +20,18 @@ def test_next_image_is_recognised_without_selecting_the_update_data():
     }))
     assert updates.pick_asset(updates.INSTALL_APPIMAGE, release.assets) == IMAGE
     assert updates.pick_asset(updates.INSTALL_APPIMAGE, (IMAGE + ".zsync",)) is None
+
+
+def test_the_published_image_recognises_the_name_the_build_script_gives():
+    # Copied from core/updates.py of the published 2.7.0 image, which cannot be changed any more.
+    published = re.compile(r"^WhisperTranscriberSuite-v[0-9]+(?:\.[0-9]+){2}-linux-x86_64\.AppImage\Z")
+    script = (ROOT / "platform/linux/build_appimage.sh").read_text("utf-8")
+    template, = re.findall(r'^image="dist/([^"]+)"$', script, re.M)
+    built = template.replace("${version}", "2.8.0")
+    assert published.match(built), built
+    assert updates.pick_asset(updates.INSTALL_APPIMAGE, (built,)) == built
+    policy.check_release_assets([built, built + ".zsync",
+                                 "WhisperTranscriberSuite-v2.8.0-source-ffmpeg-8.1.3-1018-g945159fc5b.tar.gz"])
 
 
 def test_update_data_requires_matching_image_and_source():
@@ -33,8 +46,8 @@ def test_update_data_requires_matching_image_and_source():
 def test_update_metadata_and_workflow():
     linux = ROOT / "platform/linux"
     script = (linux / "build_appimage.sh").read_text("utf-8")
-    assert 'WhisperTranscriberSuite-v${version}-x86_64.AppImage' in script
-    assert "gh-releases-zsync|Milomilo777|whisper-transcriber-suite|latest|WhisperTranscriberSuite-v*-x86_64.AppImage.zsync" in script
+    assert 'WhisperTranscriberSuite-v${version}-linux-x86_64.AppImage' in script
+    assert "gh-releases-zsync|Milomilo777|whisper-transcriber-suite|latest|WhisperTranscriberSuite-v*-linux-x86_64.AppImage.zsync" in script
     assert ' -u "$update"' in script and '--appimage-updateinformation' in script
     assert "dist/*.AppImage.zsync" in (ROOT / ".github/workflows/linux-appimage.yml").read_text("utf-8")
     path, = linux.glob("*.metainfo.xml")

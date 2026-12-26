@@ -126,8 +126,9 @@ exec "$(dirname "$0")/usr/bin/WhisperTranscriberSuite" "$@"
 RUN
 chmod +x "$appdir/AppRun"
 version=$("$py" -c 'from core import __version__; print(__version__)')
-image="dist/WhisperTranscriberSuite-v${version}-x86_64.AppImage"
-update='gh-releases-zsync|Milomilo777|whisper-transcriber-suite|latest|WhisperTranscriberSuite-v*-x86_64.AppImage.zsync'
+# Published images only offer an update whose file has this name (core/updates.py).
+image="dist/WhisperTranscriberSuite-v${version}-linux-x86_64.AppImage"
+update='gh-releases-zsync|Milomilo777|whisper-transcriber-suite|latest|WhisperTranscriberSuite-v*-linux-x86_64.AppImage.zsync'
 # The pinned tool writes the zsync file in its working directory.
 (cd dist && ARCH=x86_64 "$work/appimagetool" --appimage-extract-and-run --runtime-file "$work/runtime" -u "$update" "$appdir" "${image##*/}")
 test -x "$image"
