@@ -5160,7 +5160,7 @@
   ],
   [
    ".!frame7.!button",
-   "Save recording and make an accurate transcript"
+   "Save recording and transcribe again"
   ],
   [
    ".!frame7.!labelframe.!wraprow.!frame.!combobox:current",
@@ -5192,7 +5192,7 @@
   ],
   [
    "help",
-   "When off, the last recording stays until Clear, a new Start or exit. Unsaved text or missing speech may still need it for recovery."
+   "When this is off, the last recording stays until you press Clear or Start, or close the app. It may stay longer to recover text or missing speech."
   ],
   [
    "help",
@@ -6148,7 +6148,7 @@
   ],
   [
    ".!frame7.!button",
-   "Save recording and make an accurate transcript"
+   "Save recording and transcribe again"
   ],
   [
    ".!frame7.!labelframe.!wraprow.!frame.!combobox:current",
