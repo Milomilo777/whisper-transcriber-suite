@@ -149,8 +149,10 @@ Choose **Show on phones** for a new link.
 
 A warning symbol and dimmed text mean
 the page lost contact. Already displayed text can remain on readers’
-screens. Each new link has a fresh key. Up to 100 connections can read
-at once. This feature is absent from the Microsoft Store edition.
+screens. Pausing playback keeps the link active within the same session.
+Each new link has a fresh key. Up to 100 connections can read
+at once, with up to eight per address. This feature is absent from the
+Microsoft Store edition.
 
 ## Recover an interrupted recording
 

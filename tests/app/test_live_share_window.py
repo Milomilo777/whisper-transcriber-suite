@@ -1,5 +1,6 @@
 import time
 import tkinter as tk
+from unittest.mock import Mock
 
 import pytest
 
@@ -76,5 +77,40 @@ def test_failed_switch_drops_stale_reader_count(monkeypatch):
         win.result.put("")
         win._poll()
         assert app.live_phone_btn["text"] == "Phones reading: 0"
+    finally:
+        app.destroy()
+
+
+@pytest.mark.parametrize("failure", ["status", "timer"])
+def test_phone_expiry_survives_a_failed_poll(monkeypatch, failure):
+    try:
+        app = tk.Tk()
+    except tk.TclError:
+        pytest.skip("Tk display required")
+    app.withdraw()
+    app.live_phone_btn = tk.Button(app)
+    app.live_end_share = tk.Button(app)
+    monkeypatch.setattr(phones.PhoneWindow, "_launch", lambda *args: None)
+    try:
+        win = app._live_phones = phones.PhoneWindow(app)
+        win.window.after_cancel(win.timer)
+        old = win.timer
+        win.started = time.monotonic()
+        win.stopped()
+        if failure == "status":
+            monkeypatch.setattr(win.share, "readers", Mock(side_effect=tk.TclError("status")))
+        else:
+            monkeypatch.setattr(win.window, "after", Mock(side_effect=tk.TclError("timer")))
+        try:
+            win._poll()
+        except tk.TclError:
+            pass
+        assert app._live_phones is win and win.timer != old
+        win.deadline -= 181
+        end = time.monotonic() + 2
+        while app._live_phones and time.monotonic() < end:
+            app.update()
+            time.sleep(.02)
+        assert app._live_phones is None
     finally:
         app.destroy()

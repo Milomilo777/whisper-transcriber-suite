@@ -13,10 +13,11 @@ Only private IPv4 peers with the exact Host and random sharing link can
 read the current session's earlier and new caption lines, including
 speaker text and language. Treat the QR code and link as private.
 Plain HTTP allows eavesdropping. Use a trusted network with consent.
-The listener accepts only GET, limits concurrent connections to 100 and
+The listener accepts only GET, limits concurrent connections to 100 (eight per address) and
 serves no files, audio, uploads or transcription controls. It keeps no
 request log or caption files. Closing the QR window does not revoke access.
-Restarting within three minutes replaces captions on the same link.
+After Stop, the link expires within three minutes. Starting a new session
+ends it immediately. Share again to give readers a fresh link.
 Choose Stop sharing to invalidate the link before changing audiences.
 Receiving devices may retain what they read. See [Live](docs/LIVE.md).
 

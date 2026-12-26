@@ -1,7 +1,11 @@
 import http.client
+import io
 import json
 import socket
+import threading
 import time
+from types import SimpleNamespace
+from unittest.mock import Mock
 from urllib.parse import urlsplit
 
 import pytest
@@ -138,3 +142,73 @@ def test_reader_count_is_recent_devices(service, monkeypatch):
     now = time.monotonic()
     monkeypatch.setattr(time, "monotonic", lambda: now + 20)
     assert service.readers() == 0
+
+
+def test_address_limit_releases_only_the_finished_reader(monkeypatch):
+    monkeypatch.setattr(share.socketserver.ThreadingTCPServer, "__init__", lambda *a: None)
+    monkeypatch.setattr(share._Server, "server_address", ("192.168.1.1", 1234), raising=False)
+    server = share._Server(share.CaptionShare(), "192.168.1.1")
+    first = [Mock() for _ in range(8)]
+    for port, reader in enumerate(first):
+        assert server.verify_request(reader, ("192.168.1.4", port))
+    waiting = Mock()
+    assert not server.verify_request(waiting, ("192.168.1.4", 8))
+    server.shutdown_request(waiting)
+    assert not server.verify_request(Mock(), ("192.168.1.4", 9))
+    assert server.verify_request(Mock(), ("192.168.1.5", 10))
+    server.shutdown_request(first[0])
+    assert server.verify_request(Mock(), ("192.168.1.4", 11))
+
+
+def _read_locally(monkeypatch, pieces, captions=None):
+    # A simulated clock and ordinary requests, with no listener or network I/O.
+    clock = [0.]
+    incoming = iter(pieces)
+    output = io.BytesIO()
+    sock = Mock()
+    sock.makefile.return_value = io.BytesIO(b"".join(data for _, data in pieces))
+    sock.sendall.side_effect = output.write
+
+    def receive(size):
+        seconds, data = next(incoming, (0, b""))
+        clock[0] += seconds
+        assert len(data) <= size
+        if seconds > sock.settimeout.call_args.args[0]:
+            raise TimeoutError
+        return data
+
+    sock.recv.side_effect = receive
+    monkeypatch.setattr(share, "time", SimpleNamespace(monotonic=lambda: clock[0]))
+    closing = Mock()
+    closing.is_set.return_value = closing.wait.return_value = False
+    server = SimpleNamespace(closing=closing, key=b"example", host=b"local", connected=threading.Event(),
+                             share=captions or share.CaptionShare(), seen=Mock())
+    share._Reader(sock, ("192.168.1.4", 1234), server)
+    return output.getvalue().count(b"HTTP/1.1 200 OK"), closing.wait.call_args_list
+
+
+def test_one_budget_for_request_and_headers(monkeypatch):
+    line = b"GET /example/lines?after=0 HTTP/1.1\r\n"
+    headers = b"Host: local\r\nConnection: close\r\n\r\n"
+    assert _read_locally(monkeypatch, [(2., line), (2., headers)])[0] == 1
+    assert _read_locally(monkeypatch, [(2., line), (3.1, headers)])[0] == 0
+    assert _read_locally(monkeypatch, [(0., line + headers)])[0] == 1
+
+
+def test_brief_wait_between_successive_reads_only(monkeypatch):
+    first = b"GET /example/ HTTP/1.1\r\nHost: local\r\n\r\n"
+    last = b"GET /example/lines?after=0 HTTP/1.1\r\nHost: local\r\nConnection: close\r\n\r\n"
+    assert _read_locally(monkeypatch, [(0., last)]) == (1, [])
+    count, waits = _read_locally(monkeypatch, [(0., first + last)])
+    assert count == 2 and len(waits) == 1 and 0.01 <= waits[0].args[0] <= .2
+    assert _read_locally(monkeypatch, [(3., first), (3., last)])[0] == 2
+
+
+def test_phone_returns_after_an_idle_connection_expires(monkeypatch):
+    captions = share.CaptionShare()
+    captions.publish("برنامه‌ی امروز", "fa")
+    request = b"GET /example/lines?after=0 HTTP/1.1\r\nHost: local\r\n\r\n"
+    assert _read_locally(monkeypatch, [(0., request), (5.2, request)], captions)[0] == 1
+    captions.publish("next", "en")
+    assert _read_locally(monkeypatch, [(0., request)], captions)[0] == 1
+    assert json.loads(captions.read(1))["lines"] == [["next", "en", "ltr"]]
