@@ -22,6 +22,9 @@ Events emitted:
     GPU run and a run that asked for the CPU never send it.
   - ``startup_error``                  : model failed to load; exiting
   - ``log``       (message)             : free-text log line
+  - ``cues``      (task_id, run_id, first, items)
+                                       : keep the first N accepted lines,
+    then append [source start, source end, text] rows. A reset has no rows.
   - ``progress``  (percent[, speed_x, eta_s])
                                        : current task progress 0–100; the
     additive speed fields are the decode's smoothed speed (x real time) and
@@ -1116,6 +1119,10 @@ def _install_log_filters() -> None:
         target.addFilter(_OnceFilter(_ENGLISH_ONLY_WARNING))
 
 
+def _report_cues(task: TranscriptionTask, first: int, items: list[tuple[float, float, str]]) -> None:
+    emit("cues", task_id=task.task_id, run_id=task.run_id, first=first, items=items)
+
+
 def _report_kept_text(task: TranscriptionTask, path: str) -> None:
     emit("text_kept", path=path, file_path=task.file_path, task_id=task.task_id)
 
@@ -1584,6 +1591,7 @@ def _main() -> int:
             # by transcriber._runtime_overrides_scope; None = older parent.
             task.task_settings = task_settings.from_command(command.get("settings"))
             task.kept_text_cb = partial(_report_kept_text, task)
+            task.cue_cb = partial(_report_cues, task)
             if _SESSION_TOKEN:
                 task.audio_length_cb = partial(_report_low_memory, task)
             # A clipped run must NOT resume: the checkpoint is keyed to the

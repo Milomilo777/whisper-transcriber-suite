@@ -61,6 +61,7 @@ from .paths import (audio_input_guard, bundled_binary, name_excess,
                     render_filename_template as _render_filename_template, shorten_stem)
 from .segment_ops import tidy_decoded_times
 from .task import TranscriptionTask, task_output_stem
+from .cue_stream import CueStream
 from .writers import (
     FORMAT_EXTENSIONS,
     get_binary_writer,
@@ -901,6 +902,7 @@ def _loop_guard_restart(
     check_input: Callable[[], None] = lambda: None,
     *,
     keep_prompt: bool = False,
+    on_restart: Callable[[], None] | None = None,
 ) -> Callable[[float], Iterator[Any]]:
     """Restart callback for :func:`core.loop_guard.guard_repeats`.
 
@@ -920,6 +922,8 @@ def _loop_guard_restart(
     origin = getattr(runner, "language_offset", 0.0)
 
     def restart(at: float) -> Iterator[Any]:
+        if on_restart:
+            on_restart()
         rel = max(0.0, float(at) - offset)
         check_input()
         sliced = _slice_audio_from(audio_path, rel, _checkpoint.scratch_dir())
@@ -4714,6 +4718,8 @@ def transcribe(
         clip = _clip_timestamps_arg(task)
         use_batched = base_pipeline and clip is None and _whisper_has_segmentation(transcribe_kwargs)
         runner = _whisper_runner(task, batched=use_batched, log_cb=log_cb)
+        draft = CueStream(task)
+        runner.before_retry = draft.restart
         if use_batched:
             transcribe_kwargs["batch_size"] = int(config.get("batch_size", 16))
         pair = mixed_language_pair(task)
@@ -4883,6 +4889,7 @@ def transcribe(
                 None if use_batched else _loop_guard_restart(
                     runner, audio_path, transcribe_kwargs, _ts_offset,
                     detected_lang_so_far, _guard_tmp, check_decode_input,
+                    on_restart=draft.restart,
                 )
             ),
             on_event=lambda m: log(m, log_cb),
@@ -4902,6 +4909,7 @@ def transcribe(
         recognised: list[dict[str, Any]] | None = None
 
         def _save_before_retry() -> None:
+            draft.restart()
             if segments_data and clip is None:
                 _write_periodic_checkpoint(
                     task, segments_data, decode_cursor,
@@ -4972,6 +4980,7 @@ def transcribe(
                 if not bounded:
                     continue
                 segments_data.append(bounded[0])
+                draft.append(len(segments_data) - 1, bounded[0])
                 decode_cursor = max(decode_cursor, segment_decode_end(seg, float(bounded[0]["end"])))
                 segments_since_checkpoint += 1
 
@@ -4994,6 +5003,7 @@ def transcribe(
                     )
                     last_checkpoint_time = time.monotonic()
                     segments_since_checkpoint = 0
+            draft.flush()
             # ADR 0017: read collapsed windows and long silent-looking gaps again, whole-file
             # runs only, while the decoded input (a denoised temp file) still exists.
             if clip is None and segments_data and not task.cancelled:
@@ -5005,6 +5015,9 @@ def transcribe(
                 )
                 _enforce_audio_end(task, rescued_segments, log_cb=log_cb)
                 decode_cursor = _position_after_rescue(segments_data, rescued_segments, decode_cursor)
+                if rescued_segments is not segments_data:
+                    draft.restart(whole=True)
+                    draft.replay(rescued_segments)
                 segments_data = rescued_segments
         except BaseException:
             # A decoder error mid-file: keep what was decoded since the last
@@ -5023,6 +5036,7 @@ def transcribe(
                 _keep_finished_text(task, segments_data, detected_lang_so_far, log_cb)
             raise
         finally:
+            draft.flush()
             # The iterator may perform the real decode during iteration, so
             # remove the temporary inputs only after the loop is finished (or
             # if iteration/cancellation raises).
@@ -6029,6 +6043,7 @@ def resume_transcription(
             # Redo only the post steps and write the outputs.
             done_segments = list(data.get("segments") or [])
             _enforce_audio_end(task, done_segments, log_cb=log_cb)
+            CueStream(task).replay(done_segments)
             done_language = cp_language
             log(
                 f"Resume: transcription already complete ({len(done_segments)} "
@@ -6194,6 +6209,7 @@ def resume_transcription(
         guard_stats = _loop_guard.LoopGuardStats()
         guard_tmp: list[str] = []
         new_segments_data: list[dict[str, Any]] = []
+        draft = CueStream(task)
         last_checkpoint_time = time.monotonic()
         segments_since_checkpoint = 0
         try:
@@ -6217,6 +6233,7 @@ def resume_transcription(
                 transcribe_kwargs["batch_size"] = int(config.get("batch_size", 16))
 
             def _save_before_retry() -> None:
+                draft.restart()
                 merged = prior_segments + new_segments_data
                 if merged:
                     _write_periodic_checkpoint(
@@ -6242,6 +6259,7 @@ def resume_transcription(
             if audio_end is not None:
                 meter.end_pos = audio_end
             _enforce_audio_end(task, prior_segments, log_cb=log_cb)
+            draft.replay(prior_segments)
             # Same repetition-loop guard as transcribe(), on the tail's own
             # timeline (shifted below). The last checkpointed line seeds its
             # text; its times are on the other timeline, so the first tail
@@ -6251,6 +6269,7 @@ def resume_transcription(
                 _loop_guard_restart, runner, transcribe_slice, transcribe_kwargs, 0.0,
                 cp_language or str(getattr(info, "language", "") or ""),
                 guard_tmp, check_decode_input,
+                on_restart=draft.restart,
             )
             saved_position = last_end_time - tail_start
 
@@ -6359,6 +6378,7 @@ def resume_transcription(
                 percent = _decode_percent(float(cue["end"]), total_dur, ceiling=99) if total_dur > 0.0 else 99
                 log(f"[{percent}%] {fmt(cue['start'])} --> {fmt(cue['end'])} | {cue['text']}", log_cb)
                 new_segments_data.append(cue)
+                draft.append(len(prior_segments) + len(new_segments_data) - 1, cue)
                 decode_cursor = max(decode_cursor, segment_decode_end(seg, float(cue["end"]), tail_start))
 
                 if progress_cb:
@@ -6385,6 +6405,7 @@ def resume_transcription(
                     )
                     last_checkpoint_time = time.monotonic()
                     segments_since_checkpoint = 0
+            draft.flush()
             merged = prior_segments + new_segments_data
             if merged and not task.cancelled:
                 rescued = _rescue_resumed(
@@ -6393,6 +6414,8 @@ def resume_transcription(
                 )
                 if rescued != merged:
                     decode_cursor = _position_after_rescue(merged, rescued, decode_cursor)
+                    draft.restart(whole=True)
+                    draft.replay(rescued)
                     prior_segments, new_segments_data = [], rescued
         except BaseException:
             # A decoder error mid-tail: keep the accepted tail even when
@@ -6409,6 +6432,7 @@ def resume_transcription(
                 )
             raise
         finally:
+            draft.flush()
             # Always clean the slice file — the resume either
             # succeeded (final outputs written) or fell back, in both
             # cases the slice is disposable. Same for any denoised copy
