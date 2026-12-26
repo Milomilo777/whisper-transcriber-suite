@@ -30,15 +30,18 @@ starts, and that placeholder is removed again if no video is made.
 
 When the app draws subtitles on a video, it can split long passages into shorter subtitles
 automatically. It uses word times when available and estimates where to split otherwise.
-The original transcript and SRT keep their timing. Overlapping lines can still overlap.
+This is separate from splitting a line at a pause during transcription. That needs matching word
+times on both sides of a pause of at least five seconds. Without them, a line can stay on screen
+through the pause. Making a subtitled video leaves the original transcript and SRT timing
+unchanged. Overlapping lines can still overlap.
 The app keeps digits in a number together when choosing breaks.
 
 You can also make short subtitles in the transcript viewer without creating a video.
 
 - Choose **Export → Short subtitles for video (.srt)** for a separate file. The suggested name
   ends in `.short.srt`. Choose a new name to keep your original.
-- Choose **Subtitle Quality → Split long subtitles** to change the open transcript. Check the
-  result, then choose **Save changes** to keep it or **Undo** to restore the earlier lines.
+- Choose **Subtitle Quality → More → Split long subtitles** to change the open transcript. Check the
+  result, then choose **Save** to keep it or **Edit → Undo** to restore the earlier lines.
 
 Review fast speech and names that cross a break. Shorter subtitles can still pass too quickly.
 Very long words may run past the edge, and a break can fall inside a word in languages written

@@ -19,7 +19,7 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 - Fix a spelling once and apply the same correction to matching lines in the transcript.
 - Change the speaker on just one line without renaming that speaker everywhere.
 - Copy all marked lines with their times, even when a search hides some of them.
-- **Read this part again…** lets you try another model on up to five minutes of speech. Compare the two versions before changing the transcript.
+- **Transcribe this part again…** lets you try another model on up to five minutes of speech. Compare the two versions before changing the transcript.
 - Translate subtitles by hand beside the original. Resume your draft after moving the file and reuse unchanged lines after an edit.
 - Long subtitles split automatically when you make a subtitled video. You can also save an SRT with shorter lines or split lines in the viewer with Undo.
 - Include the whole soundtrack in a shareable transcript page. Anyone with the file can listen offline.
@@ -121,7 +121,7 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 - A resumed transcription shows the recognised lines in the log, like a new one.
 - A WAV file that was cut off is reported like other formats: the file says it is that long, but its sound ends here.
 - A long pause between two lines in which a few seconds of a voice were heard but not written is now named in the log, so that it can be checked by ear.
-- A line that only touches the silence beside a long pause no longer stays on screen through the pause or appears many seconds early. With word timing on, a line spoken before and after a pause of 5 seconds or more is divided there. Neighbouring lines no longer overlap.
+- Lines that touch a long silence no longer appear many seconds early or linger past their end, and neighbouring lines no longer overlap. A line splits at a pause of 5 seconds or more only when the word times match the text. Without them it may stay on screen through the pause.
 - A transcription that was cancelled and resumed is checked for skipped speech at its end, like one that ran in one go.
 - Cancelling a transcription during the check for skipped speech and resuming it no longer writes the lines found at the end twice.
 - On Windows, a question such as the one about unsaved edits appears at once, also while a transcription runs. It could stay invisible for seconds or longer while its window no longer answered, so the app looked frozen.
