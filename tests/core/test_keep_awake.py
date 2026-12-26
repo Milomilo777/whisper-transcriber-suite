@@ -352,9 +352,9 @@ def test_missing_gap_widget_cannot_prevent_live_error_handling(monkeypatch):
     failed = []
     session = SimpleNamespace(gap_detected=True, capture_error=lambda: "lost device")
     app = SimpleNamespace(live_session=session, live_gap_label=SimpleNamespace(winfo_manager=gone))
-    monkeypatch.setattr(live_tab, "_fail_live", lambda app, reason: failed.append(reason))
+    monkeypatch.setattr(live_tab, "_fail_live", lambda app, reason, *, detail: failed.append((reason, detail)))
     live_tab._check_health(app)
-    assert failed == ["lost device"]
+    assert failed == [("Check that the audio device is connected and selected.", "lost device")]
 
 
 def test_voice_sample_with_gap_is_still_validated(monkeypatch):
