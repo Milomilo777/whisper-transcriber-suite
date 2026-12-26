@@ -790,13 +790,13 @@ requires a module in the [generated registry list](../core/telemetry_registry.js
 | dll_not_found | Windows exit 0xC0000135 or 0xC0000139. |
 | illegal_instruction | Windows exit 0xC000001D or POSIX SIGILL. |
 | stack_overflow | Windows exit 0xC00000FD or 0xC0000409. |
-| killed_by_signal | Another negative POSIX exit, including SIGKILL. |
+| killed_by_signal | Another negative POSIX exit, including SIGKILL without a sign of memory shortage. |
 | worker_exit_unclassified | Worker exit with no recognized native or stderr cause. |
 | worker_exit_without_report | A worker left a phase breadcrumb before it exited without a failure report. |
 | blas_alloc_failed | OpenBLAS printed its exact failed-allocation line on stderr before the worker exited. |
 | ort_bad_alloc | ONNX Runtime's own exception carried its exact failed-allocation status message. |
 | worker_os_terminated | Windows debug termination status 0x40010004. |
-| worker_os_memory_exhausted | Windows virtual-memory status 0xC0000017 or 0xC000012D. |
+| worker_os_memory_exhausted | Windows virtual-memory status 0xC0000017 or 0xC000012D; on Linux and macOS SIGKILL while the system was short of memory. |
 | worker_system_exit | Python raised an explicit nonzero SystemExit. |
 | worker_python_error | A Python exception could not use the normal worker report. |
 | worker_native_abort | A fatal Python abort trace appeared on stderr. |

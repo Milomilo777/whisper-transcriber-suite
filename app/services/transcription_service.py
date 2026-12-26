@@ -1374,6 +1374,7 @@ class TranscriptionService:
         worker.pop("stale", None)
         worker.pop("loaded", None)
         worker.pop("stderr_clue", None)
+        worker.pop("killed_for_memory", None)
         worker.pop("shutdown_process", None)
         worker.pop("stop_target", None)
         worker.pop("restart_after_exit", None)
@@ -1434,6 +1435,8 @@ class TranscriptionService:
         # (CREATE_NO_WINDOW on Windows; start_new_session on POSIX so the
         # worker leads a killable process group).
         kwargs.update(new_session_kwargs())
+        memory = worker_exit.MemoryWatch()
+        memory.sample()
 
         try:
             process = subprocess.Popen(cmd, **kwargs)
@@ -1449,6 +1452,7 @@ class TranscriptionService:
             self.update_model_state()
             raise
         worker["process"] = process
+        worker["memory_watch"] = memory
         # Seed liveness timestamp at spawn so the watchdog grace
         # period covers initial model load.
         import time as _time
@@ -1519,7 +1523,8 @@ class TranscriptionService:
                 app.worker_events.put(
                     {"event": "worker_exit", "return_code": return_code,
                      "_pid": process.pid, "_worker_id": worker["id"],
-                     "_token": spawn_token, **collect_exit_clue()}
+                     "_token": spawn_token, **collect_exit_clue(),
+                     "_killed_for_memory": memory.explains(return_code)}
                 )
 
         def _queue_worker_line(line: str) -> None:
@@ -1558,6 +1563,8 @@ class TranscriptionService:
             )
             event["_pid"] = process.pid
             event["_worker_id"] = worker["id"]
+            if event.get("event") == "heartbeat":
+                memory.sample()
             # Check network files on this reader thread, preserving stream
             # order (in particular, done must precede a subsequent exit).
             event.pop("_publication", None)
@@ -2445,6 +2452,10 @@ class TranscriptionService:
                 "The transcription engine or model could not start; "
                 "try the file again."
             )
+            if failed.get("killed_for_memory"):
+                task.error_reason = OUT_OF_MEMORY_NOTE
+                task.failed_model = str(failed.get("model_name") or "")
+                task.failed_backend = str(failed.get("spawn_backend") or "")
             _end_unstarted(app, task)
             app.log(_failed_line(task, f"{task.file_path}: {task.error_reason}"))
         if waiting:
@@ -3056,6 +3067,7 @@ class TranscriptionService:
                         continue
                     worker["ready"] = False
                     worker["process"] = None
+                    worker["killed_for_memory"] = bool(event.get("_killed_for_memory"))
                     if worker["task"] is not None:
                         # Any live task pins its worker slot until it is
                         # finished: the old ("running", "paused") allowlist
@@ -3305,10 +3317,12 @@ class TranscriptionService:
                 "finishing it now", w.get("id", "?"), now - since,
             )
             collect = w.get("collect_exit_clue")
+            memory = w.get("memory_watch")
             routing = {
                 "event": "worker_exit", "return_code": process.poll(),
                 "_pid": getattr(process, "pid", None), "_worker_id": w.get("id"),
                 "_token": w.get("token"),
+                "_killed_for_memory": memory is not None and memory.explains(process.poll()),
             }
 
             def enqueue_exit(event=routing, read=collect, fallback=w.get("stderr_clue", {})):

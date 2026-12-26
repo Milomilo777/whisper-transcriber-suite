@@ -651,7 +651,9 @@ def parent_clue(site: str, *, device: str = "unknown", exit_code: Any = 0,
         if name in observed:
             row[name] = observed[name]
     if site == "parent.worker_exit":
-        code = exit_observed_code(exit_code)
+        # Only the app adds this key (worker_exit.MemoryWatch); it never leaves the computer.
+        code = ("worker_os_memory_exhausted" if event and event.get("_killed_for_memory")
+                else exit_observed_code(exit_code))
         if (code != "worker_exit_unclassified" or row.get("observed_code") == "none") and not (
                 code == "killed_by_signal" and row.get("observed_code") not in {
                     None, "none", "worker_exit_without_report",
