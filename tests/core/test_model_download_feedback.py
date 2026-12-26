@@ -19,6 +19,11 @@ from tests.core.test_model_download import PAYLOAD, REPO, Server, entry
     ("HTTP 503", "Wait a moment"),
     ("download does not match its pinned checksum", "verification"),
     ("[WinError 10061] blocked", "network"),
+    ("[WinError 10050] A socket operation encountered a dead network", "network"),
+    ("[WinError 10053] An established connection was aborted", "network"),
+    ("[WinError 10054] An existing connection was forcibly closed by the remote host", "network"),
+    ("[WinError 10060] The connected party did not properly respond", "network"),
+    ("Remote end closed connection without response", "network"),
 ])
 def test_explain_failure(cause, advice):
     error = f"Model download (example) failed: {cause}. Tried: huggingface.co."
