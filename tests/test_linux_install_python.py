@@ -71,3 +71,11 @@ def test_retry_with_stale_venv_preserves_it_and_explains_recovery(tmp_path):
 def test_retry_with_matching_venv_still_works(tmp_path):
     result = _run(tmp_path, {"python3": 13}, existing="python3")
     assert result.returncode == 42, result.stderr
+
+
+def test_broken_venv_is_not_reused(tmp_path):
+    folder = tmp_path / "checkout with spaces/.venv"
+    folder.mkdir(parents=True)
+    (folder / "pyvenv.cfg").touch()
+    result = _run(tmp_path, {"python3": 13})
+    assert result.returncode == 1 and "rename" in result.stderr

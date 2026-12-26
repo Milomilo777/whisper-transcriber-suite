@@ -56,8 +56,9 @@ if [ -n "${PYTHON:-}" ] && ! supported_python "$PY"; then
   warn "Using the requested Python $PYVER outside 3.11–3.14. Dependencies such as PyAV may fail to install."
 fi
 # Re-running venv can leave bin/python pointing to the previous interpreter.
-if [ -x "$VENV/bin/python" ] && [ "$(python_version "$VENV/bin/python")" != "$PYVER" ]; then
-  echo "error: .venv uses a different Python. Please rename $VENV and rerun this installer." >&2
+if { [ -f "$VENV/pyvenv.cfg" ] || [ -L "$VENV/bin/python" ] || [ -e "$VENV/bin/python" ]; } &&
+   { [ ! -x "$VENV/bin/python" ] || [ "$(python_version "$VENV/bin/python")" != "$PYVER" ]; }; then
+  echo "error: .venv has a missing or different Python. Please rename $VENV and rerun this installer." >&2
   exit 1
 fi
 
