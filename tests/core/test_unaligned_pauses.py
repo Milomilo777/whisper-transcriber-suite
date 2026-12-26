@@ -185,3 +185,34 @@ def test_saved_cursor_in_silence_advances_to_next_speech():
 def test_synthetic_microcue_threshold(first_end, expected):
     seg = _decode("one two", first_end=first_end, pad=0)
     assert len(vad_window.divide_at_pauses(seg, tr._segment_to_dict(seg, False))) == expected
+
+
+@pytest.mark.parametrize("error", [KeyboardInterrupt, SystemExit])
+def test_lookahead_shutdown_delivers_pending_cue_before_exit(error):
+    from types import SimpleNamespace
+    cue = SimpleNamespace(start=0., end=14., words=None, text="one two")
+
+    def shutdown():
+        yield cue
+        raise error()
+
+    it = vad_window._remember_pauses(shutdown(), [{"start": 0, "end": 2}, {"start": 12, "end": 14}], 1)
+    try:
+        pending = next(it)
+    except (KeyboardInterrupt, SystemExit):
+        pytest.fail("lost the last decoded cue on shutdown")
+    assert pending is cue
+    with pytest.raises(error):
+        next(it)
+
+
+def test_window_overrun_cannot_create_a_microduplicate():
+    from types import SimpleNamespace
+    from core.segment_ops import tidy_decoded_times
+    first = SimpleNamespace(start=0., end=12.6, _decode_window_end=12.1, text="I will not", words=None)
+    second = SimpleNamespace(start=12.1, end=13.3, text="Do not enter", words=None)
+    chunks = [{"start": 0, "end": 2}, {"start": 12, "end": 14}]
+    restored = vad_window._remember_pauses([first, second], chunks, 1)
+    rows = [part for s in restored for part in vad_window.divide_at_pauses(s, tr._segment_to_dict(s, False))]
+    final = tr._loop_guard.collapse_micro_cues(tidy_decoded_times(rows))
+    assert [row["text"] for row in final] == ["I will not", "Do not enter"]

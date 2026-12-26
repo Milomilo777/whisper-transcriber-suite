@@ -301,13 +301,17 @@ def _remember_pauses(segments: Iterable[Any], chunks: list[dict[str, int]], rate
     source = iter(segments)
     seg = next(source, None)
     while seg is not None:
-        if not seg.words and hasattr(seg, "__dict__") and seg.end - seg.start > LONG_PAUSE_S:
-            end = min(seg.end, getattr(seg, "_decode_window_end", None) or seg.end)
+        window_end = getattr(seg, "_decode_window_end", None)
+        # An overrun can shrink to a micro-cue when the following start
+        # trims it. Only split within the decoder's actual window.
+        if (not seg.words and hasattr(seg, "__dict__") and seg.end - seg.start > LONG_PAUSE_S
+                and (window_end is None or seg.end <= window_end)):
+            end = seg.end
             inside = pauses[bisect_right(starts, seg.start):bisect_right(starts, end)]
             if inside:
                 try:
                     following = next(source, None)
-                except Exception:
+                except (Exception, KeyboardInterrupt, SystemExit):
                     # Publish the already decoded text before propagating a
                     # later decoder failure to the checkpoint writer.
                     yield seg
