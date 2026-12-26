@@ -183,6 +183,37 @@ _WORKER_LINE_MAX_CHARS = 1 << 20
 _BENIGN_WORKER_NOISE = ("resource_tracker: There appear to be",)
 
 
+_FOLDER_ANSWER_S = 2.0
+_silent_folders: dict[str, threading.Thread] = {}
+
+
+def _folders_answer(task: Any) -> bool:
+    """False when the folder of the recording or of its files does not answer, as on a dead network share.
+
+    Asked before the Tk thread reads there: such a read returns only when the share does.
+    """
+    from core._threads import safe_thread
+
+    def look(folder: str) -> None:
+        try:
+            with os.scandir(folder) as entries:
+                next(entries, None)
+        except OSError:
+            pass  # an answer too; the caller meets the same error
+
+    paths = [getattr(task, "file_path", None), *(getattr(task, "output_paths", None) or ())]
+    for folder in dict.fromkeys(os.path.dirname(os.path.abspath(p)) for p in paths if isinstance(p, str) and p):
+        thread = _silent_folders.pop(folder, None)
+        if thread is None or not thread.is_alive():
+            thread = safe_thread(look, args=(folder,), name="folder-answer")
+            thread.join(_FOLDER_ANSWER_S)
+        if thread.is_alive():
+            _silent_folders[folder] = thread
+            logger.warning("A folder does not answer; its files are not checked")
+            return False
+    return True
+
+
 def is_benign_worker_noise(message: object) -> bool:
     text = str(message or "")
     return any(marker in text for marker in _BENIGN_WORKER_NOISE)
@@ -1692,7 +1723,8 @@ class TranscriptionService:
             # Valid JSON that is not an object (a stray print of a number or
             # a list) is a log line too.
             event: dict[str, Any] = (
-                parsed if isinstance(parsed, dict) else {"event": "log", "message": line[:_WORKER_LINE_MAX_CHARS]}
+                parsed if isinstance(parsed, dict) else {
+                    "event": "log", "message": line[:_WORKER_LINE_MAX_CHARS], "raw": True}
             )
             event["_pid"] = process.pid
             event["_worker_id"] = worker["id"]
@@ -2067,6 +2099,8 @@ class TranscriptionService:
                 load_legacy_progress, load_owned_checkpoint, load_selected_checkpoint, resume_checkpoint_id,
             )
 
+            if not _folders_answer(task):
+                return  # the checkpoint stays on disk for the next-launch offer
             data = load_owned_checkpoint(task.file_path, getattr(task, "run_id", ""))
             if data is None and getattr(task, "resume", False):
                 predecessor = (getattr(task, "resume_from_checkpoint", "")
@@ -2102,6 +2136,8 @@ class TranscriptionService:
 
     def _check_outputs(self, task: Any, *, candidates_only: bool) -> bool:
         try:
+            if not _folders_answer(task):
+                return False
             return self._outputs_complete_unchecked(task, candidates_only=candidates_only)
         except Exception:  # noqa: BLE001 - fail-safe: the caller then records the error as before
             logger.warning("Output check after a worker exit failed; recording the run as failed",
@@ -2831,6 +2867,8 @@ class TranscriptionService:
                 if event_type == "log":
                     if is_benign_worker_noise(event.get("message")):
                         logger.info("Worker %s: %s", worker.get("id"), event.get("message"))
+                    elif event.get("raw"):
+                        app.log(for_details(event.get("message", "")))  # a traceback or a library's own print
                     else:
                         app.model_status(event.get("message", ""))
                 elif event_type == "cues":

@@ -517,3 +517,32 @@ def test_real_child_exit_one_recovers_history_before_showing_result(tmp_path, mo
             for stream in (child.stdin, child.stdout, child.stderr):
                 if stream is not None:
                     stream.close()
+
+
+def test_a_folder_that_never_answers_does_not_hold_the_window(tmp_path, monkeypatch):
+    import threading
+
+    source = tmp_path / "clip.wav"
+    source.write_bytes(b"sound")
+    free, real, asked = threading.Event(), os.scandir, []
+
+    def frozen(folder):
+        asked.append(folder)
+        free.wait(30)
+        return real(folder)
+
+    monkeypatch.setattr(ts.os, "scandir", frozen)
+    monkeypatch.setattr(ts, "_FOLDER_ANSWER_S", 0.1)
+    monkeypatch.setattr(ts, "_silent_folders", {})
+    task, service = _task(source, run_id="run"), _service()
+    began = time.monotonic()
+    try:
+        assert service._are_outputs_complete(task) is False
+        service._adopt_owned_checkpoint(task)
+        assert time.monotonic() - began < 10
+        assert len(asked) == 1, "one waiting look for each folder is enough"
+        pending = list(ts._silent_folders.values())
+    finally:
+        free.set()
+    pending[0].join(HANG_TIMEOUT)
+    assert ts._folders_answer(task), "the folder is asked again once it answered"
