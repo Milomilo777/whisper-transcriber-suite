@@ -101,13 +101,13 @@ If a site needs a login, the queue shows the real error plus a hint to enable
 Open the result in the viewer. Click a line to jump there and double-click
 to listen. The app plays sound without VLC. Install VLC to see the picture
 too. Choose **Correct by ear** to edit while listening. Use `Tab` to replay
-and `Enter` to keep a correction and move on. On Mac, use `Return`. Press **Save changes** when
+and `Enter` to keep a correction and move on. On Mac, use `Return`. Press **Save** when
 you finish. You can also remove filler words and follow highlighted words
 when the transcript has word times.
 
 For [short subtitles](../SUBTITLED_VIDEO.md#short-subtitles), use **Export**
 to save a separate SRT. For a page that opens offline, choose **Save
-shareable page**. Check whether **Put the sound into the page** is ticked.
+shareable page**. Check whether **Include sound in the page** is ticked.
 With sound included, anyone with the file can hear the entire recording,
 even if you transcribed only part of it.
 

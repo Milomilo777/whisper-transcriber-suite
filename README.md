@@ -704,22 +704,22 @@ Open a finished transcript with **Open transcript** (or **File → Open transcri
 - A list of segments with time, speaker and text, and a search box that filters it.
 - **Click a segment to move there and double-click to play**, with the spoken word highlighted as it plays.
   The built-in player can play sound without VLC. Install VLC to watch the video here too. If playback
-  is unavailable, look for **Open in system player**.
+  is unavailable, choose **More → Open in system player**.
 - **Correct by ear** plays one line at a time. Press **Tab** to replay it and **Enter** (**Return** on Mac)
   to keep your correction and move on. Reopen the same unchanged transcript after a crash to recover saved edits.
-- **Fix them too** applies a spelling correction to matching lines. Check the count first. You can undo
+- Choose **Apply to other lines** to correct the same spelling in matching lines. Check the count first. You can undo
   the group or remember the correction for future transcripts.
 - Right-click a line for **Change speaker on this line…**, or use **Export → Copy all marked lines with
   times** to collect highlights, including lines hidden by a search.
-- Select up to five minutes of consecutive lines and choose **Read this part again…** from the right-click
+- Select up to five minutes of consecutive lines and choose **Transcribe this part again…** from the right-click
   menu. Try a local model and language just for this passage while the queue is idle. Compare both texts
   before choosing **Use the new text**. Undo restores the old lines.
-- In **File → Search transcripts…**, if no line matches every word, **Closest passages (partial matches)**
+- In **File → Search transcripts…**, if no line matches every word, **Passages matching some words**
   can show up to three passages per transcript. Open a result at its first line. This works offline without a model.
 - **Word-confidence colours** show the words the model was unsure of.
 - Hover over a flagged line or select it with the keyboard to see why it was marked, then press **F8** for the next one.
 - **Edit** the text, **find and replace** (`Ctrl+F`; Persian spelling variants such as the half-space,
-  kaf/yeh and digit styles are matched), **remove fillers** (uh, um…), **edit a timestamp** (overlaps and very
+  kaf/yeh and digit styles are matched), **Edit → Remove fillers** (uh, um…), **edit a timestamp** (overlaps and very
   short segments are tinted) and **rename a speaker everywhere** (right-click the speaker).
 - **Save** writes the transcript back and rebuilds the other exports next to it, PDF included, but only
   those you have not edited by hand.
@@ -727,15 +727,17 @@ Open a finished transcript with **Open transcript** (or **File → Open transcri
 - Press **M**, or right-click and choose **Mark or unmark**, to put a star before important lines.
 - Right-click selected lines that follow one another and choose **Save as clip…** to cut that part into an MP3,
   or an MP4 for a video.
-- **Export** saves Word, PDF, SubRip, WebVTT, plain text or Markdown.
+- **Export** saves Word, PDF, SubRip, WebVTT, plain text or Markdown. Choose **Export → Open folder**
+  to see the files. In the Windows direct download, choose **Export → Open in Subtitle Edit**
+  to edit the subtitles there.
 - In **Find and replace**, tick **Also fix this in new transcripts** to apply the same correction from then
   on.
 - **File → Recent files** opens the saved transcript.
 
-**Save shareable page** writes the transcript as **one `.html` file** that opens in any browser, offline:
+**Save shareable page** beside **Save** writes the transcript as **one `.html` file** that opens in any browser, offline:
 timestamps, speakers, chapters and a search box; click a word or a line to play the recording from there, with
 the spoken word highlighted. With linked media, keep the page next to the media file. The link may
-reveal file and folder names. **Put the sound into the page** includes the entire selected soundtrack as
+reveal file and folder names. **Include sound in the page** embeds the entire selected soundtrack as
 an MP3, even if you transcribed only part of it. Anyone with the file can hear it. Check this choice
 before sharing. It starts ticked for known estimates up to 17 MB. Allow about 19 MB per hour plus
 the text, up to 200 MB. Open the saved page in a browser if a mail preview blocks playback. The page
@@ -766,7 +768,7 @@ Guide with screenshots: [transcripts with speaker labels](https://whisper-transc
 - **Playlists and channels.** In the full edition, paste a playlist or channel link to see up to 500 videos. Choose up to
   200 at a time. Previous downloads are marked. A YouTube link to a specific video that also names
   a playlist downloads only that video.
-- Choose **Use the video’s own subtitles when available (skip the download)** for a transcript from a
+- Choose **Use the creator’s subtitles when available and skip the recording download** for a transcript from a
   matching creator track. Automatic captions do not count. Without a match, the usual download settings apply.
 - Repeated failures can pause a playlist. Resolve the problem and press **Resume**. At the next start
   you can restore unfinished downloads from History. Check the restored queue before resuming paused downloads. Some links cannot be
@@ -792,7 +794,7 @@ Guide: [YouTube video to text](https://whisper-transcriber-suite.com/youtube-to-
 
 Long subtitles split automatically for the video. Word times help place the breaks. Without them the app
 estimates the timing. In the viewer, **Export → Short subtitles for video (.srt)** writes a separate file.
-**Subtitle Quality → Split long subtitles** changes the transcript itself and supports Undo.
+**Subtitle Quality → More → Split long subtitles** changes the transcript itself and supports Undo.
 
 Tick **Make subtitled video** under **More options** on the Download tab: the app downloads the video, transcribes it and burns
 the subtitles in with ffmpeg, in one queued job. The result is `<title>-subbed.mp4`
@@ -825,10 +827,10 @@ whatever the computer is playing (Windows) ([docs/LIVE.md](docs/LIVE.md)).
 - **★ Mark** or **F7** marks a moment about 1.5 seconds before the press, even if the words appear later.
   Save as JSON to keep the marks.
 - In the full edition, **Show on phones** lets listeners scan a QR code on trusted Wi-Fi for read-only
-  captions. Closing the QR window or changing tabs keeps sharing on. **Stop sharing**, **Clear** or exit
+  captions. The link stays active during a pause, when you close the QR window or when you switch tabs. **Stop sharing**, **Clear** or exit
   ends the link. **Stop** gives readers up to three minutes to finish. Pressing **Start** again ends
   sharing immediately. Choose **Show on phones** for a new link.
-- After **Stop**, **Save recording and make an accurate transcript** queues the recording with the
+- After **Stop**, **Save recording and transcribe again** queues the recording with the
   Transcribe model. A two-source mix can keep the **Me** and **Computer** labels. Overlaps can confuse them.
   A single-source transcript also saves as Word, PDF, SRT or JSON. With **Keep the audio** off, the last
   single recording stays until Clear, a new Start or exit, and can stay longer for recovery.
@@ -1197,7 +1199,8 @@ Face account. Rename speakers to real names in the transcript viewer.
 ### Can it make SRT subtitles?
 
 Yes. SRT is written by default, and VTT and ASS (with word-level karaoke timing) are one tick away. Subtitles
-can be corrected in the built-in viewer or opened in Subtitle Edit with one click.
+can be corrected in the built-in viewer. On Windows, the direct-download edition also opens them in
+Subtitle Edit from the **Last result** card or the viewer’s **Export** menu.
 
 ### Can it burn subtitles into a video?
 
@@ -1321,14 +1324,15 @@ Bugs and feature requests: [GitHub Issues](https://github.com/Milomilo777/whispe
 ### Can I make an SRT for every video in a folder?
 
 Yes. Select **SRT** under **Advanced settings… → Output formats** and save. Set the language before dropping the
-folder on **Transcribe**. Multiple files queue automatically. If only one file appears, click **Transcribe**. Add
-subfolders separately.
+folder on **Transcribe**. If only one recording appears, click **Transcribe**. Several files can queue immediately.
+To review them first, choose **Add a folder**. You can include subfolders or add them separately.
 
 ### Can I choose the commentary instead of the main soundtrack?
 
 Yes. Open the video on **Transcribe** and click **Transcribe**. When the app detects multiple audio tracks, select
-the commentary in **Choose audio track** and click **Add to queue**. The **Language** setting controls speech
-recognition; it does not pick the track.
+the commentary in **Choose audio track** and click **Add to queue**. When you add a folder and all its multi-track
+recordings have the same track list, one choice applies to them all. Otherwise choose for each one.
+The **Language** setting controls speech recognition. Choose the audio track separately.
 
 ## Troubleshooting
 
