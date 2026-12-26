@@ -78,6 +78,9 @@ class TranscriptionTask:
         # Desktop approval belongs to this queue entry, not to the next
         # worker that happens to be free. Never persist approval across runs.
         self.queue_selection: str = ""
+        self.from_folder = False
+        self.folder_source_key: tuple[int, int] | str | None = None
+        self.media_seconds: float | None = None
         # Keep crash recovery available until dispatch commits a successor.
         self.resume_interrupted_ids: tuple[int, ...] = ()
         self.pending_failed_resume_id: int = 0
