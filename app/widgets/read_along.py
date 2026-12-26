@@ -9,8 +9,9 @@ from typing import Any
 
 from app import rtl_layout
 from app.domain.draft_text import Cue, plain_text
-from app.i18n import _, plain
+from app.i18n import _
 from app.theme import fonts, script_fonts, tokens
+from app.widgets.notice import dock_notices, notify
 from app.widgets.reading_text import ReadingText, begins_rtl
 
 
@@ -77,6 +78,7 @@ class ReadAlongWindow(tk.Toplevel):
         self.title(_("Read along") + " — " + os.path.basename(job.file_path))
         actions = ttk.Frame(self)
         actions.pack(side="bottom", fill="x", padx=tokens.SPACE_SM, pady=tokens.SPACE_SM)
+        dock_notices(self, "pack", side="bottom", fill="x", after=actions)
         ttk.Button(actions, text=_("Copy all"), command=self.copy_all).pack(side="right")
         self.open_button = ttk.Button(actions, text=_("Open transcript"),
                                       command=lambda: app._open_completed_draft(job))
@@ -99,10 +101,19 @@ class ReadAlongWindow(tk.Toplevel):
         self.after(250, self._tick)
 
     def copy_all(self) -> None:
-        text = plain(plain_text(self.job))
-        if text:
+        # These are the original cues. Removing display wrappers here would
+        # strip the author's own direction marks and nonbreaking spaces.
+        text = plain_text(self.job).replace("\r\n", "\n")
+        if not text:
+            return
+        try:
             self.clipboard_clear()
             self.clipboard_append(text)
+            if self.clipboard_get().replace("\r\n", "\n") == text:
+                return
+        except (tk.TclError, UnicodeError, ValueError):
+            pass
+        notify(self, _("Could not copy the transcript."), "warning")
 
     def destroy(self) -> None:
         if getattr(self.job, "draft_window", None) is self:
