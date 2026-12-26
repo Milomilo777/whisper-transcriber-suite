@@ -1187,3 +1187,29 @@ def test_interrupted_other_decoders(endpoint_case, monkeypatch, mode, tail_only_
     assert "new text" in text
     if mode == "resume":
         assert "old text" in text
+
+
+def test_read_only_clip_reports_profile_recovery(endpoint_case, monkeypatch):
+    from core import convert
+
+    task = output_task(endpoint_case)
+    task.clip_end = .9
+    notified = []
+    task.kept_text_cb = notified.append
+    original = convert._publish_new_output
+
+    def deny(path, payload):
+        if Path(path).parent == endpoint_case.audio.parent:
+            raise PermissionError("read-only folder")
+        return original(path, payload)
+
+    def decode():
+        yield Segment(.1, .6, "中文 می‌شود")
+        task.cancelled = True
+
+    monkeypatch.setattr(convert, "_publish_new_output", deny)
+    install_model(monkeypatch, decode())
+    tr.transcribe(task)
+    assert not task.output_paths
+    saved, = notified
+    assert json.loads(Path(saved).read_bytes())["segments"][0]["text"] == "中文 می‌شود"

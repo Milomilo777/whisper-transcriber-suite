@@ -228,3 +228,42 @@ def test_interrupted_whole_file_with_progress_precedes_a_newer_clip(endpoint_cas
         task, = app.queue
         assert task.resume and task.clip_end is None
         assert cp.has_resume_checkpoint(worker.file_path, receipt)
+
+@pytest.mark.parametrize("label", ["می‌شود", "中文", "English"])
+def test_foreign_output_is_only_found(tmp_path, monkeypatch, label):
+    from shutil import copyfile
+    from pathlib import Path
+
+    source = tmp_path / (label + ".mp3")
+    copyfile(Path("assets/sample_clip.mp3"), source)
+    with HistoryDB(tmp_path / "history.db") as db:
+        task = _app_task(SimpleNamespace(audio=source), "0123456789abcdef")
+        task.output_formats = ["srt"]
+        task.history_id = db.insert_transcription(task.file_path)
+        task._pre_dispatch_outputs = TranscriptionService(_app())._snapshot_previous_outputs(task)
+        path = source.with_suffix(".srt")
+        path.write_text(label, encoding="utf-8")
+        shown = []
+        _kill(monkeypatch, task, history=db, show_last_result=shown.append,
+              note_job_success=Mock(), offer_first_file_result=Mock())
+        row = db.list_transcriptions()[0]
+        assert row["status"] == "error" and not shown
+        assert not row["output_paths"] and "found" in row["error"].lower()
+        assert str(path) in row["error"]
+
+
+@pytest.mark.parametrize("change", ["none", "replaced", "other-run"])
+def test_publication_proves_only_this_workers_bytes(endpoint_case, monkeypatch, tmp_path, change):
+    from core import worker_exit
+    from pathlib import Path
+
+    marker = tmp_path / "exit.json"
+    monkeypatch.setenv(worker_exit.EXIT_FILE_ENV, str(marker))
+    worker = output_task(endpoint_case)
+    install_model(monkeypatch, [Segment(.2, .8, "می‌شود 中文")])
+    tr.transcribe(worker)
+    if change == "replaced":
+        Path(worker.output_paths[0]).write_bytes(b"unrelated")
+    from core import output_receipt
+    run = worker.run_id if change != "other-run" else "1111111111111111"
+    assert output_receipt.verified(marker, run) == (list(worker.output_paths) if change == "none" else [])

@@ -2255,6 +2255,8 @@ def _save_partial_subtitles(
                 logger.warning("Could not keep partial output recovery: %s", recovery_error)
             else:
                 detail = f"Recovery data: {kept}"
+                task._finished_copy = kept
+                _tell_kept_text(task)
     try:
         log(detail, log_cb)
     except Exception:
@@ -2374,6 +2376,8 @@ def _retry_output_destination(
         return False
     written.failure = None
     written.errors.clear()
+    from . import output_receipt
+    output_receipt.record(getattr(task, "run_id", ""), audio_path, written, written.digests)
     if getattr(task, "_telemetry_recovery", "none") == "none":
         task._telemetry_recovery = "output_relocated"
     log(f"WARN: Could not save some formats at the original destination. Recovered exports saved in {folder}", log_cb)
@@ -2409,7 +2413,11 @@ def _publish_task_outputs(
         # A custom template can omit the source stem entirely.
         kwargs["template"] = "{base}.{ext}"
     try:
-        written = _write_outputs(base, segments_data, audio_path, formats, **kwargs)
+        from .worker_exit import EXIT_FILE_ENV
+        options = kwargs
+        if os.environ.get(EXIT_FILE_ENV):
+            options = dict(kwargs, publication_run=getattr(task, "run_id", ""))
+        written = _write_outputs(base, segments_data, audio_path, formats, **options)
     except _OutputRecoveryError as error:
         if not _is_output_destination_error(error.__cause__):
             raise
@@ -2471,6 +2479,7 @@ def _write_outputs(
     preserve_existing: bool = False,
     template: str | None = None,
     publication_stamp: tuple[int, ...] | None = None,
+    publication_run: str = "",
 ) -> list[str]:
     """Keep the completed transcript if normal output publication fails.
 
@@ -2480,12 +2489,16 @@ def _write_outputs(
     durable recovery location; a recovery file never makes the task a success.
     """
     try:
-        return _write_outputs_impl(
+        written = _write_outputs_impl(
             base, segments_data, audio_path, formats, lang=lang,
             speaker_count=speaker_count, chapters=chapters, audio_end=audio_end,
             audio_track=audio_track, audio_repaired=audio_repaired,
             preserve_existing=preserve_existing, template=template, publication_stamp=publication_stamp,
         )
+        if isinstance(written, _WrittenOutputs) and written.failure is None:
+            from . import output_receipt
+            output_receipt.record(publication_run, audio_path, written, written.digests)
+        return written
     except Exception as error:
         # Per-format failures can wrap the backend's OOM in RuntimeError.
         # Do not allocate another large representation anywhere in that chain.
@@ -3044,6 +3057,8 @@ def _write_outputs_impl(
             write_errors.append(("json", str(last_write_error)))
         if written_sidecar:
             written.append(written_sidecar)
+            if written_sidecar in digests:
+                written.digests[written_sidecar] = digests[written_sidecar]
         if planned and not written:
             last_format, last_detail = write_errors[-1]
             raise RuntimeError(

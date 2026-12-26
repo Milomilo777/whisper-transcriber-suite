@@ -365,7 +365,7 @@ def _end_unstarted(app: Any, task: Any) -> None:
 def _name_kept_text(task: Any) -> None:
     """Say where the finished text of a failed job is, when no checkpoint offers it."""
     path = getattr(task, "kept_text", "")
-    if getattr(task, "status", None) != "error" or not path or not os.path.isfile(path):
+    if getattr(task, "status", None) not in ("error", "cancelled") or not path or not os.path.isfile(path):
         return
     for field in ("error_reason", "recovery_note"):
         text = str(getattr(task, field, "") or "")
@@ -1392,7 +1392,7 @@ class TranscriptionService:
         env[task_settings.SELECTION_ENV] = task_settings.model_selection(getattr(app, "app_config", {}) or {})
         from tempfile import TemporaryDirectory
 
-        from core import worker_exit
+        from core import output_receipt, worker_exit
 
         env.pop(worker_exit.EXIT_FILE_ENV, None)
         exit_dir = None
@@ -1448,12 +1448,13 @@ class TranscriptionService:
         stderr_tail: deque[str] = deque(maxlen=STDERR_TAIL_LINES)
         exit_clue: dict[str, str] = {}
         breadcrumb: dict[str, str] | None = None
+        publication: tuple[str, list[str]] | None = None
         exit_lock = threading.Lock()
 
-        def collect_exit_clue() -> dict[str, str]:
+        def collect_exit_clue() -> dict[str, Any]:
             # Normally the reader sees EOF. The watchdog may beat it when a
             # grandchild inherited stdout. Either can collect the same record.
-            nonlocal breadcrumb
+            nonlocal breadcrumb, publication
             with exit_lock:
                 if breadcrumb is None:
                     breadcrumb = {}
@@ -1461,7 +1462,11 @@ class TranscriptionService:
                         from pathlib import Path
 
                         try:
-                            breadcrumb = worker_exit.read(Path(exit_dir.name) / "exit.json")
+                            marker = Path(exit_dir.name) / "exit.json"
+                            breadcrumb = worker_exit.read(marker)
+                            run = getattr(worker.get("task"), "run_id", "")
+                            if run and worker.get("token") == spawn_token:
+                                publication = run, output_receipt.verified(marker, run, worker["task"].file_path)
                         except Exception:
                             logger.debug("Could not read worker exit breadcrumb", exc_info=True)
                         try:
@@ -1470,7 +1475,10 @@ class TranscriptionService:
                             logger.debug("Could not clean up worker exit breadcrumb", exc_info=True)
                 try:
                     run_id = getattr(worker.get("task"), "run_id", None) if worker.get("token") == spawn_token else None
-                    return worker_exit.combine(breadcrumb, exit_clue, run_id)
+                    result: dict[str, Any] = dict(worker_exit.combine(breadcrumb, exit_clue, run_id))
+                    if publication and publication[0] == run_id and publication[1]:
+                        result["_publication"] = publication
+                    return result
                 except Exception:
                     return exit_clue
 
@@ -1531,6 +1539,11 @@ class TranscriptionService:
             )
             event["_pid"] = process.pid
             event["_worker_id"] = worker["id"]
+            # Check network files on this reader thread, preserving stream
+            # order (in particular, done must precede a subsequent exit).
+            event.pop("_publication", None)
+            if event.get("event") == "done" and isinstance(event.get("outputs"), list):
+                event["_available"] = output_receipt.available(event["outputs"], bool(event.get("no_speech")))
             # Token is set by the worker if WHISPER_WORKER_TOKEN
             # was honoured (audit A4). Parent-side routing uses
             # it when present, falls back to PID otherwise.
@@ -1981,6 +1994,11 @@ class TranscriptionService:
                 row_id = getattr(task, "history_id", 0)
                 check = getattr(history, "can_infer_outputs", None)
                 if row_id and callable(check) and not check(row_id, paths, previous or ()):
+                    return False
+                if row_id and getattr(task, "run_id", ""):
+                    # Neither timestamps nor an empty pre-dispatch snapshot
+                    # identify the writer. Keep the candidate out of outputs.
+                    task._found_outputs = paths
                     return False
                 # finish_task's own fallback derives names from the CONFIG formats only; hand it
                 # the files this task really wrote so history records all of them.
@@ -2813,6 +2831,22 @@ class TranscriptionService:
                                 and not worker["task"].no_speech
                             )
                             partial = event.get("recovery_only") is True
+                            if isinstance(outs, list) and outs and not partial:
+                                from core import output_receipt
+
+                                available = event.get("_available")
+                                if available is None:
+                                    available = output_receipt.available(outs, worker["task"].no_speech)
+                                if not available:
+                                    missing = worker["task"]
+                                    missing.status = "error"
+                                    missing.error_reason = _(
+                                        "The transcript is unavailable. Reconnect the drive and check the output folder."
+                                    )
+                                    missing.recovery_note = missing.error_reason
+                                    app.log(_failed_line(missing, f"{missing.error_reason} {outs}"))
+                                    self.finish_task(worker, keep_status=True)
+                                    continue
                             if (process is not None and worker.get("watchdog_process") is process
                                     and (partial or event.get("cancelled") is True or old_stop_ack)
                                     and not _user_cancelled(worker["task"])
@@ -3003,10 +3037,17 @@ class TranscriptionService:
                             # but before emitting 'done'). If so, treat it as a success so 
                             # the work isn't discarded.
                             lost = worker["task"]
+                            proof = event.get("_publication")
+                            confirmed = bool(proof and proof[0] == getattr(lost, "run_id", "") and proof[1])
+                            if confirmed:
+                                lost.output_paths = proof[1]
+                            lost._found_outputs = []
                             identifiable = getattr(lost, "output_paths", None) or (
                                 getattr(app, "history", None) is not None and getattr(lost, "history_id", 0)
                             )
-                            if identifiable and getattr(lost, "status", None) == "running" and self._are_outputs_complete(lost):
+                            if identifiable and getattr(lost, "status", None) == "running" and (
+                                confirmed or self._are_outputs_complete(lost)
+                            ):
                                 worker["task"].status = "finished"
                                 note = f"Worker exited with code {event.get('return_code')} after writing all outputs"
                                 worker["task"].recovery_note = note
@@ -3033,6 +3074,11 @@ class TranscriptionService:
                                     if is_memory_failure(worker["task"]):
                                         worker["task"].error_reason = OUT_OF_MEMORY_NOTE
                                     worker["task"].recovery_note = f"Transcription worker exited with code {code}"
+                                    if lost._found_outputs:
+                                        found = _("Found files that may belong to this run. Check them before retrying. {paths}",
+                                                  paths=", ".join(lost._found_outputs))
+                                        lost.error_reason = found
+                                        lost.recovery_note = found
                                     if own_exit:
                                         # The process that wrote the checkpoints is gone, so no write can follow.
                                         self._adopt_owned_checkpoint(worker["task"])
@@ -3221,12 +3267,25 @@ class TranscriptionService:
                 "finishing it now", w.get("id", "?"), now - since,
             )
             collect = w.get("collect_exit_clue")
-            self.app.worker_events.put({
+            routing = {
                 "event": "worker_exit", "return_code": process.poll(),
-                **(collect() if collect is not None else w.get("stderr_clue", {})),
                 "_pid": getattr(process, "pid", None), "_worker_id": w.get("id"),
                 "_token": w.get("token"),
-            })
+            }
+
+            def enqueue_exit(event=routing, read=collect, fallback=w.get("stderr_clue", {})):
+                try:
+                    event.update(read() if read is not None else fallback)
+                finally:
+                    self.app.worker_events.put(event)
+
+            # A hung stdout pipe can leave verification to the watchdog.
+            # Never read a transcript on a network drive from the Tk timer.
+            if collect is not None and getattr(w.get("task"), "run_id", ""):
+                from core._threads import safe_thread
+                safe_thread(enqueue_exit, name="verify-worker-exit")
+            else:
+                enqueue_exit()
             w["exit_synthesized"] = True
 
     def _restart_wedged_worker(self, w: dict[str, Any], silent_for: float) -> None:
@@ -3455,6 +3514,8 @@ class TranscriptionService:
             t.recovery_note = ""
             t.error_reason = ""
             t.kept_text = ""
+            t.output_paths = None
+            t.no_speech = False
             t.failed_model = ""
             t.failed_backend = ""
             try:
