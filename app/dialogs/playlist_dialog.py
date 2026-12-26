@@ -93,6 +93,9 @@ class PlaylistDialog(tk.Toplevel):
             ttk.Radiobutton(options, text=label, value=value, variable=self.mode).pack(side="left")
         ttk.Label(options, textvariable=self.space).pack(side="left", padx=6)
         ttk.Checkbutton(line(5), text=_("Auto-transcribe after download"), variable=self.auto).pack(side="left")
+        self.captions = tk.BooleanVar(self, False)
+        ttk.Checkbutton(line(6), text=_("Use the video’s own subtitles when available (skip the download)"),
+                        variable=self.captions).pack(side="left")
         actions = line(7)
         ttk.Label(actions, textvariable=self.count).pack(side="left")
         self.add = ttk.Button(actions, text=_("Add to queue"), style="Accent.TButton",
@@ -214,6 +217,8 @@ class PlaylistDialog(tk.Toplevel):
             return
         entries = [self.entries[i] for i in sorted(self.selected)]
         mode, auto = self.mode.get(), self.auto.get()
+        captions = self.captions.get()
+        formats = tuple(app.app_config.get("output_formats") or ["srt"])
         output = app.output_format_var.get()
         if mode == "Audio":
             output = output if output in ("mp3", "m4a", "aac", "opus", "flac", "wav") else "mp3"
@@ -235,6 +240,7 @@ class PlaylistDialog(tk.Toplevel):
             if app.download_service.enqueue_entries(
                 entries, mode=mode, output=output, folder=folder, rate=rate,
                 auto_transcribe=auto, language=language, translate=translate,
+                captions_first=captions, caption_formats=formats,
             ):
                 self.destroy()
 

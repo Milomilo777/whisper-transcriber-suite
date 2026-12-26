@@ -70,3 +70,19 @@ def downloaded(history: HistoryDB, entries: list[Entry]) -> set[VideoKey]:
                 done.add(key)
                 break
     return done
+
+
+def manual_track(tracks: dict[str, str], spoken: str | None, translate: bool) -> str:
+    """Never substitute another language or a machine-generated translation."""
+    import re
+    from app.domain.languages import lang_code_matches
+
+    choices = [key for key, kind in tracks.items()
+               if kind == "manual" and re.fullmatch(r"[a-zA-Z]{2,3}(?:-[a-zA-Z0-9]+)*", key)]
+    wanted = "en" if translate else spoken
+    if not wanted:
+        return choices[0] if len(choices) == 1 else ""
+    if wanted in choices:
+        return wanted
+    return next((code for code in choices if lang_code_matches(wanted, code)
+                 or lang_code_matches(code, wanted)), "")

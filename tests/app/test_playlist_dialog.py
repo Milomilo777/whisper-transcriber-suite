@@ -33,6 +33,7 @@ def test_picker_filters_without_losing_selection(tmp_path):
         print("picker ms", (time.perf_counter() - start)*1000)
         assert len(dialog.tree.get_children()) == 500
         assert not dialog.selected and dialog.mode.get() == "Audio" and dialog.auto.get()
+        assert not dialog.captions.get()
         dialog.search.set("Shorts")
         assert len(dialog.tree.get_children()) == 250
         dialog.select_all()

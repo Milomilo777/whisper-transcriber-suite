@@ -652,7 +652,8 @@ def build_subtitle_command(
     command += ["--newline", *_YT_DLP_UTF8_ARGS]
     command.extend(js_runtime_args or [])
     command.extend(_cookies_from_browser_args(cookies_from_browser))
-    if getattr(task, "caption_only", False):
+    manual_only = getattr(task, "captions_first", False)
+    if getattr(task, "caption_only", False) or manual_only:
         # Count actual videos in this fetch, independent of how many tracks
         # each has. Keep normal file announcements and disable simulation.
         command.extend(["--print=video:wts-caption-id:%(id)j", "--no-simulate", "--no-quiet"])
@@ -660,7 +661,7 @@ def build_subtitle_command(
         command.extend(["--sub-format", "vtt/srt"])
     command.extend([
         "--skip-download",
-        "--write-auto-subs",
+        *([] if manual_only else ["--write-auto-subs"]),
         "--write-subs",
         "--sub-langs",
         sub_langs,
@@ -2629,6 +2630,7 @@ class DownloadService:
     def enqueue_entries(
         self, entries: list[Entry], *, mode: str, output: str, folder: str, rate: int,
         auto_transcribe: bool, language: str | None, translate: bool,
+        captions_first: bool = False, caption_formats: tuple[str, ...] = ("srt",),
     ) -> bool:
         """Append a single, explicit picker snapshot. Never consult the current link or formats."""
         from app.domain.tasks import VideoDownloadTask
@@ -2654,6 +2656,9 @@ class DownloadService:
             )
             task.video_key = entry.site, entry.id
             task.from_playlist = True
+            task.captions_first = captions_first
+            if captions_first:
+                task.format_info.update(caption_formats=caption_formats, caption_video_id=entry.id)
             task.auto_transcribe = auto_transcribe
             task.transcribe_language = language
             task.translate_to_english = translate
@@ -3001,6 +3006,15 @@ class DownloadService:
                 return
             if self._refused_offline(task, my_gen):
                 return
+
+            if getattr(task, "captions_first", False):
+                if self._try_playlist_captions(task, my_gen) or _superseded() or task.paused:
+                    return
+                if task.cancelled:
+                    self._post_terminal("done", task, "cancelled", my_gen)
+                    return
+                if self._refused_offline(task, my_gen):
+                    return
 
             if task.subtitles_enabled and not task.cancelled:
                 reported_cancel = self._subtitle_phase(task, run_generation=my_gen)
@@ -3850,7 +3864,8 @@ class DownloadService:
             app.download_events.put(("log", task, _missing_notice(task, missing)))
         if getattr(task, "caption_only", False):
             task.missing_parts = missing
-        if getattr(task, "caption_only", False) and not sub_rc and not _stop_requested(task, run_generation):
+        verify_id = getattr(task, "caption_only", False) or getattr(task, "captions_first", False)
+        if verify_id and not sub_rc and not _stop_requested(task, run_generation):
             expected = task.format_info.get("caption_video_id")
             if len(video_ids) > 1:
                 raise DownloadRefused(_("This link opens several videos. Paste a link to one video."))
@@ -4018,7 +4033,35 @@ class DownloadService:
             self._subtitle_note(task, _("no captions available"), run_generation)
         return False
 
-    def _run_caption_only_task(self, task: "VideoDownloadTask", run_generation: int | None = None) -> None:
+    def _try_playlist_captions(self, task: VideoDownloadTask, generation: int) -> bool:
+        """Skip speech only when a usable human track was actually saved."""
+        from app.services.format_service import caption_lang_map, probe_video, video_language
+        from app.services.playlist_service import manual_track
+
+        if not getattr(task, "captions_first", False) or not task.video_key:
+            return False
+        try:
+            probe = probe_video(self.app, task.url, [])
+            if probe.returncode or _launch_stopped(task, generation):
+                return False
+            info = json.loads(probe.stdout)
+            if (not isinstance(info, dict) or "entries" in info
+                    or str(info.get("id")) != task.video_key[1]):
+                return False
+            code = manual_track(caption_lang_map(info), task.transcribe_language or video_language(info),
+                                task.translate_to_english)
+            if not code or _launch_stopped(task, generation):
+                return False
+            self._run_caption_only_task(task, generation, manual_code=code)
+            return task.caption_only
+        except Exception:
+            # A broken optional lookup or unusable track must not cost the user their transcript.
+            logger.info("Could not use the video's subtitles", exc_info=True)
+            return task.caption_only
+
+    def _run_caption_only_task(
+        self, task: VideoDownloadTask, run_generation: int | None = None, *, manual_code: str = "",
+    ) -> None:
         """"Use captions instead" shortcut: fetch only the existing captions
         and convert them to the transcript formats chosen in Advanced
         settings ('output_formats'). Never downloads media and never
@@ -4032,7 +4075,7 @@ class DownloadService:
         through to a media phase.
         """
         app = self.app
-        sub_lang = self.resolve_subtitle_lang(task)
+        sub_lang = manual_code or self.resolve_subtitle_lang(task)
         if not sub_lang:
             self._subtitle_status(task, _("no language detected"), run_generation)
             self._post_terminal(
@@ -4073,6 +4116,8 @@ class DownloadService:
             self._subtitle_status(task, pgettext("subtitles", "paused"), run_generation)
             return
 
+        if manual_code and (not wrote_files or sub_rc):
+            return
         if not wrote_files:
             # The reason goes to the log and the history in English; the
             # status line shows it in the interface language.
@@ -4093,7 +4138,11 @@ class DownloadService:
 
         try:
             segments = _convert.parse_to_segments(caption_path)
+            if manual_code and not segments:
+                return
         except _convert.ConvertError as e:
+            if manual_code:
+                return
             # parse_to_segments reads and parses the caption file, so a
             # pause+resume can take the task over while it runs -- the
             # generation check above is stale by now. A newer run owns all
@@ -4192,6 +4241,14 @@ class DownloadService:
                            "transcription run to produce these): " + ", ".join(skipped)),
             ))
 
+        if manual_code:
+            if not written or skipped or failures:
+                return
+            task.caption_only = True
+            task.caption_kind = "manual"
+            task.subtitle_lang = manual_code
+            task.caption_langs = {manual_code: "manual"}
+            task.format_label = f"Captions only ({manual_code})"
         if failures:
             self._subtitle_status(task, _("conversion failed"), run_generation)
             self._post_terminal("error", task, "Caption conversion failed for " + ", ".join(failures),

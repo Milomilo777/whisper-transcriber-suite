@@ -7490,6 +7490,7 @@ class App(tk.Tk):
             copy.subtitle_files = dict(getattr(task, "subtitle_files", {}))
         copy.video_key = getattr(task, "video_key", None)
         copy.from_playlist = getattr(task, "from_playlist", False)
+        copy.captions_first = getattr(task, "captions_first", False)
         copy.transcribe_language = getattr(task, "transcribe_language", None)
         copy.audio_language = getattr(task, "audio_language", None)
         copy.auto_transcribe = getattr(task, "auto_transcribe", None)

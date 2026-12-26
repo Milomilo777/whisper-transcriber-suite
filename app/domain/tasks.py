@@ -154,6 +154,7 @@ class VideoDownloadTask:
         self.auto_transcribe: bool | None = None
         self.video_key: tuple[str, str] | None = None
         self.from_playlist = False
+        self.captions_first = False
         self.playlist_hold: object | None = None
         # "Make subtitled video": the download always hands off to a
         # transcription, whose SRT is then burned into <title>-subbed.mp4
