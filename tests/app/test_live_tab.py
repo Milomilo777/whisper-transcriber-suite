@@ -105,6 +105,38 @@ def test_tab_builds_and_starts_idle(built):
     assert "Idle" in built.live_status_var.get()
 
 
+@pytest.mark.parametrize("rtl", [False, True])
+def test_late_gap_fits_expanded_short_tab(app, root, rtl, request, monkeypatch):
+    from app import rtl_layout
+    from app.widgets.tabs import fit_or_scroll
+
+    previous = root.tk.call("tk", "scaling")
+    request.addfinalizer(lambda: root.tk.call("tk", "scaling", previous))
+    root.tk.call("tk", "scaling", 2.)
+    root.geometry("960x510")
+    app.app_config["live_more_options_open"] = True
+    inner = fit_or_scroll(root)
+    live_tab.build_live_tab(app, inner)
+    root.deiconify()
+    wait_for_scan(root, app)
+    monkeypatch.setattr(rtl_layout, "active", lambda: rtl)
+    rtl_layout.mirror_tree(inner)
+    assert rtl_layout.mirrored(app.live_gap_label.master) == rtl
+    app.live_accurate_btn.grid()
+    app.live_end_share.pack(side="left")
+    root.update_idletasks()
+    inner.refit()
+    root.update_idletasks()
+    live_tab._show_capture_gap(app, types.SimpleNamespace(
+        fallback_mic_name="صدای‌من USB" if rtl else "USB Audio 01", gap_detected=True))
+    root.update_idletasks()
+    info = app.live_gap_label.grid_info()
+    assert int(info["column"]) == int(rtl)
+    assert info["sticky"] == ("e" if rtl else "w")
+    assert inner.winfo_height() >= inner.winfo_reqheight()
+    assert app.live_text.winfo_height() >= app.live_text.winfo_reqheight()
+
+
 def test_tab_asks_for_less_height_than_the_smallest_window(built):
     """The Save / Copy / Clear row sat below the fold at the default window size: the tab
     asked for more height than fit, so it scrolled. The transcript box grows with the window
