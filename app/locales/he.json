@@ -2316,6 +2316,9 @@
     ],
     "Using system microphone: {name}": "נעשה שימוש במיקרופון של המערכת: {name}",
     "Could not save the download queue. Retrying.": "שמירת תור ההורדות נכשלה. מתבצע ניסיון נוסף.",
-    "This file is not complete yet. Try again later.": "הקובץ הזה עדיין לא שלם. נסו שוב מאוחר יותר."
+    "This file is not complete yet. Try again later.": "הקובץ הזה עדיין לא שלם. נסו שוב מאוחר יותר.",
+    "Slow connection or busy server. Still trying…": "החיבור איטי או שהשרת עמוס. הניסיונות נמשכים…",
+    "Try another model or download host, or update the app.": "אפשר לנסות מודל אחר או שרת הורדה אחר, או לעדכן את היישום.",
+    "The download failed verification. Try another network or host.": "הקובץ שהורד לא עבר את הבדיקה. כדאי לנסות רשת אחרת או שרת אחר."
   }
 }

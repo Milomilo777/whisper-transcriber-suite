@@ -2252,6 +2252,9 @@
     ],
     "Using system microphone: {name}": "Használt rendszermikrofon: {name}",
     "Could not save the download queue. Retrying.": "Nem sikerült menteni a letöltési sort. Újrapróbálkozás folyamatban.",
-    "This file is not complete yet. Try again later.": "Ez a fájl még nem teljes. Próbálja újra később."
+    "This file is not complete yet. Try again later.": "Ez a fájl még nem teljes. Próbálja újra később.",
+    "Slow connection or busy server. Still trying…": "Lassú a kapcsolat, vagy túlterhelt a kiszolgáló. A próbálkozás folytatódik…",
+    "Try another model or download host, or update the app.": "Próbáljon ki másik modellt vagy letöltési kiszolgálót, vagy frissítse az alkalmazást.",
+    "The download failed verification. Try another network or host.": "A letöltött fájl nem ment át az ellenőrzésen. Próbálkozzon másik hálózattal vagy kiszolgálóval."
   }
 }

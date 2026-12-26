@@ -1978,7 +1978,7 @@ def test_r3_attack_kill_after_hash_before_rename_resumes(tmp_path):
     assert (tmp_path / "model" / "model.bin").read_bytes() == PAYLOAD
 
 
-def test_r3_cancel_during_blocked_connect_waits_for_connect_return(tmp_path, monkeypatch):
+def test_r3_cancel_during_blocked_connect_returns_before_connect(tmp_path, monkeypatch):
     entered = threading.Event()
     release = threading.Event()
     cancel = threading.Event()
@@ -1986,7 +1986,10 @@ def test_r3_cancel_during_blocked_connect_waits_for_connect_return(tmp_path, mon
     results = []
     errors = []
 
+    connecting = []
+
     def blocked(*args, **kwargs):
+        connecting.append(threading.current_thread())
         entered.set()
         assert release.wait(HANG_TIMEOUT)
         return connect(*args, **kwargs)
@@ -2004,11 +2007,15 @@ def test_r3_cancel_during_blocked_connect_waits_for_connect_return(tmp_path, mon
         try:
             assert entered.wait(HANG_TIMEOUT)
             cancel.set()
-            worker.join(0.1)
-            assert worker.is_alive(), "connect unexpectedly became cancellable; update this limitation test"
+            worker.join(1)
+            assert not worker.is_alive(), "Cancel waited for connection setup"
         finally:
             release.set()
             worker.join(HANG_TIMEOUT)
+            for helper in connecting:
+                helper.join(HANG_TIMEOUT)
+                assert not helper.is_alive()
+        assert not server.heads and not server.gets
         assert not worker.is_alive() and not errors
         assert results == [False]
         assert not (tmp_path / "model.bin").exists()

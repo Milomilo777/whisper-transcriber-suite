@@ -2252,6 +2252,9 @@
     ],
     "Using system microphone: {name}": "সিস্টেমের মাইক্রোফোন ব্যবহার করা হচ্ছে: {name}",
     "Could not save the download queue. Retrying.": "ডাউনলোডের সারি সংরক্ষণ করা যায়নি। আবার চেষ্টা করা হচ্ছে।",
-    "This file is not complete yet. Try again later.": "এই ফাইলটি এখনও সম্পূর্ণ হয়নি। পরে আবার চেষ্টা করুন।"
+    "This file is not complete yet. Try again later.": "এই ফাইলটি এখনও সম্পূর্ণ হয়নি। পরে আবার চেষ্টা করুন।",
+    "Slow connection or busy server. Still trying…": "সংযোগ ধীর অথবা সার্ভার ব্যস্ত। এখনও চেষ্টা চলছে…",
+    "Try another model or download host, or update the app.": "অন্য কোনো মডেল বা ডাউনলোড সার্ভার ব্যবহার করে দেখুন অথবা অ্যাপটি আপডেট করুন।",
+    "The download failed verification. Try another network or host.": "ডাউনলোড করা ফাইলটি যাচাই করা যায়নি। অন্য নেটওয়ার্ক বা সার্ভার ব্যবহার করে দেখুন।"
   }
 }

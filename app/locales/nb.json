@@ -2252,6 +2252,9 @@
     ],
     "Using system microphone: {name}": "Bruker systemets mikrofon: {name}",
     "Could not save the download queue. Retrying.": "Kunne ikke lagre nedlastingskøen. Prøver på nytt.",
-    "This file is not complete yet. Try again later.": "Denne filen er ikke fullstendig ennå. Prøv igjen senere."
+    "This file is not complete yet. Try again later.": "Denne filen er ikke fullstendig ennå. Prøv igjen senere.",
+    "Slow connection or busy server. Still trying…": "Tilkoblingen er treg, eller serveren er opptatt. Prøver fortsatt…",
+    "Try another model or download host, or update the app.": "Prøv en annen modell eller nedlastingsserver, eller oppdater appen.",
+    "The download failed verification. Try another network or host.": "Den nedlastede filen besto ikke kontrollen. Prøv et annet nettverk eller en annen server."
   }
 }

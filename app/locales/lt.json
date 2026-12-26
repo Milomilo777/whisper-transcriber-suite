@@ -2316,6 +2316,9 @@
     ],
     "Using system microphone: {name}": "Naudojamas sistemos mikrofonas: {name}",
     "Could not save the download queue. Retrying.": "Nepavyko išsaugoti atsisiuntimų eilės. Bandoma dar kartą.",
-    "This file is not complete yet. Try again later.": "Šis failas dar neužbaigtas. Bandykite vėliau dar kartą."
+    "This file is not complete yet. Try again later.": "Šis failas dar neužbaigtas. Bandykite vėliau dar kartą.",
+    "Slow connection or busy server. Still trying…": "Ryšys lėtas arba serveris užimtas. Vis dar bandoma…",
+    "Try another model or download host, or update the app.": "Išbandykite kitą modelį ar atsisiuntimo serverį arba atnaujinkite programėlę.",
+    "The download failed verification. Try another network or host.": "Atsisiųstas failas neatitiko patikros reikalavimų. Išbandykite kitą tinklą arba serverį."
   }
 }

@@ -2252,6 +2252,9 @@
     ],
     "Using system microphone: {name}": "در حال استفاده از میکروفون سیستم: {name}",
     "Could not save the download queue. Retrying.": "صف دانلود ذخیره نشد. برنامه دوباره تلاش می‌کند.",
-    "This file is not complete yet. Try again later.": "این فایل هنوز کامل نیست. بعداً دوباره امتحان کنید."
+    "This file is not complete yet. Try again later.": "این فایل هنوز کامل نیست. بعداً دوباره امتحان کنید.",
+    "Slow connection or busy server. Still trying…": "اتصال کند است یا سرور مشغول است. تلاش همچنان ادامه دارد…",
+    "Try another model or download host, or update the app.": "مدل یا سرور دانلود دیگری را امتحان کنید یا برنامه را به‌روزرسانی کنید.",
+    "The download failed verification. Try another network or host.": "فایل دانلودشده تأیید نشد. شبکه یا سرور دیگری را امتحان کنید."
   }
 }

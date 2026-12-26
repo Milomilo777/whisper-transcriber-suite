@@ -555,6 +555,28 @@ def _sweep_private_parts(path: Path) -> None:
             continue
 
 
+def _local_prefix(path: Path, before: os.stat_result) -> bool:
+    """Only trust single-link counts on known local volumes, never SMB."""
+    from .paths import keeps_file_identity
+
+    try:
+        resolved = path.resolve(strict=True)
+        if sys.platform == "linux":
+            # Includes mounted ext4 volumes outside the system/home drive.
+            local = Path(f"/sys/dev/block/{os.major(before.st_dev)}:{os.minor(before.st_dev)}").exists()
+        elif sys.platform == "darwin":
+            local = bool(os.statvfs(resolved).f_flag & 0x1000)  # MNT_LOCAL
+        else:
+            local = os.name == "nt" and keeps_file_identity(str(resolved))
+        if local:
+            with _open_partial_reader(path) as reader:
+                opened = os.fstat(reader.fileno())
+                return opened.st_nlink == 1 and _stat_fingerprint(opened) == _stat_fingerprint(before)
+    except OSError:
+        pass
+    return False
+
+
 def prepare_part(path: Path, offset: int, *,
                  check_cancel: Callable[[], None] = lambda: None) -> tuple[int, int] | None:
     """Detach an existing prefix before network I/O; link counts may lie."""
@@ -569,7 +591,14 @@ def prepare_part(path: Path, offset: int, *,
         return None
     identity = _part_identity(before)
     original = (*identity, before.st_size, before.st_mtime_ns)
-    _check_free_space(path.parent, offset)
+    try:
+        _check_free_space(path.parent, offset)
+    except DownloadError:
+        # Append only, never truncate an existing suffix. open_part rechecks
+        # the handle and path before writing. The final digest is mandatory.
+        if offset == before.st_size and _local_prefix(path, before):
+            return identity
+        raise
     scratch = Path(tempfile.mkdtemp(prefix=f".{path.name[:64]}.private-", dir=path.parent))
     created = _plain_dir_stat(scratch)
     snapshot, previous = scratch / "prefix", scratch / "previous"
@@ -662,7 +691,7 @@ def prepare_part(path: Path, offset: int, *,
 @contextlib.contextmanager
 def open_part(path: Path, offset: int, *,
               prepared: tuple[int, int] | None = None) -> Generator[BinaryIO, None, None]:
-    """Write only a freshly owned inode, never a preexisting file's bytes."""
+    """Recheck the prepared identity and length before appending."""
     identity = prepared if prepared is not None else prepare_part(path, offset)
     with open(path, "r+b" if identity is not None else "x+b") as stream:
         opened = os.fstat(stream.fileno())
@@ -674,8 +703,9 @@ def open_part(path: Path, offset: int, *,
             raise PartIdentityError("The prepared partial reports a different file identity.")
         if opened_identity != _part_identity(current):
             raise PartIdentityError("The partial file handle and path report different identities.")
+        if opened.st_size != offset:
+            raise DownloadError("The saved partial changed before it could be written.")
         stream.seek(offset)
-        stream.truncate()
         yield stream
 
 

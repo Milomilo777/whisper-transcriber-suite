@@ -947,8 +947,14 @@ def _download_via_huggingface(
             status_cb(f"Downloading '{ref}' ...")
         _notify(progress_cb, phase="download", status=f"Downloading {ref}...",
                 percent=0, detail=ref)
-        ok = model_download.ModelDownloader().download(
-            ref, model_path, manifest_entry, cancel_event=cancel_event)
+        downloader = model_download.ModelDownloader()
+        downloader.on_retry = lambda slow: _notify(progress_cb, phase="download", retrying=slow)
+        try:
+            ok = downloader.download(ref, model_path, manifest_entry, cancel_event=cancel_event)
+        except Exception:
+            _notify(progress_cb, phase="download", failed_host=downloader.last_host,
+                    http_status=downloader.http_status)
+            raise
         if ok:
             if status_cb:
                 status_cb("Model downloaded.")

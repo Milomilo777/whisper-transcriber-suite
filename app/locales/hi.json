@@ -2252,6 +2252,9 @@
     ],
     "Using system microphone: {name}": "सिस्टम के माइक्रोफ़ोन का इस्तेमाल हो रहा है: {name}",
     "Could not save the download queue. Retrying.": "डाउनलोड की कतार सहेजी नहीं जा सकी। फिर से कोशिश हो रही है।",
-    "This file is not complete yet. Try again later.": "यह फ़ाइल अभी पूरी नहीं है। बाद में फिर कोशिश करें।"
+    "This file is not complete yet. Try again later.": "यह फ़ाइल अभी पूरी नहीं है। बाद में फिर कोशिश करें।",
+    "Slow connection or busy server. Still trying…": "कनेक्शन धीमा है या सर्वर व्यस्त है। कोशिश जारी है…",
+    "Try another model or download host, or update the app.": "कोई दूसरा मॉडल या डाउनलोड सर्वर आज़माएँ या ऐप अपडेट करें।",
+    "The download failed verification. Try another network or host.": "डाउनलोड की गई फ़ाइल का सत्यापन विफल रहा। कोई दूसरा नेटवर्क या सर्वर आज़माएँ।"
   }
 }

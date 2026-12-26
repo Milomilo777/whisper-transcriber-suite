@@ -2188,6 +2188,9 @@
     ],
     "Using system microphone: {name}": "システムのマイクを使用中：{name}",
     "Could not save the download queue. Retrying.": "ダウンロードキューを保存できませんでした。再試行中です。",
-    "This file is not complete yet. Try again later.": "このファイルはまだ完全ではありません。後でもう一度お試しください。"
+    "This file is not complete yet. Try again later.": "このファイルはまだ完全ではありません。後でもう一度お試しください。",
+    "Slow connection or busy server. Still trying…": "接続が遅いか、サーバーが混み合っています。引き続き試行しています…",
+    "Try another model or download host, or update the app.": "別のモデルやダウンロード元のサーバーを試すか、アプリを更新してください。",
+    "The download failed verification. Try another network or host.": "ダウンロードしたファイルの検証に失敗しました。別のネットワークまたはサーバーをお試しください。"
   }
 }

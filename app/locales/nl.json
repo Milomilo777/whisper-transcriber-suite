@@ -2252,6 +2252,9 @@
     ],
     "Using system microphone: {name}": "Systeemmicrofoon in gebruik: {name}",
     "Could not save the download queue. Retrying.": "Kon de downloadwachtrij niet opslaan. Bezig met een nieuwe poging.",
-    "This file is not complete yet. Try again later.": "Dit bestand is nog niet compleet. Probeer het later opnieuw."
+    "This file is not complete yet. Try again later.": "Dit bestand is nog niet compleet. Probeer het later opnieuw.",
+    "Slow connection or busy server. Still trying…": "De verbinding is traag of de server is bezet. We blijven het proberen…",
+    "Try another model or download host, or update the app.": "Probeer een ander model of een andere downloadserver, of werk de app bij.",
+    "The download failed verification. Try another network or host.": "Het gedownloade bestand is niet door de controle gekomen. Probeer een ander netwerk of een andere server."
   }
 }

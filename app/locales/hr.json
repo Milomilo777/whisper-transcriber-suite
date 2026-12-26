@@ -2316,6 +2316,9 @@
     ],
     "Using system microphone: {name}": "Upotrebljava se mikrofon sustava: {name}",
     "Could not save the download queue. Retrying.": "Red preuzimanja nije spremljen. Ponovni pokušaj je u tijeku.",
-    "This file is not complete yet. Try again later.": "Ova datoteka još nije potpuna. Pokušajte ponovno kasnije."
+    "This file is not complete yet. Try again later.": "Ova datoteka još nije potpuna. Pokušajte ponovno kasnije.",
+    "Slow connection or busy server. Still trying…": "Veza je spora ili je poslužitelj zauzet. Pokušaji se nastavljaju…",
+    "Try another model or download host, or update the app.": "Isprobajte drugi model ili poslužitelj za preuzimanje ili ažurirajte aplikaciju.",
+    "The download failed verification. Try another network or host.": "Preuzeta datoteka nije prošla provjeru. Pokušajte s drugom mrežom ili drugim poslužiteljem."
   }
 }

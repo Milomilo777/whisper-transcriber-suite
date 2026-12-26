@@ -2188,6 +2188,9 @@
     ],
     "Using system microphone: {name}": "Menggunakan mikrofon sistem: {name}",
     "Could not save the download queue. Retrying.": "Antrean unduhan gagal disimpan. Sedang mencoba lagi.",
-    "This file is not complete yet. Try again later.": "File ini belum lengkap. Coba lagi nanti."
+    "This file is not complete yet. Try again later.": "File ini belum lengkap. Coba lagi nanti.",
+    "Slow connection or busy server. Still trying…": "Koneksi lambat atau server sibuk. Masih mencoba…",
+    "Try another model or download host, or update the app.": "Coba model atau server unduhan lain, atau perbarui aplikasi.",
+    "The download failed verification. Try another network or host.": "File yang diunduh tidak lolos verifikasi. Coba jaringan atau server lain."
   }
 }

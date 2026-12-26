@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import contextlib
+import email.utils
 import hashlib
 import http.client
 import io
@@ -18,6 +19,7 @@ import time
 import urllib.error
 import urllib.parse
 import urllib.request
+from concurrent.futures import Future, wait
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Callable, Iterator
@@ -328,10 +330,20 @@ def _check_cancel(event: threading.Event | None) -> None:
         raise _Cancelled
 
 
+def _retry_after(error: urllib.error.HTTPError) -> float:
+    value = (error.headers or {}).get("Retry-After", "").strip()
+    try:
+        seconds = int(value) if value.isdecimal() else email.utils.parsedate_to_datetime(value).timestamp() - time.time()
+        return max(0, min(60, seconds))
+    except (ValueError, TypeError, OverflowError, OSError):
+        return 0
+
+
 class _MinimumRate:
     """Measure payload across reconnects; allow two minutes to establish a rate."""
 
     def __init__(self, clock: Callable[[], float]):
+        self.observe: Callable[[float, int], None] | None = None
         self.clock = clock
         self.started = clock()
         self.received = 0
@@ -339,6 +351,8 @@ class _MinimumRate:
     def check(self) -> None:
         now = self.clock()
         elapsed = now - self.started
+        if self.observe:
+            self.observe(elapsed, self.received)
         if elapsed >= _RATE_WINDOW:
             if self.received < _MINIMUM_RATE * elapsed:
                 raise _HostUnavailable("repeated download stalls")
@@ -421,6 +435,30 @@ class ModelDownloader:
         self.unavailable: set[str] = set()
         self.tried: list[str] = []
         self.preferred: str | None = None
+        self.retrying = threading.Event()
+        self.on_retry: Callable[[bool], None] | None = None
+        self.last_host = "-"
+        self.http_status: int | None = None
+        self._resume_at: dict[str, tuple[float, int | None]] = {}
+        self._idle_until = float("inf")
+
+    def _notice(self, slow: bool = True) -> None:
+        if self.retrying.is_set() != slow:
+            if slow:
+                self.retrying.set()
+            else:
+                self.retrying.clear()
+            if self.on_retry:
+                self.on_retry(slow)
+
+    def _observe(self, elapsed: float, received: int) -> None:
+        left = self._idle_until - time.monotonic()
+        if left <= 0:
+            raise _HostUnavailable("repeated download stalls")
+        if left <= 48 or (elapsed >= 12 and received < elapsed * _MINIMUM_RATE):
+            self._notice()
+        elif received >= _MINIMUM_RATE and received >= elapsed * _MINIMUM_RATE:
+            self._notice(False)
 
     def _open(self, url: str, headers: dict[str, str], cancel: threading.Event | None,
               *, probe: bool = False) -> Any:
@@ -443,6 +481,9 @@ class ModelDownloader:
             def connect_or_unavailable():
                 try:
                     connect()
+                    _check_cancel(cancel)
+                    if (deadline is not None and time.monotonic() >= deadline) or time.monotonic() >= self._idle_until:
+                        raise _HostUnavailable("repeated download stalls")
                 except (OSError, http.client.HTTPException) as exc:
                     # Only connection/TLS setup failures discard this host at once.
                     raise _HostUnavailable(self._cause(exc)) from None
@@ -463,7 +504,32 @@ class ModelDownloader:
         req = urllib.request.Request(url, headers={
             "User-Agent": "WhisperTranscriberSuite", "Accept-Encoding": "identity", **headers,
         }, method="HEAD" if probe else "GET")
-        return opener.open(req, timeout=timeout if probe else min(30, self.stall_timeout))
+        # DNS and TLS setup can block beyond a socket timeout. Only this
+        # helper owns a late response, never the partial or its write lock.
+        pending: Future[Any] = Future()
+
+        def request() -> None:
+            try:
+                pending.set_result(opener.open(req, timeout=timeout if probe else min(30, self.stall_timeout)))
+            except BaseException as exc:
+                pending.set_exception(exc)
+
+        def discard(future: Future[Any]) -> None:
+            response = future.exception() or future.result()
+            if close := getattr(response, "close", None):
+                close()
+
+        threading.Thread(target=request, daemon=True, name="model-connect").start()
+        try:
+            while not wait([pending], timeout=0.1).done:
+                _check_cancel(cancel)
+                if deadline is not None and time.monotonic() >= deadline:
+                    raise _Stalled("model probe timed out")
+                self._observe(0, 0)
+        except BaseException:
+            pending.add_done_callback(discard)
+            raise
+        return pending.result()
 
     @staticmethod
     def _url(host: str, repo: str, commit: str, name: str) -> str:
@@ -478,6 +544,9 @@ class ModelDownloader:
                 pass
         except urllib.error.HTTPError as exc:
             exc.close()
+            if exc.code in (429, 503) and (delay := _retry_after(exc)):
+                self._resume_at[host] = (time.monotonic() + delay, exc.code)
+                self._notice()
             # A failed HEAD only changes priority; GET remains authoritative.
             self.probed[host] = exc.code in (405, 501)
         except (urllib.error.URLError, OSError, http.client.HTTPException, _HostUnavailable):
@@ -491,6 +560,8 @@ class ModelDownloader:
         deferred = []
         ordered = ([self.preferred] if self.preferred else []) + hosts
         for host in dict.fromkeys(ordered):
+            if time.monotonic() >= self._idle_until:
+                return
             if host in self.unavailable:
                 continue
             if self._probe(host, self._url(host, repo, commit, name), cancel):
@@ -525,6 +596,7 @@ class ModelDownloader:
         identity = verified._part_identity(part_info) if part_info is not None else None
         prepared = self._prepared_parts.get(part)
         started = self._rate_clock()
+        idle_started = time.monotonic()
         try:
             if prepared is not None and prepared == identity:
                 # SMB directory metadata can still describe a replaced path.
@@ -553,6 +625,7 @@ class ModelDownloader:
         finally:
             if self._rate is not None:
                 # Local copying and file-lock waits are not network stalls.
+                self._idle_until += max(0.0, time.monotonic() - idle_started)
                 self._rate.started += max(0.0, self._rate_clock() - started)
         return offset, prepared
 
@@ -577,7 +650,7 @@ class ModelDownloader:
         target = part
         try:
             with self._open(url, headers, cancel) as response:
-                status = response.status
+                self.http_status = status = response.status
                 if status == 206:
                     match = _RANGE.fullmatch(response.headers.get("Content-Range", ""))
                     if not match or tuple(map(int, match.groups())) != (offset, info.size - 1, info.size):
@@ -635,7 +708,9 @@ class ModelDownloader:
             finally:
                 # Storage/lock waits are not evidence of a stalled mirror.
                 # Shift rather than reset: preserve time already spent reading.
-                response.download_reader.last_byte += max(0.0, time.monotonic() - idle_started)
+                local = max(0.0, time.monotonic() - idle_started)
+                response.download_reader.last_byte += local
+                self._idle_until += local
                 if self._rate is not None:
                     self._rate.started += max(0.0, self._rate_clock() - rate_started)
 
@@ -656,6 +731,7 @@ class ModelDownloader:
                 if not chunk:
                     break
                 response.download_reader.last_byte = time.monotonic()
+                self._idle_until = time.monotonic() + 60
                 if done + len(chunk) > info.size:
                     raise _HostUnavailable("server sent more bytes than the pinned size", reject_bytes=True)
                 if self._rate is not None:
@@ -689,11 +765,14 @@ class ModelDownloader:
         stalls = restarts = failures = 0
         highest = part.stat().st_size if part.exists() else 0
         self._rate = _MinimumRate(self._rate_clock)
+        self._rate.observe = self._observe
         # Adapted from Ollama (https://github.com/ollama/ollama/blob/main/server/download.go) —
         # retained partials, a 30-second idle watchdog, and stalls outside the backoff budget.
         while True:
             _check_cancel(cancel)
             self._rate.check()
+            retry_after = 0
+            self.http_status = None
             try:
                 if fresh:
                     return self._fetch(url, part, info, cancel, fresh=True)
@@ -701,12 +780,15 @@ class ModelDownloader:
                     return self._fetch(url, part, info, cancel, restart=True)
                 return self._fetch(url, part, info, cancel)
             except _Stalled:
+                self._notice()
                 stalls += 1
                 if stalls >= self.max_stalls:
                     raise _HostUnavailable("repeated download stalls") from None
                 continue
             except urllib.error.HTTPError as exc:
                 exc.close()
+                self.http_status = exc.code
+                retry_after = _retry_after(exc)
                 if exc.code == 416 and restarts == 0:
                     restarts += 1
                     continue
@@ -726,8 +808,13 @@ class ModelDownloader:
             delay = next(retries, None)
             if delay is None:
                 raise _HostUnavailable(cause)
+            self._notice()
+            delay = max(delay, retry_after)
+            left = self._idle_until - time.monotonic()
+            if delay > left:
+                raise _HostUnavailable(cause)
             self._wait(delay, cancel)
-            if failures >= 6:
+            if failures >= 6 or time.monotonic() >= self._idle_until:
                 raise _HostUnavailable(cause)
 
     def _digest(self, path: Path, cancel: threading.Event | None) -> str:
@@ -848,7 +935,11 @@ class ModelDownloader:
             fresh = False
             saved = None
             cause = "no download host is available"
+            self._idle_until = time.monotonic() + 60
             for host in self._ordered_hosts(hosts, repo, commit, final.name, cancel):
+                if time.monotonic() >= self._idle_until:
+                    break
+                self.last_host = urllib.parse.urlsplit(host).hostname or "-"
                 if host not in self.tried:
                     self.tried.append(host)
                 url = self._url(host, repo, commit, final.name)
@@ -858,6 +949,12 @@ class ModelDownloader:
                 if not fresh:
                     saved = verified.partial_fingerprint(shared_part)
                 try:
+                    resume, self.http_status = self._resume_at.pop(host, (0., None))
+                    if resume >= self._idle_until:
+                        raise _HostUnavailable(f"HTTP {self.http_status}")
+                    delay = resume - time.monotonic()
+                    if delay > 0:
+                        self._wait(delay, cancel)
                     try:
                         self._verified_transfer(url, part, info, cancel, fresh=fresh)
                     except verified.PartIdentityError as exc:
@@ -911,10 +1008,12 @@ class ModelDownloader:
         for restart in range(2):
             digest = (self._transfer(url, part, info, cancel, fresh=True) if fresh
                       else self._transfer(url, part, info, cancel))
+            checking = time.monotonic()
             if (part.stat().st_size == info.size
                     and (digest or self._digest(part, cancel)) == info.sha256):
                 return
             self._file_op(part.unlink, cancel)
+            self._idle_until += time.monotonic() - checking
             if digest is not None or restart:
                 raise _HostUnavailable("download does not match its pinned checksum")
             # A resumed prefix may be stale or damaged. Give the host a clean transfer.

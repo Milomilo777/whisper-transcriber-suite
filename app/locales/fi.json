@@ -2252,6 +2252,9 @@
     ],
     "Using system microphone: {name}": "Käytetään järjestelmän mikrofonia: {name}",
     "Could not save the download queue. Retrying.": "Latausjonoa ei voitu tallentaa. Yritetään uudelleen.",
-    "This file is not complete yet. Try again later.": "Tämä tiedosto ei ole vielä valmis. Yritä myöhemmin uudelleen."
+    "This file is not complete yet. Try again later.": "Tämä tiedosto ei ole vielä valmis. Yritä myöhemmin uudelleen.",
+    "Slow connection or busy server. Still trying…": "Yhteys on hidas tai palvelin on varattu. Yritetään edelleen…",
+    "Try another model or download host, or update the app.": "Kokeile toista mallia tai latauspalvelinta tai päivitä sovellus.",
+    "The download failed verification. Try another network or host.": "Ladattu tiedosto ei läpäissyt tarkistusta. Kokeile toista verkkoa tai palvelinta."
   }
 }
