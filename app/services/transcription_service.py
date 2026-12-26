@@ -2746,6 +2746,8 @@ class TranscriptionService:
                 try:
                     from core.failure_clue import BASE_FIELDS, sanitise_clue
                     context = sanitise_clue(event)
+                    if "last_stage" in event and event.get("run_id") == getattr(worker["task"], "run_id", None):
+                        worker["task"].opening_stage = context.get("last_stage", "")
                     worker.setdefault("run_context", {}).update(
                         {k: v for k, v in context.items() if k in event and k not in BASE_FIELDS})
                 except Exception:  # noqa: BLE001
@@ -3784,6 +3786,7 @@ class TranscriptionService:
             t.progress = 0
             # A re-run starts a fresh speed meter; never show the last run's.
             reset_speed(t)
+            t.opening_stage = "decode"
             t.draft_cues = []
             # Nor the last attempt's history note: finish_task records
             # recovery_note on error rows too, so a stale one would label

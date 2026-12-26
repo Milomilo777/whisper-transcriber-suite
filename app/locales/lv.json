@@ -7,6 +7,8 @@
     "status": "machine"
   },
   "messages": {
+    "Finding the language": "Nosaka valodu",
+    "Listening for the first words": "Gaida pirmos vārdus",
     "{name}: No progress for {minutes} min. You can cancel this file.": "{name}: Jau {minutes} min nav progresa. Varat atcelt šī faila apstrādi.",
     "Powered by tiny-ava (Mehdi Allahyari / OncillaAI)": "Powered by tiny-ava (Mehdi Allahyari / OncillaAI)",
     "This computer cannot capture computer sound.": "Šis dators nevar ierakstīt datora skaņu.",

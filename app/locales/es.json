@@ -7,6 +7,8 @@
     "status": "machine"
   },
   "messages": {
+    "Finding the language": "Detectando el idioma",
+    "Listening for the first words": "Escuchando las primeras palabras",
     "{name}: No progress for {minutes} min. You can cancel this file.": "{name}: Sin avances desde hace {minutes} min. Puedes cancelar este archivo.",
     "Powered by tiny-ava (Mehdi Allahyari / OncillaAI)": "Powered by tiny-ava (Mehdi Allahyari / OncillaAI)",
     "This computer cannot capture computer sound.": "Este equipo no puede capturar el sonido del equipo.",

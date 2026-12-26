@@ -7,6 +7,8 @@
     "status": "machine"
   },
   "messages": {
+    "Finding the language": "Zisťovanie jazyka",
+    "Listening for the first words": "Čakanie na prvé slová",
     "{name}: No progress for {minutes} min. You can cancel this file.": "{name}: Už {minutes} min bez pokroku. Spracovanie súboru môžete zrušiť.",
     "Powered by tiny-ava (Mehdi Allahyari / OncillaAI)": "Powered by tiny-ava (Mehdi Allahyari / OncillaAI)",
     "This computer cannot capture computer sound.": "Tento počítač nedokáže zachytiť zvuk počítača.",

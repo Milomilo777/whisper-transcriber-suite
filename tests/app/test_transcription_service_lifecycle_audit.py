@@ -190,7 +190,7 @@ def test_dispatch_clears_the_previous_attempts_note(tmp_path):
     svc = TranscriptionService(app)  # type: ignore[arg-type]
     app.history.insert_transcription.return_value = 7
     task = MockTask(status="waiting", file_path=str(tmp_path / "retry.mp3"),
-                    recovery_note=HUNG_WORKER_NOTE)
+                    recovery_note=HUNG_WORKER_NOTE, opening_stage="language")
     app.queue.append(task)
     worker = _worker(None, _LiveProc(), temporary=False)
     app.workers.append(worker)
@@ -200,6 +200,7 @@ def test_dispatch_clears_the_previous_attempts_note(tmp_path):
 
     assert worker["task"] is task and task.status == "running"
     assert task.recovery_note == ""
+    assert task.opening_stage == "decode"
 
 
 def test_finishing_a_job_does_not_start_the_next_one(tmp_path):

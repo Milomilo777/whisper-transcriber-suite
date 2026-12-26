@@ -7,6 +7,8 @@
     "status": "machine"
   },
   "messages": {
+    "Finding the language": "言語を判定中",
+    "Listening for the first words": "最初の言葉を聞き取り中",
     "{name}: No progress for {minutes} min. You can cancel this file.": "{name}: {minutes}分間進んでいません。このファイルの処理をキャンセルできます。",
     "Powered by tiny-ava (Mehdi Allahyari / OncillaAI)": "Powered by tiny-ava (Mehdi Allahyari / OncillaAI)",
     "This computer cannot capture computer sound.": "このコンピューターではコンピューターの音声を録音できません。",

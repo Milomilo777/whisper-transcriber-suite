@@ -7,6 +7,8 @@
     "status": "machine"
   },
   "messages": {
+    "Finding the language": "正在识别语言",
+    "Listening for the first words": "正在聆听开头的语句",
     "{name}: No progress for {minutes} min. You can cancel this file.": "{name}: 已有 {minutes} 分钟没有进展。您可以取消处理此文件。",
     "Powered by tiny-ava (Mehdi Allahyari / OncillaAI)": "Powered by tiny-ava (Mehdi Allahyari / OncillaAI)",
     "This computer cannot capture computer sound.": "此电脑无法录制电脑声音。",

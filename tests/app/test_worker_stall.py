@@ -233,3 +233,27 @@ def test_stop_starts_before_history_disk_io(rig):
     tick(65)
     assert stopped == [True]
     svc._stop_in_background.assert_called_once()
+
+
+def test_first_words(rig, monkeypatch):
+    from app.widgets.tabs import queue_status_cell, running_job_line
+
+    _, _, task, tick = rig
+    task.run_id = "current"
+    task.start_time = 100
+    monkeypatch.setattr(time, "time", lambda: 165)
+    for stage, label in [("other", "Preparing..."), ("decode", "Preparing audio"), ("language", "Finding the language"),
+                         ("transcribe", "Listening for the first words")]:
+        tick(5, run_id="current", last_stage=stage)
+        tick(5, run_id="old", last_stage="write")
+        tick(5, last_stage="write")
+        line = running_job_line("", [task])[1]
+        assert label in line and "1:05" in line and "می‌روم" in line
+        assert label in queue_status_cell(task)
+    task.language = "fa"
+    tick(5, run_id="current", last_stage="language")
+    assert "Finding" not in queue_status_cell(task)
+    task.draft_cues = [(0, 1, "سلام")]
+    assert "Listening" not in running_job_line("", [task])[1] + queue_status_cell(task)
+    task.draft_cues, task.progress = [], 25
+    assert "25%" in running_job_line("", [task])[1] and "25%" in queue_status_cell(task)

@@ -7,6 +7,8 @@
     "status": "machine"
   },
   "messages": {
+    "Finding the language": "Mendeteksi bahasa",
+    "Listening for the first words": "Mendengarkan kata pertama",
     "{name}: No progress for {minutes} min. You can cancel this file.": "{name}: Tidak ada kemajuan selama {minutes} menit. Anda dapat membatalkan pemrosesan file ini.",
     "Powered by tiny-ava (Mehdi Allahyari / OncillaAI)": "Powered by tiny-ava (Mehdi Allahyari / OncillaAI)",
     "This computer cannot capture computer sound.": "Komputer ini tidak dapat merekam suara komputer.",
