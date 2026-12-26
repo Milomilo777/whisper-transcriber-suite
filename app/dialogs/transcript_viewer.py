@@ -1671,9 +1671,6 @@ class TranscriptViewer(tk.Toplevel):
             versions.pack(side="left", padx=(8, 0))
 
     def _correct_by_ear(self, index: int | None = None, typing: str | None = None) -> None:
-        if self._ear:
-            self._ear.box.focus_set()
-            return
         if index is None:
             if not self.filtered_indices:
                 return
@@ -1681,6 +1678,13 @@ class TranscriptViewer(tk.Toplevel):
             index = selected[0] if selected else self._active_segment_idx
             if index is None or index not in self.filtered_indices:
                 index = self.filtered_indices[0]
+        if ear := self._ear:
+            if index == ear.index:
+                ear.box.focus_set()
+            elif ear.resolve():
+                ear.stop()
+                ear.show(index)
+            return
         viewer_ear.Ear(self, index, typing)
 
     def _show_correct_hint(self) -> None:
@@ -1723,6 +1727,9 @@ class TranscriptViewer(tk.Toplevel):
 
     def _toggle_reading(self) -> None:
         reading = self._reading_enabled.get()
+        if reading and self._ear and not self._ear.leave():
+            self._reading_enabled.set(False)
+            return
         self._next_flag_btn.state(["disabled" if reading or not self._flagged_indices else "!disabled"])
         if reading:
             self._flag_reason.grid_remove()
@@ -2264,6 +2271,8 @@ class TranscriptViewer(tk.Toplevel):
         idx = issue.index
         if not 0 <= idx < len(self.segments):
             return
+        if self._ear and not self._ear.follow(idx):
+            return
         self._show_cue_list()
         start = _cue_seek_seconds(self.segments[idx])
         self._qc_detail_var.set(_("Cue {cue} at {time}: {message}",
@@ -2574,7 +2583,7 @@ class TranscriptViewer(tk.Toplevel):
                 tags=script_fonts.tree_row_tags(self._chapters_tree, title, language=self.language),
             )
 
-    def _on_chapter_select(self, _event: tk.Event) -> None:
+    def _on_chapter_select(self, _event: tk.Event) -> str | None:
         item = self._chapters_tree.focus()
         if not item:
             return
@@ -2584,12 +2593,13 @@ class TranscriptViewer(tk.Toplevel):
             return
         if 0 <= idx < len(self.chapters):
             start = _seg_float(self.chapters[idx], "start")
+            if self._ear and not self._ear.leave(start):
+                return "break"
             self._seek_to(start)
             self._select_segment_near(start)
 
     def _on_chapter_double_click(self, event: tk.Event) -> None:
-        self._on_chapter_select(event)
-        if self._vlc_bind_pending:
+        if self._on_chapter_select(event) == "break" or self._vlc_bind_pending:
             return
         if self.vlc_player is not None and not self.vlc_player.is_playing():
             play_transcript_audio(self)
@@ -3674,7 +3684,7 @@ class TranscriptViewer(tk.Toplevel):
             self._show_flag_reason(item)
         return "break"
 
-    def _on_segment_select(self, _event: tk.Event) -> None:
+    def _on_segment_select(self, _event: tk.Event) -> str | None:
         item = self.tree.focus()
         selected = self.tree.selection()
         if len(selected) == 1 and selected[0] != item:
@@ -3694,6 +3704,8 @@ class TranscriptViewer(tk.Toplevel):
             return
         if item == self._reselected:
             return  # the list was only drawn again after an edit: playback stays where it is
+        if self._ear and not self._ear.follow(idx):
+            return "break"
         self._reselected = None
         seg = self.segments[idx]
         start = _cue_seek_seconds(seg)
@@ -3706,14 +3718,15 @@ class TranscriptViewer(tk.Toplevel):
             return
         item = self.tree.identify_row(event.y)
         if item and self.tree.selection() == (item,):
+            if self._ear and not self._ear.follow(int(item)):
+                return
             start = _cue_seek_seconds(self.segments[int(item)])
             if start is not None:
                 self._seek_to(start)
 
     def _on_segment_double_click(self, _event: tk.Event) -> None:
         # Same as single-select but also start playback if paused.
-        self._on_segment_select(_event)
-        if self._vlc_bind_pending:
+        if self._on_segment_select(_event) == "break" or self._vlc_bind_pending:
             return
         if self.vlc_player is not None and not self.vlc_player.is_playing():
             play_transcript_audio(self)
@@ -3909,6 +3922,8 @@ class TranscriptViewer(tk.Toplevel):
             return
         # Several selected lines stay selected; another row becomes the selection.
         if item not in self.tree.selection():
+            if (ear := self.__dict__.get("_ear")) and not ear.follow(idx):
+                return
             self.tree.selection_set(item)
         lines = [line for row in self.tree.selection() if (line := int(row)) < len(self.segments)]
         menu = self._row_menu
@@ -4111,10 +4126,12 @@ class TranscriptViewer(tk.Toplevel):
         ):
             return
         ear = self.__dict__.get("_ear")
-        if (ear and not ear.committing and ear.has_changes()
-                and not any(cue is ear.anchor for cue in segments)):
-            self._keep_open_for_cue_draft()
-            return
+        anchor = None
+        if ear and not ear.committing and ear.has_changes():
+            anchor = next((i for i, cue in enumerate(segments) if cue is ear.anchor), None)
+            if anchor is None:
+                self._keep_open_for_cue_draft()
+                return
         history = self.__dict__.get("_edit_history")
         if history is None:
             # Budget about 32 MiB for shared cue references at 4,000 lines.
@@ -4125,6 +4142,9 @@ class TranscriptViewer(tk.Toplevel):
             if not self._dirty:
                 self._saved_segments = self.segments
         segment_ops.discard_stale_split_edges(segments)
+        if anchor is not None and ear is not None:
+            # Only this cleanup may copy an untouched draft line to drop obsolete join metadata.
+            ear.anchor = segments[anchor]
         history.push(segments, label)
         self._show_edit_revision(segments)
 
@@ -4215,15 +4235,21 @@ class TranscriptViewer(tk.Toplevel):
         _set_segment_text(segments[index], text, keep_wrap=True)
         self._apply_edit(segments, label)
 
-    def _commit_cue_text(self, index: int, text: str) -> None:
+    def _commit_cue_text(self, index: int, text: str) -> bool:
         old = _seg_text(self.segments[index], subtitle=True)
         if old == text:
-            return
+            return True
+        before = self.segments
         self._apply_cue_text(index, text, _("Edit cue text"))
+        if self.segments is before:
+            return False
         if strip := self.__dict__.get("_fix_strip"):
             strip.offer(index, old, text)
+        return True
 
     def _edit_cue_text(self, index: int) -> None:
+        if (ear := self._ear) and ear.index == index and not ear.leave():
+            return
         dialog = EditCueDialog(self, _seg_text(self.segments[index], subtitle=True))
         if dialog.result is not None:
             self._commit_cue_text(index, dialog.result)
@@ -4372,6 +4398,9 @@ class TranscriptViewer(tk.Toplevel):
         )
 
     def _save_changes(self) -> None:
+        if (ear := self.__dict__.get("_ear")) and ear.has_changes():
+            self._keep_open_for_cue_draft()
+            return
         if not self._dirty:
             return
         if self._confirm_legacy_exports and self._output_paths is None:
@@ -4911,6 +4940,8 @@ class TranscriptViewer(tk.Toplevel):
     def _restart(self) -> None:
         if self.vlc_player is None or self._vlc_bind_pending:
             return
+        if self._ear and not self._ear.leave(0):
+            return
         self._seek_to(0)
         if not self.vlc_player.is_playing():
             play_transcript_audio(self)
@@ -4944,6 +4975,8 @@ class TranscriptViewer(tk.Toplevel):
             return
         try:
             target = _clamp_time_ms(self._playhead_ms(), delta_ms, self._length_ms())
+            if self._ear and not self._ear.leave(target / 1000):
+                return
             self._seek_to(target / 1000)
         except Exception:  # noqa: BLE001
             pass
@@ -5036,9 +5069,12 @@ class TranscriptViewer(tk.Toplevel):
             frac = _slider_to_fraction(self.seek_var.get())
             total_ms = self._length_ms()
             if total_ms and total_ms > 0:
-                self._seek_to(frac * total_ms / 1000)
+                seconds = frac * total_ms / 1000
+                if not self._ear or self._ear.leave(seconds):
+                    self._seek_to(seconds)
             elif not self.__dict__.get("_sound"):
-                self.vlc_player.set_position(frac)
+                if not self._ear or self._ear.leave():
+                    self.vlc_player.set_position(frac)
         except Exception:  # noqa: BLE001
             pass
         finally:
@@ -6432,6 +6468,9 @@ def open_viewer(
                     _focus_on_open(existing, existing)
                 if existing._disk_stamp != prepared.stamp:
                     notify(existing, _("The transcript changed on disk. Close this window and open it again."), "warning")
+                return existing
+            if (initial_seek_seconds is not None and (ear := existing.__dict__.get("_ear"))
+                    and not ear.leave(initial_seek_seconds)):
                 return existing
             if manual_selection and output_paths is None:
                 existing._confirm_legacy_exports = True

@@ -52,7 +52,16 @@ def _indexed_duration(source: str, ordinal: int, cancel: Event) -> int:
         rounding = tolerance if "ogg" in kinds else .002 / tick
         end = 0
         codec = stream.codec_context
-        frame = (codec.frame_size or 0) / (codec.sample_rate or 1) / tick
+        frame = codec.frame_size / codec.sample_rate / tick if codec.frame_size and codec.sample_rate else 0
+        # Ogg granule positions and native FLAC frame offsets count samples.
+        # An MP4 or Matroska muxer can stretch timestamps and durations together.
+        # Compare those clocks to the samples from the first packet (including
+        # priming), without adding a fresh rounding allowance for each packet.
+        indexed = "mp4" in kinds or "matroska" in kinds
+        opus = getattr(codec, "name", "") == "opus"
+        if indexed and not frame and not opus:
+            return 0
+        expected: float | None = None
         mp3 = "mp3" in kinds
         for packet in container.demux(stream):
             if cancel.is_set():
@@ -67,6 +76,26 @@ def _indexed_duration(source: str, ordinal: int, cancel: Event) -> int:
                 return 0
             if abs(at - end) > (tolerance if not end else rounding) or (frame and duration > frame + tolerance):
                 return 0
+            if indexed:
+                if expected is None:
+                    expected = at
+                if abs(at - expected) > tolerance:
+                    return 0
+                if opus:
+                    # RFC 6716 sections 3.1 and 3.2. WebM Opus packets can
+                    # contain several frames and switch frame sizes midstream.
+                    data = bytes(packet)
+                    config, code = data[0] >> 3, data[0] & 3
+                    if code == 3 and len(data) < 2:
+                        return 0
+                    count = (data[1] & 63) if code == 3 else (1 if code == 0 else 2)
+                    ms = ((10, 20, 40, 60)[config % 4] if config < 12 else
+                          (10, 20)[config % 2] if config < 16 else (2.5, 5, 10, 20)[config % 4])
+                    if not 0 < count * ms <= 120:
+                        return 0
+                    expected += count * ms / 1000 / tick
+                else:
+                    expected += frame
             end = at + duration
         return round(end * tick * 1000)
 

@@ -76,6 +76,24 @@ def built(app, root, monkeypatch):
     return app
 
 
+def test_mark_shortcut_and_muted_star(built, root):
+    from unittest.mock import Mock
+    from core.live import LiveEvent
+
+    session = _fake_session([LiveEvent(kind="mark", start=75.)])
+    session.mark = Mock()
+    built.live_session = session
+    assert built.live_text.bind("<F7>")
+    assert root.bind("<F7>")
+    built.live_mark_btn.configure(state="normal")
+    built.live_mark_btn.invoke()
+    session.mark.assert_called_once()
+    live_tab._poll_once(built)
+    assert "★ 01:15" in built.live_text.get("1.0", "end")
+    assert built.live_text.tag_ranges("live_mark")
+    assert not built.live_lines
+
+
 # ----------------------------------------------------------------- build
 
 

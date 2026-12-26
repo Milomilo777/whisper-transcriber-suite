@@ -761,9 +761,14 @@ Behaviour to know:
   the operating system's temp folder (`upload-*.part`, deleted right after);
   the media is then written to a per-job directory under the host's cache
   folder (`%LOCALAPPDATA%\WhisperTranscriberSuite\Cache\server_jobs\<id>\`)
-  and the outputs are written beside it. When a job ends, its uploaded or
+  and the outputs are written beside it. Normally when a job ends, its uploaded or
   downloaded media is deleted from that directory (a file the server did not
-  store itself is never touched) and the outputs stay. While the server runs,
+  store itself is never touched) and the outputs stay. If a result the writer
+  verified disappears or changes before it can be archived, the job reports
+  an error. The server keeps the recording and working files for recovery.
+  Open the folder named in the host's History error, save any files you need
+  elsewhere and remove the job folder when you have checked your copies.
+  While the server runs,
   the oldest finished jobs' directories are removed as new jobs arrive.
   Directories of finished jobs are **not** removed when the server stops, but
   a later start deletes job folders of this version older than 6 hours whose
@@ -773,8 +778,8 @@ Behaviour to know:
   never deleted, and folders left by older versions are only deleted after 7
   days. A job's outputs are also copied to `server_outputs\` next to the cache
   folder before the job reads as finished; delete that folder yourself when
-  you want them gone. A job on a paid cloud engine that fails part-way keeps
-  the text of the finished chunks as an output named `partial_srt`
+  you want them gone. A cancelled upload with recognised speech or a paid
+  cloud job that fails part-way keeps the text so far as `partial_srt`
   (`GET /api/jobs/<id>/result?fmt=partial_srt`); it is copied to
   `server_outputs\` too and never deleted with the job folder. If a copy to
   `server_outputs\` fails (for example the disk is full), the job still

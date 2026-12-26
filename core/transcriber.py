@@ -1898,6 +1898,13 @@ def _note_run_identity(task: "TranscriptionTask", *, observed: os.stat_result | 
     try:
         task.checkpoint_source_stat = identity
         task.identity_noted = True
+        if identity is not None and str(task.file_path).lower().endswith(".wav"):
+            try:
+                from . import live_sidecar
+
+                live_sidecar.prefetch(task, identity)
+            except Exception:
+                logger.warning("Could not prepare Live speaker labels")
         task.publication_stamp = _publication_stamp(task.file_path)
         if task.publication_stamp is None and identity is not None:
             # We saw the recording but could not verify its output directory.
@@ -2017,6 +2024,13 @@ def _source_before_processing(task: TranscriptionTask) -> os.stat_result | None:
 def _check_processed_source(task: TranscriptionTask, before: os.stat_result | None) -> None:
     # A processor can fall back to the original path. If a new recording
     # now occupies it, do not send it to the decoder under the old job.
+    if getattr(task, "repair_name", None) and task._check_post_audio:
+        try:
+            task._check_post_audio()
+        except OSError as error:
+            digest = getattr(task, "repair_digest", "")
+            if not digest or media_audio.recording_digest(Path(_audio_input(task))) != digest:
+                raise RuntimeError("The repaired audio changed. Repair the recording again.") from error
     selected = getattr(task, "source_identity", None)
     has_selection = isinstance(selected, tuple) and len(selected) == 3
     if before is None and not has_selection:
@@ -2053,7 +2067,12 @@ def _prepare_task_input(task: TranscriptionTask, stack: ExitStack) -> bool:
             raise FileNotFoundError("The repaired audio copy is missing.")
         task._telemetry_input_origin = "repaired"
         _checkpoint.retain_repair(path, stack)
-        task.repair_identity = media_audio.repair_identity(path)
+        current = media_audio.repair_identity(path)
+        selected = getattr(task, "repair_identity", None)
+        digest = getattr(task, "repair_digest", "")
+        if selected and media_audio.recording_changed(path, selected, current, digest):
+            raise RuntimeError("The repaired audio changed. Repair the recording again.")
+        task.repair_identity = current
         task._prepared_audio = str(path)
         stack.callback(setattr, task, "_prepared_audio", None)
         return ready()
@@ -2184,9 +2203,23 @@ def _write_periodic_checkpoint(
             log(
                 "WARN: partial checkpoints disabled for this run after "
                 f"{task.checkpoint_failures} consecutive failures; "
-                "the final outputs are still saved.",
+                "will try again on cancellation or completion.",
                 log_cb,
             )
+
+
+def _same_finished_text(path: str, source: str, segments: list[dict[str, Any]], language: str) -> bool:
+    """Reuse only a readable copy of this exact transcript, before or after corrections."""
+    import json
+
+    if not path:
+        return False
+    try:
+        saved = json.loads(Path(path).read_bytes())
+        return (isinstance(saved, dict) and saved.get("source_path") == source
+                and saved.get("language") == language and saved.get("segments") == segments)
+    except (OSError, ValueError, RecursionError):
+        return False
 
 
 def _save_partial_subtitles(
@@ -2197,16 +2230,16 @@ def _save_partial_subtitles(
     *,
     corrected: bool = False,
 ) -> str:
-    """Keep paid segments under the first free partial subtitle name.
+    """Keep accepted segments under the first free partial subtitle name.
 
     ``corrected``: the post steps applied the corrections list to them already.
     Return a diagnostic for the original error only after publication.
     """
     # Even on failure an explicit empty result prevents a legacy directory
     # scan from crediting an earlier partial to this attempt.
+    written = _WrittenOutputs()
+    task.output_paths = written
     try:
-        written = _WrittenOutputs()
-        task.output_paths = written
         retry_id = getattr(task, "retry_output_id", "")
         stem = task_output_stem(task.file_path, retry_id)
         if not retry_id and getattr(task, "preserve_existing_run", False):
@@ -2220,7 +2253,8 @@ def _save_partial_subtitles(
         except _TimingBoundsError as error:
             kept = _keep_timing_recovery(task.file_path, segments, str(error))
             raise _TimingBoundsError(f"{error} Recovery data: {kept}") from error
-        text = get_writer("srt")(bounded if corrected else _apply_corrections(bounded, log_cb), task.file_path)
+        final_lines = bounded if corrected else _apply_corrections(bounded, log_cb)
+        text = get_writer("srt")(final_lines, task.file_path)
         import hashlib
         from .convert import _publish_new_output
         _check_publication(task.file_path, getattr(task, "publication_stamp", None))
@@ -2230,7 +2264,19 @@ def _save_partial_subtitles(
         written.by_format["partial_srt"] = path
         written.digests[path] = hashlib.sha256(payload).digest()
         detail = f"Kept the {len(segments)} finished segment(s) in {path}."
+        previous = getattr(task, "_finished_copy", "")
+        if previous and getattr(task, "is_server", False):
+            # The interruption may come after corrections. A different raw
+            # transcript is still valuable, even with a readable partial.
+            written.previous_recovery = previous
+            try:
+                if (payload and Path(path).read_bytes() == payload
+                        and _same_finished_text(previous, task.file_path, final_lines, language)):
+                    written.previous_recovery = ""
+            except OSError:
+                pass
     except Exception as e:  # noqa: BLE001
+        written.partial_unsaved = bool(segments)
         logger.warning("Could not save the partial subtitles: %s", e)
         detail = f"WARN: could not save the partial subtitles: {e}"
         # Timing errors already carry a recovery path. A separate profile
@@ -2238,11 +2284,20 @@ def _save_partial_subtitles(
         if segments and not isinstance(e, _TimingBoundsError) and not _caused_by_memory_error(e):
             try:
                 source = "" if isinstance(e, _PublicationChanged) else task.file_path
-                kept = _keep_output_recovery(source, segments, language, None, "Partial transcript")
+                previous = getattr(task, "_finished_copy", "")
+                if _same_finished_text(previous, source, segments, language):
+                    kept = previous
+                else:
+                    kept = _keep_output_recovery(source, segments, language, None, "Partial transcript")
+                    if previous and os.path.isfile(previous):
+                        written.previous_recovery = previous
             except Exception as recovery_error:
                 logger.warning("Could not keep partial output recovery: %s", recovery_error)
             else:
                 detail = f"Recovery data: {kept}"
+                written.partial_unsaved = False
+                task._finished_copy = kept
+                _tell_kept_text(task)
     try:
         log(detail, log_cb)
     except Exception:
@@ -2313,6 +2368,8 @@ class _WrittenOutputs(list[str]):
         super().__init__()
         self.by_format: dict[str, str] = {}
         self.digests: dict[str, bytes] = {}
+        self.partial_unsaved = False
+        self.previous_recovery = ""
         self.failure: Exception | None = None
         self.errors: list[tuple[str, str]] = []
 
@@ -2362,6 +2419,8 @@ def _retry_output_destination(
         return False
     written.failure = None
     written.errors.clear()
+    from . import output_receipt
+    output_receipt.record(getattr(task, "run_id", ""), audio_path, written, written.digests)
     if getattr(task, "_telemetry_recovery", "none") == "none":
         task._telemetry_recovery = "output_relocated"
     log(f"WARN: Could not save some formats at the original destination. Recovered exports saved in {folder}", log_cb)
@@ -2397,7 +2456,11 @@ def _publish_task_outputs(
         # A custom template can omit the source stem entirely.
         kwargs["template"] = "{base}.{ext}"
     try:
-        written = _write_outputs(base, segments_data, audio_path, formats, **kwargs)
+        from .worker_exit import EXIT_FILE_ENV
+        options = kwargs
+        if os.environ.get(EXIT_FILE_ENV):
+            options = dict(kwargs, publication_run=getattr(task, "run_id", ""))
+        written = _write_outputs(base, segments_data, audio_path, formats, **options)
     except _OutputRecoveryError as error:
         if not _is_output_destination_error(error.__cause__):
             raise
@@ -2459,6 +2522,7 @@ def _write_outputs(
     preserve_existing: bool = False,
     template: str | None = None,
     publication_stamp: tuple[int, ...] | None = None,
+    publication_run: str = "",
 ) -> list[str]:
     """Keep the completed transcript if normal output publication fails.
 
@@ -2468,12 +2532,16 @@ def _write_outputs(
     durable recovery location; a recovery file never makes the task a success.
     """
     try:
-        return _write_outputs_impl(
+        written = _write_outputs_impl(
             base, segments_data, audio_path, formats, lang=lang,
             speaker_count=speaker_count, chapters=chapters, audio_end=audio_end,
             audio_track=audio_track, audio_repaired=audio_repaired,
             preserve_existing=preserve_existing, template=template, publication_stamp=publication_stamp,
         )
+        if isinstance(written, _WrittenOutputs) and written.failure is None:
+            from . import output_receipt
+            output_receipt.record(publication_run, audio_path, written, written.digests)
+        return written
     except Exception as error:
         # Per-format failures can wrap the backend's OOM in RuntimeError.
         # Do not allocate another large representation anywhere in that chain.
@@ -2557,18 +2625,26 @@ def _tell_kept_text(task: TranscriptionTask) -> None:
 
 def _drop_finished_text(task: TranscriptionTask) -> None:
     """The text now has another durable home (its files or a checkpoint)."""
+    if getattr(getattr(task, "output_paths", None), "previous_recovery", ""):
+        return
     if task._finished_copy:
         _remove_quietly(task._finished_copy)
         task._finished_copy = ""
         _tell_kept_text(task)
 
 
-def _keep_cancelled_clip(
+def _keep_interrupted_text(
     task: TranscriptionTask, segments: list[dict[str, Any]], language: str,
     log_cb: Callable[[str], None] | None,
+    *, clipped: bool = False, corrected: bool = False,
 ) -> None:
-    """A cancel during the post steps of a time range: leave the text as a subtitle file."""
-    _save_partial_subtitles(task, segments, log_cb, language, corrected=True)
+    """Leave a readable prefix when a whole-file checkpoint cannot help."""
+    if not segments:
+        return
+    if not clipped and not task.checkpoint_failures and not getattr(task, "is_server", False):
+        _drop_finished_text(task)
+        return
+    _save_partial_subtitles(task, segments, log_cb, language, corrected=corrected)
     if task.output_paths:
         _drop_finished_text(task)
 
@@ -3026,6 +3102,8 @@ def _write_outputs_impl(
             write_errors.append(("json", str(last_write_error)))
         if written_sidecar:
             written.append(written_sidecar)
+            if written_sidecar in digests:
+                written.digests[written_sidecar] = digests[written_sidecar]
         if planned and not written:
             last_format, last_detail = write_errors[-1]
             raise RuntimeError(
@@ -3602,6 +3680,28 @@ def _run_post_pipeline(
                 )
         except Exception as e:  # noqa: BLE001
             log(f"Hallucination detector failed (continuing): {e}", log_cb)
+
+    # Live's clocks refer to the full recording. Never re-stat the input or
+    # scan its folder here: the job already owns its original source stamp.
+    source = getattr(task, "checkpoint_source_stat", None)
+    if (source is not None and not getattr(task, "clip_start", None)
+            and not getattr(task, "clip_end", None) and not task.cancelled
+            and str(task.file_path).lower().endswith(".wav")):
+        try:
+            from . import live_sidecar
+
+            count = live_sidecar.apply(source, segments_data, getattr(task, "live_labels", {}))
+            if count is not None:
+                speaker_count = count
+        except Exception:
+            log("WARN: Live speaker labels were not applied.", log_cb)
+        if marks := getattr(task, "live_marks", None):
+            try:
+                from .live_sidecar import apply_marks
+
+                apply_marks(marks, segments_data)
+            except Exception:
+                log("WARN: Live marks were not applied.", log_cb)
 
     # After every check of the recognised text and before the chapter titles, which
     # quote it. The checkpoint keeps the raw text, so a resume corrects it once too.
@@ -4950,10 +5050,8 @@ def transcribe(
                     log_cb,
                     transcription_completed=transcript_complete,
                 )
-                if not task.checkpoint_failures:
-                    _drop_finished_text(task)
-            elif transcript_complete:
-                _keep_cancelled_clip(task, segments_data, detected_lang_so_far, log_cb)
+            _keep_interrupted_text(task, segments_data, detected_lang_so_far, log_cb,
+                                   clipped=clip is not None, corrected=transcript_complete)
             log("Task cancelled", log_cb)
             return True
 
@@ -5049,8 +5147,11 @@ def transcribe(
                     lang_prob_so_far,
                     log_cb,
                 )
-            elif not task.cancelled:
+            if clip is not None and not task.cancelled:
                 _keep_finished_text(task, segments_data, detected_lang_so_far, log_cb)
+            else:
+                _keep_interrupted_text(task, segments_data, detected_lang_so_far, log_cb,
+                                       clipped=clip is not None)
             raise
         finally:
             draft.close()
@@ -5369,7 +5470,8 @@ def _transcribe_via_alt_backend(
 
     _enforce_audio_end(task, segments_data, log_cb=log_cb)
     if task.cancelled:
-        if not keep_stopped_cloud_text() and segments_data and not is_clipped:
+        cloud_saved = keep_stopped_cloud_text()
+        if not cloud_saved and segments_data and not is_clipped:
             _write_periodic_checkpoint(
                 task,
                 segments_data,
@@ -5378,6 +5480,9 @@ def _transcribe_via_alt_backend(
                 float(getattr(lang_info, "probability", 0.0) or 0.0),
                 log_cb,
             )
+        if not cloud_saved:
+            _keep_interrupted_text(task, segments_data, str(lang_info.language or ""), log_cb,
+                                   clipped=is_clipped)
         log("Task cancelled", log_cb)
         return
     _finish_speed(task, meter)
@@ -5419,8 +5524,9 @@ def _transcribe_via_alt_backend(
         if keep_stopped_cloud_text(corrected=True):
             if task.output_paths:
                 _drop_finished_text(task)
-        elif is_clipped and segments_data:
-            _keep_cancelled_clip(task, segments_data, detected_lang, log_cb)
+        else:
+            _keep_interrupted_text(task, segments_data, detected_lang, log_cb,
+                                   clipped=is_clipped, corrected=True)
         log("Task cancelled", log_cb)
         return
 
@@ -6335,6 +6441,7 @@ def resume_transcription(
                         log_cb,
                         transcription_completed=resume_complete,
                     )
+                    _keep_interrupted_text(task, merged_so_far, cp_language, log_cb)
                 log("Task cancelled during resume.", log_cb)
                 return True
 
@@ -6440,6 +6547,7 @@ def resume_transcription(
                     cp_lang_prob,
                     log_cb,
                 )
+                _keep_interrupted_text(task, merged, cp_language, log_cb)
             raise
         finally:
             draft.close()

@@ -320,6 +320,7 @@ class _Nb:
 
 def _drop_app(App):
     a = App.__new__(App)
+    a.tk = None  # Missing optional batch controls should fall back without Tk proxy recursion.
     a.fv = _Var("")
     a.download_url_var = _Var("")
     a.nb = _Nb()

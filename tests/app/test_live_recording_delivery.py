@@ -230,3 +230,20 @@ def test_a_refused_name_leaves_no_hidden_copy_behind(session, tmp_path, monkeypa
     with pytest.raises(PermissionError):
         recovery.copy_out(Path(session.recording_path), out / "copy.wav")
     assert list(out.iterdir()) == [] and Path(session.recording_path).exists()
+
+
+def test_identical_stamp_damaged_sound_keeps_cache(session, tmp_path):
+    session._text_events = session._delivered_text_events = 1
+    session._journal("你好")
+    app = _app(tmp_path)
+    _keep(app, session)
+    copy = Path(session.delivered_files(".wav")[0])
+    stamp = copy.stat()
+    with copy.open("r+b") as f:
+        f.seek(44)
+        f.write(b"ab")
+    os.utime(copy, ns=(stamp.st_atime_ns, stamp.st_mtime_ns))
+    live_tab._release_one(app, session)
+    for thread in app._live_deliveries:
+        thread.join(HANG_TIMEOUT)
+    assert Path(session.recording_path).read_bytes()[44:] == PCM

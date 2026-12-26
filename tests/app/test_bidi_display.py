@@ -171,10 +171,14 @@ def test_property_left_to_right_only_text_is_unchanged_on_aqua(text):
 
 
 class _RecordingTree:
-    """Just enough Treeview surface for refresh() and refresh_download_queue()."""
+    """Record the displayed values and headings for queue and search rows."""
 
     def __init__(self) -> None:
         self.rows: list[tuple[tuple, tuple]] = []
+        self.headings: dict[str, str] = {}
+
+    def heading(self, column, *, text):
+        self.headings[column] = text
 
     def get_children(self):
         return tuple(str(i) for i in range(len(self.rows)))
@@ -300,13 +304,13 @@ def test_last_result_card_is_unchanged_off_aqua(not_aqua, tk_root, tmp_path):
 # --- search dialog and voice-clone sample list -----------------------------------------------------
 
 
-def _search_rows(monkeypatch):
+def _search_rows(monkeypatch, *, passage=False):
     from app.dialogs import search_dialog
 
     monkeypatch.setattr(search_dialog.script_fonts, "tree_row_tags", lambda *_a, **_k: ())
     hit = types.SimpleNamespace(
         json_path=os.path.join("media", "نمونه صدا.json"),
-        start_seconds=1.0, text=PERSIAN_NAME,
+        start_seconds=1.0, text=PERSIAN_NAME, passage=passage,
     )
     fake = types.SimpleNamespace(
         _closing=False, winfo_exists=lambda: 1, _search_seq=1,
@@ -318,8 +322,13 @@ def _search_rows(monkeypatch):
     return fake, hit
 
 
-def test_search_result_marks_the_file_name_column_but_not_the_hit_text(aqua, monkeypatch):
-    fake, hit = _search_rows(monkeypatch)
+@pytest.mark.parametrize("passage", [False, True])
+def test_search_result_marks_the_file_name_column_but_not_the_hit_text(aqua, monkeypatch, passage):
+    from app.i18n import _, pgettext
+
+    fake, hit = _search_rows(monkeypatch, passage=passage)
+    heading = _("Closest passages (partial matches)") if passage else pgettext("column", "Match")
+    assert fake.tree.headings == {"text": heading}
     (values, _tags), = fake.tree.rows
     assert values[0] == LRM + os.path.basename(hit.json_path)
     assert values[2] == PERSIAN_NAME  # transcript text keeps the first-strong direction

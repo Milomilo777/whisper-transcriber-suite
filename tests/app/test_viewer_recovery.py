@@ -1,6 +1,8 @@
+import hashlib
 import json
 import os
 import time
+from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
@@ -29,6 +31,31 @@ def written(path):
 def age(path):
     old = time.time() - 30 * 86400
     os.utime(path, (old, old))
+
+
+@pytest.mark.parametrize("error", [FileNotFoundError, PermissionError, None])
+def test_recovery_prefers_newest_available_draft(source, monkeypatch, error):
+    older = written(source)
+    age(older.path)
+    newer = vr.Recovery(str(source), file_stamp(str(source)))
+    newer.submit([{"text": "مرحبا"}], (0, "สวัสดี"))
+    assert newer.idle.wait(5) and newer.path.exists()
+    again = vr.Recovery(str(source), file_stamp(str(source)))
+    before = {p: p.read_bytes() for p in (older.path, newer.path)}
+    stat = Path.stat
+
+    def racing_stat(path, *args, **kwargs):
+        if path == newer.path and error:
+            raise error(path)
+        return stat(path, *args, **kwargs)
+
+    with monkeypatch.context() as patch:
+        patch.setattr(Path, "stat", racing_stat)
+        expected = ([{"text": "می‌روم"}], (0, "مي‌رویم")) if error else ([{"text": "مرحبا"}], (0, "สวัสดี"))
+        assert again.read() == expected
+    chosen = older.path if error else newer.path
+    assert again.previous == (chosen, hashlib.sha256(before[chosen]).digest())
+    assert {p: p.read_bytes() for p in before} == before
 
 
 def test_decline_hides_only_this_revision_and_restarts_retention(source):
@@ -63,9 +90,11 @@ def test_decline_never_hides_a_replacement(source):
 
 def test_decline_through_viewer_does_not_prompt_again(source, monkeypatch):
     written(source)
+    callbacks = []
     viewer = SimpleNamespace(
         json_path=str(source), _disk_stamp=file_stamp(str(source)), segments=json.loads(source.read_bytes()),
-        _ear=None, _cue_drafts=set(), _dirty=False, _closing=False, after=lambda *args: 1,
+        _ear=None, _cue_drafts=set(), _dirty=False, _closing=False,
+        after=lambda delay, cb: callbacks.append(cb) or len(callbacks),
     )
     asked = []
     monkeypatch.setattr(vr.messagebox, "askyesno", lambda *a, **k: asked.append(a) or False)
@@ -73,9 +102,66 @@ def test_decline_through_viewer_does_not_prompt_again(source, monkeypatch):
         watch = vr.Watch(viewer)
         assert watch.ready.wait(5)
         watch.tick()
+        deadline = time.monotonic() + 5
+        while watch.checking:
+            assert time.monotonic() < deadline
+            time.sleep(.005)
+            callbacks.pop()()
         assert watch.store.idle.wait(5)
     assert len(asked) == 1
     assert viewer.segments == json.loads(source.read_bytes())
+
+
+@pytest.mark.parametrize("change", ["missing", "replaced", "unchanged"])
+def test_recovery_verifies_chosen_draft_across_confirmation(source, monkeypatch, change):
+    first = written(source)
+    callbacks, asked, applied, typing = [], [], [], []
+    original = json.loads(source.read_bytes())
+    viewer = SimpleNamespace(
+        json_path=str(source), _disk_stamp=file_stamp(str(source)), segments=original,
+        _ear=None, _cue_drafts=set(), _dirty=False, _closing=False,
+        after=lambda delay, cb: callbacks.append(cb) or len(callbacks),
+        _correct_by_ear=lambda *args: typing.append(args),
+    )
+
+    def apply(lines, label):
+        applied.append(lines)
+        viewer.segments = lines
+        viewer._dirty = True
+
+    def ask(*args, **kwargs):
+        asked.append(args)
+        if change == "replaced":
+            before = first.path.stat()
+            record = json.loads(first.path.read_bytes())
+            record["lines"][0]["text"] = "می‌رود"
+            first.path.write_bytes(json.dumps(record).encode())
+            assert first.path.stat().st_size == before.st_size
+            os.utime(first.path, ns=(before.st_atime_ns, before.st_mtime_ns))
+        return True
+
+    viewer._apply_edit = apply
+    monkeypatch.setattr(vr.messagebox, "askyesno", ask)
+    watch = vr.Watch(viewer)
+    assert watch.ready.wait(5) and watch.found
+    if change == "missing":
+        first.path.unlink()
+    watch.tick()
+    deadline = time.monotonic() + 5
+    while watch.checking:
+        assert time.monotonic() < deadline
+        time.sleep(.005)
+        callbacks.pop()()
+    assert watch.store.idle.wait(5)
+    assert len(asked) == (0 if change == "missing" else 1)
+    if change == "unchanged":
+        assert applied == [[{"text": "می‌روم"}]] and typing == [(0, "مي‌رویم")]
+        assert watch.store.path.exists()
+    else:
+        assert not applied and not typing and viewer.segments is original
+        assert not watch.store.accepted and not watch.store.path.exists()
+        if change == "replaced":
+            assert json.loads(first.path.read_bytes())["lines"] == [{"text": "می‌رود"}]
 
 
 @pytest.mark.parametrize("change", ["same", "gone", "changed", "live", "damaged"])

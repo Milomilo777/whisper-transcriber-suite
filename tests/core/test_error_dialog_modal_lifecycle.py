@@ -64,12 +64,14 @@ def test_actual_viewer_close_callback_destroys_child_error_and_restores_other_mo
     functions = {n.name: n for n in viewer_class.body if isinstance(n, ast.FunctionDef)}
     namespace = {'_confirm_completed_results':lambda *args: True}
     future = ast.ImportFrom(module='__future__', names=[ast.alias(name='annotations')], level=0)
-    code = ast.Module(body=[future, functions['_on_close'], functions['_keep_open_for_cue_draft']], type_ignores=[])
+    code = ast.Module(body=[future, functions['_on_close'], functions['_keep_open_for_cue_draft'],
+                            functions['_close_sound']], type_ignores=[])
     exec(compile(ast.fix_missing_locations(code),str(path),'exec'),namespace)
-    for name in ('_vlc_bind_id','vlc_seek_after','_find_dialog','vlc_player','vlc_instance'):
+    for name in ('_vlc_bind_id','vlc_seek_after','_find_dialog','vlc_player','vlc_instance','_sound'):
         setattr(viewer,name,None)
     viewer._dirty = False
     viewer._keep_open_for_cue_draft = namespace['_keep_open_for_cue_draft'].__get__(viewer)
+    viewer._close_sound = namespace['_close_sound'].__get__(viewer)
     namespace['_on_close'](viewer)
     assert not viewer.alive and not error.alive
     assert state.root.grab_current() is host

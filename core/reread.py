@@ -2,6 +2,8 @@
 from __future__ import annotations
 
 from bisect import bisect_right
+from dataclasses import dataclass
+from itertools import groupby
 import json
 import math
 import os
@@ -18,7 +20,15 @@ from .loop_guard import repeat_tokens
 from .paths import bundled_binary
 
 Cues = list[dict[str, Any]]
-Word = tuple[float, float, str]
+Word = tuple[float, float, str] | tuple[float, float, str, float]
+
+
+@dataclass
+class Reading:
+    """Empty text means keep the original and mark it for review."""
+    text: str
+    words: list[dict[str, Any]]
+    loop: bool = False
 
 
 def fits(slug: str) -> bool:
@@ -46,6 +56,29 @@ def _loop(text: str) -> bool:
         if not tail and units == units[:width] * count:
             return True
     return False
+
+
+def _mark_cross_line_loops(lines: list[Reading]) -> None:
+    """Keep good lines outside a run, even if the loop crosses cue boundaries."""
+    for valid, group in groupby(lines, key=lambda line: bool(line.text)):
+        if not valid:
+            continue
+        run = list(group)
+        if len(run) < 2 or not _loop(" ".join(line.text for line in run)):
+            continue
+        # Locate the repeated uni-, bi- or trigrams checked by detect_repetition.
+        words = [(token, line) for line in run for token in repeat_tokens(line.text)]
+        tokens = [token for token, line in words]
+        for width in (1, 2, 3):
+            for i in range(len(words) - 3 * width + 1):
+                if tokens[i:i+width] * 3 == tokens[i:i+3*width]:
+                    for _, line in words[i:i+3*width]:
+                        line.loop = True
+        # Otherwise the whole passage repeated as a longer phrase.
+        whole = not any(line.loop for line in run)
+        for line in run:
+            if whole or line.loop:
+                line.text, line.words, line.loop = "", [], True
 
 
 def _edge(cue: dict[str, Any], index: int) -> str:
@@ -102,12 +135,13 @@ class Selection:
         self.offset = max(0., self.start - padding)
         self.stop = min(self.offset + 300, self.end + padding)
 
-    def preview(self, words: list[Word]) -> list[str]:
-        buckets: list[list[str]] = [[] for _ in self.rows]
+    def preview(self, words: list[Word]) -> list[Reading]:
+        buckets: list[list[dict[str, Any]]] = [[] for _ in self.rows]
         previous = -1.
         left = _edge(self.original[self.first - 1], -1) if self.first else ""
         right = _edge(self.original[self.last], 0) if self.last < len(self.original) else ""
-        for a, b, token in words:
+        for word in words:
+            a, b, token = word[:3]
             middle = (a + b) / 2
             if not 0 <= a <= b or not previous <= middle < math.inf:
                 raise ValueError
@@ -118,24 +152,40 @@ class Selection:
             elif self.start <= a < self.end < b and right:
                 keep = _belongs(token, _edge(self.rows[-1], -1), right, keep)
             if keep:
-                buckets[bisect_right(self.cuts, middle)].append(token)
-        texts = ["".join(parts).strip() for parts in buckets]
-        if any(not any(c.isalnum() for c in text) or _loop(text) for text in texts):
-            raise ValueError
-        if len(texts) > 1 and _loop(" ".join(texts)):
-            raise ValueError
-        return texts
+                index = bisect_right(self.cuts, middle)
+                cue = self.rows[index]
+                # As in the JSON writer, bound even straddling words to the cue.
+                timed: dict[str, Any] = dict(word=token,
+                    start=min(cue["end"], max(cue["start"], a)),
+                    end=min(cue["end"], max(cue["start"], b)))
+                if len(word) == 4 and 0 <= word[3] <= 1:
+                    timed["probability"] = word[3]
+                buckets[index].append(timed)
+        lines = []
+        for parts in buckets:
+            text = "".join(p["word"] for p in parts).strip()
+            if not any(c.isalnum() for c in text):
+                lines.append(Reading("", []))
+            elif _loop(text):
+                lines.append(Reading("", [], loop=True))
+            else:
+                lines.append(Reading(text, parts))
+        _mark_cross_line_loops(lines)
+        return lines
 
-    def replace(self, cues: Cues, texts: list[str]) -> Cues:
-        if cues is not self.original or len(texts) != len(self.rows):
+    def replace(self, cues: Cues, lines: list[Reading]) -> Cues:
+        if cues is not self.original or len(lines) != len(self.rows):
             raise ValueError
         result = cues.copy()
-        for i, (old, text) in enumerate(zip(self.rows, texts), self.first):
+        for i, (old, line) in enumerate(zip(self.rows, lines), self.first):
             if cues[i] is not old:
                 raise ValueError
-            if text != old.get("text"):
-                row = result[i] = dict(old, text=text)
-                for field in ("words", "unspaced_break", "hangul_continuation"):
+            if not line.text:
+                if old.get("marked") is not True:
+                    result[i] = dict(old, marked=True)
+            elif line.text != old.get("text"):
+                row = result[i] = dict(old, text=line.text, words=line.words)
+                for field in ("unspaced_break", "hangul_continuation"):
                     row.pop(field, None)
         return result
 
@@ -205,7 +255,8 @@ def recognize(path: str, track: int, offset: float, stop: float, model: str,
         if segment.text.strip() and not segment.words:
             raise ValueError
         for word in segment.words or ():
-            words.append((float(word.start) + offset, float(word.end) + offset, word.word))
+            words.append((float(word.start) + offset, float(word.end) + offset,
+                          word.word, float(word.probability)))
     return words
 
 

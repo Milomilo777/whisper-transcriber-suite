@@ -1633,16 +1633,15 @@ def _main() -> int:
                 # No idle sleep mid-job: see core/keep_awake.py.
                 with keep_awake():
                     task_settings.require_model_selection(command.get("model_selection"), _transcriber.config)
-                    if "source_identity" in command:
-                        from .task import source_unchanged
+                    if "source_identity" in command or "repair_identity" in command:
+                        from .task import restore_input_identities, source_unchanged
 
-                        identity = command["source_identity"]
-                        if (not isinstance(identity, list) or len(identity) != 3
-                                or not all(type(value) is int for value in identity)):
-                            raise ValueError("Invalid recording identity.")
-                        task.source_identity = (identity[0], identity[1], identity[2])
-                        if not source_unchanged(task):
+                        restore_input_identities(task, command, strict=True)
+                        if not source_unchanged(task, refresh=True):
                             raise RuntimeError("The selected file changed. Choose it again.")
+                        marks = command.get("live_marks")
+                        if isinstance(marks, list):
+                            task.live_marks = [t for t in marks if type(t) in (int, float) and 0 <= t < float("inf")]
                     if "retry_model" in command:
                         if not task.cancelled:
                             _guard_smaller_model_retry(task, command)

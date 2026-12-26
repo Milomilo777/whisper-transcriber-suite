@@ -41,6 +41,8 @@ on:
       - app/**
       - core/**
       - assets/**
+      - LICENSE
+      - THIRD_PARTY_NOTICES.md
   workflow_dispatch:
 
 permissions:

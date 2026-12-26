@@ -24,7 +24,7 @@ datas = [(str(root / path), path) for path in (
 datas += [(str(root / "core" / name), "core") for name in (
     "telemetry_registry.json", "model_manifest.json",
 )]
-datas += [(str(root / "LICENSE"), ".")]
+datas += [(str(root / name), ".") for name in ("LICENSE", "THIRD_PARTY_NOTICES.md")]
 binaries = [("/usr/lib/x86_64-linux-gnu/libportaudio.so.2", ".")]
 # VAD models, delayed native imports, lazy Hub exports, themes and RTL shaping.
 for pkg in (

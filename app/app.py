@@ -32,7 +32,7 @@ from app.dialogs.quick_start import (
 )
 from app.dialogs import language_suggestion, share_page, ui_language
 from app import desktop_alert, mac_native, rtl_layout, rtl_shaping, shortcuts
-from app.i18n import N_, _, display, ngettext, pgettext, plain, translate, with_mark
+from app.i18n import N_, _, closed_mark, display, ngettext, pgettext, plain, translate, with_mark
 from app.model_text import localize_size_text
 from app.offline_text import RefusalText, english_error, refusal_text, shown_error
 from app.dialogs.transcript_viewer import confirm_unsaved_before_exit as confirm_unsaved_viewers_before_exit
@@ -641,9 +641,11 @@ def _interrupted_checkpoint(row: dict[str, Any], task: TranscriptionTask | None 
     options = row.get("run_options")
     if not isinstance(options, dict):
         return None
-    if options.get("queued_only") is True:
-        return ""
     dispatch = options.get("checkpoint_dispatch")
+    if options.get("queued_only") is True and not (
+        isinstance(dispatch, dict) and (dispatch.get("selected") or dispatch.get("offer"))
+    ):
+        return ""
     if not isinstance(dispatch, dict):
         return "" if options.get("preserve_existing_run") or options.get("retry_output_id") else None
     if options.get("clip_start") or options.get("clip_end"):
@@ -1192,6 +1194,17 @@ def _open_new_issue() -> None:
     webbrowser.open(new_issue_url())
 
 
+def _about_notices() -> str:
+    """Read the bundled notices locally, including in a one-file build."""
+    from core.paths import resource_base
+
+    path = Path(resource_base()) / "THIRD_PARTY_NOTICES.md"
+    try:
+        return path.read_text(encoding="utf-8")
+    except (OSError, UnicodeError) as exc:
+        return _("Could not read {path}:\n{error}", path=path.name, error=str(exc))
+
+
 def build_about_sections() -> list[AboutSection]:
     """Return the full, plain-language feature inventory for the About dialog.
 
@@ -1200,6 +1213,7 @@ def build_about_sections() -> list[AboutSection]:
     "what does this app actually do" reference and is intentionally
     exhaustive. Pure data: no Tk, no I/O — safe to call from a test.
     """
+    sound_credit = _("Source: {name}", name="sounddevice / PortAudio (MIT)")
     if distribution.is_store_build():
         return [
             (_("Transcription engine"), [
@@ -1208,6 +1222,7 @@ def build_about_sections() -> list[AboutSection]:
                     _("Drag-and-drop one or many files onto the window"),
                     _("Work offline: one switch that keeps the app off the network"),
                 ]),
+                (_("Playback"), [sound_credit]),
                 (_("Check privacy…"), [
                     _("Speech is processed on this computer. Additional models download from Hugging Face."),
                     _("This edition stores models, settings and history separately. Uninstalling removes them."),
@@ -1287,6 +1302,7 @@ def build_about_sections() -> list[AboutSection]:
                 _("Word-level timestamps (opt-in)"),
                 _("Optional stable-ts word-alignment refinement"),
                 _("Separate voices from music first (slow)"),
+                _("Source: {name}", name="Ultimate Vocal Remover (UVR_MDXNET_9482), python-audio-separator (MIT)"),
             ]),
         ]),
         (_("Output formats"), [
@@ -1352,6 +1368,7 @@ def build_about_sections() -> list[AboutSection]:
                 "click Allow)"),
                 _("Optional access password if you want to limit who can use it"),
                 _("Use it only on a network you trust — it is not encrypted"),
+                _("Source: {name}", name="Segno (QR, BSD-3-Clause)"),
             ]),
         ]),
         (_("Transcript viewer"), [
@@ -1367,6 +1384,7 @@ def build_about_sections() -> list[AboutSection]:
                 _("Atomic save ({shortcut})", shortcut=shortcuts.accel_text('s')),
             ]),
             (_("Playback"), [
+                sound_credit,
                 _("Embedded VLC when python-vlc + libvlc are installed"),
                 _("Click-to-seek on any segment"),
                 _("Karaoke — active word wrapped in [brackets] as VLC plays"),
@@ -1393,6 +1411,7 @@ def build_about_sections() -> list[AboutSection]:
             ]),
             (_("Desktop"), [
                 _("System tray + minimise-to-tray (opt-in)"),
+                _("Source: {name}", name="Jeepney (Linux, MIT)"),
                 _("Native Windows toast on completion + chime"),
                 _("High-DPI scaling"),
                 _("Light / dark / system theme"),
@@ -3329,6 +3348,28 @@ class App(tk.Tk):
         footer = ttk.Frame(dlg, padding=(16, 6, 16, 14))
         footer.pack(fill="x")
         ttk.Button(footer, text=_("OK"), command=dlg.destroy).pack(side="right")
+
+        # Keep the legal text out of the feature list until requested. Read it
+        # here so offline users need neither a browser nor a Markdown viewer.
+        show_details = closed_mark(_("Show details ▸"))
+
+        def toggle_notices() -> None:
+            text.configure(state="normal")
+            if "notices" in text.mark_names():
+                text.delete("notices", "end-1c")
+                text.mark_unset("notices")
+                details.configure(text=show_details)
+                text.yview_moveto(0)
+            else:
+                text.mark_set("notices", "end-1c")
+                text.mark_gravity("notices", "left")
+                text.insert("end", _about_notices())
+                details.configure(text=_("Hide details ▾"))
+                text.yview("notices")
+            text.configure(state="disabled")
+
+        details = ttk.Button(footer, text=show_details, command=toggle_notices)
+        details.pack(side="left")
         if not distribution.is_store_build() or self.app_config.get("telemetry_opt_in") is True:
             ttk.Button(footer, text=_("Report a problem…"),
                        command=lambda: self._open_problem_report(dlg)).pack(side="right", padx=(0, 8))
@@ -3980,6 +4021,18 @@ class App(tk.Tk):
         for tab in (self.t1, self.t2, self.t3, self.t5, self.t6, self.t7, self.t8):
             rtl_layout.mirror_tree(tab)
         rtl_layout.mirror_notebook(self.nb)
+
+        def fit_tabs(event: Any) -> None:
+            # A small work area can cap the scaled minimum. Use the theme's
+            # caption font so long tab names still fit beside the job count.
+            compact = event.width < px(920)
+            style = "Compact.TNotebook" if compact else ""
+            if str(self.nb.cget("style")) != style:
+                if compact:
+                    ttk.Style(self.nb).configure("Compact.TNotebook.Tab", font=fonts.font(self.nb, "caption"))
+                self.nb.configure(style=style)
+
+        self.nb.bind("<Configure>", fit_tabs, add="+")
         self.nb.bind("<<NotebookTabChanged>>", lambda event: App._on_tab_changed(self, event), add="+")
 
     def _save_auto_transcribe_pref(self) -> None:
@@ -5909,7 +5962,7 @@ class App(tk.Tk):
         selection = _model_selection(self)
         if not self._ensure_transcribe_ready() or not _model_still_ready(self, selection):
             return
-        if not source_unchanged(task):
+        if not source_unchanged(task, quick=True):
             show_error(self, _("Cannot transcribe this file"),
                        _("The selected file changed. Choose it again."))
             return
@@ -6578,6 +6631,7 @@ class App(tk.Tk):
 
         def collect() -> tuple[list[TranscriptionTask], list[str], list[str], list[str]]:
             from app.services.folder_scan import is_local_file
+            from core.media_audio import repair_identity
             tasks, skipped, unreadable, too_long = [], [], [], []
             for task in pending:
                 path = task.file_path
@@ -6586,6 +6640,10 @@ class App(tk.Tk):
                     continue
                 if path and os.path.isfile(path):
                     if is_transcribable(path):
+                        try:
+                            task.source_identity = repair_identity(Path(path))
+                        except OSError:
+                            pass  # A temporary share failure is not evidence of a swap.
                         tasks.append(task)
                     else:
                         skipped.append(path)
@@ -6651,7 +6709,7 @@ class App(tk.Tk):
                       and (folder_batch or getattr(t, "queue_file_id", None) is None)]
 
         def check() -> tuple[bool, str, str] | None:
-            from core.media_audio import check_added_files
+            from core.media_audio import check_added_files, recording_digest, repair_identity
             from core.task import cache_queue_identity
             for source in [*active, *tasks]:
                 cache_queue_identity(source)
@@ -6687,6 +6745,14 @@ class App(tk.Tk):
                     folders.setdefault(os.path.normcase(folder), folder)
             result = check_output_folders_writable(list(folders.values()))
             if result[0]:
+                for task in tasks:
+                    if task.source_identity:
+                        try:
+                            path = Path(task.file_path)
+                            if repair_identity(path) == task.source_identity:
+                                task.source_digest = recording_digest(path)
+                        except OSError:
+                            pass
                 check_added_files(tasks)
                 for task in tasks:
                     _find_saved_part(task, cfg, load_project_overrides(task.file_path))
@@ -7364,6 +7430,7 @@ class App(tk.Tk):
             nt.audio_track = getattr(t, "audio_track", None)
             nt.repair_name = getattr(t, "repair_name", None)
             nt.repair_identity = getattr(t, "repair_identity", None)
+            nt.repair_digest = getattr(t, "repair_digest", "")
             if getattr(t, "language", None):
                 nt.language = t.language
             nt.languages = getattr(t, "languages", None)
@@ -7393,9 +7460,12 @@ class App(tk.Tk):
             nt.audio_track = getattr(t, "audio_track", None)
             nt.repair_name = getattr(t, "repair_name", None)
             nt.repair_identity = getattr(t, "repair_identity", None)
+            nt.repair_digest = getattr(t, "repair_digest", "")
             nt.source_identity = getattr(t, "source_identity", None)
+            nt.source_digest = getattr(t, "source_digest", "")
             nt.missing_parts = getattr(t, "missing_parts", 0)
             nt.download_id = getattr(t, "download_id", 0)
+            nt.live_marks = list(getattr(t, "live_marks", ()) or ())
             if getattr(t, "language", None):
                 nt.language = t.language
             nt.languages = getattr(t, "languages", None)
@@ -8500,12 +8570,15 @@ class App(tk.Tk):
             return
         retry = TranscriptionTask(failed.file_path)
         apply_run_options(retry, task_run_options(failed))
+        retry.source_identity = failed.source_identity or repaired.original
+        retry.source_digest = failed.source_digest
         retry.language = failed.language
         retry.missing_parts = getattr(failed, "missing_parts", 0)
         retry.download_id = getattr(failed, "download_id", 0)
         retry.whisper_task = failed.whisper_task
         retry.repair_name = repaired.path.name
         retry.repair_identity = repaired.identity
+        retry.repair_digest = repaired.digest
         task_settings.inherit(retry, failed)
         _queue_approved(self, retry)
         _drop_replaced_row(self, failed, retry)
@@ -10785,6 +10858,17 @@ class App(tk.Tk):
             options = row.get("run_options")
             return row["id"] if isinstance(options, dict) and options.get("queued_only") is True else 0
 
+        def warn_missing_selection(row: dict[str, Any]) -> None:
+            if not waiting_order(row):
+                return
+            dispatch = row["run_options"].get("checkpoint_dispatch")
+            if isinstance(dispatch, dict) and (dispatch.get("selected") or dispatch.get("offer")):
+                path = row["file_path"]
+                self.log(for_person(
+                    about_file(path, _("Could not resume the saved part. Add the file again.")),
+                    problem=True, path=path,
+                ))
+
         if _inst_attr(self, "_accepted_crash_resume", False):
             return
         history = getattr(self, "history", None)
@@ -10824,6 +10908,7 @@ class App(tk.Tk):
                     receipt = "" if clipped(r) else _interrupted_checkpoint(r)
                 except OSError:
                     logger.warning("Cannot verify the interrupted run yet", exc_info=True)
+                    warn_missing_selection(r)
                     continue
                 if r.get("has_matching_finished_run") and not (
                     receipt or (receipt is None and _checkpoint.has_checkpoint(r["file_path"]))
@@ -11011,6 +11096,7 @@ class App(tk.Tk):
                         if not clipped(r) and (
                             offered_token is None or _checkpoint.checkpoint_offer_token(r["file_path"]) != offered_token
                         ):
+                            warn_missing_selection(r)
                             continue
                         # Also restores settings for separate runs, even
                         # when a clip must start without a checkpoint.
@@ -11024,6 +11110,7 @@ class App(tk.Tk):
                             task.resume_offer_token = offered_token
                 except Exception:
                     logger.warning("Could not verify saved progress for restart", exc_info=True)
+                    warn_missing_selection(r)
                     continue
                 lang = r.get("language") or ""
                 if lang and hasattr(task, "language"):

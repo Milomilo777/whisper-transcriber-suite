@@ -127,16 +127,19 @@ class StoreBuildTests(unittest.TestCase):
             "result = Analysis(['gui.py'], datas=[('bin', 'bin'), "
             "('app/locales', 'app/locales'), ('core/server/static', 'core/server/static')], "
             "hiddenimports=['core.server.mcp', 'core.transcriber', 'torch', 'app.widgets.smtv_tab', "
-            "'app.widgets.voice_clone_tab'])",
+            "'app.widgets.voice_clone_tab', 'core.phone_link', 'segno', 'segno.writers', 'core.sound_player', "
+            "'core.live_share', 'app.widgets.live_share_window', 'core.live_mix', 'core.live_sidecar'])",
             encoding="utf-8")
         def analysis(*args, **kwargs):
             self.assertIn("core.server", kwargs["excludes"])
             self.assertIn("sherpa_onnx", kwargs["excludes"])
+            self.assertIn("segno", kwargs["excludes"])
             self.assertIn("torch", kwargs["excludes"])
             for name in ("app.widgets.smtv_tab", "app.widgets.book_panel"):
                 self.assertNotIn(name, kwargs["excludes"])
             self.assertEqual(kwargs["hiddenimports"],
-                             ["core.transcriber", "app.widgets.smtv_tab", "core.distribution"])
+                             ["core.transcriber", "app.widgets.smtv_tab", "core.sound_player",
+                              "core.live_mix", "core.live_sidecar", "core.distribution"])
             datas = [(Path(name).name, target) for name, target in kwargs["datas"]]
             self.assertIn(("locales", "app/locales"), datas)
             self.assertIn(("COPYING.GPLv3.txt", "."), datas)

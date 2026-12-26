@@ -158,3 +158,22 @@ def test_late_report_cannot_move_a_new_recording():
     assert player.get_time() == 200 and not player.is_playing()
     player.close()
     assert player.closed.is_set()
+
+
+def test_new_disconnect_after_success_has_its_own_retry(recording, monkeypatch):
+    worker = _Playback()
+    worker.version = 1
+    retries = []
+
+    def write(block, path, retry):
+        retries.append(retry)
+        if len(retries) in (2, 4):
+            raise OSError("unplugged")
+        if len(retries) == 5:
+            worker.pending.set()
+        return 0.0
+
+    monkeypatch.setitem(sys.modules, "sounddevice", SimpleNamespace())
+    monkeypatch.setattr(worker.output, "write", write)
+    worker._play(0, recording, 0, 1, None)
+    assert retries == [False, False, True, False, True]
