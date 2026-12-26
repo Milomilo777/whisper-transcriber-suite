@@ -1,0 +1,209 @@
+"""The accurate pass follows the native clocks, never the GUI transcript offset."""
+import os
+import wave
+from pathlib import Path
+from types import SimpleNamespace
+
+import numpy as np
+import pytest
+
+from core import live_mix, live_sidecar
+from core.live_dual import _RECORD
+
+
+def pair(tmp_path, monkeypatch):
+    monkeypatch.setenv("WTS_PROFILE_DIR", str(tmp_path / "profile"))
+    folder = tmp_path / "نام‌کلاس" / "live-recording-20261226-113200"
+    folder.mkdir(parents=True)
+    paths, clocks = [], []
+    for source, rate, starts in [("mic", 44100, [0., 1.]), ("loopback", 48000, [.7, 6.7])]:
+        paths.append(str(folder / f"live-{source} (1).wav"))
+        clock = folder / f"live-{source} (1).clock"
+        clocks.append(str(clock))
+        with wave.open(paths[-1], "wb") as audio, clock.open("wb") as index:
+            audio.setparams((1, 2, rate, 0, "NONE", ""))
+            for i, start in enumerate(starts):
+                pcm = np.zeros(rate, dtype="<i2")
+                pcm[rate//10:rate//5] = 13000
+                audio.writeframes(pcm.tobytes())
+                index.write(_RECORD.pack(start, i * rate, rate, rate, True))
+    return paths, clocks
+
+
+def test_offset_gap_and_no_overwrite(tmp_path, monkeypatch):
+    paths, clocks = pair(tmp_path, monkeypatch)
+    before = [Path(p).read_bytes() for p in paths + clocks]
+    [mixed] = live_mix.prepare(paths, clocks=clocks)
+    [second] = live_mix.prepare(paths, clocks=clocks)
+    assert second != mixed
+    assert Path(mixed).parent == Path(paths[0]).parent.parent
+    assert before == [Path(p).read_bytes() for p in paths + clocks]
+    with wave.open(mixed, "rb") as audio:
+        assert audio.getframerate() == 16000
+        assert audio.getnframes() == 123200
+        data = np.frombuffer(audio.readframes(123200), dtype="<i2")
+    assert not data[32000:107200].any()
+    for start in [.1, .8, 1.1, 6.8]:
+        assert data[round((start + .05) * 16000)] == 13000
+
+
+@pytest.mark.parametrize("damage", ["partial", "missing-tail", "nan", "length", "repeated-time"])
+def test_invalid_pair_falls_back(tmp_path, monkeypatch, damage):
+    paths, clocks = pair(tmp_path, monkeypatch)
+    clock = Path(clocks[0])
+    if damage == "length":
+        stage = live_mix._stage_output_chunks
+
+        def truncate(*args):
+            name = stage(*args)
+            with open(name, "r+b") as f:
+                f.truncate(44)
+            return name
+
+        monkeypatch.setattr(live_mix, "_stage_output_chunks", truncate)
+    elif damage == "nan":
+        clock.write_bytes(_RECORD.pack(float("nan"), 0, 88200, 44100, True))
+    elif damage == "repeated-time":
+        clock.write_bytes(clock.read_bytes()[:_RECORD.size] + _RECORD.pack(0., 44100, 44100, 44100, True))
+    else:
+        clock.write_bytes(clock.read_bytes()[:-1 if damage == "partial" else -_RECORD.size])
+    assert live_mix.prepare(paths, clocks=clocks) == paths
+    assert all(Path(p).exists() for p in paths)
+    assert not list(clock.parent.parent.glob("*.wav"))
+    assert not list(clock.parent.parent.glob("*.part"))
+
+
+def test_no_ducking_and_soft_limit_across_windows(tmp_path, monkeypatch):
+    paths, clocks = pair(tmp_path, monkeypatch)
+    for index, (p, c) in enumerate(zip(paths, clocks)):
+        pcm = np.full(12 * 16000, (10000, 15000)[index], dtype="<i2")
+        pcm[10 * 16000:11 * 16000] = -30000
+        with wave.open(p, "wb") as audio:
+            audio.setparams((1, 2, 16000, 0, "NONE", ""))
+            audio.writeframes(pcm.tobytes())
+        Path(c).write_bytes(_RECORD.pack(0., 0, len(pcm), 16000, True))
+    [mixed] = live_mix.prepare(paths, clocks=clocks)
+    with wave.open(mixed, "rb") as audio:
+        data = np.frombuffer(audio.readframes(192000), dtype="<i2")
+    assert np.all(data[:160000] == 25000) and np.all(data[176000:] == 25000)
+    assert np.all(data[160000:176000] < -30000)
+    rows = [{"text": "مرحبا", "start": 1., "end": 2.}]
+    assert live_sidecar.apply(os.stat(mixed), rows) is None
+    assert "speaker" not in rows[0]
+
+
+def test_clock_slew_does_not_trigger_fallback(tmp_path, monkeypatch):
+    paths, clocks = pair(tmp_path, monkeypatch)
+    clock = Path(clocks[0])
+    clock.write_bytes(clock.read_bytes()[:_RECORD.size] + _RECORD.pack(.75, 44100, 44100, 44100, True))
+    [mixed] = live_mix.prepare(paths, clocks=clocks)
+    assert mixed not in paths
+
+
+def test_source_labels_before_corrections(tmp_path, monkeypatch):
+    from core import transcriber
+
+    paths, clocks = pair(tmp_path, monkeypatch)
+    [mixed] = live_mix.prepare(paths, ("من", "电脑"), clocks=clocks)
+    assert not list(Path(mixed).parent.glob("*.json"))
+    task = SimpleNamespace(file_path=mixed, cancelled=False, _check_post_audio=lambda: None,
+                           checkpoint_source_stat=os.stat(mixed), clip_start=None, clip_end=None)
+    info = task.checkpoint_source_stat
+    task.live_labels = {live_sidecar._key(info): live_sidecar.load(info)}
+    monkeypatch.setattr(transcriber, "config", {"auto_chapters_enabled": False,
+                                              "hallucination_detect_enabled": False})
+    seen = []
+
+    def corrections(rows, log_cb):
+        seen.extend(row.get("speaker") for row in rows)
+        return rows
+
+    monkeypatch.setattr(transcriber, "_apply_corrections", corrections)
+    rows = [{"text": "می‌روم", "start": .1, "end": .2},
+            {"text": "ไทย", "start": 3., "end": 4.},
+            {"text": "Tiếng", "start": 6.9, "end": 7.}]
+    assert transcriber._run_post_pipeline(task, rows, "fa", None) == 2
+    assert seen == ["من", None, "电脑"]
+    assert task.has_speaker_labels and not task.speaker_labels_failed
+    for row in rows:
+        row.pop("speaker", None)
+    task.clip_start = 1.
+    assert transcriber._run_post_pipeline(task, rows, "fa", None) == 0
+    task.clip_start = None
+    monkeypatch.setattr(live_sidecar, "apply", lambda *args: 1 / 0)
+    assert transcriber._run_post_pipeline(task, rows, "fa", None) == 0
+    assert not task.speaker_labels_failed
+
+
+def test_labels_identity_and_rejection(tmp_path, monkeypatch):
+    paths, clocks = pair(tmp_path, monkeypatch)
+    [mixed] = live_mix.prepare(paths, clocks=clocks)
+    [metadata] = list((tmp_path / "profile").rglob("*.json"))
+    renamed = Path(mixed).rename(tmp_path / "اجتماع.wav")
+    rows = [{"text": "a", "start": .1, "end": .2, "speaker": "Speaker 1"},
+            {"text": "b", "start": 7., "end": 7.3, "speaker": "Speaker 2"}]
+    assert live_sidecar.apply(renamed.stat(), rows) == 2
+    assert [s["speaker"] for s in rows] == ["Me", "Speaker 2"]
+    identity = renamed.stat()
+    os.utime(renamed, (12345, 12345))
+    assert live_sidecar.apply(renamed.stat(), rows) is None
+    metadata.write_bytes(b"{")
+    assert live_sidecar.apply(identity, rows) is None
+
+
+def test_failed_label_disk_does_not_discard_mix(tmp_path, monkeypatch):
+    paths, clocks = pair(tmp_path, monkeypatch)
+    monkeypatch.setattr(live_sidecar, "save", lambda *args: 1 / 0)
+    [mixed] = live_mix.prepare(paths, clocks=clocks)
+    assert Path(mixed).stat().st_size == 44 + 2 * 123200
+
+
+def test_slow_label_disk_never_delays_job(tmp_path, monkeypatch):
+    import threading
+    import time
+    from core import transcriber
+
+    paths, _ = pair(tmp_path, monkeypatch)
+    task = SimpleNamespace(file_path=paths[0], cancelled=False, _check_post_audio=lambda: None,
+                           clip_start=None, clip_end=None)
+    started, release = threading.Event(), threading.Event()
+
+    def slow(key):
+        started.set()
+        release.wait(5)
+        raise FileNotFoundError()
+
+    monkeypatch.setattr(live_sidecar, "_path", slow)
+    monkeypatch.setattr(transcriber, "config", {"auto_chapters_enabled": False,
+                                              "hallucination_detect_enabled": False})
+    try:
+        transcriber._note_run_identity(task)
+        assert started.wait(2)
+        rows = [{"text": "你好", "start": .1, "end": .2}]
+        before = time.monotonic()
+        assert transcriber._run_post_pipeline(task, rows, "zh", None) == 0
+        assert time.monotonic() - before < 2
+        assert "speaker" not in rows[0]
+    finally:
+        release.set()
+
+
+def test_three_hours_streamed_in_bounded_memory():
+    import tracemalloc
+    from core.live_dual import _Span
+
+    class Source:
+        def read(self, count):
+            return b"\x10\x01" * (count // 2)
+
+    duration = 10800
+    tracemalloc.start()
+    try:
+        spans = [_Span(i, i * 16000, 12 * 16000, 16000, True) for i in range(0, duration, 12)]
+        tracks = [(Source(), spans), (Source(), spans)]
+        size = sum(map(len, live_mix._blocks(tracks, duration * 16000)))
+        _, peak = tracemalloc.get_traced_memory()
+    finally:
+        tracemalloc.stop()
+    assert size == 44 + duration * 32000
+    assert peak < 200_000_000

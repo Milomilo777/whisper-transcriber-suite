@@ -90,6 +90,14 @@ the whole recording with the Transcribe tab's model and the Live language.
 Open the result as usual. The original live text stays on the tab.
 **Save transcript…** also offers Word, PDF, SRT and JSON for a single source.
 
+For two sources the app keeps both originals and creates one playable
+WAV. It aligns both clocks, fills gaps with silence and softens peaks
+without turning either voice down when the other speaks. If the clocks
+or the mixed length cannot be verified, the Queue gets the two WAVs separately.
+Speech times in the app's data folder let the full recording show **Me**
+and **Computer**. Overlapping speech can be ambiguous. A missing label
+file or a changed recording leaves the ordinary transcription available.
+
 If the device fails (it cannot be opened, or it is unplugged), or the
 speech worker dies, the tab stops the session and says why. It keeps the
 text so far and tries to finish any pending speech if the model still

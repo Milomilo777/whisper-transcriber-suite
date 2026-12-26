@@ -1,0 +1,149 @@
+"""Private Live speaker times. No recording path or transcript text is stored."""
+from __future__ import annotations
+
+import hashlib
+import json
+import logging
+import math
+import os
+import stat
+import threading
+from bisect import bisect_right
+from pathlib import Path
+from typing import Any
+
+from .config import user_data_dir
+
+_LIMIT = 4 << 20
+logger = logging.getLogger(__name__)
+
+
+def _key(info: os.stat_result) -> str:
+    identity = (info.st_dev, info.st_ino, info.st_size, info.st_mtime_ns)
+    return hashlib.sha256(str(identity).encode("ascii")).hexdigest()
+
+
+def _path(key: str) -> Path:
+    return user_data_dir() / "live-labels" / (key + ".json")
+
+
+def save(info: os.stat_result, labels: tuple[str, str], tracks: list[list[tuple[float, float]]]) -> None:
+    from .convert import _remove_staging, _stage_output_chunks
+
+    key = _key(info)
+    target = _path(key)
+    payload = json.dumps(dict(version=1, key=key, labels=labels, tracks=tracks),
+                         separators=(",", ":"), allow_nan=False).encode()
+    if len(payload) > _LIMIT or not info.st_ino:
+        raise ValueError("Cannot store Live labels")
+    target.parent.mkdir(parents=True, exist_ok=True)
+    staged = _stage_output_chunks(str(target), [payload])
+    try:
+        os.replace(staged, target)
+    except BaseException:
+        _remove_staging(staged)
+        raise
+
+
+class _Speech:
+    """Union of speech intervals, with prefix lengths for overlap queries."""
+
+    def __init__(self, turns: list[list[float]], duration: float):
+        self.times: list[float] = []
+        self.lengths: list[float] = []
+        total = last = 0.
+        for start, end in turns:
+            if (type(start) not in (int, float) or type(end) not in (int, float)
+                    or not 0 <= start < end <= duration or not math.isfinite(end)
+                    or (self.times and start < self.times[-2])):
+                raise ValueError("Invalid Live labels")
+            if start <= last and self.times:
+                total -= last - self.times[-2]
+                start, end = self.times[-2], max(last, end)
+                del self.times[-2:], self.lengths[-2:]
+            self.times.extend((start, end))
+            total += end - start
+            self.lengths.extend((total - (end - start), total))
+            last = end
+
+    def through(self, seconds: float) -> float:
+        i = bisect_right(self.times, seconds)
+        if not i:
+            return 0.
+        return self.lengths[i - 1] + (seconds - self.times[i - 1] if i % 2 else 0.)
+
+
+_Labels = tuple[list[str], list[_Speech]]
+_slots = threading.BoundedSemaphore(2)
+
+
+def prefetch(task: Any, info: os.stat_result) -> None:
+    """A redirected or unavailable profile must never hold up the worker."""
+    result: dict[str, _Labels | None] = {}
+    task.live_labels = result
+    if not _slots.acquire(blocking=False):
+        return
+
+    def read() -> None:
+        try:
+            result[_key(info)] = load(info)
+        except Exception:
+            logger.warning("Could not read Live speaker labels")
+        finally:
+            _slots.release()
+
+    try:
+        threading.Thread(target=read, daemon=True, name="live-labels").start()
+    except Exception:
+        _slots.release()
+        raise
+
+
+def load(info: os.stat_result) -> _Labels | None:
+    """Read only the exact source identity noted at the start of this job."""
+    if not info.st_ino:
+        return None
+    key = _key(info)
+    try:
+        path = _path(key)
+        stamp = path.lstat()
+        if not stat.S_ISREG(stamp.st_mode) or stamp.st_size > _LIMIT:
+            raise ValueError("Invalid Live metadata file")
+        with path.open("rb") as stream:
+            data = json.loads(stream.read(_LIMIT + 1))
+        labels, tracks = data["labels"], data["tracks"]
+        if (data["version"] != 1 or data["key"] != key
+                or not isinstance(labels, list) or len(labels) != 2
+                or any(not isinstance(s, str) or not 0 < len(s) <= 80
+                       or not s.isprintable() for s in labels)
+                or not isinstance(tracks, list) or len(tracks) != 2):
+            raise ValueError("Wrong Live metadata")
+        speech = [_Speech(track, (info.st_size - 44) / 32000) for track in tracks]
+        return labels, speech
+    except FileNotFoundError:
+        return None
+    except Exception:
+        logger.warning("Ignored invalid Live speaker labels")
+        return None
+
+
+def apply(info: os.stat_result, rows: list[dict[str, Any]],
+          prepared: dict[str, _Labels | None] | None = None) -> int | None:
+    decoded = load(info) if prepared is None else prepared.get(_key(info))
+    if decoded is None:
+        return None
+    labels, speech = decoded
+    diarized = any(row.get("speaker") for row in rows)
+    updates = []
+    for row in rows:
+        start, end = float(row["start"]), float(row["end"])
+        mic, playback = [s.through(end) - s.through(start) for s in speech]
+        if mic > playback + 1e-6:
+            updates.append((row, labels[0]))
+        elif not diarized and playback > mic + 1e-6:
+            updates.append((row, labels[1]))
+    if not updates:
+        return None
+    for row, speaker in updates:
+        row["speaker"] = speaker
+    return len({row["speaker"] for row in rows if row.get("speaker")})

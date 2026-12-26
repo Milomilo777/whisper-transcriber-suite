@@ -2003,17 +2003,20 @@ def _discard_rest(app: Any, session: Any, transcriber: Any) -> None:
 
 def _finish_take(app: Any, session: Any, keep: bool) -> str:
     button = getattr(app, "live_accurate_btn", None)
-    if button is not None and getattr(session, "mode", "") != "dual":
-        try:
-            available = os.path.getsize(getattr(session, "recording_path", "")) > 44
-        except (OSError, TypeError):
-            available = False
-        if available:
-            session.hold_for_transcription = not keep
+    if button is not None:
+        for name in ("recording_path", "computer_path"):
+            try:
+                if os.path.getsize(getattr(session, name, "")) <= 44:
+                    continue
+            except (OSError, TypeError):
+                continue
+            session.hold_for_transcription = not keep and session.mode != "dual"
             app._live_take = session
+            app._live_mix = None
             app._live_preparing = None
             button.configure(state="normal")
             button.grid()
+            break
     return _finish_recording(session, keep)
 
 
@@ -2040,6 +2043,7 @@ def _accurate(app: Any) -> None:
     app.live_accurate_btn.configure(state="disabled")
     session.keep_recording = True
     config = dict(app.app_config)
+    existing = getattr(app, "_live_mix", None)
 
     def ready(tasks: list[TranscriptionTask]) -> None:
         if _exit_in_progress(app):
@@ -2050,17 +2054,41 @@ def _accurate(app: Any) -> None:
         if not tasks:
             show_error(app, _("Could not save the file"), str(session.recording_path))
             return
-        task = tasks[0]
-        app.log(for_person(_("Saved {name}", name=task.file_path)))
-        app._check_task_destinations(tasks, lambda: app._enqueue_checked_file(task))
+        for task in tasks:
+            app.log(for_person(_("Saved {name}", name=task.file_path)))
+        if len(tasks) == 1:
+            if session.mode == "dual" and getattr(app, "_live_take", None) is session:
+                app._live_mix = (tasks[0].file_path, tasks[0].source_identity)
+            app._check_task_destinations(tasks, lambda: app._enqueue_checked_file(tasks[0]))
+        else:
+            app._check_task_destinations(tasks, lambda: app._enqueue_checked_batch(tasks))
 
     def prepare() -> None:
         try:
             folder = _recording_folder(config)
             if session.hold_for_transcription:
                 session.finish_recording()
-            session.deliver_recording(folder)
-            paths = session.delivered_files(".wav")
+            if existing is not None:
+                path, identity = existing
+                if repair_identity(Path(path)) != identity:
+                    raise OSError("The recording changed")
+                paths = [path]
+            else:
+                try:
+                    session.deliver_recording(folder)
+                except OSError:
+                    # A clock copy can fail after both WAVs were delivered.
+                    if len(session.delivered_files(".wav")) != 2:
+                        raise
+                paths = session.delivered_files(".wav")
+                if len(paths) == 2:
+                    from core.live_mix import prepare as mix
+
+                    try:
+                        clocks = session.delivered_files(".clock")
+                    except OSError:
+                        clocks = []
+                    paths = mix(paths, session.labels, clocks=clocks)
             tasks = [TranscriptionTask(path) for path in paths]
             for task in tasks:
                 task.language = session.language

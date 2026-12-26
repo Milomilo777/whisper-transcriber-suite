@@ -85,3 +85,39 @@ def test_changed_delivery_never_enters_queue(tmp_path, monkeypatch):
     tab.show_error.assert_called_once()
     app._enqueue_checked_file.assert_not_called()
     assert Path(session.recording_path).exists()
+
+
+@pytest.mark.parametrize("lost_clock", [False, True])
+def test_dual_uses_own_clocks_or_queues_both(tmp_path, monkeypatch, lost_clock):
+    from tests.core.test_live_mix import pair
+
+    paths, clocks = pair(tmp_path, monkeypatch)
+    app, session = stopped(tmp_path, monkeypatch)
+    app._live_offset = 5000
+    session.mode = "dual"
+    session.labels = ("Me", "Computer")
+    session.hold_for_transcription = False
+    session.deliver_recording = Mock(return_value=[])
+    app._enqueue_checked_batch = Mock()
+
+    def delivered(ext):
+        if ext == ".wav":
+            return paths
+        if lost_clock:
+            raise FileNotFoundError()
+        return clocks
+
+    session.delivered_files = delivered
+    tab._accurate(app)
+    settle(app)
+    if lost_clock:
+        tasks, = app._enqueue_checked_batch.call_args.args
+        assert [t.file_path for t in tasks] == paths
+        app._enqueue_checked_file.assert_not_called()
+    else:
+        task, = app._enqueue_checked_file.call_args.args
+        assert task.file_path not in paths
+        assert Path(task.file_path).stat().st_size == 44 + 123200 * 2
+        tab._accurate(app)
+        settle(app)
+        assert app._enqueue_checked_file.call_args.args[0].file_path == task.file_path
