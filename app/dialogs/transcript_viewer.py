@@ -1905,7 +1905,7 @@ class TranscriptViewer(tk.Toplevel):
         path = filedialog.asksaveasfilename(
             parent=self, title=_("Export paragraphs"), initialdir=folder,
             initialfile=f"{stem}.paragraphs.{format_key}", defaultextension=f".{format_key}",
-            confirmoverwrite=False,
+            filetypes=[(format_key.upper(), f"*.{format_key}")], confirmoverwrite=False,
         )
         if not path:
             return
@@ -1928,7 +1928,7 @@ class TranscriptViewer(tk.Toplevel):
             parent=self, title=_("Export"), initialdir=os.path.dirname(self.json_path),
             initialfile=os.path.basename(
                 burn_subs.free_output_path(f"{os.path.splitext(self.json_path)[0]}.{fmt}")),
-            defaultextension=f".{fmt}", confirmoverwrite=False,
+            defaultextension=f".{fmt}", filetypes=[(fmt.upper(), f"*.{fmt}")], confirmoverwrite=False,
         )
         if not path:
             return
