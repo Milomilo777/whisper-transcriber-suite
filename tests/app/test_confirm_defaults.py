@@ -44,6 +44,7 @@ HARMLESS = {
     ("app/app.py", "'Offline mode is on'"),
     ("app/app.py", "'{feature} needs a download'"),
     ("app/app.py", "'Resume interrupted transcriptions?'"),
+    ("app/app.py", "'Resume unfinished work?'"),
     ("app/app.py", "'Resume'"),                                # Yes = go on with the saved part; No keeps it
     ("app/app.py", "'Whisper model required'"),
     ("app/app.py", "'Check for updates'"),

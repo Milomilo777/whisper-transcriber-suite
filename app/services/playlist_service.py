@@ -5,6 +5,7 @@ from collections.abc import Iterable
 import os
 from urllib.parse import parse_qs, urlsplit
 
+from app.services.download_service import _saved_media_stamp
 from core.history import HistoryDB
 from core.playlist import Entry
 
@@ -44,6 +45,16 @@ def _legacy_key(url: str) -> VideoKey | None:
     return None
 
 
+def _survives(paths: object, stamp: object = None) -> bool:
+    if not isinstance(paths, list):
+        return False
+    return any(
+        isinstance(path, str) and os.path.isabs(path) and os.path.isfile(path)
+        and (stamp is None or _saved_media_stamp(stamp, path) is not None)
+        for path in paths
+    )
+
+
 def downloaded(history: HistoryDB, entries: list[Entry]) -> set[VideoKey]:
     by_url = {e.url: (e.site, e.id) for e in entries}
     wanted = set(by_url.values())
@@ -63,12 +74,10 @@ def downloaded(history: HistoryDB, entries: list[Entry]) -> set[VideoKey]:
             continue
         if key is None or key not in wanted or key in done:
             continue
-        for paths in (row["output_paths"], row["transcripts"]):
-            if isinstance(paths, list) and any(
-                isinstance(p, str) and os.path.isabs(p) and os.path.isfile(p) for p in paths
-            ):
-                done.add(key)
-                break
+        # A matching transcript can outlive the original recording. Only
+        # the media has a saved stamp, and older rows have none at all.
+        if _survives(row["output_paths"], info.get("stamp")) or _survives(row["transcripts"]):
+            done.add(key)
     return done
 
 

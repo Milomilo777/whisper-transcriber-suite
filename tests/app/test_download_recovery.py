@@ -89,6 +89,8 @@ def test_offer_policy(tmp_path, monkeypatch, block):
         monkeypatch.setattr("app.app.messagebox.askyesno", ask)
         App._maybe_offer_crash_resume(app)
         assert not app.download_queue
+        if block == "store":
+            app.log.assert_called_once()
         assert bool(db.interrupted_downloads()) == (block in ("offline", "store"))
 
 
@@ -103,8 +105,58 @@ def test_private_links_and_metadata(tmp_path):
         app.refresh_download_queue()
         for task in app.download_queue:
             app.download_service._start_history(task)
-        assert "dummy" not in str(db.list_downloads())
-        assert len([r for r in db.list_downloads() if r["queue_options"]]) == 1
+        rows = db.list_downloads()
+        assert all("dummy" not in (r["queue_options"] or "") for r in rows)
+        # History retains what the person typed. Only userinfo excludes recovery.
+        assert {r["url"] for r in rows} == {task.url for task in app.download_queue}
+        assert {r["url"] for r in rows if r["queue_options"]} == {
+            task.url for task in app.download_queue if "@" not in task.url
+        }
+
+
+def test_shared_links_round_trip(tmp_path):
+    # Public examples from yt-dlp extractors (https://github.com/yt-dlp/yt-dlp/tree/master/yt_dlp/extractor)
+    # with representative sharing parameters. No site access required.
+    links = [
+        "https://www.instagram.com/reel/Chunk8-jurw/?igsh=shared",
+        "https://www.tiktok.com/@leenabhushan/video/6748451240264420610?is_from_webapp=1",
+        "https://www.facebook.com/radiokicksfm/videos/3676516585958356/?mibextid=share",
+        "http://vimeo.com/56015672?h=shared#at=0",
+        "https://www.twitch.tv/videos/6528877?utm_source=mobile",
+        "https://www.bilibili.com/video/BV13x41117TL?spm_id_from=333.1",
+        "https://www.ted.com/series/the_way_we_work#season_2",
+        "http://soundcloud.com/ethmusic/lostin-powers-she-so-heavy?utm_medium=text",
+        "https://www.dailymotion.com/video/x5kesuj?playlist=x1",
+        "https://youtu.be/dQw4w9WgXcQ?utm_source=share&foo=%2B#t=45",
+    ]
+    path = tmp_path / "history.db"
+    title = "خانه‌ام عربي ไทย 中文 Việt"
+    with HistoryDB(path) as db:
+        app = window(db)
+        for url in links:
+            task = VideoDownloadTask(url, ".", "Audio", {"mode": "Audio"}, title)
+            app.download_queue.append(task)
+        app.refresh_download_queue()
+        app.download_service._start_history(app.download_queue[0])
+        direct = VideoDownloadTask(links[-1], ".", "Audio", {}, title)
+        app.download_service._start_history(direct)
+        assert all(r["title"] == title and r["url"] in links for r in db.list_downloads())
+    with HistoryDB(path) as db:
+        db.mark_interrupted_on_launch()
+        app = window(db)
+        app.download_service.restore_queue(db.interrupted_downloads(), True)
+        assert [(task.url, task.title) for task in app.download_queue] == [(u, title) for u in links]
+
+
+@pytest.mark.parametrize("url", ["file:///x", "ftp://example.org", "http:///x", "https://[",
+                                 "https://me@example.org", "https://:x@example.org"])
+def test_unsaved_queue_link(url, tmp_path):
+    with HistoryDB(tmp_path / "history.db") as db:
+        app = window(db)
+        app.download_queue.append(VideoDownloadTask(url, ".", "Audio", {}))
+        app.refresh_download_queue()
+        assert not app.download_queue[0].saved_queue_state
+        assert not db.list_downloads()
 
 
 def test_one_offer_and_late_finish(tmp_path, monkeypatch):
