@@ -2,11 +2,27 @@
 import os
 from pathlib import Path
 import threading
+import time
 from unittest.mock import Mock
 
 import pytest
 
 from app.dialogs import viewer_exports as exports, viewer_sound as sound
+from tests.timing import HANG_TIMEOUT
+
+
+def next_tick(path):
+    """Wait until the file system gives a later ctime than that of ``path``. The kernel sets it
+    from a clock with steps of some milliseconds; an edit in the same step cannot be seen."""
+    if os.name == "nt":  # the creation time, which no edit moves
+        return
+    fresh, start = path.with_name("tick"), time.monotonic()
+    fresh.touch()
+    while fresh.stat().st_ctime_ns <= path.stat().st_ctime_ns:
+        assert time.monotonic() - start < HANG_TIMEOUT
+        time.sleep(0.001)
+        fresh.write_bytes(b"x")
+    fresh.unlink()
 
 
 def change(path, kind):
@@ -16,6 +32,7 @@ def change(path, kind):
     old = path.stat()
     data = b"mine" if kind == "clone" else b"keep"
     if kind == "edit":
+        next_tick(path)
         path.write_bytes(data)
     elif kind == "link":
         other.write_bytes(data)
@@ -143,6 +160,7 @@ def test_large_edit_between_samples_is_not_unlinked(tmp_path, monkeypatch):
     monkeypatch.setattr(sound, "direct_duration", lambda *_: 0)
 
     def failed(*_):
+        next_tick(copied)
         with copied.open("r+b") as stream:
             stream.seek(2 * 1024**2)
             stream.write(b"keep")
