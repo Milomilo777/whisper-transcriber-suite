@@ -198,7 +198,8 @@ def network_use_lines(config: dict[str, Any], *, server_webhook_enabled: bool = 
     if not store and yt_dlp_update.update_mode(config) == "auto":
         lines.append(_("- The video downloader may update before downloads."))
     consent = config.get("telemetry_opt_in", distribution.telemetry_default())
-    if offline.coerce_flag(consent, False):
+    from core.stats import automatic_stats_allowed
+    if offline.coerce_flag(consent, False) and automatic_stats_allowed(config):
         if _has_web_endpoint(effective_stats_url(config)):
             lines.append(_("- Optional usage statistics: sends run details and an install ID, "
                            "without file names or audio."))
