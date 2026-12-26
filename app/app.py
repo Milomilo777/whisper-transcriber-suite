@@ -6303,10 +6303,12 @@ class App(tk.Tk):
                    if t.status == "paused" and t.waiting_model]
         if not waiting or self.model_setup_running or self._closing or _inst_attr(self, "_checking_model_inputs"):
             return
-        first = waiting[0]
+        cfg = self.app_config
+        first = next((t for t in waiting if t.sample_model or t.waiting_model == cfg.get("whisper_model")),
+                     waiting[0])
         sample = bool(first.sample_model)
         group = [t for t in waiting if (t.waiting_model, t.sample_model) == (first.waiting_model, first.sample_model)]
-        cfg = self.app_config
+        remaining = [t for t in waiting if (t.waiting_model, t.sample_model) != (first.waiting_model, first.sample_model)]
         slug = sample_clip.SAMPLE_MODEL if sample else cfg.get("whisper_model")
         if (normalise_engine(cfg.get("transcribe_backend")) != "faster_whisper" or slug != first.waiting_model):
             self.status_var.set(_("Choose {model} to continue.", model=first.waiting_model))
@@ -6345,8 +6347,13 @@ class App(tk.Tk):
                 self.status_var.set(_("Loading Whisper model…"))
             self.refresh()
 
+        def finish_group(valid: bool) -> None:
+            start(valid)
+            if remaining and not self._closing and selection == task_settings.model_selection(self.app_config):
+                App._continue_model_waits(self, remaining)
+
         if checked:
-            start(True)
+            finish_group(True)
         else:
             def unchanged() -> bool:
                 try:
@@ -6355,7 +6362,7 @@ class App(tk.Tk):
                     return False
 
             self._checking_model_inputs = True
-            self._run_input_check(unchanged, start)
+            self._run_input_check(unchanged, finish_group)
 
     def try_sample_clip(self) -> None:
         """"Try it now": transcribe the bundled sample clip with the chosen model.
@@ -8560,9 +8567,15 @@ class App(tk.Tk):
     def _action_bar_resume(self) -> None:
         """Resume paused tasks in place and queue failed tasks with a checkpoint."""
         tasks = list(self._selected_tasks())
+        waits = []
         for t in tasks:
             if getattr(t, "status", "") == "paused":
-                self.resume(t)
+                if getattr(t, "waiting_model", ""):
+                    waits.append(t)
+                else:
+                    self.resume(t)
+        if waits:
+            App._continue_model_waits(self, waits)
         if resumable := self._resumable_tasks(tasks):
             self._bulk_resume(resumable)
         self._update_queue_action_bar()
