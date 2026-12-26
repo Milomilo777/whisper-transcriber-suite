@@ -116,7 +116,9 @@ def test_long_preview_keeps_the_start_when_resized(editor, tmp_path):
     tree = dialog.tree
     first = tree.set("0", "source")
     assert "…" in first
-    assert ui._cell("این سند").strip("\u202b\u202c") in first
+    # Windows marks each word, other systems the whole cell.
+    marks = {0x202b: None, 0x202c: None}
+    assert ui._cell("این سند").translate(marks) in first.translate(marks)
     assert "پایان" not in first
     assert dialog.draft.lines[0].original == text
     assert editor.tree.set("0", "source") == "First"

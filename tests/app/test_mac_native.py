@@ -1603,7 +1603,7 @@ def _open_paths_host(tmp_path: Any) -> types.SimpleNamespace:
     return types.SimpleNamespace(
         _run_input_check=lambda work, done: done(work()), _start_ran=True,
         grab_current=lambda: None, _closing=False,
-        fv=types.SimpleNamespace(set=MagicMock()), nb=MagicMock(), t1=object(),
+        fv=types.SimpleNamespace(set=MagicMock(), get=lambda: ""), nb=MagicMock(), t1=object(),
         log=MagicMock(), _bulk_enqueue=MagicMock(return_value=0))
 
 
@@ -1657,18 +1657,36 @@ def test_a_dropped_file_on_windows_keeps_its_behaviour_without_the_media_check(t
 
 # --------------------------------------- viewer: Open folder
 
+def _export_menu(viewer: Any) -> dict[str, types.SimpleNamespace]:
+    """The commands of the Export menu, which holds this action at every window width."""
+    import tkinter as tk
+
+    def menus(widget: Any) -> Any:
+        for child in widget.winfo_children():
+            if isinstance(child, tk.Menu):
+                yield child
+            yield from menus(child)
+
+    found = {}
+    for menu in menus(viewer):
+        for i in range((menu.index("end") or 0) + 1) if menu.index("end") is not None else ():
+            if menu.type(i) == "command":
+                found[str(menu.entrycget(i, "label"))] = types.SimpleNamespace(
+                    invoke=lambda m=menu, n=i: m.invoke(n))
+    return found
+
+
 def test_viewer_json_folder_button_says_reveal_in_finder_and_selects_the_json(
     platform_name: Callable[[str], None], host: _Host, monkeypatch: pytest.MonkeyPatch, tmp_path: Any,
 ) -> None:
     from app.dialogs import transcript_viewer as tv
-    from tests.app.test_transcript_json_pick import _buttons
     from tests.app.test_viewer_edit_safety import _open, _write_outputs
 
     platform_name("darwin")
     json_path = _write_outputs(tmp_path, ["json"])
     viewer = _open(host, json_path)
     try:
-        buttons = _buttons(viewer)
+        buttons = _export_menu(viewer)
         assert "Reveal in Finder" in buttons and "Open folder" not in buttons
         seen: list[Any] = []
         monkeypatch.setattr(tv, "open_folder", lambda *a, **k: seen.append((a, k)))
@@ -1769,13 +1787,12 @@ def test_viewer_json_folder_button_is_unchanged_on_windows_and_linux(
     platform_name: Callable[[str], None], host: _Host, monkeypatch: pytest.MonkeyPatch, tmp_path: Any,
 ) -> None:
     from app.dialogs import transcript_viewer as tv
-    from tests.app.test_transcript_json_pick import _buttons
     from tests.app.test_viewer_edit_safety import _open, _write_outputs
 
     platform_name("linux")
     viewer = _open(host, _write_outputs(tmp_path, ["json"]))
     try:
-        buttons = _buttons(viewer)
+        buttons = _export_menu(viewer)
         assert "Open folder" in buttons
         opened: list[str] = []
         monkeypatch.setattr(tv, "_os_open", lambda path, parent=None: opened.append(path))

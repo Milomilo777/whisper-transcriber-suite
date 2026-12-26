@@ -268,7 +268,7 @@ def test_a_replacement_file_cannot_inherit_the_sampled_language(wiring, monkeypa
         return sample
 
     monkeypatch.setattr(t, "_read_language_window", replace)
-    with pytest.raises(OSError, match="source file changed"):
+    with pytest.raises(RuntimeError, match="recording changed"):
         t.transcribe(task)
     assert len(reads) == 5
 

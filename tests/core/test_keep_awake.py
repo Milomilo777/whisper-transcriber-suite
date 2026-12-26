@@ -328,7 +328,8 @@ def test_live_warns_once_and_keeps_listening_after_a_gap():
     from app.widgets import live_tab
 
     shown = []
-    label = SimpleNamespace(winfo_manager=lambda: bool(shown), grid=lambda **kw: shown.append(kw))
+    label = SimpleNamespace(master=None, winfo_manager=lambda: bool(shown), grid=lambda **kw: shown.append(kw),
+                            configure=lambda **kw: None)
     session = SimpleNamespace(gap_detected=True, capture_error=lambda: "", input_signal_state=lambda: "ok")
     app = SimpleNamespace(live_session=session, live_gap_label=label)
     live_tab._check_health(app)

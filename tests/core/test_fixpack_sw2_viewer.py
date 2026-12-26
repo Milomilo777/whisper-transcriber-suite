@@ -59,6 +59,15 @@ class _StubTree:
     def get_children(self):
         return tuple(r["iid"] for r in self.rows)
 
+    def exists(self, iid) -> bool:
+        return iid in self.get_children()
+
+    def set(self, iid, column, value=None):
+        row = next(r for r in self.rows if r["iid"] == iid)
+        if value is None:
+            return row.get(column, "")
+        row[column] = value
+
     def delete(self, *_iids) -> None:
         self.rows = []
 

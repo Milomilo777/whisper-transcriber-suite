@@ -11,11 +11,11 @@ import pytest
 from core import worker
 
 
-def _run(monkeypatch, capsys, fake_transcribe):
+def _run(monkeypatch, capsys, fake_transcribe, source="/tmp/x.wav"):
     monkeypatch.setattr(worker, "load_existing_model", lambda cb: True)
     monkeypatch.setattr(worker, "transcribe", fake_transcribe)
     inputs = (
-        json.dumps({"action": "transcribe", "file_path": "/tmp/x.wav"}) + "\n"
+        json.dumps({"action": "transcribe", "file_path": str(source)}) + "\n"
         + json.dumps({"action": "shutdown"}) + "\n"
     )
     monkeypatch.setattr(sys, "stdin", io.StringIO(inputs))
