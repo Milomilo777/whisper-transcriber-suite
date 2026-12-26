@@ -231,7 +231,9 @@ def help_icon(parent: tk.Misc, text: TextOrGetter, *, wraplength: int = _WRAP) -
     keeps it open until the same again, Escape, a click elsewhere or moving on with Tab.
     Pack/grid the returned Label next to a control or a section's title.
     """
-    icon = ttk.Label(parent, text="ⓘ", foreground=tokens.themed(tokens.LINK), anchor="center",
+    # Minimal Linux desktops can lack a font with the circled information sign.
+    mark = "?" if sys.platform.startswith("linux") else "ⓘ"
+    icon = ttk.Label(parent, text=mark, foreground=tokens.themed(tokens.LINK), anchor="center",
                      takefocus=True, borderwidth=1, relief="flat")
     # Bumped size + bold (2026-08-15): at the default label font size the
     # icon was the same weight as surrounding body text and easy to miss
@@ -250,7 +252,7 @@ def help_icon(parent: tk.Misc, text: TextOrGetter, *, wraplength: int = _WRAP) -
         )
         side = px(HELP_TARGET)
         icon.configure(font=icon_font, padding=(
-            max(0, side - icon_font.measure("ⓘ") + 1) // 2, max(0, side - icon_font.metrics("linespace") + 1) // 2))
+            max(0, side - icon_font.measure(mark) + 1) // 2, max(0, side - icon_font.metrics("linespace") + 1) // 2))
         # Keep the Font object alive for as long as the widget is; Tk
         # drops an unnamed font's backing resource once nothing
         # references the Python object anymore.
