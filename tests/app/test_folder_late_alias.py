@@ -62,3 +62,39 @@ def test_saved_model_waits_do_not_duplicate_physical_recordings(tmp_path, select
             done(result)
         assert len(app.queue) == (2 if selected == "clip" else 1)
         assert len(history.model_waits()) == len(tasks)
+
+
+@pytest.mark.parametrize("case", ["alias", "range", "late", "changed"])
+def test_model_wait_uses_folder_index(tmp_path, case):
+    from tests.app.test_first_model import window
+
+    media, alias = tmp_path / "درس‌ها.wav", tmp_path / "课程.wav"
+    media.touch()
+    alias.hardlink_to(media)
+    original, other = TranscriptionTask(str(media)), TranscriptionTask(str(alias))
+    if case == "range":
+        other.clip_end = 2.
+    for task in (original, other):
+        task.folder_source_key = source_key(task.file_path)
+        task.from_folder = True
+    app = window(tmp_path)
+    checks = []
+    app._run_input_check = lambda work, done: checks.append((work, done))
+    app._same_job_active = Mock(return_value=False)
+    try:
+        if case in ("late", "changed"):
+            other.folder_source_key = None
+            app.queue.append(other)
+        App._wait_for_model(app, [original] if app.queue else [original, other])
+        while checks:
+            work, done = checks.pop(0)
+            if case == "changed":
+                app.app_config["whisper_model"] = "medium"
+            done(work())
+        app._same_job_active.assert_not_called()
+        app._ask_model_download.assert_called_once()
+        assert len(app.history.model_waits()) == {"range": 2, "alias": 1}.get(case, 0)
+        assert app.queue == ([original, other] if case == "range" else
+                             [original] if case == "alias" else [other])
+    finally:
+        app.history.close()

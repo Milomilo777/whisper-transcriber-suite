@@ -160,3 +160,34 @@ def test_restore_checks_download_on_worker_and_uses_only_unchanged_path(tmp_path
         assert len(checked) == 1 and checked[0] != owner
         assert row.transcription_task is (None if changed else app.queue[0])
         app.download_service.recovery_candidates.assert_not_called()
+
+
+@pytest.mark.parametrize("change", ["model", "folder", "late", "same", "catalog"])
+def test_restore_retains_approved_loader(tmp_path, monkeypatch, change):
+    source = tmp_path / "درس‌اول ไทย.wav"
+    source.touch()
+    monkeypatch.setattr(ui.messagebox, "askyesno", lambda *a, **kw: True)
+    with HistoryDB(tmp_path / "loader.db") as db:
+        db.record_waiting_batch([(str(source), "", "transcribe", {})])
+        db.mark_interrupted()
+        checks = []
+        app = SimpleNamespace(queue=[], app_config={"whisper_model": "small"}, history=db,
+                              log=Mock(), refresh=Mock(), _when_worker_ready=lambda cb, **kw: cb(),
+                              _run_input_check=lambda work, done: checks.append((work, done)))
+        if change == "catalog":
+            app.app_config["model"] = {"name": "small"}
+        ui.App._maybe_offer_crash_resume(app)
+        while checks:
+            work, done = checks.pop(0)
+            result = work()
+            if getattr(app, "_accepted_crash_resume", False):
+                if change == "late" and not app.queue:
+                    app.queue.append(TranscriptionTask(str(tmp_path / "中文.wav")))
+                elif change == "folder":
+                    app.app_config["model_path"] = str(tmp_path / "other")
+                elif change != "same":
+                    app.app_config["whisper_model"] = "large"
+            done(result)
+        assert bool([t for t in app.queue if t.file_path == str(source)]) == (change == "same")
+        if change != "same":
+            assert not app._accepted_crash_resume and db.list_interrupted_transcriptions()

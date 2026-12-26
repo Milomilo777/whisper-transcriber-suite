@@ -648,10 +648,13 @@ def _restore_check(
         check(work, done)
 
 
-def _index_new_arrivals(app: App, retry: Callable[[], None]) -> bool:
+def _index_new_arrivals(
+    app: App, retry: Callable[[], None], incoming: tuple[TranscriptionTask, ...] = (),
+) -> bool:
     """A restore and a checked batch can land in either order. Stat late rows off Tk."""
     late = [t for t in app.queue if t.status in ("waiting", "running", "paused")
             and getattr(t, "folder_source_key", None) is None]
+    late.extend(t for t in incoming if t.folder_source_key is None)
     if not late:
         return False
 
@@ -6306,15 +6309,27 @@ class App(tk.Tk):
                 self.log(for_person(_("Model is required"),
                                     detail="Transcription cancelled: the Whisper model is required."))
             return
-        if self._closing or selection != task_settings.model_selection(self.app_config):
+        App._save_model_waits(self, tasks, selection, slug, sample, available)
+
+    def _save_model_waits(self, tasks: list[TranscriptionTask], selection: str, slug: str,
+                          sample: bool, available: bool) -> None:
+        if (self._closing or self.model_setup_running or selection != task_settings.model_selection(self.app_config)
+                or not sample and slug != self.app_config.get("whisper_model")):
+            return
+        if _index_new_arrivals(self, lambda: App._save_model_waits(
+                self, tasks, selection, slug, sample, available), tuple(tasks)):
             return
         pending = []
-        seen = set()
+        active = [t for t in self.queue if t.status in ("waiting", "running", "paused")]
+        seen = {(t.folder_source_key, job_choices(t)) for t in active}
+        names = {(os.path.normcase(os.path.abspath(t.file_path)), job_choices(t)) for t in active}
         for task in tasks:
-            key = os.path.normcase(os.path.abspath(task.file_path)), job_choices(task)
-            if key in seen or self._same_job_active(task):
+            key = task.folder_source_key, job_choices(task)
+            name = os.path.normcase(os.path.abspath(task.file_path)), job_choices(task)
+            if key in seen or name in names:
                 continue
             seen.add(key)
+            names.add(name)
             task.waiting_model = slug
             task.sample_model = slug if sample else ""
             task.status = "paused"
@@ -11357,7 +11372,13 @@ class App(tk.Tk):
                 accepted = messagebox.askyesno(_("Resume interrupted transcriptions?"), prompt, parent=self)
             _restore_check(self, still_solo, lambda alone: answer(alone, downloads, accepted))
 
+        def current_loader() -> tuple[tuple[str, str], str]:
+            return _model_selection(self), task_settings.model_selection(_inst_attr(self, "app_config", {}) or {})
+
+        approved_loader = None
+
         def answer(solo: bool, downloads: list[dict[str, Any]], accepted: bool) -> None:
+            nonlocal approved_loader
             if not solo:
                 return
             if downloads:
@@ -11370,6 +11391,8 @@ class App(tk.Tk):
             if not accepted:
                 _restore_check(self, dismiss, show_copies)
                 return
+            # Keep this loader across both worker startup and late-arrival checks.
+            approved_loader = current_loader()
             # Leave History eligible until worker dispatch.
             self._accepted_crash_resume = True
             self._when_worker_ready(
@@ -11502,6 +11525,11 @@ class App(tk.Tk):
         def publish(result: _CheckedResume | None) -> None:
             if result is None:
                 self._accepted_crash_resume = False
+                return
+            if approved_loader != current_loader():
+                self._accepted_crash_resume = False
+                self.log(for_person(_("Cancelled."), problem=True,
+                                    detail="Model changed while restoring interrupted transcriptions."))
                 return
             sources, checked = result
             active = [t for t in self.queue if t.status not in ("finished", "cancelled", "error")]
