@@ -14,6 +14,7 @@ import importlib
 import os
 import subprocess
 import sys
+from pathlib import Path
 
 # Third-party runtime stack, including the GUI-only dependencies that the
 # lazily imported app modules need (tray icon, folder watcher, microphone).
@@ -21,6 +22,7 @@ RUNTIME_MODULES = (
     "faster_whisper", "ctranslate2", "av", "tokenizers", "sv_ttk", "tkinterdnd2",
     "platformdirs", "docx", "reportlab", "arabic_reshaper", "bidi.algorithm",
     "sherpa_onnx", "psutil", "PIL.ImageTk", "pystray", "watchdog.observers", "sounddevice",
+    "segno", "onnxruntime",
 )
 
 # Files the app opens at runtime: the window icon and the "Try it now" sample clip.
@@ -61,6 +63,19 @@ def app_modules(root: str) -> list[str]:
     return sorted(names)
 
 
+def from_install(install: str, path: str | None) -> bool:
+    """Reject user-site packages and paths that only share the install prefix."""
+    return bool(path and Path(path).resolve().is_relative_to(Path(install).resolve()))
+
+
+def foreign_modules(install: str, modules: dict) -> list[str]:
+    """Also check transitive imports. The probe itself runs from tools/."""
+    return sorted(name for name, module in modules.items()
+                  if name not in ("__main__", "__mp_main__")
+                  and (path := getattr(module, "__file__", None))
+                  and os.path.isabs(path) and not from_install(install, path))
+
+
 def main(argv: list[str]) -> int:
     if len(argv) != 2:
         print(__doc__)
@@ -77,11 +92,11 @@ def main(argv: list[str]) -> int:
         print(f"[smoke] FAIL: {msg}", flush=True)
         return 1
 
-    if not os.path.abspath(sys.executable).lower().startswith(install.lower() + os.sep):
+    if not from_install(install, sys.executable):
         return fail(f"run with the installed python, not {sys.executable}")
 
     import core
-    if not os.path.abspath(core.__file__).lower().startswith(install.lower() + os.sep):
+    if not from_install(install, core.__file__):
         return fail(f"core imported from {core.__file__}, not from {install}")
     if core.__version__ != expected:
         return fail(f"core.__version__ is {core.__version__}, expected {expected}")
@@ -89,7 +104,9 @@ def main(argv: list[str]) -> int:
 
     for name in RUNTIME_MODULES:
         try:
-            importlib.import_module(name)
+            module = importlib.import_module(name)
+            if not from_install(install, module.__file__):
+                return fail(f"{name} loaded from outside the package: {module.__file__}")
         except Exception as exc:  # report the exact import that broke, then stop
             return fail(f"import {name}: {type(exc).__name__}: {exc}")
     ok("runtime stack imports")
@@ -102,7 +119,9 @@ def main(argv: list[str]) -> int:
         return fail(f"only {len(modules)} app/core modules found under {install}")
     for name in modules:
         try:
-            importlib.import_module(name)
+            module = importlib.import_module(name)
+            if not from_install(install, module.__file__):
+                return fail(f"{name} loaded from outside the package: {module.__file__}")
         except Exception as exc:
             return fail(f"import {name}: {type(exc).__name__}: {exc}")
     ok(f"all {len(modules)} app/core modules import")
@@ -156,6 +175,10 @@ def main(argv: list[str]) -> int:
     if proc.returncode != 0 or "transcribe" not in proc.stdout:
         return fail(f"gui.py --help -> exit {proc.returncode}: {proc.stderr.strip()[-500:]}")
     ok("gui.py --help exits 0")
+    foreign = foreign_modules(install, sys.modules.copy())
+    if foreign:
+        return fail(f"modules loaded from outside the package: {foreign}")
+    ok("loaded Python modules come from the package")
     return 0
 
 

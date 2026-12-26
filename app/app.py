@@ -32,7 +32,7 @@ from app.dialogs.quick_start import (
 )
 from app.dialogs import language_suggestion, share_page, ui_language
 from app import desktop_alert, mac_native, rtl_layout, rtl_shaping, shortcuts
-from app.i18n import N_, _, display, ngettext, pgettext, plain, translate, with_mark
+from app.i18n import N_, _, closed_mark, display, ngettext, pgettext, plain, translate, with_mark
 from app.model_text import localize_size_text
 from app.offline_text import RefusalText, english_error, refusal_text, shown_error
 from app.dialogs.transcript_viewer import confirm_unsaved_before_exit as confirm_unsaved_viewers_before_exit
@@ -1194,6 +1194,17 @@ def _open_new_issue() -> None:
     webbrowser.open(new_issue_url())
 
 
+def _about_notices() -> str:
+    """Read the bundled notices locally, including in a one-file build."""
+    from core.paths import resource_base
+
+    path = Path(resource_base()) / "THIRD_PARTY_NOTICES.md"
+    try:
+        return path.read_text(encoding="utf-8")
+    except (OSError, UnicodeError) as exc:
+        return _("Could not read {path}:\n{error}", path=path.name, error=str(exc))
+
+
 def build_about_sections() -> list[AboutSection]:
     """Return the full, plain-language feature inventory for the About dialog.
 
@@ -1202,6 +1213,7 @@ def build_about_sections() -> list[AboutSection]:
     "what does this app actually do" reference and is intentionally
     exhaustive. Pure data: no Tk, no I/O — safe to call from a test.
     """
+    sound_credit = _("Source: {name}", name="sounddevice / PortAudio (MIT)")
     if distribution.is_store_build():
         return [
             (_("Transcription engine"), [
@@ -1210,6 +1222,7 @@ def build_about_sections() -> list[AboutSection]:
                     _("Drag-and-drop one or many files onto the window"),
                     _("Work offline: one switch that keeps the app off the network"),
                 ]),
+                (_("Playback"), [sound_credit]),
                 (_("Check privacy…"), [
                     _("Speech is processed on this computer. Additional models download from Hugging Face."),
                     _("This edition stores models, settings and history separately. Uninstalling removes them."),
@@ -1289,6 +1302,7 @@ def build_about_sections() -> list[AboutSection]:
                 _("Word-level timestamps (opt-in)"),
                 _("Optional stable-ts word-alignment refinement"),
                 _("Separate voices from music first (slow)"),
+                _("Source: {name}", name="Ultimate Vocal Remover (UVR_MDXNET_9482), python-audio-separator (MIT)"),
             ]),
         ]),
         (_("Output formats"), [
@@ -1354,6 +1368,7 @@ def build_about_sections() -> list[AboutSection]:
                 "click Allow)"),
                 _("Optional access password if you want to limit who can use it"),
                 _("Use it only on a network you trust — it is not encrypted"),
+                _("Source: {name}", name="Segno (QR, BSD-3-Clause)"),
             ]),
         ]),
         (_("Transcript viewer"), [
@@ -1369,6 +1384,7 @@ def build_about_sections() -> list[AboutSection]:
                 _("Atomic save ({shortcut})", shortcut=shortcuts.accel_text('s')),
             ]),
             (_("Playback"), [
+                sound_credit,
                 _("Embedded VLC when python-vlc + libvlc are installed"),
                 _("Click-to-seek on any segment"),
                 _("Karaoke — active word wrapped in [brackets] as VLC plays"),
@@ -1395,6 +1411,7 @@ def build_about_sections() -> list[AboutSection]:
             ]),
             (_("Desktop"), [
                 _("System tray + minimise-to-tray (opt-in)"),
+                _("Source: {name}", name="Jeepney (Linux, MIT)"),
                 _("Native Windows toast on completion + chime"),
                 _("High-DPI scaling"),
                 _("Light / dark / system theme"),
@@ -3331,6 +3348,28 @@ class App(tk.Tk):
         footer = ttk.Frame(dlg, padding=(16, 6, 16, 14))
         footer.pack(fill="x")
         ttk.Button(footer, text=_("OK"), command=dlg.destroy).pack(side="right")
+
+        # Keep the legal text out of the feature list until requested. Read it
+        # here so offline users need neither a browser nor a Markdown viewer.
+        show_details = closed_mark(_("Show details ▸"))
+
+        def toggle_notices() -> None:
+            text.configure(state="normal")
+            if "notices" in text.mark_names():
+                text.delete("notices", "end-1c")
+                text.mark_unset("notices")
+                details.configure(text=show_details)
+                text.yview_moveto(0)
+            else:
+                text.mark_set("notices", "end-1c")
+                text.mark_gravity("notices", "left")
+                text.insert("end", _about_notices())
+                details.configure(text=_("Hide details ▾"))
+                text.yview("notices")
+            text.configure(state="disabled")
+
+        details = ttk.Button(footer, text=show_details, command=toggle_notices)
+        details.pack(side="left")
         if not distribution.is_store_build() or self.app_config.get("telemetry_opt_in") is True:
             ttk.Button(footer, text=_("Report a problem…"),
                        command=lambda: self._open_problem_report(dlg)).pack(side="right", padx=(0, 8))

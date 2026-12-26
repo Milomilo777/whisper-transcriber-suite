@@ -49,6 +49,43 @@ def test_the_highlights_come_first_and_do_not_claim_to_be_new():
     assert "new in this version" not in _all_bullet_text()
 
 
+def test_about_credits_the_viewer_model_and_qr_code(monkeypatch):
+    from core import distribution
+
+    monkeypatch.setattr(distribution, "is_store_build", lambda: False)
+    text = _all_bullet_text()
+    for credit in ("sounddevice", "portaudio", "segno", "ultimate vocal remover",
+                   "uvr_mdxnet_9482", "python-audio-separator", "jeepney"):
+        assert credit in text
+
+    monkeypatch.setattr(distribution, "is_store_build", lambda: True)
+    text = _all_bullet_text()
+    assert "sounddevice" in text and "portaudio" in text
+    assert not any(name in text for name in ("segno", "uvr_mdxnet", "jeepney"))
+
+
+def test_about_reads_licences_from_the_package(monkeypatch, tmp_path):
+    import sys
+    from app.app import _about_notices
+
+    notices = _about_notices()
+    for holder in ("Matthias Geier", "Ross Bencina and Phil Burk", "Lars Heuer",
+                   "karaokenerds", "Ultimate Vocal Remover"):
+        assert holder in notices
+    assert "Neither the name of the copyright holder" in notices
+    assert "Permission is hereby granted" in notices
+
+    # A frozen app must show its own file, even if started from the source tree.
+    monkeypatch.setattr(sys, "_MEIPASS", str(tmp_path), raising=False)
+    path = tmp_path / "THIRD_PARTY_NOTICES.md"
+    assert "THIRD_PARTY_NOTICES.md" in _about_notices()
+    path.write_bytes(b"\xff")
+    assert "THIRD_PARTY_NOTICES.md" in _about_notices()
+    for line in ("Copyright 2026", "\u0645\u06cc\u200c\u0634\u0648\u062f", "\u4e2d\u6587"):
+        path.write_text(line, encoding="utf-8")
+        assert _about_notices() == line
+
+
 def test_no_internal_file_or_config_names_for_ordinary_people():
     blob = _all_bullet_text()
     for word in ("hardware.json", "output_filename_template", "wal mode", "heartbeat", "backend,"):

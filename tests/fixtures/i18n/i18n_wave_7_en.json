@@ -36,6 +36,7 @@
    "• Word-level timestamps (opt-in)",
    "• Optional stable-ts word-alignment refinement",
    "• Separate voices from music first (slow)",
+   "• Source: Ultimate Vocal Remover (UVR_MDXNET_9482), python-audio-separator (MIT)",
    "Output formats",
    "Files written next to your source",
    "• SubRip — .srt",
@@ -79,6 +80,7 @@
    "• Optional \"Share on local network\" so phones and other PCs can use it (your system may ask to allow the firewall — click Allow)",
    "• Optional access password if you want to limit who can use it",
    "• Use it only on a network you trust — it is not encrypted",
+   "• Source: Segno (QR, BSD-3-Clause)",
    "Transcript viewer",
    "Open via",
    "• File → Open transcript viewer…",
@@ -89,6 +91,7 @@
    "• Remove fillers — strips uh/um/er… with whole-word regex",
    "• Atomic save (Ctrl+S)",
    "Playback",
+   "• Source: sounddevice / PortAudio (MIT)",
    "• Embedded VLC when python-vlc + libvlc are installed",
    "• Click-to-seek on any segment",
    "• Karaoke — active word wrapped in [brackets] as VLC plays",
@@ -107,6 +110,7 @@
    "• Per-folder .whisperproject.json overrides",
    "Desktop",
    "• System tray + minimise-to-tray (opt-in)",
+   "• Source: Jeepney (Linux, MIT)",
    "• Native Windows toast on completion + chime",
    "• High-DPI scaling",
    "• Light / dark / system theme",
@@ -161,6 +165,7 @@
    "Like the app? A star on its GitHub page helps other people find it.",
    "github.com/Milomilo777/whisper-transcriber-suite  ·  co-author: translation-robot",
    "OK",
+   "Show details ▸",
    "Report a problem…"
   ],
   "convert_picker": [
@@ -318,6 +323,7 @@
   ],
   "queue_menu_waiting": [
    "Cancel",
+   "Do next",
    "Remove"
   ],
   "recent_empty": [
@@ -528,6 +534,10 @@
     "Separate voices from music first (slow)"
    ],
    [
+    "about.bullet",
+    "Source: Ultimate Vocal Remover (UVR_MDXNET_9482), python-audio-separator (MIT)"
+   ],
+   [
     "about.section",
     "Output formats"
    ],
@@ -700,6 +710,10 @@
     "Use it only on a network you trust — it is not encrypted"
    ],
    [
+    "about.bullet",
+    "Source: Segno (QR, BSD-3-Clause)"
+   ],
+   [
     "about.section",
     "Transcript viewer"
    ],
@@ -738,6 +752,10 @@
    [
     "about.subsection",
     "Playback"
+   ],
+   [
+    "about.bullet",
+    "Source: sounddevice / PortAudio (MIT)"
    ],
    [
     "about.bullet",
@@ -810,6 +828,10 @@
    [
     "about.bullet",
     "System tray + minimise-to-tray (opt-in)"
+   ],
+   [
+    "about.bullet",
+    "Source: Jeepney (Linux, MIT)"
    ],
    [
     "about.bullet",
