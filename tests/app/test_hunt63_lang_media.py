@@ -23,7 +23,8 @@ def test_unconfirmed_numbered_media_blocks_bare_fallback(tmp_path, monkeypatch):
     assert _find_media_next_to(transcript) == str(tmp_path / "Talk.wav")
 
 
-def test_known_job_does_not_guess_neighbor_on_open_or_reopen(tmp_path, monkeypatch):
+@pytest.mark.parametrize("binding", [False, True])
+def test_known_job_does_not_guess_neighbor_on_open_or_reopen(tmp_path, monkeypatch, binding):
     transcript = tmp_path / "Talk (1).json"
     transcript.write_text("[]", encoding="utf-8")
     neighbor = transcript.with_suffix(".wav")
@@ -36,6 +37,7 @@ def test_known_job_does_not_guess_neighbor_on_open_or_reopen(tmp_path, monkeypat
         _comparison_repair_path=None, _output_paths=None, _export_running=False,
         _disk_stamp=tv._file_stamp(path), _scan_siblings=Mock(), _refresh_media_label=Mock(),
         vlc_mod=Mock(), vlc_player=Mock(), vlc_instance=Mock(), play_btn=Mock(), winfo_exists=lambda: True,
+        _vlc_bind_pending=binding, _fit_recording=Mock(),
         deiconify=Mock(), lift=Mock(), focus_force=Mock(),
     )
     constructor = Mock()
@@ -48,6 +50,8 @@ def test_known_job_does_not_guess_neighbor_on_open_or_reopen(tmp_path, monkeypat
     tv.open_viewer(None, path, media_path=str(source), output_paths=[path])
     viewer.vlc_player.stop.assert_called_once()
     viewer.vlc_instance.media_new.assert_called_once_with(str(source))
+    viewer.vlc_player.set_media.assert_called_once_with(viewer.vlc_instance.media_new.return_value)
+    assert viewer._fit_recording.call_count == int(not binding)
     viewer._scan_siblings.assert_called_once_with("[]")
     assert viewer.media_path == str(source) and viewer.segments[0]["text"] == "unsaved"
 
