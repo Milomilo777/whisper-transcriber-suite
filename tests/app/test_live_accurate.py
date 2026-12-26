@@ -9,14 +9,13 @@ from core import live
 from tests.timing import HANG_TIMEOUT
 
 
-def stopped(tmp_path, monkeypatch, keep=False):
+def stopped(tmp_path, monkeypatch, keep=False, text="می‌روم"):
     folder = tmp_path / "音声"
     folder.mkdir()
     session = live.LiveSession(lambda _: "", str(tmp_path / "session"), language="fa")
     session.recording_path = live.write_wav(str(tmp_path / "session/live-session.wav"),
                                              b"\x12\x34" * 16000, 16000)
     session._text_events = session._delivered_text_events = 1
-    text = "می‌روم"
     session._journal(text)
     posted = []
     app = SimpleNamespace(live_session=session, live_lines=[text], _live_saved_count=0,
@@ -97,6 +96,41 @@ def test_unsaved_take_keeps_both_journal_and_audio(tmp_path, monkeypatch, end):
         app._live_saved_count = 1
         tab._release_saved(app)
         assert not Path(session.recording_path).exists()
+
+
+@pytest.mark.parametrize("manual", [True, False])
+@pytest.mark.parametrize("corrupt", [True, False])
+def test_read_back_saved_words_before_releasing_audio(tmp_path, monkeypatch, manual, corrupt):
+    from core import paths
+    app, session = stopped(tmp_path, monkeypatch, text="می‌روم العربية 中文 ไทย Việt English")
+    app.log.reset_mock()
+    wav = Path(session.recording_path)
+    original = wav.read_bytes()
+    publish = paths.publish_new_file
+    targets = []
+
+    def publish_then_change(part, target):
+        publish(part, target)
+        targets.append(target)
+        if corrupt:
+            target.write_bytes(b"x" * target.stat().st_size)
+
+    monkeypatch.setattr(paths, "publish_new_file", publish_then_change)
+    if manual:
+        monkeypatch.setattr(tab.filedialog, "asksaveasfilename", lambda **kw: str(tmp_path / "out.json"))
+        monkeypatch.setattr(tab, "show_error", Mock())
+        assert tab._save(app) is not corrupt
+        tab._expire_take(app)
+    else:
+        tab.stop_live_session(app)
+    assert len(targets) == 1
+    if corrupt:
+        assert wav.read_bytes() == original
+        assert Path(session.journal_path).exists()
+        assert app._live_saved_count == 0
+        assert any(str(session.work_dir) in call.args[0] for call in app.log.call_args_list)
+    else:
+        assert not wav.exists()
 
 
 def test_changed_delivery_never_enters_queue(tmp_path, monkeypatch):

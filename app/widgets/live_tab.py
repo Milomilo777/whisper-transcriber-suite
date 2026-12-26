@@ -2464,6 +2464,14 @@ def stop_live_session(app: Any) -> None:
     _expire_take(app)
     if text_safe:
         _release_all(app, discard=discard_all)
+    else:
+        for held, _ in getattr(app, "_live_held", None) or []:
+            logger.warning("Unsaved Live text and recording kept in %s", held.work_dir)
+            try:
+                held.leave_for_recovery()
+                app.log(f"Live: could not save the transcript. Kept the recording in {held.work_dir}")
+            except Exception:
+                logger.exception("Could not release the Live recovery marker")
     if session is not None:
         _protect_saved(app, session)
         # Still transcribing (a backlog at exit): a later sentence is in the
@@ -2929,6 +2937,12 @@ def _save_text_atomically(
         # Releasing the held sessions removes the journal and often the
         # WAV. Persist the final name as well as the staged bytes first.
         recording_recovery.sync_directory(Path(path).parent)
+        # Check the published copy, including same-size substitutions. Text
+        # streams convert newlines on Windows, rendered documents are binary.
+        expected = text if isinstance(text, bytes) else text.replace("\n", os.linesep).encode("utf-8", "replace")
+        revision = _save_revision(path)
+        if revision is None or revision[2] != viewer_exports.stamp_for_bytes(os.lstat(path), expected):
+            raise OSError("The saved Live transcript could not be verified")
         return path
     finally:
         if created:
@@ -3098,6 +3112,8 @@ def _save(app: Any) -> bool:
     except Exception as e:
         for session, reserved_path in reservations:
             session.unprotect_path(reserved_path)
+        for held, _mark in getattr(app, "_live_held", None) or []:
+            app.log(f"Live: could not save the transcript. Kept the recording in {held.work_dir}")
         show_error(app, _("Could not save the transcript"),
                    _("Writing {file} failed.", file=os.path.basename(path)), detail=str(e))
         return False
