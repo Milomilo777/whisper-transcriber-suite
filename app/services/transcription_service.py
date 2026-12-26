@@ -401,10 +401,10 @@ def _end_unstarted(app: Any, task: Any) -> None:
         app._release_waiting_download(task)
 
 
-def _worker_failure_reason(task: Any, code: object, fallback: str) -> str:
+def _processor_error(task: Any, code: object) -> str:
     if task.failed_backend == "whisper_cpp" and code in (-4, 132, 0xC000001D, -1073741795):
         return _("whisper.cpp cannot run on this processor. Use Faster-Whisper.")
-    return OUT_OF_MEMORY_NOTE if is_memory_failure(task) else fallback
+    return ""
 
 
 def mark_load_failed(task: Any, failure: dict[str, Any]) -> None:
@@ -418,9 +418,11 @@ def mark_load_failed(task: Any, failure: dict[str, Any]) -> None:
     died = event.get("event") == "worker_exit"
     _remember_failure_clue(task, worker, event=event, exit_code=event.get("return_code", 0),
                            site="parent.worker_exit" if died else "worker.model")
-    task.error_reason = _worker_failure_reason(
-        task, event.get("return_code"), _("The transcription engine or model could not start; try the file again.")
+    task.error_reason = _processor_error(task, event.get("return_code")) or _(
+        "The transcription engine or model could not start; try the file again."
     )
+    if is_memory_failure(task):
+        task.error_reason = OUT_OF_MEMORY_NOTE
     keep_unused_resume(task)
 
 
@@ -2523,7 +2525,7 @@ class TranscriptionService:
                     logger.exception("Could not stop failed worker %s", failed.get("id", "?"))
         return True
 
-    def _note_failed_start(self, failed: dict[str, Any]) -> bool:
+    def _note_failed_start(self, failed: dict[str, Any], code: object = None) -> bool:
         """A worker ended before it was ready. The second time in a row with none working,
         the waiting jobs end: dispatch would otherwise start workers for as long as one
         waits, with the same box or question each time. True when jobs were ended.
@@ -2548,14 +2550,13 @@ class TranscriptionService:
         for task in waiting:
             task.status = "error"
             task.end_time = _time.time()
-            task.error_reason = _(
-                "The transcription engine or model could not start; "
-                "try the file again."
+            task.failed_backend = str(failed.get("spawn_backend") or "")
+            task.error_reason = _processor_error(task, code) or _(
+                "The transcription engine or model could not start; try the file again."
             )
             if failed.get("killed_for_memory"):
                 task.error_reason = OUT_OF_MEMORY_NOTE
                 task.failed_model = str(failed.get("model_name") or "")
-                task.failed_backend = str(failed.get("spawn_backend") or "")
             _end_unstarted(app, task)
             app.log(_failed_line(task, f"{task.file_path}: {task.error_reason}"))
         if waiting:
@@ -3234,11 +3235,12 @@ class TranscriptionService:
                                     worker["task"].failed_backend = str(worker.get("spawn_backend") or "")
                                     _remember_failure_clue(worker["task"], worker,
                                                            event=event, site="parent.worker_exit", exit_code=code)
-                                    worker["task"].error_reason = _worker_failure_reason(
-                                        worker["task"], code,
-                                        _("The transcription stopped unexpectedly (exit code {code}); "
-                                          "try the file again.", code=code),
+                                    worker["task"].error_reason = _processor_error(worker["task"], code) or _(
+                                        "The transcription stopped unexpectedly (exit code {code}); "
+                                        "try the file again.", code=code,
                                     )
+                                    if is_memory_failure(worker["task"]):
+                                        worker["task"].error_reason = OUT_OF_MEMORY_NOTE
                                     worker["task"].recovery_note = f"Transcription worker exited with code {code}"
                                     if lost._found_outputs:
                                         found = _("Found files that may belong to this run. Check them before retrying. {paths}",
@@ -3262,7 +3264,7 @@ class TranscriptionService:
                     self._release_pending_load(worker, success=False)
                     if (own_exit and worker["task"] is None and not worker.get("loaded")
                             and worker.get("shutdown_process") is not process):
-                        self._note_failed_start(worker)  # it died while loading, with no report
+                        self._note_failed_start(worker, event.get("return_code"))
                     if own_exit and worker["task"] is None and worker in app.workers:
                         if worker.get("restart_after_exit") is process and not getattr(app, "_closing", False):
                             self._schedule_worker_restart(worker)
