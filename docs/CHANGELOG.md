@@ -38,7 +38,7 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 
 - When the transcription engine dies while the model loads, for example for lack of memory, the app says so instead of "Cancelled", and the chosen files stay in the Queue to be run again.
 - In the Linux AppImage the buttons of questions, such as Yes and No, now follow the language of the app.
-- Model downloads now flag slow connections, respect server retry times and explain missing or damaged downloads. A local download can resume with room for just the remaining bytes and the safety margin.
+- Model downloads now survive computer sleep, flag slow connections, respect server retry times and explain missing or damaged downloads. A local download can resume with room for just the remaining bytes and the safety margin.
 
 - Switching between general multilingual Whisper models on the Transcribe tab now lets waiting files continue. If Resume fails, you can still open **Read along** and copy or save the text already transcribed.
 - A notice now tells you when a transcription stops progressing. Cancelling an unresponsive local worker frees the queue after about a minute.

@@ -382,6 +382,7 @@ class _SocketReader(io.RawIOBase):
         self.deadline = deadline
         self.rate = rate
         self.last_byte = time.monotonic()
+        self.poll: Callable[[float], None] = lambda limit: None
         self.body_started = False
         sock.settimeout(min(0.1, idle_timeout))
 
@@ -391,6 +392,7 @@ class _SocketReader(io.RawIOBase):
     def readinto(self, buffer: Any) -> int:
         while True:
             _check_cancel(self.cancel)
+            self.poll(5)
             if self.rate is not None:
                 self.rate.check()
             now = time.monotonic()
@@ -401,6 +403,9 @@ class _SocketReader(io.RawIOBase):
                 count = self.sock.recv_into(buffer)
             except socket.timeout:
                 continue
+            finally:
+                # One blocking socket call can legitimately consume 30 seconds.
+                self.poll(30)
             if count and not self.body_started:
                 self.last_byte = time.monotonic()
             return count
@@ -457,6 +462,19 @@ class ModelDownloader:
             if self.on_retry:
                 self.on_retry(slow)
 
+    def _shift_budget(self, gap: float) -> None:
+        self._idle_until += gap
+        self._mirror_at += gap
+        if self._rate is not None:
+            self._rate.started += gap
+
+    def _retry_wait(self, delay: float, cancel: threading.Event | None) -> None:
+        due = time.monotonic() + delay
+        self._wait(delay, cancel)
+        excess = time.monotonic() - due
+        if excess > 5:
+            self._shift_budget(excess)
+
     def _observe(self, elapsed: float, received: int) -> None:
         left = self._idle_until - time.monotonic()
         if left <= 0:
@@ -475,12 +493,33 @@ class ModelDownloader:
         deadline = time.monotonic() + timeout if probe else None
         rate = None if probe else self._rate
 
+        # The connect worker and its caller can both wake on the same poll.
+        # Account for a suspension once, before either checks a deadline.
+        abandoned = False
+        lock = threading.Lock()
+        last = time.monotonic()
+        reader: _SocketReader | None = None
+
+        def poll(limit: float) -> None:
+            nonlocal last
+            with lock:
+                now = time.monotonic()
+                gap = now - last
+                last = now
+                if not abandoned and gap > limit:
+                    self._shift_budget(gap)
+                    if reader is not None:
+                        reader.last_byte = min(now, reader.last_byte + gap)
+
         class Response(http.client.HTTPResponse):
             def __init__(self, sock, *args, **kwargs):
                 super().__init__(sock, *args, **kwargs)
                 if self.fp is not None:
                     self.fp.close()
                 self.download_reader = _SocketReader(sock, cancel, timeout, deadline, rate)
+                nonlocal reader
+                reader = self.download_reader
+                reader.poll = poll
                 self.fp = io.BufferedReader(self.download_reader)
 
         def connection(cls, host, **kwargs):
@@ -489,7 +528,10 @@ class ModelDownloader:
 
             def connect_or_unavailable():
                 try:
-                    connect()
+                    try:
+                        connect()
+                    finally:
+                        poll(30)
                     _check_cancel(cancel)
                     if (deadline is not None and time.monotonic() >= deadline) or time.monotonic() >= self._idle_until:
                         raise _HostUnavailable("repeated download stalls")
@@ -531,11 +573,14 @@ class ModelDownloader:
         threading.Thread(target=request, daemon=True, name="model-connect").start()
         try:
             while not wait([pending], timeout=0.1).done:
+                poll(5)
                 _check_cancel(cancel)
                 if deadline is not None and time.monotonic() >= deadline:
                     raise _Stalled("model probe timed out")
                 self._observe(0, 0)
         except BaseException:
+            with lock:
+                abandoned = True
             pending.add_done_callback(discard)
             raise
         return pending.result()
@@ -703,6 +748,7 @@ class ModelDownloader:
                  cancel: threading.Event | None, *,
                  prepared: tuple[int, int] | None = None, fresh: bool = False) -> str | None:
         # Count payload progress, not trickled HTTP chunk headers/keepalives.
+        response.download_reader.poll(5)
         response.download_reader.body_started = True
         response.download_reader.last_byte = time.monotonic()
         digest = hashlib.sha256() if offset == 0 else None
@@ -718,6 +764,7 @@ class ModelDownloader:
                 # Storage/lock waits are not evidence of a stalled mirror.
                 # Shift rather than reset: preserve time already spent reading.
                 local = max(0.0, time.monotonic() - idle_started)
+                response.download_reader.poll(float("inf"))
                 response.download_reader.last_byte += local
                 self._idle_until += local
                 if self._rate is not None:
@@ -734,9 +781,11 @@ class ModelDownloader:
                     self._prepared_parts[target] = verified._part_identity(os.fstat(stream.fileno()))
             while True:
                 _check_cancel(cancel)
+                response.download_reader.poll(5)
                 if self._rate is not None and done < info.size:
                     self._rate.check()
                 chunk = response.read1(self.chunk_size)
+                response.download_reader.poll(5)
                 if not chunk:
                     break
                 response.download_reader.last_byte = time.monotonic()
@@ -825,7 +874,7 @@ class ModelDownloader:
             if (retry_after or 0 < failures < 6) and time.monotonic() + delay > self._mirror_at:
                 self._resume_at[self._current_host] = (time.monotonic() + delay, self.http_status)
                 raise _TryMirror(cause)
-            self._wait(delay, cancel)
+            self._retry_wait(delay, cancel)
             if failures >= 6 or time.monotonic() >= self._idle_until:
                 raise _HostUnavailable(cause)
 
@@ -980,7 +1029,7 @@ class ModelDownloader:
                         raise _TryMirror(f"HTTP {self.http_status}")
                     delay = resume - time.monotonic()
                     if delay > 0:
-                        self._wait(delay, cancel)
+                        self._retry_wait(delay, cancel)
                     try:
                         self._verified_transfer(url, part, info, cancel, fresh=fresh)
                     except verified.PartIdentityError as exc:
