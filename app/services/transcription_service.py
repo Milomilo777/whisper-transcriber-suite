@@ -1933,14 +1933,17 @@ class TranscriptionService:
         here must fall back to the normal error path, never break the worker_exit handling
         (an exception left the task "running" until the dead-worker deadline).
         """
+        return self._check_outputs(task, candidates_only=False)
+
+    def _check_outputs(self, task: Any, *, candidates_only: bool) -> bool:
         try:
-            return self._outputs_complete_unchecked(task)
+            return self._outputs_complete_unchecked(task, candidates_only=candidates_only)
         except Exception:  # noqa: BLE001 - fail-safe: the caller then records the error as before
             logger.warning("Output check after a worker exit failed; recording the run as failed",
                            exc_info=True)
             return False
 
-    def _outputs_complete_unchecked(self, task: Any) -> bool:
+    def _outputs_complete_unchecked(self, task: Any, *, candidates_only: bool = False) -> bool:
         # Mirror the fallback logic in finish_task to derive expected paths
         # if the worker crashed before sending the 'done' event (and output_paths).
         written = getattr(task, "output_paths", None)
@@ -1995,7 +1998,7 @@ class TranscriptionService:
                 check = getattr(history, "can_infer_outputs", None)
                 if row_id and callable(check) and not check(row_id, paths, previous or ()):
                     return False
-                if row_id and getattr(task, "run_id", ""):
+                if candidates_only or (row_id and getattr(task, "run_id", "")):
                     # Neither timestamps nor an empty pre-dispatch snapshot
                     # identify the writer. Keep the candidate out of outputs.
                     task._found_outputs = paths
@@ -3045,6 +3048,10 @@ class TranscriptionService:
                             identifiable = getattr(lost, "output_paths", None) or (
                                 getattr(app, "history", None) is not None and getattr(lost, "history_id", 0)
                             )
+                            if not identifiable and getattr(lost, "run_id", "") and lost.status == "running":
+                                # Even with History disabled, offer a possible
+                                # file without ever treating it as delivered.
+                                self._check_outputs(lost, candidates_only=True)
                             if identifiable and getattr(lost, "status", None) == "running" and (
                                 confirmed or self._are_outputs_complete(lost)
                             ):

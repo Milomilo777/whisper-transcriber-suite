@@ -267,3 +267,16 @@ def test_publication_proves_only_this_workers_bytes(endpoint_case, monkeypatch, 
     from core import output_receipt
     run = worker.run_id if change != "other-run" else "1111111111111111"
     assert output_receipt.verified(marker, run) == (list(worker.output_paths) if change == "none" else [])
+
+
+def test_found_file_is_named_even_when_history_is_unavailable(tmp_path, monkeypatch):
+    source = tmp_path / "中文.wav"
+    source.touch()
+    task = _app_task(SimpleNamespace(audio=source), "0123456789abcdef")
+    task.output_formats = ["srt"]
+    task._pre_dispatch_outputs = ()
+    path = source.with_suffix(".srt")
+    path.write_text("می‌شود", encoding="utf-8")
+    _kill(monkeypatch, task, history=None)
+    assert task.status == "error" and not task.output_paths
+    assert str(path) in task.error_reason

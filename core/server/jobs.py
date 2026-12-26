@@ -1699,9 +1699,9 @@ class JobManager:
                 job.settling = True  # from here a cancel() is refused
             job.outputs = self._collect_outputs(job, task)
             if cancelled:
-                self._include_partial_output(job, task)
+                note = self._include_partial_output(job, task)
                 self._settle(job, STATUS_CANCELLED, history_db, history_id,
-                             time.time() - started, job.detected_language,
+                             time.time() - started, job.detected_language, error=note,
                              guard_created=guard_created)
             else:
                 job.no_speech = task.no_speech
@@ -1735,7 +1735,8 @@ class JobManager:
                     logger.exception("server: could not collect saved outputs of job %s", job.job_id)
             # A paid cloud run that died part-way left its finished text in
             # a partial subtitle file: offer it as the job's output.
-            self._include_partial_output(job, task)
+            if note := self._include_partial_output(job, task):
+                history_error = f"{history_error} {note}"
             self._settle(job, STATUS_ERROR, history_db, history_id,
                          time.time() - started, job.language, error=history_error,
                          guard_created=guard_created)
@@ -1746,17 +1747,25 @@ class JobManager:
         except Exception:  # noqa: BLE001
             logger.exception("server: could not prepare notification for job %s", job.job_id)
 
-    def _include_partial_output(self, job: Job, task: _ServerTask | None) -> None:
+    def _include_partial_output(self, job: Job, task: _ServerTask | None) -> str:
+        """Offer the partial or return a recovery location for local History only."""
+        if task and getattr(task, "_finished_copy", "") and not job.outputs:
+            from core._errors import kept_text_note
+
+            job.set_warning("The server kept a recovery copy. Check the server's transcript-recovery folder.")
+            logger.warning("server: saved text for %s in %s", job.job_id, task._finished_copy)
+            return replace_lone_surrogates(kept_text_note(task._finished_copy))
         # Only legacy producers need filename inference. The current engine
         # reports the actual path (possibly numbered), or no successful write.
         if isinstance(getattr(getattr(task, "output_paths", None), "by_format", None), dict):
-            return
+            return ""
         partial = self._partial_file(job)
         if partial:
             key = os.path.normcase(os.path.abspath(partial))
             job.outputs = [(fmt, path) for fmt, path in job.outputs
                            if os.path.normcase(os.path.abspath(path)) != key]
             job.outputs.append((PARTIAL_OUTPUT_KEY, partial))
+        return ""
 
     def _partial_file(self, job: Job) -> str:
         """Path of the ``<media>.partial.srt`` a failed cloud run kept, or ""."""
