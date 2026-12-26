@@ -186,6 +186,16 @@ def test_exit_reads_the_whole_copy_off_the_ui_thread(session, tmp_path, monkeypa
         assert not Path(session.recording_path).exists()
 
 
+def test_exit_waits_for_a_slow_copy(session, tmp_path, monkeypatch):
+    from concurrent.futures import Future
+
+    limits = []
+    wait = Future.result
+    monkeypatch.setattr(Future, "result", lambda self, timeout=None: (limits.append(timeout), wait(self, timeout))[1])
+    live_tab._deliver_recording(_app(tmp_path), session, live_tab._finish_recording(session, True), now=True)
+    assert limits == [None] and (tmp_path / "live-recording-20261223-101112.wav").exists()
+
+
 def test_audio_nobody_asked_for_stays_with_its_session(session, tmp_path):
     session._quiet.found = True  # too quiet to transcribe: kept because the text misses it
     app = _app(tmp_path / "out")
