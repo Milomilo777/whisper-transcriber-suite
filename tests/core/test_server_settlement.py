@@ -215,3 +215,164 @@ def test_upload_with_read_only_destination_names_local_recovery(tmp_path, endpoi
     assert json.loads(saved.read_bytes())["segments"][0]["text"] == "می‌شود 中文"
     assert str(saved) in row["error"]
     assert job.warning and str(tmp_path) not in job.warning
+
+@pytest.mark.parametrize("mode", ["both_full", "same", "changed", "removed", "ok", "corrected"])
+def test_partial_retry_and_recovery_copies(tmp_path, endpoint_case, monkeypatch, mode):
+    import json
+    from core import convert
+
+    publish = convert._publish_new_output
+    def save(path, payload):
+        if mode == "both_full" or (mode not in ("ok", "corrected") and path.endswith(".srt")):
+            raise OSError(28, "disk full")
+        return publish(path, payload)
+
+    def stop(task, *_):
+        def post(task, lines, *args, **kwargs):
+            if mode in ("changed", "corrected"):
+                lines[0] = dict(lines[0], text="中文")
+            if mode == "removed":
+                Path(task._finished_copy).unlink()
+            task.cancelled = True
+            return 0
+
+        install_model(monkeypatch, [Segment(.1, .5, "می‌شود")])
+        monkeypatch.setattr(tr, "_run_post_pipeline", post)
+        tr.transcribe(task)
+
+    manager = _manager(tmp_path, stop)
+    data = endpoint_case.audio.read_bytes()
+    job = manager.get(manager.submit_upload("中文.wav", data, ["srt"], clip_end=.8))
+    monkeypatch.setattr(convert, "_publish_new_output", save)
+    manager._run_one(job)
+    row, = _history()
+    assert job.status == row["status"] == "cancelled"
+    copies = list(tmp_path.rglob("*.output-recovery.json"))
+    if mode == "both_full":
+        assert not copies and not job.outputs
+        assert "could not save" in job.public_dict()["warning"].lower()
+        assert str(tmp_path) not in str(job.public_dict())
+        assert job.work_dir in row["error"] and "could not save" in row["error"].lower()
+        assert not manager._discard_dir(job.work_dir, job)
+        assert not _manager(tmp_path, stop)._discard_dir(job.work_dir)
+        assert Path(job.media_path).read_bytes() == data
+    elif mode == "ok":
+        assert job.outputs and not copies and not job.warning and not Path(job.media_path).exists()
+    elif mode == "corrected":
+        saved, = copies
+        assert "中文" in Path(row["output_paths"][0]).read_text("utf-8")
+        assert str(saved) in row["error"]
+        assert json.loads(saved.read_bytes())["segments"][0]["text"] == "می‌شود"
+    else:
+        assert len(copies) == (2 if mode == "changed" else 1)
+        assert all(str(p) in row["error"] for p in copies)
+        assert {json.loads(p.read_bytes())["segments"][0]["text"] for p in copies} == (
+            {"می‌شود", "中文"} if mode == "changed" else {"می‌شود"})
+
+
+@pytest.mark.parametrize("lock", ["brief", "busy", "replaced"])
+def test_locked_archive_requires_a_verified_original(tmp_path, monkeypatch, lock):
+    import builtins
+    from contextlib import ExitStack
+    manager = _manager(tmp_path, _write)
+    job = manager.get(manager.submit_upload("ไทย.wav", b"media", ["srt"]))
+    save = manager._archive_outputs
+    attempts = []
+    real_open = builtins.open
+
+    def archive(job):
+        result = save(job)
+        if lock == "busy" and jobs.os.name == "nt":
+            import ctypes
+            kernel = ctypes.WinDLL("kernel32", use_last_error=True)
+            kernel.CreateFileW.restype = ctypes.c_void_p
+            handle = kernel.CreateFileW(result[0], 0x80000000, 0, None, 3, 128, None)
+            assert handle not in (None, ctypes.c_void_p(-1).value)
+            handles.callback(kernel.CloseHandle, ctypes.c_void_p(handle))
+        if lock == "replaced":
+            Path(job.outputs[0][1]).write_bytes(b"replacement")
+
+        def busy(file, *args, **kwargs):
+            if str(file) == result[0] and args and args[0] == "rb":
+                attempts.append(file)
+                if lock == "busy" and jobs.os.name == "nt":
+                    return real_open(file, *args, **kwargs)
+                if lock != "brief" or len(attempts) < 2:
+                    raise PermissionError("sharing violation")
+            return real_open(file, *args, **kwargs)
+        monkeypatch.setattr(builtins, "open", busy)
+        return result
+
+    monkeypatch.setattr(manager, "_archive_outputs", archive)
+    with ExitStack() as handles:
+        manager._run_one(job)
+    row, = _history()
+    assert 2 <= len(attempts) <= 5
+    if lock == "replaced":
+        assert job.status == "error" and not row["output_paths"] and Path(job.media_path).is_file()
+    else:
+        assert job.status == row["status"] == "finished"
+        assert not Path(job.media_path).exists()
+        saved, = row["output_paths"]
+        assert Path(saved).is_relative_to(tmp_path / ("archive" if lock == "brief" else "jobs"))
+        assert bool(job.warning) == (lock == "busy")
+        monkeypatch.setattr(builtins, "open", real_open)
+        assert _manager(tmp_path, _write)._discard_dir(job.work_dir)
+        moved, = _history()[0]["output_paths"]
+        assert "می‌شود" in Path(moved).read_text("utf-8")
+
+
+@pytest.mark.parametrize("partial", [True, False])
+def test_local_export_marks_partial_even_after_shortening(tmp_path, endpoint_case, partial):
+    def stop(task, *_):
+        if partial:
+            task.cancelled = True
+            tr._save_partial_subtitles(task, [dict(start=0., end=.4, text="中文")], None)
+        else:
+            _write(task)
+    source = tmp_path / ("中文" * 40 + ".wav")
+    source.write_bytes(endpoint_case.audio.read_bytes())
+    manager = _manager(tmp_path, stop)
+    job = manager.get(manager.submit_local(str(source), str(tmp_path), ["srt"]))
+    manager._run_one(job)
+    output, = tmp_path.glob("*.srt")
+    assert len(output.name.encode("utf-8")) <= 255
+    assert output.name.endswith(".partial.srt") == partial
+    assert output.read_bytes() == Path(job.outputs[0][1]).read_bytes()
+
+
+@pytest.mark.parametrize("fault", ["none", "owner", "content", "archive"])
+def test_only_duplicate_server_checkpoint_retires(tmp_path, endpoint_case, monkeypatch, fault):
+    import json
+    from core import _checkpoint as cp
+
+    def decode(task, *_):
+        def cues():
+            yield Segment(.1, .5, "می‌شود")
+            task.cancelled = True
+        install_model(monkeypatch, cues())
+        tr.transcribe(task)
+
+    manager = _manager(tmp_path, decode)
+    job = manager.get(manager.submit_upload("中文.wav", endpoint_case.audio.read_bytes(), ["srt"]))
+    path = cp.checkpoint_path(job.media_path)
+    save = manager._archive_outputs
+    before = []
+    def archive(job):
+        data = json.loads(path.read_bytes())
+        if fault == "owner":
+            data["owner_run_id"] = "a" * 16
+        if fault == "content":
+            data["segments"][0]["text"] = "different"
+        path.write_text(json.dumps(data), encoding="utf-8")
+        before.append(path.read_bytes())
+        if fault == "archive":
+            return job.retained_paths()
+        return save(job)
+    monkeypatch.setattr(manager, "_archive_outputs", archive)
+    manager._run_one(job)
+    assert job.status == "cancelled" and before
+    if fault == "none":
+        assert not path.exists()
+    else:
+        assert path.read_bytes() == before[0]

@@ -228,10 +228,14 @@ def test_loopback_without_packets_transcribes_before_stop(tmp_path, monkeypatch)
         assert recording.readframes(recording.getnframes()) == pcm
 
 
-@pytest.mark.parametrize("finish", ["stop", "exit", "save_new"])
+@pytest.mark.parametrize("finish", ["stop", "exit", "save_new", "stop_exit"])
 def test_clear_while_listening_keeps_unsaved_session_artifacts(tmp_path, finish):
+    from unittest.mock import Mock
+
     session, transcriber = _spoken_session(tmp_path)
     app = _make_app(session, transcriber, tmp_path)
+    if finish == "stop_exit":
+        app.live_accurate_btn = Mock()
     try:
         def text_visible():
             live_tab._poll_once(app)
@@ -246,6 +250,9 @@ def test_clear_while_listening_keeps_unsaved_session_artifacts(tmp_path, finish)
                 for pcm in _blocks(_pcm(2.0, 0.5) + _pcm(0.6, 0.0)):
                     session._on_frames(pcm, RATE)
             _run_stop(app)
+            if finish == "stop_exit":
+                assert app._live_take is session
+                live_tab.stop_live_session(app)
         expected = "sentence-1\n"
         if finish == "save_new":
             saved = live_tab.autosave_unsaved_transcript(app)
