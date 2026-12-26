@@ -1422,13 +1422,15 @@ def _chosen_audio_language(fmt: dict[str, Any]) -> str | None:
     return None
 
 
-def _media_choice(task: "VideoDownloadTask") -> dict[str, Any]:
+def _media_choice(task: "VideoDownloadTask", *, for_queue: bool = False) -> dict[str, Any]:
     """Persist the selectors, never transient CDN URLs or a whole episode."""
     fmt = task.format_info
     out = {key: fmt.get(key) for key in ("mode", "output")}
     for key in ("audio", "video"):
         selector = fmt.get(key)
-        if isinstance(selector, dict) and not (key == "video" and fmt.get("mode") == "Audio"):
+        if for_queue and key in fmt and selector is None:
+            out[key] = None
+        elif isinstance(selector, dict) and (for_queue or key != "video" or fmt.get("mode") != "Audio"):
             out[key] = {k: selector[k] for k in ("kind", "format_id", "mode", "quality")
                         if k in selector}
     return out
@@ -1733,7 +1735,9 @@ def _public_link(url: str) -> bool:
 
 
 def _queue_options(task: VideoDownloadTask) -> str:
-    info = _media_choice(task)
+    # The partial-file claim includes both form selectors, even an unused
+    # video selection on audio jobs. Explicit null and absence are distinct.
+    info = _media_choice(task, for_queue=True)
     for key in ("caption_formats", "caption_video_id"):
         if key in task.format_info:
             info[key] = task.format_info[key]
@@ -1747,11 +1751,25 @@ def _queue_options(task: VideoDownloadTask) -> str:
 def _recover_download(row: dict[str, Any], holds: dict[str, object]) -> VideoDownloadTask:
     from app.domain.tasks import VideoDownloadTask
 
+    if not row.get("valid_text", True) or not row["folder"] or not _public_link(row["url"]):
+        raise ValueError("Invalid saved download")
     options = json.loads(row["queue_options"])
     info = options["format_info"]
-    if not _public_link(row["url"]) or not isinstance(info, dict) or not row["folder"]:
-        raise ValueError("Invalid saved download")
+    if not isinstance(info, dict):
+        raise ValueError("Invalid download format")
+    for name in ("audio", "video"):
+        selector = info.get(name)
+        if selector is not None and (not isinstance(selector, dict)
+                                     or not all(isinstance(v, str) for v in selector.values())):
+            raise ValueError("Invalid saved track")
+    if any(info.get(k) is not None and not isinstance(info[k], str)
+           for k in ("mode", "output", "caption_video_id")):
+        raise ValueError("Invalid download format")
     if "caption_formats" in info:
+        if not isinstance(info["caption_formats"], list) or not all(
+            isinstance(fmt, str) for fmt in info["caption_formats"]
+        ):
+            raise ValueError("Invalid subtitle formats")
         info["caption_formats"] = tuple(info["caption_formats"])
     task = VideoDownloadTask(row["url"], row["folder"], row["format_label"], info, row["title"])
     for key in _QUEUE_FIELDS:
@@ -1759,15 +1777,36 @@ def _recover_download(row: dict[str, Any], holds: dict[str, object]) -> VideoDow
         default = getattr(task, key)
         if default is not None and type(value) is not type(default):
             raise ValueError("Invalid download option")
+        if key in ("section_start", "section_end") and value is not None:
+            if type(value) not in (int, float) or not math.isfinite(value):
+                raise ValueError("Invalid download range")
+        if key in ("audio_language", "transcribe_language") and value is not None and not isinstance(value, str):
+            raise ValueError("Invalid download language")
+        if key == "auto_transcribe" and value is not None and not isinstance(value, bool):
+            raise ValueError("Invalid transcription choice")
+        if key == "caption_langs" and (
+            not isinstance(value, dict) or not all(isinstance(v, str) for v in value.values())
+        ):
+            raise ValueError("Invalid subtitle languages")
         setattr(task, key, value)
-    if options["video_key"]:
-        site, video_id = options["video_key"]
-        task.video_key = site, video_id
+    # Earlier playlist audio rows omitted the explicit null used in partial-file claims.
+    if task.from_playlist and info.get("mode") == "Audio":
+        info.setdefault("video", None)
+    video = options["video_key"]
+    if video is not None:
+        if not isinstance(video, list) or len(video) != 2 or not all(isinstance(v, str) for v in video):
+            raise ValueError("Invalid saved video")
+        task.video_key = video[0], video[1]
     if row["status"] == "paused":
         task.status, task.paused = "paused", True
         if hold := options["hold"]:
+            if not isinstance(hold, str):
+                raise ValueError("Invalid playlist group")
             task.playlist_hold = holds.setdefault(hold, hold)
     task.history_id = row["id"]
+    # An invalid optional dependency cannot prevent an independent transfer.
+    source = options.get("source")
+    task.recovery_source_id = source if type(source) is int and 0 < source < task.history_id else 0
     task.saved_queue_state = task.status
     return task
 
@@ -2143,6 +2182,8 @@ class DownloadService:
                 active.auto_transcribe = True
                 active.transcribe_language = task.transcribe_language
                 active.translate_to_english = task.translate_to_english
+                active.queue_options_dirty = True
+                self.save_queue()
             self._select_download(active)
             used()
             return True
@@ -2696,12 +2737,18 @@ class DownloadService:
         try:
             for task in self.app.download_queue:
                 state = task.status
-                if state not in ("waiting", "paused", "cancelled") or state == task.saved_queue_state:
+                if state == "running":
+                    if not task.queue_options_dirty or not task.history_id:
+                        continue
+                elif state not in ("waiting", "paused", "cancelled"):
+                    continue
+                elif state == task.saved_queue_state and not task.queue_options_dirty:
                     continue
                 if state == "cancelled" and not task.saved_queue_state:
                     continue
                 if not _public_link(task.url):
                     continue
+                task.queue_options_dirty = True
                 try:
                     options = "" if state == "cancelled" else _queue_options(task)
                 except (AttributeError, TypeError, ValueError):
@@ -2711,22 +2758,71 @@ class DownloadService:
                 changes.append((task.history_id, task.url, task.title, task.folder, task.format_label,
                                 state, options))
             if changes:
-                for task, row in zip(tasks, history.queue_downloads(changes)):
-                    task.history_id = row
-                    task.saved_queue_state = task.status
+                for task, change, row in zip(tasks, changes, history.queue_downloads(changes)):
+                    if row:
+                        task.history_id = row
+                    task.saved_queue_state = change[5] if row else ""
+                    task.queue_options_dirty = False
         except Exception:
             logger.warning("Could not save the download queue")
+
+    def save_before_exit(self) -> None:
+        """Retry dirty writes, then check that History still holds the promised jobs."""
+        self.save_queue()
+        history = self.app.history
+        if history is None:
+            return
+        try:
+            saved = history.saved_download_states()
+        except Exception:
+            logger.warning("Could not verify saved downloads")
+            saved = None
+        for task in self.app.download_queue:
+            if task.status not in ("waiting", "running", "paused") or not task.saved_queue_state:
+                continue
+            if saved is None:
+                task.queue_options_dirty = True
+            else:
+                task.saved_queue_state = saved.get(task.history_id, "")
+
+    def recovery_candidates(self) -> list[dict[str, Any]]:
+        """Count only restorable jobs. Online and Store checks belong after consent."""
+        history = self.app.history
+        if history is None:
+            return []
+        valid, damaged = [], []
+        for row in history.interrupted_downloads():
+            try:
+                task = _recover_download(row, {})
+                if _is_smtv_task(task) and not smtv_mod.is_smtv_url(task.url):
+                    raise ValueError("Invalid saved video link")
+            except (KeyError, TypeError, ValueError, RecursionError, OverflowError):
+                damaged.append(row)
+            else:
+                valid.append(row)
+        if damaged:
+            try:
+                if not history.mark_damaged_downloads(damaged, _("The saved download settings are damaged.")):
+                    return valid  # All were repaired or removed since the snapshot.
+            except Exception:
+                # A busy database must not suppress the other candidates.
+                logger.warning("Could not mark damaged downloads in History")
+            self.app.log(for_person(_(
+                "Some unfinished downloads could not be restored. Check History for details."
+            ), problem=True))
+        return valid
 
     def restore_queue(self, rows: list[dict[str, Any]], accepted: bool) -> None:
         history = self.app.history
         if history is None:
             return
+        live = {t.history_id for t in self.app.download_queue}
+        rows = [row for row in rows if row["id"] not in live]
         if not accepted:
             history.answer_download_offer(rows, False)
             return
         holds: dict[str, object] = {}
-        tasks = {}
-        sources = {}
+        tasks: dict[int, VideoDownloadTask] = {}
         allowed = []
         refusals: set[str] = set()
         for row in rows:
@@ -2736,13 +2832,12 @@ class DownloadService:
                 if smtv and not smtv_mod.is_smtv_url(task.url):
                     continue
                 distribution.require_link_download(task.url if smtv else "")
-                sources[task.history_id] = json.loads(row["queue_options"])["source"]
             except (distribution.StoreFeatureUnavailable, distribution.StoreBuildError) as error:
                 if str(error) not in refusals:
                     refusals.add(str(error))
                     self.app.log(for_person(str(error), problem=True))
                 continue
-            except (KeyError, TypeError, ValueError, RecursionError):
+            except (KeyError, TypeError, ValueError, RecursionError, OverflowError):
                 logger.warning("Ignoring a damaged download queue entry")
                 continue
             tasks[task.history_id] = task
@@ -2751,12 +2846,48 @@ class DownloadService:
             return
         if _app_attr(self.app, "_closing", False):
             return
-        claimed = history.answer_download_offer(allowed, True)
-        for key, task in tasks.items():
+        # The online question can also run the event loop. Never adopt a live
+        # row twice or start a second copy of an identical request made meanwhile.
+        live = {t.history_id for t in self.app.download_queue}
+        pending = []
+        duplicates = []
+        for row in allowed:
+            key = row["id"]
+            if key in live:
+                continue
+            task = tasks[key]
+            if not task.paused and any(
+                active.status in ("waiting", "running", "transcribing")
+                and _same_media(task, active)
+                and download_guard.norm(task.folder) == download_guard.norm(active.folder)
+                and all(getattr(task, field) == getattr(active, field) for field in _QUEUE_FIELDS)
+                and task.format_info.get("caption_formats") == active.format_info.get("caption_formats")
+                for active in self.app.download_queue
+            ):
+                duplicates.append(row)
+                continue
+            source = task.recovery_source_id
+            if 0 < source < key:
+                earlier = tasks.get(source)
+                if earlier is None:
+                    try:
+                        record = next((r for r in history.matching_downloads(task.url)
+                                       if r["id"] == source and r.get("media_info")), None)
+                        if record:
+                            earlier = self._saved_row(record, task)
+                    except Exception:
+                        logger.warning("Could not verify earlier download")
+                if (earlier is not None and isinstance(earlier.folder, str) and _same_media(task, earlier)
+                        and download_guard.norm(earlier.folder) == download_guard.norm(task.folder)):
+                    task.media_source = earlier
+            pending.append(row)
+        if duplicates:
+            history.answer_download_offer(duplicates, False)
+        claimed = history.answer_download_offer(pending, True)
+        for row in pending:
+            key = row["id"]
             if key in claimed:
-                if sources[key] in claimed and sources[key] < key:
-                    task.media_source = tasks[sources[key]]
-                self.app.download_queue.append(task)
+                self.app.download_queue.append(tasks[key])
         if claimed:
             self.app.refresh_download_queue()
             self.process_queue()

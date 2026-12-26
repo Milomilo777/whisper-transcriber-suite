@@ -71,6 +71,8 @@ class VideoDownloadTask:
         # Phase 3a — primary key in core.history.HistoryDB.downloads
         self.history_id: int = 0
         self.saved_queue_state = ""
+        self.recovery_source_id = 0
+        self.queue_options_dirty = False
         self._history_start_attempted = False
         self._history_lock = threading.RLock()
         self._history_opening = False

@@ -864,21 +864,81 @@ class HistoryDB:
                     )
                     row = int(cur.lastrowid or 0)
                 else:
-                    conn.execute(
+                    updated = conn.execute(
                         "UPDATE downloads SET status=?, queue_options=? WHERE id=?"
                         " AND status IN ('waiting','running','paused')",
                         (status, options or None, row),
                     )
+                    if updated.rowcount != 1:
+                        row = 0  # A clear or finish won. Never reinsert a removed row.
                 ids.append(row)
         return ids
 
+    def saved_download_states(self) -> dict[int, str]:
+        """An exit receipt must reflect a clear since the last queue refresh."""
+        with self._write_lock:
+            return dict(self._conn.execute(
+                "SELECT id,status FROM downloads WHERE status IN ('waiting','running','paused')"
+                " AND queue_options IS NOT NULL"
+            ))
+
+    def recovery_download_ids(self) -> set[int]:
+        """Snapshot before the delayed launch question. New pauses are live work."""
+        with self._write_lock:
+            return {r[0] for r in self._conn.execute(
+                "SELECT id FROM downloads WHERE status IN ('interrupted','paused')"
+                " AND queue_options IS NOT NULL"
+            )}
+
     def interrupted_downloads(self) -> list[dict[str, Any]]:
+        # SQLite can contain invalid UTF-8 even in a TEXT column. A single
+        # decoding error in fetchall() would conceal every intact neighbour.
+        fields = ("url", "title", "folder", "format_label", "queue_options")
+        columns = ", ".join(f"CAST({field} AS BLOB) AS {field}" for field in fields)
+        text = " AND ".join(f"typeof({field})='text'" for field in fields)
         with self._write_lock:
             rows = self._conn.execute(
-                "SELECT * FROM downloads WHERE status IN ('interrupted','paused')"
+                f"SELECT id,status,{columns},({text}) AS valid_text FROM downloads"
+                " WHERE status IN ('interrupted','paused')"
                 " AND queue_options IS NOT NULL ORDER BY id"
             ).fetchall()
-        return [dict(row) for row in rows]
+        results = []
+        for raw in rows:
+            row = dict(raw)
+            for field in fields:
+                data = raw[field]
+                if data is not None:
+                    try:
+                        row[field] = data.decode("utf-8")
+                    except UnicodeDecodeError:
+                        row["valid_text"] = False
+                        # Keep the original bytes for the conditional update.
+            results.append(row)
+        return results
+
+    def mark_damaged_downloads(self, rows: list[dict[str, Any]], reason: str) -> int:
+        """Keep a readable error row unless a newer edit, finish or clear won."""
+        changed = 0
+        with self._txn() as conn:
+            self._register_writer(conn)
+            for row in rows:
+                values = [row[k] for k in ("url", "title", "folder", "format_label")]
+                # Escape only unreadable bytes. Never put a malformed TEXT
+                # value back where opening History would fail to decode it.
+                readable = [v.decode("utf-8", "backslashreplace") if isinstance(v, bytes) else v
+                            for v in values]
+                changed += conn.execute(
+                    "UPDATE downloads SET status='error',finished_at=?,error=?,queue_options=NULL,"
+                    " url=?,title=?,folder=?,format_label=? WHERE id=? AND status=?"
+                    " AND CAST(url AS BLOB) IS CAST(? AS BLOB)"
+                    " AND CAST(title AS BLOB) IS CAST(? AS BLOB)"
+                    " AND CAST(folder AS BLOB) IS CAST(? AS BLOB)"
+                    " AND CAST(format_label AS BLOB) IS CAST(? AS BLOB)"
+                    " AND CAST(queue_options AS BLOB) IS CAST(? AS BLOB)",
+                    (int(time.time()), reason, *readable, row["id"], row["status"],
+                     *values, row["queue_options"]),
+                ).rowcount
+        return changed
 
     def answer_download_offer(self, offered: list[dict[str, Any]], accepted: bool) -> set[int]:
         """History may have been cleared or another run completed during the dialog."""
