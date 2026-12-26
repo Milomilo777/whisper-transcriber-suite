@@ -1,0 +1,65 @@
+"""Real widgets for the viewer's menus, audio layout and script direction."""
+import json
+import tkinter as tk
+from tkinter import ttk
+
+import pytest
+
+from app import rtl_layout
+from app.dialogs import transcript_viewer as tv
+
+
+@pytest.fixture
+def create(tmp_path, monkeypatch):
+    monkeypatch.setenv("WTS_PROFILE_DIR", str(tmp_path))
+    monkeypatch.setattr(tv, "_try_load_vlc", lambda: (None, ""))
+    root = tk.Tk()
+    root.app_config = {"viewer_reading_view": False}
+    path = tmp_path / "درس‌ یک.json"
+
+    def open_window(text="English", rtl=False):
+        monkeypatch.setattr(rtl_layout, "active", lambda: rtl)
+        path.write_text(json.dumps([dict(start=0, end=3, text=text)]), encoding="utf-8")
+        window = tv.TranscriptViewer(root, str(path))
+        window.geometry("960x640")
+        window.update()
+        return window
+
+    yield open_window
+    root.destroy()
+
+
+def widgets(parent):
+    for child in parent.winfo_children():
+        yield child
+        yield from widgets(child)
+
+
+@pytest.mark.parametrize("supported", [False, True])
+def test_file_commands_survive_both_menu_refreshes(create, monkeypatch, supported):
+    monkeypatch.setattr(tv.subtitle_edit, "is_supported", lambda: supported)
+    monkeypatch.setattr(tv.distribution, "is_store_build", lambda: False)
+    calls = []
+    for method in ("_open_json_folder", "_open_in_subtitle_edit", "_remove_fillers", "_save_shareable_page"):
+        monkeypatch.setattr(tv.TranscriptViewer, method, lambda self, m=method: calls.append(m))
+    v = create()
+    buttons = {str(b["text"]): b for b in widgets(v) if isinstance(b, (ttk.Button, ttk.Menubutton))}
+    share = buttons[tv.translate(tv.share_page.BUTTON_TEXT)]
+    row = buttons["Save"].master.pack_slaves()
+    assert row[row.index(buttons["Save"]) + 1] == share
+    assert "Remove fillers" not in buttons and tv.reveal_label("Open folder") not in buttons
+    share.invoke()
+    menu = v.nametowidget(buttons["Export"]["menu"])
+    for _ in range(2):
+        v._refresh_history_menu()
+        menu.tk.call(menu["postcommand"])
+    v._edit_menu.invoke("Remove fillers")
+    last = menu.index("end")
+    assert menu.entrycget(last, "label") == tv.reveal_label("Open folder")
+    assert (menu.entrycget(last - 1, "label") == tv.translate(tv.subtitle_edit_ui.BUTTON_TEXT)
+            if supported else menu.type(last - 1) == "separator")
+    if supported:
+        menu.invoke(last - 1)
+    menu.invoke(last)
+    assert calls == ["_save_shareable_page", "_remove_fillers"] + (
+        ["_open_in_subtitle_edit"] if supported else []) + ["_open_json_folder"]

@@ -1411,28 +1411,6 @@ class TranscriptViewer(tk.Toplevel):
         outer = ttk.Frame(self, padding=8)
         outer.pack(fill="both", expand=True)
 
-        # Give file, search and edit controls separate rows so their labels fit
-        # when fonts grow at high display scaling.
-        topbar = ttk.Frame(outer)
-        topbar.pack(fill="x", pady=(0, 4))
-        ttk.Button(
-            topbar, text=reveal_label(_("Open folder")), command=self._open_json_folder,
-        ).pack(
-            side="right"
-        )
-        # The constants of other modules are translated where they are shown (N_ there).
-        ttk.Button(topbar, text=translate(share_page.BUTTON_TEXT),
-                   command=self._save_shareable_page).pack(
-            side="right", padx=(0, 4)
-        )
-        if not distribution.is_store_build() and subtitle_edit.is_supported():
-            ttk.Button(
-                topbar, text=translate(subtitle_edit_ui.BUTTON_TEXT),
-                command=self._open_in_subtitle_edit,
-            ).pack(side="right", padx=(0, 4))
-            help_icon(topbar, lambda: translate(subtitle_edit_ui.HELP_TEXT)).pack(
-                side="right", padx=(0, 4))
-
         searchbar = ttk.Frame(outer)
         searchbar.pack(fill="x", pady=(0, 6))
         help_icon(
@@ -1484,14 +1462,10 @@ class TranscriptViewer(tk.Toplevel):
                                     (_("Redo"), "y", self._redo_edit)):
             self._edit_menu.add_command(label=label, accelerator=shortcuts.menu_accelerator(key),
                                         command=command, state="disabled")
+        self._edit_menu.add_command(label=_("Remove fillers"), command=self._remove_fillers)
         self._edit_menu.add_separator()
         self._add_line_commands(self._edit_menu, [])
         edit.pack(side="left", padx=(0, 4))
-        ttk.Button(toolbar, text=_("Find & Replace  ({shortcut})",
-                                   shortcut=shortcuts.accel_text('f')),
-                   command=self._open_find_replace).pack(side="left", padx=(0, 4))
-        ttk.Button(toolbar, text=_("Remove fillers"),
-                   command=self._remove_fillers).pack(side="left", padx=(0, 4))
         help_icon(
             toolbar,
             lazy("Deletes standalone filler words of the transcript's language "
@@ -1500,9 +1474,15 @@ class TranscriptViewer(tk.Toplevel):
             "punctuation stays. Languages without a list are left alone. "
             "Review the segment list before saving."),
         ).pack(side="left", padx=(0, 4))
+        ttk.Button(toolbar, text=_("Find & Replace  ({shortcut})",
+                                   shortcut=shortcuts.accel_text('f')),
+                   command=self._open_find_replace).pack(side="left", padx=(0, 4))
         save = ttk.Button(toolbar, text=_("Save"), command=self._save_changes)
         save.pack(side="left", padx=(0, 4))
         bind_tooltip(save, lazy("Save changes  ({shortcut})", shortcut=shortcuts.accel_text("s")))
+
+        ttk.Button(toolbar, text=translate(share_page.BUTTON_TEXT),
+                   command=self._save_shareable_page).pack(side="left")
 
         # Body: left = segment list, right = media controls
         body = ttk.PanedWindow(outer, orient="horizontal")
@@ -1655,7 +1635,8 @@ class TranscriptViewer(tk.Toplevel):
             if marked_index is not None:
                 marked = any(cue.get("marked") is True for cue in self.segments)
                 menu.entryconfigure(marked_index, state="normal" if marked else "disabled")
-            menu.entryconfigure("end", label=self._copy_transcript_label())
+            if copy_index is not None:
+                menu.entryconfigure(copy_index, label=self._copy_transcript_label())
 
         menu = tk.Menu(export, tearoff=False, postcommand=refresh_copy_commands)
         menu.add_command(label=_("Microsoft Word — .docx"), command=lambda: self._export_document("docx"))
@@ -1670,6 +1651,12 @@ class TranscriptViewer(tk.Toplevel):
         menu.add_command(label=_("Copy all marked lines with times"), command=self._copy_marked_lines)
         marked_index = menu.index("end")
         menu.add_command(label=_("Copy full transcript"), command=self._copy_full_transcript)
+        copy_index = menu.index("end")
+        menu.add_separator()
+        if not distribution.is_store_build() and subtitle_edit.is_supported():
+            menu.add_command(label=translate(subtitle_edit_ui.BUTTON_TEXT), command=self._open_in_subtitle_edit)
+            bind_tooltip(export, lambda: translate(subtitle_edit_ui.HELP_TEXT))
+        menu.add_command(label=reveal_label(_("Open folder")), command=self._open_json_folder)
         export.configure(menu=menu)
         export.pack(side="left", padx=(8, 0))
         if callable(getattr(self.master, "queue_transcript_comparison", None)):
@@ -4209,7 +4196,7 @@ class TranscriptViewer(tk.Toplevel):
             1, label=_("Redo {action}", action=redo) if redo else _("Redo"),
             state="normal" if redo else "disabled",
         )
-        self._edit_menu.delete(3, "end")  # what follows the separator is about the selected line
+        self._edit_menu.delete(4, "end")  # what follows the separator is about the selected line
         self._add_line_commands(self._edit_menu, self._selected_lines())
 
     def _history_shortcut(self, action: Callable[[], None]) -> str | None:
