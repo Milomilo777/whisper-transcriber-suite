@@ -650,6 +650,43 @@ def test_model_picker_defaults_to_tiny_and_saves_choice(built, monkeypatch):
     assert saved and saved[-1]["live_model"] == "main"
 
 
+@pytest.mark.parametrize("height", [640, 1200, 3000])
+def test_x11_model_menu_keyboard_reaches_last_visible_choice(built, root, monkeypatch, height):
+    if root.tk.call("tk", "windowingsystem") != "x11":
+        pytest.skip("X11 menu bindings")
+    monkeypatch.setattr(tk.Menu, "winfo_screenheight", lambda _: height)
+    monkeypatch.setattr("core.config.save_config", lambda cfg: None)
+    root.tk.call("tk", "scaling", 2.)
+    live_tab._rebuild_model_menu(built)
+    expected = live_tab._live_model_choices(built)
+    menu = built.live_model_menu
+    seen = []
+    menu.post(5, 5)
+    try:
+        while True:
+            root.update_idletasks()
+            assert menu.winfo_reqheight() <= height
+            menu.activate(0)
+            for _ in range(len(expected)):
+                active = menu.index("active")
+                if menu.type(active) == "radiobutton":
+                    seen.append(menu.entrycget(active, "value"))
+                if active == menu.index("end"):
+                    break
+                root.tk.call("tk::MenuNextEntry", menu, 1)
+            if menu.type("active") != "cascade":
+                break
+            root.tk.call("tk::MenuRightArrow", menu)
+            menu = menu.nametowidget(menu.entrycget("active", "menu"))
+            assert menu.winfo_ismapped()
+        assert seen == [label for label, _ in expected]
+        assert (menu is built.live_model_menu) == (height == 3000)
+        root.tk.call("tk::MenuInvoke", menu, 0)
+        assert built.app_config["live_model"] == expected[-1][1]
+    finally:
+        built.live_model_menu.unpost()
+
+
 def test_language_defaults_to_english(built):
     assert built.live_lang_var.get() == "English"
     assert live_tab._selected_language_code(built) == "en"

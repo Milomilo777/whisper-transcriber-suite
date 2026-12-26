@@ -193,12 +193,24 @@ def _rebuild_model_menu(app: Any) -> None:
 
     menu = app.live_model_menu
     menu.delete(0, "end")
+    for child in menu.winfo_children():
+        child.destroy()
     bold = tkfont.nametofont("TkMenuFont").copy()
     bold.configure(weight="bold")
     app._live_model_bold_font = bold  # keep a reference; Tk fonts are GC'd
     from core.model_manager import is_english_only
 
-    for label, value in _live_model_choices(app):
+    choices = _live_model_choices(app)
+    limit = len(choices)
+    if menu.tk.call("tk", "windowingsystem") == "x11":
+        # X11 posts tall menus below the screen without scroll arrows.
+        row = bold.metrics("linespace") + scaled(menu, 9)
+        limit = max(6, (menu.winfo_screenheight() - scaled(menu, 80)) // row)
+    for index, (label, value) in enumerate(choices):
+        if index and index % limit == 0:
+            more = tk.Menu(menu, tearoff=0)
+            menu.add_cascade(label=_("More options"), menu=more)
+            menu = more
         kwargs: dict[str, Any] = {}
         shown = label
         if _is_catalog_slug(value):
