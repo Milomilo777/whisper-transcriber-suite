@@ -30,7 +30,7 @@ def _count(n: int) -> str:
 class FolderDialog(tk.Toplevel):
     def __init__(self, app: Any, stop: threading.Event) -> None:
         super().__init__(app)
-        self.title(_("Add folder…"))
+        self.title(_("Add a folder"))
         self.transient(app)
         self.app = app
         self.stop = stop

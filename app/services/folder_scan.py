@@ -56,13 +56,9 @@ def _unavailable(info: os.stat_result) -> bool:
     return stat.S_ISLNK(info.st_mode) or bool(getattr(info, "st_file_attributes", 0) & (_REPARSE | _RECALL))
 
 
-def is_local_file(path: str, folder: str = "") -> bool:
-    """Check ancestors for outputs outside the already examined recording directory."""
+def is_local_file(path: str) -> bool:
+    """Check the file itself. Its parent can be a chosen alias or a mount."""
     try:
-        if not folder or os.path.dirname(path) != folder:
-            for parent in reversed(Path(path).absolute().parents):
-                if _unavailable(os.lstat(parent)):
-                    return False
         info = os.lstat(path)
         return stat.S_ISREG(info.st_mode) and not _unavailable(info)
     except (OSError, ValueError):
@@ -81,9 +77,17 @@ def source_key(path: str) -> tuple[int, int] | str:
 
 
 def _transcript(path: str, folder: str) -> bool:
-    if not is_local_file(path, folder):
-        return False
     try:
+        # A filename template can introduce directories below the recording.
+        # Apply the same link policy here as during recursive discovery.
+        if os.path.dirname(path) != folder:
+            parent = Path(folder)
+            for part in Path(path).relative_to(parent).parts[:-1]:
+                parent /= part
+                if part == ".." or _unavailable(os.lstat(parent)):
+                    return False
+        if not is_local_file(path):
+            return False
         with open(path, encoding="utf-8-sig") as stream:
             # The writer emits a top-level array. Check the entire file one
             # cue at a time, so long lectures need no large in-memory copy.
@@ -128,9 +132,20 @@ def _transcript(path: str, folder: str) -> bool:
         return False
 
 
-def _has_transcript(path: str, outputs: dict[str, list[str]], config: Mapping[str, Any]) -> bool:
+def _history_paths(path: str, outputs: dict[str, list[str]], aliases: dict[Path, set[Path]]) -> Iterable[str]:
+    yield from outputs.get(_key(path), ())
+    if outputs and aliases:
+        # Older jobs may have recorded the chosen spelling. Translate only
+        # scanned paths, without probing every historical source on disk.
+        source = Path(path)
+        for parent in source.parents:
+            for alias in aliases.get(parent, ()):
+                yield from outputs.get(_key(str(alias / source.relative_to(parent))), ())
+
+
+def _has_transcript(path: str, outputs: Iterable[str], config: Mapping[str, Any]) -> bool:
     folder = os.path.dirname(path)
-    if any(is_local_file(p, folder) for p in outputs.get(_key(path), ())):
+    if any(is_local_file(p) for p in outputs):
         return True
     base = os.path.splitext(path)[0]
     if _transcript(base + ".json", folder):
@@ -153,12 +168,25 @@ def scan(
     result = ScanResult()
     seen: set[str] = set()
     visited: set[str] = set()
-    roots = {_key(p): os.path.abspath(p) for p in folders}
-    stack = [(p, 0) for p in reversed(list(roots.values()))]
     remaining = _MAX_ENTRIES
 
     def failed(path: str) -> None:
         (result.too_long if too_long_for_windows(path) else result.unreadable).append(path)
+
+    roots: dict[str, str] = {}
+    aliases: dict[Path, set[Path]] = {}
+    for chosen in folders:
+        if cancelled():
+            return result
+        try:
+            root = os.path.realpath(chosen, strict=True)
+        except (OSError, ValueError):
+            failed(chosen)
+            continue
+        roots[_key(root)] = root
+        if _key(root) != _key(chosen):
+            aliases.setdefault(Path(root), set()).add(Path(chosen).absolute())
+    stack = [(p, 0) for p in reversed(list(roots.values()))]
 
     def accept(path: str, depth: int) -> bool:
         key = _key(path)
@@ -192,9 +220,6 @@ def scan(
         media: list[str] = []
         children: list[str] = []
         try:
-            if not depth and any(_unavailable(os.lstat(p)) for p in reversed(Path(folder).parents)):
-                result.unavailable.append(folder)
-                continue
             if _unavailable(os.lstat(folder)):
                 result.unavailable.append(folder)
                 continue
@@ -255,6 +280,6 @@ def scan(
     for path in result.files:
         if cancelled():
             break
-        if _has_transcript(path, outputs, config or {}):
+        if _has_transcript(path, _history_paths(path, outputs, aliases), config or {}):
             result.done.add(path)
     return result
