@@ -117,6 +117,36 @@ def test_real_limit_even_when_transcript_ends_early(source, tmp_path, monkeypatc
     assert not list(tmp_path.iterdir())
 
 
+@pytest.mark.parametrize("offset,gap", [(0, False), (2, False), (0, True)])
+def test_selected_audio_follows_speech_clock(tmp_path, offset, gap):
+    source = tmp_path / "two.mka"
+    ffmpeg("-f", "lavfi", "-i", "anullsrc=r=16000:d=6",
+           "-itsoffset", str(offset), "-f", "lavfi", "-i", "sine=frequency=900:duration=3",
+           "-map", "0:a", "-map", "1:a", "-filter:a:1",
+           "aselect='not(between(t,1,2))'" if gap else "anull", "-c:a", "pcm_s16le", str(source))
+    out = tmp_path / "out.html"
+    ht.write_page([dict(ROWS[0], start=offset + 2.5, end=offset + 3)], str(source),
+                  out_path=str(out), audio="embedded")
+    mp3 = tmp_path / "copy.mp3"
+    mp3.write_bytes(base64.b64decode(re.search('src="data:audio/mpeg;base64,([^"]+)"',
+                                              out.read_text("utf-8"))[1]))
+    pcm = array.array("h", ffmpeg("-i", str(mp3), "-ar", "8000", "-f", "s16le", "-"))
+    assert abs(len(pcm) / 8000 - (offset + 3)) < .05
+    if offset:
+        assert max(pcm[:offset * 8000 - 400]) < 100
+    assert max(pcm[(offset + 2) * 8000 + 400:]) > 1000
+    if gap:
+        assert max(pcm[10000:14000]) < 100
+
+
+def test_unknown_repair_track_never_embeds_first_stream(source, tmp_path):
+    out = tmp_path / "out.html"
+    with pytest.raises(ValueError):
+        ht.write_page([dict(ROWS[0], audio_track=None, audio_repaired=True)], str(source),
+                      out_path=str(out), audio="embedded")
+    assert not out.exists()
+
+
 def test_repaired_audio_is_streamed_intact_and_treats_ordinal_as_original(monkeypatch, tmp_path):
     from core import _checkpoint, clip_export
 
@@ -128,7 +158,8 @@ def test_repaired_audio_is_streamed_intact_and_treats_ordinal_as_original(monkey
     encoded.write_bytes(expected)
 
     @contextmanager
-    def encode(source, folder, ext, track, length, command, *args):
+    def encode(source, folder, ext, track, length, command, *args, decode_selected):
+        assert not decode_selected
         assert track == 0
         assert "0:a:0" in command(source, str(encoded))
         yield str(encoded), lambda: None

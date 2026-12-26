@@ -391,8 +391,7 @@ def write_page(
         href = PREFIX
     single_track_copy = False
     if href and any(isinstance(s, dict) and s.get("audio_repaired") is True for s in segments):
-        # Last result links the original container. Only the viewer's
-        # managed repair copy already contains just the selected stream.
+        # A managed repair already contains just the selected stream.
         from core._checkpoint import partials_dir
         from core.media_audio import repair_input
         from core.paths import same_file

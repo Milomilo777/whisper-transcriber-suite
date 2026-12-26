@@ -9,6 +9,55 @@ import pytest
 from app.dialogs import share_page as sp
 
 
+@pytest.mark.parametrize("mode", ["embedded", "none"])
+def test_sound_dialog_uses_public_name_for_title(tmp_path, monkeypatch, mode):
+    media = tmp_path / "private.wav"
+    media.touch()
+    out = tmp_path / "public.html"
+    monkeypatch.setattr(sp, "ask_options", lambda *a, **k: ("save", False, True))
+    monkeypatch.setattr(sp.filedialog, "asksaveasfilename", lambda **k: str(out))
+    monkeypatch.setattr(sp, "notify", lambda *a: None)
+    monkeypatch.setattr(sp, "_save_with_sound", lambda master, save: save(audio=mode))
+    monkeypatch.setattr(sp.html_transcript, "write_page", lambda *a, **k: seen.append(k) or str(out))
+    seen = []
+    assert sp.save_shareable_page(None, segments=[{"text": "می‌روم"}], media_path=str(media),
+                                  json_path=str(tmp_path / "client.json")) == str(out)
+    assert seen[0]["title"] == "public"
+
+
+@pytest.mark.parametrize("present", [True, False])
+def test_card_shares_only_managed_repair(tmp_path, monkeypatch, present):
+    from app.app import App
+    from core import _checkpoint
+
+    monkeypatch.setattr(_checkpoint, "partials_dir", lambda: tmp_path)
+    repair = tmp_path / "repaired-audio-1-abcdefgh.wav"
+    if present:
+        repair.touch()
+    transcript = tmp_path / "test.json"
+    transcript.write_text(json.dumps([{"text": "test", "audio_repaired": True}]), encoding="utf-8")
+    seen = []
+    monkeypatch.setattr(sp, "save_shareable_page", lambda *a, **kw: seen.append(kw))
+    App._save_shareable_page_for(SimpleNamespace(), "original.mka", str(transcript),
+                                 task=SimpleNamespace(repair_name=repair.name))
+    assert seen[0]["media_path"] == (str(repair) if present else None)
+    assert seen[0]["original_media"] == "original.mka"
+
+
+def test_repair_export_protects_original_media(tmp_path, monkeypatch):
+    original = tmp_path / "原声.mka"
+    original.write_bytes(b"original")
+    repair = tmp_path / "copy.wav"
+    repair.touch()
+    errors = []
+    monkeypatch.setattr(sp, "ask_options", lambda *a, **k: ("save", False))
+    monkeypatch.setattr(sp.filedialog, "asksaveasfilename", lambda **k: str(original))
+    monkeypatch.setattr(sp.messagebox, "showerror", lambda *a, **k: errors.append(a))
+    assert sp.save_shareable_page(None, segments=[{"text": "test"}], media_path=str(repair),
+                                  original_media=str(original), json_path=str(tmp_path / "test.json")) is None
+    assert original.read_bytes() == b"original" and len(errors) == 1
+
+
 @pytest.fixture
 def tk_root():
     tk = pytest.importorskip("tkinter")
