@@ -2427,6 +2427,7 @@ class _WrittenOutputs(list[str]):
         self.by_format: dict[str, str] = {}
         self.digests: dict[str, bytes] = {}
         self.partial_unsaved = False
+        self.missing_glyphs = False
         self.previous_recovery = ""
         self.failure: Exception | None = None
         self.errors: list[tuple[str, str]] = []
@@ -2476,6 +2477,8 @@ def _retry_output_destination(
     written.extend(retry)
     written.by_format.update(retry.by_format)
     written.digests.update(retry.digests)
+    if retry.missing_glyphs:
+        log("WARN: Some PDF characters could not be drawn.", log_cb)
     if retry.failure is not None:
         return False
     written.failure = None
@@ -2537,6 +2540,8 @@ def _publish_task_outputs(
             return recovered
         raise
     task.output_paths = written
+    if getattr(written, "missing_glyphs", False):
+        log("WARN: Some PDF characters could not be drawn.", log_cb)
     if isinstance(written, _WrittenOutputs) and written.failure is not None:
         error = written.failure
         message = "Some output writers failed: " + "; ".join(f"{name}: {detail}" for name, detail in written.errors)
@@ -3133,6 +3138,7 @@ def _write_outputs_impl(
                 continue
             written.append(path)
             written.by_format[fmt_name] = path
+            written.missing_glyphs |= getattr(payload, "missing_glyphs", False)
             written.digests[path] = digests.get(path) or hashlib.sha256(payload).digest()
 
         # Auto-chapter sidecar: same set, same index. A sidecar failure is

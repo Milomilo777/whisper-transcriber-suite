@@ -299,6 +299,8 @@
     "Corsican": "Korzikanski",
     "Could not build the bilingual subtitle.": "Nije moguće izraditi dvojezične podnaslove.",
     "Could not check engine readiness. Reopen the app to try again.": "Nije moguće provjeriti je li pogon spreman. Ponovno otvorite aplikaciju i pokušajte još jednom.",
+    "You do not have permission to access {folder}.": "Nemate dozvolu za pristup lokaciji {folder}.",
+    "Some characters may appear as boxes. Install a font for this language and try again.": "Neki se znakovi mogu prikazati kao kvadratići. Instalirajte font za ovaj jezik i pokušajte ponovno.",
     "Could not check the files or folders.": "Nije bilo moguće provjeriti datoteke ili mape.",
     "Could not check this computer, so no time estimate is shown.": "Nije moguće provjeriti ovo računalo pa se procjena vremena ne prikazuje.",
     "Could not check this computer: {error}": "Nije moguće provjeriti ovo računalo: {error}",

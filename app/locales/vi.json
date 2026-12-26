@@ -293,6 +293,8 @@
     "Corsican": "Tiếng Corse",
     "Could not build the bilingual subtitle.": "Không thể tạo phụ đề song ngữ.",
     "Could not check engine readiness. Reopen the app to try again.": "Không thể kiểm tra xem công cụ đã sẵn sàng chưa. Mở lại ứng dụng để thử lại.",
+    "You do not have permission to access {folder}.": "Bạn không có quyền truy cập {folder}.",
+    "Some characters may appear as boxes. Install a font for this language and try again.": "Một số ký tự có thể hiển thị dưới dạng ô vuông. Hãy cài phông chữ cho ngôn ngữ này rồi thử lại.",
     "Could not check the files or folders.": "Không thể kiểm tra các tệp hoặc thư mục.",
     "Could not check this computer, so no time estimate is shown.": "Không thể kiểm tra máy tính này, nên không hiển thị ước tính thời gian.",
     "Could not check this computer: {error}": "Không thể kiểm tra máy tính này: {error}",

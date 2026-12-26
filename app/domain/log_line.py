@@ -80,6 +80,10 @@ def about_file(path: str, text: str) -> str:
     return text if not name or name in plain(text) else display(name + ": " + text)
 
 
+def font_warning() -> str:
+    return _("Some characters may appear as boxes. Install a font for this language and try again.")
+
+
 def settings_not_saved(error: object, detail: str = "") -> LogLine:
     """A choice that is used now but could not be written to the settings file."""
     return for_person(display(_("Settings not saved") + f": {error}"),

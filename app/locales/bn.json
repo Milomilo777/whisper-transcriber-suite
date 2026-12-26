@@ -296,6 +296,8 @@
     "Corsican": "কর্সিকান",
     "Could not build the bilingual subtitle.": "দ্বিভাষিক সাবটাইটেল তৈরি করা যায়নি।",
     "Could not check engine readiness. Reopen the app to try again.": "ইঞ্জিন প্রস্তুত কি না যাচাই করা যায়নি। আবার চেষ্টা করতে অ্যাপটি পুনরায় খুলুন।",
+    "You do not have permission to access {folder}.": "{folder} অ্যাক্সেস করার অনুমতি আপনার নেই।",
+    "Some characters may appear as boxes. Install a font for this language and try again.": "কিছু অক্ষর বর্গাকার বাক্সের মতো দেখাতে পারে। এই ভাষার ফন্ট ইনস্টল করে আবার চেষ্টা করুন।",
     "Could not check the files or folders.": "ফাইল বা ফোল্ডার পরীক্ষা করা যায়নি।",
     "Could not check this computer, so no time estimate is shown.": "এই কম্পিউটার পরীক্ষা করা যায়নি, তাই কোনো সময়ের অনুমান দেখানো হচ্ছে না।",
     "Could not check this computer: {error}": "এই কম্পিউটার পরীক্ষা করা যায়নি: {error}",

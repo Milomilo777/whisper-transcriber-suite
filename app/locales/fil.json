@@ -296,6 +296,8 @@
     "Corsican": "Corsican",
     "Could not build the bilingual subtitle.": "Hindi mabuo ang bilingual na subtitle.",
     "Could not check engine readiness. Reopen the app to try again.": "Hindi masuri kung handa na ang engine. Buksan muli ang app para subukan ulit.",
+    "You do not have permission to access {folder}.": "Wala kang pahintulot na i-access ang {folder}.",
+    "Some characters may appear as boxes. Install a font for this language and try again.": "Maaaring lumitaw na mga kahon ang ilang character. Mag-install ng font para sa wikang ito at subukang muli.",
     "Could not check the files or folders.": "Hindi nasuri ang mga file o folder.",
     "Could not check this computer, so no time estimate is shown.": "Hindi masuri ang computer na ito, kaya walang ipinapakitang tantiya ng oras.",
     "Could not check this computer: {error}": "Hindi masuri ang computer na ito: {error}",

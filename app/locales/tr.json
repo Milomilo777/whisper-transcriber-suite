@@ -296,6 +296,8 @@
     "Corsican": "Korsikaca",
     "Could not build the bilingual subtitle.": "İki dilli altyazı oluşturulamadı.",
     "Could not check engine readiness. Reopen the app to try again.": "Motorun hazır olup olmadığı kontrol edilemedi. Tekrar denemek için uygulamayı yeniden açın.",
+    "You do not have permission to access {folder}.": "{folder} konumuna erişim izniniz yok.",
+    "Some characters may appear as boxes. Install a font for this language and try again.": "Bazı karakterler kutu olarak görünebilir. Bu dil için bir yazı tipi yükleyip tekrar deneyin.",
     "Could not check the files or folders.": "Dosyalar veya klasörler denetlenemedi.",
     "Could not check this computer, so no time estimate is shown.": "Bu bilgisayar denetlenemedi, bu yüzden süre tahmini gösterilmiyor.",
     "Could not check this computer: {error}": "Bu bilgisayar denetlenemedi: {error}",

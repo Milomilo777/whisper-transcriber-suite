@@ -296,6 +296,8 @@
     "Corsican": "Corso",
     "Could not build the bilingual subtitle.": "Não foi possível criar a legenda bilingue.",
     "Could not check engine readiness. Reopen the app to try again.": "Não foi possível verificar se o motor está pronto. Reabra a aplicação para tentar novamente.",
+    "You do not have permission to access {folder}.": "Não tem permissão para aceder a {folder}.",
+    "Some characters may appear as boxes. Install a font for this language and try again.": "Alguns carateres podem aparecer como quadrados. Instale um tipo de letra para este idioma e tente novamente.",
     "Could not check the files or folders.": "Não foi possível verificar os ficheiros ou as pastas.",
     "Could not check this computer, so no time estimate is shown.": "Não foi possível verificar este computador, por isso não é apresentada nenhuma estimativa de tempo.",
     "Could not check this computer: {error}": "Não foi possível verificar este computador: {error}",

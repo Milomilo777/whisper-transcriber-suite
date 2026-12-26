@@ -296,6 +296,8 @@
     "Corsican": "Korsikansk",
     "Could not build the bilingual subtitle.": "Den tosprogede undertekst kunne ikke oprettes.",
     "Could not check engine readiness. Reopen the app to try again.": "Kunne ikke kontrollere, om motoren er klar. Åbn appen igen for at prøve igen.",
+    "You do not have permission to access {folder}.": "Du har ikke tilladelse til at tilgå {folder}.",
+    "Some characters may appear as boxes. Install a font for this language and try again.": "Nogle tegn kan blive vist som firkanter. Installer en skrifttype til dette sprog, og prøv igen.",
     "Could not check the files or folders.": "Filerne eller mapperne kunne ikke kontrolleres.",
     "Could not check this computer, so no time estimate is shown.": "Denne computer kunne ikke kontrolleres, så der vises intet tidsskøn.",
     "Could not check this computer: {error}": "Denne computer kunne ikke kontrolleres: {error}",

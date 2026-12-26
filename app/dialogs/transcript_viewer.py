@@ -2056,19 +2056,22 @@ class TranscriptViewer(tk.Toplevel):
                   or os.path.splitext(os.path.basename(self.json_path))[0])
         saved = self.__dict__.get("_saved_segments")
         outcome: list[viewer_exports.FileStamp | Exception] = []
+        missing = False
 
         def work() -> None:
+            nonlocal missing
             # A Word file of a long recording takes tens of seconds.
             try:
                 with viewer_exports.responsive_threads():
                     body = viewer_exports.render_bytes(fmt, segments, source)
                     outcome.append(viewer_exports.write_atomically(path, body, create_only=True))
+                    missing = getattr(body, "missing_glyphs", False)
             except Exception as exc:  # noqa: BLE001 - shown to the user below
                 logger.warning("Exporting to %s failed", fmt, exc_info=True)
                 outcome.append(exc)
 
         self._run_file_job(work, "viewer-export-document", lambda: self._document_exported(
-            path, fmt, source, outcome[0], segments, saved), path)
+            path, fmt, source, outcome[0], segments, saved, missing), path)
 
     def _run_file_job(
         self, work: Callable[[], None], name: str, done: Callable[[], None], path: str = "",
@@ -2108,6 +2111,7 @@ class TranscriptViewer(tk.Toplevel):
     def _document_exported(
         self, path: str, fmt: str, source: str, result: viewer_exports.FileStamp | Exception,
         exported: list[dict[str, Any]], saved_before: list[dict[str, Any]] | None,
+        missing: bool = False,
     ) -> None:
         """*saved_before*: the saved segments when the export of *exported* began."""
         window = self.master if self._closing else self
@@ -2118,6 +2122,9 @@ class TranscriptViewer(tk.Toplevel):
             show_error(window, _("Export failed"), _("Could not save the file"), detail=str(result))
         else:
             notify(window, _("Saved {name}", name=os.path.basename(path)), "success")
+            if missing:
+                from app.domain.log_line import font_warning
+                notify(window, font_warning(), "warning")
             if os.path.normcase(path) == os.path.normcase(f"{os.path.splitext(self.json_path)[0]}.{fmt}"):
                 # It carries the transcript's own name: Save keeps it in step from now on.
                 path = os.path.normpath(path)  # as History spells it; the file box returns "C:/..."

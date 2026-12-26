@@ -293,6 +293,8 @@
     "Corsican": "Korsika",
     "Could not build the bilingual subtitle.": "Subtitel dwibahasa tidak dapat dibuat.",
     "Could not check engine readiness. Reopen the app to try again.": "Tidak dapat memeriksa kesiapan mesin. Buka kembali aplikasi untuk mencoba lagi.",
+    "You do not have permission to access {folder}.": "Anda tidak memiliki izin untuk mengakses {folder}.",
+    "Some characters may appear as boxes. Install a font for this language and try again.": "Beberapa karakter mungkin muncul sebagai kotak. Instal font untuk bahasa ini lalu coba lagi.",
     "Could not check the files or folders.": "Tidak dapat memeriksa berkas atau folder.",
     "Could not check this computer, so no time estimate is shown.": "Komputer ini tidak dapat diperiksa, jadi perkiraan waktu tidak ditampilkan.",
     "Could not check this computer: {error}": "Komputer ini tidak dapat diperiksa: {error}",

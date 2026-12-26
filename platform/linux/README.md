@@ -29,6 +29,8 @@ Without a terminal: in the file manager open **Properties** of the image, switch
 **Executable as Program** (the name differs between desktops), then double-click it. On
 Ubuntu 22.04 and in KDE the switch is on the **Permissions** page: **Allow executing file as program**.
 
+If double-clicking the AppImage does nothing, install `fuse3`.
+
 The image does not need libfuse2. To mount itself it uses `fusermount3` from the
 `fuse3` package, which Ubuntu desktops include. Where mounting is not possible (a container, or
 `fuse3` missing), insert `--appimage-extract-and-run` immediately after

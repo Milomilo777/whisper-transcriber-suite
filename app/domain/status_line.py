@@ -11,7 +11,7 @@ from __future__ import annotations
 import os
 import re
 
-from app.domain.log_line import ENGINE_PREFIX
+from app.domain.log_line import ENGINE_PREFIX, font_warning
 from app.i18n import _, display, display_part, ngettext, one_row, plain, rtl_marks
 
 #: Longest status line; the bar shares its row with the device label.
@@ -70,6 +70,8 @@ def problem_line(message: str) -> str | None:
             "Saved {n} output file in {folder}", "Saved {n} output files in {folder}",
             int(saved[3]), folder=saved[2],
         )
+    if text == "Some PDF characters could not be drawn.":
+        text = font_warning()
     return display(prefix.group("name") + ": " + text) if prefix else text
 
 

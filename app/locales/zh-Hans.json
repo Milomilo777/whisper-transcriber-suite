@@ -293,6 +293,8 @@
     "Corsican": "科西嘉语",
     "Could not build the bilingual subtitle.": "无法生成双语字幕。",
     "Could not check engine readiness. Reopen the app to try again.": "无法检查引擎是否就绪。请重新打开应用后重试。",
+    "You do not have permission to access {folder}.": "你无权访问 {folder}。",
+    "Some characters may appear as boxes. Install a font for this language and try again.": "部分字符可能显示为方框。请安装支持此语言的字体，然后重试。",
     "Could not check the files or folders.": "无法检查文件或文件夹。",
     "Could not check this computer, so no time estimate is shown.": "无法检查这台电脑，因此不显示时间估算。",
     "Could not check this computer: {error}": "无法检查这台电脑：{error}",

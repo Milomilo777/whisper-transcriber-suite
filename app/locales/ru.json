@@ -299,6 +299,8 @@
     "Corsican": "Корсиканский",
     "Could not build the bilingual subtitle.": "Не удалось создать двуязычные субтитры.",
     "Could not check engine readiness. Reopen the app to try again.": "Не удалось проверить готовность движка. Откройте приложение заново, чтобы повторить попытку.",
+    "You do not have permission to access {folder}.": "У вас нет прав доступа к {folder}.",
+    "Some characters may appear as boxes. Install a font for this language and try again.": "Некоторые символы могут отображаться в виде квадратов. Установите шрифт для этого языка и повторите попытку.",
     "Could not check the files or folders.": "Не удалось проверить файлы или папки.",
     "Could not check this computer, so no time estimate is shown.": "Не удалось проверить этот компьютер, поэтому оценка времени не показана.",
     "Could not check this computer: {error}": "Не удалось проверить этот компьютер: {error}",

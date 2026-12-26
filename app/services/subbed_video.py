@@ -19,7 +19,7 @@ import time
 from typing import Any
 
 from app import desktop_alert
-from app.domain.log_line import about_file, for_details, for_person
+from app.domain.log_line import about_file, font_warning, for_details, for_person
 from app.domain.task_outputs import task_output_with_ext
 from app.i18n import _
 from core import burn_subs
@@ -260,6 +260,8 @@ def end_chain(
                            detail=f"✓ Subtitled video: {burned}"))
         if isinstance(burned, burn_subs.EstimatedSubtitles):
             app.log(for_person(_("Some subtitle split times are estimates.")))
+        if getattr(burned, "missing_glyphs", False):
+            app.log(for_person(font_warning(), problem=True))
         desktop_alert.burn_done(app, burned)
     elif status == "cancelled":
         name = os.path.basename(media or "")
