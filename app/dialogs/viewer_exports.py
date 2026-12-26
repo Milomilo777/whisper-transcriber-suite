@@ -22,6 +22,7 @@ import os
 import re
 import stat
 import sys
+import tempfile
 import threading
 import uuid
 import zipfile
@@ -313,6 +314,35 @@ class _SourceChanged(ChangedWhileBuilding):
     """The saved transcript revision no longer matches the export."""
 
 
+def retire_temporary(path: Path, owned: os.stat_result, *, digest: bytes | None = None) -> None:
+    """Check the file again away from the name that another writer can reuse.
+
+    Equal size and rounded times alone cannot authorize deletion, even on a
+    volume where a rename sometimes changes the file ID.
+    """
+    if not owned.st_ino:
+        return
+    folder = Path(tempfile.mkdtemp(prefix=".hold-", dir=path.parent))
+    held = folder / "file"
+    try:
+        path.rename(held)
+        current = held.lstat()
+        if (not stat.S_ISREG(current.st_mode) or not os.path.samestat(owned, current)
+                or current.st_size != owned.st_size or current.st_mtime_ns != owned.st_mtime_ns
+                or (digest is not None and file_stamp(str(held)) != (owned.st_mtime_ns, owned.st_size, digest))):
+            # Restore a late arrival without overwriting a newer file at either name.
+            if os.name == "nt":
+                held.rename(path)
+                return
+            os.link(held, path, follow_symlinks=False)
+        held.unlink()
+    finally:
+        try:
+            folder.rmdir()
+        except OSError:
+            logger.warning("Check %s for a recovered file", held)
+
+
 @contextmanager
 def transcript_locks(*paths: str) -> Iterator[None]:
     """Serialize final checks and publication across viewer and Live windows."""
@@ -348,7 +378,19 @@ def write_atomically(
     part = windows_io_path(os.path.join(
         os.path.dirname(os.path.abspath(path)), f".viewer-{uuid.uuid4().hex}.part",
     ))
-    created = False
+    created: os.stat_result | None = None
+    expected = hashlib.sha256(data).digest()
+
+    def staged(*, publishing: bool = True) -> os.stat_result:
+        """Check the open writer's identity and bytes, even on a retry or failed save."""
+        current = Path(part).lstat()
+        if (created is None or not stat.S_ISREG(current.st_mode)
+                or not os.path.samestat(created, current)
+                or current.st_size != len(data)
+                or (publishing and file_stamp(part) != (current.st_mtime_ns, len(data), expected))):
+            raise ChangedWhileBuilding(part)
+        return current
+
     locks = ExitStack()
     try:
         # A failed server archive can leave History pointing inside a job.
@@ -360,10 +402,12 @@ def write_atomically(
                 locks.enter_context(history_output_lock(folder, editing=True))
         from core import _checkpoint
         with open(part, "xb") as f:
-            created = True
-            f.write(data)
-            _checkpoint._flush_to_disk(f)
-        stamp = stamp_for_bytes(os.stat(part), data)
+            try:
+                f.write(data)
+                _checkpoint._flush_to_disk(f)
+            finally:
+                created = os.fstat(f.fileno())
+        stamp = (Path(part).lstat().st_mtime_ns, len(data), expected)
         if expect_stamp is not None or source is not None:
             # Acquire after any server lock, and hold through publication.
             protected = [path] if expect_stamp is not None else []
@@ -379,6 +423,8 @@ def write_atomically(
         # An unreadable destination must never count as an absent one.
         if check_missing and expect_stamp is None:
             create_only = True
+        if create_only:
+            staged()
         if create_only and os.name != "nt":
             try:
                 os.link(part, path)  # publish atomically without replacing an existing name
@@ -411,16 +457,17 @@ def write_atomically(
                         now is not None or not os.path.lexists(path)
                     ):
                         raise ChangedWhileBuilding(path)
+                    staged()
 
                 # A virus scanner or a player may hold the old file for a moment.
                 replace_with_retry(Path(part), Path(path), attempts=10, delay=0.1, check_cancel=still_ours)
-            created = False
+            created = None
         return stamp
     finally:
-        if created:
+        if created is not None:
             try:
-                os.unlink(part)
-            except OSError:
+                retire_temporary(Path(part), staged(publishing=False), digest=expected)
+            except (OSError, ChangedWhileBuilding):
                 pass
         locks.close()
 
