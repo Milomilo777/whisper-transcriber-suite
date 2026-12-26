@@ -15,7 +15,7 @@ import os
 import re
 import subprocess
 from queue import Empty
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, Callable
 
 from app.i18n import _
 from app.domain.log_line import for_details, for_person
@@ -186,6 +186,8 @@ def video_language(payload: dict[str, Any]) -> str:
 
 def probe_video(
     app: "App", url: str, extra: list[str], *, collection: bool = False,
+    stopped: Callable[[], bool] | None = None,
+    on_start: Callable[[subprocess.Popen[str]], None] | None = None,
 ) -> subprocess.CompletedProcess[str]:
     """Probe on a worker. Only the paste-time lookup may list a collection."""
     distribution.require_link_download(url)
@@ -223,8 +225,12 @@ def probe_video(
     ]
     # The whole tree ends at the limit: the onefile yt-dlp runs as a child of its loader
     # and would keep the lookup (and the pipes) open.
+    # The update wait and runtime discovery can outlast an offline switch or a pause.
+    offline.require_online("looking up this link")
+    if stopped is not None and stopped():
+        return subprocess.CompletedProcess(cmd, 1, "", "")
     return yt_dlp_update.run_killing_tree(
-        cmd,
+        cmd, on_start=on_start,
         cwd=os.path.dirname(os.path.abspath(app.entry_file)),
         stdin=subprocess.DEVNULL,
         capture_output=True,
@@ -242,7 +248,7 @@ class FormatService:
     def __init__(self, app: "App") -> None:
         self.app = app
         self._lookup_revision = 0
-        self._picker_revision = -1
+        self._picker_request: object | None = None
         self._found_status = ""
         self._request = object()
 
@@ -753,10 +759,11 @@ class FormatService:
         app.hide_yt_dlp_offer()
         self._found_status = _("Choose videos")
         app.format_status_var.set(self._found_status)
-        if self._picker_revision == self._lookup_revision:
-            return
-        self._picker_revision = self._lookup_revision
+        # Coming back online retries the same URL without editing it.
         request = self._request
+        if self._picker_request is request:
+            return
+        self._picker_request = request
 
         def show() -> None:
             from tkinter import TclError

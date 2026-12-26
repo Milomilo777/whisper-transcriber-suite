@@ -1,8 +1,10 @@
 """Choose individual downloads from a flat playlist or channel lookup."""
 from __future__ import annotations
 
+from collections.abc import Callable
 import logging
 import os
+from queue import Empty, SimpleQueue
 import shutil
 import tkinter as tk
 from tkinter import filedialog, messagebox, ttk
@@ -120,8 +122,28 @@ class PlaylistDialog(tk.Toplevel):
     def _space(self) -> None:
         self.space.set(self.free if self.mode.get() != "Audio" else "")
 
+    def _run_check(self, worker: Callable[[], Callable[[], None]], name: str) -> None:
+        # Every request owns one result. The shared progress queue can drop
+        # callbacks when full, leaving Add disabled for the entire dialog.
+        result: SimpleQueue[Callable[[], None]] = SimpleQueue()
+
+        def poll() -> None:
+            if not self.winfo_exists() or getattr(self.app, "_closing", False):
+                return
+            try:
+                finish = result.get_nowait()
+            except Empty:
+                self.app.after(50, poll)
+            else:
+                finish()
+
+        safe_thread(lambda: result.put(worker()), name=name)
+        self.app.after(50, poll)
+
     def _lookup(self, folder: str, *, initial: bool) -> None:
-        def worker() -> None:
+        request = self._space_request = object()
+
+        def worker() -> Callable[[], None]:
             done: set[VideoKey] = set()
             if initial and self.app.history is not None:
                 try:
@@ -137,9 +159,7 @@ class PlaylistDialog(tk.Toplevel):
                 free = _("Free space unknown")
 
             def finish() -> None:
-                if not self.winfo_exists():
-                    return
-                if folder == self.folder.get():
+                if self._space_request is request and folder == self.folder.get():
                     self.free = free
                     self._space()
                 if initial:
@@ -148,9 +168,9 @@ class PlaylistDialog(tk.Toplevel):
                     self.ready = True
                     self.render()
 
-            self.app.post_to_main(finish)
+            return finish
 
-        safe_thread(worker, name="playlist-history")
+        self._run_check(worker, "playlist-history")
 
     def render(self) -> None:
         if not self.ready:
@@ -230,8 +250,6 @@ class PlaylistDialog(tk.Toplevel):
         self._update_count()
 
         def finish(error: OSError | None) -> None:
-            if not self.winfo_exists():
-                return
             self.busy = False
             self._update_count()
             if error:
@@ -244,12 +262,13 @@ class PlaylistDialog(tk.Toplevel):
             ):
                 self.destroy()
 
-        def prepare() -> None:
-            error = None
+        def prepare() -> Callable[[], None]:
+            error: OSError | None = None
             try:
                 os.makedirs(folder, exist_ok=True)
-            except OSError as exc:
-                error = exc
-            app.post_to_main(lambda: finish(error))
+            except (OSError, ValueError, RecursionError) as exc:
+                # Invalid or deeply nested paths can fail before mkdir itself.
+                error = exc if isinstance(exc, OSError) else OSError(str(exc))
+            return lambda: finish(error)
 
-        safe_thread(prepare, name="playlist-folder")
+        self._run_check(prepare, "playlist-folder")

@@ -18,17 +18,13 @@ def test_picker_filters_without_losing_selection(tmp_path):
         app.download_rate_limit_var = tk.StringVar(value="")
         app._selected_transcribe_language = lambda: "fa"
         app.download_service = Mock()
-        app.post_to_main = lambda fn: callbacks.append(fn)
-        callbacks = []
         items = [Entry("youtube", str(i), "https://example.org/" + str(i), "فیلم‌中文" * 30 + str(i), 61,
                        "Videos" if i < 250 else "Shorts") for i in range(500)]
         start = time.perf_counter()
         dialog = PlaylistDialog(app, "Course", items)
-        while not callbacks and time.perf_counter() - start < 5:
+        while not dialog.ready and time.perf_counter() - start < 5:
             app.update()
             time.sleep(.01)
-        while callbacks:
-            callbacks.pop(0)()
         app.update()
         print("picker ms", (time.perf_counter() - start)*1000)
         assert len(dialog.tree.get_children()) == 500
@@ -50,8 +46,6 @@ def test_picker_filters_without_losing_selection(tmp_path):
         dialog.submit()
         end = time.monotonic() + 5
         while not app.download_service.enqueue_entries.called and time.monotonic() < end:
-            while callbacks:
-                callbacks.pop(0)()
             app.update()
             time.sleep(.01)
         call = app.download_service.enqueue_entries.call_args
