@@ -216,7 +216,7 @@ def _speed_fields(task: "TranscriptionTask") -> dict[str, Any]:
     return fields
 
 
-def _output_fields(written: Any) -> dict[str, Any]:
+def _output_fields(written: Any, run_id: str = "") -> dict[str, Any]:
     """Keep a recovered prefix distinguishable from a complete SRT."""
     fields: dict[str, Any] = {"outputs": [str(p) for p in (written or [])]}
     by_format = getattr(written, "by_format", None)
@@ -230,6 +230,9 @@ def _output_fields(written: Any) -> dict[str, Any]:
             fields["transcript_stamp"] = [path, digest.hex()]
     if isinstance(by_format, dict) and "partial_srt" in by_format:
         fields["recovery_only"] = True
+    elif (run_id and written and isinstance(digests, dict) and getattr(written, "failure", None) is None
+          and all(isinstance(digests.get(p), bytes) for p in fields["outputs"])):
+        fields["output_receipt"] = [run_id, {p: digests[p].hex() for p in fields["outputs"]}]
     return fields
 
 
@@ -251,7 +254,7 @@ def _emit_done(task: "TranscriptionTask", file_path: str, task_id: str) -> None:
         "done",
         file_path=file_path,
         task_id=task_id,
-        **_output_fields(getattr(task, "output_paths", None)),
+        **_output_fields(getattr(task, "output_paths", None), getattr(task, "run_id", "")),
         # Added fields (protocol is add-only): transcript stats
         # computed from the in-memory segments, so the parent
         # never needs a machine-readable output file to know
@@ -1074,7 +1077,7 @@ def _report_error(
             payload["resume_checkpoint_id"] = checkpoint_id
         written = getattr(task, "output_paths", None)
         if written:
-            payload.update(_output_fields(written))
+            payload.update(_output_fields(written, getattr(task, "run_id", "")))
         # A changed source can leave a profile recovery copy without any
         # normal outputs. Keep the recovery location in the local message.
         from .backends.base import PartialResultError
@@ -1119,7 +1122,7 @@ def _report_error(
                 fallback["id"] = chunk_id
             written = getattr(task, "output_paths", None)
             if written:
-                fallback.update(_output_fields(written))
+                fallback.update(_output_fields(written, getattr(task, "run_id", "")))
         except BaseException:
             pass
         if _emit_stderr_failure(event, fallback):

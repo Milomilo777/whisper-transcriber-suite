@@ -1,4 +1,4 @@
-"""Private proof of a complete export for the lifetime of one worker."""
+"""Proof of a complete export, retained across restarts if History cannot save it."""
 from __future__ import annotations
 
 import hashlib
@@ -27,7 +27,8 @@ def record(run_id: str, source: str, paths: list[str], digests: dict[str, bytes]
         logging.getLogger(__name__).warning("Could not record output publication", exc_info=True)
 
 
-def verified(marker: Path, run_id: str, source: str = "") -> list[str]:
+def verified(marker: Path, run_id: str, source: str = "", *,
+             digests: dict[str, str] | None = None) -> list[str]:
     """Called after process exit, before its private directory is removed."""
     try:
         owner, original, outputs = json.loads(marker.with_name("publication.json").read_bytes())
@@ -38,6 +39,16 @@ def verified(marker: Path, run_id: str, source: str = "") -> list[str]:
             return []
         if not run_id or not isinstance(outputs, dict):
             return []
+        paths = _verified_paths(outputs)
+        if paths and digests is not None:
+            digests.update(outputs)
+        return paths
+    except (OSError, ValueError, TypeError, RecursionError):
+        return []
+
+
+def _verified_paths(outputs: dict[str, str]) -> list[str]:
+    try:
         for path, expected in outputs.items():
             with open(windows_io_path(path), "rb") as stream:
                 if hashlib.file_digest(stream, "sha256").hexdigest() != expected:
@@ -57,3 +68,51 @@ def available(paths: list[str], no_speech: bool) -> bool:
         return True
     except (OSError, ValueError, TypeError):
         return False
+
+
+def _pending(source: str, run: str) -> Path:
+    name = hashlib.sha256(run.encode()).hexdigest()[:24]
+    return Path(windows_io_path(source)).with_name(f".wts-{name}.done")
+
+
+def retain(task) -> None:
+    """Keep only relative names and worker digests on the still-writable volume."""
+    proof = getattr(task, "_export_proof", None)
+    if not isinstance(proof, (list, tuple)) or len(proof) != 2:
+        return
+    run, outputs = proof
+    if not run or run != task.run_id or not isinstance(outputs, dict) or list(outputs) != task.output_paths:
+        return
+    try:
+        folder = Path(task.file_path).parent
+        data = json.dumps({str(Path(p).relative_to(folder)): d for p, d in outputs.items()}).encode()
+        stamp = hashlib.blake2s(data, key=run.encode()).digest()
+        with _pending(task.file_path, run).open("xb") as stream:
+            stream.write(stamp + data)
+    except (OSError, ValueError, TypeError, RecursionError):
+        logging.getLogger(__name__).warning("Could not retain export receipt", exc_info=True)
+
+
+def retained(row: dict) -> list[str]:
+    options = row.get("run_options")
+    if not isinstance(options, dict) or options.get("queued_only"):
+        return []
+    dispatch = options.get("checkpoint_dispatch")
+    run = dispatch.get("owner") if isinstance(dispatch, dict) else None
+    if not isinstance(run, str) or not run:
+        return []
+    source = row["file_path"]
+    try:
+        receipt = _pending(source, run)
+        if not receipt.is_file() or receipt.is_symlink():
+            return []
+        with receipt.open("rb") as stream:
+            stamp, data = stream.read(32), stream.read(65536)
+        if hashlib.blake2s(data, key=run.encode()).digest() != stamp:
+            return []
+        outputs = json.loads(data)
+        if any(Path(k).anchor or ".." in Path(k).parts for k in outputs):
+            return []
+        return _verified_paths({str(Path(source).parent / k): v for k, v in outputs.items()})
+    except (OSError, ValueError, TypeError, RecursionError, AttributeError):
+        return []
