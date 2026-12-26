@@ -141,7 +141,7 @@ def ask_options(
             )
             size = page_audio.estimate_bytes(max(seconds, page_audio.duration(segments)), markup)
 
-        def show_size() -> None:
+        def show_size(*, initial: bool = False) -> None:
             if probe.is_alive():
                 dialog.after(30, show_size)
                 return
@@ -154,12 +154,14 @@ def ask_options(
                 limit.pack(anchor="w", after=tick)
             else:
                 tick.state(["!disabled"])
-                embedded.set(known and 0 < size <= page_audio.DEFAULT_BYTES)
-                describe()
+                # Once the dialog is shown, only the user may opt into sending
+                # the recording, even if the estimate arrives during a click.
+                if initial:
+                    embedded.set(known and 0 < size <= page_audio.DEFAULT_BYTES)
+                    describe()
 
         probe = threading.Thread(target=estimate, args=(media_path,), daemon=True)
         probe.start()
-        dialog.after_idle(show_size)
     describe()
     note.pack(anchor="w", pady=(6, 10))
     ttk.Checkbutton(
@@ -179,6 +181,8 @@ def ask_options(
     )
     dialog.protocol("WM_DELETE_WINDOW", lambda: pick(None))
     dialog.bind("<Escape>", lambda _e: pick(None))
+    if media_path:
+        show_size(initial=True)
     place_over(dialog, master)
     dialog.update_idletasks()
     try:
