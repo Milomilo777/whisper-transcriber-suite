@@ -83,10 +83,16 @@ class Recovery:
                 continue
 
     def read(self) -> Snapshot | None:
-        for path in sorted(self.folder.glob(self.key + "-*.draft"),
-                           key=lambda p: p.stat().st_mtime_ns, reverse=True):
+        candidates: list[tuple[int, Path]] = []
+        for path in self.folder.glob(self.key + "-*.draft"):
             if path == self.path:
                 continue
+            try:
+                candidates.append((path.stat().st_mtime_ns, path))
+            except OSError:
+                # Another viewer can retire its draft between listing and stat.
+                continue
+        for _, path in sorted(candidates, key=lambda item: item[0], reverse=True):
             try:
                 raw = path.read_bytes()
                 record = json.loads(raw)
@@ -191,7 +197,7 @@ class Watch:
                 and not v._ear and not v._cue_drafts)
 
     def _verify(self, snapshot: Snapshot, *, accepted: bool) -> None:
-        """Check the source off Tk both before asking and after the modal wait."""
+        """Check the transcript and the chosen draft off Tk on both sides of the prompt."""
         v = self.viewer
         done = Event()
         matches = False
@@ -199,7 +205,13 @@ class Watch:
         def read() -> None:
             nonlocal matches
             try:
-                matches = file_stamp(self.store.source) == self.stamp
+                previous = self.store.previous
+                if previous is not None and file_stamp(self.store.source) == self.stamp:
+                    path, digest = previous
+                    matches = hashlib.sha256(path.read_bytes()).digest() == digest
+            except OSError:
+                # The draft may already have been recovered by another viewer.
+                pass
             finally:
                 done.set()
 
