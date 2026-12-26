@@ -88,6 +88,42 @@ def _edge_tokens(text: str) -> tuple[str, ...]:
     return repeat_tokens(text.replace("\u200c", ""))
 
 
+def _edge_units(text: str) -> tuple[str, ...]:
+    return tuple(unit for token in _edge_tokens(text)
+                 for unit in (token if _is_spaceless(token) else (token,)))
+
+
+def _changed_edge(neighbour: dict[str, Any], original: dict[str, Any], reading: str, step: int) -> bool:
+    """Look from the untouched cue into the new line, reversing both at a right edge."""
+    outside = _edge_units(str(neighbour.get("text") or ""))[::step]
+    old = _edge_units(str(original.get("text") or ""))[::step]
+    new = _edge_units(reading)[::step]
+    if not outside or not old or not new or old == new:
+        return False
+    # A pause or estimated split can put the entire missing phrase beyond
+    # the decoder's padding. Don't accept just the surviving tail.
+    if len(new) < len(old) and old[-len(new):] == new:
+        return True
+    # A clipped neighbouring word with one extra letter before the original
+    # first word (e.g. a joined prefix) is also ambiguous.
+    word = outside[-1]
+    if (len(new) > 1 and new[1] == old[0] and len(word) >= 4 and len(new[0]) == len(word) + 1
+            and (new[0].endswith(word) or new[0].startswith(word))):
+        return True
+    # Longest suffix of the neighbour matching the start of the reread.
+    # A prefix table keeps this linear even for long unspaced repetitions.
+    size = min(len(outside), len(new))
+    units = new[:size] + ("",) + outside[-size:]
+    prefix = [0] * len(units)
+    for i in range(1, len(units)):
+        n = prefix[i - 1]
+        while n and units[n] != units[i]:
+            n = prefix[n - 1]
+        prefix[i] = n + (units[n] == units[i])
+    overlap = prefix[-1]
+    return old[:overlap] != new[:overlap]
+
+
 def _speaker_labels(cue: dict[str, Any], *, at_cut: bool) -> set[str]:
     """Count cue-only labels at a cut, but don't invent per-word metadata."""
     words = cue.get("words")
@@ -208,6 +244,13 @@ class Selection:
             # New word boundaries cannot reconstruct an internal speaker change.
             labels = _speaker_labels(self.rows[i], at_cut=False)
             text = "".join(p["word"] for p in parts).strip()
+            # Only the outer edges meet unchanged neighbours. Inside the
+            # selection a correction can legitimately move across a cut.
+            if i == 0 and self.first and _changed_edge(self.original[self.first-1], self.rows[i], text, 1):
+                uncertain.add(i)
+            if (i == len(self.rows)-1 and self.last < len(self.original)
+                    and _changed_edge(self.original[self.last], self.rows[i], text, -1)):
+                uncertain.add(i)
             if i in uncertain or len(labels) > 1:
                 lines.append(Reading("", [], uncertain=True))
             elif not any(c.isalnum() for c in text):
