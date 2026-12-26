@@ -439,14 +439,19 @@ def source_unchanged(task: TranscriptionTask, path: str | None = None, *,
                      quick: bool = False, refresh: bool = False) -> bool:
     """Recheck a recording selected before a model load or a queue wait."""
     expected = getattr(task, "source_identity", None)
+    marked = bool(getattr(task, "live_marks", None))
     if expected is None:
-        return True
+        return not marked
     from pathlib import Path
     from .media_audio import recording_changed, repair_identity
 
     try:
         source = Path(path or task.file_path)
         now = repair_identity(source)
+        # A Live star names a moment in one particular take. Never refresh
+        # its stamp to a same-size rewrite while the model was loading.
+        if marked and now != expected:
+            return False
         digest = getattr(task, "source_digest", "")
         # Dispatch is on Tk. The worker checks the bytes even for an
         # in-place replacement with the same size and last write time.
@@ -460,7 +465,7 @@ def source_unchanged(task: TranscriptionTask, path: str | None = None, *,
     except (FileNotFoundError, ValueError):
         return False
     except OSError:
-        return True
+        return not marked
 
 
 def task_repair_path(task: TranscriptionTask) -> str | None:
