@@ -273,3 +273,29 @@ def test_plain_double_click_edits_even_with_a_player(create, monkeypatch, spoken
         assert ("Cmd+" if tv.shortcuts.is_mac() else "Ctrl+") in v._reading_hint["text"]
     finally:
         v.vlc_player = None
+
+
+@pytest.mark.parametrize("rtl", [True, False])
+def test_common_buttons_follow_available_width(create, monkeypatch, rtl):
+    calls = []
+    for name in ("_remove_fillers", "_open_json_folder", "_restart", "_open_in_system_player"):
+        monkeypatch.setattr(tv.TranscriptViewer, name, lambda self, n=name: calls.append(n))
+    v = create("درس‌ یک" if rtl else "Chinese 中文", rtl)
+    v.minsize(960, 640)
+    labels = ["Remove fillers", tv.reveal_label("Open folder"), tv.readable_symbols(v, "⏮ Restart"),
+              "Open in system player"]
+    for width, wide in ((1220, True), (960, False), (1330, True)):
+        v.geometry(f"{width}x680")
+        v.update()
+        shown = {str(b["text"]): b for b in widgets(v) if isinstance(b, (ttk.Button, ttk.Menubutton))
+                 and b.winfo_ismapped()}
+        assert all((label in shown) == wide for label in labels), shown.keys()
+        assert "Edit" in shown and "Export" in shown
+        if wide:
+            calls.clear()
+            for label in labels:
+                assert shown[label].winfo_width() >= shown[label].winfo_reqwidth()
+                shown[label].invoke()
+            assert calls == ["_remove_fillers", "_open_json_folder", "_restart", "_open_in_system_player"]
+        else:
+            assert "More" in shown

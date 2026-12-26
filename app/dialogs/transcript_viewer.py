@@ -1519,6 +1519,8 @@ class TranscriptViewer(tk.Toplevel):
 
         ttk.Button(toolbar, text=translate(share_page.BUTTON_TEXT),
                    command=self._save_shareable_page).pack(side="left")
+        self._wide_actions(toolbar, ((_("Remove fillers"), self._remove_fillers),
+                                     (reveal_label(_("Open folder")), self._open_json_folder)))
 
         # Body: left = segment list, right = media controls
         body = ttk.PanedWindow(outer, orient="horizontal")
@@ -1648,6 +1650,39 @@ class TranscriptViewer(tk.Toplevel):
             label = short if width < px(460) else full
             if self._right_notebook.tab(tab, "text") != label:
                 self._right_notebook.tab(tab, text=label)
+
+    def _wide_actions(
+        self, row: ttk.Frame, actions: tuple[tuple[str, Callable[[], Any]], ...],
+        overflow: ttk.Menubutton | None = None,
+    ) -> None:
+        """Keep compact menus at laptop widths and when translations need extra room."""
+        fixed = [w for w in row.pack_slaves() if w is not overflow]
+        buttons: list[ttk.Button] = []
+
+        def fit(event: tk.Event) -> None:
+            if event.widget is not row and event.widget is not self:
+                return
+            wide = self.winfo_width() >= 1200
+            if wide and not buttons:
+                buttons.extend(ttk.Button(row, text=label, command=run, width=-1) for label, run in actions)
+            if not buttons:
+                return
+            needed = sum(w.winfo_reqwidth() + 6 for w in (*fixed, *buttons))
+            show = wide and row.winfo_width() >= needed
+            if show == bool(buttons[0].winfo_manager()):
+                return
+            if show:
+                if overflow:
+                    overflow.pack_forget()
+                for button in buttons:
+                    button.pack(**rtl_layout.pack_kw(button, side="left", padx=(6, 0)))
+            else:
+                for button in buttons:
+                    button.pack_forget()
+                if overflow:
+                    overflow.pack(side="right")
+
+        self.bind("<Configure>", fit, add="+")
 
     def _build_reading_controls(self, parent: ttk.Frame, scroll: ttk.Scrollbar) -> None:
         self._reading_enabled = tk.BooleanVar(master=self)
@@ -2503,10 +2538,13 @@ class TranscriptViewer(tk.Toplevel):
         self._speed_box.bind("<<ComboboxSelected>>", self._on_speed)
         more = ttk.Menubutton(controls, text=_("More"), direction="above")
         playback = tk.Menu(more, tearoff=False)
-        playback.add_command(label=readable_symbols(self, _("⏮ Restart")), command=self._restart)
-        playback.add_command(label=_("Open in system player"), command=self._open_in_system_player)
+        actions = ((readable_symbols(self, _("⏮ Restart")), self._restart),
+                   (_("Open in system player"), self._open_in_system_player))
+        for label, run in actions:
+            playback.add_command(label=label, command=run)
         more.configure(menu=playback)
         more.pack(side="right")
+        self._wide_actions(controls, actions, more)
 
         # -- transport bar: draggable seek slider + skip + readout ------
         # A horizontal scale the user drags to scrub. The position loop
