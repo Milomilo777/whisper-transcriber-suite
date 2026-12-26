@@ -21,6 +21,29 @@ CHINESE = "\u4eca\u5929\u5929\u6c14\u5f88\u597d\uff0c\u6211\u4eec\u53bb\u516c\u5
 
 # ------------------------------------------------------------ without a window
 
+@pytest.mark.parametrize("motion, delta", [(None, 60), (20, 60), (20, 0), (None, 0)])
+def test_a_quick_corner_drag_uses_the_release_position(motion, delta) -> None:
+    """A release can arrive without a final B1-Motion, or without any motion at all."""
+    captions = object.__new__(caption_window.CaptionWindow)
+    captions.scale = 1.0
+    captions._config = {}
+    places = [(100, 80, 500, 150)]
+    captions.rect = lambda: places[-1]
+    captions._place = places.append
+    captions._height_for = lambda _lines: 60
+    captions._screen = lambda _rect: Screen((0, 0, 1920, 1080), (0, 0, 1920, 1040), 1.0)
+    captions._use_scale_of = lambda _screen: None
+    captions._drag = ("se", 599, 229, places[0])
+    if motion is not None:
+        captions._move(types.SimpleNamespace(x_root=599 + motion, y_root=229 + motion))
+    captions._release(types.SimpleNamespace(x_root=599 + delta, y_root=229 + delta))
+    expected = (100, 80, 500 + delta, 150 + delta)
+    assert captions.rect() == expected
+    assert parse_geometry(captions._config[caption_window.GEOMETRY_KEY]) == expected
+    captions._release(types.SimpleNamespace(x_root=999, y_root=999))
+    assert captions.rect() == expected
+
+
 def _at_most(count: int):
     return lambda piece: len(piece) <= count
 

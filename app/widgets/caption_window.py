@@ -385,9 +385,12 @@ class CaptionWindow:
         self._place((x + width - new_width if "w" in zone else x,
                      y + height - new_height if "n" in zone else y, new_width, new_height))
 
-    def _release(self, _event: object) -> None:
+    def _release(self, event: tk.Event[Any] | None) -> None:
         if self._drag is None:
             return
+        # A quick drag can end before Tk sends the last motion event.
+        if event is not None:
+            self._move(event)
         self._drag = None
         before = self.scale
         rect = self.rect()
