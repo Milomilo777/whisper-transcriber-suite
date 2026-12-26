@@ -2017,6 +2017,13 @@ def _source_before_processing(task: TranscriptionTask) -> os.stat_result | None:
 def _check_processed_source(task: TranscriptionTask, before: os.stat_result | None) -> None:
     # A processor can fall back to the original path. If a new recording
     # now occupies it, do not send it to the decoder under the old job.
+    if getattr(task, "repair_name", None) and task._check_post_audio:
+        try:
+            task._check_post_audio()
+        except OSError as error:
+            digest = getattr(task, "repair_digest", "")
+            if not digest or media_audio.recording_digest(Path(_audio_input(task))) != digest:
+                raise RuntimeError("The repaired audio changed. Repair the recording again.") from error
     selected = getattr(task, "source_identity", None)
     has_selection = isinstance(selected, tuple) and len(selected) == 3
     if before is None and not has_selection:
@@ -2053,7 +2060,12 @@ def _prepare_task_input(task: TranscriptionTask, stack: ExitStack) -> bool:
             raise FileNotFoundError("The repaired audio copy is missing.")
         task._telemetry_input_origin = "repaired"
         _checkpoint.retain_repair(path, stack)
-        task.repair_identity = media_audio.repair_identity(path)
+        current = media_audio.repair_identity(path)
+        selected = getattr(task, "repair_identity", None)
+        digest = getattr(task, "repair_digest", "")
+        if selected and media_audio.recording_changed(path, selected, current, digest):
+            raise RuntimeError("The repaired audio changed. Repair the recording again.")
+        task.repair_identity = current
         task._prepared_audio = str(path)
         stack.callback(setattr, task, "_prepared_audio", None)
         return ready()

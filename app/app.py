@@ -641,9 +641,11 @@ def _interrupted_checkpoint(row: dict[str, Any], task: TranscriptionTask | None 
     options = row.get("run_options")
     if not isinstance(options, dict):
         return None
-    if options.get("queued_only") is True:
-        return ""
     dispatch = options.get("checkpoint_dispatch")
+    if options.get("queued_only") is True and not (
+        isinstance(dispatch, dict) and (dispatch.get("selected") or dispatch.get("offer"))
+    ):
+        return ""
     if not isinstance(dispatch, dict):
         return "" if options.get("preserve_existing_run") or options.get("retry_output_id") else None
     if options.get("clip_start") or options.get("clip_end"):
@@ -5860,7 +5862,7 @@ class App(tk.Tk):
         selection = _model_selection(self)
         if not self._ensure_transcribe_ready() or not _model_still_ready(self, selection):
             return
-        if not source_unchanged(task):
+        if not source_unchanged(task, quick=True):
             show_error(self, _("Cannot transcribe this file"),
                        _("The selected file changed. Choose it again."))
             return
@@ -6518,6 +6520,7 @@ class App(tk.Tk):
 
         def collect() -> tuple[list[TranscriptionTask], list[str], list[str], list[str]]:
             from app.services.folder_scan import is_local_file
+            from core.media_audio import repair_identity
             tasks, skipped, unreadable, too_long = [], [], [], []
             for task in pending:
                 path = task.file_path
@@ -6526,6 +6529,10 @@ class App(tk.Tk):
                     continue
                 if path and os.path.isfile(path):
                     if is_transcribable(path):
+                        try:
+                            task.source_identity = repair_identity(Path(path))
+                        except OSError:
+                            pass  # A temporary share failure is not evidence of a swap.
                         tasks.append(task)
                     else:
                         skipped.append(path)
@@ -6591,7 +6598,7 @@ class App(tk.Tk):
                       and (folder_batch or getattr(t, "queue_file_id", None) is None)]
 
         def check() -> tuple[bool, str, str] | None:
-            from core.media_audio import check_added_files
+            from core.media_audio import check_added_files, recording_digest, repair_identity
             from core.task import cache_queue_identity
             for source in [*active, *tasks]:
                 cache_queue_identity(source)
@@ -6625,6 +6632,14 @@ class App(tk.Tk):
                     folders.setdefault(os.path.normcase(folder), folder)
             result = check_output_folders_writable(list(folders.values()))
             if result[0]:
+                for task in tasks:
+                    if task.source_identity:
+                        try:
+                            path = Path(task.file_path)
+                            if repair_identity(path) == task.source_identity:
+                                task.source_digest = recording_digest(path)
+                        except OSError:
+                            pass
                 check_added_files(tasks)
                 for task in tasks:
                     _find_saved_part(task, cfg, load_project_overrides(task.file_path))
@@ -7302,6 +7317,7 @@ class App(tk.Tk):
             nt.audio_track = getattr(t, "audio_track", None)
             nt.repair_name = getattr(t, "repair_name", None)
             nt.repair_identity = getattr(t, "repair_identity", None)
+            nt.repair_digest = getattr(t, "repair_digest", "")
             if getattr(t, "language", None):
                 nt.language = t.language
             nt.languages = getattr(t, "languages", None)
@@ -7331,7 +7347,9 @@ class App(tk.Tk):
             nt.audio_track = getattr(t, "audio_track", None)
             nt.repair_name = getattr(t, "repair_name", None)
             nt.repair_identity = getattr(t, "repair_identity", None)
+            nt.repair_digest = getattr(t, "repair_digest", "")
             nt.source_identity = getattr(t, "source_identity", None)
+            nt.source_digest = getattr(t, "source_digest", "")
             nt.missing_parts = getattr(t, "missing_parts", 0)
             nt.download_id = getattr(t, "download_id", 0)
             if getattr(t, "language", None):
@@ -8438,12 +8456,15 @@ class App(tk.Tk):
             return
         retry = TranscriptionTask(failed.file_path)
         apply_run_options(retry, task_run_options(failed))
+        retry.source_identity = failed.source_identity or repaired.original
+        retry.source_digest = failed.source_digest
         retry.language = failed.language
         retry.missing_parts = getattr(failed, "missing_parts", 0)
         retry.download_id = getattr(failed, "download_id", 0)
         retry.whisper_task = failed.whisper_task
         retry.repair_name = repaired.path.name
         retry.repair_identity = repaired.identity
+        retry.repair_digest = repaired.digest
         task_settings.inherit(retry, failed)
         _queue_approved(self, retry)
         _drop_replaced_row(self, failed, retry)
@@ -10723,6 +10744,17 @@ class App(tk.Tk):
             options = row.get("run_options")
             return row["id"] if isinstance(options, dict) and options.get("queued_only") is True else 0
 
+        def warn_missing_selection(row: dict[str, Any]) -> None:
+            if not waiting_order(row):
+                return
+            dispatch = row["run_options"].get("checkpoint_dispatch")
+            if isinstance(dispatch, dict) and (dispatch.get("selected") or dispatch.get("offer")):
+                path = row["file_path"]
+                self.log(for_person(
+                    about_file(path, _("Could not resume the saved part. Add the file again.")),
+                    problem=True, path=path,
+                ))
+
         if _inst_attr(self, "_accepted_crash_resume", False):
             return
         history = getattr(self, "history", None)
@@ -10762,6 +10794,7 @@ class App(tk.Tk):
                     receipt = "" if clipped(r) else _interrupted_checkpoint(r)
                 except OSError:
                     logger.warning("Cannot verify the interrupted run yet", exc_info=True)
+                    warn_missing_selection(r)
                     continue
                 if r.get("has_matching_finished_run") and not (
                     receipt or (receipt is None and _checkpoint.has_checkpoint(r["file_path"]))
@@ -10947,6 +10980,7 @@ class App(tk.Tk):
                         if not clipped(r) and (
                             offered_token is None or _checkpoint.checkpoint_offer_token(r["file_path"]) != offered_token
                         ):
+                            warn_missing_selection(r)
                             continue
                         # Also restores settings for separate runs, even
                         # when a clip must start without a checkpoint.
@@ -10960,6 +10994,7 @@ class App(tk.Tk):
                             task.resume_offer_token = offered_token
                 except Exception:
                     logger.warning("Could not verify saved progress for restart", exc_info=True)
+                    warn_missing_selection(r)
                     continue
                 lang = r.get("language") or ""
                 if lang and hasattr(task, "language"):

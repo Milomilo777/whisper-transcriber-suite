@@ -31,7 +31,8 @@ from core._proc import WORKER_STOP_EXIT_CODE, new_session_kwargs, python_command
 from core._proc import stop_transcription_tree as kill_process_tree
 from core.speed_meter import apply_final_speed, apply_live_speed, reset_speed
 from core.task import (
-    NO_SPEECH_NOTE, TranscriptionTask, apply_run_options, source_unchanged, task_output_stem, task_run_options,
+    NO_SPEECH_NOTE, TranscriptionTask, apply_run_options, input_identities, source_unchanged,
+    task_output_stem, task_run_options,
 )
 from core.media_audio import audio_ordinal
 from core.paths import same_existing_file
@@ -203,6 +204,8 @@ def failure_reason(file_path: str, message: object) -> str:
     text = _short_message(message)
     if text == "The selected file changed. Choose it again.":
         return _("The selected file changed. Choose it again.")
+    if text == "The repaired audio changed. Repair the recording again.":
+        return _("The repaired audio changed. Repair the recording again.")
     name = os.path.basename(file_path or "")
     if name and not is_media_file(file_path):
         return _("{name} could not be read as audio or video.", name=name)
@@ -286,7 +289,7 @@ def prepare_smaller_model_retry_task(
     from uuid import uuid4
 
     new_task = TranscriptionTask(failed_task.file_path)
-    apply_run_options(new_task, task_run_options(failed_task))
+    apply_run_options(new_task, task_run_options(failed_task, dispatched=True))
     new_task.language = failed_task.language
     new_task.missing_parts = getattr(failed_task, "missing_parts", 0)
     new_task.download_id = getattr(failed_task, "download_id", 0)
@@ -689,7 +692,7 @@ def transcribe_command(t: Any) -> dict[str, Any]:
     return {
         "action": "transcribe",
         "file_path": t.file_path,
-        **({"source_identity": list(identity)} if (identity := getattr(t, "source_identity", None)) else {}),
+        **input_identities(t),
         "audio_track": getattr(t, "audio_track", None),
         "repair_name": getattr(t, "repair_name", None),
         "language": getattr(t, "language", None),
@@ -3334,7 +3337,7 @@ class TranscriptionService:
                 app.log(_failed_line(t, f"{t.file_path}: {t.error_reason}"))
                 app.refresh()
                 continue
-            if not source_unchanged(t):
+            if not source_unchanged(t, quick=True):
                 t.status = "error"
                 t.end_time = _time.time()
                 t.error_reason = failure_reason(t.file_path, "The selected file changed. Choose it again.")
