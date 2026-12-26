@@ -49,6 +49,7 @@ def send(cfg) -> bool:
 
 
 def test_a_new_install_sends_from_the_start(edition, posted):
+    assert stats._saved_consent_allows(edition)
     cfg = load()
     assert cfg["telemetry_opt_in"] is True
     assert send(cfg)
@@ -107,3 +108,46 @@ def test_the_store_privacy_text_says_so(monkeypatch):
     assert "on from the start" in text and "Help" in text and "install id" in text
     assert "off by default" not in text
     assert "usage statistics" in " ".join(offline_status.network_use_lines(dict(config.DEFAULT_CONFIG)))
+
+
+@pytest.mark.parametrize("payload", [{}, {"theme": "dark", "custom": "می‌روم"}])
+def test_existing_keyless_profile_keeps_270_consent(edition, posted, payload):
+    edition.write_text(json.dumps(payload), encoding="utf-8")
+    expected = not distribution.is_store_build()
+    assert stats._saved_consent_allows(edition) is expected
+    assert stats.automatic_stats_allowed(payload) is expected
+    cfg = load()
+    assert cfg["telemetry_opt_in"] is expected
+    assert send(cfg) is expected
+    assert len(posted) == int(expected)
+    config.save_config(cfg)
+    assert load()["telemetry_opt_in"] is expected
+    if not expected:
+        cfg["telemetry_opt_in"] = True
+        config.save_config(cfg)
+        assert saved(edition)["telemetry_opt_in"] is True
+        assert load()["telemetry_opt_in"] is True
+
+
+def test_first_partial_save_distinguishes_new_from_existing(edition):
+    config.update_config(lambda data: data.update(theme="dark"))
+    assert load()["telemetry_opt_in"] is True
+    edition.write_text("{}", encoding="utf-8")
+    config.update_config(lambda data: data.update(theme="dark"))
+    assert load()["telemetry_opt_in"] is (not distribution.is_store_build())
+
+
+@pytest.mark.parametrize("value", [False, True])
+def test_explicit_consent_needs_no_store_marker(edition, monkeypatch, value):
+    payload = {"telemetry_opt_in": value}
+    edition.write_text(json.dumps(payload), encoding="utf-8")
+    monkeypatch.setattr(distribution, "legacy_telemetry_default", Mock(side_effect=AssertionError))
+    assert stats.automatic_stats_allowed(payload) is value
+    assert stats._saved_consent_allows(edition) is value
+
+
+def test_first_save_pins_new_store_consent_even_without_a_full_snapshot(edition):
+    config.save_config({"theme": "dark"})
+    assert load()["telemetry_opt_in"] is True
+    if distribution.is_store_build():
+        assert saved(edition)["telemetry_opt_in"] is True
