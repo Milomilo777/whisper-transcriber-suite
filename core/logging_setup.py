@@ -128,7 +128,14 @@ class RedactingFormatter(logging.Formatter):
     def format(self, record: logging.LogRecord) -> str:
         # A copy, so another handler of the same record sees the original.
         line = logging.makeLogRecord(record.__dict__)
-        line.msg = redact_urls(record.getMessage()).translate(_LINE_BREAKS)
+        message = record.getMessage()
+        # The details pane needs the native error. The log file must not
+        # copy the recording name, the command line or the worker prefix.
+        for warning in ("WARN: The voice could not be separated from the music", "Note: Demucs failed"):
+            if warning in message:
+                message = warning
+                break
+        line.msg = redact_urls(message).translate(_LINE_BREAKS)
         line.args = None
         line.exc_info = line.exc_text = line.stack_info = None
         text = super().format(line)

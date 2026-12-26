@@ -1285,6 +1285,8 @@ def build_transcribe_tab(app: "App", parent: ttk.Frame) -> None:
     browse_btn = ttk.Button(browse_row, text=_("Browse files..."), command=app.browse)
     browse_btn.pack(side="left")
     app.transcribe_browse_btn = browse_btn
+    ttk.Button(browse_row, text=_("Add a folder"), command=lambda: app.browse_folder()).pack(
+        side="left", padx=(tokens.SPACE_SM, 0))
     # The whole area is the target, not only its button.
     def pressed(event: "tk.Event[Any]") -> None:
         # On a Mac, Tk hands a drag that begins in the corner of the caption window to this area, as a press far outside it.
@@ -1828,6 +1830,34 @@ def build_transcribe_tab(app: "App", parent: ttk.Frame) -> None:
     app.transcribe_job_bar = job_bar
     job_bar.pack(fill="x", pady=(tokens.SPACE_SM, 0))
     job_state: dict[str, Any] = {}
+    from app.widgets.read_along import DraftBox, open_draft
+    read_btn = ttk.Button(job_row, text=_("Read along"),
+                          command=lambda: open_draft(app, job_state["job"]))
+    preview = DraftBox(job_panel, compact=True)
+
+    def _draft(job: Any) -> None:
+        ready = bool(getattr(job, "draft_cues", None)) and job.status in ("running", "paused")
+        if ready != bool(read_btn.winfo_manager()):
+            if ready:
+                read_btn.pack(**rtl_layout.pack_kw(read_btn, side="right", before=job_label,
+                                                   padx=(tokens.SPACE_SM, 0)))
+            else:
+                read_btn.pack_forget()
+        visible = bool(preview.winfo_manager())
+        # Never allocate the last lines of the available height to optional text.
+        need = parent.winfo_reqheight() + (0 if visible else preview.winfo_reqheight())
+        top = parent.winfo_toplevel()
+        room = top.winfo_height() - max(0, parent.winfo_rooty() - top.winfo_rooty()) - tokens.SPACE_XXL
+        show = ready and room >= need and bool(job_panel.winfo_viewable())
+        if show != visible:
+            if show:
+                preview.pack(fill="x")
+            else:
+                preview.pack_forget()
+        if show:
+            preview.sync(job)
+        elif preview.count and not ready:
+            preview.sync(None)
 
     def _set_style(widget: Any, **options: Any) -> None:
         """Configure only what changed: a write every 500 ms redraws the widget (an idle window
@@ -1880,6 +1910,8 @@ def build_transcribe_tab(app: "App", parent: ttk.Frame) -> None:
                     widget.pack_forget()
                 elif wanted and not widget.winfo_manager():
                     widget.pack(**rtl_layout.pack_kw(widget, **place))
+
+        _draft(job)
 
     def _box_job(path: str) -> Any:
         """The job a click on Transcribe would start for ``path``, as far as the queue tells jobs
@@ -2067,6 +2099,7 @@ def build_queue_tab(app: "App", parent: ttk.Frame) -> None:
               justify="center").pack(pady=(0, tokens.SPACE_LG))
     ttk.Button(middle, text=_("Add files"), command=app.add_files_from_queue,
                style="Accent.TButton").pack(ipadx=16, ipady=4)
+    ttk.Button(middle, text=_("Add a folder"), command=lambda: app.browse_folder()).pack(pady=tokens.SPACE_SM)
 
     filled = ttk.Frame(parent)
     app.queue_filled = filled
@@ -2086,6 +2119,8 @@ def build_queue_tab(app: "App", parent: ttk.Frame) -> None:
     ttk.Label(top_row, text=_("Your transcription jobs"), foreground=tokens.themed(tokens.TEXT_MUTED)).pack(
         side="left", padx=(6, 0))
     ttk.Button(top_row, text=_("Add files"), command=app.add_files_from_queue).pack(side="right")
+    ttk.Button(top_row, text=_("Add a folder"), command=lambda: app.browse_folder()).pack(
+        side="right", padx=tokens.SPACE_SM)
     # "Clear completed" also took failed and cancelled jobs off the list, and did not say
     # whether files go too (screenshot review, 2026-10-21). Shown while there is one to remove.
     clear_slot = ttk.Frame(top_row)
@@ -2156,6 +2191,11 @@ def build_queue_tab(app: "App", parent: ttk.Frame) -> None:
     ttk.Label(app.overall_row, textvariable=app.overall_var).pack(side="left", padx=(0, 8))
     app.pb = ttk.Progressbar(app.overall_row, length=px(400))
     app.pb.pack(side="left", fill="x", expand=True)
+    estimate_slot = ttk.Frame(below)
+    estimate_slot.pack(fill="x")
+    app.queue_estimate_var = tk.StringVar(master=parent)
+    app.queue_estimate_label = ttk.Label(estimate_slot, textvariable=app.queue_estimate_var,
+                                         foreground=tokens.themed(tokens.TEXT_MUTED))
 
     # What the running job writes just now, and the processor: only while one runs.
     status_slot = ttk.Frame(below)
@@ -2172,6 +2212,8 @@ def build_queue_tab(app: "App", parent: ttk.Frame) -> None:
     bind_context_menu(app.tree, app.menu_row)
     # Double-click on a finished row -> its transcript (App.queue_row_double_click).
     app.tree.bind("<Double-Button-1>", app.queue_row_double_click)
+    app.tree.bind("<Alt-Up>", lambda event: app.move_waiting(-1))
+    app.tree.bind("<Alt-Down>", lambda event: app.move_waiting(1))
     app.row_map = {}
 
     # R2 — the per-task action bar. The right-click context menu is not discoverable for a
@@ -2183,6 +2225,7 @@ def build_queue_tab(app: "App", parent: ttk.Frame) -> None:
     action_bar = ttk.Frame(filled)
     action_bar.pack(fill="x", padx=10, pady=(0, 6), before=tree_frame)
     app.queue_action_bar = action_bar
+    app.queue_next_btn = ttk.Button(action_bar, text=_("Do next"), command=lambda: app.move_waiting(0))
     # The finished job's result (queue_result_task) first: it is what the list is for.
     app.queue_result_buttons = {
         "view": ttk.Button(action_bar, text=_("Open transcript"), command=app._action_bar_view_transcript,

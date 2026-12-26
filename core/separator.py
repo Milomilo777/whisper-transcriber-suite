@@ -1,26 +1,24 @@
-"""Vocal separation pre-process — Demucs htdemucs (v0.8 Phase 2).
+"""Vocal separation pre-process: the built-in model, or Demucs where it is installed.
 
-Some audio (noisy podcasts, songs with thick instrumentation,
-phone-quality field recordings) hallucinates Whisper. Running
-Demucs over the file first and feeding Whisper just the vocals
-stem drops WER significantly on those inputs. Reference:
-dev.to/codesugar 2026 benchmark.
+Loud music under the speech costs Whisper words and makes it invent
+others. Feeding it only the voice helps there; clear speech can lose
+words that way (measurements: ADR 0029).
 
 Integration shape:
 
-  * :func:`separate_vocals` takes an input audio path, runs Demucs
-    if installed + enabled in config, and returns a path to the
-    separated vocals WAV. If Demucs isn't installed OR the toggle
-    is off, returns the input path unchanged — callers don't need
-    a special "Demucs missing" code path.
+  * :func:`separate_vocals` takes an input audio path and returns a
+    path to the separated vocals WAV. Demucs (htdemucs) does it when
+    the package is installed; in every other install, and when Demucs
+    fails, the small built-in model of :mod:`core.vocal_split` does.
+    With the toggle off, or when nothing worked, it returns the input
+    path unchanged.
   * Outputs go to ``user_cache_dir() / "demucs"`` so repeat
     transcriptions of the same source don't re-run separation.
   * Cache hit by file mtime + size + chosen model; cleared by the
     "Clear demucs cache" button in Advanced (future work).
 
-Demucs is a heavy dependency (~150 MB model + torch ≥ 2.0). The
-function is a no-op when the package isn't installed; tests
-verify that fall-through.
+Demucs is a heavy dependency (~150 MB model + torch ≥ 2.0), so no
+ready-made build ships it.
 """
 from __future__ import annotations
 
@@ -32,15 +30,17 @@ import sys
 import tempfile
 import time
 import uuid
+import wave
 from pathlib import Path
 from typing import Callable
 
-from . import offline
+from . import offline, vocal_split
 from ._gc_import_guard import gc_disabled_import
 from ._liveness_tick import liveness_tick
 from ._proc import python_command
 from .config import user_cache_dir
-from .media_audio import timeline_jumps, timeline_source
+from .optional_deps import _extras_file_lock
+from .media_audio import job_cancelled, timeline_jumps, timeline_source
 from .storage import cache_root, ensure_directory
 from .paths import audio_cache_key, audio_input_guard, bundled_binary, remove_idle_audio, retain_audio, truncated_wave
 
@@ -48,6 +48,7 @@ logger = logging.getLogger(__name__)
 
 
 DEFAULT_MODEL = "htdemucs"
+RENDER_REVISION = "speech-clock-1"
 
 #: A vocals stem at or below this many bytes cannot be a usable render
 #: (demucs wrote nothing, the disk filled up, ...).  Used both when
@@ -79,20 +80,11 @@ def is_available() -> bool:
     return True
 
 
-def availability_reason() -> str:
-    if is_available():
-        return ""
-    return (
-        "demucs not installed — `pip install demucs` to enable "
-        "vocal-separation pre-processing."
-    )
-
-
 # ---------------------------------------------------------------- cache key
 
 
 def _cache_key(audio_path: str, model: str) -> str:
-    return audio_cache_key(audio_path, model)
+    return audio_cache_key(audio_path, f"{model}:{RENDER_REVISION}")
 
 
 def cache_dir() -> Path:
@@ -194,6 +186,10 @@ def clear_cache() -> None:
 # ---------------------------------------------------------------- entry point
 
 
+#: What the person reads; the reason follows.
+_FAILED = "The voice could not be separated from the music"
+
+
 def _notify(log: Callable[[str], None] | None, message: str) -> None:
     """Deliver ``message`` without letting a dead callback escape.
 
@@ -223,40 +219,75 @@ def separate_vocals(
 
     Behaviour matrix:
       * ``enabled=False``                       → return ``audio_path``
-      * ``demucs`` not installed                → return ``audio_path``
-        + log a one-line "skipped: demucs missing" warning
       * cache hit                               → return cached path
-      * cache miss → run demucs → return new   → return separated path
+      * cache miss → separate                   → return separated path
+      * separation failed                       → return ``audio_path``
+        + log a one-line warning
 
-    Never raises on demucs-runtime issues; falls back to the
+    Never raises on runtime issues; falls back to the
     untouched input so the user still gets a transcript.
     """
     if not enabled:
         return audio_path
-    if not is_available():
-        _notify(log, f"WARN: Demucs skipped: {availability_reason()}")
-        return audio_path
     try:
-        result = _separate_vocals_inner(audio_path, model=model, log=log)
+        if is_available():
+            try:
+                result = _separate_vocals_inner(audio_path, model=model, log=log)
+                if result != audio_path:
+                    retain_audio(result)
+                    return result
+            except Exception as error:  # noqa: BLE001
+                if not job_cancelled.get()():
+                    logger.warning("Demucs failed (%s)", type(error).__name__)
+                    _notify(log, f"Note: Demucs failed ({error}); using the built-in model.")
+        if job_cancelled.get()():
+            return audio_path
+        result = _separate_vocals_inner(audio_path, model=vocal_split.MODEL_NAME, log=log)
         if result != audio_path:
             retain_audio(result)
         return result
-    except Exception as e:  # noqa: BLE001
-        # Belt and braces, mirroring denoise_audio(): a filesystem error
-        # before or during the cache work -- a full / read-only cache
-        # volume, or a user_cache_dir() that cannot resolve (it is hit
-        # first, inside _cached_vocals_path) -- must not take the
-        # caller's transcription down with it.
-        logger.exception("Demucs pre-process failed: %s", e)
-        _notify(log, f"WARN: Demucs failed ({e}); falling back to original audio.")
+    except Exception as error:  # noqa: BLE001
+        if not job_cancelled.get()():
+            # Native diagnostics and subprocess exceptions can include the entire command.
+            logger.warning("Vocal separation failed (%s)", type(error).__name__)
+            _notify(log, f"WARN: {_FAILED} ({error}). The recording was used as it is.")
         return audio_path
 
 
-def _cache_hit(cached: Path) -> bool:
+def _cache_hit(cached: Path, *, builtin: bool = False) -> bool:
     try:
-        return cached.exists() and cached.stat().st_size > _MIN_STEM_BYTES and not truncated_wave(cached)
-    except OSError:
+        if cached.stat().st_size <= _MIN_STEM_BYTES or truncated_wave(cached):
+            return False
+        with wave.open(str(cached), "rb") as wav:
+            channels, width, rate, frames = wav.getparams()[:4]
+            if not frames or (builtin and (channels, width, rate) != (1, 2, 16000)):
+                return False
+            wav.setpos(frames - 1)
+            return len(wav.readframes(1)) == channels * width
+    except (OSError, EOFError, wave.Error, ValueError):
         return False
+
+
+def _remove_stage(stage: Path) -> None:
+    shutil.rmtree(stage, ignore_errors=True)
+    # A Windows file handle can outlive its parent. If the marker was
+    # removed but the WAV was busy, the next sweep must still find it.
+    if stage.is_dir() and not stage.is_symlink():
+        try:
+            (stage / ".separation").touch()
+        except OSError:
+            pass
+
+
+def _reap_stages(folder: Path) -> None:
+    """Only our marked job directories, after the OS has released the writer's lease."""
+    for stage in folder.glob("split_*"):
+        if stage.is_symlink() or not (stage / ".separation").is_file():
+            continue
+        with _extras_file_lock(str(stage), None, -1, None, strict=True) as held:
+            if not held:
+                continue
+        _remove_stage(stage)
 
 
 def _separate_vocals_inner(
@@ -267,13 +298,14 @@ def _separate_vocals_inner(
 ) -> str:
     """Separate + cache. Raises on runtime failure; the caller falls back."""
     check_input = audio_input_guard(audio_path)
-    # Demucs joins the sound around a gap. The copy keeps the silence, and its stems
-    # are not those that an earlier version made without it.
-    jumps = timeline_jumps(audio_path)
-    option = f"{model}-timeline" if jumps else model
+    builtin = model == vocal_split.MODEL_NAME
+    # Only Demucs needs the aligned scratch copy. The built-in worker decodes the original.
+    option = f"{model}-timeline" if not builtin and timeline_jumps(audio_path) else model
+    folder = cache_dir()
+    _reap_stages(folder)
     key = _cache_key(audio_path, option)
     cached = _cached_vocals_path(audio_path, option, key=key)
-    if _cache_hit(cached):
+    if _cache_hit(cached, builtin=builtin):
         if not key or key != _cache_key(audio_path, option):
             return audio_path
         check_input()
@@ -284,141 +316,70 @@ def _separate_vocals_inner(
         except OSError:
             pass
         if log:
-            log(f"Demucs cache hit → {cached}")
+            log("Separated voice from an earlier run")
         return str(cached)
 
+    ensure_directory(folder)
+    out_dir = Path(tempfile.mkdtemp(prefix="split_", dir=str(folder)))
     try:
-        ensure_directory(cache_dir())
-        out_dir = Path(tempfile.mkdtemp(prefix="demucs_", dir=str(cache_dir())))
-    except OSError as e:
-        # Stems are roughly the size of the source, so a full or read-only
-        # cache volume is a realistic failure.  This setup used to run
-        # before the guard below, letting its OSError escape the
-        # documented "always hand the caller the original audio" fallback
-        # and take the transcription down with it.
-        logger.exception("Demucs cache setup failed: %s — using original audio", e)
-        if log:
-            log(f"WARN: Demucs failed ({e}); falling back to original audio.")
-        return audio_path
-
-    # Wrap the whole post-mkdtemp section in try/finally so the
-    # temp out_dir tree (htdemucs/<stem>/{vocals,no_vocals}.wav) is
-    # always removed on the success path too — previously only the
-    # one vocals.wav was moved into the cache and the rest of the
-    # tree (~30-50 MB per run) leaked under the cache dir forever.
-    try:
-        try:
-            _run_demucs_cli(timeline_source(audio_path), out_dir, model=model, log=log)
-        except Exception as e:  # noqa: BLE001
-            logger.exception("Demucs run failed: %s — using original audio", e)
-            if log:
-                log(f"WARN: Demucs failed ({e}); falling back to original audio.")
-            return audio_path
-
-        # Demucs writes to ``{out_dir}/{model}/{stem_name}/vocals.wav`` —
-        # locate it. Some Demucs versions vary the layout; recursively
-        # search for a vocals.wav inside out_dir as a robust fallback.
-        found = _find_vocals_in(out_dir)
-        if found is None:
-            if log:
-                log("WARN: Demucs produced no vocals.wav; using original audio.")
-            return audio_path
-
-        # demucs can exit 0 having written a truncated/empty stem (disk
-        # full, killed decode).  The cache-hit path already rejects such
-        # files; reject them here too instead of publishing a degenerate
-        # stem this run and handing its path to the transcriber.
-        try:
-            stem_size = found.stat().st_size
-        except OSError:
-            stem_size = 0
-        if stem_size <= _MIN_STEM_BYTES or truncated_wave(found):
-            if log:
-                log("WARN: Demucs produced a degenerate vocals stem; "
-                    "using original audio.")
-            return audio_path
-
-        if key and key != _cache_key(audio_path, option):
-            logger.warning("Source changed while separating vocals. Discarding the render.")
-            return audio_path
-        check_input()
-        try:
-            os.replace(str(found), str(cached))
-        except OSError:
-            if key and _cache_hit(cached) and key == _cache_key(audio_path, option):
+        with _extras_file_lock(str(out_dir), None, 1, None, strict=True) as lease:
+            if not lease:
+                raise RuntimeError("could not reserve space for voice separation")
+            (out_dir / ".separation").touch()
+            if builtin:
+                vocal_split.split(audio_path, out_dir / "vocals.wav", log=log)
+            else:
+                _run_demucs_cli(timeline_source(audio_path), out_dir, model=model, log=log)
+            found = _find_vocals_in(out_dir)
+            if found is None:
+                raise RuntimeError("no result file")
+            if not _cache_hit(found, builtin=builtin):
+                raise RuntimeError("damaged result")
+            # Serialize only publication. Two cold renders may race, but neither may
+            # replace a valid winner while another job is reading that inode.
+            with _extras_file_lock(str(folder), None, 30, None, strict=True) as locked:
+                if not locked:
+                    raise RuntimeError("the voice cache is busy")
                 check_input()
-                return str(cached)
-            # Cross-drive replace can fail; fall back to copy+remove --
-            # but copy into a staging file and rename into place.
-            # copyfile() writes non-atomically, and a truncated file
-            # left on the published cache path would satisfy the
-            # size-only cache-hit check on every future run, serving a
-            # corrupt stem to the transcriber until the cache happened
-            # to evict it (denoise's staging pattern, same reason).
-            staging: str | None = None
-            try:
-                fd, staging = tempfile.mkstemp(
-                    prefix="demucs_stem_", suffix=".part",
-                    dir=str(cache_dir()),
-                )
-                os.close(fd)
-                shutil.copyfile(str(found), staging)
-                try:
-                    os.replace(staging, str(cached))
-                except PermissionError:
-                    if key and _cache_hit(cached):
-                        raise  # a reader holds the winning render: used below
-                    from .verified_download import replace_with_retry
-
-                    replace_with_retry(Path(staging), cached)
-                staging = None
-            except OSError as e:
-                if key and _cache_hit(cached) and key == _cache_key(audio_path, option):
-                    check_input()
+                if key and key != _cache_key(audio_path, option):
+                    raise RuntimeError("the recording changed")
+                if key and _cache_hit(cached, builtin=builtin):
                     return str(cached)
-                if log:
-                    log(f"Could not cache vocals stem: {e}")
-                # Caller needs the stem on disk, but finally: sweeps
-                # out_dir -- move a copy out of the tree first. If
-                # even that fails, hand back the untouched input
-                # (module contract) rather than a path inside the
-                # tree the finally: below is about to delete.
-                # Keyed per-source orphan name (not bare "vocals.wav"):
-                # unique across concurrent sources, and matches the
-                # "*_vocals.wav" prune glob so it is evicted normally
-                # instead of leaking in the cache dir forever.
-                survivor = cache_dir() / f"{uuid.uuid4().hex}_orphan_vocals.wav"
-                try:
-                    shutil.copyfile(str(found), str(survivor))
-                except OSError:
-                    if log:
-                        log("WARN: Could not keep vocals stem; using original audio.")
-                    return audio_path
-                return str(survivor)
-            finally:
-                # After a successful publish the staging path is gone
-                # and this is a no-op; after a mid-copy failure it is
-                # the only remnant, and it never matches the hit path.
-                if staging is not None:
-                    try:
-                        os.unlink(staging)
-                    except OSError:
-                        pass
-        if log:
-            log(f"Demucs vocals → {cached}")
-        # Bound the cache: evict oldest stems beyond the budget, never
-        # the one we just wrote.
-        try:
-            evicted = prune_cache(keep=str(cached))
-            if evicted and log:
-                log(f"Demucs cache pruned: removed {evicted} old stem(s).")
-        except Exception:  # noqa: BLE001
-            pass
-        return str(cached)
+                cached = _publish(found, cached, builtin=builtin)
     finally:
-        # Always sweep the temp tree, success or failure. Cache
-        # itself keeps the moved vocals.wav (P1-5).
-        shutil.rmtree(out_dir, ignore_errors=True)
+        _remove_stage(out_dir)
+    _notify(log, "Separated voice")
+    prune_cache(keep=str(cached))
+    return str(cached)
+
+
+def _publish(found: Path, cached: Path, *, builtin: bool) -> Path:
+    """Both paths live on the cache volume. Keep any partial copies inside the lease."""
+    try:
+        os.replace(str(found), str(cached))
+    except OSError:
+        if _cache_hit(cached, builtin=builtin):
+            return cached
+        staging = found.with_suffix(".part")
+        try:
+            shutil.copyfile(str(found), str(staging))
+            if not _cache_hit(staging, builtin=builtin):
+                raise RuntimeError("damaged copy")
+            os.replace(str(staging), str(cached))
+        except OSError:
+            if _cache_hit(cached, builtin=builtin):
+                return cached
+            # A locked destination must not strand the result inside the temporary tree.
+            survivor = cached.with_name(f"{uuid.uuid4().hex}_orphan_vocals.wav")
+            try:
+                shutil.copyfile(str(found), str(survivor))
+                if not _cache_hit(survivor, builtin=builtin):
+                    raise RuntimeError("damaged copy")
+                return survivor
+            except Exception:
+                survivor.unlink(missing_ok=True)
+                raise
+    return cached
 
 
 def _find_vocals_in(directory: Path) -> Path | None:
@@ -450,7 +411,7 @@ def _run_demucs_cli(
         audio_path,
     ]
     if log:
-        log(f"Running demucs: {' '.join(cmd)}")
+        log("Running Demucs")
     kwargs: dict[str, object] = {
         "check": True,
         "stdin": subprocess.DEVNULL,

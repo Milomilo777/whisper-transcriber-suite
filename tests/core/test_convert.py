@@ -445,7 +445,9 @@ def test_replace_atomically_reports_the_replace_error_not_the_cleanup_one(monkey
     def _unlink_boom(path):
         raise OSError(5, "access denied by the indexer")
 
-    monkeypatch.setattr(convert.os, "replace", _locked)
-    monkeypatch.setattr(convert.os, "unlink", _unlink_boom)
-    with pytest.raises(OSError, match="target locked"):
-        convert._replace_atomically(str(target), b"x")
+    # Restore unlink before pytest removes the failed replacement's staging file.
+    with monkeypatch.context() as faults:
+        faults.setattr(convert.os, "replace", _locked)
+        faults.setattr(convert.os, "unlink", _unlink_boom)
+        with pytest.raises(OSError, match="target locked"):
+            convert._replace_atomically(str(target), b"x")

@@ -1405,6 +1405,22 @@ class HistoryDB:
             for row in rows:
                 yield _row_to_dict(row, ("output_paths",))
 
+    def finished_outputs(self) -> dict[str, list[str]]:
+        """Snapshot finished runs for folder import without one query per recording."""
+        with self._write_lock:
+            rows = self._conn.execute(
+                "SELECT file_path, output_paths FROM transcriptions "
+                "WHERE status='finished' AND output_paths IS NOT NULL"
+            ).fetchall()
+        outputs: dict[str, list[str]] = {}
+        for row in rows:
+            source = row["file_path"]
+            paths = _row_to_dict(row, ("output_paths",))["output_paths"]
+            if isinstance(source, str) and source and isinstance(paths, list):
+                key = os.path.normcase(os.path.abspath(source))
+                outputs.setdefault(key, []).extend(p for p in paths if isinstance(p, str) and p)
+        return outputs
+
     def finished_runs_for(self, media_path: str) -> list[dict[str, Any]]:
         """``output_paths`` (a list), ``language`` and ``task`` of each finished run of this media file,
         newest first."""

@@ -42,6 +42,8 @@ class TranscriptionTask:
         self._input_duration: float | None = None
         # Called once with the seconds that will be decoded, before the decoder starts.
         self.audio_length_cb: Callable[[float], None] | None = None
+        # First accepted line index and (source start, source end, text).
+        self.cue_cb: Callable[[int, list[tuple[float, float, str]]], None] | None = None
         # Sample-derived end on the source timeline; format duration is only
         # a progress estimate and must not truncate the decoder's audio.
         self._audio_end: float | None = None
@@ -76,6 +78,9 @@ class TranscriptionTask:
         # Desktop approval belongs to this queue entry, not to the next
         # worker that happens to be free. Never persist approval across runs.
         self.queue_selection: str = ""
+        self.from_folder = False
+        self.folder_source_key: tuple[int, int] | str | None = None
+        self.media_seconds: float | None = None
         # Keep crash recovery available until dispatch commits a successor.
         self.resume_interrupted_ids: tuple[int, ...] = ()
         self.pending_failed_resume_id: int = 0
@@ -98,6 +103,7 @@ class TranscriptionTask:
         # transcribe automatically if the partial is stale (different
         # source mtime, changed model/config, etc.).
         self.resume: bool = False
+        self.vocal_render = ""  # raw or the revision and digest of the full voice stem
         # A failed attempt offers only the checkpoint generation it can resume.
         self.resume_checkpoint_id: str = ""
         self.resume_legacy_digest: str = ""
@@ -158,6 +164,7 @@ class TranscriptionTask:
         # re-deriving names from config (which missed docx/pdf and the
         # de-duped "name (1).srt" form). None until a run completes.
         self.output_paths: list[str] | None = None
+        self.transcript_stamp: list[str] | None = None
         # This rerun has its own outputs and history row. This path identifies
         # the original JSON to compare after the new result is saved.
         self.comparison_source: str | None = None

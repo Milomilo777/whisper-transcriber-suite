@@ -138,7 +138,7 @@ def probe_audio_tracks(source: str, *, timeout: float = 5) -> list[AudioTrack]:
 
 
 def check_audio(
-    source: str, *, timeout: float = 5,
+    source: str, *, timeout: float = 5, task: TranscriptionTask | None = None,
 ) -> tuple[Literal["ok", "unreadable", "no_audio"], list[AudioTrack]]:
     """The audio tracks, and whether the file certainly holds nothing to transcribe.
 
@@ -150,7 +150,11 @@ def check_audio(
             return "ok", []
         if os.path.getsize(source) == 0:
             return "unreadable", []
-        streams = _probe(source, timeout).get("streams")
+        data = _probe(source, timeout)
+        streams = data.get("streams")
+        # FFprobe already supplied this for the track picker. No second process.
+        if task is not None and isinstance(data.get("format"), dict):
+            task.media_seconds = _number(data["format"].get("duration"))
     except subprocess.CalledProcessError as exc:
         invalid = exc.returncode > 0 and (exc.stderr or "").rstrip().endswith(_INVALID_DATA)
         return ("unreadable" if invalid else "ok"), []
@@ -185,7 +189,7 @@ def track_to_decode(source: str) -> int | None:
 def check_added_files(tasks: Iterable[TranscriptionTask]) -> None:
     """Remember the answer on each task, so the track picker need not probe again."""
     for task in tasks:
-        task.audio_check = check_audio(task.file_path)
+        task.audio_check = check_audio(task.file_path, task=task)
 
 
 def probe_replacement_audio(
@@ -434,6 +438,7 @@ def drop_decoded_copies() -> None:
 
 def prepare_audio_track(
     source: str, ordinal: int, folder: Path, cancelled: Callable[[], bool],
+    *, stereo: bool = False,
 ) -> Path:
     """Decode one track onto the media's timeline, as the speech decoder does, past damaged packets."""
     from av.error import FFmpegError
@@ -446,7 +451,8 @@ def prepare_audio_track(
     try:
         check()
         try:
-            speech_collect.write_decoded(source, str(target), ordinal=ordinal, limit=limit - 65536, check=check)
+            speech_collect.write_decoded(source, str(target), ordinal=ordinal, limit=limit - 65536,
+                                         check=check, stereo=stereo)
         except (FFmpegError, IndexError) as error:
             if isinstance(error, OSError):
                 raise  # a missing or locked file, not a damaged one
