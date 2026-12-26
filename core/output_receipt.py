@@ -75,32 +75,49 @@ def _pending(source: str, run: str) -> Path:
     return Path(windows_io_path(source)).with_name(f".wts-{name}.done")
 
 
-def retain(task) -> None:
+def discard(receipt: Path | None) -> None:
+    """The History row is finished: leave no file of ours beside the recording."""
+    if receipt is not None:
+        try:
+            receipt.unlink(missing_ok=True)
+        except OSError:
+            logging.getLogger(__name__).debug("Could not remove the export receipt", exc_info=True)
+
+
+def retain(task) -> Path | None:
     """Keep only relative names and worker digests on the still-writable volume."""
     proof = getattr(task, "_export_proof", None)
     if not isinstance(proof, (list, tuple)) or len(proof) != 2:
-        return
+        return None
     run, outputs = proof
     if not run or run != task.run_id or not isinstance(outputs, dict) or list(outputs) != task.output_paths:
-        return
+        return None
     try:
         folder = Path(task.file_path).parent
         data = json.dumps({str(Path(p).relative_to(folder)): d for p, d in outputs.items()}).encode()
         stamp = hashlib.blake2s(data, key=run.encode()).digest()
-        with _pending(task.file_path, run).open("xb") as stream:
+        receipt = _pending(task.file_path, run)
+        with receipt.open("xb") as stream:
             stream.write(stamp + data)
+        return receipt
     except (OSError, ValueError, TypeError, RecursionError):
         logging.getLogger(__name__).warning("Could not retain export receipt", exc_info=True)
+        return None
+
+
+def receipt_of(row: dict) -> Path | None:
+    options = row.get("run_options")
+    if not isinstance(options, dict) or options.get("queued_only"):
+        return None
+    dispatch = options.get("checkpoint_dispatch")
+    run = dispatch.get("owner") if isinstance(dispatch, dict) else None
+    return _pending(row["file_path"], run) if isinstance(run, str) and run else None
 
 
 def retained(row: dict) -> list[str]:
-    options = row.get("run_options")
-    if not isinstance(options, dict) or options.get("queued_only"):
+    if receipt_of(row) is None:
         return []
-    dispatch = options.get("checkpoint_dispatch")
-    run = dispatch.get("owner") if isinstance(dispatch, dict) else None
-    if not isinstance(run, str) or not run:
-        return []
+    run = row["run_options"]["checkpoint_dispatch"]["owner"]
     source = row["file_path"]
     try:
         receipt = _pending(source, run)

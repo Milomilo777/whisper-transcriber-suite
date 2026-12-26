@@ -2251,8 +2251,7 @@ class TranscriptionService:
         except Exception:
             from core import output_receipt
 
-            history.defer_finish(task.history_id, **fields)
-            output_receipt.retain(task)
+            history.defer_finish(task.history_id, receipt=output_receipt.retain(task), **fields)
             raise
         if ok:
             original = getattr(task, "comparison_source", None)
@@ -3505,7 +3504,8 @@ class TranscriptionService:
             w.pop("work", None)
             return 0
         state = self._work_clock(w, task, now)
-        if now - state["sample_at"] >= 5:
+        # Reading the process table is not free, and this is the Tk thread: no need while reports arrive.
+        if now - state["sample_at"] >= 5 and now - state["at"] >= 30:
             sample = self._work_sample(w["process"])
             previous = state.get("sample")
             # Ignore the cost of the heartbeat itself and small pipe writes.
@@ -4338,8 +4338,8 @@ class TranscriptionService:
                     if newly_finished and hasattr(history, "defer_finish"):
                         from core import output_receipt
 
-                        history.defer_finish(task.history_id, **fields, audio_track=getattr(task, "audio_track", None))
-                        output_receipt.retain(task)
+                        history.defer_finish(task.history_id, receipt=output_receipt.retain(task), **fields,
+                                             audio_track=getattr(task, "audio_track", None))
                     raise
                 if not persisted:
                     # Surfaced, not swallowed: the transcript FILES are

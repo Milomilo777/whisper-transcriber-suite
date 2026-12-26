@@ -485,6 +485,7 @@ def test_finished_during_full_history(tmp_path, monkeypatch, recover):
         row = next(r for r in db.list_transcriptions() if r["id"] == task.history_id)
         if recover in ("write", "exit", "restart", "temp-full", "shutdown", "lost-done", "template", "earlier"):
             assert not offered and row["status"] == "finished" and row["output_paths"] == [str(out)]
+            assert not list(tmp_path.glob(".wts-*")), "no file of ours stays beside the recording"
         else:
             assert offered and row["status"] == "interrupted"
 

@@ -55,6 +55,15 @@ def test_breathing_only(rig):
     assert svc.app.workers[0] is not w and task.status == "cancelled"
 
 
+def test_the_process_table_is_not_read_while_reports_arrive(rig):
+    svc, w, task, tick = rig
+    for i in range(24):
+        tick(5, "progress", percent=i)
+    svc._work_sample.assert_not_called()
+    tick(40)
+    svc._work_sample.assert_called()
+
+
 @pytest.mark.parametrize("field", ["cpu", "bytes", "percent"])
 def test_moving(rig, field):
     svc, w, task, tick = rig

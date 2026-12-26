@@ -736,18 +736,23 @@ class HistoryDB:
         self._conn.row_factory = sqlite3.Row
         self._setup_pragmas()
 
-    def defer_finish(self, row_id: int, **fields: Any) -> None:
+    def defer_finish(self, row_id: int, *, receipt: Path | None = None, **fields: Any) -> None:
+        """Finish the row at the next write that works; *receipt* is then no longer needed."""
         with self._write_lock:
-            self._pending_finishes[row_id] = fields
+            self._pending_finishes[row_id] = {"receipt": receipt, **fields}
 
     def _retry_finishes(self) -> None:
+        from . import output_receipt
+
         # Detach before retrying: each retry itself commits a transaction.
         with self._write_lock:
             pending, self._pending_finishes = self._pending_finishes, {}
         failed = {}
         for row_id, fields in pending.items():
             try:
-                self.mark_transcription_finished_after_exit(row_id, **fields)
+                self.mark_transcription_finished_after_exit(
+                    row_id, **{k: v for k, v in fields.items() if k != "receipt"})
+                output_receipt.discard(fields["receipt"])
             except Exception:
                 failed[row_id] = fields
                 logger.warning("History finish still pending for row %s", row_id, exc_info=True)

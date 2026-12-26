@@ -11430,6 +11430,7 @@ class App(tk.Tk):
                             settled.add(row["id"])
                             try:
                                 history.mark_transcription_finished_after_exit(row["id"], paths, 0.0, 0)
+                                output_receipt.discard(output_receipt.receipt_of(row))
                             except Exception:
                                 logger.warning("Could not settle verified export", exc_info=True)
                 if settled:  # Recompute which earlier attempts now have a matching finished run.
