@@ -1073,6 +1073,36 @@ def _media_files_in_folder(folder: str, unreadable: list[str] | None = None,
     return out
 
 
+class BatchChoices(NamedTuple):
+    """Transcribe controls at drop time, before we even know which items are folders."""
+
+    bounds: tuple[str, str] | None
+    language: str | None
+    pair: tuple[str, str] | None
+    pair_warning: str
+    translate: bool
+    translation_warning: str
+    formats: tuple[str, ...]
+    model: tuple[str, str]
+    template: str | None
+
+
+def batch_choices(app: Any) -> BatchChoices | None:
+    # Startup and file-only hosts can accept paths without a Transcribe tab.
+    if not callable(getattr(app, "_selected_transcribe_language", None)):
+        return None
+    bounds = ((app.transcribe_start_time_var.get(), app.transcribe_end_time_var.get())
+              if hasattr(app, "transcribe_start_time_var") else None)
+    pair, warning = (app._selected_language_pair() if app.__dict__.get("mixed_lang_var") is not None
+                     else (None, ""))
+    cfg = _inst_attr(app, "app_config", {})
+    translate = bool(cfg.get("translate_to_english", False))
+    return BatchChoices(bounds, app._selected_transcribe_language(), pair, warning, translate,
+                        app._translate_unsupported_reason() if translate else "",
+                        tuple(cfg.get("output_formats") or ()), _model_selection(app),
+                        cfg.get("output_filename_template"))
+
+
 class _OpenedPaths(NamedTuple):
     paths: list[str]
     urls: list[str]
@@ -6423,7 +6453,7 @@ class App(tk.Tk):
         self._on_model_selected()
         return str(self.app_config.get("whisper_model") or "") == slug
 
-    def _apply_task_options(self, task: TranscriptionTask) -> bool:
+    def _apply_task_options(self, task: TranscriptionTask, choices: BatchChoices | None = None) -> bool:
         """Apply the Transcribe-tab language + clip-range options to a task.
 
         Shared by add() and _bulk_enqueue so a bulk-enqueued file gets the
@@ -6431,12 +6461,14 @@ class App(tk.Tk):
         file enqueued through Transcribe. False refuses invalid bounds;
         the entry variables remain untouched.
         """
-        if hasattr(self, "transcribe_start_time_var"):
+        choices = choices or batch_choices(self)
+        if choices is None:
+            return True
+        if choices.bounds is not None:
             from app.services.download_service import _parse_time_range
 
             try:
-                start, end = _parse_time_range(
-                    self.transcribe_start_time_var.get(), self.transcribe_end_time_var.get())
+                start, end = _parse_time_range(*choices.bounds)
             except ValueError as exc:
                 show_error(self, _("Invalid time range"), str(exc))
                 return False
@@ -6444,10 +6476,8 @@ class App(tk.Tk):
         # Per-task language override. The picker shows "Auto" for the
         # default Whisper auto-detect; any other value is a language
         # name that maps to a known code via app.domain.languages.
-        code = self._selected_transcribe_language()
-        # (only when the Transcribe tab built the tick box; minimal stand-ins in tests have none)
-        pair, why_not = (self._selected_language_pair() if self.__dict__.get("mixed_lang_var") is not None
-                         else (None, ""))
+        code = choices.language
+        pair, why_not = choices.pair, choices.pair_warning
         if pair:
             task.languages = pair
         else:
@@ -6455,15 +6485,15 @@ class App(tk.Tk):
                 self.log(for_person(display(why_not + " " + _("This file uses one language.")), problem=True))
             if code:
                 task.language = code
-        App._apply_translation_option(self, task)
+        App._apply_translation_option(self, task, choices)
         return True
 
-    def _apply_translation_option(self, task: TranscriptionTask) -> None:
+    def _apply_translation_option(self, task: TranscriptionTask, choices: BatchChoices | None = None) -> None:
         # "English translation" option: Whisper's own translate task, only
         # where the engine and model can do it (the checkbox is disabled
         # otherwise, and the worker refuses an unsupported combination).
-        if bool(self.app_config.get("translate_to_english", False)):
-            reason = self._translate_unsupported_reason()
+        if (choices.translate if choices else bool(self.app_config.get("translate_to_english", False))):
+            reason = choices.translation_warning if choices else self._translate_unsupported_reason()
             if reason:
                 self.log(for_person(about_file(task.file_path, reason), problem=True,
                                     detail=f"English translation skipped for this file: {reason}"))
@@ -6500,20 +6530,27 @@ class App(tk.Tk):
         if folder:
             add_folder(self, [folder])
 
-    def _bulk_enqueue(self, paths: list[str], *, folder: bool = False) -> None:
+    def _bulk_enqueue(self, paths: list[str], *, folder: bool = False,
+                      choices: BatchChoices | None = None) -> None:
         """Validate and prepare the Browse or drop batch before starting a worker."""
         from core.watcher import is_transcribable
 
         if not paths or self._closing:
+            return
+        if choices and not _model_still_ready(self, choices.model):
             return
         # Read the controls before returning to the event loop. While the
         # files are checked the user can prepare a different selection.
         pending = []
         for path in paths:
             task = TranscriptionTask(path)
-            if self._apply_task_options(task) is False:
+            applied = (App._apply_task_options(self, task, choices) if choices else self._apply_task_options(task))
+            if applied is False:
                 return
-            task.output_formats = output_formats_for(task, self.app_config.get("output_formats"), project={})
+            formats = choices.formats if choices else self.app_config.get("output_formats")
+            task.output_formats = output_formats_for(task, formats, project={})
+            if folder and choices:
+                task.checked_output_template = choices.template
             pending.append(task)
 
         def collect() -> tuple[list[TranscriptionTask], list[str], list[str], list[str]]:
@@ -6540,7 +6577,7 @@ class App(tk.Tk):
         def collected(result: tuple[list[TranscriptionTask], list[str], list[str], list[str]]) -> None:
             # A file check can outlive an engine change. Never infer permission
             # to upload the submitted recordings from a later settings save.
-            if selection[0] != _model_selection(self)[0]:
+            if selection[0] != _model_selection(self)[0] or (choices and selection != _model_selection(self)):
                 _model_still_ready(self, selection)
                 return
             if folder:
@@ -6604,7 +6641,9 @@ class App(tk.Tk):
             # even if the user changes the selection while this batch waits.
             first = tasks[0]
             settings = first.task_settings or {}
-            if "output_filename_template" in settings:
+            if folder_batch and getattr(first, "checked_output_template", None):
+                template = str(first.checked_output_template)
+            elif "output_filename_template" in settings:
                 template = str(settings["output_filename_template"] or "{base}.{ext}")
             else:
                 template = task_settings.output_template_for_preflight(cfg)
@@ -11286,6 +11325,7 @@ class App(tk.Tk):
         folder's media files) are queued, a URL goes to the Download tab,
         and anything unusable is reported in the log.
         """
+        choices = batch_choices(self)
         if require_media:
             def deliver(result: _OpenedPaths) -> None:
                 if self._closing:
@@ -11293,7 +11333,7 @@ class App(tk.Tk):
                 if not mac_native.ready_for_documents(self):
                     self.after(mac_native.DRAIN_POLL_MS, lambda: deliver(result))
                     return
-                App._accept_paths(self, result, empty_payload)
+                App._accept_paths(self, result, empty_payload, choices)
 
             self._run_input_check(lambda: App._collect_paths(items, True, expand=False), deliver)
             return
@@ -11304,7 +11344,7 @@ class App(tk.Tk):
                 if backend != _model_selection(self)[0]:
                     self.log(for_person(_("Could not check the files or folders."), problem=True))
                     return
-                App._accept_paths(self, result, empty_payload)
+                App._accept_paths(self, result, empty_payload, choices)
 
             self._run_input_check(lambda: App._collect_paths(items, False, expand=False), checked)
             return
@@ -11369,7 +11409,7 @@ class App(tk.Tk):
 
         return _OpenedPaths(paths, urls, [], unsupported, unreadable, too_long, messages)
 
-    def _accept_paths(self, result: _OpenedPaths, empty_payload: bool) -> None:
+    def _accept_paths(self, result: _OpenedPaths, empty_payload: bool, choices: BatchChoices | None = None) -> None:
         paths, urls, folders, unsupported, unreadable, too_long, messages = result
         for message in messages:
             self.log(message)
@@ -11392,14 +11432,17 @@ class App(tk.Tk):
                            f"drop the others one at a time."))
         if folders:
             from app.dialogs.add_folder import add_folder
-            add_folder(self, folders, dropped=True, files=paths)
+            add_folder(self, folders, dropped=True, files=paths, **({"choices": choices} if choices else {}))
         elif paths:
             if len(paths) == 1:
                 self.nb.select(self.t1)  # first: the box scrolls best once its tab is shown
                 _show_file_in_box(self, paths[0])
                 self.log(for_details(f"Picked: {os.path.basename(paths[0])} (drag-and-drop)"))
             else:
-                self._bulk_enqueue(paths)
+                if choices is None:
+                    self._bulk_enqueue(paths)
+                else:
+                    self._bulk_enqueue(paths, choices=choices)
         if too_long:
             self.log(for_person(
                 path_too_long_text(too_long[0]),
