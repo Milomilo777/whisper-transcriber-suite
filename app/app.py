@@ -7978,8 +7978,9 @@ class App(tk.Tk):
             if not nt.resume_from_checkpoint:
                 nt.resume_offer_token = getattr(t, "resume_legacy_digest", "")
             nt.cancelled = False
-            _queue_approved(self, nt)
+            _queue_approved(self, nt, sample=False)
             _drop_replaced_row(self, t, nt)
+        _sample_sources(self.queue)
         self.refresh()
 
     def _bulk_task_menu(self, tasks: list[Any], e: tk.Event) -> None:
@@ -11717,9 +11718,10 @@ class App(tk.Tk):
                             path=task.file_path,
                             detail="An interrupted job needs an explicit restart to use a cloud engine."))
                         continue
-                _queue_approved(self, task, checked_download=download)
+                _queue_approved(self, task, checked_download=download, sample=False)
                 remember(name, identity, span)
                 enqueued += 1
+            _sample_sources(self.queue)
             if enqueued and _inst_attr(self, "queue_estimate_var") is not None:
                 from app.domain.queue_estimate import restore_lengths
                 restored = self.queue[-enqueued:]
