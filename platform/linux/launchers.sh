@@ -5,35 +5,65 @@ GUI_LAUNCHER="$HOME/.local/bin/whisper-transcriber-suite"
 CLI_LAUNCHER="$HOME/.local/bin/whisper-transcribe"
 DESKTOP_ENTRY="$HOME/.local/share/applications/whisper-transcriber-suite.desktop"
 
-# write_launcher FILE [ARGUMENT]: activates the venv, puts the venv + repo bin on PATH so
-# yt-dlp / ffmpeg resolve, then runs the app with ARGUMENT first.
+# Put the venv + repo bin on PATH so yt-dlp / ffmpeg resolve, then run the app.
+launcher_text() {
+  printf '#!/usr/bin/env bash\nREPO_ROOT=%q\nVENV=%q\n' "$REPO_ROOT" "$REPO_ROOT/.venv"
+  printf '%s\n' 'export PATH="$REPO_ROOT/bin:$VENV/bin:$PATH"' \
+    "exec \"\$VENV/bin/python\" \"\$REPO_ROOT/gui.py\" ${1:+$1 }\"\$@\""
+}
+
 write_launcher() {
   mkdir -p "$(dirname "$1")"
-  {
-    # The same byte-wise path quoting at install and uninstall, even after a locale change.
-    LC_ALL=C printf '#!/usr/bin/env bash\nREPO_ROOT=%q\nVENV=%q\n' "$REPO_ROOT" "$REPO_ROOT/.venv"
-    printf '%s\n' 'export PATH="$REPO_ROOT/bin:$VENV/bin:$PATH"' \
-      "exec \"\$VENV/bin/python\" \"\$REPO_ROOT/gui.py\" ${2:+$2 }\"\$@\""
-  } > "$1"
+  # The same byte-wise path quoting at install and uninstall, even after a locale change.
+  LC_ALL=C launcher_text "${2:-}" > "$1"
   chmod +x "$1"
 }
 write_gui_launcher() { write_launcher "$GUI_LAUNCHER"; }
 # Headless CLI launcher for servers: whisper-transcribe FILE [--language ..]
 write_cli_launcher() { write_launcher "$CLI_LAUNCHER" transcribe; }
 
-write_desktop_entry() {
-  mkdir -p "$(dirname "$DESKTOP_ENTRY")"
-  cat > "$DESKTOP_ENTRY" <<EOF
+desktop_text() {
+  cat <<EOF
 [Desktop Entry]
 Type=Application
 Name=Whisper Transcriber Suite
 Comment=Offline transcription + subtitle downloader
 Exec="$GUI_LAUNCHER"
 Icon=$REPO_ROOT/assets/whisper.png
-StartupWMClass=Whispertranscribersuite
+EOF
+  if [ "$1" = current ]; then echo 'StartupWMClass=Whispertranscribersuite'; fi
+  cat <<EOF
 Terminal=false
 Categories=AudioVideo;Audio;Utility;
 EOF
+}
+
+write_desktop_entry() {
+  mkdir -p "$(dirname "$DESKTOP_ENTRY")"
+  desktop_text current > "$DESKTOP_ENTRY"
+}
+
+# The installer through v2.5.1 embedded absolute paths directly.
+legacy_launcher_text() {
+  cat <<EOF
+#!/usr/bin/env bash
+export PATH="$REPO_ROOT/bin:$REPO_ROOT/.venv/bin:\$PATH"
+exec "$REPO_ROOT/.venv/bin/python" "$REPO_ROOT/gui.py" ${1:+$1 }"\$@"
+EOF
+}
+
+# A matching owner line does not mean a launcher is safe to overwrite. Compare
+# the entire file to the template for its specific path, without executing it.
+refresh_launcher() {
+  local file="$1" arg="${2:-}"
+  [ -f "$file" ] && [ ! -L "$file" ] || return 0
+  # v2.7.0 already has the current form. Earlier builds also used local quoting.
+  if LC_ALL=C launcher_text "$arg" | cmp -s - "$file"; then return 0; fi
+  if legacy_launcher_text "$arg" | cmp -s - "$file" ||
+     launcher_text "$arg" | cmp -s - "$file" ||
+     LC_ALL=C.UTF-8 launcher_text "$arg" | cmp -s - "$file"; then
+    write_launcher "$file" "$arg"
+  fi
 }
 
 # owned FILE: does FILE belong to this checkout? The paths above are shared by all checkouts.
