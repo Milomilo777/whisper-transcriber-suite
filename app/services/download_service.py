@@ -1713,6 +1713,70 @@ def _no_subtitles(task: Any, reason: str, log_text: str) -> str:
     return for_person(about_file(getattr(task, "title", "") or "", reason), detail=log_text, problem=True)
 
 
+_QUEUE_FIELDS = (
+    "subtitles_enabled", "subtitle_lang", "detected_language", "section_start", "section_end",
+    "caption_only", "caption_kind", "caption_langs", "make_subbed_video", "download_rate_limit_kib",
+    "transcribe_language", "audio_language", "translate_to_english", "auto_transcribe",
+    "from_playlist", "captions_first",
+)
+
+
+def _public_link(url: str) -> bool:
+    """Only plain page URLs with public selectors. Never save login or signed query strings."""
+    from urllib.parse import parse_qsl, urlsplit
+
+    try:
+        parts = urlsplit(url)
+        return bool(parts.scheme in ("http", "https") and parts.hostname and parts.username is None
+                    and not parts.fragment and not any(c.isspace() for c in url)
+                    and all(key in {"v", "id", "video", "video_id", "t", "list", "index", "start", "end",
+                                     "si", "feature", "p", "lang", "time_continue"}
+                            and re.fullmatch(r"[\w.-]*", value)
+                            for key, value in parse_qsl(parts.query, keep_blank_values=True)))
+    except ValueError:
+        return False
+
+
+def _queue_options(task: VideoDownloadTask) -> str:
+    info = _media_choice(task)
+    for key in ("caption_formats", "caption_video_id"):
+        if key in task.format_info:
+            info[key] = task.format_info[key]
+    return json.dumps(dict(
+        fields={key: getattr(task, key) for key in _QUEUE_FIELDS},
+        format_info=info, video_key=task.video_key, hold=task.playlist_hold,
+        source=task.media_source.history_id if task.media_source else 0,
+    ), allow_nan=False)
+
+
+def _recover_download(row: dict[str, Any], holds: dict[str, object]) -> VideoDownloadTask:
+    from app.domain.tasks import VideoDownloadTask
+
+    options = json.loads(row["queue_options"])
+    info = options["format_info"]
+    if not _public_link(row["url"]) or not isinstance(info, dict) or not row["folder"]:
+        raise ValueError("Invalid saved download")
+    if "caption_formats" in info:
+        info["caption_formats"] = tuple(info["caption_formats"])
+    task = VideoDownloadTask(row["url"], row["folder"], row["format_label"], info, row["title"])
+    for key in _QUEUE_FIELDS:
+        value = options["fields"][key]
+        default = getattr(task, key)
+        if default is not None and type(value) is not type(default):
+            raise ValueError("Invalid download option")
+        setattr(task, key, value)
+    if options["video_key"]:
+        site, video_id = options["video_key"]
+        task.video_key = site, video_id
+    if row["status"] == "paused":
+        task.status, task.paused = "paused", True
+        if hold := options["hold"]:
+            task.playlist_hold = holds.setdefault(hold, hold)
+    task.history_id = row["id"]
+    task.saved_queue_state = task.status
+    return task
+
+
 class DownloadService:
     def __init__(self, app: "App") -> None:
         self.app = app
@@ -2627,6 +2691,78 @@ class DownloadService:
         app.refresh_download_queue()
         self.process_queue()
 
+    def save_queue(self) -> None:
+        """Called before painting a changed queue. Progress ticks do no I/O."""
+        history = _app_attr(self.app, "history")
+        if history is None:
+            return
+        tasks = []
+        changes = []
+        try:
+            for task in self.app.download_queue:
+                state = task.status
+                if state not in ("waiting", "paused", "cancelled") or state == task.saved_queue_state:
+                    continue
+                if state == "cancelled" and not task.saved_queue_state:
+                    continue
+                if not _public_link(task.url):
+                    continue
+                try:
+                    options = "" if state == "cancelled" else _queue_options(task)
+                except (AttributeError, TypeError, ValueError):
+                    logger.warning("Could not save a download's options")
+                    continue
+                tasks.append(task)
+                changes.append((task.history_id, task.url, task.title, task.folder, task.format_label,
+                                state, options))
+            if changes:
+                for task, row in zip(tasks, history.queue_downloads(changes)):
+                    task.history_id = row
+                    task.saved_queue_state = task.status
+        except Exception:
+            logger.warning("Could not save the download queue")
+
+    def restore_queue(self, rows: list[dict[str, Any]], accepted: bool) -> None:
+        history = self.app.history
+        if history is None:
+            return
+        if not accepted:
+            history.answer_download_offer(rows, False)
+            return
+        holds: dict[str, object] = {}
+        tasks = {}
+        sources = {}
+        allowed = []
+        for row in rows:
+            try:
+                task = _recover_download(row, holds)
+                smtv = _is_smtv_task(task)
+                if smtv and not smtv_mod.is_smtv_url(task.url):
+                    continue
+                distribution.require_link_download(task.url if smtv else "")
+                sources[task.history_id] = json.loads(row["queue_options"])["source"]
+            except (distribution.StoreFeatureUnavailable, distribution.StoreBuildError) as error:
+                self.app.log(for_person(str(error), problem=True))
+                continue
+            except (KeyError, TypeError, ValueError, RecursionError):
+                logger.warning("Ignoring a damaged download queue entry")
+                continue
+            tasks[task.history_id] = task
+            allowed.append(row)
+        if not allowed or not _may_go_online(self.app, "Downloading this link"):
+            return
+        if _app_attr(self.app, "_closing", False):
+            return
+        claimed = history.answer_download_offer(allowed, True)
+        for key, task in tasks.items():
+            if key in claimed:
+                if sources[key] in claimed and sources[key] < key:
+                    task.media_source = tasks[sources[key]]
+                self.app.download_queue.append(task)
+        if claimed:
+            self.app.refresh_download_queue()
+            self.process_queue()
+
     def enqueue_entries(
         self, entries: list[Entry], *, mode: str, output: str, folder: str, rate: int,
         auto_transcribe: bool, language: str | None, translate: bool,
@@ -2695,7 +2831,7 @@ class DownloadService:
 
     def _hold_playlist(self, reason: str) -> None:
         self._failure_count = 0
-        hold = object()
+        hold = uuid.uuid4().hex
         held = False
         for row in self.app.download_queue:
             if row.status == "waiting" and getattr(row, "from_playlist", False):
@@ -3203,8 +3339,6 @@ class DownloadService:
         if not isinstance(chosen, dict) or chosen.get("kind") != "smtv":
             raise RuntimeError("SMTV task missing chosen format")
         cdn_url = chosen.get("url")
-        if not isinstance(cdn_url, str) or not cdn_url:
-            raise RuntimeError("SMTV task missing CDN url")
 
         # Try to recover the parsed episode (preferred path), else
         # re-fetch on the worker thread. fetch_episode raises on
@@ -3220,6 +3354,9 @@ class DownloadService:
                     self._post_terminal("done", task, "cancelled", run_generation)
                 return
             episode = smtv_mod.fetch_episode(task.url, timeout=30.0)
+
+        if not isinstance(cdn_url, str) or not cdn_url:
+            cdn_url = smtv_mod.best_url_for_mode(episode, chosen.get("mode", ""))
 
         raw_basename = _smtv_basename_from_url(cdn_url)
         if raw_basename:
@@ -5146,13 +5283,16 @@ class DownloadService:
             row = int(getattr(task, "history_id", 0) or 0)
             if row and history.reopen_download(row):
                 return
+            private = "://" in task.url and not _public_link(task.url)
             task.history_id = history.insert_download(
-                url=task.url, title=task.title, folder=task.folder,
+                url="" if private else task.url, title="" if private else task.title, folder=task.folder,
                 format_label=task.format_label,
             )
         except Exception:  # noqa: BLE001
             logger.exception("Could not record the download in history")
-            task.history_id = 0
+            # A transient reopen failure must not orphan a saved queue entry.
+            if not getattr(task, "saved_queue_state", ""):
+                task.history_id = 0
 
     def _subbed_without_video(self, task: "VideoDownloadTask", saved_path: str) -> str:
         """A "Make subtitled video" download with no picture: the row ends as
