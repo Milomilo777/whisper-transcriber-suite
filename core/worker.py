@@ -1626,11 +1626,11 @@ def _main() -> int:
                                 or not all(type(value) is int for value in identity)):
                             raise ValueError("Invalid recording identity.")
                         task.source_identity = (identity[0], identity[1], identity[2])
+                        if not source_unchanged(task):
+                            raise RuntimeError("The selected file changed. Choose it again.")
                         marks = command.get("live_marks")
                         if isinstance(marks, list):
                             task.live_marks = [t for t in marks if type(t) in (int, float) and 0 <= t < float("inf")]
-                        if not source_unchanged(task):
-                            raise RuntimeError("The selected file changed. Choose it again.")
                     if "retry_model" in command:
                         if not task.cancelled:
                             _guard_smaller_model_retry(task, command)
