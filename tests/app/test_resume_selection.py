@@ -62,3 +62,23 @@ def test_mixed_sample_and_model_waits(tmp_path, monkeypatch):
         assert [t.status for t in app.queue] == ["waiting", "waiting"]
     finally:
         app.history.close()
+
+
+def test_changed_selection_does_not_block_other_valid_model_waits(tmp_path):
+    app = window(tmp_path)
+    try:
+        tasks = []
+        for name in ("موج‌اول", "语音"):
+            path = tmp_path / (name + ".wav")
+            path.write_bytes(b"recording")
+            task = TranscriptionTask(str(path))
+            task.source_identity = repair_identity(path)
+            tasks.append(task)
+        App._wait_for_model(app, tasks)
+        app._model_bytes_present = lambda: True
+        path.write_bytes(b"another recording")
+        App._continue_model_waits(app, tasks)
+        assert [t.status for t in tasks] == ["waiting", "paused"]
+        assert app.status_var.set.call_args.args[0] == "The selected file changed. Choose it again."
+    finally:
+        app.history.close()

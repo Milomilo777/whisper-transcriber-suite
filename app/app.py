@@ -6410,13 +6410,10 @@ class App(tk.Tk):
             return
         selection = task_settings.model_selection(cfg)
 
-        def start(valid: bool) -> None:
+        def start(valid: list[TranscriptionTask]) -> None:
             self._checking_model_inputs = False
-            if not valid:
-                self.status_var.set(_("The selected file changed. Choose it again."))
-                return
             if (self._closing or selection != task_settings.model_selection(self.app_config)
-                    or not any(t.waiting_model and t.status == "paused" for t in group)):
+                    or not any(t.waiting_model and t.status == "paused" for t in valid)):
                 return
             target = live_model.live_model_config(cfg, sample_clip.SAMPLE_MODEL) if sample else cfg
             ready = (installed or bool(target and live_model.is_downloaded(target))
@@ -6433,7 +6430,7 @@ class App(tk.Tk):
                 self.nb.select(self.t2)
                 self.status_var.set(_("Waiting for model"))
                 return
-            for task in group:
+            for task in valid:
                 if task.status == "paused" and task.waiting_model:
                     task.queue_selection = selection
                     task.waiting_model = ""
@@ -6442,19 +6439,25 @@ class App(tk.Tk):
                 self.status_var.set(_("Loading Whisper model…"))
             self.refresh()
 
-        def finish_group(valid: bool) -> None:
+        def finish_group(valid: list[TranscriptionTask]) -> None:
             start(valid)
+            if len(valid) < len(group) and not self._closing:
+                self.status_var.set(_("The selected file changed. Choose it again."))
             if remaining and not self._closing and selection == task_settings.model_selection(self.app_config):
                 App._continue_model_waits(self, remaining)
 
         if checked:
-            finish_group(True)
+            finish_group(group)
         else:
-            def unchanged() -> bool:
-                try:
-                    return all(t.source_identity and source_unchanged(t) for t in group)
-                except OSError:
-                    return False
+            def unchanged() -> list[TranscriptionTask]:
+                valid = []
+                for task in group:
+                    try:
+                        if task.source_identity and source_unchanged(task):
+                            valid.append(task)
+                    except OSError:
+                        continue
+                return valid
 
             self._checking_model_inputs = True
             self._run_input_check(unchanged, finish_group)

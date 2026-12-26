@@ -160,11 +160,11 @@ def test_repeat_continue_does_not_download_twice(tmp_path):
     task.source_identity = repair_identity(p)
     App._wait_for_model(a, [task])
     callbacks = []
-    a._run_input_check = lambda work, done: callbacks.append(done)
+    a._run_input_check = lambda work, done: callbacks.append(lambda: done(work()))
     App.resume(a, task)
     App.resume(a, task)
     assert len(callbacks) == 1
-    callbacks[0](True)
+    callbacks[0]()
     App.resume(a, task)
     assert len(callbacks) == 2
     a.history.close()
