@@ -60,6 +60,7 @@ exit "$GIT_RESULT"
 printf 'python:%s\\n' "$*" >> "$TRACE_FILE"
 if [ "$PIP_FAIL_AT" = wheel ] && [ "${*: -1}" = wheel ]; then exit 23; fi
 if [ "$PIP_FAIL_AT" = requirements ] && [ "${*: -1}" = yt-dlp ]; then exit 23; fi
+if [ "$PIP_FAIL_AT" = models ] && [ "${*: -1}" = diarization-embedding ]; then exit 1; fi
 """)
     _write_script(root / ".venv/bin/activate", """printf 'activate\\n' >> "$TRACE_FILE"
 export PATH="$FAKE_VENV_BIN:$PATH"
@@ -120,8 +121,15 @@ def test_successful_update_preserves_dependency_steps(run_update, checkout):
     assert events[0:2] == ["activate", "python:-m pip install --upgrade pip wheel"]
     assert events[2].startswith("python:-m pip install --upgrade -r ")
     assert events[2].endswith("/requirements.txt yt-dlp")
-    assert events[3:] == ["deactivate"]
+    assert events[3].endswith("--select diarization-segmentation --select diarization-embedding")
+    assert events[4:] == ["deactivate"]
     assert "dependencies updated" in result.stdout
+
+
+def test_the_update_ends_well_without_the_speaker_label_models(run_update):
+    result, events = run_update(pip_fail_at="models")
+    assert result.returncode == 0 and events[-1] == "deactivate"
+    assert "speaker labels stay off" in result.stderr and "dependencies updated" in result.stdout
 
 
 def _old_install(tmp_path, own, legacy):

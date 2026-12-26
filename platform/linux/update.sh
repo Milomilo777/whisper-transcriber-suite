@@ -18,6 +18,9 @@ if [ -x "$VENV/bin/python" ]; then
   . "$VENV/bin/activate"
   python -m pip install --upgrade pip wheel >/dev/null
   python -m pip install --upgrade -r "$REPO_ROOT/requirements.txt" yt-dlp
+  python "$REPO_ROOT/tools/fetch_windows_build_deps.py" --root "$REPO_ROOT" \
+    --select diarization-segmentation --select diarization-embedding \
+    || echo "[whisper] the speaker label models could not be downloaded; speaker labels stay off." >&2
   deactivate
   # Read after the pull, so that they get the new form.
   # shellcheck source=launchers.sh

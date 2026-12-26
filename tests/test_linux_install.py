@@ -20,7 +20,10 @@ python3() {
         printf 'deactivate() { :; }\\n' > "$3/bin/activate"
     fi
 }
-python() { [[ "$*" != *sounddevice* ]] || return "$SOUND_STATUS"; }
+python() {
+    [[ "$*" != *sounddevice* ]] || return "$SOUND_STATUS"
+    [[ "$*" != *diarization* ]] || { echo "models: $*" >&2; return "$SOUND_STATUS"; }
+}
 ffmpeg() { :; }
 ffprobe() { :; }
 """
@@ -48,6 +51,17 @@ def _install(tmp_path: Path, sound_status: int) -> tuple[str, str]:
 def test_installer_names_the_missing_microphone_library(tmp_path, status):
     warnings, _entry = _install(tmp_path, status)
     assert ("sudo apt install libportaudio2" in warnings) == bool(status)
+
+
+@pytest.mark.parametrize("status", [0, 1])
+def test_installer_fetches_the_speaker_label_models(tmp_path, status):
+    # Nothing did, so speaker labels never worked; without a network the installation still ends well.
+    warnings, _entry = _install(tmp_path, status)
+    called = next(line for line in warnings.splitlines() if line.startswith("models: "))
+    root = _shell_path(tmp_path / "app")
+    assert called.split()[1:] == [f"{root}/tools/fetch_windows_build_deps.py", "--root", root,
+                                  "--select", "diarization-segmentation", "--select", "diarization-embedding"]
+    assert ("speaker labels stay off" in warnings) == bool(status)
 
 
 def test_desktop_entries_match_the_window_class(tmp_path, monkeypatch):
