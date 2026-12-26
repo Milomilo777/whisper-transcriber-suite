@@ -1283,6 +1283,7 @@ For the Portable ZIP, delete its folder.
 Yes, optionally: **Advanced → Silence & noise → adaptive denoise** measures the noise first, cleans, in Auto strength, only when
 that helps, and goes back to the original if cleaning removed speech.
 When loud music covers the speech, **Separate voices from music first** in the same section tries to reduce the music.
+It keeps the original sound in passages it identifies as clear. The log reports how many seconds it cleaned.
 Leave it off for clear speech, where separation can remove words. The built-in option downloads a 30 MB model
 on first use. If Demucs is installed, the app tries it first. If separation fails, you get a warning and the
 app transcribes the recording itself.
