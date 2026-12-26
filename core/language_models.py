@@ -346,12 +346,17 @@ def quick_start_best(language: str | None, ram_gb: float = 0.0, *, instead_of: s
         return row if needs is not None and usual is not None and needs <= usual else None
     if 0 < ram_gb < QUICK_START_MIN_RAM_GB:
         return None
+    return row if _can_offer(row) else None
+
+
+def _can_offer(row: LanguageModel) -> bool:
+    if row.engine == ENGINE_WHISPER:
+        return True
     from . import optional_deps
-    if not optional_deps.can_install():
-        from .backends.nvidia_asr import _deps_available
-        if not _deps_available() or optional_deps.outdated(ENGINE_TRANSFORMERS):
-            return None
-    return row
+    if optional_deps.can_install():
+        return True
+    from .backends.nvidia_asr import _deps_available
+    return _deps_available() and not optional_deps.outdated(ENGINE_TRANSFORMERS)
 
 
 _ALIASES = {"iw": "he", "jw": "jv"}  # legacy codes in the app's language list
@@ -424,7 +429,7 @@ def suggestions(cfg: dict[str, Any], language: str | None) -> list[tuple[str, La
     dismissed = cfg.get(DISMISSED_KEY)
     dismissed = dismissed if isinstance(dismissed, list) else []
     actions = [("leave" if row == current else "offer", row) for row in offered_models()
-               if row.language == code and (row == current or row.model not in dismissed)]
+               if row.language == code and (row == current or (row.model not in dismissed and _can_offer(row)))]
     if current is not None and ("leave", current) not in actions:
         actions.insert(1, ("leave", current))
     return actions

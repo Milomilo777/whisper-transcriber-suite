@@ -36,6 +36,8 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 
 ### Fixed
 
+- The Transcribe tab only offers language models whose software is available or can be installed.
+
 - The Linux installer chooses an installed Python 3.11–3.14 when the default is unsupported and explains how to install one if needed.
 
 - When the transcription engine dies while the model loads, for example for lack of memory, the app says so instead of "Cancelled", and the chosen files stay in the Queue to be run again.
