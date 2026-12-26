@@ -1147,6 +1147,16 @@ class EstimatedSubtitles(str):
     """A finished output path whose new internal cue times are approximate."""
 
 
+def _direct_cue(row: object) -> bool:
+    """Reject any row the SRT writer would skip, repair or merge."""
+    from .writers.base import MAX_SECONDS
+
+    if not isinstance(row, dict) or not isinstance(row.get("text"), str) or not row["text"].strip():
+        return False
+    start, end = float(str(row.get("start"))), float(str(row.get("end")))
+    return 0 <= start < end <= MAX_SECONDS and round(start * 1000) < round(end * 1000)
+
+
 def _short_srt(srt_path: str, text: str, report: Callable | None) -> str:
     """Trust word times and speaker names only for an exact matching export."""
     from . import convert, subtitle_split
@@ -1159,7 +1169,7 @@ def _short_srt(srt_path: str, text: str, report: Callable | None) -> str:
         if os.path.isfile(sidecar) and not os.path.islink(sidecar):
             with open(sidecar, encoding="utf-8-sig") as stream:
                 saved = json.load(stream)
-            if (isinstance(saved, list) and all(isinstance(row, dict) for row in saved)
+            if (isinstance(saved, list) and all(_direct_cue(row) for row in saved)
                     and srt.write(saved).rstrip("\n") == source):
                 rows = saved
     except (OSError, TypeError, ValueError, OverflowError, RecursionError):
@@ -1172,7 +1182,7 @@ def _short_srt(srt_path: str, text: str, report: Callable | None) -> str:
         if (rebuilt != source and
                 [line.split() for line in rebuilt.split("\n")] != [line.split() for line in source.split("\n")]):
             return text
-    result = subtitle_split.split_long_cues(rows)
+    result = subtitle_split.split_long_cues(rows, preserve_timing=True)
     wrapped = result.wrapped()
     if wrapped == rows:
         return text

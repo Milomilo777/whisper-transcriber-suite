@@ -88,6 +88,13 @@ def _word_edges(row: dict, text: str, start: float, end: float) -> dict[int, tup
     return None if text[offset:].strip() or previous == start else edges
 
 
+def _inside_number(text: str, i: int) -> bool:
+    # A timed token can end on either side of a decimal separator.
+    point = i - 1 if text[i - 1] in ".,،٫٬，．" else i
+    return (0 < point < len(text) - 1 and text[point] in ".,،٫٬，．"
+            and text[point - 1].isdigit() and text[point + 1].isdigit())
+
+
 def _cuts(text: str, edges: dict | None) -> list[list[int]]:
     groups: list[list[int]] = [[], [], [], []]
     positions = edges if edges is not None else range(1, len(text))
@@ -98,7 +105,7 @@ def _cuts(text: str, edges: dict | None) -> list[list[int]]:
         if not (a.isspace() or a in _SENTENCE + _CLAUSE or qc._is_cjk(a) or qc._is_cjk(b)
                 or edges is not None and not (a.isascii() and b.isascii() and a.isalnum() and b.isalnum())):
             continue
-        if a == "." and i > 1 and text[i - 1].isdigit() and b.isdigit():
+        if _inside_number(text, i):
             continue
         if not _safe(a, b):
             continue
@@ -124,6 +131,8 @@ def _ascii_cuts(text: str) -> list[list[int]]:
         i = match.end()
         if i > first and i < len(text) and text[i] not in _CLOSING:
             p = match[1]
+            if p and _inside_number(text, i):
+                continue
             groups[3 if not p else 0 if p in _SENTENCE else 1].append(i)
     return groups
 
@@ -210,7 +219,8 @@ def _divide(row: dict, start: float, end: float, limit: int, line: int) -> tuple
     return pieces, edges is None
 
 
-def split_long_cues(segments: list[dict], language: str | None = None) -> SplitResult:
+def split_long_cues(segments: list[dict], language: str | None = None, *,
+                    preserve_timing: bool = False) -> SplitResult:
     """Preserve input records except where a cue actually splits."""
     out: list[dict] = []
     changed = estimated = skipped = 0
@@ -231,6 +241,12 @@ def split_long_cues(segments: list[dict], language: str | None = None) -> SplitR
         if index + 1 < len(segments):
             following = _clock(segments[index + 1].get("start"))
             if following >= 0:
+                # Never compress known speech into a shorter gap. Burns
+                # also keep the selected file's bounds without word clocks.
+                if following < end and (preserve_timing or row.get("words")):
+                    skipped += 1
+                    out.append(row)
+                    continue
                 end = min(end, following)
         if end <= start:
             skipped += 1

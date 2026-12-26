@@ -132,3 +132,21 @@ def test_invalid_time_is_not_reformatted():
     result = split_long_cues([row])
     assert result.skipped == 1 and result.wrapped() == [row]
     assert "\n" in split_long_cues([dict(row, start=9)]).wrapped()[0]["text"]
+
+
+def test_overlap_does_not_discard_word_clocks():
+    words = [dict(word="hello", start=i/2, end=(i+1)/2) for i in range(21)]
+    row = dict(text="hello " * 21, start=0, end=10.5, words=words)
+    assert split_long_cues([row]).changed == 1
+    result = split_long_cues([row, dict(start=2, end=3, text="next")])
+    assert result.skipped == 1 and result.segments[0] is row
+
+
+@pytest.mark.parametrize("price", ["14.75", "14,75", "۱۴٫۷۵", "١٤,٧٥", "۱۴.۷۵", "١٤،٧٥"])
+def test_price_is_one_number(price):
+    from core.subtitle_split import _cuts
+    row = dict(text="word " * 9 + price + " more" * 9, start=0, end=10)
+    pieces = split_long_cues([row]).wrapped()
+    assert len(pieces) > 1 and any(price in piece["text"] for piece in pieces)
+    assert not any(_cuts(price, {2: (), 3: ()}))
+    assert _cuts("14. 75", None)[0] == [4]
