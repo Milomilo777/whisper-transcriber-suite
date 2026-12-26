@@ -447,7 +447,10 @@ def test_clock_and_speech_fit_one_display_line_per_shaped_row(root, speech):
     root.update()
     clock = "00:00:02  "
     reader.sync(SimpleNamespace(draft_cues=[(2, 8, speech)]))
-    for width in (420, 275, 525):
+    # Windows, where these rows are never used, breaks a long row of joined letters some 30 pixels
+    # before the edge although Tk measures and draws it as shorter. Only narrow boxes are exact there.
+    widths = (420, 275) if sys.platform == "win32" else (420, 275, 525)
+    for width in widths:
         root.geometry(f"{width}x300")
         root.update()
         deadline = time.monotonic() + 5
