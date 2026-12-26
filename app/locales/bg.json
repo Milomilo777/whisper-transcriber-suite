@@ -7,6 +7,7 @@
     "status": "machine"
   },
   "messages": {
+    "The disk is full. Progress cannot be saved.": "Дискът е пълен. Напредъкът не може да се запази.",
     "The disk is full.": "Дискът е пълен.",
     "{name}: No progress for {minutes} min. You can cancel this file.": "{name}: Няма напредък от {minutes} мин. Можете да отмените обработката на този файл.",
     "Powered by tiny-ava (Mehdi Allahyari / OncillaAI)": "Powered by tiny-ava (Mehdi Allahyari / OncillaAI)",

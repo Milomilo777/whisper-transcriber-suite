@@ -7,6 +7,7 @@
     "status": "machine"
   },
   "messages": {
+    "The disk is full. Progress cannot be saved.": "Puno na ang disk. Hindi ma-save ang progreso.",
     "The disk is full.": "Puno na ang disk.",
     "{name}: No progress for {minutes} min. You can cancel this file.": "{name}: Walang usad sa loob ng {minutes} minuto. Maaari mong kanselahin ang pagproseso ng file na ito.",
     "Powered by tiny-ava (Mehdi Allahyari / OncillaAI)": "Powered by tiny-ava (Mehdi Allahyari / OncillaAI)",

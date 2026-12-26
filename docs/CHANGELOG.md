@@ -39,6 +39,7 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 - When the disk fills up during export, the Queue explains why the transcript could not be saved.
 - Recovered export folders include the recording name so you can tell them apart.
 - Adding a recording or saving exports elsewhere now tells you when the output disk is full.
+- If the disk fills up during transcription, a warning explains that progress cannot be saved.
 - When the transcription engine dies while the model loads, for example for lack of memory, the app says so instead of "Cancelled", and the chosen files stay in the Queue to be run again.
 - In the Linux AppImage the buttons of questions, such as Yes and No, now follow the language of the app.
 - Model downloads now flag slow connections, respect server retry times and explain missing or damaged downloads. A local download can resume with room for just the remaining bytes and the safety margin.

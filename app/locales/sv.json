@@ -7,6 +7,7 @@
     "status": "machine"
   },
   "messages": {
+    "The disk is full. Progress cannot be saved.": "Disken är full. Det går inte att spara förloppet.",
     "The disk is full.": "Disken är full.",
     "{name}: No progress for {minutes} min. You can cancel this file.": "{name}: Inga framsteg på {minutes} min. Du kan avbryta behandlingen av filen.",
     "Powered by tiny-ava (Mehdi Allahyari / OncillaAI)": "Powered by tiny-ava (Mehdi Allahyari / OncillaAI)",

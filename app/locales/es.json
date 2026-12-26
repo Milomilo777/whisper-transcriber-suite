@@ -7,6 +7,7 @@
     "status": "machine"
   },
   "messages": {
+    "The disk is full. Progress cannot be saved.": "El disco está lleno. No se puede guardar el progreso.",
     "The disk is full.": "El disco está lleno.",
     "{name}: No progress for {minutes} min. You can cancel this file.": "{name}: Sin avances desde hace {minutes} min. Puedes cancelar este archivo.",
     "Powered by tiny-ava (Mehdi Allahyari / OncillaAI)": "Powered by tiny-ava (Mehdi Allahyari / OncillaAI)",

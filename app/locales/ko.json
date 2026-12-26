@@ -7,6 +7,7 @@
     "status": "machine"
   },
   "messages": {
+    "The disk is full. Progress cannot be saved.": "디스크가 가득 찼습니다. 진행 상황을 저장할 수 없습니다.",
     "The disk is full.": "디스크가 가득 찼습니다.",
     "{name}: No progress for {minutes} min. You can cancel this file.": "{name}: {minutes}분 동안 진행이 없습니다. 이 파일의 처리를 취소할 수 있습니다.",
     "Powered by tiny-ava (Mehdi Allahyari / OncillaAI)": "Powered by tiny-ava (Mehdi Allahyari / OncillaAI)",

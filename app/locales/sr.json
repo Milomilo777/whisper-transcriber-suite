@@ -7,6 +7,7 @@
     "status": "machine"
   },
   "messages": {
+    "The disk is full. Progress cannot be saved.": "Диск је пун. Није могуће сачувати напредак.",
     "The disk is full.": "Диск је пун.",
     "{name}: No progress for {minutes} min. You can cancel this file.": "{name}: Нема напретка већ {minutes} мин. Можете отказати обраду ове датотеке.",
     "Powered by tiny-ava (Mehdi Allahyari / OncillaAI)": "Powered by tiny-ava (Mehdi Allahyari / OncillaAI)",

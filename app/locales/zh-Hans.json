@@ -7,6 +7,7 @@
     "status": "machine"
   },
   "messages": {
+    "The disk is full. Progress cannot be saved.": "磁盘已满。无法保存进度。",
     "The disk is full.": "磁盘已满。",
     "{name}: No progress for {minutes} min. You can cancel this file.": "{name}: 已有 {minutes} 分钟没有进展。您可以取消处理此文件。",
     "Powered by tiny-ava (Mehdi Allahyari / OncillaAI)": "Powered by tiny-ava (Mehdi Allahyari / OncillaAI)",

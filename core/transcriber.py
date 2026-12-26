@@ -2244,7 +2244,8 @@ def _write_periodic_checkpoint(
         log(f"Note: could not write partial checkpoint: {e}", log_cb)
         if task.checkpoint_failures == _CHECKPOINT_MAX_CONSECUTIVE_FAILURES:
             log(
-                "WARN: partial checkpoints disabled for this run after "
+                ("WARN: The disk is full. " if _is_disk_full(e) else "WARN: ")
+                + "partial checkpoints disabled for this run after "
                 f"{task.checkpoint_failures} consecutive failures; "
                 "will try again on cancellation or completion.",
                 log_cb,

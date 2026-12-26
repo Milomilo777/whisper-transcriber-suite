@@ -7,6 +7,7 @@
     "status": "machine"
   },
   "messages": {
+    "The disk is full. Progress cannot be saved.": "Диск заповнено. Не вдалося зберегти перебіг роботи.",
     "The disk is full.": "Диск заповнено.",
     "{name}: No progress for {minutes} min. You can cancel this file.": "{name}: Немає поступу вже {minutes} хв. Можна скасувати обробку цього файлу.",
     "Powered by tiny-ava (Mehdi Allahyari / OncillaAI)": "Powered by tiny-ava (Mehdi Allahyari / OncillaAI)",

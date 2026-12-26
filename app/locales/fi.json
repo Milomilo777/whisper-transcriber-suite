@@ -7,6 +7,7 @@
     "status": "machine"
   },
   "messages": {
+    "The disk is full. Progress cannot be saved.": "Levy on täynnä. Edistymistä ei voi tallentaa.",
     "The disk is full.": "Levy on täynnä.",
     "{name}: No progress for {minutes} min. You can cancel this file.": "{name}: Ei edistystä {minutes} minuuttiin. Voit peruuttaa tiedoston käsittelyn.",
     "Powered by tiny-ava (Mehdi Allahyari / OncillaAI)": "Powered by tiny-ava (Mehdi Allahyari / OncillaAI)",

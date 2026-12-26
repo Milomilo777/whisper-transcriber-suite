@@ -1513,6 +1513,7 @@
   "The defaults are back. Click Save to keep them.": "The defaults are back. Click Save to keep them.",
   "The details could not be sent. They will not be retried automatically.": "The details could not be sent. They will not be retried automatically.",
   "The disk is full.": "The disk is full.",
+  "The disk is full. Progress cannot be saved.": "The disk is full. Progress cannot be saved.",
   "The download failed verification. Try another network or host.": "The download failed verification. Try another network or host.",
   "The download finished, but the output file could not be found.": "The download finished, but the output file could not be found.",
   "The downloaded file could not be identified in the folder.": "The downloaded file could not be identified in the folder.",

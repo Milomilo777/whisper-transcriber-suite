@@ -7,6 +7,7 @@
     "status": "machine"
   },
   "messages": {
+    "The disk is full. Progress cannot be saved.": "Diskas pilnas. Nepavyksta išsaugoti eigos.",
     "The disk is full.": "Diskas pilnas.",
     "{name}: No progress for {minutes} min. You can cancel this file.": "{name}: Jau {minutes} min. nėra pažangos. Galite atšaukti šio failo apdorojimą.",
     "Powered by tiny-ava (Mehdi Allahyari / OncillaAI)": "Powered by tiny-ava (Mehdi Allahyari / OncillaAI)",

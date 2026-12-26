@@ -63,6 +63,8 @@ def problem_line(message: str) -> str | None:
     if marked is None or marked.end() == len(text):
         return None
     text = text[marked.end()].upper() + text[marked.end() + 1:]
+    if text.startswith("The disk is full. partial checkpoints disabled for this run after "):
+        text = _("The disk is full. Progress cannot be saved.")
     if saved := re.fullmatch(r"The disk is full\. (.+?) — Recovered exports saved in (.+) \((\d{1,4})\)", text):
         text = _("The disk is full.") + f" {saved[1]} — " + ngettext(
             "Saved {n} output file in {folder}", "Saved {n} output files in {folder}",

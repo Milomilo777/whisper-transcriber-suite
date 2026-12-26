@@ -7,6 +7,7 @@
     "status": "machine"
   },
   "messages": {
+    "The disk is full. Progress cannot be saved.": "ดิสก์เต็ม ไม่สามารถบันทึกความคืบหน้าได้",
     "The disk is full.": "ดิสก์เต็ม",
     "{name}: No progress for {minutes} min. You can cancel this file.": "{name}: ไม่มีความคืบหน้ามา {minutes} นาทีแล้ว คุณยกเลิกการประมวลผลไฟล์นี้ได้",
     "Powered by tiny-ava (Mehdi Allahyari / OncillaAI)": "Powered by tiny-ava (Mehdi Allahyari / OncillaAI)",
