@@ -1,9 +1,12 @@
 """App exit must also protect a completed response with no saved file (no Tk)."""
+from pathlib import Path
+
 import pytest
 import threading
 from core import config,llm
 from app.dialogs import transcript_viewer as tv
 from tests.app.test_ai_worker_startup import viewer
+from tests.app.test_viewer_save_workflows import viewer as save_viewer  # noqa: F401 - file fixture
 from tests.timing import HANG_TIMEOUT
 
 
@@ -235,6 +238,276 @@ def test_actual_app_exit_asks_once_for_unchanged_response_across_both_passes(mon
     with pytest.raises(_ExitReached):
         App.on_exit(app)
     assert asked==[state]
+
+
+@pytest.mark.parametrize("when", ["clean", "live", "export", "unchanged"])
+def test_exit_discard_applies_only_to_the_confirmed_transcript_revision(monkeypatch, when):
+    from app import app as desktop
+
+    state = _memory_viewer()
+    state._ai_pending_result = None
+    state._dirty = when != "clean"
+    first = state.segments
+    applied = [{"start": 0., "end": 1., "text": "می‌روم 中文"}]
+    asked = []
+
+    def ask(show_folder):
+        asked.append(state.segments)
+        return state.segments is first  # discard the old text, cancel for the new one
+
+    def apply_edit(app):
+        state.segments = applied
+        state._dirty = True
+        return True
+
+    state._confirm_exit = ask
+    App, app = _exit_environment(monkeypatch, state)
+    monkeypatch.setattr(desktop, "_dirty_viewers_now", tv.dirty_viewers)
+    if when in ("clean", "live"):
+        monkeypatch.setattr(desktop, "live_save_before_exit", apply_edit)
+    elif when == "export":
+        monkeypatch.setattr(desktop, "_finish_viewer_exports", apply_edit)
+    if when == "unchanged":
+        with pytest.raises(_ExitReached):
+            App.on_exit(app)
+        assert asked == [first]
+    else:
+        App.on_exit(app)
+        assert asked == ([applied] if when == "clean" else [first, applied])
+        assert not app._closing and not app._exit_prompt_open
+        assert state._dirty and state.segments is applied
+
+
+def test_final_viewer_question_cannot_discard_an_edit_in_another_window(monkeypatch):
+    from app import app as desktop
+
+    first, second = _memory_viewer(), _memory_viewer()
+    first._ai_pending_result = second._ai_pending_result = None
+    first._dirty = True
+    App, app = _exit_environment(monkeypatch, first)
+    monkeypatch.setattr(desktop, "_dirty_viewers_now", tv.dirty_viewers)
+    monkeypatch.setattr(tv, "_OPEN_VIEWERS", {"first": first, "second": second})
+    monkeypatch.setattr(desktop, "_finish_viewer_exports", lambda app: setattr(second, "_dirty", True))
+    initial = first.segments
+    asked = []
+
+    def ask_first(show_folder):
+        asked.append(first)
+        return first.segments is initial
+
+    def ask_second(show_folder):
+        asked.append(second)
+        first.segments = [{"start": 0., "end": 1., "text": "مراجعة"}]
+        return True
+
+    first._confirm_exit, second._confirm_exit = ask_first, ask_second
+    App.on_exit(app)
+    assert asked == [first, second, first]
+    assert not app._closing and not app._exit_prompt_open
+
+
+@pytest.mark.parametrize("action", ["close", "exit"])
+@pytest.mark.parametrize("answer", [True, False])
+def test_confirmation_cannot_apply_to_text_changed_inside_its_own_prompt(monkeypatch, action, answer):
+    state = _memory_viewer()
+    state._ai_pending_result = None
+    state._dirty = True
+    state._bring_forward = lambda: None
+    state._find_dialog = state._vlc_bind_id = state.vlc_seek_after = None
+    state.vlc_player = state.vlc_instance = None
+    state._close_sound = lambda: None
+    actions = []
+    state.destroy = lambda: actions.append("destroy")
+    state._save_changes = lambda: actions.append("save")
+    state._confirm_exit = tv.TranscriptViewer._confirm_exit.__get__(state)
+    changed = [{"start": 0., "end": 1., "text": "ภาษาไทย"}]
+    prompts = []
+
+    def edit(*args, **kwargs):
+        prompts.append(kwargs["parent"])
+        state.segments = changed
+        return answer
+
+    monkeypatch.setattr(tv.messagebox, "askyesnocancel", edit)
+    if action == "close":
+        tv.TranscriptViewer._on_close(state)
+    else:
+        monkeypatch.setattr(tv, "_OPEN_VIEWERS", {"edited": state})
+        assert not tv.confirm_unsaved_before_exit()
+    assert prompts == [state] and not actions and state._dirty and not state._closing
+    assert state.segments is changed
+
+
+@pytest.mark.parametrize("prompt", ["siblings", "overwrite", "both"])
+@pytest.mark.parametrize("replacement", [None, "می‌نویسم", "مراجعة", "修改", "แก้ไข", "Sửa lại"])
+def test_save_question_covers_only_the_revision_that_opened_it(save_viewer, monkeypatch, prompt, replacement):
+    state = save_viewer
+    path = Path(state.json_path)
+    state._confirm_legacy_exports = prompt != "overwrite"
+    state._output_paths = None
+    if prompt != "siblings":
+        path.write_bytes(b'[{"start": 0, "end": 1, "text": "External edit"}]')
+    original = path.read_bytes()
+    subtitle = path.with_suffix(".srt").read_bytes()
+    state._apply_cue_text(0, "می‌خوانم", "Edit cue")
+    asked = []
+
+    def approve(title, *args, **kwargs):
+        asked.append(title)
+        if replacement and len(asked) == (2 if prompt == "both" else 1):
+            state._apply_cue_text(0, replacement, "Edit cue")
+        return True
+
+    monkeypatch.setattr(tv.messagebox, "askyesno", approve)
+    state._save_changes()
+    assert state._export_idle.wait(HANG_TIMEOUT)
+    assert len(asked) == (2 if prompt == "both" else 1)
+    if replacement:
+        assert state._dirty and state.segments[0]["text"] == replacement
+        assert state._output_paths is None
+        assert path.read_bytes() == original
+        assert path.with_suffix(".srt").read_bytes() == subtitle
+    else:
+        assert not state._dirty and "می‌خوانم" in path.read_text(encoding="utf-8")
+        if prompt != "overwrite":
+            assert "می‌خوانم" in path.with_suffix(".srt").read_text(encoding="utf-8")
+
+
+def test_live_save_exception_keeps_the_app_open(monkeypatch):
+    state = _memory_viewer()
+    state._ai_pending_result = None
+
+    def refuse(app):
+        raise OSError("Cannot save the live recording")
+
+    App, app = _exit_environment(monkeypatch, state, live=refuse)
+    App.on_exit(app)
+    assert not app._closing and not app._exit_prompt_open and not app._exit_from_tray
+
+
+@pytest.mark.parametrize("choice", ["discard", "save", "edit-again", "warning"])
+def test_exit_waits_for_exports_started_in_the_last_question(save_viewer, monkeypatch, choice):
+    from app import app as desktop
+
+    state = save_viewer
+    state._dirty = False
+    state.winfo_exists = lambda: True
+    state._bring_forward = lambda: None
+    other = _memory_viewer()
+    other._ai_pending_result = None
+    other._dirty = True
+    questions = []
+    waits = []
+
+    def discard_other(show_folder):
+        questions.append(other)
+        return True
+
+    def answer(*args, **kwargs):
+        questions.append(state)
+        if len(waits) > 1:
+            return None
+        return choice != "discard"
+
+    def wait(app):
+        waits.append(state.segments)
+        if len(waits) == 1:
+            state._apply_cue_text(0, "می‌روم", "Edit cue")
+            if choice == "warning":
+                # The wait ended, but its timeout warning still runs Tk.
+                state._save_changes()
+        elif len(waits) == 2 and choice == "edit-again":
+            state._apply_cue_text(0, "می‌مانم", "Edit cue")
+
+    other._confirm_exit = discard_other
+    App, app = _exit_environment(monkeypatch, state)
+    monkeypatch.setattr(tv, "_OPEN_VIEWERS", {"other": other, "late": state})
+    monkeypatch.setattr(tv.messagebox, "askyesnocancel", answer)
+    monkeypatch.setattr(desktop, "_dirty_viewers_now", tv.dirty_viewers)
+    monkeypatch.setattr(desktop, "_finish_viewer_exports", wait)
+    if choice == "edit-again":
+        App.on_exit(app)
+        assert not app._closing and not app._exit_prompt_open
+        assert state._dirty and state.segments[0]["text"] == "می‌مانم"
+        assert questions == [other, state, state]
+    else:
+        with pytest.raises(_ExitReached):
+            App.on_exit(app)
+        assert questions == ([other] if choice == "warning" else [other, state])
+    assert len(waits) == (1 if choice == "discard" else 2)
+    if choice != "discard":
+        assert state._export_idle.wait(HANG_TIMEOUT)
+        assert "می‌روم" in Path(state.json_path).with_suffix(".srt").read_text(encoding="utf-8")
+
+
+@pytest.mark.parametrize("clip", [False, True])
+def test_exit_waits_for_a_clip_started_during_discard_but_not_a_probe(save_viewer, monkeypatch, tmp_path, clip):
+    from types import SimpleNamespace
+    from app import app as desktop
+
+    state = save_viewer
+    state._dirty = False
+    state._file_jobs = 0
+    state.master = SimpleNamespace(after=state.after)
+    state.winfo_exists = lambda: True
+    state._bring_forward = lambda: None
+    App, app = _exit_environment(monkeypatch, state)
+    path = str(tmp_path / "بخشی‌از گفتگو.mp3") if clip else ""
+    name = "viewer-clip" if clip else "viewer-clip-probe"
+    waits = []
+    started = []
+
+    def answer(*args, **kwargs):
+        state._run_file_job(lambda: None, name, lambda: None, path)
+        return False  # Discard transcript changes only.
+
+    def wait(app):
+        waits.append(tv.unfinished_files())
+        if len(waits) == 1:
+            state._apply_cue_text(0, "بخشی از گفتگو", "Edit cue")
+
+    monkeypatch.setattr(tv, "_FILE_JOBS", [])
+    monkeypatch.setattr(tv, "_start_export_thread", lambda run, name: started.append(name))
+    monkeypatch.setattr(tv.messagebox, "askyesnocancel", answer)
+    monkeypatch.setattr(desktop, "_dirty_viewers_now", tv.dirty_viewers)
+    monkeypatch.setattr(desktop, "_finish_viewer_exports", wait)
+    with pytest.raises(_ExitReached):
+        App.on_exit(app)
+    assert started == [name] and state._dirty
+    assert waits == ([[], [path]] if clip else [[]])
+
+
+def test_undo_after_a_later_save_needs_its_own_exit_decision(save_viewer, monkeypatch):
+    from app import app as desktop
+
+    state = save_viewer
+    state._dirty = False
+    state.winfo_exists = lambda: True
+    state._bring_forward = lambda: None
+    state._apply_cue_text(0, "السابق", "Edit cue")
+    App, app = _exit_environment(monkeypatch, state)
+    choices = iter([False, True, None])
+    asked = []
+    waits = []
+
+    def answer(*args, **kwargs):
+        asked.append(state.segments[0]["text"])
+        return next(choices)
+
+    def wait(app):
+        waits.append(state.segments)
+        if len(waits) == 1:
+            state._apply_cue_text(0, "التالي", "Edit cue")
+        elif len(waits) == 2:
+            state._undo_edit()
+
+    monkeypatch.setattr(tv.messagebox, "askyesnocancel", answer)
+    monkeypatch.setattr(desktop, "_dirty_viewers_now", tv.dirty_viewers)
+    monkeypatch.setattr(desktop, "_finish_viewer_exports", wait)
+    App.on_exit(app)
+    assert asked == ["السابق", "التالي", "السابق"]
+    assert not app._closing and state._dirty and state.segments is waits[0]
+    assert "التالي" in Path(state.json_path).read_text(encoding="utf-8")
 
 
 def test_cancelled_exit_does_not_approve_discard_for_a_later_attempt(monkeypatch):

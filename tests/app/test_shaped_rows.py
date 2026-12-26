@@ -249,6 +249,31 @@ def test_another_width_or_font_lays_the_same_text_out_again(root) -> None:
     assert top >= 0
 
 
+@pytest.mark.parametrize("tail", ["می‌روم", "السلام عليكم", "你好"])
+@pytest.mark.parametrize("pinned", [True, False])
+def test_shallow_caption_keeps_the_readers_position_and_selection(root, tail, pinned):
+    text = "\n".join([PERSIAN[0]] * 12 + [tail])
+    box, rows = _box(root, text)
+    # In a shallow pane the last character can be visible while part of its row is hidden.
+    edge = sum(box.winfo_pixels(box.cget(k)) for k in ("borderwidth", "highlightthickness", "pady"))
+    height = 2 * edge + tkfont.Font(root=root, font=box.cget("font")).metrics("linespace") // 2
+    root.geometry(f"420x{height}")
+    _wait_for_rows(root, rows)
+    rows.select(len(text) - len(tail), len(text))
+    box.yview_moveto(1.0 if pinned else 0.3)
+    _wait_for_rows(root, rows)
+    assert rows._at_end == pinned
+    top = rows.top()
+    root.geometry(f"310x{height}")
+    _wait_for_rows(root, rows)
+    assert rows.selected_text() == tail and box.tag_ranges("sel")
+    if pinned:
+        assert box.yview()[1] == 1.0
+    else:
+        assert box.yview()[1] < 0.99
+        assert rows._line_of(top) == rows._line_of(rows.top())
+
+
 def test_a_box_at_its_end_stays_there_when_the_rows_change(root) -> None:
     text = "\n".join(PERSIAN * 8)
     box, rows = _box(root, text)

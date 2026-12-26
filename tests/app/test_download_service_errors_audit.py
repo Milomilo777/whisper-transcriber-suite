@@ -61,7 +61,7 @@ def run_test_case(monkeypatch, tmp_path, service, fake_app, case_script_content)
 
     monkeypatch.setattr(service, "build_download_command", fake_build_command)
 
-    task = FakeTask()
+    task = FakeTask(folder=str(tmp_path))
     service._media_phase(task)
 
     events = []
