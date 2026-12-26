@@ -133,7 +133,7 @@ def ask_options(
         def estimate(source: str) -> None:
             nonlocal size, known
             seconds = page_audio.recording_seconds(source)
-            known = seconds > 0
+            known = page_audio.covers_recording(segments, seconds)
             markup = 12000 + sum(
                 170 + len(str(s.get("text", "")).encode("utf8", "replace"))
                 + (60 * len(s["words"]) if isinstance(s.get("words"), list) else 0)
@@ -326,7 +326,11 @@ def save_shareable_page(
     )
     if not path:
         return None
-    create_only = not os.path.lexists(path)
+    # The chooser confirmed this version only, including for a later fallback.
+    try:
+        confirmed = os.lstat(path)
+    except OSError:
+        confirmed = None  # Unconfirmed paths must still be created exclusively.
     # "All files" lets any name through: never replace the transcript or the media.
     # Ask the filesystem (os.path.normcase folds no case on macOS, whose volumes do).
     if any(same_file(path, p, protect_existing=True) for p in (json_path, media, original_media) if p):
@@ -334,7 +338,7 @@ def save_shareable_page(
                                                      "transcript or media file itself."),
                              parent=master)  # type: ignore[arg-type]
         return None
-    if embed and (not create_only or not os.path.isdir(os.path.dirname(os.path.abspath(path)))):
+    if embed and not os.path.isdir(os.path.dirname(os.path.abspath(path))):
         messagebox.showerror(translate(BUTTON_TEXT), _("Choose a new file name in an existing folder."),
                              parent=master)  # type: ignore[arg-type]
         return None
@@ -343,7 +347,7 @@ def save_shareable_page(
         return html_transcript.write_page(
             segments, media or "", out_path=path, chapters=chapters, language=language,
             footer=footer, title=os.path.splitext(os.path.basename(path))[0],
-            create_only=create_only or embed, **options,
+            create_only=confirmed is None, confirmed=confirmed, **options,
         )
 
     try:

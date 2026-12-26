@@ -44,6 +44,11 @@ def test_cancel_text_only_fallback_after_staging(tmp_path):
     ht.write_page(ROWS, "", out_path=str(target), audio="none", create_only=True,
                   cancel_check=lambda: False)
     assert target.is_file()
+    confirmed = target.lstat()
+    with pytest.raises(burn_subs.BurnCancelled):
+        ht.write_page(ROWS, "", out_path=str(target), audio="none", confirmed=confirmed,
+                      cancel_check=ht._replace_lock.locked)
+    assert ht.os.path.samestat(confirmed, target.lstat())
 
 
 def test_embedded_page_contains_only_the_selected_audio(source, tmp_path):
@@ -67,6 +72,59 @@ def test_embedded_page_contains_only_the_selected_audio(source, tmp_path):
     assert progress[-1] == 100 and sorted(progress) == progress
     linked = ht.build_page(ROWS, audio_href="movie.mka")
     assert "media-src 'self' file:;" in linked and "media-src data:" not in linked
+
+
+@pytest.mark.parametrize("mode", ["linked", "embedded", "none"])
+@pytest.mark.parametrize("change", ["unchanged", "edited", "appeared", "during"])
+def test_chooser_replaces_only_the_confirmed_page(source, tmp_path, monkeypatch, mode, change):
+    from app.dialogs import share_page as sp
+
+    out, errors = tmp_path / "سلام.html", []
+    if change != "appeared":
+        out.write_bytes(b"old")
+    monkeypatch.setattr(sp, "ask_options", lambda *a, **k: ("save", False, mode != "linked"))
+    monkeypatch.setattr(sp.filedialog, "asksaveasfilename", lambda **k: str(out))
+    monkeypatch.setattr(sp.messagebox, "showerror", lambda *a, **k: errors.append(a))
+    monkeypatch.setattr(sp, "notify", lambda *a: None)
+    monkeypatch.setattr(sp, "_save_with_sound", lambda master, save: save(audio=mode))
+    module, name = (convert, "_stage_output_chunks") if change == "during" else (ht, "write_page")
+    original = getattr(module, name)
+
+    def collide(*args, **kwargs):
+        if change != "unchanged":
+            out.write_bytes(b"another editor")
+        return original(*args, **kwargs)
+
+    monkeypatch.setattr(module, name, collide)
+    result = sp.save_shareable_page(None, segments=ROWS, media_path=str(source), json_path=str(tmp_path / "t.json"))
+    assert list(tmp_path.iterdir()) == [out]
+    if change == "unchanged":
+        assert result == str(out) and not errors
+        page = out.read_text("utf-8")
+        assert ("<audio " in page) == (mode != "none")
+        assert ('src="data:audio/mpeg;base64,' in page) == (mode == "embedded")
+    else:
+        assert result is None and errors and out.read_bytes() == b"another editor"
+
+
+def test_two_saves_confirming_the_same_version_cannot_both_replace_it(tmp_path, monkeypatch):
+    from concurrent.futures import ThreadPoolExecutor
+    from contextlib import suppress
+
+    out = tmp_path / "page.html"
+    out.write_bytes(b"old")
+    confirmed, replace = out.lstat(), ht.os.replace
+    race = threading.Barrier(2)
+
+    def publish(*args):
+        with suppress(threading.BrokenBarrierError):
+            race.wait(timeout=1)
+        replace(*args)
+
+    monkeypatch.setattr(ht.os, "replace", publish)
+    with ThreadPoolExecutor(2) as pool:
+        jobs = [pool.submit(ht.write_page, ROWS, "", out_path=str(out), confirmed=confirmed) for _ in range(2)]
+    assert {type(j.exception()) for j in jobs} == {type(None), FileExistsError}
 
 
 @pytest.mark.parametrize("stage", ["cancel", "flush", "race", "taken"])

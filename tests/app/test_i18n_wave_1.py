@@ -255,7 +255,7 @@ def tk_states(root: Any, mp: pytest.MonkeyPatch, tmp_path: Path) -> States:
     sp.ask_options(root, media_path=str(media), segments=segments)
     mp.setattr(sp.page_audio, "recording_seconds", lambda _path: 60)
     _modal(root, mp, states, "share_options_embedded")
-    sp.ask_options(root, media_path=str(media), segments=segments)
+    sp.ask_options(root, media_path=str(media), segments=[dict(segments[0], end=60)])
     _modal(root, mp, states, "share_options_no_media")
     sp.ask_options(root, media_path=None, segments=segments)
     sp.save_shareable_page(root, segments=[{"text": " "}], media_path=None, json_path="x.json")

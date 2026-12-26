@@ -18,6 +18,18 @@ def duration(segments: list[dict]) -> float:
     return max((coerce_seconds(s.get("end"), 0) for s in segments if isinstance(s, dict)), default=0)
 
 
+def covers_recording(segments: list[dict], seconds: float) -> bool:
+    """Only default to sound when timed text covers the whole recording."""
+    covered = 0.0
+    for row in segments:
+        if not isinstance(row, dict) or not str(row.get("text") or "").strip():
+            continue
+        if not 0 <= coerce_seconds(row.get("start"), -1) <= covered:
+            return False
+        covered = max(covered, coerce_seconds(row.get("end")))
+    return 0 < seconds <= covered
+
+
 def recording_seconds(source: str) -> float:
     """Read the entire recording's duration, even for a partial transcript."""
     from . import media_audio
@@ -52,6 +64,7 @@ def _track(segments: list[dict]) -> int | None:
 def write(
     segments: list[dict], source: str, target: str, page: str, repaired: bool,
     progress_cb: Callable[[float], None] | None, cancel_check: Callable[[], bool] | None,
+    install: Callable[[str], bool],
 ) -> None:
     """Encode in scratch, then stream into the real player attribute, never a text marker."""
     from . import _checkpoint, burn_subs, clip_export, convert, storage
@@ -62,8 +75,6 @@ def write(
     before, marker, after = page.partition(f' src="{PREFIX}"')
     if not marker or not segments:
         raise ValueError("No player or transcript to embed.")
-    if os.path.lexists(target):
-        raise FileExistsError(target)
     if not os.path.isfile(source):
         raise FileNotFoundError(source)
     head = (before + marker[:-1]).encode("utf-8")
@@ -117,7 +128,7 @@ def write(
         moved = False
         try:
             publish()
-            moved = convert._install_new_output(staged, target)
+            moved = install(staged)
         finally:
             if not moved:
                 convert._remove_staging(staged)
