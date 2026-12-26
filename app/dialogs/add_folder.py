@@ -261,7 +261,7 @@ def add_folder(app: Any, folders: list[str], *, dropped: bool = False,
         simple = not (result.done or result.nested or result.capped or result.history_failed or result.unavailable)
         submitted = choices._replace(template=config["output_filename_template"]) if choices else None
         if window is None and config.get("transcribe_backend") == app.app_config.get("transcribe_backend"):
-            if len(result.files) == 1 and not result.capped:
+            if len(result.files) == 1 and not (result.capped or result.unavailable):
                 from app.app import _pick_dropped_file
 
                 if current():
