@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>io.github.Milomilo777.WhisperTranscriberSuite</id>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>BSD-3-Clause</project_license>
+  <name>Whisper Transcriber Suite</name>
+  <summary>Transcribe audio and video locally and edit subtitles</summary>
+  <description>
+    <p>Turn recordings into text and timed subtitles using Whisper on your computer.
+    Review the transcript alongside the recording and export the result in several formats.</p>
+  </description>
+  <launchable type="desktop-id">io.github.Milomilo777.WhisperTranscriberSuite.desktop</launchable>
+  <url type="homepage">https://github.com/Milomilo777/whisper-transcriber-suite</url>
+  <url type="bugtracker">https://github.com/Milomilo777/whisper-transcriber-suite/issues</url>
+  <categories>
+    <category>AudioVideo</category>
+    <category>Audio</category>
+  </categories>
+</component>

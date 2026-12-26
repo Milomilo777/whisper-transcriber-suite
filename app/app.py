@@ -11587,6 +11587,11 @@ class App(tk.Tk):
         running task can be a long transcription, not something to
         drop with zero recovery on one stray tap.
         """
+        # Aqua gives focus back to the main window after a caption drag.
+        captions = _inst_attr(self, "_live_captions")
+        if sys.platform == "darwin" and captions is not None and captions.escape_pending:
+            captions.close()
+            return
         for t in self.queue:
             if t.status == "running":
                 if messagebox.askyesno(
