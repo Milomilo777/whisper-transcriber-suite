@@ -653,3 +653,148 @@ def test_bad_worker_output_never_published(tmp_path, monkeypatch, no_demucs):
     logs = []
     assert separator.separate_vocals(source, log=logs.append) == source
     assert "damaged result" in logs[-1] and not list(separator.cache_dir().glob("*.wav"))
+
+
+# Selective music reduction
+def _marked(rows, median=-20):
+    return list(vs._coverage(iter(rows), median))
+
+
+def test_ratio_and_hysteresis():
+    def spans(db, active=False):
+        return vs._covered(db, -20, -20, -20, -20, 3, active)
+
+    assert not spans(-3.1) and spans(-2.9)
+    assert spans(-5.9, True) and not spans(-6.1, True)
+    assert not spans(-4) and spans(-4, True)
+
+
+def test_keep_music_in_a_pause_but_not_silence():
+    assert vs._covered(-10, -56, -20, -20, -20, 3, False)
+    assert not vs._covered(-10, -54, -20, -20, -20, 3, False)
+    assert not vs._covered(0, -80, -80, -80, -20, 3, False)
+
+
+def test_reject_steady_noise_and_quiet_gaps():
+    assert not vs._covered(10, -30, -20, -20, -20, 1.6, False)
+    assert not vs._covered(10, -30, -20, -20, -20, 1.1, True)
+    assert vs._covered(10, -30, -20, -20, -20, 1.3, True)
+    assert not vs._covered(10, -40, -24, -20, -20, 3, False)
+    assert vs._covered(10, -40, -24, -20, -20, 3, True)
+
+
+def test_smoothed_power_uses_two_neighbours_each_side():
+    rows = [(0.08, 0.001, 3)] * 5
+    rows[2] = (0.01, 0.13, 3)
+    assert not _marked(rows)[2]
+    rows[0] = rows[4] = rows[2]
+    assert _marked(rows)[2]
+
+
+@pytest.mark.parametrize("bits,expected", [
+    ("0110", "0000"), ("01110", "01110"), ("1110111", "1111111"),
+    ("11100111", "11100111"), ("111", "111"), ("11", "00"),
+])
+def test_duration_and_gaps(bits, expected):
+    flags = (c == "1" for c in bits)
+    assert list(vs._sustained(flags, len(bits) * 16000)) == [c == "1" for c in expected]
+
+
+def test_short_tail_does_not_round_up():
+    assert list(vs._sustained(iter([True] * 3), 47999)) == [False] * 3
+    assert list(vs._sustained(iter([False, True, True, True]), 63999)) == [False] * 4
+    assert list(vs._sustained(iter([True] * 4), 48001)) == [True] * 4
+
+
+def test_same_clock_fades_preserve_common_signal():
+    a = np.sin(np.arange(16000) * 0.12).astype("f")
+    assert np.allclose(vs._blend(a, a, True, True), a)
+    out = vs._blend(np.ones(16000), np.zeros(16000), True, True)
+    assert out[0] == 0 and out[-1] < 1e-5 and out[4000] == 1
+    assert out[2000] == pytest.approx(.5)
+    assert np.max(np.abs(np.diff(out))) < 0.0004
+    assert vs._blend(np.ones(7), np.zeros(7), True, False)[0] == 0
+
+
+def test_selective_worker_keeps_exact_samples(tmp_path):
+    src, stem, out = [tmp_path / (name + ".wav") for name in ("صدا‌中文", "เสียง", "Việt")]
+    n = 12 * 16000 + 23
+    t = np.arange(n) / 16000
+    v = 0.05 * np.sin(2 * np.pi * 250 * t)
+    x = v.copy()
+    music = 0.2 * np.sin(2 * np.pi * 440 * t) * (1 + 0.8 * np.sin(2 * np.pi * 4 * t))
+    x[64000:128000] += music[64000:128000]
+    for path, a in ((src, x), (stem, v)):
+        with wave.open(str(path), "wb") as w:
+            w.setparams((1, 2, 16000, 0, "NONE", ""))
+            w.writeframes((a * 32767).astype("<i2").tobytes())
+    assert vs._select(str(src), stem, out) == (64000, n)
+    with wave.open(str(out)) as w:
+        assert w.getnframes() == n
+        y = np.frombuffer(w.readframes(n), "<i2")
+    assert np.array_equal(y[:60000], (x[:60000] * 32767).astype("<i2"))
+    assert np.array_equal(y[64000:128000], (v[64000:128000] * 32767).astype("<i2"))
+    assert vs._select(str(src), src, out) == (0, n)
+
+
+def test_no_coverage_returns_source_without_cache(tmp_path, monkeypatch, no_demucs):
+    source = str(_wav(tmp_path / "plain.wav"))
+    _worker(monkeypatch, 'print(json.dumps({"level_db":-1,"cleaned":0,"total":16000}))')
+    logs = []
+    assert separator.separate_vocals(source, log=logs.append) == source
+    assert any("0.0 of 1.0" in line for line in logs)
+    assert not any("WARN" in line for line in logs)
+    assert not list(separator.cache_dir().rglob("*.wav"))
+
+
+def test_supersede_full_stem_revision():
+    assert separator.RENDER_REVISION != "speech-clock-1"
+
+
+@pytest.mark.parametrize("gap", [1, 2, 3, 4])
+def test_clear_gap_inside_loud_music(gap):
+    loud = [(.01, .1, 4)] * 6
+    rows = loud + [(.01, .00001, 2)] * gap + loud
+    assert list(vs._sustained(iter(_marked(rows)), len(rows) * 16000)) == [True] * 6 + [gap == 1] * gap + [True] * 6
+
+
+def test_silent_stem_cannot_replace_speech(tmp_path):
+    source = _wav(tmp_path / "voice.wav", seconds=5, rate=16000)
+    silent = _wav(tmp_path / "silent.wav", seconds=5, rate=16000, level=0)
+    with pytest.raises(vs.NoVoiceFound):
+        vs._select(str(source), silent, tmp_path / "result.wav")
+
+
+def test_cancel_while_selecting(tmp_path, monkeypatch):
+    source = _wav(tmp_path / "voice.wav", seconds=5, rate=16000)
+    monkeypatch.setattr(vs, "_job_cancelled", lambda: lambda: True)
+    with pytest.raises(AudioPreparationCancelled):
+        vs._select(str(source), source, tmp_path / "result.wav")
+
+
+def test_stationary_fan_gap_between_music():
+    loud = [(.01, .1, 4)] * 6
+    rows = loud + [(.01, .001, 1)] * 3 + loud
+    assert _marked(rows) == [True] * 6 + [False] * 3 + [True] * 6
+
+
+def test_demucs_clear_recording_needs_no_second_model(tmp_path, monkeypatch, no_demucs):
+    source = str(_wav(tmp_path / "clear.wav", seconds=4, rate=16000))
+    monkeypatch.setattr(separator, "is_available", lambda: True)
+    monkeypatch.setattr(vs, "split", lambda *a, **kw: pytest.fail("unexpected second model"))
+
+    def run(cmd, **kwargs):
+        directory = Path(cmd[cmd.index("-o") + 1])
+        (directory / "vocals.wav").write_bytes(Path(source).read_bytes())
+
+    monkeypatch.setattr(separator.subprocess, "run", run)
+    logs = []
+    assert separator.separate_vocals(source, log=logs.append) == source
+    assert any("0.0 of 4.0" in line for line in logs)
+
+
+def test_short_stem_cannot_cut_the_recording(tmp_path):
+    src = _wav(tmp_path / "full.wav", seconds=4.1, rate=16000)
+    stem = _wav(tmp_path / "short.wav", seconds=4, rate=16000)
+    with pytest.raises(RuntimeError, match="length"):
+        vs._select(str(src), stem, tmp_path / "result.wav")

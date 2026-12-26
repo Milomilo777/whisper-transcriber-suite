@@ -278,6 +278,8 @@ def end_process(code: int = 0) -> None:
     Call it only after the app's orderly teardown. Never use it to hide a crash: an
     exception must propagate so ``sys.excepthook`` (``app.crash_report``) sees it.
     """
+    if reader := sys.modules.get("core.reread"):
+        reader.stop_worker()
     blockers = _blocking_threads()
     if blockers:
         logger.info(

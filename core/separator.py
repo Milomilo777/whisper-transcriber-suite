@@ -48,7 +48,7 @@ logger = logging.getLogger(__name__)
 
 
 DEFAULT_MODEL = "htdemucs"
-RENDER_REVISION = "speech-clock-1"
+RENDER_REVISION = "music-parts-2"
 
 #: A vocals stem at or below this many bytes cannot be a usable render
 #: (demucs wrote nothing, the disk filled up, ...).  Used both when
@@ -215,7 +215,7 @@ def separate_vocals(
     enabled: bool = True,
     log: Callable[[str], None] | None = None,
 ) -> str:
-    """Return path to a vocals-only WAV for the input.
+    """Return a WAV with music reduced where it covers speech, or the original path.
 
     Behaviour matrix:
       * ``enabled=False``                       → return ``audio_path``
@@ -236,6 +236,8 @@ def separate_vocals(
                 if result != audio_path:
                     retain_audio(result)
                     return result
+            except vocal_split.NothingCovered:
+                return audio_path
             except Exception as error:  # noqa: BLE001
                 if not job_cancelled.get()():
                     logger.warning("Demucs failed (%s)", type(error).__name__)
@@ -246,6 +248,8 @@ def separate_vocals(
         if result != audio_path:
             retain_audio(result)
         return result
+    except vocal_split.NothingCovered:
+        return audio_path
     except Exception as error:  # noqa: BLE001
         if not job_cancelled.get()():
             # Native diagnostics and subprocess exceptions can include the entire command.
@@ -445,3 +449,12 @@ def _run_demucs_cli(
     # separations on slow CPUs.
     with liveness_tick(log, "Demucs separation"):
         subprocess.run(cmd, **kwargs)  # type: ignore[arg-type]
+        stem = _find_vocals_in(out_dir)
+        if stem is None:
+            return  # The caller handles a missing output for both backends.
+        if not _cache_hit(stem):
+            raise RuntimeError("damaged result")
+        selected = out_dir / "selected.wav"
+        cleaned, total = vocal_split._select(audio_path, stem, selected)
+        vocal_split.coverage_log(cleaned, total, log)
+        os.replace(selected, stem)

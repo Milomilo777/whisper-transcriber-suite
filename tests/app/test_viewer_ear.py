@@ -307,12 +307,22 @@ def _finish_check(viewer, watch):
         time.sleep(.005)
 
 
+def _stage_recovery(viewer, monkeypatch, lines, typing=None):
+    store = tv.viewer_recovery.Recovery(viewer.json_path, viewer._disk_stamp)
+    store.submit(lines, typing)
+    assert store.idle.wait(5)
+    monkeypatch.setattr(tv.viewer_recovery, "pid_alive", lambda pid: False)
+    watch = viewer._recovery
+    watch.found = watch.store.read()
+    assert watch.found == (lines, typing)
+
+
 @pytest.mark.parametrize("when", ["before", "during", "edit", "decline_after_edit"])
 def test_stale_recovery_never_replaces_another_revision(viewer, monkeypatch, when):
     watch = viewer._recovery
     assert watch.ready.wait(4)
     viewer.after_cancel(watch.timer)
-    watch.found = ([{"text": "obsolete"}], None)
+    _stage_recovery(viewer, monkeypatch, [{"text": "obsolete"}])
     source = Path(viewer.json_path)
     original = source.stat()
     checks = []
@@ -348,7 +358,7 @@ def test_recovered_typing_is_not_saved_on_open(viewer, monkeypatch):
     watch = viewer._recovery
     assert watch.ready.wait(4)
     viewer.after_cancel(watch.timer)
-    watch.found = ([dict(viewer.segments[0], text="kept"), viewer.segments[1]], (1, "第二章"))
+    _stage_recovery(viewer, monkeypatch, [dict(viewer.segments[0], text="kept"), viewer.segments[1]], (1, "第二章"))
     monkeypatch.setattr(viewer_recovery.messagebox, "askyesno", lambda *a, **kw: True)
     _finish_check(viewer, watch)
     assert viewer._dirty and viewer._ear.draft() == (1, "第二章")
@@ -414,3 +424,191 @@ def test_ear_pauses_at_end_without_pending_timer(viewer, monkeypatch):
     ear.after_cancel(ear.timer)
     ear.check()
     assert ear.timer is None and viewer._toggle_play.call_count == 2
+
+
+def test_ear_menu_is_available_from_reading_and_never_duplicated(viewer):
+    viewer.media_path = "talk.wav"
+    viewer._reading_enabled.set(True)
+    viewer._toggle_reading()
+    viewer._refresh_history_menu()
+    viewer._refresh_history_menu()
+    menu = viewer._edit_menu
+    entries = [i for i in range(menu.index("end") + 1)
+               if menu.type(i) == "command" and menu.entrycget(i, "label") == "Correct by ear"]
+    assert len(entries) == 1
+    menu.invoke(entries[0])
+    assert viewer._ear.index == 0
+    viewer._ear.close()
+    viewer.media_path = None
+    viewer._refresh_history_menu()
+    assert menu.entrycget(entries[0], "state") == "disabled"
+
+
+def test_compact_transport_keeps_play_speed_and_external_action(viewer):
+    from tkinter import ttk
+
+    controls = viewer.play_btn.master
+    buttons = controls.winfo_children()
+    more = next(b for b in buttons if isinstance(b, ttk.Menubutton))
+    menu = viewer.nametowidget(more.cget("menu"))
+    labels = [menu.entrycget(i, "label") for i in range(menu.index("end") + 1)]
+    assert "Open in system player" in labels
+    assert any("Restart" in text for text in labels)
+    assert viewer._speed_box in buttons and len(buttons) == 3
+
+
+@pytest.mark.parametrize("first,old,new", [(True, 330, 480), (False, 630, 480), (True, 580, None)])
+def test_transcript_starts_with_room_for_its_actions(first, old, new):
+    body = Mock()
+    body.winfo_width.return_value = 960
+    body.panes.return_value = ["text", "media"] if first else ["media", "text"]
+    body.sashpos.return_value = old
+    tv.TranscriptViewer._give_transcript_room(body, "text")
+    assert body.sashpos.call_args.args == ((0, new) if new else (0,))
+
+
+def test_narrow_viewer_uses_short_tabs_and_restores_full_labels(viewer):
+    book = viewer._right_notebook
+    viewer._fit_panel_titles(340)
+    assert [book.tab(tab, "text") for tab in book.tabs()] == ["Media", "Chapters", "AI", "Quality"]
+    viewer._fit_panel_titles(900)
+    assert [book.tab(tab, "text") for tab in book.tabs()] == ["Media", "Chapters", "AI Tools", "Subtitle Quality"]
+
+
+@pytest.mark.parametrize("platform,key", [("darwin", "Return"), ("win32", "Enter")])
+def test_ear_buttons_have_a_separate_counter_and_native_hint(viewer, monkeypatch, platform, key):
+    from tkinter import ttk
+    monkeypatch.setattr("sys.platform", platform)
+    viewer._correct_by_ear(0)
+    ear = viewer._ear
+    controls = [w for w in ear.winfo_children() if isinstance(w, ttk.Frame)
+                and any(isinstance(b, ttk.Button) for b in w.winfo_children())]
+    assert ear.counter.master not in controls
+    assert any(isinstance(w, ttk.Label) and str(w.cget("text")).startswith(key)
+               for w in ear.counter.master.winfo_children())
+
+
+def test_first_mirrored_cue_list_fits_at_high_dpi(viewer):
+    # Tk may keep the initial widths when the list is mapped after the reading pane.
+    from app.dpi import px
+    assert viewer.tree.winfo_reqwidth() <= px(300)
+    assert int(viewer.tree.column("speaker", "width")) >= px(125)
+
+
+def test_device_decoder_and_stopped_player_have_distinct_advice(viewer):
+    viewer._sound = Mock(state="Error", length=0)
+    viewer.vlc_player = viewer._sound
+    viewer._vlc_note = tk.Label(viewer)
+    for error, text in [("device", "Check the sound output and press Play again."),
+                        ("decode", "Could not play this recording."),
+                        ("worker", "The player stopped. Press Play to try again.")]:
+        viewer._sound.child.error = error
+        viewer._update_position()
+        assert viewer._vlc_note.cget("text") == text
+
+
+def test_linux_vlc_close_keeps_canvas_until_stalled_output_releases(viewer, monkeypatch):
+    import threading
+
+    monkeypatch.setattr("sys.platform", "linux")
+    unblock = threading.Event()
+    entered = threading.Event()
+    calls = []
+    player = viewer.vlc_player = Mock()
+    viewer.vlc_instance = Mock()
+    viewer.media_path = "گفت‌وگو.wav"
+
+    def stop():
+        calls.append(("stop", threading.current_thread() is threading.main_thread()))
+        entered.set()
+        unblock.wait(2)
+
+    player.stop.side_effect = stop
+    player.release.side_effect = lambda: calls.append(("player", False))
+    viewer.vlc_instance.release.side_effect = lambda: calls.append(("instance", False))
+    try:
+        viewer._on_close()
+        assert entered.wait(2)
+        viewer.master.update()
+        assert calls == [("stop", False)]
+        assert viewer.winfo_exists() and not viewer.winfo_ismapped()
+        assert tv._OPEN_VIEWERS.get(viewer._registry_key) is not viewer
+        viewer._on_close()
+    finally:
+        unblock.set()
+    end = time.monotonic() + 3
+    while viewer.winfo_exists() and time.monotonic() < end:
+        viewer.master.update()
+        time.sleep(.01)
+    assert not viewer.winfo_exists()
+    assert calls == [("stop", False), ("player", False), ("instance", False)]
+
+
+@pytest.mark.parametrize("mode", ["all", "current"])
+@pytest.mark.parametrize("word,replacement", [("LLMs", "LLM"), ("می‌روم", "می‌رویم"), ("中文", "中文本")])
+def test_rejected_replacement_neither_persists_nor_claims_success(viewer, monkeypatch, mode, word, replacement):
+    viewer.segments[0]["text"] = word
+    viewer.segments[1]["text"] = word
+    viewer._populate_listbox()
+    viewer._correct_by_ear(0)
+    viewer._ear.box.insert("end", "!")
+    monkeypatch.setattr(viewer, "_keep_open_for_cue_draft", lambda: True)
+    report = Mock()
+    monkeypatch.setattr(tv.messagebox, "showinfo", report)
+    dialog = tv.FindReplaceDialog(viewer)
+    dialog.find_var.set(word)
+    dialog.replace_var.set(replacement)
+    dialog.remember_var = tk.BooleanVar(viewer, True)
+    remember = Mock(return_value=(True, "kept"))
+    monkeypatch.setattr(dialog, "_remember", remember)
+    dialog.last_match_idx = dialog.last_match_pos = 0
+    replace = dialog.replace_all if mode == "all" else dialog.replace_current
+    replace()
+    assert [s["text"] for s in viewer.segments] == [word, word]
+    assert not viewer._dirty and viewer._ear.has_changes()
+    report.assert_not_called()
+    remember.assert_not_called()
+    viewer._ear.box.delete("end-2c", "end-1c")
+    replace()
+    assert viewer.segments[0]["text"] == replacement and viewer._dirty
+    assert viewer.segments[1]["text"] == (replacement if mode == "all" else word)
+    remember.assert_called_once()
+    assert report.call_count == (mode == "all")
+    viewer._undo_edit()
+    assert [s["text"] for s in viewer.segments] == [word, word]
+
+
+def test_rejected_timestamp_keeps_the_proposed_time(viewer, monkeypatch):
+    viewer._correct_by_ear(0)
+    viewer._ear.box.insert("end", "!")
+    monkeypatch.setattr(viewer, "_keep_open_for_cue_draft", lambda: True)
+    dialog = tv.EditTimestampDialog(viewer, 0)
+    dialog.start_var.set("0.2")
+    dialog._save()
+    assert dialog.winfo_exists() and dialog.start_var.get() == "0.2"
+    assert viewer.segments[0]["start"] == 0
+    viewer._ear.box.delete("end-2c", "end-1c")
+    dialog._save()
+    assert not dialog.winfo_exists() and viewer.segments[0]["start"] == .2
+
+
+@pytest.mark.parametrize("bulk", ["breaks", "fillers"])
+def test_rejected_bulk_action_does_not_report_success(viewer, monkeypatch, bulk):
+    viewer.language = "en"
+    viewer.segments[0]["text"] = "um hello there"
+    viewer._correct_by_ear(0)
+    viewer._ear.box.insert("end", "!")
+    monkeypatch.setattr(viewer, "_keep_open_for_cue_draft", lambda: True)
+    monkeypatch.setattr(tv.messagebox, "askyesno", lambda *a, **kw: True)
+    monkeypatch.setattr(tv.subtitle_qc, "apply_line_breaks", lambda rows, issues: (
+        [dict(rows[0], text="um hello\nthere"), rows[1]], 1))
+    notice = Mock()
+    monkeypatch.setattr(tv, "notify", notice)
+    apply = viewer._apply_all_line_breaks if bulk == "breaks" else viewer._remove_fillers
+    apply()
+    assert not viewer._dirty
+    notice.assert_not_called()
+    viewer._ear.box.delete("end-2c", "end-1c")
+    apply()
+    assert viewer._dirty
+    notice.assert_called_once()

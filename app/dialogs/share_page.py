@@ -338,7 +338,7 @@ def save_shareable_page(
     def save(**options: Any) -> str:
         return html_transcript.write_page(
             segments, media or "", out_path=path, chapters=chapters, language=language,
-            footer=footer, title=os.path.splitext(os.path.basename(path))[0] if embed else stem,
+            footer=footer, title=os.path.splitext(os.path.basename(path))[0],
             create_only=create_only or embed, **options,
         )
 

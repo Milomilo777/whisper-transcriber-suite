@@ -1,0 +1,163 @@
+"""Real widgets for the viewer's menus, audio layout and script direction."""
+import json
+import tkinter as tk
+from tkinter import ttk
+
+import pytest
+
+from app import rtl_layout
+from app.theme import fonts
+from app.dialogs import transcript_viewer as tv
+
+
+@pytest.fixture
+def create(tmp_path, monkeypatch):
+    monkeypatch.setenv("WTS_PROFILE_DIR", str(tmp_path))
+    monkeypatch.setattr(tv, "_try_load_vlc", lambda: (None, ""))
+    root = tk.Tk()
+    root.app_config = {"viewer_reading_view": False}
+    path = tmp_path / "درس‌ یک.json"
+
+    def open_window(text="English", rtl=False):
+        monkeypatch.setattr(rtl_layout, "active", lambda: rtl)
+        path.write_text(json.dumps([dict(start=0, end=3, text=text)]), encoding="utf-8")
+        window = tv.TranscriptViewer(root, str(path))
+        window.geometry("960x640")
+        window.update()
+        return window
+
+    yield open_window
+    root.destroy()
+
+
+def widgets(parent):
+    for child in parent.winfo_children():
+        yield child
+        yield from widgets(child)
+
+
+@pytest.mark.parametrize("supported", [False, True])
+def test_file_commands_survive_both_menu_refreshes(create, monkeypatch, supported):
+    monkeypatch.setattr(tv.subtitle_edit, "is_supported", lambda: supported)
+    monkeypatch.setattr(tv.distribution, "is_store_build", lambda: False)
+    calls = []
+    for method in ("_open_json_folder", "_open_in_subtitle_edit", "_remove_fillers", "_save_shareable_page"):
+        monkeypatch.setattr(tv.TranscriptViewer, method, lambda self, m=method: calls.append(m))
+    v = create()
+    buttons = {str(b["text"]): b for b in widgets(v) if isinstance(b, (ttk.Button, ttk.Menubutton))}
+    share = buttons[tv.translate(tv.share_page.BUTTON_TEXT)]
+    row = buttons["Save"].master.pack_slaves()
+    assert row[row.index(buttons["Save"]) + 1] == share
+    assert "Remove fillers" not in buttons and tv.reveal_label("Open folder") not in buttons
+    share.invoke()
+    menu = v.nametowidget(buttons["Export"]["menu"])
+    for _ in range(2):
+        v._refresh_history_menu()
+        menu.tk.call(menu["postcommand"])
+    v._edit_menu.invoke("Remove fillers")
+    last = menu.index("end")
+    assert menu.entrycget(last, "label") == tv.reveal_label("Open folder")
+    assert (menu.entrycget(last - 1, "label") == tv.translate(tv.subtitle_edit_ui.BUTTON_TEXT)
+            if supported else menu.type(last - 1) == "separator")
+    if supported:
+        menu.invoke(last - 1)
+    menu.invoke(last)
+    assert calls == ["_save_shareable_page", "_remove_fillers"] + (
+        ["_open_in_subtitle_edit"] if supported else []) + ["_open_json_folder"]
+
+
+def test_audio_caption_uses_the_picture_area_and_restores_it(create):
+    v = create("گفت‌وگو " * 200)
+    v._set_active_segment(0)
+    v.update()
+    old = v._words_lbl.master.winfo_height()
+    v._caption.set_audio_only(True)
+    v.update()
+    assert not v.video_canvas.winfo_ismapped()
+    assert v._words_lbl.master.winfo_height() > old
+    assert str(v._words_lbl["font"]) == fonts.font(v, "title")
+    assert v._caption._bar.winfo_ismapped()
+    assert all(b.winfo_ismapped() for b in v._skip_btns)
+    v._caption.set_audio_only(False)
+    v.update()
+    assert v.video_canvas.winfo_ismapped() and v._words_lbl.master.winfo_height() == old
+
+
+def test_late_audio_result_cannot_hide_new_video(create, monkeypatch):
+    import threading
+    import time
+
+    v = create()
+    gate = threading.Event()
+    old = threading.Event()
+
+    def inspect(path):
+        assert threading.current_thread() != threading.main_thread()
+        if path == "first.mp4":
+            gate.wait(3)
+            old.set()
+            return True
+        return False
+
+    monkeypatch.setattr(tv.viewer_sound, "audio_only", inspect)
+    v.media_path = "first.mp4"
+    v._fit_recording()
+    v.media_path = "second.mp4"
+    v._fit_recording()
+    gate.set()
+    assert old.wait(3)
+    time.sleep(.15)
+    v.update()
+    assert v.video_canvas.winfo_ismapped()
+    v._sound = object()
+    v._fit_recording()
+    v._sound = None
+    v.update()
+    assert not v.video_canvas.winfo_ismapped()
+
+
+@pytest.mark.parametrize("text,rtl,anchor", [("English", True, "w"), ("می‌روم", False, "e"),
+                                              ("中文", False, "w"), ("عربي", True, "e")])
+def test_caption_and_column_follow_speech(create, text, rtl, anchor):
+    v = create(text, rtl)
+    v._set_active_segment(0)
+    assert str(v._words_lbl["anchor"]) == anchor
+    assert str(v._words_lbl["justify"]) == ("left" if anchor == "w" else "right")
+    assert str(v.tree.column("text", "anchor")) == anchor
+    assert str(v.tree.column("time", "anchor")) == ("e" if rtl else "w")
+
+
+def test_mixed_filter_and_karaoke_switch_direction(create):
+    v = create("First", True)
+    second = "می‌روم"
+    v.segments.append(dict(start=4, end=5, text=second, words=[dict(start=4, end=5, word=second)]))
+    v._populate_listbox()
+    v.update()
+    assert v.tree.set("1", "text").startswith(" ")
+    v._update_karaoke(4.5)
+    assert str(v._words_lbl["anchor"]) == "e"
+    v._update_karaoke(.5)
+    assert str(v._words_lbl["anchor"]) == "w"
+    v.search_var.set(second)
+    v.update()
+    assert str(v.tree.column("text", "anchor")) == "e"
+    assert v.segments[1]["text"] == second
+
+
+def test_quality_explanation_in_help_and_room_for_findings(create, monkeypatch):
+    tips = []
+    original = tv.help_icon
+
+    def help_icon(parent, text, **kw):
+        tips.append(text)
+        return original(parent, text, **kw)
+
+    monkeypatch.setattr(tv, "help_icon", help_icon)
+    v = create("A very long subtitle. " * 20, True)
+    tab = v._qc_tree.master.master
+    v._right_notebook.select(tab)
+    v.update()
+    assert not any(isinstance(w, ttk.Label) and "Review findings" in w["text"] for w in widgets(tab))
+    assert any("Review findings" in str(t()) and "characters/s" in str(t()) for t in tips if callable(t))
+    assert v._qc_tree.winfo_height() > tab.winfo_height() // 3
+    assert v._qc_tree.get_children()

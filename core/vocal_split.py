@@ -10,17 +10,20 @@ memory is given back before the speech model works, and a native crash costs the
 not the transcript.
 
 Worker protocol: one JSON line on stdin (``source``, ``target``, ``model``); JSON lines on stdout,
-``{"progress": 0.0 to 1.0}`` repeated, then ``{"level_db": dB}`` or ``{"error": text}``.
+``{"progress": 0.0 to 1.0}`` repeated, then the level in dB and the cleaned and total sample counts or ``{"error": text}``.
 """
 from __future__ import annotations
 
 import collections
+import itertools
 import json
 import logging
 import math
 import os
 import queue
+import struct
 import subprocess
+import tempfile
 import sys
 import threading
 import time
@@ -113,7 +116,7 @@ def split(source: str, target: Path, *, log: Callable[[str], None] | None = None
     """Write the voice of ``source`` to ``target`` (16 kHz mono WAV, same timeline).
 
     Raises ``AudioPreparationCancelled`` or ``DownloadCancelled`` when the job is cancelled,
-    :class:`NoVoiceFound`, or another exception with a readable message.
+    :class:`NoVoiceFound`, :class:`NothingCovered`, or another exception with a readable message.
     """
     from .media_audio import AudioPreparationCancelled
 
@@ -194,7 +197,10 @@ def _follow(events: queue.Queue[dict[str, Any]], reader: threading.Thread,
         if "error" in event:
             raise RuntimeError(str(event["error"]))
         if "level_db" in event:
-            return float(event["level_db"])
+            level = float(event["level_db"])
+            if "cleaned" in event and math.isfinite(level) and level >= SILENT_DB:
+                coverage_log(event["cleaned"], event["total"], log)
+            return level
         percent = int(100 * float(event.get("progress", 0)))
         if log and shown < percent < 100 and (percent >= shown + 10 or heard - announced >= 30):
             announced = heard
@@ -352,6 +358,184 @@ def _separate(source: str, target: str, model_file: str, report: Callable[[float
     return 10 * math.log10(max(power_out, 1e-20) * MODEL_RATE / OUTPUT_RATE / power_in)
 
 
+# One record per second on disk. The histogram and lookahead have fixed size.
+_Second = tuple[float, float, float]  # voice power, residual power, residual modulation in dB
+
+
+def _db(power: float) -> float:
+    return 10 * math.log10(max(power, 1e-12))
+
+
+def _measure(sound: Any, voice: Any) -> _Second:
+    import numpy as np
+
+    residual = sound - voice
+    # The spread of 50 ms levels distinguishes a beat from steady fan or line noise.
+    frames = residual[:len(sound) // 800 * 800].reshape(-1, 800)
+    levels = 10 * np.log10(np.maximum((frames ** 2).mean(axis=1), 1e-12))
+    return float((voice ** 2).mean()), float((residual ** 2).mean()), float(levels.std()) if len(levels) else 0.
+
+
+def _covered(ratio: float, voice: float, residual: float, upcoming: float,
+             median: float, variation: float, active: bool) -> bool:
+    # Quiet gaps in speech can have a very high ratio. Require a real accompaniment
+    # to enter, but let it dip briefly within a passage. Never open on silence.
+    return ((ratio > (-6 if active else -3) or voice < median - 35)
+            and (upcoming if active else residual) >= median - 3
+            and variation >= (1.2 if active else 1.65))
+
+
+def _coverage(seconds: Iterator[_Second], median: float) -> Iterator[bool]:
+    before: collections.deque[_Second] = collections.deque(maxlen=2)
+    ahead = collections.deque(itertools.islice(seconds, 5))
+    active = False
+    while ahead:
+        window = [*before, *itertools.islice(ahead, 3)]
+        voice, music, variation = ahead[0]
+        ratio = _db(sum(s[1] for s in window)) - _db(sum(s[0] for s in window))
+        active = _covered(ratio, _db(voice), _db(music), _db(max(s[1] for s in ahead)),
+                          median, sum(s[2] for s in window) / len(window), active)
+        # A clearly exposed voice vetoes the smoothed decision for this second.
+        floor = -6 if variation < 1.2 else -15
+        yield active and _db(music) > max(-90, _db(voice) + floor)
+        before.append(ahead.popleft())
+        ahead.extend(itertools.islice(seconds, 1))
+
+
+def _sustained(flags: Iterator[bool], total: int) -> Iterator[bool]:
+    """Bridge a single missing second, then exclude runs shorter than three seconds."""
+    def closed() -> Iterator[bool]:
+        previous = False
+        current = next(flags, False)
+        for following in itertools.chain(flags, [False]):
+            yield current or (previous and following)
+            previous, current = current, following
+
+    start = 0
+    for marked, group in itertools.groupby(closed()):
+        count = sum(1 for _ in group)
+        length = min(total - start, count * OUTPUT_RATE)
+        yield from itertools.repeat(marked and length >= 3 * OUTPUT_RATE, count)
+        start += length
+
+
+def _blend(sound: Any, voice: Any, left: bool, right: bool) -> Any:
+    """Fade on the clear side, so loud music cannot leak across a cut."""
+    import numpy as np
+
+    if not left and not right:
+        return sound
+    # Complementary gains on the same sample clock preserve the common speech.
+    n = min(OUTPUT_RATE // 4, len(sound))
+    fade = .5 - .5 * np.cos(np.arange(n) * np.pi / n)
+    result = sound.copy()
+    if left:
+        result[:n] = voice[:n] * (1 - fade) + sound[:n] * fade
+    if right:
+        result[-n:] = voice[-n:] * fade + sound[-n:] * (1 - fade)
+    return result
+
+
+def _seconds(path: str) -> Iterator[Any]:
+    import av
+    import numpy as np
+
+    from .speech_collect import speech_blocks
+
+    held = bytearray()
+    for samples in speech_blocks(av, path, OUTPUT_RATE):
+        held.extend(samples.tobytes())
+        while len(held) >= 2 * OUTPUT_RATE:
+            yield np.frombuffer(held[:2 * OUTPUT_RATE], "<i2").astype("f") / 32768
+            del held[:2 * OUTPUT_RATE]
+    if held:
+        yield np.frombuffer(held, "<i2").astype("f") / 32768
+
+
+def _select(source: str, stem: Path, target: Path, tick: Callable[[], None] | None = None) -> tuple[int, int]:
+    """Measure on the speech clock and reuse the exact same samples at the joins."""
+    import numpy as np
+
+    from .media_audio import AudioPreparationCancelled
+
+    cancelled = _job_cancelled()
+    last = time.monotonic()
+
+    def check() -> None:
+        nonlocal last
+        if cancelled():
+            raise AudioPreparationCancelled("cancelled")
+        if tick and time.monotonic() - last >= 20:
+            tick()
+            last = time.monotonic()
+
+    source_energy = voice_energy = 0.0
+    record = struct.Struct("<ddd")
+    hist: collections.Counter[int] = collections.Counter()
+    total = cleaned = 0
+    with tempfile.TemporaryFile(dir=target.parent) as stats, tempfile.TemporaryFile(dir=target.parent) as pcm:
+        for sound, voice in itertools.zip_longest(_seconds(source), _seconds(str(stem))):
+            check()
+            if sound is None or voice is None or len(sound) != len(voice):
+                raise RuntimeError("the voice length does not match the recording")
+            measures = _measure(sound, voice)
+            source_energy += float(np.square(sound).sum())
+            voice_energy += measures[0] * len(voice)
+            stats.write(record.pack(*measures))
+            hist[round(_db(measures[0]))] += 1
+            total += len(sound)
+            for part in (sound, voice):
+                pcm.write((part * 32768).astype("<i2").tobytes())
+        if not total:
+            raise RuntimeError("the recording holds no sound")
+        if source_energy and voice_energy < source_energy * 10 ** (SILENT_DB / 10):
+            raise NoVoiceFound("no voice was found in the recording")
+        # Median rounded to dB. Only the bins between -120 and 0 can occur.
+        def rank(k: int) -> int:
+            for db in sorted(hist):
+                k -= hist[db]
+                if k < 0:
+                    return db
+            raise ValueError("no voice levels")
+
+        count = sum(hist.values())
+        median = (rank(count // 2) + rank((count - 1) // 2)) / 2
+        stats.seek(0)
+        pcm.seek(0)
+        rows = (record.unpack(data) for data in iter(lambda: stats.read(record.size), b""))
+        flags = _sustained(_coverage(rows, median), total)
+        previous = False
+        current = next(flags)
+        with wave.open(str(target), "wb") as out:
+            out.setparams((1, 2, OUTPUT_RATE, 0, "NONE", ""))
+            for following in itertools.chain(flags, [False]):
+                check()
+                n = min(OUTPUT_RATE, total - out.getnframes())
+                sound, voice = np.frombuffer(pcm.read(4 * n), "<i2").reshape(2, n)
+                if current:
+                    cleaned += n
+                    block = voice
+                else:
+                    block = _blend(sound, voice, previous, following)
+                out.writeframesraw(block.tobytes())
+                previous, current = current, following
+            if out.getnframes() != total:
+                raise RuntimeError("the voice length does not match the recording")
+    return cleaned, total
+
+
+
+class NothingCovered(Exception):
+    """No music was loud enough to replace the original sound."""
+
+
+def coverage_log(cleaned: int, total: int, log: Callable[[str], None] | None) -> None:
+    if log:
+        log(f"Reduced music in {cleaned / OUTPUT_RATE:.1f} of {total / OUTPUT_RATE:.1f} seconds.")
+    if not cleaned:
+        raise NothingCovered
+
+
 def main() -> int:
     def emit(event: dict[str, Any]) -> None:
         sys.stdout.write(json.dumps(event) + "\n")  # ASCII only, so the pipe encoding never matters
@@ -381,12 +565,16 @@ def main() -> int:
                     os._exit(1)
 
             threading.Thread(target=watch_parent, daemon=True).start()
-        level = _separate(request["source"], request["target"], request["model"],
-                          lambda done: emit({"progress": done}))
+        target = Path(request["target"])
+        with tempfile.TemporaryDirectory(dir=target.parent) as scratch:
+            stem = Path(scratch) / "full.wav"
+            level = _separate(request["source"], str(stem), request["model"],
+                              lambda done: emit({"progress": done}))
+            cleaned, total = _select(request["source"], stem, target, lambda: emit({"progress": 1.0}))
     except Exception as e:  # noqa: BLE001 - reported to the caller, which decides
         emit({"error": str(e) or type(e).__name__})
         return 1
-    emit({"level_db": level})
+    emit({"level_db": level, "cleaned": cleaned, "total": total})
     return 0
 
 

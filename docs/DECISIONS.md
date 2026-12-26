@@ -1407,3 +1407,40 @@ loses words, so the option stays off by default and its help says so.
 - sherpa-onnx's own UVR code: it uses a spectrum size of 4096 where these models were trained with 6144, which loses 4 to 9 dB.
 
 **Consequences:** The setting keeps its name, `demucs_enabled`. The Microsoft Store edition keeps the option hidden.
+
+### 2026-12-26 — Keep clear passages in mixed recordings
+
+Make the decision on the same mono samples used for transcription. In each second, compare the power
+of the recording minus the voice with the power of the voice. Sum both powers over a centred five-second
+window. Enter above −3 dB and leave below −6 dB. A voice more than 35 dB below the median can also
+qualify a music-only passage. Fill one-second holes and discard runs shorter than three seconds.
+
+The ratio alone mistook pauses in Persian speech for music. Require a residual within 3 dB of the
+median voice level or louder to start, allowing brief dips within an established passage. Check the
+spread of 50 ms residual levels to reject steady noise. The five-second average must reach 1.65 dB
+to start and 1.2 dB to continue. Keep clearly exposed speech even when the surrounding music is loud.
+These are heuristics. Sustained tones, changes in recording level and rapidly varying noise can fool them.
+
+Fade over 250 ms on the clear side of a boundary. Complementary raised-cosine weights retain the
+common speech level without boosting the music-only sections. No selected seconds means use the
+input path. Otherwise cache the result under `music-parts-2`. A full-stem checkpoint from the previous
+revision cannot resume into this render. Temporary PCM and per-second measurements stay on disk.
+Allow about 460 MB per hour at peak for the built-in stem, working samples and output together.
+
+**Mono benchmark.** Same speech and music as above, through the 16 kHz mono benchmark resampler
+and both model channels. Compare normalized word edits with the same recognizer on clean speech,
+using English small and Persian large-v3-turbo on CPU. Percentages below average the tracks equally.
+The results above describe the earlier stereo reader.
+
+| Recording | English full | English selective | Persian full | Persian selective |
+|---|---:|---:|---:|---:|
+| Clean, 100 s | 1.35% | 0% | 16.37% | 0% |
+| Music 6 dB louder, three tracks | 11.81% | 11.81% | 25.34% | 25.34% |
+| Music 12 dB louder, three tracks | 23.92% | 23.92% | 40.74% | 40.74% |
+| Mixed, three tracks | 10.74% | 9.14% | 27.61% | 19.19% |
+
+The mixed examples contain 40 s of clean speech, 40 s under music 12 dB louder, 15 s of music alone
+and 40 s of clean speech. Untouched scores were 20.37% and 23.74%. All six examples selected the
+middle 55 seconds. The first English track had six more word edits than full separation. Simulated
+fan, hall reverberation and phone-band noise at 6 dB speech-to-noise ratio all kept the original samples.
+These tests measure consistency with the recognizer. No human transcript was used for scoring.

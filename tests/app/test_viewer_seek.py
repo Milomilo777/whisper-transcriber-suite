@@ -176,8 +176,10 @@ def test_opus_cadence_and_unknown_clock(monkeypatch, toc, expected):
 
     codec = SimpleNamespace(name="opus" if toc else "unknown", frame_size=0, sample_rate=48000)
     stream = SimpleNamespace(time_base=.001, start_time=0, codec_context=codec)
+    # A short file must fail on the first bad packet, before drift becomes measurable.
+    count = 1 if toc in (None, b"\xfb\x00", b"\xfb\x07") else 4
     container = SimpleNamespace(format=SimpleNamespace(name="matroska,webm"), start_time=0,
                                 streams=SimpleNamespace(audio=[stream]),
-                                demux=lambda _: [Packet(i * 20) for i in range(4)])
+                                demux=lambda _: [Packet(i * 20) for i in range(count)])
     monkeypatch.setattr(av, "open", lambda *a, **kw: nullcontext(container))
     assert sound._indexed_duration("音.webm", 0, threading.Event()) == expected

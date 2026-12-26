@@ -31,6 +31,7 @@ A short reading order for new contributors, then every document in this folder b
 - [Video playlists and channels](../README.md#online-videos-and-youtube) — choose videos, use the creator’s captions and resume unfinished downloads
 - [FEATURE_240_PRESETS.md](FEATURE_240_PRESETS.md) — named local transcription presets
 - [FEATURE_240_SUBTITLE_QC.md](FEATURE_240_SUBTITLE_QC.md) — advisory subtitle findings in the editor
+- [TRANSLATE_SUBTITLES.md](TRANSLATE_SUBTITLES.md) — translate by hand, resume drafts and save SRT or WebVTT
 - [FEATURE_240_DOWNLOAD_RATE.md](FEATURE_240_DOWNLOAD_RATE.md) — supported download bandwidth limits
 - [auto-subtitles-feature.md](auto-subtitles-feature.md) — the auto-subtitles feature
 - [CLOUD_STT.md](CLOUD_STT.md) — optional Gemini-API cloud backend (paste a key)

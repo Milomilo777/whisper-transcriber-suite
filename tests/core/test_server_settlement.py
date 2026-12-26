@@ -216,20 +216,36 @@ def test_upload_with_read_only_destination_names_local_recovery(tmp_path, endpoi
     assert str(saved) in row["error"]
     assert job.warning and str(tmp_path) not in job.warning
 
-@pytest.mark.parametrize("mode", ["both_full", "same", "changed", "removed", "ok", "corrected"])
+
+@pytest.mark.parametrize("mode", ["both_full", "same", "changed", "removed", "ok", "corrected",
+                                  "full_after_raw", "full_after_missing", "full_after_broken", "full_after_edit"])
 def test_partial_retry_and_recovery_copies(tmp_path, endpoint_case, monkeypatch, mode):
     import json
     from core import convert
 
     publish = convert._publish_new_output
+    full = mode == "both_full"
+
     def save(path, payload):
-        if mode == "both_full" or (mode not in ("ok", "corrected") and path.endswith(".srt")):
+        if full or (mode not in ("ok", "corrected") and path.endswith(".srt")):
             raise OSError(28, "disk full")
         return publish(path, payload)
 
     def stop(task, *_):
         def post(task, lines, *args, **kwargs):
-            if mode in ("changed", "corrected"):
+            nonlocal full
+            if mode.startswith("full_after_"):
+                full = True
+                raw = Path(task._finished_copy)
+                if mode == "full_after_missing":
+                    raw.unlink()
+                if mode == "full_after_broken":
+                    raw.write_bytes(b"{")
+                if mode == "full_after_edit":
+                    record = json.loads(raw.read_bytes())
+                    record["segments"][0]["text"] = "other"
+                    raw.write_text(json.dumps(record), encoding="utf-8")
+            if mode in ("changed", "corrected") or mode.startswith("full_after_"):
                 lines[0] = dict(lines[0], text="中文")
             if mode == "removed":
                 Path(task._finished_copy).unlink()
@@ -248,8 +264,18 @@ def test_partial_retry_and_recovery_copies(tmp_path, endpoint_case, monkeypatch,
     row, = _history()
     assert job.status == row["status"] == "cancelled"
     copies = list(tmp_path.rglob("*.output-recovery.json"))
-    if mode == "both_full":
-        assert not copies and not job.outputs
+    if full:
+        assert not job.outputs
+        if mode in ("both_full", "full_after_missing"):
+            assert not copies
+        if mode == "full_after_raw":
+            saved, = copies
+            assert json.loads(saved.read_bytes())["segments"][0]["text"] == "می‌شود"
+            assert str(saved) in row["error"]
+            assert "earlier" in job.public_dict()["warning"].lower()
+        else:
+            assert "recovery" not in row["error"].lower()
+            assert "earlier" not in job.public_dict()["warning"].lower()
         assert "could not save" in job.public_dict()["warning"].lower()
         assert str(tmp_path) not in str(job.public_dict())
         assert job.work_dir in row["error"] and "could not save" in row["error"].lower()
@@ -270,11 +296,12 @@ def test_partial_retry_and_recovery_copies(tmp_path, endpoint_case, monkeypatch,
             {"می‌شود", "中文"} if mode == "changed" else {"می‌شود"})
 
 
-@pytest.mark.parametrize("lock", ["brief", "busy", "replaced"])
+@pytest.mark.parametrize("lock", ["brief", "busy", "replaced", "history_edit", "archive_edit"])
 def test_locked_archive_requires_a_verified_original(tmp_path, monkeypatch, lock):
     import builtins
     from contextlib import ExitStack
-    manager = _manager(tmp_path, _write)
+    manager = _manager(tmp_path, _write, max_jobs=1)
+    exclusive = lock in ("busy", "history_edit", "archive_edit") and jobs.os.name == "nt"
     job = manager.get(manager.submit_upload("ไทย.wav", b"media", ["srt"]))
     save = manager._archive_outputs
     attempts = []
@@ -282,7 +309,7 @@ def test_locked_archive_requires_a_verified_original(tmp_path, monkeypatch, lock
 
     def archive(job):
         result = save(job)
-        if lock == "busy" and jobs.os.name == "nt":
+        if exclusive:
             import ctypes
             kernel = ctypes.WinDLL("kernel32", use_last_error=True)
             kernel.CreateFileW.restype = ctypes.c_void_p
@@ -295,7 +322,7 @@ def test_locked_archive_requires_a_verified_original(tmp_path, monkeypatch, lock
         def busy(file, *args, **kwargs):
             if str(file) == result[0] and args and args[0] == "rb":
                 attempts.append(file)
-                if lock == "busy" and jobs.os.name == "nt":
+                if exclusive:
                     return real_open(file, *args, **kwargs)
                 if lock != "brief" or len(attempts) < 2:
                     raise PermissionError("sharing violation")
@@ -315,8 +342,28 @@ def test_locked_archive_requires_a_verified_original(tmp_path, monkeypatch, lock
         assert not Path(job.media_path).exists()
         saved, = row["output_paths"]
         assert Path(saved).is_relative_to(tmp_path / ("archive" if lock == "brief" else "jobs"))
-        assert bool(job.warning) == (lock == "busy")
+        assert bool(job.warning) == (lock != "brief")
         monkeypatch.setattr(builtins, "open", real_open)
+        if lock in ("history_edit", "archive_edit"):
+            from app.dialogs import viewer_exports
+
+            def candidates():
+                return manager.output_candidates(job, "srt")
+
+            working, published = candidates()
+            assert working == saved and working in job.output_digests
+            original = Path(published).read_bytes()
+            target = saved if lock == "history_edit" else published
+            edited = "می‌شود 中文".encode()
+            viewer_exports.write_atomically(target, edited, expect_stamp=viewer_exports.file_stamp(target))
+            held = candidates()
+            manager.submit_upload("second.wav", b"media", ["srt"])
+            assert manager.get(job.job_id) is None and not Path(saved).exists()
+            moved, = _history()[0]["output_paths"]
+            assert Path(moved).read_bytes() == (edited if lock == "history_edit" else original)
+            assert Path(published).read_bytes() == (original if lock == "history_edit" else edited)
+            assert jobs.read_output(job, held, refresh=candidates)[1] == original
+            return
         assert _manager(tmp_path, _write)._discard_dir(job.work_dir)
         moved, = _history()[0]["output_paths"]
         assert "می‌شود" in Path(moved).read_text("utf-8")
@@ -341,14 +388,14 @@ def test_local_export_marks_partial_even_after_shortening(tmp_path, endpoint_cas
     assert output.read_bytes() == Path(job.outputs[0][1]).read_bytes()
 
 
-@pytest.mark.parametrize("fault", ["none", "owner", "content", "archive"])
+@pytest.mark.parametrize("fault", ["none", "owner", "content", "archive", "arrow", "words", "metadata"])
 def test_only_duplicate_server_checkpoint_retires(tmp_path, endpoint_case, monkeypatch, fault):
     import json
     from core import _checkpoint as cp
 
     def decode(task, *_):
         def cues():
-            yield Segment(.1, .5, "می‌شود")
+            yield Segment(.1, .5, "می‌شود --> 中文")
             task.cancelled = True
         install_model(monkeypatch, cues())
         tr.transcribe(task)
@@ -364,6 +411,14 @@ def test_only_duplicate_server_checkpoint_retires(tmp_path, endpoint_case, monke
             data["owner_run_id"] = "a" * 16
         if fault == "content":
             data["segments"][0]["text"] = "different"
+        if fault == "arrow":
+            data["segments"][0]["text"] = "می‌شود → 中文"
+        if fault == "words":
+            data["segments"][0]["words"] = [{"start": .1, "end": .4, "word": "different"}]
+        if fault == "metadata":
+            data["language"] = "vi"
+        if fault in ("arrow", "words", "metadata"):
+            assert tr.get_writer("srt")(data["segments"]).encode() == Path(job.outputs[0][1]).read_bytes()
         path.write_text(json.dumps(data), encoding="utf-8")
         before.append(path.read_bytes())
         if fault == "archive":

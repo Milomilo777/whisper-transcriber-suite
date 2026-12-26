@@ -15,14 +15,31 @@ pytest.importorskip("reportlab")
 
 from app.dialogs import transcript_viewer as tv
 from app.dialogs import viewer_exports as ve
+from tests.timing import HANG_TIMEOUT
 
 
 class Root:
     """``after`` runs the poll at once, a little later: no Tk needed."""
 
+    def __init__(self):
+        self.pending = []
+        self.running = False
+
     def after(self, _ms, call):
-        time.sleep(0.02)
-        call()
+        # A cold font scan can outlast hundreds of polls. As in Tk, each
+        # callback unwinds before the next one gets a turn.
+        self.pending.append(call)
+        if self.running:
+            return
+        self.running = True
+        deadline = time.monotonic() + HANG_TIMEOUT
+        try:
+            while self.pending:
+                assert time.monotonic() < deadline
+                time.sleep(0.02)
+                self.pending.pop(0)()
+        finally:
+            self.running = False
 
 
 @pytest.fixture

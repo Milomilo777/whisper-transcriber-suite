@@ -11,7 +11,8 @@ from app.dialogs import transcript_viewer as tv
 
 class Menu:
     def __init__(self):
-        self.rows = [("Undo", "normal", None), ("Redo", "normal", None), ("-", "", None)]
+        self.rows = [("Undo", "normal", None), ("Redo", "normal", None),
+                     ("Remove fillers", "normal", None), ("-", "", None)]
 
     def add_command(self, label, command, state="normal", accelerator=""):
         self.rows.append((label, state, command))

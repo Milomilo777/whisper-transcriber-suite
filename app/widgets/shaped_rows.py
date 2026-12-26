@@ -78,7 +78,7 @@ class ShapedRows:
         self._widths: dict[str, int] = {}
         # Rows made before: a box filled again after an edit has most of its lines unchanged.
         self._wrapped = False
-        self._known: dict[tuple[str, bool], list[rtl_shaping.Row]] = {}
+        self._known: dict[tuple[str, bool, int], list[rtl_shaping.Row]] = {}
         self.clear()
 
     def clear(self) -> None:
@@ -86,6 +86,7 @@ class ShapedRows:
         self.active = False  # it holds a right-to-left letter; else the box is left to Tk
         self.anchor = self.caret = 0  # the selection is what is between them
         self._parts: list[tuple[str, tuple[str, ...], bool]] = []
+        self._highlights: list[tuple[str, int, int]] = []
         self._begins: dict[str, int] = {}  # where the text of each tag begins
         self._empty()
 
@@ -117,12 +118,19 @@ class ShapedRows:
     def _rows(self, line: str, rtl: bool) -> list[rtl_shaping.Row]:
         if self._look[0] <= 1:  # no size yet: <Configure> will come
             return [rtl_shaping.Row(line, range(len(line)), [False] * len(line), 0, len(line))]
-        found = self._known.get((line, rtl))
+        # A separately tagged clock already takes space on the first row.
+        # If Tk wraps a shaped row again, it puts the opening words last.
+        occupied = 0
+        if self._lines[-1].places and rtl_shaping.has_rtl_letter(line):
+            occupied = self._measure(self._box.get("end-1c linestart", "end-1c"))
+        key = line, rtl, occupied
+        found = self._known.get(key)
         if found is None:
             box = self._box
             edge = sum(box.winfo_pixels(box.cget(name)) for name in ("padx", "borderwidth", "highlightthickness"))
             room = self._look[0] - 2 * edge - px(8) - 2
-            found = self._known[line, rtl] = rtl_shaping.rows(line, "R" if rtl else "L", self._measure, room)
+            found = self._known[key] = rtl_shaping.rows(
+                line, "R" if rtl else "L", self._measure, room, occupied=occupied)
         return found
 
     def add(self, text: str, tags: tuple[str, ...], rtl: bool) -> None:
@@ -211,6 +219,8 @@ class ShapedRows:
         for text, tags, rtl in self._parts:
             self._write(text, tags, rtl, at)
             at += len(text)
+        for highlight in self._highlights:
+            self._tag_range(*highlight)
         box.configure(state=state)  # type: ignore[call-overload]
         if self._at_end:
             box.tk.call(str(box), "sync")  # else the place of the end is a guess until Tk is idle
@@ -306,11 +316,20 @@ class ShapedRows:
         if low == high:
             return
         box.configure(inactiveselectbackground=box.cget("selectbackground"))
+        self._tag_range("sel", low, high)
+
+    def highlight(self, tag: str, low: int, high: int) -> None:
+        """Keep a tag on the same logical text across changes of width and font."""
+        self._highlights.append((tag, low, high))
+        self._tag_range(tag, low, high)
+
+    def _tag_range(self, tag: str, low: int, high: int) -> None:
+        box = self._box
         first, last = self._line_of(low), self._line_of(high)
         for n in {first, last}:
             line = self._lines[n]
             if n < last and low <= line.start:
-                box.tag_add("sel", f"{n + 1}.0", f"{n + 2}.0")
+                box.tag_add(tag, f"{n + 1}.0", f"{n + 2}.0")
                 continue
             begin = -1
             for column, place in enumerate([*line.places, -1]):
@@ -318,10 +337,10 @@ class ShapedRows:
                 if chosen and begin < 0:
                     begin = column
                 elif not chosen and begin >= 0:
-                    box.tag_add("sel", self._column(n, begin), self._column(n, column))
+                    box.tag_add(tag, self._column(n, begin), self._column(n, column))
                     begin = -1
         if last > first + 1:
-            box.tag_add("sel", f"{first + 2}.0", f"{last + 1}.0")
+            box.tag_add(tag, f"{first + 2}.0", f"{last + 1}.0")
 
     # -- the keys ---------------------------------------------------------
 

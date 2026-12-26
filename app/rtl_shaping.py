@@ -419,16 +419,16 @@ def _reshape(engine: "Engine", text: str) -> tuple[str, list[int]]:
     return shaped, places
 
 
-def _breaks(shaped: str, measure: Callable[[str], int], room: int) -> list[int]:
+def _breaks(shaped: str, measure: Callable[[str], int], room: int, used: int = 0) -> list[int]:
     """Where the rows of *shaped* begin: at a word, or inside one that is wider than a row."""
     begins = [0]
-    used = 0
     for part in re.finditer(r"[ \t]+|[^ \t]+", shaped):
         width = measure(part[0].translate(_UNMEASURED))
         if part[0][0] in " \t":
             used += width  # the spaces at the end of a row may stand outside it
             continue
-        if used + width > room and part.start() > begins[-1]:
+        # A prefix such as a clock can occupy the whole first row.
+        if used + width > room and (used or part.start() > begins[-1]):
             begins.append(part.start())
             used = 0
         if width <= room:
@@ -460,7 +460,8 @@ def _across(shaped: str, at: int, base: str) -> tuple[str, str]:
     return marks[after], marks[before]
 
 
-def rows(text: str, base: str = "R", measure: Callable[[str], int] | None = None, room: int = 0) -> list[Row]:
+def rows(text: str, base: str = "R", measure: Callable[[str], int] | None = None, room: int = 0,
+         *, occupied: int = 0) -> list[Row]:
     """The one line *text*, logical, as the rows a box *room* pixels wide has to show from top to
     bottom, each joined and in visual order. Without *measure* it is one row, and so is a line
     without a right-to-left letter: Tk itself can wrap that."""
@@ -468,7 +469,7 @@ def rows(text: str, base: str = "R", measure: Callable[[str], int] | None = None
     if engine is None or not has_rtl_letter(text):
         return [Row(text, range(len(text)), [False] * len(text), 0, len(text))]
     shaped, places = _reshape(engine, text)
-    begins = _breaks(shaped, measure, max(1, room)) if measure else [0]
+    begins = _breaks(shaped, measure, max(1, room), occupied) if measure else [0]
     # The brackets are paired in the whole line, then it is cut.
     forced = _forced(shaped, base)
     at: list[int] = []  # for each character of shaped its index in forced

@@ -61,7 +61,7 @@ def test_a_transcript_without_a_gap_is_left_alone(run, monkeypatch):
 def test_the_second_reading_hears_the_prepared_sound(run, monkeypatch, tmp_path, replaced):
     prepared = tmp_path / "prepared.wav"
     prepared.write_bytes(b"clean")
-    run.task.vocal_render = "speech-clock-1:" + hashlib.sha256(b"clean").hexdigest()
+    run.task.vocal_render = "music-parts-2:" + hashlib.sha256(b"clean").hexdigest()
     monkeypatch.setitem(tr.config, "demucs_enabled", True)
     tr._write_periodic_checkpoint(run.task, SAVED, 50.0, "en", 0.99, None)
     monkeypatch.setattr("core.separator.separate_vocals", lambda path, **kw: str(prepared)
@@ -210,7 +210,7 @@ def test_a_cancel_in_the_post_steps_of_a_resumed_run_saves_the_finished_lines(ru
 
 
 def test_a_cancel_between_the_two_sound_steps_ends_the_check(run, monkeypatch):
-    run.task.vocal_render = "speech-clock-1:" + "0" * 64
+    run.task.vocal_render = "music-parts-2:" + "0" * 64
     monkeypatch.setitem(tr.config, "demucs_enabled", True)
     tr._write_periodic_checkpoint(run.task, SAVED, 50.0, "en", 0.99, None)
 
@@ -225,13 +225,14 @@ def test_a_cancel_between_the_two_sound_steps_ends_the_check(run, monkeypatch):
     assert cp.load_checkpoint(run.task.file_path)["segments"] == SAVED
 
 
-@pytest.mark.parametrize("mode", ["raw", "match", "different", "missing", "legacy"])
+@pytest.mark.parametrize("mode", ["raw", "match", "different", "missing", "legacy", "full_stem"])
 def test_resume_uses_the_actual_full_render(run, monkeypatch, tmp_path, mode):
     monkeypatch.setitem(tr.config, "demucs_enabled", True)
     stem = tmp_path / "音声.wav"
-    stem.write_bytes(b"full" if mode == "match" else b"different")
-    expected = "speech-clock-1:" + hashlib.sha256(b"full").hexdigest()
-    run.task.vocal_render = {"raw": "raw", "legacy": ""}.get(mode, expected)
+    stem.write_bytes(b"full" if mode in ("match", "full_stem") else b"different")
+    expected = "music-parts-2:" + hashlib.sha256(b"full").hexdigest()
+    previous = expected.replace("music-parts-2", "speech-clock-1")
+    run.task.vocal_render = {"raw": "raw", "legacy": "", "full_stem": previous}.get(mode, expected)
     tr._write_periodic_checkpoint(run.task, SAVED, 50.0, "en", 0.99, None)
     run.task.vocal_render = ""  # simulate a restart
     slice_audio = tr._slice_audio_from
@@ -252,6 +253,8 @@ def test_resume_uses_the_actual_full_render(run, monkeypatch, tmp_path, mode):
     elif mode == "match":
         assert done and run.seen == [("render", run.task.file_path), ("cut", str(stem))]
     else:
+        if mode == "full_stem":
+            assert not run.seen
         assert not done and not run.case.writes and not any(k == "cut" for k, _ in run.seen)
         assert any("before the gap" in p.read_text(encoding="utf8") for p in cp.partials_dir().rglob("*.json*"))
 
@@ -266,7 +269,7 @@ def test_late_probe_does_not_move_a_render_twice(run, monkeypatch, tmp_path):
     monkeypatch.setitem(tr.config, "demucs_enabled", True)
     stem = tmp_path / "voice.wav"
     stem.write_bytes(b"full")
-    run.task.vocal_render = "speech-clock-1:" + hashlib.sha256(b"full").hexdigest()
+    run.task.vocal_render = "music-parts-2:" + hashlib.sha256(b"full").hexdigest()
     tr._write_periodic_checkpoint(run.task, SAVED, 50.0, "en", 0.99, None)
     monkeypatch.setattr("core.separator.separate_vocals", lambda path, **kwargs: str(stem))
     monkeypatch.setattr(tr.media_audio, "audio_delay", lambda path: 3.0)

@@ -1,6 +1,7 @@
 """Prepare a seekable soundtrack without blocking the viewer."""
 from __future__ import annotations
 
+from collections.abc import Callable
 import logging
 import os
 from pathlib import Path
@@ -16,6 +17,21 @@ from core.paths import truncated_wave
 from core.sound_player import SoundPlayer
 
 logger = logging.getLogger(__name__)
+
+
+def audio_only(path: str) -> bool:
+    """Keep the video surface on probe failure. Embedded album art is not a movie."""
+    try:
+        import av
+
+        with av.open(path, metadata_errors="ignore", options={"protocol_whitelist": "file"}) as container:
+            return bool(container.streams.audio) and all(
+                int(stream.disposition) & 0x400  # AV_DISPOSITION_ATTACHED_PIC
+                for stream in container.streams.video
+            )
+    except Exception:
+        logger.debug("Could not determine picture layout", exc_info=True)
+        return False
 
 
 def store_available() -> bool:
@@ -100,22 +116,28 @@ def _indexed_duration(source: str, ordinal: int, cancel: Event) -> int:
         return round(end * tick * 1000)
 
 
-def prepare(
-    source: str, ordinal: int, cancel: Event, first_play: Event | None = None,
-) -> tuple[str, int, int]:
+def direct_duration(source: str, ordinal: int, cancel: Event) -> int:
+    """Return milliseconds when direct seeking is safe, or zero for full decoding."""
     if not ordinal and not truncated_wave(Path(source)):
         try:
-            return source, 0, _duration(source)
+            return _duration(source)
         except (EOFError, wave.Error):
             pass
     if source.lower().endswith((".m4a", ".mp4", ".mov", ".m4v", ".mp3", ".mkv", ".mka",
                                 ".webm", ".ogg", ".oga", ".opus", ".flac")):
         try:
-            length = _indexed_duration(source, ordinal, cancel)
-            if length:
-                return source, ordinal, length
+            return _indexed_duration(source, ordinal, cancel)
         except (ValueError, OSError, IndexError):
             pass
+    return 0
+
+
+def prepare(
+    source: str, ordinal: int, cancel: Event, first_play: Event | None = None,
+) -> tuple[str, int, int]:
+    length = direct_duration(source, ordinal, cancel)
+    if length:
+        return source, ordinal, length
     if first_play is not None:
         first_play.wait()
     if cancel.is_set():
@@ -141,14 +163,30 @@ class Playback:
         self.wanted = False
         self.position = 0
         self.length = 0
+        self.obsolete = False
+        self._verify: Callable[[], bool] | None = None
+        self._replay: list[bool] | None = None
 
-    def open(self, source: str, track: int | None, start_ms: int) -> None:
+    def _matches(self) -> bool:
+        try:
+            return self._verify is None or self._verify()
+        except Exception:
+            logger.warning("Cannot verify the recording for playback", exc_info=True)
+            return False
+
+    def open(self, source: str, track: int | None, start_ms: int, *,
+             verify: Callable[[], bool] | None = None) -> None:
+        self._verify = verify
         self.position = start_ms
         self.child.warm()
 
         def run() -> None:
             try:
+                if not self._matches():
+                    self.obsolete = True
+                    return
                 self.route = prepare(source, track or 0, self.cancel, self.first_play)
+                self.obsolete = not self._matches()
             except media_audio.AudioPreparationCancelled:
                 return
             except Exception:
@@ -169,7 +207,13 @@ class Playback:
         Thread(target=run, name="viewer-audio", daemon=True).start()
 
     def poll(self) -> None:
-        if not self.loaded and self.ready.is_set() and self.route and not self.cancel.is_set():
+        if self._replay:
+            self.obsolete = not self._replay[0]
+            self._replay = None
+            if not self.obsolete and self.wanted and not self.cancel.is_set():
+                self.child.play()
+        if (not self.loaded and self.ready.is_set() and self.route
+                and not self.obsolete and not self.cancel.is_set()):
             path, ordinal, self.length = self.route
             self.child.open(path, ordinal, self.position)
             self.loaded = True
@@ -178,6 +222,8 @@ class Playback:
 
     @property
     def state(self) -> str:
+        if self.obsolete:
+            return "Error"
         if self.loaded:
             return self.child.state
         if self.ready.is_set() and not self.route:
@@ -187,15 +233,25 @@ class Playback:
     def play(self) -> None:
         self.wanted = True
         self.first_play.set()
-        if self.loaded:
+        if self.loaded and self._verify:
+            # A replay can reopen the source path even after an earlier successful play.
+            pending: list[bool] = []
+            self._replay = pending
+            try:
+                Thread(target=lambda: pending.append(self._matches()), name="viewer-replay", daemon=True).start()
+            except RuntimeError:
+                pending.append(False)
+        elif self.loaded:
             self.child.play()
 
     def pause(self) -> None:
+        self._replay = None
         self.wanted = False
         if self.loaded:
             self.child.pause()
 
     def stop(self) -> None:
+        self._replay = None
         self.wanted = False
         self.child.stop()
 
@@ -213,6 +269,8 @@ class Playback:
         self.child.set_rate(rate)
 
     def is_playing(self) -> bool:
+        if self._replay is not None:
+            return True
         return self.child.is_playing() if self.loaded else self.wanted and self.state != "Error"
 
     def get_time(self) -> int:

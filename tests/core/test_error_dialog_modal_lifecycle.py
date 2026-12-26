@@ -1,5 +1,6 @@
 """Actual close/Destroy callbacks; native WM/grab event delivery remains separate."""
 import ast
+import sys
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -62,7 +63,7 @@ def test_actual_viewer_close_callback_destroys_child_error_and_restores_other_mo
     viewer_class = next(n for n in ast.parse(path.read_text(encoding='utf-8')).body
                         if isinstance(n,ast.ClassDef) and any(isinstance(f,ast.FunctionDef) and f.name=='_on_close' for f in n.body))
     functions = {n.name: n for n in viewer_class.body if isinstance(n, ast.FunctionDef)}
-    namespace = {'_confirm_completed_results':lambda *args: True}
+    namespace = {'sys': sys, '_confirm_completed_results':lambda *args: True}
     future = ast.ImportFrom(module='__future__', names=[ast.alias(name='annotations')], level=0)
     code = ast.Module(body=[future, functions['_on_close'], functions['_keep_open_for_cue_draft'],
                             functions['_close_sound']], type_ignores=[])
@@ -70,10 +71,11 @@ def test_actual_viewer_close_callback_destroys_child_error_and_restores_other_mo
     for name in ('_vlc_bind_id','vlc_seek_after','_find_dialog','vlc_player','vlc_instance','_sound'):
         setattr(viewer,name,None)
     viewer._dirty = False
+    viewer._closing = False
     viewer._keep_open_for_cue_draft = namespace['_keep_open_for_cue_draft'].__get__(viewer)
     viewer._close_sound = namespace['_close_sound'].__get__(viewer)
     namespace['_on_close'](viewer)
-    assert not viewer.alive and not error.alive
+    assert viewer._closing and not viewer.alive and not error.alive
     assert state.root.grab_current() is host
 
 
