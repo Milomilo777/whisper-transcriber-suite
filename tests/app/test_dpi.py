@@ -148,14 +148,19 @@ def test_scale_factor_is_one_off_windows(monkeypatch):
 
 @pytest.mark.parametrize("dpi_value, size", [(96, (960, 640)), (100, (960, 640)), (120, (1200, 800)),
                                              (192, (1920, 1280))])
-def test_linux_windows_grow_with_their_text(monkeypatch, dpi_value, size):
+@pytest.mark.parametrize("desktop", [True, False])
+def test_linux_windows_grow_with_their_text(monkeypatch, dpi_value, size, desktop):
     # Ubuntu 22.04 at 200 % doubled the text in a window that kept its 1320x900 pixels.
     def call(font, measure, wanted, text):
         assert (font, measure) == ("font", "measure")
-        pixels = -wanted[1] if wanted[1] < 0 else wanted[1] * dpi_value / 72
+        if desktop:  # Xft.dpi enlarges every size, the ones in pixels too
+            pixels = (-wanted[1] * 72 / 96 if wanted[1] < 0 else wanted[1]) * dpi_value / 72
+        else:
+            pixels = -wanted[1] if wanted[1] < 0 else wanted[1] * dpi_value / 72
         return str(int(len(text) * pixels * 0.8))
 
     monkeypatch.setattr(sys, "platform", "linux")
+    monkeypatch.setattr(dpi, "_xft_dpi", lambda: float(dpi_value) if desktop else 0.0)
     widget = _Widget(96, screen=(2880, 1800))
     widget.tk = types.SimpleNamespace(call=call)
     assert dpi.scaled_size(widget, 960, 640) == size
