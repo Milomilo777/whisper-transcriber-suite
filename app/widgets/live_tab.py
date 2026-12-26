@@ -2433,28 +2433,41 @@ def stop_live_session(app: Any) -> None:
     keep = _keep_recording(app)
     forced = False
     text_safe = True  # on disk, or the user chose not to save it
-    if not getattr(app, "_live_exit_discard", False):
+    discard = bool(getattr(app, "_live_exit_discard", False))
+    declined = getattr(app, "_live_exit_prefix", None) if discard else None
+    # Only an explicit whole-session discard includes undelivered events.
+    # The exit question always names a visible prefix.
+    discard_all = discard and declined is None
+    first = 0
+    if declined is not None:
+        # The list is append-only until Clear replaces it. A modal dialog
+        # can pump Tk and append new words even before the answer arrives.
+        lines, count = declined
+        if lines is app.live_lines:
+            first = count
+        discard = len(app.live_lines) == first
+    if not discard:
         unsaved = has_unsaved_transcript(app)
         try:
-            saved = autosave_unsaved_transcript(app)
+            saved = (autosave_unsaved_transcript(app, first=first) if first
+                     else autosave_unsaved_transcript(app))
         except Exception:  # noqa: BLE001 - whatever fails, the recording is still finished
             logger.exception("Autosaving the live transcript failed")
             saved = ""
         forced = bool(unsaved and not saved and not keep)
         keep = keep or forced
         text_safe = not (unsaved and not saved)
-    discard = bool(getattr(app, "_live_exit_discard", False))
     _expire_take(app)
     if text_safe:
-        _release_all(app, discard=discard)
+        _release_all(app, discard=discard_all)
     if session is not None:
         _protect_saved(app, session)
         # Still transcribing (a backlog at exit): a later sentence is in the
         # journal but not in the file just saved, so nothing may be released.
-        session.transcript_saved = not getattr(session, "cleared_unsaved_text", False) and text_safe and (
-            settled or discard) and (
-                discard or not getattr(session, "unreported_text_events", 0))
-        if not discard and getattr(session, "unreported_text_events", 0):
+        unseen = not discard_all and getattr(session, "unreported_text_events", 0)
+        session.transcript_saved = (not getattr(session, "cleared_unsaved_text", False)
+                                    and text_safe and settled and not unseen)
+        if unseen:
             app.log(f"Live: text that could not reach the window remains in {session.work_dir} (live-journal*.txt and session audio)")
         if not settled:
             try:
@@ -2835,9 +2848,10 @@ def _refresh_captions(app: Any) -> None:
 # --------------------------------------------------------------- actions
 
 
-def _transcript_text(app: Any) -> str:
+def _transcript_text(app: Any, *, first: int = 0) -> str:
     # Also replaced here: the lines are plain list entries anything can fill.
-    return replace_lone_surrogates("\n".join(getattr(app, "live_lines", []) or [])).strip()
+    lines = getattr(app, "live_lines", []) or []
+    return replace_lone_surrogates("\n".join(lines[first:] if first else lines)).strip()
 
 
 def has_unsaved_transcript(app: Any) -> bool:
@@ -3101,10 +3115,12 @@ def save_before_exit(app: Any) -> bool:
     the tray's Exit used to drop it without a word.
     """
     app._live_exit_discard = False
+    app._live_exit_prefix = None
     if not has_unsaved_transcript(app):
         return True
     from tkinter import messagebox
 
+    visible = (app.live_lines, len(app.live_lines))
     answer = messagebox.askyesnocancel(
         _("Unsaved live transcript"),
         _("The Live tab has a transcript that was not saved.\n\n"
@@ -3115,11 +3131,12 @@ def save_before_exit(app: Any) -> bool:
         return False
     if answer is False:
         app._live_exit_discard = True
+        app._live_exit_prefix = visible
         return True
     return _save(app)
 
 
-def autosave_unsaved_transcript(app: Any) -> str:
+def autosave_unsaved_transcript(app: Any, *, first: int = 0) -> str:
     """Write unsaved live text to a file without asking; returns its path.
 
     The last line of defence at exit: lines that arrived after the exit
@@ -3129,7 +3146,7 @@ def autosave_unsaved_transcript(app: Any) -> str:
     """
     if not has_unsaved_transcript(app):
         return ""
-    body = _transcript_text(app)
+    body = _transcript_text(app, first=first)
     folder = str(app.app_config.get("download_folder") or "").strip()
     if not folder or not os.path.isdir(folder):
         from core.config import user_data_dir

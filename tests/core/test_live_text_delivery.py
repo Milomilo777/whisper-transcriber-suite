@@ -107,6 +107,21 @@ def test_explicit_exit_discard_releases_unreported_words(session_app):
     assert not Path(session.recording_path).exists()
 
 
+def test_declining_visible_text_keeps_unreported_words(session_app, monkeypatch):
+    from tkinter import messagebox
+
+    session, app, _saved, _logs = session_app
+    session.events = queue.Queue(maxsize=1)
+    finish_sentences(session, 3)
+    live_tab._poll_once(app)
+    assert len(app.live_lines) == 1
+    monkeypatch.setattr(messagebox, "askyesnocancel", lambda *a, **kw: False)
+    assert live_tab.save_before_exit(app)
+    live_tab.stop_live_session(app)
+    assert "Finished sentence 3" in Path(session.journal_path).read_text(encoding="utf8")
+    assert Path(session.recording_path).is_file()
+
+
 def test_exit_keeps_held_unreported_words_after_visible_text_was_saved(session_app):
     session, app, _saved, _logs = session_app
     session.events = queue.Queue(maxsize=1)
