@@ -70,3 +70,20 @@ def test_existing_refrain_is_not_a_new_tail():
     rows = [dict(start=0, end=5, text="good day we say good day")]
     words = [(.1, 1., "Good day"), (1., 1., " we"), (1., 1., " sing"), (1., 2., " good day")]
     assert Selection(rows, [0]).preview(words)[0].text == "Good day we sing good day"
+
+
+@pytest.mark.parametrize("ending,extra", [
+    ("bright climate.", [" it.", " All", " right."]),
+    ("الجو حار.", [" نعم", " هذا", " صحيح."]),
+])
+def test_weak_extension_with_one_untimed_word(ending, extra):
+    rows = [dict(start=0, end=4, text=ending)]
+    part = Selection(rows, [0])
+    words = [(.2, 2., ending, .99), (2., 2.18, extra[0], .06),
+             (2.18, 2.18, extra[1], .008), (2.18, 2.24, extra[2], .91)]
+    assert part.preview(words)[0].uncertain
+    words[2] = (2.18, 2.18, extra[1], .95)
+    assert part.preview(words)[0].text == ending + "".join(extra)
+    words[2] = (2.18, 2.24, extra[1], .008)
+    words[3] = (2.24, 2.5, extra[2], .91)
+    assert part.preview(words)[0].text == ending + "".join(extra)

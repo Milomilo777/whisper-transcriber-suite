@@ -125,11 +125,16 @@ def _changed_edge(neighbour: dict[str, Any], original: dict[str, Any], reading: 
 
 
 def _collapsed_tail(original: str, parts: list[dict[str, Any]]) -> bool:
-    """Two added words at the same instant after the old ending have no reliable timing."""
+    """Flag an untimed extension after the original ending, never a score alone."""
     for i in range(len(parts) - 1, 0, -1):
         a, b = parts[i - 1], parts[i]
-        if (a["start"] == a["end"] == b["start"] == b["end"]
-                and all(w["word"][:1].isspace() and any(c.isalnum() for c in w["word"]) for w in (a, b))):
+        if not a["end"] == b["start"] == b["end"]:
+            continue
+        # Two words at one instant, or a zero-length word and its neighbour
+        # both in the viewer's low-confidence band. Missing scores are unknown.
+        if a["start"] != a["end"] and not all(w.get("probability", 1.) < .6 for w in (a, b)):
+            continue
+        if all(w["word"][:1].isspace() and any(c.isalnum() for c in w["word"]) for w in (a, b)):
             ending = _edge_tokens(original)[-2:]
             if len(ending) < 2:
                 return False
