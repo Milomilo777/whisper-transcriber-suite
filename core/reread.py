@@ -10,11 +10,12 @@ import os
 from pathlib import Path
 import subprocess
 import sys
-from threading import Event
-from typing import Any
+from threading import Event, Thread
+from typing import Any, cast
 
 from . import hardware
 from ._proc import kill_process_tree, new_session_kwargs, python_command
+from .corrections import _is_spaceless
 from .hallucination import detect_repetition
 from .loop_guard import repeat_tokens
 from .paths import bundled_binary
@@ -29,6 +30,7 @@ class Reading:
     text: str
     words: list[dict[str, Any]]
     loop: bool = False
+    uncertain: bool = False
 
 
 def fits(slug: str) -> bool:
@@ -81,26 +83,32 @@ def _mark_cross_line_loops(lines: list[Reading]) -> None:
                 line.text, line.words, line.loop = "", [], True
 
 
-def _edge(cue: dict[str, Any], index: int) -> str:
-    tokens = repeat_tokens(str(cue.get("text") or ""))
-    return tokens[index] if tokens else ""
+def _edge_tokens(text: str) -> tuple[str, ...]:
+    # The decoder sometimes omits the join control in a Persian verb.
+    return repeat_tokens(text.replace("\u200c", ""))
 
 
-def _belongs(token: str, inside: str, outside: str, midpoint_inside: bool) -> bool:
-    """Resolve only straddling words with an unambiguous old edge.
-
-    A clipped first word can start at the beginning of the padding. Its
-    estimated middle then lands in the previous sentence. Prefer an explicit
-    match, including a short inflection change, over that noisy estimate.
-    """
-    parts = repeat_tokens(token)
-    if len(parts) == 1:
-        word = parts[0]
-        if inside != outside and word in (inside, outside):
-            return word == inside
-        if len(word) >= 3 and inside.startswith(word) != outside.startswith(word):
-            return inside.startswith(word)
-    return midpoint_inside
+def _on_right(token: str, left: dict[str, Any], right: dict[str, Any], midpoint_right: bool) -> bool | None:
+    """Use the same evidence at a selection edge and between selected speakers."""
+    parts = _edge_tokens(token)
+    before = _edge_tokens(str(left.get("text") or ""))
+    after = _edge_tokens(str(right.get("text") or ""))
+    if parts:
+        if all(_is_spaceless(ch) for part in parts for ch in part):
+            word = "".join(parts)
+            first = "".join(before).endswith(word)
+            second = "".join(after).startswith(word)
+        else:
+            first, second = before[-len(parts):] == parts, after[:len(parts)] == parts
+        if first != second:
+            return second
+        if not first and len(parts) == 1 and len(parts[0]) >= 3 and before and after:
+            # A small inflection change on a word clipped by padding.
+            if before[-1].startswith(parts[0]) != after[0].startswith(parts[0]):
+                return after[0].startswith(parts[0])
+    if left.get("speaker") != right.get("speaker"):
+        return None
+    return midpoint_right
 
 
 class Selection:
@@ -114,15 +122,16 @@ class Selection:
         self.original = cues
         self.first, self.last = lines[0], lines[-1] + 1
         self.rows = cues[self.first:self.last]
+        self.gap_words = 0
         self.start = _at(self.rows[0], "start")
         self.end = _at(self.rows[-1], "end")
         if self.end - self.start > 300:
             raise ValueError
-        if self.first and _at(cues[self.first-1], "end") > self.start:
+        if any(_at(cues[i], "end") > self.start for i in range(self.first)):
             raise ValueError
-        if self.last < len(cues) and _at(cues[self.last], "start") < self.end:
+        if any(_at(cues[i], "start") < self.end for i in range(self.last, len(cues))):
             raise ValueError
-        self.cuts: list[float] = []
+        self.cuts = [self.start]
         previous = None
         for row in self.rows:
             start, end = _at(row, "start"), _at(row, "end")
@@ -131,29 +140,44 @@ class Selection:
             if previous is not None:
                 self.cuts.append((previous + start) / 2)
             previous = end
+        self.cuts.append(self.end)
         padding = min(1., (300 - (self.end - self.start)) / 2)
         self.offset = max(0., self.start - padding)
         self.stop = min(self.offset + 300, self.end + padding)
 
     def preview(self, words: list[Word]) -> list[Reading]:
+        self.gap_words = 0
+        uncertain: set[int] = set()
         buckets: list[list[dict[str, Any]]] = [[] for _ in self.rows]
         previous = -1.
-        left = _edge(self.original[self.first - 1], -1) if self.first else ""
-        right = _edge(self.original[self.last], 0) if self.last < len(self.original) else ""
         for word in words:
             a, b, token = word[:3]
             middle = (a + b) / 2
             if not 0 <= a <= b or not previous <= middle < math.inf:
                 raise ValueError
             previous = middle
-            keep = self.start <= middle < self.end
-            if a < self.start < b <= self.end and left:
-                keep = _belongs(token, _edge(self.rows[0], 0), left, keep)
-            elif self.start <= a < self.end < b and right:
-                keep = _belongs(token, _edge(self.rows[-1], -1), right, keep)
-            if keep:
-                index = bisect_right(self.cuts, middle)
+            index = bisect_right(self.cuts, middle) - 1
+            boundary = bisect_right(self.cuts, a)
+            if (0 < boundary < len(self.rows) and a >= self.rows[boundary-1]["end"]
+                    and b <= self.rows[boundary]["start"] and a < b):
+                self.gap_words += 1
+                continue
+            if boundary < len(self.cuts) and self.cuts[boundary] < b:
+                if boundary + 1 < len(self.cuts) and self.cuts[boundary + 1] < b:
+                    uncertain.update(range(boundary - 1, bisect_right(self.cuts, b)))
+                    continue
+                pos = self.first + boundary
+                if 0 < pos < len(self.original):
+                    right = _on_right(token, self.original[pos-1], self.original[pos], index == boundary)
+                    if right is None:
+                        uncertain.update((boundary - 1, boundary))
+                        continue
+                    index = boundary if right else boundary - 1
+            if 0 <= index < len(self.rows):
                 cue = self.rows[index]
+                if a >= cue["end"] or b < cue["start"] or a < b == cue["start"]:
+                    self.gap_words += 1
+                    continue
                 # As in the JSON writer, bound even straddling words to the cue.
                 timed: dict[str, Any] = dict(word=token,
                     start=min(cue["end"], max(cue["start"], a)),
@@ -162,9 +186,11 @@ class Selection:
                     timed["probability"] = word[3]
                 buckets[index].append(timed)
         lines = []
-        for parts in buckets:
+        for i, parts in enumerate(buckets):
             text = "".join(p["word"] for p in parts).strip()
-            if not any(c.isalnum() for c in text):
+            if i in uncertain:
+                lines.append(Reading("", [], uncertain=True))
+            elif not any(c.isalnum() for c in text):
                 lines.append(Reading("", []))
             elif _loop(text):
                 lines.append(Reading("", [], loop=True))
@@ -260,15 +286,41 @@ def recognize(path: str, track: int, offset: float, stop: float, model: str,
     return words
 
 
+# The comparison dialog admits only one reader at a time.
+_active: tuple[Event, Event] | None = None
+
+
+def stop_worker() -> None:
+    """After GUI teardown, give the cancellation loop time to reap the child."""
+    active = _active
+    if active:
+        cancel, finished = active
+        cancel.set()
+        finished.wait(2.5)
+
+
 def run(request: dict[str, Any], cancel: Event) -> list[Word]:
+    global _active
+    finished = Event()
+    _active = cancel, finished
+    try:
+        return _run(dict(request, parent_pid=os.getpid()), cancel)
+    finally:
+        _active = None
+        finished.set()
+
+
+def _run(request: dict[str, Any], cancel: Event) -> list[Word]:
     """Background thread. Always reap our private child, even during model load."""
     command = ([sys.executable, "--reread-worker"] if getattr(sys, "frozen", False)
                else [*python_command(), "-m", "core.reread"])
     if cancel.is_set():
         raise InterruptedError
-    with subprocess.Popen[bytes](command, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
-                          stderr=subprocess.DEVNULL, cwd=Path(__file__).resolve().parent.parent,
-                          **new_session_kwargs()) as process:
+    # Session flags do not select text mode. Both JSON pipes carry bytes.
+    child = subprocess.Popen(command, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+                             stderr=subprocess.DEVNULL, cwd=Path(__file__).resolve().parent.parent,
+                             **new_session_kwargs())
+    with cast("subprocess.Popen[bytes]", child) as process:
         payload = json.dumps(request).encode("ascii")
         try:
             while not cancel.is_set():
@@ -287,6 +339,18 @@ def run(request: dict[str, Any], cancel: Event) -> list[Word]:
                     process.kill()
 
 
+def _watch_parent(pid: int) -> None:
+    """Also stop after an unclean parent exit, including during model load."""
+    from ._proc import parent_alive, parent_identity
+    from .process_exit import pid_alive
+
+    identity = parent_identity()
+    pause = Event()
+    while pid_alive(pid) and (not identity or identity[0] != pid or parent_alive(identity)):
+        pause.wait(.2)
+    os._exit(1)
+
+
 def main() -> int:
     if sys.stdin is None or sys.stdout is None:
         from .sound_player import _restore_windows_pipes
@@ -295,6 +359,9 @@ def main() -> int:
         return 1
     os.environ["HF_HUB_OFFLINE"] = "1"
     request = json.load(sys.stdin)
+    pid = request.pop("parent_pid", None)
+    if pid is not None:
+        Thread(target=_watch_parent, args=(pid,), daemon=True).start()
     json.dump(recognize(**request), sys.stdout, ensure_ascii=True)
     return 0
 

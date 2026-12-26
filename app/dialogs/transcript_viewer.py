@@ -1500,9 +1500,9 @@ class TranscriptViewer(tk.Toplevel):
             "punctuation stays. Languages without a list are left alone. "
             "Review the segment list before saving."),
         ).pack(side="left", padx=(0, 4))
-        ttk.Button(toolbar, text=_("Save changes  ({shortcut})",
-                                   shortcut=shortcuts.accel_text('s')),
-                   command=self._save_changes).pack(side="left", padx=(0, 4))
+        save = ttk.Button(toolbar, text=_("Save"), command=self._save_changes)
+        save.pack(side="left", padx=(0, 4))
+        bind_tooltip(save, lazy("Save changes  ({shortcut})", shortcut=shortcuts.accel_text("s")))
 
         # Body: left = segment list, right = media controls
         body = ttk.PanedWindow(outer, orient="horizontal")
@@ -1522,9 +1522,10 @@ class TranscriptViewer(tk.Toplevel):
         self.tree.heading("text", text=pgettext("column", "Segment"))
         # Only the text takes the room that is left. Wider columns than the pane are cut at the
         # right, which in a right-to-left window is where the time and the speaker stand.
-        self.tree.column("time", width=px(92), anchor="w", stretch=False)
-        self.tree.column("speaker", width=px(110), anchor="w", stretch=False)
-        self.tree.column("text", width=px(300))
+        self.tree.column("time", width=px(78), anchor="w", stretch=False)
+        self.tree.column("speaker", width=px(128), anchor="w", stretch=False)
+        # Start narrow. Tk can retain this width when first mapped from reading view.
+        self.tree.column("text", width=px(78))
         # Confidence colour tags. The cell text becomes the colour;
         # background stays unchanged so the row's highlight tag
         # (for karaoke) layers cleanly on top.
@@ -1609,10 +1610,20 @@ class TranscriptViewer(tk.Toplevel):
         self._build_quality_panel(quality_tab)
         # Right-to-left interface: first tab at the right (the tabs are never picked by index).
         rtl_layout.mirror_notebook(self._right_notebook)
+        self._panel_titles = [(quality_tab, _("Subtitle Quality"), _("Quality"))]
+        if ai_tab is not None:
+            self._panel_titles.append((ai_tab, _("AI Tools"), _("AI")))
+        self._right_notebook.bind("<Configure>", lambda event: self._fit_panel_titles(event.width), add="+")
         self._build_media_panel(media_tab)
         self._build_chapters_panel(chapters_tab)
         if ai_tab is not None:
             self._build_ai_panel(ai_tab)
+
+    def _fit_panel_titles(self, width: int) -> None:
+        for tab, full, short in self._panel_titles:
+            label = short if width < px(460) else full
+            if self._right_notebook.tab(tab, "text") != label:
+                self._right_notebook.tab(tab, text=label)
 
     def _build_reading_controls(self, parent: ttk.Frame, scroll: ttk.Scrollbar) -> None:
         self._reading_enabled = tk.BooleanVar(master=self)
@@ -1635,7 +1646,6 @@ class TranscriptViewer(tk.Toplevel):
         bar.grid(row=4, column=0, columnspan=2, sticky="ew", pady=(6, 0))
         ttk.Checkbutton(bar, text=_("Reading view"), variable=self._reading_enabled,
                         command=self._choose_reading).pack(side="left")
-        ttk.Button(bar, text=_("Correct by ear"), command=self._correct_by_ear).pack(side="left", padx=4)
         # On Linux a menu that does not fit below its button is drawn over the pointer, and the
         # end of the click then picks an entry. This bar is at the bottom of the window.
         side = "above" if parent.tk.call("tk", "windowingsystem") == "x11" else "below"
@@ -2368,9 +2378,6 @@ class TranscriptViewer(tk.Toplevel):
             self._apply_cue_line_break(index, suggestion)
 
     def _build_media_panel(self, parent: ttk.Frame) -> None:
-        ttk.Label(parent, text=_("Media"), font=fonts.font(parent, "strong")).pack(
-            anchor="w"
-        )
         if distribution.is_store_build() and not viewer_sound.store_available():
             # A package missing its sound driver can still use the system player. Use the
             # registered player and keep the active caption visible here.
@@ -2397,11 +2404,12 @@ class TranscriptViewer(tk.Toplevel):
         self._speed_box.set("1×")
         self._speed_box.pack(side="left", padx=(6, 0))
         self._speed_box.bind("<<ComboboxSelected>>", self._on_speed)
-        ttk.Button(controls, text=_("⏮ Restart"), command=self._restart).pack(
-            side="left", padx=(6, 0)
-        )
-        ttk.Button(controls, text=_("Open in system player"),
-                   command=self._open_in_system_player).pack(side="right")
+        more = ttk.Menubutton(controls, text=_("More"), direction="above")
+        playback = tk.Menu(more, tearoff=False)
+        playback.add_command(label=_("⏮ Restart"), command=self._restart)
+        playback.add_command(label=_("Open in system player"), command=self._open_in_system_player)
+        more.configure(menu=playback)
+        more.pack(side="right")
 
         # -- transport bar: draggable seek slider + skip + readout ------
         # A horizontal scale the user drags to scrub. The position loop
@@ -2420,6 +2428,7 @@ class TranscriptViewer(tk.Toplevel):
         self.seek_var = tk.DoubleVar(value=0.0)
         self.seek_scale = ttk.Scale(
             seek_row,
+            length=px(40),  # expand into spare space, without crowding a long clock
             from_=0.0,
             to=float(_SEEK_SLIDER_MAX),
             orient="horizontal",
@@ -2442,7 +2451,7 @@ class TranscriptViewer(tk.Toplevel):
             (_("+10s ⏩"), 10000),
         ):
             b = ttk.Button(
-                skips, text=label, width=8,
+                skips, text=label, width=-1,
                 command=lambda d=delta: self._skip(d),
             )
             b.pack(side="left", padx=(0, 4))
@@ -2718,8 +2727,8 @@ class TranscriptViewer(tk.Toplevel):
         would push the transcript out of the window. Its size is the user's choice afterwards."""
         body.unbind("<Map>")
         width, first = body.winfo_width(), str(body.panes()[0]) == str(transcript)
-        if (body.sashpos(0) if first else width - body.sashpos(0)) < width // 4:
-            body.sashpos(0, width * (3 if first else 2) // 5)
+        if (body.sashpos(0) if first else width - body.sashpos(0)) < width // 2:
+            body.sashpos(0, width // 2)
 
     def _build_ai_panel(self, parent: ttk.Frame) -> None:
         ttk.Label(parent, text=_("AI Tools"), font=fonts.font(parent, "strong")).pack(
@@ -3572,7 +3581,7 @@ class TranscriptViewer(tk.Toplevel):
             self._cut_rows.add(idx)
             text = _cue_row_text(_seg_text(self.segments[idx]))
             shown = self._row_for_cell(text)
-            if shown != text and self.tree.exists(str(idx)):
+            if self.tree.exists(str(idx)) and self.tree.set(str(idx), "text") != shown:
                 self.tree.set(str(idx), "text", shown)
 
     def _row_for_cell(self, row_text: str) -> str:
@@ -3590,7 +3599,10 @@ class TranscriptViewer(tk.Toplevel):
             font = self._cell_font = (
                 tkfont.Font(root=self.tree, name=name, exists=True) if name in tkfont.names(self.tree)
                 else tkfont.Font(root=self.tree, font=name))
-        self._cell_width = int(self.tree.column("text", "width"))
+        # Before a hidden list has ever been mapped the stretch column only
+        # has its minimum request. Recut for the real width on Configure.
+        self._cell_width = (px(300) if self.tree.winfo_width() <= 1
+                            else int(self.tree.column("text", "width")))
         # The room the theme leaves around the text, and a script font that is a little wider.
         room = int(self._cell_width * 0.96) - px(12)
         measure = font.measure
@@ -3759,6 +3771,8 @@ class TranscriptViewer(tk.Toplevel):
             )
         menu.add_command(label=_("Edit cue text…"), command=lambda: self._edit_cue_text(idx),
                          state=state)
+        menu.add_command(label=_("Correct by ear"), command=self._correct_by_ear,
+                         state="normal" if self.media_path and self.filtered_indices else "disabled")
         line_break = self._qc_suggestion_for_cue(idx)
         if line_break is not None:
             menu.add_command(
@@ -4337,10 +4351,24 @@ class TranscriptViewer(tk.Toplevel):
         segments = self.segments.copy()
         for index, seg in enumerate(self.segments):
             if _seg_text(seg, "speaker").strip() == current:
-                segments[index] = {**seg, "speaker": new_clean}
+                changed = {**seg, "speaker": new_clean}
+                words = _seg_words(seg)
+                for i, word in enumerate(words):
+                    if not isinstance(word, dict) or word.get("speaker") in (None, ""):
+                        continue
+                    if _seg_text(word, "speaker").strip() != current:
+                        notify(self, _("The words and the line have different speakers. Nothing was renamed."),
+                               "warning")
+                        return
+                    if changed["words"] is words:
+                        changed["words"] = words.copy()
+                    changed["words"][i] = {**word, "speaker": new_clean}
+                segments[index] = changed
                 renamed += 1
         if renamed:
             self._apply_edit(segments, _("Rename speaker"))
+            if self.segments is not segments:
+                return
             notify(
                 self,
                 ngettext("Renamed {n} segment(s). Use Save changes ({shortcut}) to write.",
@@ -5093,8 +5121,12 @@ class TranscriptViewer(tk.Toplevel):
             if sound := self.__dict__.get("_sound"):
                 sound.poll()
                 if sound.state == "Error":
-                    message = (_("Check the sound output and press Play again.")
-                               if sound.child.error == "device" else _("Could not play this recording."))
+                    if sound.child.error == "device":
+                        message = _("Check the sound output and press Play again.")
+                    elif sound.child.error == "worker":
+                        message = _("The player stopped. Press Play to try again.")
+                    else:
+                        message = _("Could not play this recording.")
                 else:
                     message = _("Preparing audio…") if sound.state == "Opening" else _("Sound only")
                 if self._vlc_note is not None and self._vlc_note.cget("text") != message:
@@ -5271,7 +5303,7 @@ class TranscriptViewer(tk.Toplevel):
         return False
 
     def _on_close(self) -> None:
-        if self._keep_open_for_cue_draft():
+        if self._closing or self._keep_open_for_cue_draft():
             return
         decisions: _ResultDiscardDecisions = {}
         if not _confirm_completed_results(lambda: [self], decisions):
@@ -5321,20 +5353,44 @@ class TranscriptViewer(tk.Toplevel):
                 pass
             self._find_dialog = None
         self._close_sound()
-        if self.vlc_player is not None:
-            try:
-                self.vlc_player.stop()
-                self.vlc_player.release()
-            except Exception:  # noqa: BLE001
-                pass
-        if self.vlc_instance is not None:
-            try:
-                self.vlc_instance.release()
-            except Exception:  # noqa: BLE001
-                pass
         if self.__dict__.get("_export_idle") is not None:
             self._report_after_close(self.master)
-        self.destroy()
+        player, instance = self.vlc_player, self.vlc_instance
+
+        def release() -> None:
+            for obj, method in ((player, "stop"), (player, "release"), (instance, "release")):
+                if obj is not None:
+                    try:
+                        getattr(obj, method)()
+                    except Exception:  # noqa: BLE001
+                        logger.debug("VLC teardown failed", exc_info=True)
+
+        if not (sys.platform.startswith("linux") and player and instance and self.media_path):
+            release()
+            self.destroy()
+            return
+
+        # A blocked Linux sound sink can hold VLC's stop call indefinitely.
+        # Keep its X11 drawable alive until release, without tying up Tk.
+        self.withdraw()
+        self.vlc_player = self.vlc_instance = None
+        if self._registry_key and _OPEN_VIEWERS.get(self._registry_key) is self:
+            del _OPEN_VIEWERS[self._registry_key]
+        if self._recovery:
+            self._recovery.close()
+            self._recovery = None
+        if reader := self.__dict__.get("_reread"):
+            reader.destroy()
+        worker = threading.Thread(target=release, daemon=True, name="viewer-vlc-close")
+        worker.start()
+
+        def finish() -> None:
+            if worker.is_alive():
+                self.after(80, finish)
+            else:
+                self.destroy()
+
+        finish()
 
     def _bring_forward(self) -> None:
         """Show this viewer in front, so a question about it is seen.
