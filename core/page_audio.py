@@ -18,6 +18,18 @@ def duration(segments: list[dict]) -> float:
     return max((coerce_seconds(s.get("end"), 0) for s in segments if isinstance(s, dict)), default=0)
 
 
+def covers_recording(segments: list[dict], seconds: float) -> bool:
+    """Only default to sound when timed text covers the whole recording."""
+    covered = 0.0
+    for row in segments:
+        if not isinstance(row, dict) or not str(row.get("text") or "").strip():
+            continue
+        if not 0 <= coerce_seconds(row.get("start"), -1) <= covered:
+            return False
+        covered = max(covered, coerce_seconds(row.get("end")))
+    return 0 < seconds <= covered
+
+
 def recording_seconds(source: str) -> float:
     """Read the entire recording's duration, even for a partial transcript."""
     from . import media_audio

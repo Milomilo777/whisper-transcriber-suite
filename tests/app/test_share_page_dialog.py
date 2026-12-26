@@ -220,13 +220,26 @@ def test_size_controls_the_default_and_the_limit(tk_root, seconds, ticked, disab
             dialog.destroy()
 
     tk_root.after(200, inspect)
-    # The last transcript cue can be hours before the end of the recording.
-    sp.ask_options(tk_root, media_path="講座.wav", segments=[dict(SEGS[0], end=120)])
+    sp.ask_options(tk_root, media_path="講座.wav", segments=[dict(SEGS[0], end=seconds)])
     assert seen == [True, ticked, disabled, ticked]
 
 
+@pytest.mark.parametrize("seconds, spans", [(2400, [(0, 120)]), (6, [(0, 1)]), (10, [(0, 1)]),
+                                            (6, [(5, 6)]), (6, [(0, 1), (2, 6)]), (6, [(0, 1), (1, 6, " ")])])
+def test_immediate_duration_never_selects_sound_for_partial_transcript(tk_root, monkeypatch, seconds, spans):
+    monkeypatch.setattr(sp.page_audio, "recording_seconds", lambda path: seconds)
+    monkeypatch.setattr(sp, "threading", SimpleNamespace(Thread=lambda target, args, **kw:
+                        SimpleNamespace(start=lambda: target(*args), is_alive=lambda: False)))
+    segments = [dict(SEGS[0], start=s[0], end=s[1], text=s[2] if len(s) > 2 else "hello") for s in spans]
+    seen = []
+    _act(tk_root, "Save…", seen=seen)
+    assert sp.ask_options(tk_root, media_path="talk.wav", segments=segments) == (sp.ACTION_SAVE, True, False)
+    assert sp.privacy_note("talk.wav") in seen
+
+
 @pytest.mark.parametrize("choice", ["pending", "linked", "embedded", "cancel"])
-def test_late_duration_never_selects_sound_for_the_user(tk_root, monkeypatch, choice):
+@pytest.mark.parametrize("end", [1, 6])
+def test_late_duration_never_selects_sound_for_the_user(tk_root, monkeypatch, choice, end):
     from tkinter import ttk
 
     pending = True
@@ -260,7 +273,7 @@ def test_late_duration_never_selects_sound_for_the_user(tk_root, monkeypatch, ch
 
     tk_root.after(20, inspect)
     timeout = tk_root.after(3000, lambda: tk_root.winfo_children()[0].destroy())
-    result = sp.ask_options(tk_root, media_path="talk.wav", segments=SEGS)
+    result = sp.ask_options(tk_root, media_path="talk.wav", segments=[dict(SEGS[0], end=end)])
     tk_root.after_cancel(timeout)
     if choice in ("pending", "cancel"):
         assert seen == [True]
@@ -299,7 +312,7 @@ def test_embedded_cancel_reaches_worker_without_waiting_on_tk(tk_root, tmp_path,
     monkeypatch.setattr(sp.filedialog, "asksaveasfilename", lambda **kw: str(tmp_path / "talk.html"))
     _act(tk_root, "Save…")
     tk_root.after(100, cancel)
-    result = sp.save_shareable_page(tk_root, segments=SEGS, media_path=str(media),
+    result = sp.save_shareable_page(tk_root, segments=[dict(SEGS[0], end=10)], media_path=str(media),
                                     json_path=str(tmp_path / "talk.json"))
     assert not result and seen == [True, "embedded"]
     assert list(tmp_path.iterdir()) == [media]

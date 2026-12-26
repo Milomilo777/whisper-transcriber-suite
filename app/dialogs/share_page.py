@@ -133,7 +133,7 @@ def ask_options(
         def estimate(source: str) -> None:
             nonlocal size, known
             seconds = page_audio.recording_seconds(source)
-            known = seconds > 0
+            known = page_audio.covers_recording(segments, seconds)
             markup = 12000 + sum(
                 170 + len(str(s.get("text", "")).encode("utf8", "replace"))
                 + (60 * len(s["words"]) if isinstance(s.get("words"), list) else 0)
