@@ -835,15 +835,18 @@ def _missing_runtime_status(
     families = [f for f in required if not report.get(f)]
     missing = tuple(required[f][0] for f in families)
     packages = _pip_packages_for(families, version)
+    from . import optional_deps
+
+    pip = optional_deps.can_install()
     can_install = (
-        families == ["cuBLAS"] and packages == [CUDA_RUNTIME_PIP_PACKAGE]
+        pip and families == ["cuBLAS"] and packages == [CUDA_RUNTIME_PIP_PACKAGE]
         and sys.platform in ("win32", "linux")
     )
     fix = (
         "Click 'Install GPU support' below (a one-time download of NVIDIA's "
         "cuBLAS library, about 550 MB), or run "
         f"`python -m pip install {' '.join(packages)}` with this app's Python."
-        if can_install else
+        if can_install else optional_deps.FROZEN_INSTALL_MESSAGE if not pip else
         f"Run `python -m pip install {' '.join(packages)}` with this app's "
         "Python, or install the NVIDIA CUDA Toolkit, then click Re-probe."
     )
@@ -926,8 +929,9 @@ _OUT_OF_MEMORY_REASON = (
 _RUNTIME_LIBS_REASON = (
     "This usually means the NVIDIA cuBLAS runtime library (cuDNN too for "
     "older engine builds) is missing or broken, NOT that the model is "
-    "corrupt. Advanced > Re-detect hardware can install it."
+    "corrupt."
 )
+_INSTALL_LIBS_ADVICE = "Advanced > Re-detect hardware can install it."
 
 
 def cuda_fallback_reason(exc_text: object, reason: str) -> str:
@@ -958,7 +962,10 @@ def cuda_load_failure_reason(exc_text: str) -> str:
         return _ARCH_UNSUPPORTED_REASON
     if kind == "out_of_memory":
         return _OUT_OF_MEMORY_REASON
-    return _RUNTIME_LIBS_REASON
+    from . import optional_deps
+
+    advice = _INSTALL_LIBS_ADVICE if optional_deps.can_install() else optional_deps.FROZEN_INSTALL_MESSAGE
+    return f"{_RUNTIME_LIBS_REASON} {advice}"
 
 
 def cuda_refused_compute_type(exc_text: str, compute_type: str) -> bool:

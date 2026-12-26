@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import os
 import subprocess
+import sys
 import threading
 from pathlib import Path
 from types import SimpleNamespace
@@ -595,3 +596,11 @@ def test_work_offline_while_waiting_for_install_lock_prevents_pip(tmp_path, monk
     assert not list(tmp_path.glob("pylibs-stage-*"))
     assert started == []
     assert result is False
+
+
+@pytest.mark.parametrize("platform, guide", [
+    ("linux", "platform/linux/README.md"), ("darwin", "platform/macos/README.md"), ("win32", "README.md"),
+])
+def test_a_build_without_pip_names_the_guide_of_its_own_system(platform, guide):
+    assert optional_deps._frozen_install_message(platform).endswith(f"(see {guide}).")
+    assert optional_deps.FROZEN_INSTALL_MESSAGE == optional_deps._frozen_install_message(sys.platform)

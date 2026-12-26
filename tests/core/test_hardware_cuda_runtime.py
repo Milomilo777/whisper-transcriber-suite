@@ -246,6 +246,19 @@ def test_the_appimage_says_that_it_runs_on_the_processor_only(monkeypatch, error
     assert hw.cuda_load_failure_reason(error) == hw.PROCESSOR_ONLY_REASON
 
 
+def test_a_build_without_pip_does_not_offer_the_gpu_download(monkeypatch):
+    """The AppImage with a named card offered an install that failed every time."""
+    _appimage(monkeypatch, "0")
+    _fake_ct2(monkeypatch)
+    monkeypatch.setattr(hw, "_cuda_driver_info", lambda: {"driver_version": 13040, "gpus": [{"name": "NVIDIA L4"}]})
+    monkeypatch.setattr(hw, "_cuda_runtime_report", lambda v=None: {"cuBLAS": None})
+    status = hw.cuda_status()
+    assert status.gpu_present and status.can_install_runtime is False
+    advice = status.fix + hw.cuda_load_failure_reason("Library libcublas.so.12 is not found or cannot be loaded")
+    assert "Install GPU support" not in advice and "pip install" not in advice and "can install it" not in advice
+    assert status.fix.count(optional_deps.FROZEN_INSTALL_MESSAGE) == 1
+
+
 @pytest.mark.parametrize("error, reason", [(NO_DRIVER, "NO_DRIVER_REASON"), (NO_DEVICE, "NO_CARD_REASON")])
 def test_a_load_failure_names_the_same_reason_as_the_hardware_window(monkeypatch, error, reason):
     monkeypatch.setenv("CUDA_VISIBLE_DEVICES", "0")

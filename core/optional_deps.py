@@ -738,16 +738,19 @@ def activate() -> None:
 
 
 def can_install() -> bool:
-    """False in a PyInstaller build (the macOS .app): there sys.executable is
+    """False in a PyInstaller build (the macOS .app, the Linux AppImage): there sys.executable is
     the app itself, not a Python with pip, so ``<app> -m pip`` cannot run.
     The Windows builds ship a real embedded Python and are not frozen."""
     return not distribution.is_store_build() and not getattr(sys, "frozen", False)
 
 
-FROZEN_INSTALL_MESSAGE = (
-    "This app build cannot download extra Python packages. The feature "
-    "works in a source install (see platform/macos/README.md)."
-)
+def _frozen_install_message(platform: str) -> str:
+    folder = {"darwin": "platform/macos/", "linux": "platform/linux/"}.get(platform, "")
+    return ("This app build cannot download extra Python packages. The feature "
+            f"works in a source install (see {folder}README.md).")
+
+
+FROZEN_INSTALL_MESSAGE = _frozen_install_message(sys.platform)
 
 
 def packages_for(feature: str) -> list[str]:
