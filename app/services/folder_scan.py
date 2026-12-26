@@ -16,6 +16,9 @@ from core.history import HistoryDB
 from core.paths import render_filename_template, too_long_for_windows
 from core.translate_task import TRANSLATED_LANGUAGE, translated_base
 from core.watcher import is_download_intermediate, is_media_file
+from core.writers import BINARY_WRITERS, WRITERS, extension_for
+
+_TRANSCRIPT_TYPES = {extension_for(key) for key in (*WRITERS, *BINARY_WRITERS)}
 
 MAX_FILES = 1000
 _MAX_ENTRIES = 200_000
@@ -101,11 +104,12 @@ def _transcript(path: str, folder: str) -> bool:
                 if len(rest) > limit:
                     return False
                 segments = json.loads(buf + rest).get("segments")
-                return isinstance(segments, list) and all(
-                    isinstance(row, dict) and isinstance(row.get("text"), str) for row in segments
-                )
+                return (isinstance(segments, list)
+                        and all(isinstance(row, dict) and isinstance(row.get("text"), str) for row in segments)
+                        and any(row["text"].strip() for row in segments))
             if not buf.startswith("["):
                 return False
+            has_text = False
             decoder = json.JSONDecoder()
             while True:
                 buf = buf[1:].lstrip()  # opening bracket or separator
@@ -121,6 +125,7 @@ def _transcript(path: str, folder: str) -> bool:
                 if not (isinstance(cue, dict) and isinstance(cue.get("text"), str)
                         and all(type(cue.get(t)) in (int, float) for t in ("start", "end"))):
                     return False
+                has_text |= bool(cue["text"].strip())
                 buf = buf[end:].lstrip()
                 while not buf:
                     more = stream.read(chunk)
@@ -128,40 +133,98 @@ def _transcript(path: str, folder: str) -> bool:
                         return False
                     buf = more.lstrip()
                 if buf.startswith("]"):
-                    return not buf[1:].strip() and not any(s.strip() for s in iter(lambda: stream.read(chunk), ""))
+                    return has_text and not buf[1:].strip() and not any(
+                        s.strip() for s in iter(lambda: stream.read(chunk), ""))
                 if not buf.startswith(","):
                     return False
     except (OSError, ValueError, RecursionError):
         return False
 
 
-def _history_paths(path: str, outputs: dict[str, list[str]], aliases: dict[Path, set[Path]]) -> Iterable[str]:
-    yield from outputs.get(_key(path), ())
-    if outputs and aliases:
-        # Older jobs may have recorded the chosen spelling. Translate only
-        # scanned paths, without probing every historical source on disk.
+def _finished_outputs(history: HistoryDB) -> tuple[dict[str, list[str]], set[str]]:
+    """One snapshot. Even a clip owns its filename, including a default JSON sidecar."""
+    outputs: dict[str, list[str]] = {}
+    claimed: set[str] = set()
+    for row in history.list_transcriptions(limit=-1):  # newest first
+        source, paths = row["file_path"], row["output_paths"]
+        if row["status"] != "finished" or not isinstance(paths, list) or not isinstance(source, str):
+            continue
+        options = row["run_options"]
+        if options in ("", None):
+            options = {}  # plain runs in older profiles
+        whole = (isinstance(options, dict) and options.get("clip_start") in (None, 0)
+                 and options.get("clip_end") is None)
+        for output in paths:
+            if not isinstance(output, str) or not output:
+                continue
+            key = _key(output)
+            if key not in claimed:
+                claimed.add(key)
+                # Formatted documents can contain headers with no speech. For
+                # these formats require a positive word count from the worker.
+                ext = os.path.splitext(output)[1][1:].lower()
+                words = row.get("word_count")
+                if whole and (ext in {"txt", "json", "srt", "vtt", "tsv"}
+                              or (isinstance(words, int) and words > 0)):
+                    outputs.setdefault(_key(source), []).append(output)
+    return outputs, claimed
+
+
+def _history_keys(path: str, aliases: dict[Path, set[Path]]) -> Iterable[str]:
+    yield _key(path)
+    if aliases:
+        # Translate only scanned paths, without probing historical sources on disk.
         source = Path(path)
         for parent in source.parents:
             for alias in aliases.get(parent, ()):
-                yield from outputs.get(_key(str(alias / source.relative_to(parent))), ())
+                yield _key(str(alias / source.relative_to(parent)))
 
 
-def _has_transcript(path: str, outputs: Iterable[str], config: Mapping[str, Any]) -> bool:
-    folder = os.path.dirname(path)
-    if any(is_local_file(p) for p in outputs):
-        return True
+def _history_transcript(path: str) -> bool:
+    ext = os.path.splitext(path)[1][1:].lower()
+    if ext == "json":
+        return _transcript(path, os.path.dirname(path))  # also excludes chapter lists
+    if ext not in _TRANSCRIPT_TYPES or not is_local_file(path):
+        return False
+    try:
+        with open(path, "rb") as stream:
+            # Keep the read bounded even for an hour-long subtitle file.
+            head = stream.read(65536)
+            if ext not in {"txt", "srt", "vtt", "tsv"}:
+                return bool(head.strip())
+            text = head.decode("utf-8-sig", errors="replace")
+            if ext in ("srt", "vtt"):
+                lines = text.splitlines()
+                return any("-->" in start and cue.strip() for start, cue in zip(lines, lines[1:]))
+            if ext == "tsv":
+                return any(line.split("\t", 2)[-1].strip() for line in text.splitlines()[1:])
+            return bool(text.strip())
+    except (OSError, ValueError):
+        return False
+
+
+def _has_transcript(path: str, outputs: dict[str, list[str]], claimed: set[str],
+                    aliases: dict[Path, set[Path]], config: Mapping[str, Any]) -> bool:
+    for key in _history_keys(path, aliases):
+        if any(_history_transcript(p) for p in outputs.get(key, ())):
+            return True
+
+    def unclaimed_json(candidate: str) -> bool:
+        return (not any(key in claimed for key in _history_keys(candidate, aliases))
+                and _transcript(candidate, os.path.dirname(path)))
+
     base = os.path.splitext(path)[0]
     template = str(config.get("output_filename_template") or "{base}.{ext}")
     stems = [(base, str(config.get("language") or ""))]
     if config.get("translate_to_english"):
         stems.append((translated_base(base), TRANSLATED_LANGUAGE))
     for stem, language in stems:
-        if _transcript(stem + ".json", folder):
+        if unclaimed_json(stem + ".json"):
             return True
         if template != "{base}.{ext}" and "{base}" in template:
             candidate = render_filename_template(template, base=stem, ext="json", lang=language)
             if (candidate != stem + ".json" and candidate.lower().endswith(".json")
-                    and _transcript(candidate, folder)):
+                    and unclaimed_json(candidate)):
                 return True
     return False
 
@@ -195,22 +258,23 @@ def scan(
             aliases.setdefault(Path(root), set()).add(Path(chosen).absolute())
     stack = [(p, 0) for p in reversed(list(roots.values()))]
     outputs: dict[str, list[str]] | None = None
+    claimed: set[str] = set()
 
     def accept(path: str, depth: int) -> bool:
-        nonlocal outputs
+        nonlocal outputs, claimed
         key = _key(path)
         if key in seen:
             return True
         if outputs is None:
             try:
-                outputs = history.finished_outputs() if history is not None else {}
+                outputs, claimed = _finished_outputs(history) if history is not None else ({}, set())
             except Exception:
                 logger.warning("Folder scan could not read history", exc_info=True)
                 outputs = {}
                 result.history_failed = True
         # Finished rows remain visible and can be included in a new batch.
         # Only unfinished recordings consume the default addition limit.
-        if _has_transcript(path, _history_paths(path, outputs, aliases), config or {}):
+        if not result.history_failed and _has_transcript(path, outputs, claimed, aliases, config or {}):
             result.done.add(path)
         elif len(seen) - len(result.done) >= MAX_FILES:
             result.capped = True

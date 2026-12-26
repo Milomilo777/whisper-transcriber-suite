@@ -14,6 +14,7 @@ def test_folder_retains_submission_choices_through_delays(tmp_path, monkeypatch,
     path = tmp_path / ("錄音" if review else "") / "می‌خوانم.wav"
     path.parent.mkdir(exist_ok=True)
     path.touch()
+    (path.parent / "other.wav").touch()
     calls, tasks = [], []
     app = SimpleNamespace(
         app_config={"output_formats": ["txt"]}, _closing=False, log=Mock(),
@@ -50,7 +51,8 @@ def test_folder_retains_submission_choices_through_delays(tmp_path, monkeypatch,
     if review:
         submit(window)
     finish_one()
-    task, = tasks
+    assert len(tasks) == 2
+    task, = [t for t in tasks if t.file_path == str(path)]
     assert (task.language, task.clip_start, task.clip_end) == ("en", None, None)
     assert task.output_formats == ["txt"]
     assert task.whisper_task == "transcribe"
@@ -60,6 +62,7 @@ def test_folder_retains_submission_choices_through_delays(tmp_path, monkeypatch,
 def test_requested_clip_survives_new_controls_but_a_model_change_stops_it(tmp_path, monkeypatch, switch_model):
     path = tmp_path / "ภาษาไทย.wav"
     path.touch()
+    (path.parent / "other.wav").touch()
     calls, tasks = [], []
     app = SimpleNamespace(
         app_config={"whisper_model": "base", "translate_to_english": True}, _closing=False, log=Mock(),
@@ -88,7 +91,8 @@ def test_requested_clip_survives_new_controls_but_a_model_change_stops_it(tmp_pa
         assert not tasks
         app.log.assert_called()
     else:
-        task, = tasks
+        assert len(tasks) == 2
+        task, = [t for t in tasks if t.file_path == str(path)]
         assert (task.language, task.clip_start, task.clip_end) == ("th", 1., 2.)
         assert task.whisper_task == "translate"
         assert task.checked_output_template == "{lang}.{ext}"

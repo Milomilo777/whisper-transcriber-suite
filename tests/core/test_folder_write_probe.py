@@ -21,8 +21,10 @@ def test_permission_denied_fails_once_instead_of_looping(tmp_path, monkeypatch):
             raise PermissionError(13, "Access is denied", path)
         return real_open(path, flags, mode)
 
-    monkeypatch.setattr(task_outputs.os, "open", denied)
-    ok, detail = task_outputs.check_output_folder_writable(tmp_path)
+    # Restore os.open before pytest removes tmp_path using directory handles.
+    with monkeypatch.context() as probe:
+        probe.setattr(task_outputs.os, "open", denied)
+        ok, detail = task_outputs.check_output_folder_writable(tmp_path)
     assert ok is False and "denied" in detail
     assert len(calls) == 1
 
@@ -34,9 +36,10 @@ def test_name_collisions_are_retried_but_bounded(tmp_path, monkeypatch):
         calls.append(path)
         raise FileExistsError(17, "File exists", path)
 
-    monkeypatch.setattr(task_outputs.os, "open", taken)
-    with pytest.raises(OSError):
-        task_outputs.probe_folder_writable(str(tmp_path))
+    with monkeypatch.context() as probe:
+        probe.setattr(task_outputs.os, "open", taken)
+        with pytest.raises(OSError):
+            task_outputs.probe_folder_writable(str(tmp_path))
     assert len(calls) == task_outputs._PROBE_ATTEMPTS
 
 

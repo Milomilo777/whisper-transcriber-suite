@@ -6,7 +6,7 @@ import threading
 import tkinter as tk
 from queue import Empty, SimpleQueue
 from tkinter import ttk
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, Callable
 
 from app import rtl_layout
 from app.domain.speed_text import duration_text
@@ -199,7 +199,8 @@ class FolderDialog(tk.Toplevel):
 
 
 def add_folder(app: Any, folders: list[str], *, dropped: bool = False,
-               files: list[str] | None = None, choices: BatchChoices | None = None) -> None:
+               files: list[str] | None = None, choices: BatchChoices | None = None,
+               current: Callable[[], bool] = lambda: True) -> None:
     """Scan on a worker. A plain dropped folder needs no new decision."""
     if app._closing or not folders:
         return
@@ -258,9 +259,16 @@ def add_folder(app: Any, folders: list[str], *, dropped: bool = False,
             return
         simple = not (result.done or result.nested or result.capped or result.history_failed or result.unavailable)
         submitted = choices._replace(template=config["output_filename_template"]) if choices else None
-        if window is None and simple and config.get("transcribe_backend") == app.app_config.get("transcribe_backend"):
-            app._bulk_enqueue(result.files, folder=True, choices=submitted)
-            return
+        if window is None and config.get("transcribe_backend") == app.app_config.get("transcribe_backend"):
+            if len(result.files) == 1 and not result.capped:
+                from app.app import _pick_dropped_file
+
+                if current():
+                    _pick_dropped_file(app, result.files[0])
+                return
+            if simple:
+                app._bulk_enqueue(result.files, folder=True, choices=submitted)
+                return
         review = window or FolderDialog(app, stop)
         review.choices = submitted
         review.show_result(result)

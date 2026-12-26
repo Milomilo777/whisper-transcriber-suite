@@ -330,6 +330,12 @@ def _migrate_recent_dismissals(config: dict[str, Any], history: HistoryDB) -> No
         logger.warning("Could not update recent file preferences", exc_info=True)
 
 
+def _pick_dropped_file(app: Any, path: str) -> None:
+    app.nb.select(app.t1)  # The box scrolls best once its tab is shown.
+    _show_file_in_box(app, path)
+    app.log(for_details(f"Picked: {os.path.basename(path)} (drag-and-drop)"))
+
+
 def _show_file_in_box(app: Any, path: str) -> None:
     """Put ``path`` in the File or video link box with its END in sight: an Entry shows the
     start of a long path, so the file name and extension were cut off (round-2 screenshot
@@ -2167,6 +2173,8 @@ class App(tk.Tk):
         # Opt-in drag-and-drop on the main window. tkinterdnd2 is in
         # requirements.txt but the desktop app stays usable even if
         # the import fails — we just log and skip.
+        self._pending_pick = object()
+        self.fv.trace_add("write", lambda *_: setattr(self, "_pending_pick", object()))
         self._install_drag_drop()
 
         # System tray + watched folder. Both are best-effort: missing
@@ -7006,9 +7014,26 @@ class App(tk.Tk):
             return
         # A later track picker can run the event loop again. Keep the whole
         # batch out of the live queue until every selection is settled.
+        multi = [t for t in tasks if t.audio_check and len(t.audio_check[1]) > 1]
+        shared = (len(multi) > 1 and all(getattr(t, "from_folder", False) for t in tasks)
+                  and all(t.audio_check == multi[0].audio_check for t in multi))
+        track = None
+        if shared:
+            from app.dialogs.media_audio import choose_audio_track
+
+            checked = multi[0].audio_check
+            assert checked is not None
+            label = ngettext("Choose a track for {n} recording", "Choose a track for {n} recordings", len(multi))
+            track = choose_audio_track(self, label, checked[1])
+            if not _model_still_ready(self, selection):
+                return
         selected = []
         for task in tasks:
-            accepted = choose_queued_audio(self, task)
+            if shared and task.audio_check and len(task.audio_check[1]) > 1:
+                task.audio_track = track
+                accepted = track is not None
+            else:
+                accepted = choose_queued_audio(self, task)
             if not _model_still_ready(self, selection):
                 return
             if accepted:
@@ -11669,6 +11694,13 @@ class App(tk.Tk):
         and anything unusable is reported in the log.
         """
         choices = batch_choices(self)
+        pick = self._pending_pick = object()
+        field = _inst_attr(self, "fv")
+        initial = field.get() if field is not None else None
+
+        def current() -> bool:
+            return self._pending_pick is pick and (field is None or field.get() == initial)
+
         if require_media:
             def deliver(result: _OpenedPaths) -> None:
                 if self._closing:
@@ -11676,7 +11708,7 @@ class App(tk.Tk):
                 if not mac_native.ready_for_documents(self):
                     self.after(mac_native.DRAIN_POLL_MS, lambda: deliver(result))
                     return
-                App._accept_paths(self, result, empty_payload, choices)
+                App._accept_paths(self, result, empty_payload, choices, current)
 
             self._run_input_check(lambda: App._collect_paths(items, True, expand=False), deliver)
             return
@@ -11687,7 +11719,7 @@ class App(tk.Tk):
                 if backend != _model_selection(self)[0]:
                     self.log(for_person(_("Could not check the files or folders."), problem=True))
                     return
-                App._accept_paths(self, result, empty_payload, choices)
+                App._accept_paths(self, result, empty_payload, choices, current)
 
             self._run_input_check(lambda: App._collect_paths(items, False, expand=False), checked)
             return
@@ -11752,7 +11784,8 @@ class App(tk.Tk):
 
         return _OpenedPaths(paths, urls, [], unsupported, unreadable, too_long, messages)
 
-    def _accept_paths(self, result: _OpenedPaths, empty_payload: bool, choices: BatchChoices | None = None) -> None:
+    def _accept_paths(self, result: _OpenedPaths, empty_payload: bool, choices: BatchChoices | None = None,
+                      current: Callable[[], bool] = lambda: True) -> None:
         paths, urls, folders, unsupported, unreadable, too_long, messages = result
         for message in messages:
             self.log(message)
@@ -11775,12 +11808,18 @@ class App(tk.Tk):
                            f"drop the others one at a time."))
         if folders:
             from app.dialogs.add_folder import add_folder
-            add_folder(self, folders, dropped=True, files=paths, **({"choices": choices} if choices else {}))
+            # Only a single pick can overwrite the field. Independent batches
+            # must still get their own review and queue entries.
+            if len(folders) == 1 and not paths:
+                add_folder(self, folders, dropped=True, choices=choices, current=current)
+            elif choices:
+                add_folder(self, folders, dropped=True, files=paths, choices=choices)
+            else:
+                add_folder(self, folders, dropped=True, files=paths)
         elif paths:
             if len(paths) == 1:
-                self.nb.select(self.t1)  # first: the box scrolls best once its tab is shown
-                _show_file_in_box(self, paths[0])
-                self.log(for_details(f"Picked: {os.path.basename(paths[0])} (drag-and-drop)"))
+                if current():
+                    _pick_dropped_file(self, paths[0])
             else:
                 if choices is None:
                     self._bulk_enqueue(paths)
