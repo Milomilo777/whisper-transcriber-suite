@@ -1340,6 +1340,7 @@
     "The result is kept in memory. Click {action} to retry saving.": "Rezultat je zadržan u memoriji. Kliknite {action} za ponovni pokušaj spremanja.",
     "The sample clip could not be found in this install.": "Ogledni isječak nije pronađen u ovoj instalaciji.",
     "The selected engine ({engine}) could not start. Check its model/key settings in Advanced > Backend, or switch back to the default Faster-Whisper engine.": "Odabrani pogon ({engine}) nije se mogao pokrenuti. Provjerite njegove postavke modela/ključa u Napredno > Pogon ili se vratite na zadani pogon Faster-Whisper.",
+    "The saved checkpoint could not be resumed with these settings. Choose Re-run to start again.": "Uz ove postavke nije moguće nastaviti od spremljene kontrolne točke. Odaberite „Ponovno pokreni” za početak ispočetka.",
     "The selected file changed. Choose it again.": "Odabrana je datoteka promijenjena. Ponovno je odaberite.",
     "The settings could not be saved:\n{error}\n\nClose other programs that may be using the settings file, then click Save again.": "Postavke nije bilo moguće spremiti:\n{error}\n\nZatvorite druge programe koji možda koriste datoteku postavki, a zatim ponovno kliknite Spremi.",
     "The settings run transcription on the CPU, so these are for {cpu}. Advanced > Re-detect hardware changes that.": "Prema postavkama transkripcija se izvodi na CPU-u pa se prikazana vremena odnose na sljedeći procesor: {cpu}. To možete promijeniti odabirom Napredne postavke > Ponovno otkrij hardver.",

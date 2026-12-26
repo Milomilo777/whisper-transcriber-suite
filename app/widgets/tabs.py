@@ -468,13 +468,15 @@ def queue_failure_line(selected: list[Any]) -> str:
         ):
             notes.append(_("Speaker detection failed — the transcript was saved without speaker labels."))
         return "\n".join(notes)
+    from app.services.transcription_service import display_resume_refusal
+
     if (len(selected) == 1 and getattr(selected[0], "status", "") == "cancelled"
             and (getattr(selected[0], "resume", False) or getattr(selected[0], "partial_model", ""))):
-        return getattr(selected[0], "error_reason", "") or ""
+        return display_resume_refusal(getattr(selected[0], "error_reason", "") or "")
     if len(selected) != 1 or getattr(selected[0], "status", "") != "error":
         return ""
     reason = str(getattr(selected[0], "error_reason", "") or "")
-    return reason or _("This job failed and no reason was recorded; try Re-run.")
+    return display_resume_refusal(reason) or _("This job failed and no reason was recorded; try Re-run.")
 
 
 def queue_result_task(selected: list[Any]) -> Any | None:
@@ -508,7 +510,7 @@ def queue_status_cell(task: object) -> str:
     if status == "finished" and (missing := getattr(task, "missing_parts", 0)) and not getattr(
             task, "no_speech", False):
         return with_mark("⚠", missing_parts_text(missing))
-    if status in ("paused", "cancelled") and percent:
+    if percent and (status in ("paused", "cancelled") or (status == "error" and getattr(task, "resume", False))):
         return with_mark(STATUS_ICON[status].strip(), display(_status_text(status) + f" · {percent}%"))
     return task_status_label(task)
 
@@ -994,6 +996,11 @@ def can_resume(task: Any) -> bool:
         getattr(task, "resume_checkpoint_id", "") or getattr(task, "resume_legacy_digest", ""))
 
 
+def show_transcribe_resume(task: Any) -> bool:
+    return getattr(task, "status", "") == "cancelled" or (
+        getattr(task, "status", "") == "error" and getattr(task, "resume", False) and can_resume(task))
+
+
 def resume_pending(task: Any, workers: "list[dict[str, Any]]") -> bool:
     """Whether a cancelled job is still on its worker, which is saving what Resume continues from."""
     return (getattr(task, "status", "") == "cancelled" and not can_resume(task)
@@ -1037,7 +1044,11 @@ def transcribe_job(box_text: str, queue: "list[Any]",
         name = elide_middle(os.path.basename(waiting.file_path))
         return waiting, display(name + ": " + _status_text("waiting")), False
     if same and getattr(same[-1], "status", "") == "error":
-        return same[-1], about_file(same[-1].file_path, queue_failure_line([same[-1]])), True
+        task = same[-1]
+        reason = queue_failure_line([task])
+        if getattr(task, "resume", False) and getattr(task, "progress", 0):
+            reason = f"{queue_status_cell(task)} · {reason}"
+        return task, about_file(task.file_path, reason), True
     if same and getattr(same[-1], "status", "") == "cancelled" and (
             can_resume(same[-1]) or resume_pending(same[-1], workers or [])):
         return same[-1], _("{name}: cancelled at {percent}%",
@@ -1911,7 +1922,7 @@ def build_transcribe_tab(app: "App", parent: ttk.Frame) -> None:
             beside = {"side": "right", "padx": (8, 0), "before": job_label}
             for widget, wanted, place in (
                     (app.transcribe_cancel_btn, not failed and not ended, beside),
-                    (app.transcribe_resume_btn, ended, beside),
+                    (app.transcribe_resume_btn, show_transcribe_resume(job), beside),
                     (job_bar, not failed and not ended, {"fill": "x", "pady": (tokens.SPACE_SM, 0)})):
                 if not wanted and widget.winfo_manager():
                     widget.pack_forget()

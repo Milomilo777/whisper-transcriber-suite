@@ -1302,6 +1302,7 @@
     "The result is kept in memory. Click {action} to retry saving.": "Hasil disimpan dalam memori. Klik {action} untuk mencuba menyimpan semula.",
     "The sample clip could not be found in this install.": "Klip sampel tidak ditemui dalam pemasangan ini.",
     "The selected engine ({engine}) could not start. Check its model/key settings in Advanced > Backend, or switch back to the default Faster-Whisper engine.": "Enjin yang dipilih ({engine}) tidak dapat dimulakan. Semak tetapan model dan kuncinya di Tetapan lanjutan > Enjin atau kembali kepada enjin lalai Faster-Whisper.",
+    "The saved checkpoint could not be resumed with these settings. Choose Re-run to start again.": "Tidak dapat menyambung dari titik semak yang disimpan dengan tetapan ini. Pilih “Jalankan semula” untuk bermula dari awal.",
     "The selected file changed. Choose it again.": "Fail yang dipilih telah berubah. Pilih semula.",
     "The settings could not be saved:\n{error}\n\nClose other programs that may be using the settings file, then click Save again.": "Tetapan tidak dapat disimpan:\n{error}\n\nTutup program lain yang mungkin menggunakan fail tetapan, kemudian klik Simpan sekali lagi.",
     "The settings run transcription on the CPU, so these are for {cpu}. Advanced > Re-detect hardware changes that.": "Aplikasi ditetapkan untuk menjalankan transkripsi pada CPU. Anggaran masa ini berdasarkan {cpu}. Untuk menukar tetapan, pilih Tetapan lanjutan > Kesan semula perkakasan.",

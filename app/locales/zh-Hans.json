@@ -1302,6 +1302,7 @@
     "The result is kept in memory. Click {action} to retry saving.": "结果已保留在内存中。点击“{action}”重试保存。",
     "The sample clip could not be found in this install.": "在此安装中找不到示例片段。",
     "The selected engine ({engine}) could not start. Check its model/key settings in Advanced > Backend, or switch back to the default Faster-Whisper engine.": "所选引擎（{engine}）无法启动。请在“高级 > 后端”中检查其模型/密钥设置，或切换回默认的 Faster-Whisper 引擎。",
+    "The saved checkpoint could not be resumed with these settings. Choose Re-run to start again.": "使用这些设置无法从已保存的检查点继续。请选择“重新运行”从头开始。",
     "The selected file changed. Choose it again.": "所选文件已更改。请重新选择。",
     "The settings could not be saved:\n{error}\n\nClose other programs that may be using the settings file, then click Save again.": "无法保存设置：\n{error}\n\n请关闭可能正在使用设置文件的其他程序，然后再次点击“保存”。",
     "The settings run transcription on the CPU, so these are for {cpu}. Advanced > Re-detect hardware changes that.": "当前设置在 CPU 上运行转录，因此这些时间针对 {cpu}。可通过“高级 > 重新检测硬件”更改。",

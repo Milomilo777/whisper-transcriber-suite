@@ -1340,6 +1340,7 @@
     "The result is kept in memory. Click {action} to retry saving.": "Резултат је задржан у меморији. Кликните на {action} да поново покушате чување.",
     "The sample clip could not be found in this install.": "Пример клипа није пронађен у овој инсталацији.",
     "The selected engine ({engine}) could not start. Check its model/key settings in Advanced > Backend, or switch back to the default Faster-Whisper engine.": "Изабрани мотор ({engine}) није могао да се покрене. Проверите његова подешавања модела/кључа у одељку „Напредна подешавања > Модел и мотор“ или се вратите на подразумевани мотор Faster-Whisper.",
+    "The saved checkpoint could not be resumed with these settings. Choose Re-run to start again.": "Са овим подешавањима није могуће наставити од сачуване тачке. Изаберите „Покрени поново“ да бисте почели испочетка.",
     "The selected file changed. Choose it again.": "Изабрана датотека се променила. Изаберите је поново.",
     "The settings could not be saved:\n{error}\n\nClose other programs that may be using the settings file, then click Save again.": "Подешавања нису могла да се сачувају:\n{error}\n\nЗатворите друге програме који можда користе датотеку подешавања, па поново кликните Сачувај.",
     "The settings run transcription on the CPU, so these are for {cpu}. Advanced > Re-detect hardware changes that.": "Према тренутним подешавањима, транскрипција се обавља на CPU-у, па се ове вредности односе на {cpu}. То можете променити избором опције „Напредна подешавања > Поново откриј хардвер“.",

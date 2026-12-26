@@ -38,7 +38,7 @@ from core.media_audio import audio_ordinal
 from core.paths import SOURCE_CHANGED, SOURCE_GROWING, same_existing_file
 from core.translate_task import TRANSLATED_SUFFIX
 
-from app.i18n import _, ngettext, translate
+from app.i18n import N_, _, ngettext, translate
 from app.offline_text import shown_error
 
 if TYPE_CHECKING:
@@ -383,15 +383,12 @@ def _restore_resume_draft(task: Any) -> None:
     if saved is None:
         return
     task.resume_draft = None
-    status, progress, cues = saved
+    progress, cues = saved
     if task.status in ("error", "cancelled"):
         task.progress = max(task.progress, progress)
         if len(getattr(task, "draft_cues", ())) > len(cues):
             return
         task.draft_cues = cues
-        if task.status == "error" and status == "cancelled":
-            task.status = "cancelled"
-            task.cancelled = True
 
 
 def _end_unstarted(app: Any, task: Any) -> None:
@@ -435,12 +432,27 @@ def _name_kept_text(task: Any) -> None:
 APP_STOP_NOTE = "The app stopped the transcription worker."
 
 
+# Extraction scans app only. Keep this message identical to core.task.RESUME_REFUSED.
+_RESUME_REFUSED = N_("The saved checkpoint could not be resumed with these settings. "
+                     "Choose Re-run to start again.")
+
+
+def display_resume_refusal(reason: str) -> str:
+    """The worker reason may already have a translated failure prefix. Keep history intact."""
+    if _RESUME_REFUSED in reason:
+        return reason.replace(_RESUME_REFUSED, translate(_RESUME_REFUSED))
+    return reason
+
+
 def _failed_line(task: Any, log_text: str) -> LogLine:
     """The log line of a job that failed: its file and the reason its Queue row gives."""
     reason = str(getattr(task, "error_reason", "") or "")
-    return for_person(
-        about_file(str(getattr(task, "file_path", "") or ""), translate(reason) if reason else _("Failed.")),
+    shown = display_resume_refusal(translate(reason)) if reason else _("Failed.")
+    line = for_person(
+        about_file(str(getattr(task, "file_path", "") or ""), shown),
         detail=log_text, problem=True, path=str(getattr(task, "file_path", "") or ""))
+    line.shown = display_resume_refusal(line.shown)
+    return line
 
 
 def _mark_stopped_by_app(task: Any) -> None:

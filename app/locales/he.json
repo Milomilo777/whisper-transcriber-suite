@@ -1340,6 +1340,7 @@
     "The result is kept in memory. Click {action} to retry saving.": "התוצאה נשמרת בזיכרון. לחץ על {action} כדי לנסות לשמור שוב.",
     "The sample clip could not be found in this install.": "קטע הדוגמה לא נמצא בהתקנה זו.",
     "The selected engine ({engine}) could not start. Check its model/key settings in Advanced > Backend, or switch back to the default Faster-Whisper engine.": "לא ניתן היה להפעיל את המנוע שנבחר ({engine}). בדוק את הגדרות המודל/המפתח שלו ב'מתקדם' > 'מנוע', או חזור למנוע ברירת המחדל Faster-Whisper.",
+    "The saved checkpoint could not be resumed with these settings. Choose Re-run to start again.": "לא ניתן להמשיך מנקודת הביקורת השמורה עם ההגדרות האלה. כדי להתחיל מההתחלה, בחרו באפשרות ״הרץ מחדש״.",
     "The selected file changed. Choose it again.": "הקובץ שנבחר השתנה. בחר אותו שוב.",
     "The settings could not be saved:\n{error}\n\nClose other programs that may be using the settings file, then click Save again.": "לא ניתן היה לשמור את ההגדרות:\n{error}\n\nסגור תוכנות אחרות שעשויות להשתמש בקובץ ההגדרות ולחץ שוב על 'שמור'.",
     "The settings run transcription on the CPU, so these are for {cpu}. Advanced > Re-detect hardware changes that.": "לפי ההגדרות הנוכחיות, התמלול מתבצע באמצעות המעבד המרכזי (CPU), ולכן המלצות המודלים מבוססות על {cpu}. כדי לשנות את ההגדרה, בחר באפשרות 'זיהוי חומרה מחדש' תחת 'הגדרות מתקדמות'.",

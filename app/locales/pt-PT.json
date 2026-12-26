@@ -1321,6 +1321,7 @@
     "The result is kept in memory. Click {action} to retry saving.": "O resultado é mantido na memória. Clique em {action} para tentar guardar novamente.",
     "The sample clip could not be found in this install.": "O clip de exemplo não foi encontrado nesta instalação.",
     "The selected engine ({engine}) could not start. Check its model/key settings in Advanced > Backend, or switch back to the default Faster-Whisper engine.": "Não foi possível iniciar o motor selecionado ({engine}). Verifique as definições de modelo/chave em Definições avançadas > Motor ou volte ao motor predefinido Faster-Whisper.",
+    "The saved checkpoint could not be resumed with these settings. Choose Re-run to start again.": "Não foi possível retomar a partir do ponto guardado com estas definições. Escolha «Executar novamente» para começar de novo.",
     "The selected file changed. Choose it again.": "O ficheiro selecionado foi alterado. Selecione-o novamente.",
     "The settings could not be saved:\n{error}\n\nClose other programs that may be using the settings file, then click Save again.": "Não foi possível guardar as definições:\n{error}\n\nFeche outros programas que possam estar a utilizar o ficheiro de definições e clique novamente em Guardar.",
     "The settings run transcription on the CPU, so these are for {cpu}. Advanced > Re-detect hardware changes that.": "Com as definições atuais, a transcrição é executada na CPU. Estes valores referem-se a {cpu}. Para alterar esta opção, selecione «Definições avançadas > Detetar hardware novamente».",

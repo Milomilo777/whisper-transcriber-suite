@@ -1302,6 +1302,7 @@
     "The result is kept in memory. Click {action} to retry saving.": "結果はメモリに保持されています。保存を再試行するには「{action}」をクリックしてください。",
     "The sample clip could not be found in this install.": "このインストールにはサンプル クリップが見つかりませんでした。",
     "The selected engine ({engine}) could not start. Check its model/key settings in Advanced > Backend, or switch back to the default Faster-Whisper engine.": "選択したエンジン（{engine}）を起動できませんでした。「詳細設定」>「バックエンド」でモデル/キーの設定を確認するか、既定の Faster-Whisper エンジンに戻してください。",
+    "The saved checkpoint could not be resumed with these settings. Choose Re-run to start again.": "この設定では保存したチェックポイントから再開できませんでした。最初からやり直すには「再実行」を選択してください。",
     "The selected file changed. Choose it again.": "選択したファイルが変更されました。選び直してください。",
     "The settings could not be saved:\n{error}\n\nClose other programs that may be using the settings file, then click Save again.": "設定を保存できませんでした:\n{error}\n\n設定ファイルを使用している可能性のある他のプログラムを閉じてから、もう一度「保存」をクリックしてください。",
     "The settings run transcription on the CPU, so these are for {cpu}. Advanced > Re-detect hardware changes that.": "設定では CPU で文字起こしを実行するため、これは {cpu} での値です。「詳細設定」>「ハードウェアを再検出」で変更できます。",

@@ -7917,12 +7917,14 @@ class App(tk.Tk):
         compatible = []
         for t in tasks:
             saved = getattr(t, "partial_model", "")
-            if (saved and current and saved != current and t.status == "cancelled"
+            if (saved and current and saved != current
+                    and (t.status == "cancelled" or (t.status == "error" and getattr(t, "resume", False)))
                     and _model_selection(self)[0] == "faster_whisper"):
                 notice = f"{_('Resume')} — {_('Model:')} {saved} ≠ {current}. {_('Re-run')}"
-                t.error_reason = RESUME_REFUSED
+                if t.status == "cancelled":
+                    t.error_reason = RESUME_REFUSED
                 self.log(for_person(about_file(t.file_path, notice), problem=True, path=t.file_path,
-                                    detail=f"{notice}. {RESUME_REFUSED}"))
+                                    detail=f"{notice}. {translate(RESUME_REFUSED)}"))
             else:
                 compatible.append(t)
         if not compatible:
@@ -7958,7 +7960,7 @@ class App(tk.Tk):
             # Continue with the options the interrupted run started with.
             task_settings.inherit(nt, t)
             nt.resume = True
-            nt.resume_draft = (t.status, getattr(t, "progress", 0), getattr(t, "draft_cues", None) or [])
+            nt.resume_draft = (getattr(t, "progress", 0), getattr(t, "draft_cues", None) or [])
             nt.media_seconds = getattr(t, "media_seconds", None)
             nt.retry_output_id = getattr(t, "retry_output_id", "")
             nt.preserve_existing_run = getattr(t, "preserve_existing_run", False)

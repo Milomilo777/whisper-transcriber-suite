@@ -1321,6 +1321,7 @@
     "The result is kept in memory. Click {action} to retry saving.": "Pinanatili sa memorya ang resulta. I-click ang {action} upang subukang i-save muli.",
     "The sample clip could not be found in this install.": "Hindi makita ang sample clip sa install na ito.",
     "The selected engine ({engine}) could not start. Check its model/key settings in Advanced > Backend, or switch back to the default Faster-Whisper engine.": "Hindi masimulan ang napiling engine ({engine}). Suriin ang mga setting ng model/key nito sa Advanced > Backend, o bumalik sa default na Faster-Whisper engine.",
+    "The saved checkpoint could not be resumed with these settings. Choose Re-run to start again.": "Hindi maipagpatuloy ang gawain mula sa naka-save na checkpoint gamit ang mga setting na ito. Piliin ang “Patakbuhin muli” para magsimula ulit.",
     "The selected file changed. Choose it again.": "Nagbago ang napiling file. Piliin itong muli.",
     "The settings could not be saved:\n{error}\n\nClose other programs that may be using the settings file, then click Save again.": "Hindi ma-save ang mga setting:\n{error}\n\nIsara ang ibang programang maaaring gumagamit ng settings file, saka i-click muli ang I-save.",
     "The settings run transcription on the CPU, so these are for {cpu}. Advanced > Re-detect hardware changes that.": "Sa kasalukuyang mga setting, sa CPU ginagawa ang transcription. Para sa {cpu} ang mga pagtatantiyang ito. Para baguhin ito, piliin ang Mga advanced na setting > I-detect muli ang hardware.",

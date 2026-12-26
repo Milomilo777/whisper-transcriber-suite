@@ -118,7 +118,7 @@ class TranscriptionTask:
         # A failed attempt offers only the checkpoint generation it can resume.
         self.resume_checkpoint_id: str = ""
         self.partial_model = ""
-        self.resume_draft: tuple[str, int, list[tuple[float, float, str]]] | None = None
+        self.resume_draft: tuple[int, list[tuple[float, float, str]]] | None = None
         self.resume_legacy_digest: str = ""
         self.resume_from_checkpoint: str = ""
         # An ordinary startup resume guards the offered file separately

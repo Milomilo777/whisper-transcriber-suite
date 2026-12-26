@@ -1359,6 +1359,7 @@
     "The result is kept in memory. Click {action} to retry saving.": "Rezultat je ohranjen v pomnilniku. Kliknite {action}, da znova poskusite shraniti.",
     "The sample clip could not be found in this install.": "Vzorčnega posnetka v tej namestitvi ni bilo mogoče najti.",
     "The selected engine ({engine}) could not start. Check its model/key settings in Advanced > Backend, or switch back to the default Faster-Whisper engine.": "Izbranega pogona ({engine}) ni bilo mogoče zagnati. Preverite njegove nastavitve modela/ključa v Napredno > Pogon ali preklopite nazaj na privzeti pogon Faster-Whisper.",
+    "The saved checkpoint could not be resumed with these settings. Choose Re-run to start again.": "S temi nastavitvami ni bilo mogoče nadaljevati od shranjene točke. Za začetek od začetka izberite »Znova zaženi«.",
     "The selected file changed. Choose it again.": "Izbrana datoteka se je spremenila. Izberite jo znova.",
     "The settings could not be saved:\n{error}\n\nClose other programs that may be using the settings file, then click Save again.": "Nastavitev ni bilo mogoče shraniti:\n{error}\n\nZaprite druge programe, ki morda uporabljajo datoteko z nastavitvami, nato znova kliknite Shrani.",
     "The settings run transcription on the CPU, so these are for {cpu}. Advanced > Re-detect hardware changes that.": "Glede na nastavitve prepisovanje poteka na procesorju, zato prikazani časi veljajo za naslednjo konfiguracijo: {cpu}. To spremenite v razdelku Napredno > Znova zaznaj strojno opremo.",

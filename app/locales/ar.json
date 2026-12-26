@@ -1397,6 +1397,7 @@
     "The result is kept in memory. Click {action} to retry saving.": "تم الاحتفاظ بالنتيجة في الذاكرة. انقر على {action} لإعادة محاولة الحفظ.",
     "The sample clip could not be found in this install.": "تعذَّر العثور على مقطع العيِّنة في هذا التثبيت.",
     "The selected engine ({engine}) could not start. Check its model/key settings in Advanced > Backend, or switch back to the default Faster-Whisper engine.": "تعذَّر بدء المحرك المحدد ({engine}). تحقق من إعدادات النموذج/المفتاح في «متقدم» > «المحرك»، أو عُد إلى محرك Faster-Whisper الافتراضي.",
+    "The saved checkpoint could not be resumed with these settings. Choose Re-run to start again.": "تعذر الاستئناف من نقطة الحفظ بهذه الإعدادات. اختر «إعادة التنفيذ» للبدء من جديد.",
     "The selected file changed. Choose it again.": "تغير الملف المحدد. اختره مجددا.",
     "The settings could not be saved:\n{error}\n\nClose other programs that may be using the settings file, then click Save again.": "تعذَّر حفظ الإعدادات:\n{error}\n\nأغلق البرامج الأخرى التي قد تستخدم ملف الإعدادات، ثم انقر «حفظ» مرة أخرى.",
     "The settings run transcription on the CPU, so these are for {cpu}. Advanced > Re-detect hardware changes that.": "وفقًا للإعدادات الحالية، يجري التفريغ على المعالج المركزي، لذا تستند توصيات النماذج إلى مواصفات جهازك التالية: {cpu}. لتغيير ذلك، اختر «إعادة اكتشاف العتاد» في «الإعدادات المتقدمة».",

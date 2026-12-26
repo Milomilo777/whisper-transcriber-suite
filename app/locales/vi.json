@@ -1302,6 +1302,7 @@
     "The result is kept in memory. Click {action} to retry saving.": "Kết quả được giữ trong bộ nhớ. Nhấp vào {action} để thử lưu lại.",
     "The sample clip could not be found in this install.": "Không tìm thấy đoạn mẫu trong bản cài đặt này.",
     "The selected engine ({engine}) could not start. Check its model/key settings in Advanced > Backend, or switch back to the default Faster-Whisper engine.": "Không thể khởi động bộ máy đã chọn ({engine}). Hãy kiểm tra cài đặt mô hình/khóa của nó trong Nâng cao > Bộ máy, hoặc chuyển về bộ máy Faster-Whisper mặc định.",
+    "The saved checkpoint could not be resumed with these settings. Choose Re-run to start again.": "Không thể tiếp tục từ điểm đã lưu với các cài đặt này. Chọn “Chạy lại” để bắt đầu lại từ đầu.",
     "The selected file changed. Choose it again.": "Tệp đã chọn đã thay đổi. Hãy chọn lại.",
     "The settings could not be saved:\n{error}\n\nClose other programs that may be using the settings file, then click Save again.": "Không thể lưu cài đặt:\n{error}\n\nHãy đóng các chương trình khác có thể đang dùng tệp cài đặt, rồi bấm Lưu lại.",
     "The settings run transcription on the CPU, so these are for {cpu}. Advanced > Re-detect hardware changes that.": "Theo cài đặt hiện tại, ứng dụng dùng CPU để chép lời nên thời gian xử lý được ước tính dựa trên {cpu}. Để thay đổi, hãy chọn Cài đặt nâng cao > Phát hiện lại phần cứng.",

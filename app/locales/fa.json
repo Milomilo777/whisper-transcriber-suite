@@ -1321,6 +1321,7 @@
     "The result is kept in memory. Click {action} to retry saving.": "نتیجه در حافظه نگه داشته شده است. برای تلاش مجدد برای ذخیره، روی {action} کلیک کنید.",
     "The sample clip could not be found in this install.": "کلیپ نمونه در این نسخه نصب‌شده پیدا نشد.",
     "The selected engine ({engine}) could not start. Check its model/key settings in Advanced > Backend, or switch back to the default Faster-Whisper engine.": "موتور انتخاب‌شده ({engine}) اجرا نشد. تنظیمات مدل/کلید آن را در پیشرفته > موتور بررسی کنید، یا به موتور پیش‌فرض Faster-Whisper برگردید.",
+    "The saved checkpoint could not be resumed with these settings. Choose Re-run to start again.": "با این تنظیمات نمی‌توان از نقطهٔ ذخیره‌شده ادامه داد. برای شروع از ابتدا «اجرای دوباره» را انتخاب کنید.",
     "The selected file changed. Choose it again.": "فایل انتخاب‌شده تغییر کرده است. دوباره آن را انتخاب کنید.",
     "The settings could not be saved:\n{error}\n\nClose other programs that may be using the settings file, then click Save again.": "تنظیمات ذخیره نشد:\n{error}\n\nبرنامه‌های دیگری را که ممکن است از فایل تنظیمات استفاده کنند ببندید، بعد دوباره روی «ذخیره» کلیک کنید.",
     "The settings run transcription on the CPU, so these are for {cpu}. Advanced > Re-detect hardware changes that.": "طبق تنظیمات فعلی، رونویسی با CPU انجام می‌شود. مدل‌ها بر اساس این مشخصات پیشنهاد شده‌اند: {cpu}. برای تغییر این تنظیم، در «تنظیمات پیشرفته» گزینهٔ «شناسایی دوباره سخت‌افزار» را انتخاب کنید.",

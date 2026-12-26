@@ -1340,6 +1340,7 @@
     "The result is kept in memory. Click {action} to retry saving.": "Результат збережено в пам’яті. Натисніть «{action}», щоб повторити збереження.",
     "The sample clip could not be found in this install.": "У цьому встановленні не знайдено приклад.",
     "The selected engine ({engine}) could not start. Check its model/key settings in Advanced > Backend, or switch back to the default Faster-Whisper engine.": "Не вдалося запустити вибраний рушій ({engine}). Перевірте налаштування його моделі/ключа в «Розширені налаштування > Модель і рушій» або поверніться до типового рушія Faster-Whisper.",
+    "The saved checkpoint could not be resumed with these settings. Choose Re-run to start again.": "З цими налаштуваннями не вдалося продовжити зі збереженої точки. Виберіть «Повторити», щоб почати спочатку.",
     "The selected file changed. Choose it again.": "Вибраний файл змінився. Виберіть його знову.",
     "The settings could not be saved:\n{error}\n\nClose other programs that may be using the settings file, then click Save again.": "Не вдалося зберегти налаштування:\n{error}\n\nЗакрийте інші програми, які можуть використовувати файл налаштувань, і знову натисніть «Зберегти».",
     "The settings run transcription on the CPU, so these are for {cpu}. Advanced > Re-detect hardware changes that.": "За налаштуваннями транскрипція виконується на CPU, тому ці значення наведено для {cpu}. Змінити це можна в «Розширені налаштування > Повторно визначити обладнання».",

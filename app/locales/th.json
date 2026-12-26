@@ -1302,6 +1302,7 @@
     "The result is kept in memory. Click {action} to retry saving.": "ผลลัพธ์ถูกเก็บไว้ในหน่วยความจำ คลิก {action} เพื่อลองบันทึกอีกครั้ง",
     "The sample clip could not be found in this install.": "ไม่พบคลิปตัวอย่างในการติดตั้งนี้",
     "The selected engine ({engine}) could not start. Check its model/key settings in Advanced > Backend, or switch back to the default Faster-Whisper engine.": "เอนจินที่เลือก ({engine}) เริ่มไม่ได้ ตรวจสอบการตั้งค่าโมเดล/คีย์ใน ขั้นสูง > แบ็กเอนด์ หรือสลับกลับไปใช้เอนจิน Faster-Whisper ที่เป็นค่าเริ่มต้น",
+    "The saved checkpoint could not be resumed with these settings. Choose Re-run to start again.": "ไม่สามารถทำงานต่อจากจุดตรวจสอบที่บันทึกไว้ด้วยการตั้งค่าเหล่านี้ เลือก “เรียกใช้ซ้ำ” เพื่อเริ่มใหม่ตั้งแต่ต้น",
     "The selected file changed. Choose it again.": "ไฟล์ที่เลือกเปลี่ยนไปแล้ว โปรดเลือกอีกครั้ง",
     "The settings could not be saved:\n{error}\n\nClose other programs that may be using the settings file, then click Save again.": "บันทึกการตั้งค่าไม่ได้:\n{error}\n\nปิดโปรแกรมอื่นที่อาจใช้ไฟล์การตั้งค่าอยู่ แล้วคลิกบันทึกอีกครั้ง",
     "The settings run transcription on the CPU, so these are for {cpu}. Advanced > Re-detect hardware changes that.": "ขณะนี้แอปใช้ CPU ถอดเสียง เวลาที่แสดงจึงอิงจาก {cpu} เปลี่ยนการตั้งค่านี้ได้ที่ การตั้งค่าขั้นสูง > ตรวจหาฮาร์ดแวร์อีกครั้ง",

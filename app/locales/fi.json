@@ -1321,6 +1321,7 @@
     "The result is kept in memory. Click {action} to retry saving.": "Tulos on säilytetty muistissa. Yritä tallennusta uudelleen napsauttamalla {action}.",
     "The sample clip could not be found in this install.": "Esimerkkileikettä ei löytynyt tästä asennuksesta.",
     "The selected engine ({engine}) could not start. Check its model/key settings in Advanced > Backend, or switch back to the default Faster-Whisper engine.": "Valittu moottori ({engine}) ei käynnistynyt. Tarkista sen malli-/avainasetukset kohdassa Lisäasetukset > Moottori tai vaihda takaisin oletusmoottoriin Faster-Whisper.",
+    "The saved checkpoint could not be resumed with these settings. Choose Re-run to start again.": "Näillä asetuksilla ei voitu jatkaa tallennetusta kohdasta. Aloita alusta valitsemalla ”Suorita uudelleen”.",
     "The selected file changed. Choose it again.": "Valittu tiedosto on muuttunut. Valitse se uudelleen.",
     "The settings could not be saved:\n{error}\n\nClose other programs that may be using the settings file, then click Save again.": "Asetuksia ei voitu tallentaa:\n{error}\n\nSulje muut ohjelmat, jotka saattavat käyttää asetustiedostoa, ja napsauta Tallenna uudelleen.",
     "The settings run transcription on the CPU, so these are for {cpu}. Advanced > Re-detect hardware changes that.": "Nykyisillä asetuksilla litterointi tehdään suorittimella (CPU), joten aika-arviot koskevat suoritinta {cpu}. Voit muuttaa tätä valitsemalla Lisäasetukset > Tunnista laitteisto uudelleen.",
