@@ -967,10 +967,12 @@ def _task_paused(task: Any) -> bool:
     return paused
 
 
-def _wait_while_paused(task: Any, meter: "_speed_meter.SpeedMeter") -> None:
+def _wait_while_paused(task: Any, meter: "_speed_meter.SpeedMeter", draft: CueStream | None = None) -> None:
     """Block while the task is paused, with the speed clock stopped."""
     if not _task_paused(task):
         return
+    if draft is not None:
+        draft.flush()
     meter.pause()
     try:
         while _task_paused(task):
@@ -4959,7 +4961,7 @@ def transcribe(
             for seg in segments:
                 if _handle_cancelled():
                     return
-                _wait_while_paused(task, meter)
+                _wait_while_paused(task, meter, draft)
                 if _handle_cancelled():
                     return
 
@@ -5048,7 +5050,7 @@ def transcribe(
                 _keep_finished_text(task, segments_data, detected_lang_so_far, log_cb)
             raise
         finally:
-            draft.flush()
+            draft.close()
             # The iterator may perform the real decode during iteration, so
             # remove the temporary inputs only after the loop is finished (or
             # if iteration/cancellation raises).
@@ -6349,7 +6351,7 @@ def resume_transcription(
             for seg in new_segments_iter:
                 if _handle_resume_cancelled():
                     return True  # We "handled" the cancel cleanly.
-                _wait_while_paused(task, meter)
+                _wait_while_paused(task, meter, draft)
                 if _handle_resume_cancelled():
                     return True
 
@@ -6436,7 +6438,7 @@ def resume_transcription(
                 )
             raise
         finally:
-            draft.flush()
+            draft.close()
             # Always clean the slice file — the resume either
             # succeeded (final outputs written) or fell back, in both
             # cases the slice is disposable. Same for any denoised copy

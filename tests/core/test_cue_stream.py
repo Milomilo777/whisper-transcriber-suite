@@ -2,6 +2,54 @@
 import json
 
 
+def test_idle_decode_delivers_tail_and_close_stops_late_delivery():
+    import threading
+    from core.cue_stream import CueStream
+    from core.task import TranscriptionTask
+
+    job = TranscriptionTask("lecture.wav")
+    delivered = threading.Event()
+    seen = []
+
+    def receive(first, items):
+        seen.append((first, items))
+        if first == 1:
+            delivered.set()
+
+    job.cue_cb = receive
+    stream = CueStream(job)
+    row = {"start": 1, "end": 2, "text": "می‌روم"}
+    stream.append(0, row)
+    stream.append(1, row)
+    assert delivered.wait(2)
+    stream.append(2, row)
+    stream.close()
+    stream.append(3, row)
+    stream.restart(whole=True)
+    stream.close()
+    assert [first for first, _ in seen] == [0, 1, 2]
+
+
+def test_pending_lines_arrive_before_pause_wait(monkeypatch):
+    from types import SimpleNamespace
+    from core import transcriber
+    from core.cue_stream import CueStream
+    from core.task import TranscriptionTask
+
+    seen = []
+    job = TranscriptionTask("lecture.wav")
+    job.cue_cb = lambda i, batch: seen.extend(batch)
+    stream = CueStream(job)
+    for i in range(3):
+        stream.append(i, {"start": i, "end": i + 1, "text": "text"})
+    paused = iter([True, False])
+    monkeypatch.setattr(transcriber, "_task_paused", lambda task: next(paused))
+    counts = []
+    meter = SimpleNamespace(pause=lambda: counts.append(len(seen)), resume=lambda: None)
+    transcriber._wait_while_paused(job, meter, stream)
+    assert counts == [3]
+
+
 def test_worker_cues_are_batched_indexed_and_flushed_on_retry(monkeypatch):
     from core import worker
     from core.cue_stream import CueStream

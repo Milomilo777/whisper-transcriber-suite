@@ -68,7 +68,7 @@ def test_history_one_query_existing_outputs_only(tmp_path):
 
 
 @pytest.mark.skipif(os.name == "nt", reason="creating symlinks can require elevation")
-def test_never_follows_links(tmp_path):
+def test_only_follows_chosen_root_link(tmp_path):
     populate(tmp_path, "media/a.wav", "outside/b.wav", "outside/a.json")
     (tmp_path / "outside/a.json").write_text('{"segments": []}')
     root = tmp_path / "media"
@@ -76,8 +76,12 @@ def test_never_follows_links(tmp_path):
     (root / "file.wav").symlink_to(tmp_path / "outside/b.wav")
     (root / "a.json").symlink_to(tmp_path / "outside/a.json")
     (root / "link").symlink_to(tmp_path / "outside")
-    assert fs.scan([str(root)]).selected() == [str(root / "a.wav")]
-    assert not fs.scan([str(root / "link")]).selected()
+    result = fs.scan([str(root)])
+    assert result.selected() == [str(root / "a.wav")]
+    assert set(result.unavailable) == {str(p) for p in root.iterdir() if p.name != "a.wav"}
+    assert fs.scan([str(root / "link")]).selected() == [str(tmp_path / "outside/b.wav")]
+    both = fs.scan([str(root / "link"), str(tmp_path / "outside")])
+    assert both.selected() == [str(tmp_path / "outside/b.wav")]
 
 
 def test_cap_dedupe_and_cancel(tmp_path):
@@ -162,12 +166,14 @@ def test_multi_drop_shows_skipped_and_can_override(tmp_path, folder_app, monkeyp
 
 def test_cancel_drops_late_scan(tmp_path, folder_app):
     from app.dialogs.add_folder import add_folder
+    from app.i18n import _
 
     pending = []
     folder_app._run_input_check = lambda work, done: pending.append((work, done))
     populate(tmp_path, "1.wav")
     add_folder(folder_app, [str(tmp_path)])
     window, = folder_app.winfo_children()
+    assert window.title() == _("Add a folder")
     window.cancel.invoke()
     work, done = pending[0]
     done(work())
@@ -206,12 +212,51 @@ def test_long_skipped_paths_scroll_without_widening_dialog(folder_app, monkeypat
 
 
 @pytest.mark.skipif(os.name == "nt", reason="creating symlinks can require elevation")
-def test_dropped_root_or_previous_outputs_below_link_are_excluded(tmp_path):
+def test_root_below_link_is_allowed_but_linked_template_subfolder_is_not(tmp_path):
     populate(tmp_path, "folder/sub/hello.wav", "original.wav", "folder/original.json")
     (tmp_path / "folder/original.json").write_text('{"segments": []}')
     (tmp_path / "link").symlink_to(tmp_path / "folder")
-    assert not fs.scan([str(tmp_path / "link/sub")]).files
-    assert not fs.is_local_file(str(tmp_path / "link/sub/hello.wav"))
+    assert fs.scan([str(tmp_path / "link/sub")]).files == [str(tmp_path / "folder/sub/hello.wav")]
+    assert fs.is_local_file(str(tmp_path / "link/sub/hello.wav"))
     assert fs.is_local_file(str(tmp_path / "folder/sub/hello.wav"))
     result = fs.scan([str(tmp_path)], config={"output_filename_template": "link/{base}.{ext}"})
     assert not result.done
+
+
+@pytest.mark.skipif(os.name == "nt", reason="creating symlinks can require elevation")
+def test_history_output_below_link_checks_only_the_file(tmp_path):
+    populate(tmp_path, "中文/می‌روم.wav", "中文/missing.wav", "exports/می‌روم.srt")
+    (tmp_path / "alias").symlink_to(tmp_path / "exports")
+    history = SimpleNamespace(finished_outputs=lambda: {
+        str(tmp_path / f"中文/{name}.wav"): [str(tmp_path / f"alias/{name}.srt")]
+        for name in ("می‌روم", "missing")
+    })
+    result = fs.scan([str(tmp_path / "中文")], history=history)
+    assert result.done == {str(tmp_path / "中文/می‌روم.wav")}
+    assert result.selected() == [str(tmp_path / "中文/missing.wav")]
+
+
+@pytest.mark.skipif(os.name == "nt", reason="creating symlinks can require elevation")
+def test_history_matches_old_source_spelling_under_chosen_alias(tmp_path):
+    populate(tmp_path, "media/sub/เสียง.wav", "media/sub/เสียง.srt")
+    (tmp_path / "alias").symlink_to(tmp_path / "media")
+    history = SimpleNamespace(finished_outputs=lambda: {
+        str(tmp_path / "alias/sub/เสียง.wav"): [str(tmp_path / "alias/sub/เสียง.srt")]
+    })
+    result = fs.scan([str(tmp_path / "alias")], history=history)
+    assert result.done == {str(tmp_path / "media/sub/เสียง.wav")}
+
+
+def test_history_online_only_output_does_not_hide_source(tmp_path, monkeypatch):
+    populate(tmp_path, "عربي.wav", "عربي.srt")
+    source, output = tmp_path / "عربي.wav", tmp_path / "عربي.srt"
+    history = SimpleNamespace(finished_outputs=lambda: {os.path.normcase(str(source)): [str(output)]})
+    original = os.lstat
+
+    def metadata(path, *args, **kwargs):
+        if Path(path) == output:
+            return SimpleNamespace(st_mode=stat.S_IFREG, st_file_attributes=0x400000)
+        return original(path, *args, **kwargs)
+
+    monkeypatch.setattr(os, "lstat", metadata)
+    assert fs.scan([str(tmp_path)], history=history).selected() == [str(source)]
