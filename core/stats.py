@@ -526,7 +526,10 @@ def consent_generation() -> int:
 
 
 def automatic_stats_allowed(config: dict[str, Any]) -> bool:
-    """Use the configured statistics switch without a UI-readiness dependency."""
+    """A blank launch address silences automatic telemetry in this process only."""
+    address = os.environ.get("WHISPER_TELEMETRY_URL")
+    if address is not None and not address.strip():
+        return False
     return bool(config.get("telemetry_opt_in", distribution.telemetry_default()))
 
 

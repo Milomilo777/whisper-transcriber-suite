@@ -59,6 +59,8 @@ def run(open_paths: list[str] | None = None) -> None:
 
 
 def _run_window(make_app: "type[App]", collector: "TkCollector", open_paths: list[str] | None) -> None:
+    from .desktop_alert import identify_windows_app
+    identify_windows_app()
     app = make_app()
     collector.attach(app)
     # Keep the root referenced until the process ends. The App sits in

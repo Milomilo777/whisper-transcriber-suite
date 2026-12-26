@@ -2364,8 +2364,11 @@ def _check_health(app: Any) -> None:
     if reason and getattr(session, "mode", None) == "mic" and _windows_mic_blocked():
         _fail_live(app, translate(_WINDOWS_BLOCKED), detail=reason)
         return
+    if reason:
+        _fail_live(app, _("Check that the audio device is connected and selected."), detail=reason)
+        return
     transcriber = getattr(app, "live_transcriber", None)
-    if not reason and transcriber is not None:
+    if transcriber is not None:
         try:
             if not transcriber.is_running():
                 reason = _("The speech model process stopped unexpectedly.")
@@ -2409,7 +2412,7 @@ def _fail_live(app: Any, reason: str, *, detail: str = "") -> None:
     interrupted = getattr(app.live_session, "mark_interrupted", None)
     if callable(interrupted):
         interrupted()
-    app.log(f"Live error: {detail or reason}")
+    app.log(for_details(f"Live error: {detail or reason}"))
     if getattr(app, "_live_draining", False):
         return  # already stopping; _stopped shows the reason
     _stop(app)
@@ -2452,7 +2455,10 @@ def _poll_once(app: Any) -> int:
                 app.live_status_var.set(ev.detail)
                 app.log(f"Live: {ev.detail}")
             elif ev.kind == "error":
-                app.log(f"Live error: {ev.detail}")
+                # stop_capture repeats the recorder error shown by _fail_live.
+                # Keep unrelated failures visible even while draining the tail.
+                if not (getattr(app, "_live_stop_reason", "") and ev.detail == getattr(session, "last_error", None)):
+                    app.log(f"Live error: {ev.detail}")
             elif ev.kind == "fatal":
                 _fail_live(app, _("Transcription keeps failing: {error}", error=ev.detail))
             elif ev.kind == "state" and ev.detail == "started":

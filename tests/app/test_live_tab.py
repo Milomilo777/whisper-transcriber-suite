@@ -807,20 +807,53 @@ def _listening(built, session, transcriber=None):
 
 
 def test_a_microphone_that_dies_is_shown_and_the_session_stops(built, root, monkeypatch):
+    from core.live import LiveEvent
+
     shown: list = []
     monkeypatch.setattr(live_tab, "show_error",
-                        lambda *a, **kw: shown.append(kw.get("detail", "")))
-    session = _health_session(capture_error=lambda: "Error querying device -1")
+                        lambda *a, **kw: shown.append((a[2], kw.get("detail", ""))))
+    session = _health_session(last_error="Error querying device -1")
+    session.capture_error = lambda: session.last_error
+    # LiveSession also emits the recorder's error as the capture thread stops.
+    events = [LiveEvent(kind="error", detail=session.last_error)]
+    session.drain_events = lambda: [events.pop()] if events and session.calls else []
     _listening(built, session)
 
     live_tab._poll(built)
-    assert "Error querying device -1" in built.live_status_var.get()
+    advice = "Check that the audio device is connected and selected."
+    assert built.live_status_var.get() == f"Stopped listening: {advice}"
     _drain_posted(built, root, lambda: built.live_session is None)
     assert built.live_session is None
-    assert shown == ["Error querying device -1"]
+    assert shown == [(advice, "Error querying device -1")]
+    from app.domain.log_line import to_person
+    errors = [line for line in built.logged if "Error querying device -1" in line]
+    assert errors and all(to_person(line) is None for line in errors)
     assert "capture" in session.calls, "captured audio was not drained"
-    assert built.live_status_var.get() == "Stopped: Error querying device -1"
+    assert built.live_status_var.get() == f"Stopped: {advice}"
     assert str(built.live_start_btn.cget("state")) == "normal"
+
+
+@pytest.mark.parametrize("detail", ["ورودی‌صدا", "音频设备", "Microphone"])
+def test_capture_details_do_not_become_a_raw_status(built, monkeypatch, detail):
+    from app.domain.log_line import to_person
+
+    _listening(built, _health_session(capture_error=lambda: detail))
+    monkeypatch.setattr(live_tab, "_stop", lambda app: None)
+    monkeypatch.setattr(built, "after", lambda *args: None)
+    live_tab._check_health(built)
+    assert detail not in built.live_status_var.get()
+    assert detail in built.logged[-1]
+    assert to_person(built.logged[-1]) is None
+
+
+def test_unrelated_live_errors_stay_visible(built):
+    from app.domain.log_line import to_person
+    from core.live import LiveEvent
+
+    event = LiveEvent(kind="error", detail="Recognition failed")
+    _listening(built, _health_session(drain_events=lambda: [event]))
+    live_tab._poll_once(built)
+    assert to_person(built.logged[-1]) == ("Live error: Recognition failed", "problem")
 
 
 def test_a_dead_worker_is_shown_and_the_session_stops(built, root, monkeypatch):

@@ -60,9 +60,9 @@ UninstallLogMode=overwrite
 Source: "embed_build\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
 
 [Icons]
-Name: "{group}\Whisper Transcriber Suite {#MyAppVersion}"; Filename: "{app}\python\pythonw.exe"; Parameters: "-E ""{app}\gui.py"""; WorkingDir: "{app}"; IconFilename: "{app}\assets\whisper.ico"
+Name: "{group}\Whisper Transcriber Suite {#MyAppVersion}"; AppUserModelID: "WhisperTranscriberSuite.Desktop"; Filename: "{app}\python\pythonw.exe"; Parameters: "-E ""{app}\gui.py"""; WorkingDir: "{app}"; IconFilename: "{app}\assets\whisper.ico"
 Name: "{group}\Uninstall Whisper Transcriber Suite"; Filename: "{uninstallexe}"
-Name: "{commondesktop}\Whisper Transcriber Suite {#MyAppVersion}"; Filename: "{app}\python\pythonw.exe"; Parameters: "-E ""{app}\gui.py"""; WorkingDir: "{app}"; IconFilename: "{app}\assets\whisper.ico"; Tasks: desktopicon
+Name: "{commondesktop}\Whisper Transcriber Suite {#MyAppVersion}"; AppUserModelID: "WhisperTranscriberSuite.Desktop"; Filename: "{app}\python\pythonw.exe"; Parameters: "-E ""{app}\gui.py"""; WorkingDir: "{app}"; IconFilename: "{app}\assets\whisper.ico"; Tasks: desktopicon
 
 [Tasks]
 Name: "desktopicon"; Description: "Create a desktop icon"; GroupDescription: "Shortcuts:"
