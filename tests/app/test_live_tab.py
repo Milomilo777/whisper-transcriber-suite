@@ -651,11 +651,13 @@ def test_model_picker_defaults_to_tiny_and_saves_choice(built, monkeypatch):
 
 
 @pytest.mark.parametrize("height", [640, 1200, 3000])
-def test_x11_model_menu_keyboard_reaches_last_visible_choice(built, root, monkeypatch, height):
+def test_x11_model_menu_keyboard_reaches_last_visible_choice(built, root, monkeypatch, height, request):
     if root.tk.call("tk", "windowingsystem") != "x11":
         pytest.skip("X11 menu bindings")
     monkeypatch.setattr(tk.Menu, "winfo_screenheight", lambda _: height)
     monkeypatch.setattr("core.config.save_config", lambda cfg: None)
+    previous = root.tk.call("tk", "scaling")
+    request.addfinalizer(lambda: root.tk.call("tk", "scaling", previous))
     root.tk.call("tk", "scaling", 2.)
     live_tab._rebuild_model_menu(built)
     expected = live_tab._live_model_choices(built)
