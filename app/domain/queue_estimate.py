@@ -12,6 +12,7 @@ from app.domain.speed_text import duration_text
 from app.i18n import ngettext
 
 Rates = dict[tuple[str, bool], list[float]]
+_MAX_MISSING = 3
 
 
 def restore_lengths(tasks: list[Any]) -> None:
@@ -86,6 +87,8 @@ def estimate(queue: list[Any], rates: Rates, slots: int, speakers: bool = False)
         key = _key(job, speakers)
         if not key[0] or getattr(job, "retry_model", None):
             missing += 1
+            if missing > _MAX_MISSING:
+                return None  # No later job can make the estimate usable.
             continue
         if job.status == "waiting":
             waiting.append(job)
@@ -115,7 +118,7 @@ def estimate(queue: list[Any], rates: Rates, slots: int, speakers: bool = False)
         else:
             earliest = heapq.heappop(ends) if len(ends) >= max(1, slots) else 0
             heapq.heappush(ends, earliest + length / rate)
-    if not ends or missing > 3:
+    if not ends or missing > _MAX_MISSING:
         return None
     known = total - missing
     return (known, max(ends)) if known > missing else None

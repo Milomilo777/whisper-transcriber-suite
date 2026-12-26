@@ -3695,7 +3695,14 @@ class TranscriptViewer(tk.Toplevel):
             self._next_flag_btn.state(["!disabled" if enabled else "disabled"])
         self._align_columns()
         self._refresh_caption()
-        self._refresh_quality()
+        # As in the ear editor, let a long transcript open before building
+        # the hidden report. Mapping its tab or asking for a cue suggestion
+        # checks the latest revision through _ensure_quality.
+        if (len(self.segments) >= 1000 and "_qc_tree" in self.__dict__
+                and not self._qc_tree.winfo_ismapped()):
+            self._qc_pending = True
+        else:
+            self._refresh_quality()
         self._refresh_reading()
         self._cut_rows = set()
         self._cut_visible_rows()
