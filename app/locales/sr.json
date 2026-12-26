@@ -300,6 +300,7 @@
     "Could not build the bilingual subtitle.": "Двојезични титлови нису могли да се направе.",
     "Could not check engine readiness. Reopen the app to try again.": "Провера спремности мотора није успела. Поново отворите апликацију и покушајте још једном.",
     "You do not have permission to access {folder}.": "Немате дозволу за приступ путањи {folder}.",
+    "Some characters may appear as boxes. Install a font for this language and try again.": "Неки знакови се могу приказати као квадратићи. Инсталирајте фонт за овај језик и покушајте поново.",
     "Could not check the files or folders.": "Није могуће проверити датотеке или фасцикле.",
     "Could not check this computer, so no time estimate is shown.": "Овај рачунар није могао да се провери, па се процена времена не приказује.",
     "Could not check this computer: {error}": "Овај рачунар није могао да се провери: {error}",

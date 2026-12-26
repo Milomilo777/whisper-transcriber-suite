@@ -37,7 +37,7 @@ from typing import Any, Callable
 from app import mac_permissions, rtl_layout, rtl_shaping
 from app.dialogs import viewer_exports
 from app.dialogs.mac_permission import show_mic_notice
-from app.domain.log_line import for_details, for_person
+from app.domain.log_line import font_warning, for_details, for_person
 from app.dpi import scaled
 from app.i18n import N_, _, display, ngettext, pgettext, plain, translate
 from app.model_text import localize_size_text
@@ -3185,6 +3185,8 @@ def _save(app: Any) -> bool:
         app._live_saved_count = max(getattr(app, "_live_saved_count", 0), count)
     _note_saved_path(app, path)
     app.log(for_person(_("Saved {name}", name=str(path)), detail=f"Live transcript saved to {path}"))
+    if getattr(output, "missing_glyphs", False):
+        app.log(for_person(font_warning(), problem=True))
     _release_saved(app)
     return True
 

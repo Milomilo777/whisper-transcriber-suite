@@ -297,6 +297,7 @@
     "Could not build the bilingual subtitle.": "Não foi possível criar a legenda bilíngue.",
     "Could not check engine readiness. Reopen the app to try again.": "Não foi possível verificar se o mecanismo está pronto. Reabra o aplicativo para tentar novamente.",
     "You do not have permission to access {folder}.": "Você não tem permissão para acessar {folder}.",
+    "Some characters may appear as boxes. Install a font for this language and try again.": "Alguns caracteres podem aparecer como quadrados. Instale uma fonte para este idioma e tente novamente.",
     "Could not check the files or folders.": "Não foi possível verificar os arquivos ou as pastas.",
     "Could not check this computer, so no time estimate is shown.": "Não foi possível verificar este computador, por isso nenhuma estimativa de tempo é exibida.",
     "Could not check this computer: {error}": "Não foi possível verificar este computador: {error}",

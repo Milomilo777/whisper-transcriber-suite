@@ -297,6 +297,7 @@
     "Could not build the bilingual subtitle.": "ساختن زیرنویس دوزبانه ممکن نشد.",
     "Could not check engine readiness. Reopen the app to try again.": "بررسی آمادگی موتور ممکن نشد. برای تلاش دوباره، برنامه را از نو باز کنید.",
     "You do not have permission to access {folder}.": "اجازهٔ دسترسی به {folder} را ندارید.",
+    "Some characters may appear as boxes. Install a font for this language and try again.": "ممکن است بعضی نویسه‌ها به‌شکل مربع دیده شوند. قلمی برای این زبان نصب کنید و دوباره تلاش کنید.",
     "Could not check the files or folders.": "بررسی فایل‌ها یا پوشه‌ها ممکن نشد.",
     "Could not check this computer, so no time estimate is shown.": "بررسی این کامپیوتر ممکن نشد، بنابراین زمان تخمینی نشان داده نمی‌شود.",
     "Could not check this computer: {error}": "بررسی این کامپیوتر ممکن نشد: {error}",

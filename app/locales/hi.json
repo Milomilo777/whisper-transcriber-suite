@@ -297,6 +297,7 @@
     "Could not build the bilingual subtitle.": "द्विभाषी सबटाइटल नहीं बन सका।",
     "Could not check engine readiness. Reopen the app to try again.": "इंजन तैयार है या नहीं, यह जाँचा नहीं जा सका। फिर से कोशिश करने के लिए ऐप दोबारा खोलें।",
     "You do not have permission to access {folder}.": "आपको {folder} तक पहुँचने की अनुमति नहीं है।",
+    "Some characters may appear as boxes. Install a font for this language and try again.": "कुछ अक्षर चौकोर डिब्बों की तरह दिख सकते हैं। इस भाषा का फ़ॉन्ट इंस्टॉल करके फिर कोशिश करें।",
     "Could not check the files or folders.": "फ़ाइलों या फ़ोल्डरों की जाँच नहीं हो सकी।",
     "Could not check this computer, so no time estimate is shown.": "इस कंप्यूटर की जांच नहीं हो सकी, इसलिए समय का कोई अनुमान नहीं दिखाया गया।",
     "Could not check this computer: {error}": "इस कंप्यूटर की जांच नहीं हो सकी: {error}",

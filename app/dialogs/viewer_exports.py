@@ -36,6 +36,7 @@ from urllib.request import url2pathname
 from xml.etree import ElementTree
 from xml.sax.saxutils import unescape as xml_unescape
 
+from app.domain.log_line import font_warning
 from app.i18n import _
 
 logger = logging.getLogger(__name__)
@@ -575,6 +576,7 @@ class ExportReport:
     failed: list[str] = field(default_factory=list)  # the writer or the disk failed
     unrebuildable: list[str] = field(default_factory=list)  # the SMTV document
     source_changed: list[str] = field(default_factory=list)
+    missing_glyphs: bool = False
 
     def old_text_files(self) -> list[str]:
         """Every export that still holds the old text."""
@@ -665,9 +667,9 @@ def _update_one(
         report.stale.append(path)
         return
     try:
-        written_stamp = write_atomically(
-            path, render_bytes(fmt, segments, audio_path), expect_stamp=stamp, source=scan.saved_json,
-        )
+        body = render_bytes(fmt, segments, audio_path)
+        written_stamp = write_atomically(path, body, expect_stamp=stamp, source=scan.saved_json)
+        report.missing_glyphs |= getattr(body, "missing_glyphs", False)
     except _SourceChanged:
         report.source_changed.append(path)
         return
@@ -715,6 +717,8 @@ def report_notices(report: ExportReport, json_path: str) -> list[tuple[str, str]
                       names=_names(report.updated), json_name=json_name), "success"))
     # Each warning is a whole sentence (or two); they are shown together in one notice.
     warn: list[str] = []
+    if report.missing_glyphs:
+        warn.append(font_warning())
     if report.failed:
         warn.append(_("Could not update {names}; it still holds the OLD text "
                       "(the details are in app.log).", names=_names(report.failed)))

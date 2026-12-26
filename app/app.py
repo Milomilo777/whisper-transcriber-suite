@@ -43,6 +43,7 @@ from app.dialogs.transcript_viewer import open_result_subtitle
 from app.domain.log_line import (
     LogLine,
     about_file,
+    font_warning,
     for_details,
     for_person,
     is_logger_line,
@@ -2906,6 +2907,8 @@ class App(tk.Tk):
                             detail=f"✓ Burned subtitles → {out_path}"))
         if isinstance(out_path, EstimatedSubtitles):
             self.log(for_person(_("Some subtitle split times are estimates.")))
+        if getattr(out_path, "missing_glyphs", False):
+            self.log(for_person(font_warning(), problem=True))
         if getattr(self, "chime_on_complete_var", None) is not None:
             try:
                 if self.chime_on_complete_var.get():

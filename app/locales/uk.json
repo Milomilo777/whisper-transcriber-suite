@@ -300,6 +300,7 @@
     "Could not build the bilingual subtitle.": "Не вдалося створити двомовні субтитри.",
     "Could not check engine readiness. Reopen the app to try again.": "Не вдалося перевірити готовність рушія. Відкрийте програму знову, щоб повторити спробу.",
     "You do not have permission to access {folder}.": "У вас немає прав доступу до {folder}.",
+    "Some characters may appear as boxes. Install a font for this language and try again.": "Деякі символи можуть відображатися як квадратики. Установіть шрифт для цієї мови й повторіть спробу.",
     "Could not check the files or folders.": "Не вдалося перевірити файли чи папки.",
     "Could not check this computer, so no time estimate is shown.": "Не вдалося перевірити цей комп'ютер, тому оцінку часу не показано.",
     "Could not check this computer: {error}": "Не вдалося перевірити цей комп'ютер: {error}",

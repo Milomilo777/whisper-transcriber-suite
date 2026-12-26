@@ -297,6 +297,7 @@
     "Could not build the bilingual subtitle.": "A kétnyelvű felirat nem állítható össze.",
     "Could not check engine readiness. Reopen the app to try again.": "Nem sikerült ellenőrizni, hogy a motor készen áll-e. Nyissa meg újra az alkalmazást, majd próbálkozzon ismét.",
     "You do not have permission to access {folder}.": "Nincs hozzáférési jogosultsága ehhez: {folder}.",
+    "Some characters may appear as boxes. Install a font for this language and try again.": "Egyes karakterek helyén négyzetek jelenhetnek meg. Telepítsen egy betűtípust ehhez a nyelvhez, majd próbálja újra.",
     "Could not check the files or folders.": "A fájlok vagy mappák ellenőrzése sikertelen.",
     "Could not check this computer, so no time estimate is shown.": "A számítógép nem ellenőrizhető, ezért nincs időbecslés.",
     "Could not check this computer: {error}": "A számítógép nem ellenőrizhető: {error}",

@@ -297,6 +297,7 @@
     "Could not build the bilingual subtitle.": "Kan de tweetalige ondertitel niet maken.",
     "Could not check engine readiness. Reopen the app to try again.": "Kon niet controleren of de engine klaar is. Open de app opnieuw om het nogmaals te proberen.",
     "You do not have permission to access {folder}.": "U hebt geen toegang tot {folder}.",
+    "Some characters may appear as boxes. Install a font for this language and try again.": "Sommige tekens kunnen als vierkantjes verschijnen. Installeer een lettertype voor deze taal en probeer het opnieuw.",
     "Could not check the files or folders.": "Kon de bestanden of mappen niet controleren.",
     "Could not check this computer, so no time estimate is shown.": "Kan deze computer niet controleren, dus er wordt geen tijdsschatting getoond.",
     "Could not check this computer: {error}": "Kan deze computer niet controleren: {error}",

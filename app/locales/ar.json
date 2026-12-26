@@ -309,6 +309,7 @@
     "Could not build the bilingual subtitle.": "تعذَّر إنشاء الترجمة المصاحبة ثنائية اللغة.",
     "Could not check engine readiness. Reopen the app to try again.": "تعذّر التحقق من جاهزية المحرك. أعد فتح التطبيق للمحاولة مجددًا.",
     "You do not have permission to access {folder}.": "ليس لديك إذن للوصول إلى {folder}.",
+    "Some characters may appear as boxes. Install a font for this language and try again.": "قد تظهر بعض الأحرف على شكل مربعات. ثبّت خطًا لهذه اللغة وحاول مجددًا.",
     "Could not check the files or folders.": "تعذر فحص الملفات أو المجلدات.",
     "Could not check this computer, so no time estimate is shown.": "تعذَّر فحص هذا الحاسوب، لذا لا يُعرض تقدير للوقت.",
     "Could not check this computer: {error}": "تعذَّر فحص هذا الحاسوب: {error}",

@@ -303,6 +303,7 @@
     "Could not build the bilingual subtitle.": "Dvojezičnih podnapisov ni bilo mogoče ustvariti.",
     "Could not check engine readiness. Reopen the app to try again.": "Pripravljenosti pogona ni bilo mogoče preveriti. Za ponovni poskus znova odprite aplikacijo.",
     "You do not have permission to access {folder}.": "Nimate dovoljenja za dostop do {folder}.",
+    "Some characters may appear as boxes. Install a font for this language and try again.": "Nekateri znaki so lahko prikazani kot kvadratki. Namestite pisavo za ta jezik in poskusite znova.",
     "Could not check the files or folders.": "Datotek ali map ni bilo mogoče preveriti.",
     "Could not check this computer, so no time estimate is shown.": "Tega računalnika ni bilo mogoče preveriti, zato ocena časa ni prikazana.",
     "Could not check this computer: {error}": "Tega računalnika ni bilo mogoče preveriti: {error}",

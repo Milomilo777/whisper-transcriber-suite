@@ -11,7 +11,7 @@ from __future__ import annotations
 import os
 import re
 
-from app.domain.log_line import ENGINE_PREFIX
+from app.domain.log_line import ENGINE_PREFIX, font_warning
 from app.i18n import _, display, display_part, one_row, plain, rtl_marks
 
 #: Longest status line; the bar shares its row with the device label.
@@ -63,6 +63,8 @@ def problem_line(message: str) -> str | None:
     if marked is None or marked.end() == len(text):
         return None
     text = text[marked.end()].upper() + text[marked.end() + 1:]
+    if text == "Some PDF characters could not be drawn.":
+        text = font_warning()
     return display(prefix.group("name") + ": " + text) if prefix else text
 
 

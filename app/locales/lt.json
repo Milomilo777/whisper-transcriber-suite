@@ -300,6 +300,7 @@
     "Could not build the bilingual subtitle.": "Nepavyko sukurti dvikalbių subtitrų.",
     "Could not check engine readiness. Reopen the app to try again.": "Nepavyko patikrinti, ar variklis paruoštas. Atidarykite programą iš naujo ir bandykite dar kartą.",
     "You do not have permission to access {folder}.": "Neturite leidimo pasiekti {folder}.",
+    "Some characters may appear as boxes. Install a font for this language and try again.": "Kai kurie ženklai gali būti rodomi kaip kvadratėliai. Įdiekite šiai kalbai tinkamą šriftą ir bandykite dar kartą.",
     "Could not check the files or folders.": "Nepavyko patikrinti failų ar aplankų.",
     "Could not check this computer, so no time estimate is shown.": "Nepavyko patikrinti šio kompiuterio, todėl laiko įvertis nerodomas.",
     "Could not check this computer: {error}": "Nepavyko patikrinti šio kompiuterio: {error}",

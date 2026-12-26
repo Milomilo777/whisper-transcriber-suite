@@ -968,13 +968,13 @@ def _run_ffmpeg(
     cancel_check: Callable[[], bool] | None = None,
     on_process: Callable[[Any], None] | None = None,
     **popen_kwargs: Any,
-) -> None:
+) -> bool:
     """Run ffmpeg like ``subprocess.run(check=True)``, with progress and cancel.
 
     stdout carries the ``-progress`` lines; stderr is drained on its own
     thread (an unread pipe stalls a long encode) and its tail goes into the
     ``CalledProcessError`` on failure. A cancel or the time limit tree-kills
-    ffmpeg; a cancel raises ``BurnCancelled``.
+    ffmpeg; a cancel raises ``BurnCancelled``. Returns whether libass ran out of fonts.
     """
     proc = subprocess.Popen(
         cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
@@ -1009,21 +1009,28 @@ def _run_ffmpeg_locked(
     progress_cb: Callable[[float], None] | None,
     cancel_check: Callable[[], bool] | None,
     on_process: Callable[[Any], None] | None,
-) -> None:
+) -> bool:
     if on_process is not None:
         on_process(proc)
     stderr_tail = bytearray()
+    missing = False
 
     err_stream = proc.stderr
     out_stream = proc.stdout
     assert err_stream is not None and out_stream is not None
 
     def _drain_stderr() -> None:
+        nonlocal missing
         while True:
             chunk = err_stream.read(4096)
             if not chunk:
                 return
             stderr_tail.extend(chunk)
+            # "Glyph ... not found" alone precedes successful fallbacks too.
+            if not missing:
+                missing = bool(re.search(
+                    rb"(?m)^\[Parsed_subtitles_\d+ @ [^\]\r\n]+\] fontselect: failed to find any fallback with glyph 0x[0-9a-fA-F]+",
+                    stderr_tail))
             del stderr_tail[:-8192]
 
     def _read_progress() -> None:
@@ -1085,6 +1092,7 @@ def _run_ffmpeg_locked(
         )
     if progress_cb is not None:
         progress_cb(100.0)
+    return missing
 
 
 def _same_path(a: str, b: str) -> bool:
@@ -1143,7 +1151,11 @@ def escape_srt_markup(text: str) -> str:
     return "\n".join(lines)
 
 
-class EstimatedSubtitles(str):
+class BurnedVideo(str):
+    missing_glyphs: bool = False
+
+
+class EstimatedSubtitles(BurnedVideo):
     """A finished output path whose new internal cue times are approximate."""
 
 
@@ -1410,13 +1422,14 @@ def burn(
                 codecs = ["aac"]
             else:
                 codecs.append("aac")
+        missing = False
         for codec in codecs:
             if _stop_requested():
                 raise BurnCancelled("Subtitle burn cancelled")
             if verify_video is not None:
                 verify_video()
             try:
-                _run_ffmpeg(_cmd(codec), timeout=timeout, **kwargs)
+                missing = _run_ffmpeg(_cmd(codec), timeout=timeout, **kwargs)
                 break
             except subprocess.CalledProcessError as e:
                 msg = _stderr_tail(e)
@@ -1464,7 +1477,9 @@ def burn(
         # Publication succeeded even on POSIX, where a hard link leaves the
         # private name behind. The finally block can now remove that name.
         published = True
-        return EstimatedSubtitles(result) if reports and reports[0].estimated else result
+        saved = EstimatedSubtitles(result) if reports and reports[0].estimated else BurnedVideo(result)
+        saved.missing_glyphs = missing is True
+        return saved
     finally:
         with _active_lock:
             if entry in _active:

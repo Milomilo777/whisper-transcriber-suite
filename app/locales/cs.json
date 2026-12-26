@@ -300,6 +300,7 @@
     "Could not build the bilingual subtitle.": "Dvojjazyčné titulky nelze sestavit.",
     "Could not check engine readiness. Reopen the app to try again.": "Nepodařilo se ověřit, zda je engine připravený. Znovu otevřete aplikaci a opakujte akci.",
     "You do not have permission to access {folder}.": "Nemáte oprávnění k přístupu k {folder}.",
+    "Some characters may appear as boxes. Install a font for this language and try again.": "Některé znaky se mohou zobrazit jako čtverečky. Nainstalujte písmo pro tento jazyk a zkuste to znovu.",
     "Could not check the files or folders.": "Soubory nebo složky se nepodařilo zkontrolovat.",
     "Could not check this computer, so no time estimate is shown.": "Tento počítač nelze zkontrolovat, proto se nezobrazuje odhad času.",
     "Could not check this computer: {error}": "Tento počítač nelze zkontrolovat: {error}",

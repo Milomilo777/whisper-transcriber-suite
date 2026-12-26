@@ -300,6 +300,7 @@
     "Could not build the bilingual subtitle.": "Neizdevās izveidot divvalodu subtitrus.",
     "Could not check engine readiness. Reopen the app to try again.": "Neizdevās pārbaudīt, vai dzinējs ir gatavs. Lai mēģinātu vēlreiz, atveriet lietotni no jauna.",
     "You do not have permission to access {folder}.": "Jums nav atļaujas piekļūt {folder}.",
+    "Some characters may appear as boxes. Install a font for this language and try again.": "Dažas rakstzīmes var tikt parādītas kā kvadrātiņi. Instalējiet šai valodai piemērotu fontu un mēģiniet vēlreiz.",
     "Could not check the files or folders.": "Neizdevās pārbaudīt failus vai mapes.",
     "Could not check this computer, so no time estimate is shown.": "Neizdevās pārbaudīt šo datoru, tāpēc laika aprēķins netiek rādīts.",
     "Could not check this computer: {error}": "Neizdevās pārbaudīt šo datoru: {error}",
