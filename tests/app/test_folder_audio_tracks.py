@@ -68,6 +68,7 @@ def _checked(name, count=2):
 
 def test_folder_prompts_only_for_multiple_tracks_and_skips_only_the_cancelled_file(host, monkeypatch):
     tasks = [_checked("درس‌یک.mkv"), _checked("درس‌دو.wav", 1), _checked("课.mkv"), _checked("bài.mkv")]
+    tasks[2].audio_check[1][1] = AudioTrack(1, "zh", "", 1, False)
     choices = iter((None, 1, 0))
     asked = []
 
@@ -112,3 +113,30 @@ def test_track_choice_checks_the_model_again_and_preserves_the_submitted_languag
         assert (task.language, task.audio_track) == ("en", 1)
     else:
         assert not host.queue
+
+
+@pytest.mark.parametrize("choice", [1, None])
+def test_shared_soundtrack(host, monkeypatch, choice):
+    first, second, single = _checked("دو‌تا.mkv"), _checked("中文.mkv"), _checked("صوت.wav", 1)
+    choose = Mock(return_value=choice)
+    monkeypatch.setattr(picker, "choose_audio_track", choose)
+    host._enqueue_checked_batch([first, single, second])
+    choose.assert_called_once()
+    assert "2" in choose.call_args.args[1]
+    assert host.queue == ([first, single, second] if choice else [single])
+    assert first.audio_track == second.audio_track == choice
+    assert single.audio_track is None
+
+
+@pytest.mark.parametrize("folder", [False, True])
+def test_separate_soundtracks(host, monkeypatch, folder):
+    tasks = [_checked("دو‌تا.mkv"), _checked("中文.mkv")]
+    if folder:
+        tasks[1].audio_check[1][1] = AudioTrack(1, "zh", "", 1, False)
+    else:
+        for task in tasks:
+            task.from_folder = False
+    choose = Mock(side_effect=[0, 1])
+    monkeypatch.setattr(picker, "choose_audio_track", choose)
+    host._enqueue_checked_batch(tasks)
+    assert [t.audio_track for t in host.queue] == [0, 1]

@@ -6974,9 +6974,26 @@ class App(tk.Tk):
             return
         # A later track picker can run the event loop again. Keep the whole
         # batch out of the live queue until every selection is settled.
+        multi = [t for t in tasks if t.audio_check and len(t.audio_check[1]) > 1]
+        shared = (len(multi) > 1 and all(getattr(t, "from_folder", False) for t in tasks)
+                  and all(t.audio_check == multi[0].audio_check for t in multi))
+        track = None
+        if shared:
+            from app.dialogs.media_audio import choose_audio_track
+
+            checked = multi[0].audio_check
+            assert checked is not None
+            label = ngettext("Choose a track for {n} recording", "Choose a track for {n} recordings", len(multi))
+            track = choose_audio_track(self, label, checked[1])
+            if not _model_still_ready(self, selection):
+                return
         selected = []
         for task in tasks:
-            accepted = choose_queued_audio(self, task)
+            if shared and task.audio_check and len(task.audio_check[1]) > 1:
+                task.audio_track = track
+                accepted = track is not None
+            else:
+                accepted = choose_queued_audio(self, task)
             if not _model_still_ready(self, selection):
                 return
             if accepted:
