@@ -36,6 +36,11 @@ def _english():
 
 
 def test_is_pseudo_marked() -> None:
+    mark = i18n.pseudo_translate("Mark")
+    assert is_pseudo_marked(f"★ {mark}  F7")
+    assert not is_pseudo_marked("★ Mark  F7")
+    assert not is_pseudo_marked(f"★ {mark}  F7 Save")
+    assert not is_pseudo_marked(f"★ {mark}  F7more")
     assert is_pseudo_marked(i18n.pseudo_translate("Save all"))
     assert is_pseudo_marked(i18n.pseudo_translate("A") + " — " + i18n.pseudo_translate("B"))
     assert is_pseudo_marked("0 / 2000")  # no letters
