@@ -1132,6 +1132,8 @@ class Recorder:
                         lost = lost or error
                         continue
                     following = False
+                    remaining: int | None = None
+                    drain_budget = 4 * _LOOPBACK_BUFFER
                     try:
                         # wave-open (and everything after) is INSIDE this
                         # try so the stream is always stopped/closed below,
@@ -1150,17 +1152,26 @@ class Recorder:
                             # Even silent speakers produce regular polls.
                             self._capture_tick()
                             now = time.monotonic()
-                            if output is not None and now - probed_at >= _OUTPUT_PROBE_S:
+                            if not following and output is not None and now - probed_at >= _OUTPUT_PROBE_S:
                                 probed_at = now
                                 current = _default_output()
                                 if current is not None and current != output:
                                     lost, tries, following = None, 0, True
-                                    break
                             try:
                                 available = stream.get_read_available()
                                 if available < 0:
                                     # PyAudio returns PortAudio's error code here.
                                     raise OSError(f"The sound output stopped ({available}).")
+                                if following:
+                                    # Keep the old endpoint's readable tail on its own clock.
+                                    # Never chase new packets or an implausible frame count
+                                    # while the replacement endpoint waits to open.
+                                    if remaining is None:
+                                        remaining = int(available)
+                                    if not remaining or not available:
+                                        remaining = max(remaining, available)
+                                        break
+                                    available = min(available, remaining, drain_budget)
                                 if available and not self.startup_cancel.is_set():
                                     data = stream.read(min(1024, available), exception_on_overflow=False)
                                 else:
@@ -1170,6 +1181,12 @@ class Recorder:
                                 logger.warning("Loopback stream lost: %s", error)
                                 lost, following = error, True
                                 break
+                            if remaining is not None:
+                                frames = len(data) // (2 * channels)
+                                if not frames:
+                                    break
+                                remaining -= frames
+                                drain_budget -= frames
                             # Quiet playback can send no packets at all. Time the reader,
                             # not the silence, and only warn when audio is actually flowing.
                             drained_at = time.monotonic()
@@ -1192,7 +1209,12 @@ class Recorder:
                                 wf.writeframes(mono)
                                 wrote_any_frames = True
                                 self._emit_frames(mono, rate)
+                            if drain_budget <= 0 and remaining:
+                                break
                     finally:
+                        if remaining:
+                            self._capture_stalled = True
+                            logger.warning("Output changed with %d unread loopback frames", remaining)
                         # Between two devices the clock runs on: a long search is a gap.
                         self._capture_tick(finished=not following)
                         # Each guarded independently: if stop_stream() raises

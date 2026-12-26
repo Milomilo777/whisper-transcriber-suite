@@ -100,6 +100,51 @@ def _session(tmp_path):
                             mode="loopback", keep_recording=True)
 
 
+@pytest.mark.parametrize("tail, saved", [
+    ("complete", 4096), ("refilling", 4096), ("unplugged", 1024), ("short", 1024),
+    ("oversized", 4 * rec._LOOPBACK_BUFFER),
+])
+def test_output_change_drains_one_readable_snapshot(tmp_path, monkeypatch, tail, saved):
+    speakers = Speakers(monkeypatch, {"usb": (16000, 2), "headset": (16000, 1)}, "usb")
+
+    def change_output():
+        # Change at the probe itself, before the first read of the old stream.
+        if speakers.streams and speakers.default == "usb":
+            old = speakers.streams[0]
+            old.waiting = saved + 1 if tail == "oversized" else 4096
+            read = old.read
+
+            def during_switch(frames, **kwargs):
+                if old.waiting == 3072:
+                    if tail == "unplugged":
+                        raise OSError("device lost mid-drain")
+                    if tail == "short":
+                        return b""
+                data = read(frames, **kwargs)
+                if tail == "refilling":
+                    old.waiting += frames
+                if tail == "oversized" and old.waiting == 1:
+                    old.failure = -9999  # It vanishes before the final probe.
+                return data
+
+            old.read = during_switch
+            speakers.default = "headset"
+        return speakers.default
+
+    monkeypatch.setattr(rec, "_default_output", change_output)
+    session = _session(tmp_path)
+    session.start()
+    try:
+        speakers.wait_open("headset", 2).play(1024 / 16000)
+        assert speakers.streams[0].closed
+    finally:
+        session.stop(timeout=HANG_TIMEOUT)
+    assert session.last_error is None
+    assert session.gap_detected is (tail != "complete")
+    with wave.open(session.finish_recording(), "rb") as audio:
+        assert audio.getnframes() == saved + 1024
+
+
 def test_live_follows_the_new_output_in_one_recording(tmp_path, monkeypatch):
     speakers = Speakers(monkeypatch, {"speakers": (48000, 2), "headset": (16000, 1)}, "speakers")
     session = _session(tmp_path)
