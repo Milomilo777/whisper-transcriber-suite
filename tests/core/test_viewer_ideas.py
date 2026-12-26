@@ -126,3 +126,29 @@ def test_vote_refuses_a_changed_transcript(tmp_path, monkeypatch):
     Path(paths[0]).write_text("[]", encoding="utf-8")
     dialog._save_preference()
     dialog.history.prefer_transcript.assert_called_once_with(*paths, paths[1], generation=3)
+
+
+def test_rename_marked_speaker_and_its_words_together(tmp_path, monkeypatch):
+    viewer = _viewer(tmp_path)
+    old, other = viewer.segments
+    old["marked"] = True
+    old["words"][0]["speaker"] = "A"
+    monkeypatch.setattr(tv, "notify", lambda *a, **k: None)
+    monkeypatch.setattr(tv, "ask_text", lambda *a, **k: "می‌نا")
+    viewer._rename_speaker("A")
+    viewer._save_changes()
+    saved = json.loads((tmp_path / "test.json").read_text(encoding="utf8"))[0]
+    assert saved["marked"] and saved["speaker"] == saved["words"][0]["speaker"] == "می‌نا"
+    assert saved["words"][1] == old["words"][1] and viewer.segments[1] is other
+    viewer._undo_edit()
+    assert viewer.segments[0] == old and old["words"][0]["speaker"] == "A"
+
+
+def test_rename_aborts_if_any_matching_cue_has_a_different_word_speaker(tmp_path, monkeypatch):
+    viewer = _viewer(tmp_path)
+    old = viewer.segments
+    old.append(dict(old[0], words=[dict(old[0]["words"][0], speaker="王")]))
+    monkeypatch.setattr(tv, "notify", lambda *a, **k: None)
+    monkeypatch.setattr(tv, "ask_text", lambda *a, **k: "李")
+    viewer._rename_speaker("A")
+    assert viewer.segments is old and not viewer._dirty

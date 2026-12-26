@@ -4294,10 +4294,24 @@ class TranscriptViewer(tk.Toplevel):
         segments = self.segments.copy()
         for index, seg in enumerate(self.segments):
             if _seg_text(seg, "speaker").strip() == current:
-                segments[index] = {**seg, "speaker": new_clean}
+                changed = {**seg, "speaker": new_clean}
+                words = _seg_words(seg)
+                for i, word in enumerate(words):
+                    if not isinstance(word, dict) or word.get("speaker") in (None, ""):
+                        continue
+                    if _seg_text(word, "speaker").strip() != current:
+                        notify(self, _("The words and the line have different speakers. Nothing was renamed."),
+                               "warning")
+                        return
+                    if changed["words"] is words:
+                        changed["words"] = words.copy()
+                    changed["words"][i] = {**word, "speaker": new_clean}
+                segments[index] = changed
                 renamed += 1
         if renamed:
             self._apply_edit(segments, _("Rename speaker"))
+            if self.segments is not segments:
+                return
             notify(
                 self,
                 ngettext("Renamed {n} segment(s). Use Save changes ({shortcut}) to write.",
