@@ -113,6 +113,9 @@ def test_peer_publishes_during_render(tmp_path, monkeypatch, processor, staged):
 
         def publish():
             write_render(target, b"p")
+            if processor is separator:
+                import hashlib
+                target.with_suffix(".sha256").write_bytes(hashlib.sha256(target.read_bytes()).hexdigest().encode())
             paths.retain_audio(target)
 
         if processor is denoise:

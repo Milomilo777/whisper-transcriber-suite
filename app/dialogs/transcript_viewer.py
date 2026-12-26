@@ -303,6 +303,12 @@ _OPEN_VIEWERS: dict[str, "TranscriptViewer"] = {}
 # Viewers whose export rebuild is (or was) running, kept even after the window is closed:
 # the app's exit waits for them (finish_exports_before_exit).
 _EXPORTING: list["TranscriptViewer"] = []
+_EXPORT_REVISION = 0
+
+
+def export_revision() -> int:
+    """Count new files and rebuilds queued on the UI thread, including coalesced saves."""
+    return _EXPORT_REVISION
 
 
 class _FileJob(NamedTuple):
@@ -1997,6 +2003,7 @@ class TranscriptViewer(tk.Toplevel):
     ) -> None:
         """Run *work* in a thread, then *done* here; also when this window closed meanwhile.
         The app's exit waits for the file *path* that *work* writes."""
+        global _EXPORT_REVISION
         finished = threading.Event()
         job = _FileJob(path, finished)
         root = self.master
@@ -2021,6 +2028,7 @@ class TranscriptViewer(tk.Toplevel):
         self._file_jobs += 1
         if path:
             _FILE_JOBS.append(job)
+            _EXPORT_REVISION += 1
         self._set_busy(True)
         _start_export_thread(run, name)
         root.after(100, check)
@@ -4489,6 +4497,10 @@ class TranscriptViewer(tk.Toplevel):
             return
         if not self._dirty:
             return
+        # Both questions pump Tk. An edit can replace the entire revision
+        # while either one is open. Do not let its answer approve new text.
+        revision = self.segments
+        approved_paths = None
         if self._confirm_legacy_exports and self._output_paths is None:
             # Identical text or timing alone does not prove run membership.
             # Freeze the approved candidate set before the JSON is written.
@@ -4501,7 +4513,9 @@ class TranscriptViewer(tk.Toplevel):
                 title + "?\n\n" + "\n".join(sorted(candidates)), parent=self, default="no",
             ):
                 candidates.clear()
-            self._output_paths = (self.json_path, *sorted(candidates))
+            if self.segments is not revision:
+                return
+            approved_paths = (self.json_path, *sorted(candidates))
         disk_stamp = _file_stamp(self.json_path)
         if disk_stamp != self._disk_stamp:
             if not messagebox.askyesno(
@@ -4514,6 +4528,10 @@ class TranscriptViewer(tk.Toplevel):
                 default="no",
             ):
                 return
+            if self.segments is not revision:
+                return
+        if approved_paths is not None:
+            self._output_paths = approved_paths
         try:
             from core.writers import json_writer
             payload_s = json_writer.write(
@@ -4565,6 +4583,7 @@ class TranscriptViewer(tk.Toplevel):
         A newer Save replaces one still waiting (only the last text matters); the worker
         reports when it is done (``_poll_exports``) and the window shows a busy cursor.
         """
+        global _EXPORT_REVISION
         output_paths = getattr(self, "_output_paths", None)
         if (not output_paths and not viewer_exports.exports_exist(self.json_path)
                 and not self.__dict__.get("_export_running")
@@ -4587,6 +4606,7 @@ class TranscriptViewer(tk.Toplevel):
             self._export_remaining = set(names)
             self._saved_exports = {}
             self._export_pending = saved_json_text
+            _EXPORT_REVISION += 1
             # Pin the revision here. A second Save can change _disk_stamp
             # before the worker even starts processing the first payload.
             self._export_pending_stamp = getattr(self, "_disk_stamp", None)
@@ -5392,8 +5412,8 @@ class TranscriptViewer(tk.Toplevel):
         return False
 
     def _on_close(self) -> None:
-        from app.dialogs.translate_subtitles import defer_close
-        if defer_close(self, self._on_close):
+        from app.dialogs.translate_subtitles import defer_close, dismiss_pickers
+        if defer_close(self, lambda: self._on_close()):
             return
         if self._keep_open_for_cue_draft():
             return
@@ -5402,7 +5422,9 @@ class TranscriptViewer(tk.Toplevel):
         decisions: _ResultDiscardDecisions = {}
         if not _confirm_completed_results(lambda: [self], decisions):
             return
+        discarded = None
         if self._dirty:
+            revision = self.segments
             answer = messagebox.askyesnocancel(
                 _("Unsaved transcript edits"),
                 _("{name} has edits that were not saved.\n\n"
@@ -5411,21 +5433,26 @@ class TranscriptViewer(tk.Toplevel):
                   "Cancel: keep the window open.", name=os.path.basename(self.json_path)),
                 parent=self,
             )
-            if answer is None:
+            if answer is None or self.segments is not revision:
                 return
             if answer:
                 self._save_changes()
                 if self._dirty:
                     return  # not written: the reason is on screen and the edits are still here
+            else:
+                discarded = revision
         # The edit prompt can run callbacks that finish another AI result.
         if not _confirm_completed_results(lambda: [self], decisions):
             return
-        if self._keep_open_for_cue_draft():
+        if (self._dirty and self.segments is not discarded) or self._keep_open_for_cue_draft():
+            return
+        if defer_close(self, lambda: self._on_close()):
             return
         # Set the closing flag FIRST so any after()-loop tick in
         # flight (notably _update_position → _update_karaoke) sees
         # it and short-circuits before touching widgets.
         self._closing = True
+        dismiss_pickers(self)
         if self._vlc_bind_id is not None:
             try:
                 self.after_cancel(self._vlc_bind_id)
@@ -5513,6 +5540,7 @@ class TranscriptViewer(tk.Toplevel):
         cancelled, or the save did not happen: the edits are still here to retry).
         ``show_folder`` adds the folder, for two transcripts that share a file name.
         """
+        revision = self.segments
         self._bring_forward()
         name = os.path.basename(self.json_path)
         if show_folder:
@@ -5530,7 +5558,7 @@ class TranscriptViewer(tk.Toplevel):
         answer = messagebox.askyesnocancel(
             _("Unsaved transcript edits"), question, parent=self,
         )
-        if answer is None:
+        if answer is None or self.segments is not revision:
             return False
         if not answer:
             return True
@@ -6424,6 +6452,7 @@ def dirty_viewers() -> list["TranscriptViewer"]:
 def confirm_unsaved_before_exit(
     skip: "Collection[TranscriptViewer]" = (), *,
     result_decisions: _ResultDiscardDecisions | None = None,
+    discarded_edits: list[tuple[object, object]] | None = None,
 ) -> bool:
     """Exit hook: Save / Discard / Cancel for every viewer with unsaved edits.
 
@@ -6436,30 +6465,47 @@ def confirm_unsaved_before_exit(
     result approvals between checks within one app-exit attempt.
     """
     # Transcript-edit decisions and completed-result decisions are independent.
-    # App.on_exit shares the latter across its two passes for this one attempt.
+    # The app shares only decisions made during this one exit attempt.
     decisions = result_decisions if result_decisions is not None else {}
     viewers = lambda: list(_OPEN_VIEWERS.values())
-    if not _confirm_completed_results(viewers, decisions):
-        return False
-    if any(viewer._keep_open_for_cue_draft() for viewer in viewers()):
-        return False
-    dirty = [v for v in _dirty_viewers() if v not in skip]
-    names = [os.path.normcase(os.path.basename(v.json_path)) for v in dirty]
-    for viewer in dirty:
-        show_folder = names.count(os.path.normcase(os.path.basename(viewer.json_path))) > 1
-        try:
-            if not viewer._confirm_exit(show_folder):
-                return False
-        except tk.TclError:
-            # Closed while its question was open: its own close already asked about the
-            # edits. Still open: the question failed, so the edits must not be dropped.
-            logger.warning("Exit question for %s failed", viewer.json_path, exc_info=True)
+    # Editing replaces the list of segments. Hold the exact list while a
+    # decision is in use, including during another viewer's modal question.
+    approved = {id(v): v.segments for v in skip}
+    while True:
+        if not _confirm_completed_results(viewers, decisions):
+            return False
+        if any(viewer._keep_open_for_cue_draft() for viewer in viewers()):
+            return False
+        pending = _dirty_viewers()
+        dirty = [v for v in pending if approved.get(id(v)) is not v.segments]
+        if not dirty:
+            if discarded_edits is not None:
+                # A later Save retires the old decision, even if Undo
+                # brings that exact list of segments back on the next wait.
+                discarded_edits[:] = [(v, v.segments) for v in pending]
+            return True
+        names = [os.path.normcase(os.path.basename(v.json_path)) for v in dirty]
+        for viewer in dirty:
+            show_folder = names.count(os.path.normcase(os.path.basename(viewer.json_path))) > 1
             try:
-                if viewer.winfo_exists():
+                revision = viewer.segments
+                if not viewer._confirm_exit(show_folder):
                     return False
+                if viewer._dirty:
+                    if viewer.segments is not revision:
+                        return False
+                    approved[id(viewer)] = revision
+                else:
+                    approved.pop(id(viewer), None)
             except tk.TclError:
-                pass
-    return _confirm_completed_results(viewers, decisions)
+                # A closed viewer already asked about its edits. A failed
+                # question in an open window must keep the app open.
+                logger.warning("Exit question for %s failed", viewer.json_path, exc_info=True)
+                try:
+                    if viewer.winfo_exists():
+                        return False
+                except tk.TclError:
+                    pass
 
 
 EXIT_EXPORT_WAIT_S = 30.0
