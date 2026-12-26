@@ -107,3 +107,38 @@ def test_probe_is_flat_bounded_and_single_video_wins(monkeypatch):
     with pytest.raises(fs.distribution.StoreFeatureUnavailable):
         fs.probe_video(app, LIST, [], collection=True)
     assert run.call_count == 3
+
+@pytest.mark.parametrize("page,title", [(None, "خانه‌ام"), (LIST, "العربية"), (WATCH, "中文")])
+@pytest.mark.parametrize("flat", [False, True])
+def test_single_video_wrapper_preserves_pasted_link(monkeypatch, page, title, flat):
+    monkeypatch.setattr(fs.offline, "is_offline", lambda: False)
+    link = "https://example.org/article"
+    app = _download_tab_app(link, pending=link)
+    app.grab_current = lambda: None
+    app.open_playlist_dialog = Mock()
+    app.add_download = Mock()
+    child = dict({} if flat else _PAYLOAD, title=title, id="clip", url="https://cdn.example.org/movie")
+    if page:
+        child["webpage_url"] = page
+    fs.FormatService(app)._handle_event("formats", link, {
+        "_type": "playlist" if flat else "multi_video", "entries": [child],
+    })
+    app.open_playlist_dialog.assert_not_called()
+    (_, start), = app.calls
+    start()
+    app.add_download.assert_called_once()
+    assert app.current_video_title == title and app.current_video_id == "clip"
+    assert app.current_video_key_url == app.download_url_var.get() == link
+    if not flat:
+        assert any(v.get("format_id") == "0" for v in app.audio_format_map.values())
+
+
+@pytest.mark.parametrize("extra", [{"playlist_count": 2}, {"entries": [COURSE["entries"][0], None]},
+                                   {"entries": [dict(COURSE["entries"][0], availability="private")]}])
+def test_one_visible_entry_is_not_proof_of_one_video(monkeypatch, extra):
+    monkeypatch.setattr(fs.offline, "is_offline", lambda: False)
+    app = _download_tab_app(LIST, pending=LIST)
+    app.grab_current = lambda: None
+    app.open_playlist_dialog = Mock()
+    fs.FormatService(app)._handle_event("formats", LIST, {"entries": COURSE["entries"][:1], **extra})
+    assert not app.calls and not app.pending_link_start
