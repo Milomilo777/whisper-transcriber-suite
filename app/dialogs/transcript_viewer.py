@@ -50,7 +50,7 @@ from tkinter import font as tkfont
 from tkinter import filedialog, messagebox, simpledialog, ttk
 from typing import TYPE_CHECKING, Any, Callable, Collection, Literal, NamedTuple, Optional
 
-from app.dialogs import share_page, viewer_exports, viewer_fixes, viewer_sound
+from app.dialogs import share_page, viewer_ear, viewer_exports, viewer_fixes, viewer_recovery, viewer_sound
 from app.dialogs.ask_text import ask_text
 from app.dialogs.media_audio import play_transcript_audio
 from app import mac_native, rtl_layout, rtl_shaping, shortcuts
@@ -1170,6 +1170,8 @@ class TranscriptViewer(tk.Toplevel):
     _speed = 1.0
     _clock: tuple[int, float] | None = None  # (time libvlc reported last, when it was new)
     _sound: viewer_sound.Playback | None = None
+    _ear: viewer_ear.Ear | None = None
+    _recovery: viewer_recovery.Watch | None = None
     _vlc_media: Any = None
     # Where Play starts when the player is stopped; None = where the player is.
     _pending_seek_ms: int | None = None
@@ -1283,7 +1285,7 @@ class TranscriptViewer(tk.Toplevel):
         # parent viewer closes (otherwise it becomes a zombie that
         # crashes on the next button click).
         self._find_dialog: "FindReplaceDialog | None" = None
-        self._cue_drafts: set[EditCueDialog | EditTimestampDialog] = set()
+        self._cue_drafts: set[EditCueDialog | EditTimestampDialog | viewer_ear.Ear] = set()
         self._row_menu: tk.Menu | None = None
 
         self.vlc_mod, self.vlc_unavailable_reason = (
@@ -1324,6 +1326,8 @@ class TranscriptViewer(tk.Toplevel):
                 self._disable_embedded_playback()
         self._populate_listbox()
         self._load_chapters()
+        if self._disk_stamp:
+            self._recovery = viewer_recovery.Watch(self)
         if self._app_config().get("viewer_reading_view", True):
             # A person who opens a transcript wants to read it; the list cuts long lines off.
             self._reading_enabled.set(True)
@@ -1585,6 +1589,7 @@ class TranscriptViewer(tk.Toplevel):
         bar.grid(row=4, column=0, columnspan=2, sticky="ew", pady=(6, 0))
         ttk.Checkbutton(bar, text=_("Reading view"), variable=self._reading_enabled,
                         command=self._choose_reading).pack(side="left")
+        ttk.Button(bar, text=_("Correct by ear"), command=self._correct_by_ear).pack(side="left", padx=4)
         # On Linux a menu that does not fit below its button is drawn over the pointer, and the
         # end of the click then picks an entry. This bar is at the bottom of the window.
         side = "above" if parent.tk.call("tk", "windowingsystem") == "x11" else "below"
@@ -1616,6 +1621,19 @@ class TranscriptViewer(tk.Toplevel):
             versions_menu.add_command(label=_("Compare transcripts"), command=self._open_comparison)
             versions.configure(menu=versions_menu)
             versions.pack(side="left", padx=(8, 0))
+
+    def _correct_by_ear(self, index: int | None = None, typing: str | None = None) -> None:
+        if self._ear:
+            self._ear.box.focus_set()
+            return
+        if index is None:
+            if not self.filtered_indices:
+                return
+            selected = self._selected_lines()
+            index = selected[0] if selected else self._active_segment_idx
+            if index is None or index not in self.filtered_indices:
+                index = self.filtered_indices[0]
+        viewer_ear.Ear(self, index, typing)
 
     def _show_correct_hint(self) -> None:
         """How to correct a sentence in the view that is open. In the list a double-click plays, and a
@@ -1672,7 +1690,8 @@ class TranscriptViewer(tk.Toplevel):
             self._reading_text.grid_remove()
             self._flag_reason.grid()
             self._show_correct_hint()
-            self._line_text.grid()
+            if not self._ear:
+                self._line_text.grid()
             self.tree.grid()
             self._reading_scroll.configure(command=self.tree.yview)
             self._reading_scroll.set(*self.tree.yview())
@@ -2044,6 +2063,8 @@ class TranscriptViewer(tk.Toplevel):
 
     def _build_quality_panel(self, parent: ttk.Frame) -> None:
         """Advisory report only: checking never changes cues or blocks saving."""
+        self._qc_pending = False
+        parent.bind("<Map>", lambda e: self._ensure_quality(), add="+")
         self._qc_issues: list[subtitle_qc.QcIssue] = []
         self._qc_snapshot: Any = None
         self._qc_profiles = {
@@ -2121,7 +2142,12 @@ class TranscriptViewer(tk.Toplevel):
         self._qc_apply_all_breaks_btn.pack(side="left", padx=(6, 0))
         self._qc_tree.bind("<<TreeviewSelect>>", self._on_qc_select)
 
+    def _ensure_quality(self) -> None:
+        if self.__dict__.get("_qc_pending"):
+            self._refresh_quality()
+
     def _refresh_quality(self) -> None:
+        self._qc_pending = False
         if not hasattr(self, "_qc_tree"):
             return  # lightweight viewer doubles do not build the panel
         profile = self._qc_profiles.get(self._qc_language_var.get())
@@ -2198,6 +2224,7 @@ class TranscriptViewer(tk.Toplevel):
         self._set_active_segment(idx)
 
     def _qc_suggestion_for_cue(self, idx: int) -> tuple[str, ...] | None:
+        self._ensure_quality()
         for issue in getattr(self, "_qc_issues", ()):
             if issue.index == idx and issue.code == "line_too_long" and issue.suggestion:
                 return issue.suggestion
@@ -4025,10 +4052,17 @@ class TranscriptViewer(tk.Toplevel):
             old is new or old == new for old, new in zip(self.segments, segments)
         ):
             return
+        ear = self.__dict__.get("_ear")
+        if (ear and not ear.committing and ear.has_changes()
+                and not any(cue is ear.anchor for cue in segments)):
+            self._keep_open_for_cue_draft()
+            return
         history = self.__dict__.get("_edit_history")
         if history is None:
+            # Budget about 32 MiB for shared cue references at 4,000 lines.
             history = self._edit_history = segment_ops.History(
-                self.segments, capacity=32, copy_state=lambda state: state,
+                self.segments, capacity=max(32, min(1024, 4194304 // max(1, len(self.segments)))),
+                copy_state=lambda state: state,
             )
             if not self._dirty:
                 self._saved_segments = self.segments
@@ -4046,16 +4080,25 @@ class TranscriptViewer(tk.Toplevel):
                 self._find_dialog._forget_match()
         elif "_flag_reason" in self.__dict__:
             focused = self.tree.focus()
+        ear = self.__dict__.get("_ear")
+        one = (ear is not None and ear.committing and not self._reading_enabled.get()
+               and not self.search_var.get() and self.tree.exists(str(ear.index)))
         self.segments = segments
-        self._show_speaker_column()
+        if not one:
+            self._show_speaker_column()
         self._dirty = segments is not self.__dict__.get("_saved_segments")
         self._mark_unsaved()
-        self._populate_listbox()
+        if one and ear is not None:
+            ear.refresh_row()
+        else:
+            self._populate_listbox()
         if focused and self.tree.exists(focused):
             self.tree.focus(focused)
             self.tree.selection_set(focused)
             self._reselected = focused
             self._show_flag_reason(focused)
+        if ear is not None:
+            ear.changed()
 
     def _mark_unsaved(self) -> None:
         """A star before the window title while there are edits to save."""
@@ -4092,6 +4135,9 @@ class TranscriptViewer(tk.Toplevel):
     def _restore_edit(self, redo: bool) -> None:
         history = self.__dict__.get("_edit_history")
         if history is None or not (history.can_redo if redo else history.can_undo):
+            return
+        if (ear := self.__dict__.get("_ear")) and ear.has_changes():
+            self._keep_open_for_cue_draft()
             return
         if self._find_dialog is not None:
             self._find_dialog._forget_match()
@@ -4326,6 +4372,9 @@ class TranscriptViewer(tk.Toplevel):
         self._mark_unsaved()
         self._saved_segments = self.segments
         self._disk_stamp = written_stamp
+        if watch := self.__dict__.get("_recovery"):
+            watch.close()
+            self._recovery = viewer_recovery.Watch(self)
         if old_text := viewer_exports.not_rebuilt_notice(self.json_path):
             notify(self, old_text, "warning")  # first: the result below then stays on screen
         notify(
@@ -5119,7 +5168,10 @@ class TranscriptViewer(tk.Toplevel):
         for draft in self.__dict__.get("_cue_drafts", ()):
             if draft.has_changes():
                 self._bring_forward()
-                draft.lift()
+                if isinstance(draft, viewer_ear.Ear):
+                    draft.box.focus_set()
+                else:
+                    draft.lift()
                 notify(draft, _("Finish or cancel the open cue edit first."), "warning")
                 return True
         return False
@@ -5277,6 +5329,8 @@ class TranscriptViewer(tk.Toplevel):
     def destroy(self) -> None:
         # Also reached when the main window goes away with the viewer open.
         self._close_sound()
+        if self._recovery:
+            self._recovery.close()
         menu = self._row_menu
         if (menu is not None and menu.winfo_exists()
                 and str(menu.tk.call("grab", "current", str(menu))) == str(menu)):

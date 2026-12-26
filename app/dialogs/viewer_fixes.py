@@ -174,8 +174,16 @@ class FixStrip:
     def offer(self, index: int, old: str, new: str) -> None:
         self.dismiss()
         if fix := suggest(old, new):
-            self._pending = index, fix
-            self._start()
+            generation = self._generation
+
+            def begin() -> None:
+                if generation == self._generation:
+                    self._pending = index, fix
+                    self._start()
+
+            # A scan competes for the GIL on every Tk call, particularly on
+            # Windows. Give the next line and its playback a chance to start.
+            self.frame.after(100, begin)
 
     def _start(self) -> None:
         """Only one scan at a time, even when several edits arrive in quick succession."""
@@ -250,6 +258,10 @@ class FixStrip:
             self.dismiss()
             return
         _revision, (wrong, right), (changed, count) = self._shown
+        ear = self.viewer.__dict__.get("_ear")
+        if ear and ear.has_changes() and changed[ear.index] is not ear.anchor:
+            self.viewer._keep_open_for_cue_draft()
+            return
         future = self.future.get()
         self.dismiss()
         if count:

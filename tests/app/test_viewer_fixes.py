@@ -31,6 +31,7 @@ from core.writers.base import unwrapped_text
     ("His cat", "Her cat", None),
     ("see his dog", "see her dog", None),
     ("We were ready", "We are ready", None),
+    ("I spelt this", "I spilt this", None),
     ("Hello, world!", "Hello world.", None),
     ("A K-pop fan", "A Kpop fan", None),
     ("Hello everyone", "Hello Everyone", ("everyone", "Everyone")),
