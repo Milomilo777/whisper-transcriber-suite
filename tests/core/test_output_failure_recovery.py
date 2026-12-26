@@ -292,3 +292,25 @@ def test_all_failed_writers_retain_earlier_oom_before_disk_error(tmp_path, monke
         error = error.__cause__
     assert error is original
     assert not list(tmp_path.iterdir())
+
+
+@pytest.mark.parametrize("prefix", ["All output writers failed; last error: ", "Some output writers failed: "])
+@pytest.mark.parametrize("code", ["Errno 28", f"Errno {errno.EDQUOT}", "WinError 112", "WinError 39", "Errno 13", "Errno 280"])
+def test_full_disk_writer_message(code, prefix):
+    from app.services.transcription_service import failure_reason
+
+    message = f"{prefix}json: [{code}] refusal: 'private.part'"
+    shown = failure_reason("clip.wav", message)
+    if code in {"Errno 13", "Errno 280"}:
+        assert "disk space" not in shown
+    else:
+        assert shown == "Not enough free disk space for this text."
+
+
+def test_full_disk_preserves_recovery_advice():
+    from app.services.transcription_service import failure_reason
+    from core._errors import kept_text_note
+
+    advice = kept_text_note("output-1.json")
+    message = f"All output writers failed; last error: txt: [Errno 28] bad.part {advice}"
+    assert failure_reason("clip.wav", message) == "Not enough free disk space for this text. " + advice

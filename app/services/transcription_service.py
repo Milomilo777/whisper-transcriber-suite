@@ -6,6 +6,7 @@ draining stdout into the App's queue.
 """
 from __future__ import annotations
 
+import errno
 import json
 import logging
 import math
@@ -26,7 +27,7 @@ from app import desktop_alert
 from app.domain.log_line import LogLine, about_file, for_details, for_person
 from app.domain.task_outputs import is_sidecar_json, pick_transcript_json, task_transcript_json
 from core import distribution, task_settings
-from core._errors import OUT_OF_MEMORY_NOTE, kept_text_note
+from core._errors import OPEN_KEPT_TEXT, OUT_OF_MEMORY_NOTE, kept_text_note
 from core._proc import WORKER_STOP_EXIT_CODE, new_session_kwargs, python_command
 from core._proc import stop_transcription_tree as kill_process_tree
 from core.speed_meter import apply_final_speed, apply_live_speed, reset_speed
@@ -203,6 +204,12 @@ def failure_reason(file_path: str, message: object) -> str:
     from core.watcher import is_media_file
 
     text = _short_message(message)
+    disk = rf"\[(?:Errno (?:{errno.ENOSPC}|{errno.EDQUOT})|WinError (?:112|39))\]"
+    if re.match(r"(?:All output writers failed; last error: \w+: |Some output writers failed: \w+: )?" + disk, text):
+        detail, kept, path = str(message).rpartition(" Recovery data: ")
+        if detail.endswith(OPEN_KEPT_TEXT):
+            kept = " " + OPEN_KEPT_TEXT + kept
+        return _("Not enough free disk space for this text.") + (kept + path if kept else "")
     if text in ("The selected file changed. Choose it again.", SOURCE_CHANGED,
                 "The selected recording changed. Choose it again.",
                 "The recording changed during audio preparation. Start a new transcription.",
