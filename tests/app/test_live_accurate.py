@@ -68,11 +68,35 @@ def test_saved_take_expires(tmp_path, monkeypatch, end):
     assert app._live_take is None
 
 
-def test_clear_preserves_journal_but_expires_complete_audio(tmp_path, monkeypatch):
+@pytest.mark.parametrize("end", ["clear", "failed_start", "full_disk"])
+def test_unsaved_take_keeps_both_journal_and_audio(tmp_path, monkeypatch, end):
     app, session = stopped(tmp_path, monkeypatch)
-    tab._clear(app)
+    original = Path(session.recording_path).read_bytes()
+    if end == "clear":
+        tab._clear(app)
+    elif end == "failed_start":
+        import queue
+        posted = queue.Queue()
+        app.post_to_main = posted.put
+        app.live_lang_var, app.live_device_var = Mock(), Mock()
+        app.live_lang_var.get.return_value = "Auto"
+        failed = Mock()
+        monkeypatch.setattr(tab, "_prepare_live_model", Mock(side_effect=RuntimeError("missing model")))
+        monkeypatch.setattr(tab, "_start_failed", failed)
+        tab._start_session(app, "mic")
+        posted.get(timeout=HANG_TIMEOUT)()
+        failed.assert_called_once()
+    else:
+        write = Mock(side_effect=OSError(28, "No space left"))
+        monkeypatch.setattr(tab, "_save_text_atomically", write)
+        tab.stop_live_session(app)
+        write.assert_called_once()
     assert "می‌روم" in Path(session.journal_path).read_text(encoding="utf8")
-    assert not Path(session.recording_path).exists()
+    assert Path(session.recording_path).read_bytes() == original
+    if end == "failed_start":
+        app._live_saved_count = 1
+        tab._release_saved(app)
+        assert not Path(session.recording_path).exists()
 
 
 def test_changed_delivery_never_enters_queue(tmp_path, monkeypatch):
