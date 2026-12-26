@@ -15,7 +15,6 @@ Worker protocol: one JSON line on stdin (``source``, ``target``, ``model``); JSO
 from __future__ import annotations
 
 import collections
-import itertools
 import json
 import logging
 import math
@@ -31,7 +30,6 @@ from typing import Any, Callable, Iterator
 
 from . import offline
 from ._gc_import_guard import gc_disabled_import
-from ._liveness_tick import liveness_tick
 
 logger = logging.getLogger(__name__)
 
@@ -119,7 +117,7 @@ def split(source: str, target: Path, *, log: Callable[[str], None] | None = None
     """
     from .media_audio import AudioPreparationCancelled
 
-    model = ensure_model(log)
+    model = ensure_model(log).absolute()
     cancelled = _job_cancelled()
     if cancelled():
         raise AudioPreparationCancelled("cancelled")
@@ -149,22 +147,24 @@ def split(source: str, target: Path, *, log: Callable[[str], None] | None = None
     try:
         assert process.stdin is not None
         try:
-            process.stdin.write(json.dumps({"source": source, "target": str(target), "model": str(model)}) + "\n")
-            process.stdin.close()
+            process.stdin.write(json.dumps({"source": str(Path(source).absolute()), "target": str(target.absolute()),
+                                            "model": str(model), "watch": True}) + "\n")
+            process.stdin.flush()  # keep open: EOF tells a blocked worker that its parent died
         except OSError:
             pass  # it died already; its output says why
-        with liveness_tick(log, "Voice separation"):
-            level = _follow(events, reader, log, cancelled)
+        level = _follow(events, reader, log, cancelled)
     finally:
         if process.poll() is None:
             process.kill()
         process.wait()
+        if process.stdin is not None:
+            process.stdin.close()
         reader.join(timeout=5)
         if process.stdout is not None and not reader.is_alive():
             process.stdout.close()
     if level is None:
         raise RuntimeError(f"the separation process ended with code {process.returncode}: {' '.join(said)[-300:]}")
-    if level < SILENT_DB:
+    if not math.isfinite(level) or level < SILENT_DB:
         raise NoVoiceFound("no voice was found in the recording")
 
 
@@ -174,6 +174,7 @@ def _follow(events: queue.Queue[dict[str, Any]], reader: threading.Thread,
     from .media_audio import AudioPreparationCancelled
 
     heard = time.monotonic()
+    announced = heard
     shown = 0
     while True:
         if cancelled():
@@ -183,6 +184,9 @@ def _follow(events: queue.Queue[dict[str, Any]], reader: threading.Thread,
         except queue.Empty:
             if not reader.is_alive() and events.empty():
                 return None
+            if log and time.monotonic() - announced >= 60:
+                log("Voice separation - still working...")
+                announced = time.monotonic()
             if time.monotonic() - heard > STALL_TIMEOUT_S:
                 raise RuntimeError("the separation process stopped answering")
             continue
@@ -192,42 +196,34 @@ def _follow(events: queue.Queue[dict[str, Any]], reader: threading.Thread,
         if "level_db" in event:
             return float(event["level_db"])
         percent = int(100 * float(event.get("progress", 0)))
-        if log and percent >= shown + 10 and percent < 100:
-            shown = percent - percent % 10
+        if log and shown < percent < 100 and (percent >= shown + 10 or heard - announced >= 30):
+            announced = heard
+            shown = percent - percent % 10 if percent >= shown + 10 else percent
             log(f"Separating the voice from the music: {shown}%")
+        elif log and heard - announced >= 60:
+            log("Voice separation - still working...")
+            announced = heard
 
 
 # ---------------------------------------------------------------- worker
 
 
-def _frames(source: str) -> Iterator[Any]:
-    """``source`` as 44.1 kHz stereo float blocks (2, n), on the clock of the speech decoder.
-
-    Adapted from faster-whisper (https://github.com/SYSTRAN/faster-whisper), ``audio.py``: timestamps
-    are ignored and damaged packets skipped in the same way, so both readers agree on every time.
-    """
+def _frames(source: str, count: list[int]) -> Iterator[Any]:
+    """Give both model channels exactly the speech mix, on one continuous resampling clock."""
     import av
-    from av.error import InvalidDataError
+    import numpy as np
 
-    resampler = av.AudioResampler(format="fltp", layout="stereo", rate=MODEL_RATE)
-    fifo = av.AudioFifo()
-    with av.open(source, mode="r", metadata_errors="ignore") as container:
-        frames = iter(container.decode(audio=0))
-        while True:
-            try:
-                frame = next(frames)
-            except StopIteration:
-                break
-            except InvalidDataError:
-                continue
-            frame.pts = None
-            fifo.write(frame)
-            if fifo.samples >= 500_000:
-                for block in resampler.resample(fifo.read()):
-                    yield block.to_ndarray()
-        rest = fifo.read() if fifo.samples else None
-        for block in itertools.chain(resampler.resample(rest) if rest is not None else (), resampler.resample(None)):
-            yield block.to_ndarray()
+    from .speech_collect import speech_blocks
+
+    resampler = av.AudioResampler(format="fltp", layout="mono", rate=MODEL_RATE)
+    for samples in speech_blocks(av, source, OUTPUT_RATE):
+        count[0] += len(samples)
+        frame = av.AudioFrame.from_ndarray(np.ascontiguousarray(samples[None]), format="s16", layout="mono")
+        frame.sample_rate = OUTPUT_RATE
+        for block in resampler.resample(frame):
+            yield np.repeat(block.to_ndarray(), 2, axis=0)
+    for block in resampler.resample(None):
+        yield np.repeat(block.to_ndarray(), 2, axis=0)
 
 
 def _pieces(blocks: Iterator[Any], piece: int, context: int) -> Iterator[tuple[Any, int, int]]:
@@ -312,34 +308,48 @@ def _separate(source: str, target: str, model_file: str, report: Callable[[float
     import av
     import numpy as np
 
+    from .paths import truncated_wave
+
+    if truncated_wave(Path(source)):
+        raise RuntimeError("the sound ends before the recording does")
     model = _Model(model_file)
     to_speech = av.AudioResampler(format="s16", layout="mono", rate=OUTPUT_RATE)
     with av.open(source, mode="r", metadata_errors="ignore") as container:
         length = (container.duration or 0) / av.time_base  # microseconds; 0 = unknown
     samples = 0
+    count = [0]
     power_in = power_out = 0.0
     with wave.open(target, "wb") as out:
         out.setnchannels(1)
         out.setsampwidth(2)
         out.setframerate(OUTPUT_RATE)
-        for window, first, end in _pieces(_frames(source), model.samples - 2 * CONTEXT, CONTEXT):
+
+        def write(block: Any) -> float:
+            # A round trip through 44.1 kHz can produce a fractional last sample.
+            pcm = block.to_ndarray().reshape(-1)[:count[0] - out.getnframes()]
+            out.writeframes(pcm.tobytes())
+            return float(np.square(pcm, dtype=np.float64).sum()) / 32768**2
+
+        for window, first, end in _pieces(_frames(source, count), model.samples - 2 * CONTEXT, CONTEXT):
             voice = model.voice(window)[:, first:end].mean(axis=0, keepdims=True).astype(np.float32)
             power_in += float(np.square(window[:, first:end].mean(axis=0), dtype=np.float64).sum())
-            power_out += float(np.square(voice, dtype=np.float64).sum())
             samples += end - first
             frame = av.AudioFrame.from_ndarray(np.clip(voice, -1.0, 1.0), format="fltp", layout="mono")
             frame.sample_rate = MODEL_RATE
             for block in to_speech.resample(frame):
-                out.writeframes(block.to_ndarray().tobytes())
-            if length:
-                report(min(1.0, samples / MODEL_RATE / length))
+                power_out += write(block)
+            report(min(1.0, samples / MODEL_RATE / length) if length else 0.0)
         for block in to_speech.resample(None):
-            out.writeframes(block.to_ndarray().tobytes())
+            power_out += write(block)
+        if out.getnframes() != count[0]:
+            raise RuntimeError("the voice length does not match the recording")
+    if length - count[0] / OUTPUT_RATE > max(5.0, length * 0.02):
+        raise RuntimeError("the sound ends before the recording does")
     if not samples:
         raise RuntimeError("the recording holds no sound")
     if power_in <= 1e-9:
         return 0.0
-    return 10 * math.log10(max(power_out, 1e-12) / power_in)
+    return 10 * math.log10(max(power_out, 1e-20) * MODEL_RATE / OUTPUT_RATE / power_in)
 
 
 def main() -> int:
@@ -349,6 +359,28 @@ def main() -> int:
 
     try:
         request = json.loads(sys.stdin.readline())
+        if request.get("watch"):
+            # Use the raw descriptor so shutdown never waits for a buffered stdin lock.
+            fd = sys.stdin.fileno()
+
+            def watch_parent() -> None:
+                try:
+                    if os.name == "nt":
+                        # A blocking CRT read holds the descriptor lock across native
+                        # library startup. Peek at the pipe without taking that lock.
+                        import ctypes
+                        import msvcrt
+
+                        handle = ctypes.c_void_p(msvcrt.get_osfhandle(fd))
+                        while ctypes.windll.kernel32.PeekNamedPipe(handle, None, 0, None, None, None):
+                            time.sleep(_POLL_S)
+                    else:
+                        while os.read(fd, 1):
+                            pass
+                finally:
+                    os._exit(1)
+
+            threading.Thread(target=watch_parent, daemon=True).start()
         level = _separate(request["source"], request["target"], request["model"],
                           lambda done: emit({"progress": done}))
     except Exception as e:  # noqa: BLE001 - reported to the caller, which decides

@@ -496,6 +496,46 @@ def decode_audio(input_file: Any, sampling_rate: int = 16000) -> Any:
 _FAINT = 0.01
 
 
+def speech_blocks(av: Any, path: str, rate: int) -> Iterator[Any]:
+    """Stream the speech decoder's mono PCM, including silence and reversed microphone wiring.
+
+    A stereo mix can need rescue only if the *whole* recording is faint. Usually the
+    first block rules it out. Keep no recording-sized buffer in the separation worker.
+    """
+    import numpy as np
+
+    def blocks(first: bool) -> Iterator[Any]:
+        with av.open(path, mode="r", metadata_errors="ignore") as container:
+            for sound in _sound(av, container, rate, Decoding(), keep_pair=first):
+                if isinstance(sound, int):
+                    for at in range(0, sound, _SAMPLES_PER_BLOCK):
+                        yield np.zeros(min(_SAMPLES_PER_BLOCK, sound - at), dtype=np.int16)
+                else:
+                    yield sound.to_ndarray().reshape(-1)[::len(sound.layout.channels)]
+
+    with av.open(path, mode="r", metadata_errors="ignore") as container:
+        stereo = container.streams.audio[0].codec_context.channels == 2
+    first = False
+    if stereo:
+        mixed = 0.0
+        for block in blocks(False):
+            if max(int(block.max()), -int(block.min())) >= _FAINT * 32768:
+                break
+            mixed += float(np.square(block, dtype=np.float64).sum())
+        else:
+            one = sum(float(np.square(b, dtype=np.float64).sum()) for b in blocks(True))
+            # decode_audio reduces a single float32 array. At the boundary
+            # rounding can decide which channel it hears, so defer to it.
+            if mixed and math.isclose(one, 100 * mixed, rel_tol=0.001):
+                raise RuntimeError("the channels nearly cancel each other out")
+            first = _cancelled_mix(one, mixed)
+    yield from blocks(first)
+
+
+def _cancelled_mix(one: float, mixed: float) -> bool:
+    return one > 100 * mixed
+
+
 def _use_one_channel(av: Any, path: str, sampling_rate: int, mixed: Any) -> None:
     """Fill ``mixed`` with the first channel when the two cancel each other out (one microphone wired
     the wrong way round): each is clear alone, and together there is nothing to hear."""
@@ -516,7 +556,7 @@ def _use_one_channel(av: Any, path: str, sampling_rate: int, mixed: Any) -> None
             block = block[:max(0, len(one) - at)]
             one[at:at + len(block)] = block / 32768.0
             at += len(block)
-    if float(np.square(one).mean()) > 100 * float(np.square(mixed).mean()):
+    if _cancelled_mix(float(np.square(one).mean()), float(np.square(mixed).mean())):
         logger.info("The two channels cancel each other out: using the first one")
         mixed[:] = one
 

@@ -2,6 +2,9 @@
 from __future__ import annotations
 
 import hashlib
+import json
+import os
+import subprocess
 import sys
 import threading
 import time
@@ -40,7 +43,7 @@ def no_demucs(tmp_path, monkeypatch):
 def test_an_install_without_demucs_separates(tmp_path, monkeypatch, no_demucs):
     source = _wav(tmp_path / "بابا و من.wav")
     calls = []
-    monkeypatch.setattr(vs, "split", lambda src, target, *, log=None: calls.append(src) or _wav(target))
+    monkeypatch.setattr(vs, "split", lambda src, target, *, log=None: calls.append(src) or _wav(target, rate=16000))
     logs: list[str] = []
     stem = separator.separate_vocals(str(source), log=logs.append)
     assert stem != str(source) and Path(stem).is_file()
@@ -55,7 +58,7 @@ def test_demucs_that_fails_leaves_the_work_to_the_built_in_model(tmp_path, monke
 
     monkeypatch.setattr(separator, "is_available", lambda: True)
     monkeypatch.setattr(separator, "_run_demucs_cli", broken)
-    monkeypatch.setattr(vs, "split", lambda src, target, *, log=None: _wav(target))
+    monkeypatch.setattr(vs, "split", lambda src, target, *, log=None: _wav(target, rate=16000))
     source = _wav(tmp_path / "talk.wav")
     logs: list[str] = []
     assert separator.separate_vocals(str(source), log=logs.append) != str(source)
@@ -211,10 +214,13 @@ def _worker(monkeypatch, code: str) -> None:
 def test_the_caller_reports_progress(tmp_path, monkeypatch):
     _worker(monkeypatch, "r=json.loads(sys.stdin.readline())\nprint('native noise')\n"
                          "for f in (.05,.35,.38,.9): print(json.dumps({'progress': f}))\n"
-                         "open(r['target'],'w').write(r['source'])\nprint(json.dumps({'level_db': -3.0}))")
+                         "open(r['target'],'w',encoding='utf-8').write(json.dumps(r,ensure_ascii=False))\nprint(json.dumps({'level_db': -3.0}))")
     logs: list[str] = []
     vs.split("بابا.m4a", tmp_path / "voice.wav", log=logs.append)
-    assert (tmp_path / "voice.wav").read_text() == "بابا.m4a" or (tmp_path / "voice.wav").stat().st_size
+    request = json.loads((tmp_path / "voice.wav").read_text(encoding="utf-8"))
+    assert request["source"] == str(Path("بابا.m4a").absolute())
+    assert request == {"watch": True, "source": str(Path("بابا.m4a").absolute()), "target": str(tmp_path / "voice.wav"),
+                       "model": str(Path("model").absolute())}
     assert [line.rsplit(" ", 1)[1] for line in logs] == ["30%", "90%"]
 
 
@@ -319,9 +325,216 @@ def test_every_build_can_start_the_worker(monkeypatch):
     assert vs._worker_command() == [sys.executable, "--vocal-split-worker"]
     monkeypatch.setattr(sys, "frozen", False, raising=False)
     assert vs._worker_command()[-2:] == ["-m", "core.vocal_split"]
-    assert '"--vocal-split-worker" in sys.argv' in (ROOT / "gui.py").read_text(encoding="utf-8")
+    import gui
+    monkeypatch.setattr(sys, "argv", ["app", "--vocal-split-worker"])
+    monkeypatch.setattr(vs, "main", lambda: 73)
+    assert gui.main() == 73
     for spec in ("whisper_project_onedir.spec", "whisper_project_onefile.spec",
                  "platform/macos/pyinstaller/whisper_project_mac.spec"):
         assert "'core.vocal_split'" in (ROOT / spec).read_text(encoding="utf-8"), spec
     monkeypatch.setattr(distribution, "is_store_build", lambda: True)
     assert not distribution.launch_allowed(["--vocal-split-worker"])
+
+
+def test_linux_inherits_worker_import(monkeypatch):
+    import runpy
+
+    hooks = types.ModuleType("PyInstaller.utils.hooks")
+    hooks.collect_all = lambda name: ([], [], [])
+    hooks.copy_metadata = hooks.collect_submodules = lambda name: []
+    monkeypatch.setitem(sys.modules, hooks.__name__, hooks)
+    spec = ROOT / "platform/linux/whisper_project_linux.spec"
+
+    class ReachedAnalysis(Exception):
+        pass
+
+    def analysis(*args, **kwargs):
+        assert "core.vocal_split" in kwargs["hiddenimports"]
+        raise ReachedAnalysis
+
+    with pytest.raises(ReachedAnalysis):
+        runpy.run_path(str(spec), init_globals={"SPECPATH": str(spec.parent), "Analysis": analysis})
+
+
+def _timed(path, gap=0, delay=0, live=False):
+    """PCM with a picture at zero. Only the last two packets hold sound."""
+    from fractions import Fraction
+    import av
+
+    with av.open(str(path), "w", options={"live": "1"} if live else {}) as out:
+        video = out.add_stream("ffv1", rate=10)
+        video.width = video.height = 16
+        audio = out.add_stream("flac" if live else "pcm_s16le", rate=16000)
+        audio.layout = "mono"
+        pic = av.VideoFrame.from_ndarray(np.zeros((16, 16, 3), np.uint8), format="rgb24")
+        pic.pts = 0
+        out.mux(video.encode(pic))
+        out.mux(video.encode(None))
+        tone = (10000 * np.sin(np.arange(1600) * np.pi / 8)).astype(np.int16)
+        for n in range(70):
+            frame = av.AudioFrame.from_ndarray((tone * int(n >= 68))[None], format="s16", layout="mono")
+            frame.sample_rate = 16000
+            frame.time_base = Fraction(1, 16000)
+            frame.pts = delay + n * (1600 + gap)
+            out.mux(audio.encode(frame))
+        out.mux(audio.encode(None))
+    return str(path)
+
+
+def _damaged(path):
+    import av
+
+    with av.open(str(path), "w") as out:
+        audio = out.add_stream("aac", rate=44100)
+        audio.layout = "stereo"
+        for n in range(300):
+            tone = np.sin(np.arange(1024) * (0.15 if n < 200 else 0.32)) * 0.2
+            frame = av.AudioFrame.from_ndarray(np.stack([tone, tone]).astype("f"), format="fltp", layout="stereo")
+            frame.sample_rate = 44100
+            out.mux(audio.encode(frame))
+        out.mux(audio.encode(None))
+    with av.open(str(path)) as src:
+        packet = next(p for p in src.demux(audio=0) if p.pts * p.time_base > 4)
+    with path.open("r+b") as stream:
+        stream.seek(packet.pos)
+        stream.write(bytes(packet.size))
+    return str(path)
+
+
+@pytest.mark.parametrize("case", ["aac", "gaps", "delay", "live"])
+def test_speech_clock(tmp_path, engine, case, no_demucs, monkeypatch):
+    from core import speech_collect
+
+    if case == "aac":
+        src = _damaged(tmp_path / "broken.m4a")
+    else:
+        src = _timed(tmp_path / "音声.mkv", 800 if case == "gaps" else 0,
+                     48000 if case == "delay" else 0, case == "live")
+    if case == "live":
+        import av
+        with av.open(src) as container:
+            assert container.duration is None
+    normal = speech_collect.decode_audio(src)
+    if case == "aac":
+        assert speech_collect.decoding_of(src).damaged and len(normal) > 6 * 16000
+    progress = []
+
+    def render(source, target, **kw):
+        vs._separate(source, str(target), "model", progress.append)
+
+    monkeypatch.setattr(vs, "split", render)
+    result = separator.separate_vocals(src)
+    assert result != src
+    again = separator.separate_vocals(src)
+    assert result == again
+    voice = speech_collect.decode_audio(again)
+    assert len(voice) == len(normal)
+    assert np.corrcoef(normal[-3000:], voice[-3000:])[0, 1] > 0.98
+    assert len(progress) >= 2
+
+
+@pytest.mark.parametrize("sign", [-1, 1])
+def test_channel_rescue(tmp_path, engine, sign):
+    source = tmp_path / "دو‌صدا.wav"
+    tone = np.sin(np.arange(44100) * 0.1) * 10000
+    with wave.open(str(source), "wb") as out:
+        out.setparams((2, 2, 44100, 0, "NONE", ""))
+        out.writeframes(np.stack([tone, sign * tone], axis=1).astype("<i2").tobytes())
+    target = str(tmp_path / "voice.wav")
+    level = vs._separate(str(source), target, "model", lambda f: None)
+    with wave.open(target) as sound:
+        assert np.max(np.frombuffer(sound.readframes(16000), "<i2")) > 8000
+    assert level > -1
+
+
+def test_parent_eof_stops_blocked_worker(tmp_path):
+    code = ("from core import vocal_split as v\nimport time\n"
+            "def block(*a): print('started',flush=True); time.sleep(6); return 0\n"
+            "v._separate=block\nraise SystemExit(v.main())")
+    with subprocess.Popen([sys.executable, "-u", "-c", code], stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+                          creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0)) as proc:
+        proc.stdin.write(b'{"source":"s","target":"t","model":"m","watch":true}\n')
+        proc.stdin.flush()
+        assert proc.stdout.readline().strip() == b"started"
+        proc.stdin.close()
+        assert proc.wait(timeout=3) != 0
+
+
+def test_known_progress_keeps_the_watchdog_quiet(monkeypatch):
+    import queue
+
+    events = queue.Queue()
+    clock = [0]
+    monkeypatch.setattr(vs, "time", types.SimpleNamespace(monotonic=lambda: clock[0]))
+    for pct in (10, 20, 30):
+        events.put({"progress": pct / 100})
+    events.put({"level_db": -2})
+    logs = []
+
+    def advancing():
+        clock[0] += 31
+        return False
+
+    assert vs._follow(events, threading.current_thread(), logs.append, advancing) == -2
+    assert len(logs) == 3 and all(line.endswith("%") for line in logs)
+
+
+def test_relative_symlink_parent_keeps_the_input(tmp_path, monkeypatch):
+    if os.name == "nt":
+        pytest.skip("POSIX symlink and dot-dot semantics")
+    monkeypatch.chdir(tmp_path)
+    (tmp_path / "other/sub").mkdir(parents=True)
+    (tmp_path / "link").symlink_to(tmp_path / "other/sub")
+    _wav(tmp_path / "speech.wav", level=0)
+    wanted = _wav(tmp_path / "other/speech.wav")
+    _worker(monkeypatch, "r=json.loads(sys.stdin.readline())\n"
+                         "open(r['target'],'wb').write(open(r['source'],'rb').read())\n"
+                         "print(json.dumps({'level_db': -1}))")
+    vs.split("link/../speech.wav", tmp_path / "result.wav")
+    assert (tmp_path / "result.wav").read_bytes() == wanted.read_bytes()
+
+
+def test_declared_tail_missing_is_not_cached(tmp_path, engine):
+    source = _wav(tmp_path / "short.wav", seconds=10)
+    with source.open("r+b") as stream:
+        stream.truncate(44100 * 2)
+    with pytest.raises(RuntimeError, match="ends"):
+        vs._separate(str(source), str(tmp_path / "v.wav"), "model", lambda f: None)
+
+
+def test_faint_mix_boundary_is_left_to_the_decoder(tmp_path, engine):
+    source = tmp_path / "border.wav"
+    tile = np.array([[1010, -808]] * 3 + [[1000, -800]] * 125, dtype="<i2")
+    with wave.open(str(source), "wb") as out:
+        out.setparams((2, 2, 16000, 0, "NONE", ""))
+        out.writeframes(tile.tobytes() * 128)
+    with pytest.raises(RuntimeError, match="channels"):
+        vs._separate(str(source), str(tmp_path / "v.wav"), "model", lambda f: None)
+
+
+def test_truncated_container_keeps_original_warning(tmp_path, engine):
+    path = tmp_path / "cut.mkv"
+    _timed(path)
+    with path.open("r+b") as stream:
+        stream.truncate(32000)
+    with pytest.raises(RuntimeError, match="ends"):
+        vs._separate(str(path), str(tmp_path / "v.wav"), "model", lambda f: None)
+
+
+def test_fast_unknown_pieces_heartbeat_even_if_the_queue_never_empties(monkeypatch):
+    import queue
+
+    events = queue.Queue()
+    clock = [0]
+    monkeypatch.setattr(vs, "time", types.SimpleNamespace(monotonic=lambda: clock[0]))
+    for _ in range(4):
+        events.put({"progress": 0})
+    events.put({"level_db": -2})
+    logs = []
+
+    def advancing():
+        clock[0] += 20
+        return False
+
+    assert vs._follow(events, threading.current_thread(), logs.append, advancing) == -2
+    assert len(logs) == 1 and "still working" in logs[0]
