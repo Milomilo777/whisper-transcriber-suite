@@ -150,3 +150,10 @@ def test_price_is_one_number(price):
     assert len(pieces) > 1 and any(price in piece["text"] for piece in pieces)
     assert not any(_cuts(price, {2: (), 3: ()}))
     assert _cuts("14. 75", None)[0] == [4]
+
+
+@pytest.mark.parametrize("number", ["۳٫۱۴", "٣١٤", "๓๑๔", "３．１４", "314"])
+def test_word_clocks_do_not_split_digits(number):
+    from core.subtitle_split import _cuts
+    assert not any(_cuts(number, dict.fromkeys(range(1, len(number)))))
+    assert _cuts("3. 14", {3: ()})[0] == [3]
