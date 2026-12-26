@@ -65,6 +65,7 @@ class Ear(ttk.Frame):
         v._cue_drafts.add(self)
         v._show_cue_list()
         v._line_text.grid_remove()
+        v._line_panel.grid_remove()
         self.grid(row=7, column=0, columnspan=2, sticky="ew")
         buttons = ttk.Frame(self)
         buttons.pack(fill="x")
@@ -337,6 +338,7 @@ class Ear(ttk.Frame):
         v = self.viewer
         if not v._reading_enabled.get():
             v._line_text.grid()
+            v._fit_line_preview()
             v.tree.focus_set()
         else:
             v._reading_text.focus_set()

@@ -1564,15 +1564,18 @@ class TranscriptViewer(tk.Toplevel):
         vsb.grid(row=0, column=1, sticky="ns")
         left.rowconfigure(0, weight=1)
         left.columnconfigure(0, weight=1)
-        # The selected line in full. The height is fixed: a box that grew with its text would
-        # move the rows under the pointer between the two clicks of a double-click.
+        # Reserve the five lines only when there is a selection to read.
+        self._line_panel = ttk.Frame(left)
+        self._line_panel.columnconfigure(0, weight=1)
+        self._preview_wait: str | None = None
+        self._reveal_selection = False
         self._line_text = ReadingText(
-            left, lambda text: self._copy_to_clipboard(text), wrap="word", width=1, height=5, padx=6, pady=2,
+            self._line_panel, lambda text: self._copy_to_clipboard(text), wrap="word", width=1, height=5, padx=6, pady=2,
             relief="flat", state="disabled", takefocus=False,
         )
         script_fonts.use_text_font(self._line_text)
         self._line_text.configure(height=5)
-        self._line_text.grid(row=1, column=0, columnspan=2, sticky="ew", pady=(4, 0))
+        self._line_text.grid(row=0, column=0, sticky="ew")
         self._hover_y: int | None = None
         self._flag_item = ""
         self._flag_reason = ttk.Label(left, width=1, wraplength=px(400))
@@ -1597,7 +1600,7 @@ class TranscriptViewer(tk.Toplevel):
         self.tree.bind("<Motion>", self._on_flag_hover)
         self.tree.bind("<Leave>", self._on_flag_leave)
         self.tree.bind("<<TreeviewSelect>>", self._on_segment_select)
-        self.tree.bind("<Button-1>", lambda _event: setattr(self, "_reselected", None))
+        self.tree.bind("<Button-1>", self._press_cue)
         self.tree.bind("<Double-Button-1>", self._on_segment_double_click)
         self.tree.bind("<ButtonRelease-1>", self._listen_to_row, add="+")
         self.tree.bind("<KeyPress>", self._on_mark_key)
@@ -1773,6 +1776,7 @@ class TranscriptViewer(tk.Toplevel):
             self._flag_reason.grid_remove()
             self._show_correct_hint()
             self._line_text.grid_remove()
+            self._line_panel.grid_remove()
             self.tree.grid_remove()
             self._reading_text.grid(**rtl_layout.grid_kw(self.tree.master, row=0, column=0, sticky="nsew"))
             self._reading_scroll.configure(command=self._reading_text.yview)
@@ -1787,6 +1791,7 @@ class TranscriptViewer(tk.Toplevel):
             self._show_correct_hint()
             if not self._ear:
                 self._line_text.grid()
+                self._fit_line_preview()
             self.tree.grid()
             self._reading_scroll.configure(command=self.tree.yview)
             self._reading_scroll.set(*self.tree.yview())
@@ -1881,6 +1886,30 @@ class TranscriptViewer(tk.Toplevel):
         if end:
             widget.add_text(end, end, tag)
 
+    def _press_cue(self, event: tk.Event) -> None:
+        self._reselected = None
+        # A first click near the bottom must not put the preview under the
+        # pointer before the second click reaches the same row.
+        if (not self._line_panel.winfo_manager() and self.tree.identify_row(event.y)
+                and event.y >= self.tree.winfo_height() - self._line_text.winfo_reqheight() - 6):
+            if self._preview_wait:
+                self.after_cancel(self._preview_wait)
+
+            def reveal() -> None:
+                self._preview_wait = None
+                self._fit_line_preview()
+
+            self._preview_wait = self.after(550, reveal)
+
+    def _fit_line_preview(self) -> None:
+        if (not self._line_text.winfo_manager() or not self.tree.selection()
+                or self._line_text.compare("end-1c", "==", "1.0")):
+            self._reveal_selection = False
+            self._line_panel.grid_remove()
+        elif not self._preview_wait and not self._line_panel.winfo_manager():
+            self._reveal_selection = True
+            self._line_panel.grid(row=1, column=0, columnspan=2, sticky="ew", pady=(4, 0))
+
     def _show_line_text(self, item: str) -> None:
         """Show the whole text of the selected row under the list."""
         widget = self.__dict__.get("_line_text")
@@ -1894,6 +1923,7 @@ class TranscriptViewer(tk.Toplevel):
             self._insert_reading_text(widget, text, "line", text)
             script_fonts.tag_script_lines(widget, language=self.language)
         widget.configure(state="disabled")
+        self._fit_line_preview()
 
     def _seek_reading_caret(self, _event: tk.Event) -> str:
         for tag in self._reading_text.tag_names(self._reading_text.caret):
@@ -3697,6 +3727,11 @@ class TranscriptViewer(tk.Toplevel):
         return one_row(_in_reading_order(cut)) if rtl else _in_reading_order(cut)
 
     def _on_tree_resize(self, _event: "tk.Event[tk.Misc]") -> None:
+        if self._reveal_selection:
+            self._reveal_selection = False
+            item = self.tree.focus()
+            if item and item in self.tree.selection():
+                self.tree.see(item)
         if self._cell_width and self._cells_timer is None:
             self._cells_timer = self.after(150, self._recut_cells)
 

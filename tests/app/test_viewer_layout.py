@@ -183,3 +183,65 @@ def test_quality_keeps_cue_and_severity_in_view_on_first_display(create, monkeyp
     tree.column("finding", stretch=False, width=800)
     v.update()
     assert tree.xview()[1] < 1.0
+
+
+@pytest.mark.parametrize("rtl", [False, True])
+def test_table_gives_empty_preview_space_to_cues(create, rtl):
+    v = create("متن‌ نمونه" if rtl else "Line one", rtl)
+    v.segments.extend(dict(start=i, end=i+1, text=str(i)) for i in range(3, 100))
+    v._populate_listbox()
+    v._reading_enabled.set(True)
+    v._toggle_reading()
+    v.update()
+    available = v._reading_text.winfo_height()
+    v._show_cue_list()
+    v.update()
+    assert not v.tree.selection()
+    assert v.tree.winfo_height() == available
+    assert not v._line_text.winfo_ismapped()
+    v.tree.selection_set("0")
+    v.update()
+    assert v._line_text.winfo_ismapped()
+    height = v.tree.winfo_height()
+    assert available > height
+    v.tree.selection_set("1")
+    v.update()
+    assert v.tree.winfo_height() == height
+    v.search_var.set("unfindable")
+    v.update()
+    assert v.tree.winfo_height() == available
+
+
+def test_bottom_row_stays_under_pointer_until_preview_can_open(create, monkeypatch):
+    v = create()
+    v.segments.extend(dict(start=i, end=i+1, text=str(i)) for i in range(3, 100))
+    v._populate_listbox()
+    v.update()
+    tree = v.tree
+    y = tree.winfo_height() - 30
+    row = tree.identify_row(y)
+    assert row
+    delayed = []
+    after = v.after
+
+    def schedule(ms, callback, *args):
+        if ms == 550:
+            delayed.append(callback)
+            return "held"
+        return after(ms, callback, *args)
+
+    monkeypatch.setattr(v, "after", schedule)
+    tree.event_generate("<ButtonPress-1>", x=30, y=y)
+    tree.event_generate("<ButtonRelease-1>", x=30, y=y)
+    v.update()
+    assert tree.selection() == (row,)
+    assert tree.identify_row(y) == row
+    assert not v._line_text.winfo_ismapped()
+    assert len(delayed) == 1
+    delayed[0]()
+    v.update()
+    assert v._line_text.winfo_ismapped()
+    assert tree.bbox(row)
+    tree.selection_remove(row)
+    v.update()
+    assert not v._line_text.winfo_ismapped()
