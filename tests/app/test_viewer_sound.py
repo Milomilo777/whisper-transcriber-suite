@@ -107,3 +107,19 @@ def test_store_click_pause_and_destroy(tmp_path, monkeypatch):
     finally:
         root.destroy()
     child.close.assert_called_once()
+
+
+def test_picture_probe_uses_streams_not_suffix(tmp_path, monkeypatch):
+    from types import SimpleNamespace
+    from contextlib import nullcontext
+
+    import av
+
+    recording(tmp_path / "音声.mp4")
+    assert sound.audio_only(str(tmp_path / "音声.mp4"))
+    assert not sound.audio_only(str(tmp_path / "missing.mp3"))
+    streams = SimpleNamespace(audio=[True], video=[SimpleNamespace(disposition=1024)])
+    monkeypatch.setattr(av, "open", lambda *a, **kw: nullcontext(SimpleNamespace(streams=streams)))
+    assert sound.audio_only("album.mp3")
+    streams.video.append(SimpleNamespace(disposition=1))
+    assert not sound.audio_only("movie.mp4")

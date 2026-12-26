@@ -18,6 +18,21 @@ from core.sound_player import SoundPlayer
 logger = logging.getLogger(__name__)
 
 
+def audio_only(path: str) -> bool:
+    """Keep the video surface on probe failure. Embedded album art is not a movie."""
+    try:
+        import av
+
+        with av.open(path, metadata_errors="ignore", options={"protocol_whitelist": "file"}) as container:
+            return bool(container.streams.audio) and all(
+                int(stream.disposition) & 0x400  # AV_DISPOSITION_ATTACHED_PIC
+                for stream in container.streams.video
+            )
+    except Exception:
+        logger.debug("Could not determine picture layout", exc_info=True)
+        return False
+
+
 def store_available() -> bool:
     root = getattr(sys, "_MEIPASS", None)
     if not root or not launch_allowed(["--sound-player"]):

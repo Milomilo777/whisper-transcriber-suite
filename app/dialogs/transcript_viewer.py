@@ -195,8 +195,10 @@ class _CaptionBox(ttk.Frame):
     """The caption under the player. A long one gets a scrollbar and a part of the pane's height;
     with all of it, the play and skip buttons under the picture had no room left."""
 
-    def __init__(self, pane: ttk.Frame) -> None:
+    def __init__(self, pane: ttk.Frame, canvas: tk.Frame) -> None:
         super().__init__(pane, name="caption")
+        self._canvas = canvas
+        self._audio_only = False
         self._pane = pane
         self._view = ttk.Frame(self)
         self._view.pack(side="left", fill="both", expand=True)
@@ -215,6 +217,23 @@ class _CaptionBox(ttk.Frame):
                 widget.bind(sequence, self._on_wheel)
         self.label.bind("<Configure>", self._fit)
         pane.bind("<Configure>", self._fit, add="+")
+        self.bind("<Configure>", self._fit, add="+")
+
+    def set_audio_only(self, audio: bool) -> None:
+        if self._audio_only == audio:
+            return
+        self._audio_only = audio
+        if audio:
+            self._canvas.pack_forget()
+        else:
+            self._canvas.pack(fill="both", expand=True, pady=(4, 6))
+        self.pack_configure(fill="both" if audio else "x", expand=audio)
+        font = fonts.font(self, "title") if audio else ""
+        for label in (self.label, self._ruler):
+            label.configure(font=font)
+        self._ruler.configure(text="\n")
+        self._least = self._ruler.winfo_reqheight()
+        self._fit()
 
     def bind_width(self, changed: "Callable[[tk.Event[tk.Misc]], None]") -> None:
         self._view.bind("<Configure>", changed)
@@ -222,16 +241,22 @@ class _CaptionBox(ttk.Frame):
     def _fit(self, _event: object = None) -> None:
         whole = self.label.winfo_reqheight()
         height = min(max(whole, self._least), max(self._least, self._pane.winfo_height() // 3))
-        if height != int(str(self._view.cget("height"))):
-            self._view.configure(height=height)
+        request = self._least if self._audio_only else height
+        if request != int(str(self._view.cget("height"))):
+            self._view.configure(height=request)
+        if self._audio_only:
+            height = self.winfo_height()
         if whole <= height:
             self._bar.pack_forget()
         elif not self._bar.winfo_manager():
             self._bar.pack(**rtl_layout.pack_kw(self._bar, side="right", fill="y", before=self._view))
         self.scroll_to(self._top)
 
+    def _visible_height(self) -> int:
+        return self.winfo_height() if self._audio_only else int(str(self._view.cget("height")))
+
     def scroll_to(self, top: float) -> None:
-        whole, height = self.label.winfo_reqheight(), int(str(self._view.cget("height")))
+        whole, height = self.label.winfo_reqheight(), self._visible_height()
         self._top = max(0, min(int(top), whole - height))
         self.label.place_configure(y=-self._top)
         self._bar.set(self._top / max(1, whole), min(1.0, (self._top + height) / max(1, whole)))
@@ -239,7 +264,7 @@ class _CaptionBox(ttk.Frame):
     def follow(self, spoken: str) -> None:
         """Bring the row where ``spoken``, the text up to and with the current word, ends into view."""
         self.update_idletasks()  # the new text may have another height
-        height = int(str(self._view.cget("height")))
+        height = self._visible_height()
         if self.label.winfo_reqheight() <= height:
             return
         # Rows hold unlike numbers of characters (short lines, wide letters), so lay the text out.
@@ -254,7 +279,7 @@ class _CaptionBox(ttk.Frame):
         if what == "moveto":
             self.scroll_to(float(amount) * self.label.winfo_reqheight())
         else:
-            step = int(str(self._view.cget("height"))) if unit == "pages" else self._least // 2
+            step = self._visible_height() if unit == "pages" else self._least // 2
             self.scroll_to(self._top + int(amount) * step)
 
     def _on_wheel(self, event: "tk.Event[Any]") -> str:
@@ -2060,6 +2085,8 @@ class TranscriptViewer(tk.Toplevel):
                 self.vlc_player.stop()
                 self._pending_seek_ms = None
                 self._load_media()
+                if not self._vlc_bind_pending:
+                    self._fit_recording()
                 self.play_btn.configure(text=_("▶ Play"))
             except Exception:
                 self._disable_embedded_playback()
@@ -2373,9 +2400,7 @@ class TranscriptViewer(tk.Toplevel):
             self._words_lbl = ttk.Label(parent, text="", justify="left", wraplength=px(380))
             self._words_lbl.pack(anchor="w", fill="x")
             return
-        # The video frame — VLC will render into this widget id when
-        # available. Always pack it so the layout doesn't shift when
-        # VLC is missing; just keep it blank.
+        # VLC needs a mapped surface until its native handle has been bound.
         self.video_canvas = tk.Frame(parent, bg="black", height=300)
         self.video_canvas.pack(fill="both", expand=True, pady=(4, 6))
 
@@ -2451,7 +2476,7 @@ class TranscriptViewer(tk.Toplevel):
         # Karaoke word panel — shows the active segment's words with
         # the current one highlighted. When the segment has no word
         # timestamps, falls back to the segment text.
-        caption = self._caption = _CaptionBox(parent)
+        caption = self._caption = _CaptionBox(parent, self.video_canvas)
         self._words_lbl = caption.label
         # As wide as the pane, but Tk tears a longer right-to-left row into pieces.
         most = longest_row(tkfont.Font(root=caption, font=ttk.Style(caption).lookup("TLabel", "font")
@@ -4672,6 +4697,33 @@ class TranscriptViewer(tk.Toplevel):
 
     # -- VLC + karaoke ---------------------------------------------------
 
+    def _fit_recording(self) -> None:
+        """A sound player never draws video. For VLC, inspect streams off Tk after binding."""
+        caption = self.__dict__.get("_caption")
+        path = self.media_path
+        if not caption or not path:
+            return
+        if self._sound:
+            caption.set_audio_only(True)
+            return
+        caption.set_audio_only(False)
+        generation = self._picture_check = object()
+        result: list[bool] = []
+
+        def inspect() -> None:
+            result.append(viewer_sound.audio_only(path))
+
+        def apply() -> None:
+            if self._closing or self.media_path != path or self._picture_check is not generation or self._sound:
+                return
+            if not result:
+                self.after(80, apply)
+            elif result[0]:
+                caption.set_audio_only(True)
+
+        threading.Thread(target=inspect, daemon=True, name="viewer-picture").start()
+        self.after(80, apply)
+
     def _init_vlc_player(self) -> None:
         if self.vlc_mod is None:
             if not self.media_path or not hasattr(self, "play_btn"):
@@ -4682,11 +4734,14 @@ class TranscriptViewer(tk.Toplevel):
             except OSError:
                 return
             self._load_media()
+            self._fit_recording()
             self.play_btn.state(["!disabled"])
             self._set_transport_enabled(True)
             self._update_position()
             return
         try:
+            if caption := self.__dict__.get("_caption"):
+                caption.set_audio_only(False)
             options = ["--no-xlib", "--quiet"]
             if sys.platform == "win32":
                 # Even paused audio keeps autodetected SRT/VTT files open on
@@ -4879,6 +4934,7 @@ class TranscriptViewer(tk.Toplevel):
             return
         # Start the position-update loop ONLY after a successful bind.
         self._vlc_bind_pending = False
+        self._fit_recording()
         try:
             self.play_btn.state(["!disabled"])
             self._set_transport_enabled(True)

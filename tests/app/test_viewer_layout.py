@@ -6,6 +6,7 @@ from tkinter import ttk
 import pytest
 
 from app import rtl_layout
+from app.theme import fonts
 from app.dialogs import transcript_viewer as tv
 
 
@@ -63,3 +64,53 @@ def test_file_commands_survive_both_menu_refreshes(create, monkeypatch, supporte
     menu.invoke(last)
     assert calls == ["_save_shareable_page", "_remove_fillers"] + (
         ["_open_in_subtitle_edit"] if supported else []) + ["_open_json_folder"]
+
+
+def test_audio_caption_uses_the_picture_area_and_restores_it(create):
+    v = create("گفت‌وگو " * 200)
+    v._set_active_segment(0)
+    v.update()
+    old = v._words_lbl.master.winfo_height()
+    v._caption.set_audio_only(True)
+    v.update()
+    assert not v.video_canvas.winfo_ismapped()
+    assert v._words_lbl.master.winfo_height() > old
+    assert str(v._words_lbl["font"]) == fonts.font(v, "title")
+    assert v._caption._bar.winfo_ismapped()
+    assert all(b.winfo_ismapped() for b in v._skip_btns)
+    v._caption.set_audio_only(False)
+    v.update()
+    assert v.video_canvas.winfo_ismapped() and v._words_lbl.master.winfo_height() == old
+
+
+def test_late_audio_result_cannot_hide_new_video(create, monkeypatch):
+    import threading
+    import time
+
+    v = create()
+    gate = threading.Event()
+    old = threading.Event()
+
+    def inspect(path):
+        assert threading.current_thread() != threading.main_thread()
+        if path == "first.mp4":
+            gate.wait(3)
+            old.set()
+            return True
+        return False
+
+    monkeypatch.setattr(tv.viewer_sound, "audio_only", inspect)
+    v.media_path = "first.mp4"
+    v._fit_recording()
+    v.media_path = "second.mp4"
+    v._fit_recording()
+    gate.set()
+    assert old.wait(3)
+    time.sleep(.15)
+    v.update()
+    assert v.video_canvas.winfo_ismapped()
+    v._sound = object()
+    v._fit_recording()
+    v._sound = None
+    v.update()
+    assert not v.video_canvas.winfo_ismapped()
