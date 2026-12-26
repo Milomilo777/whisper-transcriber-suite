@@ -460,6 +460,113 @@ def test_parent_eof_stops_blocked_worker(tmp_path):
         assert proc.wait(timeout=3) != 0
 
 
+@pytest.mark.parametrize("bad", ["missing", "junk"])
+def test_demucs_bad_result_then_success(tmp_path, monkeypatch, no_demucs, bad):
+    monkeypatch.setattr(separator, "is_available", lambda: True)
+
+    def demucs(src, directory, **kwargs):
+        if bad == "junk":
+            (directory / "vocals.wav").write_bytes(bytes(4096))
+
+    monkeypatch.setattr(separator, "_run_demucs_cli", demucs)
+    monkeypatch.setattr(vs, "split", lambda src, target, **kw: _wav(target, rate=16000))
+    logs = []
+    source = str(_wav(tmp_path / "talk.wav"))
+    stem = separator.separate_vocals(source, log=logs.append)
+    assert stem != source and Path(stem).read_bytes().startswith(b"RIFF")
+    assert not any("used as it is" in line for line in logs)
+
+
+def test_failure_detail_is_private(tmp_path, monkeypatch, no_demucs, caplog):
+    def fail(*args, **kwargs):
+        raise FileNotFoundError(2, "not found", "پدر‌من-ภาษาไทย.wav")
+
+    monkeypatch.setattr(vs, "split", fail)
+    logs = []
+    src = str(_wav(tmp_path / "talk.wav"))
+    assert separator.separate_vocals(src, log=logs.append) == src
+    import logging
+    from core.logging_setup import RedactingFormatter
+
+    assert "not found" in logs[-1] and "پدر" not in caplog.text
+    record = logging.makeLogRecord({"msg": "[file=پدر.wav] " + logs[-1]})
+    assert "پدر" not in RedactingFormatter().format(record)
+    assert "not found" in record.getMessage()
+
+
+def test_cache_revision_and_bad_hits(tmp_path, monkeypatch, no_demucs):
+    from core.paths import audio_cache_key
+
+    src = str(_wav(tmp_path / "talk.wav"))
+    old = separator.cache_dir() / (audio_cache_key(src, vs.MODEL_NAME) + "_vocals.wav")
+    old.parent.mkdir()
+    _wav(old, rate=16000)
+    monkeypatch.setattr(vs, "split", lambda src, target, **kw: _wav(target, rate=16000))
+    stem = Path(separator.separate_vocals(src))
+    assert stem != old and stem != Path(src)
+    for corrupt in (bytes(4096), stem.read_bytes()[:-2], _wav(tmp_path / "wrong.wav").read_bytes()):
+        stem.write_bytes(corrupt)
+        assert Path(separator.separate_vocals(src)) == stem
+        assert len(stem.read_bytes()) == 32044
+
+
+def test_two_publishers_keep_pinned_winner(tmp_path, monkeypatch, no_demucs):
+    from contextlib import ExitStack
+    from concurrent.futures import ThreadPoolExecutor
+    from core import paths
+
+    src = str(_wav(tmp_path / "song.wav"))
+    barrier = threading.Barrier(2)
+    release = threading.Event()
+
+    def render(source, target, **kw):
+        _wav(target, rate=16000)
+        if threading.current_thread() is not threading.main_thread():
+            barrier.wait(10)
+            assert release.wait(10)
+        else:
+            barrier.wait(10)
+
+    monkeypatch.setattr(vs, "split", render)
+    with ExitStack() as stack, ThreadPoolExecutor(1) as pool:
+        paths.track_audio_readers(stack)
+        peer = pool.submit(separator.separate_vocals, src)
+        winner = separator.separate_vocals(src)
+        check = paths.audio_input_guard(winner)
+        release.set()
+        assert peer.result() == winner != src
+        check()
+
+
+def test_only_abandoned_stages_removed(tmp_path, monkeypatch, no_demucs):
+    from core.optional_deps import _extras_file_lock
+
+    src = str(_wav(tmp_path / "song.wav"))
+    abandoned, busy, other = [separator.cache_dir() / d for d in ("split_dead", "split_busy", "split_other")]
+    for directory in (abandoned, busy, other):
+        directory.mkdir(parents=True)
+        _wav(directory / "vocals.wav")
+    (abandoned / ".separation").touch()
+    (busy / ".separation").touch()
+    monkeypatch.setattr(vs, "split", lambda src, target, **kw: _wav(target, rate=16000))
+    with _extras_file_lock(str(busy), None, 2, None, strict=True) as held:
+        assert held
+        assert separator.separate_vocals(src) != src
+        assert not abandoned.exists() and (busy / "vocals.wav").exists() and other.exists()
+
+
+def test_busy_file_can_be_reaped_later(tmp_path, monkeypatch):
+    stage = tmp_path / "split_busy"
+    stage.mkdir()
+    (stage / ".separation").touch()
+    _wav(stage / "vocals.wav")
+    with monkeypatch.context() as patch:
+        patch.setattr(separator.shutil, "rmtree", lambda path, **kw: (path / ".separation").unlink(missing_ok=True))
+        separator._reap_stages(tmp_path)
+    separator._reap_stages(tmp_path)
+    assert not stage.exists()
+
+
 def test_known_progress_keeps_the_watchdog_quiet(monkeypatch):
     import queue
 
@@ -538,3 +645,11 @@ def test_fast_unknown_pieces_heartbeat_even_if_the_queue_never_empties(monkeypat
 
     assert vs._follow(events, threading.current_thread(), logs.append, advancing) == -2
     assert len(logs) == 1 and "still working" in logs[0]
+
+
+def test_bad_worker_output_never_published(tmp_path, monkeypatch, no_demucs):
+    monkeypatch.setattr(vs, "split", lambda src, target, **kwargs: target.write_bytes(bytes(4096)))
+    source = str(_wav(tmp_path / "âm thanh.wav"))
+    logs = []
+    assert separator.separate_vocals(source, log=logs.append) == source
+    assert "damaged result" in logs[-1] and not list(separator.cache_dir().glob("*.wav"))
