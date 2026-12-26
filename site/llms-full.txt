@@ -45,11 +45,11 @@ Common questions this page answers: Is it free? Yes. The app is free under BSD-3
 - In the full edition a playlist or channel link shows up to 500 videos. Choose up to 200 at a time. Previous downloads are marked. Use creator subtitles when available to skip downloading the media. Repeated failures can pause a batch. At the next start you can restore unfinished downloads. Check which downloads are paused after restoring.
 - When no line matches every word, **Search transcripts** can show up to three partial matches per transcript with nearby lines. The search runs locally without an AI model.
 - To reduce background music, **Separate voices from music first** can download a 30 MB model once and then work offline on the CPU. Installed Demucs takes priority. The app uses the separated voice for the whole recording. Leave it off for clear speech. Check that quiet words survived.
-- Click a line to move there and double-click to listen without VLC. Install VLC for video. **Correct by ear** replays a line with Tab and keeps the edit with Enter (Return on Mac). Reopen an unchanged transcript to recover saved corrections. Apply one spelling fix to matching lines, change one speaker label, or copy all marked lines with times.
+- In Reading view, double-click to edit or hold Ctrl (Command on Mac) and double-click to play. In the list, click a line to move there and double-click to listen without VLC. Install VLC for video. **Correct by ear** replays a line with Tab and keeps the edit with Enter (Return on Mac). Reopen an unchanged transcript to recover saved corrections. Apply one spelling fix to matching lines, change one speaker label, or copy all marked lines with times.
 - **Transcribe this part again…** compares a new local transcription of up to five minutes with the current lines. Choose the model and language for just that passage and undo the replacement if needed.
 - **File → Translate subtitles…** opens SRT, WebVTT or transcript JSON for manual translation. Ctrl+Enter (Command+Return on Mac) keeps each line. Moving the file keeps the draft. Source edits can reuse unchanged lines. Save writes a new SRT or VTT with the original times and no styles.
 - Subtitled videos split long lines automatically. Export a separate short SRT or split the transcript with Undo. Without word times the breaks are estimates.
-- **Save shareable page** can include the entire soundtrack, even for a partial transcript. Anyone with the HTML file can hear it offline. Check whether sound is included before sharing. It starts ticked for known estimates up to 17 MB. Allow about 19 MB per hour plus text, up to 200 MB.
+- **Save shareable page** can include the entire soundtrack, even for a partial transcript. Anyone with the HTML file can hear it offline. Check whether sound is included before sharing. It starts ticked only if the full recording length is known when the window opens and the estimate is at most 17 MB. A later estimate leaves your choice alone. Allow about 19 MB per hour plus text, up to 200 MB.
 - In **Live**, press F7 to mark a moment. After Stop, save the recording and queue a full transcription with the Transcribe model. Two sources can keep Me and Computer labels. One-source text also saves as Word, PDF, SRT or JSON. Even with Keep the audio off, the last single recording can remain until Clear, a new Start or exit, and longer for recovery.
 - **Live → Show on phones** in the full edition shares text, including earlier lines, over unencrypted local HTTP. Anyone who can reach the link can read it. Use trusted Wi-Fi. Pausing, switching tabs, Work offline and closing the QR window leave sharing on. Stop sharing, Clear or exit ends the link. Stop gives readers up to three minutes to finish. Starting again ends sharing immediately. Choose Show on phones for a new link.
 
@@ -293,7 +293,7 @@ link downloads, phone upload over Wi-Fi and live captions. Chapters and subtitle
 - **Get suggestions for more languages.** 20 languages now have a suggested model trained for them, 13 more than before. The accuracy figures come from their publishers or a public leaderboard.
 - **Keep live captions in sight.** The **Caption window** shows the newest lines in large text above other programs.
 - **Record both sides of a call.** On Windows, Live can take your microphone and computer sound together and mark each line Me or Computer.
-- **Correct while you read.** Use **Edit** to fix a line while listening. Without playback you can double-click a sentence to fix it. The app can apply the same correction to new transcripts.
+- **Correct while you read.** Use **Edit** to fix a line while listening. In Reading view, double-click a sentence to fix it. The app can apply the same correction to new transcripts.
 - **Save a part of a recording** as an MP3 or MP4 clip, and export Word and PDF from the viewer.
 - **Install the offline AI tools with one button** on computers with 6 GB of memory or more (Mac: macOS 13.3 or newer).
 - **Listen in Persian and English.** The optional Voice tab reads both offline after a download of about 46 MB. On Windows, tick it in the installer; the Portable version hides it.
@@ -309,7 +309,7 @@ link downloads, phone upload over Wi-Fi and live captions. Chapters and subtitle
 | [Label speakers](#speaker-labels) | See who said what without a Hugging Face account. |
 | [Follow live captions](#live-transcription) | Capture a microphone or, on Windows, system audio, or both together. |
 | [Download videos](#download-videos) | Save a video or [burn subtitles into an MP4](#subtitled-video-from-a-link). |
-| [Review and edit](#transcript-viewer-and-shareable-page) | Double-click a segment to hear it, correct the text and share an offline page. |
+| [Review and edit](#transcript-viewer-and-shareable-page) | Double-click a segment in the list to hear it, correct the text and share an offline page. |
 | [Text to Voice](#text-to-voice-and-voice-cloning-optional) | Read text aloud locally with an optional voice engine. |
 | [Phone and LAN](#from-your-phone-the-local-network-and-the-api) | Send a file over Wi-Fi or automate jobs with the [API](#the-api). |
 | [Privacy](#what-leaves-your-computer) | Download a model once, then [work offline](#work-offline). |
@@ -916,10 +916,11 @@ replace, `Ctrl+S` save. On a Mac, use `Cmd` instead of `Ctrl`.
 
 Open a finished transcript with **Open transcript** (or **File → Open transcript viewer…**):
 
-- Opens as running text (**Reading view**); double-click a sentence to play it when the recording is available, or to correct it when playback is unavailable.
+- Opens as running text (**Reading view**). Double-click a sentence to correct it.
+  Hold **Ctrl** (**Command** on Mac) and double-click to play it when the recording is available.
   Untick **Reading view** to work with the lines. The app remembers your choice.
 - A list of segments with time, speaker and text, and a search box that filters it.
-- **Click a segment to move there and double-click to play**, with the spoken word highlighted as it plays.
+- **In the list, click a segment to move there and double-click to play**, with the spoken word highlighted as it plays.
   The built-in player can play sound without VLC. Install VLC to watch the video here too. If playback
   is unavailable, choose **More → Open in system player**.
 - **Correct by ear** plays one line at a time. Press **Tab** to replay it and **Enter** (**Return** on Mac)
@@ -956,7 +957,7 @@ timestamps, speakers, chapters and a search box; click a word or a line to play 
 the spoken word highlighted. With linked media, keep the page next to the media file. The link may
 reveal file and folder names. **Include sound in the page** embeds the entire selected soundtrack as
 an MP3, even if you transcribed only part of it. Anyone with the file can hear it. Check this choice
-before sharing. It starts ticked for known estimates up to 17 MB. Allow about 19 MB per hour plus
+before sharing. It starts ticked only if the full recording length is known when the window opens and the estimate is at most 17 MB. A later estimate leaves your choice alone. Allow about 19 MB per hour plus
 the text, up to 200 MB. Open the saved page in a browser if a mail preview blocks playback. The page
 loads nothing from the internet.
 

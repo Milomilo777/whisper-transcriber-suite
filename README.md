@@ -40,7 +40,7 @@ link downloads, phone upload over Wi-Fi and live captions. Chapters and subtitle
 - **Get suggestions for more languages.** 20 languages now have a suggested model trained for them, 13 more than before. The accuracy figures come from their publishers or a public leaderboard.
 - **Keep live captions in sight.** The **Caption window** shows the newest lines in large text above other programs.
 - **Record both sides of a call.** On Windows, Live can take your microphone and computer sound together and mark each line Me or Computer.
-- **Correct while you read.** Use **Edit** to fix a line while listening. Without playback you can double-click a sentence to fix it. The app can apply the same correction to new transcripts.
+- **Correct while you read.** Use **Edit** to fix a line while listening. In Reading view, double-click a sentence to fix it. The app can apply the same correction to new transcripts.
 - **Save a part of a recording** as an MP3 or MP4 clip, and export Word and PDF from the viewer.
 - **Install the offline AI tools with one button** on computers with 6 GB of memory or more (Mac: macOS 13.3 or newer).
 - **Listen in Persian and English.** The optional Voice tab reads both offline after a download of about 46 MB. On Windows, tick it in the installer; the Portable version hides it.
@@ -56,7 +56,7 @@ link downloads, phone upload over Wi-Fi and live captions. Chapters and subtitle
 | [Label speakers](#speaker-labels) | See who said what without a Hugging Face account. |
 | [Follow live captions](#live-transcription) | Capture a microphone or, on Windows, system audio, or both together. |
 | [Download videos](#download-videos) | Save a video or [burn subtitles into an MP4](#subtitled-video-from-a-link). |
-| [Review and edit](#transcript-viewer-and-shareable-page) | Double-click a segment to hear it, correct the text and share an offline page. |
+| [Review and edit](#transcript-viewer-and-shareable-page) | Double-click a segment in the list to hear it, correct the text and share an offline page. |
 | [Text to Voice](#text-to-voice-and-voice-cloning-optional) | Read text aloud locally with an optional voice engine. |
 | [Phone and LAN](#from-your-phone-the-local-network-and-the-api) | Send a file over Wi-Fi or automate jobs with the [API](#the-api). |
 | [Privacy](#what-leaves-your-computer) | Download a model once, then [work offline](#work-offline). |
@@ -699,10 +699,11 @@ replace, `Ctrl+S` save. On a Mac, use `Cmd` instead of `Ctrl`.
 
 Open a finished transcript with **Open transcript** (or **File → Open transcript viewer…**):
 
-- Opens as running text (**Reading view**); double-click a sentence to play it when the recording is available, or to correct it when playback is unavailable.
+- Opens as running text (**Reading view**). Double-click a sentence to correct it.
+  Hold **Ctrl** (**Command** on Mac) and double-click to play it when the recording is available.
   Untick **Reading view** to work with the lines. The app remembers your choice.
 - A list of segments with time, speaker and text, and a search box that filters it.
-- **Click a segment to move there and double-click to play**, with the spoken word highlighted as it plays.
+- **In the list, click a segment to move there and double-click to play**, with the spoken word highlighted as it plays.
   The built-in player can play sound without VLC. Install VLC to watch the video here too. If playback
   is unavailable, choose **More → Open in system player**.
 - **Correct by ear** plays one line at a time. Press **Tab** to replay it and **Enter** (**Return** on Mac)
@@ -739,7 +740,7 @@ timestamps, speakers, chapters and a search box; click a word or a line to play 
 the spoken word highlighted. With linked media, keep the page next to the media file. The link may
 reveal file and folder names. **Include sound in the page** embeds the entire selected soundtrack as
 an MP3, even if you transcribed only part of it. Anyone with the file can hear it. Check this choice
-before sharing. It starts ticked for known estimates up to 17 MB. Allow about 19 MB per hour plus
+before sharing. It starts ticked only if the full recording length is known when the window opens and the estimate is at most 17 MB. A later estimate leaves your choice alone. Allow about 19 MB per hour plus
 the text, up to 200 MB. Open the saved page in a browser if a mail preview blocks playback. The page
 loads nothing from the internet.
 
