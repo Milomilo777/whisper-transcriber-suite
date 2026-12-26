@@ -75,27 +75,3 @@ def test_live_segment_boundaries_respect_script_and_spaces(monkeypatch, language
     monkeypatch.setattr(transcriber, "MODEL_READY", True)
     monkeypatch.setitem(transcriber.config, "transcribe_backend", "whisper_cpp")
     assert transcriber.transcribe_chunk_to_text("chunk.wav")["text"] == expected
-
-
-@pytest.mark.parametrize("slug", ["small", "tiny.en", "large-v3-turbo"])
-def test_live_translate_never_runs_incompatible_model(monkeypatch, slug):
-    from core import transcriber
-
-    received = []
-    def decode(path, **kwargs):
-        received.append(kwargs)
-        return [], SimpleNamespace(language="es")
-
-    monkeypatch.setattr(transcriber, "MODEL_READY", True)
-    monkeypatch.setattr(transcriber, "MODEL", object())
-    monkeypatch.setattr(transcriber, "_whisper_runner", lambda *a, **k: SimpleNamespace(transcribe=decode))
-    monkeypatch.setattr(transcriber, "config", dict(transcribe_backend="faster_whisper", whisper_model=slug))
-    if slug == "small":
-        transcriber.transcribe_chunk_to_text("chunk.wav", language="es", english_output=True)
-        assert received[0]["task"] == "translate" and received[0]["language"] == "es"
-        transcriber.transcribe_chunk_to_text("chunk.wav", language="es")
-        assert "task" not in received[1]
-    else:
-        with pytest.raises(RuntimeError):
-            transcriber.transcribe_chunk_to_text("chunk.wav", english_output=True)
-        assert not received

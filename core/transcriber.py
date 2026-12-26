@@ -4274,7 +4274,6 @@ def transcribe_chunk_to_text(
     *,
     language: str | None = None,
     timeout_wait_model_s: float = 120.0,
-    english_output: bool = False,
 ) -> dict[str, Any]:
     """Transcribe one short chunk and return its text — nothing else.
 
@@ -4301,12 +4300,6 @@ def transcribe_chunk_to_text(
                                "cannot start yet.")
         time.sleep(0.1)
     backend_name = str(config.get("transcribe_backend") or "faster_whisper").strip().lower()
-    if english_output:
-        reason = _translate.unsupported_reason(config)
-        if reason:
-            raise RuntimeError(reason)
-        if config.get("whisper_model") != "small":
-            raise RuntimeError("Live translation requires Small.")
     if backend_name != "faster_whisper":
         from .live_model import require_local_engine
 
@@ -4320,8 +4313,6 @@ def transcribe_chunk_to_text(
         if MODEL is None:
             raise RuntimeError("Model is not loaded.")
         task = TranscriptionTask(audio_path)
-        if english_output:
-            task.whisper_task = _translate.TASK_TRANSLATE
         if language:
             task.language = language
         kwargs = _build_transcribe_kwargs(task)
@@ -4352,7 +4343,7 @@ def transcribe_chunk_to_text(
                     or (isinstance(seg, dict) and seg.get("space_before") is True)):
                 parts.append(" ")
             else:
-                parts.append(cue_separator(previous, text, "en" if english_output else detected or language))
+                parts.append(cue_separator(previous, text, detected or language))
         parts.append(text)
         previous = raw
         space_after = isinstance(seg, dict) and seg.get("space_after") is True

@@ -159,8 +159,6 @@ def _live_model_choices(app: Any) -> list[tuple[str, str]]:
 
 
 def _selected_live_value(app: Any) -> str:
-    if getattr(app, "_live_english", False):
-        return "small"
     return dict(_live_model_choices(app)).get(app.live_model_var.get(), "auto")
 
 
@@ -253,7 +251,7 @@ def _refresh_model_status(app: Any) -> None:
     missing = _is_catalog_slug(value) and not _slug_downloaded(app, value)
     try:
         app.live_model_btn.configure(
-            text="Small" if getattr(app, "_live_english", False) else app.live_model_var.get(),
+            text=app.live_model_var.get(),
             style=(_MODEL_MISSING_STYLE if missing else _MODEL_READY_STYLE),
         )
         if missing or getattr(app, "_live_model_downloading", False):
@@ -343,8 +341,6 @@ def _download_finished(app: Any, slug: str, error: str | None) -> None:
 
 
 def _on_keep_toggled(app: Any) -> None:
-    if getattr(app, "_live_english", False):
-        return  # The translation default must not change ordinary recording preferences.
     value = bool(app.live_keep_var.get())
     if bool(app.app_config.get("live_keep_recording", False)) == value:
         return
@@ -515,10 +511,6 @@ def _exit_in_progress(app: Any) -> bool:
 def _check_model_language(app: Any, on_ready: Callable[[], None] | None = None) -> None:
     """Check a possible English-only mismatch before proceeding on Tk."""
     if _exit_in_progress(app) or getattr(app, "_live_en_only_asking", False):
-        return
-    if getattr(app, "_live_english", False):
-        if on_ready is not None:
-            on_ready()
         return
     ticket = app._live_language_check = object()
     language = _selected_language_code(app)
@@ -972,13 +964,6 @@ def build_live_tab(app: Any, parent: Any) -> None:
           "speech can guess wrong and switch mid-session."),
     ).pack(side="left", padx=(6, 0))
     first.add(lang_cell)
-    app._live_english = False
-    app.live_translate_var = tk.BooleanVar(value=False)
-    app.live_translate_check = ttk.Checkbutton(
-        first, text=_("Output: English translation"), variable=app.live_translate_var,
-        command=lambda: _toggle_english(app),
-    )
-    first.add(app.live_translate_check)
     app.live_source_hint = wrap_to_width(
         ttk.Label(src, foreground=tokens.themed(tokens.TEXT_MUTED)))
     app.live_source_hint.grid(row=1, column=0, columnspan=3, sticky="ew", padx=8, pady=(0, 4))
@@ -1161,8 +1146,7 @@ def _keep_the_end(box: tk.Text, bar: ttk.Scrollbar) -> None:
 
     def resized(_event: "tk.Event[Any]") -> None:
         if at_end:  # Tk says where the box stands only after this
-            # see("end") can leave a partial last line in a shallow box.
-            box.yview_moveto(1.0)
+            box.see("end")
 
     if isinstance(box, ReadingText):
         box.on_scroll = scrolled
@@ -1293,30 +1277,6 @@ def _save_config(app: Any) -> None:
         logger.exception("Could not save the Live tab preferences")
 
 
-def _translation_allowed(app: Any) -> bool:
-    from core.backends import availability
-    from core.translate_task import unsupported_reason
-
-    selected = getattr(app, "transcribe_engine_var", None)
-    backend = availability.engine_value_for_label(selected.get()) if selected is not None else None
-    backend = backend or app.app_config.get("transcribe_backend") or "faster_whisper"
-    reason = unsupported_reason({"transcribe_backend": backend, "whisper_model": "small"})
-    if reason:
-        show_error(app, _("Cannot listen yet"), translate(reason))
-        return False
-    return app.live_source_var.get() != _SOURCE_DUAL
-
-
-def _toggle_english(app: Any) -> None:
-    app._live_language_check = None
-    enabled = app.live_translate_var.get() and _translation_allowed(app)
-    app._live_english = enabled
-    app.live_translate_var.set(enabled)
-    if enabled and _selected_language_code(app) == "en":
-        app.live_lang_var.set("Auto")
-    _sync_device_state(app)
-
-
 def _language_changed(app: Any) -> None:
     name = app.live_lang_var.get()
     if name != app.app_config.get("live_language"):
@@ -1348,21 +1308,10 @@ def _sync_device_state(app: Any) -> None:
         if not hasattr(app, "live_source_hint"):
             return
         dual = source == _SOURCE_DUAL
-        if hasattr(app, "live_translate_check"):
-            if dual:
-                app._live_english = False
-                app.live_translate_var.set(False)
-            app.live_translate_check.configure(state="disabled" if dual else "normal")
-            app.live_model_btn.configure(state="disabled" if app._live_english else "normal")
-            _refresh_model_status(app)
-        english = getattr(app, "_live_english", False)
         app.live_keep_check.configure(state="disabled" if dual else "normal")
-        app.live_keep_var.set(dual or english or bool(app.app_config.get("live_keep_recording", False)))
+        app.live_keep_var.set(dual or bool(app.app_config.get("live_keep_recording", False)))
         if dual:
             hint = _("Both recordings are kept. Use headphones to reduce echo.")
-        elif english:
-            hint = _("Small (about 500 MB). Rough English captions. Only Spanish passed our test. "
-                     "Other languages may be unreliable.")
         elif not app._live_system_available:
             hint = _("This computer cannot capture computer sound.")
         elif not app._live_dual_available:
@@ -1441,9 +1390,7 @@ def _set_running(app: Any, running: bool) -> None:
             app.live_refresh_btn.configure(state=("disabled" if running else "normal"))
         for widget in (app.live_source_combo, app.live_lang_combo):
             widget.configure(state=("disabled" if running else "readonly"))
-        if getattr(app, "live_translate_check", None) is not None:
-            app.live_translate_check.configure(state="disabled" if running else "normal")
-        app.live_model_btn.configure(state=("disabled" if running or getattr(app, "_live_english", False) else "normal"))
+        app.live_model_btn.configure(state=("disabled" if running else "normal"))
         app.live_model_dl_btn.configure(state=(
             "disabled" if running or getattr(app, "_live_model_downloading", False)
             else "normal"
@@ -1536,9 +1483,6 @@ def _start_session(app: Any, mode: str) -> None:
     from core import live as _live
     from core.live_model import main_model_identity
 
-    english = bool(getattr(app, "_live_english", False))
-    if english and (mode == "dual" or not _translation_allowed(app)):
-        return
     _expire_take(app)
     app._live_cues = {}
     app._live_session_start_line = len(app.live_lines)
@@ -1574,7 +1518,7 @@ def _start_session(app: Any, mode: str) -> None:
 
         factory = partial(DualSession, labels=(plain(_("Me")), plain(_("Computer"))))
         app._live_dual_dirs.add(work_dir)
-    rules = () if english else corrections.parse(model_snapshot.get("corrections")).rules
+    rules = corrections.parse(model_snapshot.get("corrections")).rules
     if rules:
         from functools import partial
 
@@ -1622,8 +1566,7 @@ def _start_session(app: Any, mode: str) -> None:
         transcriber = None
         session = None
         try:
-            model_slug = (_prepare_live_model(app, language, english=True) if english
-                          else _prepare_live_model(app, language))
+            model_slug = _prepare_live_model(app, language)
             from core.live_model import live_model_config
             expected = live_model_config(model_snapshot, model_slug) if model_slug else model_snapshot
             if expected is None:
@@ -1632,7 +1575,6 @@ def _start_session(app: Any, mode: str) -> None:
             transcriber = LiveTranscriber(
                 app.entry_file, language=language, log=worker_log,
                 model_slug=model_slug, expected_main=expected_main,
-                **({"english_output": True} if english else {}),
             )
             # Serialize spawning with exit. Model loading stays outside the
             # lock so teardown can stop the worker even while it is loading.
@@ -1792,7 +1734,7 @@ def _check_main_fallback(
     raise RuntimeError(message)
 
 
-def _prepare_live_model(app: Any, language: str | None, *, english: bool = False) -> str | None:
+def _prepare_live_model(app: Any, language: str | None) -> str | None:
     """Pick the live model and download it if needed (worker thread).
 
     Returns the catalog slug for the live worker, or None to load the
@@ -1803,20 +1745,18 @@ def _prepare_live_model(app: Any, language: str | None, *, english: bool = False
     from core import live_model as _lm
 
     device = "cpu"
-    if not english and app.app_config.get("live_model") == _lm.LIVE_AUTO:
+    if app.app_config.get("live_model") == _lm.LIVE_AUTO:
         device = _live_device(app.app_config)
-    slug = "small" if english else _lm.resolve_live_slug(app.app_config, language, device)
+    slug = _lm.resolve_live_slug(app.app_config, language, device)
     # Automatic may have probed a different device during the dialog.
     # Recheck the resolved choice and honor an explicit Keep for this pair.
-    if not english and _english_only_slug(app, language, device) is not None:
+    if _english_only_slug(app, language, device) is not None:
         raise RuntimeError("Live model settings changed. Check the model and press Start again.")
     if not slug:
         _check_main_engine(app, language)
         return None
     model_cfg = _lm.live_model_config(app.app_config, slug)
     if model_cfg is None:
-        if english:
-            raise RuntimeError("Live translation requires Small.")
         _check_main_fallback(app, language, slug)
         app.post_to_main(lambda: app.log(for_details(
             f"Live: unknown model '{slug}'; using the Transcribe tab's model."
@@ -1846,8 +1786,6 @@ def _prepare_live_model(app: Any, language: str | None, *, english: bool = False
             ensure_model(model_cfg, progress_cb=progress)
         except Exception as e:  # noqa: BLE001
             logger.exception("Live model download failed")
-            if english:
-                raise
             _check_main_fallback(app, language, slug, e)
             msg = f"Live: could not download '{slug}' ({e}); using the Transcribe tab's model."
             app.post_to_main(lambda: app.log(msg))

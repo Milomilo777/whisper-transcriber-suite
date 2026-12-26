@@ -63,11 +63,9 @@ class LiveTranscriber:
         log: Optional[Callable[[str], None]] = None,
         model_slug: Optional[str] = None,
         expected_main: Optional[str] = None,
-        english_output: bool = False,
     ) -> None:
         self.entry_file = entry_file
         self.language = language
-        self.english_output = english_output
         #: Catalog slug for the worker to load instead of the main model.
         self.model_slug = model_slug
         self.expected_main = expected_main
@@ -203,7 +201,6 @@ class LiveTranscriber:
             raise LiveWorkerError("The live worker is not running.")
         payload = {
             "action": "transcribe_live",
-            **({"whisper_task": "translate"} if self.english_output else {}),
             "id": chunk_id,
             "file_path": wav_path,
             "language": self.language or None,
@@ -228,9 +225,6 @@ class LiveTranscriber:
         if slot["error"]:
             raise LiveWorkerError(str(slot["error"]))
         result = slot["result"] or {"text": "", "language": ""}
-        if self.english_output:
-            # Detection always refers to the source. Only the captions change language.
-            result["output_language"] = "en"
         if not defer_language:
             self.accept_language(result)
         return result

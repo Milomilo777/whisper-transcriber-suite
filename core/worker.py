@@ -1495,8 +1495,7 @@ def _main() -> int:
                 from .transcriber import transcribe_chunk_to_text
 
                 result = transcribe_chunk_to_text(
-                    chunk_path, language=command.get("language") or None,
-                    **({"english_output": True} if command.get("whisper_task") == "translate" else {}),
+                    chunk_path, language=command.get("language") or None
                 )
                 emit(
                     "live_result",

@@ -1769,7 +1769,7 @@ def _result_text(result: Any) -> tuple[str, str]:
     if isinstance(result, dict):
         return (
             str(result.get("text", "") or "").strip(),
-            str(result.get("output_language") or result.get("language", "") or ""),
+            str(result.get("language", "") or ""),
         )
     return str(result).strip(), ""
 

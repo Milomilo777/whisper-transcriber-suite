@@ -330,24 +330,10 @@ This is inherent to chunked recognition. Cutting sooner would mean
 cutting mid-word, which costs accuracy for a barely noticeable latency
 win. Tuning lives in `core.live.SegmenterConfig`.
 
-## Rough English captions
-
-For **Microphone** or **Computer sound**, choose **Output: English translation**.
-This uses Faster-Whisper Small (about 500 MB on the first download), regardless
-of the usual Live model. The other speech engines cannot translate here.
-English input switches to **Auto**. For Spanish speech, choose Spanish to
-avoid a wrong guess. The corrections list is skipped for these captions.
-**Keep the audio** starts on so you can check the original later.
-
-On a CPU laptop, Spanish conveyed the main point of 15 of 20 test sentences.
-German and Persian fell short. Other languages are unverified. Names, numbers
-and details can be wrong even when the gist is right. The accurate pass
-still uses the Transcribe settings on the original recording.
-
 ## Limitations
 
 - **Not a dictation tool.** Words appear per utterance, not per word.
-- **English translation is approximate** and available for one source at a time.
+- **No live translation.** The transcript is in the spoken language.
 - **Source labels only.** To distinguish several people on one track,
   use diarisation in the Transcribe tab on that WAV.
 - **System audio is Windows-only** — macOS and Linux have no equivalent

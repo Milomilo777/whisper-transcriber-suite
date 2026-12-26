@@ -194,7 +194,7 @@ class ShapedRows:
         box.configure(state=state)  # type: ignore[call-overload]
         if self._at_end:
             box.tk.call(str(box), "sync")  # else the place of the end is a guess until Tk is idle
-            box.yview_moveto(1.)  # see() can leave the last line partly hidden in a shallow box.
+            box.see("end-1c")
         else:
             box.yview(f"{self._line_of(top) + 1}.0")
         self.draw()
