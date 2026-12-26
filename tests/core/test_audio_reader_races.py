@@ -105,8 +105,14 @@ def test_peer_publishes_during_render(tmp_path, monkeypatch, processor, staged):
     with ExitStack() as stack:
         paths.track_audio_readers(stack)
 
+        def write_render(path, value):
+            import wave
+            with wave.open(str(path), "wb") as out:
+                out.setparams((1, 2, 16000, 0, "NONE", ""))
+                out.writeframes(value * 8192)
+
         def publish():
-            target.write_bytes(b"p" * 8192)
+            write_render(target, b"p")
             paths.retain_audio(target)
 
         if processor is denoise:
@@ -127,7 +133,7 @@ def test_peer_publishes_during_render(tmp_path, monkeypatch, processor, staged):
             target = separator._cached_vocals_path(src, separator.DEFAULT_MODEL)
 
             def separate(source, out_dir, **kwargs):
-                (out_dir / "vocals.wav").write_bytes(b"v" * 8192)
+                write_render(out_dir / "vocals.wav", b"v")
                 if not staged:
                     publish()
 
@@ -143,7 +149,7 @@ def test_peer_publishes_during_render(tmp_path, monkeypatch, processor, staged):
                 monkeypatch.setattr(separator.os, "replace", collide)
             monkeypatch.setattr(separator, "_run_demucs_cli", separate)
             result = separator.separate_vocals(src)
-        assert target.read_bytes() == b"p" * 8192
+        assert target.read_bytes()[44:] == b"p" * 8192
         assert result == str(target)
         assert not list(tmp_path.glob("*.part"))
         assert not list(tmp_path.glob("*_orphan_vocals.wav"))

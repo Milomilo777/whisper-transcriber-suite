@@ -657,7 +657,8 @@ class UpdateResult:
 
 
 def run_killing_tree(
-    cmd: list[str], *, timeout: float, capture_output: bool = False, **kwargs: Any
+    cmd: list[str], *, timeout: float, capture_output: bool = False,
+    on_start: Callable[[subprocess.Popen[Any]], None] | None = None, **kwargs: Any,
 ) -> subprocess.CompletedProcess[Any]:
     """``subprocess.run`` whose timeout ends the WHOLE process tree.
 
@@ -678,6 +679,8 @@ def run_killing_tree(
     # Not "with Popen(...)": its exit closes the pipes, which blocks while another process holds them.
     proc = subprocess.Popen(cmd, **{**new_session_kwargs(), **kwargs})
     try:
+        if on_start is not None:
+            on_start(proc)
         out, err = proc.communicate(timeout=timeout)
     except subprocess.TimeoutExpired:
         _end_tree(proc)

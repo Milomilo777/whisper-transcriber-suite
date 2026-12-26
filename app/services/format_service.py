@@ -15,7 +15,7 @@ import os
 import re
 import subprocess
 from queue import Empty
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, Callable
 
 from app.i18n import _
 from app.domain.log_line import for_details, for_person
@@ -33,6 +33,7 @@ from app.domain.cookies import (
 )
 from core import distribution, offline, yt_dlp_update
 from core.integrations import smtv as smtv_mod
+from core.playlist import MAX_SHOWN, entries_from_probe, is_watch_link, video_key
 from core.js_runtime import (
     mentions_missing_js_runtime,
     missing_js_runtime_hint,
@@ -168,10 +169,86 @@ class _LookupEvent(tuple):
         return event
 
 
+def video_language(payload: dict[str, Any]) -> str:
+    """Prefer the original spoken language when only auto captions identify it."""
+    lang = payload.get("language") or ""
+    if not lang:
+        auto_caps = payload.get("automatic_captions")
+        if isinstance(auto_caps, dict):
+            codes = [c for c in auto_caps if isinstance(c, str) and c not in _NON_LANGUAGE_CAPTION_KEYS]
+            originals = [c.removesuffix("-orig") for c in codes if c.endswith("-orig")]
+            if originals:
+                lang = originals[0] if len(originals) == 1 else ""
+            elif codes:
+                lang = codes[0]
+    return str(lang)
+
+
+def probe_video(
+    app: "App", url: str, extra: list[str], *, collection: bool = False,
+    stopped: Callable[[], bool] | None = None,
+    on_start: Callable[[subprocess.Popen[str]], None] | None = None,
+) -> subprocess.CompletedProcess[str]:
+    """Probe on a worker. Only the paste-time lookup may list a collection."""
+    distribution.require_link_download(url)
+    offline.require_online("looking up this link")
+    # Resolved here, on the lookup thread, after any running update of
+    # the user-writable yt-dlp copy has finished (core.yt_dlp_update).
+    yt_dlp_update.wait_while_updating()
+    yt_dlp = app.yt_dlp_path()
+    # A command-line yt-dlp's own configuration stays out, as in the download.
+    cmd = [yt_dlp, "--ignore-config"]
+    # Deno for YouTube's JS challenges (core.js_runtime); [] when
+    # absent. Resolved here, on the lookup thread: the first call
+    # asks yt-dlp for its version.
+    js_args = yt_dlp_js_args(yt_dlp)
+    # Only pass --ffmpeg-location when a bundled ffmpeg dir is
+    # known; an empty value points yt-dlp at the cwd instead of
+    # letting it discover ffmpeg on PATH (Linux/macOS without a
+    # bundled binary). Mirrors download_service's guard.
+    bin_path = app.bin_path()
+    if bin_path:
+        cmd += ["--ffmpeg-location", bin_path]
+    if collection and not is_watch_link(url):
+        cmd += ["--flat-playlist", "--playlist-items", f"1:{MAX_SHOWN}"]
+    cmd += [
+        *js_args,
+        *extra,
+        "--dump-single-json",
+        "--no-playlist",
+        "--no-warnings",
+        # End-of-options: this probe auto-fires on paste, so a
+        # "URL" starting with '-' must not be read as a flag
+        # (e.g. --exec → arbitrary command execution).
+        "--",
+        url,
+    ]
+    # The whole tree ends at the limit: the onefile yt-dlp runs as a child of its loader
+    # and would keep the lookup (and the pipes) open.
+    # The update wait and runtime discovery can outlast an offline switch or a pause.
+    offline.require_online("looking up this link")
+    if stopped is not None and stopped():
+        return subprocess.CompletedProcess(cmd, 1, "", "")
+    return yt_dlp_update.run_killing_tree(
+        cmd, on_start=on_start,
+        cwd=os.path.dirname(os.path.abspath(app.entry_file)),
+        stdin=subprocess.DEVNULL,
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        errors="replace",
+        # One probe took ~30 s on a macOS 10.15 machine (onefile
+        # yt-dlp unpacking + Deno solving YouTube's challenge).
+        # The runner opens no console window: from the windowed app every lookup popped
+        # a black yt-dlp window over it (click-through test, 2026-10-21).
+        timeout=_LOOKUP_TIMEOUT_S,
+    )
+
 class FormatService:
     def __init__(self, app: "App") -> None:
         self.app = app
         self._lookup_revision = 0
+        self._picker_request: object | None = None
         self._found_status = ""
         self._request = object()
 
@@ -194,6 +271,7 @@ class FormatService:
                 app.update_download_mode()
             app.current_video_title = ""
             app.current_video_id = ""
+            app.current_video_key = None
             app.current_video_language = ""
             app.current_video_caption_langs = {}
             app.pending_link_start = ""
@@ -230,6 +308,7 @@ class FormatService:
         # the old link's title, language and caption kind within the same wait.
         self.app.current_video_title = ""
         self.app.current_video_id = ""
+        self.app.current_video_key = None
         self.app.current_video_language = ""
         self.app.current_video_caption_langs = {}
         subtitle_status = getattr(self.app, "__dict__", {}).get("subtitle_status_var")
@@ -249,6 +328,7 @@ class FormatService:
         self.app.video_format_map = {}
         self.app.current_video_title = ""
         self.app.current_video_id = ""
+        self.app.current_video_key = None
         self.app.current_video_language = ""
         self.app.current_video_caption_langs = {}
         self.app.format_lookup_error = ""
@@ -311,60 +391,13 @@ class FormatService:
         # "" once this run found the browser's cookies unreadable (the download service notes it).
         cookie_value = usable_cookie_value(self.app, cookie_setting)
 
-        def _probe(extra: list[str]) -> subprocess.CompletedProcess[str]:
-            # Resolved here, on the lookup thread, after any running update of
-            # the user-writable yt-dlp copy has finished (core.yt_dlp_update).
-            yt_dlp_update.wait_while_updating()
-            yt_dlp = self.app.yt_dlp_path()
-            # A command-line yt-dlp's own configuration stays out, as in the download.
-            cmd = [yt_dlp, "--ignore-config"]
-            # Deno for YouTube's JS challenges (core.js_runtime); [] when
-            # absent. Resolved here, on the lookup thread: the first call
-            # asks yt-dlp for its version.
-            js_args = yt_dlp_js_args(yt_dlp)
-            # Only pass --ffmpeg-location when a bundled ffmpeg dir is
-            # known; an empty value points yt-dlp at the cwd instead of
-            # letting it discover ffmpeg on PATH (Linux/macOS without a
-            # bundled binary). Mirrors download_service's guard.
-            bin_path = self.app.bin_path()
-            if bin_path:
-                cmd += ["--ffmpeg-location", bin_path]
-            cmd += [
-                *js_args,
-                *extra,
-                "--dump-single-json",
-                "--no-playlist",
-                "--no-warnings",
-                # End-of-options: this probe auto-fires on paste, so a
-                # "URL" starting with '-' must not be read as a flag
-                # (e.g. --exec → arbitrary command execution).
-                "--",
-                url,
-            ]
-            # The whole tree ends at the limit: the onefile yt-dlp runs as a child of its loader
-            # and would keep the lookup (and the pipes) open.
-            return yt_dlp_update.run_killing_tree(
-                cmd,
-                cwd=os.path.dirname(os.path.abspath(self.app.entry_file)),
-                stdin=subprocess.DEVNULL,
-                capture_output=True,
-                text=True,
-                encoding="utf-8",
-                errors="replace",
-                # One probe took ~30 s on a macOS 10.15 machine (onefile
-                # yt-dlp unpacking + Deno solving YouTube's challenge).
-                # The runner opens no console window: from the windowed app every lookup popped
-                # a black yt-dlp window over it (click-through test, 2026-10-21).
-                timeout=_LOOKUP_TIMEOUT_S,
-            )
-
         def run() -> None:
             try:
                 cookie_args = cookies_from_browser_args(private_cookies_copy(cookie_value))
                 # Same browser cookies the download itself uses: without
                 # them a login-walled link (Instagram, Facebook, age-gated
                 # YouTube) failed the lookup even with cookies configured.
-                r = _probe(cookie_args)
+                r = probe_video(self.app, url, cookie_args, collection=True)
                 if (
                     r.returncode
                     and cookie_args
@@ -375,7 +408,7 @@ class FormatService:
                     # it -- same fallback as the download service.
                     if cookies_unreadable_for_good(cookie_setting, r.stderr or r.stdout or ""):
                         remember_cookie_failure(self.app, cookie_setting)
-                    r = _probe([])
+                    r = probe_video(self.app, url, [], collection=True)
                 if r.returncode:
                     # Strip before choosing: a stderr of only blank lines must
                     # not hide the stdout text or the fallback.
@@ -391,7 +424,7 @@ class FormatService:
                     raise RuntimeError("yt-dlp returned unexpected (non-object) JSON")
                 self.app.format_events.put(_LookupEvent(request, "formats", url, info))
             except Exception as e:  # noqa: BLE001
-                self.app.format_events.put(_LookupEvent(request, "error", url, str(e)))
+                self.app.format_events.put(_LookupEvent(request, "error", url, shown_error(e)))
 
         from core._threads import safe_thread
         safe_thread(run, name="format-lookup")
@@ -454,6 +487,7 @@ class FormatService:
         app.video_format_map = video_map
         app.current_video_title = episode.title
         app.current_video_id = ""
+        app.current_video_key = None
         # The page edition says nothing about which language the recording uses.
         app.current_video_language = ""
         # SMTV downloads from the site's own server (DownloadService._run_smtv_task;
@@ -577,6 +611,7 @@ class FormatService:
             offer(message)
         app.current_video_caption_langs = {}
         app.current_video_id = ""
+        app.current_video_key = None
         if hasattr(app, "update_caption_shortcut_state"):
             app.update_caption_shortcut_state()
 
@@ -603,24 +638,10 @@ class FormatService:
             # future event source must not be able to crash the handler.
             raise RuntimeError(f"format payload is not a dict: {type(payload).__name__}")
 
-        # A standalone playlist can expand even with --no-playlist. One row can
-        # only open, record and transcribe one result. A watch link inside a
-        # playlist has playlist metadata but no list of separate entries.
-        if kind == "formats":
-            entries = payload.get("entries")
-            if isinstance(entries, list) and len(entries) > 1:
-                app.audio_format_map = {}
-                app.video_format_map = {}
-                app.audio_format_combo["values"] = []
-                app.video_format_combo["values"] = []
-                app.audio_format_var.set("")
-                app.video_format_var.set("")
-                app.current_video_title = ""
-                app.current_video_language = ""
-                self._handle_error_event(
-                    url, _("This link opens several videos. Paste a link to one video."),
-                )
-                return
+        # A watch link can have playlist metadata but still owns just one file.
+        if kind == "formats" and isinstance(payload.get("entries"), list):
+            self._handle_collection(url, payload)
+            return
 
         # A lookup that worked: an earlier "may be out of date" offer no longer applies.
         hide_offer = getattr(app, "hide_yt_dlp_offer", None)
@@ -636,17 +657,9 @@ class FormatService:
         app.video_format_map = {best_video: {"kind": "best_video"}}
         app.current_video_title = payload.get("title", "")
         app.current_video_id = str(payload.get("id") or "")
-        lang = payload.get("language") or ""
-        if not lang:
-            auto_caps = payload.get("automatic_captions")
-            if isinstance(auto_caps, dict):
-                codes = [c for c in auto_caps if isinstance(c, str) and c not in _NON_LANGUAGE_CAPTION_KEYS]
-                originals = [c.removesuffix("-orig") for c in codes if c.endswith("-orig")]
-                if originals:
-                    lang = originals[0] if len(originals) == 1 else ""
-                elif codes:
-                    lang = codes[0]
-        app.current_video_language = lang
+        app.current_video_key = video_key(payload, url)
+        app.current_video_key_url = url
+        app.current_video_language = video_language(payload)
         app.current_video_caption_langs = caption_lang_map(payload)
 
         for fmt in payload.get("formats", []):
@@ -720,6 +733,60 @@ class FormatService:
             app.format_status_var.set(_("No formats found"))
         app.update_caption_shortcut_state()
         self._start_pending_download(url)
+
+    def _handle_collection(self, url: str, payload: dict[str, Any]) -> None:
+        app = self.app
+        app.audio_format_map = {}
+        app.video_format_map = {}
+        app.audio_format_combo["values"] = []
+        app.video_format_combo["values"] = []
+        app.audio_format_var.set("")
+        app.video_format_var.set("")
+        app.current_video_title = ""
+        app.current_video_language = ""
+        app.current_video_id = ""
+        app.current_video_key = None
+        app.current_video_caption_langs = {}
+        entries = [] if is_watch_link(url) else entries_from_probe(payload)
+        if not entries:
+            self._handle_error_event(
+                url, _("This link opens several videos. Paste a link to one video."),
+            )
+            return
+        app.pending_link_start = ""
+        app.format_lookup_error = ""
+        app.update_caption_shortcut_state()
+        app.hide_yt_dlp_offer()
+        self._found_status = _("Choose videos")
+        app.format_status_var.set(self._found_status)
+        # Coming back online retries the same URL without editing it.
+        request = self._request
+        if self._picker_request is request:
+            return
+        self._picker_request = request
+
+        def show() -> None:
+            from tkinter import TclError
+
+            if (getattr(app, "_closing", False) or request is not self._request
+                    or url != smtv_mod.clean_url(app.download_url_var.get())):
+                return
+            try:
+                busy = app.grab_current() is not None
+            except (KeyError, TclError):
+                # Native dialogs can own grabs that have no Python widget.
+                busy = True
+            if busy:
+                app.after(200, show)
+                return
+            if self._store_lookup_blocked():
+                return
+            if offline.is_offline():
+                self._handle_error_event(url, refusal_text(offline.refused("looking up this link")))
+                return
+            app.open_playlist_dialog(url, str(payload.get("title") or ""), entries)
+
+        show()
 
     def _start_pending_download(self, url: str) -> None:
         """Start the download a Transcribe-button link is waiting for, once its formats are in."""

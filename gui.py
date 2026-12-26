@@ -722,6 +722,14 @@ def main() -> int:
     if not launch_allowed(sys.argv[1:]):
         return 2
 
+    if sys.argv[1:] == ["--sound-player"]:
+        from core.sound_player import main as sound_main
+        return sound_main()
+
+    if sys.argv[1:] == ["--reread-worker"]:
+        from core.reread import main as reread_main
+        return reread_main()
+
     if "--worker" in sys.argv:
         from core.worker_exit import enable_native_trace, record_bootstrap_error
 
@@ -760,6 +768,9 @@ def main() -> int:
     if "--diarize-worker" in sys.argv:
         from core.diarization_worker import main as _diarize_worker_main
         return _diarize_worker_main()
+    if "--vocal-split-worker" in sys.argv:
+        from core.vocal_split import main as _vocal_split_worker_main
+        return _vocal_split_worker_main()
 
     stdio_mcp = sys.argv[1:] == ["mcp"]
     if not stdio_mcp:

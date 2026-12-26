@@ -1,6 +1,7 @@
 """A resumed run reads skipped speech again in the whole transcript, like a run that was not stopped."""
 from __future__ import annotations
 
+import hashlib
 import os
 import types
 
@@ -60,6 +61,7 @@ def test_a_transcript_without_a_gap_is_left_alone(run, monkeypatch):
 def test_the_second_reading_hears_the_prepared_sound(run, monkeypatch, tmp_path, replaced):
     prepared = tmp_path / "prepared.wav"
     prepared.write_bytes(b"clean")
+    run.task.vocal_render = "speech-clock-1:" + hashlib.sha256(b"clean").hexdigest()
     monkeypatch.setitem(tr.config, "demucs_enabled", True)
     tr._write_periodic_checkpoint(run.task, SAVED, 50.0, "en", 0.99, None)
     monkeypatch.setattr("core.separator.separate_vocals", lambda path, **kw: str(prepared)
@@ -208,6 +210,7 @@ def test_a_cancel_in_the_post_steps_of_a_resumed_run_saves_the_finished_lines(ru
 
 
 def test_a_cancel_between_the_two_sound_steps_ends_the_check(run, monkeypatch):
+    run.task.vocal_render = "speech-clock-1:" + "0" * 64
     monkeypatch.setitem(tr.config, "demucs_enabled", True)
     tr._write_periodic_checkpoint(run.task, SAVED, 50.0, "en", 0.99, None)
 
@@ -218,4 +221,56 @@ def test_a_cancel_between_the_two_sound_steps_ends_the_check(run, monkeypatch):
     monkeypatch.setattr("core.separator.separate_vocals", separate)
     monkeypatch.setattr(tr, "_maybe_denoise", lambda path, **kw: run.seen.append(run.task.cancelled) or (path, ""))
     assert run.resume(lambda *a, **kw: pytest.fail("cancelled"))
-    assert run.seen == [False]  # the tail only
+    assert run.task.cancelled and not run.seen  # cancelled before even making the slice
+    assert cp.load_checkpoint(run.task.file_path)["segments"] == SAVED
+
+
+@pytest.mark.parametrize("mode", ["raw", "match", "different", "missing", "legacy"])
+def test_resume_uses_the_actual_full_render(run, monkeypatch, tmp_path, mode):
+    monkeypatch.setitem(tr.config, "demucs_enabled", True)
+    stem = tmp_path / "音声.wav"
+    stem.write_bytes(b"full" if mode == "match" else b"different")
+    expected = "speech-clock-1:" + hashlib.sha256(b"full").hexdigest()
+    run.task.vocal_render = {"raw": "raw", "legacy": ""}.get(mode, expected)
+    tr._write_periodic_checkpoint(run.task, SAVED, 50.0, "en", 0.99, None)
+    run.task.vocal_render = ""  # simulate a restart
+    slice_audio = tr._slice_audio_from
+
+    def separate(path, **kw):
+        run.seen.append(("render", path))
+        return path if mode == "missing" else str(stem)
+
+    def cut(path, *args, **kw):
+        run.seen.append(("cut", path))
+        return slice_audio(path, *args, **kw)
+
+    monkeypatch.setattr("core.separator.separate_vocals", separate)
+    monkeypatch.setattr(tr, "_slice_audio_from", cut)
+    done = run.resume(lambda task, segments, *a, **kw: segments)
+    if mode == "raw":
+        assert done and run.seen == [("cut", run.task.file_path)]
+    elif mode == "match":
+        assert done and run.seen == [("render", run.task.file_path), ("cut", str(stem))]
+    else:
+        assert not done and not run.case.writes and not any(k == "cut" for k, _ in run.seen)
+        assert any("before the gap" in p.read_text(encoding="utf8") for p in cp.partials_dir().rglob("*.json*"))
+
+
+def test_missing_stem_after_success_falls_back(run, monkeypatch, tmp_path):
+    monkeypatch.setattr("core.separator.separate_vocals", lambda path, **kw: str(tmp_path / "lost.wav"))
+    assert tr._vocal_input(run.task, run.seen.append) == run.task.file_path
+    assert run.task.vocal_render == "raw" and "WARN" in run.seen[-1]
+
+
+def test_late_probe_does_not_move_a_render_twice(run, monkeypatch, tmp_path):
+    monkeypatch.setitem(tr.config, "demucs_enabled", True)
+    stem = tmp_path / "voice.wav"
+    stem.write_bytes(b"full")
+    run.task.vocal_render = "speech-clock-1:" + hashlib.sha256(b"full").hexdigest()
+    tr._write_periodic_checkpoint(run.task, SAVED, 50.0, "en", 0.99, None)
+    monkeypatch.setattr("core.separator.separate_vocals", lambda path, **kwargs: str(stem))
+    monkeypatch.setattr(tr.media_audio, "audio_delay", lambda path: 3.0)
+    monkeypatch.setattr(tr.media_audio, "prepare_audio_track", lambda *a: (_ for _ in ()).throw(OSError()))
+    assert run.resume(lambda task, segments, *a, **kw: segments)
+    assert run.case.writes[-1][0]["start"] == 0
+    assert run.case.writes[-1][-1]["start"] == 50

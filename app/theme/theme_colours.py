@@ -99,14 +99,23 @@ def recolour(root: tk.Misc, theme: str) -> int:
 
 
 def keep_own_colours(root: tk.Misc) -> None:
-    """Tk 9: a new palette leaves the colours alone that the program gave a widget, as in Tk 8.6.
+    """Load the palette and keep the colours that the program gave a widget.
 
     sv_ttk sets a palette for every theme, and Tk 9 puts it on every widget: links, (i) signs and
     states lost their colour. Call once, before the first ``sv_ttk.set_theme``."""
+    # Tcl caches the search path even if reading tclIndex failed. In that case
+    # every theme switch would call an unknown command. Try Tk's own script.
+    root.tk.eval("""
+        if {[info commands ::tk_setPalette] eq ""} {
+            catch {auto_load tk_setPalette}
+            if {[info commands ::tk_setPalette] eq "" && [info exists ::tk_library]
+                    && [file pathtype $::tk_library] eq "absolute"} {
+                catch {source -encoding utf-8 [file join $::tk_library palette.tcl]}
+            }
+        }""")
     if tk.TkVersion < 9:
         return
     root.tk.eval("""
-        if {[info procs ::tk::RecolorTree9] eq ""} {catch {auto_load tk_setPalette}}
         if {[info procs ::tk::RecolorTree] ne "" && [info procs ::tk::RecolorTree9] eq ""} {
             rename ::tk::RecolorTree ::tk::RecolorTree9
             proc ::tk::RecolorTree {w colors} {

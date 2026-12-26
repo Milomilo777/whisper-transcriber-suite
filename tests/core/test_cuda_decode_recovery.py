@@ -105,6 +105,19 @@ def test_eager_retry_rechecks_the_input_after_cooling(tmp_path):
     assert len(engine.calls) == 1
 
 
+def test_eager_retry_resets_the_draft(decode, monkeypatch):
+    audio, _, _ = decode
+    monkeypatch.setitem(tr.config, "vad_enabled", True)
+    engine = Engine([RuntimeError(OOM), [segment(0, 2, "retry")]])
+    monkeypatch.setattr(tr, "MODEL", engine)
+    monkeypatch.setattr(tr, "PIPELINE", engine)
+    task = TranscriptionTask(audio)
+    batches = []
+    task.cue_cb = lambda first, items: batches.append((first, items))
+    tr.transcribe(task)
+    assert batches == [(0, []), (0, [(0., 2., "retry")])]
+
+
 def test_batched_retry_keeps_checkpoint_when_the_source_is_replaced(decode, monkeypatch):
     from pathlib import Path
     from core import _checkpoint as cp
@@ -225,7 +238,11 @@ def test_resumed_tail_recovers_without_repeating_checkpoint(decode, monkeypatch)
     engine = Engine([[segment(0, 3, "new"), RuntimeError(OOM)], [segment(0, 2, "tail")]])
     monkeypatch.setattr(tr, "MODEL", engine)
     monkeypatch.setattr(tr, "PIPELINE", engine)
+    batches = []
+    task.cue_cb = lambda first, items: batches.append((first, items))
     assert tr.resume_transcription(task)
+    assert batches == [(0, [(0., 7., "saved")]), (1, [(7., 10., "new")]),
+                       (2, []), (2, [(10., 12., "tail")])]
     assert [c[1]["batch_size"] for c in engine.calls] == [16, 8]
     assert [(s["start"], s["end"], s["text"]) for s in written[0]] == [
         (0, 7, "saved"), (7, 10, "new"), (10, 12, "tail")]

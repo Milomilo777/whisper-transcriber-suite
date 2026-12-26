@@ -61,6 +61,7 @@ from .paths import (audio_input_guard, bundled_binary, name_excess,
                     render_filename_template as _render_filename_template, shorten_stem)
 from .segment_ops import tidy_decoded_times
 from .task import TranscriptionTask, task_output_stem
+from .cue_stream import CueStream
 from .writers import (
     FORMAT_EXTENSIONS,
     get_binary_writer,
@@ -901,6 +902,7 @@ def _loop_guard_restart(
     check_input: Callable[[], None] = lambda: None,
     *,
     keep_prompt: bool = False,
+    on_restart: Callable[[], None] | None = None,
 ) -> Callable[[float], Iterator[Any]]:
     """Restart callback for :func:`core.loop_guard.guard_repeats`.
 
@@ -920,6 +922,8 @@ def _loop_guard_restart(
     origin = getattr(runner, "language_offset", 0.0)
 
     def restart(at: float) -> Iterator[Any]:
+        if on_restart:
+            on_restart()
         rel = max(0.0, float(at) - offset)
         check_input()
         sliced = _slice_audio_from(audio_path, rel, _checkpoint.scratch_dir())
@@ -963,10 +967,12 @@ def _task_paused(task: Any) -> bool:
     return paused
 
 
-def _wait_while_paused(task: Any, meter: "_speed_meter.SpeedMeter") -> None:
+def _wait_while_paused(task: Any, meter: "_speed_meter.SpeedMeter", draft: CueStream | None = None) -> None:
     """Block while the task is paused, with the speed clock stopped."""
     if not _task_paused(task):
         return
+    if draft is not None:
+        draft.flush()
     meter.pause()
     try:
         while _task_paused(task):
@@ -1602,6 +1608,35 @@ def _position_after_rescue(before: list[dict[str, Any]], after: list[dict[str, A
     return max(position, float(after[-1]["end"]))
 
 
+def _vocal_input(task: Any, log_cb: Callable[[str], None] | None) -> str:
+    """Remember what the decoder actually got, including a fallback to the recording.
+
+    A cache filename changes when a selected track is extracted again. Hash the
+    finished stem once instead, so even a regenerated result must match on resume.
+    """
+    import hashlib
+
+    from . import separator
+
+    source = _audio_input(task)
+    task.vocal_render = "raw"
+    prepared = separator.separate_vocals(source, enabled=True, log=log_cb)
+    if prepared == source or task.cancelled:
+        return source
+    digest = hashlib.sha256()
+    try:
+        with open(prepared, "rb") as stream:
+            while block := stream.read(1024 * 1024):
+                if task.cancelled:
+                    return source
+                digest.update(block)
+    except OSError as error:
+        log(f"WARN: Could not read the separated voice ({error.strerror}). Using the recording.", log_cb)
+        return source
+    task.vocal_render = f"{separator.RENDER_REVISION}:{digest.hexdigest()}"
+    return prepared
+
+
 def _rescue_resumed(
     task: Any,
     segments_data: list[dict[str, Any]],
@@ -1611,23 +1646,14 @@ def _rescue_resumed(
     duration: float,
     log_cb: Callable[[str], None] | None,
     before_piece: Callable[[], None],
+    audio_path: str,
 ) -> list[dict[str, Any]]:
     """Check the whole transcript of a resumed run: the run that was stopped never got to it."""
     from . import collapse_rescue
 
     if not collapse_rescue.find_suspect_spans(segments_data, duration):
         return segments_data
-    audio_path = _audio_input(task)
-    check_source = task._check_post_audio or audio_input_guard(audio_path, require_stamp=True)
-    # The same sound as the first reading; the stopped run usually left it in the cache.
-    if config.get("demucs_enabled", False):
-        try:
-            from . import separator
-            audio_path = separator.separate_vocals(audio_path, enabled=True, log=log_cb)
-        except Exception as e:  # noqa: BLE001
-            log(f"WARN: Demucs separation failed (using original audio): {e}", log_cb)
-        if task.cancelled:
-            return segments_data
+    check_source = task._check_post_audio or audio_input_guard(_audio_input(task), require_stamp=True)
     audio_path, _ = _maybe_denoise(audio_path, duration=duration, log_cb=log_cb)
     if task.cancelled:
         return segments_data
@@ -1991,6 +2017,13 @@ def _source_before_processing(task: TranscriptionTask) -> os.stat_result | None:
 def _check_processed_source(task: TranscriptionTask, before: os.stat_result | None) -> None:
     # A processor can fall back to the original path. If a new recording
     # now occupies it, do not send it to the decoder under the old job.
+    if getattr(task, "repair_name", None) and task._check_post_audio:
+        try:
+            task._check_post_audio()
+        except OSError as error:
+            digest = getattr(task, "repair_digest", "")
+            if not digest or media_audio.recording_digest(Path(_audio_input(task))) != digest:
+                raise RuntimeError("The repaired audio changed. Repair the recording again.") from error
     selected = getattr(task, "source_identity", None)
     has_selection = isinstance(selected, tuple) and len(selected) == 3
     if before is None and not has_selection:
@@ -2027,7 +2060,12 @@ def _prepare_task_input(task: TranscriptionTask, stack: ExitStack) -> bool:
             raise FileNotFoundError("The repaired audio copy is missing.")
         task._telemetry_input_origin = "repaired"
         _checkpoint.retain_repair(path, stack)
-        task.repair_identity = media_audio.repair_identity(path)
+        current = media_audio.repair_identity(path)
+        selected = getattr(task, "repair_identity", None)
+        digest = getattr(task, "repair_digest", "")
+        if selected and media_audio.recording_changed(path, selected, current, digest):
+            raise RuntimeError("The repaired audio changed. Repair the recording again.")
+        task.repair_identity = current
         task._prepared_audio = str(path)
         stack.callback(setattr, task, "_prepared_audio", None)
         return ready()
@@ -2122,6 +2160,7 @@ def _write_periodic_checkpoint(
             word_timestamps=effective_word_timestamps(config),
             audio_end=getattr(task, "_audio_end", None),
             audio_delay=getattr(task, "_audio_delay", 0.0),
+            vocal_render=getattr(task, "vocal_render", ""),
             timeline="decoder" if _speech_collect.has_own_clock(_audio_input(task)) else "media",
             audio_track=getattr(task, "audio_track", None),
             repair_name=getattr(task, "repair_name", None),
@@ -2157,7 +2196,7 @@ def _write_periodic_checkpoint(
             log(
                 "WARN: partial checkpoints disabled for this run after "
                 f"{task.checkpoint_failures} consecutive failures; "
-                "the final outputs are still saved.",
+                "will try again on cancellation or completion.",
                 log_cb,
             )
 
@@ -2170,7 +2209,7 @@ def _save_partial_subtitles(
     *,
     corrected: bool = False,
 ) -> str:
-    """Keep paid segments under the first free partial subtitle name.
+    """Keep accepted segments under the first free partial subtitle name.
 
     ``corrected``: the post steps applied the corrections list to them already.
     Return a diagnostic for the original error only after publication.
@@ -2216,6 +2255,8 @@ def _save_partial_subtitles(
                 logger.warning("Could not keep partial output recovery: %s", recovery_error)
             else:
                 detail = f"Recovery data: {kept}"
+                task._finished_copy = kept
+                _tell_kept_text(task)
     try:
         log(detail, log_cb)
     except Exception:
@@ -2335,6 +2376,8 @@ def _retry_output_destination(
         return False
     written.failure = None
     written.errors.clear()
+    from . import output_receipt
+    output_receipt.record(getattr(task, "run_id", ""), audio_path, written, written.digests)
     if getattr(task, "_telemetry_recovery", "none") == "none":
         task._telemetry_recovery = "output_relocated"
     log(f"WARN: Could not save some formats at the original destination. Recovered exports saved in {folder}", log_cb)
@@ -2370,7 +2413,11 @@ def _publish_task_outputs(
         # A custom template can omit the source stem entirely.
         kwargs["template"] = "{base}.{ext}"
     try:
-        written = _write_outputs(base, segments_data, audio_path, formats, **kwargs)
+        from .worker_exit import EXIT_FILE_ENV
+        options = kwargs
+        if os.environ.get(EXIT_FILE_ENV):
+            options = dict(kwargs, publication_run=getattr(task, "run_id", ""))
+        written = _write_outputs(base, segments_data, audio_path, formats, **options)
     except _OutputRecoveryError as error:
         if not _is_output_destination_error(error.__cause__):
             raise
@@ -2432,6 +2479,7 @@ def _write_outputs(
     preserve_existing: bool = False,
     template: str | None = None,
     publication_stamp: tuple[int, ...] | None = None,
+    publication_run: str = "",
 ) -> list[str]:
     """Keep the completed transcript if normal output publication fails.
 
@@ -2441,12 +2489,16 @@ def _write_outputs(
     durable recovery location; a recovery file never makes the task a success.
     """
     try:
-        return _write_outputs_impl(
+        written = _write_outputs_impl(
             base, segments_data, audio_path, formats, lang=lang,
             speaker_count=speaker_count, chapters=chapters, audio_end=audio_end,
             audio_track=audio_track, audio_repaired=audio_repaired,
             preserve_existing=preserve_existing, template=template, publication_stamp=publication_stamp,
         )
+        if isinstance(written, _WrittenOutputs) and written.failure is None:
+            from . import output_receipt
+            output_receipt.record(publication_run, audio_path, written, written.digests)
+        return written
     except Exception as error:
         # Per-format failures can wrap the backend's OOM in RuntimeError.
         # Do not allocate another large representation anywhere in that chain.
@@ -2536,12 +2588,18 @@ def _drop_finished_text(task: TranscriptionTask) -> None:
         _tell_kept_text(task)
 
 
-def _keep_cancelled_clip(
+def _keep_interrupted_text(
     task: TranscriptionTask, segments: list[dict[str, Any]], language: str,
     log_cb: Callable[[str], None] | None,
+    *, clipped: bool = False, corrected: bool = False,
 ) -> None:
-    """A cancel during the post steps of a time range: leave the text as a subtitle file."""
-    _save_partial_subtitles(task, segments, log_cb, language, corrected=True)
+    """Leave a readable prefix when a whole-file checkpoint cannot help."""
+    if not segments:
+        return
+    if not clipped and not task.checkpoint_failures and not getattr(task, "is_server", False):
+        _drop_finished_text(task)
+        return
+    _save_partial_subtitles(task, segments, log_cb, language, corrected=corrected)
     if task.output_paths:
         _drop_finished_text(task)
 
@@ -2999,6 +3057,8 @@ def _write_outputs_impl(
             write_errors.append(("json", str(last_write_error)))
         if written_sidecar:
             written.append(written_sidecar)
+            if written_sidecar in digests:
+                written.digests[written_sidecar] = digests[written_sidecar]
         if planned and not written:
             last_format, last_detail = write_errors[-1]
             raise RuntimeError(
@@ -4672,23 +4732,14 @@ def transcribe(
             _ensure_default_backend_loaded(log_cb)
         _remember_task_device(task, whisper=True)
 
-        # Optional Demucs vocal-separation pre-process (v0.8 Phase 2).
-        # Returns the input path unchanged when demucs isn't installed or
-        # the feature is off, so this is safe to always call.
+        # Optional separation of the voice from music. Returns the input path
+        # unchanged when the feature is off or nothing worked.
         _clue_phase(task, "worker.prepare")
         source_before_processing = _source_before_processing(task)
         audio_path = _audio_input(task)
+        task.vocal_render = ""
         if config.get("demucs_enabled", False):
-            try:
-                from . import separator as _sep
-                audio_path = _sep.separate_vocals(
-                    audio_path,
-                    enabled=True,
-                    log=log_cb,
-                )
-            except Exception as e:  # noqa: BLE001
-                log(f"WARN: Demucs separation failed (using original audio): {e}", log_cb)
-                audio_path = _audio_input(task)
+            audio_path = _vocal_input(task, log_cb)
             if _stopped_early(task, log_cb):
                 return
         _note_input_origin(task, _audio_input(task), audio_path, "vocals")
@@ -4714,6 +4765,8 @@ def transcribe(
         clip = _clip_timestamps_arg(task)
         use_batched = base_pipeline and clip is None and _whisper_has_segmentation(transcribe_kwargs)
         runner = _whisper_runner(task, batched=use_batched, log_cb=log_cb)
+        draft = CueStream(task)
+        runner.before_retry = draft.restart
         if use_batched:
             transcribe_kwargs["batch_size"] = int(config.get("batch_size", 16))
         pair = mixed_language_pair(task)
@@ -4883,6 +4936,7 @@ def transcribe(
                 None if use_batched else _loop_guard_restart(
                     runner, audio_path, transcribe_kwargs, _ts_offset,
                     detected_lang_so_far, _guard_tmp, check_decode_input,
+                    on_restart=draft.restart,
                 )
             ),
             on_event=lambda m: log(m, log_cb),
@@ -4902,6 +4956,7 @@ def transcribe(
         recognised: list[dict[str, Any]] | None = None
 
         def _save_before_retry() -> None:
+            draft.restart()
             if segments_data and clip is None:
                 _write_periodic_checkpoint(
                     task, segments_data, decode_cursor,
@@ -4926,10 +4981,8 @@ def transcribe(
                     log_cb,
                     transcription_completed=transcript_complete,
                 )
-                if not task.checkpoint_failures:
-                    _drop_finished_text(task)
-            elif transcript_complete:
-                _keep_cancelled_clip(task, segments_data, detected_lang_so_far, log_cb)
+            _keep_interrupted_text(task, segments_data, detected_lang_so_far, log_cb,
+                                   clipped=clip is not None, corrected=transcript_complete)
             log("Task cancelled", log_cb)
             return True
 
@@ -4939,7 +4992,7 @@ def transcribe(
             for seg in segments:
                 if _handle_cancelled():
                     return
-                _wait_while_paused(task, meter)
+                _wait_while_paused(task, meter, draft)
                 if _handle_cancelled():
                     return
 
@@ -4972,6 +5025,7 @@ def transcribe(
                 if not bounded:
                     continue
                 segments_data.append(bounded[0])
+                draft.append(len(segments_data) - 1, bounded[0])
                 decode_cursor = max(decode_cursor, segment_decode_end(seg, float(bounded[0]["end"])))
                 segments_since_checkpoint += 1
 
@@ -4994,6 +5048,7 @@ def transcribe(
                     )
                     last_checkpoint_time = time.monotonic()
                     segments_since_checkpoint = 0
+            draft.flush()
             # ADR 0017: read collapsed windows and long silent-looking gaps again, whole-file
             # runs only, while the decoded input (a denoised temp file) still exists.
             if clip is None and segments_data and not task.cancelled:
@@ -5005,6 +5060,9 @@ def transcribe(
                 )
                 _enforce_audio_end(task, rescued_segments, log_cb=log_cb)
                 decode_cursor = _position_after_rescue(segments_data, rescued_segments, decode_cursor)
+                if rescued_segments is not segments_data:
+                    draft.restart(whole=True)
+                    draft.replay(rescued_segments)
                 segments_data = rescued_segments
         except BaseException:
             # A decoder error mid-file: keep what was decoded since the last
@@ -5019,10 +5077,14 @@ def transcribe(
                     lang_prob_so_far,
                     log_cb,
                 )
-            elif not task.cancelled:
+            if clip is not None and not task.cancelled:
                 _keep_finished_text(task, segments_data, detected_lang_so_far, log_cb)
+            else:
+                _keep_interrupted_text(task, segments_data, detected_lang_so_far, log_cb,
+                                       clipped=clip is not None)
             raise
         finally:
+            draft.close()
             # The iterator may perform the real decode during iteration, so
             # remove the temporary inputs only after the loop is finished (or
             # if iteration/cancellation raises).
@@ -5136,17 +5198,9 @@ def _transcribe_via_alt_backend(
     _clue_phase(task, "worker.prepare")
     source_before_processing = _source_before_processing(task)
     audio_path = _audio_input(task)
+    task.vocal_render = ""
     if config.get("demucs_enabled", False):
-        try:
-            from . import separator as _sep
-            audio_path = _sep.separate_vocals(
-                audio_path,
-                enabled=True,
-                log=log_cb,
-            )
-        except Exception as e:  # noqa: BLE001
-            log(f"WARN: Demucs separation failed (using original audio): {e}", log_cb)
-            audio_path = _audio_input(task)
+        audio_path = _vocal_input(task, log_cb)
         if _stopped_early(task, log_cb):
             return
     _note_input_origin(task, _audio_input(task), audio_path, "vocals")
@@ -5346,7 +5400,8 @@ def _transcribe_via_alt_backend(
 
     _enforce_audio_end(task, segments_data, log_cb=log_cb)
     if task.cancelled:
-        if not keep_stopped_cloud_text() and segments_data and not is_clipped:
+        cloud_saved = keep_stopped_cloud_text()
+        if not cloud_saved and segments_data and not is_clipped:
             _write_periodic_checkpoint(
                 task,
                 segments_data,
@@ -5355,6 +5410,9 @@ def _transcribe_via_alt_backend(
                 float(getattr(lang_info, "probability", 0.0) or 0.0),
                 log_cb,
             )
+        if not cloud_saved:
+            _keep_interrupted_text(task, segments_data, str(lang_info.language or ""), log_cb,
+                                   clipped=is_clipped)
         log("Task cancelled", log_cb)
         return
     _finish_speed(task, meter)
@@ -5396,8 +5454,9 @@ def _transcribe_via_alt_backend(
         if keep_stopped_cloud_text(corrected=True):
             if task.output_paths:
                 _drop_finished_text(task)
-        elif is_clipped and segments_data:
-            _keep_cancelled_clip(task, segments_data, detected_lang, log_cb)
+        else:
+            _keep_interrupted_text(task, segments_data, detected_lang, log_cb,
+                                   clipped=is_clipped, corrected=True)
         log("Task cancelled", log_cb)
         return
 
@@ -5936,7 +5995,8 @@ def resume_transcription(
             log("WARN: Resume: the saved times leave out gaps in the audio; the saved text is kept aside "
                 "and the job cannot go on from there.", log_cb)
             return False
-        if task._audio_delay and not saved_delay:
+        # New saved runs already used the decoder clock even if probing failed.
+        if task._audio_delay and not saved_delay and not data.get("vocal_render"):
             _move_to_media_timeline(data, task._audio_delay)
 
         saved_input = data
@@ -5985,6 +6045,27 @@ def resume_transcription(
                     or (backend and backend != "faster_whisper")):
                 _keep_checkpoint_aside(task, reason or "the saved timing has no supported tail to resume", log_cb)
                 return False
+        # Reconstruct the full input before cutting it. A new window origin or a
+        # newly available model would otherwise change the sound at the join.
+        full_audio = _audio_input(task)
+        task.vocal_render = ""
+        if data.get("transcription_completed") is not True and config.get("demucs_enabled", False):
+            from . import separator
+
+            saved = data.get("vocal_render")
+            if saved == "raw":
+                task.vocal_render = "raw"
+            elif isinstance(saved, str) and saved.startswith(separator.RENDER_REVISION + ":"):
+                _clue_phase(task, "worker.prepare")
+                full_audio = _vocal_input(task, log_cb)
+                if _stopped_early(task, log_cb):
+                    return True
+            if not task.vocal_render or saved != task.vocal_render:
+                reason = "the same voice separation is unavailable for the saved part"
+                if not (selected or offered):
+                    _keep_checkpoint_aside(task, reason, log_cb)
+                log(f"WARN: Resume: {reason}. The saved text was kept.", log_cb)
+                return False
         if observed_source is None:
             _note_run_identity(task)
         else:
@@ -6029,6 +6110,7 @@ def resume_transcription(
             # Redo only the post steps and write the outputs.
             done_segments = list(data.get("segments") or [])
             _enforce_audio_end(task, done_segments, log_cb=log_cb)
+            CueStream(task).replay(done_segments)
             done_language = cp_language
             log(
                 f"Resume: transcription already complete ({len(done_segments)} "
@@ -6113,7 +6195,7 @@ def resume_transcription(
         slice_dir = _checkpoint.scratch_dir()
         try:
             slice_path = _slice_audio_from(
-                _audio_input(task), tail_start, slice_dir
+                full_audio, tail_start, slice_dir
             )
         except RuntimeError as e:
             log(
@@ -6129,29 +6211,7 @@ def resume_transcription(
             _remove_quietly(slice_path)
             return False
 
-        # Demucs vocal separation must match the first half: checkpointed
-        # segments were decoded from separated vocals when demucs was on,
-        # so the tail must be separated too or one transcript mixes two
-        # conditioning regimes across the seam. Mirrors the transcribe()
-        # pre-process (same call, same fallback). The separated tail is an
-        # intermediate like the slice itself — the slice cleanup below still
-        # removes the raw slice; the separated output is left alone exactly
-        # like transcribe() leaves its separated file (separator-owned/cache).
-        demucs_tail_path = slice_path
-        if config.get("demucs_enabled", False):
-            try:
-                from . import separator as _sep
-                demucs_tail_path = _sep.separate_vocals(
-                    slice_path,
-                    enabled=True,
-                    log=log_cb,
-                )
-            except Exception as e:  # noqa: BLE001
-                log(f"WARN: Demucs separation failed (using original audio): {e}", log_cb)
-                demucs_tail_path = slice_path
-            if _stopped_early(task, log_cb, slice_path):
-                return True
-        task._telemetry_input_origin = "slice" if demucs_tail_path == slice_path else "vocals"
+        task._telemetry_input_origin = "slice" if full_audio == _audio_input(task) else "vocals"
 
         # Denoise the tail exactly like the first half was denoised, or
         # the two halves of one transcript come from differently
@@ -6168,14 +6228,14 @@ def resume_transcription(
             _tail_dur = 0.0
         _report_audio_length(task, _tail_dur)
         transcribe_slice, denoise_tmp = _maybe_denoise(
-            demucs_tail_path,
+            slice_path,
             duration=_tail_dur,
             transient=True,
             log_cb=log_cb,
         )
         if _stopped_early(task, log_cb, slice_path, denoise_tmp):
             return True
-        _note_input_origin(task, demucs_tail_path, transcribe_slice, "denoised")
+        _note_input_origin(task, slice_path, transcribe_slice, "denoised")
 
         start = time.time()
         log(f"Resume: transcribing tail slice {transcribe_slice}", log_cb)
@@ -6194,6 +6254,7 @@ def resume_transcription(
         guard_stats = _loop_guard.LoopGuardStats()
         guard_tmp: list[str] = []
         new_segments_data: list[dict[str, Any]] = []
+        draft = CueStream(task)
         last_checkpoint_time = time.monotonic()
         segments_since_checkpoint = 0
         try:
@@ -6217,6 +6278,7 @@ def resume_transcription(
                 transcribe_kwargs["batch_size"] = int(config.get("batch_size", 16))
 
             def _save_before_retry() -> None:
+                draft.restart()
                 merged = prior_segments + new_segments_data
                 if merged:
                     _write_periodic_checkpoint(
@@ -6242,6 +6304,7 @@ def resume_transcription(
             if audio_end is not None:
                 meter.end_pos = audio_end
             _enforce_audio_end(task, prior_segments, log_cb=log_cb)
+            draft.replay(prior_segments)
             # Same repetition-loop guard as transcribe(), on the tail's own
             # timeline (shifted below). The last checkpointed line seeds its
             # text; its times are on the other timeline, so the first tail
@@ -6251,6 +6314,7 @@ def resume_transcription(
                 _loop_guard_restart, runner, transcribe_slice, transcribe_kwargs, 0.0,
                 cp_language or str(getattr(info, "language", "") or ""),
                 guard_tmp, check_decode_input,
+                on_restart=draft.restart,
             )
             saved_position = last_end_time - tail_start
 
@@ -6307,6 +6371,7 @@ def resume_transcription(
                         log_cb,
                         transcription_completed=resume_complete,
                     )
+                    _keep_interrupted_text(task, merged_so_far, cp_language, log_cb)
                 log("Task cancelled during resume.", log_cb)
                 return True
 
@@ -6326,7 +6391,7 @@ def resume_transcription(
             for seg in new_segments_iter:
                 if _handle_resume_cancelled():
                     return True  # We "handled" the cancel cleanly.
-                _wait_while_paused(task, meter)
+                _wait_while_paused(task, meter, draft)
                 if _handle_resume_cancelled():
                     return True
 
@@ -6359,6 +6424,7 @@ def resume_transcription(
                 percent = _decode_percent(float(cue["end"]), total_dur, ceiling=99) if total_dur > 0.0 else 99
                 log(f"[{percent}%] {fmt(cue['start'])} --> {fmt(cue['end'])} | {cue['text']}", log_cb)
                 new_segments_data.append(cue)
+                draft.append(len(prior_segments) + len(new_segments_data) - 1, cue)
                 decode_cursor = max(decode_cursor, segment_decode_end(seg, float(cue["end"]), tail_start))
 
                 if progress_cb:
@@ -6385,14 +6451,17 @@ def resume_transcription(
                     )
                     last_checkpoint_time = time.monotonic()
                     segments_since_checkpoint = 0
+            draft.flush()
             merged = prior_segments + new_segments_data
             if merged and not task.cancelled:
                 rescued = _rescue_resumed(
-                    task, merged, transcribe_kwargs, want_words, cp_language, total_dur, log_cb,
+                    task, merged, transcribe_kwargs, want_words, cp_language, total_dur, log_cb, audio_path=full_audio,
                     before_piece=lambda: _wait_while_paused(task, meter),
                 )
                 if rescued != merged:
                     decode_cursor = _position_after_rescue(merged, rescued, decode_cursor)
+                    draft.restart(whole=True)
+                    draft.replay(rescued)
                     prior_segments, new_segments_data = [], rescued
         except BaseException:
             # A decoder error mid-tail: keep the accepted tail even when
@@ -6407,8 +6476,10 @@ def resume_transcription(
                     cp_lang_prob,
                     log_cb,
                 )
+                _keep_interrupted_text(task, merged, cp_language, log_cb)
             raise
         finally:
+            draft.close()
             # Always clean the slice file — the resume either
             # succeeded (final outputs written) or fell back, in both
             # cases the slice is disposable. Same for any denoised copy

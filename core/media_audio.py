@@ -1,6 +1,7 @@
 """Probe container audio tracks and prepare audio on the source timeline."""
 from __future__ import annotations
 
+import hashlib
 import json
 import logging
 import math
@@ -138,7 +139,7 @@ def probe_audio_tracks(source: str, *, timeout: float = 5) -> list[AudioTrack]:
 
 
 def check_audio(
-    source: str, *, timeout: float = 5,
+    source: str, *, timeout: float = 5, task: TranscriptionTask | None = None,
 ) -> tuple[Literal["ok", "unreadable", "no_audio"], list[AudioTrack]]:
     """The audio tracks, and whether the file certainly holds nothing to transcribe.
 
@@ -150,7 +151,11 @@ def check_audio(
             return "ok", []
         if os.path.getsize(source) == 0:
             return "unreadable", []
-        streams = _probe(source, timeout).get("streams")
+        data = _probe(source, timeout)
+        streams = data.get("streams")
+        # FFprobe already supplied this for the track picker. No second process.
+        if task is not None and isinstance(data.get("format"), dict):
+            task.media_seconds = _number(data["format"].get("duration"))
     except subprocess.CalledProcessError as exc:
         invalid = exc.returncode > 0 and (exc.stderr or "").rstrip().endswith(_INVALID_DATA)
         return ("unreadable" if invalid else "ok"), []
@@ -185,7 +190,7 @@ def track_to_decode(source: str) -> int | None:
 def check_added_files(tasks: Iterable[TranscriptionTask]) -> None:
     """Remember the answer on each task, so the track picker need not probe again."""
     for task in tasks:
-        task.audio_check = check_audio(task.file_path)
+        task.audio_check = check_audio(task.file_path, task=task)
 
 
 def probe_replacement_audio(
@@ -231,9 +236,12 @@ class RepairedAudio:
     recovered: float
     expected: float | None
     identity: tuple[int, int, int] = field(init=False)
+    digest: str = field(init=False)
+    original: tuple[int, int, int] | None = None
 
     def __post_init__(self) -> None:
         object.__setattr__(self, "identity", repair_identity(self.path))
+        object.__setattr__(self, "digest", recording_digest(self.path))
 
     def unchanged(self) -> bool:
         try:
@@ -342,6 +350,28 @@ def repair_identity(path: Path) -> tuple[int, int, int]:
     return stat.st_size, stat.st_mtime_ns, stat.st_ino
 
 
+def recording_digest(path: Path) -> str:
+    """Read off the UI thread. A share may be unavailable during a check."""
+    try:
+        with path.open("rb") as stream:
+            return hashlib.file_digest(stream, "sha256").hexdigest()
+    except OSError:
+        return ""
+
+
+def recording_changed(
+    path: Path, selected: tuple[int, int, int], current: tuple[int, int, int], digest: str,
+) -> bool:
+    """Compare content when available. Old rows can only prove a size or stable file ID change."""
+    from .paths import keeps_file_identity
+
+    if current[0] != selected[0]:
+        return True
+    if digest:
+        return recording_digest(path) not in ("", digest)
+    return bool(current[2] and selected[2] and current[2] != selected[2] and keeps_file_identity(str(path)))
+
+
 def _decode(
     source: str, target: Path, ordinal: int | None, limit: int, cancelled: Callable[[], bool],
 ) -> None:
@@ -434,6 +464,7 @@ def drop_decoded_copies() -> None:
 
 def prepare_audio_track(
     source: str, ordinal: int, folder: Path, cancelled: Callable[[], bool],
+    *, stereo: bool = False,
 ) -> Path:
     """Decode one track onto the media's timeline, as the speech decoder does, past damaged packets."""
     from av.error import FFmpegError
@@ -446,7 +477,8 @@ def prepare_audio_track(
     try:
         check()
         try:
-            speech_collect.write_decoded(source, str(target), ordinal=ordinal, limit=limit - 65536, check=check)
+            speech_collect.write_decoded(source, str(target), ordinal=ordinal, limit=limit - 65536,
+                                         check=check, stereo=stereo)
         except (FFmpegError, IndexError) as error:
             if isinstance(error, OSError):
                 raise  # a missing or locked file, not a damaged one
@@ -514,7 +546,7 @@ def repair_audio(
         if expected and recovered > expected + 1:
             expected = None  # the file names the length of its first part only
         keep = True
-        return RepairedAudio(target, recovered, expected)
+        return RepairedAudio(target, recovered, expected, original=original)
     finally:
         if not keep:
             target.unlink(missing_ok=True)

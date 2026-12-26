@@ -70,6 +70,9 @@ class VideoDownloadTask:
         self.translate_to_english = False
         # Phase 3a — primary key in core.history.HistoryDB.downloads
         self.history_id: int = 0
+        self.saved_queue_state = ""
+        self.recovery_source_id = 0
+        self.queue_options_dirty = False
         self._history_start_attempted = False
         self._history_lock = threading.RLock()
         self._history_opening = False
@@ -152,6 +155,10 @@ class VideoDownloadTask:
         self.transcription_task: Any = None
         # Older rows without a submission snapshot use the saved preference.
         self.auto_transcribe: bool | None = None
+        self.video_key: tuple[str, str] | None = None
+        self.from_playlist = False
+        self.captions_first = False
+        self.playlist_hold: object | None = None
         # "Make subtitled video": the download always hands off to a
         # transcription, whose SRT is then burned into <title>-subbed.mp4
         # (app/services/subbed_video.py) while the row shows "burning".

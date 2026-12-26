@@ -329,6 +329,11 @@ class ReadingText(tk.Text):
         """The rows of a box with right-to-left letters where Tk cannot order them."""
         return self._shaped if self._shaped is not None and self._shaped.active else None
 
+    def on_reflow(self, callback: Callable[[], None]) -> None:
+        """Let a large reader replace shaped rows incrementally on resize."""
+        if self._shaped is not None:
+            self._shaped.reflow = callback
+
     def clear_text(self) -> None:
         self.delete("1.0", "end")
         self._parts.clear()

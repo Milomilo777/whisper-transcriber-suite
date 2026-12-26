@@ -505,3 +505,10 @@ def test_history_failure_count_resets_after_a_success(sent):
     app.workers.append(_idle_worker())
     svc.dispatch_waiting()
     assert task2.status == "waiting"
+
+
+def test_redispatch_cannot_credit_the_last_attempts_outputs(sent):
+    task = SimpleNamespace(status="waiting", file_path="clip.mp4", output_paths=["clip.srt"], no_speech=True)
+    app = _app(queue=[task], workers=[_idle_worker()])
+    TranscriptionService(app).dispatch_waiting()
+    assert sent and not task.output_paths and not task.no_speech

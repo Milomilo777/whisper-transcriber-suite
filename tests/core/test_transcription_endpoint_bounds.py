@@ -1113,3 +1113,103 @@ def test_changed_settings_completed_checkpoint_survives_post_or_output_failure(e
     with pytest.raises(OSError, match="synthetic post/output failure"):
         tr.resume_transcription(output_task(case))
     assert path.read_bytes() == original
+
+@pytest.mark.parametrize("mode", ["clip", "full", "error", "server", "normal"])
+def test_interrupted_prefix(endpoint_case, monkeypatch, mode):
+    task = output_task(endpoint_case)
+    if mode == "clip":
+        task.clip_end = 0.9
+    if mode == "server":
+        monkeypatch.setattr(type(task), "is_server", True, raising=False)
+    if mode in ("full", "error"):
+        def full(*args, **kwargs):
+            raise OSError(28, "No space left")
+        monkeypatch.setattr(cp, "write_checkpoint", full)
+        monkeypatch.setattr(tr, "_CHECKPOINT_EVERY_N_SEGMENTS", 1)
+
+    def decode():
+        yield Segment(0, 0.32, "the first line")
+        yield Segment(0.4, 0.82, "می‌شود 中文")
+        if mode == "error":
+            raise RuntimeError("decoder stopped")
+        task.cancelled = True
+
+    previous = endpoint_case.audio.with_suffix(".partial.srt")
+    previous.write_bytes(b"earlier")
+    install_model(monkeypatch, decode())
+    lines = []
+    with pytest.raises(RuntimeError, match="decoder stopped") if mode == "error" else nullcontext():
+        tr.transcribe(task, log_cb=lines.append)
+    assert previous.read_bytes() == b"earlier"
+    if mode == "normal":
+        assert cp.has_checkpoint(task.file_path) and not task.output_paths
+        return
+    assert task.output_paths and len(task.output_paths) == 1
+    kept = Path(task.output_paths[0])
+    assert ".partial" in kept.name and str(kept) in "\n".join(lines)
+    data = kept.read_text(encoding="utf-8")
+    assert "the first line" in data and "می‌شود 中文" in data
+    if mode == "clip":
+        assert not cp.has_checkpoint(task.file_path)
+
+
+@pytest.mark.parametrize("mode", ["alternative", "resume"])
+def test_interrupted_other_decoders(endpoint_case, monkeypatch, mode, tail_only_decoder):
+    from core.backends.base import LanguageInfo
+
+    task = output_task(endpoint_case)
+
+    def full(*args, **kwargs):
+        raise OSError(28, "No space left")
+
+    if mode == "alternative":
+        class Backend:
+            def transcribe_to_segments(self, *args, **kwargs):
+                task.cancelled = True
+                return [dict(start=0., end=.3, text="new text")], LanguageInfo("en", .9)
+
+        monkeypatch.setattr(cp, "write_checkpoint", full)
+        tr._transcribe_via_alt_backend("test", task, None, None, None, backend=Backend())
+    else:
+        first = output_task(endpoint_case)
+
+        def decode(current, text):
+            yield Segment(.04, .3, text)
+            current.cancelled = True
+
+        install_model(monkeypatch, decode(first, "old text"))
+        tr.transcribe(first)
+        monkeypatch.setattr(cp, "write_checkpoint", full)
+        install_model(monkeypatch, decode(task, "new text"), duration=2.188)
+        assert tr.resume_transcription(task)
+    assert task.output_paths
+    text = Path(task.output_paths[0]).read_text(encoding="utf-8")
+    assert "new text" in text
+    if mode == "resume":
+        assert "old text" in text
+
+
+def test_read_only_clip_reports_profile_recovery(endpoint_case, monkeypatch):
+    from core import convert
+
+    task = output_task(endpoint_case)
+    task.clip_end = .9
+    notified = []
+    task.kept_text_cb = notified.append
+    original = convert._publish_new_output
+
+    def deny(path, payload):
+        if Path(path).parent == endpoint_case.audio.parent:
+            raise PermissionError("read-only folder")
+        return original(path, payload)
+
+    def decode():
+        yield Segment(.1, .6, "中文 می‌شود")
+        task.cancelled = True
+
+    monkeypatch.setattr(convert, "_publish_new_output", deny)
+    install_model(monkeypatch, decode())
+    tr.transcribe(task)
+    assert not task.output_paths
+    saved, = notified
+    assert json.loads(Path(saved).read_bytes())["segments"][0]["text"] == "中文 می‌شود"

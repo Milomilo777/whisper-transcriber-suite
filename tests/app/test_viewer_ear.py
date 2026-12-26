@@ -1,0 +1,416 @@
+import json
+import os
+from pathlib import Path
+from threading import current_thread, main_thread
+import time
+import tkinter as tk
+from unittest.mock import Mock
+import pytest
+
+from app.dialogs import transcript_viewer as tv
+
+
+@pytest.fixture
+def viewer(tmp_path, monkeypatch):
+    root = tk.Tk()
+    path = tmp_path / "گفت‌وگو.json"
+    path.write_text(json.dumps([{"text":"one", "start":0, "end":1},
+                                {"text":"第二", "start":1, "end":2}]), encoding="utf-8")
+    monkeypatch.setattr(tv, "_try_load_vlc", lambda: (None, ""))
+    monkeypatch.setenv("WTS_PROFILE_DIR", str(tmp_path))
+    item = tv.TranscriptViewer(root, str(path))
+    item._show_cue_list()
+    root.update()
+    try:
+        yield item
+    finally:
+        root.destroy()
+
+
+def test_large_revision(viewer):
+    viewer.segments = [{"text": "Interview line", "start": i, "end": i+1} for i in range(4000)]
+    viewer._populate_listbox()
+    viewer._correct_by_ear(10)
+    viewer.update_idletasks()
+    t = time.monotonic()
+    viewer._ear.box.delete("1.0", "end")
+    viewer._ear.box.insert("1.0", "Corrected line")
+    viewer._ear.step(1)
+    assert not viewer._fix_strip._busy  # let Tk show the next row before scanning 4,000 lines
+    print("Enter ms", round((time.monotonic()-t)*1000))
+    viewer.update_idletasks()
+    print("4000 lines ms", round((time.monotonic()-t)*1000))
+    assert viewer.segments[10]["text"] == "Corrected line"
+    viewer._ensure_quality()
+    assert viewer._qc_snapshot[1][10]["text"] == "Corrected line"
+
+
+def test_enter_keeps_one_line(viewer):
+    other = viewer.segments[1]
+    viewer._correct_by_ear()
+    ear = viewer._ear
+    ear.box.insert("end", " more")
+    ear.step(1)
+    assert viewer.segments[0]["text"] == "one more"
+    assert viewer.segments[1] is other and ear.index == 1
+    viewer._undo_edit()
+    assert viewer.segments[0]["text"] == "one"
+
+
+def test_recovery_is_separate_and_bound_to_saved_bytes(tmp_path, monkeypatch):
+    from app.dialogs.viewer_recovery import Recovery
+    monkeypatch.setenv("WTS_PROFILE_DIR", str(tmp_path))
+    source = tmp_path / "سخن.json"
+    source.write_bytes(b"[]")
+    stamp = tv._file_stamp(str(source))
+    changes = [{"text": "می‌روم"}]
+    first = Recovery(str(source), stamp)
+    first.submit(changes, (0, "می‌روم!"))
+    assert first.idle.wait(5)
+    assert source.read_bytes() == b"[]"
+    second = Recovery(str(source), stamp)
+    monkeypatch.setattr("app.dialogs.viewer_recovery.pid_alive", lambda pid: False)
+    assert second.read() == (changes, (0, "می‌روم!"))
+    source.write_bytes(b"[ ]")
+    assert Recovery(str(source), tv._file_stamp(str(source))).read() is None
+    first.submit(None, None)
+    assert first.idle.wait(5)
+    assert second.read() is None
+
+
+@pytest.mark.parametrize("text", ["می‌روم", "hello", "汉字", "ภาษาไทย", "مرحبا", "Việt Nam"])
+def test_composition_and_row_equivalence(viewer, text, monkeypatch):
+    from app.dialogs import viewer_ear
+    viewer.segments[0]["words"] = [{"word":"one","probability":.2}]
+    viewer._populate_listbox()
+    viewer._correct_by_ear(0)
+    ear = viewer._ear
+    ear.box.delete("1.0", "end")
+    ear.box.insert("1.0", text)
+    monkeypatch.setattr(viewer_ear, "composing", lambda box: True)
+    event = tk.Event()
+    event.char = "\r"
+    ear.enter(event, 1)
+    assert not viewer._dirty and ear.index == 0
+    monkeypatch.setattr(viewer_ear, "composing", lambda box: False)
+    ear.enter(event, 1)
+    assert viewer.segments[0]["text"] == text
+    assert "words" not in viewer.segments[0]
+    def snapshot():
+        return ([viewer.tree.item(i) for i in viewer.tree.get_children()],
+                viewer.filtered_indices[:], viewer._flagged_indices[:], viewer._qc_issues[:])
+    actual = snapshot()
+    viewer._populate_listbox()
+    assert actual == snapshot()
+
+
+def test_draft_never_moves_to_another_line(viewer, monkeypatch):
+    from app.dialogs import viewer_ear
+    monkeypatch.setattr(viewer_ear, "notify", lambda *a: None)
+    viewer._correct_by_ear()
+    viewer._ear.box.insert("end", " typed")
+    viewer._show_edit_revision(viewer.segments[1:])
+    viewer._ear.step(1)
+    assert viewer.segments[0]["text"] == "第二"
+    assert viewer._ear.has_changes()
+
+
+def test_line_end_and_overlap():
+    from app.dialogs.viewer_ear import bounds
+    assert bounds([{"start": 0, "end": 1}, {"start": 1}], 0) == (0, 1.05)
+    assert bounds([{"start": 0, "end": 1}, {"start": .7}], 0) == (0, 1.15)
+    assert bounds([{"start": -1, "end": 1}], 0) is None
+
+
+def test_draft_survives_undo_and_bulk_conflict(viewer, monkeypatch):
+    viewer._apply_cue_text(0, "another", "Edit")
+    viewer._correct_by_ear(0)
+    viewer._ear.box.insert("end", " typed")
+    monkeypatch.setattr(tv, "notify", lambda *a: None)
+    viewer._undo_edit()
+    assert viewer._ear.draft() == (0, "another typed")
+    assert viewer.segments[0]["text"] == "another"
+    viewer._apply_edit(viewer.segments[1:], "Delete")
+    assert viewer._ear.draft() == (0, "another typed")
+    assert len(viewer.segments) == 2
+
+
+def test_adjacent_edit_rebinds_only_the_cleaned_edge(viewer):
+    viewer.segments[1]["split_boundary"] = {"edge": "e第", "separator": ""}
+    viewer._correct_by_ear(1)
+    ear = viewer._ear
+    ear.box.insert("end", "章")
+    viewer._apply_cue_text(0, "第三", "Edit")
+    assert viewer.segments[0]["text"] == "第三"
+    assert "split_boundary" not in viewer.segments[1]
+    assert ear.draft() == (1, "第二章")
+    ear.step(-1)
+    assert viewer.segments[1]["text"] == "第二章"
+
+
+def test_moved_draft_keeps_its_line_number(viewer):
+    viewer._correct_by_ear(1)
+    ear = viewer._ear
+    ear.box.insert("end", "章")
+    viewer._apply_edit(viewer.segments[1:], "Delete first")
+    assert ear.draft() == (0, "第二章")
+    assert ear.counter.cget("text") == "1 / 1"
+
+
+@pytest.mark.parametrize("answer", [True, False, None])
+def test_choose_before_opening_another_editor(viewer, monkeypatch, answer):
+    viewer._correct_by_ear(0)
+    viewer._ear.box.insert("end", " دو")
+    editor = Mock()
+    editor.return_value.result = None
+    monkeypatch.setattr(tv, "EditCueDialog", editor)
+    ask = Mock(return_value=answer)
+    monkeypatch.setattr(tv.messagebox, "askyesnocancel", ask)
+    viewer._edit_cue_text(0)
+    ask.assert_called_once()
+    if answer is None:
+        editor.assert_not_called()
+        assert viewer._ear.draft() == (0, "one دو")
+    else:
+        editor.assert_called_once_with(viewer, "one دو" if answer else "one")
+
+
+def test_only_accepted_text_is_offered(viewer, monkeypatch):
+    viewer._correct_by_ear(0)
+    viewer._ear.box.insert("end", " typed")
+    monkeypatch.setattr(tv, "notify", Mock())
+    monkeypatch.setattr(viewer._fix_strip, "offer", Mock())
+    assert not viewer._commit_cue_text(0, "rejected")
+    viewer._fix_strip.offer.assert_not_called()
+    viewer._ear.step(1)
+    viewer._fix_strip.offer.assert_called_once_with(0, "one", "one typed")
+
+
+@pytest.mark.parametrize("decision", ["clean", "keep", "drop", "cancel"])
+def test_filtered_jump_resolves_ear_before_audio(viewer, monkeypatch, decision):
+    viewer._correct_by_ear(0)
+    viewer.update()
+    if decision != "clean":
+        viewer._ear.box.insert("end", " گفت‌وگو")
+    ask = Mock(return_value={"keep": True, "drop": False}.get(decision))
+    monkeypatch.setattr(tv.messagebox, "askyesnocancel", ask)
+    monkeypatch.setattr(viewer, "_seek_to", Mock())
+    viewer.search_var.set("第二")
+    viewer._refilter()
+    viewer.tree.focus("1")
+    viewer.tree.selection_set("1")
+    viewer.update()
+    if decision == "cancel":
+        viewer._seek_to.assert_not_called()
+        assert viewer._ear.draft() == (0, "one گفت‌وگو")
+        assert viewer.tree.selection() != ("1",)
+    else:
+        viewer._seek_to.assert_called_with(1)
+        viewer._correct_by_ear()
+        assert viewer._ear.index == 1
+        assert viewer.segments[0]["text"] == ("one گفت‌وگو" if decision == "keep" else "one")
+    assert ask.call_count == int(decision != "clean")
+
+
+def test_command_switches_to_requested_line_without_select_event(viewer):
+    viewer._correct_by_ear(0)
+    viewer._correct_by_ear(1)
+    assert viewer._ear.index == 1
+
+
+@pytest.mark.parametrize("route", ["chapter", "popup", "skip", "read", "slider", "restart"])
+def test_cancel_jump_keeps_ear_and_audio_together(viewer, monkeypatch, route):
+    viewer._correct_by_ear(1 if route == "restart" else 0)
+    viewer._ear.box.insert("end", " می‌روم")
+    viewer.update()
+    ask = Mock(return_value=None)
+    monkeypatch.setattr(tv.messagebox, "askyesnocancel", ask)
+    monkeypatch.setattr(viewer, "_seek_to", Mock())
+    if route == "chapter":
+        viewer.chapters = [{"start": 1}]
+        viewer._chapters_tree = Mock()
+        viewer._chapters_tree.focus.return_value = "0"
+        viewer._on_chapter_select(None)
+    elif route == "popup":
+        viewer._row_menu = Mock()
+        monkeypatch.setattr(viewer.tree, "identify_row", lambda y: "1")
+        viewer._on_segment_right_click(Mock())
+        viewer._row_menu.tk_popup.assert_not_called()
+    elif route in ("skip", "slider", "restart"):
+        viewer.vlc_player = Mock()
+        viewer._vlc_bind_pending = False
+        monkeypatch.setattr(viewer, "_playhead_ms", lambda: 250)
+        monkeypatch.setattr(viewer, "_length_ms", lambda: 2000)
+        if route == "skip":
+            viewer._skip(1250)
+        elif route == "slider":
+            viewer.seek_var.set(tv._fraction_to_slider(.75))
+            viewer._on_seek_release(None)
+        else:
+            viewer._restart()
+    else:
+        viewer._reading_enabled.set(True)
+        viewer._toggle_reading()
+        assert not viewer._reading_enabled.get()
+    ask.assert_called_once()
+    viewer._seek_to.assert_not_called()
+    assert viewer._ear.draft() == ((1, "第二 می‌روم") if route == "restart" else (0, "one می‌روم"))
+
+
+def test_seek_inside_ear_line_does_not_interrupt_typing(viewer, monkeypatch):
+    viewer._correct_by_ear(0)
+    viewer._ear.box.insert("end", " Việt")
+    ask = Mock(return_value=None)
+    monkeypatch.setattr(tv.messagebox, "askyesnocancel", ask)
+    viewer.vlc_player = Mock()
+    monkeypatch.setattr(viewer, "_playhead_ms", lambda: 250)
+    monkeypatch.setattr(viewer, "_length_ms", lambda: 2000)
+    monkeypatch.setattr(viewer, "_seek_to", Mock())
+    viewer._skip(500)
+    ask.assert_not_called()
+    viewer._seek_to.assert_called_once_with(.75)
+    assert viewer._ear.draft() == (0, "one Việt")
+
+
+def test_rejected_commit_never_advances(viewer, monkeypatch):
+    viewer._correct_by_ear(0)
+    viewer._ear.box.insert("end", " مرحبا")
+    monkeypatch.setattr(viewer, "_commit_cue_text", lambda *a: False)
+    viewer._ear.step(1)
+    assert viewer._ear.draft() == (0, "one مرحبا")
+
+
+def test_save_cannot_retire_pending_typing(viewer, monkeypatch):
+    viewer._apply_cue_text(0, "edited", "Edit")
+    viewer._correct_by_ear(1)
+    viewer._ear.box.insert("end", "章")
+    monkeypatch.setattr(tv, "notify", Mock())
+    watch = viewer._recovery
+    viewer.after_cancel(watch.timer)
+    watch.tick()
+    assert watch.store.idle.wait(5)
+    viewer._save_changes()
+    assert watch.store.idle.wait(5)
+    assert json.loads(watch.store.path.read_bytes())["typing"] == [1, "第二章"]
+    assert viewer._dirty
+    viewer._ear.step(1)
+    viewer._save_changes()
+    assert json.loads(Path(viewer.json_path).read_bytes())[1]["text"] == "第二章"
+
+
+def _finish_check(viewer, watch):
+    watch.tick()
+    deadline = time.monotonic() + 5
+    while watch.checking:
+        assert time.monotonic() < deadline
+        viewer.update()
+        time.sleep(.005)
+
+
+@pytest.mark.parametrize("when", ["before", "during", "edit", "decline_after_edit"])
+def test_stale_recovery_never_replaces_another_revision(viewer, monkeypatch, when):
+    watch = viewer._recovery
+    assert watch.ready.wait(4)
+    viewer.after_cancel(watch.timer)
+    watch.found = ([{"text": "obsolete"}], None)
+    source = Path(viewer.json_path)
+    original = source.stat()
+    checks = []
+
+    def stamp(path):
+        checks.append(current_thread() is not main_thread())
+        return tv._file_stamp(path)
+
+    monkeypatch.setattr(tv.viewer_recovery, "file_stamp", stamp)
+    if when == "before":
+        source.write_bytes(source.read_bytes().replace(b"one", b"two"))
+        os.utime(source, ns=(original.st_atime_ns, original.st_mtime_ns))
+
+    def answer(*args, **kwargs):
+        if when == "during":
+            source.write_bytes(b"[]")
+        if when in ("edit", "decline_after_edit"):
+            viewer._apply_cue_text(0, "new", "Edit")
+        return when != "decline_after_edit"
+
+    ask = Mock(side_effect=answer)
+    monkeypatch.setattr(tv.messagebox, "askyesno", ask)
+    _finish_check(viewer, watch)
+    assert ask.call_count == int(when != "before")
+    assert checks == [True] * (2 if when == "during" else 1)
+    assert viewer.segments[0]["text"] == ("new" if "edit" in when else "one")
+    assert not watch.store.declined
+    assert not watch.store.accepted
+
+
+def test_recovered_typing_is_not_saved_on_open(viewer, monkeypatch):
+    from app.dialogs import viewer_recovery
+    watch = viewer._recovery
+    assert watch.ready.wait(4)
+    viewer.after_cancel(watch.timer)
+    watch.found = ([dict(viewer.segments[0], text="kept"), viewer.segments[1]], (1, "第二章"))
+    monkeypatch.setattr(viewer_recovery.messagebox, "askyesno", lambda *a, **kw: True)
+    _finish_check(viewer, watch)
+    assert viewer._dirty and viewer._ear.draft() == (1, "第二章")
+    assert tv._file_stamp(viewer.json_path) == viewer._disk_stamp
+    assert viewer.segments[0]["text"] == "kept"
+
+
+def test_keyboard_replay_and_filters(viewer, monkeypatch):
+    from unittest.mock import Mock
+    viewer.segments.insert(1, {"text": "hidden", "start": .5, "end": .7})
+    viewer.segments[0]["marked"] = viewer.segments[-1]["marked"] = True
+    viewer._marked_only.set(True)
+    viewer._populate_listbox()
+    seek = Mock()
+    monkeypatch.setattr(viewer, "_seek_to", seek)
+    viewer.vlc_player = Mock()
+    viewer.vlc_player.is_playing.return_value = False
+    viewer.vlc_player.get_time.return_value = 0
+    monkeypatch.setattr(viewer, "_toggle_play", Mock())
+    viewer._correct_by_ear()
+    ear = viewer._ear
+    ear.box.focus_force()
+    viewer.update()
+    ear.box.event_generate("<Return>")
+    viewer.update()
+    assert ear.index == 2 and not viewer._dirty
+    ear.box.event_generate("<Tab>")
+    seek.assert_called_with(.85)
+    ear.box.event_generate("<Shift-Return>")
+    assert ear.index == 0
+    ear.box.event_generate("<Escape>")
+    assert viewer._ear is None
+
+
+def test_recovery_skips_live_session_and_retires_restored_copy(viewer, monkeypatch):
+    from app.dialogs import viewer_recovery as recovery
+    store = recovery.Recovery(viewer.json_path, viewer._disk_stamp)
+    store.submit(viewer.segments, (0, "draft"))
+    assert store.idle.wait(4)
+    watch = viewer._recovery
+    assert watch.ready.wait(4)
+    assert watch.store.read() is None
+    monkeypatch.setattr(recovery, "pid_alive", lambda pid: False)
+    watch.found = watch.store.read()
+    monkeypatch.setattr(recovery.messagebox, "askyesno", lambda *a, **kw: True)
+    viewer.after_cancel(watch.timer)
+    _finish_check(viewer, watch)
+    assert watch.store.idle.wait(5)
+    assert viewer._ear.draft() == (0, "draft")
+    assert watch.store.path.exists() and not store.path.exists()
+
+
+def test_ear_pauses_at_end_without_pending_timer(viewer, monkeypatch):
+    from unittest.mock import Mock
+    viewer.vlc_player = Mock()
+    viewer.vlc_player.is_playing.return_value = False
+    viewer.vlc_player.get_time.return_value = 0
+    monkeypatch.setattr(viewer, "_toggle_play", Mock())
+    viewer._correct_by_ear(0)
+    ear = viewer._ear
+    viewer.vlc_player.is_playing.return_value = True
+    viewer.vlc_player.get_time.return_value = 1050
+    ear.after_cancel(ear.timer)
+    ear.check()
+    assert ear.timer is None and viewer._toggle_play.call_count == 2

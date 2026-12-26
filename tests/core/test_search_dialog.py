@@ -56,7 +56,7 @@ def test_busy_main_queue_cannot_lose_search_completions(monkeypatch):
     dialog.master.post_to_main = lambda fn: None
     dialog.query_var.get.return_value = "hello"
     monkeypatch.setattr("core.search.reindex_all_history", lambda: 1)
-    monkeypatch.setattr("core.search.search", lambda query, limit: [])
+    monkeypatch.setattr("core.search.search", lambda query, limit, passages: [])
     dialog._reindex()
     callbacks.pop(0)()
     dialog._reindex_btn.state.assert_called_with(["!disabled"])
@@ -453,12 +453,24 @@ def test_a_cut_list_says_that_there_is_more(monkeypatch, found, rows, line):
     dialog.query_var.get.return_value = "hello"
     hits = [SimpleNamespace(json_path=f"C:/t/{n}.json", start_seconds=n, text="hello", segment_index=n)
             for n in range(found)]
-    monkeypatch.setattr("core.search.search", lambda query, limit: hits[:limit])
+    monkeypatch.setattr("core.search.search", lambda query, limit, passages: hits[:limit] if passages else [])
     monkeypatch.setattr("app.dialogs.search_dialog.script_fonts.tree_row_tags", lambda *_a: ())
     dialog._run_search()
     callbacks.pop(0)()
     dialog.status_var.set.assert_called_with(line)
     assert len(dialog._hits) == dialog.tree.insert.call_count == rows
+
+
+def test_partial_matches_are_identified(monkeypatch):
+    from core.search import SearchHit
+
+    dialog, _ = _search_with_callbacks(monkeypatch)
+    dialog.query_var.get.return_value = "where was the bridge closed?"
+    monkeypatch.setattr("app.dialogs.search_dialog.script_fonts.tree_row_tags", lambda *_a: ())
+    dialog._finish_search([SearchHit("file.json", 12, "bridge closed", 2.0, passage=True)], None, 1)
+    assert "partial matches" in dialog.tree.heading.call_args.kwargs["text"]
+    dialog._finish_search([SearchHit("file.json", 12, "bridge closed", 1.0)], None, 1)
+    assert dialog.tree.heading.call_args.kwargs["text"] == "Match"
 
 
 def test_the_mark_of_a_cut_list_is_there_in_every_language():

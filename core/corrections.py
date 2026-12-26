@@ -1,7 +1,8 @@
 """The user's own corrections, applied to every new transcript.
 
-The list is one ``config.json`` string (``corrections``), one ``wrong = right`` per line,
-written by Find & Replace in the transcript viewer and by the Advanced window.
+The list is one ``config.json`` string (``corrections``), one ``wrong = right`` per line.
+Viewer suggestions use ``wrong ⟹ right`` for stricter whole-run boundaries. Older
+versions ignore those lines rather than applying them inside compounds.
 ``core.transcriber`` applies it to the finished segments, whatever engine made them,
 before any output file is written. Pure Python, no Tk.
 
@@ -44,6 +45,7 @@ _IGNORED = frozenset("\u0640\u00ad\u200b\u200e\u200f\u061c\ufeff")
 # Arabic it makes a different word ("on" / the name Ali).
 _SAME_LETTER = {"\u0643": "\u06a9", "\u064a": "\u06cc"}
 _HYPHENS = frozenset("-\u2010\u2011\u05be")  # the last one is the Hebrew maqaf
+_WHOLE_SEPARATOR = " ⟹ "
 _SEPARATOR = re.compile(r"(?:^|\s)[=\uff1d](?:\s|$)")
 
 
@@ -163,6 +165,7 @@ class _Rule(NamedTuple):
     half_spaces: frozenset[int]
     right_units: tuple[str, ...]
     spelling_only: bool  # both sides are the same letters: only the exact spelling matches
+    whole_run: bool = False
 
 
 def _clean(text: str) -> str:
@@ -199,11 +202,18 @@ class Parsed(NamedTuple):
 
 
 def _split_line(line: str) -> tuple[str, str]:
+    if _whole_rule(line):
+        wrong, _, right = line.partition(_WHOLE_SEPARATOR)
+        return wrong, right
     match = _SEPARATOR.search(line)
     if match:
         return line[:match.start()], line[match.end():]
     wrong, _sep, right = line.replace("\uff1d", "=").partition("=")
     return wrong, right
+
+
+def _whole_rule(line: str) -> bool:
+    return _WHOLE_SEPARATOR in line and "=" not in line and "＝" not in line
 
 
 def _lines(text: object) -> list[str]:
@@ -223,6 +233,8 @@ def parse(text: object) -> Parsed:
             refused.append(line)
             continue
         key, rule = made
+        if _whole_rule(line):
+            rule = rule._replace(whole_run=True)
         same = [old for old in rules.by_key.get(key, []) if old.wrong != rule.wrong]
         rules.by_key[key] = [rule, *same]
     for key in rules.by_key:
@@ -234,7 +246,7 @@ def parse(text: object) -> Parsed:
     return Parsed(rules, refused)
 
 
-def add_rule(text: object, wrong: str, right: str) -> str | None:
+def add_rule(text: object, wrong: str, right: str, *, whole_run: bool = False) -> str | None:
     """*text* with one more rule; None when the rule cannot be kept.
 
     An older line for the same wrong spelling is replaced, and so is the exact opposite of
@@ -242,7 +254,7 @@ def add_rule(text: object, wrong: str, right: str) -> str | None:
     one that holds no usable rule, stays as it was.
     """
     wrong, right = _clean(wrong), _clean(right)
-    line = f"{wrong} = {right}"
+    line = wrong + (_WHOLE_SEPARATOR if whole_run else " = ") + right
     if _make_rule(wrong, right) is None or _split_line(line) != (wrong, right):
         return None
     kept = []
@@ -253,7 +265,7 @@ def add_rule(text: object, wrong: str, right: str) -> str | None:
     return "\n".join([*kept, line])
 
 
-def remember(live: dict[str, Any], spellings: Iterable[str], right: str) -> list[str]:
+def remember(live: dict[str, Any], spellings: Iterable[str], right: str, *, whole_run: bool = False) -> list[str]:
     """Add "spelling = right" rules to config.json and to the running app's *live* config.
 
     Returns the lines that were added. The file is changed in one transaction, so rules
@@ -267,7 +279,7 @@ def remember(live: dict[str, Any], spellings: Iterable[str], right: str) -> list
         text = settings.get(CONFIG_KEY)
         text = text if isinstance(text, str) else ""
         for wrong in spellings:
-            longer = add_rule(text, wrong, right)
+            longer = add_rule(text, wrong, right, whole_run=whole_run)
             if longer is not None:
                 text = longer
                 added.append(longer.rsplit("\n", 1)[-1])
@@ -318,6 +330,19 @@ def _corrected_span(units: tuple[str, ...], at: int, key: tuple[str, ...], rule:
     return 0
 
 
+def internal_joiner(units: tuple[str, ...], index: int) -> bool:
+    """An apostrophe or hyphen between word characters belongs to the spelling."""
+    return (0 < index < len(units) - 1 and (units[index] in _HYPHENS or units[index] in ("'", "’"))
+            and _is_word(units[index - 1]) and _is_word(units[index + 1]))
+
+
+def _whole_run(units: tuple[str, ...], at: int, end: int) -> bool:
+    # Viewer proposals have no per-occurrence review. Even in unsegmented
+    # scripts, require a visible boundary on both sides of each replacement.
+    return all(not _is_word(units[i]) and not internal_joiner(units, i)
+               for i in (at - 1, end) if 0 <= i < len(units))
+
+
 def find_edits(text: str, rules: Rules) -> list[Edit]:
     """The ``(start, end, replacement)`` spans of *text* to change, in order."""
     edits: list[Edit] = []
@@ -337,7 +362,8 @@ def find_edits(text: str, rules: Rules) -> list[Edit]:
             original = text[begin:end]
             inside = frozenset(n - at for n in folded.half_spaces if at < n < at + length)
             exact_first = sorted(candidates, key=lambda rule: rule.wrong != original)
-            rule = next((r for r in exact_first if _accepts(r, original, inside)), None)
+            rule = next((r for r in exact_first if _accepts(r, original, inside)
+                         and (not r.whole_run or _whole_run(units, at, at + length))), None)
             if rule is None:
                 continue
             step = length

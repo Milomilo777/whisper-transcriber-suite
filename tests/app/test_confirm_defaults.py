@@ -18,6 +18,7 @@ APP = pathlib.Path(__file__).resolve().parents[2] / "app"
 # "Yes" (or the dialog's first button) stops, discards, overwrites or quits: the safe answer
 # must be the default. The value is what ``default=`` has to be.
 DESTRUCTIVE = {
+    ("app/dialogs/viewer_ear.py", "'Unsaved transcript edits'"): "no",  # discard the typing
     ("app/app.py", "title"): "no",                    # switch engine; exit with queued tasks
     ("app/app.py", "'Cancel transcription?'"): "no",
     ("app/app.py", "'Cancel download?'"): "no",
@@ -39,11 +40,13 @@ DESTRUCTIVE = {
 
 # "Yes" is the helpful, harmless answer (open, save, download, show, continue).
 HARMLESS = {
+    ("app/dialogs/viewer_recovery.py", "'Unsaved transcript edits'"),  # restore as one edit
     ("app/app.py", "'Convert transcript'"),
     ("app/app.py", "'Open transcript'"),
     ("app/app.py", "'Offline mode is on'"),
     ("app/app.py", "'{feature} needs a download'"),
     ("app/app.py", "'Resume interrupted transcriptions?'"),
+    ("app/app.py", "'Resume unfinished work?'"),
     ("app/app.py", "'Resume'"),                                # Yes = go on with the saved part; No keeps it
     ("app/app.py", "'Whisper model required'"),
     ("app/app.py", "'Check for updates'"),

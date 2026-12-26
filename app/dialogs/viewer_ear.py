@@ -1,0 +1,344 @@
+"""Keyboard correction in the viewer's transcript pane."""
+from __future__ import annotations
+
+import sys
+import tkinter as tk
+from tkinter import messagebox, ttk
+from typing import Any
+
+from app import shortcuts
+from app.i18n import _
+from app.theme import script_fonts
+from app.widgets.notice import notify
+from app.widgets.reading_text import EditView
+from app.widgets.tooltip import bind_tooltip
+
+
+def composing(box: tk.Text) -> bool:
+    """Tk normally consumes IME Return. Check Windows composition buffers as well."""
+    if sys.platform != "win32":
+        return False
+    import ctypes
+    from ctypes import wintypes
+
+    imm = ctypes.WinDLL("imm32")
+    imm.ImmGetContext.argtypes = [wintypes.HWND]
+    imm.ImmGetContext.restype = wintypes.HANDLE
+    imm.ImmReleaseContext.argtypes = [wintypes.HWND, wintypes.HANDLE]
+    imm.ImmGetCompositionStringW.argtypes = [
+        wintypes.HANDLE, wintypes.DWORD, wintypes.LPVOID, wintypes.DWORD,
+    ]
+    hwnd = box.winfo_id()
+    context = imm.ImmGetContext(hwnd)
+    if not context:
+        return False
+    try:
+        return imm.ImmGetCompositionStringW(context, 8, None, 0) > 0  # GCS_COMPSTR
+    finally:
+        imm.ImmReleaseContext(hwnd, context)
+
+
+def bounds(lines: list[dict[str, Any]], index: int) -> tuple[float, float] | None:
+    from app.dialogs.transcript_viewer import _cue_seek_seconds, _seg_float
+
+    start = _cue_seek_seconds(lines[index])
+    end = _seg_float(lines[index], "end")
+    if start is None or end <= start:
+        return None
+    following = _cue_seek_seconds(lines[index + 1]) if index + 1 < len(lines) else None
+    limit = end + .15
+    if following is not None and following >= end:
+        limit = min(limit, following + .05)
+    return max(0, start - .15), limit
+
+
+class Ear(ttk.Frame):
+    timer: str | None = None
+    committing = False
+    asking = False
+    preedit = False
+
+    def __init__(self, viewer: Any, index: int, typing: str | None = None):
+        super().__init__(viewer.tree.master)
+        self.viewer = v = viewer
+        v._ear = self
+        v._cue_drafts.add(self)
+        v._show_cue_list()
+        v._line_text.grid_remove()
+        self.grid(row=7, column=0, columnspan=2, sticky="ew")
+        buttons = ttk.Frame(self)
+        buttons.pack(fill="x")
+        self.counter = ttk.Label(buttons)
+        self.counter.pack(side="left")
+        pause_key = "Command-Return" if sys.platform == "darwin" else "Ctrl+Space"
+        for name, command, help_text in (
+            (_("Close"), self.close, "Esc"),
+            (_("Next"), lambda: self.step(1), "Enter"),
+            (_("Back"), lambda: self.step(-1), "Shift+Enter"),
+            (_("Pause"), self.toggle, pause_key),
+            (_("Play again"), self.replay, "Tab"),
+        ):
+            button = ttk.Button(buttons, text=name, width=-1, command=command)
+            button.pack(side="right", padx=2)
+            bind_tooltip(button, help_text)
+        self.box = box = tk.Text(self, height=3, width=1, wrap="word", undo=True)
+        script_fonts.use_text_font(box)
+        box.pack(fill="x")
+        self.view = EditView(box)
+        ttk.Label(self, text=_("Enter: next line · Tab: play again · Esc: close")).pack(anchor="w")
+        box.bind("<<StartComposition>>", lambda e: setattr(self, "preedit", True))
+        box.bind("<<EndComposition>>", lambda e: setattr(self, "preedit", False))
+        box.bind("<Return>", lambda e: self.enter(e, 1))
+        box.bind("<Shift-Return>", lambda e: self.enter(e, -1))
+        box.bind("<Tab>", lambda e: self.replay())
+        box.bind("<Escape>", lambda e: self.close())
+        box.bind("<Command-Return>" if sys.platform == "darwin" else "<Control-space>",
+                 lambda e: self.toggle())
+        for key, operation in (("z", box.edit_undo), ("y", box.edit_redo)):
+            shortcuts.bind_shortcut(box, key, lambda op=operation: self.undo_typing(op))
+        self.show(index, typing)
+
+    @staticmethod
+    def undo_typing(operation: Any) -> str:
+        try:
+            operation()
+        except tk.TclError:
+            pass
+        return "break"
+
+    def enter(self, event: tk.Event, delta: int) -> str:
+        if self.preedit or event.char not in ("", "\r", "\n") or composing(self.box):
+            return "break"
+        return self.step(delta)
+
+    def show(self, index: int, typing: str | None = None, *, follow: bool = False) -> None:
+        from app.dialogs.transcript_viewer import _seg_text
+
+        v = self.viewer
+        self.index = index
+        self.anchor = v.segments[index]
+        self.original = _seg_text(self.anchor, subtitle=True)
+        self.box.delete("1.0", "end")
+        self.box.insert("1.0", self.original if typing is None else typing)
+        self.box.edit_reset()
+        self.counter.configure(text=f"{index + 1} / {len(v.segments)}")
+        if follow:
+            return  # A single click only moves the playhead. Leave keyboard focus in the list.
+        self.box.focus_set()
+        item = str(index)
+        if v.tree.exists(item):
+            v._reselected = item
+            v.tree.focus(item)
+            v.tree.selection_set(item)
+            v.tree.see(item)
+        if typing is None:
+            self.replay()
+
+    def refresh_row(self) -> None:
+        """Only a text replacement, with no search filter. Times, speaker and mark stay put."""
+        from app.dialogs.transcript_viewer import _cue_row_text, _seg_text
+
+        v, index = self.viewer, self.index
+        item = str(index)
+        tags = v._tags_for(index)
+        if index in v._flagged_indices:
+            v._flagged_indices.remove(index)
+        if any(t in tags for t in ("suspect", "ts_warn", "conf_low", "conf_med")):
+            from bisect import insort
+            insort(v._flagged_indices, index)
+        if v._active_segment_idx == index:
+            tags = ("active",) + tags
+        v.tree.item(item, tags=tags)
+        v.tree.set(item, "text", _cue_row_text(_seg_text(v.segments[index])))
+        v._cut_rows.discard(index)
+        v._cut_visible_rows()
+        v._flag_item = ""
+        v._hover_y = None
+        v._next_flag_btn.state(["!disabled" if v._flagged_indices else "disabled"])
+        v._refresh_caption()
+        if len(v.segments) >= 1000 and not v._qc_tree.winfo_ismapped():
+            # Rebuild before the panel or a cue suggestion is next used.
+            v._qc_pending = True
+        else:
+            v._refresh_quality()
+        v._show_line_text(item)
+
+    def changed(self) -> None:
+        if self.committing:
+            return
+        lines = self.viewer.segments
+        for index, cue in enumerate(lines):
+            if cue is self.anchor:
+                self.index = index
+                self.counter.configure(text=f"{index + 1} / {len(lines)}")
+                return
+        self.stop()
+        if not self.has_changes():
+            if lines:
+                self.show(min(self.index, len(lines)-1))
+            else:
+                self.close()
+
+    def current(self) -> bool:
+        lines = self.viewer.segments
+        return self.index < len(lines) and lines[self.index] is self.anchor
+
+    def has_changes(self) -> bool:
+        return self.box.get("1.0", "end-1c") != self.original
+
+    def draft(self) -> tuple[int, str] | None:
+        if self.has_changes() and self.current():
+            return self.index, self.box.get("1.0", "end-1c")
+        return None
+
+    def commit(self) -> bool:
+        v = self.viewer
+        if not self.current():
+            notify(v, _("This line changed. Copy your correction before closing."), "warning")
+            return False
+        text = self.box.get("1.0", "end-1c")
+        if not text.strip() and self.has_changes():
+            notify(v, _("Enter some text first."), "warning")
+            return False
+        self.committing = True
+        try:
+            if not v._commit_cue_text(self.index, text):
+                return False
+        finally:
+            self.committing = False
+        self.original = text
+        self.anchor = v.segments[self.index]
+        return True
+
+    def resolve(self) -> bool:
+        """Keep, drop or cancel before another editor or line takes this one's place."""
+        if self.asking:
+            return False
+        if not self.has_changes():
+            return True
+        self.asking = True
+        try:
+            answer = messagebox.askyesnocancel(
+                _("Unsaved transcript edits"),
+                _("Keep your correction to line {n}?\n\n"
+                  "Yes: keep it in the transcript.\nNo: discard it.\nCancel: continue editing.",
+                  n=self.index + 1),
+                parent=self.viewer, default="cancel",
+            )
+        finally:
+            self.asking = False
+        if answer is None or (answer and not self.commit()):
+            self.box.focus_set()
+            return False
+        return True
+
+    def follow(self, index: int) -> bool:
+        """Move with the selected line without implicitly playing it."""
+        if self.index == index:
+            return True
+        if not self.resolve():
+            v = self.viewer
+            item = str(self.index)
+            if v.tree.exists(item):
+                v._reselected = item
+                v.tree.focus(item)
+                v.tree.selection_set(item)
+                v.tree.see(item)
+            else:
+                v.tree.focus("")
+                v.tree.selection_set(())
+            return False
+        self.stop()
+        self.show(index, follow=True)
+        return True
+
+    def leave(self, seconds: float | None = None) -> bool:
+        """Let the transport move within the current cue without ending the edit."""
+        if seconds is not None and self.current():
+            from app.dialogs.transcript_viewer import _seg_float
+
+            if _seg_float(self.anchor, "start") <= seconds < _seg_float(self.anchor, "end"):
+                return True
+        if not self.resolve():
+            return False
+        self.finish()
+        return True
+
+    def step(self, delta: int) -> str:
+        v = self.viewer
+        if not self.commit():
+            return "break"
+        targets = v.filtered_indices if delta > 0 else reversed(v.filtered_indices)
+        target = next((i for i in targets if (i-self.index)*delta > 0), None)
+        if target is None:
+            self.close()
+        else:
+            self.show(target)
+        return "break"
+
+    def stop(self) -> None:
+        if self.timer:
+            self.after_cancel(self.timer)
+            self.timer = None
+        v = self.viewer
+        if v.vlc_player and v.vlc_player.is_playing():
+            v._toggle_play()
+
+    def replay(self) -> str:
+        v = self.viewer
+        self.box.focus_set()
+        self.stop()
+        span = bounds(v.segments, self.index) if self.current() else None
+        if span and v.vlc_player and not v._vlc_bind_pending:
+            v._seek_to(span[0])
+            v._toggle_play()
+            self.timer = self.after(40, self.check)
+        return "break"
+
+    def toggle(self) -> str:
+        v = self.viewer
+        self.box.focus_set()
+        if self.current() and v.vlc_player:
+            if v.vlc_player.is_playing():
+                self.stop()
+            elif v._player_state() == "Paused":
+                v._toggle_play()
+                self.timer = self.after(40, self.check)
+            else:
+                self.replay()
+        return "break"
+
+    def check(self) -> None:
+        self.timer = None
+        v = self.viewer
+        if not v.vlc_player or v._closing or not self.current():
+            return
+        span = bounds(v.segments, self.index)
+        if span and v._playhead_ms() >= round(span[1]*1000):
+            self.stop()
+        elif v._player_state() not in ("Ended", "Error"):
+            self.timer = self.after(40, self.check)
+
+    def close(self) -> str:
+        if self.has_changes() and not messagebox.askyesno(
+            _("Unsaved transcript edits"), _("Discard the typing in this line?"), parent=self.viewer, default="no",
+        ):
+            self.box.focus_set()
+            return "break"
+        self.finish()
+        return "break"
+
+    def finish(self) -> None:
+        self.stop()
+        v = self.viewer
+        if not v._reading_enabled.get():
+            v._line_text.grid()
+            v.tree.focus_set()
+        else:
+            v._reading_text.focus_set()
+        self.destroy()
+
+    def destroy(self) -> None:
+        self.viewer._cue_drafts.discard(self)
+        self.viewer._ear = None
+        super().destroy()

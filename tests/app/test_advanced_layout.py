@@ -62,7 +62,7 @@ def test_a_group_with_something_in_use_opens_by_itself(make_dialog) -> None:  # 
 @pytest.mark.parametrize(("words", "label"), [
     ("skip silent", "Skip silent parts"),
     ("vad", "Skip silent parts"),  # the technical name, from the help text
-    ("demucs", "Separate voices from music first (slow)"),
+    ("voices", "Separate voices from music first (slow)"),
     ("sponsorblock", "Cut out of downloaded videos:"),
     ("RECOGNIZING", "Names and unusual words"),
     ("theme", "Theme:"),
