@@ -47,6 +47,28 @@ def test_offset_gap_and_no_overwrite(tmp_path, monkeypatch):
         assert data[round((start + .05) * 16000)] == 13000
 
 
+@pytest.mark.parametrize("locked", [0, 1, None])
+def test_unknown_peer_cannot_cast_a_single_vote(tmp_path, monkeypatch, locked):
+    paths, clocks = pair(tmp_path, monkeypatch)
+    Path(clocks[1]).write_bytes(_RECORD.pack(0., 0, 48000, 48000, True)
+                                + _RECORD.pack(6.7, 48000, 48000, 48000, True))
+    if locked is not None:
+        original = Path.open
+
+        def sharing_violation(path, *args, **kwargs):
+            if path == Path(clocks[locked]):
+                raise PermissionError("sharing violation")
+            return original(path, *args, **kwargs)
+
+        monkeypatch.setattr(Path, "open", sharing_violation)
+    times, missing = live_mix.separate_marks(paths, clocks, {}, [.15, 6.85])
+    assert .15 in missing
+    if locked is None:
+        assert times[1] == pytest.approx([1.15])
+    else:
+        assert missing == [.15, 6.85] and times == [[], []]
+
+
 @pytest.mark.parametrize("damage", ["partial", "missing-tail", "nan", "length", "repeated-time"])
 def test_invalid_pair_falls_back(tmp_path, monkeypatch, damage):
     paths, clocks = pair(tmp_path, monkeypatch)
