@@ -190,6 +190,7 @@ class CaptionWindow:
         self._fonts: dict[tuple[str, int], tkfont.Font] = {}
         self._redraw_id = self._bar_id = ""
         self._drag: tuple[str, int, int, Rect] | None = None
+        self.escape_pending = False
         self.font_size = parse_font_size(config.get(FONT_SIZE_KEY))
 
         self.window = window = tk.Toplevel(parent, background=tokens.CAPTION_BG)
@@ -357,6 +358,10 @@ class CaptionWindow:
 
     def _zone(self, event: tk.Event[Any]) -> str:
         edge = self._px(_EDGE)
+        if sys.platform == "darwin":
+            # Aqua can consume presses along the outer border. Leave a
+            # reachable strip in Tk coordinates even at small UI scales.
+            edge = max(edge, 14)
         width, height = self.canvas.winfo_width(), self.canvas.winfo_height()
         vertical = "n" if event.y < edge else "s" if event.y >= height - edge else ""
         return vertical + ("w" if event.x < edge else "e" if event.x >= width - edge else "")
@@ -367,6 +372,7 @@ class CaptionWindow:
 
     def _press(self, event: tk.Event[Any]) -> None:
         self._drag = (self._zone(event), event.x_root, event.y_root, self.rect())
+        self.escape_pending = sys.platform == "darwin"
         if sys.platform != "darwin":
             self.canvas.focus_force()  # the person chose this window: Escape and Tab work now
 

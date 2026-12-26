@@ -2826,6 +2826,22 @@ def _open_captions(app: Any) -> None:
         app.live_text.winfo_toplevel(), app.app_config, read_lines=lambda: app.live_lines, read_hint=hint,
         read_language=lambda: _selected_language_code(app), on_close=closed,
     )
+    if sys.platform == "darwin" and not getattr(app, "_caption_mouse_bound", False):
+        # Aqua sometimes routes the end of a quick drag to the main window.
+        # Bind once for the lifetime of that window, never retain a closed caption.
+        def finish_drag(event: tk.Event[Any]) -> None:
+            if (current := app._live_captions) is not None and current._drag is not None:
+                current._release(event)
+                current._give_back()
+
+        def main_press(_event: tk.Event[Any]) -> None:
+            if (current := app._live_captions) is not None and current._drag is None:
+                current.escape_pending = False
+
+        root = app.live_text.winfo_toplevel()
+        root.bind("<ButtonRelease-1>", finish_drag, add="+")
+        root.bind("<ButtonPress-1>", main_press, add="+")
+        app._caption_mouse_bound = True
 
 
 def _refresh_captions(app: Any) -> None:

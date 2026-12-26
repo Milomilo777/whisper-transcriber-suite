@@ -17,7 +17,7 @@ system, please [open an issue](https://github.com/Milomilo777/whisper-transcribe
 In the directory containing the image:
 
 ```bash
-image=(./WhisperTranscriberSuite-v*-linux-x86_64.AppImage)
+image=(./WhisperTranscriberSuite-v*-x86_64.AppImage)
 chmod +x "${image[0]}"
 "${image[0]}"
 "${image[0]}" transcribe "/path/to/recording.mp4" --model tiny --formats txt srt
@@ -103,7 +103,9 @@ and checks subtitle pixels after encoding. On the runner, it installs VLC
 after packaging and checks that the sample's playback clock advances.
 Tracebacks and ERROR records in the desktop and worker logs fail the build. Inspect `linux-diagnostics` for
 logs, screenshots, file size and per-file glibc requirements. The
-`linux-x86_64` artifact requires successful checks; unzip it to get the image. The workflow creates no release.
+`linux-x86_64` artifact requires successful checks. Unzip it to get the image and its matching
+`.zsync` file. Keep both together on the release for external AppImage updaters.
+The image contains AppStream metadata under `usr/share/metainfo`. The workflow creates no release.
 Before shipping, attach the matching FFmpeg source (`--platform linux`) as described in
 [the release process](../../docs/RELEASE_PROCESS.md), and check the microphone, tray, RTL layout, a download and
 tool update across restarts on a real desktop.

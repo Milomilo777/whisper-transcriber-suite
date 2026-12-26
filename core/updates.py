@@ -232,6 +232,7 @@ def parse_release(text: str) -> ReleaseDetails:
         f"whispertranscribersuite-v{release_version}-macos-arm64.dmg",
         f"whispertranscribersuite-v{release_version}-macos-x64.dmg",
         f"whispertranscribersuite-v{release_version}-linux-x86_64.appimage",
+        f"whispertranscribersuite-v{release_version}-x86_64.appimage",
     }
     assets = data.get("assets")
     if isinstance(assets, list):
@@ -467,7 +468,7 @@ PORTABLE_LAUNCHER = "Run Whisper Transcriber Suite.bat"
 # Release file names (docs/BUILD.md, "Release file names").
 _ASSET_PATTERNS: dict[str, re.Pattern[str]] = {
     INSTALL_APPIMAGE: re.compile(
-        r"^WhisperTranscriberSuite-v[0-9]+(?:\.[0-9]+){2}-linux-x86_64\.AppImage\Z"
+        r"^WhisperTranscriberSuite-v[0-9]+(?:\.[0-9]+){2}-(?:linux-)?x86_64\.AppImage\Z"
     ),
     INSTALL_WINDOWS_INSTALLER: re.compile(r"installer.*windows.*\.exe$", re.IGNORECASE),
     INSTALL_WINDOWS_PORTABLE: re.compile(r"portable.*windows.*\.zip$", re.IGNORECASE),

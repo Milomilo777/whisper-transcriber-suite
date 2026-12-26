@@ -23,6 +23,7 @@ ASSET = re.compile(
     r"WhisperTranscriberSuite-(?:Installer-Windows-v\d+\.\d+\.\d+\.exe|"
     r"Portable-Windows-v\d+\.\d+\.\d+\.zip|"
     r"v\d+\.\d+\.\d+-(?:macOS-(?:arm64|x64)\.dmg|linux-x86_64\.AppImage|"
+    r"x86_64\.AppImage(?:\.zsync)?|"
     r"source-ffmpeg-(?:[\d.]+\.tar\.xz|[\d.]+-\d+-g[0-9a-f]{10}\.tar\.gz)))"
 )
 
@@ -46,7 +47,7 @@ def check_release_notes(notes: str, *, allow_draft: bool = False) -> None:
 
 
 def check_release_assets(assets: list[str]) -> None:
-    """Allow shipping packages and the GPL source archive, with no sidecars/globs."""
+    """Allow shipping packages, matching Linux update data and GPL source archives."""
     assert assets, "an explicit release asset list is required"
     versions = set()
     names = []
@@ -59,6 +60,11 @@ def check_release_assets(assets: list[str]) -> None:
         versions.add(version.group(1))
         names.append(name)
     assert len(versions) == 1, "release assets must all have the same version"
+    for name in names:
+        if name.endswith(".AppImage.zsync"):
+            assert name.removesuffix(".zsync") in names, "update data needs its AppImage"
+        elif name.endswith(".AppImage") and not name.endswith("-linux-x86_64.AppImage"):
+            assert name + ".zsync" in names, "missing AppImage update data"
     if any(name.endswith(".AppImage") for name in names):
         # It bundles another FFmpeg build than Windows and macOS (platform/ffmpeg-source.json).
         assert any(name.endswith(".tar.gz") for name in names), "the AppImage needs its own FFmpeg source"
