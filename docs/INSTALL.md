@@ -25,7 +25,7 @@ and contain the same app (`X.Y.Z` is the version number).
 | **Installer** | `WhisperTranscriberSuite-Installer-Windows-vX.Y.Z.exe` | A normal installer: Program Files, Start Menu shortcut, Add/Remove Programs entry, upgrades in place. Best for most people. |
 | **Portable** | `WhisperTranscriberSuite-Portable-Windows-vX.Y.Z.zip` | Unzip anywhere and run. Nothing is installed and no admin rights are needed. |
 
-There is also a free edition for Windows in the [Microsoft Store](https://apps.microsoft.com/detail/9P2LJD875RBF). It passed Microsoft's Store certification, which covers that package only, and has fewer features: local files and live captions on the CPU, without video links, GPU acceleration, speaker labels, AI tools, LAN sharing, the API or MCP. For the full app, use the files above. Both editions can be installed on one PC. Each keeps its own settings and history.
+There is also a free edition for Windows in the [Microsoft Store](https://apps.microsoft.com/detail/9P2LJD875RBF). It passed Microsoft's Store certification, which covers that package only, and has fewer features: local files and live captions on the CPU, with downloads limited to videos selected in the app’s own video tab and without GPU acceleration, speaker labels, AI tools, LAN sharing, the API or MCP. For the full app, use the files above. Both editions can be installed on one PC. Each keeps its own settings and history.
 
 ### On a Mac
 
@@ -87,7 +87,7 @@ If the folder holds more than one version, write the full file name.
 It runs on the CPU only and has no voice cloning. It cannot install extra Python packages, so NVIDIA Parakeet, the Persian
 Nemotron model, Google Cloud Speech-to-Text and the optional word-timing refinement need the install from source.
 
-The built-in player needs VLC from your distribution's packages, on Ubuntu, Debian and Mint `sudo apt install vlc`. The Snap
+You can listen in the transcript viewer without VLC. To see the video there too, install VLC from your distribution's packages, on Ubuntu, Debian and Mint `sudo apt install vlc`. The Snap
 and Flatpak versions of VLC do not work with it. Restart the app after installing VLC. If Live finds no microphone on
 Debian 13 with KDE, run `sudo apt install pipewire-alsa`.
 
@@ -259,6 +259,128 @@ clip…**: you get the sound from the first to the last of these lines as MP3, o
 recording is a video. The small box beside **Play** changes the speed.
 Press `M` to mark an important line: the line being played, or the selected lines while playback is stopped. A
 star shows the mark, the **★** button shows only marked lines, and JSON and Markdown files keep the star.
+Choose **Export → Copy all marked lines with times** to paste your highlights into notes. This includes
+marks hidden by a search. To correct just one speaker label, right-click a line and choose **Change speaker
+on this line…**. Select one line with a speaker assigned to the whole line. The command is unavailable if
+the words have their own speaker labels.
+
+#### How do I work through a folder of recordings?
+
+Choose **Add a folder** on **Transcribe** or **Queue**. Review the count and skipped files. **Include subfolders**
+brings in nested recordings. **Skip files with a transcript** checks for existing results in History and
+transcript JSON files beside the recordings. Clear it to repeat those jobs, for example with another model.
+Check the list even if you have kept all your old work. A renamed transcript may be missed and an older
+one with the same name may belong to a different recording.
+
+Choose **Add to queue**. Folder jobs use the default soundtrack. Links inside the folder and online-only
+files are skipped. For more than 1,000 recordings, add smaller folders separately. Dropping a single folder
+with no subfolders of recordings or other choices to review can start the jobs straight away.
+
+Select a waiting transcription and choose **Do next** to put it first, or press `Alt+Up` or `Alt+Down`
+to move it one place. The order applies for this session and leaves running jobs alone. The finish time
+is an estimate based on recording lengths and the speed of similar jobs. If only some jobs have an
+estimate, allow extra time for the rest.
+
+On **Transcribe**, choose **Read along**, or double-click a running or paused transcription in **Queue**.
+You can select text or **Copy all** while the job runs. Some engines return text in batches. The draft
+can change, and after cancellation or an error it may end mid-recording. Copy what you need before closing
+the window. Use **Open transcript** for the finished result. Keep JSON output selected to edit it in the viewer.
+
+#### Can I translate subtitles myself?
+
+Choose **File → Translate subtitles…** for SRT, WebVTT or transcript JSON. You can also start from
+the open transcript. [Translate subtitles by hand](TRANSLATE_SUBTITLES.md) explains how to resume a
+draft, check copied lines and save a new subtitle file.
+
+#### How do I correct a transcript while listening?
+
+Keep the recording available. Click a line to go there or double-click to play. If VLC is unavailable,
+the built-in player plays sound only. Some recordings need a temporary audio copy before playback can
+start. Allow extra time and disk space for long files.
+
+- Select a line and choose **Correct by ear**. Type your correction, press `Tab` to hear the line again
+  and `Enter` to keep it and move on. Use `Shift+Enter` to go back, `Ctrl+Space` to pause or resume
+  (`Command+Return` on a Mac) and `Esc` to close. Clear search and the star filter to work through every line.
+- After a small spelling change, check the suggested replacement and count. **Fix them too** applies it
+  to matching lines in this transcript. Undo reverses the group. Tick **Also fix this in new transcripts**
+  only if the replacement should become a rule for future jobs.
+- Use **Save changes** regularly. The app periodically saves a recovery copy in your local data folder.
+  After a crash, reopen the same unchanged transcript to recover edits. The latest typing may be missing.
+  If you decline recovery, the app stops offering that copy. It can clear old declined copies when
+  you open the viewer after four weeks.
+
+#### Can I try a different model on a difficult passage?
+
+Finish any outstanding downloads and transcriptions, including paused jobs, and stop Live. Select up to five
+minutes of consecutive lines, right-click and choose **Read this part again…**. Choose a local Whisper
+model and the language for this passage, then press **Read again**. A new model needs a download and
+enough free memory. Compare **Current text** and **New text** against the recording, especially the first
+and last words. **Use the new text** applies the change in one step. You can undo it before saving.
+If a line shows **Nothing heard** or **Repeated text**, applying the comparison keeps the original
+line and marks it for review. Check the marked lines before saving.
+
+#### How do I find a passage across recordings?
+
+Open **File → Search transcripts...** and type words you remember. If no single line contains all the
+words, **Closest passages (partial matches)** can show nearby lines that match part of the question.
+The app shows up to three passages per transcript. Open one to check the surrounding text. Try more
+distinctive words if you cannot find a passage. A search for very common words can miss later matches.
+
+#### Can I send a transcript and sound in one file?
+
+Choose **Save shareable page** in the transcript viewer or on the **Last result** card. The file includes
+the full transcript, speaker names and chapter titles. If the recording is available, decide whether
+to tick **Put the sound into the page**. The app ticks it for you when it knows the recording length
+and estimates a page size of 17 MB or less.
+
+**Anyone with the HTML file can hear the whole soundtrack**, even if you transcribed only a short
+section or removed lines from the text. Check for private conversations before sending. The app makes
+a mono MP3 of the selected track locally. It adds about 19 MB per hour to the page, plus the transcript.
+Pages with sound can be up to 200 MB. Leave space for temporary uncompressed audio too.
+Choose a shareable filename because it supplies the page title when you include sound. If you
+used **Repair audio**, check that the repaired sound and the text still match. Large pages can use much more memory than their file size.
+Save the file to the device and open it in a browser that plays MP3. A mail preview may block playback.
+
+Clear the box to keep the sound out of the file. A linked player needs the separate recording and
+the link can reveal file and folder names. Keep the files together when you move them. You can read
+the text without the recording. If adding sound fails, choose **Save without sound**.
+
+#### What if music covers the speech?
+
+In the full edition, open **Advanced settings → Silence & noise → More options** and tick
+**Separate voices from music first (slow)**. The built-in model downloads about 30 MB on first use
+and runs locally. If Demucs is already installed the app can use it instead. Try a short passage first.
+Clear passages keep their original sound. The log shows how many seconds had music reduced.
+Separation adds time and can also remove parts of the voice. Leave it off for clear speech.
+
+#### Can listeners follow a talk on their phones?
+
+In the full edition, start **Live → Show on phones** on trusted Wi-Fi. Scan the QR code to read
+the current session, including earlier lines. Anyone on the network with the link can read them.
+The connection is unencrypted. Only text is shared. Switching tabs, closing the code window and
+**Work offline** keep sharing on. **Stop sharing**, **Clear** or exit ends access. After **Stop**,
+the link works for three minutes. Starting again during that time uses the same link for the new
+captions. Earlier text can remain visible on phones. Guest Wi-Fi may block connections.
+
+#### Can I follow speech in English during Live?
+
+With one source selected, tick **Output: English translation** before **Start**. This uses
+faster-whisper Small (about 500 MB on first download). If the input language was English, it
+changes to **Auto**. Select the spoken language when you know it. The corrections list is skipped
+and **Keep the audio** starts on. Check the recording for names, numbers and anything important.
+
+In a test of 20 sentences per language, the English captions conveyed the main point of 15 Spanish
+sentences. German and Persian fell short of that score. Other languages were not tested.
+
+#### Can I mark a moment and get a second transcript after Live?
+
+Press **F7** on the Live tab as soon as you hear something important. **★ Mark** aims about
+1.5 seconds back to allow for your reaction. Text may arrive later. Save as JSON to keep the marks.
+
+After **Stop**, choose **Save recording and make an accurate transcript**. This keeps the recording
+even if **Keep the audio** is off. The queue uses the Transcribe model and the language from Live.
+Compare the result with the live text. A mix can confuse overlapping voices. With one source,
+**Save transcript…** also offers Word, PDF, SRT and JSON. See [Live](LIVE.md) for storage and recovery.
 
 #### How do I get plain text without timestamps?
 
@@ -329,6 +451,35 @@ If **Download and transcribe** on this tab is pressed, the downloaded file is tr
 - **Instagram / Facebook / private or age-restricted videos**: pick the
   browser you are logged in with under **More options → Log-in cookies**.
   On Windows, close that browser completely if reading its cookies fails.
+
+#### Download a playlist or channel
+
+In the full edition, paste the playlist or channel link on **Download** or **Transcribe**. A link to one video still selects
+just that video, even when it includes a playlist. Search the titles or sections, check **Already
+downloaded** against your files and choose up to 200 of the 500 videos the app can show. Long lists
+of more than 100 start with nothing selected. The site may leave out videos you cannot access.
+
+Choose the folder and audio or video. Tick **Auto-transcribe after download** for a transcript.
+**Use the video’s own subtitles when available (skip the download)** saves a matching creator
+subtitle track in your transcript formats without fetching the recording. This option skips
+automatically generated captions. If there is no suitable track the ordinary download settings apply.
+Choose **Add to queue**.
+
+After three consecutive failures of the same kind, such as a sign-in request or a site limit,
+the app can pause the remaining playlist downloads. Resolve the problem, select a paused row and
+press **Resume**.
+
+#### What happens to unfinished downloads when I quit?
+
+At the next start, accept **Resume unfinished work?** to restore saved downloads from History.
+Waiting and interrupted downloads can start again. Check which groups are paused after restoring. A transfer may
+restart from the beginning. Choosing **No** dismisses the offer for those jobs, and clearing
+History also removes their recovery information.
+
+The app keeps supported page links and download choices locally. It does not save your browser
+cookies with the queue. Some links, including ones containing sign-in details, cannot be saved.
+Keep the original page addresses until you have checked the restored list. If History could not
+save a pause before closing, a download may restart.
 
 ### oTranscribe round-trip (text editing)
 

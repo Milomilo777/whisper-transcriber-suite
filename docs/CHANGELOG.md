@@ -6,9 +6,33 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 
 ### Added
 
+- **Read along** shows the draft as a recording is transcribed. You can copy text before the job finishes.
+- **Add a folder** lets you include subfolders and skip recordings that already have transcripts.
+- Move waiting transcriptions up or down, or choose **Do next** to put one first.
+- See when the transcription queue should finish, or how much time the jobs with known lengths and speeds need.
+- Choose up to 200 videos from a playlist or channel. The app marks previous downloads and can pause a batch after repeated failures.
+- Use a video's own subtitles when available to get a transcript without downloading the recording.
+- Choose whether to restore unfinished downloads when you next start the app.
+- **Search transcripts** suggests nearby lines that match parts of your question when no single line matches all the words.
+- Listen in the transcript viewer without installing VLC. Double-click a line to play it.
+- **Correct by ear** lets you replay a line, edit it and move on with the keyboard. You can recover saved corrections after a crash.
+- Fix a spelling once and apply the same correction to matching lines in the transcript.
+- Change the speaker on just one line without renaming that speaker everywhere.
+- Copy all marked lines with their times, even when a search hides some of them.
+- **Read this part again…** lets you try another model on up to five minutes of speech. Compare the two versions before changing the transcript.
+- Translate subtitles by hand beside the original. Resume your draft after moving the file and reuse unchanged lines after an edit.
+- Long subtitles split automatically when you make a subtitled video. You can also save an SRT with shorter lines or split lines in the viewer with Undo.
+- Include the whole soundtrack in a shareable transcript page. Anyone with the file can listen offline.
+- After **Live** stops, save the recording and transcribe it again with the model on **Transcribe**. A two-source recording can keep the microphone and computer labels.
+- Save a single-source Live transcript as Word, PDF, SRT or JSON.
+- Follow one Live source with rough English captions. Spanish was the only language that passed the quality check.
+- Press **F7** during Live to mark a moment, even before the words appear.
+- **Show on phones** lets nearby listeners follow Live captions through a temporary QR link on trusted Wi-Fi in the full edition.
 - A Linux AppImage for x86_64 (beta) is now attached to the 2.7.0 release. It was built on 25 December 2026 and contains the Linux fixes made up to that day.
 
 ### Changed
+
+- **Separate voices from music first** now keeps the original sound in clear passages and reports how much of the recording it cleaned.
 
 - In the Microsoft Store edition, usage statistics are now on from the start, as in the direct edition. They send job and system details and a random install id, never recordings, transcripts or file names. Switch them off with **Help → Usage statistics**; a saved "off" stays off after the update. Store edition 2.6.0 saved "off" with its other settings, so updated installs usually stay off.
 - The Microsoft Store edition also has the tab with online videos and the Download tab for them.
