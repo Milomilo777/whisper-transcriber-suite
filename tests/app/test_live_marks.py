@@ -211,3 +211,51 @@ def test_failed_mark_receipt_keeps_live_command(tmp_path, monkeypatch, caplog):
     assert task_run_options(task, dispatched=True)["checkpoint_dispatch"]["source_identity"]
     assert "Could not preserve" in caplog.text
     assert transcribe_command(task)["live_marks"] == [.7]
+
+
+@pytest.mark.parametrize("status", ["error", "cancelled", "finished"])
+@pytest.mark.parametrize("change", ["same", "new", "unknown"])
+def test_rerun_marks_belong_to_the_recording(tmp_path, status, change):
+    from app.app import App
+    from core.media_audio import repair_identity
+    from core.task import TranscriptionTask
+
+    path = tmp_path / "گفت‌وگو 中文.wav"
+    path.write_bytes(b"first")
+    old = TranscriptionTask(str(path))
+    old.status = status
+    old.live_marks = [.7, 1.2]
+    if change != "unknown":
+        old.source_identity = repair_identity(path)
+    if change == "new":
+        path.write_bytes(b"second recording")
+    app = SimpleNamespace(queue=[old], app_config={}, log=Mock(), refresh=Mock(),
+                          _run_input_check=lambda check, done: done(check()),
+                          transcription_service=SimpleNamespace(ensure_worker_ready=lambda _: True))
+    App._rerun_task(app, old)
+    fresh = app.queue[-1]
+    assert fresh is not old
+    command = transcribe_command(fresh)
+    if change == "same":
+        assert command["live_marks"] == [.7, 1.2]
+        assert fresh.live_marks is not old.live_marks
+        assert command["source_identity"] == list(old.source_identity)
+    else:
+        assert "live_marks" not in command
+
+
+@pytest.mark.parametrize("status", ["cancelled", "error"])
+def test_missing_marked_rerun_only_offers_locate_for_errors(tmp_path, status):
+    from app.app import App
+    from core.task import TranscriptionTask
+
+    old = TranscriptionTask(str(tmp_path / "missing.wav"))
+    old.status = status
+    old.live_marks = [.7]
+    old.source_identity = (100, 200, 300)
+    app = SimpleNamespace(queue=[old], app_config={}, log=Mock(), _locate_task_file=Mock(),
+                          _run_input_check=lambda check, done: done(check()))
+    App._rerun_task(app, old)
+    assert app.queue == [old]
+    assert app._locate_task_file.called is (status == "error")
+    assert app.log.called is (status != "error")
