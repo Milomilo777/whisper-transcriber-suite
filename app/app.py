@@ -50,7 +50,7 @@ from app.domain.log_line import (
     to_person,
 )
 from app.domain.task_outputs import (
-    check_output_folders_writable,
+    DiskFullDetail, check_output_folders_writable,
     is_sidecar_json,
     missing_input_file,
     output_folders_for_paths,
@@ -7192,6 +7192,7 @@ class App(tk.Tk):
             if not ok:
                 show_error(
                     self, _("Output folder not writable"),
+                    _("The disk is full.") + "\n" + folder if isinstance(detail, DiskFullDetail) else
                     _("Cannot write to {folder}. Move or copy the file to a writable folder, or check folder permissions.",
                       folder=folder),
                     detail=detail,
@@ -11419,7 +11420,20 @@ class App(tk.Tk):
 
         def discover() -> bool:
             try:
+                from core import output_receipt
+
                 rows = history.list_interrupted_transcriptions() or []
+                settled = set()
+                for row in rows:
+                    if row.get("status") == "interrupted" and row.get("file_path") and not staged(row):
+                        if paths := output_receipt.retained(row):
+                            settled.add(row["id"])
+                            try:
+                                history.mark_transcription_finished_after_exit(row["id"], paths, 0.0, 0)
+                            except Exception:
+                                logger.warning("Could not settle verified export", exc_info=True)
+                if settled:  # Recompute which earlier attempts now have a matching finished run.
+                    rows = [r for r in history.list_interrupted_transcriptions() if r["id"] not in settled]
             except Exception:  # noqa: BLE001
                 return False
             try:

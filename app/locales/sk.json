@@ -2326,6 +2326,8 @@
     "The download failed verification. Try another network or host.": "Stiahnutý súbor neprešiel overením. Skúste inú sieť alebo iný server.",
     "The NVIDIA driver is missing or too old. If this computer has an NVIDIA card, install the current driver.": "Ovládač NVIDIA chýba alebo je príliš starý. Ak má tento počítač kartu NVIDIA, nainštalujte aktuálny ovládač.",
     "No NVIDIA CUDA GPU was found.": "Nenašla sa žiadna GPU NVIDIA s podporou CUDA.",
-    "This build runs on the processor only.": "Toto zostavenie beží iba na procesore."
+    "This build runs on the processor only.": "Toto zostavenie beží iba na procesore.",
+    "The disk is full. Progress cannot be saved.": "Disk je plný. Priebeh sa nedá uložiť.",
+    "The disk is full.": "Disk je plný."
   }
 }

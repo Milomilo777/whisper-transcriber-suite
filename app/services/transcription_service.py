@@ -6,6 +6,7 @@ draining stdout into the App's queue.
 """
 from __future__ import annotations
 
+import errno
 import json
 import logging
 import math
@@ -26,7 +27,7 @@ from app import desktop_alert
 from app.domain.log_line import LogLine, about_file, for_details, for_person
 from app.domain.task_outputs import is_sidecar_json, pick_transcript_json, task_transcript_json
 from core import distribution, task_settings
-from core._errors import OUT_OF_MEMORY_NOTE, START_MEMORY_MESSAGES, kept_text_note
+from core._errors import OPEN_KEPT_TEXT, OUT_OF_MEMORY_NOTE, START_MEMORY_MESSAGES, kept_text_note
 from core._proc import WORKER_STOP_EXIT_CODE, new_session_kwargs, python_command
 from core._proc import stop_transcription_tree as kill_process_tree
 from core.speed_meter import apply_final_speed, apply_live_speed, reset_speed
@@ -55,6 +56,7 @@ def _apply_done_metadata(task: Any, event: dict[str, Any]) -> None:
     """Optional worker numbers must not prevent either completion path."""
     task.speaker_labels_failed = bool(event.get("speaker_labels_failed"))
     task.transcript_stamp = event.get("transcript_stamp")
+    task._export_proof = event.get("output_receipt")
     task.speaker_labels_missing = bool(event.get("speaker_labels_missing"))
     track = audio_ordinal(event.get("audio_track"))
     if track is not None:
@@ -210,6 +212,12 @@ def failure_reason(file_path: str, message: object) -> str:
     text = _short_message(message)
     if _worker_memory_note(text):
         return OUT_OF_MEMORY_NOTE
+    disk = rf"\[(?:Errno (?:{errno.ENOSPC}|{errno.EDQUOT})|WinError (?:112|39))\]"
+    if re.match(r"(?:All output writers failed; last error: \w+: |Some output writers failed: \w+: )?" + disk, text):
+        detail, kept, path = str(message).rpartition(" Recovery data: ")
+        if detail.endswith(OPEN_KEPT_TEXT):
+            kept = " " + OPEN_KEPT_TEXT + kept
+        return _("Not enough free disk space for this text.") + (kept + path if kept else "")
     if text in ("The selected file changed. Choose it again.", SOURCE_CHANGED,
                 "The selected recording changed. Choose it again.",
                 "The recording changed during audio preparation. Start a new transcription.",
@@ -1585,6 +1593,7 @@ class TranscriptionService:
         exit_clue: dict[str, str] = {}
         breadcrumb: dict[str, str] | None = None
         publication: tuple[str, list[str]] | None = None
+        digests: dict[str, str] = {}
         exit_lock = threading.Lock()
 
         def collect_exit_clue() -> dict[str, Any]:
@@ -1602,7 +1611,9 @@ class TranscriptionService:
                             breadcrumb = worker_exit.read(marker)
                             run = getattr(worker.get("task"), "run_id", "")
                             if run and worker.get("token") == spawn_token:
-                                publication = run, output_receipt.verified(marker, run, worker["task"].file_path)
+                                publication = run, output_receipt.verified(
+                                    marker, run, worker["task"].file_path, digests=digests,
+                                )
                         except Exception:
                             logger.debug("Could not read worker exit breadcrumb", exc_info=True)
                         try:
@@ -1614,6 +1625,7 @@ class TranscriptionService:
                     result: dict[str, Any] = dict(worker_exit.combine(breadcrumb, exit_clue, run_id))
                     if publication and publication[0] == run_id and publication[1]:
                         result["_publication"] = publication
+                        result["output_digests"] = digests
                     return result
                 except Exception:
                     return exit_clue
@@ -1930,6 +1942,9 @@ class TranscriptionService:
                 if kind == "done" or (wid not in done and event.get("outputs")):
                     done[wid] = event
             elif kind == "worker_exit":
+                proof = event.get("_publication")
+                if wid not in done and proof and proof[0] == getattr(current, "run_id", "") and proof[1]:
+                    done[wid] = {"outputs": proof[1], "output_receipt": (proof[0], event.get("output_digests"))}
                 waiting.discard(wid)
         settled = 0
         reported = False
@@ -2014,6 +2029,7 @@ class TranscriptionService:
             failed.output_paths = previous
             return False
         failed.status = "finished"
+        failed._export_proof = event.get("output_receipt")
         failed.recovery_note = (
             f"Worker reported an error after writing all outputs: {_short_message(message)}"
         )
@@ -2221,15 +2237,23 @@ class TranscriptionService:
         elapsed = (_time.time() - started) if started else 0.0
         # The same facts finish_task records: the language detected while the
         # job ran (its row started with "" for Auto), speed, device and model.
-        ok = bool(history.mark_transcription_finished_after_exit(
-            int(task.history_id), paths, elapsed, word_count,
+        fields = dict(
+            output_paths=paths, duration_seconds=elapsed, word_count=word_count,
             error=_finished_note(task),
             language=_reported_language(task),
             speed_x=float(getattr(task, "speed_x", 0.0) or 0.0),
             device=str(getattr(task, "speed_device", "") or ""),
             model=str(getattr(task, "speed_model", "") or ""),
             audio_track=audio_ordinal(getattr(task, "audio_track", None)),
-        ))
+        )
+        try:
+            ok = bool(history.mark_transcription_finished_after_exit(int(task.history_id), **fields))
+        except Exception:
+            from core import output_receipt
+
+            history.defer_finish(task.history_id, **fields)
+            output_receipt.retain(task)
+            raise
         if ok:
             original = getattr(task, "comparison_source", None)
             if original:
@@ -3242,6 +3266,7 @@ class TranscriptionService:
                             confirmed = bool(proof and proof[0] == getattr(lost, "run_id", "") and proof[1])
                             if confirmed:
                                 lost.output_paths = proof[1]
+                                lost._export_proof = proof[0], event.get("output_digests")
                             lost._found_outputs = []
                             identifiable = getattr(lost, "output_paths", None) or (
                                 getattr(app, "history", None) is not None and getattr(lost, "history_id", 0)
@@ -4281,9 +4306,7 @@ class TranscriptionService:
                             getattr(task, "task_settings", None) or {},
                         ),
                     }
-                persisted = _retry_on_lock(lambda: history.finish_transcription(
-                    task.history_id,
-                    status=terminal_status,
+                fields = dict(
                     output_paths=paths,
                     duration_seconds=float(duration),
                     language=_reported_language(task),
@@ -4305,8 +4328,19 @@ class TranscriptionService:
                     if newly_finished else "",
                     model=str(getattr(task, "speed_model", "") or "")
                     if newly_finished else "",
-                    **({"run_options": run_options} if run_options is not None else {}),
-                ))
+                )
+                try:
+                    persisted = _retry_on_lock(lambda: history.finish_transcription(
+                        task.history_id, status=terminal_status, **fields,
+                        **({"run_options": run_options} if run_options is not None else {}),
+                    ))
+                except Exception:
+                    if newly_finished and hasattr(history, "defer_finish"):
+                        from core import output_receipt
+
+                        history.defer_finish(task.history_id, **fields, audio_track=getattr(task, "audio_track", None))
+                        output_receipt.retain(task)
+                    raise
                 if not persisted:
                     # Surfaced, not swallowed: the transcript FILES are
                     # still safely on disk (the worker wrote them before

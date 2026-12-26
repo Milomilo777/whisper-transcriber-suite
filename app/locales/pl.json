@@ -2326,6 +2326,8 @@
     "The download failed verification. Try another network or host.": "Pobrany plik nie przeszedł weryfikacji. Spróbuj użyć innej sieci lub innego serwera.",
     "The NVIDIA driver is missing or too old. If this computer has an NVIDIA card, install the current driver.": "Brakuje sterownika NVIDIA lub jest on zbyt stary. Jeśli ten komputer ma kartę NVIDIA, zainstaluj aktualny sterownik.",
     "No NVIDIA CUDA GPU was found.": "Nie znaleziono GPU NVIDIA z obsługą CUDA.",
-    "This build runs on the processor only.": "Ta wersja działa tylko na procesorze."
+    "This build runs on the processor only.": "Ta wersja działa tylko na procesorze.",
+    "The disk is full. Progress cannot be saved.": "Dysk jest pełny. Nie można zapisać postępu.",
+    "The disk is full.": "Dysk jest pełny."
   }
 }

@@ -2326,6 +2326,8 @@
     "The download failed verification. Try another network or host.": "Преузета датотека није прошла проверу. Пробајте другу мрежу или други сервер.",
     "The NVIDIA driver is missing or too old. If this computer has an NVIDIA card, install the current driver.": "NVIDIA драјвер недостаје или је превише стар. Ако овај рачунар има NVIDIA картицу, инсталирајте актуелни драјвер.",
     "No NVIDIA CUDA GPU was found.": "Није пронађен NVIDIA GPU са подршком за CUDA.",
-    "This build runs on the processor only.": "Ова верзија ради само на процесору."
+    "This build runs on the processor only.": "Ова верзија ради само на процесору.",
+    "The disk is full. Progress cannot be saved.": "Диск је пун. Није могуће сачувати напредак.",
+    "The disk is full.": "Диск је пун."
   }
 }

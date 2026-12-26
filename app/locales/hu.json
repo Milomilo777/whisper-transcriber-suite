@@ -2262,6 +2262,8 @@
     "The download failed verification. Try another network or host.": "A letöltött fájl nem ment át az ellenőrzésen. Próbálkozzon másik hálózattal vagy kiszolgálóval.",
     "The NVIDIA driver is missing or too old. If this computer has an NVIDIA card, install the current driver.": "Az NVIDIA-illesztőprogram hiányzik vagy túl régi. Ha ebben a számítógépben NVIDIA-kártya van, telepítse az aktuális illesztőprogramot.",
     "No NVIDIA CUDA GPU was found.": "Nem található CUDA-képes NVIDIA GPU.",
-    "This build runs on the processor only.": "Ez a változat csak a processzoron fut."
+    "This build runs on the processor only.": "Ez a változat csak a processzoron fut.",
+    "The disk is full. Progress cannot be saved.": "Megtelt a lemez. A folyamat állása nem menthető.",
+    "The disk is full.": "Megtelt a lemez."
   }
 }

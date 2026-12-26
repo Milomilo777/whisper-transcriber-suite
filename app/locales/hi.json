@@ -2262,6 +2262,8 @@
     "The download failed verification. Try another network or host.": "डाउनलोड की गई फ़ाइल का सत्यापन विफल रहा। कोई दूसरा नेटवर्क या सर्वर आज़माएँ।",
     "The NVIDIA driver is missing or too old. If this computer has an NVIDIA card, install the current driver.": "NVIDIA ड्राइवर मौजूद नहीं है या बहुत पुराना है। अगर इस कंप्यूटर में NVIDIA कार्ड है, तो मौजूदा ड्राइवर इंस्टॉल करें।",
     "No NVIDIA CUDA GPU was found.": "CUDA वाला कोई NVIDIA GPU नहीं मिला।",
-    "This build runs on the processor only.": "यह संस्करण केवल प्रोसेसर पर चलता है।"
+    "This build runs on the processor only.": "यह संस्करण केवल प्रोसेसर पर चलता है।",
+    "The disk is full. Progress cannot be saved.": "डिस्क भर गई है। प्रगति सहेजी नहीं जा सकती।",
+    "The disk is full.": "डिस्क भर गई है।"
   }
 }

@@ -2262,6 +2262,8 @@
     "The download failed verification. Try another network or host.": "Ladattu tiedosto ei läpäissyt tarkistusta. Kokeile toista verkkoa tai palvelinta.",
     "The NVIDIA driver is missing or too old. If this computer has an NVIDIA card, install the current driver.": "NVIDIA-ajuri puuttuu tai on liian vanha. Jos tässä tietokoneessa on NVIDIA-kortti, asenna nykyinen ajuri.",
     "No NVIDIA CUDA GPU was found.": "CUDA-yhteensopivaa NVIDIA-GPU:ta ei löytynyt.",
-    "This build runs on the processor only.": "Tämä versio toimii vain suorittimella."
+    "This build runs on the processor only.": "Tämä versio toimii vain suorittimella.",
+    "The disk is full. Progress cannot be saved.": "Levy on täynnä. Edistymistä ei voi tallentaa.",
+    "The disk is full.": "Levy on täynnä."
   }
 }

@@ -2326,6 +2326,8 @@
     "The download failed verification. Try another network or host.": "Lejupielādētais fails neizturēja pārbaudi. Izmēģiniet citu tīklu vai serveri.",
     "The NVIDIA driver is missing or too old. If this computer has an NVIDIA card, install the current driver.": "NVIDIA draivera nav vai tas ir pārāk vecs. Ja šajā datorā ir NVIDIA karte, instalējiet jaunāko draiveri.",
     "No NVIDIA CUDA GPU was found.": "Nav atrasts NVIDIA GPU ar CUDA.",
-    "This build runs on the processor only.": "Šī versija darbojas tikai procesorā."
+    "This build runs on the processor only.": "Šī versija darbojas tikai procesorā.",
+    "The disk is full. Progress cannot be saved.": "Disks ir pilns. Progresu nevar saglabāt.",
+    "The disk is full.": "Disks ir pilns."
   }
 }

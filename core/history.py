@@ -418,6 +418,7 @@ class HistoryDB:
         # semantics across every instance in this process, not just
         # this connection.
         self._write_lock = _WRITE_LOCK
+        self._pending_finishes: dict[int, dict[str, Any]] = {}
         # Open lock file while this object holds the app-instance lock
         # (see claim_instance_lock); None otherwise.
         self._instance_lock: Any = None
@@ -735,7 +736,27 @@ class HistoryDB:
         self._conn.row_factory = sqlite3.Row
         self._setup_pragmas()
 
+    def defer_finish(self, row_id: int, **fields: Any) -> None:
+        with self._write_lock:
+            self._pending_finishes[row_id] = fields
+
+    def _retry_finishes(self) -> None:
+        # Detach before retrying: each retry itself commits a transaction.
+        with self._write_lock:
+            pending, self._pending_finishes = self._pending_finishes, {}
+        failed = {}
+        for row_id, fields in pending.items():
+            try:
+                self.mark_transcription_finished_after_exit(row_id, **fields)
+            except Exception:
+                failed[row_id] = fields
+                logger.warning("History finish still pending for row %s", row_id, exc_info=True)
+        with self._write_lock:
+            self._pending_finishes.update(failed)
+
     def close(self) -> None:
+        if self._pending_finishes:
+            self._retry_finishes()
         # Every write path serialises on _write_lock; closing without it
         # can tear down the shared connection while a worker thread is
         # between execute() and commit() inside _txn(), losing a
@@ -832,6 +853,8 @@ class HistoryDB:
         except sqlite3.Error as e:
             logger.error("history.db transaction failed: %s", e)
             raise
+        if self._pending_finishes:
+            self._retry_finishes()
 
     def _register_writer(self, conn: sqlite3.Connection) -> None:
         """Register even non-GUI writers before their running rows become visible."""

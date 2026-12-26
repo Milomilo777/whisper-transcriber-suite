@@ -5,10 +5,13 @@ exist. Each test states its scenario in the docstring.
 """
 from __future__ import annotations
 
+import hashlib
 import queue
 import sqlite3
 import time
 from types import SimpleNamespace
+
+import pytest
 
 import app.services.transcription_service as ts
 from app.services.transcription_service import TranscriptionService
@@ -382,3 +385,127 @@ def test_watchdog_checks_publication_off_event_thread():
     svc._expire_dead_workers(svc.DEAD_WORKER_GRACE_S + 1)
     assert app.worker_events.get(timeout=5)["event"] == "worker_exit"
     assert len(checks) == 1 and checks[0] != caller
+
+
+@pytest.mark.parametrize("recover", [
+    "write", "exit", "restart", "temp-full", "shutdown", "lost-done", "stale", "template", "earlier",
+    "changed", "missing", "foreign", "no-proof", "damaged", "tampered", "queued", "partial",
+])
+def test_finished_during_full_history(tmp_path, monkeypatch, recover):
+    from app import app as ui
+    from core import output_receipt, transcriber, worker as engine, worker_exit
+    from core.task import task_run_options
+
+    app, hist = _app(tmp_path, _Calls())
+    app.note_finished_language = lambda task: None
+    app._launch_download_ids = []
+    media = tmp_path / "می‌خوانم.wav"
+    media.write_bytes(b"audio")
+    task = TranscriptionTask(str(media))
+    if recover == "earlier":
+        old = TranscriptionTask(task.file_path)
+        hist.insert_transcription(task.file_path, run_options=task_run_options(old, dispatched=True))
+    task.history_id = hist.insert_transcription(task.file_path, run_options=task_run_options(task, dispatched=True))
+    task.status = "running"
+    task.task_id = "h1"
+    task.start_time = time.time()
+    out = media.with_suffix(".srt")
+    if recover == "template":
+        out = tmp_path / "字幕" / out.name
+        out.parent.mkdir()
+    out.write_text("録音", encoding="utf-8")
+    marker = tmp_path / "exit.json"
+    monkeypatch.setenv(worker_exit.EXIT_FILE_ENV, str(marker))
+    if recover != "no-proof":
+        output_receipt.record("other" if recover == "foreign" else task.run_id, task.file_path,
+                              [str(out)], {str(out): hashlib.sha256(out.read_bytes()).digest()})
+    worker = _worker(1, "tok1", task)
+    app.workers.append(worker)
+    event = _done_event(task, out)
+    if recover in ("temp-full", "damaged", "shutdown", "template"):
+        marker.with_name("publication.json").unlink()
+    if recover != "no-proof":
+        written = transcriber._WrittenOutputs()
+        written.append(str(out))
+        written.digests[str(out)] = hashlib.sha256(out.read_bytes()).digest()
+        if recover == "partial":
+            written.failure = OSError(28, "incomplete")
+        task.output_paths = written
+        monkeypatch.setattr(engine, "emit", lambda kind, **fields: event.update(fields))
+        engine._emit_done(task, task.file_path, task.task_id)
+        if recover == "foreign":
+            event["output_receipt"][0] = "other"
+    if recover in ("lost-done", "stale"):
+        digests = {}
+        paths = output_receipt.verified(marker, task.run_id, task.file_path, digests=digests)
+        owner = "previous" if recover == "stale" else task.run_id
+        event = dict(event="worker_exit", _worker_id=1, _publication=(owner, paths), output_digests=digests)
+        task.output_paths = []
+    app.worker_events.put(event)
+    hist._conn.execute("PRAGMA query_only=ON")
+    if recover in ("shutdown", "lost-done", "stale"):
+        app.worker_events.put(dict(event="worker_exit", _worker_id=1))
+        TranscriptionService(app).settle_done_on_exit()
+        if recover == "stale":
+            assert not hist._pending_finishes
+    else:
+        TranscriptionService(app).poll()
+        assert task.status == "finished"
+    assert hist.list_transcriptions()[0]["status"] == "running"
+    if recover in ("write", "exit"):
+        hist._conn.execute("PRAGMA query_only=OFF")
+        if recover == "write":
+            hist.insert_transcription("other.wav")
+            assert hist.list_transcriptions()[-1]["status"] == "finished"
+    hist.close()
+    marker.with_name("publication.json").unlink(missing_ok=True)
+    if recover == "tampered":
+        receipt, = tmp_path.glob(".wts-*.done")
+        receipt.write_bytes(b"!" * 32 + receipt.read_bytes()[32:])
+    if recover == "damaged":
+        receipt, = tmp_path.glob(".wts-*.done")
+        receipt.write_bytes(receipt.read_bytes()[:-1])
+    if recover == "changed":
+        out.write_text("別の", encoding="utf-8")
+    if recover == "missing":
+        out.unlink()
+    with HistoryDB(hist.path) as db:
+        if recover == "exit":
+            assert db.list_transcriptions()[0]["status"] == "finished"
+        db.mark_interrupted_on_launch()
+        if recover == "queued":
+            row, = db.list_interrupted_transcriptions()
+            assert not output_receipt.retained({**row, "run_options": {**row["run_options"], "queued_only": True}})
+            return
+        offered = []
+        monkeypatch.setattr(ui.messagebox, "askyesno", lambda *a, **kw: offered.append(1) or True)
+        app.history = db
+        app._when_worker_ready = lambda on_ready, **kw: on_ready()
+        ui.App._maybe_offer_crash_resume(app)
+        row = next(r for r in db.list_transcriptions() if r["id"] == task.history_id)
+        if recover in ("write", "exit", "restart", "temp-full", "shutdown", "lost-done", "template", "earlier"):
+            assert not offered and row["status"] == "finished" and row["output_paths"] == [str(out)]
+        else:
+            assert offered and row["status"] == "interrupted"
+
+
+def test_pending_finish_retries_each_row_once_per_write(tmp_path, monkeypatch):
+    with HistoryDB(tmp_path / "queue.db") as db:
+        first, second = (db.insert_transcription(name) for name in ("talk.wav", "録音.wav"))
+        for row in (first, second):
+            db.defer_finish(row, output_paths=[], duration_seconds=1, word_count=0)
+        calls = []
+        real = db.mark_transcription_finished_after_exit
+
+        def finish(row, **fields):
+            calls.append(row)
+            if row == first and len(calls) <= 3:
+                raise sqlite3.OperationalError("database or disk is full")
+            return real(row, **fields)
+
+        monkeypatch.setattr(db, "mark_transcription_finished_after_exit", finish)
+        db.insert_transcription("next.wav")
+        assert calls == [first, second]
+        monkeypatch.setattr(db, "mark_transcription_finished_after_exit", real)
+        db.insert_transcription("another.wav")
+        assert sum(row["status"] == "finished" for row in db.list_transcriptions()) == 2

@@ -2326,6 +2326,8 @@
     "The download failed verification. Try another network or host.": "הקובץ שהורד לא עבר את הבדיקה. כדאי לנסות רשת אחרת או שרת אחר.",
     "The NVIDIA driver is missing or too old. If this computer has an NVIDIA card, install the current driver.": "מנהל ההתקן של NVIDIA חסר או ישן מדי. אם יש במחשב הזה כרטיס NVIDIA, התקן את מנהל ההתקן העדכני.",
     "No NVIDIA CUDA GPU was found.": "לא נמצא GPU של NVIDIA עם CUDA.",
-    "This build runs on the processor only.": "הגרסה הזו פועלת על המעבד בלבד."
+    "This build runs on the processor only.": "הגרסה הזו פועלת על המעבד בלבד.",
+    "The disk is full. Progress cannot be saved.": "הדיסק מלא. לא ניתן לשמור את ההתקדמות.",
+    "The disk is full.": "הדיסק מלא."
   }
 }

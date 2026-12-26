@@ -2198,6 +2198,8 @@
     "The download failed verification. Try another network or host.": "Fail yang dimuat turun gagal disahkan. Cuba rangkaian atau pelayan lain.",
     "The NVIDIA driver is missing or too old. If this computer has an NVIDIA card, install the current driver.": "Pemacu NVIDIA tiada atau terlalu lama. Jika komputer ini mempunyai kad NVIDIA, pasang pemacu semasa.",
     "No NVIDIA CUDA GPU was found.": "Tiada GPU NVIDIA dengan CUDA ditemukan.",
-    "This build runs on the processor only.": "Versi ini berjalan pada pemproses sahaja."
+    "This build runs on the processor only.": "Versi ini berjalan pada pemproses sahaja.",
+    "The disk is full. Progress cannot be saved.": "Cakera penuh. Kemajuan tidak dapat disimpan.",
+    "The disk is full.": "Cakera penuh."
   }
 }

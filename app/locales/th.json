@@ -2198,6 +2198,8 @@
     "The download failed verification. Try another network or host.": "ไฟล์ที่ดาวน์โหลดไม่ผ่านการตรวจสอบ ลองใช้เครือข่ายหรือเซิร์ฟเวอร์อื่น",
     "The NVIDIA driver is missing or too old. If this computer has an NVIDIA card, install the current driver.": "ไม่มีไดรเวอร์ NVIDIA หรือไดรเวอร์เก่าเกินไป หากคอมพิวเตอร์เครื่องนี้มีการ์ด NVIDIA ให้ติดตั้งไดรเวอร์เวอร์ชันปัจจุบัน",
     "No NVIDIA CUDA GPU was found.": "ไม่พบ GPU ของ NVIDIA ที่รองรับ CUDA",
-    "This build runs on the processor only.": "รุ่นนี้ทำงานบนโปรเซสเซอร์เท่านั้น"
+    "This build runs on the processor only.": "รุ่นนี้ทำงานบนโปรเซสเซอร์เท่านั้น",
+    "The disk is full. Progress cannot be saved.": "ดิสก์เต็ม ไม่สามารถบันทึกความคืบหน้าได้",
+    "The disk is full.": "ดิสก์เต็ม"
   }
 }

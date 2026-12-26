@@ -2518,6 +2518,8 @@
     "The download failed verification. Try another network or host.": "تعذّر التحقق من سلامة الملف المنزّل. جرّب شبكة أخرى أو خادمًا آخر.",
     "The NVIDIA driver is missing or too old. If this computer has an NVIDIA card, install the current driver.": "برنامج تشغيل NVIDIA مفقود أو قديم جدًا. إذا كان في هذا الكمبيوتر بطاقة NVIDIA، فثبِّت برنامج التشغيل الحالي.",
     "No NVIDIA CUDA GPU was found.": "لم يُعثر على GPU من NVIDIA يدعم CUDA.",
-    "This build runs on the processor only.": "تعمل هذه النسخة على المعالج فقط."
+    "This build runs on the processor only.": "تعمل هذه النسخة على المعالج فقط.",
+    "The disk is full. Progress cannot be saved.": "القرص ممتلئ. يتعذر حفظ التقدم.",
+    "The disk is full.": "القرص ممتلئ."
   }
 }

@@ -2262,6 +2262,8 @@
     "The download failed verification. Try another network or host.": "Den nedladdade filen klarade inte verifieringen. Prova ett annat nätverk eller en annan server.",
     "The NVIDIA driver is missing or too old. If this computer has an NVIDIA card, install the current driver.": "NVIDIA-drivrutinen saknas eller är för gammal. Om datorn har ett NVIDIA-kort installerar du den aktuella drivrutinen.",
     "No NVIDIA CUDA GPU was found.": "Ingen NVIDIA-GPU med CUDA hittades.",
-    "This build runs on the processor only.": "Den här versionen körs bara på processorn."
+    "This build runs on the processor only.": "Den här versionen körs bara på processorn.",
+    "The disk is full. Progress cannot be saved.": "Disken är full. Det går inte att spara förloppet.",
+    "The disk is full.": "Disken är full."
   }
 }

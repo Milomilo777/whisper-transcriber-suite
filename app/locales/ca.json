@@ -2262,6 +2262,8 @@
     "The download failed verification. Try another network or host.": "El fitxer baixat no ha superat la verificació. Proveu una altra xarxa o un altre servidor.",
     "The NVIDIA driver is missing or too old. If this computer has an NVIDIA card, install the current driver.": "Falta el controlador NVIDIA o és massa antic. Si aquest ordinador té una targeta NVIDIA, instal·leu el controlador actual.",
     "No NVIDIA CUDA GPU was found.": "No s'ha trobat cap GPU NVIDIA amb CUDA.",
-    "This build runs on the processor only.": "Aquesta versió només funciona amb el processador."
+    "This build runs on the processor only.": "Aquesta versió només funciona amb el processador.",
+    "The disk is full. Progress cannot be saved.": "El disc és ple. No es pot desar el progrés.",
+    "The disk is full.": "El disc és ple."
   }
 }

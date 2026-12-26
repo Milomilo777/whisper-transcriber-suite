@@ -2262,6 +2262,8 @@
     "The download failed verification. Try another network or host.": "Het gedownloade bestand is niet door de controle gekomen. Probeer een ander netwerk of een andere server.",
     "The NVIDIA driver is missing or too old. If this computer has an NVIDIA card, install the current driver.": "Het NVIDIA-stuurprogramma ontbreekt of is te oud. Als deze computer een NVIDIA-kaart heeft, installeer dan het huidige stuurprogramma.",
     "No NVIDIA CUDA GPU was found.": "Geen NVIDIA-GPU met CUDA gevonden.",
-    "This build runs on the processor only.": "Deze versie werkt alleen op de processor."
+    "This build runs on the processor only.": "Deze versie werkt alleen op de processor.",
+    "The disk is full. Progress cannot be saved.": "De schijf is vol. De voortgang kan niet worden opgeslagen.",
+    "The disk is full.": "De schijf is vol."
   }
 }

@@ -2262,6 +2262,8 @@
     "The download failed verification. Try another network or host.": "Hindi pumasa sa pagsusuri ang na-download na file. Sumubok ng ibang network o server.",
     "The NVIDIA driver is missing or too old. If this computer has an NVIDIA card, install the current driver.": "Nawawala o masyadong luma ang NVIDIA driver. Kung may NVIDIA card ang computer na ito, i-install ang kasalukuyang driver.",
     "No NVIDIA CUDA GPU was found.": "Walang nakitang NVIDIA GPU na may CUDA.",
-    "This build runs on the processor only.": "Sa processor lang tumatakbo ang bersyong ito."
+    "This build runs on the processor only.": "Sa processor lang tumatakbo ang bersyong ito.",
+    "The disk is full. Progress cannot be saved.": "Puno na ang disk. Hindi ma-save ang progreso.",
+    "The disk is full.": "Puno na ang disk."
   }
 }

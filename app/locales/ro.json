@@ -2326,6 +2326,8 @@
     "The download failed verification. Try another network or host.": "Fișierul descărcat nu a trecut verificarea. Încercați altă rețea sau alt server.",
     "The NVIDIA driver is missing or too old. If this computer has an NVIDIA card, install the current driver.": "Driverul NVIDIA lipsește sau este prea vechi. Dacă acest computer are o placă NVIDIA, instalați driverul actual.",
     "No NVIDIA CUDA GPU was found.": "Nu a fost găsit niciun GPU NVIDIA cu CUDA.",
-    "This build runs on the processor only.": "Această versiune rulează doar pe procesor."
+    "This build runs on the processor only.": "Această versiune rulează doar pe procesor.",
+    "The disk is full. Progress cannot be saved.": "Discul este plin. Progresul nu poate fi salvat.",
+    "The disk is full.": "Discul este plin."
   }
 }

@@ -2198,6 +2198,8 @@
     "The download failed verification. Try another network or host.": "File yang diunduh tidak lolos verifikasi. Coba jaringan atau server lain.",
     "The NVIDIA driver is missing or too old. If this computer has an NVIDIA card, install the current driver.": "Driver NVIDIA tidak ada atau terlalu lama. Jika komputer ini memiliki kartu NVIDIA, instal driver terbaru.",
     "No NVIDIA CUDA GPU was found.": "Tidak ditemukan GPU NVIDIA dengan CUDA.",
-    "This build runs on the processor only.": "Versi ini hanya berjalan di prosesor."
+    "This build runs on the processor only.": "Versi ini hanya berjalan di prosesor.",
+    "The disk is full. Progress cannot be saved.": "Disk penuh. Progres tidak dapat disimpan.",
+    "The disk is full.": "Disk penuh."
   }
 }

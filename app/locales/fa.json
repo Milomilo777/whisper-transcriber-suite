@@ -2262,6 +2262,8 @@
     "The download failed verification. Try another network or host.": "فایل دانلودشده تأیید نشد. شبکه یا سرور دیگری را امتحان کنید.",
     "The NVIDIA driver is missing or too old. If this computer has an NVIDIA card, install the current driver.": "درایور NVIDIA نصب نیست یا خیلی قدیمی است. اگر این رایانه کارت NVIDIA دارد، درایور فعلی را نصب کنید.",
     "No NVIDIA CUDA GPU was found.": "هیچ GPU از NVIDIA با پشتیبانی CUDA پیدا نشد.",
-    "This build runs on the processor only.": "این نسخه فقط روی پردازنده اجرا می‌شود."
+    "This build runs on the processor only.": "این نسخه فقط روی پردازنده اجرا می‌شود.",
+    "The disk is full. Progress cannot be saved.": "دیسک پر است. امکان ذخیرهٔ پیشرفت کار وجود ندارد.",
+    "The disk is full.": "دیسک پر است."
   }
 }

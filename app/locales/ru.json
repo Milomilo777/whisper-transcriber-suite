@@ -2326,6 +2326,8 @@
     "The download failed verification. Try another network or host.": "Скачанный файл не прошёл проверку. Попробуйте другую сеть или другой сервер.",
     "The NVIDIA driver is missing or too old. If this computer has an NVIDIA card, install the current driver.": "Драйвер NVIDIA отсутствует или слишком старый. Если в этом компьютере есть карта NVIDIA, установите актуальный драйвер.",
     "No NVIDIA CUDA GPU was found.": "GPU NVIDIA с поддержкой CUDA не найден.",
-    "This build runs on the processor only.": "Эта сборка работает только на процессоре."
+    "This build runs on the processor only.": "Эта сборка работает только на процессоре.",
+    "The disk is full. Progress cannot be saved.": "Диск заполнен. Не удаётся сохранить ход работы.",
+    "The disk is full.": "Диск заполнен."
   }
 }

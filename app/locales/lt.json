@@ -2326,6 +2326,8 @@
     "The download failed verification. Try another network or host.": "Atsisiųstas failas neatitiko patikros reikalavimų. Išbandykite kitą tinklą arba serverį.",
     "The NVIDIA driver is missing or too old. If this computer has an NVIDIA card, install the current driver.": "NVIDIA tvarkyklės nėra arba ji per sena. Jei šiame kompiuteryje yra NVIDIA plokštė, įdiekite naujausią tvarkyklę.",
     "No NVIDIA CUDA GPU was found.": "Nerasta NVIDIA GPU su CUDA.",
-    "This build runs on the processor only.": "Ši versija veikia tik procesoriuje."
+    "This build runs on the processor only.": "Ši versija veikia tik procesoriuje.",
+    "The disk is full. Progress cannot be saved.": "Diskas pilnas. Nepavyksta išsaugoti eigos.",
+    "The disk is full.": "Diskas pilnas."
   }
 }

@@ -2198,6 +2198,8 @@
     "The download failed verification. Try another network or host.": "ダウンロードしたファイルの検証に失敗しました。別のネットワークまたはサーバーをお試しください。",
     "The NVIDIA driver is missing or too old. If this computer has an NVIDIA card, install the current driver.": "NVIDIA ドライバーがないか、古すぎます。このコンピューターに NVIDIA のカードがある場合は、最新のドライバーをインストールしてください。",
     "No NVIDIA CUDA GPU was found.": "CUDA 対応の NVIDIA GPU が見つかりませんでした。",
-    "This build runs on the processor only.": "このビルドはプロセッサのみで動作します。"
+    "This build runs on the processor only.": "このビルドはプロセッサのみで動作します。",
+    "The disk is full. Progress cannot be saved.": "ディスクがいっぱいです。進行状況を保存できません。",
+    "The disk is full.": "ディスクがいっぱいです。"
   }
 }

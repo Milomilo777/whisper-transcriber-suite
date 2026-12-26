@@ -38,6 +38,14 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 
 - If the GPU runs out of memory during transcription, the app retries the remaining audio and can use the GPU again for later files once memory is free.
 - If whisper.cpp stops on an unsupported processor, the app suggests Faster-Whisper.
+- When the disk fills up during export, the Queue explains why the transcript could not be saved.
+- Recovered export folders include the recording name so you can tell them apart.
+- Adding a recording or saving exports elsewhere now tells you when the output disk is full.
+- If the disk fills up during transcription, a warning explains that progress cannot be saved.
+- If History cannot save a finished transcription, the app retries and checks the saved export before offering to resume it.
+- When the transcription engine dies while the model loads, for example for lack of memory, the app says so instead of "Cancelled", and the chosen files stay in the Queue to be run again.
+- In the Linux AppImage the buttons of questions, such as Yes and No, now follow the language of the app.
+- Model downloads now flag slow connections, respect server retry times and explain missing or damaged downloads. A local download can resume with room for just the remaining bytes and the safety margin.
 
 - Before the first words appear, Transcribe and Queue show what the engine is doing and the elapsed time.
 

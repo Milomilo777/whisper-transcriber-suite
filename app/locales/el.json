@@ -2262,6 +2262,8 @@
     "The download failed verification. Try another network or host.": "Το αρχείο που κατεβάσατε δεν πέρασε τον έλεγχο. Δοκιμάστε άλλο δίκτυο ή διακομιστή.",
     "The NVIDIA driver is missing or too old. If this computer has an NVIDIA card, install the current driver.": "Το πρόγραμμα οδήγησης NVIDIA λείπει ή είναι πολύ παλιό. Αν αυτός ο υπολογιστής έχει κάρτα NVIDIA, εγκαταστήστε το τρέχον πρόγραμμα οδήγησης.",
     "No NVIDIA CUDA GPU was found.": "Δεν βρέθηκε GPU της NVIDIA με CUDA.",
-    "This build runs on the processor only.": "Αυτή η έκδοση εκτελείται μόνο στον επεξεργαστή."
+    "This build runs on the processor only.": "Αυτή η έκδοση εκτελείται μόνο στον επεξεργαστή.",
+    "The disk is full. Progress cannot be saved.": "Ο δίσκος είναι γεμάτος. Δεν είναι δυνατή η αποθήκευση της προόδου.",
+    "The disk is full.": "Ο δίσκος είναι γεμάτος."
   }
 }
