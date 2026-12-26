@@ -25,7 +25,6 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 - Include the whole soundtrack in a shareable transcript page. Anyone with the file can listen offline.
 - After **Live** stops, save the recording and transcribe it again with the model on **Transcribe**. A two-source recording can keep the microphone and computer labels.
 - Save a single-source Live transcript as Word, PDF, SRT or JSON.
-- Follow one Live source with rough English captions. Spanish was the only language that passed the quality check.
 - Press **F7** during Live to mark a moment, even before the words appear.
 - **Show on phones** lets nearby listeners follow Live captions through a temporary QR link on trusted Wi-Fi in the full edition.
 - A Linux AppImage for x86_64 (beta) is now attached to the 2.7.0 release. It was built on 25 December 2026 and contains the Linux fixes made up to that day.

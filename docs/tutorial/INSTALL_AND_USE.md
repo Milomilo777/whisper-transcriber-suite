@@ -101,7 +101,7 @@ If a site needs a login, the queue shows the real error plus a hint to enable
 Open the result in the viewer. Click a line to jump there and double-click
 to listen. The app plays sound without VLC. Install VLC to see the picture
 too. Choose **Correct by ear** to edit while listening. Use `Tab` to replay
-and `Enter` to keep a correction and move on. Press **Save changes** when
+and `Enter` to keep a correction and move on. On Mac, use `Return`. Press **Save changes** when
 you finish. You can also remove filler words and follow highlighted words
 when the transcript has word times.
 

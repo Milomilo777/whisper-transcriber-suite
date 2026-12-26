@@ -299,7 +299,8 @@ the built-in player plays sound only. Some recordings need a temporary audio cop
 start. Allow extra time and disk space for long files.
 
 - Select a line and choose **Correct by ear**. Type your correction, press `Tab` to hear the line again
-  and `Enter` to keep it and move on. Use `Shift+Enter` to go back, `Ctrl+Space` to pause or resume
+  and `Enter` to keep it and move on. Use `Shift+Enter` to go back. On Mac use `Return` and `Shift+Return`.
+  Press `Ctrl+Space` to pause or resume
   (`Command+Return` on a Mac) and `Esc` to close. Clear search and the star filter to work through every line.
 - After a small spelling change, check the suggested replacement and count. **Fix them too** applies it
   to matching lines in this transcript. Undo reverses the group. Tick **Also fix this in new transcripts**
@@ -359,18 +360,9 @@ In the full edition, start **Live → Show on phones** on trusted Wi-Fi. Scan th
 the current session, including earlier lines. Anyone on the network with the link can read them.
 The connection is unencrypted. Only text is shared. Switching tabs, closing the code window and
 **Work offline** keep sharing on. **Stop sharing**, **Clear** or exit ends access. After **Stop**,
-the link works for three minutes. Starting again during that time uses the same link for the new
-captions. Earlier text can remain visible on phones. Guest Wi-Fi may block connections.
-
-#### Can I follow speech in English during Live?
-
-With one source selected, tick **Output: English translation** before **Start**. This uses
-faster-whisper Small (about 500 MB on first download). If the input language was English, it
-changes to **Auto**. Select the spoken language when you know it. The corrections list is skipped
-and **Keep the audio** starts on. Check the recording for names, numbers and anything important.
-
-In a test of 20 sentences per language, the English captions conveyed the main point of 15 Spanish
-sentences. German and Persian fell short of that score. Other languages were not tested.
+readers have up to three minutes to finish. Pressing **Start** again ends sharing immediately.
+Choose **Show on phones** for a new link. Earlier text can remain visible on phones.
+Guest Wi-Fi may block connections.
 
 #### Can I mark a moment and get a second transcript after Live?
 

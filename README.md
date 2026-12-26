@@ -707,8 +707,8 @@ Open a finished transcript with **Open transcript** (or **File → Open transcri
 - **Click a segment to move there and double-click to play**, with the spoken word highlighted as it plays.
   The built-in player can play sound without VLC. Install VLC to watch the video here too. If playback
   is unavailable, look for **Open in system player**.
-- **Correct by ear** plays one line at a time. Press **Tab** to replay it and **Enter** to keep your
-  correction and move on. Reopen the same unchanged transcript after a crash to recover saved edits.
+- **Correct by ear** plays one line at a time. Press **Tab** to replay it and **Enter** (**Return** on Mac)
+  to keep your correction and move on. Reopen the same unchanged transcript after a crash to recover saved edits.
 - **Fix them too** applies a spelling correction to matching lines. Check the count first. You can undo
   the group or remember the correction for future transcripts.
 - Right-click a line for **Change speaker on this line…**, or use **Export → Copy all marked lines with
@@ -824,15 +824,12 @@ whatever the computer is playing (Windows) ([docs/LIVE.md](docs/LIVE.md)).
 - **Microphone + computer sound** (Windows) takes down both sides at once and marks each line **Me** or
   **Computer**.
 - **Caption window** shows the newest lines in large text above other programs.
-- For a single source, **Output: English translation** gives rough live captions with faster-whisper
-  Small (about 500 MB). Only Spanish met the quality target in testing. Check names and numbers against
-  the recording. **Keep the audio** starts on for this option.
 - **★ Mark** or **F7** marks a moment about 1.5 seconds before the press, even if the words appear later.
   Save as JSON to keep the marks.
 - In the full edition, **Show on phones** lets listeners scan a QR code on trusted Wi-Fi for read-only
   captions. Closing the QR window or changing tabs keeps sharing on. **Stop sharing**, **Clear** or exit
-  ends the link. **Stop** gives readers three minutes to finish. Starting again within that time keeps
-  the link and replaces the captions.
+  ends the link. **Stop** gives readers up to three minutes to finish. Pressing **Start** again ends
+  sharing immediately. Choose **Show on phones** for a new link.
 - After **Stop**, **Save recording and make an accurate transcript** queues the recording with the
   Transcribe model. A two-source mix can keep the **Me** and **Computer** labels. Overlaps can confuse them.
   A single-source transcript also saves as Word, PDF, SRT or JSON. With **Keep the audio** off, the last
@@ -850,7 +847,7 @@ whatever the computer is playing (Windows) ([docs/LIVE.md](docs/LIVE.md)).
   read any saved text and make a copy of the available audio, even with **Keep the audio** off.
 - By default, the app asks the computer to stay awake during recording, live sessions, transcription and downloads while letting the screen turn off.
 - Live does not tell individual speakers apart (with **Microphone + computer sound** it only marks each line
-  **Me** or **Computer**) and is not a dictation tool. Text appears per utterance.
+  **Me** or **Computer**) and does not translate, and it is not a dictation tool: text appears per utterance.
 
 ## Text to Voice and voice cloning (optional)
 
@@ -1102,7 +1099,7 @@ output for MAXQDA, ATLAS.ti or NVivo (aTrain), or a full subtitle editor with ma
   model, Google Cloud Speech-to-Text and the optional word-timing refinement. There is no .deb, Flatpak or
   Snap package; the other way is to install from source with a script.
 - Capturing the system audio in Live works on Windows only. Live does not tell individual speakers apart (with
-  microphone and computer sound together it only marks each line Me or Computer) and offers rough English captions for one source only.
+  microphone and computer sound together it only marks each line Me or Computer) and does not translate.
 - Whisper's own translation is to English only (and not with Large v3 Turbo, English-only models or a model trained for one
   language). For other languages, translate by hand or use the optional AI tools for a bilingual SRT.
 - A link to one video selects only that video, even in a playlist. Use the playlist link itself to choose up to 200 at once.

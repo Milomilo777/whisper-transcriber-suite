@@ -34,7 +34,7 @@ Common questions this page answers: Is it free? Yes. The app is free under BSD-3
 - [Can I save part of a recording as an MP3 or MP4?](https://whisper-transcriber-suite.com/transcript-editor/#save-a-clip): Yes. In the transcript viewer, untick Reading view, select lines that follow one another, right-click and choose Save as clip…. You get an MP3, or an MP4 for a video.
 - [Can I summarize a transcript offline?](https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/README.md#ai-tools-for-a-finished-transcript-optional): Yes. Turn on Advanced settings → AI Tools. Install AI model… then sets up Qwen3.5 2B on your computer with one click, without Python. It writes summaries and action items, answers questions and makes bilingual SRT files. It needs at least 6 GB of memory and a download of about 1.3 GB, on a Mac also macOS 13.3 or newer. It works best in English, so check the answers.
 - [Can it read Persian or English text aloud offline?](https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/README.md#text-to-voice-and-voice-cloning-optional): Yes. The optional Voice tab reads both with tiny-ava after a one-time download of about 46 MB. On Windows, tick Clone Your Voice / Text to Voice in the installer. The Portable version hides it.
-- [What are the limits?](https://whisper-transcriber-suite.com/features/#known-limits): Live does not identify individual speakers (with microphone and computer sound together it only marks each line Me or Computer) and offers rough English captions for one source only. System audio capture requires Windows. Whisper translates speech into English only, excluding Turbo, English-only models and models trained for one language. Review weak or noisy speech for invented or repeated text. The desktop app can handle recordings longer than the browser demo’s 10-minute computer or 5-minute phone limit.
+- [What are the limits?](https://whisper-transcriber-suite.com/features/#known-limits): Live does not identify individual speakers (with microphone and computer sound together it only marks each line Me or Computer) and does not translate. System audio capture requires Windows. Whisper translates speech into English only, excluding Turbo, English-only models and models trained for one language. Review weak or noisy speech for invented or repeated text. The desktop app can handle recordings longer than the browser demo’s 10-minute computer or 5-minute phone limit.
 - [Download Whisper for Windows in Persian](https://whisper-transcriber-suite.com/fa/windows-offline-transcription/): Windows setup and offline use.
 - [Free audio to text in Russian](https://whisper-transcriber-suite.com/ru/): Local transcription for long files.
 - [Offline video to text in Arabic](https://whisper-transcriber-suite.com/ar/video-to-srt/): Create timed subtitles.
@@ -45,14 +45,13 @@ Common questions this page answers: Is it free? Yes. The app is free under BSD-3
 - In the full edition a playlist or channel link shows up to 500 videos. Choose up to 200 at a time. Previous downloads are marked. Use creator subtitles when available to skip downloading the media. Repeated failures can pause a batch. At the next start you can restore unfinished downloads. Check which downloads are paused after restoring.
 - When no line matches every word, **Search transcripts** can show up to three partial matches per transcript with nearby lines. The search runs locally without an AI model.
 - To reduce background music, **Separate voices from music first** can download a 30 MB model once and then work offline on the CPU. Installed Demucs takes priority. Clear passages keep their original sound. The log shows how many seconds were processed. Check that quiet words survived.
-- Click a line to move there and double-click to listen without VLC. Install VLC for video. **Correct by ear** replays a line with Tab and keeps the edit with Enter. Reopen an unchanged transcript to recover saved corrections. Apply one spelling fix to matching lines, change one speaker label, or copy all marked lines with times.
+- Click a line to move there and double-click to listen without VLC. Install VLC for video. **Correct by ear** replays a line with Tab and keeps the edit with Enter (Return on Mac). Reopen an unchanged transcript to recover saved corrections. Apply one spelling fix to matching lines, change one speaker label, or copy all marked lines with times.
 - **Read this part again…** compares a new local transcription of up to five minutes with the current lines. Choose the model and language for just that passage and undo the replacement if needed.
 - **File → Translate subtitles…** opens SRT, WebVTT or transcript JSON for manual translation. Ctrl+Enter (Command+Return on Mac) keeps each line. Moving the file keeps the draft. Source edits can reuse unchanged lines. Save writes a new SRT or VTT with the original times and no styles.
 - Subtitled videos split long lines automatically. Export a separate short SRT or split the transcript with Undo. Without word times the breaks are estimates.
 - **Save shareable page** can include the entire soundtrack, even for a partial transcript. Anyone with the HTML file can hear it offline. Check whether sound is included before sharing. It starts ticked for known estimates up to 17 MB. Allow about 19 MB per hour plus text, up to 200 MB.
-- For one Live source, **Output: English translation** uses faster-whisper Small (about 500 MB) and starts with Keep the audio on. Only Spanish passed the test for rough captions. Verify names and numbers.
 - In **Live**, press F7 to mark a moment. After Stop, save the recording and queue a full transcription with the Transcribe model. Two sources can keep Me and Computer labels. One-source text also saves as Word, PDF, SRT or JSON. Even with Keep the audio off, the last single recording can remain until Clear, a new Start or exit, and longer for recovery.
-- **Live → Show on phones** in the full edition shares text, including earlier lines, over unencrypted local HTTP. Anyone who can reach the link can read it. Use trusted Wi-Fi. Work offline and closing the QR window leave sharing on. Stop sharing, Clear or exit ends the link. Stop allows three minutes for readers to finish. Restarting within that time reuses the link with new captions.
+- **Live → Show on phones** in the full edition shares text, including earlier lines, over unencrypted local HTTP. Anyone who can reach the link can read it. Use trusted Wi-Fi. Work offline and closing the QR window leave sharing on. Stop sharing, Clear or exit ends the link. Stop gives readers up to three minutes to finish. Starting again ends sharing immediately. Choose Show on phones for a new link.
 
 ## Version 2.7.0
 
@@ -924,8 +923,8 @@ Open a finished transcript with **Open transcript** (or **File → Open transcri
 - **Click a segment to move there and double-click to play**, with the spoken word highlighted as it plays.
   The built-in player can play sound without VLC. Install VLC to watch the video here too. If playback
   is unavailable, look for **Open in system player**.
-- **Correct by ear** plays one line at a time. Press **Tab** to replay it and **Enter** to keep your
-  correction and move on. Reopen the same unchanged transcript after a crash to recover saved edits.
+- **Correct by ear** plays one line at a time. Press **Tab** to replay it and **Enter** (**Return** on Mac)
+  to keep your correction and move on. Reopen the same unchanged transcript after a crash to recover saved edits.
 - **Fix them too** applies a spelling correction to matching lines. Check the count first. You can undo
   the group or remember the correction for future transcripts.
 - Right-click a line for **Change speaker on this line…**, or use **Export → Copy all marked lines with
@@ -1041,15 +1040,12 @@ whatever the computer is playing (Windows) ([docs/LIVE.md](https://github.com/Mi
 - **Microphone + computer sound** (Windows) takes down both sides at once and marks each line **Me** or
   **Computer**.
 - **Caption window** shows the newest lines in large text above other programs.
-- For a single source, **Output: English translation** gives rough live captions with faster-whisper
-  Small (about 500 MB). Only Spanish met the quality target in testing. Check names and numbers against
-  the recording. **Keep the audio** starts on for this option.
 - **★ Mark** or **F7** marks a moment about 1.5 seconds before the press, even if the words appear later.
   Save as JSON to keep the marks.
 - In the full edition, **Show on phones** lets listeners scan a QR code on trusted Wi-Fi for read-only
   captions. Closing the QR window or changing tabs keeps sharing on. **Stop sharing**, **Clear** or exit
-  ends the link. **Stop** gives readers three minutes to finish. Starting again within that time keeps
-  the link and replaces the captions.
+  ends the link. **Stop** gives readers up to three minutes to finish. Pressing **Start** again ends
+  sharing immediately. Choose **Show on phones** for a new link.
 - After **Stop**, **Save recording and make an accurate transcript** queues the recording with the
   Transcribe model. A two-source mix can keep the **Me** and **Computer** labels. Overlaps can confuse them.
   A single-source transcript also saves as Word, PDF, SRT or JSON. With **Keep the audio** off, the last
@@ -1067,7 +1063,7 @@ whatever the computer is playing (Windows) ([docs/LIVE.md](https://github.com/Mi
   read any saved text and make a copy of the available audio, even with **Keep the audio** off.
 - By default, the app asks the computer to stay awake during recording, live sessions, transcription and downloads while letting the screen turn off.
 - Live does not tell individual speakers apart (with **Microphone + computer sound** it only marks each line
-  **Me** or **Computer**) and is not a dictation tool. Text appears per utterance.
+  **Me** or **Computer**) and does not translate, and it is not a dictation tool: text appears per utterance.
 
 ## Text to Voice and voice cloning (optional)
 
@@ -1315,7 +1311,7 @@ output for MAXQDA, ATLAS.ti or NVivo (aTrain), or a full subtitle editor with ma
   model, Google Cloud Speech-to-Text and the optional word-timing refinement. There is no .deb, Flatpak or
   Snap package; the other way is to install from source with a script.
 - Capturing the system audio in Live works on Windows only. Live does not tell individual speakers apart (with
-  microphone and computer sound together it only marks each line Me or Computer) and offers rough English captions for one source only.
+  microphone and computer sound together it only marks each line Me or Computer) and does not translate.
 - Whisper's own translation is to English only (and not with Large v3 Turbo, English-only models or a model trained for one
   language). For other languages, translate by hand or use the optional AI tools for a bilingual SRT.
 - A link to one video selects only that video, even in a playlist. Use the playlist link itself to choose up to 200 at once.

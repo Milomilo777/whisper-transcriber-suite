@@ -146,6 +146,7 @@ Two features use packages the app never installs: semantic search (`core.search`
 **Live → Show on phones** uses a separate, unencrypted local connection for text. A reader with
 the link can see earlier lines from the same session. Switching tabs or closing the QR window
 leaves sharing active. Use **Stop sharing** or **Clear** to end it immediately.
+After **Stop**, starting again ends sharing. Choose **Show on phones** for a new link.
 
 Opening a link (Help menu, About dialog, release page) hands the URL to the system browser; the app itself sends nothing for it. Work offline does not stop the browser.
 
