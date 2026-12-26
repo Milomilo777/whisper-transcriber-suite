@@ -7,6 +7,7 @@
     "status": "machine"
   },
   "messages": {
+    "{name}: No progress for {minutes} min. You can cancel this file.": "{name}: Нема напретка већ {minutes} мин. Можете отказати обраду ове датотеке.",
     "Powered by tiny-ava (Mehdi Allahyari / OncillaAI)": "Powered by tiny-ava (Mehdi Allahyari / OncillaAI)",
     "This computer cannot capture computer sound.": "Овај рачунар не може да снима звук рачунара.",
     "Microphone + computer sound": "Микрофон + звук рачунара",
