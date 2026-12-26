@@ -27,6 +27,30 @@ def _path(key: str) -> Path:
     return user_data_dir() / "live-labels" / (key + ".json")
 
 
+_writers = threading.BoundedSemaphore(2)
+
+
+def save_async(info: os.stat_result, labels: tuple[str, str], tracks: list[list[tuple[float, float]]]) -> None:
+    """A slow profile must not delay the Queue or create unbounded writers."""
+    if not _writers.acquire(blocking=False):
+        logger.warning("Live label writers busy")
+        return
+
+    def write() -> None:
+        try:
+            save(info, labels, tracks)
+        except Exception:
+            logger.warning("Could not save the Live speaker labels")
+        finally:
+            _writers.release()
+
+    try:
+        threading.Thread(target=write, daemon=True, name="live-label-save").start()
+    except RuntimeError:
+        _writers.release()
+        logger.warning("Could not start Live label writer")
+
+
 def save(info: os.stat_result, labels: tuple[str, str], tracks: list[list[tuple[float, float]]]) -> None:
     from .convert import _remove_staging, _stage_output_chunks
 
@@ -138,9 +162,9 @@ def apply(info: os.stat_result, rows: list[dict[str, Any]],
     for row in rows:
         start, end = float(row["start"]), float(row["end"])
         mic, playback = [s.through(end) - s.through(start) for s in speech]
-        if mic > playback + 1e-6:
+        if mic > playback * 1.25 + 1e-6:
             updates.append((row, labels[0]))
-        elif not diarized and playback > mic + 1e-6:
+        elif not diarized and playback > mic * 1.25 + 1e-6:
             updates.append((row, labels[1]))
     if not updates:
         return None

@@ -121,9 +121,10 @@ def test_source_labels_before_corrections(tmp_path, monkeypatch):
     monkeypatch.setattr(transcriber, "_apply_corrections", corrections)
     rows = [{"text": "می‌روم", "start": .1, "end": .2},
             {"text": "ไทย", "start": 3., "end": 4.},
-            {"text": "Tiếng", "start": 6.9, "end": 7.}]
+            {"text": "Việt", "start": 6.9, "end": 7.},
+            {"text": "Tiếng", "start": 6.8, "end": 6.9}]
     assert transcriber._run_post_pipeline(task, rows, "fa", None) == 2
-    assert seen == ["من", None, "电脑"]
+    assert seen == ["من", None, None, "电脑"]
     assert task.has_speaker_labels and not task.speaker_labels_failed
     for row in rows:
         row.pop("speaker", None)
@@ -207,3 +208,22 @@ def test_three_hours_streamed_in_bounded_memory():
         tracemalloc.stop()
     assert size == 44 + duration * 32000
     assert peak < 200_000_000
+
+
+def test_local_overlap_with_compensating_gap(tmp_path, monkeypatch):
+    paths, clocks = pair(tmp_path, monkeypatch)
+    with wave.open(paths[0], "wb") as audio:
+        audio.setparams((1, 2, 16000, 0, "NONE", ""))
+        audio.writeframes(b"ab" * 64000)
+    Path(clocks[0]).write_bytes(b"".join(
+        _RECORD.pack(t, i * 16000, 16000, 16000, True) for i, t in enumerate([0., 0., 2., 3.])))
+    assert live_mix.prepare(paths, clocks=clocks) == paths
+
+
+def test_silent_padding_cannot_vote(tmp_path, monkeypatch):
+    paths, clocks = pair(tmp_path, monkeypatch)
+    [mixed] = live_mix.prepare(paths, clocks=clocks)
+    rows = [dict(text="مرحبا", start=.5, end=1.), dict(text="ไทย", start=.3, end=.6),
+            dict(text="Hi", start=.1, end=.89)]
+    live_sidecar.apply(os.stat(mixed), rows)
+    assert [r.get("speaker") for r in rows] == ["Computer", None, None]

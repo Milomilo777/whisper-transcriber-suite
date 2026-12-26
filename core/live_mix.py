@@ -4,6 +4,7 @@ from __future__ import annotations
 import io
 import logging
 import math
+import os
 import wave
 from collections.abc import Iterator, Sequence
 from contextlib import ExitStack
@@ -12,7 +13,7 @@ from typing import BinaryIO
 
 from . import recording_recovery as recovery
 from .convert import _remove_staging, _stage_output_chunks
-from .live import RateConverter, SegmenterConfig
+from .live import QUIET_PLAYBACK_RMS, RateConverter, SegmenterConfig, _same_version
 from .live_dual import _RECORD, _Span
 
 _RATE = 16000
@@ -21,18 +22,25 @@ _MAX_SPANS = 250_000
 logger = logging.getLogger(__name__)
 
 
-def _clock(audio: BinaryIO, clock: Path) -> list[_Span]:
+def _check(stream: BinaryIO, expected: os.stat_result | None) -> None:
+    if expected and not _same_version(expected, os.fstat(stream.fileno())):
+        raise ValueError("Live input changed")
+
+
+def _clock(audio: BinaryIO, clock: Path, expected: os.stat_result | None = None) -> list[_Span]:
     rate, total = recovery._pcm(audio)
     spans: list[_Span] = []
     first = 0
     limit = rate * (SegmenterConfig().max_chunk_s + 2)
     with clock.open("rb") as stream:
+        _check(stream, expected)
         while block := stream.read(_RECORD.size):
             span = _Span(*_RECORD.unpack(block))
             if (len(spans) >= _MAX_SPANS or not math.isfinite(span.start)
                     or span.start < -.1 or span.rate != rate or span.first != first
                     or not 0 < span.frames <= limit or first + span.frames > total
-                    or (spans and span.start < spans[-1].start)):
+                    or (spans and span.start - spans[-1].start < max(
+                        .7 * spans[-1].frames / rate, spans[-1].frames / rate - .25))):
                 raise ValueError("Invalid Live clock")
             spans.append(span)
             first += span.frames
@@ -50,7 +58,30 @@ def _end(span: _Span) -> int:
     return round((max(0., span.start) + span.frames / span.rate) * _RATE)
 
 
-def _blocks(tracks: list[tuple[BinaryIO, list[_Span]]], frames: int) -> Iterator[bytes]:
+def _voiced(pcm: bytes, rate: int, start: float, threshold: float,
+            turns: list[tuple[float, float]], limit: float) -> None:
+    """Only count active 20 ms frames inside a speech span, excluding quiet padding."""
+    import numpy as np
+
+    values = np.frombuffer(pcm, dtype="<i2").astype(np.float32)
+    size = max(1, rate // 50)
+    samples = np.arange(0, len(values), size)
+    energy = np.add.reduceat(values * values, samples)
+    loud = energy > (threshold * 32768) ** 2 * np.minimum(size, len(values) - samples)
+    edges = np.flatnonzero(np.diff(loud, prepend=False, append=False)) * size
+    for left, right in zip(edges[::2], edges[1::2]):
+        a = start + int(left) / rate
+        b = min(limit, start + min(len(values), int(right)) / rate)
+        if b <= a or len(turns) >= _MAX_SPANS:
+            continue
+        if turns and a <= turns[-1][1] + 1e-6:
+            turns[-1] = turns[-1][0], max(turns[-1][1], b)
+        else:
+            turns.append((a, b))
+
+
+def _blocks(tracks: list[tuple[BinaryIO, list[_Span]]], frames: int,
+            turns: list[list[tuple[float, float]]] | None = None) -> Iterator[bytes]:
     import numpy as np
 
     header = io.BytesIO()
@@ -76,6 +107,10 @@ def _blocks(tracks: list[tuple[BinaryIO, list[_Span]]], frames: int) -> Iterator
                     pcm = audio.read(min(remaining, 128 * 1024))
                     if begin < 0 or not pcm:
                         raise ValueError("Incomplete Live audio")
+                    if turns is not None and span.speech:
+                        start = max(0., span.start) + (span.frames - remaining // 2) / span.rate
+                        _voiced(pcm, span.rate, start, QUIET_PLAYBACK_RMS if i else SegmenterConfig().silence_rms,
+                                turns[i], _end(span) / _RATE)
                     remaining -= len(pcm)
                     values = np.frombuffer(converter.convert(pcm), dtype="<i2")
                     end = begin + len(values)
@@ -94,7 +129,8 @@ def _blocks(tracks: list[tuple[BinaryIO, list[_Span]]], frames: int) -> Iterator
         output = np.pad(output[_WINDOW:], (0, _WINDOW))
 
 
-def _mix(paths: Sequence[str], clocks: Sequence[str], labels: tuple[str, str]) -> Path:
+def _mix(paths: Sequence[str], clocks: Sequence[str], labels: tuple[str, str],
+         stamps: dict[str, os.stat_result], background: bool) -> Path:
     folder = Path(paths[0]).parent
     target = str(folder.parent / (folder.name + ".wav"))
     if len(clocks) != 2 or any(Path(p).parent != folder for p in (*paths, *clocks)):
@@ -103,13 +139,15 @@ def _mix(paths: Sequence[str], clocks: Sequence[str], labels: tuple[str, str]) -
         tracks: list[tuple[BinaryIO, list[_Span]]] = []
         for path, clock in zip(paths, clocks):
             audio = opened.enter_context(open(path, "rb"))
-            tracks.append((audio, _clock(audio, Path(clock))))
+            _check(audio, stamps.get(path))
+            tracks.append((audio, _clock(audio, Path(clock), stamps.get(clock))))
         frames = max(_end(span) for _, spans in tracks for span in spans)
         # Reject absurd timestamps before they can fill a disk with silence.
         duration = max(sum(s.frames for s in spans) / spans[0].rate for _, spans in tracks)
         if frames > _RATE * (2 * duration + 60) or frames * 2 > recovery.MAX_PCM_BYTES:
             raise ValueError("Implausible Live duration")
-        staged = _stage_output_chunks(target, _blocks(tracks, frames))
+        turns: list[list[tuple[float, float]]] = [[], []]
+        staged = _stage_output_chunks(target, _blocks(tracks, frames, turns))
         try:
             with open(staged, "rb") as result:
                 if recovery._pcm(result) != (_RATE, frames):
@@ -121,25 +159,25 @@ def _mix(paths: Sequence[str], clocks: Sequence[str], labels: tuple[str, str]) -
             _remove_staging(staged)
             raise
         published = recovery._publish_copy(staged, target)
+        stamps[str(published)] = published.stat()
     recovery.sync_directory(published.parent)
     try:
         from . import live_sidecar
 
-        live_sidecar.save(published.stat(), labels, [
-            [(max(0., s.start), _end(s) / _RATE) for s in spans if s.speech]
-            for _, spans in tracks
-        ])
+        save = live_sidecar.save_async if background else live_sidecar.save
+        save(stamps[str(published)], labels, turns)
     except Exception:
         logger.warning("Could not save the Live speaker labels")
     return published
 
 
 def prepare(paths: Sequence[str], labels: tuple[str, str] = ("Me", "Computer"),
-            *, clocks: Sequence[str]) -> list[str]:
+            *, clocks: Sequence[str], stamps: dict[str, os.stat_result] | None = None,
+            background: bool = False) -> list[str]:
     """Mic first. On any error the unmodified recordings are still queueable."""
     if len(paths) == 2:
         try:
-            return [str(_mix(paths, clocks, labels))]
+            return [str(_mix(paths, clocks, labels, stamps if stamps is not None else {}, background))]
         except Exception as error:
             logger.warning("Using separate Live recordings (%s)", type(error).__name__)
     return list(paths)

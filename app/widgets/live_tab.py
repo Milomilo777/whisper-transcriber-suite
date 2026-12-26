@@ -2012,19 +2012,23 @@ def _discard_rest(app: Any, session: Any, transcriber: Any) -> None:
 def _finish_take(app: Any, session: Any, keep: bool) -> str:
     button = getattr(app, "live_accurate_btn", None)
     if button is not None:
+        stamps = {}
         for name in ("recording_path", "computer_path"):
             try:
-                if os.path.getsize(getattr(session, name, "")) <= 44:
-                    continue
+                path = getattr(session, name, "")
+                info = os.stat(path, follow_symlinks=False)
+                if info.st_size > 44:
+                    stamps[path] = info
             except (OSError, TypeError):
                 continue
+        if stamps:
+            session._take_stamps = stamps
             session.hold_for_transcription = not keep and session.mode != "dual"
             app._live_take = session
             app._live_mix = None
             app._live_preparing = None
             button.configure(state="normal")
             button.grid()
-            break
     return _finish_recording(session, keep)
 
 
@@ -2092,6 +2096,7 @@ def _accurate(app: Any) -> None:
             folder = _recording_folder(config)
             if session.hold_for_transcription:
                 session.finish_recording()
+            stamps: dict[str, os.stat_result] = {}
             if existing is not None:
                 path, identity = existing
                 if repair_identity(Path(path)) != identity:
@@ -2105,6 +2110,7 @@ def _accurate(app: Any) -> None:
                     if len(session.delivered_files(".wav")) != 2:
                         raise
                 paths = session.delivered_files(".wav")
+                stamps = session.delivery_stamps()
                 if len(paths) == 2:
                     from core.live_mix import prepare as mix
 
@@ -2112,11 +2118,16 @@ def _accurate(app: Any) -> None:
                         clocks = session.delivered_files(".clock")
                     except OSError:
                         clocks = []
-                    paths = mix(paths, session.labels, clocks=clocks)
+                    paths = mix(paths, session.labels, clocks=clocks, stamps=stamps, background=True)
             tasks = [TranscriptionTask(path) for path in paths]
             for task in tasks:
                 task.language = session.language
                 task.source_identity = repair_identity(Path(task.file_path))
+                stamp = stamps.get(task.file_path)
+                if stamp and task.source_identity != (stamp.st_size, stamp.st_mtime_ns, stamp.st_ino):
+                    raise OSError("The saved recording changed")
+                if existing is not None and task.source_identity != existing[1]:
+                    raise OSError("The mixed recording changed")
         except Exception:
             logger.exception("Could not prepare the live recording")
             tasks = []

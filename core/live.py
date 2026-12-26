@@ -933,7 +933,7 @@ class LiveSession:
         with self._artifact_lock:
             kept = self._finish_owned()
             copied = self._delivered.get(kept) if self._copy_intact(kept) else None
-            self._retire_delivered()
+            # Full read-back and retirement belong on the delivery worker.
             return copied[1] if copied is not None else kept
 
     def _recording_files(self, name: str) -> dict[str, str]:
@@ -968,8 +968,14 @@ class LiveSession:
                         continue  # a bare header without sound, or what belongs to none
                     wanted = Path(folder) / name
                     wanted.parent.mkdir(parents=True, exist_ok=True)
-                    target, info = _recovery.copy_out(Path(path), wanted)
-                    self._delivered[path] = info, str(target), os.stat(target)
+                    held = getattr(self, "_take_stamps", {}).get(path)
+                    if held is None:
+                        target, info = _recovery.copy_out(Path(path), wanted)
+                    else:
+                        target, info = _recovery.copy_out(Path(path), wanted, held)
+                    made = os.stat(target, follow_symlinks=False)
+                    _recovery.verify_copy(Path(path), target, info, made)
+                    self._delivered[path] = info, str(target), made
                     if audio:
                         new.append(str(target))
             except BaseException:
@@ -991,6 +997,10 @@ class LiveSession:
             logger.warning("Could not mark the recording that is copied: %s", error)
             return None
 
+    def delivery_stamps(self) -> dict[str, os.stat_result]:
+        with self._deliver_lock:
+            return {path: stamp for _, path, stamp in self._delivered.values()}
+
     def delivered_files(self, extension: str) -> list[str]:
         """Include earlier successful deliveries, but never substitute a changed file."""
         with self._deliver_lock:
@@ -1003,8 +1013,7 @@ class LiveSession:
             return paths
 
     def _copy_intact(self, path: str) -> bool:
-        """Whether the copy of ``path`` is still as it was made. The person may have cut or emptied it.
-        Some shares settle the time of a new file a moment later."""
+        """Require the exact version even on shares where timestamps can settle late."""
         if path not in self._delivered:
             return False
         _info, copy, made = self._delivered[path]
@@ -1012,7 +1021,7 @@ class LiveSession:
             now = os.stat(copy)
         except OSError:
             return False
-        return now.st_size == made.st_size and abs(now.st_mtime - made.st_mtime) < 3
+        return _same_version(made, now)
 
     def _retire_delivered(self) -> None:
         """Remove the originals of delivered copies once the session is over."""
@@ -1024,7 +1033,9 @@ class LiveSession:
             try:
                 if (not any(_same_file(saved, path) for saved in self._protected)
                         and self._copy_intact(path) and _same_version(info, os.stat(path, follow_symlinks=False))):
-                    _retire_unchanged(path, info)
+                    _recovery.verify_copy(Path(path), Path(_copy), info, _made)
+                    if self._copy_intact(path):
+                        _retire_unchanged(path, info)
             except FileNotFoundError:
                 continue  # removed before
             except OSError as error:

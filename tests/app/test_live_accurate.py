@@ -151,3 +151,61 @@ def test_dual_uses_own_clocks_or_queues_both(tmp_path, monkeypatch, lost_clock):
         tab._accurate(app)
         settle(app)
         assert app._enqueue_checked_file.call_args.args[0].file_path == task.file_path
+
+
+def test_replaced_held_take_is_refused(tmp_path, monkeypatch):
+    app, session = stopped(tmp_path, monkeypatch)
+    replacement = tmp_path / "replacement.wav"
+    live.write_wav(str(replacement), b"ab" * 16000, 16000)
+    replacement.replace(session.recording_path)
+    monkeypatch.setattr(tab, "show_error", Mock())
+    tab._accurate(app)
+    settle(app)
+    app._enqueue_checked_file.assert_not_called()
+    assert Path(session.recording_path).exists()
+
+
+def test_change_between_delivery_and_identity(tmp_path, monkeypatch):
+    from core import media_audio
+    app, session = stopped(tmp_path, monkeypatch, True)
+    settle(app)
+    original = media_audio.repair_identity
+
+    def swap(path):
+        replacement = tmp_path / "replacement.wav"
+        live.write_wav(str(replacement), b"ac" * 16000, 16000)
+        replacement.replace(path)
+        return original(path)
+
+    monkeypatch.setattr(media_audio, "repair_identity", swap)
+    monkeypatch.setattr(tab, "show_error", Mock())
+    tab._accurate(app)
+    settle(app)
+    app._enqueue_checked_file.assert_not_called()
+
+
+def test_metadata_never_blocks_queue(tmp_path, monkeypatch):
+    import threading
+    from core import live_sidecar
+    from tests.core.test_live_mix import pair
+    paths, clocks = pair(tmp_path, monkeypatch)
+    app, session = stopped(tmp_path, monkeypatch)
+    session.mode, session.labels = "dual", ("Me", "Computer")
+    session.deliver_recording = Mock(return_value=[])
+    session.delivered_files = lambda ext: paths if ext == ".wav" else clocks
+    entered, release = threading.Event(), threading.Event()
+
+    def slow(*args, **kwargs):
+        entered.set()
+        release.wait(10)
+
+    monkeypatch.setattr(live_sidecar, "save", slow)
+    try:
+        tab._accurate(app)
+        assert entered.wait(5)
+        app._live_deliveries[-1].join(2)
+        assert app.posted
+    finally:
+        release.set()
+        settle(app)
+    app._enqueue_checked_file.assert_called_once()
