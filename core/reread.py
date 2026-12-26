@@ -88,6 +88,19 @@ def _edge_tokens(text: str) -> tuple[str, ...]:
     return repeat_tokens(text.replace("\u200c", ""))
 
 
+def _speaker_labels(cue: dict[str, Any], *, at_cut: bool) -> set[str]:
+    """Count cue-only labels at a cut, but don't invent per-word metadata."""
+    words = cue.get("words")
+    labels: set[str] = set()
+    if isinstance(words, list):
+        labels = {str(w["speaker"]) for w in words
+                  if isinstance(w, dict) and w.get("speaker") not in (None, "")}
+    speaker = cue.get("speaker")
+    if (at_cut or labels) and speaker not in (None, ""):
+        labels.add(str(speaker))
+    return labels
+
+
 def _on_right(token: str, left: dict[str, Any], right: dict[str, Any], midpoint_right: bool) -> bool | None:
     """Use the same evidence at a selection edge and between selected speakers."""
     parts = _edge_tokens(token)
@@ -106,7 +119,7 @@ def _on_right(token: str, left: dict[str, Any], right: dict[str, Any], midpoint_
             # A small inflection change on a word clipped by padding.
             if before[-1].startswith(parts[0]) != after[0].startswith(parts[0]):
                 return after[0].startswith(parts[0])
-    if left.get("speaker") != right.get("speaker"):
+    if _speaker_labels(left, at_cut=True) != _speaker_labels(right, at_cut=True):
         return None
     return midpoint_right
 
@@ -192,16 +205,8 @@ class Selection:
                 buckets[index].append(timed)
         lines = []
         for i, parts in enumerate(buckets):
-            original = self.rows[i]
-            old_words = original.get("words")
-            labels: set[str] = set()
-            if isinstance(old_words, list):
-                labels = {str(w["speaker"]) for w in old_words
-                          if isinstance(w, dict) and w.get("speaker") not in (None, "")}
             # New word boundaries cannot reconstruct an internal speaker change.
-            speaker = original.get("speaker")
-            if labels and speaker not in (None, ""):
-                labels.add(str(speaker))
+            labels = _speaker_labels(self.rows[i], at_cut=False)
             text = "".join(p["word"] for p in parts).strip()
             if i in uncertain or len(labels) > 1:
                 lines.append(Reading("", [], uncertain=True))
