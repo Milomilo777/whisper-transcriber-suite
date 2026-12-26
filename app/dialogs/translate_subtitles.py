@@ -42,7 +42,11 @@ def _worker(parent: tk.Misc, work: Callable[[], Any], done: Callable[[Any, Excep
         else:
             done(*result)
 
-    threading.Thread(target=run, name="subtitle-draft", daemon=False).start()
+    try:
+        threading.Thread(target=run, name="subtitle-draft", daemon=False).start()
+    except RuntimeError as exc:
+        done(None, exc)
+        return
     parent.after(20, poll)
 
 
@@ -56,36 +60,67 @@ def _error(error: Exception) -> str:
     if isinstance(error, StaleDraft):
         return _("Another window changed this draft. Copy your text and reopen the draft.")
     if isinstance(error, IncompleteDraft):
-        return _("The saved draft is incomplete. It was left unchanged.")
+        return _("The saved draft is incomplete. The app kept it for recovery.")
     if isinstance(error, sqlite3.Error):
-        return _("Could not access the draft. Check the free disk space and try again.")
+        return _("Could not access the draft. Check free disk space and try again.")
     if isinstance(error, OSError):
         return _("Could not access the file. Check the folder permissions and free disk space.")
+    if isinstance(error, RuntimeError):
+        return _("Something went wrong.")
     return _("Check that every subtitle has text and valid start and end times.")
+
+
+_pickers: weakref.WeakSet[tk.Toplevel] = weakref.WeakSet()
+
+
+def dismiss_pickers(owner: tk.Misc) -> None:
+    """Dismiss language prompts while the closing viewer waits for its player."""
+    for picker in list(_pickers):
+        if picker.master is owner or isinstance(owner, tk.Tk) and picker.tk is owner.tk:
+            _pickers.discard(picker)
+            if picker.winfo_exists():
+                picker.destroy()
 
 
 def open_translation(parent: tk.Misc, path: str = "", segments: list[dict] | None = None,
                      seek: Callable[[float], None] | None = None) -> None:
+    def closing() -> bool:
+        node: tk.Misc | None = parent
+        while node is not None:
+            if node.__dict__.get("_closing"):
+                return True
+            node = node.master
+        return not parent.winfo_exists()
+
+    if closing():
+        return
     title = _("Translate subtitles…")
     if not path:
         path = filedialog.askopenfilename(parent=parent, title=title,
                                           filetypes=[(_("Subtitles"), "*.srt *.vtt *.json")])
-        if not path:
+        if not path or closing():
             return
     picker = tk.Toplevel(parent)
+    _pickers.add(picker)
+
+    def active() -> bool:
+        return not closing() and bool(picker.winfo_exists())
+
     picker.title(title)
     frame = ttk.Frame(picker, padding=16)
     frame.pack(fill="both", expand=True)
-    ttk.Label(frame, text=_("Target language")).pack(anchor="w")
+    ttk.Label(frame, text=_("Target language:")).pack(anchor="w")
     codes = {subtitle_language_label(name): tags.split(",")[0]
              for name, tags in SUBTITLE_LANGUAGES if tags}
     choice = ttk.Combobox(frame, values=list(codes), width=30)
     choice.pack(fill="x", pady=8)
     ttk.Label(frame, wraplength=320, text=_(
-        "Save creates a plain subtitle file. Source styles are not copied.")).pack(anchor="w")
+        "Save creates a subtitle file without the original formatting.")).pack(anchor="w")
     snapshot = [dict(s) for s in segments] if segments is not None else None
 
     def loaded(draft: Draft, error: Exception | None) -> None:
+        if not active():
+            return
         if error:
             start.configure(state="normal")
             choice.configure(state="normal")
@@ -94,17 +129,22 @@ def open_translation(parent: tk.Misc, path: str = "", segments: list[dict] | Non
         if draft.damaged:
             messagebox.showwarning(title, _("The old draft could not be read. It was kept at {path}.",
                                             path=str(draft.damaged)), parent=picker)
+            if not active():
+                return
         if draft.carried is not None:
             copied = ngettext("Copied {n} translation from an earlier draft.",
                               "Copied {n} translations from an earlier draft.", draft.carried)
             remaining = ngettext("{n} line still needs a translation.",
                                  "{n} lines still need a translation.", draft.empty)
             messagebox.showinfo(title, copied + "\n" + remaining, parent=picker)
+            if not active():
+                return
         picker.destroy()
-        Editor(parent, draft, seek)
+        if not closing():
+            Editor(parent, draft, seek)
 
     def load() -> None:
-        if start.instate(["disabled"]):
+        if not active() or start.instate(["disabled"]):
             return
         value = choice.get().strip()
         code = codes.get(value, value.lower())
@@ -113,6 +153,8 @@ def open_translation(parent: tk.Misc, path: str = "", segments: list[dict] | Non
         _worker(picker, lambda: Draft.open(Path(path), code, segments=snapshot), loaded)
 
     def restore(code: str, error: Exception | None) -> None:
+        if not active():
+            return
         if code and not choice.get():
             choice.set(next((name for name, tag in codes.items() if tag.lower() == code.lower()), code))
         start.configure(state="normal")
@@ -138,7 +180,7 @@ def defer_close(owner: tk.Misc, resume: Callable[[], None]) -> bool:
     """Close one child at a time. A failed keep cancels the whole close request."""
     for editor in list(_editors):
         if editor.master is owner or editor.app_root is owner:
-            editor.close(resume)
+            editor.close(resume, exiting=editor.app_root is owner)
             return True
     return False
 
@@ -151,6 +193,9 @@ class Editor(tk.Toplevel):
             root = root.master
         self.app_root = root
         self._closing = False
+        self._after_close: Callable[[], None] | None = None
+        self._exiting = False
+        self._responding = False
         self.draft = draft
         self.busy = False
         self.current = draft.position
@@ -167,7 +212,7 @@ class Editor(tk.Toplevel):
         search.bind("<Return>", lambda event: self.find(search.get()))
         shortcuts.bind_shortcut(self, "f", search.focus_set)
         ttk.Button(bar, text=_("Find next"), command=lambda: self.find(search.get())).pack(side="left", padx=8)
-        ttk.Button(bar, text=_("Next empty line"), command=lambda: self.find("")).pack(side="left")
+        ttk.Button(bar, text=_("Next untranslated line"), command=lambda: self.find("")).pack(side="left")
         footer = ttk.Frame(body)
         footer.pack(side="bottom", fill="x", pady=(8, 0))
         ttk.Button(footer, text=_("Save"), command=self.save).pack(side="right")
@@ -300,7 +345,7 @@ class Editor(tk.Toplevel):
         self.view.follow()
         self.box.focus_set()
         self.status.set(f"{self.current + 1} / {len(self.draft.lines)}" +
-                        ("  " + _("Too long to read") if self.draft.warning(self.current) else ""))
+                        ("  " + _("Too long to read in time") if self.draft.warning(self.current) else ""))
 
     def _selected(self, event: tk.Event) -> None:
         selection = self.tree.selection()
@@ -310,6 +355,16 @@ class Editor(tk.Toplevel):
             else:
                 self._keep(int(selection[0]))
 
+    def _respond(self, action: Callable[..., None], *args: Any) -> None:
+        # File dialogs can run the close timer before the next write starts.
+        # Keep the owner alive through the entire reply, including a retry.
+        previous = self._responding
+        self._responding = True
+        try:
+            action(*args)
+        finally:
+            self._responding = previous
+
     def _keep(self, destination: int, after: Callable[[], None] | None = None,
               *, closing: bool = False) -> None:
         if self.busy:
@@ -318,7 +373,7 @@ class Editor(tk.Toplevel):
         text = self.box.get("1.0", "end-1c")
         if destination == old and text == self.draft.lines[old].translation:
             if after:
-                after()
+                self._respond(after)
             return
         self.busy = True
         self.box.configure(state="disabled")
@@ -331,12 +386,14 @@ class Editor(tk.Toplevel):
                 if closing and after:
                     if messagebox.askyesno(
                         _("Discard changes?"),
-                        _error(error) + "\n\n" + _("Discard your unsaved changes to this line and close?"),
+                        _error(error) + "\n\n" + _("Discard your changes to this line and close?"),
                         parent=self, default="no",
                     ):
                         after()
                     else:
                         self._closing = False
+                        self._after_close = None
+                        self._exiting = False
                         self.box.focus_set()
                 else:
                     messagebox.showerror(_("Could not save the draft"), _error(error), parent=self)
@@ -346,7 +403,8 @@ class Editor(tk.Toplevel):
             if after:
                 after()
 
-        _worker(self, lambda: self.draft.keep(old, text, destination), kept)
+        _worker(self, lambda: self.draft.keep(old, text, destination),
+                lambda result, error: self._respond(kept, result, error))
 
     def advance(self, event: tk.Event | None = None) -> str:
         self._keep(min(self.current + 1, len(self.draft.lines) - 1))
@@ -362,18 +420,24 @@ class Editor(tk.Toplevel):
 
         self._keep(self.current, search)
 
-    def close(self, resume: Callable[[], None] | None = None) -> None:
+    def close(self, resume: Callable[[], None] | None = None, *, exiting: bool = False) -> None:
+        # An app exit includes closing the viewer. Continue only the widest
+        # request, even if a line was already being kept for a narrower one.
+        if resume is not None and (self._after_close is None or (exiting and not self._exiting)):
+            self._after_close = resume
+            self._exiting = exiting
         if self._closing:
             return
         self._closing = True
 
         def finish() -> None:
+            continuation, self._after_close = self._after_close, None
             self.destroy()
-            if resume:
-                resume()
+            if continuation:
+                continuation()
 
         def flush() -> None:
-            if self.busy:
+            if self.busy or self._responding:
                 self.after(25, flush)
             else:
                 self._keep(self.current, finish, closing=True)
@@ -405,7 +469,7 @@ class Editor(tk.Toplevel):
         name = self.draft.suggested_name
         if snapshot:
             name = "snapshot-" + name
-        other = filedialog.asksaveasfilename(parent=self, title=_("Save as…"), initialfile=name,
+        other = filedialog.asksaveasfilename(parent=self, title=_("Save As..."), initialfile=name,
                                              defaultextension=Path(name).suffix)
         if other:
             self._publish(originals, Path(other), snapshot=snapshot)
@@ -421,7 +485,7 @@ class Editor(tk.Toplevel):
                 if messagebox.askyesno(
                     _("Translate subtitles…"),
                     _("The original file changed or is unavailable. Reopen it for the latest version. "
-                      "Save a copy using the text and times from when you opened it?"),
+                      "Save a copy with the earlier text and times?"),
                     parent=self, default="no",
                 ):
                     self._save_as(originals, snapshot=True)
@@ -433,4 +497,5 @@ class Editor(tk.Toplevel):
                 self.status.set(_("Saved {name}", name=path.name))
 
         _worker(self, lambda: self.draft.save(use_original=originals, destination=destination,
-                                              snapshot=snapshot), saved)
+                                              snapshot=snapshot),
+                lambda path, error: self._respond(saved, path, error))

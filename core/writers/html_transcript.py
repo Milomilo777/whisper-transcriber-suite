@@ -296,7 +296,7 @@ def build_page(
         out.append(f'<audio id="wts-audio" {controls} preload="metadata" src="{_esc(audio_href)}"></audio>')
         if embedded:
             out.append('<noscript>Open this page in a browser to play from a word or line.</noscript>')
-        missing = ("This browser cannot play the recording." if embedded else
+        missing = ("This browser can’t play the recording. Try another browser." if embedded else
                    "The audio file was not found. Keep it in the same place relative to this page "
                    "(for example, both in one folder) and reload.")
         out += [

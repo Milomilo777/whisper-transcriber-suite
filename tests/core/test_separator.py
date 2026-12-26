@@ -1,6 +1,7 @@
 """Tests for the Demucs vocal separator wrapper."""
 from __future__ import annotations
 
+import hashlib
 import os
 import sys
 import time
@@ -66,6 +67,7 @@ def test_separate_vocals_cache_hit_skips_demucs(tmp_path, monkeypatch):
     cached = sep._cached_vocals_path(str(src), sep.DEFAULT_MODEL)
     cached.parent.mkdir(parents=True, exist_ok=True)
     _stem(cached)
+    cached.with_suffix(".sha256").write_bytes(hashlib.sha256(cached.read_bytes()).hexdigest().encode())
     # If demucs were invoked we'd see a CLI call; trip-wire it.
     monkeypatch.setattr(
         sep, "_run_demucs_cli",
@@ -85,6 +87,7 @@ def test_separate_vocals_cache_hit_refreshes_mtime(tmp_path, monkeypatch):
     cached = sep._cached_vocals_path(str(src), sep.DEFAULT_MODEL)
     cached.parent.mkdir(parents=True, exist_ok=True)
     _stem(cached)
+    cached.with_suffix(".sha256").write_bytes(hashlib.sha256(cached.read_bytes()).hexdigest().encode())
     stale = time.time() - 10 * 86400
     os.utime(cached, (stale, stale))
 
@@ -203,6 +206,19 @@ def test_prune_cache_evicts_oldest_over_budget(tmp_path, monkeypatch):
     assert not old.exists()
     assert mid.exists()
     assert new.exists()
+
+
+def test_prune_leaves_a_publisher_and_its_digest_alone(tmp_path, monkeypatch):
+    cache = tmp_path / "demucs"
+    monkeypatch.setattr(sep, "cache_dir", lambda: cache)
+    old = _make_stem(cache, "a", 2 * 1024 * 1024, 1000.0)
+    digest = old.with_suffix(".sha256")
+    digest.write_bytes(b"a" * 64)
+    with sep._extras_file_lock(str(cache), None, 1, None, strict=True) as locked:
+        assert locked and sep.prune_cache(budget_mb=1) == 0
+        assert old.exists() and digest.exists()
+    assert sep.prune_cache(budget_mb=1) == 1
+    assert not old.exists() and not digest.exists()
 
 
 def test_prune_cache_never_evicts_the_keeper(tmp_path, monkeypatch):

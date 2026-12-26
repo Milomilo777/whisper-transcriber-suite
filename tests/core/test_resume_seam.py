@@ -265,6 +265,63 @@ def test_without_word_times_a_finished_sentence_may_end_with_its_line():
     assert _join([_segment(" Sales went up by 30 percent", 0.0, 3.4), after], "Sales went up by 30%.", 3.2) == [after]
 
 
+@pytest.mark.parametrize("saved, heard, ending", [
+    ("I said yes.", "I said yes NO!", "NO!"),
+    ("اجازه می‌دهم.", "اجازه می‌دهم نه!", "نه!"),
+    ("我觉得今天没有问题。", "我觉得今天没有问题 对。", "对。"),
+    ("انتهى العمل؟", "انتهى العمل لا!", "لا!"),
+    ("Tôi đã nói rồi.", "tôi đã nói rồi không!", "không!"),
+    ("I said yes.", "I said yes. NO!", "NO!"),
+    ("I said yes.", "I said yes", ""),
+    ("I said yes.", "I said yes!", ""),
+    ("我觉得今天没有问题。", "我觉得今天没有问题", ""),
+    ("اجازه می‌دهم.", "اجازه می‌دهم", ""),
+])
+def test_resume_keeps_a_short_unmatched_ending(resume, saved, heard, ending):
+    prior = [{"start": 0., "end": 4.5, "text": saved}]
+    result = resume(prior, 4.5, [(0., 5., heard)], word_timestamps=False)
+    assert result[:1] == prior
+    assert [cue["text"] for cue in result[1:]] == ([ending] if ending else [])
+    if ending:
+        assert 4.5 <= result[1]["start"] < result[1]["end"] == 5.
+    assert resume.starts == [0.]
+
+
+@pytest.mark.parametrize("cursor, end", [(4.5, 5.), (29.5, 30.)])
+def test_join_keeps_exact_prefix_with_or_without_a_sentence_break(cursor, end):
+    line = _segment("I said yes NO!", 0., end)
+    for saved in ("I said yes", "I said yes."):
+        assert _text(_join([line], saved, cursor)) == "NO!"
+
+
+@pytest.mark.parametrize("saved, heard, ending", [
+    ("I said yes.", "I said yes, NO!", "NO!"),
+    ("I said “yes.”", "I said yes NO!", "NO!"),
+    ("You know, I said yes.", "You know I said yes NO!", "NO!"),
+    ("اجازه می‌دهم.", "اجازه می‌دهم، نه!", "نه!"),
+    ("اجازه می‌دهم.", "اجازه میدهم نه!", "نه!"),
+    ("他说可以。", "他说可以，不！", "不！"),
+    ("Up by 30%.", "Up by 30 percent, NO!", "NO!"),
+    ("قیمت ۳۰٪.", "قیمت ۳۰ درصد، نه!", "نه!"),
+    ("Up by 30 %.", "Up by 30 % NO!", "NO!"),
+    ("قیمت ۳۰ ٪.", "قیمت ۳۰ ٪ نه!", "نه!"),
+    ("En hausse de 30\u00a0%.", "En hausse de 30 % non!", "non!"),
+    ("Up by 30%.", "Up by 30 percent.", ""),
+    ("قیمت ۳۰٪.", "قیمت ۳۰ درصد.", ""),
+])
+def test_untimed_ending_distinguishes_pauses_from_expanded_units(saved, heard, ending):
+    assert _text(_join([_segment(heard, 0., 5.)], saved, 4.5)) == ending
+
+
+@pytest.mark.parametrize("saved, heard, ending", [
+    ("Up by 30%", "Up by 30 percent.", ""),
+    ("قیمت ۳۰٪", "قیمت ۳۰ درصد.", ""),
+    ("I said yes", "I said yes NO!", "NO!"),
+])
+def test_long_untimed_lines_without_a_sentence_stop(saved, heard, ending):
+    assert _text(_join([_segment(heard, 0., 10.)], saved, 9.5)) == ending
+
+
 @pytest.mark.parametrize("timed", [True, False])
 @pytest.mark.parametrize("saved, line, cursor, rest", [
     ("It was founded in nineteen ninety nine", "It was founded in 1999 by two brothers.", 1.9, "by two brothers."),

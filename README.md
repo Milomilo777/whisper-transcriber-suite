@@ -482,8 +482,6 @@ the computer and the app runs its default Whisper engine.
   lines Whisper sometimes writes on weak audio.
 - **Initial prompt and hotwords** (Advanced → Names and unusual words) bias the spelling of names and terms.
 - **Automatic chapters** (on by default) write a `<name>.chapters.json` file used by the viewer and the web page.
-- With **Separate voices from music first**, clear passages keep their original sound. The log shows
-  how many seconds had music reduced.
 - **Adaptive denoise** (optional, off by default; Advanced → Silence & noise) measures each recording first and
   in Auto strength only cleans it when the measurement says that helps. It re-measures its own output and goes back to the
   original if it removed speech. It uses the bundled ffmpeg only ([docs/DENOISE.md](docs/DENOISE.md)).
@@ -1283,7 +1281,7 @@ For the Portable ZIP, delete its folder.
 Yes, optionally: **Advanced → Silence & noise → adaptive denoise** measures the noise first, cleans, in Auto strength, only when
 that helps, and goes back to the original if cleaning removed speech.
 When loud music covers the speech, **Separate voices from music first** in the same section tries to reduce the music.
-It keeps the original sound in passages it identifies as clear. The log reports how many seconds it cleaned.
+It processes the whole recording. The built-in separator pauses between processing windows and checks cached audio before reuse.
 Leave it off for clear speech, where separation can remove words. The built-in option downloads a 30 MB model
 on first use. If Demucs is installed, the app tries it first. If separation fails, you get a warning and the
 app transcribes the recording itself.

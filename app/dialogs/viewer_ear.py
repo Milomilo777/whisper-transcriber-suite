@@ -225,7 +225,7 @@ class Ear(ttk.Frame):
             answer = messagebox.askyesnocancel(
                 _("Correct by ear"),
                 _("Keep your correction to line {n}?\n\n"
-                  "Yes: keep it in the transcript.\nNo: discard it.\nCancel: continue editing.",
+                  "Yes keeps it in the transcript.\nNo discards it.\nCancel lets you keep editing.",
                   n=self.index + 1),
                 parent=self.viewer, default="cancel",
             )
@@ -325,7 +325,7 @@ class Ear(ttk.Frame):
 
     def close(self) -> str:
         if self.has_changes() and not messagebox.askyesno(
-            _("Unsaved transcript edits"), _("Discard the typing in this line?"), parent=self.viewer, default="no",
+            _("Unsaved transcript edits"), _("Discard your changes to this line?"), parent=self.viewer, default="no",
         ):
             self.box.focus_set()
             return "break"

@@ -37,6 +37,7 @@ from app.model_text import localize_size_text
 from app.offline_text import RefusalText, english_error, refusal_text, shown_error
 from app.dialogs.transcript_viewer import confirm_unsaved_before_exit as confirm_unsaved_viewers_before_exit
 from app.dialogs.transcript_viewer import dirty_viewers as _dirty_viewers_now
+from app.dialogs.transcript_viewer import export_revision as _viewer_export_revision
 from app.dialogs.transcript_viewer import open_viewer as _open_transcript_viewer
 from app.dialogs.transcript_viewer import open_result_subtitle
 from app.domain.log_line import (
@@ -2814,7 +2815,7 @@ class App(tk.Tk):
         self.log(for_person(_("Saved {name}", name=os.path.basename(out_path)),
                             detail=f"✓ Burned subtitles → {out_path}"))
         if isinstance(out_path, EstimatedSubtitles):
-            self.log(for_person(_("Times within split subtitles are estimates.")))
+            self.log(for_person(_("Some subtitle split times are estimates.")))
         if getattr(self, "chime_on_complete_var", None) is not None:
             try:
                 if self.chime_on_complete_var.get():
@@ -3697,8 +3698,24 @@ class App(tk.Tk):
                 pass
             return
 
-        from app.dialogs.translate_subtitles import defer_close
-        if defer_close(self, self.on_exit):
+        from app.dialogs.translate_subtitles import defer_close, dismiss_pickers
+
+        def waiting_for_translation() -> bool:
+            # A failed keep cancels this Exit. Restore the explicit command
+            # only in its continuation, which may run before close returns.
+            forced = self._exit_from_tray
+
+            def resume() -> None:
+                self._exit_from_tray = forced
+                self.on_exit()
+
+            self._exit_from_tray = False
+            if defer_close(self, resume):
+                return True
+            self._exit_from_tray = forced
+            return False
+
+        if waiting_for_translation():
             return
         active = [t for t in self.queue if t.status not in ("finished", "cancelled", "error")]
         active_downloads = [
@@ -3727,18 +3744,18 @@ class App(tk.Tk):
                 ]
                 if any(t.status == "paused" and getattr(t, "saved_queue_state", "") in ("waiting", "running")
                        for t in unsaved):
-                    question = _("A pause could not be saved. That download may start if you restore the queue.") + "\n\n" + question
+                    question = _("The app could not save a pause. That download may start when you restore the queue.") + "\n\n" + question
                 if len(unsaved) < len(transfers):
-                    question = _("Next time, you can resume unfinished downloads saved in History.") + "\n\n" + question
+                    question = _("Next time you open the app, you can resume unfinished downloads.") + "\n\n" + question
                 waiting = sum(t.status != "running" for t in unsaved)
                 if waiting:
                     question = ngettext(
-                        "{n} waiting or paused download could not be saved. Add the link again next time.",
-                        "{n} waiting or paused downloads could not be saved. Add the links again next time.",
+                        "Could not keep {n} waiting or paused download. Add its link again next time.",
+                        "Could not keep {n} waiting or paused downloads. Add their links again next time.",
                         waiting,
                     ) + "\n\n" + question
                 if len(unsaved) > waiting:
-                    question = _("The running download could not be saved. Add the link again next time.") + "\n\n" + question
+                    question = _("Could not keep the current download. Add its link again next time.") + "\n\n" + question
             try:
                 confirmed = messagebox.askyesno(
                     title,
@@ -3768,6 +3785,7 @@ class App(tk.Tk):
         # Keep exact response discard decisions only for this exit attempt.
         # Transcript edit decisions remain separate from completed AI results.
         result_decisions: dict[tuple[int, str], tuple[object, object, str]] = {}
+        discarded_edits: list[tuple[object, object]] = []
         # Unsaved work is asked about after "exit anyway?" and before anything
         # irreversible, in this order: transcript viewers with unsaved edits
         # (Save / Discard / Cancel each; a Save must succeed), then the live
@@ -3777,7 +3795,9 @@ class App(tk.Tk):
         self._exit_prompt_open = True
         try:
             try:
-                keep_open = not confirm_unsaved_viewers_before_exit(result_decisions=result_decisions)
+                keep_open = not confirm_unsaved_viewers_before_exit(
+                    result_decisions=result_decisions, discarded_edits=discarded_edits,
+                )
             except Exception:  # noqa: BLE001
                 # Edits are at stake: an unexpected failure keeps the app open.
                 logger.exception("Transcript viewer exit check failed")
@@ -3790,7 +3810,7 @@ class App(tk.Tk):
                     keep_open = not live_save_before_exit(self)
                 except Exception:  # noqa: BLE001
                     logger.exception("Live transcript exit check failed")
-                    keep_open = False
+                    keep_open = True
         finally:
             self._exit_prompt_open = False
         if keep_open:
@@ -3800,27 +3820,39 @@ class App(tk.Tk):
         # The process ends right after the teardown below and kills worker threads, so a
         # transcript viewer's export rebuild (a Word file can take tens of seconds) is
         # waited for first, within a limit, with the window still showing why.
-        decided = list(_dirty_viewers_now())  # kept dirty on purpose (Discard), not asked again
-        _finish_viewer_exports(self)
-        # Nothing could be typed into a viewer meanwhile (the wait window holds the grab),
-        # but whatever became dirty anyway is asked about now, never dropped by the exit.
-        self._exit_prompt_open = True
-        try:
+        while True:
+            # Include saves made while the wait's timeout warning was open.
+            export_revision = _viewer_export_revision()
+            _finish_viewer_exports(self)
+            # The Live question and export wait both pump Tk. A recovery or a
+            # second reading can apply an edit without a keystroke in the viewer.
+            decided = [v for v in _dirty_viewers_now()
+                       if any(v is owner and v.segments is revision for owner, revision in discarded_edits)]
+            self._exit_prompt_open = True
             try:
-                if not confirm_unsaved_viewers_before_exit(decided, result_decisions=result_decisions):
+                if not confirm_unsaved_viewers_before_exit(
+                    decided, result_decisions=result_decisions, discarded_edits=discarded_edits,
+                ):
                     self._exit_from_tray = False
                     return
             except Exception:  # noqa: BLE001 - edits are at stake: stay open
                 logger.exception("Transcript viewer exit check failed")
                 self._exit_from_tray = False
                 return
-        finally:
-            self._exit_prompt_open = False
+            finally:
+                self._exit_prompt_open = False
+            # Give a new export its own bounded wait. A timeout alone does not restart it.
+            if export_revision == _viewer_export_revision():
+                break
 
+        # A translation can finish opening during a question or an export.
+        if waiting_for_translation():
+            return
         # Confirmation passed (or there was nothing to confirm): flip the
         # closing flag so watcher events / stability-checks in flight
         # short-circuit before touching destroyed widgets.
         self._closing = True
+        dismiss_pickers(self)
         # No restyle of windows that are about to be destroyed (getattr: the exit tests use stand-ins).
         theme_watch = getattr(self, "_system_theme_watch", None)
         if theme_watch is not None:
@@ -12152,7 +12184,7 @@ class App(tk.Tk):
                                      _("Could not read {path}:\n{error}", path=path or source, error=ready),
                                      parent=window)
             else:
-                messagebox.showerror(_("Transcript missing"), _("No transcript found."), parent=window)
+                messagebox.showerror(_("Transcript missing"), _("Could not find the transcript. Check the output folder."), parent=window)
 
         threading.Thread(target=read, daemon=True, name="read-draft-output").start()
         window._opening = True

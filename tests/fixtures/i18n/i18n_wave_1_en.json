@@ -129,7 +129,7 @@
    "Save shareable page",
    "Save the transcript as a web page you can share",
    "Saves one .html file that opens in any web browser, with no install and no internet connection. The page contains the full transcript text, the speaker names and the chapter titles, so share it only with people who may read them.\n\nThe audio is not copied into the page: it plays “«talk».mp4” from where that file is now, and it records the way there (the folder names between the page and the media). Keep the page and the media file together (for example in one folder) when you move or send them.",
-   "Put the sound into the page (about 0.1 MB)",
+   "Include sound in the page (about 0.1 MB)",
    "Add a “made with Whisper Transcriber Suite” link at the bottom",
    "Save and open in browser",
    "Save…",
@@ -138,8 +138,8 @@
   "share_options_embedded": [
    "Save shareable page",
    "Save the transcript as a web page you can share",
-   "Saves one .html file that opens in any web browser, with no install and no internet connection. The page contains the full transcript text, the speaker names and the chapter titles, so share it only with people who may read them.\n\nThe page contains the recording itself. Anyone who gets it can hear the whole recording, including parts outside the transcript.",
-   "Put the sound into the page (about 0.3 MB)",
+   "Saves one .html file that opens in any web browser, with no install and no internet connection. The page contains the full transcript text, the speaker names and the chapter titles, so share it only with people who may read them.\n\nThe page includes the whole recording. Anyone with the page can hear even the parts missing from the transcript.",
+   "Include sound in the page (about 0.3 MB)",
    "Add a “made with Whisper Transcriber Suite” link at the bottom",
    "Save and open in browser",
    "Save…",
@@ -252,7 +252,7 @@
   "download_open": [
    "Preparing Whisper model",
    "Downloading required model",
-   "Starting model setup...",
+   "Connecting…",
    "Elapsed: 00:00",
    "Remaining: --:--",
    "Speed: --",
@@ -262,9 +262,9 @@
   "download_progress": [
    "Preparing Whisper model",
    "Downloading required model",
-   "Starting model setup...",
+   "Connecting…",
    "Elapsed: 00:00",
-   "Remaining: 01:15",
+   "Remaining: 17:04",
    "Speed: 2.0 MB/s",
    "Total: 1.0 GB / 3.0 GB",
    "Cancel"
@@ -274,7 +274,7 @@
    "Downloading required model",
    "Cancelling download...",
    "Elapsed: 00:00",
-   "Remaining: 01:15",
+   "Remaining: 17:04",
    "Speed: 2.0 MB/s",
    "Total: 2.0 KB",
    "Cancel"
@@ -295,7 +295,7 @@
   "download_retrying": [
    "Preparing Whisper model",
    "Downloading required model",
-   "Retrying with the new folder...",
+   "Connecting…",
    "Elapsed: 00:00",
    "Remaining: --:--",
    "Speed: --",
@@ -392,7 +392,7 @@
    "Open at result",
    "File",
    "Time",
-   "Closest passages (partial matches)"
+   "Passages matching some words"
   ],
   "search_results_1": [
    "Search transcripts",
@@ -887,6 +887,16 @@
    "askdirectory | Folder for downloaded videos and audio",
    "showwarning | Pick a folder | Choose a folder for downloaded videos and audio.",
    "showwarning | Folder unavailable | Cannot create or use this folder:\nbad\u0000name\n\n<os error>"
+  ],
+  "download_estimating": [
+   "Preparing Whisper model",
+   "Downloading required model",
+   "Connecting…",
+   "Elapsed: 00:00",
+   "Remaining: --:--",
+   "Speed: 2.0 MB/s",
+   "Total: 1016.0 MB / 3.0 GB",
+   "Cancel"
   ]
  }
 }

@@ -147,7 +147,7 @@ def test_pause_receipt(tmp_path, monkeypatch, case):
         App.on_exit(fake)
         message = ask.call_args.args[1]
         writer.rollback()
-        assert ("could not be saved" in message) == (case in ("locked", "cleared"))
+        assert ("Could not keep 1 waiting or paused download" in message) == (case in ("locked", "cleared"))
         assert ("may start" in message) == (case == "locked")
         if case == "cleared":
             assert not db.list_downloads() and not task.saved_queue_state
@@ -220,7 +220,7 @@ def test_exit_rechecks_history_clear(tmp_path, monkeypatch):
         ask = Mock(return_value=False)
         monkeypatch.setattr("app.app.messagebox.askyesno", ask)
         App.on_exit(fake)
-        assert "could not be saved" in ask.call_args.args[1]
+        assert "Could not keep 1 waiting or paused download" in ask.call_args.args[1]
         assert not db.list_downloads()
 
 
