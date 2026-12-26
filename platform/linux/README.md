@@ -97,7 +97,7 @@ Run **Build Linux AppImage** in Actions on the reviewed revision. It runs
 `bash platform/linux/build_appimage.sh` on Ubuntu 22.04 with Python 3.11
 and Tk, then scans the extracted ELF files (their glibc, and that no library of
 [`host_libraries.txt`](host_libraries.txt) is among them), opens the app in clean
-Ubuntu 22.04, 24.04 and 26.04 containers and transcribes the sample from the CLI and GUI under Xvfb.
+Ubuntu 22.04, 24.04, 26.04, Debian 13 and Fedora 45 containers and transcribes the sample from the CLI and GUI under Xvfb.
 It records the external folder opener’s library settings in `external-env.json`
 and checks subtitle pixels after encoding. On the runner, it installs VLC
 after packaging and checks that the sample's playback clock advances.
