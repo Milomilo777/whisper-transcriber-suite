@@ -89,6 +89,7 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 - On Fedora, fixed-width text of the Linux AppImage is no longer spaced three times too wide. On Ubuntu 22.04, opening a transcript no longer ends the AppImage in some interface languages, such as Czech and Swedish. It now contains libXft 2.3.9.
 - On Ubuntu 22.04, the File, View and Help menus no longer disappear after the window was closed maximised, also when it was hidden to the tray first. A window closed maximised opens maximised again on Linux.
 - On Linux, the names in the file and folder dialogs are readable on the dark theme.
+- On Linux, windows open large enough for their text where the desktop doubles only the text, as Ubuntu 22.04 does at 200 %. Headings, tabs and buttons were cut until the window was maximised.
 - On Linux, when Live hears only silence and the package between ALSA and the sound server is missing, it names that package.
 - Speaker labels work after `platform/linux/install.sh`: it fetches their two models, and a time range no longer needs FFmpeg 5 or newer (Ubuntu 22.04 has 4.4).
 - Wide panels no longer push the text out of the transcript viewer.

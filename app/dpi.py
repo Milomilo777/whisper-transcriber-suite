@@ -258,6 +258,23 @@ def fit_size(
     return max(min(width, room_w), floor_w), max(min(height, room_h), floor_h)
 
 
+def _linux_text_factor(widget: Any) -> float:
+    """How much larger than at 96 dpi Linux draws text of a point size.
+
+    Ubuntu 22.04 at 200 % (X11 and XWayland) doubles the text and leaves pixel sizes alone, so a
+    window needs that much more room for the same words. Where the desktop enlarges the finished
+    picture instead, this stays 1.0; so do the few percent of a screen that reports 100 dpi.
+    """
+    if not sys.platform.startswith("linux"):
+        return 1.0
+    try:
+        points, pixels = (int(widget.tk.call("font", "measure", ("sans", size), "m" * 20)) for size in (72, -96))
+        factor = points / pixels
+    except Exception:  # noqa: BLE001 - as scale_factor: never block a window on this
+        return 1.0
+    return min(round(factor, 2), 4.0) if factor >= 1.15 else 1.0
+
+
 def scaled_size(
     widget: Any, width: int, height: int, *, menu: int = 0,
     area: tuple[int, int, int, int, bool] | None = None,
@@ -267,7 +284,7 @@ def scaled_size(
     Clamped at every scale, 100 % included: a 1180x720 window does not fit a 1366x768 laptop
     once the taskbar and the title bar take their share. The margins scale with the display.
     """
-    factor = scale_factor(widget)
+    factor = max(scale_factor(widget), _linux_text_factor(widget))
     return fit_size(widget, int(round(width * factor)), int(round(height * factor)), menu=menu, area=area)
 
 
