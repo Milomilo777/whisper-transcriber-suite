@@ -215,7 +215,8 @@ def test_actual_caller_keeps_guarded_repeated_raw_tail(endpoint_case, monkeypatc
     raw = [Segment(2.6+n*.2-offset, 2.7+n*.2-offset, "repeat", []) for n in range(12)]
     install_model(monkeypatch, iter([Segment(1.1-offset, 1.5-offset, "valid", [])] + raw), duration=endpoint_case.duration-offset)
     restarts = []
-    def create_restart(*args):
+    def create_restart(*args, on_restart):
+        assert callable(on_restart)
         def restart(at):
             restarts.append(at)
             return iter([])
