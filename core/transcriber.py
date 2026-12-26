@@ -1602,6 +1602,35 @@ def _position_after_rescue(before: list[dict[str, Any]], after: list[dict[str, A
     return max(position, float(after[-1]["end"]))
 
 
+def _vocal_input(task: Any, log_cb: Callable[[str], None] | None) -> str:
+    """Remember what the decoder actually got, including a fallback to the recording.
+
+    A cache filename changes when a selected track is extracted again. Hash the
+    finished stem once instead, so even a regenerated result must match on resume.
+    """
+    import hashlib
+
+    from . import separator
+
+    source = _audio_input(task)
+    task.vocal_render = "raw"
+    prepared = separator.separate_vocals(source, enabled=True, log=log_cb)
+    if prepared == source or task.cancelled:
+        return source
+    digest = hashlib.sha256()
+    try:
+        with open(prepared, "rb") as stream:
+            while block := stream.read(1024 * 1024):
+                if task.cancelled:
+                    return source
+                digest.update(block)
+    except OSError as error:
+        log(f"WARN: Could not read the separated voice ({error.strerror}). Using the recording.", log_cb)
+        return source
+    task.vocal_render = f"{separator.RENDER_REVISION}:{digest.hexdigest()}"
+    return prepared
+
+
 def _rescue_resumed(
     task: Any,
     segments_data: list[dict[str, Any]],
@@ -1611,23 +1640,14 @@ def _rescue_resumed(
     duration: float,
     log_cb: Callable[[str], None] | None,
     before_piece: Callable[[], None],
+    audio_path: str,
 ) -> list[dict[str, Any]]:
     """Check the whole transcript of a resumed run: the run that was stopped never got to it."""
     from . import collapse_rescue
 
     if not collapse_rescue.find_suspect_spans(segments_data, duration):
         return segments_data
-    audio_path = _audio_input(task)
-    check_source = task._check_post_audio or audio_input_guard(audio_path, require_stamp=True)
-    # The same sound as the first reading; the stopped run usually left it in the cache.
-    if config.get("demucs_enabled", False):
-        try:
-            from . import separator
-            audio_path = separator.separate_vocals(audio_path, enabled=True, log=log_cb)
-        except Exception as e:  # noqa: BLE001
-            log(f"WARN: Voice separation failed (using original audio): {e}", log_cb)
-        if task.cancelled:
-            return segments_data
+    check_source = task._check_post_audio or audio_input_guard(_audio_input(task), require_stamp=True)
     audio_path, _ = _maybe_denoise(audio_path, duration=duration, log_cb=log_cb)
     if task.cancelled:
         return segments_data
@@ -2122,6 +2142,7 @@ def _write_periodic_checkpoint(
             word_timestamps=effective_word_timestamps(config),
             audio_end=getattr(task, "_audio_end", None),
             audio_delay=getattr(task, "_audio_delay", 0.0),
+            vocal_render=getattr(task, "vocal_render", ""),
             timeline="decoder" if _speech_collect.has_own_clock(_audio_input(task)) else "media",
             audio_track=getattr(task, "audio_track", None),
             repair_name=getattr(task, "repair_name", None),
@@ -4677,17 +4698,9 @@ def transcribe(
         _clue_phase(task, "worker.prepare")
         source_before_processing = _source_before_processing(task)
         audio_path = _audio_input(task)
+        task.vocal_render = ""
         if config.get("demucs_enabled", False):
-            try:
-                from . import separator as _sep
-                audio_path = _sep.separate_vocals(
-                    audio_path,
-                    enabled=True,
-                    log=log_cb,
-                )
-            except Exception as e:  # noqa: BLE001
-                log(f"WARN: Voice separation failed (using original audio): {e}", log_cb)
-                audio_path = _audio_input(task)
+            audio_path = _vocal_input(task, log_cb)
             if _stopped_early(task, log_cb):
                 return
         _note_input_origin(task, _audio_input(task), audio_path, "vocals")
@@ -5135,17 +5148,9 @@ def _transcribe_via_alt_backend(
     _clue_phase(task, "worker.prepare")
     source_before_processing = _source_before_processing(task)
     audio_path = _audio_input(task)
+    task.vocal_render = ""
     if config.get("demucs_enabled", False):
-        try:
-            from . import separator as _sep
-            audio_path = _sep.separate_vocals(
-                audio_path,
-                enabled=True,
-                log=log_cb,
-            )
-        except Exception as e:  # noqa: BLE001
-            log(f"WARN: Voice separation failed (using original audio): {e}", log_cb)
-            audio_path = _audio_input(task)
+        audio_path = _vocal_input(task, log_cb)
         if _stopped_early(task, log_cb):
             return
     _note_input_origin(task, _audio_input(task), audio_path, "vocals")
@@ -5935,7 +5940,8 @@ def resume_transcription(
             log("WARN: Resume: the saved times leave out gaps in the audio; the saved text is kept aside "
                 "and the job cannot go on from there.", log_cb)
             return False
-        if task._audio_delay and not saved_delay:
+        # New saved runs already used the decoder clock even if probing failed.
+        if task._audio_delay and not saved_delay and not data.get("vocal_render"):
             _move_to_media_timeline(data, task._audio_delay)
 
         saved_input = data
@@ -5983,6 +5989,27 @@ def resume_transcription(
             if (reason or not data["segments"] or known_end is None or cursor >= known_end
                     or (backend and backend != "faster_whisper")):
                 _keep_checkpoint_aside(task, reason or "the saved timing has no supported tail to resume", log_cb)
+                return False
+        # Reconstruct the full input before cutting it. A new window origin or a
+        # newly available model would otherwise change the sound at the join.
+        full_audio = _audio_input(task)
+        task.vocal_render = ""
+        if data.get("transcription_completed") is not True and config.get("demucs_enabled", False):
+            from . import separator
+
+            saved = data.get("vocal_render")
+            if saved == "raw":
+                task.vocal_render = "raw"
+            elif isinstance(saved, str) and saved.startswith(separator.RENDER_REVISION + ":"):
+                _clue_phase(task, "worker.prepare")
+                full_audio = _vocal_input(task, log_cb)
+                if _stopped_early(task, log_cb):
+                    return True
+            if not task.vocal_render or saved != task.vocal_render:
+                reason = "the same voice separation is unavailable for the saved part"
+                if not (selected or offered):
+                    _keep_checkpoint_aside(task, reason, log_cb)
+                log(f"WARN: Resume: {reason}. The saved text was kept.", log_cb)
                 return False
         if observed_source is None:
             _note_run_identity(task)
@@ -6112,7 +6139,7 @@ def resume_transcription(
         slice_dir = _checkpoint.scratch_dir()
         try:
             slice_path = _slice_audio_from(
-                _audio_input(task), tail_start, slice_dir
+                full_audio, tail_start, slice_dir
             )
         except RuntimeError as e:
             log(
@@ -6128,29 +6155,7 @@ def resume_transcription(
             _remove_quietly(slice_path)
             return False
 
-        # Demucs vocal separation must match the first half: checkpointed
-        # segments were decoded from separated vocals when demucs was on,
-        # so the tail must be separated too or one transcript mixes two
-        # conditioning regimes across the seam. Mirrors the transcribe()
-        # pre-process (same call, same fallback). The separated tail is an
-        # intermediate like the slice itself — the slice cleanup below still
-        # removes the raw slice; the separated output is left alone exactly
-        # like transcribe() leaves its separated file (separator-owned/cache).
-        demucs_tail_path = slice_path
-        if config.get("demucs_enabled", False):
-            try:
-                from . import separator as _sep
-                demucs_tail_path = _sep.separate_vocals(
-                    slice_path,
-                    enabled=True,
-                    log=log_cb,
-                )
-            except Exception as e:  # noqa: BLE001
-                log(f"WARN: Voice separation failed (using original audio): {e}", log_cb)
-                demucs_tail_path = slice_path
-            if _stopped_early(task, log_cb, slice_path):
-                return True
-        task._telemetry_input_origin = "slice" if demucs_tail_path == slice_path else "vocals"
+        task._telemetry_input_origin = "slice" if full_audio == _audio_input(task) else "vocals"
 
         # Denoise the tail exactly like the first half was denoised, or
         # the two halves of one transcript come from differently
@@ -6167,14 +6172,14 @@ def resume_transcription(
             _tail_dur = 0.0
         _report_audio_length(task, _tail_dur)
         transcribe_slice, denoise_tmp = _maybe_denoise(
-            demucs_tail_path,
+            slice_path,
             duration=_tail_dur,
             transient=True,
             log_cb=log_cb,
         )
         if _stopped_early(task, log_cb, slice_path, denoise_tmp):
             return True
-        _note_input_origin(task, demucs_tail_path, transcribe_slice, "denoised")
+        _note_input_origin(task, slice_path, transcribe_slice, "denoised")
 
         start = time.time()
         log(f"Resume: transcribing tail slice {transcribe_slice}", log_cb)
@@ -6387,7 +6392,7 @@ def resume_transcription(
             merged = prior_segments + new_segments_data
             if merged and not task.cancelled:
                 rescued = _rescue_resumed(
-                    task, merged, transcribe_kwargs, want_words, cp_language, total_dur, log_cb,
+                    task, merged, transcribe_kwargs, want_words, cp_language, total_dur, log_cb, audio_path=full_audio,
                     before_piece=lambda: _wait_while_paused(task, meter),
                 )
                 if rescued != merged:

@@ -98,6 +98,7 @@ class TranscriptionTask:
         # transcribe automatically if the partial is stale (different
         # source mtime, changed model/config, etc.).
         self.resume: bool = False
+        self.vocal_render = ""  # raw or the revision and digest of the full voice stem
         # A failed attempt offers only the checkpoint generation it can resume.
         self.resume_checkpoint_id: str = ""
         self.resume_legacy_digest: str = ""

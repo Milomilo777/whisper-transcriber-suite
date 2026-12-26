@@ -823,6 +823,7 @@ def write_checkpoint(
     audio_end: float | None = None,
     audio_delay: float = 0.0,
     timeline: str = "",
+    vocal_render: str = "",
     audio_track: int | None = None,
     repair_name: str | None = None,
     repair_identity: tuple[int, int, int] | None = None,
@@ -891,6 +892,8 @@ def write_checkpoint(
         "checkpoint_time": float(checkpoint_time or _time.time()),
         "transcription_completed": transcription_completed,
     }
+    if vocal_render:
+        payload["vocal_render"] = vocal_render
     if word_timestamps is not None:
         payload["word_timestamps"] = bool(word_timestamps)
     if audio_end is not None:
