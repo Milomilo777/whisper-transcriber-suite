@@ -1586,9 +1586,14 @@ class TranscriptViewer(tk.Toplevel):
         # end of the click then picks an entry. This bar is at the bottom of the window.
         side = "above" if parent.tk.call("tk", "windowingsystem") == "x11" else "below"
         export = ttk.Menubutton(bar, text=_("Export"), direction=side)
-        menu = tk.Menu(export, tearoff=False, postcommand=lambda: menu.entryconfigure(
-            "end", label=self._copy_transcript_label(),
-        ))
+
+        def refresh_copy_commands() -> None:
+            if marked_index is not None:
+                marked = any(cue.get("marked") is True for cue in self.segments)
+                menu.entryconfigure(marked_index, state="normal" if marked else "disabled")
+            menu.entryconfigure("end", label=self._copy_transcript_label())
+
+        menu = tk.Menu(export, tearoff=False, postcommand=refresh_copy_commands)
         menu.add_command(label=_("Microsoft Word — .docx"), command=lambda: self._export_document("docx"))
         menu.add_command(label=_("PDF — .pdf"), command=lambda: self._export_document("pdf"))
         menu.add_command(label=_("SubRip — .srt"), command=lambda: self._export_document("srt"))
@@ -1596,6 +1601,8 @@ class TranscriptViewer(tk.Toplevel):
         menu.add_command(label=_("Plain text (.txt)"), command=lambda: self._export_paragraphs("txt"))
         menu.add_command(label=_("Markdown (.md)"), command=lambda: self._export_paragraphs("md"))
         menu.add_separator()
+        menu.add_command(label=_("Copy all marked lines with times"), command=self._copy_marked_lines)
+        marked_index = menu.index("end")
         menu.add_command(label=_("Copy full transcript"), command=self._copy_full_transcript)
         export.configure(menu=menu)
         export.pack(side="left", padx=(8, 0))
@@ -1780,7 +1787,28 @@ class TranscriptViewer(tk.Toplevel):
         if not paragraphs:
             notify(self, _("The transcript is empty."), "info")
             return
-        if self._copy_to_clipboard(segment_ops.render_reading(paragraphs, "txt"), verify=True):
+        self._copy_transcript_text(segment_ops.render_reading(paragraphs, "txt"))
+
+    def _copy_marked_lines(self) -> None:
+        """Use the whole revision, including unsaved and filtered-out lines."""
+        lines = []
+        for cue in self.segments:
+            if cue.get("marked") is not True:
+                continue
+            start = _seg_float(cue, "start", -1)
+            end = _seg_float(cue, "end", -1)
+            if (isinstance(cue.get("start"), bool) or isinstance(cue.get("end"), bool)
+                    or not 0 <= start < end <= MAX_SECONDS):
+                notify(self, _("Invalid time range"), "warning")
+                return
+            speaker = _seg_text(cue, "speaker")
+            prefix = f"{speaker}: " if speaker.strip() else ""
+            lines.append(f"[{_fmt_hms(start)}] {prefix}{_seg_text(cue, subtitle=True)}")
+        if lines:
+            self._copy_transcript_text("\n".join(lines).replace("\r\n", "\n"))
+
+    def _copy_transcript_text(self, text: str) -> None:
+        if self._copy_to_clipboard(text, verify=True):
             notify(self, _("Copied."), "success")
         else:
             notify(self, _("Could not copy the transcript."), "warning")
@@ -3611,6 +3639,14 @@ class TranscriptViewer(tk.Toplevel):
         seg = self.segments[idx] if idx >= 0 else {}
         state: Literal["normal", "disabled"] = "normal" if idx >= 0 else "disabled"
         speaker = _seg_text(seg, "speaker").strip()
+        # A separate speaker on each word would disagree with a cue-only correction.
+        word_labels = any(isinstance(word, dict) and word.get("speaker") not in (None, "")
+                          for word in _seg_words(seg))
+        menu.add_command(
+            label=_("Change speaker on this line…"),
+            state="normal" if speaker and not word_labels else "disabled",
+            command=lambda revision=self.segments: self._change_line_speaker(revision, idx, seg, speaker),
+        )
         if speaker:
             menu.add_command(
                 label=_("Rename '{speaker}' (everywhere)...", speaker=speaker),
@@ -4105,6 +4141,26 @@ class TranscriptViewer(tk.Toplevel):
                 pass
         self._find_dialog = FindReplaceDialog(self)
         self._find_dialog.show()
+
+    def _change_line_speaker(
+        self, revision: list[dict[str, Any]], idx: int, cue: dict[str, Any], current: str,
+    ) -> None:
+        def still_current() -> bool:
+            return (self.segments is revision and 0 <= idx < len(revision)
+                    and revision[idx] is cue and _seg_text(cue, "speaker").strip() == current)
+
+        if not still_current():
+            return
+        title = _("Change speaker on this line")
+        new = ask_text(self, title, pgettext("column", "Speaker"), initial=current)
+        if not new or new.splitlines() != [new] or not still_current():
+            return
+        new = new.strip()
+        if not new or new == current:
+            return
+        segments = revision.copy()
+        segments[idx] = {**cue, "speaker": new}
+        self._apply_edit(segments, title)
 
     def _rename_speaker(self, current: str) -> None:
         new = ask_text(
