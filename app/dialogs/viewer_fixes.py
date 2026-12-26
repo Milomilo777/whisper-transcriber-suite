@@ -23,6 +23,12 @@ if TYPE_CHECKING:
 Fix = tuple[str, str]
 Segments = list[dict[str, Any]]
 Preview = tuple[Segments, int]
+_COMMON = frozenset((
+    "am an and are as at be been but by do does for from had has have he her hers him his how "
+    "if in is it its me mine my no of on or our ours she so that the their theirs them then there "
+    "these they this those to us was we were what when where which who will with you your yours "
+    "der die das den dem ein eine ich du er sie es wir ihr und oder ist sind auf im mit"
+).split())
 
 
 def _words(text: str) -> list[tuple[int, int]]:
@@ -35,8 +41,7 @@ def _words(text: str) -> list[tuple[int, int]]:
             if start is None:
                 start = i
         elif start is not None:
-            if (unit in "-‐‑־'’" and i + 1 < len(folded.units)
-                    and corrections._is_word(folded.units[i + 1])):
+            if corrections.internal_joiner(folded.units, i):
                 continue
             words.append((folded.starts[start], folded.ends[i - 1]))
             start = None
@@ -84,7 +89,7 @@ def suggest(old: str, new: str) -> Fix | None:
     if (not left or old[:begin].rstrip().endswith((".", "!", "?", "。", "؟"))) and (
             source[0].casefold() == target[0].casefold() and source[1:] == target[1:]):
         return None
-    if {source.casefold(), target.casefold()} in ({"there", "their"}, {"his", "her"}):
+    if source.casefold() in _COMMON or target.casefold() in _COMMON:
         return None
     # A shared word inside the span indicates two separate corrections.
     if set(source.split()).intersection(target.split()):
@@ -93,11 +98,14 @@ def suggest(old: str, new: str) -> Fix | None:
     if (not same or size - same > 1) and close < .6:
         return None
     pair = source + target
+    if any(corrections._is_spaceless(ch) for ch in pair) and min(
+            sum(ch.isalpha() for ch in s) for s in (source, target)) < 4:
+        return None
     if not any(ch.isupper() or ch.istitle() or ch.isdigit() for ch in pair):
         minimum = 4 if _uncased(pair) else 6
         if close < .72 or min(sum(ch.isalpha() for ch in s) for s in (source, target)) < minimum:
             return None
-    rule = corrections.add_rule("", wrong, correct)
+    rule = corrections.add_rule("", wrong, correct, whole_run=True)
     if rule and (begin, end, correct) in corrections.find_edits(old, corrections.parse(rule).rules):
         return wrong, correct
     return None
@@ -106,7 +114,7 @@ def suggest(old: str, new: str) -> Fix | None:
 def preview(segments: Segments, index: int, fix: Fix) -> Preview | None:
     """Prepare the exact revision for this offer. Count lines, not occurrences."""
     wrong, correct = fix
-    rules = corrections.parse(corrections.add_rule("", wrong, correct)).rules
+    rules = corrections.parse(corrections.add_rule("", wrong, correct, whole_run=True)).rules
     # A generated break may divide a word. Match on the logical line so
     # "Ann\na" never becomes an accidental hit for "Ann".
     logical = segments.copy()
@@ -115,7 +123,10 @@ def preview(segments: Segments, index: int, fix: Fix) -> Preview | None:
             text = unwrapped_text(cue)
             if text != cue["text"]:
                 logical[i] = {**cue, "text": text}
-    changed, _ = corrections.correct_segments(logical, rules)
+    changed, hits = corrections.correct_segments(logical, rules)
+    if (_uncased(wrong + correct) or any(corrections._is_spaceless(ch) for ch in wrong + correct)):
+        if hits + 1 > max(5, .03 * len(segments)):
+            return None
     count = 0
     for i, (old, new) in enumerate(zip(segments, changed)):
         if i == index or logical[i] is new:
@@ -133,8 +144,6 @@ def preview(segments: Segments, index: int, fix: Fix) -> Preview | None:
                 left, right = new["text"][:at], new["text"][at:]
                 new["text"] = left + "\n" + right
                 new["unspaced_break"] = {"offset": len(left.lstrip()), "edge": left[-1] + right[0]}
-    if _uncased(wrong + correct) and count + 1 > max(5, .03 * len(segments)):
-        return None
     return changed, count
 
 
@@ -276,7 +285,7 @@ class FixStrip:
         def save() -> None:
             nonlocal failure
             try:
-                corrections.remember(config, [wrong], right)
+                corrections.remember(config, [wrong], right, whole_run=True)
             except OSError as exc:
                 failure = exc
 
