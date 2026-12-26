@@ -122,7 +122,12 @@ def test_find_then_replace_uses_original_offsets_and_keeps_other_breaks(separato
     dialog = tv.FindReplaceDialog.__new__(tv.FindReplaceDialog)
     text = "Intro\r\nStra\u00dfe" + separator + "Zwei.\r\nSTRASSE Zwei."
     cues = [{"text": text}]
-    dialog.viewer = SimpleNamespace(segments=cues, _apply_cue_text=lambda i, t, _: cues[i].update(text=t))
+
+    def apply_edit(index, new_text, _label):
+        cues[index]["text"] = new_text
+        return True
+
+    dialog.viewer = SimpleNamespace(segments=cues, _apply_cue_text=Mock(return_value=False))
     dialog._reveal = lambda idx: None
     dialog.find_var = SimpleNamespace(get=lambda: "STRASSE Zwei")
     dialog.replace_var = SimpleNamespace(get=lambda: "Replaced")
@@ -130,6 +135,10 @@ def test_find_then_replace_uses_original_offsets_and_keeps_other_breaks(separato
     dialog._forget_match()
     assert dialog.find_next()
     assert dialog.last_match_pos == len("Intro\r\n")
+    dialog.replace_current()
+    assert cues[0]["text"] == text
+    assert dialog.last_match_pos == len("Intro\r\n")
+    dialog.viewer._apply_cue_text = apply_edit
     dialog.replace_current()
     assert cues[0]["text"] == "Intro\r\nReplaced.\r\nSTRASSE Zwei."
     assert dialog.last_match_pos == cues[0]["text"].index("STRASSE")
