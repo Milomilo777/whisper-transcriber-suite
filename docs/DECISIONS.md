@@ -1416,6 +1416,30 @@ Check the cached WAV against its saved SHA-256 before reuse. Rebuild missing or 
 Keep the full-track revision `speech-clock-1` so matching checkpoints can resume. Reject checkpoints
 from the experimental passage-based renderer.
 
-On six independent radio excerpts, mean word error was 8.01% for the original, 7.26% for the
-whole track and 9.45% for the experimental mix of original and separated passages. The mix lost
-against both alternatives, so we removed it.
+### Why the option stays manual and off by default
+
+We tested two ways of using the measured difference between the original and the voice track.
+The first mixed separated passages back into the original. The second used the complete separated
+track if any passage met the same thresholds for at least three seconds, and otherwise kept the
+original. Neither rule ships.
+
+Mean word error rates below give each recording equal weight. A single listener wrote the references
+before recognition. We used faster-whisper small on CPU with int8, a specified language, beam size 1,
+temperature 0, voice activity detection and no previous-text conditioning. The score counts word
+insertions, deletions and substitutions after normalization. Names and number formats can affect it.
+
+| Recordings | Original | Whole separation | Passage mix | Whole-track decision |
+|---|---:|---:|---:|---:|
+| Six Voice of America broadcasts, 737 reference words | 8.01% | 7.26% | 9.45% | 5.62% retrospective |
+| Eight new recordings, 471 reference words | 5.92% | 7.27% | Not run | 7.42% |
+
+The passage mix lost to both complete inputs on the first holdout. Those six results suggested the
+whole-track decision, so its retrospective score does not count toward acceptance.
+
+The second holdout had six new Voice of America excerpts and two LibriVox readings across English,
+Spanish, French, Portuguese and German. All four recordings without music stayed unchanged.
+The rule selected two of the four music beds. On the Portuguese broadcast it raised errors from
+3 to 6 in 25 words. On the French broadcast it missed a bed where separation saved one word.
+Across all eight, the decision lost to whole separation by 0.15 percentage points and to the
+original by 1.50 points. The limits were zero and one point respectively. Whole separation itself
+also lost to the original on this set. These small samples do not establish a general benefit.
