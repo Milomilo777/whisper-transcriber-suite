@@ -3672,13 +3672,13 @@ class App(tk.Tk):
         # closing flag so watcher events / stability-checks in flight
         # short-circuit before touching destroyed widgets.
         self._closing = True
+        # No restyle of windows that are about to be destroyed (getattr: the exit tests use stand-ins).
+        theme_watch = getattr(self, "_system_theme_watch", None)
         # No further Cancel is possible. End sharing before any shutdown waits.
         try:
             close_live_phones(self)
         except Exception:
             logger.exception("Could not stop phone captions before shutdown")
-        # No restyle of windows that are about to be destroyed (getattr: the exit tests use stand-ins).
-        theme_watch = getattr(self, "_system_theme_watch", None)
         if theme_watch is not None:
             theme_watch.stop()
         # Persist window size + position so the next launch reopens at
