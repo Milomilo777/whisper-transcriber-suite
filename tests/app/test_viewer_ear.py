@@ -532,3 +532,73 @@ def test_linux_vlc_close_keeps_canvas_until_stalled_output_releases(viewer, monk
         time.sleep(.01)
     assert not viewer.winfo_exists()
     assert calls == [("stop", False), ("player", False), ("instance", False)]
+
+
+@pytest.mark.parametrize("mode", ["all", "current"])
+@pytest.mark.parametrize("word,replacement", [("LLMs", "LLM"), ("می‌روم", "می‌رویم"), ("中文", "中文本")])
+def test_rejected_replacement_neither_persists_nor_claims_success(viewer, monkeypatch, mode, word, replacement):
+    viewer.segments[0]["text"] = word
+    viewer.segments[1]["text"] = word
+    viewer._populate_listbox()
+    viewer._correct_by_ear(0)
+    viewer._ear.box.insert("end", "!")
+    monkeypatch.setattr(viewer, "_keep_open_for_cue_draft", lambda: True)
+    report = Mock()
+    monkeypatch.setattr(tv.messagebox, "showinfo", report)
+    dialog = tv.FindReplaceDialog(viewer)
+    dialog.find_var.set(word)
+    dialog.replace_var.set(replacement)
+    dialog.remember_var = tk.BooleanVar(viewer, True)
+    remember = Mock(return_value=(True, "kept"))
+    monkeypatch.setattr(dialog, "_remember", remember)
+    dialog.last_match_idx = dialog.last_match_pos = 0
+    replace = dialog.replace_all if mode == "all" else dialog.replace_current
+    replace()
+    assert [s["text"] for s in viewer.segments] == [word, word]
+    assert not viewer._dirty and viewer._ear.has_changes()
+    report.assert_not_called()
+    remember.assert_not_called()
+    viewer._ear.box.delete("end-2c", "end-1c")
+    replace()
+    assert viewer.segments[0]["text"] == replacement and viewer._dirty
+    assert viewer.segments[1]["text"] == (replacement if mode == "all" else word)
+    remember.assert_called_once()
+    assert report.call_count == (mode == "all")
+    viewer._undo_edit()
+    assert [s["text"] for s in viewer.segments] == [word, word]
+
+
+def test_rejected_timestamp_keeps_the_proposed_time(viewer, monkeypatch):
+    viewer._correct_by_ear(0)
+    viewer._ear.box.insert("end", "!")
+    monkeypatch.setattr(viewer, "_keep_open_for_cue_draft", lambda: True)
+    dialog = tv.EditTimestampDialog(viewer, 0)
+    dialog.start_var.set("0.2")
+    dialog._save()
+    assert dialog.winfo_exists() and dialog.start_var.get() == "0.2"
+    assert viewer.segments[0]["start"] == 0
+    viewer._ear.box.delete("end-2c", "end-1c")
+    dialog._save()
+    assert not dialog.winfo_exists() and viewer.segments[0]["start"] == .2
+
+
+@pytest.mark.parametrize("bulk", ["breaks", "fillers"])
+def test_rejected_bulk_action_does_not_report_success(viewer, monkeypatch, bulk):
+    viewer.language = "en"
+    viewer.segments[0]["text"] = "um hello there"
+    viewer._correct_by_ear(0)
+    viewer._ear.box.insert("end", "!")
+    monkeypatch.setattr(viewer, "_keep_open_for_cue_draft", lambda: True)
+    monkeypatch.setattr(tv.messagebox, "askyesno", lambda *a, **kw: True)
+    monkeypatch.setattr(tv.subtitle_qc, "apply_line_breaks", lambda rows, issues: (
+        [dict(rows[0], text="um hello\nthere"), rows[1]], 1))
+    notice = Mock()
+    monkeypatch.setattr(tv, "notify", notice)
+    apply = viewer._apply_all_line_breaks if bulk == "breaks" else viewer._remove_fillers
+    apply()
+    assert not viewer._dirty
+    notice.assert_not_called()
+    viewer._ear.box.delete("end-2c", "end-1c")
+    apply()
+    assert viewer._dirty
+    notice.assert_called_once()
