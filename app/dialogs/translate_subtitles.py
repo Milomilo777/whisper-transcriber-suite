@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import queue
+import sqlite3
 import threading
 import tkinter as tk
 from collections.abc import Callable
@@ -14,7 +15,9 @@ from app.domain.languages import SUBTITLE_LANGUAGES, subtitle_language_label
 from app.i18n import _, ngettext, one_row, reading_order
 from app.theme import script_fonts
 from app.widgets.reading_text import EditView, ReadingText, begins_rtl
-from core.subtitle_translate import Draft
+from core.subtitle_translate import (
+    Draft, IncompleteDraft, InvalidTarget, StaleDraft, UnsupportedFormat, last_target,
+)
 from core.writers.base import fmt_srt_time
 
 
@@ -37,6 +40,22 @@ def _worker(parent: tk.Misc, work: Callable[[], Any], done: Callable[[Any, Excep
 
     threading.Thread(target=run, name="subtitle-draft", daemon=False).start()
     parent.after(20, poll)
+
+
+def _error(error: Exception) -> str:
+    if isinstance(error, InvalidTarget):
+        return _("Choose a language or enter a code such as es.")
+    if isinstance(error, UnsupportedFormat):
+        return _("Choose an SRT, VTT or transcript JSON file.")
+    if isinstance(error, StaleDraft):
+        return _("Another window changed this draft. Copy your text and reopen the draft.")
+    if isinstance(error, IncompleteDraft):
+        return _("The saved draft is incomplete. It was left unchanged.")
+    if isinstance(error, sqlite3.Error):
+        return _("Could not access the draft. Check the free disk space and try again.")
+    if isinstance(error, OSError):
+        return _("Could not access the file. Check the folder permissions and free disk space.")
+    return _("Check that every subtitle has text and valid start and end times.")
 
 
 def open_translation(parent: tk.Misc, path: str = "", segments: list[dict] | None = None,
@@ -64,11 +83,17 @@ def open_translation(parent: tk.Misc, path: str = "", segments: list[dict] | Non
         if error:
             start.configure(state="normal")
             choice.configure(state="normal")
-            messagebox.showerror(title, str(error), parent=picker)
+            messagebox.showerror(title, _error(error), parent=picker)
             return
         if draft.damaged:
             messagebox.showwarning(title, _("The old draft could not be read. It was kept at {path}.",
                                             path=str(draft.damaged)), parent=picker)
+        if draft.carried is not None:
+            copied = ngettext("Copied {n} translation from an earlier draft.",
+                              "Copied {n} translations from an earlier draft.", draft.carried)
+            remaining = ngettext("{n} line still needs a translation.",
+                                 "{n} lines still need a translation.", draft.empty)
+            messagebox.showinfo(title, copied + "\n" + remaining, parent=picker)
         picker.destroy()
         Editor(parent, draft, seek)
 
@@ -81,12 +106,18 @@ def open_translation(parent: tk.Misc, path: str = "", segments: list[dict] | Non
         choice.configure(state="disabled")
         _worker(picker, lambda: Draft.open(Path(path), code, segments=snapshot), loaded)
 
-    start = ttk.Button(frame, text=_("Open"), command=load, style="Accent.TButton")
+    def restore(code: str, error: Exception | None) -> None:
+        if code and not choice.get():
+            choice.set(next((name for name, tag in codes.items() if tag.lower() == code.lower()), code))
+        start.configure(state="normal")
+
+    start = ttk.Button(frame, text=_("Open"), command=load, style="Accent.TButton", state="disabled")
     start.pack(anchor="e", pady=(12, 0))
     picker.bind("<Return>", lambda event: load())
     picker.bind("<Escape>", lambda event: picker.destroy())
     rtl_layout.mirror_window(picker)
     choice.focus_set()
+    _worker(picker, last_target, restore)
 
 
 def _cell(text: str) -> str:
@@ -225,7 +256,7 @@ class Editor(tk.Toplevel):
             self.box.configure(state="normal")
             if error:
                 self._select()
-                messagebox.showerror(_("Could not save the draft"), str(error), parent=self)
+                messagebox.showerror(_("Could not save the draft"), _error(error), parent=self)
                 return
             self._row(old)
             self._show()
@@ -273,7 +304,7 @@ class Editor(tk.Toplevel):
             self.busy = False
             self.box.configure(state="normal")
             if error:
-                messagebox.showerror(_("Could not save subtitles"), str(error), parent=self)
+                messagebox.showerror(_("Could not save subtitles"), _error(error), parent=self)
                 if isinstance(error, OSError):
                     other = filedialog.askdirectory(parent=self, title=_("Choose another folder"))
                     if other:

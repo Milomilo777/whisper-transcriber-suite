@@ -1,4 +1,8 @@
+import hashlib
 import json
+import os
+import sqlite3
+from contextlib import closing
 
 import pytest
 
@@ -25,11 +29,84 @@ def test_reopen_and_preserve_versions(source, tmp_path):
     assert open_it().position == 1
     assert open_it("ar").empty == 2
     original = source.read_bytes()
-    for changed in (original.replace(b"001", b"000"), original.replace(b"Hello", b"World")):
+    for changed, remaining in ((original.replace(b"001", b"000"), 1),
+                               (original.replace(b"Hello", b"World"), 2)):
         source.write_bytes(changed)
-        assert open_it().empty == 2
+        updated = open_it()
+        assert updated.database != draft.database
+        assert updated.empty == remaining
+        assert updated.position == 0
     source.write_bytes(original)
     assert open_it().empty == 1
+
+
+def test_move_and_edit_same_file(source, tmp_path):
+    d = Draft.open(source, "fa", folder=tmp_path)
+    d.keep(0, "می‌روم", 1)
+    d.keep(1, "خداحافظ", 1)
+    moved = source.rename(tmp_path / "ไทย 影片.srt")
+    reopened = Draft.open(moved, "fa", folder=tmp_path)
+    assert reopened.database == d.database and reopened.position == 1
+    assert reopened.carried is None
+    assert reopened.save().name == "ไทย 影片.fa.srt"
+    moved.write_bytes(moved.read_bytes().replace(b"Hello", b"Hallo"))
+    edited = Draft.open(moved, "fa", folder=tmp_path)
+    assert edited.carried == 1 and edited.empty == 1
+    assert [line.translation for line in edited.lines] == ["", "خداحافظ"]
+    edited.keep(1, "", 0)
+    again = Draft.open(moved, "fa", folder=tmp_path)
+    assert again.carried is None and again.empty == 2
+    assert Draft.open(moved, "ar", folder=tmp_path).carried is None
+
+
+def test_shift_and_reorder_across_files(source, tmp_path):
+    def snapshot(name, words, shift):
+        return Draft.open(tmp_path / name, "vi", folder=tmp_path, segments=[
+            dict(start=i + shift, end=i + shift + 1, text=w) for i, w in enumerate(words)])
+
+    old = snapshot("old.json", ["می‌روم", "مرحبا", "سلام", "ไทย"], 0)
+    for i, text in enumerate(("Tôi đi", "Chào", "Xin chào", "Thái")):
+        old.keep(i, text, i)
+    other = snapshot("other.json", ["می‌روم", "你好", "ภาษา", "Hello"], 1)
+    assert other.empty == 4 and other.carried is None
+    new = snapshot("new.json", ["ไทย", "میروم", "سلام", "مرحبا"], 10)
+    assert new.carried == 3
+    assert [line.translation for line in new.lines] == ["Thái", "", "Xin chào", "Chào"]
+    assert snapshot("old.json", ["می‌روم", "مرحبا", "سلام", "ไทย"], 0).empty == 0
+
+
+def test_ambiguous_repeats_and_speaker_change(source, tmp_path):
+    def snapshot(words):
+        return Draft.open(source, "en", folder=tmp_path, segments=[
+            dict(start=i, end=i + 1, text=w, speaker=s) for i, (w, s) in enumerate(words)])
+
+    old = snapshot([("好", "A"), ("好", "A"), ("نعم", "B"), ("行", "A"), ("سلام", "A")])
+    for i, text in enumerate(("Good", "Okay", "Yes", "Fine", "Hello")):
+        old.keep(i, text, i)
+    new = snapshot([("好", "A"), ("نعم", "A"), ("行", "A"), ("行", "A"), ("سلام", "A")])
+    assert new.carried == 1
+    assert [line.translation for line in new.lines] == ["", "", "", "", "Hello"]
+
+
+def test_first_open_of_path_bound_draft(source, tmp_path):
+    cues = [(1.001, 2.001, "Hello\nthere!", ""), (1.002, 3.456, "Goodbye", "")]
+    identity = [os.path.normcase(str(source.absolute())), "fa", cues]
+    old = tmp_path / (hashlib.sha256(json.dumps(identity).encode()).hexdigest() + ".sqlite3")
+    with closing(sqlite3.connect(old)) as db, db:
+        db.execute("CREATE TABLE state (position INTEGER, revision INTEGER)")
+        db.execute("INSERT INTO state VALUES (1, 5)")
+        db.execute("CREATE TABLE cues (id INTEGER PRIMARY KEY, original TEXT, "
+                   "start REAL, end REAL, translation TEXT)")
+        db.executemany("INSERT INTO cues VALUES (?, ?, ?, ?, ?)",
+                       [(i, text, a, b, "می‌روم" if not i else "") for i, (a, b, text, _) in enumerate(cues)])
+    before = old.read_bytes()
+    assert Draft.open(source, "ar", folder=tmp_path).empty == 2
+    first = Draft.open(source, "fa", folder=tmp_path)
+    assert first.position == 1 and first.lines[0].translation == "می‌روم"
+    first.keep(1, "خداحافظ", 0)
+    moved = source.rename(tmp_path / "دیگر.srt")
+    assert Draft.open(moved, "fa", folder=tmp_path).empty == 0
+    assert old.read_bytes() == before
 
 
 def test_stale_writer_cannot_discard_edits(source, tmp_path):
