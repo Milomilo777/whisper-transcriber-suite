@@ -100,6 +100,81 @@ def _session(tmp_path):
                             mode="loopback", keep_recording=True)
 
 
+@pytest.mark.parametrize("tail", ["queued", "silent", "unplugged", "oversized", "shrunk", "overrun"])
+def test_stop_while_writing_never_chases_new_samples(tmp_path, monkeypatch, tail):
+    speakers = Speakers(monkeypatch, {"speakers": (48000, 2)}, "speakers")
+    writing, release = threading.Event(), threading.Event()
+    flush = rec._flush_to_disk
+
+    def slow(file):
+        writing.set()
+        assert release.wait(HANG_TIMEOUT)
+        flush(file)
+
+    monkeypatch.setattr(rec, "_flush_to_disk", slow)
+    session = _session(tmp_path)
+    session.start()
+    device = session._recorder
+    stopper = threading.Thread(target=session.stop, daemon=True)
+    try:
+        stream = speakers.wait_open("speakers")
+        stream.waiting = 1024
+        assert writing.wait(HANG_TIMEOUT)
+        before = {"silent": 0, "oversized": 10**9}.get(tail, 15360)
+        stream.waiting = before
+        if tail == "unplugged":
+            stream.failure = OSError("device gone")
+        stopper.start()
+        assert device._stop_event.wait(HANG_TIMEOUT)
+        if tail == "shrunk":
+            stream.waiting = 0
+        if tail == "overrun":
+            read = stream.read
+
+            def lost(frames, exception_on_overflow=False):
+                if exception_on_overflow:
+                    raise OSError("input overflow")
+                return read(frames)
+
+            stream.read = lost
+        stream.waiting += 768  # a new conversation after the Stop boundary
+    finally:
+        release.set()
+        stopper.join(HANG_TIMEOUT)
+    assert not stopper.is_alive()
+    assert session.gap_detected is (tail not in {"queued", "silent"})
+    with wave.open(session.finish_recording(), "rb") as audio:
+        saved = 1024 + (before if tail == "queued" else 0)
+        assert audio.readframes(audio.getnframes()) == (8000).to_bytes(2, "little") * saved
+    assert stream.waiting == (0 if tail == "shrunk" else before) + 768 - (saved - 1024)
+
+
+def test_stop_cannot_wait_for_a_wedged_availability_poll(tmp_path, monkeypatch):
+    speakers = Speakers(monkeypatch, {"speakers": (48000, 2)}, "speakers")
+    polling, release = threading.Event(), threading.Event()
+    session = _session(tmp_path)
+    session.start()
+    device = session._recorder
+    stream = speakers.wait_open("speakers")
+
+    def poll():
+        polling.set()
+        assert release.wait(HANG_TIMEOUT)
+        return 48
+
+    stream.get_read_available = poll
+    stopper = threading.Thread(target=session.stop, daemon=True)
+    try:
+        assert polling.wait(HANG_TIMEOUT)
+        stopper.start()
+        assert device._stop_event.wait(HANG_TIMEOUT / 2)
+    finally:
+        release.set()
+        stopper.join(HANG_TIMEOUT)
+    assert session.gap_detected
+    assert stream.waiting == 0
+
+
 @pytest.mark.parametrize("tail, saved", [
     ("complete", 4096), ("refilling", 4096), ("unplugged", 1024), ("short", 1024),
     ("oversized", 4 * rec._LOOPBACK_BUFFER),

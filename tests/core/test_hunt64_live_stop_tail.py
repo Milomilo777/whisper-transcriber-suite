@@ -12,10 +12,10 @@ from core import live, recorder
 from tests.timing import HANG_TIMEOUT
 
 
-@pytest.mark.parametrize(("mode", "rate", "blocks"), [
-    ("mic", 16000, 7), ("loopback", 48000, 19),
+@pytest.mark.parametrize(("mode", "rate", "blocks", "queued"), [
+    ("mic", 16000, 7, 0), ("loopback", 48000, 19, 0), ("loopback", 48000, 19, 1),
 ])
-def test_stop_includes_final_block_already_in_wav(tmp_path, monkeypatch, mode, rate, blocks):
+def test_stop_includes_final_block_already_in_wav(tmp_path, monkeypatch, mode, rate, blocks, queued):
     block = b"\x00\x20" * 1024
     stream = MagicMock(samplerate=rate)
     stream.__enter__.return_value = stream
@@ -28,7 +28,9 @@ def test_stop_includes_final_block_already_in_wav(tmp_path, monkeypatch, mode, r
         )
         monkeypatch.setitem(sys.modules, "sounddevice", driver)
     else:
-        stream.get_read_available.return_value = 1024
+        # Exactly 19 packets exist. Stop can now inspect the native queue
+        # while the sink is forwarding either the last or penultimate one.
+        stream.get_read_available.side_effect = lambda: 1024 if stream.read.call_count < blocks else 0
         stream.read.return_value = block
         driver = MagicMock()
         driver.__enter__.return_value = driver
@@ -45,7 +47,7 @@ def test_stop_includes_final_block_already_in_wav(tmp_path, monkeypatch, mode, r
     forward = recorder.Recorder._emit_frames
 
     def pause_after_write(rec, pcm, actual_rate):
-        if stream.read.call_count == blocks:
+        if stream.read.call_count == blocks - queued:
             written.set()
             rec._stop_event.wait(HANG_TIMEOUT)
         forward(rec, pcm, actual_rate)
@@ -64,6 +66,7 @@ def test_stop_includes_final_block_already_in_wav(tmp_path, monkeypatch, mode, r
         assert written.wait(HANG_TIMEOUT)
     finally:
         session.stop()
+    assert stream.read.call_count == blocks
     with wave.open(session.recording_path, "rb") as wav:
         assert wav.getnframes() == blocks * 1024
         assert wav.getframerate() == rate

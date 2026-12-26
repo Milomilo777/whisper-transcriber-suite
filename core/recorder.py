@@ -618,6 +618,9 @@ class Recorder:
     # multi-hour recording no longer buffers the whole take in RAM (OOM).
     _frames: list[bytes] = field(default_factory=list, repr=False)
     _stop_event: threading.Event = field(default_factory=threading.Event, repr=False)
+    _loopback_guard: threading.Lock = field(default_factory=threading.Lock, init=False, repr=False)
+    _loopback_stream: Any = field(default=None, init=False, repr=False)
+    _loopback_tail: int = field(default=0, init=False, repr=False)
     session_owns_sleep: bool = field(default=False, kw_only=True, repr=False)
     _sleep_done: threading.Event = field(default_factory=threading.Event, init=False, repr=False)
     _thread: Optional[threading.Thread] = field(default=None, repr=False)
@@ -674,6 +677,7 @@ class Recorder:
         self.reference_silent = self.recover_reference
         self._overflow_blocks = 0
         self._capture_stalled = False
+        self._loopback_tail = 0
         self._stop_event.clear()
         self.last_error = None
         self._started_at = time.time()
@@ -754,6 +758,34 @@ class Recorder:
         _captures.add(self._thread)
         self._thread.start()
 
+    def request_stop(self) -> None:
+        """Freeze the readable playback count before Stop, even during a slow WAV write."""
+        if self._stop_event.is_set():
+            return
+        self._stopped_at = self._stopped_at or time.time()
+        if self.mode != "loopback" or self.startup_cancel.is_set():
+            self._stop_event.set()
+            return
+        # Never wait for a native read or race it or stream teardown. An
+        # uncertain boundary is a warning, not permission to record more.
+        if not self._loopback_guard.acquire(blocking=False):
+            self._capture_stalled = True
+            self._stop_event.set()
+            return
+        try:
+            stream = self._loopback_stream
+            if stream is not None:
+                available = stream.get_read_available()
+                if 0 <= available <= 4 * _LOOPBACK_BUFFER:
+                    self._loopback_tail = available
+                else:
+                    self._capture_stalled = True
+        except Exception:
+            self._capture_stalled = True
+        finally:
+            self._stop_event.set()
+            self._loopback_guard.release()
+
     def stop(self, *, timeout: float = 5.0, interrupted: bool = False) -> str:
         """Stop the recording loop and finalize the WAV.
 
@@ -778,8 +810,7 @@ class Recorder:
         empty or missing file. A first write can partly reach disk before
         raising, so its success flag alone cannot prove there is no audio.
         """
-        self._stopped_at = self._stopped_at or time.time()
-        self._stop_event.set()
+        self.request_stop()
         self._sleep_done.set()
         thread = self._thread
         if thread is not None and thread.is_alive():
@@ -1150,6 +1181,8 @@ class Recorder:
                     remaining: int | None = None
                     drain_budget = 4 * _LOOPBACK_BUFFER
                     try:
+                        with self._loopback_guard:
+                            self._loopback_stream = stream
                         # wave-open (and everything after) is INSIDE this
                         # try so the stream is always stopped/closed below,
                         # even if _open_wave raises (e.g. an unwritable output
@@ -1163,34 +1196,46 @@ class Recorder:
                         # Silent outputs may deliver no loopback packets. Poll
                         # the nonblocking availability API so Stop can close the
                         # stream on this thread without waiting for new playback.
-                        while not stopped():
+                        while not stopped() or self._loopback_tail:
                             # Even silent speakers produce regular polls.
                             self._capture_tick()
                             now = time.monotonic()
-                            if not following and output is not None and now - probed_at >= _OUTPUT_PROBE_S:
+                            if (not stopped() and not following and output is not None
+                                    and now - probed_at >= _OUTPUT_PROBE_S):
                                 probed_at = now
                                 current = _default_output()
                                 if current is not None and current != output:
                                     lost, tries, following = None, 0, True
                             try:
-                                available = stream.get_read_available()
-                                if available < 0:
-                                    # PyAudio returns PortAudio's error code here.
-                                    raise OSError(f"The sound output stopped ({available}).")
-                                if following:
-                                    # Keep the old endpoint's readable tail on its own clock.
-                                    # Never chase new packets or an implausible frame count
-                                    # while the replacement endpoint waits to open.
-                                    if remaining is None:
-                                        remaining = int(available)
-                                    if not remaining or not available:
-                                        remaining = max(remaining, available)
+                                with self._loopback_guard:
+                                    if stopped() and not self._loopback_tail:
                                         break
-                                    available = min(available, remaining, drain_budget)
-                                if available and not self.startup_cancel.is_set():
-                                    data = stream.read(min(1024, available), exception_on_overflow=False)
-                                else:
-                                    data = b""
+                                    available = stream.get_read_available()
+                                    if available < 0:
+                                        # PyAudio returns PortAudio's error code here.
+                                        raise OSError(f"The sound output stopped ({available}).")
+                                    if stopped():
+                                        # Only drain the original FIFO prefix. A shrinking
+                                        # queue means its old boundary is no longer known.
+                                        if not self._loopback_tail or available < self._loopback_tail:
+                                            break
+                                        available = self._loopback_tail
+                                    if following:
+                                        # Keep the old endpoint's readable tail on its own clock.
+                                        if remaining is None:
+                                            remaining = int(available)
+                                        if not remaining or not available:
+                                            remaining = max(remaining, available)
+                                            break
+                                        available = min(available, remaining, drain_budget)
+                                    size = min(1024, available)
+                                    # After Stop, overflow invalidates the frozen
+                                    # boundary. Never substitute more recent audio.
+                                    data = stream.read(size, exception_on_overflow=bool(self._loopback_tail)) if size else b""
+                                    if self._loopback_tail:
+                                        if len(data) != size * 2 * channels:
+                                            break
+                                        self._loopback_tail -= size
                             except OSError as error:
                                 # Unplugged, asleep, or switched to another format.
                                 logger.warning("Loopback stream lost: %s", error)
@@ -1227,6 +1272,11 @@ class Recorder:
                             if drain_budget <= 0 and remaining:
                                 break
                     finally:
+                        with self._loopback_guard:
+                            self._loopback_stream = None
+                            if self._loopback_tail:
+                                self._capture_stalled = True
+                                self._loopback_tail = 0
                         if remaining:
                             self._capture_stalled = True
                             logger.warning("Output changed with %d unread loopback frames", remaining)
@@ -1245,7 +1295,7 @@ class Recorder:
                         except Exception:  # noqa: BLE001
                             _uncertain_stream.set()
                             logger.exception("Failed to close loopback stream")
-                    if not following:
+                    if not following or stopped():
                         return
         except Exception as e:  # noqa: BLE001
             self.last_error = str(e)
