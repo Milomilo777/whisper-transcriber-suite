@@ -87,6 +87,36 @@ def test_changed_delivery_never_enters_queue(tmp_path, monkeypatch):
     assert Path(session.recording_path).exists()
 
 
+def test_full_callback_queue_still_delivers_once(tmp_path, monkeypatch):
+    app, _ = stopped(tmp_path, monkeypatch)
+    timers = []
+    app.after = lambda ms, fn: timers.append(fn)
+    tab._accurate(app)
+    for thread in app._live_deliveries:
+        thread.join(HANG_TIMEOUT)
+    assert timers
+    timers.pop(0)()
+    app._enqueue_checked_file.assert_called_once()
+    settle(app)  # A late callback must never enqueue a second copy.
+    app._enqueue_checked_file.assert_called_once()
+
+
+@pytest.mark.parametrize("fmt", ["docx", "pdf", "json"])
+def test_single_source_document_exports(tmp_path, monkeypatch, fmt):
+    app, _ = stopped(tmp_path, monkeypatch)
+    target = tmp_path / ("گفت‌وگو." + fmt)
+    monkeypatch.setattr(tab.filedialog, "asksaveasfilename", lambda **kw: str(target))
+    monkeypatch.setattr(tab, "show_error", lambda *args, **kw: pytest.fail(str(kw)))
+    assert tab._save(app)
+    signature = tab.viewer_exports.signature(fmt, target.read_bytes())
+    assert signature
+    if fmt == "docx":
+        assert "می‌روم" in signature["word/document.xml"].decode()
+    elif fmt == "json":
+        import json
+        assert json.loads(signature)[0]["text"] == "می‌روم"
+
+
 @pytest.mark.parametrize("lost_clock", [False, True])
 def test_dual_uses_own_clocks_or_queues_both(tmp_path, monkeypatch, lost_clock):
     from tests.core.test_live_mix import pair

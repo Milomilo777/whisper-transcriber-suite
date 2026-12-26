@@ -2046,13 +2046,29 @@ def _accurate(app: Any) -> None:
     session.keep_recording = True
     config = dict(app.app_config)
     existing = getattr(app, "_live_mix", None)
+    completed: queue.SimpleQueue[list[TranscriptionTask]] = queue.SimpleQueue()
+    consumed = False
+
+    def collect() -> None:
+        # The app's bounded callback queue can drop the worker notification.
+        # Both paths run on Tk. Claim once before a modal preflight can re-enter.
+        nonlocal consumed
+        if consumed:
+            return
+        try:
+            tasks = completed.get_nowait()
+        except queue.Empty:
+            app.after(_POLL_MS, collect)
+            return
+        consumed = True
+        ready(tasks)
 
     def ready(tasks: list[TranscriptionTask]) -> None:
-        if _exit_in_progress(app):
-            return
         if getattr(app, "_live_take", None) is session:
             app._live_preparing = None
             app.live_accurate_btn.configure(state="normal")
+        if _exit_in_progress(app):
+            return
         if not tasks:
             show_error(app, _("Could not save the file"), str(session.recording_path))
             return
@@ -2098,7 +2114,8 @@ def _accurate(app: Any) -> None:
         except Exception:
             logger.exception("Could not prepare the live recording")
             tasks = []
-        app.post_to_main(lambda: ready(tasks))
+        completed.put(tasks)
+        app.post_to_main(collect)
 
     thread = threading.Thread(target=prepare, name="live-transcript", daemon=True)
     try:
@@ -2107,6 +2124,8 @@ def _accurate(app: Any) -> None:
         ready([])
         return
     app._live_deliveries = [t for t in getattr(app, "_live_deliveries", []) if t.is_alive()] + [thread]
+    if hasattr(app, "after"):
+        app.after(_POLL_MS, collect)
 
 
 def _finish_recording(session: Any, keep: bool) -> str:
