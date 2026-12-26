@@ -2612,6 +2612,14 @@ class TranscriptionService:
                         logger.info("Worker %s: %s", worker.get("id"), event.get("message"))
                     else:
                         app.model_status(event.get("message", ""))
+                elif event_type == "cues":
+                    if (worker["task"] and not self._is_stale_task_event(worker, event)
+                            and event.get("run_id") == worker["task"].run_id):
+                        from app.domain.draft_text import accept
+                        try:
+                            accept(worker["task"], event["first"], event["items"])
+                        except Exception:
+                            logger.debug("Invalid draft batch", exc_info=True)
                 elif event_type == "text_kept":
                     if worker["task"] and not self._is_stale_task_event(worker, event):
                         worker["task"].kept_text = str(event.get("path") or "")
@@ -3437,6 +3445,7 @@ class TranscriptionService:
             t.progress = 0
             # A re-run starts a fresh speed meter; never show the last run's.
             reset_speed(t)
+            t.draft_cues = []
             # Nor the last attempt's history note: finish_task records
             # recovery_note on error rows too, so a stale one would label
             # this attempt with the previous attempt's failure.

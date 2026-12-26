@@ -1828,6 +1828,34 @@ def build_transcribe_tab(app: "App", parent: ttk.Frame) -> None:
     app.transcribe_job_bar = job_bar
     job_bar.pack(fill="x", pady=(tokens.SPACE_SM, 0))
     job_state: dict[str, Any] = {}
+    from app.widgets.read_along import DraftBox, open_draft
+    read_btn = ttk.Button(job_row, text=_("Read along"),
+                          command=lambda: open_draft(app, job_state["job"]))
+    preview = DraftBox(job_panel, compact=True)
+
+    def _draft(job: Any) -> None:
+        ready = bool(getattr(job, "draft_cues", None)) and job.status in ("running", "paused")
+        if ready != bool(read_btn.winfo_manager()):
+            if ready:
+                read_btn.pack(**rtl_layout.pack_kw(read_btn, side="right", before=job_label,
+                                                   padx=(tokens.SPACE_SM, 0)))
+            else:
+                read_btn.pack_forget()
+        visible = bool(preview.winfo_manager())
+        # Never allocate the last lines of the available height to optional text.
+        need = parent.winfo_reqheight() + (0 if visible else preview.winfo_reqheight())
+        top = parent.winfo_toplevel()
+        room = top.winfo_height() - max(0, parent.winfo_rooty() - top.winfo_rooty()) - tokens.SPACE_XXL
+        show = ready and room >= need and bool(job_panel.winfo_viewable())
+        if show != visible:
+            if show:
+                preview.pack(fill="x")
+            else:
+                preview.pack_forget()
+        if show:
+            preview.sync(job)
+        elif preview.count and not ready:
+            preview.sync(None)
 
     def _set_style(widget: Any, **options: Any) -> None:
         """Configure only what changed: a write every 500 ms redraws the widget (an idle window
@@ -1880,6 +1908,8 @@ def build_transcribe_tab(app: "App", parent: ttk.Frame) -> None:
                     widget.pack_forget()
                 elif wanted and not widget.winfo_manager():
                     widget.pack(**rtl_layout.pack_kw(widget, **place))
+
+        _draft(job)
 
     def _box_job(path: str) -> Any:
         """The job a click on Transcribe would start for ``path``, as far as the queue tells jobs

@@ -42,6 +42,8 @@ class TranscriptionTask:
         self._input_duration: float | None = None
         # Called once with the seconds that will be decoded, before the decoder starts.
         self.audio_length_cb: Callable[[float], None] | None = None
+        # First accepted line index and (source start, source end, text).
+        self.cue_cb: Callable[[int, list[tuple[float, float, str]]], None] | None = None
         # Sample-derived end on the source timeline; format duration is only
         # a progress estimate and must not truncate the decoder's audio.
         self._audio_end: float | None = None

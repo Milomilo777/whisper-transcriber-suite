@@ -6986,6 +6986,9 @@ class App(tk.Tk):
         from app.widgets.tabs import button_states_for_status, should_offer_locate
         states = button_states_for_status(task.status, self._task_has_checkpoint(task))
         m = tk.Menu(self, tearoff=0)
+        if task.status in ("running", "paused", "cancelled", "error") and getattr(task, "draft_cues", None):
+            from app.widgets.read_along import open_draft
+            m.add_command(label=_("Read along"), command=lambda: open_draft(self, task))
         if states["pause"]:
             m.add_command(label=_("Pause"), command=lambda: self.pause(task))
         if states["resume"] and task.status == "paused":
@@ -11365,15 +11368,21 @@ class App(tk.Tk):
         2026-10-21). Without a transcript .json (other formats only, or no speech) it opens
         the output folder, which an output-folder setting can put away from the source.
 
-        For waiting/running/error/cancelled rows the action is a
-        no-op (no useful destination yet).
+        During transcription, show the draft as soon as text is available.
         """
         item = self.tree.identify_row(event.y)
         if not item:
             return
         task = self.row_map.get(item)
+        if task and task.status in ("running", "paused") and getattr(task, "draft_cues", None):
+            from app.widgets.read_along import open_draft
+            open_draft(self, task)
+            return
         if not task or task.status != "finished":
             return
+        App._open_completed_draft(self, task)
+
+    def _open_completed_draft(self, task: TranscriptionTask) -> None:
         if not getattr(task, "no_speech", False) and task_transcript_json(task, must_exist=True):
             self.open_transcript_viewer_for(
                 task.file_path, self._task_json_output(task), task_transcript_language(task),
