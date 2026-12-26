@@ -50,7 +50,7 @@ from tkinter import font as tkfont
 from tkinter import filedialog, messagebox, simpledialog, ttk
 from typing import TYPE_CHECKING, Any, Callable, Collection, Literal, NamedTuple, Optional
 
-from app.dialogs import share_page, viewer_exports, viewer_sound
+from app.dialogs import share_page, viewer_exports, viewer_fixes, viewer_sound
 from app.dialogs.ask_text import ask_text
 from app.dialogs.media_audio import play_transcript_audio
 from app import mac_native, rtl_layout, rtl_shaping, shortcuts
@@ -1516,6 +1516,7 @@ class TranscriptViewer(tk.Toplevel):
         # Between the text and the buttons: a notice there covers neither.
         dock_notices(self, "grid", in_=left, row=3, column=0, columnspan=2, sticky="ew", pady=(4, 0))
         self._build_reading_controls(left, vsb)
+        self._fix_strip = viewer_fixes.FixStrip(self, left, row=6)
         # Shown while a clip is written.
         self._clip_row = ttk.Frame(left)
         self._clip_row.grid(row=5, column=0, columnspan=2, sticky="ew", pady=(6, 0))
@@ -4036,6 +4037,8 @@ class TranscriptViewer(tk.Toplevel):
         self._show_edit_revision(segments)
 
     def _show_edit_revision(self, segments: list[dict[str, Any]]) -> None:
+        if strip := self.__dict__.get("_fix_strip"):
+            strip.dismiss()
         focused = ""
         if len(segments) != len(self.segments):
             self._active_segment_idx = None
@@ -4108,10 +4111,18 @@ class TranscriptViewer(tk.Toplevel):
         _set_segment_text(segments[index], text, keep_wrap=True)
         self._apply_edit(segments, label)
 
+    def _commit_cue_text(self, index: int, text: str) -> None:
+        old = _seg_text(self.segments[index], subtitle=True)
+        if old == text:
+            return
+        self._apply_cue_text(index, text, _("Edit cue text"))
+        if strip := self.__dict__.get("_fix_strip"):
+            strip.offer(index, old, text)
+
     def _edit_cue_text(self, index: int) -> None:
         dialog = EditCueDialog(self, _seg_text(self.segments[index], subtitle=True))
         if dialog.result is not None:
-            self._apply_cue_text(index, dialog.result, _("Edit cue text"))
+            self._commit_cue_text(index, dialog.result)
 
     def _open_split_cue(self, index: int) -> None:
         dialog = SplitCueDialog(self, self.segments[index])
