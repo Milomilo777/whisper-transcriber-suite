@@ -3,6 +3,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 import logging
+import math
 import os
 from threading import Event, Lock, Thread
 import tkinter as tk
@@ -11,12 +12,14 @@ from typing import Any, Callable
 
 from app.dialogs import viewer_sound
 from app.domain.languages import WHISPER_LANGUAGES, subtitle_language_label
-from app.i18n import _
+from app.domain.speed_text import duration_text
+from app.i18n import _, ngettext
 from app.model_text import localize_model_label
-from app.theme import script_fonts
+from app.theme import script_fonts, tokens
 from app.widgets.notice import notify
 from app.widgets.reading_text import ReadingText
-from core import language_models, live_model, model_manager, offline, reread
+from core import hardware, language_models, live_model, model_manager, offline, reread
+from core.language_prior import normalize_whisper_language
 
 _slot = Lock()
 
@@ -40,6 +43,66 @@ class Choice:
     label: str
     config: dict[str, Any]
     installed: bool
+
+
+@dataclass
+class Defaults:
+    model: int
+    language: str | None
+    speeds: dict[str, float]
+
+    def estimate(self, slug: str, seconds: float) -> str:
+        speed = self.speeds.get(slug)
+        if not speed:
+            return ""
+        elapsed = seconds / speed
+        if not math.isfinite(elapsed) or elapsed <= 60:
+            return ""
+        return _("About {time}", time=duration_text(round(elapsed / 60) * 60))
+
+
+def defaults(models: list[Choice], current: str, language: str | None,
+             path: str, runs: list[dict[str, Any]]) -> Defaults:
+    """Prefer this transcript's recorded model and language over session guesses."""
+    names = {name.casefold(): code for name, code in WHISPER_LANGUAGES.items()}
+
+    def code_for(value: Any) -> str | None:
+        label = str(value or "").strip()
+        return names.get(label.casefold()) or normalize_whisper_language(label)
+
+    code = code_for(language)
+    target = os.path.normcase(os.path.normpath(path))
+    aliases = {str((c.config.get("model") or {}).get("name") or c.slug): c.slug for c in models}
+    speeds: dict[str, float] = {}
+    matched = False
+    for run in runs:
+        if run.get("status") != "finished":
+            continue
+        name = str(run.get("model") or "")
+        slug = aliases.get(name, name)
+        outputs = run.get("output_paths")
+        if not matched and path and isinstance(outputs, list) and any(
+            isinstance(p, str) and os.path.normcase(os.path.normpath(p)) == target for p in outputs
+        ):
+            matched = True
+            current = slug or current
+            code = code or code_for(run.get("language"))
+        speed = run.get("speed_x")
+        if (str(run.get("device")).lower() == "cpu" and isinstance(speed, (float, int)) and not isinstance(speed, bool)
+                and 0 < speed < math.inf):
+            speeds.setdefault(slug, speed)
+    candidates = []
+    for i, c in enumerate(models):
+        if (not c.installed or model_manager.english_only_mismatch(c.config, c.slug, code)
+                or not reread.fits(c.slug)):
+            continue
+        specific = language_models.by_model(c.slug)
+        if specific and specific.language != code:
+            continue
+        size = hardware.estimate_model_ram_mb(c.slug) or 0
+        candidates.append((c.slug != current, size, c.slug == "large-v3", -i))
+    index = -max(candidates)[-1] if candidates else 0
+    return Defaults(index, code, speeds)
 
 
 def choices(config: dict[str, Any]) -> list[Choice]:
@@ -94,7 +157,7 @@ class Compare(tk.Toplevel):
         self.cancel = Event()
         self.running = False
         self.timer: str | None = None
-        self.preview: list[str] = []
+        self.preview: list[reread.Reading] = []
         self.models: list[Choice] = []
         self.title(_("Read this part again"))
         self.transient(viewer)
@@ -124,7 +187,25 @@ class Compare(tk.Toplevel):
         self.use = ttk.Button(bar, text=_("Use the new text"), command=self.apply, state="disabled")
         self.use.pack(side="right", padx=8)
         config = dict(viewer._app_config())
-        self.background(lambda: choices(config), self.loaded)
+        history = getattr(viewer.master, "history", None)
+        path = getattr(viewer, "json_path", "")
+        language = getattr(viewer, "language", None)
+        if not language:
+            known = {str(row["language"]) for row in part.rows if row.get("language")}
+            if len(known) == 1:
+                language = known.pop()
+
+        def load() -> tuple[list[Choice], Defaults]:
+            models = choices(config)
+            runs = []
+            if history is not None:
+                try:
+                    runs = history.list_transcriptions(limit=1000)
+                except Exception:
+                    logging.getLogger(__name__).debug("Reading history unavailable", exc_info=True)
+            return models, defaults(models, str(config.get("whisper_model")), language, path, runs)
+
+        self.background(load, self.loaded)
 
     def side(self, column: int, label: str) -> ReadingText:
         frame = ttk.LabelFrame(self, text=label)
@@ -142,6 +223,9 @@ class Compare(tk.Toplevel):
         box.configure(state="normal")
         box.clear_text()
         for i, text in enumerate(lines):
+            if box is self.new:
+                muted = not self.preview[i].text
+                box.tag_configure(f"line{i}", foreground=tokens.themed(tokens.TEXT_MUTED) if muted else "")
             self.viewer._insert_reading_text(box, text + "\n", f"line{i}", text)
         box.configure(state="disabled")
 
@@ -149,10 +233,15 @@ class Compare(tk.Toplevel):
         self.preview = []
         self.fill(self.new, [])
         self.use.configure(state="disabled")
-        self.status.configure(text="")
+        self.status.configure(text=self.estimate())
 
-    def loaded(self, models: list[Choice]) -> None:
-        self.models = models
+    def estimate(self) -> str:
+        choice = self.models[self.model.current()]
+        return self.settings.estimate(choice.slug, self.part.end - self.part.start)
+
+    def loaded(self, result: tuple[list[Choice], Defaults]) -> None:
+        models, settings = result
+        self.models, self.settings = models, settings
         if not models:
             self.status.configure(text=_("No downloaded Whisper model is available."))
             return
@@ -161,8 +250,10 @@ class Compare(tk.Toplevel):
             label = localize_model_label(c.config, c.slug, c.label)
             labels.append(label if c.installed else _("{model}   (not downloaded)", model=label))
         self.model.configure(values=labels)
-        self.model.current(0)
-        self.status.configure(text="")
+        self.model.current(settings.model)
+        if settings.language in self.languages:
+            self.language.current(self.languages.index(settings.language))
+        self.status.configure(text=self.estimate())
 
     def background(self, work: Callable[[], Any], done: Callable[[Any], None], *, job: bool = False) -> None:
         """Only this Tk callback touches widgets. Cancel also during load or download."""
@@ -237,7 +328,8 @@ class Compare(tk.Toplevel):
         if busy(app) or not _slot.acquire(blocking=False):
             self.status.configure(text=_wait_message())
             return
-        self.status.configure(text=_("Downloading…") if download else _("Reading this part…"))
+        self.status.configure(text=_("Downloading…") if download else
+                              " ".join(filter(None, (_("Reading this part…"), self.estimate()))))
         part = self.part
         player = self.viewer._sound or self.sound
         route = player.route if player and player.loaded else None
@@ -259,10 +351,13 @@ class Compare(tk.Toplevel):
         try:
             self.preview = self.part.preview(words)
         except ValueError:
-            self.status.configure(text=_("Some lines were empty or repetitive. Try another model or selection."))
+            self.status.configure(text=_("Could not read this part. Check the recording and model, then try again."))
             return
-        self.fill(self.new, self.preview)
-        self.status.configure(text="")
+        self.fill(self.new, [line.text or (_("Repeated text") if line.loop else _("Nothing heard"))
+                             for line in self.preview])
+        kept = sum(not line.text for line in self.preview)
+        self.status.configure(text=ngettext("Will keep and mark {n} original line.",
+                                            "Will keep and mark {n} original lines.", kept) if kept else "")
         self.use.configure(state="normal")
 
     def apply(self) -> None:
@@ -274,8 +369,14 @@ class Compare(tk.Toplevel):
         except ValueError:
             self.status.configure(text=_("The transcript changed. Close this window and select the lines again."))
             return
+        kept = sum(not line.text for line in self.preview)
         v._apply_edit(revision, _("Read this part again"))
+        if v.segments is not revision and revision != v.segments:
+            return
         self.destroy()
+        if kept:
+            notify(v, ngettext("Kept and marked {n} original line.",
+                               "Kept and marked {n} original lines.", kept))
 
     def play(self) -> None:
         v = self.viewer
