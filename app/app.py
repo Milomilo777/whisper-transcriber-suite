@@ -3590,12 +3590,20 @@ class App(tk.Tk):
             else:
                 title = _("Exit with queued tasks")
                 question = _("There are queued or running tasks. Exit anyway?")
-            waiting = sum(t.status in ("waiting", "paused") for t in active_downloads)
-            if waiting:
-                question = ngettext(
-                    "{n} waiting or paused download will be removed from the queue.",
-                    "{n} waiting or paused downloads will be removed from the queue.", waiting,
-                ) + "\n\n" + question
+            transfers = [t for t in active_downloads if t.status in ("waiting", "running", "paused")]
+            if transfers:
+                unsaved = [t for t in transfers if not getattr(t, "saved_queue_state", "")]
+                if len(unsaved) < len(transfers):
+                    question = _("Next time, you can resume unfinished downloads saved in History.") + "\n\n" + question
+                waiting = sum(t.status != "running" for t in unsaved)
+                if waiting:
+                    question = ngettext(
+                        "{n} waiting or paused download could not be saved. Add the link again next time.",
+                        "{n} waiting or paused downloads could not be saved. Add the links again next time.",
+                        waiting,
+                    ) + "\n\n" + question
+                if len(unsaved) > waiting:
+                    question = _("The running download could not be saved. Add the link again next time.") + "\n\n" + question
             try:
                 confirmed = messagebox.askyesno(
                     title,
@@ -7714,6 +7722,8 @@ class App(tk.Tk):
 
     def remove_download(self, task: VideoDownloadTask) -> None:
         task.model_continuation = None
+        if getattr(task, "saved_queue_state", "") and task.status in ("waiting", "paused"):
+            self.download_service._finish_history(task, "cancelled", [])
         # The person's decision: the next launch must not bring this row back.
         drop_download_request(self, getattr(task, "history_id", 0))
         if task in self.download_queue:
@@ -9045,6 +9055,9 @@ class App(tk.Tk):
             self._auto_selected_download = picked
 
     def refresh_download_queue(self) -> None:
+        service = _inst_attr(self, "download_service")
+        if isinstance(service, DownloadService):
+            service.save_queue()
         from app.widgets.tabs import download_status_label, missing_parts_text, task_status_label
 
         from app.i18n import current_language
@@ -10639,7 +10652,13 @@ class App(tk.Tk):
         # The failed row identifies the saved generation. An older interrupted
         # row for that file must not claim or quarantine the same checkpoint.
         candidates = [r for r in failed if os.path.isfile(r["file_path"])] + sorted(interrupted, key=clipped)
-        if not candidates:
+        downloads = []
+        try:
+            if isinstance(history, HistoryDB):
+                downloads = history.interrupted_downloads()
+        except Exception:
+            logger.warning("Could not read interrupted downloads")
+        if not candidates and not downloads:
             return
         by_source: dict[tuple[str, tuple[float, float], str], dict[str, Any]] = {}
         interrupted_ids: dict[int, list[int]] = {}
@@ -10673,13 +10692,24 @@ class App(tk.Tk):
         }
         if not still_solo():
             return
+        prompt = _resume_prompt_text(unique) if unique else ""
+        if downloads:
+            prompt = (prompt + "\n\n" if prompt else "") + ngettext(
+                "Restore {n} unfinished download?", "Restore {n} unfinished downloads?", len(downloads),
+            ) + "\n" + _("Waiting downloads will start. Paused downloads will stay paused.")
         accepted = messagebox.askyesno(
-            _("Resume interrupted transcriptions?"),
-            _resume_prompt_text(unique),
-            parent=self,
+            _("Resume unfinished work?") if downloads else _("Resume interrupted transcriptions?"),
+            prompt, parent=self,
         )
         if not still_solo():
             return
+        if downloads:
+            try:
+                self.download_service.restore_queue(downloads, accepted)
+            except Exception:
+                logger.warning("Could not restore downloads")
+            if not unique:
+                return
         if not accepted:
             # User declined — clear the interrupted flag on the rows we
             # offered so this prompt doesn't reappear on every launch.

@@ -565,6 +565,8 @@ class HistoryDB:
             # evidence, which permits a less certain, user-confirmed match.
             cols = {row[1] for row in self._conn.execute("PRAGMA table_info(downloads)")}
             with self._conn:
+                if "queue_options" not in cols:
+                    self._conn.execute("ALTER TABLE downloads ADD COLUMN queue_options TEXT")
                 if "media_info" not in cols:
                     self._conn.execute("ALTER TABLE downloads ADD COLUMN media_info TEXT")
                 if "transcript_pending" not in cols:
@@ -849,6 +851,51 @@ class HistoryDB:
 
     # ----- downloads --------------------------------------------------
 
+    def queue_downloads(self, changes: list[tuple[int, str, str, str, str, str, str]]) -> list[int]:
+        """One transaction for a whole picker submission or automatic hold."""
+        ids = []
+        with self._txn() as conn:
+            self._register_writer(conn)
+            for row, url, title, folder, label, status, options in changes:
+                if not row:
+                    cur = _insert_job(
+                        conn, "downloads", "url,title,folder,format_label,status,queue_options,started_at",
+                        (url, title, folder, label, status, options, int(time.time())),
+                    )
+                    row = int(cur.lastrowid or 0)
+                else:
+                    conn.execute(
+                        "UPDATE downloads SET status=?, queue_options=? WHERE id=?"
+                        " AND status IN ('waiting','running','paused')",
+                        (status, options or None, row),
+                    )
+                ids.append(row)
+        return ids
+
+    def interrupted_downloads(self) -> list[dict[str, Any]]:
+        with self._write_lock:
+            rows = self._conn.execute(
+                "SELECT * FROM downloads WHERE status IN ('interrupted','paused')"
+                " AND queue_options IS NOT NULL ORDER BY id"
+            ).fetchall()
+        return [dict(row) for row in rows]
+
+    def answer_download_offer(self, offered: list[dict[str, Any]], accepted: bool) -> set[int]:
+        """History may have been cleared or another run completed during the dialog."""
+        claimed = set()
+        with self._txn() as conn:
+            self._register_writer(conn)
+            for row in offered:
+                status = "paused" if row["status"] == "paused" else "waiting"
+                if conn.execute(
+                    "UPDATE downloads SET status=?, queue_options=? WHERE id=? AND status=?"
+                    " AND queue_options=? AND url=?",
+                    (status if accepted else "cancelled", row["queue_options"] if accepted else None,
+                     row["id"], row["status"], row["queue_options"], row["url"]),
+                ).rowcount:
+                    claimed.add(row["id"])
+        return claimed
+
     def insert_download(self, url: str, title: str = "", folder: str = "",
                         format_label: str = "", started_at: int | None = None) -> int:
         started_at = started_at if started_at is not None else int(time.time())
@@ -891,9 +938,10 @@ class HistoryDB:
         with self._txn() as conn:
             cur = conn.execute(
                 "UPDATE downloads SET status=?, finished_at=?, output_paths=?,"
-                " detected_language=?, error=?, media_info=?, transcript_pending=? WHERE id=?",
+                " detected_language=?, error=?, media_info=?, transcript_pending=?,"
+                " queue_options=CASE WHEN ?='paused' THEN queue_options END WHERE id=?",
                 (status, int(time.time()), paths_json, detected_language, error,
-                 json.dumps(media_info or {}), status == "finished" and transcript_pending, row_id),
+                 json.dumps(media_info or {}), status == "finished" and transcript_pending, status, row_id),
             )
             if cur.rowcount != 1:
                 logger.error(

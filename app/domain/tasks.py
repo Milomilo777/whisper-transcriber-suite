@@ -70,6 +70,7 @@ class VideoDownloadTask:
         self.translate_to_english = False
         # Phase 3a — primary key in core.history.HistoryDB.downloads
         self.history_id: int = 0
+        self.saved_queue_state = ""
         self._history_start_attempted = False
         self._history_lock = threading.RLock()
         self._history_opening = False
