@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import os
 import wave
+from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
@@ -224,6 +225,27 @@ def test_a_rewritten_passage_of_a_few_seconds_shows(tmp_path):
             stream.seek(second * 32_000)
             stream.write(bytes(8 * 32_000))
         assert media_audio.content_sample(path) == before
+
+
+def test_repeating_many_rows_starts_one_reader(tmp_path, monkeypatch):
+    import app.app as app_module
+
+    rows, started = [], []
+    for number in range(30):
+        path = tmp_path / f"{number}.wav"
+        path.write_bytes(b"sound" * 100)
+        row = TranscriptionTask(str(path))
+        row.status = "error"
+        rows.append(row)
+    monkeypatch.setattr(media_audio, "start_recording_samples", lambda tasks: started.append(list(tasks)))
+    monkeypatch.setattr(app_module, "_confirm_task_model", lambda *_args: True)
+    monkeypatch.setattr(app_module, "_model_still_ready", lambda *_args: True)
+    monkeypatch.setattr(app_module.App, "_load_worker", lambda *_args: True)
+    monkeypatch.setattr(app_module.App, "_task_has_checkpoint", lambda *_args: False)
+    app = SimpleNamespace(queue=list(rows), app_config={}, download_queue=[], refresh=lambda: None)
+    app_module.App._start_reruns(app, rows, {id(row): media_audio.repair_identity(Path(row.file_path)) for row in rows})
+    assert len(app.queue) == 30 and not set(map(id, rows)) & set(map(id, app.queue))
+    assert started == [app.queue]
 
 
 @pytest.mark.parametrize("change, end", [(touch, 2.0), (mark, 2.0), (edit, None)])

@@ -457,14 +457,25 @@ def _model_selection(app: App) -> tuple[str, str]:
     return str(cfg.get("transcribe_backend") or "faster_whisper"), str(cfg.get("whisper_model") or "")
 
 
-def _queue_approved(app: App, task: TranscriptionTask, *, checked_download: str | None = None) -> None:
-    """Remember the loader approved before a waiting task can change hands."""
-    task.queue_selection = task_settings.model_selection(_inst_attr(app, "app_config", {}) or {})
-    if (getattr(task, "source_identity", None) and not getattr(task, "source_head", "")
-            and not getattr(task, "repair_name", None)):
+def _sample_sources(tasks: list[TranscriptionTask]) -> None:
+    """Sample the waiting files that the check of added files did not see (a repeated job, a download),
+    all of them in one thread."""
+    unseen = [task for task in tasks if getattr(task, "status", "") == "waiting"
+              and getattr(task, "source_identity", None) and not getattr(task, "source_head", "")
+              and not getattr(task, "repair_name", None)]
+    if unseen:
         from core.media_audio import start_recording_samples
 
-        start_recording_samples([task])  # a repeated job or a download: not seen by the check of added files
+        start_recording_samples(unseen)
+
+
+def _queue_approved(app: App, task: TranscriptionTask, *, checked_download: str | None = None,
+                    sample: bool = True) -> None:
+    """Remember the loader approved before a waiting task can change hands.
+    With ``sample=False`` the caller ends its loop with :func:`_sample_sources`."""
+    task.queue_selection = task_settings.model_selection(_inst_attr(app, "app_config", {}) or {})
+    if sample:
+        _sample_sources([task])
     app.queue.append(task)
     bar = _inst_attr(app, "status_bar")
     if bar is not None:
@@ -7890,8 +7901,9 @@ class App(tk.Tk):
             nt.clip_start = getattr(t, "clip_start", None)
             nt.clip_end = getattr(t, "clip_end", None)
             nt.whisper_task = getattr(t, "whisper_task", "transcribe")
-            _queue_approved(self, nt)
+            _queue_approved(self, nt, sample=False)
             _drop_replaced_row(self, t, nt)
+        _sample_sources(self.queue)
         self.refresh()
 
     def _bulk_resume(self, tasks: list[Any]) -> None:
