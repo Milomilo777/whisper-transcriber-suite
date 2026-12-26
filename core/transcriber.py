@@ -2208,6 +2208,20 @@ def _write_periodic_checkpoint(
             )
 
 
+def _same_finished_text(path: str, source: str, segments: list[dict[str, Any]], language: str) -> bool:
+    """Reuse only a readable copy of this exact transcript, before or after corrections."""
+    import json
+
+    if not path:
+        return False
+    try:
+        saved = json.loads(Path(path).read_bytes())
+        return (isinstance(saved, dict) and saved.get("source_path") == source
+                and saved.get("language") == language and saved.get("segments") == segments)
+    except (OSError, ValueError, RecursionError):
+        return False
+
+
 def _save_partial_subtitles(
     task: "TranscriptionTask",
     segments: list[dict[str, Any]],
@@ -2223,9 +2237,9 @@ def _save_partial_subtitles(
     """
     # Even on failure an explicit empty result prevents a legacy directory
     # scan from crediting an earlier partial to this attempt.
+    written = _WrittenOutputs()
+    task.output_paths = written
     try:
-        written = _WrittenOutputs()
-        task.output_paths = written
         retry_id = getattr(task, "retry_output_id", "")
         stem = task_output_stem(task.file_path, retry_id)
         if not retry_id and getattr(task, "preserve_existing_run", False):
@@ -2239,7 +2253,8 @@ def _save_partial_subtitles(
         except _TimingBoundsError as error:
             kept = _keep_timing_recovery(task.file_path, segments, str(error))
             raise _TimingBoundsError(f"{error} Recovery data: {kept}") from error
-        text = get_writer("srt")(bounded if corrected else _apply_corrections(bounded, log_cb), task.file_path)
+        final_lines = bounded if corrected else _apply_corrections(bounded, log_cb)
+        text = get_writer("srt")(final_lines, task.file_path)
         import hashlib
         from .convert import _publish_new_output
         _check_publication(task.file_path, getattr(task, "publication_stamp", None))
@@ -2249,7 +2264,19 @@ def _save_partial_subtitles(
         written.by_format["partial_srt"] = path
         written.digests[path] = hashlib.sha256(payload).digest()
         detail = f"Kept the {len(segments)} finished segment(s) in {path}."
+        previous = getattr(task, "_finished_copy", "")
+        if previous and getattr(task, "is_server", False):
+            # The interruption may come after corrections. A different raw
+            # transcript is still valuable, even with a readable partial.
+            written.previous_recovery = previous
+            try:
+                if (payload and Path(path).read_bytes() == payload
+                        and _same_finished_text(previous, task.file_path, final_lines, language)):
+                    written.previous_recovery = ""
+            except OSError:
+                pass
     except Exception as e:  # noqa: BLE001
+        written.partial_unsaved = bool(segments)
         logger.warning("Could not save the partial subtitles: %s", e)
         detail = f"WARN: could not save the partial subtitles: {e}"
         # Timing errors already carry a recovery path. A separate profile
@@ -2257,11 +2284,18 @@ def _save_partial_subtitles(
         if segments and not isinstance(e, _TimingBoundsError) and not _caused_by_memory_error(e):
             try:
                 source = "" if isinstance(e, _PublicationChanged) else task.file_path
-                kept = _keep_output_recovery(source, segments, language, None, "Partial transcript")
+                previous = getattr(task, "_finished_copy", "")
+                if _same_finished_text(previous, source, segments, language):
+                    kept = previous
+                else:
+                    kept = _keep_output_recovery(source, segments, language, None, "Partial transcript")
+                    if previous and os.path.isfile(previous):
+                        written.previous_recovery = previous
             except Exception as recovery_error:
                 logger.warning("Could not keep partial output recovery: %s", recovery_error)
             else:
                 detail = f"Recovery data: {kept}"
+                written.partial_unsaved = False
                 task._finished_copy = kept
                 _tell_kept_text(task)
     try:
@@ -2334,6 +2368,8 @@ class _WrittenOutputs(list[str]):
         super().__init__()
         self.by_format: dict[str, str] = {}
         self.digests: dict[str, bytes] = {}
+        self.partial_unsaved = False
+        self.previous_recovery = ""
         self.failure: Exception | None = None
         self.errors: list[tuple[str, str]] = []
 
@@ -2589,6 +2625,8 @@ def _tell_kept_text(task: TranscriptionTask) -> None:
 
 def _drop_finished_text(task: TranscriptionTask) -> None:
     """The text now has another durable home (its files or a checkpoint)."""
+    if getattr(getattr(task, "output_paths", None), "previous_recovery", ""):
+        return
     if task._finished_copy:
         _remove_quietly(task._finished_copy)
         task._finished_copy = ""

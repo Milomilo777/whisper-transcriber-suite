@@ -616,22 +616,27 @@ def test_a_normal_stop_ends_the_watchdog_too(model, tmp_path):
 def test_a_killed_apps_server_is_gone_after_the_next_start(model, tmp_path, fake_is_server):
     """The server ends with the app; the next start removes its record."""
     parent, child = _start_parent(tmp_path, model)
+    server = psutil.Process(child)
     try:
         run = tmp_path / "run"
         record = json.loads((run / f"llama-server-{child}.json").read_text(encoding="utf-8"))
-        parent.kill()
+        # Popen may have started a launcher. Killing just the launcher can
+        # leave the app alive, in which case the reaper must spare its server.
+        owner = server.parent()
+        assert owner is not None and owner.pid == record["owner_pid"]
+        assert owner.pid == parent.pid or parent.pid in {p.pid for p in owner.parents()}
+        owner.kill()
         parent.wait(timeout=HANG_TIMEOUT)
-        # A Windows venv launcher may exit before the Python app it started.
         assert gone(record["owner_pid"]), "the recorded server owner is still running"
         reaped = lls.reap_stale_servers(run)
         assert gone(child), f"child {child} still alive after the reaper returned {reaped}"
         assert not list(run.glob("llama-server-*.json"))
     finally:
-        if psutil.pid_exists(child):
-            try:
-                psutil.Process(child).kill()
-            except psutil.NoSuchProcess:
-                pass
+        parent.kill()
+        try:
+            server.kill()
+        except psutil.NoSuchProcess:
+            pass
 
 
 # ---------------------------------------------------------------- client

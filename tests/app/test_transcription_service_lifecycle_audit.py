@@ -7,6 +7,7 @@ Windowless: no Tk root is created.
 """
 from __future__ import annotations
 
+import json
 import threading
 import time
 from queue import Empty
@@ -14,6 +15,7 @@ from unittest.mock import MagicMock
 
 from app.domain.log_line import to_person
 from app.services.transcription_service import HUNG_WORKER_NOTE, TranscriptionService
+from tests.timing import HANG_TIMEOUT
 
 
 class _Var:
@@ -252,14 +254,21 @@ def test_app_closes_while_worker_runs():
     svc = TranscriptionService(app)  # type: ignore[arg-type]
     task = MockTask(start_time=time.time(), history_id=1)
     app.workers.append(_worker(task, _LiveProc(), stdin_lock=threading.Lock()))
-    svc._locked_stdin_write = MagicMock()
+    # The fake process returns from wait immediately. Synchronize with
+    # the actual writer, which runs independently of stop_all.
+    shutdown = threading.Event()
+
+    def sent(target, line):
+        if json.loads(line)["action"] == "shutdown":
+            shutdown.set()
+
+    svc._locked_stdin_write = MagicMock(side_effect=sent)
 
     svc.stop_all(cancel_running=True)
 
+    assert shutdown.wait(HANG_TIMEOUT)
     calls = svc._locked_stdin_write.call_args_list
-    assert len(calls) >= 2, f"expected cancel then shutdown, got {len(calls)}"
-    assert "cancel" in calls[-2][0][1]
-    assert "shutdown" in calls[-1][0][1]
+    assert [json.loads(call.args[1])["action"] for call in calls] == ["cancel", "shutdown"]
 
 
 def test_events_arrive_out_of_order():
