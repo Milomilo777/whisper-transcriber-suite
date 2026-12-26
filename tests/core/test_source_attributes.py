@@ -227,6 +227,18 @@ def test_a_recording_that_is_still_copied_is_called_incomplete(recording, check_
     assert failure_reason("talk.wav", stopped.value) == "This file is not complete yet. Try again later."
 
 
+@pytest.mark.parametrize("windows", [False, True])
+@pytest.mark.parametrize("check_of", ["decoder", "preparation"])
+def test_longer_content_under_the_same_name_is_not_called_incomplete(recording, monkeypatch, check_of, windows):
+    monkeypatch.setattr(paths, "_CTIME_MOVES_WITH_ATTRIBUTES", not windows)
+    task, before = _prepared(recording)
+    guard = paths.audio_input_guard(str(recording.path), require_stamp=True)
+    recording.path.write_bytes(os.urandom(3_000_001))
+    with pytest.raises((OSError, RuntimeError)) as stopped:
+        guard() if check_of == "decoder" else tr._check_processed_source(task, before)
+    assert "changed" in str(stopped.value) and "not complete" not in str(stopped.value)
+
+
 @pytest.mark.skipif(os.name == "nt", reason="Windows keeps the creation time in ctime")
 @pytest.mark.parametrize("change", ["rights", "link", "tag"])
 def test_real_attributes_move_ctime_and_pass(tmp_path, change):

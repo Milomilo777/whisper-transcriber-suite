@@ -453,9 +453,21 @@ def _source_file_stamp(st: os.stat_result) -> list[int]:
     return [saved_device(st.st_dev), st.st_ino, st.st_mtime_ns]
 
 
-def _same_source_file(saved: Any, st: os.stat_result, path: str) -> bool:
+def _only_times_moved(data: dict[str, Any], st: os.stat_result, path: str) -> bool:
+    """The same file with the same content, by the sample of the run's start, under another write time."""
+    saved, sample = saved_stamp(data.get("source_file_stamp")), data.get("source_sample")
+    if not (st.st_ino and isinstance(saved, list) and saved[:2] == _source_file_stamp(st)[:2]
+            and isinstance(sample, str) and sample):
+        return False
+    from .media_audio import content_sample
+
+    return content_sample(path) == sample
+
+
+def _same_source_file(data: dict[str, Any], st: os.stat_result, path: str) -> bool:
+    saved = data.get("source_file_stamp")
     now = _source_file_stamp(st)
-    if st.st_ino and saved_stamp(saved) == now:
+    if st.st_ino and saved_stamp(saved) == now or _only_times_moved(data, st, path):
         return True
     # FAT, exFAT and shares can number an unchanged file anew at each mount.
     # The callers compare the size; the exact write time must match as well.
@@ -475,7 +487,7 @@ def matching_resume_source(data: dict[str, Any], source_path: str) -> os.stat_re
     except OSError:
         return None
     if (data.get("source_size") != st.st_size
-            or not _same_source_file(data.get("source_file_stamp"), st, source_path)):
+            or not _same_source_file(data, st, source_path)):
         return None
     return st
 
@@ -837,6 +849,7 @@ def write_checkpoint(
     published_receipts: list[str] | None = None,
     published_digests: dict[str, bytes] | None = None,
     source_identity: os.stat_result | None | Literal["auto"] = "auto",
+    source_sample: str = "",
 ) -> Path:
     """Atomically persist a checkpoint.
 
@@ -868,6 +881,7 @@ def write_checkpoint(
         **({"owner_run_id": owner} if (owner := _checkpoint_owner(owner_run_id)) else {}),
         **({"requested_language": requested_language,
             "source_file_stamp": _source_file_stamp(st)} if receipt and st is not None else {}),
+        **({"source_sample": source_sample} if receipt and source_sample else {}),
         "schema_version": SCHEMA_VERSION,
         "source_path": abs_path,
         "source_size": size,
@@ -1480,9 +1494,9 @@ def media_identity_problem(data: dict[str, Any]) -> str:
         return f"{UNVERIFIABLE_PREFIX} (source_size {saved_size!r} is unusable)"
     # Allow 1 ms slop -- filesystem mtime granularity on some volumes is
     # coarser than Python's float repr suggests.
-    if abs(saved_mtime - float(st.st_mtime)) > 0.001:
+    if abs(saved_mtime - float(st.st_mtime)) > 0.001 and not _only_times_moved(data, st, src):
         return "source file mtime has changed since checkpoint"
-    if "source_file_stamp" in data and not _same_source_file(data["source_file_stamp"], st, src):
+    if "source_file_stamp" in data and not _same_source_file(data, st, src):
         return "source file identity has changed since checkpoint"
     return ""
 

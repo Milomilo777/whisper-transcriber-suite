@@ -31,7 +31,7 @@ from core._proc import WORKER_STOP_EXIT_CODE, new_session_kwargs, python_command
 from core._proc import stop_transcription_tree as kill_process_tree
 from core.speed_meter import apply_final_speed, apply_live_speed, reset_speed
 from core.task import (
-    NO_SPEECH_NOTE, TranscriptionTask, input_identities, relocate_task, source_unchanged,
+    NO_SPEECH_NOTE, TranscriptionTask, input_identities, relocate_task, source_growing, source_unchanged,
     task_output_stem, task_run_options,
 )
 from core.media_audio import audio_ordinal
@@ -204,6 +204,7 @@ def failure_reason(file_path: str, message: object) -> str:
 
     text = _short_message(message)
     if text in ("The selected file changed. Choose it again.", SOURCE_CHANGED,
+                "The selected recording changed. Choose it again.",
                 "The recording changed during audio preparation. Start a new transcription.",
                 "The recording changed during transcription."):
         return _("The selected file changed. Choose it again.")
@@ -212,6 +213,9 @@ def failure_reason(file_path: str, message: object) -> str:
     if text == "The repaired audio changed. Repair the recording again.":
         return _("The repaired audio changed. Repair the recording again.")
     name = os.path.basename(file_path or "")
+    denied = f"[Errno 13] Permission denied: {file_path!r}"
+    if name and str(message) == denied:
+        return _("{name} could not be read as audio or video.", name=name)
     if name and not is_media_file(file_path):
         return _("{name} could not be read as audio or video.", name=name)
     if text == "The smaller model changed. Choose Retry with a smaller model again.":
@@ -221,6 +225,13 @@ def failure_reason(file_path: str, message: object) -> str:
     if text == "Saved progress belongs to a different or unknown run.":
         return _("Saved progress belongs to a different or unknown run.")
     return _("Transcription failed: {message}", message=shown_error(text)) if text else ""
+
+
+def changed_source_text(task: Any) -> str:
+    """For a chosen recording that is not the same any more, or not there: its drive was unplugged."""
+    if not os.path.isfile(task.file_path):
+        return _("File not found: check the path, or click Browse files...")
+    return failure_reason(task.file_path, SOURCE_GROWING if source_growing(task) else SOURCE_CHANGED)
 
 
 # Engines that send the audio to a web service (core.backends): they report no device.
@@ -300,6 +311,7 @@ def prepare_smaller_model_retry_task(
     new_task.comparison_source = failed_task.comparison_source
     new_task.source_identity = failed_task.source_identity
     new_task.source_digest = failed_task.source_digest
+    new_task.source_sample = getattr(failed_task, "source_sample", "")
     new_task.repair_name = failed_task.repair_name
     new_task.repair_identity = failed_task.repair_identity
     new_task.repair_digest = failed_task.repair_digest
@@ -3050,7 +3062,9 @@ class TranscriptionService:
                                 else:
                                     failed.error_reason = (
                                         _("The audio could not be decoded.")
-                                        if failed.can_repair_audio else failure_reason(failed.file_path, message)
+                                        if failed.can_repair_audio else changed_source_text(failed)
+                                        if message == "The selected file changed. Choose it again."
+                                        else failure_reason(failed.file_path, message)
                                     )
                                 if not getattr(failed, "recovery_note", ""):
                                     failed.recovery_note = _short_message(message)
@@ -3627,7 +3641,7 @@ class TranscriptionService:
             if not source_unchanged(t, quick=True):
                 t.status = "error"
                 t.end_time = _time.time()
-                t.error_reason = failure_reason(t.file_path, "The selected file changed. Choose it again.")
+                t.error_reason = changed_source_text(t)
                 _end_unstarted(app, t)
                 app.log(_failed_line(t, f"{t.file_path}: {t.error_reason}"))
                 app.refresh()

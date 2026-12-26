@@ -66,12 +66,12 @@ import urllib.error
 import urllib.request
 from contextlib import contextmanager
 from dataclasses import dataclass
-from typing import Any, Callable, Iterator
+from typing import Any, Callable, Iterator, cast
 
 from .. import APP_USER_AGENT, offline
 from .._liveness_tick import liveness_tick
 from ..config import load_config
-from ..paths import input_sample, input_stamp, stat_when_ready
+from ..paths import InputStamp, input_sample, input_stamp, same_input, stat_when_ready
 from .base import (
     Backend,
     LanguageInfo,
@@ -463,16 +463,18 @@ def _source_identity(path: str) -> tuple[Any, ...] | None:
         stamp = input_stamp(os.stat(path))
     except FileNotFoundError:
         return None  # Let the encoder diagnose an initially absent input.
-    # Where new rights or tags move ctime too, the content takes its place.
-    sample = input_sample(path)
-    return (*stamp[:4], sample) if sample else stamp
+    return (*stamp, input_sample(path))  # the content decides when only the times move
 
 
 def _same_source(path: str, identity: tuple[Any, ...] | None) -> bool:
     try:
         if identity is not None:
             stat_when_ready(path)
-        return _source_identity(path) == identity
+        now = _source_identity(path)
+        if now is None or identity is None:
+            return now is identity
+        return same_input(cast(InputStamp, identity[:5]), cast(InputStamp, now[:5]),
+                          "".join(identity[5:]), lambda: "".join(now[5:]))
     except FileNotFoundError:
         return False
 

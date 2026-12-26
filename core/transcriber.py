@@ -57,9 +57,9 @@ from . import vad_window as _vad_window
 from ._proc import new_session_kwargs
 from .config import effective_word_timestamps, load_config
 from .model_manager import DownloadCancelled, ensure_model
-from .paths import (SOURCE_GROWING, InputStamp, audio_input_guard, bundled_binary, input_growing, input_sample,
-                    input_stamp, name_excess, render_filename_template as _render_filename_template, same_input,
-                    shorten_stem, stat_when_ready)
+from .paths import (SOURCE_GROWING, InputStamp, audio_input_guard, bundled_binary, input_growing, input_head,
+                    input_sample, input_stamp, name_excess, render_filename_template as _render_filename_template,
+                    same_input, shorten_stem, stat_when_ready)
 from .segment_ops import tidy_decoded_times
 from .task import TranscriptionTask, task_output_stem
 from .cue_stream import CueStream
@@ -1917,6 +1917,7 @@ def _note_run_identity(task: "TranscriptionTask", *, observed: os.stat_result | 
     try:
         task.checkpoint_source_stat = identity
         task.run_source_sample = input_sample(task.file_path)
+        task.run_source_head = input_head(task.file_path, identity.st_size) if identity is not None else ""
         task.identity_noted = True
         if identity is not None and str(task.file_path).lower().endswith(".wav"):
             try:
@@ -2029,6 +2030,7 @@ def _audio_input(task: TranscriptionTask) -> str:
 
 
 _CHANGED_IN_PREPARATION = "The recording changed during audio preparation. Start a new transcription."
+_SELECTION_CHANGED = "The selected recording changed. Choose it again."
 
 
 def _source_before_processing(task: TranscriptionTask) -> os.stat_result | None:
@@ -2059,13 +2061,17 @@ def _check_processed_source(task: TranscriptionTask, before: os.stat_result | No
     if before is None and not has_selection:
         return
     now = stat_when_ready(task.file_path)
-    if has_selection and selected != (now.st_size, now.st_mtime_ns, now.st_ino):
-        raise RuntimeError("The selected recording changed. Choose it again.")
+    moved = has_selection and selected != (now.st_size, now.st_mtime_ns, now.st_ino)
+    # The sample is of the start of the run: it speaks for the selection when that was the same then.
+    if moved and (before is None or selected != (before.st_size, before.st_mtime_ns, before.st_ino)):
+        raise RuntimeError(_SELECTION_CHANGED)
     if before is None:
         return
     old, new = input_stamp(before), input_stamp(now)
     if not same_input(old, new, getattr(task, "run_source_sample", ""), lambda: input_sample(task.file_path)):
-        raise RuntimeError(SOURCE_GROWING if input_growing(old, new) else _CHANGED_IN_PREPARATION)
+        growing = input_growing(old, new, getattr(task, "run_source_head", ""), task.file_path)
+        raise RuntimeError(SOURCE_GROWING if growing else
+                           _SELECTION_CHANGED if moved else _CHANGED_IN_PREPARATION)
 
 
 class _RepairChanged(RuntimeError):
@@ -2097,7 +2103,7 @@ def _prepare_task_input(task: TranscriptionTask, stack: ExitStack) -> bool:
         _checkpoint.retain_repair(path, stack)
         # Pin the observation before sampling. Otherwise a rewrite between
         # the stamp and the first read could become the trusted input.
-        check_repair = audio_input_guard(str(path), require_stamp=True)
+        check_repair = audio_input_guard(str(path), require_stamp=True, repair=True)
         current = media_audio.repair_identity(path)
         selected = getattr(task, "repair_identity", None)
         digest = getattr(task, "repair_digest", "")
@@ -2188,6 +2194,7 @@ def _write_periodic_checkpoint(
         _checkpoint.write_checkpoint(
             task.file_path,
             source_identity=getattr(task, "checkpoint_source_stat", None),
+            source_sample=getattr(task, "run_source_sample", ""),
             backend=backend,
             model_name=model_name,
             language=detected_language or "",

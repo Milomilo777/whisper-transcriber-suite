@@ -14,6 +14,9 @@ class TranscriptionTask:
         self.live_marks: list[float] = []
         self.source_identity: tuple[int, int, int] | None = None
         self.source_digest: str = ""
+        # What a change is compared with: the content when only times moved, the beginning when it grew.
+        self.source_sample: str = ""
+        self.source_head: str = ""
         self.audio_track: int | None = None
         # core.media_audio.check_audio()'s answer from the moment the file was added.
         self.audio_check: tuple[str, list[Any]] | None = None
@@ -133,6 +136,7 @@ class TranscriptionTask:
         # The decoder's full stat is separate from the selection on the wire.
         self.checkpoint_source_stat: os.stat_result | None = None
         self.run_source_sample: str = ""
+        self.run_source_head: str = ""
         # Set by the app when this task was auto-spawned from a finished
         # download. Holds the originating VideoDownloadTask so the
         # Download row can mirror "transcribing" + progress and flip back
@@ -415,8 +419,9 @@ def input_identities(task: TranscriptionTask) -> dict[str, Any]:
     for name in ("source", "repair"):
         if stamp := getattr(task, name + "_identity", None):
             result[name + "_identity"] = list(stamp)
-            if digest := getattr(task, name + "_digest", ""):
-                result[name + "_digest"] = digest
+            for kind in ("_digest", "_sample"):
+                if digest := getattr(task, name + kind, ""):
+                    result[name + kind] = digest
     return result
 
 
@@ -431,9 +436,10 @@ def restore_input_identities(task: TranscriptionTask, inputs: dict[str, Any], *,
                 raise ValueError("Invalid recording identity.")
             continue
         setattr(task, key, tuple(stamp))
-        digest = inputs.get(name + "_digest")
-        if isinstance(digest, str) and len(digest) == 64 and all(c in "0123456789abcdef" for c in digest):
-            setattr(task, name + "_digest", digest)
+        for kind in ("_digest", "_sample"):
+            digest = inputs.get(name + kind)
+            if isinstance(digest, str) and len(digest) == 64 and all(c in "0123456789abcdef" for c in digest):
+                setattr(task, name + kind, digest)
 
 
 def source_unchanged(task: TranscriptionTask, path: str | None = None, *,
@@ -444,7 +450,7 @@ def source_unchanged(task: TranscriptionTask, path: str | None = None, *,
     if expected is None:
         return not marked
     from pathlib import Path
-    from .media_audio import recording_changed, repair_identity
+    from .media_audio import content_sample, recording_changed, repair_identity, selected_digest
 
     try:
         source = Path(path or task.file_path)
@@ -458,7 +464,11 @@ def source_unchanged(task: TranscriptionTask, path: str | None = None, *,
         # but require a verifiable stamp at dispatch and worker startup.
         if recording_changed(source, expected, now, digest, quick=quick,
                              require_stamp=quick or refresh or path is not None):
-            return False
+            # Only the write time moved: the content decides. Tk leaves that to the worker.
+            sample = getattr(task, "source_sample", "")
+            if not (sample and now[2] and (now[0], now[2]) == (expected[0], expected[2])
+                    and (quick or selected_digest(source, now, content_sample) == sample)):
+                return False
         if refresh:
             task.source_identity = now
         return True
@@ -466,6 +476,20 @@ def source_unchanged(task: TranscriptionTask, path: str | None = None, *,
         return False
     except OSError:
         return not (marked or quick or refresh or path is not None)
+
+
+def source_growing(task: TranscriptionTask) -> bool:
+    """Whether the chosen recording is still being copied: longer than when it was chosen, with the same beginning."""
+    from .paths import input_growing, input_stamp
+
+    chosen = getattr(task, "source_identity", None)
+    if not chosen:
+        return False
+    try:
+        now = input_stamp(os.stat(task.file_path))
+    except OSError:
+        return False
+    return input_growing((now[0], chosen[2], chosen[0], 0, 0), now, getattr(task, "source_head", ""), task.file_path)
 
 
 def task_repair_path(task: TranscriptionTask) -> str | None:

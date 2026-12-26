@@ -412,11 +412,40 @@ def stream_digest(stream: BinaryIO) -> str:
     return ""
 
 
-def selected_digest(path: Path, selected: tuple[int, int, int]) -> str:
+_SAMPLE_BLOCK = 32 * 1024
+_SAMPLE_BLOCKS = 33
+
+
+def content_sample(path: str | Path) -> str:
+    """Tell whether a file whose times moved still has its content. Small files count in full; of
+    large ones 33 blocks (1 MB) over the whole length, so a rewritten piece of about 3 % shows.
+    Unlike :func:`recording_digest` it may clear a changed write time. Empty when the file cannot
+    be read or is being written."""
+    try:
+        with open(path, "rb") as stream:
+            for _try in range(2):  # a mark of another program can come just now
+                before = os.fstat(stream.fileno())
+                size = before.st_size
+                digest = hashlib.sha256(size.to_bytes(8, "big"))
+                step = 1 if size <= _FULL_DIGEST_LIMIT else _SAMPLE_BLOCKS - 1
+                length = size if step == 1 else _SAMPLE_BLOCK
+                for index in range(1 if step == 1 else _SAMPLE_BLOCKS):
+                    stream.seek((size - length) * index // step)
+                    digest.update(stream.read(length))
+                after = os.fstat(stream.fileno())
+                if (size, before.st_mtime_ns) == (after.st_size, after.st_mtime_ns):
+                    return digest.hexdigest()
+    except OSError:
+        pass
+    return ""
+
+
+def selected_digest(path: Path, selected: tuple[int, int, int],
+                    read: Callable[[Path], str] | None = None) -> str:
     """Do not attach evidence from a replacement to the original selection."""
     try:
         if repair_identity(path) == selected:
-            digest = recording_digest(path)
+            digest = (read or recording_digest)(path)
             if digest and repair_identity(path) == selected:
                 return digest
     except OSError:
@@ -430,10 +459,22 @@ def sample_recordings(tasks: list[TranscriptionTask]) -> None:
             task.source_digest = selected_digest(Path(task.file_path), task.source_identity)
 
 
+def _observe_recordings(tasks: list[TranscriptionTask]) -> None:
+    from .paths import input_head
+
+    for task in tasks:
+        if task.source_identity and not task.source_head:
+            task.source_head = input_head(task.file_path, task.source_identity[0])
+    sample_recordings(tasks)
+    for task in tasks:
+        if task.source_identity and not task.source_sample:
+            task.source_sample = selected_digest(Path(task.file_path), task.source_identity, content_sample)
+
+
 def start_recording_samples(tasks: list[TranscriptionTask]) -> None:
     """Overlap sampling with media checks. Never join a slow reader."""
     try:
-        threading.Thread(target=sample_recordings, args=(tasks,), name="recording-samples", daemon=True).start()
+        threading.Thread(target=_observe_recordings, args=(tasks,), name="recording-samples", daemon=True).start()
     except RuntimeError:
         logger.warning("Could not start recording checks")
 

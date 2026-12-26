@@ -394,8 +394,10 @@ def require_staging_space(directory: str, size: int) -> None:
 
 
 def _same_recording(before: os.stat_result, sample: str, current: BinaryIO) -> bool:
-    return same_input(input_stamp(before), input_stamp(os.fstat(current.fileno())), sample,
-                      lambda: stream_digest(current))
+    now = os.fstat(current.fileno())
+    # This digest has three places of a large file: too few to clear a changed write time.
+    return before.st_mtime_ns == now.st_mtime_ns and same_input(
+        input_stamp(before), input_stamp(now), sample, lambda: stream_digest(current))
 
 
 def copy_local_media(src: BinaryIO, dest: BinaryIO, size: int) -> None:

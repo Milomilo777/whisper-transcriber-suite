@@ -71,6 +71,7 @@ from app.services.transcription_service import (
     HEADLESS_LOAD_CAP_S,
     TranscriptionService,
     bring_back_replaced,
+    changed_source_text,
     drop_download_request,
     failure_reason,
     keep_unused_resume,
@@ -459,6 +460,11 @@ def _model_selection(app: App) -> tuple[str, str]:
 def _queue_approved(app: App, task: TranscriptionTask, *, checked_download: str | None = None) -> None:
     """Remember the loader approved before a waiting task can change hands."""
     task.queue_selection = task_settings.model_selection(_inst_attr(app, "app_config", {}) or {})
+    if (getattr(task, "source_identity", None) and not getattr(task, "source_head", "")
+            and not getattr(task, "repair_name", None)):
+        from core.media_audio import start_recording_samples
+
+        start_recording_samples([task])  # a repeated job or a download: not seen by the check of added files
     app.queue.append(task)
     bar = _inst_attr(app, "status_bar")
     if bar is not None:
@@ -6096,8 +6102,7 @@ class App(tk.Tk):
         try:
             task.source_identity = repair_identity(Path(text))
         except OSError:
-            show_error(self, _("Cannot transcribe this file"),
-                       _("The selected file changed. Choose it again."))
+            show_error(self, _("Cannot transcribe this file"), changed_source_text(task))
             return
         if self._apply_task_options(task) is False:
             return
@@ -6124,8 +6129,7 @@ class App(tk.Tk):
         if not _model_still_ready(self, selection):
             return
         if not source_unchanged(task, quick=True):
-            show_error(self, _("Cannot transcribe this file"),
-                       _("The selected file changed. Choose it again."))
+            show_error(self, _("Cannot transcribe this file"), changed_source_text(task))
             return
         if self._same_job_active(task):
             # A second click (the button showed no change) queued the same job twice
@@ -7895,6 +7899,7 @@ class App(tk.Tk):
             nt.repair_digest = getattr(t, "repair_digest", "")
             nt.source_identity = getattr(t, "source_identity", None)
             nt.source_digest = getattr(t, "source_digest", "")
+            nt.source_sample = getattr(t, "source_sample", "")
             nt.missing_parts = getattr(t, "missing_parts", 0)
             nt.download_id = getattr(t, "download_id", 0)
             nt.live_marks = list(getattr(t, "live_marks", ()) or ())
@@ -9031,6 +9036,7 @@ class App(tk.Tk):
         retry.comparison_source = failed.comparison_source
         retry.source_identity = failed.source_identity or repaired.original
         retry.source_digest = failed.source_digest
+        retry.source_sample = getattr(failed, "source_sample", "")
         retry.missing_parts = getattr(failed, "missing_parts", 0)
         retry.download_id = getattr(failed, "download_id", 0)
         retry.repair_name = repaired.path.name

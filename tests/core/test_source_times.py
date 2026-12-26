@@ -1,0 +1,207 @@
+"""A new write time alone (a copier, a sync program, a mark of the web) does not end a job; new content does."""
+from __future__ import annotations
+
+import os
+from types import SimpleNamespace
+
+import pytest
+
+from app.services.transcription_service import changed_source_text, transcribe_command
+from core import _checkpoint, media_audio, paths, transcriber as tr
+from core.backends import cloud_stt
+from core.task import TranscriptionTask, restore_input_identities, source_unchanged
+
+LARGE = 9 * 1024**2
+CHANGED = "The selected file changed. Choose it again."
+INCOMPLETE = "This file is not complete yet. Try again later."
+
+
+@pytest.fixture(params=[40_000, LARGE], ids=["small", "large"])
+def source(tmp_path, request):
+    path = tmp_path / "گفتگو 録音.wav"
+    path.write_bytes(os.urandom(request.param))
+    os.utime(path, (1_700_000_000, 1_700_000_000))
+    return path
+
+
+def touch(path):
+    info = path.stat()
+    os.utime(path, ns=(info.st_atime_ns, info.st_mtime_ns + 5_000_000_000))
+
+
+def mark(path):
+    if os.name != "nt":
+        pytest.skip("NTFS streams")
+    with open(f"{path}:Zone.Identifier", "w") as stream:
+        stream.write("[ZoneTransfer]\r\nZoneId=3\r\n")
+
+
+def edit(path):
+    """Another 6 % between the three places that ``recording_digest`` reads."""
+    size = path.stat().st_size
+    with path.open("r+b") as stream:
+        stream.seek(size // 4)
+        stream.write(bytes(size * 6 // 100))
+    touch(path)
+
+
+def append(path):
+    with path.open("ab") as stream:
+        stream.write(b"more")
+
+
+def rewrite(path):
+    path.write_bytes(os.urandom(path.stat().st_size + 1))
+
+
+def replace(path):
+    other = path.with_name("other")
+    other.write_bytes(os.urandom(path.stat().st_size))
+    other.replace(path)
+
+
+HARMLESS = [touch, mark]
+CONTENT = [(edit, CHANGED), (append, INCOMPLETE), (rewrite, CHANGED), (replace, CHANGED)]
+
+
+def _chosen(path):
+    task = TranscriptionTask(str(path))
+    task.source_identity = media_audio.repair_identity(path)
+    media_audio._observe_recordings([task])
+    return task
+
+
+def _started(task):
+    """The worker's copy, at the start of its run."""
+    worker = TranscriptionTask(task.file_path)
+    restore_input_identities(worker, transcribe_command(task), strict=True)
+    assert source_unchanged(worker, refresh=True)
+    tr._note_run_identity(worker)
+    return worker, tr._source_before_processing(worker), paths.audio_input_guard(task.file_path, require_stamp=True)
+
+
+@pytest.mark.parametrize("change", HARMLESS)
+def test_a_new_write_time_passes_every_check(source, change):
+    task = _chosen(source)
+    worker, before, guard = _started(task)
+    change(source)
+    guard()
+    tr._check_processed_source(worker, before)
+    assert source_unchanged(task, quick=True) and source_unchanged(task)
+    _started(task)
+
+
+@pytest.mark.parametrize("change, said", CONTENT)
+def test_other_content_still_stops_the_job(source, change, said):
+    from app.services.transcription_service import failure_reason
+
+    task = _chosen(source)
+    worker, before, guard = _started(task)
+    change(source)
+    for check in (guard, lambda: tr._check_processed_source(worker, before)):
+        with pytest.raises((OSError, RuntimeError)) as stopped:
+            check()
+        assert failure_reason(task.file_path, stopped.value) == said
+    assert tr._source_change(worker)
+    again = TranscriptionTask(task.file_path)
+    restore_input_identities(again, transcribe_command(task), strict=True)
+    assert not source_unchanged(again, refresh=True)
+    assert changed_source_text(task) == said
+
+
+def test_the_window_reads_no_content_for_a_new_write_time(source, monkeypatch):
+    task = _chosen(source)
+    touch(source)
+    monkeypatch.setattr(media_audio, "content_sample", lambda _path: pytest.fail("read on the Tk thread"))
+    assert source_unchanged(task, quick=True)
+
+
+def test_a_recording_that_was_not_sampled_yet_is_refused_as_before(tmp_path):
+    path = tmp_path / "talk.wav"
+    path.write_bytes(os.urandom(LARGE))
+    task = TranscriptionTask(str(path))
+    task.source_identity = media_audio.repair_identity(path)
+    touch(path)
+    assert not source_unchanged(task, quick=True) and not source_unchanged(task, refresh=True)
+
+
+def test_the_check_of_a_live_recording_with_marks_stays_strict(source):
+    task = _chosen(source)
+    task.live_marks = [1.0]
+    touch(source)
+    assert not source_unchanged(task, quick=True) and not source_unchanged(task, refresh=True)
+
+
+@pytest.mark.parametrize("change, kept", [(touch, True), (mark, True), (edit, False), (replace, False), (append, False)])
+def test_saved_progress_is_found_again_after_a_new_write_time(source, change, kept, monkeypatch):
+    worker, before, _guard = _started(_chosen(source))
+    monkeypatch.setattr(tr, "config", {})
+    tr._write_periodic_checkpoint(worker, [{"start": 0.0, "end": 1.0, "text": "one"}], 1.0, "en", 1.0, None)
+    saved = _checkpoint.load_checkpoint(str(source))
+    assert saved and saved["source_sample"]
+    change(source)
+    assert (_checkpoint.media_identity_problem(saved) == "") is kept
+    assert (_checkpoint.matching_resume_source(saved, str(source)) is not None) is kept
+    saved.pop("source_sample")
+    assert _checkpoint.media_identity_problem(saved) and not _checkpoint.matching_resume_source(saved, str(source))
+
+
+@pytest.mark.parametrize("change, kept", [(touch, True), (edit, False), (append, False)])
+def test_a_cloud_engine_goes_on_after_a_new_write_time(source, change, kept):
+    identity = cloud_stt._source_identity(str(source))
+    change(source)
+    assert cloud_stt._same_source(str(source), identity) is kept
+
+
+def test_a_file_still_being_copied_is_named_when_it_is_added(tmp_path, monkeypatch, run_batch_checks_inline):
+    path = tmp_path / "talk.wav"
+    path.write_bytes(os.urandom(100_000))
+    task = _chosen(path)
+    told = []
+    app = run_batch_checks_inline(SimpleNamespace(queue=[], log=told.append))
+    app._ensure_transcribe_ready = lambda: append(path) or True
+    monkeypatch.setattr("app.app.show_error", lambda *args, **_kw: told.append(args[2]))
+    task.audio_check = ("ok", [object()])
+    app._enqueue_checked_file(task)
+    assert told == [INCOMPLETE] and app.queue == []
+
+
+def test_a_job_that_was_not_added_by_hand_can_wait_through_a_new_write_time(source, monkeypatch):
+    """A repeated job and a finished download take another way into the queue."""
+    import app.app as app_module
+
+    monkeypatch.setattr(media_audio, "start_recording_samples", media_audio._observe_recordings)
+    task = TranscriptionTask(str(source))
+    task.source_identity = media_audio.repair_identity(source)
+    app_module._queue_approved(SimpleNamespace(queue=[], app_config={}, download_queue=[]), task)
+    touch(source)
+    assert source_unchanged(task, quick=True) and source_unchanged(task, refresh=True)
+
+
+@pytest.mark.parametrize("change, said", [
+    (lambda path: path.unlink(), "File not found: check the path, or click Browse files..."),
+    (append, INCOMPLETE), (rewrite, CHANGED),
+], ids=["unplugged", "still copied", "rewritten"])
+def test_a_waiting_file_says_why_it_cannot_start(tmp_path, monkeypatch, change, said):
+    from tests.core.test_task_settings import _service_with
+
+    path = tmp_path / "گفتگو 録音.wav"
+    path.write_bytes(os.urandom(100_000))
+    task = _chosen(path)
+    service, _worker, sent = _service_with({}, [task], monkeypatch)
+    service.app.refresh = lambda: None
+    change(path)
+    service.dispatch_waiting()
+    assert (task.status, task.error_reason, sent) == ("error", said, [])
+
+
+@pytest.mark.parametrize("folder", ["", "x" * 60 + "/" + "y" * 200], ids=["short", "long"])
+@pytest.mark.parametrize("name", ["interview.wav", "می‌روم.wav", "صوت.mp3", "中文.mp4", "ไทย.wav", "bài nói.m4a"])
+def test_a_recording_without_read_permission_is_named_in_plain_words(folder, name):
+    from app.services.transcription_service import failure_reason
+
+    path = os.path.join(os.sep, "media", folder, name)
+    said = failure_reason(path, PermissionError(13, "Permission denied", path))
+    assert said == f"{name} could not be read as audio or video."
+    other = failure_reason(path, PermissionError(13, "Permission denied", path + ".srt"))
+    assert other.startswith("Transcription failed: ")

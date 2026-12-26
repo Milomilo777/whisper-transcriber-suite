@@ -144,23 +144,33 @@ def input_stamp(info: os.stat_result) -> InputStamp:
 
 
 def input_sample(path: str) -> str:
-    """The content behind a stamp, for :func:`same_input`; empty where ctime alone settles it."""
-    if not _CTIME_MOVES_WITH_ATTRIBUTES:
-        return ""
-    from .media_audio import recording_digest
+    """The content behind a stamp, for :func:`same_input`; empty when it cannot be read."""
+    from .media_audio import content_sample
 
-    return recording_digest(Path(path))
+    return content_sample(path)
 
 
 def same_input(before: InputStamp, now: InputStamp, sample: str, read_sample: Callable[[], str]) -> bool:
-    """Whether two stamps are of one content. When only ctime moved, the samples decide:
-    an edit that puts size and mtime back moves nothing else either."""
-    return before == now or (_CTIME_MOVES_WITH_ATTRIBUTES and before[:4] == now[:4]
+    """Whether two stamps are of one content. When only times moved, the samples decide: a copier
+    sets the time at the end, a mark of the web or a sync program moves it, and so does an edit."""
+    return before == now or (before[:3] == now[:3] and (_CTIME_MOVES_WITH_ATTRIBUTES or before[4] == now[4])
                              and bool(sample) and read_sample() == sample)
 
 
-def input_growing(before: InputStamp, now: InputStamp) -> bool:
-    return before[:2] == now[:2] and now[2] > before[2]
+def input_head(path: str, size: int) -> str:
+    """The beginning of a file of ``size`` bytes, for :func:`input_growing`; empty when it cannot be read."""
+    try:
+        with open(path, "rb") as stream:
+            return hashlib.sha256(stream.read(min(size, 64 * 1024))).hexdigest()
+    except OSError:
+        return ""
+
+
+def input_growing(before: InputStamp, now: InputStamp, head: str, path: str) -> bool:
+    """Whether the file is still being written: it got longer and ``head``, its beginning at the
+    time of ``before``, is still there. Else longer content was put in its place."""
+    return (before[:2] == now[:2] and now[2] > before[2]
+            and bool(head) and input_head(path, before[2]) == head)
 
 
 def stat_when_ready(path: str) -> os.stat_result:
@@ -179,14 +189,16 @@ def stat_when_ready(path: str) -> os.stat_result:
     return os.stat(path)
 
 
-def audio_input_guard(path: str, *, require_stamp: bool = False) -> Callable[[], None]:
-    """Check that a later read still refers to the same decoder input."""
+def audio_input_guard(path: str, *, require_stamp: bool = False, repair: bool = False) -> Callable[[], None]:
+    """Check that a later read still refers to the same decoder input. Nobody but the app writes
+    a ``repair``: there a new write time always counts as a change."""
     # Before the stamp: a change between the two reads then stops the job instead of passing.
     sample = input_sample(path)
     try:
         original = input_stamp(os.stat(path))
     except OSError:
         original = None
+    head = input_head(path, original[2]) if original else ""
 
     def check() -> None:
         nonlocal original
@@ -198,7 +210,8 @@ def audio_input_guard(path: str, *, require_stamp: bool = False) -> Callable[[],
                 current = input_stamp(os.stat(path))
             except OSError:
                 return
-        if original and same_input(original, current, sample, lambda: input_sample(path)):
+        if (original and (not repair or original[3] == current[3])
+                and same_input(original, current, sample, lambda: input_sample(path))):
             original = current
             return
         # A second reader refreshes mtime. New renders replace the whole file.
@@ -206,7 +219,7 @@ def audio_input_guard(path: str, *, require_stamp: bool = False) -> Callable[[],
                 and _published_audio_render(path)):
             return
         raise AudioInputChanged(unverified=original is None,
-                                growing=original is not None and input_growing(original, current))
+                                growing=original is not None and input_growing(original, current, head, path))
 
     return check
 

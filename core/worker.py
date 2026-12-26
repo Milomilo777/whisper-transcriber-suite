@@ -1201,7 +1201,7 @@ def _guard_smaller_model_retry(task: TranscriptionTask, command: dict[str, Any])
         repair = task_repair_path(task)
         if not repair or not task.repair_identity:
             raise RuntimeError("The repaired audio changed. Repair the recording again.")
-        check_repair = audio_input_guard(repair, require_stamp=True)
+        check_repair = audio_input_guard(repair, require_stamp=True, repair=True)
         path = Path(repair)
         if recording_changed(path, task.repair_identity, repair_identity(path), task.repair_digest):
             raise RuntimeError("The repaired audio changed. Repair the recording again.")
