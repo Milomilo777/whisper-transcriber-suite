@@ -2314,6 +2314,7 @@
       "Wybierz ścieżkę audio dla {n} nagrań"
     ],
     "Using system microphone: {name}": "Używany jest mikrofon systemowy: {name}",
-    "Could not save the download queue. Retrying.": "Nie udało się zapisać kolejki pobierania. Trwa ponawianie próby."
+    "Could not save the download queue. Retrying.": "Nie udało się zapisać kolejki pobierania. Trwa ponawianie próby.",
+    "This file is not complete yet. Try again later.": "Ten plik nie jest jeszcze kompletny. Spróbuj ponownie później."
   }
 }

@@ -2314,6 +2314,7 @@
       "Изаберите аудио-траку за {n} снимака"
     ],
     "Using system microphone: {name}": "Користи се системски микрофон: {name}",
-    "Could not save the download queue. Retrying.": "Није било могуће сачувати ред за преузимање. Поновни покушај је у току."
+    "Could not save the download queue. Retrying.": "Није било могуће сачувати ред за преузимање. Поновни покушај је у току.",
+    "This file is not complete yet. Try again later.": "Ова датотека још није потпуна. Покушајте поново касније."
   }
 }

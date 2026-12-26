@@ -88,6 +88,7 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 - On Linux, "Minimise to system tray" is greyed out with the reason on a desktop that shows no tray icons.
 - The Linux AppImage of 2.7.0 can announce the next version: the next image keeps the kind of file name that it looks for.
 - On Linux and macOS, a transcription that the system ends for lack of memory says so and offers a smaller model, instead of "stopped unexpectedly (exit code -9)".
+- On Linux and macOS, changing only the rights, tags or hard links of a recording no longer ends its transcription. A drive that is away for up to 4 seconds is waited for, and a file that is still growing is called incomplete.
 - A file name pattern that repeats `{base}`, such as `{base}/{base}.{ext}`, saves in a folder beside the recording instead of in the recovery folder.
 - The assistant tool `transcribe_file` accepts every media type of the app, also `.ts`, `.m4v` and `.mpg`, and names the accepted types when it refuses a file.
 - `gui.py transcribe --audio-track` with a number the file does not have says how many audio tracks there are.

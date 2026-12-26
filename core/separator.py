@@ -330,8 +330,6 @@ def _separate_vocals_inner(
     key = _cache_key(audio_path, option)
     cached = _cached_vocals_path(audio_path, option, key=key)
     if _verified(cached, builtin=builtin):
-        if not key or key != _cache_key(audio_path, option):
-            return audio_path
         check_input()
         # Count the hit as use: refresh mtime so LRU eviction and
         # the in-use grace period treat this stem as active.
@@ -368,8 +366,6 @@ def _separate_vocals_inner(
                 if not locked:
                     raise RuntimeError("the saved audio is in use")
                 check_input()
-                if key and key != _cache_key(audio_path, option):
-                    raise RuntimeError("the recording changed")
                 if key and _verified(cached, builtin=builtin):
                     return str(cached)
                 check_job()

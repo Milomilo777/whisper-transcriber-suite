@@ -57,6 +57,8 @@ from typing import Any, BinaryIO, Callable, Iterator, Protocol
 from core import __version__, distribution, offline
 from core._checkpoint import _strict_sync, retire_archived_partial
 from core.keep_awake import keep_awake, set_job_paused
+from core.media_audio import stream_digest
+from core.paths import input_stamp, same_input
 from core.config import (
     PROJECT_FILE_NAME,
     user_cache_dir,
@@ -391,10 +393,9 @@ def require_staging_space(directory: str, size: int) -> None:
         "smaller format such as FLAC or MP3, then try again.")
 
 
-def _same_recording(before: os.stat_result, after: os.stat_result) -> bool:
-    return (os.path.samestat(before, after) and before.st_size == after.st_size
-            and before.st_mtime_ns == after.st_mtime_ns
-            and before.st_ctime_ns == after.st_ctime_ns)
+def _same_recording(before: os.stat_result, sample: str, current: BinaryIO) -> bool:
+    return same_input(input_stamp(before), input_stamp(os.fstat(current.fileno())), sample,
+                      lambda: stream_digest(current))
 
 
 def copy_local_media(src: BinaryIO, dest: BinaryIO, size: int) -> None:
@@ -555,6 +556,7 @@ class Job:
     local_source: str = ""
     local_root: str = ""
     local_recording: os.stat_result | None = None
+    local_sample: str = ""
     no_speech: bool = False
     # A published copy can be edited independently of the running server.
     archived_outputs: dict[str, str] = field(default_factory=dict)
@@ -1409,11 +1411,13 @@ class JobManager:
                 before = os.fstat(src.fileno())
                 size = before.st_size
                 require_staging_space(job.work_dir, size)
+                sample = stream_digest(src)
+                src.seek(0)
                 with open(job.media_path, "xb") as dest:
                     copy_local_media(src, dest, size)
-                if not _same_recording(before, os.fstat(src.fileno())):
+                if not _same_recording(before, sample, src):
                     raise ValueError("local media changed while it was being copied")
-                job.local_recording = before
+                job.local_recording, job.local_sample = before, sample
             self.enqueue_upload(job.job_id)
         except BaseException:
             self.discard(job.job_id)
@@ -1977,7 +1981,7 @@ class JobManager:
                 if job.local_recording is not None:
                     with confined_open(source.parent, _root, source.name, "rb") as current:
                         if (str(source) != job.local_source
-                                or not _same_recording(job.local_recording, os.fstat(current.fileno()))):
+                                or not _same_recording(job.local_recording, job.local_sample, current)):
                             raise ValueError("local media changed since staging")
 
     def _drop_input_media(self, job: Job) -> None:

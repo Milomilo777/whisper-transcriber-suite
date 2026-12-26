@@ -2314,6 +2314,7 @@
       "Alegeți o pistă audio pentru {n} de înregistrări"
     ],
     "Using system microphone: {name}": "Se folosește microfonul sistemului: {name}",
-    "Could not save the download queue. Retrying.": "Coada de descărcări nu a putut fi salvată. Se încearcă din nou."
+    "Could not save the download queue. Retrying.": "Coada de descărcări nu a putut fi salvată. Se încearcă din nou.",
+    "This file is not complete yet. Try again later.": "Acest fișier nu este încă complet. Încercați din nou mai târziu."
   }
 }

@@ -2186,6 +2186,7 @@
       "{n} 個のファイルに使う音声トラックを選択"
     ],
     "Using system microphone: {name}": "システムのマイクを使用中：{name}",
-    "Could not save the download queue. Retrying.": "ダウンロードキューを保存できませんでした。再試行中です。"
+    "Could not save the download queue. Retrying.": "ダウンロードキューを保存できませんでした。再試行中です。",
+    "This file is not complete yet. Try again later.": "このファイルはまだ完全ではありません。後でもう一度お試しください。"
   }
 }

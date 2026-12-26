@@ -20,6 +20,7 @@ import logging
 import os
 import stat
 import sys
+import time
 import unicodedata
 from contextlib import ExitStack
 from contextvars import ContextVar
@@ -118,37 +119,94 @@ def remove_idle_audio(path: Path) -> bool:
         return False
 
 
+SOURCE_CHANGED = "the source file changed"
+SOURCE_GROWING = "the source file changed: it is not complete yet"
+
+
 class AudioInputChanged(OSError):
     """The decoder cannot safely reopen its original input."""
 
-    def __init__(self, *, unverified: bool) -> None:
+    def __init__(self, *, unverified: bool, growing: bool = False) -> None:
         self.unverified = unverified
-        super().__init__("the source file could not be verified" if unverified else "the source file changed")
+        super().__init__("the source file could not be verified" if unverified
+                         else SOURCE_GROWING if growing else SOURCE_CHANGED)
+
+
+InputStamp = tuple[int, int, int, int, int]
+# Elsewhere than on Windows (creation time), new rights, tags and hard links move ctime too.
+_CTIME_MOVES_WITH_ATTRIBUTES = os.name != "nt"
+_DRIVE_WAIT_S = 0.5
+_DRIVE_TRIES = 8
+
+
+def input_stamp(info: os.stat_result) -> InputStamp:
+    return info.st_dev, info.st_ino, info.st_size, info.st_mtime_ns, info.st_ctime_ns
+
+
+def input_sample(path: str) -> str:
+    """The content behind a stamp, for :func:`same_input`; empty where ctime alone settles it."""
+    if not _CTIME_MOVES_WITH_ATTRIBUTES:
+        return ""
+    from .media_audio import recording_digest
+
+    return recording_digest(Path(path))
+
+
+def same_input(before: InputStamp, now: InputStamp, sample: str, read_sample: Callable[[], str]) -> bool:
+    """Whether two stamps are of one content. When only ctime moved, the samples decide:
+    an edit that puts size and mtime back moves nothing else either."""
+    return before == now or (_CTIME_MOVES_WITH_ATTRIBUTES and before[:4] == now[:4]
+                             and bool(sample) and read_sample() == sample)
+
+
+def input_growing(before: InputStamp, now: InputStamp) -> bool:
+    return before[:2] == now[:2] and now[2] > before[2]
+
+
+def stat_when_ready(path: str) -> os.stat_result:
+    """``os.stat`` that waits up to 4 s for a network drive that is away for a moment.
+
+    Not for Tk's thread. A cancelled job does not wait."""
+    from .media_audio import job_cancelled
+
+    for _try in range(_DRIVE_TRIES):
+        try:
+            return os.stat(path)
+        except OSError:
+            if job_cancelled.get()():
+                raise
+            time.sleep(_DRIVE_WAIT_S)
+    return os.stat(path)
 
 
 def audio_input_guard(path: str, *, require_stamp: bool = False) -> Callable[[], None]:
     """Check that a later read still refers to the same decoder input."""
-    def stamp(*, required: bool = False) -> tuple[int, int, int, int, int] | None:
-        try:
-            st = os.stat(path)
-        except OSError:
-            if required:
-                raise
-            return None
-        return st.st_dev, st.st_ino, st.st_size, st.st_mtime_ns, st.st_ctime_ns
-
-    original = stamp()
+    # Before the stamp: a change between the two reads then stops the job instead of passing.
+    sample = input_sample(path)
+    try:
+        original = input_stamp(os.stat(path))
+    except OSError:
+        original = None
 
     def check() -> None:
+        nonlocal original
         # Preserve the OS error when a previously readable path disappears.
-        current = stamp(required=require_stamp or original is not None)
-        if current == original:
+        if require_stamp or original is not None:
+            current = input_stamp(stat_when_ready(path))
+        else:
+            try:
+                current = input_stamp(os.stat(path))
+            except OSError:
+                return
+        if original and same_input(original, current, sample, lambda: input_sample(path)):
+            original = current
             return
         # A second reader refreshes mtime. New renders replace the whole file.
-        if (original and current and original[1] and current[:3] == original[:3]
+        if (original and original[1] and current[:3] == original[:3]
                 and _published_audio_render(path)):
             return
-        raise AudioInputChanged(unverified=original is None)
+        raise AudioInputChanged(unverified=original is None,
+                                growing=original is not None and input_growing(original, current))
 
     return check
 

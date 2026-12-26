@@ -2314,6 +2314,7 @@
       "בחירת רצועת שמע ל־{n} קבצים"
     ],
     "Using system microphone: {name}": "נעשה שימוש במיקרופון של המערכת: {name}",
-    "Could not save the download queue. Retrying.": "שמירת תור ההורדות נכשלה. מתבצע ניסיון נוסף."
+    "Could not save the download queue. Retrying.": "שמירת תור ההורדות נכשלה. מתבצע ניסיון נוסף.",
+    "This file is not complete yet. Try again later.": "הקובץ הזה עדיין לא שלם. נסו שוב מאוחר יותר."
   }
 }

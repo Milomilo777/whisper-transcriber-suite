@@ -2250,6 +2250,7 @@
       "Audiospur für {n} Aufnahmen auswählen"
     ],
     "Using system microphone: {name}": "Systemmikrofon wird verwendet: {name}",
-    "Could not save the download queue. Retrying.": "Download-Warteschlange konnte nicht gespeichert werden. Neuer Versuch läuft."
+    "Could not save the download queue. Retrying.": "Download-Warteschlange konnte nicht gespeichert werden. Neuer Versuch läuft.",
+    "This file is not complete yet. Try again later.": "Diese Datei ist noch nicht vollständig. Versuchen Sie es später erneut."
   }
 }

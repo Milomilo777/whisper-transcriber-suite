@@ -2250,6 +2250,7 @@
       "{n} kayıt için bir ses parçası seçin"
     ],
     "Using system microphone: {name}": "Sistem mikrofonu kullanılıyor: {name}",
-    "Could not save the download queue. Retrying.": "İndirme kuyruğu kaydedilemedi. Yeniden deneniyor."
+    "Could not save the download queue. Retrying.": "İndirme kuyruğu kaydedilemedi. Yeniden deneniyor.",
+    "This file is not complete yet. Try again later.": "Bu dosya henüz tam değil. Daha sonra tekrar deneyin."
   }
 }

@@ -2314,6 +2314,7 @@
       "Izvēlieties audio celiņu {n} ierakstiem"
     ],
     "Using system microphone: {name}": "Tiek izmantots sistēmas mikrofons: {name}",
-    "Could not save the download queue. Retrying.": "Neizdevās saglabāt lejupielāžu rindu. Mēģina vēlreiz."
+    "Could not save the download queue. Retrying.": "Neizdevās saglabāt lejupielāžu rindu. Mēģina vēlreiz.",
+    "This file is not complete yet. Try again later.": "Šis fails vēl nav pilnīgs. Vēlāk mēģiniet vēlreiz."
   }
 }

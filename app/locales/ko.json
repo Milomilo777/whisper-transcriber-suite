@@ -2186,6 +2186,7 @@
       "파일 {n}개에 사용할 오디오 트랙 선택"
     ],
     "Using system microphone: {name}": "시스템 마이크 사용 중: {name}",
-    "Could not save the download queue. Retrying.": "다운로드 대기열을 저장하지 못했습니다. 다시 시도 중입니다."
+    "Could not save the download queue. Retrying.": "다운로드 대기열을 저장하지 못했습니다. 다시 시도 중입니다.",
+    "This file is not complete yet. Try again later.": "이 파일은 아직 완전하지 않습니다. 나중에 다시 시도하세요."
   }
 }

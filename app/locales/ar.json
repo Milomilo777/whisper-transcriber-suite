@@ -2506,6 +2506,7 @@
       "اختر مسارًا صوتيًا (عدد التسجيلات: {n})"
     ],
     "Using system microphone: {name}": "يُستخدم ميكروفون النظام: {name}",
-    "Could not save the download queue. Retrying.": "تعذّر حفظ قائمة انتظار التنزيلات. جارٍ إعادة المحاولة."
+    "Could not save the download queue. Retrying.": "تعذّر حفظ قائمة انتظار التنزيلات. جارٍ إعادة المحاولة.",
+    "This file is not complete yet. Try again later.": "هذا الملف غير مكتمل بعد. حاول مجددًا لاحقًا."
   }
 }

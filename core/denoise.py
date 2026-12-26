@@ -867,8 +867,6 @@ def _denoise_audio_inner(
     if cache and requested in LEVELS:
         hit = _cached_path(audio_path, requested)
         if _cache_hit(hit):
-            if hit != _cached_path(audio_path, requested):
-                return audio_path
             check_input()
             if log:
                 log(f"Denoise cache hit ({requested}) -> {hit}")
@@ -892,8 +890,6 @@ def _denoise_audio_inner(
     if cache:
         target = _cached_path(audio_path, effective, key=key)
         if _cache_hit(target):
-            if not key or key != _render_key(audio_path, effective):
-                return audio_path
             check_input()
             if log:
                 log(f"Denoise cache hit ({effective}) -> {target}")
@@ -951,23 +947,18 @@ def _denoise_audio_inner(
                 log(f"Denoise reverted — {reason}. Using the original audio.")
             return audio_path
 
-        if key and key != _render_key(audio_path, effective):
-            logger.warning("Source changed while removing noise. Discarding the render.")
-            return audio_path
+        # Not the key: new rights or tags of the source change it, and only cost a later cache hit.
         check_input()
         try:
             from core import _checkpoint
             with open(str(staging), "r+b") as f:
                 _checkpoint._flush_to_disk(f)
-            if key and key != _render_key(audio_path, effective):
-                logger.warning("Source changed while removing noise. Discarding the render.")
-                return audio_path
             check_input()
             try:
                 os.replace(str(staging), str(target))
             except PermissionError:
                 # A concurrent reader may already hold the winning render.
-                if key and _cache_hit(target) and key == _render_key(audio_path, effective):
+                if key and _cache_hit(target):
                     check_input()
                     return str(target)
                 from .verified_download import replace_with_retry

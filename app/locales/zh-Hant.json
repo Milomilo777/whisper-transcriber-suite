@@ -2186,6 +2186,7 @@
       "為 {n} 個錄製檔案選擇音軌"
     ],
     "Using system microphone: {name}": "正在使用系統麥克風：{name}",
-    "Could not save the download queue. Retrying.": "無法儲存下載佇列。正在重試。"
+    "Could not save the download queue. Retrying.": "無法儲存下載佇列。正在重試。",
+    "This file is not complete yet. Try again later.": "此檔案尚不完整。請稍後再試。"
   }
 }

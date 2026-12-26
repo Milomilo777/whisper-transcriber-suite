@@ -2250,6 +2250,7 @@
       "Välj ett ljudspår för {n} inspelningar"
     ],
     "Using system microphone: {name}": "Använder systemets mikrofon: {name}",
-    "Could not save the download queue. Retrying.": "Det gick inte att spara nedladdningskön. Försöker igen."
+    "Could not save the download queue. Retrying.": "Det gick inte att spara nedladdningskön. Försöker igen.",
+    "This file is not complete yet. Try again later.": "Den här filen är inte komplett än. Försök igen senare."
   }
 }

@@ -384,23 +384,31 @@ def recording_digest(path: Path) -> str:
     """Fingerprint small recordings in full and large ones at beginning, middle and end."""
     try:
         with path.open("rb") as stream:
-            before = os.fstat(stream.fileno())
-            size = before.st_size
-            if size <= _FULL_DIGEST_LIMIT:
-                digest = hashlib.file_digest(stream, "sha256")
-            else:
-                digest = hashlib.sha256(size.to_bytes(8, "big"))
-                for offset in (0, (size - _BLOCK) // 2, size - _BLOCK):
-                    stream.seek(offset)
-                    block = stream.read(_BLOCK)
-                    if len(block) != _BLOCK:
-                        return ""
-                    digest.update(block)
-            after = os.fstat(stream.fileno())
-            if (before.st_size, before.st_mtime_ns) == (after.st_size, after.st_mtime_ns):
-                return digest.hexdigest()
+            return stream_digest(stream)
     except OSError:
-        pass
+        return ""
+
+
+def stream_digest(stream: BinaryIO) -> str:
+    """:func:`recording_digest` of an open file; moves its position."""
+    before = os.fstat(stream.fileno())
+    size = before.st_size
+    stream.seek(0)
+    if size <= _FULL_DIGEST_LIMIT:
+        digest = hashlib.sha256()
+        while block := stream.read(_BLOCK):
+            digest.update(block)
+    else:
+        digest = hashlib.sha256(size.to_bytes(8, "big"))
+        for offset in (0, (size - _BLOCK) // 2, size - _BLOCK):
+            stream.seek(offset)
+            block = stream.read(_BLOCK)
+            if len(block) != _BLOCK:
+                return ""
+            digest.update(block)
+    after = os.fstat(stream.fileno())
+    if (before.st_size, before.st_mtime_ns) == (after.st_size, after.st_mtime_ns):
+        return digest.hexdigest()
     return ""
 
 

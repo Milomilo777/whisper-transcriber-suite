@@ -2250,6 +2250,7 @@
       "{n}টি রেকর্ডিংয়ের জন্য অডিও ট্র্যাক বেছে নিন"
     ],
     "Using system microphone: {name}": "সিস্টেমের মাইক্রোফোন ব্যবহার করা হচ্ছে: {name}",
-    "Could not save the download queue. Retrying.": "ডাউনলোডের সারি সংরক্ষণ করা যায়নি। আবার চেষ্টা করা হচ্ছে।"
+    "Could not save the download queue. Retrying.": "ডাউনলোডের সারি সংরক্ষণ করা যায়নি। আবার চেষ্টা করা হচ্ছে।",
+    "This file is not complete yet. Try again later.": "এই ফাইলটি এখনও সম্পূর্ণ হয়নি। পরে আবার চেষ্টা করুন।"
   }
 }

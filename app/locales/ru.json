@@ -2314,6 +2314,7 @@
       "Выберите звуковую дорожку для {n} записей"
     ],
     "Using system microphone: {name}": "Используется системный микрофон: {name}",
-    "Could not save the download queue. Retrying.": "Не удалось сохранить очередь загрузок. Выполняется повторная попытка."
+    "Could not save the download queue. Retrying.": "Не удалось сохранить очередь загрузок. Выполняется повторная попытка.",
+    "This file is not complete yet. Try again later.": "Этот файл ещё неполный. Повторите попытку позже."
   }
 }

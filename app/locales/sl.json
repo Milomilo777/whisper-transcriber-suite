@@ -2378,6 +2378,7 @@
       "Izberite zvočno stezo za {n} posnetkov"
     ],
     "Using system microphone: {name}": "Uporablja se sistemski mikrofon: {name}",
-    "Could not save the download queue. Retrying.": "Čakalne vrste prenosov ni bilo mogoče shraniti. Poteka nov poskus."
+    "Could not save the download queue. Retrying.": "Čakalne vrste prenosov ni bilo mogoče shraniti. Poteka nov poskus.",
+    "This file is not complete yet. Try again later.": "Ta datoteka še ni popolna. Poskusite znova pozneje."
   }
 }

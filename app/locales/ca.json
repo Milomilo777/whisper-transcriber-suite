@@ -2250,6 +2250,7 @@
       "Trieu una pista d’àudio per a {n} enregistraments"
     ],
     "Using system microphone: {name}": "S’està utilitzant el micròfon del sistema: {name}",
-    "Could not save the download queue. Retrying.": "No s’ha pogut desar la cua de baixades. S’està tornant a provar."
+    "Could not save the download queue. Retrying.": "No s’ha pogut desar la cua de baixades. S’està tornant a provar.",
+    "This file is not complete yet. Try again later.": "Aquest fitxer encara no està complet. Torneu-ho a provar més tard."
   }
 }

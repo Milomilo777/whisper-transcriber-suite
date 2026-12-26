@@ -2250,6 +2250,7 @@
       "Pumili ng audio track para sa {n} recording"
     ],
     "Using system microphone: {name}": "Ginagamit ang mikropono ng sistema: {name}",
-    "Could not save the download queue. Retrying.": "Hindi na-save ang pila ng mga dina-download. Sinusubukan muli."
+    "Could not save the download queue. Retrying.": "Hindi na-save ang pila ng mga dina-download. Sinusubukan muli.",
+    "This file is not complete yet. Try again later.": "Hindi pa kumpleto ang file na ito. Subukan muli mamaya."
   }
 }

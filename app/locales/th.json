@@ -2186,6 +2186,7 @@
       "เลือกแทร็กเสียงสำหรับ {n} ไฟล์"
     ],
     "Using system microphone: {name}": "กำลังใช้ไมโครโฟนของระบบ: {name}",
-    "Could not save the download queue. Retrying.": "บันทึกคิวดาวน์โหลดไม่ได้ กำลังลองอีกครั้ง"
+    "Could not save the download queue. Retrying.": "บันทึกคิวดาวน์โหลดไม่ได้ กำลังลองอีกครั้ง",
+    "This file is not complete yet. Try again later.": "ไฟล์นี้ยังไม่สมบูรณ์ ลองอีกครั้งในภายหลัง"
   }
 }

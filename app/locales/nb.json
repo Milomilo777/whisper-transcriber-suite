@@ -2250,6 +2250,7 @@
       "Velg et lydspor for {n} opptak"
     ],
     "Using system microphone: {name}": "Bruker systemets mikrofon: {name}",
-    "Could not save the download queue. Retrying.": "Kunne ikke lagre nedlastingskøen. Prøver på nytt."
+    "Could not save the download queue. Retrying.": "Kunne ikke lagre nedlastingskøen. Prøver på nytt.",
+    "This file is not complete yet. Try again later.": "Denne filen er ikke fullstendig ennå. Prøv igjen senere."
   }
 }

@@ -10,7 +10,7 @@ from types import SimpleNamespace
 import pytest
 
 from core import _checkpoint as cp, media_audio, task_settings
-from core.paths import audio_input_guard
+from core.paths import audio_input_guard, input_sample, input_stamp
 from core.task import TranscriptionTask
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -55,7 +55,7 @@ def route(tmp_path, monkeypatch):
         '_checked_whisper_task': lambda *a: None, '_transcribe_via_alt_backend': backend,
         'log': lambda message, callback=None: logs.append(message), 'keep_awake': nullcontext,
         'ExitStack': ExitStack, 'media_audio': media_audio,
-        'audio_input_guard': audio_input_guard}
+        'audio_input_guard': audio_input_guard, 'input_sample': input_sample, 'input_stamp': input_stamp}
     tree = ast.parse((ROOT / 'core/transcriber.py').read_text(encoding='utf-8'))
     names = {'resume_transcription', 'transcribe', '_protect_existing_checkpoint',
              '_keep_checkpoint_aside', '_note_run_identity', '_publication_stamp',

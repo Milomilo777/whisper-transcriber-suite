@@ -71,6 +71,7 @@ from typing import Any, Callable, Iterator
 from .. import APP_USER_AGENT, offline
 from .._liveness_tick import liveness_tick
 from ..config import load_config
+from ..paths import input_sample, input_stamp, stat_when_ready
 from .base import (
     Backend,
     LanguageInfo,
@@ -456,13 +457,24 @@ def fit_to_audio(segments: list[dict[str, Any]], end: float, *, start: float = 0
     return out
 
 
-def _source_identity(path: str) -> tuple[int, ...] | None:
+def _source_identity(path: str) -> tuple[Any, ...] | None:
     """Detect replacements and in-place edits across independent encoder opens."""
     try:
-        info = os.stat(path)
+        stamp = input_stamp(os.stat(path))
     except FileNotFoundError:
         return None  # Let the encoder diagnose an initially absent input.
-    return info.st_dev, info.st_ino, info.st_size, info.st_mtime_ns, info.st_ctime_ns
+    # Where new rights or tags move ctime too, the content takes its place.
+    sample = input_sample(path)
+    return (*stamp[:4], sample) if sample else stamp
+
+
+def _same_source(path: str, identity: tuple[Any, ...] | None) -> bool:
+    try:
+        if identity is not None:
+            stat_when_ready(path)
+        return _source_identity(path) == identity
+    except FileNotFoundError:
+        return False
 
 
 @dataclass(frozen=True)
@@ -470,7 +482,7 @@ class _CloudInput:
     """Keep the encoder path paired with its identity from before client setup."""
 
     path: str
-    identity: tuple[int, ...] | None
+    identity: tuple[Any, ...] | None
 
 
 @contextmanager
@@ -504,20 +516,20 @@ def _cloud_input(
         if remaining:
             yield None
             return
-        if _source_identity(path) != identity:
+        if not _same_source(path, identity):
             raise RuntimeError("The recording changed during transcription.")
         yield _CloudInput(snapshot, _source_identity(snapshot))
 
 
 def _encode_checked(
     encode: Callable[[str, float, float], str], path: str, start: float, end: float,
-    identity: tuple[int, ...] | None,
+    identity: tuple[Any, ...] | None,
 ) -> str:
-    if _source_identity(path) != identity:
+    if not _same_source(path, identity):
         raise RuntimeError("The recording changed during transcription.")
     chunk = encode(path, start, end)
     try:
-        if _source_identity(path) != identity:
+        if not _same_source(path, identity):
             raise RuntimeError("The recording changed during transcription.")
     except Exception:
         try:

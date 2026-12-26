@@ -2314,6 +2314,7 @@
       "Vyberte zvukovú stopu pre {n} nahrávok"
     ],
     "Using system microphone: {name}": "Používa sa systémový mikrofón: {name}",
-    "Could not save the download queue. Retrying.": "Front sťahovania sa nepodarilo uložiť. Prebieha ďalší pokus."
+    "Could not save the download queue. Retrying.": "Front sťahovania sa nepodarilo uložiť. Prebieha ďalší pokus.",
+    "This file is not complete yet. Try again later.": "Tento súbor ešte nie je úplný. Skúste to znova neskôr."
   }
 }

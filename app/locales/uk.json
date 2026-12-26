@@ -2314,6 +2314,7 @@
       "Виберіть аудіодоріжку для {n} записів"
     ],
     "Using system microphone: {name}": "Використовується системний мікрофон: {name}",
-    "Could not save the download queue. Retrying.": "Не вдалося зберегти чергу завантажень. Триває повторна спроба."
+    "Could not save the download queue. Retrying.": "Не вдалося зберегти чергу завантажень. Триває повторна спроба.",
+    "This file is not complete yet. Try again later.": "Цей файл ще неповний. Спробуйте пізніше."
   }
 }

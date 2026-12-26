@@ -2250,6 +2250,7 @@
       "Изберете аудиописта за {n} записа"
     ],
     "Using system microphone: {name}": "Използва се системният микрофон: {name}",
-    "Could not save the download queue. Retrying.": "Опашката за изтегляне не можа да се запази. Нов опит."
+    "Could not save the download queue. Retrying.": "Опашката за изтегляне не можа да се запази. Нов опит.",
+    "This file is not complete yet. Try again later.": "Този файл още не е пълен. Опитайте отново по-късно."
   }
 }

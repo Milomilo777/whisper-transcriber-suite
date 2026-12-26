@@ -2186,6 +2186,7 @@
       "Pilih trek audio untuk {n} rekaman"
     ],
     "Using system microphone: {name}": "Menggunakan mikrofon sistem: {name}",
-    "Could not save the download queue. Retrying.": "Antrean unduhan gagal disimpan. Sedang mencoba lagi."
+    "Could not save the download queue. Retrying.": "Antrean unduhan gagal disimpan. Sedang mencoba lagi.",
+    "This file is not complete yet. Try again later.": "File ini belum lengkap. Coba lagi nanti."
   }
 }

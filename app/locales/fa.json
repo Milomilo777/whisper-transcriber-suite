@@ -2250,6 +2250,7 @@
       "برای {n} فایل یک ترک صدا انتخاب کنید"
     ],
     "Using system microphone: {name}": "در حال استفاده از میکروفون سیستم: {name}",
-    "Could not save the download queue. Retrying.": "صف دانلود ذخیره نشد. برنامه دوباره تلاش می‌کند."
+    "Could not save the download queue. Retrying.": "صف دانلود ذخیره نشد. برنامه دوباره تلاش می‌کند.",
+    "This file is not complete yet. Try again later.": "این فایل هنوز کامل نیست. بعداً دوباره امتحان کنید."
   }
 }

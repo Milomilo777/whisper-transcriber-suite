@@ -2250,6 +2250,7 @@
       "Kies een audiospoor voor {n} opnamen"
     ],
     "Using system microphone: {name}": "Systeemmicrofoon in gebruik: {name}",
-    "Could not save the download queue. Retrying.": "Kon de downloadwachtrij niet opslaan. Bezig met een nieuwe poging."
+    "Could not save the download queue. Retrying.": "Kon de downloadwachtrij niet opslaan. Bezig met een nieuwe poging.",
+    "This file is not complete yet. Try again later.": "Dit bestand is nog niet compleet. Probeer het later opnieuw."
   }
 }

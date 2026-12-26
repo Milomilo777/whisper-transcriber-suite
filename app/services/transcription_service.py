@@ -35,7 +35,7 @@ from core.task import (
     task_output_stem, task_run_options,
 )
 from core.media_audio import audio_ordinal
-from core.paths import same_existing_file
+from core.paths import SOURCE_CHANGED, SOURCE_GROWING, same_existing_file
 from core.translate_task import TRANSLATED_SUFFIX
 
 from app.i18n import _, ngettext, translate
@@ -203,8 +203,12 @@ def failure_reason(file_path: str, message: object) -> str:
     from core.watcher import is_media_file
 
     text = _short_message(message)
-    if text == "The selected file changed. Choose it again.":
+    if text in ("The selected file changed. Choose it again.", SOURCE_CHANGED,
+                "The recording changed during audio preparation. Start a new transcription.",
+                "The recording changed during transcription."):
         return _("The selected file changed. Choose it again.")
+    if text == SOURCE_GROWING:
+        return _("This file is not complete yet. Try again later.")
     if text == "The repaired audio changed. Repair the recording again.":
         return _("The repaired audio changed. Repair the recording again.")
     name = os.path.basename(file_path or "")

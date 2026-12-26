@@ -2186,6 +2186,7 @@
       "Pilih trek audio untuk {n} rakaman"
     ],
     "Using system microphone: {name}": "Menggunakan mikrofon sistem: {name}",
-    "Could not save the download queue. Retrying.": "Baris gilir muat turun tidak dapat disimpan. Sedang mencuba lagi."
+    "Could not save the download queue. Retrying.": "Baris gilir muat turun tidak dapat disimpan. Sedang mencuba lagi.",
+    "This file is not complete yet. Try again later.": "Fail ini belum lengkap. Cuba lagi kemudian."
   }
 }

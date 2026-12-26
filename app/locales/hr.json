@@ -2314,6 +2314,7 @@
       "Odaberite zvučni zapis za {n} snimaka"
     ],
     "Using system microphone: {name}": "Upotrebljava se mikrofon sustava: {name}",
-    "Could not save the download queue. Retrying.": "Red preuzimanja nije spremljen. Ponovni pokušaj je u tijeku."
+    "Could not save the download queue. Retrying.": "Red preuzimanja nije spremljen. Ponovni pokušaj je u tijeku.",
+    "This file is not complete yet. Try again later.": "Ova datoteka još nije potpuna. Pokušajte ponovno kasnije."
   }
 }

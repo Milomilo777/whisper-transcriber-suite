@@ -2250,6 +2250,7 @@
       "Válasszon hangsávot {n} felvételhez"
     ],
     "Using system microphone: {name}": "Használt rendszermikrofon: {name}",
-    "Could not save the download queue. Retrying.": "Nem sikerült menteni a letöltési sort. Újrapróbálkozás folyamatban."
+    "Could not save the download queue. Retrying.": "Nem sikerült menteni a letöltési sort. Újrapróbálkozás folyamatban.",
+    "This file is not complete yet. Try again later.": "Ez a fájl még nem teljes. Próbálja újra később."
   }
 }

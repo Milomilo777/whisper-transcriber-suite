@@ -26,7 +26,7 @@ import tempfile
 import threading
 import time
 import dataclasses
-from contextlib import ExitStack, contextmanager
+from contextlib import ExitStack, contextmanager, suppress
 from dataclasses import dataclass
 from itertools import count
 from pathlib import Path
@@ -57,8 +57,9 @@ from . import vad_window as _vad_window
 from ._proc import new_session_kwargs
 from .config import effective_word_timestamps, load_config
 from .model_manager import DownloadCancelled, ensure_model
-from .paths import (audio_input_guard, bundled_binary, name_excess,
-                    render_filename_template as _render_filename_template, shorten_stem)
+from .paths import (SOURCE_GROWING, InputStamp, audio_input_guard, bundled_binary, input_growing, input_sample,
+                    input_stamp, name_excess, render_filename_template as _render_filename_template, same_input,
+                    shorten_stem, stat_when_ready)
 from .segment_ops import tidy_decoded_times
 from .task import TranscriptionTask, task_output_stem
 from .cue_stream import CueStream
@@ -1824,12 +1825,11 @@ def _current_backend_and_model() -> tuple[str, str]:
     return backend, model_name
 
 
-def _decode_input_stamp(path: str) -> tuple[int, int, int, int, int] | None:
+def _decode_input_stamp(path: str) -> InputStamp | None:
     try:
-        st = os.stat(path)
+        return input_stamp(os.stat(path))
     except OSError:
         return None
-    return st.st_dev, st.st_ino, st.st_size, st.st_mtime_ns, st.st_ctime_ns
 
 
 _NO_RECORDING = (0, 0, 0, 0)
@@ -1873,6 +1873,10 @@ def _check_publication(path: str, expected: tuple[int, ...] | None) -> None:
     if expected is None:
         return
     current = _publication_stamp(path)
+    if expected and current is None:
+        with suppress(OSError):
+            stat_when_ready(os.path.dirname(os.path.abspath(path)))
+            current = _publication_stamp(path)
     if not expected or current is None:
         raise _PublicationChanged(unverified=True, change=_source_change_kind(path, expected))
     if current[-2:] != expected[-2:] or (current != expected and not _folder_identifies_disk(path)):
@@ -1912,6 +1916,7 @@ def _note_run_identity(task: "TranscriptionTask", *, observed: os.stat_result | 
     identity = _checkpoint.note_source_identity(task.file_path, observed=observed, cache=False)
     try:
         task.checkpoint_source_stat = identity
+        task.run_source_sample = input_sample(task.file_path)
         task.identity_noted = True
         if identity is not None and str(task.file_path).lower().endswith(".wav"):
             try:
@@ -2023,8 +2028,13 @@ def _audio_input(task: TranscriptionTask) -> str:
     return getattr(task, "_prepared_audio", None) or task.file_path
 
 
+_CHANGED_IN_PREPARATION = "The recording changed during audio preparation. Start a new transcription."
+
+
 def _source_before_processing(task: TranscriptionTask) -> os.stat_result | None:
     """Use the run's observation if available, including across model loading."""
+    if not getattr(task, "run_source_sample", ""):
+        task.run_source_sample = input_sample(task.file_path)
     observed = getattr(task, "checkpoint_source_stat", None)
     if observed is None:
         observed = getattr(task, "source_identity", None)
@@ -2048,13 +2058,14 @@ def _check_processed_source(task: TranscriptionTask, before: os.stat_result | No
     has_selection = isinstance(selected, tuple) and len(selected) == 3
     if before is None and not has_selection:
         return
-    now = os.stat(task.file_path)
+    now = stat_when_ready(task.file_path)
     if has_selection and selected != (now.st_size, now.st_mtime_ns, now.st_ino):
         raise RuntimeError("The selected recording changed. Choose it again.")
-    if before is not None and (before.st_dev, before.st_ino, before.st_size, before.st_mtime_ns, before.st_ctime_ns) != (
-        now.st_dev, now.st_ino, now.st_size, now.st_mtime_ns, now.st_ctime_ns
-    ):
-        raise RuntimeError("The recording changed during audio preparation. Start a new transcription.")
+    if before is None:
+        return
+    old, new = input_stamp(before), input_stamp(now)
+    if not same_input(old, new, getattr(task, "run_source_sample", ""), lambda: input_sample(task.file_path)):
+        raise RuntimeError(SOURCE_GROWING if input_growing(old, new) else _CHANGED_IN_PREPARATION)
 
 
 class _RepairChanged(RuntimeError):

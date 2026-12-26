@@ -2186,6 +2186,7 @@
       "Chọn rãnh âm thanh cho {n} tệp"
     ],
     "Using system microphone: {name}": "Đang sử dụng micrô hệ thống: {name}",
-    "Could not save the download queue. Retrying.": "Không thể lưu hàng đợi tải xuống. Đang thử lại."
+    "Could not save the download queue. Retrying.": "Không thể lưu hàng đợi tải xuống. Đang thử lại.",
+    "This file is not complete yet. Try again later.": "Tệp này chưa hoàn chỉnh. Hãy thử lại sau."
   }
 }

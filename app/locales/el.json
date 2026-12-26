@@ -2250,6 +2250,7 @@
       "Επιλέξτε κομμάτι ήχου για {n} αρχεία"
     ],
     "Using system microphone: {name}": "Χρησιμοποιείται το μικρόφωνο του συστήματος: {name}",
-    "Could not save the download queue. Retrying.": "Δεν ήταν δυνατή η αποθήκευση της ουράς λήψεων. Γίνεται νέα προσπάθεια."
+    "Could not save the download queue. Retrying.": "Δεν ήταν δυνατή η αποθήκευση της ουράς λήψεων. Γίνεται νέα προσπάθεια.",
+    "This file is not complete yet. Try again later.": "Αυτό το αρχείο δεν είναι ακόμη πλήρες. Δοκιμάστε ξανά αργότερα."
   }
 }

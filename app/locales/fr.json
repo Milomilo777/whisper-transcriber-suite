@@ -2250,6 +2250,7 @@
       "Choisissez une piste audio pour {n} enregistrements"
     ],
     "Using system microphone: {name}": "Microphone du système en cours d’utilisation : {name}",
-    "Could not save the download queue. Retrying.": "Échec de l’enregistrement de la file de téléchargements. Nouvel essai."
+    "Could not save the download queue. Retrying.": "Échec de l’enregistrement de la file de téléchargements. Nouvel essai.",
+    "This file is not complete yet. Try again later.": "Ce fichier n’est pas encore complet. Réessayez plus tard."
   }
 }

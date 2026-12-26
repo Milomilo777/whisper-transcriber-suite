@@ -2250,6 +2250,7 @@
       "Escolha uma faixa de áudio para {n} gravações"
     ],
     "Using system microphone: {name}": "A utilizar o microfone do sistema: {name}",
-    "Could not save the download queue. Retrying.": "Não foi possível guardar a fila de transferências. A tentar novamente."
+    "Could not save the download queue. Retrying.": "Não foi possível guardar a fila de transferências. A tentar novamente.",
+    "This file is not complete yet. Try again later.": "Este ficheiro ainda não está completo. Tente novamente mais tarde."
   }
 }

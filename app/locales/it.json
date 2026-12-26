@@ -2250,6 +2250,7 @@
       "Scegli una traccia audio per {n} registrazioni"
     ],
     "Using system microphone: {name}": "Microfono di sistema in uso: {name}",
-    "Could not save the download queue. Retrying.": "Impossibile salvare la coda dei download. Nuovo tentativo in corso."
+    "Could not save the download queue. Retrying.": "Impossibile salvare la coda dei download. Nuovo tentativo in corso.",
+    "This file is not complete yet. Try again later.": "Questo file non è ancora completo. Riprova più tardi."
   }
 }

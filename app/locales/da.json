@@ -2250,6 +2250,7 @@
       "Vælg et lydspor til {n} optagelser"
     ],
     "Using system microphone: {name}": "Bruger systemets mikrofon: {name}",
-    "Could not save the download queue. Retrying.": "Kunne ikke gemme downloadkøen. Prøver igen."
+    "Could not save the download queue. Retrying.": "Kunne ikke gemme downloadkøen. Prøver igen.",
+    "This file is not complete yet. Try again later.": "Denne fil er ikke komplet endnu. Prøv igen senere."
   }
 }

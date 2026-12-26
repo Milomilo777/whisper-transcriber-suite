@@ -2314,6 +2314,7 @@
       "Pasirinkite garso takelį {n} įrašų"
     ],
     "Using system microphone: {name}": "Naudojamas sistemos mikrofonas: {name}",
-    "Could not save the download queue. Retrying.": "Nepavyko išsaugoti atsisiuntimų eilės. Bandoma dar kartą."
+    "Could not save the download queue. Retrying.": "Nepavyko išsaugoti atsisiuntimų eilės. Bandoma dar kartą.",
+    "This file is not complete yet. Try again later.": "Šis failas dar neužbaigtas. Bandykite vėliau dar kartą."
   }
 }

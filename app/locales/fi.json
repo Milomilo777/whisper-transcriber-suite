@@ -2250,6 +2250,7 @@
       "Valitse ääniraita {n} tallenteelle"
     ],
     "Using system microphone: {name}": "Käytetään järjestelmän mikrofonia: {name}",
-    "Could not save the download queue. Retrying.": "Latausjonoa ei voitu tallentaa. Yritetään uudelleen."
+    "Could not save the download queue. Retrying.": "Latausjonoa ei voitu tallentaa. Yritetään uudelleen.",
+    "This file is not complete yet. Try again later.": "Tämä tiedosto ei ole vielä valmis. Yritä myöhemmin uudelleen."
   }
 }
