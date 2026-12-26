@@ -7,6 +7,7 @@
     "status": "machine"
   },
   "messages": {
+    "{name}: No progress for {minutes} min. You can cancel this file.": "{name}: אין התקדמות כבר {minutes} דקות. אפשר לבטל את עיבוד הקובץ הזה.",
     "Powered by tiny-ava (Mehdi Allahyari / OncillaAI)": "Powered by tiny-ava (Mehdi Allahyari / OncillaAI)",
     "This computer cannot capture computer sound.": "מחשב זה אינו יכול ללכוד את צליל המחשב.",
     "Microphone + computer sound": "מיקרופון + צליל המחשב",

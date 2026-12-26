@@ -7,6 +7,7 @@
     "status": "machine"
   },
   "messages": {
+    "{name}: No progress for {minutes} min. You can cancel this file.": "{name}: Walang usad sa loob ng {minutes} minuto. Maaari mong kanselahin ang pagproseso ng file na ito.",
     "Powered by tiny-ava (Mehdi Allahyari / OncillaAI)": "Powered by tiny-ava (Mehdi Allahyari / OncillaAI)",
     "This computer cannot capture computer sound.": "Hindi makuha ng computer na ito ang tunog ng computer.",
     "Microphone + computer sound": "Mikropono + tunog ng computer",

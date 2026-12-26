@@ -7,6 +7,7 @@
     "status": "machine"
   },
   "messages": {
+    "{name}: No progress for {minutes} min. You can cancel this file.": "{name}: {minutes} perce nincs előrelépés. Megszakíthatja a fájl feldolgozását.",
     "Powered by tiny-ava (Mehdi Allahyari / OncillaAI)": "Powered by tiny-ava (Mehdi Allahyari / OncillaAI)",
     "This computer cannot capture computer sound.": "Ez a számítógép nem tudja rögzíteni a számítógép hangját.",
     "Microphone + computer sound": "Mikrofon + számítógép hangja",

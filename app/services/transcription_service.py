@@ -1395,6 +1395,8 @@ class TranscriptionService:
         worker["spawn_model_choice"] = str(app.app_config.get("model_choice") or "")
         app.model_loading = True
         worker["ready"] = False
+        self._clear_stall(worker)
+        worker.pop("work", None)
         worker["task"] = None
         app.status_var.set(_("Loading model worker {number}...", number=worker["id"]))
 
@@ -2215,6 +2217,8 @@ class TranscriptionService:
     def _schedule_worker_restart(self, worker: dict[str, Any]) -> None:
         worker["process"] = None
         worker["ready"] = False
+        self._clear_stall(worker)
+        worker.pop("work", None)
         worker["task"] = None
         self.app.model_loading = True
         ticket = worker["restart_ticket"] = object()
@@ -2241,6 +2245,12 @@ class TranscriptionService:
                 self._stop_in_background(worker, process, keep_tracked=True)
             return
         if live is not None:
+            # Checkpoint verification and history can block on disk. Start
+            # stopping an expired Cancel before either, without waiting for exit.
+            if (_user_cancelled(live) and process is not None and process.poll() is None
+                    and worker.get("shutdown_process") is not process):
+                self._stop_target(worker, process)
+                self._stop_in_background(worker, process, keep_tracked=True)
             # Same guarantee as restart_worker: dropping worker["task"]
             # directly would leave a terminal status unset and a history
             # row open. finish_task (keep_status=True) closes both while
@@ -2266,6 +2276,8 @@ class TranscriptionService:
         process = worker.get("process")
         worker["process"] = None
         worker["ready"] = False
+        self._clear_stall(worker)
+        worker.pop("work", None)
         worker["task"] = None
         if worker in self.app.workers:
             self.app.workers.remove(worker)
@@ -2585,7 +2597,7 @@ class TranscriptionService:
             if last and last <= last_poll:
                 w["last_event_at"] = last + gap
                 excused += 1
-            for clock in (w.get("pace"), w.get("cancel_wait")):
+            for clock in (w.get("pace"), w.get("cancel_wait"), w.get("work")):
                 if clock is not None:
                     clock["at"] += gap
         if excused and gap > 30.0:
@@ -2660,6 +2672,10 @@ class TranscriptionService:
                         {k: v for k, v in context.items() if k in event and k not in BASE_FIELDS})
                 except Exception:  # noqa: BLE001
                     logger.debug("Could not retain worker context", exc_info=True)
+            try:
+                self._observe_work(worker, now, event)
+            except Exception:
+                logger.debug("Invalid activity event", exc_info=True)
             if event_type == "heartbeat":
                 # Pure liveness — already recorded above.
                 continue
@@ -2707,6 +2723,7 @@ class TranscriptionService:
                     self._release_pending_load(worker, success=True)
                     self.update_model_state()
                 elif event_type == "startup_error":
+                    self._clear_stall(worker)
                     worker["ready"] = False
                     if worker.get("task") is not None:
                         _remember_failure_clue(worker["task"], worker, event=event, site="worker.model")
@@ -3069,6 +3086,7 @@ class TranscriptionService:
                     own_exit = process is not None and event_pid in (None, getattr(process, "pid", None))
                     if process is not None and not own_exit:
                         continue
+                    self._clear_stall(worker)
                     worker["ready"] = False
                     worker["process"] = None
                     worker["killed_for_memory"] = bool(event.get("_killed_for_memory"))
@@ -3267,15 +3285,117 @@ class TranscriptionService:
         floor = self.CANCEL_FINISH_S if step and not paid else self.CANCEL_FINISH_UNMEASURED_S
         return min(max(floor, step * self.CANCEL_STEP_FACTOR), self.CANCEL_FINISH_MAX_S)
 
+    @staticmethod
+    def _work_sample(process: Any) -> tuple[float, int | None] | None:
+        """Sample CPU and bulk writes (including model downloads) at most every five seconds."""
+        try:
+            import psutil
+            root = psutil.Process(process.pid)
+            cpu = 0.0
+            written: int | None = 0
+            for proc in [root, *root.children(recursive=True)]:
+                try:
+                    times = proc.cpu_times()
+                    cpu += times.user + times.system
+                except psutil.Error:
+                    if proc is root:
+                        return None
+                    continue
+                try:
+                    if written is not None:
+                        written += proc.io_counters().write_bytes
+                except (AttributeError, psutil.Error):
+                    written = None
+            return cpu, written
+        except Exception:  # optional counters, process exited or access denied
+            return None
+
+    def _observe_work(self, w: dict[str, Any], now: float, event: dict[str, Any]) -> None:
+        task = w.get("task")
+        if task is None or self._is_stale_task_event(w, event) or event.get("run_id") not in (
+                None, getattr(task, "run_id", None)):
+            return
+        state = self._work_clock(w, task, now)
+        # A heartbeat can carry a changed stage. Its timestamp is never progress.
+        for key in ("last_stage", "percent", "audio_s", "downloaded_bytes", "first"):
+            value = event.get(key)
+            if value is not None and value != state.get(key):
+                state[key] = value
+                state["at"] = now
+        if event.get("event") in ("started", "language_detected", "text_kept"):
+            state["at"] = now
+
+    def _clear_stall(self, w: dict[str, Any]) -> None:
+        if message := w.pop("stall_notice", None):
+            from app.widgets.notice import discard_notice
+            discard_notice(self.app, message, "warning")
+
+    def _work_clock(self, w: dict[str, Any], task: Any, now: float) -> dict[str, Any]:
+        state = w.get("work")
+        if state is None or state["task"] is not task or state["process"] is not w.get("process"):
+            self._clear_stall(w)
+            state = w["work"] = dict(task=task, process=w.get("process"), at=now, sample_at=now - 5)
+        return state
+
+    def _quiet_seconds(self, w: dict[str, Any], task: Any, now: float) -> float:
+        loading = w.get("task") is None
+        if (task is None or w.get("process") is None or w.get("shutdown_process") is w["process"]
+                or getattr(task, "status", None) == "paused"):
+            self._clear_stall(w)
+            w.pop("work", None)
+            return 0
+        state = self._work_clock(w, task, now)
+        if now - state["sample_at"] >= 5:
+            sample = self._work_sample(w["process"])
+            previous = state.get("sample")
+            # Ignore the cost of the heartbeat itself and small pipe writes.
+            if sample and previous and (sample[0] - previous[0] >= 0.04 or (
+                    sample[1] is not None and previous[1] is not None and sample[1] - previous[1] >= 4096)):
+                state["at"] = now
+                previous = None
+            # Accumulate light work across several samples, but do not add
+            # up heartbeat overhead indefinitely.
+            if not previous or not sample or now - state["baseline_at"] >= 15:
+                state.update(sample=sample, baseline_at=now)
+            state["sample_at"] = now
+        quiet = now - state["at"]
+        limit = 300 if loading or state.get("last_stage") in ("transcribe", "diarize", "decode") else 180
+        if quiet < limit or _user_cancelled(task):
+            self._clear_stall(w)
+            state.pop("minute", None)
+        elif state.get("minute") != int(quiet // 60):
+            from app.widgets.notice import notify
+            self._clear_stall(w)
+            state["minute"] = int(quiet // 60)
+            message = _("{name}: No progress for {minutes} min. You can cancel this file.",
+                        name=os.path.basename(task.file_path), minutes=state["minute"])
+            w["stall_notice"] = message
+            notify(self.app, message, "warning")
+        return quiet
+
     def _expire_unfinished_cancels(self, now: float) -> None:
         """Retire a worker that took a Cancel but never came back from the decoder.
 
         Its heartbeat runs in another thread, so the liveness check cannot see
         a native call that no longer returns.
         """
+        claimed: set[int] = set()
         for worker in list(self.app.workers):
             task = worker.get("task")
             process = worker.get("process")
+            if task is None and not worker.get("ready") and not worker.get("loaded") and process is not None:
+                # Before ready there is no task on the pipe. Match each loader
+                # to a distinct waiting file without marking it dispatched.
+                task = (worker.get("work") or {}).get("cancel_loading")
+                if task is not None and self._others_wait_for(worker["id"]):
+                    worker["work"].pop("cancel_loading", None)
+                    task = None
+                if task is None:
+                    task = next((t for t in getattr(self.app, "queue", ()) if id(t) not in claimed
+                                 and getattr(t, "status", None) == "waiting"
+                                 and getattr(t, "sample_model", "") == worker.get("sample_model", "")), None)
+                    claimed.add(id(task))
+            quiet = self._quiet_seconds(worker, task, now)
             pace = worker.get("pace")
             if pace is not None and getattr(task, "status", None) == "paused":
                 pace["at"] = now
@@ -3287,7 +3407,11 @@ class TranscriptionService:
             if wait is None or wait["task"] is not task or wait["process"] is not process:
                 worker["cancel_wait"] = {"task": task, "process": process, "at": now}
                 continue
-            if now - wait["at"] < self._cancel_limit(worker):
+            paid = worker.get("spawn_backend") in ("cloud_stt", "google_cloud_stt")
+            state = worker.get("work") or {}
+            blind_write = state.get("last_stage") == "write" and (state.get("sample") or (None, None))[1] is None
+            if now - wait["at"] < self._cancel_limit(worker) and (
+                    paid or blind_write or min(quiet, now - wait["at"]) < 60):
                 continue
             worker.pop("cancel_wait", None)
             logger.warning("Worker %s did not end its cancelled file in %.0f s; stopping it",
@@ -3570,6 +3694,7 @@ class TranscriptionService:
                     t.history_id = 0
                     t.task_id = ""
 
+            worker.pop("work", None)
             worker["task"] = t
             worker.pop("run_context", None)
             t.status = "running"
@@ -3895,6 +4020,13 @@ class TranscriptionService:
                     {"action": action, "task_id": task_correlation_id(task)},
                 )
                 return True
+        if action == "cancel":
+            for worker in self.app.workers:
+                state = worker.get("work")
+                if (state and state["task"] is task and worker.get("task") is None
+                        and not worker.get("ready") and not self._others_wait_for(worker["id"])):
+                    state["cancel_loading"] = task
+                    break
         return False
 
     def finish_task(self, worker: dict[str, Any], keep_status: bool = False) -> None:
@@ -4186,6 +4318,8 @@ class TranscriptionService:
             except Exception:  # noqa: BLE001
                 pass
         task._pre_dispatch_outputs = None
+        self._clear_stall(worker)
+        worker.pop("work", None)
         worker["task"] = None
         if getattr(task, "repair_name", None):
             app._dismiss_repaired_audio(task)

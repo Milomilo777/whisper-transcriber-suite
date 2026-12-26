@@ -7,6 +7,7 @@
     "status": "machine"
   },
   "messages": {
+    "{name}: No progress for {minutes} min. You can cancel this file.": "{name}: Už {minutes} min bez pokroku. Zpracování souboru můžete zrušit.",
     "Powered by tiny-ava (Mehdi Allahyari / OncillaAI)": "Powered by tiny-ava (Mehdi Allahyari / OncillaAI)",
     "This computer cannot capture computer sound.": "Tento počítač neumí zachytit zvuk počítače.",
     "Microphone + computer sound": "Mikrofon + zvuk počítače",

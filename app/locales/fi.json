@@ -7,6 +7,7 @@
     "status": "machine"
   },
   "messages": {
+    "{name}: No progress for {minutes} min. You can cancel this file.": "{name}: Ei edistystä {minutes} minuuttiin. Voit peruuttaa tiedoston käsittelyn.",
     "Powered by tiny-ava (Mehdi Allahyari / OncillaAI)": "Powered by tiny-ava (Mehdi Allahyari / OncillaAI)",
     "This computer cannot capture computer sound.": "Tämä tietokone ei voi tallentaa tietokoneen ääntä.",
     "Microphone + computer sound": "Mikrofoni + tietokoneen ääni",

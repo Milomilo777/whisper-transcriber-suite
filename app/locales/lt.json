@@ -7,6 +7,7 @@
     "status": "machine"
   },
   "messages": {
+    "{name}: No progress for {minutes} min. You can cancel this file.": "{name}: Jau {minutes} min. nėra pažangos. Galite atšaukti šio failo apdorojimą.",
     "Powered by tiny-ava (Mehdi Allahyari / OncillaAI)": "Powered by tiny-ava (Mehdi Allahyari / OncillaAI)",
     "This computer cannot capture computer sound.": "Šis kompiuteris negali įrašyti kompiuterio garso.",
     "Microphone + computer sound": "Mikrofonas + kompiuterio garsas",
