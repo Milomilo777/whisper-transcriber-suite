@@ -3592,6 +3592,8 @@ def _run_post_pipeline(
         try:
             from . import live_sidecar
 
+            if marks := getattr(task, "live_marks", None):
+                live_sidecar.apply_marks(marks, segments_data)
             count = live_sidecar.apply(source, segments_data, getattr(task, "live_labels", {}))
             if count is not None:
                 speaker_count = count

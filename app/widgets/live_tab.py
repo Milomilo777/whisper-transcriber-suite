@@ -1105,6 +1105,19 @@ def build_live_tab(app: Any, parent: Any) -> None:
     actions.grid(row=4, column=0, sticky="ew", padx=15, pady=(0, 15))
     actions.add(ttk.Button(actions, text=_("Save transcript…"), command=lambda: _save(app)))
     actions.add(ttk.Button(actions, text=_("Copy all"), command=lambda: _copy(app)))
+    app.live_mark_btn = ttk.Button(actions, text="★ " + _("Mark") + "  F7", state="disabled",
+                                   command=lambda: _mark(app))
+    actions.add(app.live_mark_btn)
+
+    def shortcut(_event: Any) -> str | None:
+        if parent.winfo_ismapped() and app.live_session is not None:
+            _mark(app)
+            return "break"
+        return None
+
+    parent.winfo_toplevel().bind("<F7>", shortcut, add="+")
+    # A Text widget otherwise consumes the key before the toplevel binding.
+    app.live_text.bind("<F7>", shortcut)
     actions.add(ttk.Button(actions, text=_("Caption window"), command=lambda: _open_captions(app)))
     if not distribution.is_store_build():
         phones = ttk.Frame(actions)
@@ -1816,6 +1829,8 @@ def _started(app: Any, transcriber: Any, session: Any) -> None:
     app.live_transcriber = transcriber
     app.live_session = session
     app._live_listening_at = time.monotonic()
+    if getattr(app, "live_mark_btn", None) is not None:
+        app.live_mark_btn.configure(state="normal")
     app.live_status_var.set(_("Listening…"))
     app.log("Live transcription started.")
     try:
@@ -1908,6 +1923,8 @@ def _stop(app: Any) -> None:
     # whole backlog here to a fixed 10 s join timeout. The button turns
     # into "Discard rest" for anyone who does not want to wait.
     app._live_draining = True
+    if getattr(app, "live_mark_btn", None) is not None:
+        app.live_mark_btn.configure(state="disabled")
     app._live_stop_at = time.monotonic()
     try:
         viz = getattr(app, "live_visualizer", None)
@@ -2122,6 +2139,7 @@ def _accurate(app: Any) -> None:
             tasks = [TranscriptionTask(path) for path in paths]
             for task in tasks:
                 task.language = session.language
+                task.live_marks = list(getattr(session, "marks", []))
                 task.source_identity = repair_identity(Path(task.file_path))
                 stamp = stamps.get(task.file_path)
                 if stamp and task.source_identity != (stamp.st_size, stamp.st_mtime_ns, stamp.st_ino):
@@ -2322,6 +2340,9 @@ def _stopped(app: Any, kept: str = "") -> None:
     app.live_session = None
     app.live_transcriber = None
     app._live_draining = False
+    _log_pending_marks(app)
+    if getattr(app, "live_mark_btn", None) is not None:
+        app.live_mark_btn.configure(state="disabled")
     try:
         app.live_stop_btn.configure(text=pgettext("button", "Stop"))
     except Exception:  # noqa: BLE001
@@ -2384,6 +2405,7 @@ def stop_live_session(app: Any) -> None:
             events = getattr(session, "events", None)
             if events is None or events.empty():
                 break
+        _log_pending_marks(app)
     if transcriber is not None:
         try:
             transcriber.stop()
@@ -2584,6 +2606,47 @@ def _fail_live(app: Any, reason: str, *, detail: str = "") -> None:
     ))
 
 
+def _mark(app: Any) -> None:
+    session = app.live_session
+    if session is not None and not getattr(app, "_live_draining", False):
+        session.mark()
+
+
+def _log_pending_marks(app: Any) -> None:
+    for moment in getattr(app, "_live_pending_marks", []):
+        app.log(f"Live: no transcript line for ★ at {moment:.2f} s")
+    app._live_pending_marks = []
+
+
+def _place_mark(app: Any, moment: float) -> None:
+    start = getattr(app, "_live_session_start_line", 0)
+    at = app._live_offset + moment
+    for i in range(len(app._live_segments) - 1, start - 1, -1):
+        row = app._live_segments[i]
+        if row["start"] <= at < row["end"]:
+            row["marked"] = True
+            app._live_saved_count = min(getattr(app, "_live_saved_count", 0), i)
+            break
+    else:
+        if not hasattr(app, "_live_pending_marks"):
+            app._live_pending_marks = []
+        app._live_pending_marks.append(moment)
+
+    # Display decoration only. The original words go to Copy, phones and writers.
+    widget = getattr(app, "live_text", None)
+    if widget is not None:
+        bottom = widget.yview()[1] >= .999
+        minutes, seconds = divmod(int(moment), 60)
+        line = f"★ {minutes:02}:{seconds:02}\n"
+        widget.tag_configure("live_mark", foreground=tokens.themed(tokens.TEXT_MUTED))
+        if isinstance(widget, ReadingText):
+            widget.add_text(line, line, "live_mark")
+        else:
+            widget.insert("end", line, "live_mark")
+        if bottom:
+            widget.see("end")
+
+
 def _poll_once(app: Any) -> int:
     session = app.live_session
     if session is None:
@@ -2605,9 +2668,17 @@ def _poll_once(app: Any) -> int:
                         "text": replace_lone_surrogates(getattr(ev, "raw_text", "") or ev.text),
                         "start": offset + ev.start, "end": offset + ev.end,
                     })
+                    pending = getattr(app, "_live_pending_marks", [])
+                    if pending:
+                        left = [t for t in pending if not ev.start <= t < ev.end]
+                        if len(left) != len(pending):
+                            segments[-1]["marked"] = True
+                            app._live_pending_marks = left
                 acknowledge = getattr(session, "text_reported", None)
                 if callable(acknowledge):
                     acknowledge()
+            elif ev.kind == "mark":
+                _place_mark(app, ev.start)
             elif ev.kind == "warning":
                 app.live_status_var.set(ev.detail)
                 app.log(f"Live: {ev.detail}")
@@ -2902,7 +2973,7 @@ def _save(app: Any) -> bool:
         return False
     # Keep the pre-dialog snapshot intact, including when Clear or another
     # session runs inside the platform's nested file-dialog loop.
-    segments = list(getattr(app, "_live_segments", []))
+    segments = [dict(row) for row in getattr(app, "_live_segments", [])]
     exports: dict[str, str] = {}
     if segments and len(segments) == count:
         exports = {suffix: fmt for fmt, suffix in viewer_exports.SIBLING_FILES if suffix != ".txt"}
@@ -3093,6 +3164,7 @@ def _clear(app: Any) -> None:
         saved_count = getattr(app, "_live_saved_count", 0)
         if len(app.live_lines) > max(visible_start, saved_count):
             session.cleared_unsaved_text = True
+    _log_pending_marks(app)
     app._live_session_start_line = 0
     for session, _mark in getattr(app, "_live_held", None) or []:
         # The recorder holds bound callbacks to the session. Dropping the

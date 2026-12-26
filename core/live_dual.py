@@ -277,6 +277,9 @@ class DualSession(live.LiveSession):
     def is_running(self) -> bool:
         return any(t.device and t.device.is_running() for t in self._tracks)
 
+    def elapsed(self) -> float:
+        return max(0., self.clock() - self._started_at)
+
     def _threads_alive(self) -> bool:
         return self.is_running() or super()._threads_alive()
 
@@ -547,7 +550,7 @@ class DualSession(live.LiveSession):
             if mic is not None and mic.start < start_s:
                 # Only the window waits. The words are on disk first.
                 self._text_events += 1
-                self._journal(f"{self.labels[1]}: {' '.join(text.splitlines()).strip()}")
+                self._journal_speech(f"{self.labels[1]}: {' '.join(text.splitlines()).strip()}", start_s, size)
                 self._later.append((result, text, language, start_s, size))
                 return
         elif self._played and same_words(text, self._played, exact=self._spoken):

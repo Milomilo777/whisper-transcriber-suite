@@ -11,6 +11,7 @@ class TranscriptionTask:
     def __init__(self, file_path: str) -> None:
         self.file_path: str = file_path
         self.queue_file_id: tuple[int, int] | None = None
+        self.live_marks: list[float] = []
         self.source_identity: tuple[int, int, int] | None = None
         self.audio_track: int | None = None
         # core.media_audio.check_audio()'s answer from the moment the file was added.

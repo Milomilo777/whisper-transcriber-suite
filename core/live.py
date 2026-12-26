@@ -595,6 +595,13 @@ class LiveSession:
     _busy: bool = False
     _seq: int = 0
     _elapsed_bytes: int = 0
+    _captured_bytes: int = field(default=0, init=False)
+    marks: list[float] = field(default_factory=list, init=False)
+    _mark_writer: threading.Thread | None = field(default=None, init=False, repr=False)
+    _mark_lock: Any = field(default_factory=threading.Lock, init=False, repr=False)
+    _written_marks: int = field(default=0, init=False)
+    _mark_events: queue.SimpleQueue[LiveEvent] = field(default_factory=queue.SimpleQueue, init=False, repr=False)
+    _journal_spans: list[tuple[float, float]] = field(default_factory=list, init=False, repr=False)
     _resampler: Optional[RateConverter] = field(default=None, repr=False)
     _consecutive_errors: int = 0
     _fatal_emitted: bool = False
@@ -742,12 +749,58 @@ class LiveSession:
             self._emit(LiveEvent(kind="error", detail=rec.last_error))
         return self.recording_path
 
+    def elapsed(self) -> float:
+        """Single-source time counts recorded samples, including buffered and dropped silence."""
+        return self._captured_bytes / self.config.bytes_per_second()
+
+    def mark(self) -> None:
+        """Record the reaction-adjusted instant without waiting for disk on the UI thread."""
+        moment = max(0., self.elapsed() - 1.5)
+        with self._mark_lock:
+            if self._stopping.is_set():
+                return
+            self.marks.append(moment)
+            if self._mark_writer is None:
+                self._mark_writer = threading.Thread(target=self._write_marks, name="live-mark", daemon=True)
+                try:
+                    self._mark_writer.start()
+                except RuntimeError:
+                    self._mark_writer = None
+                    logger.warning("Could not journal Live mark at %.2f s", moment)
+                    self._mark_events.put(LiveEvent("mark", start=moment))
+                    self._written_marks += 1
+
+    def _write_marks(self) -> None:
+        while True:
+            with self._mark_lock:
+                if self._written_marks == len(self.marks):
+                    self._mark_writer = None
+                    return
+                moment = self.marks[self._written_marks]
+                self._written_marks += 1
+            with self._artifact_lock:
+                cue = next((i for i, (a, b) in enumerate(self._journal_spans, 1) if a <= moment < b), 0)
+                self._journal(f"★ {moment:.2f} s" + (f" → #{cue}" if cue else ""))
+            self._mark_events.put(LiveEvent("mark", start=moment))
+
+    def _journal_speech(self, text: str, start: float, size: int) -> None:
+        end = start + size / self.config.bytes_per_second()
+        with self._artifact_lock:
+            self._journal_spans.append((start, end))
+            marked = any(start <= t < end for t in self.marks)
+            self._journal(("★ " if marked else "") + text)
+
     def wait_drained(self, timeout: float | None = None) -> bool:
         """Block until every queued chunk is transcribed (or discarded).
 
         Returns True once the consumer has finished; False on timeout.
         Emits the single "stopped" state event when it finishes.
         """
+        writer = self._mark_writer
+        if writer is not None:
+            writer.join(timeout)
+            if writer.is_alive():
+                return False
         consumer = self._consumer
         if consumer is not None and consumer.is_alive():
             consumer.join(timeout=timeout)
@@ -888,7 +941,7 @@ class LiveSession:
     def _threads_alive(self) -> bool:
         rec = self._recorder
         consumer = self._consumer
-        return bool((rec is not None and rec.is_running())
+        return bool(self._mark_writer is not None or (rec is not None and rec.is_running())
                     or (consumer is not None and consumer.is_alive()))
 
     def _finish_when_idle(self) -> None:
@@ -1054,7 +1107,7 @@ class LiveSession:
         with self._artifact_lock:
             if (self.is_idle() and not self.keep_recording and self.unsaved_text
                     and not self.incomplete_reason and not self.unreported_text_events
-                    and len(self._journal_lines) >= self._text_events and self.retry_journal()):
+                    and len(self._journal_lines) - self._written_marks >= self._text_events and self.retry_journal()):
                 self._remove_own(self.recording_path)
 
     def leave_for_recovery(self) -> None:
@@ -1179,6 +1232,7 @@ class LiveSession:
             if conv is None or conv.src_rate != rate:
                 conv = self._resampler = RateConverter(rate, self.config.sample_rate)
             block = conv.convert(pcm)
+            self._captured_bytes += len(block)
             if self.mode == "mic":
                 self._quiet.feed(block)
             chunks = self._segmenter.feed(block)
@@ -1348,7 +1402,7 @@ class LiveSession:
         # before the UI can show them.
         if not journaled:
             self._text_events += 1
-            self._journal(text)
+            self._journal_speech(text, start_s, size)
         if self.on_result is not None and isinstance(result, dict):
             try:
                 self.on_result(result)
@@ -1615,6 +1669,11 @@ class LiveSession:
         if limit > 0 and self._pending_fatal is not None:
             out.append(self._pending_fatal)
             self._pending_fatal = None
+        while len(out) < limit:
+            try:
+                out.append(self._mark_events.get_nowait())
+            except queue.Empty:
+                break
         for _ in range(max(0, limit - len(out))):
             try:
                 event = self.events.get_nowait()

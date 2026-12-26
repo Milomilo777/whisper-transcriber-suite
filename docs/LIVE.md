@@ -90,6 +90,13 @@ the whole recording with the Transcribe tab's model and the Live language.
 Open the result as usual. The original live text stays on the tab.
 **Save transcript…** also offers Word, PDF, SRT and JSON for a single source.
 
+While listening, choose **★ Mark** or press **F7** on the Live tab
+(on some keyboards, **Fn+F7**). A muted star shows the recording time
+about 1.5 seconds before the press. The words may arrive later. Save as
+JSON to keep the stars on the transcript lines. The recovery journal
+records mark times too. A mark outside all Live lines appears in the log.
+The accurate pass places marks on the closest lines of that take.
+
 For two sources the app keeps both originals and creates one playable
 WAV. It aligns both clocks, fills gaps with silence and softens peaks
 without turning either voice down when the other speaks. If the clocks

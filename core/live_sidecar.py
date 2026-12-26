@@ -171,3 +171,24 @@ def apply(info: os.stat_result, rows: list[dict[str, Any]],
     for row, speaker in updates:
         row["speaker"] = speaker
     return len({row["speaker"] for row in rows if row.get("speaker")})
+
+
+def apply_marks(marks: list[float], rows: list[dict[str, Any]]) -> None:
+    """Find the closest interval, including when segment boundaries moved in the accurate pass."""
+    ordered = sorted(rows, key=lambda row: float(row["start"]))
+    if not ordered:
+        for moment in marks:
+            logger.warning("No accurate transcript line for Live mark at %.2f s", moment)
+        return
+    index = 0
+    latest = ordered[0]
+    for moment in sorted(marks):
+        while index < len(ordered) and float(ordered[index]["start"]) <= moment:
+            candidate = ordered[index]
+            if float(candidate["end"]) >= float(latest["end"]):
+                latest = candidate
+            index += 1
+        closest = latest
+        if index < len(ordered) and float(ordered[index]["start"]) - moment < moment - float(latest["end"]):
+            closest = ordered[index]
+        closest["marked"] = True
