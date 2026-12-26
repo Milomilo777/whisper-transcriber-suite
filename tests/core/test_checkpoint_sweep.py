@@ -182,3 +182,51 @@ def test_sweep_age_thresholds_still_control_valid_checkpoint_names(monkeypatch, 
     assert checkpoint.read_bytes() == b"owned checkpoint"
     assert cp.sweep_partials(max_age_days=14) == 1
     assert not checkpoint.exists()
+
+
+def test_sweep_during_publish_keeps_live_checkpoint(monkeypatch, tmp_path):
+    """A laptop can sleep for hours after flush, before the final rename."""
+    monkeypatch.setattr(cp, "partials_dir", lambda: tmp_path)
+    monkeypatch.setattr(cp, "scratch_dir", lambda: tmp_path)
+    source = tmp_path / "interview.wav"
+    source.write_bytes(b"audio")
+    replace = os.replace
+    observed = []
+
+    def resume_from_sleep(scratch, destination):
+        os.utime(scratch, (1, 1))
+        observed.append(cp.sweep_partials())
+        replace(scratch, destination)
+
+    monkeypatch.setattr(os, "replace", resume_from_sleep)
+    lines = [{"start": 0, "end": 3, "text": "می‌روم عربي 中文"}]
+    cp.write_checkpoint(
+        str(source), backend="b", model_name="m", language="fa", language_probability=1,
+        cfg_fingerprint="f", last_end_time=3, segments=lines, checkpoint_time=time.time(),
+    )
+    assert observed == [0]
+    assert cp.load_checkpoint(str(source))["segments"] == lines
+
+
+def test_sweep_known_dead_checkpoint_writer(monkeypatch, tmp_path):
+    monkeypatch.setattr(cp, "partials_dir", lambda: tmp_path)
+    monkeypatch.setattr(cp, "scratch_dir", lambda: tmp_path)
+    monkeypatch.setattr("core._proc.pid_may_be_alive", lambda pid: pid != 123)
+    abandoned = tmp_path / ("a" * 40 + ".json-123.abc12_34.tmp")
+    live = tmp_path / ("a" * 40 + ".json-456.abc12_34.tmp")
+    for path in (abandoned, live):
+        path.write_bytes(b"partial")
+        os.utime(path, (1, 1))
+    assert cp.sweep_partials() == 1
+    assert live.read_bytes() == b"partial"
+    assert not abandoned.exists()
+
+
+def test_sweep_leaves_other_files_with_checkpoint_prefix(monkeypatch, tmp_path):
+    monkeypatch.setattr(cp, "partials_dir", lambda: tmp_path)
+    monkeypatch.setattr(cp, "scratch_dir", lambda: tmp_path)
+    notes = tmp_path / ("a" * 40 + ".json.private.notes.tmp")
+    notes.write_bytes(b"irreplaceable")
+    os.utime(notes, (1, 1))
+    assert cp.sweep_partials() == 0
+    assert notes.read_bytes() == b"irreplaceable"
