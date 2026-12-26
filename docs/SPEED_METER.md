@@ -14,6 +14,17 @@ card is transcribing time only, so it can be shorter than the queue's Elapsed co
 counts loading, speaker labels and writing the files. A run with under a second of work gets no
 speed line.
 
+## When will the whole queue finish?
+
+**Queue** estimates the time for running and waiting transcriptions together. The estimate uses
+the length of each recording or selected range, the model, whether you asked for speaker labels
+and how many jobs can run together. The speed comes from recent jobs with similar settings in
+this session, or from a running job once its speed settles.
+
+If up to three jobs are missing estimates and more than half have one, the app shows how many
+jobs the estimate covers and leaves out the finish time. With more missing, it hides the estimate. Allow extra time for the rest. A paused transcription
+hides the estimate. Downloads and jobs yet to enter the transcription queue are outside it.
+
 ## How it is measured
 
 The numbers come from `core/speed_meter.py` (pure, tested with a fake clock in
