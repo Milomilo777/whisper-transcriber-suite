@@ -409,7 +409,7 @@ def test_still_no_default_stops_after_one_scan(tmp_path, monkeypatch):
 def test_only_a_missing_default_input_names_the_sound_bridge(tmp_path, monkeypatch):
     backend, _calls = _hotplug_backend(monkeypatch)
     backend.device_errors[5] = RuntimeError("Still unavailable")
-    monkeypatch.setattr(rec, "_sound_bridge_command", lambda: "sudo apt install pipewire-alsa")
+    monkeypatch.setattr(rec, "sound_bridge_command", lambda: "sudo apt install pipewire-alsa")
     for chosen, command in ((None, "sudo apt install pipewire-alsa"), (5, "")):
         with pytest.raises(rec.RecorderUnavailable) as caught:
             rec.Recorder(str(tmp_path / "nothing.wav"), device_index=chosen).start()

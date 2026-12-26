@@ -2570,6 +2570,18 @@ def _nothing_plays(app: Any, session: Any) -> bool:
     return time.monotonic() - since >= _QUIET_S
 
 
+def _missing_bridge(session: Any) -> str:
+    """Without the plug-in to the sound server, Linux opens the sound card itself, which may be another
+    input than the one chosen on the desktop. Looked up once per session: it reads all processes."""
+    command = getattr(session, "sound_bridge", None)
+    if not isinstance(command, str):
+        from core.recorder import sound_bridge_command
+        command = session.sound_bridge = sound_bridge_command()
+    if not command:
+        return ""
+    return " " + _("To use the microphone, install this package and try again:") + " " + command
+
+
 def _show_capture_gap(app: Any, session: Any) -> None:
     # Status messages change on every chunk. Keep this visible through
     # Stop, outside the transcript and independent of the event queue.
@@ -2630,7 +2642,10 @@ def _check_health(app: Any) -> None:
         state = "ok"
     if state in _SIGNAL_HINTS:
         app._live_signal_hint = True
-        app.live_status_var.set(translate(_SIGNAL_HINTS[state]))
+        hint = translate(_SIGNAL_HINTS[state])
+        if state == "silent" and getattr(session, "mode", "") != "loopback":
+            hint += _missing_bridge(session)
+        app.live_status_var.set(hint)
         if (state == "silent" and mac_permissions.is_macos()
                 and not getattr(app, "_live_mac_notice_shown", False)):
             # Once per session, and after the poll returns: a modal dialog inside the poll

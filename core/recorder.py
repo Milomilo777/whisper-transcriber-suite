@@ -153,7 +153,7 @@ def _running_programs() -> set[str]:
     return names
 
 
-def _sound_bridge_command() -> str:
+def sound_bridge_command() -> str:
     """The command that installs the missing plug-in between ALSA and the sound server, else "".
 
     PortAudio knows only ALSA and may find no input at all without that plug-in, as on a new
@@ -732,7 +732,7 @@ class Recorder:
                     f"Could not verify the selected microphone: {_mic_error_message(error)}"
                 )
                 if self.device_index is None:
-                    unavailable.install_command = _sound_bridge_command()
+                    unavailable.install_command = sound_bridge_command()
                 raise unavailable from error
             target = self._mic_loop
         elif self.mode == "loopback":

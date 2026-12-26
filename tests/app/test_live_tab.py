@@ -1107,6 +1107,20 @@ def test_no_signal_hint_comes_and_goes(built):
     built.live_session = None
 
 
+def test_silence_names_the_missing_bridge_to_the_sound_server(built, monkeypatch):
+    # Debian 13 KDE with a sound card: the app heard the card, not the input chosen on the desktop.
+    calls = []
+    monkeypatch.setattr("core.recorder.sound_bridge_command",
+                        lambda: calls.append(1) or "sudo apt install pipewire-alsa")
+    _listening(built, _health_session(input_signal_state=lambda: "silent"))
+    live_tab._check_health(built)
+    live_tab._check_health(built)
+    shown = built.live_status_var.get()
+    assert shown.startswith(live_tab._SILENT_HINT) and shown.endswith("sudo apt install pipewire-alsa")
+    assert calls == [1]
+    built.live_session = None
+
+
 def test_poll_rearms_even_when_a_step_raises(built, monkeypatch):
     _listening(built, _health_session())
 
