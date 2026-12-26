@@ -79,6 +79,15 @@ sys.exit(v.main())
     assert bool(endpoint_case.writes) == (when != "cancel")
 
 
+def _other_content(path):
+    """Another recording of the same length: a new write time alone does not stop a job."""
+    with open(path, "r+b") as stream:
+        data = stream.read()
+        stream.seek(0)
+        stream.write(bytes(byte ^ 1 for byte in data))
+    os.utime(path, (1, 1))
+
+
 def test_recording_replaced_in_preflight_pause(endpoint_case, monkeypatch):
     task = output_task(endpoint_case)
     install_model(monkeypatch, [Segment(0, 1)])
@@ -86,7 +95,7 @@ def test_recording_replaced_in_preflight_pause(endpoint_case, monkeypatch):
 
     def replace(paused):
         if paused:
-            os.utime(task.file_path, (1, 1))
+            _other_content(task.file_path)
             task.paused = False
 
     monkeypatch.setattr(tr, "set_job_paused", replace)
@@ -208,7 +217,7 @@ def test_the_second_reading_hears_the_prepared_sound(run, monkeypatch, tmp_path,
         run.seen.append(audio_path)
         kw["check_input"]()
         if replaced == "the recording":
-            os.utime(task.file_path, (1, 1))
+            _other_content(task.file_path)
         else:
             prepared.write_bytes(b"another recording")
         with pytest.raises(AudioInputChanged):
@@ -221,7 +230,7 @@ def test_the_second_reading_hears_the_prepared_sound(run, monkeypatch, tmp_path,
 
 def test_a_replaced_recording_is_not_read(run):
     def rescue(task, segments, *a, **kw):
-        os.utime(task.file_path, (1, 1))
+        _other_content(task.file_path)
         with pytest.raises(AudioInputChanged):
             kw["check_input"]()
         run.seen.append("checked")
