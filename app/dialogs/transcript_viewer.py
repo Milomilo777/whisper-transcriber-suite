@@ -2352,7 +2352,8 @@ class TranscriptViewer(tk.Toplevel):
             segments = subtitle_qc.apply_line_break(self.segments, index, suggestion)
         except (IndexError, ValueError):
             return False
-        self._apply_edit(segments, _("Apply line break"))
+        if not self._apply_edit(segments, _("Apply line break")):
+            return False
         item = str(index)
         if hasattr(self, "tree") and self.tree.exists(item):
             self.tree.selection_set(item)
@@ -2381,7 +2382,8 @@ class TranscriptViewer(tk.Toplevel):
         segments, applied = subtitle_qc.apply_line_breaks(self.segments, issues)
         if not applied:
             return
-        self._apply_edit(segments, _("Apply all line breaks"))
+        if not self._apply_edit(segments, _("Apply all line breaks")):
+            return
         notify(
             self,
             ngettext(
@@ -3597,14 +3599,18 @@ class TranscriptViewer(tk.Toplevel):
         self._cut_rows = set()
         self._cut_visible_rows()
 
-    def _align_columns(self) -> None:
+    def _align_columns(self, *, text_only: bool = False) -> None:
         """Tk assigns one anchor per column. Base it on the first displayed content."""
         if not isinstance(self.tree, ttk.Treeview):
             return
-        for key in ("text", "speaker"):
+        for key in (("text",) if text_only else ("text", "speaker")):
             sample = next((s for i in self.filtered_indices
                            if (s := _seg_text(self.segments[i], key).strip())), "")
-            self.tree.column(key, anchor="e" if begins_rtl(sample) else "w")
+            anchor = "e" if begins_rtl(sample) else "w"
+            if str(self.tree.column(key, "anchor")) != anchor:
+                self.tree.column(key, anchor=anchor)
+                if key == "text":
+                    self._cut_rows.clear()
 
     def _cut_visible_rows(self) -> None:
         """Cut the rows on the screen to their column. Measuring a right-to-left one takes about
@@ -4182,20 +4188,21 @@ class TranscriptViewer(tk.Toplevel):
 
     # -- edit operations -------------------------------------------------
 
-    def _apply_edit(self, segments: list[dict[str, Any]], label: str) -> None:
+    def _apply_edit(self, segments: list[dict[str, Any]], label: str) -> bool:
+        """Return whether the requested revision was accepted, including an unchanged one."""
         # Replace changed cues before committing. Unchanged records, including
         # nested word lists, are shared with earlier revisions.
         if len(segments) == len(self.segments) and all(
             old is new or old == new for old, new in zip(self.segments, segments)
         ):
-            return
+            return True
         ear = self.__dict__.get("_ear")
         anchor = None
         if ear and not ear.committing and ear.has_changes():
             anchor = next((i for i, cue in enumerate(segments) if cue is ear.anchor), None)
             if anchor is None:
                 self._keep_open_for_cue_draft()
-                return
+                return False
         history = self.__dict__.get("_edit_history")
         if history is None:
             # Budget about 32 MiB for shared cue references at 4,000 lines.
@@ -4211,6 +4218,7 @@ class TranscriptViewer(tk.Toplevel):
             ear.anchor = segments[anchor]
         history.push(segments, label)
         self._show_edit_revision(segments)
+        return True
 
     def _show_edit_revision(self, segments: list[dict[str, Any]]) -> None:
         if strip := self.__dict__.get("_fix_strip"):
@@ -4291,13 +4299,13 @@ class TranscriptViewer(tk.Toplevel):
     def _redo_edit(self) -> None:
         self._restore_edit(redo=True)
 
-    def _apply_cue_text(self, index: int, text: str, label: str) -> None:
+    def _apply_cue_text(self, index: int, text: str, label: str) -> bool:
         if text == _seg_text(self.segments[index], subtitle=True):
-            return
+            return True
         segments = self.segments.copy()
         segments[index] = segments[index].copy()
         _set_segment_text(segments[index], text, keep_wrap=True)
-        self._apply_edit(segments, label)
+        return self._apply_edit(segments, label)
 
     def _commit_cue_text(self, index: int, text: str) -> bool:
         old = _seg_text(self.segments[index], subtitle=True)
@@ -4465,8 +4473,8 @@ class TranscriptViewer(tk.Toplevel):
                 segments[index] = seg.copy()
                 _set_segment_text(segments[index], cleaned)
                 changed += 1
-        if changed:
-            self._apply_edit(segments, _("Remove fillers"))
+        if changed and not self._apply_edit(segments, _("Remove fillers")):
+            return
         notify(
             self,
             ngettext("Fillers removed: updated {n} segment(s). Use Save changes ({shortcut}) to write.",
@@ -5939,8 +5947,8 @@ class EditTimestampDialog(tk.Toplevel):
             self.error_var.set(_("This cue changed. Reopen the timestamp editor."))
             return
         segments[self.seg_idx] = segment_ops.retime_viewer_cue(self.original_cue, start, end)
-        self.viewer._apply_edit(segments, _("Edit timestamp"))
-        self.destroy()
+        if self.viewer._apply_edit(segments, _("Edit timestamp")):
+            self.destroy()
 
 
 def _cue_matches(
@@ -6165,9 +6173,10 @@ class FindReplaceDialog(tk.Toplevel):
             self.find_next()
             return
         replacement = self.replace_var.get() or ""
-        self.viewer._apply_cue_text(
+        if not self.viewer._apply_cue_text(
             self.last_match_idx, text[:m[0]] + replacement + text[m[1]:], _("Replace"),
-        )
+        ):
+            return
         if self._for_later():
             spelling = corrections.whole_spelling(text, *m)
             kept, note = self._remember([spelling] if spelling else [], replacement)
@@ -6218,8 +6227,9 @@ class FindReplaceDialog(tk.Toplevel):
                 _set_segment_text(segments[index], new_text, keep_wrap=True)
                 count += 1
         if count:
+            if not self.viewer._apply_edit(segments, _("Replace all")):
+                return
             self._forget_match()
-            self.viewer._apply_edit(segments, _("Replace all"))
         message = ngettext("Replaced in {n} segment(s).", "Replaced in {n} segment(s).", count)
         if for_later:
             # Not in this transcript: keep what was typed.
