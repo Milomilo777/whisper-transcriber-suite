@@ -13,6 +13,7 @@ from app.domain.speed_text import duration_text
 from app.dpi import place_over, px
 from app.i18n import _, ngettext
 from app.services.folder_scan import MAX_FILES, ScanResult, is_local_file, scan
+from app.theme.bidi_display import ltr_base
 from app.theme.tokens import SPACE_SM, SPACE_LG
 from app.widgets.error_dialog import show_error
 from app.widgets.grab import take_grab_over
@@ -129,7 +130,7 @@ class FolderDialog(tk.Toplevel):
             def append(start: int = 0) -> None:
                 self._list_after = None
                 for path in skipped[start:start + 100]:
-                    self.skipped.insert("", "end", values=(path,))
+                    self.skipped.insert("", "end", values=(ltr_base(path),))
                 if start + 100 < len(skipped):
                     self._list_after = self.after(10, append, start + 100)
 

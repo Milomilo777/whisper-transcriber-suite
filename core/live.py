@@ -1006,11 +1006,29 @@ class LiveSession:
         """Copy the kept recording into ``folder``; returns the new audio files.
 
         The session folder is in the cache, which the person or the system may empty. Copying a
-        long take lasts seconds: not for the Tk thread, except at exit. ``wait``: until the capture
+        long take lasts seconds: use a worker. ``wait``: until the capture
         and the transcription have ended. The original goes only when the copy is on disk and the
         session needs it no more (its text is saved, nothing was cut off). A second call copies
         nothing twice. Raises OSError when a file could not be copied; the original then stays.
         """
+        if not wait and threading.current_thread() is threading.main_thread():
+            # Confirmed exit needs a result before destroying the app. Keep
+            # copying and both full reads on a worker even on this path.
+            from concurrent.futures import Future
+
+            result: Future[list[str]] = Future()
+
+            def deliver() -> None:
+                try:
+                    result.set_result(self._deliver_files(folder, wait=False))
+                except BaseException as error:
+                    result.set_exception(error)
+
+            threading.Thread(target=deliver, name="live-keep-exit", daemon=True).start()
+            return result.result(timeout=30.)
+        return self._deliver_files(folder, wait=wait)
+
+    def _deliver_files(self, folder: str, *, wait: bool) -> list[str]:
         with self._deliver_lock:
             while self._threads_alive():
                 if not wait:

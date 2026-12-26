@@ -9560,7 +9560,7 @@ class App(tk.Tk):
                                            (index < first_visible and measured >= 4)):
                 # On first display or a resize, let Tk clip the remaining
                 # names until their turn. All rows are immediately usable.
-                fitted, tags = os.path.basename(t.file_path), ()
+                fitted, tags = ltr_base(os.path.basename(t.file_path)), ()
             else:
                 started = time.perf_counter()
                 name = os.path.basename(t.file_path)
