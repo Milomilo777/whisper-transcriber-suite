@@ -124,6 +124,23 @@ def _changed_edge(neighbour: dict[str, Any], original: dict[str, Any], reading: 
     return old[:overlap] != new[:overlap]
 
 
+def _collapsed_tail(original: str, parts: list[dict[str, Any]]) -> bool:
+    """Two added words at the same instant after the old ending have no reliable timing."""
+    for i in range(len(parts) - 1, 0, -1):
+        a, b = parts[i - 1], parts[i]
+        if (a["start"] == a["end"] == b["start"] == b["end"]
+                and all(w["word"][:1].isspace() and any(c.isalnum() for c in w["word"]) for w in (a, b))):
+            ending = _edge_tokens(original)[-2:]
+            if len(ending) < 2:
+                return False
+            after = _edge_tokens("".join(p["word"] for p in parts[i - 1:]))
+            if any(after[j:j + 2] == ending for j in range(len(after) - 1)):
+                return False  # an existing refrain, not a new ending
+            before = _edge_tokens("".join(p["word"] for p in parts[:i - 1]))
+            return any(before[j:j + 2] == ending for j in range(len(before) - 1))
+    return False
+
+
 def _speaker_labels(cue: dict[str, Any], *, at_cut: bool) -> set[str]:
     """Count cue-only labels at a cut, but don't invent per-word metadata."""
     words = cue.get("words")
@@ -250,6 +267,9 @@ class Selection:
                 uncertain.add(i)
             if (i == len(self.rows)-1 and self.last < len(self.original)
                     and _changed_edge(self.original[self.last], self.rows[i], text, -1)):
+                uncertain.add(i)
+            if (i == len(self.rows) - 1 and text != self.rows[i].get("text")
+                    and _collapsed_tail(str(self.rows[i].get("text") or ""), parts)):
                 uncertain.add(i)
             if i in uncertain or len(labels) > 1:
                 lines.append(Reading("", [], uncertain=True))
