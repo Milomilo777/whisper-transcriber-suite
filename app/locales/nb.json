@@ -2252,6 +2252,9 @@
     ],
     "Using system microphone: {name}": "Bruker systemets mikrofon: {name}",
     "Could not save the download queue. Retrying.": "Kunne ikke lagre nedlastingskøen. Prøver på nytt.",
-    "This file is not complete yet. Try again later.": "Denne filen er ikke fullstendig ennå. Prøv igjen senere."
+    "This file is not complete yet. Try again later.": "Denne filen er ikke fullstendig ennå. Prøv igjen senere.",
+    "The NVIDIA driver is missing or too old. If this computer has an NVIDIA card, install the current driver.": "NVIDIA-driveren mangler eller er for gammel. Hvis denne datamaskinen har et NVIDIA-kort, må du installere den nyeste driveren.",
+    "No NVIDIA CUDA GPU was found.": "Fant ingen NVIDIA-GPU med CUDA.",
+    "This build runs on the processor only.": "Denne utgaven kjører bare på prosessoren."
   }
 }

@@ -2188,6 +2188,9 @@
     ],
     "Using system microphone: {name}": "正在使用系统麦克风：{name}",
     "Could not save the download queue. Retrying.": "无法保存下载队列。正在重试。",
-    "This file is not complete yet. Try again later.": "此文件尚不完整。请稍后重试。"
+    "This file is not complete yet. Try again later.": "此文件尚不完整。请稍后重试。",
+    "The NVIDIA driver is missing or too old. If this computer has an NVIDIA card, install the current driver.": "NVIDIA 驱动程序缺失或版本过旧。如果这台电脑有 NVIDIA 显卡，请安装最新的驱动程序。",
+    "No NVIDIA CUDA GPU was found.": "未找到支持 CUDA 的 NVIDIA GPU。",
+    "This build runs on the processor only.": "此版本仅在处理器上运行。"
   }
 }

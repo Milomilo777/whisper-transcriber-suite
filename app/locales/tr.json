@@ -2252,6 +2252,9 @@
     ],
     "Using system microphone: {name}": "Sistem mikrofonu kullanılıyor: {name}",
     "Could not save the download queue. Retrying.": "İndirme kuyruğu kaydedilemedi. Yeniden deneniyor.",
-    "This file is not complete yet. Try again later.": "Bu dosya henüz tam değil. Daha sonra tekrar deneyin."
+    "This file is not complete yet. Try again later.": "Bu dosya henüz tam değil. Daha sonra tekrar deneyin.",
+    "The NVIDIA driver is missing or too old. If this computer has an NVIDIA card, install the current driver.": "NVIDIA sürücüsü eksik veya çok eski. Bu bilgisayarda bir NVIDIA kartı varsa güncel sürücüyü yükleyin.",
+    "No NVIDIA CUDA GPU was found.": "CUDA destekli NVIDIA GPU bulunamadı.",
+    "This build runs on the processor only.": "Bu sürüm yalnızca işlemcide çalışır."
   }
 }

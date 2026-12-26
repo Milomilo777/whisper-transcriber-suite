@@ -272,6 +272,23 @@ def test_the_cpu_pick_is_saved_on_a_pc_without_an_nvidia_gpu(hw_file):
     assert hw_file.exists()
 
 
+@pytest.mark.parametrize("reason", [hw.NO_DRIVER_REASON, hw.NO_CARD_REASON, hw.PROCESSOR_ONLY_REASON])
+def test_the_window_repeats_why_no_card_is_used(monkeypatch, reason):
+    """It listed the CPU as ready and said no word about the card or the driver."""
+    from app.widgets import hardware_wizard as hwz
+
+    assert reason in hwz._REASONS_WITHOUT_CARD  # the catalogs hold exactly this sentence
+    monkeypatch.setattr(hwz, "sys", types.SimpleNamespace(platform="linux"))
+    shown: list[str] = []
+    fake = types.SimpleNamespace(
+        _cuda_status=hw.CudaStatus(usable=False, gpu_present=False, reason=reason),
+        cuda_var=types.SimpleNamespace(set=shown.append),
+        install_btn=types.SimpleNamespace(winfo_ismapped=lambda: False),
+    )
+    hwz.HardwareWizard._update_cuda_line(fake)  # type: ignore[arg-type]
+    assert shown == [reason]
+
+
 def test_the_gpu_download_question_is_not_asked_while_offline(monkeypatch):
     """The 550 MB question came before the Work offline check."""
     from app.widgets import hardware_wizard as hwz

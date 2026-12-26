@@ -2252,6 +2252,9 @@
     ],
     "Using system microphone: {name}": "Ginagamit ang mikropono ng sistema: {name}",
     "Could not save the download queue. Retrying.": "Hindi na-save ang pila ng mga dina-download. Sinusubukan muli.",
-    "This file is not complete yet. Try again later.": "Hindi pa kumpleto ang file na ito. Subukan muli mamaya."
+    "This file is not complete yet. Try again later.": "Hindi pa kumpleto ang file na ito. Subukan muli mamaya.",
+    "The NVIDIA driver is missing or too old. If this computer has an NVIDIA card, install the current driver.": "Nawawala o masyadong luma ang NVIDIA driver. Kung may NVIDIA card ang computer na ito, i-install ang kasalukuyang driver.",
+    "No NVIDIA CUDA GPU was found.": "Walang nakitang NVIDIA GPU na may CUDA.",
+    "This build runs on the processor only.": "Sa processor lang tumatakbo ang bersyong ito."
   }
 }

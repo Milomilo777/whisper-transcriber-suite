@@ -2316,6 +2316,9 @@
     ],
     "Using system microphone: {name}": "Користи се системски микрофон: {name}",
     "Could not save the download queue. Retrying.": "Није било могуће сачувати ред за преузимање. Поновни покушај је у току.",
-    "This file is not complete yet. Try again later.": "Ова датотека још није потпуна. Покушајте поново касније."
+    "This file is not complete yet. Try again later.": "Ова датотека још није потпуна. Покушајте поново касније.",
+    "The NVIDIA driver is missing or too old. If this computer has an NVIDIA card, install the current driver.": "NVIDIA драјвер недостаје или је превише стар. Ако овај рачунар има NVIDIA картицу, инсталирајте актуелни драјвер.",
+    "No NVIDIA CUDA GPU was found.": "Није пронађен NVIDIA GPU са подршком за CUDA.",
+    "This build runs on the processor only.": "Ова верзија ради само на процесору."
   }
 }

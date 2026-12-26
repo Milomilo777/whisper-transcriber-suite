@@ -2252,6 +2252,9 @@
     ],
     "Using system microphone: {name}": "Käytetään järjestelmän mikrofonia: {name}",
     "Could not save the download queue. Retrying.": "Latausjonoa ei voitu tallentaa. Yritetään uudelleen.",
-    "This file is not complete yet. Try again later.": "Tämä tiedosto ei ole vielä valmis. Yritä myöhemmin uudelleen."
+    "This file is not complete yet. Try again later.": "Tämä tiedosto ei ole vielä valmis. Yritä myöhemmin uudelleen.",
+    "The NVIDIA driver is missing or too old. If this computer has an NVIDIA card, install the current driver.": "NVIDIA-ajuri puuttuu tai on liian vanha. Jos tässä tietokoneessa on NVIDIA-kortti, asenna nykyinen ajuri.",
+    "No NVIDIA CUDA GPU was found.": "CUDA-yhteensopivaa NVIDIA-GPU:ta ei löytynyt.",
+    "This build runs on the processor only.": "Tämä versio toimii vain suorittimella."
   }
 }

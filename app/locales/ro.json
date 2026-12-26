@@ -2316,6 +2316,9 @@
     ],
     "Using system microphone: {name}": "Se folosește microfonul sistemului: {name}",
     "Could not save the download queue. Retrying.": "Coada de descărcări nu a putut fi salvată. Se încearcă din nou.",
-    "This file is not complete yet. Try again later.": "Acest fișier nu este încă complet. Încercați din nou mai târziu."
+    "This file is not complete yet. Try again later.": "Acest fișier nu este încă complet. Încercați din nou mai târziu.",
+    "The NVIDIA driver is missing or too old. If this computer has an NVIDIA card, install the current driver.": "Driverul NVIDIA lipsește sau este prea vechi. Dacă acest computer are o placă NVIDIA, instalați driverul actual.",
+    "No NVIDIA CUDA GPU was found.": "Nu a fost găsit niciun GPU NVIDIA cu CUDA.",
+    "This build runs on the processor only.": "Această versiune rulează doar pe procesor."
   }
 }

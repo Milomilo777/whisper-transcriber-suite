@@ -2188,6 +2188,9 @@
     ],
     "Using system microphone: {name}": "システムのマイクを使用中：{name}",
     "Could not save the download queue. Retrying.": "ダウンロードキューを保存できませんでした。再試行中です。",
-    "This file is not complete yet. Try again later.": "このファイルはまだ完全ではありません。後でもう一度お試しください。"
+    "This file is not complete yet. Try again later.": "このファイルはまだ完全ではありません。後でもう一度お試しください。",
+    "The NVIDIA driver is missing or too old. If this computer has an NVIDIA card, install the current driver.": "NVIDIA ドライバーがないか、古すぎます。このコンピューターに NVIDIA のカードがある場合は、最新のドライバーをインストールしてください。",
+    "No NVIDIA CUDA GPU was found.": "CUDA 対応の NVIDIA GPU が見つかりませんでした。",
+    "This build runs on the processor only.": "このビルドはプロセッサのみで動作します。"
   }
 }

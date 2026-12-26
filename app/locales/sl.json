@@ -2380,6 +2380,9 @@
     ],
     "Using system microphone: {name}": "Uporablja se sistemski mikrofon: {name}",
     "Could not save the download queue. Retrying.": "Čakalne vrste prenosov ni bilo mogoče shraniti. Poteka nov poskus.",
-    "This file is not complete yet. Try again later.": "Ta datoteka še ni popolna. Poskusite znova pozneje."
+    "This file is not complete yet. Try again later.": "Ta datoteka še ni popolna. Poskusite znova pozneje.",
+    "The NVIDIA driver is missing or too old. If this computer has an NVIDIA card, install the current driver.": "Gonilnik NVIDIA manjka ali je prestar. Če ima ta računalnik kartico NVIDIA, namestite trenutni gonilnik.",
+    "No NVIDIA CUDA GPU was found.": "Ni bilo mogoče najti nobenega GPU NVIDIA s CUDA.",
+    "This build runs on the processor only.": "Ta različica deluje samo na procesorju."
   }
 }

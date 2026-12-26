@@ -2316,6 +2316,9 @@
     ],
     "Using system microphone: {name}": "Tiek izmantots sistēmas mikrofons: {name}",
     "Could not save the download queue. Retrying.": "Neizdevās saglabāt lejupielāžu rindu. Mēģina vēlreiz.",
-    "This file is not complete yet. Try again later.": "Šis fails vēl nav pilnīgs. Vēlāk mēģiniet vēlreiz."
+    "This file is not complete yet. Try again later.": "Šis fails vēl nav pilnīgs. Vēlāk mēģiniet vēlreiz.",
+    "The NVIDIA driver is missing or too old. If this computer has an NVIDIA card, install the current driver.": "NVIDIA draivera nav vai tas ir pārāk vecs. Ja šajā datorā ir NVIDIA karte, instalējiet jaunāko draiveri.",
+    "No NVIDIA CUDA GPU was found.": "Nav atrasts NVIDIA GPU ar CUDA.",
+    "This build runs on the processor only.": "Šī versija darbojas tikai procesorā."
   }
 }

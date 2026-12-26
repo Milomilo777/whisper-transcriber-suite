@@ -2252,6 +2252,9 @@
     ],
     "Using system microphone: {name}": "সিস্টেমের মাইক্রোফোন ব্যবহার করা হচ্ছে: {name}",
     "Could not save the download queue. Retrying.": "ডাউনলোডের সারি সংরক্ষণ করা যায়নি। আবার চেষ্টা করা হচ্ছে।",
-    "This file is not complete yet. Try again later.": "এই ফাইলটি এখনও সম্পূর্ণ হয়নি। পরে আবার চেষ্টা করুন।"
+    "This file is not complete yet. Try again later.": "এই ফাইলটি এখনও সম্পূর্ণ হয়নি। পরে আবার চেষ্টা করুন।",
+    "The NVIDIA driver is missing or too old. If this computer has an NVIDIA card, install the current driver.": "NVIDIA ড্রাইভার নেই বা খুব পুরোনো। এই কম্পিউটারে NVIDIA কার্ড থাকলে বর্তমান ড্রাইভারটি ইনস্টল করুন।",
+    "No NVIDIA CUDA GPU was found.": "CUDA সমর্থিত কোনো NVIDIA GPU পাওয়া যায়নি।",
+    "This build runs on the processor only.": "এই সংস্করণ শুধু প্রসেসরে চলে।"
   }
 }

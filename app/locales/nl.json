@@ -2252,6 +2252,9 @@
     ],
     "Using system microphone: {name}": "Systeemmicrofoon in gebruik: {name}",
     "Could not save the download queue. Retrying.": "Kon de downloadwachtrij niet opslaan. Bezig met een nieuwe poging.",
-    "This file is not complete yet. Try again later.": "Dit bestand is nog niet compleet. Probeer het later opnieuw."
+    "This file is not complete yet. Try again later.": "Dit bestand is nog niet compleet. Probeer het later opnieuw.",
+    "The NVIDIA driver is missing or too old. If this computer has an NVIDIA card, install the current driver.": "Het NVIDIA-stuurprogramma ontbreekt of is te oud. Als deze computer een NVIDIA-kaart heeft, installeer dan het huidige stuurprogramma.",
+    "No NVIDIA CUDA GPU was found.": "Geen NVIDIA-GPU met CUDA gevonden.",
+    "This build runs on the processor only.": "Deze versie werkt alleen op de processor."
   }
 }

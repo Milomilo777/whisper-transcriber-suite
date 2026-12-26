@@ -2316,6 +2316,9 @@
     ],
     "Using system microphone: {name}": "Використовується системний мікрофон: {name}",
     "Could not save the download queue. Retrying.": "Не вдалося зберегти чергу завантажень. Триває повторна спроба.",
-    "This file is not complete yet. Try again later.": "Цей файл ще неповний. Спробуйте пізніше."
+    "This file is not complete yet. Try again later.": "Цей файл ще неповний. Спробуйте пізніше.",
+    "The NVIDIA driver is missing or too old. If this computer has an NVIDIA card, install the current driver.": "Драйвер NVIDIA відсутній або застарий. Якщо цей комп'ютер має карту NVIDIA, установіть актуальний драйвер.",
+    "No NVIDIA CUDA GPU was found.": "GPU NVIDIA з підтримкою CUDA не знайдено.",
+    "This build runs on the processor only.": "Ця збірка працює лише на процесорі."
   }
 }

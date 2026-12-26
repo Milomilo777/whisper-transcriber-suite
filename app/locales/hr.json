@@ -2316,6 +2316,9 @@
     ],
     "Using system microphone: {name}": "Upotrebljava se mikrofon sustava: {name}",
     "Could not save the download queue. Retrying.": "Red preuzimanja nije spremljen. Ponovni pokušaj je u tijeku.",
-    "This file is not complete yet. Try again later.": "Ova datoteka još nije potpuna. Pokušajte ponovno kasnije."
+    "This file is not complete yet. Try again later.": "Ova datoteka još nije potpuna. Pokušajte ponovno kasnije.",
+    "The NVIDIA driver is missing or too old. If this computer has an NVIDIA card, install the current driver.": "NVIDIA upravljački program nedostaje ili je prestar. Ako ovo računalo ima NVIDIA karticu, instalirajte aktualni upravljački program.",
+    "No NVIDIA CUDA GPU was found.": "Nije pronađen NVIDIA GPU s podrškom za CUDA.",
+    "This build runs on the processor only.": "Ova verzija radi samo na procesoru."
   }
 }

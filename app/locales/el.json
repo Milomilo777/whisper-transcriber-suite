@@ -2252,6 +2252,9 @@
     ],
     "Using system microphone: {name}": "Χρησιμοποιείται το μικρόφωνο του συστήματος: {name}",
     "Could not save the download queue. Retrying.": "Δεν ήταν δυνατή η αποθήκευση της ουράς λήψεων. Γίνεται νέα προσπάθεια.",
-    "This file is not complete yet. Try again later.": "Αυτό το αρχείο δεν είναι ακόμη πλήρες. Δοκιμάστε ξανά αργότερα."
+    "This file is not complete yet. Try again later.": "Αυτό το αρχείο δεν είναι ακόμη πλήρες. Δοκιμάστε ξανά αργότερα.",
+    "The NVIDIA driver is missing or too old. If this computer has an NVIDIA card, install the current driver.": "Το πρόγραμμα οδήγησης NVIDIA λείπει ή είναι πολύ παλιό. Αν αυτός ο υπολογιστής έχει κάρτα NVIDIA, εγκαταστήστε το τρέχον πρόγραμμα οδήγησης.",
+    "No NVIDIA CUDA GPU was found.": "Δεν βρέθηκε GPU της NVIDIA με CUDA.",
+    "This build runs on the processor only.": "Αυτή η έκδοση εκτελείται μόνο στον επεξεργαστή."
   }
 }

@@ -2252,6 +2252,9 @@
     ],
     "Using system microphone: {name}": "Използва се системният микрофон: {name}",
     "Could not save the download queue. Retrying.": "Опашката за изтегляне не можа да се запази. Нов опит.",
-    "This file is not complete yet. Try again later.": "Този файл още не е пълен. Опитайте отново по-късно."
+    "This file is not complete yet. Try again later.": "Този файл още не е пълен. Опитайте отново по-късно.",
+    "The NVIDIA driver is missing or too old. If this computer has an NVIDIA card, install the current driver.": "Драйверът на NVIDIA липсва или е твърде стар. Ако този компютър има видеокарта NVIDIA, инсталирайте актуалния драйвер.",
+    "No NVIDIA CUDA GPU was found.": "Не е намерен GPU на NVIDIA с CUDA.",
+    "This build runs on the processor only.": "Тази версия работи само на процесора."
   }
 }

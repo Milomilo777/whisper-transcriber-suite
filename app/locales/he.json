@@ -2316,6 +2316,9 @@
     ],
     "Using system microphone: {name}": "נעשה שימוש במיקרופון של המערכת: {name}",
     "Could not save the download queue. Retrying.": "שמירת תור ההורדות נכשלה. מתבצע ניסיון נוסף.",
-    "This file is not complete yet. Try again later.": "הקובץ הזה עדיין לא שלם. נסו שוב מאוחר יותר."
+    "This file is not complete yet. Try again later.": "הקובץ הזה עדיין לא שלם. נסו שוב מאוחר יותר.",
+    "The NVIDIA driver is missing or too old. If this computer has an NVIDIA card, install the current driver.": "מנהל ההתקן של NVIDIA חסר או ישן מדי. אם יש במחשב הזה כרטיס NVIDIA, התקן את מנהל ההתקן העדכני.",
+    "No NVIDIA CUDA GPU was found.": "לא נמצא GPU של NVIDIA עם CUDA.",
+    "This build runs on the processor only.": "הגרסה הזו פועלת על המעבד בלבד."
   }
 }

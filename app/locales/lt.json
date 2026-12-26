@@ -2316,6 +2316,9 @@
     ],
     "Using system microphone: {name}": "Naudojamas sistemos mikrofonas: {name}",
     "Could not save the download queue. Retrying.": "Nepavyko išsaugoti atsisiuntimų eilės. Bandoma dar kartą.",
-    "This file is not complete yet. Try again later.": "Šis failas dar neužbaigtas. Bandykite vėliau dar kartą."
+    "This file is not complete yet. Try again later.": "Šis failas dar neužbaigtas. Bandykite vėliau dar kartą.",
+    "The NVIDIA driver is missing or too old. If this computer has an NVIDIA card, install the current driver.": "NVIDIA tvarkyklės nėra arba ji per sena. Jei šiame kompiuteryje yra NVIDIA plokštė, įdiekite naujausią tvarkyklę.",
+    "No NVIDIA CUDA GPU was found.": "Nerasta NVIDIA GPU su CUDA.",
+    "This build runs on the processor only.": "Ši versija veikia tik procesoriuje."
   }
 }

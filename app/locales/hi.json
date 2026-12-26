@@ -2252,6 +2252,9 @@
     ],
     "Using system microphone: {name}": "सिस्टम के माइक्रोफ़ोन का इस्तेमाल हो रहा है: {name}",
     "Could not save the download queue. Retrying.": "डाउनलोड की कतार सहेजी नहीं जा सकी। फिर से कोशिश हो रही है।",
-    "This file is not complete yet. Try again later.": "यह फ़ाइल अभी पूरी नहीं है। बाद में फिर कोशिश करें।"
+    "This file is not complete yet. Try again later.": "यह फ़ाइल अभी पूरी नहीं है। बाद में फिर कोशिश करें।",
+    "The NVIDIA driver is missing or too old. If this computer has an NVIDIA card, install the current driver.": "NVIDIA ड्राइवर मौजूद नहीं है या बहुत पुराना है। अगर इस कंप्यूटर में NVIDIA कार्ड है, तो मौजूदा ड्राइवर इंस्टॉल करें।",
+    "No NVIDIA CUDA GPU was found.": "CUDA वाला कोई NVIDIA GPU नहीं मिला।",
+    "This build runs on the processor only.": "यह संस्करण केवल प्रोसेसर पर चलता है।"
   }
 }

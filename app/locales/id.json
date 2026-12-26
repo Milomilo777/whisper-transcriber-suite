@@ -2188,6 +2188,9 @@
     ],
     "Using system microphone: {name}": "Menggunakan mikrofon sistem: {name}",
     "Could not save the download queue. Retrying.": "Antrean unduhan gagal disimpan. Sedang mencoba lagi.",
-    "This file is not complete yet. Try again later.": "File ini belum lengkap. Coba lagi nanti."
+    "This file is not complete yet. Try again later.": "File ini belum lengkap. Coba lagi nanti.",
+    "The NVIDIA driver is missing or too old. If this computer has an NVIDIA card, install the current driver.": "Driver NVIDIA tidak ada atau terlalu lama. Jika komputer ini memiliki kartu NVIDIA, instal driver terbaru.",
+    "No NVIDIA CUDA GPU was found.": "Tidak ditemukan GPU NVIDIA dengan CUDA.",
+    "This build runs on the processor only.": "Versi ini hanya berjalan di prosesor."
   }
 }

@@ -2252,6 +2252,9 @@
     ],
     "Using system microphone: {name}": "Usando o microfone do sistema: {name}",
     "Could not save the download queue. Retrying.": "Não foi possível salvar a fila de downloads. Tentando novamente.",
-    "This file is not complete yet. Try again later.": "Este arquivo ainda não está completo. Tente novamente mais tarde."
+    "This file is not complete yet. Try again later.": "Este arquivo ainda não está completo. Tente novamente mais tarde.",
+    "The NVIDIA driver is missing or too old. If this computer has an NVIDIA card, install the current driver.": "O driver da NVIDIA não está instalado ou é antigo demais. Se este computador tiver uma placa NVIDIA, instale o driver atual.",
+    "No NVIDIA CUDA GPU was found.": "Nenhuma GPU NVIDIA com CUDA foi encontrada.",
+    "This build runs on the processor only.": "Esta versão funciona somente no processador."
   }
 }

@@ -2252,6 +2252,9 @@
     ],
     "Using system microphone: {name}": "در حال استفاده از میکروفون سیستم: {name}",
     "Could not save the download queue. Retrying.": "صف دانلود ذخیره نشد. برنامه دوباره تلاش می‌کند.",
-    "This file is not complete yet. Try again later.": "این فایل هنوز کامل نیست. بعداً دوباره امتحان کنید."
+    "This file is not complete yet. Try again later.": "این فایل هنوز کامل نیست. بعداً دوباره امتحان کنید.",
+    "The NVIDIA driver is missing or too old. If this computer has an NVIDIA card, install the current driver.": "درایور NVIDIA نصب نیست یا خیلی قدیمی است. اگر این رایانه کارت NVIDIA دارد، درایور فعلی را نصب کنید.",
+    "No NVIDIA CUDA GPU was found.": "هیچ GPU از NVIDIA با پشتیبانی CUDA پیدا نشد.",
+    "This build runs on the processor only.": "این نسخه فقط روی پردازنده اجرا می‌شود."
   }
 }

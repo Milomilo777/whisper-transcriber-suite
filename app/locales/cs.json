@@ -2316,6 +2316,9 @@
     ],
     "Using system microphone: {name}": "Používá se systémový mikrofon: {name}",
     "Could not save the download queue. Retrying.": "Frontu stahování se nepodařilo uložit. Probíhá další pokus.",
-    "This file is not complete yet. Try again later.": "Tento soubor ještě není úplný. Zkuste to znovu později."
+    "This file is not complete yet. Try again later.": "Tento soubor ještě není úplný. Zkuste to znovu později.",
+    "The NVIDIA driver is missing or too old. If this computer has an NVIDIA card, install the current driver.": "Ovladač NVIDIA chybí nebo je příliš starý. Pokud má tento počítač kartu NVIDIA, nainstalujte aktuální ovladač.",
+    "No NVIDIA CUDA GPU was found.": "Nebyla nalezena žádná GPU NVIDIA s podporou CUDA.",
+    "This build runs on the processor only.": "Toto sestavení běží pouze na procesoru."
   }
 }
