@@ -161,3 +161,25 @@ def test_quality_explanation_in_help_and_room_for_findings(create, monkeypatch):
     assert any("Review findings" in str(t()) and "characters/s" in str(t()) for t in tips if callable(t))
     assert v._qc_tree.winfo_height() > tab.winfo_height() // 3
     assert v._qc_tree.get_children()
+
+
+@pytest.mark.parametrize("rtl", [True, False])
+def test_quality_keeps_cue_and_severity_in_view_on_first_display(create, monkeypatch, rtl):
+    monkeypatch.setattr(tv, "px", lambda n: round(n * 1.5))
+    v = create("می‌روم " * 40 if rtl else "A long line. " * 20, rtl)
+    v.minsize(960, 640)
+    v.geometry("960x640")
+    v.update()
+    tree = v._qc_tree
+    v._right_notebook.select(tree.master.master)
+    v.update()
+    assert tree.get_children()
+    assert tree.xview() == (0.0, 1.0)
+    for name in ("cue", "level", "finding"):
+        x, _, width, _ = tree.bbox("0", name)
+        assert width >= tree.column(name, "minwidth")
+        assert 0 <= x < x + width <= tree.winfo_width()
+    # A later manual resize may deliberately need the horizontal scroll bar.
+    tree.column("finding", stretch=False, width=800)
+    v.update()
+    assert tree.xview()[1] < 1.0

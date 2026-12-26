@@ -2229,6 +2229,25 @@ class TranscriptViewer(tk.Toplevel):
         horizontal = ttk.Scrollbar(frame, orient="horizontal", command=self._qc_tree.xview)
         horizontal.grid(row=1, column=0, sticky="ew")
         self._qc_tree.configure(yscrollcommand=scroll.set, xscrollcommand=horizontal.set)
+
+        # On first display Tk can leave the stretched column at its requested
+        # width, pushing the cue number off the right edge in a mirrored table.
+        # Fit once, keeping the measured minimums and any later manual resize.
+        tree = self._qc_tree
+        fitted = False
+
+        def fit_findings(_event: tk.Event) -> None:
+            nonlocal fitted
+            if fitted or tree.winfo_width() <= 1:
+                return
+            fitted = True
+            start, end = tree.xview()
+            if end - start < 1:
+                total = sum(int(tree.column(k, "width")) for k in ("cue", "level", "finding"))
+                room = int(tree.column("finding", "width")) - round(total * (1 - end + start))
+                tree.column("finding", width=max(int(tree.column("finding", "minwidth")), room))
+
+        tree.bind("<Map>", fit_findings, add="+")
         # The rows under the findings list are packed from the bottom BEFORE the
         # list's frame, so a short window shrinks the list instead of pushing the
         # break preview and its Apply buttons out of view.

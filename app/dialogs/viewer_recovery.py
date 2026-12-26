@@ -18,6 +18,7 @@ from app.dialogs.viewer_exports import FileStamp, file_stamp, write_atomically
 from app.i18n import _
 from app.widgets.notice import notify
 from core.config import user_data_dir
+from core.paths import publish_new_file
 from core.process_exit import pid_alive
 
 Draft = tuple[int, str]
@@ -30,6 +31,44 @@ def _key(source: str, digest: bytes) -> str:
     return hashlib.sha256(os.fsencode(os.path.normcase(source)) + digest).hexdigest()
 
 
+def _regular(path: Path) -> os.stat_result:
+    info = path.stat(follow_symlinks=False)
+    if not stat.S_ISREG(info.st_mode) or info.st_nlink != 1:
+        raise OSError("Linked or non-regular viewer draft")
+    return info
+
+
+def _verified(path: Path, info: os.stat_result, digest: bytes) -> bytes | None:
+    try:
+        if os.path.samestat(info, _regular(path)):
+            raw = path.read_bytes()
+            if hashlib.sha256(raw).digest() == digest and os.path.samestat(info, _regular(path)):
+                return raw
+    except FileNotFoundError:
+        return None
+    except OSError:
+        pass
+    logging.getLogger(__name__).warning("Leaving a changed or inaccessible viewer draft in place")
+    return None
+
+
+def _retire(path: Path, info: os.stat_result, digest: bytes) -> None:
+    """Check again under a private name in case another file arrived during the move."""
+    if _verified(path, info, digest) is None:
+        return
+    held = path.with_name(f".viewer-{uuid4().hex}.hold")
+    publish_new_file(path, held)
+    removed = False
+    try:
+        if _verified(held, info, digest) is not None:
+            held.unlink()
+            removed = True
+    finally:
+        if not removed:
+            # An exclusive restore leaves both copies intact on a second collision.
+            publish_new_file(held, path)
+
+
 class Recovery:
     """Serialize immutable revisions in order, coalescing pending changes."""
 
@@ -39,12 +78,14 @@ class Recovery:
         self.original = original or []
         self.folder = user_data_dir() / "viewer-drafts"
         self.path = self.folder / f"{self.key}-{uuid4().hex}.draft"
+        self._active: tuple[os.stat_result, bytes] | None = None
         self.lock = Lock()
         self.idle = Event()
         self.idle.set()
         self.pending: tuple[Cues | None, Draft | None] | None = None
         self.failed = False
         self.previous: tuple[Path, bytes] | None = None
+        self._previous_info: os.stat_result | None = None
         self.accepted = False
         self.declined = False
 
@@ -55,7 +96,8 @@ class Recovery:
             if not re.fullmatch(r"[0-9a-f]{64}-[0-9a-f]{32}\.(draft|declined)", path.name):
                 continue
             try:
-                if path.is_symlink() or path.stat().st_mtime >= cutoff:
+                info = _regular(path)
+                if info.st_mtime >= cutoff:
                     continue
                 raw = path.read_bytes()
                 record = json.loads(raw)
@@ -77,8 +119,8 @@ class Recovery:
                         stamp = file_stamp(source)
                         if stamp is None or _key(source, stamp[2]) == record["source"]:
                             continue
-                if path.stat().st_mtime < cutoff and path.read_bytes() == raw:
-                    path.unlink()
+                if _regular(path).st_mtime < cutoff:
+                    _retire(path, info, hashlib.sha256(raw).digest())
             except (OSError, ValueError, RecursionError):
                 continue
 
@@ -88,12 +130,13 @@ class Recovery:
             if path == self.path:
                 continue
             try:
-                candidates.append((path.stat().st_mtime_ns, path))
+                candidates.append((_regular(path).st_mtime_ns, path))
             except OSError:
                 # Another viewer can retire its draft between listing and stat.
                 continue
         for _, path in sorted(candidates, key=lambda item: item[0], reverse=True):
             try:
+                info = _regular(path)
                 raw = path.read_bytes()
                 record = json.loads(raw)
                 if not isinstance(record, dict) or record.get("source") != self.key:
@@ -114,6 +157,7 @@ class Recovery:
                         continue
                     draft = (draft[0], draft[1])
                 self.previous = path, hashlib.sha256(raw).digest()
+                self._previous_info = info
                 return cues, draft
             except (OSError, ValueError, RecursionError):
                 continue
@@ -130,6 +174,16 @@ class Recovery:
                 self.idle.clear()
                 Thread(target=self._flush, name="viewer-recovery", daemon=False).start()
 
+    def _publish(self, data: bytes, suffix: str) -> tuple[Path, os.stat_result, bytes]:
+        # A fresh name keeps the old revision recoverable until the new one
+        # has been opened and checked. Declined copies get a fresh clock too.
+        path = self.folder / f"{self.key}-{uuid4().hex}.{suffix}"
+        stamp = write_atomically(str(path), data, create_only=True)
+        info = _regular(path)
+        if _verified(path, info, stamp[2]) != data:
+            raise OSError("Could not verify the new viewer draft")
+        return path, info, stamp[2]
+
     def _flush(self) -> None:
         while True:
             with self.lock:
@@ -139,9 +193,8 @@ class Recovery:
                 cues, draft = self.pending
                 self.pending = None
             try:
-                if cues is None:
-                    self.path.unlink(missing_ok=True)
-                else:
+                old_path, active = self.path, self._active
+                if cues is not None:
                     self.folder.mkdir(parents=True, exist_ok=True)
                     # Immutable rows can still refer to their exact saved version
                     # after splits, joins and undo. Serialize only changed rows.
@@ -149,17 +202,22 @@ class Recovery:
                     lines = [indices.get(id(row), row) for row in cues]
                     data = json.dumps({"source": self.key, "path": self.source, "pid": os.getpid(),
                                        "lines": lines, "typing": draft})
-                    write_atomically(str(self.path), data.encode("ascii"))
+                    self.path, info, digest = self._publish(data.encode("ascii"), "draft")
+                    self._active = info, digest
+                if active:
+                    _retire(old_path, *active)
+                    if cues is None:
+                        self._active = None
                 # Retire only the exact crash copy accepted here, after its replacement is safe.
-                if (self.accepted or self.declined) and self.previous:
+                if (self.accepted or self.declined) and self.previous and self._previous_info:
                     previous, digest = self.previous
-                    if previous.exists() and hashlib.sha256(previous.read_bytes()).digest() == digest:
+                    raw = _verified(previous, self._previous_info, digest)
+                    if raw is not None:
                         if self.declined:
-                            os.utime(previous, None)
-                            previous.rename(previous.with_suffix(".declined"))
-                        else:
-                            previous.unlink(missing_ok=True)
+                            self._publish(raw, "declined")
+                        _retire(previous, self._previous_info, digest)
                     self.previous = None
+                    self._previous_info = None
                 self.failed = False
             except Exception:
                 logging.getLogger(__name__).warning("Could not update recovery copy", exc_info=True)
@@ -206,9 +264,10 @@ class Watch:
             nonlocal matches
             try:
                 previous = self.store.previous
-                if previous is not None and file_stamp(self.store.source) == self.stamp:
+                info = self.store._previous_info
+                if previous is not None and info is not None and file_stamp(self.store.source) == self.stamp:
                     path, digest = previous
-                    matches = hashlib.sha256(path.read_bytes()).digest() == digest
+                    matches = _verified(path, info, digest) is not None
             except OSError:
                 # The draft may already have been recovered by another viewer.
                 pass

@@ -28,6 +28,43 @@ def test_exit_closes_phones():
     phones.close.assert_called_once()
 
 
+@pytest.mark.parametrize("confirm", [True, False])
+def test_only_confirmed_exit_stops_sharing_before_watcher_wait(monkeypatch, confirm):
+    import threading
+    from app import app as desktop
+    from app.widgets.live_share_window import PhoneWindow
+    from core import burn_subs, live_share
+
+    monkeypatch.setattr(live_share, "_addresses", lambda: ["127.0.0.1"])
+    monkeypatch.setattr(live_share, "_private", lambda ip: ip == "127.0.0.1")
+    share = live_share.CaptionShare()
+    share.start()
+    server = share._server
+    observed = []
+    watcher = Mock()
+    watcher.stop.side_effect = lambda: observed.append(server.closing.wait(.5))
+    phones = PhoneWindow.__new__(PhoneWindow)
+    phones.share, phones.closed = share, threading.Event()
+    phones.window, phones.timer_owner, phones.timer = Mock(), Mock(), "timer"
+    app = phones.app = SimpleNamespace(
+        _closing=False, _exit_from_tray=True, _live_phones=phones, live_lines=[],
+        queue=[], download_queue=[], app_config={}, tray=None, _folder_watcher=watcher,
+        _save_window_geometry=Mock(), withdraw=Mock(), destroy=Mock(),
+        transcription_service=Mock(), _shutdown_server_on_exit=Mock())
+    monkeypatch.setattr(desktop, "confirm_unsaved_viewers_before_exit", Mock(side_effect=[True, confirm]))
+    monkeypatch.setattr(desktop, "live_save_before_exit", lambda owner: True)
+    monkeypatch.setattr(desktop, "_dirty_viewers_now", lambda: [])
+    for name in ("_finish_viewer_exports", "_stop_installs_on_exit", "_record_exit_interruptions"):
+        monkeypatch.setattr(desktop, name, Mock())
+    monkeypatch.setattr(burn_subs, "abandon_active_burns", Mock())
+    try:
+        desktop.App.on_exit(app)
+        assert observed == ([True] if confirm else [])
+        assert phones.closed.is_set() == server.closing.is_set() == confirm
+    finally:
+        share.stop()
+
+
 def test_new_session_does_not_publish_previous_text(monkeypatch):
     from app.widgets import live_share_window
 
