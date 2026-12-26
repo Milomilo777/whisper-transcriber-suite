@@ -37,3 +37,13 @@ def test_new_session_does_not_publish_previous_text(monkeypatch):
     tab._open_phones(app)
     window.publish.assert_called_once_with("ภาษาไทย", "th")
     window.stopped.assert_called_once()
+
+
+def test_clear_revokes_link_and_preserves_unsaved_lines():
+    session, phones = Mock(), Mock()
+    app = SimpleNamespace(live_session=session, _live_phones=phones, live_lines=["می‌روم"],
+                          _live_session_start_line=0, log=Mock())
+    tab._clear(app)
+    phones.close.assert_called_once()
+    phones.resume.assert_not_called()
+    assert session.cleared_unsaved_text is True

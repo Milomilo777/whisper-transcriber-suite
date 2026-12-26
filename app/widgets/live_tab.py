@@ -3086,9 +3086,7 @@ def _clear(app: Any) -> None:
             app.live_status_var.set(_("Could not save the transcript"))
             return
     _expire_take(app)
-    app._live_session_start_line = len(app.live_lines)
-    if getattr(app, "_live_phones", None) is not None:
-        app._live_phones.resume()
+    _close_phones(app)
     app._live_languages = []
     if session is not None:
         visible_start = getattr(app, "_live_session_start_line", 0)
