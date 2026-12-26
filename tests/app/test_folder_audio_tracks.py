@@ -49,13 +49,15 @@ def test_drop_queues_the_selected_soundtrack_of_a_real_recording(tmp_path, host,
     monkeypatch.setattr(media_audio, "_probe", calls)
     choose = Mock(return_value=1)
     monkeypatch.setattr(picker, "choose_audio_track", choose)
+    (tmp_path / "second.mp3").write_bytes(clip.read_bytes())
     App.open_paths(host, [str(tmp_path)])
-    task, = host.queue
+    assert len(host.queue) == 2
+    task, = [t for t in host.queue if t.file_path == str(source)]
     assert task.file_path == str(source)
     tracks = task.audio_check[1]
     assert len(tracks) == 2 and tracks[0].default and tracks[1].title == "Speech"
     choose.assert_called_once_with(host, source.name, tracks)
-    assert calls.call_count == 1
+    assert calls.call_count == 2 and len({call.args[0] for call in calls.call_args_list}) == 2
     assert transcribe_command(task)["audio_track"] == task_run_options(task)["audio_track"] == 1
 
 
@@ -90,8 +92,9 @@ def test_track_choice_checks_the_model_again_and_preserves_the_submitted_languag
 ):
     path = tmp_path / "ภาษาไทย.mkv"
     path.write_bytes(b"media")
+    (tmp_path / "second.wav").write_bytes(b"audio")
     monkeypatch.setattr(media_audio, "check_added_files", check_added_files)
-    monkeypatch.setattr(media_audio, "_probe", lambda *args: {"streams": [{}, {}]})
+    monkeypatch.setattr(media_audio, "_probe", lambda name, *args: {"streams": [{}, {}] if str(name) == str(path) else [{}]})
     pending = []
     host._run_input_check = lambda work, done: pending.append((work, done))
 
@@ -109,7 +112,8 @@ def test_track_choice_checks_the_model_again_and_preserves_the_submitted_languag
         work, done = pending.pop(0)
         done(work())
     if change == "language":
-        task, = host.queue
+        assert len(host.queue) == 2
+        task, = [t for t in host.queue if t.file_path == str(path)]
         assert (task.language, task.audio_track) == ("en", 1)
     else:
         assert not host.queue
