@@ -5678,7 +5678,11 @@ class App(tk.Tk):
             self._refresh_accuracy_row()
             return True
         self.model_ready = False
-        self.status_var.set(_("Model is required"))
+        cancel = getattr(dialog, "cancel_event", None)
+        message = (_("Download cancelled. Try again to continue the model download.")
+                   if cancel is not None and cancel.is_set() else _("Model is required"))
+        self.status_var.set(message)
+        self.log(for_person(message))
         if mandatory:
             self.log(for_details("Model setup was cancelled or failed."))
         return False
@@ -6238,8 +6242,8 @@ class App(tk.Tk):
             if _inst_attr(self, "_closing", False):
                 return False
             if not downloaded:
-                self.log(for_person(_("Model is required"),
-                                    detail="Transcription cancelled: the Whisper model is not ready."))
+                # Keep the download window's retry guidance on the status bar.
+                self.log(for_details("Transcription cancelled: the Whisper model is not ready."))
                 return False
         # Slim build: if word-alignment is enabled but its (large, optional)
         # package isn't installed, offer the one-time download BEFORE the
