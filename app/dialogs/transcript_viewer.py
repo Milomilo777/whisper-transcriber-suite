@@ -50,7 +50,7 @@ from tkinter import font as tkfont
 from tkinter import filedialog, messagebox, simpledialog, ttk
 from typing import TYPE_CHECKING, Any, Callable, Collection, Literal, NamedTuple, Optional
 
-from app.dialogs import share_page, viewer_exports
+from app.dialogs import share_page, viewer_exports, viewer_sound
 from app.dialogs.ask_text import ask_text
 from app.dialogs.media_audio import play_transcript_audio
 from app import mac_native, rtl_layout, rtl_shaping, shortcuts
@@ -1169,6 +1169,7 @@ class TranscriptViewer(tk.Toplevel):
     _playback_audio_track: int | None = None
     _speed = 1.0
     _clock: tuple[int, float] | None = None  # (time libvlc reported last, when it was new)
+    _sound: viewer_sound.Playback | None = None
     _vlc_media: Any = None
     # Where Play starts when the player is stopped; None = where the player is.
     _pending_seek_ms: int | None = None
@@ -1327,7 +1328,7 @@ class TranscriptViewer(tk.Toplevel):
             # A person who opens a transcript wants to read it; the list cuts long lines off.
             self._reading_enabled.set(True)
             self._toggle_reading()
-        if self.vlc_mod is not None and self.media_path:
+        if self.media_path:
             self._init_vlc_player()
         if initial_seek_seconds is not None:
             self._seek_to(initial_seek_seconds)
@@ -1530,6 +1531,7 @@ class TranscriptViewer(tk.Toplevel):
         self.tree.bind("<<TreeviewSelect>>", self._on_segment_select)
         self.tree.bind("<Button-1>", lambda _event: setattr(self, "_reselected", None))
         self.tree.bind("<Double-Button-1>", self._on_segment_double_click)
+        self.tree.bind("<ButtonRelease-1>", self._listen_to_row, add="+")
         self.tree.bind("<KeyPress>", self._on_mark_key)
         # Right-click menu — currently only the speaker rename entry,
         # extensible later. Track which item was clicked so the menu
@@ -1715,6 +1717,8 @@ class TranscriptViewer(tk.Toplevel):
             return  # a Control-click asks for the menu there
         start = _cue_seek_seconds(self.segments[self._line_under(event, index)])
         self._seek_to(self._reading_paragraphs[index].start if start is None else start)
+        if self._sound and not self._sound.is_playing():
+            self._toggle_play()
 
     def _show_line_at(self, idx: int) -> str:
         """The list at one line: only there can it be corrected."""
@@ -1968,10 +1972,7 @@ class TranscriptViewer(tk.Toplevel):
         if target is None:
             self._disable_embedded_playback()
         elif self.vlc_player is None:
-            if self.vlc_mod is not None:
-                self._init_vlc_player()
-            elif not distribution.is_store_build():  # that edition has no player here
-                self.play_btn.state(["!disabled"])
+            self._init_vlc_player()
         else:
             try:
                 self.vlc_player.stop()
@@ -2272,8 +2273,8 @@ class TranscriptViewer(tk.Toplevel):
         ttk.Label(parent, text=_("Media"), font=fonts.font(parent, "strong")).pack(
             anchor="w"
         )
-        if distribution.is_store_build():
-            # Embedded playback loads external player libraries. Use the
+        if distribution.is_store_build() and not viewer_sound.store_available():
+            # A package missing its sound driver can still use the system player. Use the
             # registered player and keep the active caption visible here.
             ttk.Button(parent, text=_("Open in system player"),
                        command=self._open_in_system_player).pack(anchor="w", pady=8)
@@ -3618,6 +3619,17 @@ class TranscriptViewer(tk.Toplevel):
             self._seek_to(start)
         self._set_active_segment(idx)
 
+    def _listen_to_row(self, event: tk.Event) -> None:
+        if not self._sound or int(event.state) & 0x5 or self.tree.identify_region(event.x, event.y) != "cell":
+            return
+        item = self.tree.identify_row(event.y)
+        if item and self.tree.selection() == (item,):
+            start = _cue_seek_seconds(self.segments[int(item)])
+            if start is not None:
+                self._seek_to(start)
+                if not self._sound.is_playing():
+                    self._toggle_play()
+
     def _on_segment_double_click(self, _event: tk.Event) -> None:
         # Same as single-select but also start playback if paused.
         self._on_segment_select(_event)
@@ -4500,6 +4512,17 @@ class TranscriptViewer(tk.Toplevel):
 
     def _init_vlc_player(self) -> None:
         if self.vlc_mod is None:
+            if not self.media_path or not hasattr(self, "play_btn"):
+                return
+            try:
+                if not os.path.getsize(self.media_path):
+                    return  # An empty recording cannot be decoded. Keep the external options.
+            except OSError:
+                return
+            self._load_media()
+            self.play_btn.state(["!disabled"])
+            self._set_transport_enabled(True)
+            self._update_position()
             return
         try:
             options = ["--no-xlib", "--quiet"]
@@ -4548,6 +4571,14 @@ class TranscriptViewer(tk.Toplevel):
     def _load_media(self) -> None:
         """Give the stopped player its recording; playback starts at the place chosen last."""
         if self.vlc_mod is None:
+            if self.media_path:
+                if self._sound:
+                    self._sound.close()
+                self._sound = viewer_sound.Playback()
+                self.vlc_player = self._sound
+                self._sound.open(self.media_path, self._chosen_audio_track(), self._pending_seek_ms or 0)
+                self._pending_seek_ms = None
+                self._apply_speed()
             return
         media = self.vlc_instance.media_new(self.media_path)
         if self._playback_audio_track is not None:
@@ -4565,6 +4596,8 @@ class TranscriptViewer(tk.Toplevel):
 
     def _player_state(self) -> str:
         """libvlc's state by name ("Playing", "Ended", ...); "" for a player without states."""
+        if self.__dict__.get("_sound"):
+            return self.vlc_player.state
         states = getattr(self.vlc_mod, "State", None)
         if states is None or self.vlc_player is None:
             return ""
@@ -4575,10 +4608,12 @@ class TranscriptViewer(tk.Toplevel):
     def _load_at_start_time(self) -> None:
         """Called right before Play. libvlc ignores a seek while it is stopped, and after the
         end it ignores Play as well: a fresh media object starts at the chosen place."""
-        if self._player_state() in ("Stopped", "Ended", "Error"):
+        if not self._sound and self._player_state() in ("Stopped", "Ended", "Error"):
             self._load_media()
 
     def _length_ms(self) -> int:
+        if sound := self.__dict__.get("_sound"):
+            return sound.length
         length = self.vlc_player.get_length() or 0
         if length <= 0 and self._vlc_media is not None:
             length = self._vlc_media.get_duration()
@@ -4589,6 +4624,8 @@ class TranscriptViewer(tk.Toplevel):
         if self._pending_seek_ms is not None:
             return self._pending_seek_ms
         reported = max(0, self.vlc_player.get_time() or 0)
+        if self.__dict__.get("_sound"):
+            return reported
         now = time.monotonic()
         if self._clock is None or self._clock[0] != reported or not self.vlc_player.is_playing():
             self._clock = (reported, now)
@@ -4704,6 +4741,7 @@ class TranscriptViewer(tk.Toplevel):
                 self.vlc_player.stop()
         except Exception:  # noqa: BLE001
             pass
+        self._close_sound()
         self.vlc_player = None
         self._vlc_bind_pending = False
         try:
@@ -4713,12 +4751,23 @@ class TranscriptViewer(tk.Toplevel):
         # Nothing left to scrub — grey out the seek slider + skip buttons.
         self._set_transport_enabled(False)
 
+    def _close_sound(self) -> None:
+        if self._sound:
+            self._sound.close()
+            self._sound = self.vlc_player = None
+            if self.vlc_seek_after:
+                self.after_cancel(self.vlc_seek_after)
+                self.vlc_seek_after = None
+
     def _find_vlc_again(self) -> None:
         """Play without VLC: it may have been installed since this window opened."""
+        if distribution.is_store_build() or (self.vlc_player and self.vlc_player.is_playing()):
+            return
         self.vlc_mod, self.vlc_unavailable_reason = _try_load_vlc()
         if self.vlc_mod is None:
             notify(self, self.vlc_unavailable_reason, "info")
             return
+        self._close_sound()
         if self._vlc_note is not None:
             self._vlc_note.pack_forget()
         self._init_vlc_player()
@@ -4754,7 +4803,9 @@ class TranscriptViewer(tk.Toplevel):
             return
         target = max(0, int(seconds * 1000))
         try:
-            if self._player_state() in ("", "Playing", "Paused"):
+            if sound := self.__dict__.get("_sound"):
+                sound.seek(target)
+            elif self._player_state() in ("", "Playing", "Paused"):
                 self._pending_seek_ms = None
                 self.vlc_player.set_time(target)
             else:
@@ -4868,7 +4919,7 @@ class TranscriptViewer(tk.Toplevel):
             total_ms = self._length_ms()
             if total_ms and total_ms > 0:
                 self._seek_to(frac * total_ms / 1000)
-            else:
+            elif not self.__dict__.get("_sound"):
                 self.vlc_player.set_position(frac)
         except Exception:  # noqa: BLE001
             pass
@@ -4885,8 +4936,17 @@ class TranscriptViewer(tk.Toplevel):
         if self._closing or self.vlc_player is None:
             return
         try:
+            if sound := self.__dict__.get("_sound"):
+                sound.poll()
+                if sound.state == "Error":
+                    message = (_("Check the sound output and press Play again.")
+                               if sound.child.error == "device" else _("Could not play this recording."))
+                else:
+                    message = _("Sound only") if sound.loaded else _("Preparing audio…")
+                if self._vlc_note is not None and self._vlc_note.cget("text") != message:
+                    self._vlc_note.configure(text=message, foreground=tokens.themed(tokens.TEXT_MUTED))
             self._apply_pending_seek()
-            if self._player_state() == "Ended":
+            if self._player_state() in ("Ended", "Error"):
                 self.play_btn.configure(text=_("▶ Play"))
             cur_ms = self._playhead_ms()
             total_ms = self._length_ms()
@@ -4903,7 +4963,7 @@ class TranscriptViewer(tk.Toplevel):
                 self.time_var.set(
                     f"{_fmt_mmss(cur_ms)} / {_fmt_mmss(total_ms)}"
                 )
-                pos = self.vlc_player.get_position()
+                pos = (cur_ms / total_ms if total_ms else 0) if sound else self.vlc_player.get_position()
                 if self._pending_seek_ms is not None and total_ms:
                     pos = cur_ms / total_ms
                 if pos is not None and pos >= 0.0:
@@ -4918,7 +4978,8 @@ class TranscriptViewer(tk.Toplevel):
             return
         try:
             playing = self.vlc_player is not None and self.vlc_player.is_playing()
-            self.vlc_seek_after = self.after(100 if playing else 250, self._update_position)
+            delay = 30 if self._sound and (playing or not self._sound.ready.is_set()) else 100 if playing else 250
+            self.vlc_seek_after = self.after(delay, self._update_position)
         except tk.TclError:
             self.vlc_seek_after = None
 
@@ -5102,6 +5163,7 @@ class TranscriptViewer(tk.Toplevel):
             except Exception:  # noqa: BLE001
                 pass
             self._find_dialog = None
+        self._close_sound()
         if self.vlc_player is not None:
             try:
                 self.vlc_player.stop()
@@ -5203,6 +5265,7 @@ class TranscriptViewer(tk.Toplevel):
 
     def destroy(self) -> None:
         # Also reached when the main window goes away with the viewer open.
+        self._close_sound()
         menu = self._row_menu
         if (menu is not None and menu.winfo_exists()
                 and str(menu.tk.call("grab", "current", str(menu))) == str(menu)):
@@ -6252,8 +6315,7 @@ def open_viewer(
                     existing.media_path = _managed_repair_path(playback_path)
                     if existing.media_path:
                         existing._refresh_media_label()
-                        if existing.vlc_mod is not None:
-                            existing._init_vlc_player()
+                        existing._init_vlc_player()
             rescan = previous_source != getattr(existing, "media_path", None)
             if output_paths is not None and tuple(output_paths) != existing._output_paths:
                 existing._output_paths = tuple(output_paths)
