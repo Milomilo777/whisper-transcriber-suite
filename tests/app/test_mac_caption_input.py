@@ -1,6 +1,5 @@
 """Mac can deliver caption drag events to the window below the captions."""
 from types import SimpleNamespace
-from unittest.mock import Mock
 
 import pytest
 
@@ -8,6 +7,20 @@ from app import app as desktop
 from app.dialogs import advanced
 from app.widgets import caption_window
 from tests.app.test_caption_window import app, _open
+
+
+@pytest.mark.parametrize("platform,scale,zone", [
+    ("darwin", 0.75, "se"), ("darwin", 1.0, "se"), ("win32", 1.0, ""), ("linux", 1.0, ""),
+])
+def test_resize_inside_native_border(monkeypatch, platform, scale, zone):
+    monkeypatch.setattr(caption_window.sys, "platform", platform)
+    cap = object.__new__(caption_window.CaptionWindow)
+    cap.scale = scale
+    cap.canvas = SimpleNamespace(winfo_width=lambda: 405, winfo_height=lambda: 140)
+    # On Ventura Tk first received the SE press 11 points inside the window.
+    assert cap._zone(SimpleNamespace(x=394, y=129)) == zone
+    assert cap._zone(SimpleNamespace(x=390, y=125)) == ""
+    assert cap._zone(SimpleNamespace(x=404, y=139)) == "se"
 
 
 def test_mac_caption_drag_finishes_over_main_window(app, monkeypatch):

@@ -358,6 +358,10 @@ class CaptionWindow:
 
     def _zone(self, event: tk.Event[Any]) -> str:
         edge = self._px(_EDGE)
+        if sys.platform == "darwin":
+            # Aqua can consume presses along the outer border. Leave a
+            # reachable strip in Tk coordinates even at small UI scales.
+            edge = max(edge, 14)
         width, height = self.canvas.winfo_width(), self.canvas.winfo_height()
         vertical = "n" if event.y < edge else "s" if event.y >= height - edge else ""
         return vertical + ("w" if event.x < edge else "e" if event.x >= width - edge else "")
