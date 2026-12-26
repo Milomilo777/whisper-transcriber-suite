@@ -114,3 +114,31 @@ def test_late_audio_result_cannot_hide_new_video(create, monkeypatch):
     v._sound = None
     v.update()
     assert not v.video_canvas.winfo_ismapped()
+
+
+@pytest.mark.parametrize("text,rtl,anchor", [("English", True, "w"), ("می‌روم", False, "e"),
+                                              ("中文", False, "w"), ("عربي", True, "e")])
+def test_caption_and_column_follow_speech(create, text, rtl, anchor):
+    v = create(text, rtl)
+    v._set_active_segment(0)
+    assert str(v._words_lbl["anchor"]) == anchor
+    assert str(v._words_lbl["justify"]) == ("left" if anchor == "w" else "right")
+    assert str(v.tree.column("text", "anchor")) == anchor
+    assert str(v.tree.column("time", "anchor")) == ("e" if rtl else "w")
+
+
+def test_mixed_filter_and_karaoke_switch_direction(create):
+    v = create("First", True)
+    second = "می‌روم"
+    v.segments.append(dict(start=4, end=5, text=second, words=[dict(start=4, end=5, word=second)]))
+    v._populate_listbox()
+    v.update()
+    assert v.tree.set("1", "text").startswith(" ")
+    v._update_karaoke(4.5)
+    assert str(v._words_lbl["anchor"]) == "e"
+    v._update_karaoke(.5)
+    assert str(v._words_lbl["anchor"]) == "w"
+    v.search_var.set(second)
+    v.update()
+    assert str(v.tree.column("text", "anchor")) == "e"
+    assert v.segments[1]["text"] == second

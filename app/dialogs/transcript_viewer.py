@@ -186,8 +186,11 @@ def _version_text(text: str) -> tuple[str, bool]:
 
 def _caption_text(label: ttk.Label, text: str) -> str:
     """*text* for the caption under the player, which wraps."""
+    rtl = begins_rtl(text)
+    if isinstance(label, ttk.Label):
+        label.configure(anchor="e" if rtl else "w", justify="right" if rtl else "left")
     if rtl_shaping.applies():
-        return for_label(label, text, begins_rtl(text))
+        return for_label(label, text, rtl)
     return _in_reading_order(text)
 
 
@@ -206,6 +209,7 @@ class _CaptionBox(ttk.Frame):
         # Two lines at least: the player does not jump when a caption needs the second one.
         self._least = self.label.winfo_reqheight()
         self.label.configure(text="")
+        rtl_layout.keep_ltr(self.label)
         self.label.place(x=0, y=0, relwidth=1)
         self._view.configure(height=self._least)
         self._ruler = ttk.Label(self._view, justify="left", padding=(2, 4))  # never shown
@@ -1427,6 +1431,7 @@ class TranscriptViewer(tk.Toplevel):
         # Registered last: a window that failed half-way is never the one
         # open_viewer brings forward.
         rtl_layout.mirror_window(self)  # before it is shown, not while it is looked at
+        self._align_columns()
         self._registry_key = prepared.key if prepared is not None else _viewer_path(json_path)
         _OPEN_VIEWERS[self._registry_key] = self
 
@@ -2214,7 +2219,7 @@ class TranscriptViewer(tk.Toplevel):
         detail = ttk.Label(parent, textvariable=self._qc_detail_var, wraplength=px(340))
         detail.pack(fill="x", side="bottom", before=frame)
         self._qc_preview_var = tk.StringVar(value="")
-        preview = ttk.Label(parent, textvariable=self._qc_preview_var, wraplength=px(340),
+        preview = self._qc_preview_label = ttk.Label(parent, textvariable=self._qc_preview_var, wraplength=px(340),
                             justify="left")
         preview.pack(fill="x", pady=(4, 0), side="bottom", before=detail)
         qc_actions = ttk.Frame(parent)
@@ -2303,6 +2308,9 @@ class TranscriptViewer(tk.Toplevel):
                                   cue=idx + 1, time=(_fmt_hms_ms(start) if start is not None else
                                                     _("invalid or out of range")), message=issue.message))
         suggestion = issue.suggestion
+        if suggestion and (preview := self.__dict__.get("_qc_preview_label")) is not None:
+            rtl = begins_rtl(" ".join(suggestion))
+            preview.configure(anchor="e" if rtl else "w", justify="right" if rtl else "left")
         self._qc_preview_var.set(
             _("Suggested break:\n{preview}", preview="\n".join(suggestion)) if suggestion else ""
         )
@@ -2398,6 +2406,7 @@ class TranscriptViewer(tk.Toplevel):
             ttk.Button(parent, text=_("Open in system player"),
                        command=self._open_in_system_player).pack(anchor="w", pady=8)
             self._words_lbl = ttk.Label(parent, text="", justify="left", wraplength=px(380))
+            rtl_layout.keep_ltr(self._words_lbl)
             self._words_lbl.pack(anchor="w", fill="x")
             return
         # VLC needs a mapped surface until its native handle has been bound.
@@ -3570,11 +3579,21 @@ class TranscriptViewer(tk.Toplevel):
             self._show_correct_hint()
             enabled = bool(self._flagged_indices) and not self._reading_enabled.get()
             self._next_flag_btn.state(["!disabled" if enabled else "disabled"])
+        self._align_columns()
         self._refresh_caption()
         self._refresh_quality()
         self._refresh_reading()
         self._cut_rows = set()
         self._cut_visible_rows()
+
+    def _align_columns(self) -> None:
+        """Tk assigns one anchor per column. Base it on the first displayed content."""
+        if not isinstance(self.tree, ttk.Treeview):
+            return
+        for key in ("text", "speaker"):
+            sample = next((s for i in self.filtered_indices
+                           if (s := _seg_text(self.segments[i], key).strip())), "")
+            self.tree.column(key, anchor="e" if begins_rtl(sample) else "w")
 
     def _cut_visible_rows(self) -> None:
         """Cut the rows on the screen to their column. Measuring a right-to-left one takes about
@@ -3593,6 +3612,14 @@ class TranscriptViewer(tk.Toplevel):
             self._cut_rows.add(idx)
             text = _cue_row_text(_seg_text(self.segments[idx]))
             shown = self._row_for_cell(text)
+            if isinstance(self.tree, ttk.Treeview) and self._cell_font and shown:
+                # For mixed transcripts fill the unused side of an opposite-direction
+                # cell on screen only. Editing, copying and searching use the raw cue.
+                right = str(self.tree.column("text", "anchor")) == "e"
+                if right != begins_rtl(text):
+                    room = self._cell_width - px(12) - self._cell_font.measure(shown)
+                    pad = " " * max(0, room // max(1, self._cell_font.measure(" ")))
+                    shown = shown + pad if right else pad + shown
             if self.tree.exists(str(idx)) and self.tree.set(str(idx), "text") != shown:
                 self.tree.set(str(idx), "text", shown)
 
@@ -3613,7 +3640,7 @@ class TranscriptViewer(tk.Toplevel):
                 else tkfont.Font(root=self.tree, font=name))
         # Before a hidden list has ever been mapped the stretch column only
         # has its minimum request. Recut for the real width on Configure.
-        self._cell_width = (px(300) if self.tree.winfo_width() <= 1
+        self._cell_width = (px(300) if isinstance(tree, ttk.Treeview) and tree.winfo_width() <= 1
                             else int(self.tree.column("text", "width")))
         # The room the theme leaves around the text, and a script font that is a little wider.
         room = int(self._cell_width * 0.96) - px(12)
