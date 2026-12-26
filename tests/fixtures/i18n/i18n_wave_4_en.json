@@ -13,6 +13,10 @@
    "Browse files..."
   ],
   [
+   ".!frame.!frame.!frame2.!button2",
+   "Add a folder"
+  ],
+  [
    ".!frame.!frame.!frame2.!label",
    "ⓘ"
   ],
@@ -1077,6 +1081,10 @@
    "Resume"
   ],
   [
+   ".!frame.!frame6.!frame.!button4",
+   "Read along"
+  ],
+  [
    ".!frame.!frame6.!label",
    "The graphics card could not be used, so this takes much longer."
   ],
@@ -1177,6 +1185,10 @@
   [
    ".!frame2.!frame.!frame2.!button",
    "Browse files..."
+  ],
+  [
+   ".!frame2.!frame.!frame2.!button2",
+   "Add a folder"
   ],
   [
    ".!frame2.!frame.!frame2.!label",
@@ -2239,6 +2251,10 @@
    "Resume"
   ],
   [
+   ".!frame2.!frame6.!frame.!button4",
+   "Read along"
+  ],
+  [
    ".!frame2.!frame6.!label",
    "The graphics card could not be used, so this takes much longer."
   ],
@@ -2335,6 +2351,10 @@
   [
    ".!frame3.!frame.!frame2.!button",
    "Browse files..."
+  ],
+  [
+   ".!frame3.!frame.!frame2.!button2",
+   "Add a folder"
   ],
   [
    ".!frame3.!frame.!frame2.!label",
@@ -3397,6 +3417,10 @@
    "Resume"
   ],
   [
+   ".!frame3.!frame6.!frame.!button4",
+   "Read along"
+  ],
+  [
    ".!frame3.!frame6.!label",
    "The graphics card could not be used, so this takes much longer."
   ],
@@ -3487,6 +3511,10 @@
    "Add files"
   ],
   [
+   ".!frame4.!frame.!frame.!button2",
+   "Add a folder"
+  ],
+  [
    ".!frame4.!frame2.!frame.!label",
    "ⓘ"
   ],
@@ -3497,6 +3525,10 @@
   [
    ".!frame4.!frame2.!frame.!button",
    "Add files"
+  ],
+  [
+   ".!frame4.!frame2.!frame.!button2",
+   "Add a folder"
   ],
   [
    ".!frame4.!frame2.!frame.!frame.!button",
@@ -3512,30 +3544,34 @@
   ],
   [
    ".!frame4.!frame2.!frame4.!button",
-   "Open transcript"
+   "Do next"
   ],
   [
    ".!frame4.!frame2.!frame4.!button2",
-   "Open output folder"
+   "Open transcript"
   ],
   [
    ".!frame4.!frame2.!frame4.!button3",
-   "Pause"
+   "Open output folder"
   ],
   [
    ".!frame4.!frame2.!frame4.!button4",
-   "Resume"
+   "Pause"
   ],
   [
    ".!frame4.!frame2.!frame4.!button5",
-   "Cancel"
+   "Resume"
   ],
   [
    ".!frame4.!frame2.!frame4.!button6",
-   "Re-run"
+   "Cancel"
   ],
   [
    ".!frame4.!frame2.!frame4.!button7",
+   "Re-run"
+  ],
+  [
+   ".!frame4.!frame2.!frame4.!button8",
    "Remove"
   ],
   [
@@ -5095,20 +5131,36 @@
    "ⓘ"
   ],
   [
-   ".!frame7.!frame3.!button",
+   ".!frame7.!wraprow.!button",
    "Save transcript…"
   ],
   [
-   ".!frame7.!frame3.!button2",
+   ".!frame7.!wraprow.!button2",
    "Copy all"
   ],
   [
-   ".!frame7.!frame3.!button3",
+   ".!frame7.!wraprow.!button3",
+   "★ Mark  F7"
+  ],
+  [
+   ".!frame7.!wraprow.!button4",
    "Caption window"
   ],
   [
-   ".!frame7.!frame3.!button4",
+   ".!frame7.!wraprow.!frame.!button",
+   "Show on phones"
+  ],
+  [
+   ".!frame7.!wraprow.!frame.!button2",
+   "Stop sharing"
+  ],
+  [
+   ".!frame7.!wraprow.!button5",
    "Clear"
+  ],
+  [
+   ".!frame7.!button",
+   "Save recording and make an accurate transcript"
   ],
   [
    ".!frame7.!labelframe.!wraprow.!frame.!combobox:current",
@@ -5140,7 +5192,7 @@
   ],
   [
    "help",
-   "Off normally deletes the audio after you save or discard the text. The app may keep it for recovery. Turn this on to keep the WAV."
+   "When off, the last recording stays until Clear, a new Start or exit. Unsaved text or missing speech may still need it for recovery."
   ],
   [
    "help",
@@ -6067,20 +6119,36 @@
    "ⓘ"
   ],
   [
-   ".!frame7.!frame3.!button",
+   ".!frame7.!wraprow.!button",
    "Save transcript…"
   ],
   [
-   ".!frame7.!frame3.!button2",
+   ".!frame7.!wraprow.!button2",
    "Copy all"
   ],
   [
-   ".!frame7.!frame3.!button3",
+   ".!frame7.!wraprow.!button3",
+   "★ Mark  F7"
+  ],
+  [
+   ".!frame7.!wraprow.!button4",
    "Caption window"
   ],
   [
-   ".!frame7.!frame3.!button4",
+   ".!frame7.!wraprow.!frame.!button",
+   "Show on phones"
+  ],
+  [
+   ".!frame7.!wraprow.!frame.!button2",
+   "Stop sharing"
+  ],
+  [
+   ".!frame7.!wraprow.!button5",
    "Clear"
+  ],
+  [
+   ".!frame7.!button",
+   "Save recording and make an accurate transcript"
   ],
   [
    ".!frame7.!labelframe.!wraprow.!frame.!combobox:current",
