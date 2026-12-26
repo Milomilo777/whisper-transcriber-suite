@@ -79,11 +79,14 @@ def test_paused_playback_releases_final_burst_before_stop(meeting, late):
     now[0] = 6.
     s._wake.set()
     deadline = threading.Event()
+    # The journal counter advances before either event is enqueued.
+    delivered = []
     for _ in range(100):
-        if s._text_events >= 2:
+        delivered.extend(words(s))
+        if len(delivered) >= 2:
             break
         deadline.wait(.02)
-    assert [event.speaker for event in words(s)] == ["Computer", "Me"]
+    assert [event.speaker for event in delivered] == ["Computer", "Me"]
     assert sum(block.count(b"CD") for block in calls) == 60 * 320
     assert not s._tracks[1]._delayed
 

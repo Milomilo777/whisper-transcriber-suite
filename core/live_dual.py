@@ -137,11 +137,20 @@ class _Track:
             self._feed(data, hz, begin)
 
     def feed(self, pcm: bytes, rate: int, now: float) -> None:
-        # A blocked reader can drain many consecutive native packets at
-        # once. Wait for the next regularly paced read before dating the burst.
+        # A blocked reader can be preempted again while draining the
+        # same backlog. Allow a short observation window before treating
+        # a regularly spaced read as proof that the queue is empty.
         duration = len(pcm) / (2 * rate)
         if self._delayed:
-            if now - self._delayed[-1][2] < .8 * duration and len(self._delayed) < 64:
+            interval = now - self._delayed[-1][2]
+            catching_up = interval < .8 * duration
+            # A short read among the last three intervals is evidence
+            # the device still had frames queued. Keep the burst together.
+            recent = self._delayed[-4:]
+            observing = interval < .5 and (len(recent) < 4 or any(
+                stamp - previous[2] < .8 * len(data) / (2 * hz)
+                for previous, (data, hz, stamp) in zip(recent, recent[1:])))
+            if len(self._delayed) < 64 and (catching_up or observing):
                 self._delayed.append((pcm, rate, now))
                 return
             self._drain_delayed()

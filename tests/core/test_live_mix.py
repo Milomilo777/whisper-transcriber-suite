@@ -363,6 +363,35 @@ def test_buffered_microphone_is_contiguous(tmp_path, monkeypatch, delay, mode):
         assert wav.readframes(300000) == pcm
 
 
+@pytest.mark.parametrize("mode", ["mic", "loopback"])
+@pytest.mark.parametrize("second_delay", [.04, .26, .31, None])
+def test_staggered_backlog_or_real_pause(tmp_path, mode, second_delay):
+    from core.live import SegmenterConfig
+    from core.live_dual import _Track
+
+    path = tmp_path / "صدای‌من.wav"
+    path.touch()
+    track = _Track(str(path), path.stat(), mode, SegmenterConfig())
+    packet = b"\x00\x20" * 320
+    with track.index:
+        for i in range(250):
+            now = (i + 1) * .02
+            if i >= 50:
+                # A second scheduling delay interrupts the burst. One
+                # normally spaced read is not evidence the FIFO is empty.
+                if second_delay is not None:
+                    after = 53 if second_delay == .31 else 50
+                    now = max(now, 1.33 + .001 * (i - 50) + (second_delay if i > after else 0.))
+                else:
+                    now += .31
+            track.feed(packet, 16000, now)
+        track.flush()
+        track.index.seek(0)
+        spans = list(_RECORD.iter_unpack(track.index.read()))
+    assert sum(row[2] for row in spans) == 80000
+    assert spans[-1][0] + spans[-1][2] / 16000 == pytest.approx(5. if second_delay is not None else 5.31, abs=.005)
+
+
 def test_slew_never_sums_one_source_twice(tmp_path, monkeypatch):
     paths, clocks = pair(tmp_path, monkeypatch)
     with wave.open(paths[0], "wb") as wav:
