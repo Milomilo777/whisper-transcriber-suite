@@ -2380,6 +2380,9 @@
     ],
     "Using system microphone: {name}": "Uporablja se sistemski mikrofon: {name}",
     "Could not save the download queue. Retrying.": "Čakalne vrste prenosov ni bilo mogoče shraniti. Poteka nov poskus.",
-    "This file is not complete yet. Try again later.": "Ta datoteka še ni popolna. Poskusite znova pozneje."
+    "This file is not complete yet. Try again later.": "Ta datoteka še ni popolna. Poskusite znova pozneje.",
+    "Slow connection or busy server. Still trying…": "Povezava je počasna ali pa je strežnik zaseden. Poskusi se nadaljujejo…",
+    "Try another model or download host, or update the app.": "Poskusite z drugim modelom ali strežnikom za prenos ali pa posodobite aplikacijo.",
+    "The download failed verification. Try another network or host.": "Prenesena datoteka ni prestala preverjanja. Poskusite z drugim omrežjem ali strežnikom."
   }
 }

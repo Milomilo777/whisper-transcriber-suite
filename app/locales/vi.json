@@ -2188,6 +2188,9 @@
     ],
     "Using system microphone: {name}": "Đang sử dụng micrô hệ thống: {name}",
     "Could not save the download queue. Retrying.": "Không thể lưu hàng đợi tải xuống. Đang thử lại.",
-    "This file is not complete yet. Try again later.": "Tệp này chưa hoàn chỉnh. Hãy thử lại sau."
+    "This file is not complete yet. Try again later.": "Tệp này chưa hoàn chỉnh. Hãy thử lại sau.",
+    "Slow connection or busy server. Still trying…": "Kết nối chậm hoặc máy chủ đang bận. Vẫn đang thử…",
+    "Try another model or download host, or update the app.": "Hãy thử mô hình khác hoặc máy chủ tải xuống khác, hoặc cập nhật ứng dụng.",
+    "The download failed verification. Try another network or host.": "Tệp đã tải xuống không vượt qua bước xác minh. Hãy thử mạng hoặc máy chủ khác."
   }
 }

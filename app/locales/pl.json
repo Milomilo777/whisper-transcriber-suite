@@ -2316,6 +2316,9 @@
     ],
     "Using system microphone: {name}": "Używany jest mikrofon systemowy: {name}",
     "Could not save the download queue. Retrying.": "Nie udało się zapisać kolejki pobierania. Trwa ponawianie próby.",
-    "This file is not complete yet. Try again later.": "Ten plik nie jest jeszcze kompletny. Spróbuj ponownie później."
+    "This file is not complete yet. Try again later.": "Ten plik nie jest jeszcze kompletny. Spróbuj ponownie później.",
+    "Slow connection or busy server. Still trying…": "Połączenie jest wolne lub serwer jest zajęty. Próby nadal trwają…",
+    "Try another model or download host, or update the app.": "Wypróbuj inny model lub serwer pobierania albo zaktualizuj aplikację.",
+    "The download failed verification. Try another network or host.": "Pobrany plik nie przeszedł weryfikacji. Spróbuj użyć innej sieci lub innego serwera."
   }
 }

@@ -2316,6 +2316,9 @@
     ],
     "Using system microphone: {name}": "Використовується системний мікрофон: {name}",
     "Could not save the download queue. Retrying.": "Не вдалося зберегти чергу завантажень. Триває повторна спроба.",
-    "This file is not complete yet. Try again later.": "Цей файл ще неповний. Спробуйте пізніше."
+    "This file is not complete yet. Try again later.": "Цей файл ще неповний. Спробуйте пізніше.",
+    "Slow connection or busy server. Still trying…": "Повільне з’єднання або сервер зайнятий. Спроби тривають…",
+    "Try another model or download host, or update the app.": "Спробуйте іншу модель чи інший сервер завантаження або оновіть застосунок.",
+    "The download failed verification. Try another network or host.": "Завантажений файл не пройшов перевірку. Спробуйте іншу мережу або інший сервер."
   }
 }

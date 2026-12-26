@@ -2188,6 +2188,9 @@
     ],
     "Using system microphone: {name}": "正在使用系统麦克风：{name}",
     "Could not save the download queue. Retrying.": "无法保存下载队列。正在重试。",
-    "This file is not complete yet. Try again later.": "此文件尚不完整。请稍后重试。"
+    "This file is not complete yet. Try again later.": "此文件尚不完整。请稍后重试。",
+    "Slow connection or busy server. Still trying…": "连接缓慢或服务器繁忙。仍在尝试…",
+    "Try another model or download host, or update the app.": "请尝试其他模型或下载服务器，或更新应用。",
+    "The download failed verification. Try another network or host.": "下载的文件未通过验证。请尝试其他网络或服务器。"
   }
 }

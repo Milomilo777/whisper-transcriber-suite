@@ -2316,6 +2316,9 @@
     ],
     "Using system microphone: {name}": "Používá se systémový mikrofon: {name}",
     "Could not save the download queue. Retrying.": "Frontu stahování se nepodařilo uložit. Probíhá další pokus.",
-    "This file is not complete yet. Try again later.": "Tento soubor ještě není úplný. Zkuste to znovu později."
+    "This file is not complete yet. Try again later.": "Tento soubor ještě není úplný. Zkuste to znovu později.",
+    "Slow connection or busy server. Still trying…": "Připojení je pomalé nebo je server zaneprázdněný. Pokusy pokračují…",
+    "Try another model or download host, or update the app.": "Zkuste jiný model či jiný server pro stahování nebo aplikaci aktualizujte.",
+    "The download failed verification. Try another network or host.": "Stažený soubor neprošel ověřením. Zkuste jinou síť nebo jiný server."
   }
 }

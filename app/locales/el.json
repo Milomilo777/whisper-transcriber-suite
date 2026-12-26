@@ -2252,6 +2252,9 @@
     ],
     "Using system microphone: {name}": "Χρησιμοποιείται το μικρόφωνο του συστήματος: {name}",
     "Could not save the download queue. Retrying.": "Δεν ήταν δυνατή η αποθήκευση της ουράς λήψεων. Γίνεται νέα προσπάθεια.",
-    "This file is not complete yet. Try again later.": "Αυτό το αρχείο δεν είναι ακόμη πλήρες. Δοκιμάστε ξανά αργότερα."
+    "This file is not complete yet. Try again later.": "Αυτό το αρχείο δεν είναι ακόμη πλήρες. Δοκιμάστε ξανά αργότερα.",
+    "Slow connection or busy server. Still trying…": "Η σύνδεση είναι αργή ή ο διακομιστής είναι απασχολημένος. Η προσπάθεια συνεχίζεται…",
+    "Try another model or download host, or update the app.": "Δοκιμάστε άλλο μοντέλο ή διακομιστή λήψης ή ενημερώστε την εφαρμογή.",
+    "The download failed verification. Try another network or host.": "Το αρχείο που κατεβάσατε δεν πέρασε τον έλεγχο. Δοκιμάστε άλλο δίκτυο ή διακομιστή."
   }
 }

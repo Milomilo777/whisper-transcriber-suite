@@ -2252,6 +2252,9 @@
     ],
     "Using system microphone: {name}": "S’està utilitzant el micròfon del sistema: {name}",
     "Could not save the download queue. Retrying.": "No s’ha pogut desar la cua de baixades. S’està tornant a provar.",
-    "This file is not complete yet. Try again later.": "Aquest fitxer encara no està complet. Torneu-ho a provar més tard."
+    "This file is not complete yet. Try again later.": "Aquest fitxer encara no està complet. Torneu-ho a provar més tard.",
+    "Slow connection or busy server. Still trying…": "La connexió és lenta o el servidor està ocupat. Ho continuem intentant…",
+    "Try another model or download host, or update the app.": "Proveu un altre model o servidor de descàrrega, o actualitzeu l’aplicació.",
+    "The download failed verification. Try another network or host.": "El fitxer baixat no ha superat la verificació. Proveu una altra xarxa o un altre servidor."
   }
 }

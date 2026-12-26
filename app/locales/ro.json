@@ -2316,6 +2316,9 @@
     ],
     "Using system microphone: {name}": "Se folosește microfonul sistemului: {name}",
     "Could not save the download queue. Retrying.": "Coada de descărcări nu a putut fi salvată. Se încearcă din nou.",
-    "This file is not complete yet. Try again later.": "Acest fișier nu este încă complet. Încercați din nou mai târziu."
+    "This file is not complete yet. Try again later.": "Acest fișier nu este încă complet. Încercați din nou mai târziu.",
+    "Slow connection or busy server. Still trying…": "Conexiunea este lentă sau serverul este ocupat. Încercările continuă…",
+    "Try another model or download host, or update the app.": "Încercați alt model sau alt server de descărcare ori actualizați aplicația.",
+    "The download failed verification. Try another network or host.": "Fișierul descărcat nu a trecut verificarea. Încercați altă rețea sau alt server."
   }
 }

@@ -2188,6 +2188,9 @@
     ],
     "Using system microphone: {name}": "กำลังใช้ไมโครโฟนของระบบ: {name}",
     "Could not save the download queue. Retrying.": "บันทึกคิวดาวน์โหลดไม่ได้ กำลังลองอีกครั้ง",
-    "This file is not complete yet. Try again later.": "ไฟล์นี้ยังไม่สมบูรณ์ ลองอีกครั้งในภายหลัง"
+    "This file is not complete yet. Try again later.": "ไฟล์นี้ยังไม่สมบูรณ์ ลองอีกครั้งในภายหลัง",
+    "Slow connection or busy server. Still trying…": "การเชื่อมต่อช้าหรือเซิร์ฟเวอร์ไม่ว่าง กำลังพยายามต่อไป…",
+    "Try another model or download host, or update the app.": "ลองใช้โมเดลหรือเซิร์ฟเวอร์ดาวน์โหลดอื่น หรืออัปเดตแอป",
+    "The download failed verification. Try another network or host.": "ไฟล์ที่ดาวน์โหลดไม่ผ่านการตรวจสอบ ลองใช้เครือข่ายหรือเซิร์ฟเวอร์อื่น"
   }
 }

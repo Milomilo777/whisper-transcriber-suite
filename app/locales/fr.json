@@ -2252,6 +2252,9 @@
     ],
     "Using system microphone: {name}": "Microphone du système en cours d’utilisation : {name}",
     "Could not save the download queue. Retrying.": "Échec de l’enregistrement de la file de téléchargements. Nouvel essai.",
-    "This file is not complete yet. Try again later.": "Ce fichier n’est pas encore complet. Réessayez plus tard."
+    "This file is not complete yet. Try again later.": "Ce fichier n’est pas encore complet. Réessayez plus tard.",
+    "Slow connection or busy server. Still trying…": "La connexion est lente ou le serveur est occupé. Les tentatives se poursuivent…",
+    "Try another model or download host, or update the app.": "Essayez un autre modèle ou un autre serveur de téléchargement, ou mettez l’application à jour.",
+    "The download failed verification. Try another network or host.": "Le fichier téléchargé n’a pas passé la vérification. Essayez un autre réseau ou serveur."
   }
 }

@@ -2252,6 +2252,9 @@
     ],
     "Using system microphone: {name}": "Ginagamit ang mikropono ng sistema: {name}",
     "Could not save the download queue. Retrying.": "Hindi na-save ang pila ng mga dina-download. Sinusubukan muli.",
-    "This file is not complete yet. Try again later.": "Hindi pa kumpleto ang file na ito. Subukan muli mamaya."
+    "This file is not complete yet. Try again later.": "Hindi pa kumpleto ang file na ito. Subukan muli mamaya.",
+    "Slow connection or busy server. Still trying…": "Mabagal ang koneksyon o abala ang server. Sinusubukan pa rin…",
+    "Try another model or download host, or update the app.": "Sumubok ng ibang modelo o download server, o i-update ang app.",
+    "The download failed verification. Try another network or host.": "Hindi pumasa sa pagsusuri ang na-download na file. Sumubok ng ibang network o server."
   }
 }
