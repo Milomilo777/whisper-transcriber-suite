@@ -1041,8 +1041,8 @@ def build_live_tab(app: Any, parent: Any) -> None:
     app.live_keep_check.pack(side="left", padx=(16, 0))
     help_icon(
         ctl,
-        _("When off, the last recording stays until Clear, a new Start or exit. "
-          "Unsaved text or missing speech may still need it for recovery."),
+        _("When this is off, the last recording stays until you press Clear or Start, or close the app. "
+          "It may stay longer to recover text or missing speech."),
     ).pack(side="left", padx=(4, 0))
     # Beside the button and wrapped: this line says when no sound arrives and what to check.
     wrap_to_width(ttk.Label(
@@ -1097,7 +1097,7 @@ def build_live_tab(app: Any, parent: Any) -> None:
 
     actions = WrapRow(parent, gap=tokens.SPACE_SM)
     app.live_accurate_btn = ttk.Button(
-        parent, text=_("Save recording and make an accurate transcript"),
+        parent, text=_("Save recording and transcribe again"),
         command=lambda: _accurate(app),
     )
     app.live_accurate_btn.grid(row=5, column=0, padx=15, pady=(0, 8))
@@ -2464,6 +2464,14 @@ def stop_live_session(app: Any) -> None:
     _expire_take(app)
     if text_safe:
         _release_all(app, discard=discard_all)
+    else:
+        for held, _ in getattr(app, "_live_held", None) or []:
+            logger.warning("Unsaved Live text and recording kept in %s", held.work_dir)
+            try:
+                held.leave_for_recovery()
+                app.log(f"Live: could not save the transcript. Kept the recording in {held.work_dir}")
+            except Exception:
+                logger.exception("Could not release the Live recovery marker")
     if session is not None:
         _protect_saved(app, session)
         # Still transcribing (a backlog at exit): a later sentence is in the
@@ -2650,7 +2658,7 @@ def _mark(app: Any) -> None:
 
 def _log_pending_marks(app: Any) -> None:
     for moment in getattr(app, "_live_pending_marks", []):
-        app.log(f"Live: no transcript line for ★ at {moment:.2f} s")
+        app.log(f"Live could not match the ★ at {moment:.2f} s to a line.")
     app._live_pending_marks = []
 
 
@@ -2951,6 +2959,12 @@ def _save_text_atomically(
         # Releasing the held sessions removes the journal and often the
         # WAV. Persist the final name as well as the staged bytes first.
         recording_recovery.sync_directory(Path(path).parent)
+        # Check the published copy, including same-size substitutions. Text
+        # streams convert newlines on Windows, rendered documents are binary.
+        expected = text if isinstance(text, bytes) else text.replace("\n", os.linesep).encode("utf-8", "replace")
+        revision = _save_revision(path)
+        if revision is None or revision[2] != viewer_exports.stamp_for_bytes(os.lstat(path), expected):
+            raise OSError("The saved Live transcript could not be verified")
         return path
     finally:
         if created:
@@ -3120,6 +3134,8 @@ def _save(app: Any) -> bool:
     except Exception as e:
         for session, reserved_path in reservations:
             session.unprotect_path(reserved_path)
+        for held, _mark in getattr(app, "_live_held", None) or []:
+            app.log(f"Live: could not save the transcript. Kept the recording in {held.work_dir}")
         show_error(app, _("Could not save the transcript"),
                    _("Writing {file} failed.", file=os.path.basename(path)), detail=str(e))
         return False

@@ -104,17 +104,18 @@ def after_transcription(app: Any, dl: Any, tr: Any, finished: bool) -> None:
     if getattr(tr, "no_speech", False):
         end_chain(app, dl, "error", error="No speech was found; no subtitled video was made.")
         return
-    if not source_unchanged(tr, getattr(dl, "saved_path", None)):
+    if not source_unchanged(tr, getattr(dl, "saved_path", None), quick=True):
         end_chain(app, dl, "error", error="The downloaded file changed; no subtitled video was made.")
         return
     srt = task_output_with_ext(tr, ".srt")
     if srt is None:
         end_chain(app, dl, "error", error="The transcription wrote no .srt file; no subtitled video was made.")
         return
-    start_burn(app, dl, srt, audio_track=getattr(tr, "audio_track", None))
+    start_burn(app, dl, srt, audio_track=getattr(tr, "audio_track", None), transcription=tr)
 
 
-def start_burn(app: Any, dl: Any, srt_path: str, *, audio_track: int | None = None) -> None:
+def start_burn(app: Any, dl: Any, srt_path: str, *, audio_track: int | None = None,
+               transcription: Any = None) -> None:
     """Burn *srt_path* into the download's file on a background thread."""
     from core._threads import safe_thread
 
@@ -143,6 +144,10 @@ def start_burn(app: Any, dl: Any, srt_path: str, *, audio_track: int | None = No
         # The row's Cancel (App.cancel_download) tree-kills task.process.
         dl.process = proc
 
+    def _verify_video() -> None:
+        if transcription is not None and not source_unchanged(transcription, media):
+            raise RuntimeError("The downloaded file changed; no subtitled video was made.")
+
     def _worker() -> None:
         nonlocal out_path
         try:
@@ -156,9 +161,13 @@ def start_burn(app: Any, dl: Any, srt_path: str, *, audio_track: int | None = No
                 except (OSError, ValueError, subprocess.SubprocessError):
                     logger.warning("Could not read the audio tracks; using the first one", exc_info=True)
                     selected = 0
+            # The file can change while the worker waits to start or probes
+            # tracks. Compare the selected bytes here, away from Tk.
+            _verify_video()
             out_path = burn_subs.burn(
                 media, srt_path, out_path,
                 audio_track=selected,
+                verify_video=_verify_video,
                 progress_cb=_progress,
                 cancel_check=lambda: bool(getattr(dl, "cancelled", False)),
                 on_process=_on_process,
@@ -250,7 +259,7 @@ def end_chain(
         app.log(for_person(_("Saved {name}", name=os.path.basename(burned or "")),
                            detail=f"✓ Subtitled video: {burned}"))
         if isinstance(burned, burn_subs.EstimatedSubtitles):
-            app.log(for_person(_("Times within split subtitles are estimates.")))
+            app.log(for_person(_("Some subtitle split times are estimates.")))
         desktop_alert.burn_done(app, burned)
     elif status == "cancelled":
         name = os.path.basename(media or "")

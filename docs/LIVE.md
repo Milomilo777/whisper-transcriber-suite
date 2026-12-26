@@ -79,12 +79,12 @@ folder. The original leaves the cache once the text is saved too. If the
 copy fails, the original stays and the status line shows where. An hour takes about 115 MB at 16 kHz or 346 MB at 48 kHz.
 With this option off, the last recording stays available after Stop, even
 after saving the text. **Clear**, a new **Start** or closing the app
-removes it when the text is safe in the journal or a saved file.
+removes it once the text is saved or deliberately discarded.
 It can retain the file for recovery, including when transcription failed
 or skipped parts. **Clear** removes text from the window. Unsaved lines
-that were cleared stay in the session folder.
+that were cleared stay in the session folder with their audio.
 
-After **Stop**, choose **Save recording and make an accurate transcript**.
+After **Stop**, choose **Save recording and transcribe again**.
 This saves the recording even with **Keep the audio** off. The Queue reads
 the whole recording with the Transcribe tab's model and the Live language.
 Open the result as usual. The original live text stays on the tab.

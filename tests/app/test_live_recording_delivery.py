@@ -157,6 +157,35 @@ def test_at_exit_it_is_copied_before_the_app_ends(session, tmp_path):
     assert threading.current_thread() is threading.main_thread() and not app.posted and len(app.lines) == 1
 
 
+@pytest.mark.parametrize("damage", [True, False])
+def test_exit_reads_the_whole_copy_off_the_ui_thread(session, tmp_path, monkeypatch, damage):
+    app = _app(tmp_path)
+    threads = []
+    opened = Path.open
+    out = tmp_path / "live-recording-20261223-101112.wav"
+
+    def observe(path, *args, **kwargs):
+        if path == out and args and args[0] == "rb":
+            threads.append(threading.current_thread())
+            if damage and len(threads) == 1:
+                stamp = path.stat()
+                with opened(path, "r+b") as f:
+                    f.seek(-2, os.SEEK_END)
+                    f.write(b"xx")
+                os.utime(path, ns=(stamp.st_atime_ns, stamp.st_mtime_ns))
+        return opened(path, *args, **kwargs)
+
+    monkeypatch.setattr(Path, "open", observe)
+    live_tab._deliver_recording(app, session, live_tab._finish_recording(session, True), now=True)
+    assert threads and threading.main_thread() not in threads
+    if damage:
+        assert Path(session.recording_path).read_bytes()[44:] == PCM
+        assert to_person(app.lines[0])[1] == "problem"
+    else:
+        assert out.read_bytes()[44:] == PCM
+        assert not Path(session.recording_path).exists()
+
+
 def test_audio_nobody_asked_for_stays_with_its_session(session, tmp_path):
     session._quiet.found = True  # too quiet to transcribe: kept because the text misses it
     app = _app(tmp_path / "out")

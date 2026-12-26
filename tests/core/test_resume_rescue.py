@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import hashlib
 import os
+import time
 import types
 
 import pytest
@@ -15,6 +16,142 @@ from tests.core.test_transcription_endpoint_bounds import (  # noqa: F401
 
 SAVED = [{"start": 0.0, "end": 4.0, "text": "before the gap"}, {"start": 40.0, "end": 50.0, "text": "after it"}]
 FOUND = {"start": 5.0, "end": 9.0, "text": "speech that was skipped"}
+
+
+@pytest.mark.parametrize("when", ["window", "cancel", "fallback", "preflight", "normal"])
+def test_pause_during_voice_preparation(endpoint_case, monkeypatch, tmp_path, when):
+    from tests.core.test_vocal_split import _worker
+
+    task = output_task(endpoint_case)
+    marker = tmp_path / "second"
+    monkeypatch.setitem(tr.config, "demucs_enabled", True)
+    monkeypatch.setattr("core.separator.cache_dir", lambda: tmp_path / "voice")
+    monkeypatch.setattr("core.separator.is_available", lambda: False)
+    _worker(monkeypatch, """
+from core import vocal_split as v
+from pathlib import Path
+def render(source, target, model, report):
+    report(0.20)
+    Path(source).with_name("second").touch()
+    raise RuntimeError("test fallback")
+v._separate = render
+sys.exit(v.main())
+""")
+    pauses, decoding = [], []
+
+    def log(message):
+        if (when in ("window", "cancel") and "20%" in message
+                or when == "fallback" and "test fallback" in message):
+            task.paused = True
+
+    def paused(value):
+        if value:
+            time.sleep(0.3)
+            pauses.append(marker.exists())
+            task.cancelled = when == "cancel"
+            task.paused = False
+
+    def prior(*args, **kwargs):
+        if when == "preflight":
+            task.paused = True
+
+    prepare = tr._prepare_transcription_audio
+
+    def prepare_unpaused(*a, **kw):
+        assert not task.paused
+        return prepare(*a, **kw)
+
+    install_model(monkeypatch, [Segment(0, 1)])
+    decode = tr.MODEL.transcribe
+
+    def transcribe(*a, **kw):
+        decoding.append(task.paused)
+        return decode(*a, **kw)
+
+    monkeypatch.setattr(tr, "set_job_paused", paused)
+    monkeypatch.setattr(tr, "_prepare_transcription_audio", prepare_unpaused)
+    monkeypatch.setattr(tr, "_apply_language_prior", prior)
+    monkeypatch.setattr(tr.MODEL, "transcribe", transcribe)
+    tr.transcribe(task, log_cb=log)
+    assert decoding == ([] if when == "cancel" else [False])
+    assert pauses == ([] if when == "normal" else [when in ("fallback", "preflight")])
+    assert marker.exists() == (when != "cancel")
+    assert bool(endpoint_case.writes) == (when != "cancel")
+
+
+def test_recording_replaced_in_preflight_pause(endpoint_case, monkeypatch):
+    task = output_task(endpoint_case)
+    install_model(monkeypatch, [Segment(0, 1)])
+    monkeypatch.setattr(tr, "_apply_language_prior", lambda *a, **kw: setattr(task, "paused", True))
+
+    def replace(paused):
+        if paused:
+            os.utime(task.file_path, (1, 1))
+            task.paused = False
+
+    monkeypatch.setattr(tr, "set_job_paused", replace)
+    monkeypatch.setattr(tr.MODEL, "transcribe", lambda *a, **kw: pytest.fail("read changed input"))
+    with pytest.raises((AudioInputChanged, RuntimeError), match="changed"):
+        tr.transcribe(task)
+
+
+@pytest.mark.parametrize("phase", ["voice", "denoise", "worker.language", "worker.segments"])
+def test_prepared_path_replaced_during_pause(endpoint_case, monkeypatch, tmp_path, phase):
+    task = output_task(endpoint_case)
+    prepared = tmp_path / "صدای‌من 音声.wav"
+    prepared.write_bytes(b"voice")
+    other = tmp_path / "other.wav"
+    other.write_bytes(b"other")
+    install_model(monkeypatch, [Segment(0, 1)])
+    monkeypatch.setitem(tr.config, "demucs_enabled", True)
+
+    def separate(*args, **kwargs):
+        task.paused = phase == "voice"
+        return str(prepared)
+
+    def denoise(path, **kwargs):
+        task.paused = phase == "denoise"
+        return path, ""
+
+    def announce(job, name, *args, **kwargs):
+        if name == phase:
+            job.paused = True
+
+    def replace(paused):
+        if paused:
+            other.replace(prepared)
+            task.paused = False
+
+    def decode(*args, **kwargs):
+        pytest.fail("decoder received a different render")
+
+    monkeypatch.setattr("core.separator.separate_vocals", separate)
+    monkeypatch.setattr(tr, "_maybe_denoise", denoise)
+    monkeypatch.setattr(tr, "_clue_phase", announce)
+    monkeypatch.setattr(tr, "set_job_paused", replace)
+    monkeypatch.setattr(tr.MODEL, "transcribe", decode)
+    if phase == "worker.segments":
+        monkeypatch.setitem(tr.config, "transcribe_backend", "whisper_cpp")
+        monkeypatch.setattr(tr, "_get_alt_backend", lambda *a, **kw: types.SimpleNamespace(transcribe_to_segments=decode))
+    with pytest.raises((AudioInputChanged, RuntimeError), match="changed"):
+        tr.transcribe(task)
+    assert not other.exists() and not endpoint_case.writes
+
+
+def test_cancel_in_pause_before_resume_decode(run, monkeypatch):
+    def pause(message):
+        if "transcribing tail slice" in message:
+            run.task.paused = True
+
+    def cancel(paused):
+        if paused:
+            run.task.cancelled = True
+
+    monkeypatch.setattr(tr, "set_job_paused", cancel)
+    monkeypatch.setattr(tr.MODEL, "transcribe", lambda *a, **kw: pytest.fail("started while paused"))
+    assert tr.resume_transcription(run.task, log_cb=pause)
+    assert run.task.cancelled and not run.case.writes
+    assert cp.load_checkpoint(run.task.file_path)["segments"] == SAVED
 
 
 @pytest.fixture
@@ -61,7 +198,7 @@ def test_a_transcript_without_a_gap_is_left_alone(run, monkeypatch):
 def test_the_second_reading_hears_the_prepared_sound(run, monkeypatch, tmp_path, replaced):
     prepared = tmp_path / "prepared.wav"
     prepared.write_bytes(b"clean")
-    run.task.vocal_render = "music-parts-2:" + hashlib.sha256(b"clean").hexdigest()
+    run.task.vocal_render = "speech-clock-1:" + hashlib.sha256(b"clean").hexdigest()
     monkeypatch.setitem(tr.config, "demucs_enabled", True)
     tr._write_periodic_checkpoint(run.task, SAVED, 50.0, "en", 0.99, None)
     monkeypatch.setattr("core.separator.separate_vocals", lambda path, **kw: str(prepared)
@@ -210,7 +347,7 @@ def test_a_cancel_in_the_post_steps_of_a_resumed_run_saves_the_finished_lines(ru
 
 
 def test_a_cancel_between_the_two_sound_steps_ends_the_check(run, monkeypatch):
-    run.task.vocal_render = "music-parts-2:" + "0" * 64
+    run.task.vocal_render = "speech-clock-1:" + "0" * 64
     monkeypatch.setitem(tr.config, "demucs_enabled", True)
     tr._write_periodic_checkpoint(run.task, SAVED, 50.0, "en", 0.99, None)
 
@@ -225,14 +362,14 @@ def test_a_cancel_between_the_two_sound_steps_ends_the_check(run, monkeypatch):
     assert cp.load_checkpoint(run.task.file_path)["segments"] == SAVED
 
 
-@pytest.mark.parametrize("mode", ["raw", "match", "different", "missing", "legacy", "full_stem"])
+@pytest.mark.parametrize("mode", ["raw", "match", "different", "missing", "legacy", "selective"])
 def test_resume_uses_the_actual_full_render(run, monkeypatch, tmp_path, mode):
     monkeypatch.setitem(tr.config, "demucs_enabled", True)
     stem = tmp_path / "音声.wav"
-    stem.write_bytes(b"full" if mode in ("match", "full_stem") else b"different")
-    expected = "music-parts-2:" + hashlib.sha256(b"full").hexdigest()
-    previous = expected.replace("music-parts-2", "speech-clock-1")
-    run.task.vocal_render = {"raw": "raw", "legacy": "", "full_stem": previous}.get(mode, expected)
+    stem.write_bytes(b"full" if mode in ("match", "selective") else b"different")
+    expected = "speech-clock-1:" + hashlib.sha256(b"full").hexdigest()
+    previous = expected.replace("speech-clock-1", "music-parts-2")
+    run.task.vocal_render = {"raw": "raw", "legacy": "", "selective": previous}.get(mode, expected)
     tr._write_periodic_checkpoint(run.task, SAVED, 50.0, "en", 0.99, None)
     run.task.vocal_render = ""  # simulate a restart
     slice_audio = tr._slice_audio_from
@@ -253,7 +390,7 @@ def test_resume_uses_the_actual_full_render(run, monkeypatch, tmp_path, mode):
     elif mode == "match":
         assert done and run.seen == [("render", run.task.file_path), ("cut", str(stem))]
     else:
-        if mode == "full_stem":
+        if mode == "selective":
             assert not run.seen
         assert not done and not run.case.writes and not any(k == "cut" for k, _ in run.seen)
         assert any("before the gap" in p.read_text(encoding="utf8") for p in cp.partials_dir().rglob("*.json*"))
@@ -269,7 +406,7 @@ def test_late_probe_does_not_move_a_render_twice(run, monkeypatch, tmp_path):
     monkeypatch.setitem(tr.config, "demucs_enabled", True)
     stem = tmp_path / "voice.wav"
     stem.write_bytes(b"full")
-    run.task.vocal_render = "music-parts-2:" + hashlib.sha256(b"full").hexdigest()
+    run.task.vocal_render = "speech-clock-1:" + hashlib.sha256(b"full").hexdigest()
     tr._write_periodic_checkpoint(run.task, SAVED, 50.0, "en", 0.99, None)
     monkeypatch.setattr("core.separator.separate_vocals", lambda path, **kwargs: str(stem))
     monkeypatch.setattr(tr.media_audio, "audio_delay", lambda path: 3.0)

@@ -687,6 +687,18 @@ def test_online_layer_never_sets_telemetry_even_if_allowlisted(monkeypatch):
     assert merged["telemetry_opt_in"] is False
 
 
+@pytest.mark.parametrize("saved", [True, False, None, 0, 1, "false", [], {}])
+def test_gpu_answer_survives_restart_only_for_boolean(isolated_dirs, monkeypatch, saved):
+    _no_legacy(isolated_dirs, monkeypatch)
+    path = Path(cfg.config_path())
+    path.write_text(json.dumps({"large_model_gpu": saved}), encoding="utf-8")
+    expected = saved if type(saved) is bool else None
+    loaded = cfg.load_config(fetch_online=False)
+    assert loaded["large_model_gpu"] is expected
+    cfg.save_config(loaded)
+    assert _on_disk()["large_model_gpu"] is expected
+
+
 def test_no_stats_post_when_saved_off(isolated_dirs, monkeypatch):
     """A saved OFF, reloaded from disk, means no POST at all, even though
     stats_url still holds the built-in endpoint."""

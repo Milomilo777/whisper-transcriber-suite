@@ -19,7 +19,7 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 - Fix a spelling once and apply the same correction to matching lines in the transcript.
 - Change the speaker on just one line without renaming that speaker everywhere.
 - Copy all marked lines with their times, even when a search hides some of them.
-- **Read this part again…** lets you try another model on up to five minutes of speech. Compare the two versions before changing the transcript.
+- **Transcribe this part again…** lets you try another model on up to five minutes of speech. Compare the two versions before changing the transcript.
 - Translate subtitles by hand beside the original. Resume your draft after moving the file and reuse unchanged lines after an edit.
 - Long subtitles split automatically when you make a subtitled video. You can also save an SRT with shorter lines or split lines in the viewer with Undo.
 - Include the whole soundtrack in a shareable transcript page. Anyone with the file can listen offline.
@@ -31,12 +31,12 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 
 ### Changed
 
-- **Separate voices from music first** now keeps the original sound in clear passages and reports how much of the recording it cleaned.
-
 - In the Microsoft Store edition, usage statistics are now on from the start, as in the direct edition. They send job and system details and a random install id, never recordings, transcripts or file names. Switch them off with **Help → Usage statistics**; a saved "off" stays off after the update. Store edition 2.6.0 saved "off" with its other settings, so updated installs usually stay off.
 - The Microsoft Store edition also has the tab with online videos and the Download tab for them.
 
 ### Fixed
+
+- **Separate voices from music first** now pauses between processing windows in the built-in separator. Cancel stops a wait for the cache, and damaged cached audio is rebuilt before reuse.
 
 - **Separate voices from music first** (Advanced → Silence & noise) works in every direct download, on Windows, macOS and Linux. It needed the separate Demucs package, which none of them had, so it was skipped with a warning. The app now downloads a 30 MB model once and separates the voice itself; an installed Demucs is still used. Thanks to the person who reported it.
 - On a Mac, **Best video** as MP4 prefers H.264 or HEVC with AAC sound, so QuickTime Player shows the picture. Where they exist only below 720p, a sharper MP4 is taken. For the highest resolution choose a video format in the list, or MKV.
@@ -121,7 +121,7 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 - A resumed transcription shows the recognised lines in the log, like a new one.
 - A WAV file that was cut off is reported like other formats: the file says it is that long, but its sound ends here.
 - A long pause between two lines in which a few seconds of a voice were heard but not written is now named in the log, so that it can be checked by ear.
-- A line that only touches the silence beside a long pause no longer stays on screen through the pause or appears many seconds early. With word timing on, a line spoken before and after a pause of 5 seconds or more is divided there. Neighbouring lines no longer overlap.
+- Lines that touch a long silence no longer appear many seconds early or linger past their end, and neighbouring lines no longer overlap. A line splits at a pause of 5 seconds or more only when the word times match the text. Without them it may stay on screen through the pause.
 - A transcription that was cancelled and resumed is checked for skipped speech at its end, like one that ran in one go.
 - Cancelling a transcription during the check for skipped speech and resuming it no longer writes the lines found at the end twice.
 - On Windows, a question such as the one about unsaved edits appears at once, also while a transcription runs. It could stay invisible for seconds or longer while its window no longer answered, so the app looked frozen.

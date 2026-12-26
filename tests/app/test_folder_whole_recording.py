@@ -1,0 +1,135 @@
+"""A finished clip or an empty export cannot stand in for a full recording."""
+import json
+
+import pytest
+
+from app.services.folder_scan import scan
+from core.history import HistoryDB
+from core.writers.json_writer import write
+
+
+def finish(db, source, *outputs, options=None):
+    row = db.insert_transcription(str(source), run_options=options)
+    assert db.finish_transcription(row, "finished", [str(p) for p in outputs])
+
+
+@pytest.mark.parametrize("bounds", [{"clip_start": 3.0}, {"clip_end": 1.0}])
+@pytest.mark.parametrize("template", ["{base}.{ext}", "exports/{base}-fa.{ext}"])
+def test_clip_does_not_return_through_json_fallback(tmp_path, bounds, template):
+    source = tmp_path / "گفت‌وگو.wav"
+    source.touch()
+    out = tmp_path / template.format(base=source.stem, ext="json")
+    out.parent.mkdir(exist_ok=True)
+    out.write_text(write([{"start": 3, "end": 4, "text": "نمی‌خواهم"}]), encoding="utf-8")
+    config = {"output_filename_template": template}
+    with HistoryDB(tmp_path / "history.db") as db:
+        finish(db, source, out, options=bounds)
+    with HistoryDB(tmp_path / "history.db") as db:
+        result = scan([str(tmp_path)], history=db, config=config)
+        assert result.selected() == [str(source)]
+        assert not result.history_failed
+        full = tmp_path / "مکمل.txt"
+        full.write_text("نمی‌خواهم", encoding="utf-8")
+        finish(db, source, full, options={"clip_start": 0.0})
+        assert scan([str(tmp_path)], history=db, config=config).done == {str(source)}
+
+
+def test_clip_txt_and_reused_output_name(tmp_path):
+    source, out = tmp_path / "中文.wav", tmp_path / "中文.txt"
+    source.touch()
+    out.write_text("听见了", encoding="utf-8")
+    with HistoryDB(tmp_path / "history.db") as db:
+        finish(db, source, out)
+        assert scan([str(tmp_path)], history=db).done == {str(source)}
+        finish(db, source, out, options={"clip_end": 1.0})
+        assert scan([str(tmp_path)], history=db).selected() == [str(source)]
+        finish(db, source, out)
+        assert scan([str(tmp_path)], history=db).done == {str(source)}
+
+
+@pytest.mark.parametrize(("suffix", "body"), [
+    (".txt", ""), (".txt", "\ufeff   \r\n"), (".srt", ""), (".json", "[]"),
+    (".json", '{"segments":[]}'), (".json", '{"segments":[{"text":"  "}]}'),
+    (".json", '[{"start":0,"end":1,"text":"  "}]'), (".json", "["),
+    (".chapters.json", '[{"start":0,"end":1,"title":"المقدمة"}]'),
+])
+def test_empty_or_auxiliary_output_does_not_count(tmp_path, suffix, body):
+    source, out = tmp_path / "صوت.wav", tmp_path / ("صوت" + suffix)
+    source.touch()
+    out.write_text(body, encoding="utf-8")
+    without = scan([str(tmp_path)])
+    with HistoryDB(tmp_path / "history.db") as db:
+        finish(db, source, out)
+        assert scan([str(tmp_path)], history=db).selected() == [str(source)]
+        assert without.selected() == [str(source)]
+        out.write_text(write([{"start": 0, "end": 1, "text": "كلمات"}])
+                       if suffix.endswith(".json") else "1\n00:00:00,000 --> 00:00:01,000\nكلمات\n",
+                       encoding="utf-8")
+        assert scan([str(tmp_path)], history=db).done == {str(source)}
+
+
+@pytest.mark.parametrize("wrapper", [True, False])
+def test_blank_json_needs_at_least_one_spoken_cue(tmp_path, wrapper):
+    source, out = tmp_path / "bài.wav", tmp_path / "bài.json"
+    source.touch()
+    cues = [{"start": 0, "end": 1, "text": "  "}]
+    for expected in ([str(source)], []):
+        out.write_text(json.dumps({"segments": cues} if wrapper else cues), encoding="utf-8")
+        assert scan([str(tmp_path)]).selected() == expected
+        cues.append({"start": 2, "end": 3, "text": "bài học"})
+
+
+def test_unknown_history_or_another_sources_clip_cannot_hide_recording(tmp_path):
+    source = tmp_path / "ไทย.wav"
+    other = tmp_path / "ไทย.mp3"
+    source.touch()
+    other.touch()
+    out = source.with_suffix(".json")
+    out.write_text(write([{"start": 0, "end": 1, "text": "ทดสอบ"}]), encoding="utf-8")
+    with HistoryDB(tmp_path / "history.db") as db:
+        finish(db, source, out, options={"clip_end": 1.0})
+        assert not scan([str(tmp_path)], history=db).done
+    failed = scan([str(tmp_path)], history=db)
+    assert failed.history_failed and not failed.done
+
+
+@pytest.mark.parametrize(("suffix", "body"), [
+    (".vtt", "WEBVTT\n"), (".srt", "1\n00:00:00,000 --> 00:00:02,000\n\n"),
+    (".tsv", "start\tend\ttext\n"), (".wav", "other"),
+])
+def test_header_or_nontranscript_alone_is_not_speech(tmp_path, suffix, body):
+    source = tmp_path / "中文.wav"
+    source.touch()
+    out = tmp_path / ("output" + suffix)
+    out.write_text(body, encoding="utf-8")
+    with HistoryDB(tmp_path / "history.db") as db:
+        finish(db, source, out)
+        assert not scan([str(tmp_path)], history=db).done
+
+
+@pytest.mark.parametrize("fmt", ["ass", "lrc", "md", "otr", "elan"])
+def test_header_only_writer_needs_evidence_of_speech(tmp_path, fmt):
+    from core.writers import extension_for, get_writer
+
+    source = tmp_path / "工房.wav"
+    source.touch()
+    out = source.with_suffix("." + extension_for(fmt))
+    writer = get_writer(fmt)
+    with HistoryDB(tmp_path / "history.db") as db:
+        out.write_text(writer([], str(source)), encoding="utf-8")
+        finish(db, source, out)
+        assert not scan([str(tmp_path)], history=db).done
+        out.write_text(writer([{"text": "文字", "start": 0, "end": 2}], str(source)), encoding="utf-8")
+        row = db.insert_transcription(str(source))
+        assert db.finish_transcription(row, "finished", [str(out)], word_count=1)
+        assert scan([str(tmp_path)], history=db).done == {str(source)}
+
+
+def test_unicode_space_is_not_transcribed_speech(tmp_path):
+    source = tmp_path / "คำพูด.wav"
+    source.touch()
+    out = source.with_suffix(".txt")
+    out.write_text("\u3000\u00a0", encoding="utf-8")
+    with HistoryDB(tmp_path / "history.db") as db:
+        finish(db, source, out)
+        assert not scan([str(tmp_path)], history=db).done

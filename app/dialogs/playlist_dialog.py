@@ -65,7 +65,7 @@ class PlaylistDialog(tk.Toplevel):
         search.pack(side="left", fill="x", expand=True, padx=6)
         ttk.Button(top, text=_("Select all"), command=self.select_all).pack(side="left")
         ttk.Button(top, text=_("Clear selection"), command=self.clear).pack(side="left")
-        ttk.Label(line(1), text=_("Up to {shown} videos shown. Choose up to {limit} at a time.",
+        ttk.Label(line(1), text=_("The list shows up to {shown} videos. Choose up to {limit} at a time.",
                                   shown=MAX_SHOWN, limit=MAX_SELECTED)).pack(side="left")
         table = ttk.Frame(body)
         table.grid(row=2, column=0, sticky="nsew")
@@ -96,7 +96,7 @@ class PlaylistDialog(tk.Toplevel):
         ttk.Label(options, textvariable=self.space).pack(side="left", padx=6)
         ttk.Checkbutton(line(5), text=_("Auto-transcribe after download"), variable=self.auto).pack(side="left")
         self.captions = tk.BooleanVar(self, False)
-        ttk.Checkbutton(line(6), text=_("Use the video’s own subtitles when available (skip the download)"),
+        ttk.Checkbutton(line(6), text=_("Use the creator’s subtitles when available and skip the recording download"),
                         variable=self.captions).pack(side="left")
         actions = line(7)
         ttk.Label(actions, textvariable=self.count).pack(side="left")

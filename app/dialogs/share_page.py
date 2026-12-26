@@ -74,8 +74,8 @@ def privacy_note(media_path: str | None, embedded: bool = False) -> str:
     )
     if media_path and embedded:
         audio = _(
-            "The page contains the recording itself. Anyone who gets it can hear "
-            "the whole recording, including parts outside the transcript."
+            "The page includes the whole recording. "
+            "Anyone with the page can hear even the parts missing from the transcript."
         )
     elif media_path:
         audio = _(
@@ -124,7 +124,7 @@ def ask_options(
     if media_path:
         # A partial transcript can end hours before the recording. Wait for
         # an independent duration before opting anyone into sending sound.
-        tick = ttk.Checkbutton(body, text=_("Put the sound into the page"), state="disabled",
+        tick = ttk.Checkbutton(body, text=_("Include sound in the page"), state="disabled",
                                variable=embedded, command=describe)
         tick.pack(anchor="w", pady=(8, 0))
         size = 0
@@ -141,12 +141,12 @@ def ask_options(
             )
             size = page_audio.estimate_bytes(max(seconds, page_audio.duration(segments)), markup)
 
-        def show_size() -> None:
+        def show_size(*, initial: bool = False) -> None:
             if probe.is_alive():
                 dialog.after(30, show_size)
                 return
             if size:
-                tick.configure(text=_("Put the sound into the page (about {size} MB)",
+                tick.configure(text=_("Include sound in the page (about {size} MB)",
                                       size=f"{max(0.1, size / 1_000_000):.1f}"))
             if size > page_audio.MAX_BYTES:
                 limit = ttk.Label(body, text=_("Pages with sound can be up to 200 MB."),
@@ -154,12 +154,14 @@ def ask_options(
                 limit.pack(anchor="w", after=tick)
             else:
                 tick.state(["!disabled"])
-                embedded.set(known and 0 < size <= page_audio.DEFAULT_BYTES)
-                describe()
+                # Once the dialog is shown, only the user may opt into sending
+                # the recording, even if the estimate arrives during a click.
+                if initial:
+                    embedded.set(known and 0 < size <= page_audio.DEFAULT_BYTES)
+                    describe()
 
         probe = threading.Thread(target=estimate, args=(media_path,), daemon=True)
         probe.start()
-        dialog.after_idle(show_size)
     describe()
     note.pack(anchor="w", pady=(6, 10))
     ttk.Checkbutton(
@@ -179,6 +181,8 @@ def ask_options(
     )
     dialog.protocol("WM_DELETE_WINDOW", lambda: pick(None))
     dialog.bind("<Escape>", lambda _e: pick(None))
+    if media_path:
+        show_size(initial=True)
     place_over(dialog, master)
     dialog.update_idletasks()
     try:
@@ -200,7 +204,7 @@ def _save_with_sound(master: tk.Misc, save: Callable[..., str]) -> bool:
     window.transient(master)  # type: ignore[arg-type]
     frame = ttk.Frame(window, padding=16)
     frame.pack(fill="both", expand=True)
-    label = ttk.Label(frame, text=_("Preparing the sound…"), wraplength=px(360))
+    label = ttk.Label(frame, text=_("Preparing audio…"), wraplength=px(360))
     label.pack(anchor="w")
     bar = ttk.Progressbar(frame, length=px(360), mode="indeterminate")
     bar.pack(fill="x", pady=10)
@@ -244,7 +248,7 @@ def _save_with_sound(master: tk.Misc, save: Callable[..., str]) -> bool:
         else:
             bar.stop()
             bar.pack_forget()
-            label.configure(text=_("Could not include the recording. You can save just the text."))
+            label.configure(text=_("Could not include the recording. You can save the page without sound."))
             fallback.pack(side="left", pady=(12, 0))
 
     def without_sound() -> None:

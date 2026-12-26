@@ -216,8 +216,9 @@ def test_cancel_during_burn(tmp_path, media, monkeypatch, sync_threads):
     srt.write_text("x", encoding="utf-8")
     seen = {}
 
-    def fake_burn(v, s, o, *, progress_cb, cancel_check, on_process, placeholder=None, audio_track=None):
+    def fake_burn(v, s, o, *, progress_cb, cancel_check, on_process, verify_video, placeholder=None, audio_track=None):
         assert audio_track is None
+        verify_video()
         on_process("proc")
         seen["registered"] = dl.process
         progress_cb(30.0)

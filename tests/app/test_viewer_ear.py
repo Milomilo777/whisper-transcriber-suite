@@ -499,7 +499,7 @@ def test_device_decoder_and_stopped_player_have_distinct_advice(viewer):
     viewer._sound = Mock(state="Error", length=0)
     viewer.vlc_player = viewer._sound
     viewer._vlc_note = tk.Label(viewer)
-    for error, text in [("device", "Check the sound output and press Play again."),
+    for error, text in [("device", "Check your sound output, then press Play."),
                         ("decode", "Could not play this recording."),
                         ("worker", "The player stopped. Press Play to try again.")]:
         viewer._sound.child.error = error

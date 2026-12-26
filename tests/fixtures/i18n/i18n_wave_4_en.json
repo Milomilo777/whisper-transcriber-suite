@@ -3544,34 +3544,38 @@
   ],
   [
    ".!frame4.!frame2.!frame4.!button",
-   "Do next"
+   "Continue model download"
   ],
   [
    ".!frame4.!frame2.!frame4.!button2",
-   "Open transcript"
+   "Do next"
   ],
   [
    ".!frame4.!frame2.!frame4.!button3",
-   "Open output folder"
+   "Open transcript"
   ],
   [
    ".!frame4.!frame2.!frame4.!button4",
-   "Pause"
+   "Open output folder"
   ],
   [
    ".!frame4.!frame2.!frame4.!button5",
-   "Resume"
+   "Pause"
   ],
   [
    ".!frame4.!frame2.!frame4.!button6",
-   "Cancel"
+   "Resume"
   ],
   [
    ".!frame4.!frame2.!frame4.!button7",
-   "Re-run"
+   "Cancel"
   ],
   [
    ".!frame4.!frame2.!frame4.!button8",
+   "Re-run"
+  ],
+  [
+   ".!frame4.!frame2.!frame4.!button9",
    "Remove"
   ],
   [
@@ -5160,7 +5164,7 @@
   ],
   [
    ".!frame7.!button",
-   "Save recording and make an accurate transcript"
+   "Save recording and transcribe again"
   ],
   [
    ".!frame7.!labelframe.!wraprow.!frame.!combobox:current",
@@ -5192,7 +5196,7 @@
   ],
   [
    "help",
-   "When off, the last recording stays until Clear, a new Start or exit. Unsaved text or missing speech may still need it for recovery."
+   "When this is off, the last recording stays until you press Clear or Start, or close the app. It may stay longer to recover text or missing speech."
   ],
   [
    "help",
@@ -6148,7 +6152,7 @@
   ],
   [
    ".!frame7.!button",
-   "Save recording and make an accurate transcript"
+   "Save recording and transcribe again"
   ],
   [
    ".!frame7.!labelframe.!wraprow.!frame.!combobox:current",

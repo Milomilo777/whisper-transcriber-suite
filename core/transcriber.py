@@ -1617,10 +1617,19 @@ def _vocal_input(task: Any, log_cb: Callable[[str], None] | None) -> str:
     import hashlib
 
     from . import separator
+    from .vocal_split import wait_for_resume
 
     source = _audio_input(task)
     task.vocal_render = "raw"
-    prepared = separator.separate_vocals(source, enabled=True, log=log_cb)
+
+    _wait_for_preparation(task)
+    if task.cancelled:
+        return source
+    token = wait_for_resume.set(lambda: _wait_for_preparation(task))
+    try:
+        prepared = separator.separate_vocals(source, enabled=True, log=log_cb)
+    finally:
+        wait_for_resume.reset(token)
     if prepared == source or task.cancelled:
         return source
     digest = hashlib.sha256()
@@ -1631,7 +1640,7 @@ def _vocal_input(task: Any, log_cb: Callable[[str], None] | None) -> str:
                     return source
                 digest.update(block)
     except OSError as error:
-        log(f"WARN: Could not read the separated voice ({error.strerror}). Using the recording.", log_cb)
+        log(f"WARN: Could not read the separated voice ({error.strerror}). Using the original recording.", log_cb)
         return source
     task.vocal_render = f"{separator.RENDER_REVISION}:{digest.hexdigest()}"
     return prepared
@@ -2028,9 +2037,7 @@ def _check_processed_source(task: TranscriptionTask, before: os.stat_result | No
         try:
             task._check_post_audio()
         except OSError as error:
-            digest = getattr(task, "repair_digest", "")
-            if not digest or media_audio.recording_digest(Path(_audio_input(task))) != digest:
-                raise RuntimeError("The repaired audio changed. Repair the recording again.") from error
+            raise RuntimeError("The repaired audio changed. Repair the recording again.") from error
     selected = getattr(task, "source_identity", None)
     has_selection = isinstance(selected, tuple) and len(selected) == 3
     if before is None and not has_selection:
@@ -2056,10 +2063,10 @@ def _prepare_task_input(task: TranscriptionTask, stack: ExitStack) -> bool:
     token = media_audio.job_cancelled.set(lambda: task.cancelled)
     stack.callback(media_audio.job_cancelled.reset, token)
 
-    def ready() -> bool:
+    def ready(observed: Callable[[], None] | None = None) -> bool:
         # Optional post-processing reopens this file, even when the decoder
         # itself reads a temporary denoised or clipped copy.
-        task._check_post_audio = audio_input_guard(_audio_input(task), require_stamp=True)
+        task._check_post_audio = observed or audio_input_guard(_audio_input(task), require_stamp=True)
         stack.callback(setattr, task, "_check_post_audio", None)
         return not task.cancelled
 
@@ -2071,15 +2078,22 @@ def _prepare_task_input(task: TranscriptionTask, stack: ExitStack) -> bool:
             raise FileNotFoundError("The repaired audio copy is missing.")
         task._telemetry_input_origin = "repaired"
         _checkpoint.retain_repair(path, stack)
+        # Pin the observation before sampling. Otherwise a rewrite between
+        # the stamp and the first read could become the trusted input.
+        check_repair = audio_input_guard(str(path), require_stamp=True)
         current = media_audio.repair_identity(path)
         selected = getattr(task, "repair_identity", None)
         digest = getattr(task, "repair_digest", "")
         if selected and media_audio.recording_changed(path, selected, current, digest):
             raise _RepairChanged("The repaired audio changed. Repair the recording again.")
+        try:
+            check_repair()
+        except OSError as error:
+            raise _RepairChanged("The repaired audio changed. Repair the recording again.") from error
         task.repair_identity = current
         task._prepared_audio = str(path)
         stack.callback(setattr, task, "_prepared_audio", None)
-        return ready()
+        return ready(check_repair)
     ordinal = getattr(task, "audio_track", None)
     if ordinal is None:
         if not task._audio_delay:
@@ -3705,7 +3719,7 @@ def _run_post_pipeline(
             if count is not None:
                 speaker_count = count
         except Exception:
-            log("WARN: Live speaker labels were not applied.", log_cb)
+            log("WARN: Could not add speaker labels from Live.", log_cb)
         if marks := getattr(task, "live_marks", None):
             try:
                 from .live_sidecar import apply_marks
@@ -4818,7 +4832,7 @@ def transcribe(
         task.vocal_render = ""
         if config.get("demucs_enabled", False):
             audio_path = _vocal_input(task, log_cb)
-            if _stopped_early(task, log_cb):
+            if _stopped_early(task, log_cb, audio_path):
                 return
         _note_input_origin(task, _audio_input(task), audio_path, "vocals")
 
@@ -4904,7 +4918,7 @@ def transcribe(
             transient=bool(_clip_slice_path),
             log_cb=log_cb,
         )
-        if _stopped_early(task, log_cb, _clip_slice_path, _denoise_tmp):
+        if _stopped_early(task, log_cb, audio_path, _clip_slice_path, _denoise_tmp):
             return
         _note_input_origin(task, _before_denoise, audio_path, "denoised")
 
@@ -4925,16 +4939,23 @@ def transcribe(
         meter.start()
         _clue_phase(task, "worker.language")
         try:
+            check_decode_input = audio_input_guard(audio_path, require_stamp=True)
+            _wait_while_paused(task, meter)
+            if task.cancelled:
+                raise _language_prior.PreflightCancelled()
             _check_processed_source(task, source_before_processing)
             # audio_path already represents the clip/denoised input. Cap the
             # span on the source timeline so no sample can run past the clip.
-            check_decode_input = audio_input_guard(audio_path, require_stamp=True)
+            check_decode_input()
             prior = _apply_language_prior(
                 task, base_model, audio_path, _meter_end - _clip_start_s,
                 runtime_cfg, transcribe_kwargs, log_cb, backend_name=backend_name,
             )
-            if prior is not None:
-                check_decode_input()
+            _wait_while_paused(task, meter)
+            if task.cancelled:
+                raise _language_prior.PreflightCancelled()
+            _check_processed_source(task, source_before_processing)
+            check_decode_input()
             # faster-whisper runs the VAD inside transcribe(), before it
             # returns the lazy iterator, so the window scope covers it.
             with _vad_window.windowed_vad(_vad_window_seconds()):
@@ -5279,7 +5300,7 @@ def _transcribe_via_alt_backend(
     task.vocal_render = ""
     if config.get("demucs_enabled", False):
         audio_path = _vocal_input(task, log_cb)
-        if _stopped_early(task, log_cb):
+        if _stopped_early(task, log_cb, audio_path):
             return
     _note_input_origin(task, _audio_input(task), audio_path, "vocals")
 
@@ -5357,7 +5378,7 @@ def _transcribe_via_alt_backend(
         transient=bool(slice_to_clean),
         log_cb=log_cb,
     )
-    if _stopped_early(task, log_cb, slice_to_clean, denoise_to_clean):
+    if _stopped_early(task, log_cb, transcribe_path, slice_to_clean, denoise_to_clean):
         return
     _note_input_origin(task, before_denoise, transcribe_path, "denoised")
     _remember_audio_end(task, transcribe_path, offset=clip_start_s if is_clipped else 0.0)
@@ -5383,7 +5404,6 @@ def _transcribe_via_alt_backend(
     # time left, only the final average. The clock stops while the engine
     # reports the task paused (it polls ``paused`` in its wait loop).
     meter = _speed_meter.SpeedMeter(duration)
-    meter.start()
     task.speed_live = False
 
     def _paused_for_backend() -> bool:
@@ -5393,6 +5413,10 @@ def _transcribe_via_alt_backend(
         meter.resume()
         return False
 
+    _clue_phase(task, "worker.segments")
+    if _stopped_early(task, log_cb, transcribe_path, slice_to_clean, denoise_to_clean):
+        return
+    meter.start()
     # Check before entering the backend's accounting scope. A cached
     # engine can still carry the preceding job's completed duration.
     try:
@@ -5402,7 +5426,6 @@ def _transcribe_via_alt_backend(
             if temporary:
                 _remove_quietly(temporary)
         raise
-    _clue_phase(task, "worker.segments")
     try:
         try:
             segments_data, lang_info = backend.transcribe_to_segments(
@@ -5652,9 +5675,22 @@ def _maybe_denoise(
     return out, (out if transient else "")
 
 
-def _stopped_early(task: TranscriptionTask, log_cb: Callable[[str], None] | None, *temp_files: str | None) -> bool:
+def _wait_for_preparation(task: TranscriptionTask) -> None:
+    """The speed clock has not started while preparing the sound."""
+    while _task_paused(task):
+        time.sleep(0.2)
+
+
+def _stopped_early(task: TranscriptionTask, log_cb: Callable[[str], None] | None,
+                   prepared: str, *temp_files: str | None) -> bool:
     """Whether Cancel came while the audio was prepared. An optional step that a cancel stops
     gives back the original audio, so its result does not tell."""
+    if task.paused:
+        # A cache path can be replaced while the original recording stays unchanged.
+        check_prepared = audio_input_guard(prepared, require_stamp=True)
+        _wait_for_preparation(task)
+        if not task.cancelled:
+            check_prepared()
     if not task.cancelled:
         return False
     for path in filter(None, temp_files):
@@ -6142,13 +6178,13 @@ def resume_transcription(
             elif isinstance(saved, str) and saved.startswith(separator.RENDER_REVISION + ":"):
                 _clue_phase(task, "worker.prepare")
                 full_audio = _vocal_input(task, log_cb)
-                if _stopped_early(task, log_cb):
+                if _stopped_early(task, log_cb, full_audio):
                     return True
             if not task.vocal_render or saved != task.vocal_render:
-                reason = "the same voice separation is unavailable for the saved part"
+                reason = "the app could not separate voices the same way as before"
                 if not (selected or offered):
                     _keep_checkpoint_aside(task, reason, log_cb)
-                log(f"WARN: Resume: {reason}. The saved text was kept.", log_cb)
+                log(f"WARN: Could not resume because {reason}. Your saved text was kept.", log_cb)
                 return False
         if observed_source is None:
             _note_run_identity(task)
@@ -6317,7 +6353,7 @@ def resume_transcription(
             transient=True,
             log_cb=log_cb,
         )
-        if _stopped_early(task, log_cb, slice_path, denoise_tmp):
+        if _stopped_early(task, log_cb, transcribe_slice, slice_path, denoise_tmp):
             return True
         _note_input_origin(task, slice_path, transcribe_slice, "denoised")
 
@@ -6373,6 +6409,11 @@ def resume_transcription(
 
             _clue_phase(task, "worker.language")
             check_decode_input = audio_input_guard(transcribe_slice, require_stamp=True)
+            _wait_while_paused(task, meter)
+            if task.cancelled:
+                return True  # the saved checkpoint is still the entire prefix
+            _check_processed_source(task, observed_source)
+            check_decode_input()
             with _vad_window.windowed_vad(_vad_window_seconds()):
                 new_segments_iter, info = runner.transcribe(
                     transcribe_slice, **transcribe_kwargs

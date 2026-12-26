@@ -358,16 +358,22 @@ def tk_states(root: Any, mp: pytest.MonkeyPatch, tmp_path: Path) -> States:
     adv.destroy()
 
     # --- model download
-    mp.setattr(md.ModelDownloadDialog, "_start_worker", lambda self: None)
-    mp.setattr(md, "time", SimpleNamespace(time=lambda: 1000.0))
+    # Keep the real per-attempt state, including the recent transfer rates.
+    mp.setattr(_threads, "safe_thread", lambda target, *, name: None)
+    clock = iter(range(1000, 1010))
+    mp.setattr(md, "time", SimpleNamespace(time=lambda: 1000.0, monotonic=lambda: next(clock)))
 
     def download() -> Any:
         return md.ModelDownloadDialog(root)
 
     dl = download()
     states["download_open"] = _texts(dl)
-    dl._apply_progress({"percent": 10, "total": 3 * 1024 ** 3, "downloaded": 1024 ** 3,
-                        "speed": 2 * 1024 ** 2, "remaining": 75})
+    for i in range(5):
+        dl._apply_progress({"percent": 10, "total": 3 * 1024 ** 3,
+                            "downloaded": 1024 ** 3 - (4 - i) * 2 * 1024 ** 2,
+                            "speed": 2 * 1024 ** 2, "remaining": 75})
+        if i == 0:
+            states["download_estimating"] = _texts(dl)
     states["download_progress"] = _texts(dl)
     dl._apply_progress({"total": 2048})
     dl.cancel()

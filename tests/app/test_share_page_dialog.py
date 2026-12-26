@@ -105,7 +105,7 @@ def _act(root, button_text: str | None, *, untick_footer: bool = False, linked: 
         dialog = dialogs[0]
         if linked:
             tick = next(w for w in _widgets(dialog) if isinstance(w, ttk.Checkbutton)
-                        and "Put the sound" in str(w.cget("text")))
+                        and "Include sound" in str(w.cget("text")))
             if tick.instate(["selected"]):
                 tick.invoke()
         if seen is not None:
@@ -212,10 +212,10 @@ def test_size_controls_the_default_and_the_limit(tk_root, seconds, ticked, disab
         dialog = tk_root.winfo_children()[0]
         try:
             tick = next(w for w in _widgets(dialog) if isinstance(w, ttk.Checkbutton)
-                        and "Put the sound" in str(w.cget("text")))
+                        and "Include sound" in str(w.cget("text")))
             note = " ".join(str(w.cget("text")) for w in _widgets(dialog) if isinstance(w, ttk.Label))
             seen.extend(["MB" in str(tick.cget("text")), tick.instate(["selected"]),
-                         tick.instate(["disabled"]), "recording itself" in note])
+                         tick.instate(["disabled"]), "whole recording" in note])
         finally:
             dialog.destroy()
 
@@ -223,6 +223,51 @@ def test_size_controls_the_default_and_the_limit(tk_root, seconds, ticked, disab
     # The last transcript cue can be hours before the end of the recording.
     sp.ask_options(tk_root, media_path="講座.wav", segments=[dict(SEGS[0], end=120)])
     assert seen == [True, ticked, disabled, ticked]
+
+
+@pytest.mark.parametrize("choice", ["pending", "linked", "embedded", "cancel"])
+def test_late_duration_never_selects_sound_for_the_user(tk_root, monkeypatch, choice):
+    from tkinter import ttk
+
+    pending = True
+    monkeypatch.setattr(sp.page_audio, "recording_seconds", lambda path: 6)
+    monkeypatch.setattr(sp, "threading", SimpleNamespace(Thread=lambda target, args, **kw:
+                        SimpleNamespace(start=lambda: target(*args), is_alive=lambda: pending)))
+    seen = []
+
+    def inspect():
+        nonlocal pending
+        dialog = tk_root.winfo_children()[0]
+        buttons = {str(w.cget("text")): w for w in _widgets(dialog) if isinstance(w, ttk.Button)}
+        tick = next(w for w in _widgets(dialog) if isinstance(w, ttk.Checkbutton))
+        if pending:
+            seen.append(tick.instate(["disabled", "!selected"]))
+            if choice in ("pending", "cancel"):
+                buttons["Save…" if choice == "pending" else "Cancel"].invoke()
+                return
+            pending = False
+            tk_root.after(50, inspect)
+            return
+        if tick.instate(["disabled"]):
+            tk_root.after(20, inspect)
+            return
+        seen.append(tick.instate(["!selected"]))
+        if choice == "embedded":
+            tick.invoke()
+        expected = sp.privacy_note("talk.wav", choice == "embedded")
+        seen.append(any(str(w.cget("text")) == expected for w in _widgets(dialog) if isinstance(w, ttk.Label)))
+        buttons["Save and open in browser"].invoke()
+
+    tk_root.after(20, inspect)
+    timeout = tk_root.after(3000, lambda: tk_root.winfo_children()[0].destroy())
+    result = sp.ask_options(tk_root, media_path="talk.wav", segments=SEGS)
+    tk_root.after_cancel(timeout)
+    if choice in ("pending", "cancel"):
+        assert seen == [True]
+        assert result == ((sp.ACTION_SAVE, True, False) if choice == "pending" else None)
+    else:
+        assert seen == [True, True, True]
+        assert result == (sp.ACTION_SAVE_OPEN, True, choice == "embedded")
 
 
 def test_embedded_cancel_reaches_worker_without_waiting_on_tk(tk_root, tmp_path, monkeypatch):

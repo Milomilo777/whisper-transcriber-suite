@@ -6,7 +6,7 @@ import threading
 import tkinter as tk
 from queue import Empty, SimpleQueue
 from tkinter import ttk
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, Callable
 
 from app import rtl_layout
 from app.domain.speed_text import duration_text
@@ -91,7 +91,7 @@ class FolderDialog(tk.Toplevel):
     def show_result(self, result: ScanResult) -> None:
         self.result = result
         if result.nested:
-            self.subfolders.configure(text=_("Include subfolders ({count})", count=len(result.nested)))
+            self.subfolders.configure(text=_("Include recordings in subfolders ({count})", count=len(result.nested)))
             self.subfolders.grid()
         if result.done:
             self.skip_done.grid()
@@ -113,11 +113,11 @@ class FolderDialog(tk.Toplevel):
         if not skip and available > MAX_FILES:
             warnings.append(_("Only the first {count} recordings will be added.", count=MAX_FILES))
         elif result.capped:
-            warnings.append(_("Scan limit reached. Choose smaller folders to see all files."))
+            warnings.append(_("The scan stopped early. Choose smaller folders to see all files."))
         if result.history_failed:
             warnings.append(_("Could not check History."))
         if result.unavailable:
-            warnings.append(_("Links and online-only files are skipped."))
+            warnings.append(_("Links inside the folder and online-only files are skipped."))
         self.warning.configure(text="\n".join(warnings))
         skipped = (done if skip else []) + result.unavailable
         if self._list_after is not None:
@@ -199,7 +199,8 @@ class FolderDialog(tk.Toplevel):
 
 
 def add_folder(app: Any, folders: list[str], *, dropped: bool = False,
-               files: list[str] | None = None, choices: BatchChoices | None = None) -> None:
+               files: list[str] | None = None, choices: BatchChoices | None = None,
+               current: Callable[[], bool] = lambda: True) -> None:
     """Scan on a worker. A plain dropped folder needs no new decision."""
     if app._closing or not folders:
         return
@@ -258,9 +259,16 @@ def add_folder(app: Any, folders: list[str], *, dropped: bool = False,
             return
         simple = not (result.done or result.nested or result.capped or result.history_failed or result.unavailable)
         submitted = choices._replace(template=config["output_filename_template"]) if choices else None
-        if window is None and simple and config.get("transcribe_backend") == app.app_config.get("transcribe_backend"):
-            app._bulk_enqueue(result.files, folder=True, choices=submitted)
-            return
+        if window is None and config.get("transcribe_backend") == app.app_config.get("transcribe_backend"):
+            if len(result.files) == 1 and not result.capped:
+                from app.app import _pick_dropped_file
+
+                if current():
+                    _pick_dropped_file(app, result.files[0])
+                return
+            if simple:
+                app._bulk_enqueue(result.files, folder=True, choices=submitted)
+                return
         review = window or FolderDialog(app, stop)
         review.choices = submitted
         review.show_result(result)

@@ -80,11 +80,11 @@ def test_partial_summary_counts_only_known_jobs_without_a_finish_time():
     known = [job(str(i)) for i in range(5)]
     unknown = [job("نام‌شخص", None), job("ไทย", model="base")]
     line = summary(known + unknown, rates, 1, now)
-    assert "5 of 7" in line and "about" in line.lower() and "ready" not in line
+    assert "5 of 7" in line and "about" in line.lower() and "ready" not in line.lower()
     assert not summary(known + unknown * 2, rates, 1, now)
     assert not summary(known[:2] + unknown, rates, 1, now)
     assert not summary(known + [job("paused", status="paused")], rates, 1, now)
-    assert "ready" in summary(known, rates, 1, now)
+    assert "Ready around" in summary(known, rates, 1, now)
 
 
 def test_no_parallel_finish_time_for_ranges_or_cached_aliases(tmp_path):

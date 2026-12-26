@@ -28,7 +28,7 @@ def run(viewer: Any, language: str | None, *, export: bool = False) -> None:
         if not path.lower().endswith(".srt"):
             path += ".srt"
         if os.path.basename(path).casefold() == (os.path.basename(stem) + ".srt").casefold():
-            show_error(viewer, _("Save failed"), _("Choose a different name from the transcript’s subtitle file."))
+            show_error(viewer, _("Save failed"), _("Choose a new file name to keep the original subtitles."))
             return
     original = viewer.segments
     if not any(str(row.get("text") or "").strip() for row in original):
@@ -57,7 +57,7 @@ def run(viewer: Any, language: str | None, *, export: bool = False) -> None:
                        detail=os.path.basename(path))
             return
         if error or result is None:
-            show_error(parent, _("Split long subtitles"), _("Could not split subtitles."), detail=str(error))
+            show_error(parent, _("Split long subtitles"), _("Could not split the subtitles. Check the text and times."), detail=str(error))
             return
         if export:
             message = _("Saved {name}", name=os.path.basename(path))
@@ -69,7 +69,7 @@ def run(viewer: Any, language: str | None, *, export: bool = False) -> None:
             viewer._apply_edit(rows, _("Split long subtitles"))
             message = _("Subtitles updated. Use Undo to restore the previous lines.")
         if result.estimated:
-            message += "\n" + _("Times within split subtitles are estimates.")
+            message += "\n" + _("Some subtitle split times are estimates.")
         if result.skipped:
             message += "\n" + ngettext("Left {n} subtitle unchanged.", "Left {n} subtitles unchanged.",
                                        result.skipped)

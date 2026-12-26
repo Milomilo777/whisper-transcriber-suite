@@ -1408,39 +1408,38 @@ loses words, so the option stays off by default and its help says so.
 
 **Consequences:** The setting keeps its name, `demucs_enabled`. The Microsoft Store edition keeps the option hidden.
 
-### 2026-12-26 — Keep clear passages in mixed recordings
+### Whole-recording separation
 
-Make the decision on the same mono samples used for transcription. In each second, compare the power
-of the recording minus the voice with the power of the voice. Sum both powers over a centred five-second
-window. Enter above −3 dB and leave below −6 dB. A voice more than 35 dB below the median can also
-qualify a music-only passage. Fill one-second holes and discard runs shorter than three seconds.
+Use the complete voice track when separation succeeds. The built-in worker waits for the parent
+between model windows so Pause can hold the next window and Cancel can end a paused job.
+Check the cached WAV against its saved SHA-256 before reuse. Rebuild missing or mismatched entries.
+Keep the full-track revision `speech-clock-1` so matching checkpoints can resume. Reject checkpoints
+from the experimental passage-based renderer.
 
-The ratio alone mistook pauses in Persian speech for music. Require a residual within 3 dB of the
-median voice level or louder to start, allowing brief dips within an established passage. Check the
-spread of 50 ms residual levels to reject steady noise. The five-second average must reach 1.65 dB
-to start and 1.2 dB to continue. Keep clearly exposed speech even when the surrounding music is loud.
-These are heuristics. Sustained tones, changes in recording level and rapidly varying noise can fool them.
+### Why the option stays manual and off by default
 
-Fade over 250 ms on the clear side of a boundary. Complementary raised-cosine weights retain the
-common speech level without boosting the music-only sections. No selected seconds means use the
-input path. Otherwise cache the result under `music-parts-2`. A full-stem checkpoint from the previous
-revision cannot resume into this render. Temporary PCM and per-second measurements stay on disk.
-Allow about 460 MB per hour at peak for the built-in stem, working samples and output together.
+We tested two ways of using the measured difference between the original and the voice track.
+The first mixed separated passages back into the original. The second used the complete separated
+track if any passage met the same thresholds for at least three seconds, and otherwise kept the
+original. Neither rule ships.
 
-**Mono benchmark.** Same speech and music as above, through the 16 kHz mono benchmark resampler
-and both model channels. Compare normalized word edits with the same recognizer on clean speech,
-using English small and Persian large-v3-turbo on CPU. Percentages below average the tracks equally.
-The results above describe the earlier stereo reader.
+Mean word error rates below give each recording equal weight. A single listener wrote the references
+before recognition. We used faster-whisper small on CPU with int8, a specified language, beam size 1,
+temperature 0, voice activity detection and no previous-text conditioning. The score counts word
+insertions, deletions and substitutions after normalization. Names and number formats can affect it.
 
-| Recording | English full | English selective | Persian full | Persian selective |
+| Recordings | Original | Whole separation | Passage mix | Whole-track decision |
 |---|---:|---:|---:|---:|
-| Clean, 100 s | 1.35% | 0% | 16.37% | 0% |
-| Music 6 dB louder, three tracks | 11.81% | 11.81% | 25.34% | 25.34% |
-| Music 12 dB louder, three tracks | 23.92% | 23.92% | 40.74% | 40.74% |
-| Mixed, three tracks | 10.74% | 9.14% | 27.61% | 19.19% |
+| Six Voice of America broadcasts, 737 reference words | 8.01% | 7.26% | 9.45% | 5.62% retrospective |
+| Eight new recordings, 471 reference words | 5.92% | 7.27% | Not run | 7.42% |
 
-The mixed examples contain 40 s of clean speech, 40 s under music 12 dB louder, 15 s of music alone
-and 40 s of clean speech. Untouched scores were 20.37% and 23.74%. All six examples selected the
-middle 55 seconds. The first English track had six more word edits than full separation. Simulated
-fan, hall reverberation and phone-band noise at 6 dB speech-to-noise ratio all kept the original samples.
-These tests measure consistency with the recognizer. No human transcript was used for scoring.
+The passage mix lost to both complete inputs on the first holdout. Those six results suggested the
+whole-track decision, so its retrospective score does not count toward acceptance.
+
+The second holdout had six new Voice of America excerpts and two LibriVox readings across English,
+Spanish, French, Portuguese and German. All four recordings without music stayed unchanged.
+The rule selected two of the four music beds. On the Portuguese broadcast it raised errors from
+3 to 6 in 25 words. On the French broadcast it missed a bed where separation saved one word.
+Across all eight, the decision lost to whole separation by 0.15 percentage points and to the
+original by 1.50 points. The limits were zero and one point respectively. Whole separation itself
+also lost to the original on this set. These small samples do not establish a general benefit.
