@@ -410,3 +410,42 @@ def test_a_correction_stores_the_text_and_never_its_shape(viewer, monkeypatch) -
     assert dialog.result == PERSIAN[1] + " پایان"
     on_disk = json.loads(open(viewer.json_path, encoding="utf-8").read())
     assert [cue["text"] for cue in on_disk] == PERSIAN == [cue["text"] for cue in viewer.segments]
+
+
+@pytest.mark.parametrize("speech", ["امروز می‌روم خانه " * 12, "هذا كلام عربي طويل " * 12, "پ" * 150])
+def test_clock_and_speech_fit_one_display_line_per_shaped_row(root, speech):
+    from app.widgets.read_along import DraftBox
+
+    reader = DraftBox(root)
+    reader.pack(fill="both", expand=True)
+    root.update()
+    clock = "00:00:02  "
+    reader.sync(SimpleNamespace(draft_cues=[(2, 8, speech)]))
+    for width in (420, 275, 525):
+        root.geometry(f"{width}x300")
+        root.update()
+        deadline = time.monotonic() + 5
+        while reader.reflowing and time.monotonic() < deadline:
+            time.sleep(.01)
+            root.update()
+        box = reader.text
+        assert not reader.reflowing
+        assert box.shaped.text == clock + speech + "\n"
+        for i, row in enumerate(box.get("1.0", "end-1c").splitlines(), 1):
+            # A second wrap by Tk would move the opening words below later words.
+            assert box.index(f"{i}.end - 1 chars display linestart") == f"{i}.0", row
+        box.shaped.select(len(clock), len(clock) + 9)
+        assert box.shaped.selected_text() == speech[:9]
+
+
+def test_cached_speech_reflows_only_the_row_with_a_clock(root):
+    speech = "گفتگو با دوستان " * 14
+    box, rows = _box(root, speech)
+    first = box.get("1.0", "1.end")
+    box.add_text("\n00:00:02  ", "\n00:00:02  ", "clock")
+    start = box.index("end-1c")
+    box.add_text(speech, speech, "body", rtl=True)
+    root.update()
+    assert len(box.get(start, start + " lineend")) < len(first)
+    assert box.get("1.0", "1.end") == first
+    assert rows.text == speech + "\n00:00:02  " + speech
