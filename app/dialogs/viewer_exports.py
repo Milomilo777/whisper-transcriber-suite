@@ -428,6 +428,8 @@ def write_atomically(
         if create_only and os.name != "nt":
             try:
                 os.link(part, path)  # publish atomically without replacing an existing name
+            except FileExistsError:
+                raise
             except OSError as error:
                 from core.server.mcp_files import _LINK_UNAVAILABLE, confined_open
 
