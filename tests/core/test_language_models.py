@@ -304,3 +304,20 @@ def test_thai_choices_preserve_the_first_model_and_restore_guard():
         cfg[lm.PREVIOUS_KEY] = _whisper_cfg(row.model)
         lm.restore_previous(cfg)
         assert cfg["whisper_model"] == mm.DEFAULT_MODEL_SLUG
+
+
+@pytest.mark.parametrize("install, ready, old, offer", [
+    (False, False, False, False), (False, True, True, False),
+    (False, True, False, True), (True, False, False, True)])
+def test_build_offer(monkeypatch, install, ready, old, offer):
+    from core import optional_deps
+
+    monkeypatch.setattr(optional_deps, "can_install", lambda: install)
+    monkeypatch.setattr(nvidia_asr, "_deps_available", lambda: ready)
+    monkeypatch.setattr(optional_deps, "outdated", lambda engine: old)
+    row = lm.LANGUAGE_MODELS["fa"]
+    assert (("offer", row) in lm.suggestions({}, "fa-IR")) == offer
+    assert lm.suggestions({}, "zh")
+    cfg = {}
+    lm.apply_language_model(cfg, row)
+    assert ("leave", row) in lm.suggestions(cfg, "fa")

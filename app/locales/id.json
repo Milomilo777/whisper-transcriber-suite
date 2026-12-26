@@ -7,6 +7,9 @@
     "status": "machine"
   },
   "messages": {
+    "whisper.cpp cannot run on this processor. Use Faster-Whisper.": "whisper.cpp tidak dapat berjalan pada prosesor ini. Gunakan Faster-Whisper.",
+    "Finding the language": "Mendeteksi bahasa",
+    "Listening for the first words": "Mendengarkan kata pertama",
     "{name}: No progress for {minutes} min. You can cancel this file.": "{name}: Tidak ada kemajuan selama {minutes} menit. Anda dapat membatalkan pemrosesan file ini.",
     "Powered by tiny-ava (Mehdi Allahyari / OncillaAI)": "Powered by tiny-ava (Mehdi Allahyari / OncillaAI)",
     "This computer cannot capture computer sound.": "Komputer ini tidak dapat merekam suara komputer.",

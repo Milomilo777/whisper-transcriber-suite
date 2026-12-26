@@ -7,6 +7,9 @@
     "status": "machine"
   },
   "messages": {
+    "whisper.cpp cannot run on this processor. Use Faster-Whisper.": "whisper.cpp na tem procesorju ne deluje. Uporabite Faster-Whisper.",
+    "Finding the language": "Prepoznavanje jezika",
+    "Listening for the first words": "Čakanje na prve besede",
     "{name}: No progress for {minutes} min. You can cancel this file.": "{name}: Že {minutes} min ni napredka. Obdelavo te datoteke lahko prekličete.",
     "Powered by tiny-ava (Mehdi Allahyari / OncillaAI)": "Powered by tiny-ava (Mehdi Allahyari / OncillaAI)",
     "This computer cannot capture computer sound.": "Ta računalnik ne more zajeti zvoka računalnika.",

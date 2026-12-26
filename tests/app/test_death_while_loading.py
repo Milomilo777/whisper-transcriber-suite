@@ -264,3 +264,16 @@ def test_the_comparison_of_a_transcript_says_it_in_a_box(host, tmp_path, monkeyp
     host.ends = [(-9,)]
     assert not App.queue_transcript_comparison(host, media.file_path, str(tmp_path / "talk.json"), {})
     assert "Not enough memory" in told.call_args.args[2] and host.queue == []
+
+
+@pytest.mark.parametrize("engine, code, incompatible", [
+    ("whisper_cpp", code, True) for code in (-4, 132, 0xC000001D, -1073741795)
+] + [("faster_whisper", -4, False), ("whisper_cpp", -11, False)])
+def test_cpp_load_exit(host, tmp_path, engine, code, incompatible):
+    host.app_config["transcribe_backend"] = engine
+    tasks = _tasks(tmp_path, "می‌روم.wav", "語.wav")
+    host.ends = [(code,)]
+    host._enqueue_checked_batch(tasks)
+    expected = "whisper.cpp cannot run on this processor. Use Faster-Whisper." if incompatible else NOT_STARTED
+    assert tasks[0].error_reason == expected
+    assert host.said() == [(expected, "problem")]

@@ -7,6 +7,9 @@
     "status": "machine"
   },
   "messages": {
+    "whisper.cpp cannot run on this processor. Use Faster-Whisper.": "Šiame procesoriuje „whisper.cpp“ neveikia. Naudokite „Faster-Whisper“.",
+    "Finding the language": "Nustatoma kalba",
+    "Listening for the first words": "Klausomasi pirmųjų žodžių",
     "{name}: No progress for {minutes} min. You can cancel this file.": "{name}: Jau {minutes} min. nėra pažangos. Galite atšaukti šio failo apdorojimą.",
     "Powered by tiny-ava (Mehdi Allahyari / OncillaAI)": "Powered by tiny-ava (Mehdi Allahyari / OncillaAI)",
     "This computer cannot capture computer sound.": "Šis kompiuteris negali įrašyti kompiuterio garso.",

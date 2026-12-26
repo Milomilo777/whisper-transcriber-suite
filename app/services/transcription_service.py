@@ -418,6 +418,12 @@ def _end_unstarted(app: Any, task: Any) -> None:
         app._release_waiting_download(task)
 
 
+def _processor_error(task: Any, code: object) -> str:
+    if task.failed_backend == "whisper_cpp" and code in (-4, 132, 0xC000001D, -1073741795):
+        return _("whisper.cpp cannot run on this processor. Use Faster-Whisper.")
+    return ""
+
+
 def mark_load_failed(task: Any, failure: dict[str, Any]) -> None:
     """End ``task`` as failed: the worker of :attr:`TranscriptionService.load_failure` died while
     it loaded the model."""
@@ -429,7 +435,9 @@ def mark_load_failed(task: Any, failure: dict[str, Any]) -> None:
     died = event.get("event") == "worker_exit"
     _remember_failure_clue(task, worker, event=event, exit_code=event.get("return_code", 0),
                            site="parent.worker_exit" if died else "worker.model")
-    task.error_reason = _("The transcription engine or model could not start; try the file again.")
+    task.error_reason = _processor_error(task, event.get("return_code")) or _(
+        "The transcription engine or model could not start; try the file again."
+    )
     if is_memory_failure(task) or _memory_clue(event):
         task.error_reason = OUT_OF_MEMORY_NOTE
     keep_unused_resume(task)
@@ -2538,7 +2546,7 @@ class TranscriptionService:
                     logger.exception("Could not stop failed worker %s", failed.get("id", "?"))
         return True
 
-    def _note_failed_start(self, failed: dict[str, Any], *, memory: bool = False) -> bool:
+    def _note_failed_start(self, failed: dict[str, Any], code: object = None, *, memory: bool = False) -> bool:
         """A worker ended before it was ready. The second time in a row with none working,
         the waiting jobs end: dispatch would otherwise start workers for as long as one
         waits, with the same box or question each time. True when jobs were ended.
@@ -2563,14 +2571,13 @@ class TranscriptionService:
         for task in waiting:
             task.status = "error"
             task.end_time = _time.time()
-            task.error_reason = _(
-                "The transcription engine or model could not start; "
-                "try the file again."
+            task.failed_backend = str(failed.get("spawn_backend") or "")
+            task.error_reason = _processor_error(task, code) or _(
+                "The transcription engine or model could not start; try the file again."
             )
             if memory or failed.get("killed_for_memory"):
                 task.error_reason = OUT_OF_MEMORY_NOTE
                 task.failed_model = str(failed.get("model_name") or "")
-                task.failed_backend = str(failed.get("spawn_backend") or "")
             _end_unstarted(app, task)
             app.log(_failed_line(task, f"{task.file_path}: {task.error_reason}"))
         if waiting:
@@ -2767,6 +2774,13 @@ class TranscriptionService:
                 try:
                     from core.failure_clue import BASE_FIELDS, sanitise_clue
                     context = sanitise_clue(event)
+                    if "last_stage" in event and event.get("run_id") == getattr(worker["task"], "run_id", None):
+                        stage = context.get("last_stage", "")
+                        if stage == "language":
+                            from core.language_models import running_row
+                            if getattr(worker["task"], "resume", False) or running_row(worker.get("model_name") or ""):
+                                stage = "transcribe"
+                        worker["task"].opening_stage = stage
                     worker.setdefault("run_context", {}).update(
                         {k: v for k, v in context.items() if k in event and k not in BASE_FIELDS})
                 except Exception:  # noqa: BLE001
@@ -2948,7 +2962,8 @@ class TranscriptionService:
                     self._refresh_device_badge(warn=False)
                 elif event_type == "progress":
                     if worker["task"]:
-                        if self._is_stale_task_event(worker, event):
+                        if (self._is_stale_task_event(worker, event)
+                                or event.get("run_id") not in (None, getattr(worker["task"], "run_id", None))):
                             logger.warning(
                                 "Dropping stale progress event for task %r "
                                 "on worker %s (current task %r)",
@@ -3255,7 +3270,7 @@ class TranscriptionService:
                                     worker["task"].failed_backend = str(worker.get("spawn_backend") or "")
                                     _remember_failure_clue(worker["task"], worker,
                                                            event=event, site="parent.worker_exit", exit_code=code)
-                                    worker["task"].error_reason = _(
+                                    worker["task"].error_reason = _processor_error(worker["task"], code) or _(
                                         "The transcription stopped unexpectedly (exit code {code}); "
                                         "try the file again.", code=code,
                                     )
@@ -3284,7 +3299,7 @@ class TranscriptionService:
                     self._release_pending_load(worker, success=False)
                     if (own_exit and worker["task"] is None and not worker.get("loaded")
                             and worker.get("shutdown_process") is not process):
-                        self._note_failed_start(worker)  # it died while loading, with no report
+                        self._note_failed_start(worker, event.get("return_code"))
                     if own_exit and worker["task"] is None and worker in app.workers:
                         if worker.get("restart_after_exit") is process and not getattr(app, "_closing", False):
                             self._schedule_worker_restart(worker)
@@ -3819,6 +3834,7 @@ class TranscriptionService:
             t.progress = 0
             # A re-run starts a fresh speed meter; never show the last run's.
             reset_speed(t)
+            t.opening_stage = "decode"
             t.draft_cues = []
             # Nor the last attempt's history note: finish_task records
             # recovery_note on error rows too, so a stale one would label

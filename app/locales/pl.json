@@ -7,6 +7,9 @@
     "status": "machine"
   },
   "messages": {
+    "whisper.cpp cannot run on this processor. Use Faster-Whisper.": "whisper.cpp nie działa na tym procesorze. Użyj Faster-Whisper.",
+    "Finding the language": "Wykrywanie języka",
+    "Listening for the first words": "Nasłuchiwanie pierwszych słów",
     "{name}: No progress for {minutes} min. You can cancel this file.": "{name}: Brak postępu od {minutes} min. Możesz anulować przetwarzanie tego pliku.",
     "Powered by tiny-ava (Mehdi Allahyari / OncillaAI)": "Powered by tiny-ava (Mehdi Allahyari / OncillaAI)",
     "This computer cannot capture computer sound.": "Ten komputer nie może nagrywać dźwięku komputera.",

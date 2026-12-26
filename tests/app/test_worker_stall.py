@@ -233,3 +233,80 @@ def test_stop_starts_before_history_disk_io(rig):
     tick(65)
     assert stopped == [True]
     svc._stop_in_background.assert_called_once()
+
+
+def test_first_words(rig, monkeypatch):
+    from app.widgets.tabs import queue_status_cell, running_job_line
+
+    _, _, task, tick = rig
+    task.run_id = "current"
+    task.start_time = 100
+    monkeypatch.setattr(time, "time", lambda: 165)
+    for stage, label in [("other", "Preparing..."), ("decode", "Preparing audio"), ("language", "Finding the language"),
+                         ("transcribe", "Listening for the first words")]:
+        tick(5, run_id="current", last_stage=stage)
+        tick(5, run_id="old", last_stage="write")
+        tick(5, last_stage="write")
+        line = running_job_line("", [task])[1]
+        assert label in line and "1:05" in line and "می‌روم" in line
+        assert label in queue_status_cell(task)
+    task.language = "fa"
+    tick(5, run_id="current", last_stage="language")
+    assert "Finding" not in queue_status_cell(task)
+    task.draft_cues = [(0, 1, "سلام")]
+    assert "Listening" not in running_job_line("", [task])[1] + queue_status_cell(task)
+    task.draft_cues, task.progress = [], 25
+    assert "25%" in running_job_line("", [task])[1] and "25%" in queue_status_cell(task)
+
+
+def test_cpp_running_exit(rig):
+    _, worker, task, tick = rig
+    worker["spawn_backend"] = "whisper_cpp"
+    tick(5, "worker_exit", return_code=-4)
+    assert "Faster-Whisper" in task.error_reason
+
+
+def test_opening_line_rtl(rig, monkeypatch):
+    from app import i18n
+    from app.widgets.tabs import running_job_line
+
+    _, _, task, tick = rig
+    task.run_id = "current"
+    task.start_time = 100
+    monkeypatch.setattr(time, "time", lambda: 165)
+    tick(5, run_id="current", last_stage="language")
+    previous = i18n.current_language()
+    try:
+        i18n.set_language("fa")
+        stage = i18n._("Finding the language")
+        assert running_job_line("", [task])[1] == i18n.display(f"{stage} · 1:05 — می‌روم.wav")
+    finally:
+        i18n.set_language(previous)
+
+
+def test_old_progress_cannot_hide_stage(rig):
+    _, _, task, tick = rig
+    task.run_id = "current"
+    tick(5, "progress", run_id="old", percent=37)
+    assert task.progress == 0
+    tick(5, "progress", run_id="current", percent=37)
+    assert task.progress == 37
+
+
+def test_resume_language_stage(rig):
+    from app.widgets.tabs import queue_status_cell
+
+    _, _, task, tick = rig
+    task.run_id, task.resume = "current", True
+    tick(5, run_id="current", last_stage="language")
+    assert "Listening" in queue_status_cell(task)
+
+
+def test_single_language_stage(rig):
+    from app.widgets.tabs import queue_status_cell
+
+    _, worker, task, tick = rig
+    worker["model_name"] = "belle-large-v3-turbo-zh"
+    task.run_id = "current"
+    tick(5, run_id="current", last_stage="language")
+    assert "Listening" in queue_status_cell(task)

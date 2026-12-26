@@ -24,13 +24,14 @@ def _queue(agree=True):
     return app, _svc(app), task, timers, asked
 
 
-def _fail_start(app, service, timers, how):
+def _fail_start(app, service, timers, how, code=3221225477):
     service.dispatch_waiting()
     if not app.workers or app.workers[-1].get("ready"):
         return
     worker = app.workers[-1]
     event = ({"event": "startup_error", "message": "out of memory"} if how == "startup_error"
-             else {"event": "worker_exit", "return_code": 3221225477, "_pid": 999})
+             else {"event": "worker_exit", "return_code": code, "_pid": 999})
+    worker["spawn_backend"] = app.app_config.get("transcribe_backend")
     worker["process"].pid = 999
     app.worker_events.put({**event, "_token": worker["token"], "_worker_id": worker["id"]})
     service.poll()
@@ -127,3 +128,16 @@ def test_two_parallel_workers_that_die_together_leave_the_second_try(how):
     assert (task.status, other.status) == ("waiting", "waiting")
     round_()
     assert (task.status, other.status) == ("error", "error")
+
+
+@pytest.mark.parametrize("code, incompatible", [(-4, True), (-11, False)])
+def test_cpp_waiting_exit(code, incompatible):
+    app, service, task, timers, _ = _queue()
+    from core._errors import OUT_OF_MEMORY_NOTE
+    task.error_reason = OUT_OF_MEMORY_NOTE  # stale reason from a previous attempt
+    app.app_config["transcribe_backend"] = "whisper_cpp"
+    for _ in range(2):
+        _fail_start(app, service, timers, "crash while loading", code)
+    assert task.status == "error"
+    assert task.error_reason != OUT_OF_MEMORY_NOTE
+    assert ("Faster-Whisper" in task.error_reason) == incompatible

@@ -36,3 +36,17 @@ def test_ready_persian_model_and_upload_admission_agree(tmp_path, monkeypatch, m
             assert status == 202, (note, body)
             job = server.manager.get(json.loads(body)["job_id"])
             assert job.language_model_name == note["name"]
+
+
+def test_uninstallable_web_offer(monkeypatch):
+    from core import optional_deps
+    from core.backends import nvidia_asr
+    from core.server.httpd import language_model_notes
+
+    monkeypatch.setitem(transcriber.config, "transcribe_backend", "faster_whisper")
+    monkeypatch.setattr(nvidia_asr, "_deps_available", lambda: False)
+    monkeypatch.setattr(optional_deps, "can_install", lambda: False)
+    notes = language_model_notes()
+    assert "fa" not in notes and "zh" in notes
+    monkeypatch.setattr(optional_deps, "can_install", lambda: True)
+    assert "fa" in language_model_notes()

@@ -7,6 +7,9 @@
     "status": "machine"
   },
   "messages": {
+    "whisper.cpp cannot run on this processor. Use Faster-Whisper.": "whisper.cpp không chạy được trên bộ xử lý này. Hãy dùng Faster-Whisper.",
+    "Finding the language": "Đang nhận diện ngôn ngữ",
+    "Listening for the first words": "Đang nghe những từ đầu tiên",
     "{name}: No progress for {minutes} min. You can cancel this file.": "{name}: Không có tiến triển trong {minutes} phút. Bạn có thể hủy xử lý tệp này.",
     "Powered by tiny-ava (Mehdi Allahyari / OncillaAI)": "Powered by tiny-ava (Mehdi Allahyari / OncillaAI)",
     "This computer cannot capture computer sound.": "Máy tính này không thể ghi âm thanh của máy tính.",

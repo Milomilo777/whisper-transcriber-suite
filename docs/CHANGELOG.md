@@ -37,6 +37,14 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 ### Fixed
 
 - If the GPU runs out of memory during transcription, the app retries the remaining audio and can use the GPU again for later files once memory is free.
+- If whisper.cpp stops on an unsupported processor, the app suggests Faster-Whisper.
+
+- Before the first words appear, Transcribe and Queue show what the engine is doing and the elapsed time.
+
+- The Transcribe tab only offers language models whose software is available or can be installed.
+
+- The Linux installer chooses an installed Python 3.11–3.14 when the default is unsupported and explains how to install one if needed.
+
 - When the transcription engine dies while the model loads, for example for lack of memory, the app says so instead of "Cancelled", and the chosen files stay in the Queue to be run again.
 - If an installed model runs out of memory while loading, the files stay in the Queue and you can try a smaller model without downloading the same one again.
 - When there is too little memory to start FFprobe, FFmpeg or a new thread, the Queue explains how to free memory and offers a smaller model when available.

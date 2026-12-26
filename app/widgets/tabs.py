@@ -489,6 +489,21 @@ def queue_result_task(selected: list[Any]) -> Any | None:
     return None
 
 
+def _opening_stage(task: object) -> str:
+    if getattr(task, "draft_cues", None):
+        return ""
+    stage = getattr(task, "opening_stage", "")
+    if stage == "other":  # Includes model loading.
+        return _("Preparing...")
+    if stage in ("decode", "vad"):
+        return _("Preparing audio…")
+    if stage == "language" and not getattr(task, "language", None):
+        return _("Finding the language")
+    if stage in ("language", "transcribe"):
+        return _("Listening for the first words")
+    return ""
+
+
 def queue_status_cell(task: object) -> str:
     """The Queue row's one status cell: "▶ 35% · 2 min left", "⏸ paused · 35%", "✓ finished".
     Status, progress and speed were three columns to read together. No Tk."""
@@ -503,7 +518,7 @@ def queue_status_cell(task: object) -> str:
         percent = 0
     if status == "running":
         if percent <= 0:
-            return status_label("transcribing")
+            return _opening_stage(task) or status_label("transcribing")
         eta = getattr(task, "live_eta_s", None)
         left = time_left_text(eta) if isinstance(eta, (int, float)) and math.isfinite(eta) and eta > 0 else ""
         return with_mark(STATUS_ICON["running"].strip(), display(f"{percent}%" + (" · " + left if left else "")))
@@ -974,6 +989,11 @@ def running_job_line(box_text: str, queue: "list[Any]") -> "tuple[Any, str]":
     percent = int(getattr(job, "progress", 0) or 0)
     if job.status == "paused" or getattr(job, "paused", False):
         return job, _("Paused: {name} — {percent}%", name=name, percent=percent)
+    if percent == 0 and (stage := _opening_stage(job)):
+        import time
+        started = getattr(job, "start_time", None)
+        clock = f" · {clock_length(int(time.time() - started))}" if started else ""
+        return job, display(f"{stage}{clock} — {name}")
     eta = getattr(job, "live_eta_s", None)
     if eta is None or not math.isfinite(eta) or eta <= 0:
         return job, _("Transcribing {name} — {percent}%", name=name, percent=percent)
