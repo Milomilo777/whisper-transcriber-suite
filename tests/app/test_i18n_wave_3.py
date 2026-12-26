@@ -193,6 +193,14 @@ def _patch_viewer_world(mp: pytest.MonkeyPatch, log: _Log, pending: list[Callabl
         return real_help_icon(parent, text, **kw)
 
     mp.setattr(tv, "help_icon", help_icon)
+    # The compact Save button now shows its shortcut in a tooltip.
+    real_bind_tooltip = tv.bind_tooltip
+
+    def bind_tooltip(widget: tk.Widget, text: Any, **kw: Any) -> None:
+        log.add("tooltip", text() if callable(text) else text)
+        real_bind_tooltip(widget, text, **kw)
+
+    mp.setattr(tv, "bind_tooltip", bind_tooltip)
     import core._threads
     mp.setattr(core._threads, "safe_thread",
                lambda target, args=(), **_k: pending.append(lambda: target(*args)))
@@ -518,7 +526,8 @@ def _capture_load_and_open(root: Any, tmp: Path, log: _Log, states: States) -> N
     for name, payload in (("dict", {"token": "x"}), ("numbers", [1, 2, 3])):
         viewer: Any = tv.TranscriptViewer(root, _write_json(tmp / name, payload))
         viewer.withdraw()
-        log.rows = [r for r in log.rows if not r[0].startswith("help_icon")]
+        # The viewer states already cover these hints. Keep the load errors here.
+        log.rows = [r for r in log.rows if not r[0].startswith(("help_icon", "tooltip"))]
         rows += log.take()
         _close(viewer)
     tv.open_viewer(root, None)
@@ -606,7 +615,7 @@ def _expected_viewer_for_platform(expected: States) -> States:
         rows: Rows = []
         for path, text in expected[state]:
             if text in viewer_edits and (
-                text != "Open folder" or path.endswith(".!frame.!frame.!button")
+                text != "Open folder" or ".!menubutton.!menu#" in path
             ):
                 counts[text] += 1
                 rows.append([path, viewer_edits[text]])
