@@ -30,21 +30,33 @@ def _mark_path(identity: tuple[int, int, int], owner: str, path: str) -> Path:
     return user_data_dir() / "live-marks" / (key + ".json")
 
 
-def save_marks(identity: tuple[int, int, int], owner: str, path: str, marks: list[float]) -> None:
-    from .convert import _remove_staging, _stage_output_chunks
+def _publish(target: Path, payload: bytes) -> None:
+    """An attempt has one immutable receipt. A matching name proves no ownership."""
+    from .convert import _copied_output_matches, _retire_unchanged, _stage_output_chunks
+    from .paths import publish_new_file
 
+    target.parent.mkdir(parents=True, exist_ok=True)
+    staged = Path(_stage_output_chunks(str(target), [payload]))
+    stamp = staged.lstat()
+    if (not stat.S_ISREG(stamp.st_mode) or stamp.st_size != len(payload)
+            or not _copied_output_matches(str(staged), stamp, hashlib.sha256(payload).digest())):
+        raise OSError("Live metadata changed during staging")
+    try:
+        publish_new_file(staged, target)
+    except BaseException as error:
+        _retire_unchanged(str(staged), stamp)
+        if not isinstance(error, FileExistsError):
+            raise
+        logger.warning("Kept existing Live metadata at %s", target)
+
+
+def save_marks(identity: tuple[int, int, int], owner: str, path: str, marks: list[float]) -> None:
     try:
         target = _mark_path(identity, owner, path)
         payload = json.dumps(marks, allow_nan=False).encode("ascii")
         if len(payload) > _LIMIT or not owner:
             raise ValueError("Cannot store Live marks")
-        target.parent.mkdir(parents=True, exist_ok=True)
-        staged = _stage_output_chunks(str(target), [payload])
-        try:
-            os.replace(staged, target)
-        except BaseException:
-            _remove_staging(staged)
-            raise
+        _publish(target, payload)
     except Exception:
         logger.warning("Could not preserve %d Live marks for recovery", len(marks))
 
@@ -94,21 +106,13 @@ def save_async(info: os.stat_result, labels: tuple[str, str], tracks: list[list[
 
 
 def save(info: os.stat_result, labels: tuple[str, str], tracks: list[list[tuple[float, float]]]) -> None:
-    from .convert import _remove_staging, _stage_output_chunks
-
     key = _key(info)
     target = _path(key)
     payload = json.dumps(dict(version=1, key=key, labels=labels, tracks=tracks),
                          separators=(",", ":"), allow_nan=False).encode()
     if len(payload) > _LIMIT or not info.st_ino:
         raise ValueError("Cannot store Live labels")
-    target.parent.mkdir(parents=True, exist_ok=True)
-    staged = _stage_output_chunks(str(target), [payload])
-    try:
-        os.replace(staged, target)
-    except BaseException:
-        _remove_staging(staged)
-        raise
+    _publish(target, payload)
 
 
 class _Speech:

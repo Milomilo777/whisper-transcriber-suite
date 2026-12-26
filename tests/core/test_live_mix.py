@@ -30,6 +30,58 @@ def pair(tmp_path, monkeypatch):
     return paths, clocks
 
 
+@pytest.mark.parametrize("kind", ["marks", "labels"])
+@pytest.mark.parametrize("foreign", [True, False])
+def test_live_metadata_never_clobbers_an_arrival(tmp_path, monkeypatch, kind, foreign, caplog):
+    from core import convert
+
+    paths, _ = pair(tmp_path, monkeypatch)
+    info = Path(paths[0]).stat()
+    args = ((info.st_ino, info.st_size, info.st_mtime_ns), "attempt", paths[0])
+    target = (live_sidecar._mark_path(*args) if kind == "marks"
+              else live_sidecar._path(live_sidecar._key(info)))
+    stage = convert._stage_output_chunks
+    original = '{"name":"صدای‌من العربية 中文 ไทย Việt English"}'.encode()
+
+    def racing_stage(*a, **kw):
+        staged = stage(*a, **kw)
+        if foreign:
+            target.write_bytes(original)
+        return staged
+
+    monkeypatch.setattr(convert, "_stage_output_chunks", racing_stage)
+    if kind == "marks":
+        live_sidecar.save_marks(*args, [.7])
+    else:
+        live_sidecar.save(info, ("Me", "Computer"), [[], []])
+    assert list(target.parent.iterdir()) == [target]
+    if foreign:
+        assert target.read_bytes() == original and caplog.records
+    elif kind == "marks":
+        assert live_sidecar.load_marks(*args) == [.7]
+    else:
+        assert live_sidecar.load(info) is not None
+
+
+def test_changed_live_staging_is_neither_published_nor_removed(tmp_path, monkeypatch):
+    from core import convert
+    paths, _ = pair(tmp_path, monkeypatch)
+    args = ((1, 2, 3), "attempt", paths[0])
+    stage = convert._stage_output_chunks
+    changed = []
+
+    def swap(*a, **kw):
+        staged = Path(stage(*a, **kw))
+        staged.write_bytes(b"[1.7]")
+        changed.append(staged)
+        return str(staged)
+
+    monkeypatch.setattr(convert, "_stage_output_chunks", swap)
+    live_sidecar.save_marks(*args, [.7])
+    assert not live_sidecar._mark_path(*args).exists()
+    assert changed[0].read_bytes() == b"[1.7]"
+
+
 def test_offset_gap_and_no_overwrite(tmp_path, monkeypatch):
     paths, clocks = pair(tmp_path, monkeypatch)
     before = [Path(p).read_bytes() for p in paths + clocks]
