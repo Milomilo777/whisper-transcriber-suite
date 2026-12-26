@@ -85,7 +85,7 @@
     "speaker_labels": true,
     "speaker_detection": "Offline for recordings, Auto or 2 to 10 speakers. Rename labels manually.",
     "subtitles": ["SRT", "WebVTT", "ASS"],
-    "youtube": "Online download via yt-dlp, one video per link, then local transcription",
+    "youtube": "Online download via yt-dlp and local transcription. A video link selects one video. A playlist or channel link lets you choose up to 200 from the first 500 shown.",
     "whisper_speech_languages": 100,
     "persian_best_quality": "Nemotron ASR Persian on supported Windows or source installs. Below 8 GB RAM, Quick start keeps Whisper.",
     "models_trained_for_one_language": [

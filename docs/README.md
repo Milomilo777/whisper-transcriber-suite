@@ -26,6 +26,9 @@ A short reading order for new contributors, then every document in this folder b
 
 ## Per-feature
 
+- [Queue and folders](../README.md#can-it-transcribe-a-whole-folder-automatically) — add subfolders, skip completed files and reorder waiting jobs
+- [Transcript viewer and shareable page](../README.md#transcript-viewer-and-shareable-page) — marked lines, speaker corrections, short subtitles and optional embedded audio
+- [Video playlists and channels](../README.md#online-videos-and-youtube) — choose videos, use the creator’s captions and resume unfinished downloads
 - [FEATURE_240_PRESETS.md](FEATURE_240_PRESETS.md) — named local transcription presets
 - [FEATURE_240_SUBTITLE_QC.md](FEATURE_240_SUBTITLE_QC.md) — advisory subtitle findings in the editor
 - [FEATURE_240_DOWNLOAD_RATE.md](FEATURE_240_DOWNLOAD_RATE.md) — supported download bandwidth limits
