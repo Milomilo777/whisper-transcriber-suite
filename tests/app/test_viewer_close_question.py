@@ -13,6 +13,7 @@ from app.dialogs import transcript_viewer as tv
 def viewer(monkeypatch):
     v = tv.TranscriptViewer.__new__(tv.TranscriptViewer)
     v.json_path = "talk.json"
+    v.segments = [{"start": 0., "end": 1., "text": "Edited cue"}]
     v._title, v.title = "Transcript", Mock()
     v._dirty, v._closing = True, False
     v._cue_drafts = set()
