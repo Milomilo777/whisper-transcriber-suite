@@ -216,6 +216,52 @@ def folder_app():
         root.destroy()
 
 
+@pytest.mark.parametrize("language", ["en", "fa"])
+def test_track_picker_shapes_media_text_and_keeps_ordinal(folder_app, monkeypatch, language):
+    from tkinter import ttk
+    from app import i18n, rtl_shaping
+    from app.dialogs.media_audio import choose_audio_track, AudioTrack
+
+    name = "clip 01 گفتگو.mkv"
+    title = "تسجيل"
+    tracks = [AudioTrack(0, "", "", 1, True), AudioTrack(1, "ar", title, 2, False)]
+
+    def select(dialog):
+        body, = dialog.winfo_children()
+        label = next(w for w in body.winfo_children() if isinstance(w, ttk.Label))
+        choice = next(w for w in body.winfo_children() if isinstance(w, ttk.Combobox))
+        assert label.cget("text") == rtl_shaping.screen(name)
+        assert rtl_shaping.screen(title) in choice.cget("values")[1]
+        choice.current(1)
+        next(w for w in body.winfo_children() if isinstance(w, ttk.Button)
+             and w.cget("style") == "Accent.TButton").invoke()
+
+    monkeypatch.setattr(folder_app, "wait_window", select)
+    previous = i18n.current_language()
+    try:
+        i18n.set_language(language)
+        assert choose_audio_track(folder_app, name, tracks) == 1
+    finally:
+        i18n.set_language(previous)
+    assert tracks[1].title == title
+
+
+def test_skipped_paths_are_shaped_for_display_only(folder_app, monkeypatch):
+    import threading
+    from app import rtl_shaping
+    from app.dialogs.add_folder import FolderDialog
+
+    dialog = FolderDialog(folder_app, threading.Event())
+    monkeypatch.setattr(dialog, "_read_lengths", lambda paths: None)
+    path = "media/تسجيل 02.wav"
+    dialog.show_result(fs.ScanResult(files=[path], done={path}))
+    iid, = dialog.skipped.get_children()
+    assert dialog.skipped.set(iid, "path") == rtl_shaping.screen(path)
+    dialog.skip_done.invoke()
+    dialog.add.invoke()
+    assert folder_app.queued == [path]
+
+
 def test_multi_drop_shows_skipped_and_can_override(tmp_path, folder_app, monkeypatch):
     import threading
     from app.dialogs import add_folder as dialog

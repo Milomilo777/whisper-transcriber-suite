@@ -11,8 +11,10 @@ from threading import Event, Lock, Thread
 from tkinter import ttk
 from typing import Any
 
+from app import rtl_shaping
 from app.dpi import place_over, px
-from app.i18n import _, ngettext
+from app.i18n import _, display, ngettext, rtl_shaped
+from app.theme.bidi_display import ltr_base
 from app.widgets.notice import notify
 from app.widgets.platform import pack_dialog_buttons
 from core.media_audio import (
@@ -131,7 +133,7 @@ def choose_audio_track(master: tk.Tk, name: str, tracks: list[AudioTrack]) -> in
     dialog.resizable(False, False)
     body = ttk.Frame(dialog, padding=px(16))
     body.pack(fill="both", expand=True)
-    ttk.Label(body, text=name, wraplength=px(440)).pack(anchor="w")
+    ttk.Label(body, text=ltr_base(name), wraplength=px(440)).pack(anchor="w")
     labels = []
     for track in tracks:
         parts = [_("Track {number}", number=track.ordinal + 1)]
@@ -143,7 +145,9 @@ def choose_audio_track(master: tk.Tk, name: str, tracks: list[AudioTrack]) -> in
             parts.append(ngettext("{n} channel", "{n} channels", track.channels))
         if track.default:
             parts.append(_("Default"))
-        labels.append(" · ".join(parts))
+        # Translated parts may already be shaped, while metadata is always logical.
+        line = rtl_shaping.join(" · ", parts)
+        labels.append(display(line) if rtl_shaped() else ltr_base(line))
     choice = ttk.Combobox(body, state="readonly", values=labels, width=52)
     choice.current(default_audio_track(tracks))
     choice.pack(fill="x", pady=(px(8), px(12)))
