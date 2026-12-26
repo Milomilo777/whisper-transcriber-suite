@@ -17,6 +17,9 @@ Implemented in `core/live.py` and `core/live_dual.py` (Tk-free engines),
    chunk is only a few seconds long and detection on short audio can
    guess wrong and switch mid-session.
    The device and the speech model wait under **More options**.
+   On Linux, if the sound server cannot start recording with the default
+   setting, Live tries the system's default input and names it on the tab.
+   If you pick a microphone, Live uses only that one.
 4. **Start listening**. The first start loads the speech model, which
    takes a while; the tab says so. The button turns into **Stop**. When no
    sound arrives for some seconds, the line beside it says so.

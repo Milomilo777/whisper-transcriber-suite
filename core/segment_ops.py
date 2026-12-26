@@ -5,6 +5,8 @@ from __future__ import annotations
 import copy
 import math
 import string
+import struct
+import sys
 import unicodedata
 from collections.abc import Callable, Iterable
 from dataclasses import dataclass, field
@@ -774,37 +776,71 @@ class History:
 
     Defaults to detached copies. A copy-on-write caller may share revisions
     using an identity copier if it never mutates a committed revision.
+    An optional byte budget limits retained undo data, always allowing
+    one undo of an oversized edit if capacity permits.
     """
 
     def __init__(self, initial: list[dict], capacity: int = 200, *,
+                 max_bytes: int | None = None,
                  copy_state: Callable[[list[dict]], list[dict]] = copy.deepcopy):
         self._capacity = capacity
+        self._max_bytes = max_bytes
         self._copy_state = copy_state
-        self._undo_stack: list[tuple[list[dict], str | None]] = [(copy_state(initial), None)]
-        self._redo_stack: list[tuple[list[dict], str | None]] = []
+        self._undo_stack: list[tuple[list[dict], str | None, int]] = [(copy_state(initial), None, 0)]
+        self._redo_stack: list[tuple[list[dict], str | None, int]] = []
+
+    @staticmethod
+    def _undo_bytes(previous: list[dict], current: list[dict]) -> int:
+        """Estimate the cost of keeping the older side of this edit.
+
+        Count occupied list slots, copied rows and their common payloads.
+        Insertions and deletions can move shared rows to different indices.
+        """
+        size = len(previous) * struct.calcsize("P")
+        moved = {id(row) for row in current} if len(previous) != len(current) else set()
+        for i, row in enumerate(previous):
+            new = current[i] if i < len(current) else {}
+            if row is new or id(row) in moved:
+                continue
+            size += sys.getsizeof(row)
+            text = row.get("text")
+            if isinstance(text, str) and text is not new.get("text"):
+                size += sys.getsizeof(text)
+            words = row.get("words")
+            if isinstance(words, list) and words is not new.get("words"):
+                size += sys.getsizeof(words) + sum(map(sys.getsizeof, words))
+        return size
 
     def push(self, segments: list[dict], label: str):
         """Records a new state. Input is never mutated."""
-        self._undo_stack.append((self._copy_state(segments), label))
+        state = self._copy_state(segments)
+        stack = self._undo_stack
+        if self._max_bytes is not None:
+            # A branch replaces the cost of the discarded redo path.
+            previous, action, _ = stack[-1]
+            stack[-1] = previous, action, self._undo_bytes(previous, state)
+        stack.append((state, label, 0))
         self._redo_stack.clear()
-        if len(self._undo_stack) > self._capacity + 1:
-            self._undo_stack.pop(0)
+        if len(stack) > self._capacity + 1:
+            stack.pop(0)
+        if self._max_bytes is not None:
+            total = sum(cost for _, _, cost in stack)
+            while len(stack) > 2 and total > self._max_bytes:
+                total -= stack.pop(0)[2]
 
     def undo(self) -> list[dict]:
         """Undo the last operation and return the restored revision."""
         if not self.can_undo:
             raise SegmentOpError("Nothing to undo.")
-        state, label = self._undo_stack.pop()
-        self._redo_stack.append((state, label))
+        self._redo_stack.append(self._undo_stack.pop())
         return self._copy_state(self._undo_stack[-1][0])
 
     def redo(self) -> list[dict]:
         """Redo the last operation and return its revision."""
         if not self.can_redo:
             raise SegmentOpError("Nothing to redo.")
-        state, label = self._redo_stack.pop()
-        self._undo_stack.append((state, label))
-        return self._copy_state(state)
+        self._undo_stack.append(self._redo_stack.pop())
+        return self._copy_state(self._undo_stack[-1][0])
 
     @property
     def can_undo(self) -> bool:

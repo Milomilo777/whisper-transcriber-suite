@@ -295,7 +295,9 @@ draft, check copied lines and save a new subtitle file.
 
 #### How do I correct a transcript while listening?
 
-Keep the recording available. Click a line to go there or double-click to play. If VLC is unavailable,
+Keep the recording available. In **Reading view**, double-click a sentence to edit it. Hold **Ctrl**
+(**Command** on Mac) and double-click to play it. In the list, click a line to go there or
+double-click to play. If VLC is unavailable,
 the built-in player plays sound only. Some recordings need a temporary audio copy before playback can
 start. Allow extra time and disk space for long files.
 
@@ -332,8 +334,9 @@ distinctive words if you cannot find a passage. A search for very common words c
 
 Choose **Save shareable page** in the transcript viewer or on the **Last result** card. The file includes
 the full transcript, speaker names and chapter titles. If the recording is available, decide whether
-to tick **Include sound in the page**. The app ticks it for you when it knows the recording length
-and estimates a page size of 17 MB or less.
+to tick **Include sound in the page**. The app ticks it for you only if it knows the full recording length
+when the window opens and estimates a page size of 17 MB or less. If the estimate arrives later,
+the box stays as you left it.
 
 **Anyone with the HTML file can hear the whole soundtrack**, even if you transcribed only a short
 section or removed lines from the text. Check for private conversations before sending. The app makes

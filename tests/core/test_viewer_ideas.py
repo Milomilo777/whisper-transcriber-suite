@@ -152,3 +152,18 @@ def test_rename_aborts_if_any_matching_cue_has_a_different_word_speaker(tmp_path
     monkeypatch.setattr(tv, "ask_text", lambda *a, **k: "李")
     viewer._rename_speaker("A")
     assert viewer.segments is old and not viewer._dirty
+
+
+def test_the_viewer_budgets_changed_text_even_with_few_rows(tmp_path):
+    viewer = _viewer(tmp_path)
+    # A few unbroken paragraphs can cost more than thousands of short lines.
+    for n in range(11):
+        revision = [{**viewer.segments[0], "text": str(n) + "می‌روم " * 300000}, viewer.segments[1]]
+        assert viewer._apply_edit(revision, "Edit")
+    depth = 0
+    while viewer._edit_history.can_undo:
+        viewer._undo_edit()
+        depth += 1
+    assert 1 <= depth < 11
+    viewer._redo_edit()
+    assert viewer._edit_history.can_undo
