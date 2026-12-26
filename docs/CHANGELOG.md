@@ -37,6 +37,7 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 ### Fixed
 
 - When the transcription engine dies while the model loads, for example for lack of memory, the app says so instead of "Cancelled", and the chosen files stay in the Queue to be run again.
+- In the Linux AppImage the buttons of questions, such as Yes and No, now follow the language of the app.
 - A notice now tells you when a transcription stops progressing. Cancelling an unresponsive local worker frees the queue after about a minute.
 - **Separate voices from music first** (Advanced → Silence & noise) works in every direct download, on Windows, macOS and Linux. It needed the separate Demucs package, which none of them had, so it was skipped with a warning. The app now downloads a 30 MB model once and separates the voice itself; an installed Demucs is still used. It pauses and stops with the job, and damaged cached audio is rebuilt. Thanks to the person who reported it.
 - On a Mac, **Best video** as MP4 prefers H.264 or HEVC with AAC sound, so QuickTime Player shows the picture. Where they exist only below 720p, a sharper MP4 is taken. For the highest resolution choose a video format in the list, or MKV.

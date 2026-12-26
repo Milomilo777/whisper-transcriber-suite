@@ -50,6 +50,11 @@ a = Analysis(
 host = {line for line in (here / "host_libraries.txt").read_text(encoding="utf-8").splitlines()
         if line and not line.startswith("#")}
 a.binaries = [item for item in a.binaries if item[0] not in host]
+# Ubuntu keeps the modules of Tcl inside its library. Tcl knows that path only on Ubuntu itself; a moved one
+# looks beside the library. Without msgcat the buttons of Tk's boxes stay English.
+inside = "_tcl_data/tcl8/"
+a.datas = [("tcl8/8.6/" + item[0][len(inside):], *item[1:]) if item[0].startswith(inside) else item
+           for item in a.datas]
 pyz = PYZ(a.pure)
 exe = EXE(pyz, a.scripts, [], name="WhisperTranscriberSuite",
           exclude_binaries=True, console=True, contents_directory=".")
