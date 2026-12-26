@@ -7023,10 +7023,29 @@ class App(tk.Tk):
         _offer_saved_parts(self, selected)
         if not _model_still_ready(self, selection):
             return
-        if missing:
-            if selected:
-                App._wait_for_model(self, selected)
+        if not selected:
             return
+        if missing:
+            App._wait_for_model(self, selected)
+            return
+        App._commit_checked_batch(self, selected, selection)
+
+    def _commit_checked_batch(self, selected: list[TranscriptionTask], selection: tuple[str, str]) -> None:
+        # A restore or another addition may have landed during a picker or
+        # model load. Index only new arrivals, then check the live queue again.
+        if not _model_still_ready(self, selection):
+            return
+        if any(getattr(t, "folder_source_key", None) is not None for t in selected):
+            late = [t for t in self.queue if t.status in ("waiting", "running", "paused")
+                    and getattr(t, "folder_source_key", None) is None]
+            if late:
+                def identify() -> None:
+                    from app.services.folder_scan import source_key
+                    for row in late:
+                        row.folder_source_key = source_key(row.file_path)
+
+                self._run_input_check(identify, lambda _: App._commit_checked_batch(self, selected, selection))
+                return
         count = 0
         # A thousand paths would otherwise mean half a million same-file
         # comparisons on the event thread, each statting both files.
