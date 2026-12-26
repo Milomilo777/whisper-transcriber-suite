@@ -392,6 +392,34 @@ def test_staggered_backlog_or_real_pause(tmp_path, mode, second_delay):
     assert spans[-1][0] + spans[-1][2] / 16000 == pytest.approx(5. if second_delay is not None else 5.31, abs=.005)
 
 
+@pytest.mark.parametrize("mode", ["mic", "loopback"])
+@pytest.mark.parametrize("gap", [0., .31])
+def test_new_stall_after_catchup_cannot_redate_older_packets(tmp_path, mode, gap):
+    from core.live import SegmenterConfig
+    from core.live_dual import _Track
+
+    path = tmp_path / "録音.wav"
+    path.touch()
+    track = _Track(str(path), path.stat(), mode, SegmenterConfig())
+    packet = b"\x00\x20" * 320
+    with track.index:
+        for i in range(50):
+            track.feed(packet, 16000, (i + 1) * .02)
+        # Five caught-up bursts, then a stall spanning the 64-packet cap.
+        for burst in range(1, 6):
+            for _ in range(12):
+                track.feed(packet, 16000, 1. + burst * .24)
+        for _ in range(15):
+            track.feed(packet, 16000, 2.5 + gap)
+        track.flush()
+        track.index.seek(0)
+        spans = list(_RECORD.iter_unpack(track.index.read()))
+    assert sum(n for _, _, n, _, _ in spans) == 40000
+    for start, first, *_ in spans:
+        assert start == pytest.approx(first / 16000 + (gap if first >= 35200 else 0.), abs=.005)
+    assert track.end == pytest.approx(2.5 + gap, abs=.005)
+
+
 def test_slew_never_sums_one_source_twice(tmp_path, monkeypatch):
     paths, clocks = pair(tmp_path, monkeypatch)
     with wave.open(paths[0], "wb") as wav:
