@@ -53,6 +53,23 @@ def test_a_second_failed_start_ends_the_waiting_jobs(how):
     assert len(asked) <= 1
 
 
+def test_waiting_after_allocation_failures_gets_memory_retry():
+    from app.services.transcription_service import plan_smaller_model_retry
+    from core._errors import OUT_OF_MEMORY_NOTE
+
+    app, service, task, timers, asked = _queue()
+    for _ in range(2):
+        service.dispatch_waiting()
+        worker = app.workers[-1]
+        worker.update(model_name="large-v3", spawn_backend="faster_whisper")
+        app.worker_events.put({"event": "startup_error", "_token": worker["token"],
+                               "observed_code": "ct2_bad_alloc"})
+        service.poll()
+    service.dispatch_waiting()
+    assert not app.workers and not getattr(app, "_model_setup_scheduled", False)
+    assert task.error_reason == OUT_OF_MEMORY_NOTE and plan_smaller_model_retry(task, {})
+
+
 def test_a_worker_that_loaded_again_starts_the_count_anew():
     app, service, task, timers, _asked = _queue()
     _fail_start(app, service, timers, "startup_error")

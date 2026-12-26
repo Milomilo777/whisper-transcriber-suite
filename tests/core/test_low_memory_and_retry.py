@@ -241,6 +241,35 @@ def test_plan_smaller_model_retry_only_for_memory_failures() -> None:
     assert plan_smaller_model_retry(task, {}) is None
 
 
+@pytest.mark.parametrize("backend", ["faster_whisper", "mlx_whisper"])
+def test_retry_prefers_largest_installed_smaller_model(tmp_path, backend, monkeypatch):
+    from core.backends import availability
+    from core.hub import model_folder_for
+    from core.model_manager import catalog_resolve_entry
+
+    hub = tmp_path / "مدل‌ها 中文"
+    config = {"hub_folder": str(hub), "transcribe_backend": backend}
+    monkeypatch.setattr(availability, "KNOWN_ENGINES", availability.KNOWN_ENGINES | {"mlx_whisper"})
+    task = TranscriptionTask("clip.mp4")
+    task.status, task.error_reason = "error", OUT_OF_MEMORY_NOTE
+    task.failed_backend, task.failed_model = backend, "large-v3-turbo"
+    for slug in ("large-v3", "medium", "tiny", "base", "small"):
+        entry = catalog_resolve_entry(config, slug)
+        if backend == "mlx_whisper":
+            folder, weights = hub / "mlx-whisper" / slug, "weights.safetensors"
+        else:
+            folder, weights = model_folder_for(hub, entry["name"]), "model.bin"
+        folder.mkdir(parents=True)
+        (folder / "config.json").write_text("{}", encoding="utf-8")
+        (folder / weights).write_bytes(b"" if slug == "medium" else b"weights")
+        plan = plan_smaller_model_retry(task, config)
+        expected = "medium" if slug in ("large-v3", "medium") else slug
+        assert plan.smaller_model == expected
+        assert plan.model_name == catalog_resolve_entry(config, expected)["name"]
+    task.failed_model = "small"
+    assert plan_smaller_model_retry(task, config).smaller_model == "base"
+
+
 def test_prepare_smaller_model_retry_keeps_partial_and_quarantines_checkpoint(
     monkeypatch: pytest.MonkeyPatch, tmp_path,
 ) -> None:

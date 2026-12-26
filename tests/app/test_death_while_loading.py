@@ -126,6 +126,35 @@ def test_the_chosen_files_stay_as_failed_rows_with_the_reason(host, tmp_path, en
     host.nb.select.assert_called_with("queue")
 
 
+@pytest.mark.parametrize("detail", [
+    {"observed_code": "ct2_bad_alloc"},
+    {"exception_family": "MemoryError"},
+    {"message": "bad allocation"},
+    {"message": "std::bad_alloc"},
+    {"message": "can't start new thread"},
+    {"message": OUT_OF_MEMORY_NOTE},
+    {"message": OUT_OF_MEMORY_NOTE + " (RuntimeError: bad allocation)"},
+    {"observed_code": [], "message": "bad allocation"},
+])
+def test_load_memory_keeps_rows_without_download(host, tmp_path, detail):
+    tasks = _tasks(tmp_path, "talk.wav", "گفت‌وگو.wav")
+    host.ends = [(1, [{"event": "startup_error", "failure_site": "worker.model", **detail}])]
+    host._enqueue_checked_batch(tasks)
+    assert not host._model_setup_scheduled
+    assert host.queue == tasks and host.said() == [(OUT_OF_MEMORY_NOTE, "problem")]
+    assert all(t.error_reason == OUT_OF_MEMORY_NOTE and ts.plan_smaller_model_retry(t, host.app_config)
+               for t in tasks)
+    host.transcription_service.dispatch_waiting()
+    assert len(host.spawned) == 1
+
+
+def test_damaged_model_still_schedules_download(host, tmp_path):
+    host.ends = [(1, [{"event": "startup_error", "message": "bad allocation/model.bin is damaged",
+                       "observed_code": "model_load_failed"}])]
+    host._enqueue_checked_batch(_tasks(tmp_path, "talk.wav"))
+    assert host._model_setup_scheduled and host.queue[0].error_reason == NOT_STARTED
+
+
 def test_the_failed_rows_start_no_worker_by_themselves_and_run_again_together(host, tmp_path):
     tasks = _tasks(tmp_path, "talk.wav", "next.wav")
     host.ends = [(-9,), (-9,), (0, [{"event": "ready", "device": "cpu"}])]

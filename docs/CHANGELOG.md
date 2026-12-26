@@ -38,6 +38,9 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 
 - If the GPU runs out of memory during transcription, the app retries the remaining audio and can use the GPU again for later files once memory is free.
 - When the transcription engine dies while the model loads, for example for lack of memory, the app says so instead of "Cancelled", and the chosen files stay in the Queue to be run again.
+- If an installed model runs out of memory while loading, the files stay in the Queue and you can try a smaller model without downloading the same one again.
+- When there is too little memory to start FFprobe, FFmpeg or a new thread, the Queue explains how to free memory and offers a smaller model when available.
+- **Retry with a smaller model** now suggests the largest suitable smaller model already installed before asking you to download one.
 - In the Linux AppImage the buttons of questions, such as Yes and No, now follow the language of the app.
 - Model downloads now survive computer sleep, flag slow connections, respect server retry times and explain missing or damaged downloads. A local download can resume with room for just the remaining bytes and the safety margin.
 

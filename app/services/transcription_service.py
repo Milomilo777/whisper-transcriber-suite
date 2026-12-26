@@ -26,7 +26,7 @@ from app import desktop_alert
 from app.domain.log_line import LogLine, about_file, for_details, for_person
 from app.domain.task_outputs import is_sidecar_json, pick_transcript_json, task_transcript_json
 from core import distribution, task_settings
-from core._errors import OUT_OF_MEMORY_NOTE, kept_text_note
+from core._errors import OUT_OF_MEMORY_NOTE, START_MEMORY_MESSAGES, kept_text_note
 from core._proc import WORKER_STOP_EXIT_CODE, new_session_kwargs, python_command
 from core._proc import stop_transcription_tree as kill_process_tree
 from core.speed_meter import apply_final_speed, apply_live_speed, reset_speed
@@ -194,6 +194,11 @@ def _short_message(message: object) -> str:
     return text
 
 
+def _worker_memory_note(text: object) -> bool:
+    # The worker keeps the original OS or thread error in parentheses for diagnostics.
+    return isinstance(text, str) and (text == OUT_OF_MEMORY_NOTE or text.startswith(OUT_OF_MEMORY_NOTE + " ("))
+
+
 def failure_reason(file_path: str, message: object) -> str:
     """Why a job failed, in plain words, for the line under its Queue row.
 
@@ -203,6 +208,8 @@ def failure_reason(file_path: str, message: object) -> str:
     from core.watcher import is_media_file
 
     text = _short_message(message)
+    if _worker_memory_note(text):
+        return OUT_OF_MEMORY_NOTE
     if text in ("The selected file changed. Choose it again.", SOURCE_CHANGED,
                 "The selected recording changed. Choose it again.",
                 "The recording changed during audio preparation. Start a new transcription.",
@@ -249,15 +256,22 @@ MEMORY_FAILURE_CODES = frozenset({
 })
 
 
+def _memory_clue(clue: Mapping[str, Any]) -> bool:
+    code = clue.get("observed_code")
+    if clue.get("exception_family") == "MemoryError" or (isinstance(code, str) and code in MEMORY_FAILURE_CODES):
+        return True
+    message = clue.get("message")
+    return clue.get("event") == "startup_error" and (
+        _worker_memory_note(message) or message in START_MEMORY_MESSAGES
+    )
+
+
 def is_memory_failure(task: Any) -> bool:
     """True when ``task`` failed due to running out of memory (RAM or VRAM)."""
     if getattr(task, "status", "") != "error":
         return False
     clue = getattr(task, "failure_clue", None)
-    if isinstance(clue, Mapping) and (
-        clue.get("exception_family") == "MemoryError"
-        or clue.get("observed_code") in MEMORY_FAILURE_CODES
-    ):
+    if isinstance(clue, Mapping) and _memory_clue(clue):
         return True
     return getattr(task, "error_reason", "") == OUT_OF_MEMORY_NOTE
 
@@ -277,7 +291,7 @@ def plan_smaller_model_retry(
     """Choose a smaller model using the engine and model that actually failed."""
     from core.backends.availability import normalise_engine
     from core.hardware import smaller_model_for
-    from core.model_manager import catalog_resolve_entry
+    from core.model_manager import catalog_resolve_entry, model_downloaded
 
     backend = normalise_engine(config.get("transcribe_backend"))
     if (
@@ -288,10 +302,13 @@ def plan_smaller_model_retry(
         return None
     # Use the size of the model rather than free host RAM: a CUDA failure
     # may have exhausted VRAM while plenty of host RAM is still available.
-    smaller = smaller_model_for(
-        getattr(task, "failed_model", ""),
-        translate=getattr(task, "whisper_task", "") == "translate",
-    )
+    translating = getattr(task, "whisper_task", "") == "translate"
+    smaller = smaller_model_for(getattr(task, "failed_model", ""), translate=translating)
+    # Follow the same size and language ladder, keeping the original fallback.
+    candidate = smaller
+    while candidate and not model_downloaded(config, candidate):
+        candidate = smaller_model_for(candidate, translate=translating)
+    smaller = candidate or smaller
     entry = catalog_resolve_entry(config, smaller) if smaller else None
     if smaller is None or entry is None:
         return None
@@ -413,7 +430,7 @@ def mark_load_failed(task: Any, failure: dict[str, Any]) -> None:
     _remember_failure_clue(task, worker, event=event, exit_code=event.get("return_code", 0),
                            site="parent.worker_exit" if died else "worker.model")
     task.error_reason = _("The transcription engine or model could not start; try the file again.")
-    if is_memory_failure(task):
+    if is_memory_failure(task) or _memory_clue(event):
         task.error_reason = OUT_OF_MEMORY_NOTE
     keep_unused_resume(task)
 
@@ -2521,7 +2538,7 @@ class TranscriptionService:
                     logger.exception("Could not stop failed worker %s", failed.get("id", "?"))
         return True
 
-    def _note_failed_start(self, failed: dict[str, Any]) -> bool:
+    def _note_failed_start(self, failed: dict[str, Any], *, memory: bool = False) -> bool:
         """A worker ended before it was ready. The second time in a row with none working,
         the waiting jobs end: dispatch would otherwise start workers for as long as one
         waits, with the same box or question each time. True when jobs were ended.
@@ -2550,7 +2567,7 @@ class TranscriptionService:
                 "The transcription engine or model could not start; "
                 "try the file again."
             )
-            if failed.get("killed_for_memory"):
+            if memory or failed.get("killed_for_memory"):
                 task.error_reason = OUT_OF_MEMORY_NOTE
                 task.failed_model = str(failed.get("model_name") or "")
                 task.failed_backend = str(failed.get("spawn_backend") or "")
@@ -2808,7 +2825,10 @@ class TranscriptionService:
                 elif event_type == "startup_error":
                     self._clear_stall(worker)
                     worker["ready"] = False
-                    if worker.get("task") is not None:
+                    memory_failure = _memory_clue(event)
+                    if memory_failure and getattr(worker.get("task"), "status", "") == "running":
+                        mark_load_failed(worker["task"], {"worker": worker, "event": event})
+                    elif worker.get("task") is not None:
                         _remember_failure_clue(worker["task"], worker, event=event, site="worker.model")
                     # The box or the model setup below tells the person.
                     app.log(for_details(event.get("message", "Existing model failed to load.")))
@@ -2824,7 +2844,8 @@ class TranscriptionService:
                         for task in app.queue:
                             if task.status == "waiting" and getattr(task, "sample_model", "") == worker["sample_model"]:
                                 task.status = "error"
-                                task.error_reason = str(event.get("message") or _("Model setup failed"))
+                                task.error_reason = (OUT_OF_MEMORY_NOTE if memory_failure else
+                                                     str(event.get("message") or _("Model setup failed")))
                                 task.end_time = time.time()
                                 _end_unstarted(app, task)
                                 app.log(_failed_line(task, task.error_reason))
@@ -2843,7 +2864,12 @@ class TranscriptionService:
                     )
                     kept_healthy = self._retire_failed_worker_if_others_healthy(worker)
                     gave_up = False
-                    if engine != "faster_whisper":
+                    if memory_failure:
+                        # The load waiter keeps the chosen files. A download cannot free memory.
+                        if not kept_healthy:
+                            self._stop_workers_after_startup_error(worker)
+                            self._note_failed_start(worker, memory=True)
+                    elif engine != "faster_whisper":
                         if not kept_healthy:
                             self._stop_workers_after_startup_error(worker)
                             self._note_failed_start(worker)

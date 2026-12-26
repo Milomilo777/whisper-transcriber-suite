@@ -36,7 +36,7 @@ from .backends.faster_whisper_be import (
     BatchedInferencePipeline, WhisperModel, segment_decode_end, window_seconds)
 
 from . import _checkpoint, distribution
-from ._errors import OPEN_KEPT_TEXT
+from ._errors import OPEN_KEPT_TEXT, is_memory_os_error
 from ._errors import PublicationChanged as _PublicationChanged
 from ._errors import classify_source_change as _classify_source_change
 from . import language_prior as _language_prior
@@ -787,6 +787,8 @@ def get_duration(path: str) -> float:
     except subprocess.TimeoutExpired as e:
         raise RuntimeError(f"ffprobe timed out for {path}") from e
     except OSError as e:
+        if is_memory_os_error(e):
+            raise
         # FFprobe itself did not start; without this the message reads as if the recording were gone.
         raise RuntimeError(MEDIA_TOOL_MISSING) from e
     if r.returncode != 0 or not r.stdout.strip():
@@ -2031,6 +2033,8 @@ def _choose_default_track(task: TranscriptionTask, log_cb: Callable[[str], None]
         try:
             task.audio_track = media_audio.track_to_decode(task.file_path)
         except (OSError, ValueError, subprocess.SubprocessError) as error:
+            if is_memory_os_error(error):
+                raise
             logger.warning("Could not read the audio tracks: %s", type(error).__name__)
             log("Note: could not read the audio tracks of this file; using the first one.", log_cb)
 
@@ -4619,10 +4623,10 @@ def _read_language_window(
 
     readers = [threading.Thread(target=drain, args=(process.stdout, output), daemon=True),
                threading.Thread(target=drain, args=(process.stderr, stderr_tail, 2048), daemon=True)]
-    for reader in readers:
-        reader.start()
     end = time.monotonic() + timeout
     try:
+        for reader in readers:
+            reader.start()
         while True:
             check()
             remaining = end - time.monotonic()
@@ -4637,8 +4641,11 @@ def _read_language_window(
         if process.poll() is None:
             process.kill()
         process.wait()
-        for reader in readers:
-            reader.join()
+        for reader, stream in zip(readers, (process.stdout, process.stderr)):
+            if reader.ident is not None:
+                reader.join()
+            elif stream is not None:
+                stream.close()
     check()
     if read_errors:
         raise read_errors[0]
@@ -5878,6 +5885,8 @@ def _slice_audio_from(
         ) from e
     except (FileNotFoundError, OSError) as e:
         _remove_quietly(str(slice_path))
+        if is_memory_os_error(e):
+            raise
         raise RuntimeError(f"ffmpeg binary not available: {e}") from e
     if result.returncode != 0:
         _remove_quietly(str(slice_path))
@@ -6363,6 +6372,8 @@ def resume_transcription(
                 full_audio, tail_start, slice_dir
             )
         except RuntimeError as e:
+            if str(e) == "can't start new thread":
+                raise
             log(
                 f"WARN: Resume: could not slice source audio ({e}); "
                 "falling back to full re-run.",
