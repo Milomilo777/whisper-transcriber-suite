@@ -144,6 +144,7 @@ class SearchHit:
     score: float
     start_seconds: float = 0.0
     end_seconds: float = 0.0
+    passage: bool = False
 
 
 # ---------------------------------------------------------------- index schema
@@ -976,6 +977,7 @@ def search(
     query: str,
     *,
     limit: int = 20,
+    passages: bool = False,
     embedder: "Embedder | None" = None,
     conn: sqlite3.Connection | None = None,
 ) -> list[SearchHit]:
@@ -983,7 +985,8 @@ def search(
 
     When ``embedder`` is provided we use semantic similarity over the
     pre-computed vectors. Otherwise we fall back to FTS5 keyword
-    matching.
+    matching. With passages enabled, an empty keyword result gets a
+    second pass for ranked, partial matches across neighbouring cues.
     """
     query = (query or "").strip()
     if not query:
@@ -1006,7 +1009,8 @@ def search(
                 hits = []
             if hits:
                 return hits
-        return _fts_query(conn, query, limit)
+        exact = _fts_query(conn, query, limit)
+        return exact if exact or not passages else _passages(conn, query, limit)
     finally:
         if owns_conn:
             conn.close()
@@ -1077,6 +1081,137 @@ def _fts_query(conn: sqlite3.Connection, query: str, limit: int) -> list[SearchH
             end_seconds=_finite_seconds(r["end_seconds"], 0.0),
         ))
     return out
+
+
+# Trigram MATCH can seek directly to a substring of three or more characters.
+# Use overlapping character groups for scripts without regular word breaks.
+_UNSPACED = re.compile(
+    r"[\u0e00-\u0eff\u1000-\u109f\u1780-\u17ff\u3040-\u30ff\u3400-\u9fff"
+    r"\uf900-\ufaff\U00020000-\U000323af]"
+)
+
+
+def _question_terms(query: str) -> list[str]:
+    words = "".join(
+        ch if unicodedata.category(ch)[0] in "LMN" else " "
+        for ch in normalize_search_text(query)
+    ).split()
+    terms = {}
+    for word in words:
+        if _UNSPACED.search(word) and len(word) > 3:
+            for i in range(len(word) - 2):
+                terms[word[i:i + 3]] = None
+        else:
+            terms[word] = None
+    return list(terms)[:64]
+
+
+def _passages(conn: sqlite3.Connection, query: str, limit: int) -> list[SearchHit]:
+    """Rank windows of one to three original lines. Never concatenate files."""
+    terms = _question_terms(query)
+    if len(terms) < 2 or limit <= 0:
+        return []
+    indexed = [t for t in terms if len(t) >= 3] if _uses_trigram(conn) else []
+    postings: dict[str, list[int]] = {}
+    # Only read row IDs here. Bound work on words present on almost every line.
+    cap = 2048
+    for term in indexed:
+        postings[term] = [row[0] for row in conn.execute(
+            "SELECT rowid FROM segments_fts WHERE segments_fts MATCH ? LIMIT ?",
+            (_fts_match_query([term]), cap),
+        )]
+    if not any(postings.values()):
+        # No trigram support, short words only, or even the word boundaries
+        # changed (e.g. two Chinese words on opposite sides of a line break).
+        terms = list(dict.fromkeys(
+            piece for term in terms for piece in (
+                [term[:2], term[1:]] if len(term) == 3 and _UNSPACED.search(term) else [term]
+            ) if not indexed or len(piece) < 3
+        ))[:64]
+        if not terms:
+            return []
+        postings = {t: [] for t in terms}
+        where = " OR ".join("instr(norm, ?) > 0" for _ in terms)
+        for rid, norm in conn.execute(
+            f"SELECT rowid, norm FROM segments_fts WHERE {where} LIMIT ?", (*terms, cap * 2)
+        ):
+            for term in terms:
+                if term in norm:
+                    postings[term].append(rid)
+
+    # Estimate inverse frequency from bounded posting lists. Short terms
+    # without a posting list still contribute inside shortlisted windows.
+    weights = {t: (math.log1p(cap / max(1, len(postings[t]))) if t in postings else 0.5)
+               for t in terms}
+    anchors: dict[int, float] = {}
+    for term, ids in postings.items():
+        for rid in ids:
+            anchors[rid] = anchors.get(rid, 0.0) + weights[term]
+    # index_file inserts each file's nonempty cues consecutively. Use rowid
+    # for cheap neighbourhood seeks, then check file and cue numbers below.
+    seeds = heapq.nlargest(min(192, max(64, 2 * limit)), anchors, key=lambda i: anchors[i] + 0.65 * sum(
+        anchors.get(i + delta, 0.0) for delta in (-2, -1, 1, 2)
+    ))
+    wanted = sorted({i + delta for i in seeds for delta in range(-2, 4)})
+    rows: dict[int, sqlite3.Row] = {}
+    for offset in range(0, len(wanted), 500):
+        batch = wanted[offset:offset + 500]
+        marks = ",".join("?" for _ in batch)
+        for row in conn.execute(
+            "SELECT rowid, json_path, segment_index, text, norm, start_seconds, end_seconds"
+            f" FROM segments_fts WHERE rowid IN ({marks})", batch,
+        ):
+            rows[row["rowid"]] = row
+    def adjacent(i: int) -> bool:
+        left, right = rows.get(i), rows.get(i + 1)
+        return bool(left and right and left["json_path"] == right["json_path"]
+                    and right["segment_index"] == left["segment_index"] + 1
+                    and _finite_seconds(right["start_seconds"], 0.0)
+                    - _finite_seconds(left["end_seconds"], 0.0) <= 10)
+
+    matches = {i: {term for term in terms if term in row["norm"]} for i, row in rows.items()}
+    ranked = []
+    for i in rows:
+        found: set[str] = set()
+        if not matches[i]:
+            continue
+        for end in range(i, i + 3):
+            if end > i and not adjacent(end - 1):
+                break
+            if not matches[end] - found:
+                continue
+            found.update(matches[end])
+            # Count each term once. Prefer the tighter of otherwise equal spans.
+            score = sum(weights[t] for t in sorted(found))
+            ranked.append((-score, end - i, i))
+    counts: dict[str, int] = {}
+    shown: set[int] = set()
+    hits = []
+    for negative, width, i in sorted(ranked):
+        first = rows[i]
+        path = first["json_path"]
+        end = i + width
+        if counts.get(path, 0) >= 3 or not shown.isdisjoint(range(i, end + 1)):
+            continue
+        # Questions are often followed immediately by the useful context.
+        # Repeated OCR captions count once and must not fill the file's quota.
+        lines = [rows[j]["text"] for j in range(i, end + 1)]
+        while adjacent(end) and end + 1 not in shown and rows[end + 1]["norm"] == rows[end]["norm"]:
+            end += 1
+        if adjacent(end) and end + 1 not in shown:
+            end += 1
+            lines.append(rows[end]["text"])
+        shown.update(range(i, end + 1))
+        counts[path] = counts.get(path, 0) + 1
+        hits.append(SearchHit(
+            json_path=path, segment_index=int(first["segment_index"]),
+            text=" ".join(lines), score=-negative,
+            start_seconds=_finite_seconds(first["start_seconds"], 0.0),
+            end_seconds=_finite_seconds(rows[end]["end_seconds"], 0.0), passage=True,
+        ))
+        if len(hits) == limit:
+            break
+    return hits
 
 
 def _semantic_query(

@@ -263,7 +263,7 @@ class SearchDialog(tk.Toplevel):
 
         def _worker() -> Callable[[], None]:
             from core import search as _search
-            hits = _search.search(query, limit=_SHOWN_MAX + 1)  # one more tells whether there are more
+            hits = _search.search(query, limit=_SHOWN_MAX + 1, passages=True)
             return lambda: self._finish_search(hits, None, seq)
 
         self._run_worker("search-query", _worker, lambda e: self._finish_search([], str(e), seq))
@@ -292,7 +292,11 @@ class SearchDialog(tk.Toplevel):
                 tags=script_fonts.tree_row_tags(self.tree, name, hit.text),
             )
         count = ngettext("{n} result", "{n} results", len(hits))
-        self.status_var.set(count.replace(str(_SHOWN_MAX), f"{_SHOWN_MAX}+") if more else count)
+        if more:
+            count = count.replace(str(_SHOWN_MAX), f"{_SHOWN_MAX}+")
+        partial = hits and getattr(hits[0], "passage", False)
+        self.tree.heading("text", text=_("Closest passages (partial matches)") if partial else pgettext("column", "Match"))
+        self.status_var.set(count)
 
     # -- opening a result ---------------------------------------------------
 
