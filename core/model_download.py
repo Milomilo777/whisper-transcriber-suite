@@ -7,6 +7,7 @@ import hashlib
 import http.client
 import io
 import ipaddress
+import itertools
 import json
 import logging
 import os
@@ -267,6 +268,10 @@ class _HostUnavailable(Exception):
         self.reject_bytes = reject_bytes
 
 
+class _TryMirror(_HostUnavailable):
+    """Keep the current host as a last resort if its mirror fails."""
+
+
 class _RenameBlocked(PermissionError):
     pass
 
@@ -441,6 +446,7 @@ class ModelDownloader:
         self.http_status: int | None = None
         self._resume_at: dict[str, tuple[float, int | None]] = {}
         self._idle_until = float("inf")
+        self._mirror_at = float("inf")
 
     def _notice(self, slow: bool = True) -> None:
         if self.retrying.is_set() != slow:
@@ -455,6 +461,9 @@ class ModelDownloader:
         left = self._idle_until - time.monotonic()
         if left <= 0:
             raise _HostUnavailable("repeated download stalls")
+        if time.monotonic() >= self._mirror_at and (
+                left <= 30 or (elapsed >= 30 and received < elapsed * _MINIMUM_RATE)):
+            raise _TryMirror("repeated download stalls")
         if left <= 48 or (elapsed >= 12 and received < elapsed * _MINIMUM_RATE):
             self._notice()
         elif received >= _MINIMUM_RATE and received >= elapsed * _MINIMUM_RATE:
@@ -813,6 +822,9 @@ class ModelDownloader:
             left = self._idle_until - time.monotonic()
             if delay > left:
                 raise _HostUnavailable(cause)
+            if (retry_after or 0 < failures < 6) and time.monotonic() + delay > self._mirror_at:
+                self._resume_at[self._current_host] = (time.monotonic() + delay, self.http_status)
+                raise _TryMirror(cause)
             self._wait(delay, cancel)
             if failures >= 6 or time.monotonic() >= self._idle_until:
                 raise _HostUnavailable(cause)
@@ -936,10 +948,21 @@ class ModelDownloader:
             saved = None
             cause = "no download host is available"
             self._idle_until = time.monotonic() + 60
-            for host in self._ordered_hosts(hosts, repo, commit, final.name, cancel):
+            postponed: list[str] = []
+            moving = False
+            remaining = set(hosts) - self.unavailable
+            ordered = self._ordered_hosts(hosts, repo, commit, final.name, cancel)
+            for host in itertools.chain(ordered, postponed):
                 if time.monotonic() >= self._idle_until:
                     break
                 self.last_host = urllib.parse.urlsplit(host).hostname or "-"
+                self._current_host = host
+                remaining.discard(host)
+                # Include probes in the first half of the shared idle budget.
+                if remaining and time.monotonic() < self._idle_until - 30:
+                    self._mirror_at = self._idle_until - 30
+                elif moving and host not in postponed:
+                    self._mirror_at = time.monotonic() + 30
                 if host not in self.tried:
                     self.tried.append(host)
                 url = self._url(host, repo, commit, final.name)
@@ -952,6 +975,9 @@ class ModelDownloader:
                     resume, self.http_status = self._resume_at.pop(host, (0., None))
                     if resume >= self._idle_until:
                         raise _HostUnavailable(f"HTTP {self.http_status}")
+                    if resume > self._mirror_at:
+                        self._resume_at[host] = (resume, self.http_status)
+                        raise _TryMirror(f"HTTP {self.http_status}")
                     delay = resume - time.monotonic()
                     if delay > 0:
                         self._wait(delay, cancel)
@@ -991,6 +1017,10 @@ class ModelDownloader:
                         self._remove_restart(part, cancel)
                     self.preferred = host
                     return
+                except _TryMirror as exc:
+                    moving |= part.exists() and part.stat().st_size > checkpoint
+                    postponed.append(host)
+                    cause = str(exc)
                 except _HostUnavailable as exc:
                     if exc.reject_bytes and part.exists():
                         if checkpoint and not fresh:
@@ -1001,6 +1031,8 @@ class ModelDownloader:
                             self._file_op(part.unlink, cancel)
                     cause = str(exc)
                     self.unavailable.add(host)
+                finally:
+                    self._mirror_at = float("inf")
             raise mm.HuggingFaceDownloadError(f"{cause}. Tried: {self._tried_names()}.")
 
     def _verified_transfer(self, url: str, part: Path, info: FileInfo,
