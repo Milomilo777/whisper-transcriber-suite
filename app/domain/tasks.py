@@ -118,6 +118,7 @@ class VideoDownloadTask:
         # the merge target). A cancel removes their leftovers (.part, .ytdl,
         # unmerged streams); a pause keeps them so a resume can continue.
         self.partial_paths: list[str] = []
+        self.partial_stamps: dict[str, list[int]] | None = None
         self.merge_temps: set[str] = set()
         # Stream pieces (file, piece) the site no longer delivers, noted while the download
         # runs and kept across a pause, and how many the finished file lacks.
