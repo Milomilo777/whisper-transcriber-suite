@@ -216,6 +216,18 @@ def test_refresh_does_not_truncate_linked_or_unreplaceable_files(run_update, tmp
     assert set(p for p in (tmp_path / "home").rglob("*") if p.is_file()) == set(paths)
 
 
+def test_refresh_preserves_an_edit_during_staging(run_update, tmp_path):
+    _, entry, gui, cli = _old_install(tmp_path, True, True)
+    before = {path: path.read_bytes() for path in (entry, gui, cli)}
+    with (tmp_path / "fake-commands.sh").open("a", encoding="utf-8", newline="\n") as startup:
+        startup.write('chmod() { command chmod "$@"; echo "# edit" >> "${1#--reference=}"; }\n')
+    result, _events = run_update()
+    assert result.returncode == 0, result.stderr
+    for path, original in before.items():
+        assert path.read_bytes() == original + b"# edit\n"
+    assert set(p for p in (tmp_path / "home").rglob("*") if p.is_file()) == set(before)
+
+
 def test_update_adds_no_launcher_that_is_not_there(run_update, tmp_path):
     result, _events = run_update()
     assert result.returncode == 0, result.stderr

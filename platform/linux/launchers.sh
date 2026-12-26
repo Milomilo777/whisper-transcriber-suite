@@ -52,15 +52,23 @@ exec "$REPO_ROOT/.venv/bin/python" "$REPO_ROOT/gui.py" ${1:+$1 }"\$@"
 EOF
 }
 
+utf8_launcher_text() { LC_ALL=C.UTF-8 launcher_text "$1"; }
+
+matches_generated() {
+  [ -f "$1" ] && [ ! -L "$1" ] && "$2" "$3" | cmp -s - "$1"
+}
+
+# replace_generated FILE OLD_TEMPLATE OLD_ARG NEW_TEMPLATE NEW_ARG
 # Stage in the same directory so failed writes leave the original intact and
 # replacing the launcher cannot truncate another name for the same inode.
 replace_generated() (
   local file="$1" tmp
-  shift
   tmp="$(mktemp -- "$file.XXXXXXXX")"
   trap 'rm -f -- "$tmp"' EXIT
-  "$@" > "$tmp"
+  LC_ALL=C "$4" "$5" > "$tmp"
   chmod --reference="$file" "$tmp"
+  # The user may have edited or replaced the file during staging.
+  matches_generated "$file" "$2" "$3" || exit 0
   mv -fT -- "$tmp" "$file"
   trap - EXIT
 )
@@ -68,15 +76,15 @@ replace_generated() (
 # A matching owner line does not mean a launcher is safe to overwrite. Compare
 # the entire file to the template for its specific path, without executing it.
 refresh_launcher() {
-  local file="$1" arg="${2:-}"
-  [ -f "$file" ] && [ ! -L "$file" ] || return 0
+  local file="$1" arg="${2:-}" old
   # v2.7.0 already has the current form. Earlier builds also used local quoting.
-  if LC_ALL=C launcher_text "$arg" | cmp -s - "$file"; then return 0; fi
-  if legacy_launcher_text "$arg" | cmp -s - "$file" ||
-     launcher_text "$arg" | cmp -s - "$file" ||
-     LC_ALL=C.UTF-8 launcher_text "$arg" | cmp -s - "$file"; then
-    LC_ALL=C replace_generated "$file" launcher_text "$arg"
-  fi
+  if LC_ALL=C matches_generated "$file" launcher_text "$arg"; then return 0; fi
+  for old in legacy_launcher_text launcher_text utf8_launcher_text; do
+    if matches_generated "$file" "$old" "$arg"; then
+      replace_generated "$file" "$old" "$arg" launcher_text "$arg"
+      return
+    fi
+  done
 }
 
 # owned FILE: does FILE belong to this checkout? The paths above are shared by all checkouts.
