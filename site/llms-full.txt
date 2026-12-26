@@ -1532,14 +1532,15 @@ Bugs and feature requests: [GitHub Issues](https://github.com/Milomilo777/whispe
 ### Can I make an SRT for every video in a folder?
 
 Yes. Select **SRT** under **Advanced settings… → Output formats** and save. Set the language before dropping the
-folder on **Transcribe**. Multiple files queue automatically. If only one file appears, click **Transcribe**. Add
-subfolders separately.
+folder on **Transcribe**. If only one recording appears, click **Transcribe**. Several files can queue immediately.
+To review them first, choose **Add a folder**. You can include subfolders or add them separately.
 
 ### Can I choose the commentary instead of the main soundtrack?
 
 Yes. Open the video on **Transcribe** and click **Transcribe**. When the app detects multiple audio tracks, select
-the commentary in **Choose audio track** and click **Add to queue**. The **Language** setting controls speech
-recognition; it does not pick the track.
+the commentary in **Choose audio track** and click **Add to queue**. When you add a folder and all its multi-track
+recordings have the same track list, one choice applies to them all. Otherwise choose for each one.
+The **Language** setting controls speech recognition. Choose the audio track separately.
 
 ## Troubleshooting
 

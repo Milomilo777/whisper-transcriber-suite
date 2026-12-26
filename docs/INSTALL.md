@@ -267,14 +267,15 @@ the words have their own speaker labels.
 #### How do I work through a folder of recordings?
 
 Choose **Add a folder** on **Transcribe** or **Queue**. Review the count and skipped files. **Include recordings in subfolders**
-brings in nested recordings. **Skip files with a transcript** checks for existing results in History and
-transcript JSON files beside the recordings. Clear it to repeat those jobs, for example with another model.
+brings in nested recordings. **Skip files with a transcript** checks for nonempty results from whole recordings
+in History and for transcript JSON files beside the recordings. Clear it to repeat those jobs, for example with another model.
 Check the list even if you have kept all your old work. A renamed transcript may be missed and an older
 one with the same name may belong to a different recording.
 
-Choose **Add to queue**. When a file has several audio tracks, choose one. Links inside the folder and online-only
-files are skipped. For more than 1,000 recordings, add smaller folders separately. Dropping a single folder
-with no subfolders of recordings or other choices to review can start the jobs straight away.
+Choose **Add to queue**. If the files with several audio tracks all list the same tracks, choose once for the
+group. Otherwise choose a track for each of those files. Links inside the folder and online-only files are
+skipped. For more than 1,000 recordings, add smaller folders separately. Dropping a folder with one recording
+opens it for review. Several recordings can queue immediately when there are no choices to review.
 
 Select a waiting transcription and choose **Do next** to put it first, or press `Alt+Up` or `Alt+Down`
 to move it one place. The order applies for this session and leaves running jobs alone. The finish time
