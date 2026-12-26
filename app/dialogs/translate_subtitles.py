@@ -7,15 +7,18 @@ import threading
 import tkinter as tk
 import weakref
 from collections.abc import Callable
+from functools import lru_cache
 from pathlib import Path
 from tkinter import filedialog, font, messagebox, ttk
 from typing import Any
 
 from app import rtl_layout, shortcuts
+from app.dpi import px
 from app.domain.languages import SUBTITLE_LANGUAGES, subtitle_language_label
 from app.i18n import _, ngettext, one_row, reading_order
 from app.theme import script_fonts
 from app.widgets.reading_text import EditView, ReadingText, begins_rtl
+from app.widgets.status_bar import clip_to_width
 from core.subtitle_translate import (
     Draft, IncompleteDraft, InvalidRow, InvalidTarget, SourceChanged, StaleDraft, UnsupportedFormat, last_target,
 )
@@ -192,7 +195,26 @@ class Editor(tk.Toplevel):
                         minwidth=clock_width if key == "time" else 50)
         scroll = ttk.Scrollbar(body, command=tree.yview)
         scroll.pack(side="right", fill="y")
-        tree.configure(yscrollcommand=scroll.set)
+        self._fit_pending = False
+
+        @lru_cache(maxsize=128)
+        def preview(raw: str, width: int, tag: str) -> str:
+            spec = tree.tag_configure(tag, "font") if tag else ""
+
+            def measure(s: str) -> int:
+                return int(tree.tk.call("font", "measure", spec or str(face), _cell(s)))
+
+            return _cell(clip_to_width(" ".join(raw.split()), width, measure))
+
+        self._preview = preview
+
+        def scrolled(first: float, last: float) -> None:
+            scroll.set(first, last)
+            self._fit_later()
+
+        tree.configure(yscrollcommand=scrolled)
+        tree.bind("<Configure>", self._fit_later)
+        tree.bind("<ButtonRelease-1>", self._fit_later)
         tree.pack(fill="both", expand=True)
         tree.bind("<<TreeviewSelect>>", self._selected)
         if seek:
@@ -227,8 +249,31 @@ class Editor(tk.Toplevel):
         tags = script_fonts.tree_row_tags(self.tree, *values, language=self.draft.target)
         if self.tree.exists(str(i)):
             self.tree.item(str(i), values=values, tags=tags)
+            self._fit_later()
         else:
             self.tree.insert("", i, iid=str(i), values=values, tags=tags)
+
+    def _fit_later(self, event: tk.Event | None = None) -> None:
+        if not self._fit_pending:
+            self._fit_pending = True
+            self.after_idle(self._fit_visible)
+
+    def _fit_visible(self) -> None:
+        # Tk clips the right edge, which loses the beginning of Persian.
+        # Fit logical prefixes before shaping, only for the rows on screen.
+        self._fit_pending = False
+        tree = self.tree
+        rows = dict.fromkeys(tree.identify_row(y) for y in range(0, tree.winfo_height(), 8))
+        for iid in rows:
+            if not iid:
+                continue
+            line = self.draft.lines[int(iid)]
+            tags = tree.item(iid, "tags")
+            for column, raw in (("source", line.prefix + line.original), ("target", line.translation)):
+                width = int(tree.column(column, "width")) - px(14)
+                shown = self._preview(raw[:300], width, tags[0] if tags else "")
+                if tree.set(iid, column) != shown:
+                    tree.set(iid, column, shown)
 
     def _select(self) -> None:
         iid = str(self.current)

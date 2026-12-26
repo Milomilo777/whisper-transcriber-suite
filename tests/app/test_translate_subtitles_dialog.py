@@ -107,6 +107,30 @@ def test_time_fits_with_warning(editor):
     assert editor.tree.column("time", "width") >= face.measure("⚠ 00:00:00,000") + 12
 
 
+def test_long_preview_keeps_the_start_when_resized(editor, tmp_path):
+    text = "این سند " + "می‌روم " * 34 + "پایان"
+    source = tmp_path / "long.srt"
+    source.write_text(f"1\n00:00:00,000 --> 00:00:01,000\n{text}\n", encoding="utf8")
+    dialog = ui.Editor(editor, Draft.open(source, "en", folder=tmp_path))
+    dialog.update()
+    tree = dialog.tree
+    first = tree.set("0", "source")
+    assert "…" in first
+    assert ui._cell("این سند").strip("\u202b\u202c") in first
+    assert "پایان" not in first
+    assert dialog.draft.lines[0].original == text
+    assert editor.tree.set("0", "source") == "First"
+    dialog.geometry("620x480")
+    dialog.update()
+    assert len(tree.set("0", "source")) < len(first)
+    dialog.box.insert("1.0", "This document " + "is long " * 40)
+    dialog.advance()
+    wait(dialog)
+    assert tree.set("0", "target").startswith("This document")
+    assert tree.set("0", "target").endswith("…")
+    assert dialog.draft.lines[0].translation.count("is long") == 40
+
+
 def test_picker_remembers_only_success_and_reports_reuse(editor, tmp_path, monkeypatch):
     monkeypatch.setattr(subtitle_translate, "user_data_dir", lambda: tmp_path)
     monkeypatch.setattr(ui, "Editor", lambda *args: None)
