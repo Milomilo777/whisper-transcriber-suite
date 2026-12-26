@@ -10,7 +10,7 @@ from typing import Any
 from urllib.parse import urlsplit
 
 from app import rtl_layout
-from app.dpi import scaled
+from app.dpi import fit_size, scaled
 from app.i18n import _
 from app.theme import tokens
 from core.live_share import CaptionShare
@@ -52,12 +52,17 @@ class PhoneWindow:
             "If the page won’t open, check your firewall. Guest Wi-Fi may block connections."
         ))
         rtl_layout.mirror_tree(win)
+        win.after_idle(self._fit_controls)
         self.deadline = 0.
         self.started = 0.
         self.hinted = False
         self.timer_owner = win
         self.timer = win.after(100, self._poll)
         self._launch("")
+
+    def _fit_controls(self) -> None:
+        win = self.window
+        win.minsize(*fit_size(win, win.winfo_reqwidth(), win.winfo_reqheight()))
 
     def _switch(self, _event: Any) -> None:
         address = self.network.get()
@@ -139,6 +144,7 @@ class PhoneWindow:
         elif self.started and not self.hinted and time.monotonic() - self.started >= 20:
             self.hint.pack(padx=tokens.SPACE_MD, pady=tokens.SPACE_MD)
             self.hinted = True
+            self.window.after_idle(self._fit_controls)
 
     def _display(self, image: str) -> None:
         self.note.configure(text=_sharing_note())
@@ -154,6 +160,7 @@ class PhoneWindow:
         if image:
             self.photo = tk.PhotoImage(master=self.window, data=image)
             self.qr.configure(image=self.photo)
+        self.window.after_idle(self._fit_controls)
 
     def resume(self) -> None:
         self.deadline = 0.

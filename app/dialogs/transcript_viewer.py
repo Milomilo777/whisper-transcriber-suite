@@ -1519,6 +1519,8 @@ class TranscriptViewer(tk.Toplevel):
 
         ttk.Button(toolbar, text=translate(share_page.BUTTON_TEXT),
                    command=self._save_shareable_page).pack(side="left")
+        self._wide_actions(toolbar, ((_("Remove fillers"), self._remove_fillers),
+                                     (reveal_label(_("Open folder")), self._open_json_folder)))
 
         # Body: left = segment list, right = media controls
         body = ttk.PanedWindow(outer, orient="horizontal")
@@ -1564,15 +1566,18 @@ class TranscriptViewer(tk.Toplevel):
         vsb.grid(row=0, column=1, sticky="ns")
         left.rowconfigure(0, weight=1)
         left.columnconfigure(0, weight=1)
-        # The selected line in full. The height is fixed: a box that grew with its text would
-        # move the rows under the pointer between the two clicks of a double-click.
+        # Reserve the five lines only when there is a selection to read.
+        self._line_panel = ttk.Frame(left)
+        self._line_panel.columnconfigure(0, weight=1)
+        self._preview_wait: str | None = None
+        self._reveal_selection = False
         self._line_text = ReadingText(
-            left, lambda text: self._copy_to_clipboard(text), wrap="word", width=1, height=5, padx=6, pady=2,
+            self._line_panel, lambda text: self._copy_to_clipboard(text), wrap="word", width=1, height=5, padx=6, pady=2,
             relief="flat", state="disabled", takefocus=False,
         )
         script_fonts.use_text_font(self._line_text)
         self._line_text.configure(height=5)
-        self._line_text.grid(row=1, column=0, columnspan=2, sticky="ew", pady=(4, 0))
+        self._line_text.grid(row=0, column=0, sticky="ew")
         self._hover_y: int | None = None
         self._flag_item = ""
         self._flag_reason = ttk.Label(left, width=1, wraplength=px(400))
@@ -1597,7 +1602,7 @@ class TranscriptViewer(tk.Toplevel):
         self.tree.bind("<Motion>", self._on_flag_hover)
         self.tree.bind("<Leave>", self._on_flag_leave)
         self.tree.bind("<<TreeviewSelect>>", self._on_segment_select)
-        self.tree.bind("<Button-1>", lambda _event: setattr(self, "_reselected", None))
+        self.tree.bind("<Button-1>", self._press_cue)
         self.tree.bind("<Double-Button-1>", self._on_segment_double_click)
         self.tree.bind("<ButtonRelease-1>", self._listen_to_row, add="+")
         self.tree.bind("<KeyPress>", self._on_mark_key)
@@ -1645,6 +1650,39 @@ class TranscriptViewer(tk.Toplevel):
             label = short if width < px(460) else full
             if self._right_notebook.tab(tab, "text") != label:
                 self._right_notebook.tab(tab, text=label)
+
+    def _wide_actions(
+        self, row: ttk.Frame, actions: tuple[tuple[str, Callable[[], Any]], ...],
+        overflow: ttk.Menubutton | None = None,
+    ) -> None:
+        """Keep compact menus at laptop widths and when translations need extra room."""
+        fixed = [w for w in row.pack_slaves() if w is not overflow]
+        buttons: list[ttk.Button] = []
+
+        def fit(event: tk.Event) -> None:
+            if event.widget is not row and event.widget is not self:
+                return
+            wide = self.winfo_width() >= 1200
+            if wide and not buttons:
+                buttons.extend(ttk.Button(row, text=label, command=run, width=-1) for label, run in actions)
+            if not buttons:
+                return
+            needed = sum(w.winfo_reqwidth() + 6 for w in (*fixed, *buttons))
+            show = wide and row.winfo_width() >= needed
+            if show == bool(buttons[0].winfo_manager()):
+                return
+            if show:
+                if overflow:
+                    overflow.pack_forget()
+                for button in buttons:
+                    button.pack(**rtl_layout.pack_kw(button, side="left", padx=(6, 0)))
+            else:
+                for button in buttons:
+                    button.pack_forget()
+                if overflow:
+                    overflow.pack(side="right")
+
+        self.bind("<Configure>", fit, add="+")
 
     def _build_reading_controls(self, parent: ttk.Frame, scroll: ttk.Scrollbar) -> None:
         self._reading_enabled = tk.BooleanVar(master=self)
@@ -1733,7 +1771,8 @@ class TranscriptViewer(tk.Toplevel):
             return
         reading = self._reading_enabled.get()
         playable = self.__dict__.get("vlc_player") is not None
-        hint.configure(text=_("Double-click a sentence to play it.") if reading and playable
+        hint.configure(text=_("Double-click to edit. {key}+double-click to play.",
+                              key="Cmd" if shortcuts.is_mac() else "Ctrl") if reading and playable
                        else _("Double-click a sentence to correct it.") if reading
                        else _("Right-click a line to correct it."))
         if reading or not self._flag_reason.cget("text"):
@@ -1773,6 +1812,7 @@ class TranscriptViewer(tk.Toplevel):
             self._flag_reason.grid_remove()
             self._show_correct_hint()
             self._line_text.grid_remove()
+            self._line_panel.grid_remove()
             self.tree.grid_remove()
             self._reading_text.grid(**rtl_layout.grid_kw(self.tree.master, row=0, column=0, sticky="nsew"))
             self._reading_scroll.configure(command=self._reading_text.yview)
@@ -1787,6 +1827,7 @@ class TranscriptViewer(tk.Toplevel):
             self._show_correct_hint()
             if not self._ear:
                 self._line_text.grid()
+                self._fit_line_preview()
             self.tree.grid()
             self._reading_scroll.configure(command=self.tree.yview)
             self._reading_scroll.set(*self.tree.yview())
@@ -1814,7 +1855,9 @@ class TranscriptViewer(tk.Toplevel):
             tag = f"paragraph_{index}"
             self._insert_reading_text(widget, paragraph.display_text() + "\n\n", tag, paragraph.text)
             widget.tag_bind(tag, "<Button-1>", lambda event, i=index: self._seek_reading_point(event, i))
-            widget.tag_bind(tag, "<Double-Button-1>", lambda event, i=index: self._play_reading_point(event, i))
+            widget.tag_bind(tag, "<Double-Button-1>", lambda event, i=index: self._edit_reading_point(event, i))
+            widget.tag_bind(tag, shortcuts.bind_sequences("Double-Button-1")[0],
+                            lambda event, i=index: self._play_reading_point(event, i))
         widget.mark_set("insert", "1.0")
         widget.configure(state="disabled")
         widget.yview_moveto(fraction)
@@ -1833,11 +1876,14 @@ class TranscriptViewer(tk.Toplevel):
         start = _cue_seek_seconds(self.segments[self._line_under(event, index)])
         self._seek_to(self._reading_paragraphs[index].start if start is None else start)
 
-    def _play_reading_point(self, event: "tk.Event[Any]", index: int) -> str:
+    def _edit_reading_point(self, event: "tk.Event[Any]", index: int) -> str:
         if sys.platform == "darwin" and int(event.state) & 0x4:
             return "break"
-        if self.vlc_player is None:
-            return self._correct_line_at(self._line_under(event, index))
+        return self._correct_line_at(self._line_under(event, index))
+
+    def _play_reading_point(self, event: "tk.Event[Any]", index: int) -> str:
+        if self.vlc_player is None or (sys.platform == "darwin" and int(event.state) & 0x4):
+            return "break"
         self._seek_reading_point(event, index)
         if not self.vlc_player.is_playing():
             self._toggle_play()
@@ -1881,6 +1927,30 @@ class TranscriptViewer(tk.Toplevel):
         if end:
             widget.add_text(end, end, tag)
 
+    def _press_cue(self, event: tk.Event) -> None:
+        self._reselected = None
+        # A first click near the bottom must not put the preview under the
+        # pointer before the second click reaches the same row.
+        if (not self._line_panel.winfo_manager() and self.tree.identify_row(event.y)
+                and event.y >= self.tree.winfo_height() - self._line_text.winfo_reqheight() - 6):
+            if self._preview_wait:
+                self.after_cancel(self._preview_wait)
+
+            def reveal() -> None:
+                self._preview_wait = None
+                self._fit_line_preview()
+
+            self._preview_wait = self.after(550, reveal)
+
+    def _fit_line_preview(self) -> None:
+        if (not self._line_text.winfo_manager() or not self.tree.selection()
+                or self._line_text.compare("end-1c", "==", "1.0")):
+            self._reveal_selection = False
+            self._line_panel.grid_remove()
+        elif not self._preview_wait and not self._line_panel.winfo_manager():
+            self._reveal_selection = True
+            self._line_panel.grid(row=1, column=0, columnspan=2, sticky="ew", pady=(4, 0))
+
     def _show_line_text(self, item: str) -> None:
         """Show the whole text of the selected row under the list."""
         widget = self.__dict__.get("_line_text")
@@ -1894,6 +1964,7 @@ class TranscriptViewer(tk.Toplevel):
             self._insert_reading_text(widget, text, "line", text)
             script_fonts.tag_script_lines(widget, language=self.language)
         widget.configure(state="disabled")
+        self._fit_line_preview()
 
     def _seek_reading_caret(self, _event: tk.Event) -> str:
         for tag in self._reading_text.tag_names(self._reading_text.caret):
@@ -2467,10 +2538,13 @@ class TranscriptViewer(tk.Toplevel):
         self._speed_box.bind("<<ComboboxSelected>>", self._on_speed)
         more = ttk.Menubutton(controls, text=_("More"), direction="above")
         playback = tk.Menu(more, tearoff=False)
-        playback.add_command(label=readable_symbols(self, _("⏮ Restart")), command=self._restart)
-        playback.add_command(label=_("Open in system player"), command=self._open_in_system_player)
+        actions = ((readable_symbols(self, _("⏮ Restart")), self._restart),
+                   (_("Open in system player"), self._open_in_system_player))
+        for label, run in actions:
+            playback.add_command(label=label, command=run)
         more.configure(menu=playback)
         more.pack(side="right")
+        self._wide_actions(controls, actions, more)
 
         # -- transport bar: draggable seek slider + skip + readout ------
         # A horizontal scale the user drags to scrub. The position loop
@@ -3697,6 +3771,11 @@ class TranscriptViewer(tk.Toplevel):
         return one_row(_in_reading_order(cut)) if rtl else _in_reading_order(cut)
 
     def _on_tree_resize(self, _event: "tk.Event[tk.Misc]") -> None:
+        if self._reveal_selection:
+            self._reveal_selection = False
+            item = self.tree.focus()
+            if item and item in self.tree.selection():
+                self.tree.see(item)
         if self._cell_width and self._cells_timer is None:
             self._cells_timer = self.after(150, self._recut_cells)
 
@@ -4232,9 +4311,9 @@ class TranscriptViewer(tk.Toplevel):
                 return False
         history = self.__dict__.get("_edit_history")
         if history is None:
-            # Budget about 32 MiB for shared cue references at 4,000 lines.
+            # Budget revision lists, changed rows and text, sharing untouched cues.
             history = self._edit_history = segment_ops.History(
-                self.segments, capacity=max(32, min(1024, 4194304 // max(1, len(self.segments)))),
+                self.segments, capacity=1024, max_bytes=32 * 1024**2,
                 copy_state=lambda state: state,
             )
             if not self._dirty:
