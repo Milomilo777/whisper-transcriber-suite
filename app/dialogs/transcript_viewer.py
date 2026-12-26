@@ -5384,8 +5384,8 @@ class TranscriptViewer(tk.Toplevel):
         return False
 
     def _on_close(self) -> None:
-        from app.dialogs.translate_subtitles import defer_close
-        if defer_close(self, self._on_close):
+        from app.dialogs.translate_subtitles import defer_close, dismiss_pickers
+        if defer_close(self, lambda: self._on_close()):
             return
         if self._keep_open_for_cue_draft():
             return
@@ -5414,10 +5414,13 @@ class TranscriptViewer(tk.Toplevel):
             return
         if self._keep_open_for_cue_draft():
             return
+        if defer_close(self, lambda: self._on_close()):
+            return
         # Set the closing flag FIRST so any after()-loop tick in
         # flight (notably _update_position → _update_karaoke) sees
         # it and short-circuits before touching widgets.
         self._closing = True
+        dismiss_pickers(self)
         if self._vlc_bind_id is not None:
             try:
                 self.after_cancel(self._vlc_bind_id)

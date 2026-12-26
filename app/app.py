@@ -3667,8 +3667,24 @@ class App(tk.Tk):
                 pass
             return
 
-        from app.dialogs.translate_subtitles import defer_close
-        if defer_close(self, self.on_exit):
+        from app.dialogs.translate_subtitles import defer_close, dismiss_pickers
+
+        def waiting_for_translation() -> bool:
+            # A failed keep cancels this Exit. Restore the explicit command
+            # only in its continuation, which may run before close returns.
+            forced = self._exit_from_tray
+
+            def resume() -> None:
+                self._exit_from_tray = forced
+                self.on_exit()
+
+            self._exit_from_tray = False
+            if defer_close(self, resume):
+                return True
+            self._exit_from_tray = forced
+            return False
+
+        if waiting_for_translation():
             return
         active = [t for t in self.queue if t.status not in ("finished", "cancelled", "error")]
         active_downloads = [
@@ -3787,10 +3803,14 @@ class App(tk.Tk):
         finally:
             self._exit_prompt_open = False
 
+        # A translation can finish opening during a question or an export.
+        if waiting_for_translation():
+            return
         # Confirmation passed (or there was nothing to confirm): flip the
         # closing flag so watcher events / stability-checks in flight
         # short-circuit before touching destroyed widgets.
         self._closing = True
+        dismiss_pickers(self)
         # No restyle of windows that are about to be destroyed (getattr: the exit tests use stand-ins).
         theme_watch = getattr(self, "_system_theme_watch", None)
         if theme_watch is not None:
