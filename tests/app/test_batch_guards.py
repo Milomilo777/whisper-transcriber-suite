@@ -502,3 +502,27 @@ def test_input_check_posts_from_worker_and_drops_results_after_exit():
     app._closing = True
     callback()
     assert delivered == []
+
+
+@pytest.mark.parametrize("code", [28, 39, 112])
+def test_full_destination_names_disk(tmp_path, monkeypatch, run_batch_checks_inline, code):
+    media = tmp_path / "می‌خوانم.mp3"
+    media.touch()
+    app = run_batch_checks_inline(App.__new__(App))
+    app.fv = SimpleNamespace(get=lambda: str(media))
+    app.queue = []
+    app._confirm_english_only_model = lambda: True
+    app._apply_task_options = lambda task: True
+
+    def refuse(path):
+        error = OSError(code if code == 28 else 0, "refusal", "\\\\?\\folder")
+        if code != 28:
+            error.winerror = code
+        raise error
+
+    monkeypatch.setattr("app.domain.task_outputs.probe_folder_writable", refuse)
+    errors = []
+    monkeypatch.setattr("app.app.show_error", lambda p, title, body, **kw: errors.append(body))
+    app.add()
+    assert not app.queue
+    assert "disk is full" in errors[0] and str(tmp_path) in errors[0] and "permissions" not in errors[0]

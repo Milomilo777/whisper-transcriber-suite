@@ -50,7 +50,7 @@ from app.domain.log_line import (
     to_person,
 )
 from app.domain.task_outputs import (
-    check_output_folders_writable,
+    DiskFullDetail, check_output_folders_writable,
     is_sidecar_json,
     missing_input_file,
     output_folders_for_paths,
@@ -7178,6 +7178,7 @@ class App(tk.Tk):
             if not ok:
                 show_error(
                     self, _("Output folder not writable"),
+                    _("The disk is full.") + "\n" + folder if isinstance(detail, DiskFullDetail) else
                     _("Cannot write to {folder}. Move or copy the file to a writable folder, or check folder permissions.",
                       folder=folder),
                     detail=detail,

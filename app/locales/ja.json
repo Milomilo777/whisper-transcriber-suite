@@ -7,6 +7,7 @@
     "status": "machine"
   },
   "messages": {
+    "The disk is full.": "ディスクがいっぱいです。",
     "{name}: No progress for {minutes} min. You can cancel this file.": "{name}: {minutes}分間進んでいません。このファイルの処理をキャンセルできます。",
     "Powered by tiny-ava (Mehdi Allahyari / OncillaAI)": "Powered by tiny-ava (Mehdi Allahyari / OncillaAI)",
     "This computer cannot capture computer sound.": "このコンピューターではコンピューターの音声を録音できません。",

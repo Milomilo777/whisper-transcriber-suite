@@ -49,6 +49,7 @@ def test_task_exports_to_recovery_folder_when_destination_fails(tmp_path, monkey
     assert folder.parent == _checkpoint.user_data_dir() / "transcript-recovery"
     assert str(folder) in caplog.text and "saved" in caplog.text
     assert "音声" in folder.name
+    assert ("The disk is full." in caplog.text) == (code == errno.ENOSPC)
     assert "Completed clipped transcript" in Path(saved[0]).read_text(encoding="utf-8")
     assert isinstance(json.loads(Path(saved[1]).read_text(encoding="utf-8")), list)
     assert json.loads(recovery_files()[0].read_text(encoding="utf-8"))["segments"] == SEGMENTS
@@ -328,3 +329,24 @@ def test_full_disk_preserves_recovery_advice():
     advice = kept_text_note("output-1.json")
     message = f"All output writers failed; last error: txt: [Errno 28] bad.part {advice}"
     assert failure_reason("clip.wav", message) == "Not enough free disk space for this text. " + advice
+
+
+def test_relocated_disk_warning_uses_interface_language(tmp_path, monkeypatch):
+    from app.domain import status_line
+    from core.task import TranscriptionTask
+
+    source = str(tmp_path / "talk.wav")
+    base = str(tmp_path / "talk")
+    install = convert._install_new_output
+
+    def refuse(src, dst, **kwargs):
+        if Path(dst) == tmp_path / "talk.json":
+            raise OSError(errno.ENOSPC, "refusal")
+        return install(src, dst, **kwargs)
+
+    monkeypatch.setattr(convert, "_install_new_output", refuse)
+    monkeypatch.setattr(status_line, "_", lambda msg: "<" + msg + ">")
+    logs = []
+    paths = tr._write_task_outputs(TranscriptionTask(source), base, SEGMENTS, source, ["srt", "json"], log_cb=logs.append)
+    shown = status_line.problem_line(logs[-1])
+    assert shown == f"<The disk is full.> {tmp_path} — Saved 1 output file in {Path(paths[1]).parent}"

@@ -7,6 +7,7 @@
     "status": "machine"
   },
   "messages": {
+    "The disk is full.": "Le disque est plein.",
     "{name}: No progress for {minutes} min. You can cancel this file.": "{name}: Aucune progression depuis {minutes} min. Vous pouvez annuler le traitement de ce fichier.",
     "Powered by tiny-ava (Mehdi Allahyari / OncillaAI)": "Powered by tiny-ava (Mehdi Allahyari / OncillaAI)",
     "This computer cannot capture computer sound.": "Cet ordinateur ne peut pas capturer le son de l'ordinateur.",

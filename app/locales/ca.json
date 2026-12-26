@@ -7,6 +7,7 @@
     "status": "machine"
   },
   "messages": {
+    "The disk is full.": "El disc és ple.",
     "{name}: No progress for {minutes} min. You can cancel this file.": "{name}: Fa {minutes} min que no hi ha progrés. Pots cancel·lar aquest fitxer.",
     "Powered by tiny-ava (Mehdi Allahyari / OncillaAI)": "Powered by tiny-ava (Mehdi Allahyari / OncillaAI)",
     "This computer cannot capture computer sound.": "Aquest ordinador no pot capturar el so de l'ordinador.",

@@ -7,6 +7,7 @@
     "status": "machine"
   },
   "messages": {
+    "The disk is full.": "De schijf is vol.",
     "{name}: No progress for {minutes} min. You can cancel this file.": "{name}: Al {minutes} min. geen voortgang. U kunt de verwerking van dit bestand annuleren.",
     "Powered by tiny-ava (Mehdi Allahyari / OncillaAI)": "Powered by tiny-ava (Mehdi Allahyari / OncillaAI)",
     "This computer cannot capture computer sound.": "Deze computer kan het computergeluid niet opnemen.",

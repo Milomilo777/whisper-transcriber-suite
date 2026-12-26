@@ -7,6 +7,7 @@
     "status": "machine"
   },
   "messages": {
+    "The disk is full.": "Диск заповнено.",
     "{name}: No progress for {minutes} min. You can cancel this file.": "{name}: Немає поступу вже {minutes} хв. Можна скасувати обробку цього файлу.",
     "Powered by tiny-ava (Mehdi Allahyari / OncillaAI)": "Powered by tiny-ava (Mehdi Allahyari / OncillaAI)",
     "This computer cannot capture computer sound.": "Цей комп'ютер не може записувати звук комп'ютера.",

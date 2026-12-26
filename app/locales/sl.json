@@ -7,6 +7,7 @@
     "status": "machine"
   },
   "messages": {
+    "The disk is full.": "Disk je poln.",
     "{name}: No progress for {minutes} min. You can cancel this file.": "{name}: Že {minutes} min ni napredka. Obdelavo te datoteke lahko prekličete.",
     "Powered by tiny-ava (Mehdi Allahyari / OncillaAI)": "Powered by tiny-ava (Mehdi Allahyari / OncillaAI)",
     "This computer cannot capture computer sound.": "Ta računalnik ne more zajeti zvoka računalnika.",

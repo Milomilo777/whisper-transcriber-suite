@@ -7,6 +7,7 @@
     "status": "machine"
   },
   "messages": {
+    "The disk is full.": "Cakera penuh.",
     "{name}: No progress for {minutes} min. You can cancel this file.": "{name}: Tiada kemajuan selama {minutes} minit. Anda boleh membatalkan pemprosesan fail ini.",
     "Powered by tiny-ava (Mehdi Allahyari / OncillaAI)": "Powered by tiny-ava (Mehdi Allahyari / OncillaAI)",
     "This computer cannot capture computer sound.": "Komputer ini tidak boleh merakam bunyi komputer.",

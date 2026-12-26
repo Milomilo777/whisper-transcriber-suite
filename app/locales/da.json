@@ -7,6 +7,7 @@
     "status": "machine"
   },
   "messages": {
+    "The disk is full.": "Disken er fuld.",
     "{name}: No progress for {minutes} min. You can cancel this file.": "{name}: Ingen fremskridt i {minutes} min. Du kan annullere behandlingen af filen.",
     "Powered by tiny-ava (Mehdi Allahyari / OncillaAI)": "Powered by tiny-ava (Mehdi Allahyari / OncillaAI)",
     "This computer cannot capture computer sound.": "Denne computer kan ikke optage computerens lyd.",

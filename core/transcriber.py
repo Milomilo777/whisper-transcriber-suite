@@ -56,7 +56,7 @@ from . import translate_task as _translate
 from . import vad_window as _vad_window
 from ._proc import new_session_kwargs
 from .config import effective_word_timestamps, load_config
-from .model_manager import DownloadCancelled, ensure_model
+from .model_manager import DownloadCancelled, _is_disk_full, ensure_model
 from .paths import (SOURCE_GROWING, InputStamp, audio_input_guard, bundled_binary, input_growing, input_head,
                     input_sample, input_stamp, name_excess, render_filename_template as _render_filename_template,
                     same_input, shorten_stem, stat_when_ready)
@@ -2442,7 +2442,7 @@ def _is_output_destination_error(error: BaseException | None) -> bool:
 def _retry_output_destination(
     task: TranscriptionTask, written: _WrittenOutputs, recovery_path: str,
     segments_data: list[dict[str, Any]], audio_path: str, formats: list[str] | None,
-    log_cb: Callable[[str], None] | None, writer_options: dict[str, Any],
+    log_cb: Callable[[str], None] | None, writer_options: dict[str, Any], error: BaseException,
 ) -> bool:
     # The complete JSON is already verified on disk. An isolated folder and
     # default names avoid reusing the destination and naming template.
@@ -2469,7 +2469,11 @@ def _retry_output_destination(
     output_receipt.record(getattr(task, "run_id", ""), audio_path, written, written.digests)
     if getattr(task, "_telemetry_recovery", "none") == "none":
         task._telemetry_recovery = "output_relocated"
-    log(f"WARN: Could not save some formats at the original destination. Recovered exports saved in {folder}", log_cb)
+    if _is_disk_full(error):
+        original = os.path.dirname(os.path.abspath(getattr(error, "filename", None) or audio_path))
+        log(f"WARN: The disk is full. {original} — Recovered exports saved in {folder} ({len(retry)})", log_cb)
+    else:
+        log(f"WARN: Could not save some formats at the original destination. Recovered exports saved in {folder}", log_cb)
     return True
 
 
@@ -2513,7 +2517,7 @@ def _publish_task_outputs(
         recovered = _WrittenOutputs()
         task.output_paths = recovered
         if _retry_output_destination(
-            task, recovered, error.recovery_path, segments_data, audio_path, formats, log_cb, kwargs,
+            task, recovered, error.recovery_path, segments_data, audio_path, formats, log_cb, kwargs, error.__cause__ or error,
         ):
             return recovered
         raise
@@ -2535,7 +2539,7 @@ def _publish_task_outputs(
                 message += f" Recovery data: {kept}"
                 if _is_output_destination_error(error) and _retry_output_destination(
                     task, written, kept, segments_data, audio_path,
-                    [name for name, _ in written.errors], log_cb, kwargs,
+                    [name for name, _ in written.errors], log_cb, kwargs, error,
                 ):
                     return written
         raise RuntimeError(message) from error

@@ -7,6 +7,7 @@
     "status": "machine"
   },
   "messages": {
+    "The disk is full.": "Ổ đĩa đã đầy.",
     "{name}: No progress for {minutes} min. You can cancel this file.": "{name}: Không có tiến triển trong {minutes} phút. Bạn có thể hủy xử lý tệp này.",
     "Powered by tiny-ava (Mehdi Allahyari / OncillaAI)": "Powered by tiny-ava (Mehdi Allahyari / OncillaAI)",
     "This computer cannot capture computer sound.": "Máy tính này không thể ghi âm thanh của máy tính.",

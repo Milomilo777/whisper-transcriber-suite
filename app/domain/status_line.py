@@ -12,7 +12,7 @@ import os
 import re
 
 from app.domain.log_line import ENGINE_PREFIX
-from app.i18n import _, display, display_part, one_row, plain, rtl_marks
+from app.i18n import _, display, display_part, ngettext, one_row, plain, rtl_marks
 
 #: Longest status line; the bar shares its row with the device label.
 MAX_CHARS = 110
@@ -63,6 +63,11 @@ def problem_line(message: str) -> str | None:
     if marked is None or marked.end() == len(text):
         return None
     text = text[marked.end()].upper() + text[marked.end() + 1:]
+    if saved := re.fullmatch(r"The disk is full\. (.+?) — Recovered exports saved in (.+) \((\d{1,4})\)", text):
+        text = _("The disk is full.") + f" {saved[1]} — " + ngettext(
+            "Saved {n} output file in {folder}", "Saved {n} output files in {folder}",
+            int(saved[3]), folder=saved[2],
+        )
     return display(prefix.group("name") + ": " + text) if prefix else text
 
 
