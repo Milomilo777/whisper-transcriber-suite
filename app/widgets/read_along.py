@@ -19,56 +19,154 @@ class DraftBox(ttk.Frame):
     def __init__(self, parent: tk.Misc, *, compact: bool = False):
         super().__init__(parent)
         self.compact = compact
-        self.text = ReadingText(self, height=4 if compact else 20, width=1 if compact else 70,
-                                wrap="word", font=fonts.font(self, "body"), state="disabled")
-        self.text.tag_configure("clock", foreground=tokens.themed(tokens.TEXT_MUTED))
-        scrollbar = ttk.Scrollbar(self, command=self.text.yview)
-        scrollbar.pack(side="right", fill="y")
-        self.text.on_scroll = scrollbar.set
-        self.text.pack(fill="both", expand=True)
+        self.scrollbar = ttk.Scrollbar(self)
+        self.scrollbar.pack(side="right", fill="y")
+        self.text = self._reader()
+        self._show(self.text)
         self.count = 0
         self.lines: list[Cue] | None = None
         self.pending = False
+        self._loading: Any = None
+        self.bind("<Map>", lambda _event: self._resume())
+        self._language: str | None = None
+        self._timer: str | None = None
+        self._back: ReadingText | None = None
+        self._width = 0
 
-    def sync(self, job: Any) -> None:
-        lines = getattr(job, "draft_cues", None)
-        if lines is self.lines and (not lines or self.count == len(lines)):
+    def _reader(self) -> ReadingText:
+        reader = ReadingText(self, height=4 if self.compact else 20, width=1 if self.compact else 70,
+                             wrap="word", font=fonts.font(self, "body"), state="disabled")
+        reader.tag_configure("clock", foreground=tokens.themed(tokens.TEXT_MUTED))
+        reader.on_reflow(self._resize)
+        return reader
+
+    def _show(self, reader: ReadingText) -> None:
+        self.scrollbar.configure(command=reader.yview)
+        reader.on_scroll = self.scrollbar.set
+        reader.pack(fill="both", expand=True)
+
+    @property
+    def reflowing(self) -> bool:
+        return self._timer is not None
+
+    def _cancel_resize(self) -> None:
+        if self._timer is not None:
+            self.after_cancel(self._timer)
+            self._timer = None
+        if self._back is not None:
+            self._back.destroy()
+            self._back = None
+
+    def _resize(self) -> None:
+        # Tk updates native line metrics asynchronously. Never call Text sync
+        # here. Linux shaping needs its own slices, with the current reader
+        # kept live for scrolling, selection and incoming text until the swap.
+        rows = self.text.shaped
+        if not rows or rows.fits():
+            if self.reflowing:
+                self._cancel_resize()
             return
-        follow = self.text.yview()[1] >= 0.999
-        self.text.configure(state="normal")
+        width = self.text.winfo_width()
+        if self.reflowing and self._width == width:
+            return
+        self._cancel_resize()
+        self._width = width
+        self._timer = self.after(60, self._rebuild)
+
+    def _rebuild(self, count: int = 0) -> None:
+        old = self.text
+        if self._back is None:
+            self._back = self._reader()
+            self._back.place(in_=old, relwidth=1, relheight=1, bordermode="outside")
+            self._back.lower(old)
+            self._timer = self.after(5, self._rebuild)
+            return
+        new = self._back
+        if new.winfo_width() != self._width or old.winfo_width() != self._width:
+            self._cancel_resize()
+            self._resize()
+            return
+        count = self._fill(new, count, self.count)
+        if count < self.count:
+            self._timer = self.after(4, self._rebuild, count)
+            return
+        before, after = old.shaped, new.shaped
+        if not before or not after or not after.fits():
+            self._cancel_resize()
+            self._resize()
+            return
+        follow = old.yview()[1] == 1.0
+        top = before.top()
+        focused = old.focus_get() is old
+        self._timer = self._back = None
+        self.text = new
+        new.place_forget()
+        self._show(new)
+        after.select(before.anchor, before.caret)
+        old.destroy()
+        if follow:
+            new.see("end")
+        else:
+            new.yview(after.index(top))
+        if focused:
+            new.focus_set()
+
+    def _fill(self, reader: ReadingText, count: int, limit: int) -> int:
+        if not self.lines or count >= limit:
+            return count
+        reader.configure(state="normal")
         try:
-            if lines is not self.lines:
-                self.text.clear_text()
-                self.lines = lines
-                self.count = 0
-                follow = True
-            if not lines:
-                return
-            start = self.text.index("end-1c")
+            start = reader.index("end-1c")
             deadline = time.perf_counter() + .008
-            for seconds, _, text in lines[self.count:self.count + 150]:
+            for seconds, _, text in self.lines[count:min(limit, count + 150)]:
                 if not self.compact:
                     mins, sec = divmod(int(seconds), 60)
                     stamp = f"{mins // 60:02}:{mins % 60:02}:{sec:02}  "
-                    self.text.add_text(stamp, stamp, "clock")
-                self.text.add_text(text + "\n", text + "\n", rtl=begins_rtl(text))
-                self.count += 1
+                    reader.add_text(stamp, stamp, "clock")
+                reader.add_text(text + "\n", text + "\n", rtl=begins_rtl(text))
+                count += 1
                 if time.perf_counter() >= deadline:
                     break
-            script_fonts.tag_script_lines(self.text, start, "end", language=getattr(job, "language", None))
-            if follow:
-                self.text.see("end")
+            script_fonts.tag_script_lines(reader, start, "end", language=self._language)
         finally:
+            reader.configure(state="disabled")
+        return count
+
+    def _resume(self) -> None:
+        if self._loading is not None and self.winfo_viewable():
+            self.sync(self._loading)
+
+    def sync(self, job: Any) -> None:
+        lines = getattr(job, "draft_cues", None)
+        if lines is self.lines and (not lines or self.pending or self.count == len(lines)):
+            return
+        follow = self.text.yview()[1] == 1.0
+        if lines is not self.lines:
+            self._cancel_resize()
+            self._loading = None
+            self.text.configure(state="normal")
+            self.text.clear_text()
             self.text.configure(state="disabled")
-        if self.count < len(lines) and not self.pending:
+            self.lines = lines
+            self.count = 0
+            follow = True
+        if not lines:
+            return
+        self._language = getattr(job, "language", None)
+        self.count = self._fill(self.text, self.count, len(lines))
+        if follow:
+            self.text.see("end")
+        self._loading = job if self.count < len(lines) else None
+        if self._loading is not None and not self.pending:
             self.pending = True
 
             def more() -> None:
                 self.pending = False
-                if self.winfo_viewable() and self.lines is lines:
-                    self.sync(job)
+                self._resume()
 
-            self.after(8, more)
+            # Start the delay after Tk has painted the current slice. Otherwise
+            # a slow redraw can run straight into the next insertion timer.
+            self.after_idle(lambda: self.after(8, more))
 
 
 class ReadAlongWindow(tk.Toplevel):
