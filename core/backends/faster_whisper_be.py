@@ -342,6 +342,7 @@ class WhisperDecode:
         self._window_s = window_s
         self._temperature = temperature
         self.before_retry: Callable[[], None] = lambda: None
+        self.before_pull: Callable[[], bool] | None = None
         self.retry_enabled = True
 
     def detect_language(self, **kwargs: Any) -> Any:
@@ -420,7 +421,12 @@ class WhisperDecode:
             try:
                 while True:
                     try:
-                        for seg in _shift_segments(iterator, offset) if offset else iterator:
+                        source = iter(_shift_segments(iterator, offset) if offset else iterator)
+                        while self.before_pull is None or self.before_pull():
+                            try:
+                                seg = next(source)
+                            except StopIteration:
+                                break
                             cursor = max(cursor, segment_decode_end(
                                 seg, float(getattr(seg, "end", 0.0) or 0.0),
                             ))
@@ -433,7 +439,7 @@ class WhisperDecode:
                             raise
                     finally:
                         _close_iterator_quietly(iterator)
-                    iterator = None
+                    source = iterator = None
                     self.before_retry()
                     self._recover(options, oom)
                     if check_input:
