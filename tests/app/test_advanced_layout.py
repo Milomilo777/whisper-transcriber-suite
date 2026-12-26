@@ -167,7 +167,7 @@ def test_the_window_opens_at_a_sensible_size_and_can_shrink(make_dialog, monkeyp
     monkeypatch.setattr(dpi, "_windows_work_area", lambda _w: (0, 0, 3840, 2100))
     placed: list[str] = []
     monkeypatch.setattr(adv.AdvancedDialog, "geometry", lambda _self, size="": placed.append(size))
-    monkeypatch.setattr(adv, "fit_size", lambda _w, width, height: (width, height))
+    monkeypatch.setattr(dpi, "fit_size", lambda _w, width, height, **_: (width, height))
     dialog = make_dialog()
     width, height = (int(n) for n in placed[-1].split("+")[0].split("x"))
     assert width == dpi.scaled(dialog, 1000)
@@ -175,6 +175,11 @@ def test_the_window_opens_at_a_sensible_size_and_can_shrink(make_dialog, monkeyp
     least_width, least_height = dialog.minsize()
     assert least_width < width
     assert least_height < height
+    # On Linux the desktop can enlarge only the text; the window has to grow with it.
+    dialog.destroy()
+    monkeypatch.setattr(dpi, "_linux_text_factor", lambda _w: 4.0)
+    dialog = make_dialog()
+    assert placed[-1].startswith("4000x3040+") and dialog.minsize() == (3600, 1920)
 
 
 def test_restore_defaults_says_that_nothing_is_saved_yet(make_dialog, monkeypatch) -> None:  # noqa: F811

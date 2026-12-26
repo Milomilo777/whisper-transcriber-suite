@@ -62,7 +62,7 @@ from app.domain.cookies import (
 )
 from app import i18n, rtl_layout
 from app.domain.log_line import for_details, for_person
-from app.dpi import centred_position, fit_size, place_over, px, scaled, work_area
+from app.dpi import centred_position, place_over, px, scaled, scaled_size, work_area
 from app.widgets.grab import take_grab_over
 from app.i18n import N_, _, ngettext, pgettext, plain, translate
 from app.model_text import localize_model_label
@@ -703,7 +703,7 @@ class AdvancedDialog(tk.Toplevel):
         # the menu bar and the Dock, and the title bar comes on top of the
         # requested height -- with only 80 px spare, Save/Cancel ended up under
         # the Dock on a 1280x800 screen.
-        width, height = fit_size(self, scaled(self, 1000), scaled(self, 760))
+        width, height = scaled_size(self, 1000, 760)
         if sys.platform == "darwin":
             height = min(height, screen_h - 140)
 
@@ -717,7 +717,8 @@ class AdvancedDialog(tk.Toplevel):
             y = min(y, 30)  # just below the menu bar, clear of the Dock
 
         self.geometry(f"{width}x{height}+{x}+{y}")
-        self.minsize(min(width, scaled(self, 900)), min(height, scaled(self, 480)))
+        least_w, least_h = scaled_size(self, 900, 480)
+        self.minsize(min(width, least_w), min(height, least_h))
         self.update_idletasks()
         self.deiconify()
         self.grab_set()
