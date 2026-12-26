@@ -1485,9 +1485,13 @@ def _start_session(app: Any, mode: str) -> None:
 
     _expire_take(app)
     app._live_cues = {}
-    app._live_session_start_line = len(app.live_lines)
     if getattr(app, "_live_phones", None) is not None:
-        app._live_phones.resume()
+        if hasattr(app, "_live_session_start_line"):
+            _close_phones(app)
+        else:
+            # A presenter may share before the first recording or after Clear.
+            app._live_phones.resume()
+    app._live_session_start_line = len(app.live_lines)
     app.live_status_var.set(_("Loading the speech model…"))
     if getattr(app, "live_gap_label", None) is not None:
         try:
@@ -3209,7 +3213,11 @@ def _clear(app: Any) -> None:
             session.cleared_unsaved_text = True
     _log_pending_marks(app)
     app._live_cues = {}
-    app._live_session_start_line = 0
+    if session is not None or getattr(app, "_live_startup", None) is not None:
+        app._live_session_start_line = 0
+    else:
+        # There is no take to share. A fresh QR code belongs to the next one.
+        app.__dict__.pop("_live_session_start_line", None)
     for session, _mark in getattr(app, "_live_held", None) or []:
         # The recorder holds bound callbacks to the session. Dropping the
         # list alone leaves a cycle and keeps the marker locked until GC.

@@ -142,13 +142,15 @@ only where everyone agrees. The page has no uploads or audio. It follows
 new lines until you scroll back. Use **A−**, **A+** or **◐** to change
 the display. The page catches up after a short disconnection.
 
-Closing the QR window or switching tabs keeps sharing on. **Stop sharing**,
-**Clear** or quitting ends the link. After **Stop**, readers have three
-minutes to finish. Starting again within that time keeps the link and
-replaces the previous captions. A warning symbol and dimmed text mean
+Closing the QR window, switching tabs or pausing playback keeps sharing on.
+**Stop sharing**, **Clear** or quitting ends the link. After **Stop**,
+readers have up to three minutes to finish. Starting a new session ends
+the old link immediately. Choose **Show on phones** again for a new link.
+A warning symbol and dimmed text mean
 the page lost contact. Already displayed text can remain on readers’
 screens. Each new link has a fresh key. Up to 100 connections can read
-at once. This feature is absent from the Microsoft Store edition.
+at once, with up to eight per address. This feature is absent from the
+Microsoft Store edition.
 
 ## Recover an interrupted recording
 
