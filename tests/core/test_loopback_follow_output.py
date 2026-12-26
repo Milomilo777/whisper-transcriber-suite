@@ -201,3 +201,25 @@ def test_loopback_buffers_scheduling_stalls_without_waiting_for_full_buffer(tmp_
         session.stop(timeout=HANG_TIMEOUT)
     with wave.open(session.finish_recording(), "rb") as audio:
         assert audio.getnframes() == 240
+
+
+def test_wasapi_warns_when_a_busy_reader_outlasts_its_buffer(tmp_path, monkeypatch):
+    speakers = Speakers(monkeypatch, {"speakers": (48000, 2)}, "speakers")
+    session = _session(tmp_path)
+    session.start()
+    try:
+        stream = speakers.wait_open("speakers")
+        stream.play(.01)
+        threading.Event().wait(.24)  # Idle output, regular polling.
+        assert not session.gap_detected
+        read = stream.read
+
+        def stalled(*args, **kwargs):
+            threading.Event().wait(.24)
+            return read(*args, **kwargs)
+
+        stream.read = stalled
+        stream.play(.01)
+        assert wait(lambda: session.gap_detected)
+    finally:
+        session.stop(timeout=HANG_TIMEOUT)

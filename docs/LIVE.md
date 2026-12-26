@@ -213,8 +213,10 @@ and desktop idle settings.
 Closing the lid, choosing Sleep or running low on battery can still
 interrupt a recording. Even with the setting off, a stall of at least
 two seconds or a microphone report of dropped samples triggers a warning
-under the input meter or the voice sample controls. A clock change or
-slow drive can also trigger it. Short gaps may go unnoticed.
+under the input meter or the voice sample controls. On Windows, a stalled
+computer-sound reader can also trigger it after about a tenth of a second
+at 48 kHz. A clock change or slow drive can trigger the warning too.
+Short gaps may go unnoticed.
 To review the captured audio, select **Keep the audio** before **Stop**.
 In the voice sample list, ⚠ marks the affected clip. Record a new take
 if needed.

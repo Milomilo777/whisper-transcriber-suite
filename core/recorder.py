@@ -60,6 +60,7 @@ _ABORT_GRACE_S = 0.5
 _CAPTURE_STALL_S = 2.0
 #: How often the loopback thread asks Windows for the current default output.
 _OUTPUT_PROBE_S = 0.5
+_LOOPBACK_BUFFER = 4096
 #: A lost output is looked for again this often, about ten seconds in all. Counted
 #: in tries, not by the clock: the computer may sleep in between.
 _REOPEN_WAIT_S = 0.25
@@ -1121,7 +1122,7 @@ class Recorder:
                             rate=actual_rate,
                             # Keep headroom for scheduling stalls during Live decoding.
                             # Still drain partial reads immediately, up to 1024 frames.
-                            frames_per_buffer=4096,
+                            frames_per_buffer=_LOOPBACK_BUFFER,
                             input=True,
                             input_device_index=int(info["index"]),
                         )
@@ -1141,7 +1142,7 @@ class Recorder:
                         else:
                             logger.info("Loopback recording goes on with %s", info.get("name"))
                         converter = RateConverter(actual_rate, rate)
-                        probed_at = time.monotonic()
+                        polled_at = probed_at = time.monotonic()
                         # Silent outputs may deliver no loopback packets. Poll
                         # the nonblocking availability API so Stop can close the
                         # stream on this thread without waiting for new playback.
@@ -1169,6 +1170,12 @@ class Recorder:
                                 logger.warning("Loopback stream lost: %s", error)
                                 lost, following = error, True
                                 break
+                            # Quiet playback can send no packets at all. Time the reader,
+                            # not the silence, and only warn when audio is actually flowing.
+                            drained_at = time.monotonic()
+                            if data and drained_at - polled_at > max(.1, _LOOPBACK_BUFFER / actual_rate):
+                                self._capture_stalled = True
+                            polled_at = drained_at
                             mono = _downmix_to_mono_int16(data, channels)
                             if not mono:
                                 if not available and self.on_idle is not None and last_packet_at is not None:
