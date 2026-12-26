@@ -11,6 +11,7 @@ import pytest
 
 from core import worker, failure_clue
 from tests.core.test_worker_error_outputs import _run
+from tests.timing import HANG_TIMEOUT
 
 
 @pytest.mark.parametrize("exc", [SystemExit(1), KeyboardInterrupt()])
@@ -205,17 +206,27 @@ def test_fatal_event_is_framed_after_unterminated_native_stdout(monkeypatch):
 
 
 def test_broken_command_queue_reports_instead_of_hanging(monkeypatch, capsys):
+    reader = None
+
     class BrokenQueue:
         def put(self, command):
+            nonlocal reader
+            reader = threading.current_thread()
             raise MemoryError()
 
         def get(self, **kwargs):
             raise worker.queue.Empty()
 
-    monkeypatch.setattr(worker.queue, "Queue", BrokenQueue)
+    monkeypatch.setattr(worker, "queue", SimpleNamespace(Queue=BrokenQueue, Empty=worker.queue.Empty))
     monkeypatch.setattr(worker, "load_existing_model", lambda cb: True)
     monkeypatch.setattr(sys, "stdin", io.StringIO('{"action":"shutdown"}\n'))
     assert worker.main() == 1
+    # main can report the first failed put while the reader is still in
+    # its finally block. Its second failure (the EOF sentinel) must not
+    # reach the next in-process worker session.
+    assert reader is not None
+    reader.join(HANG_TIMEOUT)
+    assert not reader.is_alive()
     events = [json.loads(line) for line in capsys.readouterr().out.splitlines()]
     assert any(e.get("exception_family") == "MemoryError" for e in events)
 
@@ -233,6 +244,8 @@ def test_diagnostic_allocation_failure_keeps_minimal_error(monkeypatch, capsys):
         raise RuntimeError("failed")
 
     errors = [e for e in _run(monkeypatch, capsys, fail) if e["event"] == "error"]
+    assert len(errors) == 1
+    assert errors[0]["diag"] == {"cls": "RuntimeError"}
     assert errors[0]["failure_site"] == "worker.output"
     assert errors[0]["exception_family"] == "RuntimeError"
 

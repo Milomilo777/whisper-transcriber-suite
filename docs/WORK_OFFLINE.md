@@ -7,6 +7,10 @@ to check it with tools that do not depend on the app.
 
 ## What the app shows
 
+**Live → Show on phones** can still answer incoming requests on a private
+network. The phone page uses no internet resources. **Stop sharing**
+closes that listener. Connected readers can appear in the connection check.
+
 While Work offline is on, a line at the bottom of the window shows one of three states. "Another
 computer" means any address that is not loopback, including this computer's own network address.
 

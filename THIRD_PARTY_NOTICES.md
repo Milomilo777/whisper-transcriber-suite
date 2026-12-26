@@ -82,6 +82,10 @@ MPL-2.0 are shipped unmodified, as their own packages, with their source linked 
 - **onnxruntime** — MIT (Microsoft; runs the sherpa-onnx and Silero VAD models)
 - **pywhispercpp** (whisper.cpp bindings) — MIT
 - **arabic-reshaper** — MIT (joins Arabic-script letters in PDF output)
+- **sounddevice** and **PortAudio** — MIT. The transcript viewer plays audio without VLC
+  through [python-sounddevice](https://github.com/spatialaudio/python-sounddevice) and
+  [PortAudio](https://www.portaudio.com/license.html). The same libraries support live recording
+  in editions that include it.
 - **segno** — BSD-3-Clause (the QR code of the Web / LAN address for phones)
 - **python-bidi** — LGPL-3.0-or-later, shipped unmodified as its own package and
   imported at runtime (right-to-left line order in PDF output); its compiled
@@ -205,7 +209,9 @@ installs only if you opt into that specific feature.
   (https://huggingface.co/nvidia/parakeet-tdt-0.6b-v3). Downloaded from Hugging Face only when that
   engine is used, never bundled.
 - **UVR MDX-NET vocal model 9482** by the Ultimate Vocal Remover project (Anjok07 and contributors,
-  https://github.com/Anjok07/ultimatevocalremovergui), which asks applications that use its models to credit it.
+  https://github.com/Anjok07/ultimatevocalremovergui). The file is `UVR_MDXNET_9482.onnx`.
+  The [UVR code licence](https://github.com/Anjok07/ultimatevocalremovergui/blob/master/LICENSE)
+  excludes model weights. No separate redistribution licence for this file has been verified.
   Downloaded only when **Separate voices from music first** is used, never bundled, from the copy the sherpa-onnx project
   publishes (https://github.com/k2-fsa/sherpa-onnx/releases/tag/source-separation-models). The transforms around it
   are adapted from python-audio-separator (MIT, https://github.com/nomadkaraoke/python-audio-separator).
@@ -250,6 +256,38 @@ it also loads the ONNX Runtime Web engine (MIT, Microsoft) from cdn.jsdelivr.net
 OpenAI's `openai/whisper-tiny` / `-base`, whose model cards say Apache-2.0; the conversions' cards name
 no licence) from huggingface.co; the visitor's audio stays in the browser.
 
+## Segno (BSD-3-Clause)
+
+```
+Copyright (c) 2016 - 2025, Lars Heuer
+All rights reserved.
+
+Redistribution and use in source and binary forms, with or without modification,
+are permitted provided that the following conditions are met:
+
+1. Redistributions of source code must retain the above copyright notice,
+   this list of conditions and the following disclaimer.
+
+2. Redistributions in binary form must reproduce the above copyright notice,
+   this list of conditions and the following disclaimer in the documentation
+   and/or other materials provided with the distribution.
+
+3. Neither the name of the copyright holder nor the names of its contributors
+   may be used to endorse or promote products derived from this software
+   without specific prior written permission.
+
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND
+ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED
+WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE
+DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE
+FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL
+DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR
+SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER
+CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY,
+OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
+OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+```
+
 ## Adapted source code
 
 | Component | License | Where |
@@ -257,13 +295,17 @@ no licence) from huggingface.co; the visitor's audio stays in the browser.
 | **SiriWave** ([kopiro/siriwave](https://github.com/kopiro/siriwave)) — iOS 9-style curve maths, spawn/despawn behaviour, colours and animation defaults | MIT | `app/widgets/audio_visualizer.py` (Live tab wave display), ported from TypeScript to numpy + Pillow. |
 | **[tiny-ava](https://github.com/mallahyari/tiny-ava/tree/188fd27c7df8a3672f06ccc172885916256b87e6)** by Mehdi Allahyari / OncillaAI | Apache-2.0 | `core/tts_tinyava.py` adapts pronunciation and speech synthesis to Python with number expansion and bounded inputs. |
 
-Whisper Tiny, SiriWave and persian-g2p-tiny license:
+### MIT license for Whisper Tiny, SiriWave, persian-g2p-tiny, sounddevice, PortAudio, Jeepney and python-audio-separator
 
 ```
 MIT License
 
 Copyright (c) 2022 OpenAI (Whisper Tiny)
 Copyright (c) 2020 Flavio Maria De Stefano (SiriWave)
+Copyright (c) 2015-2025 Matthias Geier (sounddevice)
+Copyright (c) 1999-2011 Ross Bencina and Phil Burk (PortAudio)
+Copyright (c) 2017 Thomas Kluyver (Jeepney)
+Copyright (c) 2023 karaokenerds (python-audio-separator)
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal

@@ -390,10 +390,10 @@ class RateConverter:
             return 0
         return int((n - 2 - self._pos) // self._step) + 1
 
-    def _advance(self, buf: list[float], count: int) -> None:
+    def _advance(self, buf: Any, count: int) -> None:
         pos = self._pos + count * self._step
         drop = min(int(pos), len(buf))
-        self._carry = buf[drop:]
+        self._carry = list(buf[drop:])
         self._pos = pos - drop
 
     def _convert_pure(self, raw: list[int]) -> bytes:
@@ -430,10 +430,11 @@ class RateConverter:
             self._hist = seq[len(seq) - (taps - 1):].tolist()
         else:
             filtered = samples
-        buf = self._carry + filtered.tolist()
-        count = self._plan(len(buf))
+        # A dual Live span can be 576,000 samples. Boxing that many floats
+        # holds the GIL long enough to starve the concurrent WASAPI reader.
+        arr = np.concatenate((self._carry, filtered)) if self._carry else filtered
+        count = self._plan(len(arr))
         if count:
-            arr = np.asarray(buf, dtype=np.float64)
             pos = self._pos + np.arange(count, dtype=np.float64) * self._step
             idx = pos.astype(np.int64)
             frac = pos - idx
@@ -441,7 +442,7 @@ class RateConverter:
             out = np.clip(np.rint(values), -32768, 32767).astype(np.int16).tobytes()
         else:
             out = b""
-        self._advance(buf, count)
+        self._advance(arr, count)
         return out
 
 
@@ -487,6 +488,7 @@ class LiveEvent:
     detail: str = ""
     speaker: str = ""
     raw_text: str = ""
+    journal_line: int = 0
 
 
 # --------------------------------------------------------------- session
@@ -533,6 +535,7 @@ class LiveSession:
     #: full-session recording is 115-345 MB per hour and used to pile up
     #: in the cache forever. See :meth:`finish_recording`.
     keep_recording: bool = False
+    hold_for_transcription: bool = field(default=False, init=False)
     #: Set by the caller once the transcript of this session is safely
     #: on disk (or the user chose to throw it away). Until then the
     #: session audio and the text journal stay: they are the only copy.
@@ -593,6 +596,13 @@ class LiveSession:
     _busy: bool = False
     _seq: int = 0
     _elapsed_bytes: int = 0
+    _captured_bytes: int = field(default=0, init=False)
+    marks: list[float] = field(default_factory=list, init=False)
+    _mark_writer: threading.Thread | None = field(default=None, init=False, repr=False)
+    _mark_lock: Any = field(default_factory=threading.Lock, init=False, repr=False)
+    _written_marks: int = field(default=0, init=False)
+    _mark_events: queue.SimpleQueue[LiveEvent] = field(default_factory=queue.SimpleQueue, init=False, repr=False)
+    _journal_spans: list[tuple[float, float]] = field(default_factory=list, init=False, repr=False)
     _resampler: Optional[RateConverter] = field(default=None, repr=False)
     _consecutive_errors: int = 0
     _fatal_emitted: bool = False
@@ -740,12 +750,65 @@ class LiveSession:
             self._emit(LiveEvent(kind="error", detail=rec.last_error))
         return self.recording_path
 
+    def elapsed(self) -> float:
+        """Single-source time counts recorded samples, including buffered and dropped silence."""
+        return self._captured_bytes / self.config.bytes_per_second()
+
+    def mark(self) -> None:
+        """Record the reaction-adjusted instant without waiting for disk on the UI thread."""
+        moment = max(0., self.elapsed() - 1.5)
+        with self._mark_lock:
+            if self._stopping.is_set():
+                return
+            self.marks.append(moment)
+            if self._mark_writer is None:
+                self._mark_writer = threading.Thread(target=self._write_marks, name="live-mark", daemon=True)
+                try:
+                    self._mark_writer.start()
+                except RuntimeError:
+                    self._mark_writer = None
+                    logger.warning("Could not journal Live mark at %.2f s", moment)
+                    self._mark_events.put(LiveEvent("mark", start=moment))
+                    self._written_marks += 1
+
+    def _write_marks(self) -> None:
+        while True:
+            with self._mark_lock:
+                if self._written_marks == len(self.marks):
+                    self._mark_writer = None
+                    return
+                moment = self.marks[self._written_marks]
+                self._written_marks += 1
+            with self._artifact_lock:
+                cue = self.cue_for_mark(moment)
+                self._journal(f"★ {moment:.2f} s" + (f" → #{cue}" if cue else ""))
+            self._mark_events.put(LiveEvent("mark", start=moment))
+
+    def cue_for_mark(self, moment: float) -> int:
+        # Append-only. Both delayed delivery and overlaps use the first
+        # journal entry covering this instant, regardless of UI poll order.
+        return next((i for i, (a, b) in enumerate(self._journal_spans, 1) if a <= moment < b), 0)
+
+    def _journal_speech(self, text: str, start: float, size: int) -> int:
+        end = start + size / self.config.bytes_per_second()
+        with self._artifact_lock:
+            self._journal_spans.append((start, end))
+            cue = len(self._journal_spans)
+            marked = any(start <= t < end and self.cue_for_mark(t) == cue for t in self.marks)
+            self._journal(("★ " if marked else "") + text)
+            return cue
+
     def wait_drained(self, timeout: float | None = None) -> bool:
         """Block until every queued chunk is transcribed (or discarded).
 
         Returns True once the consumer has finished; False on timeout.
         Emits the single "stopped" state event when it finishes.
         """
+        writer = self._mark_writer
+        if writer is not None:
+            writer.join(timeout)
+            if writer.is_alive():
+                return False
         consumer = self._consumer
         if consumer is not None and consumer.is_alive():
             consumer.join(timeout=timeout)
@@ -886,7 +949,7 @@ class LiveSession:
     def _threads_alive(self) -> bool:
         rec = self._recorder
         consumer = self._consumer
-        return bool((rec is not None and rec.is_running())
+        return bool(self._mark_writer is not None or (rec is not None and rec.is_running())
                     or (consumer is not None and consumer.is_alive()))
 
     def _finish_when_idle(self) -> None:
@@ -932,7 +995,7 @@ class LiveSession:
         with self._artifact_lock:
             kept = self._finish_owned()
             copied = self._delivered.get(kept) if self._copy_intact(kept) else None
-            self._retire_delivered()
+            # Full read-back and retirement belong on the delivery worker.
             return copied[1] if copied is not None else kept
 
     def _recording_files(self, name: str) -> dict[str, str]:
@@ -967,8 +1030,14 @@ class LiveSession:
                         continue  # a bare header without sound, or what belongs to none
                     wanted = Path(folder) / name
                     wanted.parent.mkdir(parents=True, exist_ok=True)
-                    target, info = _recovery.copy_out(Path(path), wanted)
-                    self._delivered[path] = info, str(target), os.stat(target)
+                    held = getattr(self, "_take_stamps", {}).get(path)
+                    if held is None:
+                        target, info = _recovery.copy_out(Path(path), wanted)
+                    else:
+                        target, info = _recovery.copy_out(Path(path), wanted, held)
+                    made = os.stat(target, follow_symlinks=False)
+                    _recovery.verify_copy(Path(path), target, info, made)
+                    self._delivered[path] = info, str(target), made
                     if audio:
                         new.append(str(target))
             except BaseException:
@@ -990,9 +1059,23 @@ class LiveSession:
             logger.warning("Could not mark the recording that is copied: %s", error)
             return None
 
+    def delivery_stamps(self) -> dict[str, os.stat_result]:
+        with self._deliver_lock:
+            return {path: stamp for _, path, stamp in self._delivered.values()}
+
+    def delivered_files(self, extension: str) -> list[str]:
+        """Include earlier successful deliveries, but never substitute a changed file."""
+        with self._deliver_lock:
+            paths = []
+            for source, (_, path, stamp) in self._delivered.items():
+                if source.endswith(extension):
+                    if not _same_version(stamp, os.stat(path)):
+                        raise OSError("The saved recording changed")
+                    paths.append(path)
+            return paths
+
     def _copy_intact(self, path: str) -> bool:
-        """Whether the copy of ``path`` is still as it was made. The person may have cut or emptied it.
-        Some shares settle the time of a new file a moment later."""
+        """Require the exact version even on shares where timestamps can settle late."""
         if path not in self._delivered:
             return False
         _info, copy, made = self._delivered[path]
@@ -1000,7 +1083,7 @@ class LiveSession:
             now = os.stat(copy)
         except OSError:
             return False
-        return now.st_size == made.st_size and abs(now.st_mtime - made.st_mtime) < 3
+        return _same_version(made, now)
 
     def _retire_delivered(self) -> None:
         """Remove the originals of delivered copies once the session is over."""
@@ -1012,7 +1095,9 @@ class LiveSession:
             try:
                 if (not any(_same_file(saved, path) for saved in self._protected)
                         and self._copy_intact(path) and _same_version(info, os.stat(path, follow_symlinks=False))):
-                    _retire_unchanged(path, info)
+                    _recovery.verify_copy(Path(path), Path(_copy), info, _made)
+                    if self._copy_intact(path):
+                        _retire_unchanged(path, info)
             except FileNotFoundError:
                 continue  # removed before
             except OSError as error:
@@ -1022,6 +1107,17 @@ class LiveSession:
                 os.rmdir(self.work_dir)
             except OSError:
                 pass  # not empty, or already gone
+
+    def expire_recording(self) -> None:
+        """Retire a temporary take independently of its still-needed text journal."""
+        self.hold_for_transcription = False
+        self.finish_recording()
+        with self._artifact_lock:
+            if (self.is_idle() and not self.keep_recording and self.unsaved_text
+                    and not self.cleared_unsaved_text
+                    and not self.incomplete_reason and not self.unreported_text_events
+                    and len(self._journal_lines) - self._written_marks >= self._text_events and self.retry_journal()):
+                self._remove_own(self.recording_path)
 
     def leave_for_recovery(self) -> None:
         """Clear removed these words from the window, so Save cannot cover them."""
@@ -1076,6 +1172,9 @@ class LiveSession:
             self._lease.release()
             return self.recording_path if own_audio else ""
         self._remove_own(self.journal_path)
+        if self.hold_for_transcription and not self.keep_recording and own_audio:
+            # Keep the recovery lease as well until Start, Clear, exit or explicit delivery.
+            return ""
         kept = ""
         incomplete = self.incomplete_reason
         if own_audio:
@@ -1142,6 +1241,7 @@ class LiveSession:
             if conv is None or conv.src_rate != rate:
                 conv = self._resampler = RateConverter(rate, self.config.sample_rate)
             block = conv.convert(pcm)
+            self._captured_bytes += len(block)
             if self.mode == "mic":
                 self._quiet.feed(block)
             chunks = self._segmenter.feed(block)
@@ -1302,7 +1402,7 @@ class LiveSession:
         self._publish_text(result, text, language, start_s, len(pcm))
 
     def _publish_text(self, result: Any, text: str, language: str, start_s: float,
-                      size: int, speaker: str = "", *, journaled: bool = False) -> None:
+                      size: int, speaker: str = "", *, journaled: int = 0) -> None:
         raw = text
         if speaker:
             raw = " ".join(text.splitlines()).strip()
@@ -1311,7 +1411,7 @@ class LiveSession:
         # before the UI can show them.
         if not journaled:
             self._text_events += 1
-            self._journal(text)
+            journaled = self._journal_speech(text, start_s, size)
         if self.on_result is not None and isinstance(result, dict):
             try:
                 self.on_result(result)
@@ -1322,7 +1422,7 @@ class LiveSession:
             text=text,
             start=start_s,
             end=start_s + (size / float(self.config.bytes_per_second())),
-            speaker=speaker, raw_text=raw if speaker else "",
+            speaker=speaker, raw_text=raw if speaker else "", journal_line=journaled,
             language=language,
         ))
 
@@ -1578,6 +1678,11 @@ class LiveSession:
         if limit > 0 and self._pending_fatal is not None:
             out.append(self._pending_fatal)
             self._pending_fatal = None
+        while len(out) < limit:
+            try:
+                out.append(self._mark_events.get_nowait())
+            except queue.Empty:
+                break
         for _ in range(max(0, limit - len(out))):
             try:
                 event = self.events.get_nowait()

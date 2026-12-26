@@ -49,12 +49,21 @@ def test_search_preserves_the_recorded_source_for_a_numbered_json(tmp_path, monk
 def test_play_is_offered_once_search_finds_the_recording_without_vlc(tmp_path):
     source = tmp_path / "talk.wav"
     source.write_bytes(b"original")
-    states = []
+    states, loaded, enabled, ticks = [], [], [], []
     window = SimpleNamespace(
         _comparison_repair_path=None, _comparison_media_path=None, segments=[], media_path=None,
-        _refresh_media_label=lambda: None, vlc_player=None, vlc_mod=None, play_btn=SimpleNamespace(state=states.append))
+        _refresh_media_label=lambda: None, vlc_player=None, vlc_mod=None, play_btn=SimpleNamespace(state=states.append),
+        _load_media=lambda: loaded.append(window.media_path), _set_transport_enabled=enabled.append,
+        _update_position=lambda: ticks.append(True))
+    window._init_vlc_player = transcript_viewer.TranscriptViewer._init_vlc_player.__get__(window)
     transcript_viewer.TranscriptViewer._use_search_source(window, str(source))
-    assert window.media_path == str(source) and states == [["!disabled"]]  # Play looks for VLC again
+    assert window.media_path == str(source) and states == [["!disabled"]]
+    assert loaded == [str(source)] and enabled == [True] and ticks == [True]
+
+    # A zero-byte recording must not enable transport or start the sound clock.
+    source.write_bytes(b"")
+    window._init_vlc_player()
+    assert states == [["!disabled"]] and loaded == [str(source)] and enabled == [True] and ticks == [True]
 
 
 def test_search_changes_guessed_playback_without_losing_viewer_edits(tmp_path, monkeypatch):

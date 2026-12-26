@@ -62,6 +62,32 @@ OSASCRIPT_TIMEOUT_S = 15
 #: translated.
 APP_TITLE = "Whisper Transcriber Suite"
 
+
+def identify_windows_app() -> None:
+    """Match the installer's shortcuts before Tk creates a window or tray icon.
+
+    Without an explicit identity Windows can name the host (Python) as the
+    sender. The Store supplies its own identity. Portable and source copies
+    have no installer shortcut and must not claim a different copy's one.
+    """
+    if sys.platform != "win32":
+        return
+    from core import distribution, hub, updates
+
+    try:
+        if distribution.is_store_build() or updates.detect_install_kind(
+                hub.resolve_app_dir(), sys_platform=sys.platform) != updates.INSTALL_WINDOWS_INSTALLER:
+            return
+        shell = ctypes.WinDLL("shell32")  # type: ignore[attr-defined]
+        register = shell.SetCurrentProcessExplicitAppUserModelID
+        register.argtypes = [ctypes.c_wchar_p]
+        register.restype = ctypes.c_long
+        if register("WhisperTranscriberSuite.Desktop") != 0:
+            logger.debug("Windows did not accept the application identity")
+    except (AttributeError, OSError):
+        logger.debug("Windows application identity unavailable", exc_info=True)
+
+
 #: View-menu wording on macOS, where the setting also controls the notification.
 MAC_CHIME_LABEL = N_("Chime and notify on completion")
 _DEFAULT_CHIME_LABEL = N_("Chime on completion")

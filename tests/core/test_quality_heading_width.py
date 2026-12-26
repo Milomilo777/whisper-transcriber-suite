@@ -14,10 +14,11 @@ from app.dialogs import transcript_viewer as tv
 class Widget:
     def __init__(self, *args, **kwargs):
         self.columns = {}; self.headings = {}
+        self.bindings = {}
 
     def pack(self, **kwargs): pass
     def grid(self, **kwargs): pass
-    def bind(self, *args): pass
+    def bind(self, event, callback, add=None): self.bindings[event] = (callback, add)
     def configure(self, **kwargs): pass
     def columnconfigure(self, *args, **kwargs): pass
     def rowconfigure(self, *args, **kwargs): pass
@@ -41,8 +42,15 @@ def test_quality_heading_fits_measured_font_without_collapsing_other_columns(mon
     monkeypatch.setattr(tv.ttk, 'Style', lambda *args: SimpleNamespace(lookup=lambda *args: 'HeadingFont'))
     measured = lambda text: len(text) * 8 * factor
     monkeypatch.setattr(tkfont, 'Font', lambda **kwargs: SimpleNamespace(measure=measured))
-    viewer = SimpleNamespace(_refresh_quality=lambda: None, _on_qc_select=lambda event: None)
-    tv.TranscriptViewer._build_quality_panel(viewer, Widget())
+    panel = Widget()
+    mapped = []
+    viewer = SimpleNamespace(_refresh_quality=lambda: None, _on_qc_select=lambda event: None,
+                             _ensure_quality=lambda: mapped.append(True))
+    tv.TranscriptViewer._build_quality_panel(viewer, panel)
+    on_map, add = panel.bindings['<Map>']
+    assert add == '+' and not mapped
+    on_map(None)
+    assert mapped == [True]
     for key in ['cue', 'level', 'finding']:
         options = viewer._qc_tree.columns[key]
         assert options['width'] >= measured(viewer._qc_tree.headings[key]) + 16 * factor

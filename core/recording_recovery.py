@@ -266,7 +266,19 @@ def _publish_copy(staged: str, target: str) -> Path:
         raise
 
 
-def copy_out(source: Path, target: Path) -> tuple[Path, os.stat_result]:
+def verify_copy(source: Path, target: Path, expected: os.stat_result, made: os.stat_result) -> None:
+    """Compare the complete publication, allowing only the WAV length repairs."""
+    with source.open("rb") as original, target.open("rb") as copy:
+        if (_identity(os.fstat(original.fileno())) != _identity(expected)
+                or _identity(os.fstat(copy.fileno())) != _identity(made)):
+            raise OSError("Recording changed")
+        blocks = (_wav_blocks(original, _pcm(original)[1]) if source.suffix == ".wav"
+                  else iter(lambda: original.read(1 << 20), b""))
+        if any(copy.read(len(block)) != block for block in blocks) or copy.read(1):
+            raise OSError("Recording copy does not match")
+
+
+def copy_out(source: Path, target: Path, expected: os.stat_result | None = None) -> tuple[Path, os.stat_result]:
     """Copy a session file (a WAV with its lengths put right) that is no longer written to ``target``, or to the first free name after it.
     Returns the new file and the state of the original that was copied. Nothing is replaced, and
     the public name appears only once the copy is complete."""
@@ -276,6 +288,8 @@ def copy_out(source: Path, target: Path) -> tuple[Path, os.stat_result]:
         raise OSError("Choose a folder outside a recording session")
     with source.open("rb") as stream:
         info = os.fstat(stream.fileno())
+        if expected is not None and _identity(info) != _identity(expected):
+            raise OSError("Held recording changed")
 
         def blocks() -> Iterator[bytes]:
             if source.suffix == ".wav":

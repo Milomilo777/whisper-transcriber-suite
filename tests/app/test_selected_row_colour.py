@@ -56,6 +56,43 @@ def test_no_widget_asks_for_the_default_font_as_a_family():
     assert found == []
 
 
+@pytest.mark.parametrize("platform", ["win32", "linux"])
+def test_file_submenu_arrows_have_contrast_on_windows(monkeypatch, platform):
+    from types import SimpleNamespace
+
+    try:
+        root = tk.Tk()
+    except tk.TclError:
+        pytest.skip("no display")
+    try:
+        root.withdraw()
+        monkeypatch.setattr(theme_colours, "sys", SimpleNamespace(platform=platform), raising=False)
+        bar = tk.Menu(root, tearoff=False)
+        menu = tk.Menu(bar, tearoff=False)
+        bar.add_cascade(label="File", menu=menu)
+        menu.add_command(label="Browse")
+        for label in ["Recent files", "oTranscribe", "پرونده‌ها", "文件"]:
+            menu.add_cascade(label=label, menu=tk.Menu(menu, tearoff=False))
+        menu.add_cascade(label="Custom", menu=tk.Menu(menu, tearoff=False), background="#345678")
+        for dark in [True, False, True]:
+            text, back = ("#fafafa", "#1c1c1c") if dark else ("#000000", "#ffffff")
+            for widget in (bar, menu):
+                widget.configure(background=back, foreground=text)
+            theme_colours.fix_menu_ticks(root)
+            assert not bar.entrycget(0, "background")
+            assert not menu.entrycget(0, "background")
+            assert str(menu.entrycget(5, "background")) == "#345678"
+            for index in range(1, 5):
+                bg = str(menu.entrycget(index, "background"))
+                if platform != "win32" or not dark:
+                    assert not bg
+                else:
+                    assert _contrast("#000000", bg or back) >= 3
+                    assert _contrast(text, bg or back) >= 4.5
+    finally:
+        root.destroy()
+
+
 @pytest.mark.parametrize("window_exists", [False, True])
 @pytest.mark.parametrize("start", ["light", "dark"])
 def test_menu_ticks_are_visible_on_both_themes(start, window_exists):

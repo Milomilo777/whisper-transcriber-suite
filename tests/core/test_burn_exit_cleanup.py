@@ -914,8 +914,8 @@ def test_a_burn_that_notices_the_close_before_its_temp_exists_creates_nothing(tm
     video, srt, out = _files(tmp_path)
     real_prepare = burn_subs._prepare_srt
 
-    def prepare_then_close(srt_path, safe):
-        font = real_prepare(srt_path, safe)
+    def prepare_then_close(srt_path, safe, report):
+        font = real_prepare(srt_path, safe, report)
         burn_subs.abandon_active_burns()      # the app closes right here
         return font
 

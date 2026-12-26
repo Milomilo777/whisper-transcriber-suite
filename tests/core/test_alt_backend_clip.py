@@ -68,7 +68,10 @@ def test_alt_backend_clip_slices_and_offsets(monkeypatch, tmp_path):
     task.clip_start = 120.0
     task.clip_end = 180.0
 
+    batches = []
+    task.cue_cb = lambda first, items: batches.append((first, items))
     transcriber._transcribe_via_alt_backend("whisper_cpp", task, None, None, None)
+    assert not batches
 
     # The backend transcribed the SLICE, not the original file.
     assert backend.seen_path == str(tmp_path / "fake.slice.wav")

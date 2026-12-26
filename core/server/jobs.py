@@ -55,7 +55,7 @@ from pathlib import Path
 from typing import Any, BinaryIO, Callable, Iterator, Protocol
 
 from core import __version__, distribution, offline
-from core._checkpoint import _strict_sync
+from core._checkpoint import _strict_sync, retire_archived_partial
 from core.keep_awake import keep_awake, set_job_paused
 from core.config import (
     PROJECT_FILE_NAME,
@@ -64,6 +64,7 @@ from core.config import (
     webhook_secret_valid,
 )
 from core.verified_download import rename_with_retry, replace_with_retry
+from core.writers.base import replace_lone_surrogates
 from core.server import dlproxy
 from core.server.netguard import (
     GuardedHTTPHandler,
@@ -214,13 +215,22 @@ def history_output_lock(work: Path, *, editing: bool = False) -> Iterator[None]:
         raise OSError(str(exc)) from exc
 
 
-def _copy_output_atomic(source: str, destination: str, *, exclusive: bool = False) -> None:
+class _OutputChanged(OSError):
+    """The bytes about to be published differ from the writer's receipt."""
+
+
+def _copy_output_atomic(source: str, destination: str, *, exclusive: bool = False,
+                        expected: bytes | None = None) -> None:
     fd, staging = tempfile.mkstemp(prefix=".server-output-", suffix=".tmp",
                                    dir=os.path.dirname(destination))
     try:
         with os.fdopen(fd, "r+b") as kept:
             shutil.copy2(source, staging)
             _strict_sync(kept)
+            if expected is not None:
+                kept.seek(0)
+                if hashlib.file_digest(kept, "sha256").digest() != expected:
+                    raise _OutputChanged("The copied result changed after transcription.")
             if exclusive and os.name != "nt":
                 # Reuse the local export path's exclusive, synced copy on
                 # volumes without hard links. It also cleans a failed copy.
@@ -267,10 +277,12 @@ def read_output(job: Job, paths: list[str], *, refresh: Callable[[], list[str]])
                 continue
             with open(path, "rb") as stream:
                 data = stream.read()
-            # A locked live file must not expose a later local edit to a client.
+            # Both candidates represent the same producer receipt. This also
+            # protects the live file when recording History was disabled.
             shared = getattr(job, "shared_history", {})
-            if path in shared and hashlib.sha256(data).digest() != shared[path]:
-                logger.warning("server: a History result changed after transcription")
+            expected = getattr(job, "output_digests", {}).get(current[0], shared.get(path))
+            if (expected is not None or path in shared) and hashlib.sha256(data).digest() != expected:
+                logger.warning("server: a result changed after transcription")
                 continue
             return path, data
         except FileNotFoundError:
@@ -449,6 +461,32 @@ _PARTIAL_NAME = re.compile(r"(.+)\.partial(?: \([1-9][0-9]*\))?\.srt", re.IGNORE
 # The output key under which a failed job offers that file for download.
 PARTIAL_OUTPUT_KEY = "partial_srt"
 
+
+def _verify_output(path: str, expected: bytes) -> None:
+    for attempt in range(3):
+        try:
+            with open(path, "rb") as stream:
+                if hashlib.file_digest(stream, "sha256").digest() != expected:
+                    raise _OutputChanged("The published result changed after transcription.")
+            return
+        except PermissionError:
+            if attempt == 2:
+                raise
+            time.sleep(0.05)
+
+
+def _verified_location(original: str, path: str, expected: bytes) -> str:
+    """A scanner can lock just the new archive. Verify the original before fallback."""
+    try:
+        _verify_output(path, expected)
+        return path
+    except PermissionError:
+        if path == original:
+            raise
+        _verify_output(original, expected)
+        return original
+
+
 # Every JobManager by instance id, so a marker can be matched to a manager
 # that is still running in THIS process. Weak: a dropped manager is gone.
 _MANAGERS: "weakref.WeakValueDictionary[str, JobManager]" = (
@@ -529,6 +567,12 @@ class Job:
     chapter_path: str = ""
     # Keep producer-reported paths even if they cannot be offered for download.
     unconfirmed_outputs: list[str] = field(default_factory=list)
+    partial_unsaved: bool = False
+    partial_checkpoint: tuple[str, str] | None = None
+
+    def needs_recovery(self) -> bool:
+        """A writer receipt failed. Preserve the input and all working files."""
+        return self.partial_unsaved or any(path in self.output_digests for path in self.unconfirmed_outputs)
 
     def retained_paths(self) -> list[str]:
         """Archive the companion last, outside the public transcript list."""
@@ -662,6 +706,9 @@ class _ServerTask:
         self.speaker_labels_missing = False
         self.output_formats: list[str] | None = list(job.formats) or None
         self.output_paths: list[str] | None = None
+        # An upload cannot use a desktop resume checkpoint after cleanup.
+        self.is_server = True
+        self._finished_copy = ""
         # Set by the engine when the run found no speech. The API answers
         # with the empty transcript, just as desktop outputs contain no cues.
         self.no_speech: bool = False
@@ -1680,9 +1727,9 @@ class JobManager:
                 job.settling = True  # from here a cancel() is refused
             job.outputs = self._collect_outputs(job, task)
             if cancelled:
-                self._include_partial_output(job, task)
+                note = self._include_partial_output(job, task)
                 self._settle(job, STATUS_CANCELLED, history_db, history_id,
-                             time.time() - started, job.detected_language,
+                             time.time() - started, job.detected_language, error=note,
                              guard_created=guard_created)
             else:
                 job.no_speech = task.no_speech
@@ -1690,7 +1737,6 @@ class JobManager:
                 self._settle(job, STATUS_FINISHED, history_db, history_id,
                              time.time() - started, job.detected_language,
                              guard_created=guard_created)
-            self._fire_webhook(job)
         except DownloadCancelled:
             self._set_status(job, STATUS_CANCELLED)
         except Exception as e:  # noqa: BLE001
@@ -1701,11 +1747,11 @@ class JobManager:
             # after allocation failure. Neither message may stop the single
             # queue worker before it can recover already written outputs.
             try:
-                job.error = public_error_text(e)
+                job.error = replace_lone_surrogates(public_error_text(e))
             except Exception:  # noqa: BLE001
                 job.error = type(e).__name__
             try:
-                history_error = str(e)
+                history_error = replace_lone_surrogates(str(e))
             except Exception:  # noqa: BLE001
                 history_error = type(e).__name__
             with self._lock:
@@ -1717,23 +1763,49 @@ class JobManager:
                     logger.exception("server: could not collect saved outputs of job %s", job.job_id)
             # A paid cloud run that died part-way left its finished text in
             # a partial subtitle file: offer it as the job's output.
-            self._include_partial_output(job, task)
+            if note := self._include_partial_output(job, task):
+                history_error = f"{history_error} {note}"
             self._settle(job, STATUS_ERROR, history_db, history_id,
                          time.time() - started, job.language, error=history_error,
                          guard_created=guard_created)
+        # Offline checks and payload preparation can fail too. Notification
+        # must never trigger a second settlement or stop the only worker.
+        try:
             self._fire_webhook(job)
+        except Exception:  # noqa: BLE001
+            logger.exception("server: could not prepare notification for job %s", job.job_id)
 
-    def _include_partial_output(self, job: Job, task: _ServerTask | None) -> None:
+    def _include_partial_output(self, job: Job, task: _ServerTask | None) -> str:
+        """Offer the partial or return a recovery location for local History only."""
+        written = getattr(task, "output_paths", None)
+        if getattr(written, "partial_unsaved", False):
+            job.partial_unsaved = True
+            problem = "The server could not save the partial transcript. It kept the recording for retry."
+            job.set_warning(problem)
+            return f"{problem} {job.work_dir}"
+        if task and (receipt := getattr(task, "published_checkpoint_id", "")):
+            job.partial_checkpoint = (task.run_id, receipt)
+        previous = getattr(written, "previous_recovery", "")
+        if task and getattr(task, "_finished_copy", "") and (not job.outputs or previous):
+            from core._errors import kept_text_note
+
+            job.set_warning("The server kept a recovery copy. Check the server's transcript-recovery folder.")
+            logger.warning("server: saved text for %s in %s", job.job_id, task._finished_copy)
+            note = kept_text_note(task._finished_copy)
+            if previous and previous != task._finished_copy:
+                note += " " + kept_text_note(previous)
+            return replace_lone_surrogates(note)
         # Only legacy producers need filename inference. The current engine
         # reports the actual path (possibly numbered), or no successful write.
         if isinstance(getattr(getattr(task, "output_paths", None), "by_format", None), dict):
-            return
+            return ""
         partial = self._partial_file(job)
         if partial:
             key = os.path.normcase(os.path.abspath(partial))
             job.outputs = [(fmt, path) for fmt, path in job.outputs
                            if os.path.normcase(os.path.abspath(path)) != key]
             job.outputs.append((PARTIAL_OUTPUT_KEY, partial))
+        return ""
 
     def _partial_file(self, job: Job) -> str:
         """Path of the ``<media>.partial.srt`` a failed cloud run kept, or ""."""
@@ -1750,9 +1822,8 @@ class JobManager:
         Outputs are copied out of the temporary folder and the history row is
         written BEFORE the job reads as terminal (a client polling for
         "finished" may act on it at once, and a terminal job can be evicted),
-        then the server-owned input media is removed (also when a copy
-        failed: the unsaved outputs are protected by the keep list and the
-        folder is then never deleted). Never raises: the
+        then the server-owned input media is removed unless the writer's
+        receipt could not be verified. Never raises: the
         status is always set, whatever a step above did.
         """
         job.settling = True
@@ -1763,11 +1834,44 @@ class JobManager:
             logger.exception("server: could not archive outputs of job %s",
                              job.job_id)
             kept = job.retained_paths()
+        # Reopen the actual History target. It may be the working file on
+        # a full disk, or an archive changed between staging and publication.
+        if job.output_digests:
+            verified: list[str] = []
+            for original, path in zip(job.retained_paths(), kept):
+                expected = job.output_digests.get(original)
+                if original in job.unconfirmed_outputs:
+                    continue
+                if expected is not None:
+                    try:
+                        path = _verified_location(original, path, expected)
+                    except OSError as exc:
+                        # A sharing violation on an unarchived original is
+                        # inconclusive. Keep the working path with its
+                        # warning and check the digest again at download.
+                        if path != original or isinstance(exc, (FileNotFoundError, _OutputChanged)):
+                            job.unconfirmed_outputs.append(original)
+                            job.archived_outputs.pop(original, None)
+                            continue
+                    else:
+                        if (path != original and job.partial_checkpoint
+                                and (PARTIAL_OUTPUT_KEY, original) in job.outputs):
+                            try:
+                                retire_archived_partial(job.media_path, *job.partial_checkpoint, expected)
+                            except Exception:  # noqa: BLE001 - keep any uncertain progress
+                                logger.warning("server: could not retire partial progress", exc_info=True)
+                verified.append(path)
+            kept = verified
+            job.outputs = [(key, p) for key, p in job.outputs if p not in job.unconfirmed_outputs]
         # A path still inside the job folder is a copy that failed.
         unsaved = [p for p in kept if _relative_output_path(job.work_dir, p, resolve_links=False) is not None]
         uncertain = guard_created and (status != STATUS_FINISHED or bool(job.unconfirmed_outputs))
         if job.unconfirmed_outputs:
-            job.set_warning("The server could not find a reported result. It kept the job folder for recovery.")
+            problem = "The server could not verify a result. It kept the job folder for recovery. Try again."
+            job.set_warning(problem)
+            job.error = job.error or problem
+            error = f"{error} {problem} {job.work_dir}".strip()
+            status = STATUS_ERROR
         if unsaved:
             logger.error("server: %d result file(s) of job %s have no copy "
                          "outside the job folder", len(unsaved), job.job_id)
@@ -1785,7 +1889,11 @@ class JobManager:
                     job.export_failed_after_completion = True
                     status = STATUS_ERROR
                     job.error = job.warning
-        if uncertain:
+        if job.needs_recovery():
+            # Leave the original guard unresolved. Even on restart a
+            # name-only retry must not archive a known replacement.
+            logger.error("server: recover the recording and results from %s", job.work_dir)
+        elif uncertain:
             self._write_keep_file(job, job.retained_paths() + job.unconfirmed_outputs, uncertain=True)
         elif unsaved:
             self._write_keep_file(job, unsaved)
@@ -1815,8 +1923,7 @@ class JobManager:
             # All reported results have durable copies. A failed write leaves
             # the guard unreadable, conservatively retaining the whole folder.
             self._write_keep_file(job, [])
-        # The input is expendable even when a copy failed: the outputs are
-        # what matters, and they stay protected (keep list, folder kept).
+        # A confirmed working file is enough even when its copy failed.
         try:
             self._drop_input_media(job)
         except Exception:  # noqa: BLE001
@@ -1833,8 +1940,9 @@ class JobManager:
             source, _root = allowed_file(job.local_source, {"mcp_allowed_folders": [job.local_root]})
         except _ToolError as exc:
             raise ValueError(str(exc)) from exc
-        for index, (_fmt, path) in enumerate(job.outputs):
-            suffix = f".{job.job_id}.{index}{Path(path).suffix}"
+        for index, (fmt, path) in enumerate(job.outputs):
+            extension = _PARTIAL_SUFFIX if fmt == PARTIAL_OUTPUT_KEY else Path(path).suffix
+            suffix = f".{job.job_id}.{index}{extension}"
             target = source.parent / _fit_filename(_cut_name(source.stem, 80), suffix)
             # Publish only after the copy is complete and synced.
             with open(path, "rb") as src, confined_open(source.parent, Path(job.local_root), target.name, "xb") as dest:
@@ -1858,7 +1966,7 @@ class JobManager:
         is not the server's to delete. A file that cannot be removed (Windows
         keeps an open file) is logged and left for the folder's removal.
         """
-        if not job.media_path or not job.work_dir:
+        if not job.media_path or not job.work_dir or job.needs_recovery():
             return
         media = os.path.normcase(os.path.abspath(job.media_path))
         work = os.path.normcase(os.path.abspath(job.work_dir))
@@ -1933,10 +2041,10 @@ class JobManager:
             for key, path in identities.items():
                 if key not in requested or not isinstance(path, str) or path not in written:
                     continue
+                if isinstance(digests, dict) and isinstance(digests.get(path), bytes):
+                    job.output_digests[path] = digests[path]
                 if _reported_file(path):
                     confirmed.append((key, path))
-                    if isinstance(digests, dict) and isinstance(digests.get(path), bytes):
-                        job.output_digests[path] = digests[path]
                 else:
                     job.unconfirmed_outputs.append(path)
             return confirmed
@@ -2129,11 +2237,13 @@ class JobManager:
                 if _relative_output_path(self._outputs_root, dest) is None:
                     raise OSError("Output archive path escapes its directory")
                 os.makedirs(os.path.dirname(dest), exist_ok=True)
-                _copy_output_atomic(src, dest, exclusive=(
+                _copy_output_atomic(src, dest, expected=job.output_digests.get(src), exclusive=(
                     src in job.archived_outputs or os.path.lexists(os.path.join(job.work_dir, _JOB_DIR_MARKER))))
                 job.archived_outputs[src] = dest
                 paths.append(dest)
             except OSError as e:
+                if isinstance(e, _OutputChanged):
+                    job.unconfirmed_outputs.append(src)
                 logger.warning("server: could not keep output %s of job %s: %s",
                                os.path.basename(src), job.job_id, e)
                 paths.append(src)

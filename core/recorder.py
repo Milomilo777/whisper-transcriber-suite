@@ -60,6 +60,9 @@ _ABORT_GRACE_S = 0.5
 _CAPTURE_STALL_S = 2.0
 #: How often the loopback thread asks Windows for the current default output.
 _OUTPUT_PROBE_S = 0.5
+# A 48 kHz stream needs room for a reader stalled for hundreds of ms.
+# Keep reads small and warn independently of the requested native capacity.
+_LOOPBACK_BUFFER = 16384
 #: A lost output is looked for again this often, about ten seconds in all. Counted
 #: in tries, not by the clock: the computer may sleep in between.
 _REOPEN_WAIT_S = 0.25
@@ -1119,7 +1122,9 @@ class Recorder:
                             format=pya.paInt16,
                             channels=channels,
                             rate=actual_rate,
-                            frames_per_buffer=1024,
+                            # Keep headroom for scheduling stalls during Live decoding.
+                            # Still drain partial reads immediately, up to 1024 frames.
+                            frames_per_buffer=_LOOPBACK_BUFFER,
                             input=True,
                             input_device_index=int(info["index"]),
                         )
@@ -1129,6 +1134,8 @@ class Recorder:
                         lost = lost or error
                         continue
                     following = False
+                    remaining: int | None = None
+                    drain_budget = 4 * _LOOPBACK_BUFFER
                     try:
                         # wave-open (and everything after) is INSIDE this
                         # try so the stream is always stopped/closed below,
@@ -1139,7 +1146,7 @@ class Recorder:
                         else:
                             logger.info("Loopback recording goes on with %s", info.get("name"))
                         converter = RateConverter(actual_rate, rate)
-                        probed_at = time.monotonic()
+                        polled_at = probed_at = time.monotonic()
                         # Silent outputs may deliver no loopback packets. Poll
                         # the nonblocking availability API so Stop can close the
                         # stream on this thread without waiting for new playback.
@@ -1147,17 +1154,26 @@ class Recorder:
                             # Even silent speakers produce regular polls.
                             self._capture_tick()
                             now = time.monotonic()
-                            if output is not None and now - probed_at >= _OUTPUT_PROBE_S:
+                            if not following and output is not None and now - probed_at >= _OUTPUT_PROBE_S:
                                 probed_at = now
                                 current = _default_output()
                                 if current is not None and current != output:
                                     lost, tries, following = None, 0, True
-                                    break
                             try:
                                 available = stream.get_read_available()
                                 if available < 0:
                                     # PyAudio returns PortAudio's error code here.
                                     raise OSError(f"The sound output stopped ({available}).")
+                                if following:
+                                    # Keep the old endpoint's readable tail on its own clock.
+                                    # Never chase new packets or an implausible frame count
+                                    # while the replacement endpoint waits to open.
+                                    if remaining is None:
+                                        remaining = int(available)
+                                    if not remaining or not available:
+                                        remaining = max(remaining, available)
+                                        break
+                                    available = min(available, remaining, drain_budget)
                                 if available and not self.startup_cancel.is_set():
                                     data = stream.read(min(1024, available), exception_on_overflow=False)
                                 else:
@@ -1167,6 +1183,18 @@ class Recorder:
                                 logger.warning("Loopback stream lost: %s", error)
                                 lost, following = error, True
                                 break
+                            if remaining is not None:
+                                frames = len(data) // (2 * channels)
+                                if not frames:
+                                    break
+                                remaining -= frames
+                                drain_budget -= frames
+                            # Quiet playback can send no packets at all. Time the reader,
+                            # not the silence, and only warn when audio is actually flowing.
+                            drained_at = time.monotonic()
+                            if data and drained_at - polled_at > .1:
+                                self._capture_stalled = True
+                            polled_at = drained_at
                             mono = _downmix_to_mono_int16(data, channels)
                             if not mono:
                                 if not available and self.on_idle is not None and last_packet_at is not None:
@@ -1183,7 +1211,12 @@ class Recorder:
                                 wf.writeframes(mono)
                                 wrote_any_frames = True
                                 self._emit_frames(mono, rate)
+                            if drain_budget <= 0 and remaining:
+                                break
                     finally:
+                        if remaining:
+                            self._capture_stalled = True
+                            logger.warning("Output changed with %d unread loopback frames", remaining)
                         # Between two devices the clock runs on: a long search is a gap.
                         self._capture_tick(finished=not following)
                         # Each guarded independently: if stop_stream() raises

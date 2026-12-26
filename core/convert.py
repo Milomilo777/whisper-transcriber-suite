@@ -1576,23 +1576,44 @@ def _copied_output_matches(path: str, owned: os.stat_result, expected: bytes) ->
 
 
 def _copy_new_output(staged: str, target: str) -> os.stat_result:
-    """Fallback for a filesystem without hard links: create only a NEW file.
-
-    A failed copy may leave its new partial file; it is never unlinked through
-    this public name, which another writer may already have replaced. The
-    input is preserved for retry.
-    """
-    from core._checkpoint import _strict_sync
+    """Keep the source available for retry, even if a competing writer wins."""
+    from core._checkpoint import _flush_to_disk, _strict_sync
+    from core.paths import publish_new_file
 
     digest = hashlib.sha256()
     with open(staged, "rb") as source:
-        fd = os.open(target, os.O_CREAT | os.O_EXCL | os.O_WRONLY | getattr(os, "O_BINARY", 0), 0o666)
-        with os.fdopen(fd, "wb") as output:
-            for chunk in iter(lambda: source.read(1 << 20), b""):
-                output.write(chunk)
-                digest.update(chunk)
-            _strict_sync(output)
-            owned = os.fstat(output.fileno())
+        # On POSIX an interrupted direct copy leaves a plausible transcript
+        # under its final name. Copy privately on the destination volume, then
+        # publish with an exclusive rename. Windows only reaches this fallback
+        # when a scanner has already prevented a rename.
+        private = os.name == "posix"
+        path = (os.path.join(os.path.dirname(target), f".convert-{uuid.uuid4().hex}.part")
+                if private else target)
+        fd = os.open(path, os.O_CREAT | os.O_EXCL | os.O_WRONLY | getattr(os, "O_BINARY", 0), 0o666)
+        created = None
+        try:
+            with os.fdopen(fd, "wb") as output:
+                if private:
+                    created = os.fstat(fd)
+                for chunk in iter(lambda: source.read(1 << 20), b""):
+                    output.write(chunk)
+                    digest.update(chunk)
+                if created is not None:
+                    _flush_to_disk(output)
+                    if not created.st_ino or not os.path.samestat(os.lstat(path), created):
+                        raise OSError(errno.EIO, "Temporary output changed during the copy", path)
+                    publish_new_file(Path(path), Path(target))
+                    private = False
+                _strict_sync(output)
+                owned = os.fstat(output.fileno())
+        finally:
+            if private and created is not None and created.st_ino:
+                try:
+                    current = os.lstat(path)
+                    if os.path.samestat(current, created):
+                        _retire_unchanged(path, current)
+                except OSError:
+                    logger.warning("Could not retire temporary output", exc_info=True)
     if not _copied_output_matches(target, owned, digest.digest()):
         raise FileExistsError(target)
     return _settled(target, owned)

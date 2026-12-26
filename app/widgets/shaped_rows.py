@@ -11,6 +11,7 @@ from __future__ import annotations
 import re
 import tkinter as tk
 from bisect import bisect_right
+from collections.abc import Callable
 from functools import lru_cache
 from tkinter import ttk
 
@@ -70,11 +71,13 @@ class _Line:
 class ShapedRows:
     def __init__(self, box: tk.Text) -> None:
         self._box = box
+        self.reflow: Callable[[], None] | None = None
         self._timer: str | None = None
         self._look = (0, 0)  # the size and the font the rows were made for
         self._at_end = False  # the end was in sight when the rows still fitted the box
         self._widths: dict[str, int] = {}
         # Rows made before: a box filled again after an edit has most of its lines unchanged.
+        self._wrapped = False
         self._known: dict[tuple[str, bool], list[rtl_shaping.Row]] = {}
         self.clear()
 
@@ -138,6 +141,7 @@ class ShapedRows:
             self._look = look
             self._widths.clear()
             self._known.clear()
+            self._wrapped = False
 
     def _write(self, text: str, tags: tuple[str, ...], rtl: bool, at: int) -> None:
         drawn: list[str] = []
@@ -147,6 +151,7 @@ class ShapedRows:
                 self._next_line(at, drawn)
             for k, row in enumerate(self._rows(body, rtl) if body else ()):
                 if k:
+                    self._wrapped = True
                     self._next_line(at + row.start, drawn)
                 line = self._lines[-1]
                 line.places += [at + place for place in row.places]
@@ -166,6 +171,9 @@ class ShapedRows:
         """The box was scrolled, or its size or font may have changed."""
         if not self.active:
             return
+        if self.reflow is not None:
+            self.reflow()
+            return
         if self._now() == self._look:
             self._at_end = self._box.yview()[1] >= 0.999
             return
@@ -175,6 +183,18 @@ class ShapedRows:
         else:
             self._timer = self._box.after(_WAIT_MS, self._lay_out)
 
+    def fits(self) -> bool:
+        now = self._now()
+        # A wider draft cannot change a single unbroken row. Keep its
+        # character mapping, including the reader's live selection.
+        if not self._wrapped and 1 < self._look[0] < now[0] and now[1] == self._look[1]:
+            self._look = now
+        return now == self._look
+
+    def top(self) -> int:
+        line = int(self._box.index("@0,0").split(".")[0])
+        return self._starts[min(line, len(self._starts)) - 1]
+
     def _lay_out(self) -> None:
         self._timer = None
         box = self._box
@@ -182,7 +202,7 @@ class ShapedRows:
         if look == self._look:
             return
         self._renew(look)
-        top = self._starts[min(int(box.index("@0,0").split(".")[0]), len(self._starts)) - 1]
+        top = self.top()
         state = str(box.cget("state"))
         box.configure(state="normal")
         box.delete("1.0", "end")

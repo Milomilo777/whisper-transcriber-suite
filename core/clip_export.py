@@ -14,6 +14,8 @@ import math
 import os
 import subprocess
 import threading
+from collections.abc import Iterator
+from contextlib import contextmanager
 from pathlib import Path
 from typing import Any, Callable
 
@@ -134,6 +136,29 @@ def export_clip(
     if ext not in (".mp3", ".mp4"):
         raise ValueError(f"not a clip format: {ext}")
 
+    def command(media: str, staged: str) -> list[str]:
+        return clip_command(bundled_binary("ffmpeg"), media, staged, start, end, audio_track)
+
+    with staged_encoding(
+        source, os.path.dirname(out_path), ext, audio_track, end - start + 2 * MARGIN_S,
+        command, progress_cb, cancel_check,
+    ) as (staged, publish):
+        publish()
+        return burn_subs._publish_burn(
+            staged, out_path, automatic=False, manual_target=burn_subs.ManualTarget(None))
+
+
+@contextmanager
+def staged_encoding(
+    source: str, folder: str, ext: str, audio_track: int | None, length: float,
+    command: Callable[[str, str], list[str]], progress_cb: Callable[[float], None] | None,
+    cancel_check: Callable[[], bool] | None, *, decode_selected: bool = False,
+) -> Iterator[tuple[str, Callable[[], None]]]:
+    """Keep an encode registered until its clip or page is published.
+
+    Call the second value immediately before installing the finished file.
+    A cancel wins until then. After that point app exit waits for publication.
+    """
     entry = burn_subs._ActiveBurn("", "")
     with burn_subs._active_lock:
         burn_subs._active.append(entry)
@@ -147,20 +172,31 @@ def export_clip(
         if stopped():
             kill_process_tree(proc, force=True)
 
+    def publish() -> None:
+        with burn_subs._active_lock:
+            if stopped():
+                raise ClipCancelled("cancelled")
+            entry.publication = threading.Event()
+
     staged = ""
     decoded: Path | None = None
     try:
         if stopped():
             raise ClipCancelled("cancelled")
-        staged = entry.tmp_out = burn_subs._create_burn_temp(os.path.dirname(out_path), ext)
+        staged = entry.tmp_out = burn_subs._create_burn_temp(folder, ext)
         burn_subs._journal_write(entry)
-        length = end - start + 2 * MARGIN_S
-        # A picked track was transcribed from FFmpeg's own decode; a video keeps its picture.
-        if audio_track is None and ext == ".mp3":
+        # The packet clock probe only sees stream zero. A selected track can
+        # start late or have its own gaps. Decode it as for transcription.
+        if decode_selected and audio_track is not None:
+            try:
+                decoded = media_audio.prepare_audio_track(source, audio_track, _checkpoint.scratch_dir(), stopped)
+            except media_audio.AudioPreparationCancelled as exc:
+                raise ClipCancelled("cancelled") from exc
+        elif audio_track is None and ext == ".mp3":
             decoded = _decoded_timeline_copy(source, _stop_check(stopped))
-            if stopped():
-                raise ClipCancelled("cancelled")
-        cmd = clip_command(bundled_binary("ffmpeg"), str(decoded or source), staged, start, end, audio_track)
+        if stopped():
+            raise ClipCancelled("cancelled")
+        cmd = command(str(decoded or source), staged)
         try:
             burn_subs._run_ffmpeg(
                 cmd, timeout=burn_subs.burn_timeout(length), duration_s=length,
@@ -174,12 +210,9 @@ def export_clip(
         # A start after the end of the recording gives an empty file and no error.
         if burn_subs.probe_media(staged).duration <= 0:
             raise RuntimeError("the recording has nothing at this place")
-        with burn_subs._active_lock:
-            if stopped():
-                raise ClipCancelled("cancelled")
-            entry.publication = threading.Event()  # the app's exit waits for the rename
-        return burn_subs._publish_burn(
-            staged, out_path, automatic=False, manual_target=burn_subs.ManualTarget(None))
+        if stopped():
+            raise ClipCancelled("cancelled")
+        yield staged, publish
     finally:
         with burn_subs._active_lock:
             if entry in burn_subs._active:

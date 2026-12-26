@@ -181,6 +181,7 @@ from core.watcher import is_download_intermediate
 if TYPE_CHECKING:
     from app.app import App
     from app.domain.tasks import VideoDownloadTask
+    from core.playlist import Entry
 
 
 class _RunEvent(tuple):
@@ -651,7 +652,8 @@ def build_subtitle_command(
     command += ["--newline", *_YT_DLP_UTF8_ARGS]
     command.extend(js_runtime_args or [])
     command.extend(_cookies_from_browser_args(cookies_from_browser))
-    if getattr(task, "caption_only", False):
+    manual_only = getattr(task, "captions_first", False)
+    if getattr(task, "caption_only", False) or manual_only:
         # Count actual videos in this fetch, independent of how many tracks
         # each has. Keep normal file announcements and disable simulation.
         command.extend(["--print=video:wts-caption-id:%(id)j", "--no-simulate", "--no-quiet"])
@@ -659,7 +661,7 @@ def build_subtitle_command(
         command.extend(["--sub-format", "vtt/srt"])
     command.extend([
         "--skip-download",
-        "--write-auto-subs",
+        *([] if manual_only else ["--write-auto-subs"]),
         "--write-subs",
         "--sub-langs",
         sub_langs,
@@ -1420,13 +1422,15 @@ def _chosen_audio_language(fmt: dict[str, Any]) -> str | None:
     return None
 
 
-def _media_choice(task: "VideoDownloadTask") -> dict[str, Any]:
+def _media_choice(task: "VideoDownloadTask", *, for_queue: bool = False) -> dict[str, Any]:
     """Persist the selectors, never transient CDN URLs or a whole episode."""
     fmt = task.format_info
     out = {key: fmt.get(key) for key in ("mode", "output")}
     for key in ("audio", "video"):
         selector = fmt.get(key)
-        if isinstance(selector, dict) and not (key == "video" and fmt.get("mode") == "Audio"):
+        if for_queue and key in fmt and selector is None:
+            out[key] = None
+        elif isinstance(selector, dict) and (for_queue or key != "video" or fmt.get("mode") != "Audio"):
             out[key] = {k: selector[k] for k in ("kind", "format_id", "mode", "quality")
                         if k in selector}
     return out
@@ -1709,6 +1713,102 @@ def _remove_job_file(
 def _no_subtitles(task: Any, reason: str, log_text: str) -> str:
     """The log line of a download that gets no subtitle files although they were asked for."""
     return for_person(about_file(getattr(task, "title", "") or "", reason), detail=log_text, problem=True)
+
+
+_QUEUE_FIELDS = (
+    "subtitles_enabled", "subtitle_lang", "detected_language", "section_start", "section_end",
+    "caption_only", "caption_kind", "caption_langs", "make_subbed_video", "download_rate_limit_kib",
+    "transcribe_language", "audio_language", "translate_to_english", "auto_transcribe",
+    "from_playlist", "captions_first",
+)
+
+
+def _public_link(url: str) -> bool:
+    """Keep the entire shared address, excluding HTTP user information from recovery."""
+    from urllib.parse import urlsplit
+
+    try:
+        parts = urlsplit(url)
+        return bool(parts.scheme in ("http", "https") and parts.hostname and parts.username is None)
+    except ValueError:
+        return False
+
+
+def _queue_options(task: VideoDownloadTask) -> str:
+    # The partial-file claim includes both form selectors, even an unused
+    # video selection on audio jobs. Explicit null and absence are distinct.
+    info = _media_choice(task, for_queue=True)
+    for key in ("caption_formats", "caption_video_id"):
+        if key in task.format_info:
+            info[key] = task.format_info[key]
+    return json.dumps(dict(
+        fields={key: getattr(task, key) for key in _QUEUE_FIELDS},
+        format_info=info, video_key=task.video_key, hold=task.playlist_hold,
+        source=task.media_source.history_id if task.media_source else 0,
+    ), allow_nan=False)
+
+
+def _recover_download(row: dict[str, Any], holds: dict[str, object]) -> VideoDownloadTask:
+    from app.domain.tasks import VideoDownloadTask
+
+    if not row.get("valid_text", True) or not row["folder"] or not _public_link(row["url"]):
+        raise ValueError("Invalid saved download")
+    options = json.loads(row["queue_options"])
+    info = options["format_info"]
+    if not isinstance(info, dict):
+        raise ValueError("Invalid download format")
+    for name in ("audio", "video"):
+        selector = info.get(name)
+        if selector is not None and (not isinstance(selector, dict)
+                                     or not all(isinstance(v, str) for v in selector.values())):
+            raise ValueError("Invalid saved track")
+    if any(info.get(k) is not None and not isinstance(info[k], str)
+           for k in ("mode", "output", "caption_video_id")):
+        raise ValueError("Invalid download format")
+    if "caption_formats" in info:
+        if not isinstance(info["caption_formats"], list) or not all(
+            isinstance(fmt, str) for fmt in info["caption_formats"]
+        ):
+            raise ValueError("Invalid subtitle formats")
+        info["caption_formats"] = tuple(info["caption_formats"])
+    task = VideoDownloadTask(row["url"], row["folder"], row["format_label"], info, row["title"])
+    for key in _QUEUE_FIELDS:
+        value = options["fields"][key]
+        default = getattr(task, key)
+        if default is not None and type(value) is not type(default):
+            raise ValueError("Invalid download option")
+        if key in ("section_start", "section_end") and value is not None:
+            if type(value) not in (int, float) or not math.isfinite(value):
+                raise ValueError("Invalid download range")
+        if key in ("audio_language", "transcribe_language") and value is not None and not isinstance(value, str):
+            raise ValueError("Invalid download language")
+        if key == "auto_transcribe" and value is not None and not isinstance(value, bool):
+            raise ValueError("Invalid transcription choice")
+        if key == "caption_langs" and (
+            not isinstance(value, dict) or not all(isinstance(v, str) for v in value.values())
+        ):
+            raise ValueError("Invalid subtitle languages")
+        setattr(task, key, value)
+    # Earlier playlist audio rows omitted the explicit null used in partial-file claims.
+    if task.from_playlist and info.get("mode") == "Audio":
+        info.setdefault("video", None)
+    video = options["video_key"]
+    if video is not None:
+        if not isinstance(video, list) or len(video) != 2 or not all(isinstance(v, str) for v in video):
+            raise ValueError("Invalid saved video")
+        task.video_key = video[0], video[1]
+    if row["status"] == "paused":
+        task.status, task.paused = "paused", True
+        if hold := options["hold"]:
+            if not isinstance(hold, str):
+                raise ValueError("Invalid playlist group")
+            task.playlist_hold = holds.setdefault(hold, hold)
+    task.history_id = row["id"]
+    # An invalid optional dependency cannot prevent an independent transfer.
+    source = options.get("source")
+    task.recovery_source_id = source if type(source) is int and 0 < source < task.history_id else 0
+    task.saved_queue_state = task.status
+    return task
 
 
 class DownloadService:
@@ -2082,6 +2182,8 @@ class DownloadService:
                 active.auto_transcribe = True
                 active.transcribe_language = task.transcribe_language
                 active.translate_to_english = task.translate_to_english
+                active.queue_options_dirty = True
+                self.save_queue()
             self._select_download(active)
             used()
             return True
@@ -2455,6 +2557,8 @@ class DownloadService:
         # Capture the options before the download or a model load can
         # outlast the selection. Only the Download tab trims this file.
         primary = tasks_to_enqueue[0]
+        if _app_attr(app, "current_video_key_url") == url:
+            primary.video_key = app.current_video_key
         primary.audio_language = None if is_smtv else _chosen_audio_language(format_info)
         primary.auto_transcribe = choice == "transcribe" or auto_requested
         if app.__dict__.get("transcribe_lang_var") is not None:
@@ -2617,9 +2721,261 @@ class DownloadService:
             caption_kind=kind,
             caption_langs=caption_langs,
         )
+        if _app_attr(app, "current_video_key_url") == url:
+            task.video_key = app.current_video_key
         app.download_queue.append(task)
         app.refresh_download_queue()
         self.process_queue()
+
+    def save_queue(self) -> None:
+        """Called before painting a changed queue. Progress ticks do no I/O."""
+        history = _app_attr(self.app, "history")
+        if history is None:
+            return
+        tasks = []
+        changes = []
+        try:
+            for task in self.app.download_queue:
+                state = task.status
+                if state == "running":
+                    if not task.queue_options_dirty or not task.history_id:
+                        continue
+                elif state not in ("waiting", "paused", "cancelled"):
+                    continue
+                elif state == task.saved_queue_state and not task.queue_options_dirty:
+                    continue
+                if state == "cancelled" and not task.saved_queue_state:
+                    continue
+                if not _public_link(task.url):
+                    continue
+                task.queue_options_dirty = True
+                try:
+                    options = "" if state == "cancelled" else _queue_options(task)
+                except (AttributeError, TypeError, ValueError):
+                    logger.warning("Could not save a download's options")
+                    continue
+                tasks.append(task)
+                changes.append((task.history_id, task.url, task.title, task.folder, task.format_label,
+                                state, options))
+            if changes:
+                for task, change, row in zip(tasks, changes, history.queue_downloads(changes)):
+                    if row:
+                        task.history_id = row
+                    task.saved_queue_state = change[5] if row else ""
+                    task.queue_options_dirty = False
+        except Exception:
+            logger.warning("Could not save the download queue")
+
+    def save_before_exit(self) -> None:
+        """Retry dirty writes, then check that History still holds the promised jobs."""
+        self.save_queue()
+        history = self.app.history
+        if history is None:
+            return
+        try:
+            saved = history.saved_download_states()
+        except Exception:
+            logger.warning("Could not verify saved downloads")
+            saved = None
+        for task in self.app.download_queue:
+            if task.status not in ("waiting", "running", "paused") or not task.saved_queue_state:
+                continue
+            if saved is None:
+                task.queue_options_dirty = True
+            else:
+                task.saved_queue_state = saved.get(task.history_id, "")
+
+    def recovery_candidates(self) -> list[dict[str, Any]]:
+        """Count only restorable jobs. Online and Store checks belong after consent."""
+        history = self.app.history
+        if history is None:
+            return []
+        valid, damaged = [], []
+        for row in history.interrupted_downloads():
+            try:
+                task = _recover_download(row, {})
+                if _is_smtv_task(task) and not smtv_mod.is_smtv_url(task.url):
+                    raise ValueError("Invalid saved video link")
+            except (KeyError, TypeError, ValueError, RecursionError, OverflowError):
+                damaged.append(row)
+            else:
+                valid.append(row)
+        if damaged:
+            try:
+                if not history.mark_damaged_downloads(damaged, _("The saved download settings are damaged.")):
+                    return valid  # All were repaired or removed since the snapshot.
+            except Exception:
+                # A busy database must not suppress the other candidates.
+                logger.warning("Could not mark damaged downloads in History")
+            self.app.log(for_person(_(
+                "Some unfinished downloads could not be restored. Check History for details."
+            ), problem=True))
+        return valid
+
+    def restore_queue(self, rows: list[dict[str, Any]], accepted: bool) -> None:
+        history = self.app.history
+        if history is None:
+            return
+        live = {t.history_id for t in self.app.download_queue}
+        rows = [row for row in rows if row["id"] not in live]
+        if not accepted:
+            history.answer_download_offer(rows, False)
+            return
+        holds: dict[str, object] = {}
+        tasks: dict[int, VideoDownloadTask] = {}
+        allowed = []
+        refusals: set[str] = set()
+        for row in rows:
+            try:
+                task = _recover_download(row, holds)
+                smtv = _is_smtv_task(task)
+                if smtv and not smtv_mod.is_smtv_url(task.url):
+                    continue
+                distribution.require_link_download(task.url if smtv else "")
+            except (distribution.StoreFeatureUnavailable, distribution.StoreBuildError) as error:
+                if str(error) not in refusals:
+                    refusals.add(str(error))
+                    self.app.log(for_person(str(error), problem=True))
+                continue
+            except (KeyError, TypeError, ValueError, RecursionError, OverflowError):
+                logger.warning("Ignoring a damaged download queue entry")
+                continue
+            tasks[task.history_id] = task
+            allowed.append(row)
+        if not allowed or not _may_go_online(self.app, "Downloading this link"):
+            return
+        if _app_attr(self.app, "_closing", False):
+            return
+        # The online question can also run the event loop. Never adopt a live
+        # row twice or start a second copy of an identical request made meanwhile.
+        live = {t.history_id for t in self.app.download_queue}
+        pending = []
+        duplicates = []
+        for row in allowed:
+            key = row["id"]
+            if key in live:
+                continue
+            task = tasks[key]
+            if not task.paused and any(
+                active.status in ("waiting", "running", "transcribing")
+                and _same_media(task, active)
+                and download_guard.norm(task.folder) == download_guard.norm(active.folder)
+                and all(getattr(task, field) == getattr(active, field) for field in _QUEUE_FIELDS)
+                and task.format_info.get("caption_formats") == active.format_info.get("caption_formats")
+                for active in self.app.download_queue
+            ):
+                duplicates.append(row)
+                continue
+            source = task.recovery_source_id
+            if 0 < source < key:
+                earlier = tasks.get(source)
+                if earlier is None:
+                    try:
+                        record = next((r for r in history.matching_downloads(task.url)
+                                       if r["id"] == source and r.get("media_info")), None)
+                        if record:
+                            earlier = self._saved_row(record, task)
+                    except Exception:
+                        logger.warning("Could not verify earlier download")
+                if (earlier is not None and isinstance(earlier.folder, str) and _same_media(task, earlier)
+                        and download_guard.norm(earlier.folder) == download_guard.norm(task.folder)):
+                    task.media_source = earlier
+            pending.append(row)
+        if duplicates:
+            history.answer_download_offer(duplicates, False)
+        claimed = history.answer_download_offer(pending, True)
+        for row in pending:
+            key = row["id"]
+            if key in claimed:
+                self.app.download_queue.append(tasks[key])
+        if claimed:
+            self.app.refresh_download_queue()
+            self.process_queue()
+
+    def enqueue_entries(
+        self, entries: list[Entry], *, mode: str, output: str, folder: str, rate: int,
+        auto_transcribe: bool, language: str | None, translate: bool,
+        captions_first: bool = False, caption_formats: tuple[str, ...] = ("srt",),
+    ) -> bool:
+        """Append a single, explicit picker snapshot. Never consult the current link or formats."""
+        from app.domain.tasks import VideoDownloadTask
+        from app.services.playlist_service import MAX_SELECTED
+
+        app = self.app
+        if self._refused_store_policy(captions=True) or not _may_go_online(app, "Downloading this link"):
+            return False
+        if not 1 <= len(entries) <= MAX_SELECTED or not folder or _app_attr(app, "_closing", False):
+            return False
+        video = mode == "Audio and video"
+        if mode not in ("Audio", "Audio and video") or output not in (
+            ("mp4", "webm", "mkv") if video else ("mp3", "m4a", "aac", "opus", "flac", "wav")
+        ):
+            return False
+        tasks = []
+        for entry in entries:
+            task = VideoDownloadTask(
+                entry.url, folder, f"{mode} -> {output}",
+                {"mode": mode, "audio": {"kind": "best_audio"},
+                 "video": {"kind": "best_video"} if video else None, "output": output},
+                entry.title, download_rate_limit_kib=rate,
+            )
+            task.video_key = entry.site, entry.id
+            task.from_playlist = True
+            task.captions_first = captions_first
+            if captions_first:
+                task.format_info.update(caption_formats=caption_formats, caption_video_id=entry.id)
+            task.auto_transcribe = auto_transcribe
+            task.transcribe_language = language
+            task.translate_to_english = translate
+            tasks.append(task)
+        app.download_queue.extend(tasks)
+        app.refresh_download_queue()
+        self.process_queue()
+        return True
+
+    _next_download = 0.0
+    _last_failure = ""
+    _failure_count = 0
+
+    def _playlist_result(self, task: VideoDownloadTask, error: str = "") -> None:
+        """The ordinary queue timer retries after the gap, including during native dialogs."""
+        if not getattr(task, "from_playlist", False):
+            self._failure_count = 0
+            return
+        self._next_download = time.monotonic() + 2
+        low = error.casefold()
+        reason = ""
+        if any(cue in low for cue in ("http error 429", "too many requests", "rate limit", "rate-limit")):
+            reason = "rate"
+        elif error and not any(cue in low for cue in ("private video", "video is private", "deleted", "removed")):
+            reason = classify_download_error(error)
+        if reason not in ("rate", "login_required", "network"):
+            self._failure_count = 0
+            return
+        self._failure_count = self._failure_count + 1 if self._last_failure == reason else 1
+        self._last_failure = reason
+        if self._failure_count < 3:
+            return
+        self._hold_playlist(reason)
+
+    def _hold_playlist(self, reason: str) -> None:
+        self._failure_count = 0
+        hold = uuid.uuid4().hex
+        held = False
+        for row in self.app.download_queue:
+            if row.status == "waiting" and getattr(row, "from_playlist", False):
+                row.playlist_hold = hold
+                row.status = "paused"
+                row.paused = True
+                held = True
+        if held:
+            why = {"offline": _("Work offline is on."), "rate": _("The site is limiting downloads."),
+                   "login_required": _("The site requires sign-in."),
+                   "network": _("Check your network connection.")}[reason]
+            self.app.log(for_person(_(
+                "{reason} Playlist downloads paused. Select a paused row and press Resume to continue.",
+                reason=why,
+            ), problem=True))
 
     # Driver
     def process_queue(self) -> None:
@@ -2627,11 +2983,15 @@ class DownloadService:
         # Don't start a new download once shutdown has begun (Audit P2-5).
         if getattr(app, "_closing", False):
             return
-        if app.download_current:
+        if app.download_current or time.monotonic() < self._next_download:
             return
         task = next((t for t in app.download_queue
                      if t.status == "waiting" and not _awaits_media(t, app.download_queue)), None)
         if not task:
+            return
+        if getattr(task, "from_playlist", False) and offline.is_offline():
+            self._hold_playlist("offline")
+            app.refresh_download_queue()
             return
 
         app.download_current = task
@@ -2912,6 +3272,16 @@ class DownloadService:
             if self._refused_offline(task, my_gen):
                 return
 
+            if getattr(task, "captions_first", False):
+                if (self._try_playlist_captions(task, my_gen) or _superseded() or task.paused
+                        or getattr(task, "app_closing", False)):
+                    return
+                if task.cancelled:
+                    self._post_terminal("done", task, "cancelled", my_gen)
+                    return
+                if self._refused_offline(task, my_gen):
+                    return
+
             if task.subtitles_enabled and not task.cancelled:
                 reported_cancel = self._subtitle_phase(task, run_generation=my_gen)
                 # Re-check after the subtitle phase: a pause during it only
@@ -3099,8 +3469,6 @@ class DownloadService:
         if not isinstance(chosen, dict) or chosen.get("kind") != "smtv":
             raise RuntimeError("SMTV task missing chosen format")
         cdn_url = chosen.get("url")
-        if not isinstance(cdn_url, str) or not cdn_url:
-            raise RuntimeError("SMTV task missing CDN url")
 
         # Try to recover the parsed episode (preferred path), else
         # re-fetch on the worker thread. fetch_episode raises on
@@ -3116,6 +3484,9 @@ class DownloadService:
                     self._post_terminal("done", task, "cancelled", run_generation)
                 return
             episode = smtv_mod.fetch_episode(task.url, timeout=30.0)
+
+        if not isinstance(cdn_url, str) or not cdn_url:
+            cdn_url = smtv_mod.best_url_for_mode(episode, chosen.get("mode", ""))
 
         raw_basename = _smtv_basename_from_url(cdn_url)
         if raw_basename:
@@ -3612,7 +3983,7 @@ class DownloadService:
 
     def _run_subtitle_process(
         self, task: "VideoDownloadTask", sub_lang: str, *, force_no_cookies: bool = False,
-        run_generation: int | None = None,
+        run_generation: int | None = None, stage_folder: str | None = None,
     ) -> tuple[list[str], bool, int, str]:
         """Run one yt-dlp caption fetch to completion.
 
@@ -3652,7 +4023,7 @@ class DownloadService:
                     if (download_guard.norm(os.path.dirname(path)) != download_guard.norm(stage)
                             or os.path.islink(path) or not _is_nonempty_file(path)):
                         continue
-                    target = os.path.join(task.folder, os.path.basename(path))
+                    target = os.path.join(stage_folder or task.folder, os.path.basename(path))
                     start, end = getattr(task, "section_start", None), getattr(task, "section_end", None)
                     if start is not None or end is not None:
                         # Keep the full-length fetch private. The public file
@@ -3670,6 +4041,10 @@ class DownloadService:
                             rollback()
                             return [], warning, rc, error
                         path = clipped
+                    if stage_folder:
+                        # Keep optional tracks private until all requested conversions succeed.
+                        published.append(_publish_staged_output(path, target))
+                        continue
                     # Repeating the caption phase on resume need not duplicate
                     # an identical, unchanged track from this same task.
                     previous = task.subtitle_files.get(target)
@@ -3758,9 +4133,12 @@ class DownloadService:
         missing = 0 if sub_rc else download_guard.count_missing_parts("\n".join(lines))
         if missing:
             app.download_events.put(("log", task, _missing_notice(task, missing)))
+            if getattr(task, "captions_first", False) and not task.caption_only:
+                return [], True, 0, ""
         if getattr(task, "caption_only", False):
             task.missing_parts = missing
-        if getattr(task, "caption_only", False) and not sub_rc and not _stop_requested(task, run_generation):
+        verify_id = getattr(task, "caption_only", False) or getattr(task, "captions_first", False)
+        if verify_id and not sub_rc and not _stop_requested(task, run_generation):
             expected = task.format_info.get("caption_video_id")
             if len(video_ids) > 1:
                 raise DownloadRefused(_("This link opens several videos. Paste a link to one video."))
@@ -3769,7 +4147,8 @@ class DownloadService:
         return wrote_files, no_subs_warning, sub_rc, last_error_line or last_line
 
     def _fetch_subtitles(
-        self, task: "VideoDownloadTask", sub_lang: str, run_generation: int | None = None
+        self, task: "VideoDownloadTask", sub_lang: str, run_generation: int | None = None,
+        *, stage_folder: str | None = None,
     ) -> tuple[list[str], bool, int]:
         """Caption fetch with the same cookie fallback as the media download.
 
@@ -3779,7 +4158,7 @@ class DownloadService:
         no_captions_warning, return_code)``.
         """
         wrote_files, no_subs_warning, sub_rc, error_line = self._run_subtitle_process(
-            task, sub_lang, run_generation=run_generation
+            task, sub_lang, run_generation=run_generation, stage_folder=stage_folder
         )
         if (
             sub_rc
@@ -3795,7 +4174,7 @@ class DownloadService:
         ):
             self._note_cookie_failure(task, error_line, "the captions")
             wrote_files, no_subs_warning, sub_rc, _ = self._run_subtitle_process(
-                task, sub_lang, force_no_cookies=True, run_generation=run_generation
+                task, sub_lang, force_no_cookies=True, run_generation=run_generation, stage_folder=stage_folder
             )
         return wrote_files, no_subs_warning, sub_rc
 
@@ -3928,7 +4307,56 @@ class DownloadService:
             self._subtitle_note(task, _("no captions available"), run_generation)
         return False
 
-    def _run_caption_only_task(self, task: "VideoDownloadTask", run_generation: int | None = None) -> None:
+    def _try_playlist_captions(self, task: VideoDownloadTask, generation: int) -> bool:
+        """Skip speech only when a usable human track was actually saved."""
+        from app.services.format_service import caption_lang_map, probe_video, video_language
+        from app.services.playlist_service import manual_track
+
+        if not getattr(task, "captions_first", False) or not task.video_key:
+            return False
+        from core.convert import CONVERT_TARGETS
+
+        process = None
+
+        def register(proc: subprocess.Popen[str]) -> None:
+            nonlocal process
+            process = proc
+            _register_media_process(task, proc, generation)
+
+        try:
+            formats = task.format_info.get("caption_formats") or self.app.app_config.get("output_formats") or ["srt"]
+            if any(fmt.lower() not in CONVERT_TARGETS for fmt in formats):
+                return False
+            try:
+                probe = probe_video(self.app, task.url, [], stopped=lambda: _launch_stopped(task, generation),
+                                    on_start=register)
+            finally:
+                if process is not None and task.process is process:
+                    task.process = None
+            if probe.returncode or _launch_stopped(task, generation):
+                return False
+            info = json.loads(probe.stdout)
+            if (not isinstance(info, dict) or "entries" in info
+                    or str(info.get("id")) != task.video_key[1]):
+                return False
+            code = manual_track(caption_lang_map(info), task.transcribe_language or video_language(info),
+                                task.translate_to_english)
+            if not code or _launch_stopped(task, generation):
+                return False
+            parent = _caption_stage_parent(os.path.abspath(task.folder))
+            with tempfile.TemporaryDirectory(dir=parent, prefix=".tracks-", ignore_cleanup_errors=True) as stage:
+                self._run_caption_only_task(task, generation, manual_code=code, stage_folder=stage,
+                                            video_duration=info.get("duration"))
+            return task.caption_only
+        except Exception:
+            # A broken optional lookup or unusable track must not cost the user their transcript.
+            logger.info("Could not use the video's subtitles", exc_info=True)
+            return task.caption_only
+
+    def _run_caption_only_task(
+        self, task: VideoDownloadTask, run_generation: int | None = None, *, manual_code: str = "",
+        stage_folder: str | None = None, video_duration: float | None = None,
+    ) -> None:
         """"Use captions instead" shortcut: fetch only the existing captions
         and convert them to the transcript formats chosen in Advanced
         settings ('output_formats'). Never downloads media and never
@@ -3942,7 +4370,7 @@ class DownloadService:
         through to a media phase.
         """
         app = self.app
-        sub_lang = self.resolve_subtitle_lang(task)
+        sub_lang = manual_code or self.resolve_subtitle_lang(task)
         if not sub_lang:
             self._subtitle_status(task, _("no language detected"), run_generation)
             self._post_terminal(
@@ -3954,8 +4382,9 @@ class DownloadService:
         self._subtitle_status(task, _("fetching captions ({language})...", language=sub_lang), run_generation)
         app.download_events.put(("log", task, f"--- Caption-only phase: requesting {sub_lang} ---"))
         prior_files = dict(getattr(task, "subtitle_files", {}))
+        staging = {"stage_folder": stage_folder} if stage_folder else {}
         wrote_files, no_subs_warning, sub_rc = self._fetch_subtitles(
-            task, sub_lang, run_generation
+            task, sub_lang, run_generation, **staging
         )
         if (
             run_generation is not None
@@ -3971,7 +4400,8 @@ class DownloadService:
         if task.cancelled:
             self._remove_owned_subtitles(task, wrote_files, previous=prior_files)
             self._subtitle_status(task, pgettext("subtitles", "cancelled"), run_generation)
-            self._post_terminal("done", task, "cancelled", run_generation)
+            if not manual_code:  # The playlist caller owns the cancellation event.
+                self._post_terminal("done", task, "cancelled", run_generation)
             return
 
         if getattr(task, "paused", False):
@@ -3983,6 +4413,8 @@ class DownloadService:
             self._subtitle_status(task, pgettext("subtitles", "paused"), run_generation)
             return
 
+        if manual_code and (not wrote_files or sub_rc):
+            return
         if not wrote_files:
             # The reason goes to the log and the history in English; the
             # status line shows it in the interface language.
@@ -4003,7 +4435,21 @@ class DownloadService:
 
         try:
             segments = _convert.parse_to_segments(caption_path)
+            if manual_code:
+                if not segments:
+                    return
+                # A creator can publish just the opening of a lecture. A successful
+                # fetch then has no fragment warnings. Leave short clips and ordinary
+                # silent endings alone, and compare only whole recordings.
+                if (isinstance(video_duration, (int, float)) and math.isfinite(video_duration)
+                        and task.section_start is None and task.section_end is None):
+                    end = max(cue["end"] for cue in segments)
+                    if end < video_duration / 2 and video_duration - end > 60:
+                        logger.info("Creator subtitles end before the midpoint. Using media instead.")
+                        return
         except _convert.ConvertError as e:
+            if manual_code:
+                return
             # parse_to_segments reads and parses the caption file, so a
             # pause+resume can take the task over while it runs -- the
             # generation check above is stale by now. A newer run owns all
@@ -4088,7 +4534,8 @@ class DownloadService:
         if task.cancelled:
             self._remove_owned_subtitles(task, wrote_files, previous=prior_files)
             self._subtitle_status(task, pgettext("subtitles", "cancelled"), run_generation)
-            self._post_terminal("done", task, "cancelled", run_generation)
+            if not manual_code:  # The playlist caller owns the cancellation event.
+                self._post_terminal("done", task, "cancelled", run_generation)
             return
         if getattr(task, "paused", False):
             self._subtitle_status(task, pgettext("subtitles", "paused"), run_generation)
@@ -4102,6 +4549,32 @@ class DownloadService:
                            "transcription run to produce these): " + ", ".join(skipped)),
             ))
 
+        if manual_code:
+            if not written or skipped or failures:
+                return
+            # Publish only a complete set. Roll back this attempt's unchanged files
+            # if a later name cannot be installed or a stop lands during publication.
+            owned: dict[str, os.stat_result] = {}
+            installed = []
+            try:
+                for path in [*wrote_files, *written]:
+                    target = os.path.join(task.folder, os.path.basename(path))
+                    installed.append(_convert._publish_staged_output(path, target, ownership=owned))
+                    if _launch_stopped(task, run_generation):
+                        return
+                written = installed[len(wrote_files):]
+                task.subtitle_files.update({p: owned[p] for p in installed[:len(wrote_files)]})
+                task.caption_only = True
+            finally:
+                if not task.caption_only:
+                    for path, stamp in owned.items():
+                        with contextlib.suppress(OSError):
+                            if _unchanged_file(path, stamp):
+                                _convert._retire_unchanged(path, stamp)
+            task.caption_kind = "manual"
+            task.subtitle_lang = manual_code
+            task.caption_langs = {manual_code: "manual"}
+            task.format_label = f"Captions only ({manual_code})"
         if failures:
             self._subtitle_status(task, _("conversion failed"), run_generation)
             self._post_terminal("error", task, "Caption conversion failed for " + ", ".join(failures),
@@ -4978,6 +5451,7 @@ class DownloadService:
                     task.transcript_paths = paths
                 task.saved_path = paths[0]
             self._finish_history(task, task.status, paths, error=str(payload or ""))
+            self._playlist_result(task, str(payload) if task.status == "error" else "")
             if app.download_current is task:
                 app.download_current = None
             self.process_queue()
@@ -5004,7 +5478,9 @@ class DownloadService:
             )
         except Exception:  # noqa: BLE001
             logger.exception("Could not record the download in history")
-            task.history_id = 0
+            # A transient reopen failure must not orphan a saved queue entry.
+            if not getattr(task, "saved_queue_state", ""):
+                task.history_id = 0
 
     def _subbed_without_video(self, task: "VideoDownloadTask", saved_path: str) -> str:
         """A "Make subtitled video" download with no picture: the row ends as
@@ -5030,6 +5506,8 @@ class DownloadService:
         if (status == "finished" and len(output_paths) == 1 and not getattr(task, "caption_only", False)
                 and not getattr(task, "make_subbed_video", False)):
             media_info = _media_info(task, output_paths[0])
+        if status == "finished" and (key := getattr(task, "video_key", None)):
+            media_info = {**(media_info or {}), "video_key": key}
         last: Exception | None = None
         for _attempt in range(2):
             try:
@@ -5464,6 +5942,7 @@ class DownloadService:
                 desktop_alert.download_done(app, saved_path)
         if chain_report:
             app.log(chain_report)
+        self._playlist_result(task)
         if app.download_current is task:
             app.download_current = None
         self.process_queue()

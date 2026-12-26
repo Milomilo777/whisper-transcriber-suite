@@ -11,12 +11,15 @@ class TranscriptionTask:
     def __init__(self, file_path: str) -> None:
         self.file_path: str = file_path
         self.queue_file_id: tuple[int, int] | None = None
+        self.live_marks: list[float] = []
         self.source_identity: tuple[int, int, int] | None = None
+        self.source_digest: str = ""
         self.audio_track: int | None = None
         # core.media_audio.check_audio()'s answer from the moment the file was added.
         self.audio_check: tuple[str, list[Any]] | None = None
         self.repair_name: str | None = None
         self.repair_identity: tuple[int, int, int] | None = None
+        self.repair_digest: str = ""
         self.can_repair_audio: bool = False
         self._prepared_audio: str | None = None
         # Seconds of silence put before a late audio track, on the media's timeline.
@@ -42,6 +45,8 @@ class TranscriptionTask:
         self._input_duration: float | None = None
         # Called once with the seconds that will be decoded, before the decoder starts.
         self.audio_length_cb: Callable[[float], None] | None = None
+        # First accepted line index and (source start, source end, text).
+        self.cue_cb: Callable[[int, list[tuple[float, float, str]]], None] | None = None
         # Sample-derived end on the source timeline; format duration is only
         # a progress estimate and must not truncate the decoder's audio.
         self._audio_end: float | None = None
@@ -76,6 +81,9 @@ class TranscriptionTask:
         # Desktop approval belongs to this queue entry, not to the next
         # worker that happens to be free. Never persist approval across runs.
         self.queue_selection: str = ""
+        self.from_folder = False
+        self.folder_source_key: tuple[int, int] | str | None = None
+        self.media_seconds: float | None = None
         # Keep crash recovery available until dispatch commits a successor.
         self.resume_interrupted_ids: tuple[int, ...] = ()
         self.pending_failed_resume_id: int = 0
@@ -159,6 +167,7 @@ class TranscriptionTask:
         # re-deriving names from config (which missed docx/pdf and the
         # de-duped "name (1).srt" form). None until a run completes.
         self.output_paths: list[str] | None = None
+        self.transcript_stamp: list[str] | None = None
         # This rerun has its own outputs and history row. This path identifies
         # the original JSON to compare after the new result is saved.
         self.comparison_source: str | None = None
@@ -265,8 +274,9 @@ def task_run_options(task: TranscriptionTask, *, dispatched: bool = False) -> di
             dispatch["offer"] = offer
         if formats := getattr(task, "output_formats", None):
             dispatch["formats"] = list(formats)
-        if identity := getattr(task, "source_identity", None):
-            dispatch["source_identity"] = list(identity)
+        if inputs := input_identities(task):
+            # Keep the existing run-options key and read old three-number stamps too.
+            dispatch["source_identity"] = inputs["source_identity"] if inputs.keys() == {"source_identity"} else inputs
         if missing := getattr(task, "missing_parts", 0):
             dispatch["missing_parts"] = missing
         if download := getattr(task, "download_id", 0):
@@ -277,6 +287,10 @@ def task_run_options(task: TranscriptionTask, *, dispatched: bool = False) -> di
                 retry_checkpoint_id=task.retry_checkpoint_id,
                 retry_checkpoint_owner=task.retry_checkpoint_owner,
             )
+        if (marks := getattr(task, "live_marks", None)) and task.source_identity:
+            from .live_sidecar import save_marks
+
+            save_marks(task.source_identity, dispatch["owner"], task.file_path, marks)
         out["checkpoint_dispatch"] = dispatch
     source = getattr(task, "comparison_source", None)
     if source:
@@ -351,8 +365,7 @@ def apply_run_options(task: TranscriptionTask, options: Any) -> None:
         if type(download) is int and download > 0:
             task.download_id = download
         identity = dispatch.get("source_identity")
-        if isinstance(identity, list) and len(identity) == 3 and all(type(v) is int for v in identity):
-            task.source_identity = (identity[0], identity[1], identity[2])
+        restore_input_identities(task, identity if isinstance(identity, dict) else {"source_identity": identity})
     source = options.get("comparison_source")
     if isinstance(source, str) and "\x00" not in source and os.path.isabs(source):
         from .task_settings import history_snapshot
@@ -372,6 +385,13 @@ def apply_run_options(task: TranscriptionTask, options: Any) -> None:
         if isinstance(settings, dict):
             task.task_settings = history_snapshot(settings) or None
 
+    if isinstance(dispatch, dict) and dispatch.get("source_identity") and task.source_identity:
+        owner = dispatch.get("owner")
+        if isinstance(owner, str) and owner:
+            from .live_sidecar import load_marks
+
+            task.live_marks = load_marks(task.source_identity, owner, task.file_path)
+
 
 def cache_queue_identity(task: TranscriptionTask) -> None:
     """Recognize Finder aliases without filesystem calls on the dispatch timer."""
@@ -386,18 +406,59 @@ def cache_queue_identity(task: TranscriptionTask) -> None:
             task.queue_file_id = (info.st_dev, info.st_ino)
 
 
-def source_unchanged(task: TranscriptionTask, path: str | None = None) -> bool:
+def input_identities(task: TranscriptionTask) -> dict[str, Any]:
+    """Use the same observations for retries, crash recovery and worker dispatch."""
+    result: dict[str, Any] = {}
+    for name in ("source", "repair"):
+        if stamp := getattr(task, name + "_identity", None):
+            result[name + "_identity"] = list(stamp)
+            if digest := getattr(task, name + "_digest", ""):
+                result[name + "_digest"] = digest
+    return result
+
+
+def restore_input_identities(task: TranscriptionTask, inputs: dict[str, Any], *, strict: bool = False) -> None:
+    for name in ("source", "repair"):
+        key = name + "_identity"
+        if key not in inputs:
+            continue
+        stamp = inputs[key]
+        if not isinstance(stamp, list) or len(stamp) != 3 or not all(type(v) is int for v in stamp):
+            if strict:
+                raise ValueError("Invalid recording identity.")
+            continue
+        setattr(task, key, tuple(stamp))
+        digest = inputs.get(name + "_digest")
+        if isinstance(digest, str) and len(digest) == 64 and all(c in "0123456789abcdef" for c in digest):
+            setattr(task, name + "_digest", digest)
+
+
+def source_unchanged(task: TranscriptionTask, path: str | None = None, *,
+                     quick: bool = False, refresh: bool = False) -> bool:
     """Recheck a recording selected before a model load or a queue wait."""
     expected = getattr(task, "source_identity", None)
     if expected is None:
         return True
     from pathlib import Path
-    from .media_audio import repair_identity
+    from .media_audio import recording_changed, repair_identity
 
     try:
-        return repair_identity(Path(path or task.file_path)) == expected
-    except (OSError, ValueError):
+        source = Path(path or task.file_path)
+        now = repair_identity(source)
+        digest = getattr(task, "source_digest", "")
+        # Dispatch is on Tk. The worker checks the bytes even for an
+        # in-place replacement with the same size and last write time.
+        if quick and digest:
+            return now[0] == expected[0]
+        if recording_changed(source, expected, now, digest):
+            return False
+        if refresh:
+            task.source_identity = now
+        return True
+    except (FileNotFoundError, ValueError):
         return False
+    except OSError:
+        return True
 
 
 def task_repair_path(task: TranscriptionTask) -> str | None:
