@@ -4,6 +4,7 @@ from __future__ import annotations
 import os
 import sys
 import time
+import wave
 from pathlib import Path
 
 import pytest
@@ -11,10 +12,24 @@ import pytest
 from core import separator as sep
 
 
+def _stem(path):
+    with wave.open(str(path), "wb") as out:
+        out.setparams((2, 2, 44100, 0, "NONE", ""))
+        out.writeframes(b"v" * 8192)
+
+
+@pytest.fixture(autouse=True)
+def _no_built_in_model(monkeypatch):
+    """These tests are about Demucs and the cache; tests/core/test_vocal_split.py has the rest."""
+    def split(*_a, **_kw):
+        raise RuntimeError("not in this test")
+
+    monkeypatch.setattr(sep.vocal_split, "split", split)
+
+
 def test_is_available_false_when_demucs_missing(monkeypatch):
     monkeypatch.setitem(sys.modules, "demucs", None)
     assert sep.is_available() is False
-    assert "demucs" in sep.availability_reason()
 
 
 def test_is_available_restores_gc_state():
@@ -42,16 +57,6 @@ def test_separate_vocals_disabled_returns_input(tmp_path):
     assert sep.separate_vocals(str(src), enabled=False) == str(src)
 
 
-def test_separate_vocals_missing_demucs_returns_input(tmp_path, monkeypatch):
-    monkeypatch.setattr(sep, "is_available", lambda: False)
-    src = tmp_path / "audio.wav"
-    src.write_bytes(b"riff")
-    logs: list[str] = []
-    out = sep.separate_vocals(str(src), enabled=True, log=logs.append)
-    assert out == str(src)
-    assert any("demucs" in s.lower() for s in logs)
-
-
 def test_separate_vocals_cache_hit_skips_demucs(tmp_path, monkeypatch):
     src = tmp_path / "audio.wav"
     src.write_bytes(b"\x00" * 4096)
@@ -60,7 +65,7 @@ def test_separate_vocals_cache_hit_skips_demucs(tmp_path, monkeypatch):
     # Pre-create the cached vocals stem so the cache-hit branch runs.
     cached = sep._cached_vocals_path(str(src), sep.DEFAULT_MODEL)
     cached.parent.mkdir(parents=True, exist_ok=True)
-    cached.write_bytes(b"v" * 4096)
+    _stem(cached)
     # If demucs were invoked we'd see a CLI call; trip-wire it.
     monkeypatch.setattr(
         sep, "_run_demucs_cli",
@@ -79,7 +84,7 @@ def test_separate_vocals_cache_hit_refreshes_mtime(tmp_path, monkeypatch):
     monkeypatch.setattr(sep, "cache_dir", lambda: tmp_path / "cache")
     cached = sep._cached_vocals_path(str(src), sep.DEFAULT_MODEL)
     cached.parent.mkdir(parents=True, exist_ok=True)
-    cached.write_bytes(b"v" * 4096)
+    _stem(cached)
     stale = time.time() - 10 * 86400
     os.utime(cached, (stale, stale))
 
@@ -100,7 +105,7 @@ def test_separate_vocals_falls_back_to_input_when_stem_cannot_be_cached(tmp_path
     def _fake_run(audio_path, out_dir, *, model, log=None):
         stem_dir = Path(out_dir) / model / Path(audio_path).stem
         stem_dir.mkdir(parents=True, exist_ok=True)
-        (stem_dir / "vocals.wav").write_bytes(b"v" * 8192)
+        _stem(stem_dir / "vocals.wav")
 
     def _locked_replace(*_a, **_kw):
         raise OSError("locked")
@@ -131,7 +136,7 @@ def test_separate_vocals_orphan_survivor_is_keyed_and_prunable(tmp_path, monkeyp
     def _fake_run(audio_path, out_dir, *, model, log=None):
         stem_dir = Path(out_dir) / model / Path(audio_path).stem
         stem_dir.mkdir(parents=True, exist_ok=True)
-        (stem_dir / "vocals.wav").write_bytes(b"v" * 8192)
+        _stem(stem_dir / "vocals.wav")
 
     monkeypatch.setattr(sep, "_run_demucs_cli", _fake_run)
     monkeypatch.setattr(
@@ -259,14 +264,14 @@ def test_separate_vocals_caches_run_output(tmp_path, monkeypatch):
         # Mimic demucs's typical output layout: out_dir/<model>/<stem>/vocals.wav
         stem_dir = Path(out_dir) / model / Path(audio_path).stem
         stem_dir.mkdir(parents=True, exist_ok=True)
-        (stem_dir / "vocals.wav").write_bytes(b"v" * 8192)
+        _stem(stem_dir / "vocals.wav")
 
     monkeypatch.setattr(sep, "_run_demucs_cli", _fake_run)
     out = sep.separate_vocals(str(src), enabled=True)
     cached = sep._cached_vocals_path(str(src), sep.DEFAULT_MODEL)
     assert out == str(cached)
     assert cached.exists()
-    assert cached.read_bytes() == b"v" * 8192
+    assert cached.read_bytes()[44:] == b"v" * 8192
 
 
 # ---------- cache key ----------------------------------------------------------

@@ -181,6 +181,7 @@ a = Analysis(
         'core.server.mcp_files',
         'core.server.mcp_stdio',
     'core.diarization_worker',
+    'core.vocal_split',
         *whisper_cpp_hidden,
         *alignment_hidden,
         *_gcloud_hidden,

@@ -54,6 +54,10 @@ def _processor(monkeypatch, tmp_path, kind):
         def render(source, directory, **kwargs):
             shutil.copyfile(source, directory / "vocals.wav")
 
+        def unavailable(*args, **kwargs):
+            raise RuntimeError("no built-in model in this test")
+
+        monkeypatch.setattr(separator.vocal_split, "split", unavailable)
         monkeypatch.setattr(separator, "_run_demucs_cli", render)
         return separator.separate_vocals
 

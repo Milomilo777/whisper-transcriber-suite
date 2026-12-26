@@ -204,6 +204,11 @@ installs only if you opt into that specific feature.
   NVIDIA ASR engine) — CC-BY-4.0, © NVIDIA Corporation
   (https://huggingface.co/nvidia/parakeet-tdt-0.6b-v3). Downloaded from Hugging Face only when that
   engine is used, never bundled.
+- **UVR MDX-NET vocal model 9482** by the Ultimate Vocal Remover project (Anjok07 and contributors,
+  https://github.com/Anjok07/ultimatevocalremovergui), which asks applications that use its models to credit it.
+  Downloaded only when **Separate voices from music first** is used, never bundled, from the copy the sherpa-onnx project
+  publishes (https://github.com/k2-fsa/sherpa-onnx/releases/tag/source-separation-models). The transforms around it
+  are adapted from python-audio-separator (MIT, https://github.com/nomadkaraoke/python-audio-separator).
 - The two **speaker-diarization models** in `bin/diarization/` are bundled in the Windows
   installer, the Portable ZIP, the macOS app and the Linux AppImage (`platform/windows/build-deps.json` pins them):
   - `segmentation.onnx`: **pyannote segmentation 3.0**, MIT. The license is declared in the model
