@@ -77,11 +77,18 @@ and shows the path on the status line. If that folder is missing or is the
 watched folder, the file goes to `live-recordings` in the app's data
 folder. The original leaves the cache once the text is saved too. If the
 copy fails, the original stays and the status line shows where. An hour takes about 115 MB at 16 kHz or 346 MB at 48 kHz.
-With this option off, the app normally removes the audio after Stop
-once the text is saved or discarded, or immediately if there is no text.
+With this option off, the last recording stays available after Stop, even
+after saving the text. **Clear**, a new **Start** or closing the app
+removes it when the text is safe in the journal or a saved file.
 It can retain the file for recovery, including when transcription failed
 or skipped parts. **Clear** removes text from the window. Unsaved lines
 that were cleared stay in the session folder.
+
+After **Stop**, choose **Save recording and make an accurate transcript**.
+This saves the recording even with **Keep the audio** off. The Queue reads
+the whole recording with the Transcribe tab's model and the Live language.
+Open the result as usual. The original live text stays on the tab.
+**Save transcript…** also offers Word, PDF, SRT and JSON for a single source.
 
 If the device fails (it cannot be opened, or it is unplugged), or the
 speech worker dies, the tab stops the session and says why. It keeps the

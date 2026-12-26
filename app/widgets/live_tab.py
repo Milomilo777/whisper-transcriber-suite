@@ -1039,8 +1039,8 @@ def build_live_tab(app: Any, parent: Any) -> None:
     app.live_keep_check.pack(side="left", padx=(16, 0))
     help_icon(
         ctl,
-        _("Off normally deletes the audio after you save or discard the text. "
-          "The app may keep it for recovery. Turn this on to keep the WAV."),
+        _("When off, the last recording stays until Clear, a new Start or exit. "
+          "Unsaved text or missing speech may still need it for recovery."),
     ).pack(side="left", padx=(4, 0))
     # Beside the button and wrapped: this line says when no sound arrives and what to check.
     wrap_to_width(ttk.Label(
@@ -1094,6 +1094,12 @@ def build_live_tab(app: Any, parent: Any) -> None:
     _keep_the_end(app.live_text, bar)
 
     actions = ttk.Frame(parent)
+    app.live_accurate_btn = ttk.Button(
+        parent, text=_("Save recording and make an accurate transcript"),
+        command=lambda: _accurate(app),
+    )
+    app.live_accurate_btn.grid(row=5, column=0, padx=15, pady=(0, 8))
+    app.live_accurate_btn.grid_remove()
     actions.grid(row=4, column=0, sticky="ew", padx=15, pady=(0, 15))
     ttk.Button(actions, text=_("Save transcript…"),
                command=lambda: _save(app)).pack(side="left")
@@ -1460,6 +1466,7 @@ def _start_session(app: Any, mode: str) -> None:
     from core import live as _live
     from core.live_model import main_model_identity
 
+    _expire_take(app)
     app.live_status_var.set(_("Loading the speech model…"))
     if getattr(app, "live_gap_label", None) is not None:
         try:
@@ -1933,7 +1940,7 @@ def _stop_completion(app: Any, session: Any) -> Callable[[], None]:
         if not done.is_set():
             app.after(_POLL_MS, finish)
             return
-        _stopped(app, _finish_recording(session, _keep_recording(app)))
+        _stopped(app, _finish_take(app, session, _keep_recording(app)))
 
     def complete() -> None:
         done.set()
@@ -1992,6 +1999,84 @@ def _discard_rest(app: Any, session: Any, transcriber: Any) -> None:
     import threading
 
     threading.Thread(target=worker, name="live-discard", daemon=True).start()
+
+
+def _finish_take(app: Any, session: Any, keep: bool) -> str:
+    button = getattr(app, "live_accurate_btn", None)
+    if button is not None and getattr(session, "mode", "") != "dual":
+        try:
+            available = os.path.getsize(getattr(session, "recording_path", "")) > 44
+        except (OSError, TypeError):
+            available = False
+        if available:
+            session.hold_for_transcription = not keep
+            app._live_take = session
+            app._live_preparing = None
+            button.configure(state="normal")
+            button.grid()
+    return _finish_recording(session, keep)
+
+
+def _expire_take(app: Any) -> None:
+    session = getattr(app, "_live_take", None)
+    if session is None:
+        return
+    app._live_take = None
+    app.live_accurate_btn.grid_remove()
+    if session.hold_for_transcription:
+        _protect_saved(app, session)
+        session.expire_recording()
+
+
+def _accurate(app: Any) -> None:
+    """Save first, then use the ordinary model consent, destination and queue path."""
+    from core.media_audio import repair_identity
+    from core.task import TranscriptionTask
+
+    session = getattr(app, "_live_take", None)
+    if session is None or getattr(app, "_live_preparing", None) is session:
+        return
+    app._live_preparing = session
+    app.live_accurate_btn.configure(state="disabled")
+    session.keep_recording = True
+    config = dict(app.app_config)
+
+    def ready(tasks: list[TranscriptionTask]) -> None:
+        if _exit_in_progress(app):
+            return
+        if getattr(app, "_live_take", None) is session:
+            app._live_preparing = None
+            app.live_accurate_btn.configure(state="normal")
+        if not tasks:
+            show_error(app, _("Could not save the file"), str(session.recording_path))
+            return
+        task = tasks[0]
+        app.log(for_person(_("Saved {name}", name=task.file_path)))
+        app._check_task_destinations(tasks, lambda: app._enqueue_checked_file(task))
+
+    def prepare() -> None:
+        try:
+            folder = _recording_folder(config)
+            if session.hold_for_transcription:
+                session.finish_recording()
+            session.deliver_recording(folder)
+            paths = session.delivered_files(".wav")
+            tasks = [TranscriptionTask(path) for path in paths]
+            for task in tasks:
+                task.language = session.language
+                task.source_identity = repair_identity(Path(task.file_path))
+        except Exception:
+            logger.exception("Could not prepare the live recording")
+            tasks = []
+        app.post_to_main(lambda: ready(tasks))
+
+    thread = threading.Thread(target=prepare, name="live-transcript", daemon=True)
+    try:
+        thread.start()
+    except RuntimeError:
+        ready([])
+        return
+    app._live_deliveries = [t for t in getattr(app, "_live_deliveries", []) if t.is_alive()] + [thread]
 
 
 def _finish_recording(session: Any, keep: bool) -> str:
@@ -2066,14 +2151,18 @@ def _release_one(app: Any, session: Any, *, discard: bool = False) -> bool:
 
 
 def _output_folder(app: Any) -> str:
+    return _recording_folder(app.app_config)
+
+
+def _recording_folder(config: dict[str, Any]) -> str:
     """Where a recording goes: the folder downloads are saved to. Not a watched folder, which would
     transcribe (or upload) it by itself."""
     from app.dialogs.quick_start import default_output_folder
     from core.config import user_data_dir
     from core.watcher import _is_inside
 
-    folder = default_output_folder(app.app_config)
-    watched = str(app.app_config.get("watched_folder") or "").strip()
+    folder = default_output_folder(config)
+    watched = str(config.get("watched_folder") or "").strip()
     if not os.path.isdir(folder) or (watched and _is_inside(watched, os.path.join(folder, "recording.wav"))):
         return str(user_data_dir() / "live-recordings")
     return folder
@@ -2247,6 +2336,7 @@ def stop_live_session(app: Any) -> None:
         keep = keep or forced
         text_safe = not (unsaved and not saved)
     discard = bool(getattr(app, "_live_exit_discard", False))
+    _expire_take(app)
     if text_safe:
         _release_all(app, discard=discard)
     if session is not None:
@@ -2711,7 +2801,7 @@ def _save(app: Any) -> bool:
     # session runs inside the platform's nested file-dialog loop.
     segments = list(getattr(app, "_live_segments", []))
     exports: dict[str, str] = {}
-    if len(segments) == count and any(seg["speaker"] for seg in segments):
+    if segments and len(segments) == count:
         exports = {suffix: fmt for fmt, suffix in viewer_exports.SIBLING_FILES if suffix != ".txt"}
         exports.update({".json": "json", ".pdf": "pdf", ".html": "html"})
     path = filedialog.asksaveasfilename(
@@ -2892,6 +2982,7 @@ def _clear(app: Any) -> None:
             app.log("Live: could not write the recovery journal. Save the transcript before clearing.")
             app.live_status_var.set(_("Could not save the transcript"))
             return
+    _expire_take(app)
     if session is not None:
         visible_start = getattr(app, "_live_session_start_line", 0)
         saved_count = getattr(app, "_live_saved_count", 0)

@@ -1,0 +1,87 @@
+from pathlib import Path
+from types import SimpleNamespace
+from unittest.mock import Mock
+
+import pytest
+
+from app.widgets import live_tab as tab
+from core import live
+from tests.timing import HANG_TIMEOUT
+
+
+def stopped(tmp_path, monkeypatch, keep=False):
+    folder = tmp_path / "音声"
+    folder.mkdir()
+    session = live.LiveSession(lambda _: "", str(tmp_path / "session"), language="fa")
+    session.recording_path = live.write_wav(str(tmp_path / "session/live-session.wav"),
+                                             b"\x12\x34" * 16000, 16000)
+    session._text_events = session._delivered_text_events = 1
+    text = "می‌روم"
+    session._journal(text)
+    posted = []
+    app = SimpleNamespace(live_session=session, live_lines=[text], _live_saved_count=0,
+                          _live_segments=[dict(text=text, start=0., end=1., speaker="")],
+                          live_accurate_btn=Mock(), live_stop_btn=Mock(), live_status_var=Mock(),
+                          app_config={"download_folder": str(folder)}, log=Mock(),
+                          post_to_main=posted.append, posted=posted, _enqueue_checked_file=Mock(),
+                          _check_task_destinations=lambda tasks, callback: callback())
+    monkeypatch.setattr(tab, "_set_running", lambda *a: None)
+    tab._stopped(app, tab._finish_take(app, session, keep))
+    return app, session
+
+
+def settle(app):
+    for thread in app._live_deliveries:
+        thread.join(HANG_TIMEOUT)
+        assert not thread.is_alive()
+    for callback in app.posted:
+        callback()
+    app.posted.clear()
+
+
+@pytest.mark.parametrize("keep", [False, True])
+def test_queue_once_even_after_saving_live_text(tmp_path, monkeypatch, keep):
+    app, session = stopped(tmp_path, monkeypatch, keep)
+    monkeypatch.setattr(tab.filedialog, "asksaveasfilename", lambda **kw: str(tmp_path / "out.srt"))
+    assert tab._save(app)
+    assert "00:00:01" in (tmp_path / "out.srt").read_text(encoding="utf-8-sig")
+    tab._accurate(app)
+    tab._accurate(app)
+    settle(app)
+    app._enqueue_checked_file.assert_called_once()
+    task, = app._enqueue_checked_file.call_args.args
+    assert task.language == "fa" and task.source_identity and task.clip_start is None
+    assert list(Path(app.app_config["download_folder"]).glob("*.wav")) == [Path(task.file_path)]
+    assert app.live_lines == ["می‌روم"]
+    tab._clear(app)
+    assert Path(task.file_path).stat().st_size > 44
+
+
+@pytest.mark.parametrize("end", ["clear", "start", "close"])
+def test_saved_take_expires(tmp_path, monkeypatch, end):
+    app, session = stopped(tmp_path, monkeypatch)
+    app._live_saved_count = 1
+    tab._release_saved(app)
+    assert Path(session.recording_path).exists()
+    {"clear": tab._clear, "start": tab._expire_take, "close": tab.stop_live_session}[end](app)
+    assert not Path(session.recording_path).exists()
+    assert app._live_take is None
+
+
+def test_clear_preserves_journal_but_expires_complete_audio(tmp_path, monkeypatch):
+    app, session = stopped(tmp_path, monkeypatch)
+    tab._clear(app)
+    assert "می‌روم" in Path(session.journal_path).read_text(encoding="utf8")
+    assert not Path(session.recording_path).exists()
+
+
+def test_changed_delivery_never_enters_queue(tmp_path, monkeypatch):
+    app, session = stopped(tmp_path, monkeypatch, True)
+    settle(app)
+    Path(session.delivered_files(".wav")[0]).write_bytes(b"other")
+    monkeypatch.setattr(tab, "show_error", Mock())
+    tab._accurate(app)
+    settle(app)
+    tab.show_error.assert_called_once()
+    app._enqueue_checked_file.assert_not_called()
+    assert Path(session.recording_path).exists()

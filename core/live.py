@@ -533,6 +533,7 @@ class LiveSession:
     #: full-session recording is 115-345 MB per hour and used to pile up
     #: in the cache forever. See :meth:`finish_recording`.
     keep_recording: bool = False
+    hold_for_transcription: bool = field(default=False, init=False)
     #: Set by the caller once the transcript of this session is safely
     #: on disk (or the user chose to throw it away). Until then the
     #: session audio and the text journal stay: they are the only copy.
@@ -990,6 +991,17 @@ class LiveSession:
             logger.warning("Could not mark the recording that is copied: %s", error)
             return None
 
+    def delivered_files(self, extension: str) -> list[str]:
+        """Include earlier successful deliveries, but never substitute a changed file."""
+        with self._deliver_lock:
+            paths = []
+            for source, (_, path, stamp) in self._delivered.items():
+                if source.endswith(extension):
+                    if not _same_version(stamp, os.stat(path)):
+                        raise OSError("The saved recording changed")
+                    paths.append(path)
+            return paths
+
     def _copy_intact(self, path: str) -> bool:
         """Whether the copy of ``path`` is still as it was made. The person may have cut or emptied it.
         Some shares settle the time of a new file a moment later."""
@@ -1022,6 +1034,16 @@ class LiveSession:
                 os.rmdir(self.work_dir)
             except OSError:
                 pass  # not empty, or already gone
+
+    def expire_recording(self) -> None:
+        """Retire a temporary take independently of its still-needed text journal."""
+        self.hold_for_transcription = False
+        self.finish_recording()
+        with self._artifact_lock:
+            if (self.is_idle() and not self.keep_recording and self.unsaved_text
+                    and not self.incomplete_reason and not self.unreported_text_events
+                    and len(self._journal_lines) >= self._text_events and self.retry_journal()):
+                self._remove_own(self.recording_path)
 
     def leave_for_recovery(self) -> None:
         """Clear removed these words from the window, so Save cannot cover them."""
@@ -1076,6 +1098,9 @@ class LiveSession:
             self._lease.release()
             return self.recording_path if own_audio else ""
         self._remove_own(self.journal_path)
+        if self.hold_for_transcription and not self.keep_recording and own_audio:
+            # Keep the recovery lease as well until Start, Clear, exit or explicit delivery.
+            return ""
         kept = ""
         incomplete = self.incomplete_reason
         if own_audio:
