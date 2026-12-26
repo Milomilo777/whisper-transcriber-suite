@@ -156,8 +156,8 @@ choose your own recording and open the result.
   output when offered. Your earlier saved progress stays available.
 - In the viewer, hover over a flagged line to see why it needs attention.
   F8 follows the current search results. Select a subtitle finding to preview
-  the suggested break. Choose **Apply line break** or **Apply all line breaks**,
-  then undo or **Save changes**. SRT, WebVTT and ASS preserve the breaks.
+  the suggested break. Choose **Apply line break** or **More → Apply all line breaks**,
+  then undo or **Save**. SRT, WebVTT and ASS preserve the breaks.
 - **Export → Copy full transcript** includes speaker names, unsaved
   edits and paragraphs outside the current search results.
 
@@ -253,7 +253,7 @@ transcript, whatever engine makes it. The list is in **Advanced settings… → 
 `wrong = right` per line; only whole words change.
 Under the list you read the selected line in full. The **Edit** menu and a right-click change, split, join or
 copy it, and **Export** makes a new Word, PDF, text or Markdown file. A star before the window title means there
-are edits to save; **Save changes** also updates the other files of this transcript, PDF included.
+are edits to save; **Save** also updates the other files of this transcript, PDF included.
 To share a part of the recording, select one or more lines (`Shift`+click), right-click and choose **Save as
 clip…**: you get the sound from the first to the last of these lines as MP3, or as MP4 with the picture when the
 recording is a video. The small box beside **Play** changes the speed.
@@ -266,13 +266,13 @@ the words have their own speaker labels.
 
 #### How do I work through a folder of recordings?
 
-Choose **Add a folder** on **Transcribe** or **Queue**. Review the count and skipped files. **Include subfolders**
+Choose **Add a folder** on **Transcribe** or **Queue**. Review the count and skipped files. **Include recordings in subfolders**
 brings in nested recordings. **Skip files with a transcript** checks for existing results in History and
 transcript JSON files beside the recordings. Clear it to repeat those jobs, for example with another model.
 Check the list even if you have kept all your old work. A renamed transcript may be missed and an older
 one with the same name may belong to a different recording.
 
-Choose **Add to queue**. Folder jobs use the default soundtrack. Links inside the folder and online-only
+Choose **Add to queue**. When a file has several audio tracks, choose one. Links inside the folder and online-only
 files are skipped. For more than 1,000 recordings, add smaller folders separately. Dropping a single folder
 with no subfolders of recordings or other choices to review can start the jobs straight away.
 
@@ -302,10 +302,10 @@ start. Allow extra time and disk space for long files.
   and `Enter` to keep it and move on. Use `Shift+Enter` to go back. On Mac use `Return` and `Shift+Return`.
   Press `Ctrl+Space` to pause or resume
   (`Command+Return` on a Mac) and `Esc` to close. Clear search and the star filter to work through every line.
-- After a small spelling change, check the suggested replacement and count. **Fix them too** applies it
+- After a small spelling change, check the suggested replacement and count. Choose **Apply to other lines** to extend it
   to matching lines in this transcript. Undo reverses the group. Tick **Also fix this in new transcripts**
   only if the replacement should become a rule for future jobs.
-- Use **Save changes** regularly. The app periodically saves a recovery copy in your local data folder.
+- Use **Save** regularly. The app periodically saves a recovery copy in your local data folder.
   After a crash, reopen the same unchanged transcript to recover edits. The latest typing may be missing.
   If you decline recovery, the app stops offering that copy. It can clear old declined copies when
   you open the viewer after four weeks.
@@ -313,17 +313,17 @@ start. Allow extra time and disk space for long files.
 #### Can I try a different model on a difficult passage?
 
 Finish any outstanding downloads and transcriptions, including paused jobs, and stop Live. Select up to five
-minutes of consecutive lines, right-click and choose **Read this part again…**. Choose a local Whisper
-model and the language for this passage, then press **Read again**. A new model needs a download and
+minutes of consecutive lines, right-click and choose **Transcribe this part again…**. Choose a local Whisper
+model and the language for this passage, then press **Transcribe again**. A new model needs a download and
 enough free memory. Compare **Current text** and **New text** against the recording, especially the first
 and last words. **Use the new text** applies the change in one step. You can undo it before saving.
-If a line shows **Nothing heard** or **Repeated text**, applying the comparison keeps the original
+If a line shows **No speech detected** or **Repeated text**, applying the comparison keeps the original
 line and marks it for review. Check the marked lines before saving.
 
 #### How do I find a passage across recordings?
 
 Open **File → Search transcripts...** and type words you remember. If no single line contains all the
-words, **Closest passages (partial matches)** can show nearby lines that match part of the question.
+words, **Passages matching some words** can show nearby lines that match part of the question.
 The app shows up to three passages per transcript. Open one to check the surrounding text. Try more
 distinctive words if you cannot find a passage. A search for very common words can miss later matches.
 
@@ -331,7 +331,7 @@ distinctive words if you cannot find a passage. A search for very common words c
 
 Choose **Save shareable page** in the transcript viewer or on the **Last result** card. The file includes
 the full transcript, speaker names and chapter titles. If the recording is available, decide whether
-to tick **Put the sound into the page**. The app ticks it for you when it knows the recording length
+to tick **Include sound in the page**. The app ticks it for you when it knows the recording length
 and estimates a page size of 17 MB or less.
 
 **Anyone with the HTML file can hear the whole soundtrack**, even if you transcribed only a short
@@ -351,7 +351,7 @@ the text without the recording. If adding sound fails, choose **Save without sou
 In the full edition, open **Advanced settings → Silence & noise → More options** and tick
 **Separate voices from music first (slow)**. The built-in model downloads about 30 MB on first use
 and runs locally. If Demucs is already installed the app can use it instead. Try a short passage first.
-Clear passages keep their original sound. The log shows how many seconds had music reduced.
+The app uses the separated voice for the whole recording.
 Separation adds time and can also remove parts of the voice. Leave it off for clear speech.
 
 #### Can listeners follow a talk on their phones?
@@ -369,7 +369,7 @@ Guest Wi-Fi may block connections.
 Press **F7** on the Live tab as soon as you hear something important. **★ Mark** aims about
 1.5 seconds back to allow for your reaction. Text may arrive later. Save as JSON to keep the marks.
 
-After **Stop**, choose **Save recording and make an accurate transcript**. This keeps the recording
+After **Stop**, choose **Save recording and transcribe again**. This keeps the recording
 even if **Keep the audio** is off. The queue uses the Transcribe model and the language from Live.
 Compare the result with the live text. A mix can confuse overlapping voices. With one source,
 **Save transcript…** also offers Word, PDF, SRT and JSON. See [Live](LIVE.md) for storage and recovery.
@@ -452,7 +452,7 @@ downloaded** against your files and choose up to 200 of the 500 videos the app c
 of more than 100 start with nothing selected. The site may leave out videos you cannot access.
 
 Choose the folder and audio or video. Tick **Auto-transcribe after download** for a transcript.
-**Use the video’s own subtitles when available (skip the download)** saves a matching creator
+**Use the creator’s subtitles when available and skip the recording download** saves a matching creator
 subtitle track in your transcript formats without fetching the recording. This option skips
 automatically generated captions. If there is no suitable track the ordinary download settings apply.
 Choose **Add to queue**.

@@ -84,7 +84,7 @@ It can retain the file for recovery, including when transcription failed
 or skipped parts. **Clear** removes text from the window. Unsaved lines
 that were cleared stay in the session folder.
 
-After **Stop**, choose **Save recording and make an accurate transcript**.
+After **Stop**, choose **Save recording and transcribe again**.
 This saves the recording even with **Keep the audio** off. The Queue reads
 the whole recording with the Transcribe tab's model and the Live language.
 Open the result as usual. The original live text stays on the tab.

@@ -3,7 +3,8 @@
 Open **File → Translate subtitles…** and select an SRT, WebVTT or transcript JSON file. To work
 from the transcript you are editing, choose **Translate subtitles…** on the viewer's **AI Tools**
 tab, or **Subtitle Quality** if there is no AI tab. The editor takes a copy of the lines as they
-are when you open it. Later viewer edits do not change that copy.
+are when you open it. Later viewer edits do not change that copy. In a narrow window, the tabs
+may be labelled **AI** and **Quality**.
 
 Choose the language you are writing in, or type a code such as `es` or `zh-Hans`. Choose **Open**.
 The app remembers the last language you opened. You supply the translation. This works offline,
@@ -15,7 +16,7 @@ without a language model. The optional AI tool that makes a bilingual SRT is a s
    table. When you start from the viewer, double-click a row to go to that point in the recording.
 2. Type your translation. **Ctrl+Enter** (**Command+Return** on Mac) keeps it in the draft and moves to the next line. Selecting
    another row or closing the window also keeps your edit. A crash can lose what you are still typing.
-3. Use **Ctrl+F** (**Command+F** on Mac) to search both columns. **Find next** wraps to the beginning. **Next empty line**
+3. Use **Ctrl+F** (**Command+F** on Mac) to search both columns. **Find next** wraps to the beginning. **Next untranslated line**
    takes you to a line you still need to translate.
 4. Review the warning symbol beside a time. The translation may be too long for a line or too fast
    to read in the time available. The warning does not block saving.
