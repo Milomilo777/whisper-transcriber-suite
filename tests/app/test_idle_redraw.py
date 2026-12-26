@@ -106,6 +106,22 @@ def bare_app(monkeypatch: pytest.MonkeyPatch) -> Any:
         root.destroy()
 
 
+def test_queue_names_are_shaped_even_before_measurement(bare_app: Any) -> None:
+    from app import rtl_shaping
+    from core.task import TranscriptionTask
+
+    if not rtl_shaping.applies():
+        pytest.skip("Tk shapes names natively or shaping unavailable")
+    names = [f"گفتگو {i}.wav" for i in range(85)]
+    bare_app.queue = [TranscriptionTask(name) for name in names]
+    bare_app.tree.column("file", width=400)
+    for _ in range(2):
+        bare_app.refresh()
+        for iid, name in zip(bare_app.tree.get_children(), names, strict=True):
+            assert bare_app.tree.set(iid, "file") == rtl_shaping.screen(name)
+            assert bare_app.row_map[iid].file_path == name
+
+
 def test_refresh_with_an_empty_queue_writes_nothing_after_the_first_round(
     bare_app: Any, writes: list[tuple[str, str]]
 ) -> None:
