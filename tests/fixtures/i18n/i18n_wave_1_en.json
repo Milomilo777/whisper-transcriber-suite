@@ -129,6 +129,17 @@
    "Save shareable page",
    "Save the transcript as a web page you can share",
    "Saves one .html file that opens in any web browser, with no install and no internet connection. The page contains the full transcript text, the speaker names and the chapter titles, so share it only with people who may read them.\n\nThe audio is not copied into the page: it plays “«talk».mp4” from where that file is now, and it records the way there (the folder names between the page and the media). Keep the page and the media file together (for example in one folder) when you move or send them.",
+   "Put the sound into the page (about 0.1 MB)",
+   "Add a “made with Whisper Transcriber Suite” link at the bottom",
+   "Save and open in browser",
+   "Save…",
+   "Cancel"
+  ],
+  "share_options_embedded": [
+   "Save shareable page",
+   "Save the transcript as a web page you can share",
+   "Saves one .html file that opens in any web browser, with no install and no internet connection. The page contains the full transcript text, the speaker names and the chapter titles, so share it only with people who may read them.\n\nThe page contains the recording itself. Anyone who gets it can hear the whole recording, including parts outside the transcript.",
+   "Put the sound into the page (about 0.3 MB)",
    "Add a “made with Whisper Transcriber Suite” link at the bottom",
    "Save and open in browser",
    "Save…",
@@ -371,6 +382,17 @@
    "File",
    "Time",
    "Match"
+  ],
+  "search_partial": [
+   "Search transcripts",
+   "Search:",
+   "Search",
+   "Refresh",
+   "1 result",
+   "Open at result",
+   "File",
+   "Time",
+   "Closest passages (partial matches)"
   ],
   "search_results_1": [
    "Search transcripts",

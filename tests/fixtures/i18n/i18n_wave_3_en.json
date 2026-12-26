@@ -128,31 +128,39 @@
   ],
   [
    ".!transcriptviewer.!frame.!frame3.!menubutton.!menu#3",
-   "Edit cue text…"
+   "Change speaker on this line…"
   ],
   [
    ".!transcriptviewer.!frame.!frame3.!menubutton.!menu#4",
-   "Edit timestamp..."
+   "Edit cue text…"
   ],
   [
    ".!transcriptviewer.!frame.!frame3.!menubutton.!menu#5",
-   "Split cue…"
+   "Edit timestamp..."
   ],
   [
    ".!transcriptviewer.!frame.!frame3.!menubutton.!menu#6",
-   "Join with next"
+   "Split cue…"
   ],
   [
    ".!transcriptviewer.!frame.!frame3.!menubutton.!menu#7",
-   "Copy text"
+   "Join with next"
   ],
   [
    ".!transcriptviewer.!frame.!frame3.!menubutton.!menu#8",
-   "Mark or unmark"
+   "Copy text"
   ],
   [
    ".!transcriptviewer.!frame.!frame3.!menubutton.!menu#9",
+   "Mark or unmark"
+  ],
+  [
+   ".!transcriptviewer.!frame.!frame3.!menubutton.!menu#10",
    "Save as clip…"
+  ],
+  [
+   ".!transcriptviewer.!frame.!frame3.!menubutton.!menu#11",
+   "Read this part again…"
   ],
   [
    ".!transcriptviewer.!frame.!frame3.!button",
@@ -179,6 +187,10 @@
    "Reading view"
   ],
   [
+   ".!transcriptviewer.!frame.!panedwindow.!frame.!frame.!button",
+   "Correct by ear"
+  ],
+  [
    ".!transcriptviewer.!frame.!panedwindow.!frame.!frame.!menubutton",
    "Export"
   ],
@@ -196,22 +208,34 @@
   ],
   [
    ".!transcriptviewer.!frame.!panedwindow.!frame.!frame.!menubutton.!menu#3",
-   "WebVTT — .vtt"
+   "Short subtitles for video (.srt)"
   ],
   [
    ".!transcriptviewer.!frame.!panedwindow.!frame.!frame.!menubutton.!menu#4",
-   "Plain text (.txt)"
+   "WebVTT — .vtt"
   ],
   [
    ".!transcriptviewer.!frame.!panedwindow.!frame.!frame.!menubutton.!menu#5",
+   "Plain text (.txt)"
+  ],
+  [
+   ".!transcriptviewer.!frame.!panedwindow.!frame.!frame.!menubutton.!menu#6",
    "Markdown (.md)"
   ],
   [
-   ".!transcriptviewer.!frame.!panedwindow.!frame.!frame.!menubutton.!menu#7",
+   ".!transcriptviewer.!frame.!panedwindow.!frame.!frame.!menubutton.!menu#8",
+   "Copy all marked lines with times"
+  ],
+  [
+   ".!transcriptviewer.!frame.!panedwindow.!frame.!frame.!menubutton.!menu#9",
    "Copy full transcript"
   ],
   [
-   ".!transcriptviewer.!frame.!panedwindow.!frame.!frame2.!button",
+   ".!transcriptviewer.!frame.!panedwindow.!frame.!frame2.!button2",
+   "Dismiss"
+  ],
+  [
+   ".!transcriptviewer.!frame.!panedwindow.!frame.!frame3.!button",
    "Cancel"
   ],
   [
@@ -411,6 +435,10 @@
    "Apply all line breaks"
   ],
   [
+   ".!transcriptviewer.!frame.!panedwindow.!frame2.!notebook.!frame4.!button",
+   "Split long subtitles"
+  ],
+  [
    ".!transcriptviewer.!frame.!panedwindow.!frame.!treeview:heading:time",
    "Time"
   ],
@@ -466,7 +494,47 @@
  "context_menu": [
   [
    "menu#0",
+   "Change speaker on this line…"
+  ],
+  [
+   "menu#1",
    "Rename 'Speaker 00' (everywhere)..."
+  ],
+  [
+   "menu#2",
+   "Edit cue text…"
+  ],
+  [
+   "menu#3",
+   "Edit timestamp..."
+  ],
+  [
+   "menu#4",
+   "Split cue…"
+  ],
+  [
+   "menu#5",
+   "Join with next"
+  ],
+  [
+   "menu#6",
+   "Copy text"
+  ],
+  [
+   "menu#7",
+   "Mark or unmark"
+  ],
+  [
+   "menu#8",
+   "Save as clip…"
+  ],
+  [
+   "menu#9",
+   "Read this part again…"
+  ],
+  [
+   "menu#0",
+   "Change speaker on this line…"
   ],
   [
    "menu#1",
@@ -497,32 +565,8 @@
    "Save as clip…"
   ],
   [
-   "menu#0",
-   "Edit cue text…"
-  ],
-  [
-   "menu#1",
-   "Edit timestamp..."
-  ],
-  [
-   "menu#2",
-   "Split cue…"
-  ],
-  [
-   "menu#3",
-   "Join with next"
-  ],
-  [
-   "menu#4",
-   "Copy text"
-  ],
-  [
-   "menu#5",
-   "Mark or unmark"
-  ],
-  [
-   "menu#6",
-   "Save as clip…"
+   "menu#8",
+   "Read this part again…"
   ]
  ],
  "edits": [
@@ -852,31 +896,39 @@
   ],
   [
    ".!transcriptviewer2.!frame.!frame3.!menubutton.!menu#3",
-   "Edit cue text…"
+   "Change speaker on this line…"
   ],
   [
    ".!transcriptviewer2.!frame.!frame3.!menubutton.!menu#4",
-   "Edit timestamp..."
+   "Edit cue text…"
   ],
   [
    ".!transcriptviewer2.!frame.!frame3.!menubutton.!menu#5",
-   "Split cue…"
+   "Edit timestamp..."
   ],
   [
    ".!transcriptviewer2.!frame.!frame3.!menubutton.!menu#6",
-   "Join with next"
+   "Split cue…"
   ],
   [
    ".!transcriptviewer2.!frame.!frame3.!menubutton.!menu#7",
-   "Copy text"
+   "Join with next"
   ],
   [
    ".!transcriptviewer2.!frame.!frame3.!menubutton.!menu#8",
-   "Mark or unmark"
+   "Copy text"
   ],
   [
    ".!transcriptviewer2.!frame.!frame3.!menubutton.!menu#9",
+   "Mark or unmark"
+  ],
+  [
+   ".!transcriptviewer2.!frame.!frame3.!menubutton.!menu#10",
    "Save as clip…"
+  ],
+  [
+   ".!transcriptviewer2.!frame.!frame3.!menubutton.!menu#11",
+   "Read this part again…"
   ],
   [
    ".!transcriptviewer2.!frame.!frame3.!button",
@@ -903,6 +955,10 @@
    "Reading view"
   ],
   [
+   ".!transcriptviewer2.!frame.!panedwindow.!frame.!frame.!button",
+   "Correct by ear"
+  ],
+  [
    ".!transcriptviewer2.!frame.!panedwindow.!frame.!frame.!menubutton",
    "Export"
   ],
@@ -920,22 +976,34 @@
   ],
   [
    ".!transcriptviewer2.!frame.!panedwindow.!frame.!frame.!menubutton.!menu#3",
-   "WebVTT — .vtt"
+   "Short subtitles for video (.srt)"
   ],
   [
    ".!transcriptviewer2.!frame.!panedwindow.!frame.!frame.!menubutton.!menu#4",
-   "Plain text (.txt)"
+   "WebVTT — .vtt"
   ],
   [
    ".!transcriptviewer2.!frame.!panedwindow.!frame.!frame.!menubutton.!menu#5",
+   "Plain text (.txt)"
+  ],
+  [
+   ".!transcriptviewer2.!frame.!panedwindow.!frame.!frame.!menubutton.!menu#6",
    "Markdown (.md)"
   ],
   [
-   ".!transcriptviewer2.!frame.!panedwindow.!frame.!frame.!menubutton.!menu#7",
+   ".!transcriptviewer2.!frame.!panedwindow.!frame.!frame.!menubutton.!menu#8",
+   "Copy all marked lines with times"
+  ],
+  [
+   ".!transcriptviewer2.!frame.!panedwindow.!frame.!frame.!menubutton.!menu#9",
    "Copy full transcript"
   ],
   [
-   ".!transcriptviewer2.!frame.!panedwindow.!frame.!frame2.!button",
+   ".!transcriptviewer2.!frame.!panedwindow.!frame.!frame2.!button2",
+   "Dismiss"
+  ],
+  [
+   ".!transcriptviewer2.!frame.!panedwindow.!frame.!frame3.!button",
    "Cancel"
   ],
   [
@@ -1133,6 +1201,10 @@
   [
    ".!transcriptviewer2.!frame.!panedwindow.!frame2.!notebook.!frame4.!frame3.!button2",
    "Apply all line breaks"
+  ],
+  [
+   ".!transcriptviewer2.!frame.!panedwindow.!frame2.!notebook.!frame4.!button",
+   "Split long subtitles"
   ],
   [
    ".!transcriptviewer2.!frame.!panedwindow.!frame.!treeview:heading:time",
