@@ -755,7 +755,7 @@ def _coverage_problem(segments: list[Any], duration: float | None) -> str:
     if not covered:
         return "no timed text"
     # Allow an intro, credits or pauses. A few isolated captions are not a transcript.
-    if gap > duration / 3 or max(gap, duration - end) > max(30, min(180, duration / 10)):
+    if max(gap, duration - end) > min(duration / 3, max(30, min(180, duration / 10))):
         return "long gap in captions"
     if duration > 30 and covered < duration / 5:
         return "too little timed text"
@@ -785,6 +785,12 @@ def _verified_output(folder: str, receipt: Any) -> str:
     except (OSError, ValueError):
         pass
     return ""
+
+
+def _verified_track(folder: str, group: dict[str, Any], path: str) -> bool:
+    track = group.get("track")
+    return bool(path and _verified_output(folder, track) == path
+                and isinstance(track, list) and track[2] == group.get("hash"))
 
 
 def write_subtitle_extra_formats(
@@ -1655,24 +1661,26 @@ def _note_claim_files(task: Any, files: list[str]) -> None:
                 if rec["task"] == token and not rec.get("reserved")}
         if not mine:
             return
+        # A destination announcement does not establish ownership of
+        # pre-existing sibling fragments. Only verified resumes were
+        # subtracted from this snapshot before launch.
+        foreign = getattr(task, "_start_listing", frozenset())
         existing = {
             p: stamp for p in _listing(str(task.folder))
-            if download_guard.is_own(p, files) and (stamp := _media_stamp(p)) is not None
+            if p not in foreign and download_guard.is_own(p, files) and (stamp := _media_stamp(p)) is not None
         }
         for stem, rec in mine.items():
             identities = {p: stamp for p, stamp in existing.items() if _claim_stem(p, claims) == stem}
             rec["files"] = list(identities)
             rec["identities"] = identities
+            rec["checked_inventory"] = True
             rec.pop("scratch", None)  # its exact identity is in the inventory now
         _save_claims(claims)
 
 
 def _listing(folder: str) -> "frozenset[str]":
-    """The files in *folder* (comparison keys), taken before a run starts."""
-    try:
-        return frozenset(download_guard.norm(os.path.join(folder, n)) for n in os.listdir(folder))
-    except OSError:
-        return frozenset()
+    """Never treat an unreadable folder as empty when establishing ownership."""
+    return frozenset(download_guard.norm(os.path.join(folder, n)) for n in os.listdir(folder))
 
 
 def _retire_restored_parts(task: VideoDownloadTask) -> list[str]:
@@ -1690,6 +1698,7 @@ def _retire_restored_parts(task: VideoDownloadTask) -> list[str]:
             for stem, rec in list(claims.items()):
                 if (rec["task"] != task.claim_token or rec["key"] != key or rec.get("reserved")
                         or not task.history_id or rec.get("job") != task.history_id
+                        or rec.get("checked_inventory") is not True
                         or os.path.dirname(stem) != folder or time.time() - rec["created"] > _CLAIM_MAX_AGE
                         or not isinstance(rec.get("identities"), dict)
                         or _hold_run_names({stem}, id(guard)) is not None):
@@ -4091,6 +4100,7 @@ class DownloadService:
 
     def _record_subtitle(
         self, task: VideoDownloadTask, track: str, path: str, *, source_hash: str = "",
+        source_path: str = "",
     ) -> None:
         """Remember the actual collision-safe name, identity and bytes of each install."""
         try:
@@ -4103,11 +4113,23 @@ class DownloadService:
             group = receipts.get(track, {})
             if not isinstance(group, dict) or (source_hash and group.get("hash") != source_hash):
                 group = {}
+            if not source_hash and not _verified_track(task.folder, group, source_path):
+                return
+            if source_hash and group and group.get("track", [])[:1] != [name]:
+                # An OTR embeds the VTT's actual filename. A fresh numbered
+                # copy needs a matching OTR even when the text is identical.
+                group = {k: v for k, v in group.items() if k != ".otr"}
             kind = "track" if source_hash else os.path.splitext(path)[1].lower()
             group = {**group, kind: [name, _stamp_fields(snapshot), digest]}
             if source_hash:
                 group["hash"] = source_hash
             task.subtitle_receipts = {**receipts, track: group}
+            self._checkpoint_subtitles(task)
+        except Exception:
+            logger.info("Could not record a subtitle output", exc_info=True)
+
+    def _checkpoint_subtitles(self, task: VideoDownloadTask) -> None:
+        try:
             history = _app_attr(self.app, "history")
             if history is not None and task.history_id:
                 history.save_subtitle_receipts(task.history_id, task.subtitle_receipts)
@@ -4414,6 +4436,8 @@ class DownloadService:
                     track = next((key for key, group in receipts.items()
                                   if isinstance(group, dict) and isinstance(group.get("track"), list)
                                   and group["track"][:1] == [os.path.basename(sub_file)]), "")
+                    if track and not _verified_track(task.folder, receipts[track], sub_file):
+                        continue
                     reuse = {ext for ext in (".txt", ".otr", ".docx")
                              if track and _verified_output(task.folder, receipts[track].get(ext))}
                     if len(reuse) == 3:
@@ -4437,7 +4461,7 @@ class DownloadService:
                     continue
                 for extra in extras:
                     if track:
-                        self._record_subtitle(task, track, extra)
+                        self._record_subtitle(task, track, extra, source_path=sub_file)
                     app.download_events.put(("log", task, for_details(f"Also wrote: {extra}")))
         elif no_subs_warning:
             self._subtitle_status(task, _("no captions available"), run_generation)
@@ -4972,9 +4996,10 @@ class DownloadService:
                         # Going offline or failing to spawn leaves these
                         # files untouched. Keep their proof through launch.
                         retained = {p: stamp for p, stamp in resume_stamps.items()
-                                    if _claim_stem(p, {k}) == k}
+                                    if _claim_stem(p, {k}) == k and prior["identities"].get(p) == stamp}
                         claims[k]["identities"] = retained
                         claims[k]["files"] = list(retained)
+                        claims[k]["checked_inventory"] = prior.get("checked_inventory") is True
                     if prior and prior["key"] == key and (missing := _missing_of(prior)):
                         # The partial resumes behind the gaps its earlier run left.
                         claims[k]["missing"] = sorted(missing)
@@ -4991,18 +5016,28 @@ class DownloadService:
         task: "VideoDownloadTask", plan: list[download_guard.PlannedItem], old: int, new: int,
     ) -> None:
         """Follow a late media collision without moving edits or unrelated sidecars."""
-        from core.convert import _install_new_output, _retire_unchanged
+        from core.convert import _install_new_output, _publish_new_output, _retire_unchanged
 
         files = getattr(task, "subtitle_files", None)
         if not files:
             return
+        receipts = dict(getattr(task, "subtitle_receipts", {}))
+        by_name = {
+            receipt[0]: (key, kind, receipt)
+            for key, group in receipts.items() if isinstance(group, dict)
+            for kind, receipt in group.items() if isinstance(receipt, list)
+            and len(receipt) == 3 and isinstance(receipt[0], str)
+        }
+        updated: dict[str, dict[str, Any]] = {}
+        keys: dict[str, str] = {}
         # Match each original path only once, longest stem first (Talk and Talk.Part2).
         remaining = dict(files)
         for item in sorted(plan, key=lambda i: len(i.final), reverse=True):
             before = download_guard.numbered(item, old) if old else item
             after = download_guard.numbered(item, new) if new else item
             prefix = os.path.splitext(before.final)[0] + "."
-            for path, snapshot in list(remaining.items()):
+            # Install captions first. The OTR must point to the actual new name.
+            for path, snapshot in sorted(remaining.items(), key=lambda pair: pair[0].endswith(".otr")):
                 if not os.path.normcase(path).startswith(os.path.normcase(prefix)):
                     continue
                 del remaining[path]
@@ -5010,12 +5045,42 @@ class DownloadService:
                 try:
                     if not _unchanged_file(path, snapshot):
                         continue
-                    moved = _install_new_output(path, target, ownership=files)
+                    entry = by_name.get(os.path.basename(path))
+                    if entry and _verified_output(task.folder, entry[2]) != path:
+                        continue
+                    digest = entry[2][2] if entry else ""
+                    if entry and entry[1] == ".otr":
+                        new_track = updated.get(entry[0], {}).get("track")
+                        if not new_track:
+                            continue
+                        data = json.loads(Path(path).read_bytes())
+                        data["media"] = new_track[0]
+                        payload = json.dumps(data, ensure_ascii=False, indent=2).encode("utf-8")
+                        digest = hashlib.sha256(payload).hexdigest()
+                        target = _publish_new_output(target, payload, ownership=files)
+                        moved = False
+                    else:
+                        moved = _install_new_output(path, target, ownership=files)
+                    if entry:
+                        key, kind, _ = entry
+                        proof = [os.path.basename(target), _stamp_fields(files[target]), digest]
+                        if _verified_output(task.folder, proof) != target:
+                            continue
+                        updated.setdefault(key, {})[kind] = proof
+                        if kind == "track" and receipts[key].get("hash") == digest:
+                            updated[key]["hash"] = digest
+                            keys[key] = os.path.basename(os.path.splitext(after.final)[0]) + "." + key[
+                                len(os.path.basename(prefix)):]
                     if not moved and _unchanged_file(path, snapshot):
                         _retire_unchanged(path, snapshot)
                     files.pop(path, None)
-                except OSError as error:
+                except (OSError, ValueError, TypeError) as error:
                     logger.warning("Could not move subtitle %s to %s: %s", path, target, error)
+        if keys:
+            for old_key, new_key in keys.items():
+                receipts.pop(old_key, None)
+                receipts[new_key] = updated[old_key]
+            task.subtitle_receipts = receipts
 
     def _run_media_locked(
         self, task: "VideoDownloadTask", command: list[str], generation: int | None
@@ -5048,6 +5113,7 @@ class DownloadService:
         resumed_paths = set(resume_stamps)
         if plan and items and number != preferred:
             self._renumber_subtitles(task, plan, preferred, number)
+            self._checkpoint_subtitles(task)
             task.name_number = number
         # What was in the folder before this run: a file of this list that the job
         # did not create is not the job's to resume, convert or delete.
@@ -5063,7 +5129,20 @@ class DownloadService:
             )
         ]
         try:
-            task._start_listing = before
+            # Permission to continue a legacy partial does not grant
+            # permission to delete it. Require the exact previous receipt.
+            verified: set[str] = set()
+            if resumed_paths:
+                with _CLAIMS_LOCK:
+                    claims = _load_claims()
+                for path in resumed_paths:
+                    claim = claims.get(_claim_stem(path, claims), {})
+                    receipt = claim.get("identities")
+                    if (claim.get("checked_inventory") is True and isinstance(receipt, dict)
+                            and receipt.get(path) == resume_stamps[path]
+                            and _media_stamp(path) == resume_stamps[path]):
+                        verified.add(path)
+            task._start_listing = before - verified
         except AttributeError:
             pass
 
@@ -5723,7 +5802,7 @@ class DownloadService:
                     continue
                 # A file that was in the folder before the run and that the job did not
                 # create is somebody else's, even when its name matches an announced one.
-                if download_guard.norm(leftover) in listing and not download_guard.is_own(leftover, created):
+                if download_guard.norm(leftover) in listing:
                     continue
                 try:
                     os.unlink(leftover)
