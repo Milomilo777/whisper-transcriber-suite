@@ -993,7 +993,7 @@ def running_job_line(box_text: str, queue: "list[Any]") -> "tuple[Any, str]":
         import time
         started = getattr(job, "start_time", None)
         clock = f" · {clock_length(int(time.time() - started))}" if started else ""
-        return job, f"{stage}{clock} — {name}"
+        return job, display(f"{stage}{clock} — {name}")
     eta = getattr(job, "live_eta_s", None)
     if eta is None or not math.isfinite(eta) or eta <= 0:
         return job, _("Transcribing {name} — {percent}%", name=name, percent=percent)

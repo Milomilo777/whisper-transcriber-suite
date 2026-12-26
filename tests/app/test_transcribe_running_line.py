@@ -520,3 +520,13 @@ def test_the_bar_without_a_percentage_moves_only_where_it_is_seen(app, tmp_path,
     app.refresh()
     assert calls[-1] == "stop" and str(app.transcribe_job_bar.cget("mode")) == "determinate"
     assert (float(app.transcribe_job_bar.cget("value")), float(app.transcribe_job_bar.cget("maximum"))) == (1, 100)
+
+
+def test_opening_stage_refresh(app, tmp_path, monkeypatch):
+    job = _task(_media(app, tmp_path, monkeypatch, "می‌روم.mp3"))
+    app.queue.append(job)
+    for stage, expected in [("language", "Finding the language"), ("transcribe", "Listening for the first words")]:
+        job.opening_stage = stage
+        app.refresh()
+        assert expected in app.transcribe_job_var.get()
+        assert expected in app.tree.set(app.tree.get_children()[0], "status")

@@ -2753,7 +2753,12 @@ class TranscriptionService:
                     from core.failure_clue import BASE_FIELDS, sanitise_clue
                     context = sanitise_clue(event)
                     if "last_stage" in event and event.get("run_id") == getattr(worker["task"], "run_id", None):
-                        worker["task"].opening_stage = context.get("last_stage", "")
+                        stage = context.get("last_stage", "")
+                        if stage == "language":
+                            from core.language_models import running_row
+                            if getattr(worker["task"], "resume", False) or running_row(worker.get("model_name") or ""):
+                                stage = "transcribe"
+                        worker["task"].opening_stage = stage
                     worker.setdefault("run_context", {}).update(
                         {k: v for k, v in context.items() if k in event and k not in BASE_FIELDS})
                 except Exception:  # noqa: BLE001
@@ -2921,7 +2926,8 @@ class TranscriptionService:
                     self._handle_worker_warning(worker, event)
                 elif event_type == "progress":
                     if worker["task"]:
-                        if self._is_stale_task_event(worker, event):
+                        if (self._is_stale_task_event(worker, event)
+                                or event.get("run_id") not in (None, getattr(worker["task"], "run_id", None))):
                             logger.warning(
                                 "Dropping stale progress event for task %r "
                                 "on worker %s (current task %r)",
