@@ -310,11 +310,17 @@ def _download_bytes(config: dict[str, Any], choice: QuickStartChoice) -> int:
     return _approx_model_bytes(config, choice.model_slug)
 
 
-def _space_problem(config: dict[str, Any], choice: QuickStartChoice, folder: Path, free: int) -> str:
+def _space_problem(config: dict[str, Any], choice: QuickStartChoice, folder: Path, free: int, *,
+                   sample: bool = False) -> str:
     """Why the chosen model does not fit into ``folder``, or ""."""
     from core.model_manager import _FREE_SPACE_MARGIN, _fmt_bytes
 
-    need = _download_bytes(config, choice)
+    if sample and (config.get("transcribe_backend") or "faster_whisper") == "faster_whisper" and not choice.language_model:
+        from core.model_manager import _approx_model_bytes
+        from core.sample_clip import SAMPLE_MODEL
+        need = _approx_model_bytes(config, SAMPLE_MODEL)
+    else:
+        need = _download_bytes(config, choice)
     if free >= need + _FREE_SPACE_MARGIN:
         return ""
     return _(
@@ -819,7 +825,7 @@ class QuickStartDialog(tk.Toplevel):
                 # Options (including the hardware estimate) changed while checking.
                 self.finish(try_sample)
                 return
-            problem = _space_problem(self._config, finish, folder, result)
+            problem = _space_problem(self._config, finish, folder, result, sample=try_sample)
             if problem:
                 messagebox.showwarning(_("Folder unavailable"), problem, parent=self)
                 return

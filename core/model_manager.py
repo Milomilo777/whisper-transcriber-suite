@@ -1069,6 +1069,7 @@ def _progress_feed(
                 phase="download",
                 status="Downloading model...",
                 downloaded=done,
+                retained=start_bytes,
                 total=approx_bytes,
                 speed=speed,
                 remaining=remaining,

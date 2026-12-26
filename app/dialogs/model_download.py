@@ -186,7 +186,8 @@ def fmt_duration(seconds: float | int | None) -> str:
 
 
 class ModelDownloadDialog(tk.Toplevel):
-    def __init__(self, master: "tk.Tk | tk.Toplevel") -> None:
+    def __init__(self, master: "tk.Tk | tk.Toplevel", *, sample: bool = False) -> None:
+        self._sample = sample
         super().__init__(master)
         self.title(_("Preparing Whisper model"))
         self.resizable(False, False)
@@ -281,6 +282,8 @@ class ModelDownloadDialog(tk.Toplevel):
         # clearing the event, the retry worker sees a stale cancellation,
         # raises DownloadCancelled immediately, and the dialog closes having
         # silently done nothing.
+        self._rates: list[tuple[float, int]] = []
+        self.status_var.set(_("Connecting…"))
         self.cancel_event.clear()
         try:
             # Re-enable the button a previous Cancel disabled, or the user
@@ -311,6 +314,12 @@ class ModelDownloadDialog(tk.Toplevel):
             from core import task_settings
             cfg = load_config()
             task_settings.require_model_selection(getattr(self, "_selection", None), cfg)
+            if getattr(self, "_sample", False) is True:
+                from core import live_model, sample_clip
+                target = live_model.live_model_config(cfg, sample_clip.SAMPLE_MODEL)
+                if target is None:
+                    raise ValueError("Sample model unavailable")
+                cfg = target
             ensure_model(cfg, status, progress, self.cancel_event)
             self.success = True
         except DownloadCancelled:
@@ -461,7 +470,9 @@ class ModelDownloadDialog(tk.Toplevel):
             self.pb["value"] = percent
 
         if payload.get("status"):
-            self.status_var.set(payload["status"])
+            self.status_var.set(_("Connecting…") if payload.get("phase") == "download" and percent == 0
+                                and not payload.get("downloaded")
+                                else payload["status"])
         if payload.get("detail"):
             self.detail_var.set(payload["detail"])
 
@@ -474,6 +485,28 @@ class ModelDownloadDialog(tk.Toplevel):
             self.size_var.set(_("Total: {size}", size=fmt_bytes(total)))
         if downloaded is not None and total:
             self.size_var.set(_("Total: {done} / {total}", done=fmt_bytes(downloaded), total=fmt_bytes(total)))
+            retained = payload.get("retained", 0)
+            if downloaded >= total:
+                self.status_var.set(_("Checking model…"))
+            elif retained:
+                self.status_var.set(_("Continuing download…"))
+            elif not downloaded:
+                self.status_var.set(_("Connecting…"))
+            # Use recent byte deltas. The whole-attempt average includes the
+            # initial connection and can be wildly misleading after a stall.
+            samples = self._rates
+            now = time.monotonic()
+            if samples and (downloaded <= samples[-1][1] or now <= samples[-1][0]):
+                samples.clear()
+            samples.append((now, downloaded))
+            del samples[:-6]
+            rates = [(b - a) / (end - start) for (start, a), (end, b) in zip(samples, samples[1:])]
+            remaining = None
+            if (len(rates) >= 4 and now - samples[0][0] >= 4 and downloaded < total
+                    and max(rates) <= 1.5 * min(rates)):
+                import math
+                speed = (downloaded - samples[0][1]) / (now - samples[0][0])
+                remaining = math.ceil((total - downloaded) / speed)
         if speed:
             self.speed_var.set(_("Speed: {size}/s", size=fmt_bytes(speed)))
         if "remaining" in payload:

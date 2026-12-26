@@ -1907,6 +1907,7 @@ class App(tk.Tk):
     queue_estimate_var: tk.StringVar
     queue_estimate_label: ttk.Label
     queue_next_btn: ttk.Button
+    continue_model_btn: ttk.Button
     queue_detail_label: "ttk.Label"
     queue_status_line: "ttk.Frame"  # the last words and the processor, while a job runs
     queue_failure_var: tk.StringVar
@@ -2220,6 +2221,7 @@ class App(tk.Tk):
         # Auto-resume after crash: history.mark_interrupted() above
         # flipped rows from running → interrupted. If any of those
         # files still exist on disk, offer to re-enqueue them.
+        self.after(650, self._restore_model_waits)
         self.after(700, self._maybe_offer_crash_resume)
         # The result of an earlier session, for "where is what I made yesterday?".
         self.after(200, self._look_for_last_result)
@@ -5694,13 +5696,13 @@ class App(tk.Tk):
         """
         return self._open_model_download_modal(mandatory=False)
 
-    def _open_model_download_modal(self, mandatory: bool = False) -> bool:
+    def _open_model_download_modal(self, mandatory: bool = False, *, sample: bool = False) -> bool:
         if self.model_setup_running:
             return False
         self.model_setup_running = True
         self._model_question_open = True  # the download window is modal too
         try:
-            dialog = ModelDownloadDialog(self)
+            dialog = ModelDownloadDialog(self, sample=True) if sample else ModelDownloadDialog(self)
             self.wait_window(dialog)
         finally:
             self._model_question_open = False
@@ -5711,6 +5713,9 @@ class App(tk.Tk):
         # the continuation must not touch widgets or report success then.
         if getattr(self, "_closing", False):
             return False
+        if sample:
+            # These bytes cannot satisfy a pending request for the main model.
+            return dialog.success
         App._settle_model_requests(self, dialog.success)
         if dialog.success:
             # v1.0.3 — lazy model load.
@@ -5960,7 +5965,8 @@ class App(tk.Tk):
         if not _set_aside_silent_files(self, [task]):
             return
         selection = _model_selection(self)
-        if not self._ensure_transcribe_ready() or not _model_still_ready(self, selection):
+        missing = App._needs_model_download(self)
+        if (not missing and not self._ensure_transcribe_ready()) or not _model_still_ready(self, selection):
             return
         if not source_unchanged(task, quick=True):
             show_error(self, _("Cannot transcribe this file"),
@@ -5979,6 +5985,9 @@ class App(tk.Tk):
             # the same file (a different time range) is a new job and still goes in.
             App._show_queued_job(self)
             self.log(for_person(_("Already in the queue: {name}", name=os.path.basename(task.file_path))))
+            return
+        if missing:
+            App._wait_for_model(self, [task])
             return
         _queue_approved(self, task)
         self.pb["value"] = 0
@@ -6176,6 +6185,158 @@ class App(tk.Tk):
                 return True
         return False
 
+    def _needs_model_download(self) -> bool:
+        from core.backends.availability import normalise_engine
+
+        cfg = _inst_attr(self, "app_config", {})
+        # Quick start intentionally clears model_path. The presence probe
+        # resolves that case against the chosen hub and catalog entry.
+        return bool(_inst_attr(self, "model_setup_running") is not None and cfg.get("whisper_model")
+                    and normalise_engine(cfg.get("transcribe_backend")) == "faster_whisper"
+                    and not self._model_bytes_present())
+
+    def _wait_for_model(self, tasks: list[TranscriptionTask], *, sample: bool = False) -> None:
+        """Save the accepted input choices before the first network read."""
+        from core import live_model, sample_clip
+
+        if self.model_setup_running or self._closing:
+            return
+        slug = sample_clip.SAMPLE_MODEL if sample else str(self.app_config["whisper_model"])
+        selection = task_settings.model_selection(self.app_config)
+        available = False
+        if sample:
+            cfg = live_model.live_model_config(self.app_config, slug)
+            available = bool(cfg and live_model.is_downloaded(cfg))
+        if not available and not self._ask_model_download(sample=sample):
+            return
+        if self._closing or selection != task_settings.model_selection(self.app_config):
+            return
+        pending = []
+        seen = set()
+        for task in tasks:
+            key = os.path.normcase(os.path.abspath(task.file_path)), job_choices(task)
+            if key in seen or self._same_job_active(task):
+                continue
+            seen.add(key)
+            task.waiting_model = slug
+            task.sample_model = slug if sample else ""
+            task.status = "paused"
+            pending.append(task)
+        if not pending:
+            self.nb.select(self.t2)
+            return
+        if isinstance(self.history, HistoryDB):
+            try:
+                ids = self.history.record_waiting_batch(
+                    ((t.file_path, t.language or "", t.whisper_task, task_run_options(t, dispatched=True))
+                     for t in pending), waiting_model=slug, sample=sample)
+                for t, row_id in zip(pending, ids):
+                    t.waiting_history_id = t.history_id = row_id
+            except (sqlite3.Error, UnicodeEncodeError):
+                self.log(for_person(_("The waiting files are not remembered after a restart."), problem=True))
+        self.queue.extend(pending)
+        self.refresh()
+        App._continue_model_waits(self, pending, installed=available, checked=True)
+
+    def _restore_model_waits(self) -> None:
+        """Offer the queue action, never start a transfer at launch."""
+        if not isinstance(self.history, HistoryDB) or _inst_attr(self, "_history_owner", True) is False:
+            return
+        try:
+            rows = self.history.model_waits()
+        except sqlite3.Error:
+            logger.exception("Could not read files waiting for a model")
+            return
+        from core import _checkpoint
+
+        known = {t.history_id for t in self.queue}
+        for row in rows:
+            if row["id"] in known:
+                continue
+            task = TranscriptionTask(row["file_path"])
+            options = row.get("run_options")
+            if not isinstance(options, dict) or not options.get("queued_only"):
+                continue
+            apply_run_options(task, options)
+            dispatch = options.get("checkpoint_dispatch")
+            if isinstance(dispatch, dict) and dispatch.get("selected"):
+                task.resume_from_checkpoint = _checkpoint.resume_checkpoint_id(dispatch["selected"])
+                task.resume = bool(task.resume_from_checkpoint)
+            task.language = row["language"] or None
+            task.whisper_task = row["task"]
+            task.waiting_history_id = task.history_id = row["id"]
+            task.waiting_model = row["model"]
+            task.open_when_done = row["status"] == "sample_wait"
+            task.sample_model = task.waiting_model if task.open_when_done else ""
+            task.status = "paused"
+            self.queue.append(task)
+        if rows:
+            self.refresh()
+            self.nb.select(self.t2)
+
+    def _continue_model_waits(self, tasks: list[TranscriptionTask] | None = None, *,
+                              installed: bool = False, checked: bool = False) -> None:
+        from core import live_model, sample_clip
+        from core.backends.availability import normalise_engine
+
+        waiting = [t for t in (self.queue if tasks is None else tasks)
+                   if t.status == "paused" and t.waiting_model]
+        if not waiting or self.model_setup_running or self._closing or _inst_attr(self, "_checking_model_inputs"):
+            return
+        first = waiting[0]
+        sample = bool(first.sample_model)
+        group = [t for t in waiting if (t.waiting_model, t.sample_model) == (first.waiting_model, first.sample_model)]
+        cfg = self.app_config
+        slug = sample_clip.SAMPLE_MODEL if sample else cfg.get("whisper_model")
+        if (normalise_engine(cfg.get("transcribe_backend")) != "faster_whisper" or slug != first.waiting_model):
+            self.status_var.set(_("Choose {model} to continue.", model=first.waiting_model))
+            return
+        selection = task_settings.model_selection(cfg)
+
+        def start(valid: bool) -> None:
+            self._checking_model_inputs = False
+            if not valid:
+                self.status_var.set(_("The selected file changed. Choose it again."))
+                return
+            if (self._closing or selection != task_settings.model_selection(self.app_config)
+                    or not any(t.waiting_model and t.status == "paused" for t in group)):
+                return
+            target = live_model.live_model_config(cfg, sample_clip.SAMPLE_MODEL) if sample else cfg
+            ready = (installed or bool(target and live_model.is_downloaded(target))
+                     if sample else self._model_bytes_present())
+            if not ready:
+                ready = self._open_model_download_modal(sample=sample)
+            if (ready and not sample and not self._closing
+                    and selection == task_settings.model_selection(self.app_config)):
+                # Real files keep the usual optional-alignment and model-load prompts.
+                ready = self._ensure_transcribe_ready()
+            if self._closing:
+                return
+            if not ready or selection != task_settings.model_selection(self.app_config):
+                self.nb.select(self.t2)
+                self.status_var.set(_("Waiting for model"))
+                return
+            for task in group:
+                if task.status == "paused" and task.waiting_model:
+                    task.queue_selection = selection
+                    task.waiting_model = ""
+                    task.status = "waiting"
+            if sample:
+                self.status_var.set(_("Loading Whisper model…"))
+            self.refresh()
+
+        if checked:
+            start(True)
+        else:
+            def unchanged() -> bool:
+                try:
+                    return all(t.source_identity and source_unchanged(t) for t in group)
+                except OSError:
+                    return False
+
+            self._checking_model_inputs = True
+            self._run_input_check(unchanged, start)
+
     def try_sample_clip(self) -> None:
         """"Try it now": transcribe the bundled sample clip with the chosen model.
 
@@ -6207,6 +6368,18 @@ class App(tk.Tk):
             self.log(for_person(_("Already in the queue: {name}", name=os.path.basename(path)),
                                 detail="The sample clip is already in the queue."))
             App._show_queued_job(self)
+            return
+        if App._needs_model_download(self):
+            from core.media_audio import repair_identity
+            task = TranscriptionTask(path)
+            task.open_when_done = True
+            task.language = sample_clip.SAMPLE_CLIP_LANGUAGE
+            try:
+                task.source_identity = repair_identity(Path(path))
+            except OSError:
+                self.log(for_person(_("Sample clip unavailable"), problem=True))
+                return
+            App._wait_for_model(self, [task], sample=True)
             return
         if not self._ensure_transcribe_ready():
             return
@@ -6318,15 +6491,20 @@ class App(tk.Tk):
             return False
         return True
 
-    def _ask_model_download(self, slug: str | None = None) -> bool:
+    def _ask_model_download(self, slug: str | None = None, *, sample: bool = False) -> bool:
         """Show the "Whisper model required" question; True when the user agrees to download."""
         # The first-run language suggestion waits on this flag (see
         # app.dialogs.language_suggestion), so it never opens over the question.
         self._model_question_open = True
         try:
+            if sample:
+                chosen = str(self.app_config.get("whisper_model") or "")
+                question = _("Download Tiny (about 75 MB) for a quick try? Your files use {model}.",
+                             model=short_model_name(self.app_config, chosen))
+            else:
+                question = self._model_download_question(slug) if slug else self._model_download_question()
             return bool(messagebox.askyesno(
-                _("Whisper model required"),
-                self._model_download_question(slug) if slug else self._model_download_question(),
+                _("Whisper model required"), question,
                 parent=self,
             ))
         finally:
@@ -6790,7 +6968,8 @@ class App(tk.Tk):
         if not tasks:
             return
         selection = _model_selection(self)
-        if not self._ensure_transcribe_ready() or not _model_still_ready(self, selection):
+        missing = App._needs_model_download(self)
+        if (not missing and not self._ensure_transcribe_ready()) or not _model_still_ready(self, selection):
             return
         # A later track picker can run the event loop again. Keep the whole
         # batch out of the live queue until every selection is settled.
@@ -6810,6 +6989,10 @@ class App(tk.Tk):
                 selected.append(task)
         _offer_saved_parts(self, selected)
         if not _model_still_ready(self, selection):
+            return
+        if missing:
+            if selected:
+                App._wait_for_model(self, selected)
             return
         count = 0
         # A thousand paths would otherwise mean half a million same-file
@@ -8180,6 +8363,9 @@ class App(tk.Tk):
     def resume(self, t: TranscriptionTask) -> None:
         if t.status != "paused":
             return
+        if getattr(t, "waiting_model", ""):
+            App._continue_model_waits(self, [t])
+            return
         t.paused = False
         t.status = "running"
         self.transcription_service.send_control(t, "resume")
@@ -8383,6 +8569,10 @@ class App(tk.Tk):
         from app.widgets.tabs import queue_result_task, resume_pending, show_in_order
 
         order: list[tuple[Any, bool]] = []
+        model_button = _inst_attr(self, "continue_model_btn")
+        if model_button is not None:
+            order.append((model_button, any(t.status == "paused" and getattr(t, "waiting_model", "")
+                                            for t in self.queue)))
         next_button = _inst_attr(self, "queue_next_btn")
         if next_button is not None:
             chosen = self._selected_tasks()

@@ -944,10 +944,11 @@ class TranscriptionService:
         return 2 if gpu else 1
 
     def update_model_state(self) -> None:
-        ready_count = len(self.ready_workers())
-        self.app.worker_ready = ready_count > 0
+        ready = self.ready_workers()
+        ready_count = len(ready)
+        self.app.worker_ready = any(not w.get("sample_model") for w in ready)
         self.app.model_ready = self.app.worker_ready
-        self.app.model_loading = not self.app.worker_ready
+        self.app.model_loading = not ready
         if ready_count:
             self.app.status_var.set(
                 ngettext("Model ready ({n} worker)", "Model ready ({n} workers)", ready_count)
@@ -1170,8 +1171,11 @@ class TranscriptionService:
             transcribe command. False when the user cancelled
             (interactive) or the wait timed out (headless).
         """
-        # Fast path: already have a ready worker.
-        if self.ready_workers():
+        # A sample worker is private to its clip, including while it loads.
+        def main_ready() -> bool:
+            return any(not w.get("sample_model") for w in self.ready_workers())
+
+        if main_ready():
             return True
 
         # A worker that is still loading (started by the watched folder,
@@ -1180,7 +1184,7 @@ class TranscriptionService:
         # RAM, and the extra worker was never retired. Such an adopted
         # worker belongs to whoever started it, so a cancel or timeout
         # here leaves it running.
-        loading = self.loading_workers()
+        loading = [w for w in self.loading_workers() if not w.get("sample_model")]
         if loading:
             new_id = loading[0]["id"]
             spawned = False
@@ -1196,7 +1200,7 @@ class TranscriptionService:
                 # start_worker is a no-op when an alive worker already
                 # exists for the supplied dict — but we passed
                 # worker=None, so this shouldn't happen. Defend anyway.
-                return bool(self.ready_workers())
+                return main_ready()
             new_id = next(iter(new_ids))
             spawned = True
 
@@ -1205,7 +1209,7 @@ class TranscriptionService:
         # destroy the dialog.
         ready_event = threading.Event()
         waiter = self._add_load_waiter(new_id, ready_event, None)
-        if not spawned and self.ready_workers():
+        if not spawned and main_ready():
             # The adopted worker went ready before the slot was set.
             self._remove_load_waiter(waiter)
             return True
@@ -1233,9 +1237,9 @@ class TranscriptionService:
                     # The event also fires when the awaited worker dies
                     # first, which is no ready worker.
                     if ready_event.wait(timeout=min(0.1 if on_main else 0.5, remaining)):
-                        ok = bool(self.ready_workers())
+                        ok = main_ready()
                         break
-                    if self.ready_workers():
+                    if main_ready():
                         ok = True
                         break
                     if getattr(self.app, "_closing", False):
@@ -1285,7 +1289,7 @@ class TranscriptionService:
             if ready_event.is_set():
                 # Released (ready, or the worker died) before the dialog was
                 # attached to the waiter, so nothing would ever close it.
-                if self.ready_workers():
+                if main_ready():
                     dialog.mark_success_and_close()
                 else:
                     dialog.cancel()
@@ -1321,7 +1325,7 @@ class TranscriptionService:
                     self.retire_worker(w)
                 break
 
-    def start_worker(self, worker: dict[str, Any] | None = None, temporary: bool = False) -> None:
+    def start_worker(self, worker: dict[str, Any] | None = None, temporary: bool = False, *, sample_model: str = "") -> None:
         app = self.app
         if worker is not None:
             process = worker.get("process")
@@ -1337,6 +1341,7 @@ class TranscriptionService:
                 "ready": False,
                 "task": None,
                 "temporary": temporary,
+                "sample_model": sample_model,
                 # R3: effective device reported by the worker's "ready"
                 # event. Defaults cover an OLD worker that omits the fields.
                 "device": "",
@@ -1395,6 +1400,13 @@ class TranscriptionService:
         env = transcription_worker_env()
         env["WHISPER_WORKER_TOKEN"] = worker["token"]
         env[task_settings.SELECTION_ENV] = task_settings.model_selection(getattr(app, "app_config", {}) or {})
+        if slug := worker.get("sample_model"):
+            from core import live_model
+            target = live_model.live_model_config(app.app_config, slug)
+            if target:
+                env[live_model.LIVE_MODEL_ENV] = slug
+                worker["model_name"] = target["model"]["name"]
+                worker["sample_selection"] = task_settings.model_selection(target)
         from tempfile import TemporaryDirectory
 
         from core import output_receipt, worker_exit
@@ -2689,6 +2701,18 @@ class TranscriptionService:
                     # and, because we clear app.workers below, poll() stops and
                     # the loading modal's ready-routing would be dead forever.
                     self._release_pending_load(worker, success=False)
+                    if worker.get("sample_model") and worker.get("task") is None:
+                        # Downloading the user's main model cannot fix this private loader.
+                        for task in app.queue:
+                            if task.status == "waiting" and getattr(task, "sample_model", "") == worker["sample_model"]:
+                                task.status = "error"
+                                task.error_reason = str(event.get("message") or _("Model setup failed"))
+                                task.end_time = time.time()
+                                _end_unstarted(app, task)
+                                app.log(_failed_line(task, task.error_reason))
+                        self.retire_worker(worker)
+                        app.refresh()
+                        continue
                     # A startup failure on an ALTERNATIVE engine (whisper.cpp /
                     # cloud / NVIDIA) cannot be fixed by downloading the Whisper
                     # model — that flow both hid the real error behind a generic
@@ -3356,10 +3380,11 @@ class TranscriptionService:
         # A worker left running after a declined model / engine change is
         # replaced here, before any job can be handed to it.
         self._retire_stale_idle_workers()
-        if not app.queue:
-            return
         waiting = [t for t in app.queue if t.status == "waiting"]
         if not waiting:
+            for worker in self.idle_workers():
+                if worker.get("sample_model"):
+                    self.retire_worker(worker)
             self._history_insert_failures.clear()
             return
         # Drop counters for tasks that left the waiting set (dispatched,
@@ -3374,6 +3399,13 @@ class TranscriptionService:
         waiting = _dispatchable_sources(waiting, occupied)
         if not waiting:
             return
+        # A sample has a private loader. Never lend it to a real file, even
+        # when a second request arrives during the worker's startup.
+        sample_model = getattr(waiting[0], "sample_model", "")
+        waiting = [t for t in waiting if getattr(t, "sample_model", "") == sample_model]
+        for worker in self.idle_workers():
+            if (worker.get("sample_model") or "") != sample_model:
+                self.retire_worker(worker)
         active_count = len(self.active_workers())
         idle_count = len(self.idle_workers())
         limit = self.worker_limit()
@@ -3389,9 +3421,14 @@ class TranscriptionService:
                 break
             if active_count > 0 and _t.monotonic() < self._spawn_hold_until:
                 break
-            self.start_worker(temporary=True)
+            if sample_model:
+                if any(w.get("sample_model") for w in self.active_workers()):
+                    break
+                self.start_worker(temporary=True, sample_model=sample_model)
+            else:
+                self.start_worker(temporary=True)
             active_count += 1
-        idle = self.idle_workers()
+        idle = [w for w in self.idle_workers() if (w.get("sample_model") or "") == sample_model]
         if not idle:
             return
         import time as _time
@@ -3561,7 +3598,8 @@ class TranscriptionService:
             # now and keeps it (a later resume reuses it).
             task_settings.stamp(t, self.app.app_config)
             command = transcribe_command(t)
-            command["model_selection"] = task_settings.model_selection(self.app.app_config)
+            command["model_selection"] = (worker.get("sample_selection") if sample_model
+                                          else task_settings.model_selection(self.app.app_config))
             try:
                 self._dispatch_command_async(worker, t, command)
             except Exception as exc:
@@ -4155,7 +4193,7 @@ class TranscriptionService:
             for t in (getattr(app, "queue", None) or ())
         ):
             self._low_memory_warned_batch = False
-        if worker.get("transport_failed") or (
+        if worker.get("sample_model") or worker.get("transport_failed") or (
             worker.get("temporary") and worker.get("restart_after_exit") is None
             and not any(t.status == "waiting" for t in app.queue)
         ):

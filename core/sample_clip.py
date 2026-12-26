@@ -22,6 +22,7 @@ logger = logging.getLogger(__name__)
 SAMPLE_CLIP_NAME = "sample_clip.mp3"
 # The clip is a recording of English speech; naming the language skips detection.
 SAMPLE_CLIP_LANGUAGE = "en"
+SAMPLE_MODEL = "tiny.en"
 
 
 def _candidate_dirs() -> list[Path]:

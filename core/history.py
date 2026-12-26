@@ -1076,7 +1076,16 @@ class HistoryDB:
 
     # ----- transcriptions ---------------------------------------------
 
-    def record_waiting_batch(self, jobs: Iterable[tuple[str, str, str, dict[str, Any]]]) -> list[int]:
+    def model_waits(self) -> list[dict[str, Any]]:
+        """Undispatched jobs awaiting explicit approval to continue a model download."""
+        with self._write_lock:
+            rows = self._conn.execute(
+                "SELECT * FROM transcriptions WHERE status IN ('model_wait','sample_wait') ORDER BY id"
+            )
+            return [_row_to_dict(row, ("run_options",)) for row in rows]
+
+    def record_waiting_batch(self, jobs: Iterable[tuple[str, str, str, dict[str, Any]]], *,
+                             waiting_model: str = "", sample: bool = False) -> list[int]:
         """Keep an accepted batch in queue order before any worker is free."""
         ids = []
         with self._txn() as conn:
@@ -1084,8 +1093,9 @@ class HistoryDB:
             now = int(time.time())
             for path, language, task, options in jobs:
                 cur = _insert_job(
-                    conn, "transcriptions", "file_path, language, task, status, started_at, run_options",
-                    (path, language, task, "waiting", now, json.dumps({**options, "queued_only": True})),
+                    conn, "transcriptions", "file_path, language, task, status, started_at, run_options, model",
+                    (path, language, task, "sample_wait" if sample else "model_wait" if waiting_model else "waiting",
+                     now, json.dumps({**options, "queued_only": True}), waiting_model),
                 )
                 ids.append(int(cur.lastrowid or 0))
         return ids
@@ -1093,7 +1103,7 @@ class HistoryDB:
     def cancel_waiting_transcription(self, row_id: int) -> None:
         with self._txn() as conn:
             conn.execute(
-                "UPDATE transcriptions SET status='cancelled' WHERE id=? AND status IN ('waiting','interrupted') "
+                "UPDATE transcriptions SET status='cancelled' WHERE id=? AND status IN ('waiting','interrupted','model_wait','sample_wait') "
                 "AND json_extract(run_options, '$.queued_only')=1", (row_id,),
             )
 
@@ -1109,7 +1119,7 @@ class HistoryDB:
             if waiting_id:
                 changed = conn.execute(
                     "UPDATE transcriptions SET status='running', model=?, started_at=?, language=?, task=?,"
-                    " run_options=?, error='' WHERE id=? AND file_path=? AND status IN ('waiting','interrupted')"
+                    " run_options=?, error='' WHERE id=? AND file_path=? AND status IN ('waiting','interrupted','model_wait','sample_wait')"
                     " AND json_extract(run_options, '$.queued_only')=1",
                     (model, started_at, language, task, json.dumps(run_options or {}), waiting_id, file_path),
                 ).rowcount

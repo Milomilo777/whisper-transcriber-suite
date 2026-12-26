@@ -408,6 +408,8 @@ def task_status_label(task: object) -> str:
     """The Queue row's status: ``status_label``, except that a finished job that found no
     speech says so instead of a plain "✓ finished" (round-2 screenshot critics, 2026-10-21)."""
     status = str(getattr(task, "status", "") or "")
+    if status == "paused" and getattr(task, "waiting_model", ""):
+        return _("Waiting for model")
     if status == "finished" and getattr(task, "no_speech", False):
         return with_mark("⚠", pgettext("task status", "no speech found"))
     if status == "finished" and (getattr(task, "speaker_labels_failed", False)
@@ -2242,6 +2244,10 @@ def build_queue_tab(app: "App", parent: ttk.Frame) -> None:
     action_bar = ttk.Frame(filled)
     action_bar.pack(fill="x", padx=10, pady=(0, 6), before=tree_frame)
     app.queue_action_bar = action_bar
+    app.continue_model_btn = ttk.Button(
+        action_bar, text=_("Continue model download"), command=lambda: app._continue_model_waits(),
+        style="Accent.TButton",
+    )
     app.queue_next_btn = ttk.Button(action_bar, text=_("Do next"), command=lambda: app.move_waiting(0))
     # The finished job's result (queue_result_task) first: it is what the list is for.
     app.queue_result_buttons = {
