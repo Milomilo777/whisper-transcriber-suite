@@ -2,26 +2,87 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+from difflib import SequenceMatcher
+import hashlib
 import logging
 import math
 import os
+import re
 from threading import Event, Lock, Thread
 import tkinter as tk
 from tkinter import ttk
 from typing import Any, Callable
 
+from app import dpi, rtl_shaping
 from app.dialogs import viewer_sound
 from app.domain.languages import WHISPER_LANGUAGES, subtitle_language_label
 from app.domain.speed_text import duration_text
-from app.i18n import _, ngettext
-from app.model_text import localize_model_label
+from app.i18n import _, ngettext, reading_order
 from app.theme import script_fonts, tokens
+from app.widgets.tooltip import bind_tooltip
+from app.model_text import localize_model_label
 from app.widgets.notice import notify
-from app.widgets.reading_text import ReadingText
+from app.widgets.reading_text import ReadingText, begins_rtl
+from app.widgets.wrap_row import wrap_to_width
 from core import hardware, language_models, live_model, model_manager, offline, reread
+from core.config import update_config
 from core.language_prior import normalize_whisper_language
 
 _slot = Lock()
+_SIZE = "viewer_reread_size"
+
+# Keep vowel marks and joiners with their word. Compare unspaced CJK by character.
+_TERM = (
+    r"(?:(?![\u3040-\u30ff\u3400-\u9fff])[\w\u200c\u200d\u0300-\u036f\u0591-\u05bd"
+    r"\u064b-\u065f\u0670\u0e31\u0e34-\u0e3a\u0e47-\u0e4e])+"
+)
+_WORD = re.compile(rf"{_TERM}(?:['’-]{_TERM})*|\S")
+
+
+def _changes(before: str, after: str) -> list[tuple[int, int]]:
+    """Ranges of new words, in the original string before wrapping or shaping."""
+    if before == after:
+        return []
+    old = _WORD.findall(before)
+    words = list(_WORD.finditer(after))
+    new = [word[0] for word in words]
+    # Anchor matching edges first. Otherwise a common word can be treated as
+    # noise throughout a long passage, highlighting even its unchanged tail.
+    start, end = 0, min(len(old), len(new))
+    while start < end and old[start] == new[start]:
+        start += 1
+    suffix = 0
+    while start + suffix < end and old[-1 - suffix] == new[-1 - suffix]:
+        suffix += 1
+    diff = SequenceMatcher(None, old[start:len(old) - suffix], new[start:len(new) - suffix])
+    return [(words[start + a].start(), words[start + b - 1].end())
+            for op, _, _, a, b in diff.get_opcodes() if op in ("insert", "replace")]
+
+
+def _marked(text: str, ranges: list[tuple[int, int]]) -> str:
+    """Inline marks for native bidi. Tk draws a row split by a tag in the wrong order."""
+    parts = []
+    at = 0
+    for start, end in ranges:
+        parts.extend((text[at:start], "‹", text[start:end], "›"))
+        at = end
+    return "".join(parts) + text[at:]
+
+
+def _recording(path: str) -> tuple[int, int, int, int, int, bytes] | None:
+    """Check file identity plus both ends without scanning hours of video over a share."""
+    try:
+        with open(path, "rb") as stream:
+            stat = os.fstat(stream.fileno())
+            digest = hashlib.sha256(stream.read(65536))
+            if stat.st_size > 65536:
+                stream.seek(-65536, os.SEEK_END)
+                digest.update(stream.read(65536))
+            if not os.path.samestat(stat, os.stat(path)):
+                return None
+            return stat.st_dev, stat.st_ino, stat.st_size, stat.st_mtime_ns, stat.st_ctime_ns, digest.digest()
+    except OSError:
+        return None
 
 
 def busy(app: Any) -> bool:
@@ -123,7 +184,9 @@ def choices(config: dict[str, Any]) -> list[Choice]:
             and config.get("model_path") and live_model.is_downloaded(config)
             and not any(c.config["model_path"] == config["model_path"] for c in result)):
         name = os.path.basename(os.path.normpath(config["model_path"]))
-        result.append(Choice(str(current or name), name, dict(config), True))
+        # A legacy folder override can disagree with the selector. Unknown
+        # models use the conservative large-model budget at both checks.
+        result.append(Choice("external", name, dict(config), True))
     return sorted(result, key=lambda c: (not c.installed, c.slug != current))
 
 
@@ -161,10 +224,13 @@ class Compare(tk.Toplevel):
         self.models: list[Choice] = []
         self.title(_("Read this part again"))
         self.transient(viewer)
+        self.resizable(True, True)
+        self.protocol("WM_DELETE_WINDOW", self.destroy)
         self.bind("<Escape>", lambda e: self.destroy())
         self.columnconfigure((0, 1), weight=1, uniform="side")
         self.rowconfigure(2, weight=1)
         self.model = ttk.Combobox(self, state="disabled", width=28)
+        bind_tooltip(self.model, self.model_details)
         self.languages = [None, *WHISPER_LANGUAGES.values()]
         self.language = ttk.Combobox(self, state="readonly", width=18,
                                      values=[_("Automatic"), *map(subtitle_language_label, WHISPER_LANGUAGES)])
@@ -175,18 +241,29 @@ class Compare(tk.Toplevel):
             field.bind("<<ComboboxSelected>>", self.clear)
         self.old, self.new = self.side(0, _("Current text")), self.side(1, _("New text"))
         self.fill(self.old, [str(row.get("text", "")) for row in part.rows])
-        self.status = ttk.Label(self, text=_("Checking models…"), wraplength=440)
+        self.status = wrap_to_width(ttk.Label(self, text=_("Checking models…")))
         self.status.grid(row=3, column=0, columnspan=2, sticky="ew", padx=8)
         bar = ttk.Frame(self)
         bar.grid(row=4, column=0, columnspan=2, sticky="ew", padx=8, pady=8)
+        ttk.Button(bar, text=_("Play"), command=self.play).pack(side="left", padx=(0, 8))
         self.start = ttk.Button(bar, text=_("Read again"), command=self.read, state="disabled")
         self.start.pack(side="left")
         self.progress = ttk.Progressbar(bar, mode="indeterminate", length=80)
-        self.progress.pack(side="left", padx=8)
         ttk.Button(bar, text=_("Close"), command=self.destroy).pack(side="right")
         self.use = ttk.Button(bar, text=_("Use the new text"), command=self.apply, state="disabled")
         self.use.pack(side="right", padx=8)
         config = dict(viewer._app_config())
+        minimum = dpi.scaled_size(self, 600, 320)
+        self.minsize(*minimum)
+        size = config.get(_SIZE)
+        if (isinstance(size, list) and len(size) == 2
+                and all(type(n) is int and n > 0 for n in size)):
+            width, height = dpi.fit_size(self, max(minimum[0], size[0]), max(minimum[1], size[1]))
+        else:
+            width, height = dpi.scaled_size(self, 960, 540)
+        self.initial_size = [width, height]
+        self.geometry(f"{width}x{height}")
+        dpi.place_over(self, viewer, width, height)
         history = getattr(viewer.master, "history", None)
         path = getattr(viewer, "json_path", "")
         language = getattr(viewer, "language", None)
@@ -210,9 +287,10 @@ class Compare(tk.Toplevel):
     def side(self, column: int, label: str) -> ReadingText:
         frame = ttk.LabelFrame(self, text=label)
         frame.grid(row=2, column=column, sticky="nsew", padx=8, pady=8)
-        ttk.Button(frame, text=_("Play"), command=self.play).pack(side="bottom", pady=4)
-        box = ReadingText(frame, wrap="word", height=9, width=31, state="disabled")
+        box = ReadingText(frame, wrap="word", height=9, width=31, state="disabled", padx=8, pady=8)
         script_fonts.use_text_font(box)
+        box.tag_configure("changed", background=tokens.themed(tokens.ROW_WARN), underline=True)
+        box.tag_raise("sel")
         scroll = ttk.Scrollbar(frame, command=box.yview)
         box.on_scroll = scroll.set
         scroll.pack(side="right", fill="y")
@@ -222,15 +300,34 @@ class Compare(tk.Toplevel):
     def fill(self, box: ReadingText, lines: list[str]) -> None:
         box.configure(state="normal")
         box.clear_text()
+        highlights = []
+        offset = 0
         for i, text in enumerate(lines):
+            ranges = []
             if box is self.new:
                 muted = not self.preview[i].text
                 box.tag_configure(f"line{i}", foreground=tokens.themed(tokens.TEXT_MUTED) if muted else "")
-            self.viewer._insert_reading_text(box, text + "\n", f"line{i}", text)
+                if not muted:
+                    ranges = _changes(str(self.part.rows[i].get("text", "")), text)
+            if ranges and not rtl_shaping.applies() and rtl_shaping.has_rtl_letter(text):
+                rtl = begins_rtl(text)
+                box.add_text(reading_order(_marked(text, ranges), rtl), text, f"line{i}", rtl=rtl)
+                box.add_text("\n", "\n", f"line{i}")
+            else:
+                self.viewer._insert_reading_text(box, text + "\n", f"line{i}", text)
+                highlights.extend((i, offset, a, b) for a, b in ranges)
+            offset += len(text) + 1
+        # A later cue can turn shaping on for the whole box.
+        for i, offset, a, b in highlights:
+            if box.shaped is not None:
+                box.shaped.highlight("changed", offset + a, offset + b)
+            else:
+                box.tag_add("changed", f"line{i}.first+{a}c", f"line{i}.first+{b}c")
         box.configure(state="disabled")
 
     def clear(self, event: object = None) -> None:
         self.preview = []
+        self.recording = None
         self.fill(self.new, [])
         self.use.configure(state="disabled")
         self.status.configure(text=self.estimate())
@@ -238,6 +335,13 @@ class Compare(tk.Toplevel):
     def estimate(self) -> str:
         choice = self.models[self.model.current()]
         return self.settings.estimate(choice.slug, self.part.end - self.part.start)
+
+    def model_details(self) -> str:
+        index = self.model.current()
+        if index < 0:
+            return ""
+        choice = self.models[index]
+        return localize_model_label(choice.config, choice.slug, choice.label)
 
     def loaded(self, result: tuple[list[Choice], Defaults]) -> None:
         models, settings = result
@@ -247,7 +351,7 @@ class Compare(tk.Toplevel):
             return
         labels = []
         for c in models:
-            label = localize_model_label(c.config, c.slug, c.label)
+            label = c.label.partition(" — ")[0]
             labels.append(label if c.installed else _("{model}   (not downloaded)", model=label))
         self.model.configure(values=labels)
         self.model.current(settings.model)
@@ -261,6 +365,7 @@ class Compare(tk.Toplevel):
         result: list[Any] = []
         finished = Event()
         self.running = True
+        self.progress.pack(side="left", padx=8)
         self.progress.start()
         for control in (self.start, self.model, self.language):
             control.configure(state="disabled")
@@ -285,13 +390,14 @@ class Compare(tk.Toplevel):
             self.timer = None
             self.running = False
             self.progress.stop()
+            self.progress.pack_forget()
             if cancel.is_set():
                 self.status.configure(text=_wait_message())
             elif not result:
                 self.status.configure(text=_("Could not read this part. Check the recording and model, then try again."))
             else:
                 done(result[0])
-            if self.models and not self.running:
+            if self.winfo_exists() and self.models and not self.running:
                 self.start.configure(state="normal")
                 self.model.configure(state="readonly")
                 self.language.configure(state="readonly")
@@ -333,34 +439,66 @@ class Compare(tk.Toplevel):
         part = self.part
         player = self.viewer._sound or self.sound
         route = player.route if player and player.loaded else None
-        request = dict(path=os.path.abspath(route[0] if route else self.source),
-                       track=route[1] if route else self.track, indexed=bool(route),
+        # A temporary soundtrack may have been decoded before the source was replaced.
+        request = dict(path=os.path.abspath(self.source), track=self.track,
+                       indexed=bool(route and route[:2] == (self.source, self.track)),
                        offset=part.offset, stop=part.stop, language=lang, model=choice.config["model_path"])
 
-        def work() -> list[reread.Word]:
+        def work() -> list[reread.Word] | None:
             if download:
                 model_manager.ensure_model(choice.config, cancel_event=self.cancel)
                 choice.installed = True
             if not live_model.is_downloaded(choice.config) or not reread.fits(choice.slug):
                 raise ValueError
-            return reread.run(request, self.cancel)
+            self.recording = _recording(self.source)
+            if self.recording is None:
+                return None
+            # A replacement at the same path may have gaps in its timestamps.
+            if request["indexed"]:
+                request["indexed"] = bool(viewer_sound.direct_duration(self.source, self.track, self.cancel))
+            words = reread.run(request, self.cancel)
+            return words if _recording(self.source) == self.recording else None
 
         self.background(work, self.compared, job=True)
 
-    def compared(self, words: list[reread.Word]) -> None:
+    def stale(self) -> None:
+        self.clear()
+        if self.sound:
+            self.sound.close()
+            self.sound = None
+        if self.viewer._sound and self.viewer.media_path == self.source:
+            self.viewer._load_media()
+        self.status.configure(text=_("The recording changed. Close this window and select the lines again."))
+
+    def compared(self, words: list[reread.Word] | None) -> None:
+        if words is None:
+            self.stale()
+            return
         try:
             self.preview = self.part.preview(words)
         except ValueError:
             self.status.configure(text=_("Could not read this part. Check the recording and model, then try again."))
             return
-        self.fill(self.new, [line.text or (_("Repeated text") if line.loop else _("Nothing heard"))
+        self.fill(self.new, [line.text or (_("Unclear boundary") if line.uncertain else
+                                           _("Repeated text") if line.loop else _("Nothing heard"))
                              for line in self.preview])
         kept = sum(not line.text for line in self.preview)
-        self.status.configure(text=ngettext("Will keep and mark {n} original line.",
-                                            "Will keep and mark {n} original lines.", kept) if kept else "")
+        notice = ngettext("Will keep and mark {n} original line.",
+                          "Will keep and mark {n} original lines.", kept) if kept else ""
+        if self.part.gap_words:
+            notice = (notice + " " + _("Speech between lines was left out.")).strip()
+        self.status.configure(text=notice)
         self.use.configure(state="normal")
 
     def apply(self) -> None:
+        self.use.configure(state="disabled")
+        self.background(lambda: _recording(self.source), self.apply_checked)
+
+    def apply_checked(self, recording: tuple[int, int, int, int, int, bytes] | None) -> None:
+        if recording is None or recording != self.recording:
+            self.stale()
+            return
+        self.use.configure(state="normal")
         v = self.viewer
         try:
             if v.media_path != self.source or (v._ear and v._ear.has_changes()):
@@ -419,4 +557,13 @@ class Compare(tk.Toplevel):
         if self.sound:
             self.sound.close()
         self.viewer._reread = None
+        size = [self.winfo_width(), self.winfo_height()]
+        if self.winfo_ismapped() and self.state() == "normal" and size != self.initial_size:
+            config = self.viewer._app_config()
+            if config is getattr(self.viewer.master, "app_config", None):
+                config[_SIZE] = size
+                try:
+                    update_config(lambda data: data.update({_SIZE: size}))
+                except OSError:
+                    logging.getLogger(__name__).warning("Could not save the comparison size", exc_info=True)
         super().destroy()

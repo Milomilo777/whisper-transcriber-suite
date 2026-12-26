@@ -18,6 +18,21 @@ from core.sound_player import SoundPlayer
 logger = logging.getLogger(__name__)
 
 
+def audio_only(path: str) -> bool:
+    """Keep the video surface on probe failure. Embedded album art is not a movie."""
+    try:
+        import av
+
+        with av.open(path, metadata_errors="ignore", options={"protocol_whitelist": "file"}) as container:
+            return bool(container.streams.audio) and all(
+                int(stream.disposition) & 0x400  # AV_DISPOSITION_ATTACHED_PIC
+                for stream in container.streams.video
+            )
+    except Exception:
+        logger.debug("Could not determine picture layout", exc_info=True)
+        return False
+
+
 def store_available() -> bool:
     root = getattr(sys, "_MEIPASS", None)
     if not root or not launch_allowed(["--sound-player"]):
@@ -100,22 +115,28 @@ def _indexed_duration(source: str, ordinal: int, cancel: Event) -> int:
         return round(end * tick * 1000)
 
 
-def prepare(
-    source: str, ordinal: int, cancel: Event, first_play: Event | None = None,
-) -> tuple[str, int, int]:
+def direct_duration(source: str, ordinal: int, cancel: Event) -> int:
+    """Return milliseconds when direct seeking is safe, or zero for full decoding."""
     if not ordinal and not truncated_wave(Path(source)):
         try:
-            return source, 0, _duration(source)
+            return _duration(source)
         except (EOFError, wave.Error):
             pass
     if source.lower().endswith((".m4a", ".mp4", ".mov", ".m4v", ".mp3", ".mkv", ".mka",
                                 ".webm", ".ogg", ".oga", ".opus", ".flac")):
         try:
-            length = _indexed_duration(source, ordinal, cancel)
-            if length:
-                return source, ordinal, length
+            return _indexed_duration(source, ordinal, cancel)
         except (ValueError, OSError, IndexError):
             pass
+    return 0
+
+
+def prepare(
+    source: str, ordinal: int, cancel: Event, first_play: Event | None = None,
+) -> tuple[str, int, int]:
+    length = direct_duration(source, ordinal, cancel)
+    if length:
+        return source, ordinal, length
     if first_play is not None:
         first_play.wait()
     if cancel.is_set():

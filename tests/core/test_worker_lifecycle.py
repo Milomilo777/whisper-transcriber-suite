@@ -364,3 +364,34 @@ def test_a_zombie_parent_counts_as_gone(monkeypatch):
 
     monkeypatch.setattr(psutil, "Process", Zombie)
     assert _proc.parent_alive((12345, 1.0)) is False
+
+
+def test_worker_monitors_the_app_through_a_launcher(monkeypatch):
+    import psutil
+    from core.hardware import transcription_worker_env
+
+    # A Windows virtual environment runs an intermediate launcher until
+    # Python exits. Its lifetime tells us nothing about the desktop app.
+    app = psutil.Process()
+    launcher = (app.ppid(), 1.0)
+    monkeypatch.setattr(worker, "parent_identity", lambda: launcher)
+    monkeypatch.setenv("WHISPER_WORKER_OWNER", "123:1")
+    env = transcription_worker_env()
+    monkeypatch.setattr(os, "environ", env)
+    worker._begin_session()
+    try:
+        assert worker._parent == (app.pid, app.create_time())
+        assert _proc.parent_alive(worker._parent)
+    finally:
+        worker._end_session()
+
+
+@pytest.mark.parametrize("bad", ["", "bad", "0:0", "123:nan", "5:inf"])
+def test_invalid_owner_falls_back_to_direct_parent(monkeypatch, bad):
+    monkeypatch.setenv("WHISPER_WORKER_OWNER", bad)
+    monkeypatch.setattr(worker, "parent_identity", lambda: (333, 44.0))
+    worker._begin_session()
+    try:
+        assert worker._parent == (333, 44.0)
+    finally:
+        worker._end_session()

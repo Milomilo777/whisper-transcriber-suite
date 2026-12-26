@@ -86,6 +86,7 @@ class ShapedRows:
         self.active = False  # it holds a right-to-left letter; else the box is left to Tk
         self.anchor = self.caret = 0  # the selection is what is between them
         self._parts: list[tuple[str, tuple[str, ...], bool]] = []
+        self._highlights: list[tuple[str, int, int]] = []
         self._begins: dict[str, int] = {}  # where the text of each tag begins
         self._empty()
 
@@ -218,6 +219,8 @@ class ShapedRows:
         for text, tags, rtl in self._parts:
             self._write(text, tags, rtl, at)
             at += len(text)
+        for highlight in self._highlights:
+            self._tag_range(*highlight)
         box.configure(state=state)  # type: ignore[call-overload]
         if self._at_end:
             box.tk.call(str(box), "sync")  # else the place of the end is a guess until Tk is idle
@@ -313,11 +316,20 @@ class ShapedRows:
         if low == high:
             return
         box.configure(inactiveselectbackground=box.cget("selectbackground"))
+        self._tag_range("sel", low, high)
+
+    def highlight(self, tag: str, low: int, high: int) -> None:
+        """Keep a tag on the same logical text across changes of width and font."""
+        self._highlights.append((tag, low, high))
+        self._tag_range(tag, low, high)
+
+    def _tag_range(self, tag: str, low: int, high: int) -> None:
+        box = self._box
         first, last = self._line_of(low), self._line_of(high)
         for n in {first, last}:
             line = self._lines[n]
             if n < last and low <= line.start:
-                box.tag_add("sel", f"{n + 1}.0", f"{n + 2}.0")
+                box.tag_add(tag, f"{n + 1}.0", f"{n + 2}.0")
                 continue
             begin = -1
             for column, place in enumerate([*line.places, -1]):
@@ -325,10 +337,10 @@ class ShapedRows:
                 if chosen and begin < 0:
                     begin = column
                 elif not chosen and begin >= 0:
-                    box.tag_add("sel", self._column(n, begin), self._column(n, column))
+                    box.tag_add(tag, self._column(n, begin), self._column(n, column))
                     begin = -1
         if last > first + 1:
-            box.tag_add("sel", f"{first + 2}.0", f"{last + 1}.0")
+            box.tag_add(tag, f"{first + 2}.0", f"{last + 1}.0")
 
     # -- the keys ---------------------------------------------------------
 

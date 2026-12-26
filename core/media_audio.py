@@ -189,8 +189,34 @@ def track_to_decode(source: str) -> int | None:
 
 def check_added_files(tasks: Iterable[TranscriptionTask]) -> None:
     """Remember the answer on each task, so the track picker need not probe again."""
-    for task in tasks:
-        task.audio_check = check_audio(task.file_path, task=task)
+    def probe(batch: Iterable[TranscriptionTask]) -> None:
+        for task in batch:
+            task.audio_check = check_audio(task.file_path, task=task)
+
+    # Overlap two independent probes for large drops. The existing
+    # background checker handles half, keeping order and bounding processes.
+    if not isinstance(tasks, list) or len(tasks) < 8:
+        probe(tasks)
+        return
+    from concurrent.futures import Future
+
+    completed: Future[None] = Future()
+
+    def other_half() -> None:
+        try:
+            probe(tasks[1::2])
+        except BaseException as exc:
+            completed.set_exception(exc)
+        else:
+            completed.set_result(None)
+
+    try:
+        threading.Thread(target=other_half, name="audio-probe", daemon=True).start()
+    except RuntimeError:
+        probe(tasks)
+        return
+    probe(tasks[::2])
+    completed.result()
 
 
 def probe_replacement_audio(
@@ -350,13 +376,57 @@ def repair_identity(path: Path) -> tuple[int, int, int]:
     return stat.st_size, stat.st_mtime_ns, stat.st_ino
 
 
+_BLOCK = 1024 * 1024
+
+
 def recording_digest(path: Path) -> str:
-    """Read off the UI thread. A share may be unavailable during a check."""
+    """Fingerprint small recordings in full and large ones at beginning, middle and end."""
     try:
         with path.open("rb") as stream:
-            return hashlib.file_digest(stream, "sha256").hexdigest()
+            before = os.fstat(stream.fileno())
+            size = before.st_size
+            if size <= 3 * _BLOCK:
+                digest = hashlib.file_digest(stream, "sha256")
+            else:
+                digest = hashlib.sha256(size.to_bytes(8, "big"))
+                for offset in (0, (size - _BLOCK) // 2, size - _BLOCK):
+                    stream.seek(offset)
+                    block = stream.read(_BLOCK)
+                    if len(block) != _BLOCK:
+                        return ""
+                    digest.update(block)
+            after = os.fstat(stream.fileno())
+            if (before.st_size, before.st_mtime_ns) == (after.st_size, after.st_mtime_ns):
+                return digest.hexdigest()
     except OSError:
-        return ""
+        pass
+    return ""
+
+
+def selected_digest(path: Path, selected: tuple[int, int, int]) -> str:
+    """Do not attach evidence from a replacement to the original selection."""
+    try:
+        if repair_identity(path) == selected:
+            digest = recording_digest(path)
+            if digest and repair_identity(path) == selected:
+                return digest
+    except OSError:
+        pass
+    return ""
+
+
+def sample_recordings(tasks: list[TranscriptionTask]) -> None:
+    for task in tasks:
+        if task.source_identity and not task.source_digest:
+            task.source_digest = selected_digest(Path(task.file_path), task.source_identity)
+
+
+def start_recording_samples(tasks: list[TranscriptionTask]) -> None:
+    """Overlap sampling with media checks. Never join a slow reader."""
+    try:
+        threading.Thread(target=sample_recordings, args=(tasks,), name="recording-samples", daemon=True).start()
+    except RuntimeError:
+        logger.warning("Could not start recording checks")
 
 
 def recording_changed(
