@@ -647,6 +647,22 @@ def _restore_check(
         check(work, done)
 
 
+def _index_new_arrivals(app: App, retry: Callable[[], None]) -> bool:
+    """A restore and a checked batch can land in either order. Stat late rows off Tk."""
+    late = [t for t in app.queue if t.status in ("waiting", "running", "paused")
+            and getattr(t, "folder_source_key", None) is None]
+    if not late:
+        return False
+
+    def identify() -> None:
+        from app.services.folder_scan import source_key
+        for row in late:
+            row.folder_source_key = source_key(row.file_path)
+
+    _restore_check(app, identify, lambda _: retry())
+    return True
+
+
 def _failed_checkpoint(row: dict[str, Any]) -> tuple[str, str] | None:
     """Keep strict receipt selection separate from verified legacy progress."""
     from core import _checkpoint
@@ -6351,13 +6367,21 @@ class App(tk.Tk):
         def show(tasks: list[TranscriptionTask]) -> None:
             # A folder batch can finish while the startup check is on disk.
             # Leave a conflicting saved wait in History for a future launch.
+            if not tasks or _index_new_arrivals(self, lambda: show(tasks)):
+                return
             known.update(t.history_id for t in self.queue)
             active = [t for t in self.queue if t.status in ("waiting", "running", "paused")]
-            indexed = {(t.folder_source_key, job_choices(t)) for t in active if t.folder_source_key}
+            indexed = {(t.folder_source_key, job_choices(t)) for t in active}
             names = {(t.file_path, job_choices(t)) for t in active}
-            pending = [t for t in tasks if t.history_id not in known
-                       and (t.folder_source_key, job_choices(t)) not in indexed
-                       and (t.file_path, job_choices(t)) not in names]
+            pending = []
+            for task in tasks:
+                key = task.folder_source_key, job_choices(task)
+                name = task.file_path, job_choices(task)
+                if task.history_id in known or key in indexed or name in names:
+                    continue
+                indexed.add(key)
+                names.add(name)
+                pending.append(task)
             if pending:
                 self.queue.extend(pending)
                 self.refresh()
@@ -7106,17 +7130,9 @@ class App(tk.Tk):
         # model load. Index only new arrivals, then check the live queue again.
         if not _model_still_ready(self, selection):
             return
-        if any(getattr(t, "folder_source_key", None) is not None for t in selected):
-            late = [t for t in self.queue if t.status in ("waiting", "running", "paused")
-                    and getattr(t, "folder_source_key", None) is None]
-            if late:
-                def identify() -> None:
-                    from app.services.folder_scan import source_key
-                    for row in late:
-                        row.folder_source_key = source_key(row.file_path)
-
-                self._run_input_check(identify, lambda _: App._commit_checked_batch(self, selected, selection))
-                return
+        if (any(getattr(t, "folder_source_key", None) is not None for t in selected)
+                and _index_new_arrivals(self, lambda: App._commit_checked_batch(self, selected, selection))):
+            return
         count = 0
         # A thousand paths would otherwise mean half a million same-file
         # comparisons on the event thread, each statting both files.
