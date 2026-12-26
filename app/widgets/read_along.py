@@ -180,6 +180,7 @@ class ReadAlongWindow(tk.Toplevel):
         actions.pack(side="bottom", fill="x", padx=tokens.SPACE_SM, pady=tokens.SPACE_SM)
         dock_notices(self, "pack", side="bottom", fill="x", after=actions)
         ttk.Button(actions, text=_("Copy all"), command=self.copy_all).pack(side="right")
+        ttk.Button(actions, text=_("Save As..."), command=self.save_as).pack(side="right")
         self.open_button = ttk.Button(actions, text=_("Open transcript"),
                                       command=lambda: app._open_completed_draft(job))
         ttk.Label(actions, text=_("Draft. The text may change."), width=1).pack(
@@ -199,6 +200,29 @@ class ReadAlongWindow(tk.Toplevel):
             if self.open_button.winfo_manager():
                 self.open_button.pack_forget()
         self.after(250, self._tick)
+
+    def save_as(self) -> None:
+        from tkinter import filedialog
+        from app.dialogs import viewer_exports
+
+        text = plain_text(self.job)
+        if not text:
+            return
+        path = filedialog.asksaveasfilename(
+            parent=self, title=_("Save As..."), initialfile="draft.txt", defaultextension=".txt",
+            filetypes=[(_("Text file"), "*.txt")], confirmoverwrite=False)
+        if not path:
+            return
+        if not path.lower().endswith(".txt"):
+            path += ".txt"
+        try:
+            viewer_exports.write_atomically(path, text.encode("utf-8"), create_only=True)
+        except FileExistsError:
+            notify(self, _("That file already exists. Choose another name."), "warning")
+        except (OSError, ValueError, viewer_exports.ChangedWhileBuilding):
+            notify(self, _("Could not save the transcript"), "warning")
+        else:
+            notify(self, _("Saved {name}", name=os.path.basename(path)), "success")
 
     def copy_all(self) -> None:
         # These are the original cues. Removing display wrappers here would

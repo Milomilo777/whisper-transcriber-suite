@@ -668,6 +668,15 @@ def approx_download_size_text(config: dict[str, Any] | None, slug: str) -> str:
     return f"about {gb:g} GB"
 
 
+def general_whisper_model(config: dict[str, Any], slug: str) -> bool:
+    """Only a known multilingual loader may take over waiting desktop files."""
+    entry = _merged_catalog(config).get(slug)
+    built_in = MODEL_REGISTRY.get(slug)
+    return bool(entry and built_in and not entry.get("language") and not entry.get("english_only")
+                and not built_in.get("language") and not built_in.get("english_only")
+                and entry["name"] == built_in["name"] and entry.get("hf_repo") == built_in.get("hf_repo"))
+
+
 def is_english_only(config: dict[str, Any] | None, slug: str) -> bool | None:
     """True for an English-only catalog model, False for a multilingual one.
 

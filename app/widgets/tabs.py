@@ -468,6 +468,9 @@ def queue_failure_line(selected: list[Any]) -> str:
         ):
             notes.append(_("Speaker detection failed — the transcript was saved without speaker labels."))
         return "\n".join(notes)
+    if (len(selected) == 1 and getattr(selected[0], "status", "") == "cancelled"
+            and (getattr(selected[0], "resume", False) or getattr(selected[0], "partial_model", ""))):
+        return getattr(selected[0], "error_reason", "") or ""
     if len(selected) != 1 or getattr(selected[0], "status", "") != "error":
         return ""
     reason = str(getattr(selected[0], "error_reason", "") or "")

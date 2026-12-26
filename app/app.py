@@ -4766,6 +4766,7 @@ class App(tk.Tk):
         from core.model_manager import (
             DEFAULT_MODEL_SLUG,
             catalog_resolve_entry,
+            general_whisper_model,
         )
 
         mvar = getattr(self, "transcribe_model_var", None)
@@ -4782,6 +4783,7 @@ class App(tk.Tk):
             return
         # stop_all() below is a hard stop: never kill a running transcription
         # without asking (the engine picker already asked; this one did not).
+        previous = task_settings.model_selection(self.app_config)
         if not self._confirm_backend_switch(kind=BACKEND_SWITCH_MODEL):
             slug_to_label = {s: lbl for lbl, s in label_to_slug.items()}
             mvar.set(slug_to_label.get(old_slug, mvar.get()))
@@ -4794,6 +4796,15 @@ class App(tk.Tk):
             self.log(settings_not_saved(e, f"Could not save model selection: {e}"))
             mvar.set(next((label for label, slug in label_to_slug.items() if slug == old_slug), mvar.get()))
             return
+        # Only a successful local picker change renews approval. Keep the
+        # dispatch guard for other engines, restricted models and fixed jobs.
+        if (_model_selection(self)[0] == "faster_whisper"
+                and all(general_whisper_model(self.app_config, slug) for slug in (old_slug, new_slug))):
+            selected = task_settings.model_selection(self.app_config)
+            for task in _inst_attr(self, "queue", ()):
+                if (task.status == "waiting" and getattr(task, "follows_model_picker", False)
+                        and task.queue_selection == previous and not task.resume and task.task_settings is None):
+                    task.queue_selection = selected
         App._dismiss_low_memory_warning(self)
         try:
             self.transcription_service.stop_all()
@@ -6141,6 +6152,7 @@ class App(tk.Tk):
         if missing:
             App._wait_for_model(self, [task])
             return
+        task.follows_model_picker = True
         _queue_approved(self, task)
         self.pb["value"] = 0
         App._show_queued_job(self)
@@ -6391,6 +6403,7 @@ class App(tk.Tk):
             seen.add(key)
             names.add(name)
             task.waiting_model = slug
+            task.follows_model_picker = not sample
             task.sample_model = slug if sample else ""
             task.status = "paused"
             pending.append(task)
@@ -7253,6 +7266,7 @@ class App(tk.Tk):
                 continue
             active_keys.add(identity)
             active_paths.add(name)
+            task.follows_model_picker = True
             _queue_approved(self, task)
             count += 1
         if count and not self._closing:
@@ -7881,10 +7895,30 @@ class App(tk.Tk):
         self.refresh()
 
     def _bulk_resume(self, tasks: list[Any]) -> None:
-        if not App._load_worker(self, "Resume"):
-            _say_unloaded(self, tasks)
-            return
+        from core.task import RESUME_REFUSED
+
+        # Only an incomplete checkpoint needs the same decoder. Let the
+        # worker decide when the checkpoint metadata isn't known here.
+        cfg = _inst_attr(self, "app_config", {})
+        model = cfg.get("model")
+        current = model.get("name") if isinstance(model, dict) else None
+        compatible = []
         for t in tasks:
+            saved = getattr(t, "partial_model", "")
+            if (saved and current and saved != current and t.status == "cancelled"
+                    and _model_selection(self)[0] == "faster_whisper"):
+                notice = f"{_('Resume')} — {_('Model:')} {saved} ≠ {current}. {_('Re-run')}"
+                t.error_reason = RESUME_REFUSED
+                self.log(for_person(about_file(t.file_path, notice), problem=True, path=t.file_path,
+                                    detail=f"{notice}. {RESUME_REFUSED}"))
+            else:
+                compatible.append(t)
+        if not compatible:
+            return
+        if not App._load_worker(self, "Resume"):
+            _say_unloaded(self, compatible)
+            return
+        for t in compatible:
             if t.status == "error" and not self._task_has_checkpoint(t):
                 continue
             if self._active_dup_in_queue(t.file_path) and not _only_other_kind_active(self.queue, t):
@@ -7912,6 +7946,7 @@ class App(tk.Tk):
             # Continue with the options the interrupted run started with.
             task_settings.inherit(nt, t)
             nt.resume = True
+            nt.resume_draft = (t.status, getattr(t, "progress", 0), getattr(t, "draft_cues", None) or [])
             nt.media_seconds = getattr(t, "media_seconds", None)
             nt.retry_output_id = getattr(t, "retry_output_id", "")
             nt.preserve_existing_run = getattr(t, "preserve_existing_run", False)
@@ -7925,6 +7960,7 @@ class App(tk.Tk):
             elif formats is not None:
                 nt.output_formats = list(formats)
             nt.resume_from_checkpoint = getattr(t, "resume_checkpoint_id", "")
+            nt.partial_model = getattr(t, "partial_model", "")
             if not nt.resume_from_checkpoint:
                 nt.resume_offer_token = getattr(t, "resume_legacy_digest", "")
             nt.cancelled = False

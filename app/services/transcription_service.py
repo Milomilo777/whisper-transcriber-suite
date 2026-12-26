@@ -357,6 +357,8 @@ def keep_unused_resume(task: Any) -> None:
     if getattr(task, "resume", False) and not getattr(task, "resume_checkpoint_id", ""):
         task.resume_checkpoint_id = getattr(task, "resume_from_checkpoint", "")
         task.resume_legacy_digest = getattr(task, "resume_offer_token", "")
+        if task.status == "cancelled":
+            _restore_resume_draft(task)
 
 
 def _resume_source_missing(task: Any) -> bool:
@@ -375,9 +377,27 @@ def bring_back_replaced(app: Any, task: Any, *, beside: bool = False) -> bool:
     return True
 
 
+def _restore_resume_draft(task: Any) -> None:
+    """Keep the previous reader's lines if Resume failed before extending them."""
+    saved = getattr(task, "resume_draft", None)
+    if saved is None:
+        return
+    task.resume_draft = None
+    status, progress, cues = saved
+    if task.status in ("error", "cancelled"):
+        task.progress = max(task.progress, progress)
+        if len(getattr(task, "draft_cues", ())) > len(cues):
+            return
+        task.draft_cues = cues
+        if task.status == "error" and status == "cancelled":
+            task.status = "cancelled"
+            task.cancelled = True
+
+
 def _end_unstarted(app: Any, task: Any) -> None:
     """What a job that failed while it waited leaves behind: its own Resume, or the row it replaced."""
     keep_unused_resume(task)
+    _restore_resume_draft(task)
     if not getattr(task, "resume", False):
         bring_back_replaced(app, task, beside=True)
     if getattr(task, "source_download", None) is not None:
@@ -1995,6 +2015,8 @@ class TranscriptionService:
                     keep_unused_resume(task)  # the saved part is good again once the recording is back
                 return
             task.resume_checkpoint_id = resume_checkpoint_id(data.get("resume_id"))
+            if data.get("backend") == "faster_whisper" and not data.get("transcription_completed"):
+                task.partial_model = data.get("model_name") or ""
             # The worker may have picked the default track itself; the resume must ask for the same one.
             track = audio_ordinal(data.get("audio_track"))
             if track is not None:
@@ -3764,6 +3786,7 @@ class TranscriptionService:
             try:
                 t.failure_clue = None
                 t.resume_checkpoint_id = ""
+                t.partial_model = ""
                 t.resume_legacy_digest = ""
                 t.failure_diag = None
                 t._telemetry_recovery = "none"
@@ -4366,6 +4389,8 @@ class TranscriptionService:
                 app.refresh_download_queue()
             except Exception:  # noqa: BLE001
                 pass
+        # Record the attempt's actual failure before restoring the Queue display.
+        _restore_resume_draft(task)
         task._pre_dispatch_outputs = None
         self._clear_stall(worker)
         worker.pop("work", None)
