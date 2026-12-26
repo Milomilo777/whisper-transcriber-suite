@@ -88,11 +88,9 @@ def _word_edges(row: dict, text: str, start: float, end: float) -> dict[int, tup
     return None if text[offset:].strip() or previous == start else edges
 
 
-def _cuts(text: str, edges: dict | None) -> list[int]:
-    cuts = []
-    positions = (edges if edges is not None else
-                 (m.end() for m in re.finditer(r"\s+|[.!?,;:]", text)) if text.isascii()
-                 else range(1, len(text)))
+def _cuts(text: str, edges: dict | None) -> list[list[int]]:
+    groups: list[list[int]] = [[], [], [], []]
+    positions = edges if edges is not None else range(1, len(text))
     for i in positions:
         if i >= len(text) or text[i].isspace():
             continue
@@ -102,12 +100,58 @@ def _cuts(text: str, edges: dict | None) -> list[int]:
             continue
         if a == "." and i > 1 and text[i - 1].isdigit() and b.isdigit():
             continue
-        if _safe(a, b):
-            cuts.append(i)
-    return cuts
+        if not _safe(a, b):
+            continue
+        last = i - 1
+        while last >= 0 and text[last].isspace():
+            last -= 1
+        if last >= 0:
+            ch = text[last]
+            rank = 0 if ch in _SENTENCE else 1 if ch in _CLAUSE else 3
+            groups[rank].append(i)
+    return groups
 
 
-def _divide(row: dict, start: float, end: float, limit: int) -> tuple[list[dict], bool]:
+# In ASCII a cut follows whitespace or punctuation and cannot precede
+# whitespace or closing punctuation. Consume the whitespace just once.
+_ASCII_BREAK = re.compile(r"([.!?]|[,;:])\s*|\s+")
+
+
+def _ascii_cuts(text: str) -> list[list[int]]:
+    groups: list[list[int]] = [[], [], [], []]
+    first = len(text) - len(text.lstrip())
+    for match in _ASCII_BREAK.finditer(text):
+        i = match.end()
+        if i > first and i < len(text) and text[i] not in _CLOSING:
+            p = match[1]
+            groups[3 if not p else 0 if p in _SENTENCE else 1].append(i)
+    return groups
+
+
+def _candidates(groups: list[list[int]], lo: int, hi: int, timed: bool):
+    for rank, cuts in enumerate(groups):
+        if not cuts:
+            continue
+        if timed:
+            for i in cuts[bisect_right(cuts, lo):bisect_left(cuts, hi)]:
+                yield i, rank
+        else:
+            # On a linear clock, moving away from the midpoint on either
+            # side only worsens balance and shortens the shorter piece.
+            mid = bisect_left(cuts, (lo + hi + 1) // 2)
+            if mid and cuts[mid - 1] > lo:
+                yield cuts[mid - 1], rank
+            if mid < len(cuts) and cuts[mid] < hi:
+                yield cuts[mid], rank
+
+
+def _visible(text: str) -> int:
+    if text.isascii() and "\n" not in text and "\r" not in text:
+        return len(text.strip())
+    return qc.visible_length(text.strip())
+
+
+def _divide(row: dict, start: float, end: float, limit: int, line: int) -> tuple[list[dict], bool]:
     """Bisect long ranges near the middle, preferring punctuation and pauses.
 
     All offsets and estimated clocks refer to the original cue. Keeping only
@@ -115,16 +159,16 @@ def _divide(row: dict, start: float, end: float, limit: int) -> tuple[list[dict]
     """
     text = row["text"]
     edges = _word_edges(row, text, start, end)
-    cuts = _cuts(text, edges)
+    groups = _ascii_cuts(text) if edges is None and text.isascii() else _cuts(text, edges)
     pending = [(0, len(text), start, end)]
     pieces: list[dict] = []
     while pending:
         lo, hi, a, b = pending.pop()
         chunk = text[lo:hi]
-        width = len(chunk.strip()) if chunk.isascii() else qc.visible_length(chunk.strip())
-        if width > limit or b - a > 7:
+        width = _visible(chunk)
+        if width > limit or (b - a > 7 and width > line):
             best = None
-            for i in cuts[bisect_right(cuts, lo):bisect_left(cuts, hi)]:
+            for i, rank in _candidates(groups, lo, hi, edges is not None):
                 if edges is not None:
                     _, left, right = edges[i]
                 else:
@@ -132,19 +176,14 @@ def _divide(row: dict, start: float, end: float, limit: int) -> tuple[list[dict]
                 if not (a < left <= right < b and round(a * 1000) < round(left * 1000)
                         and round(right * 1000) < round(b * 1000)):
                     continue
-                last = i - 1
-                while last >= lo and text[last].isspace():
-                    last -= 1
-                if last < lo:
-                    continue
-                punctuation = text[last]
-                rank = (0 if punctuation in _SENTENCE else 1 if punctuation in _CLAUSE
-                        else 2 if right - left >= .3 else 3)
+                if rank == 3 and right - left >= .3:
+                    rank = 2
                 balance = abs(2 * i - lo - hi) / (hi - lo)
                 # Discourage a tiny fragment even at a sentence boundary.
                 cost = rank + 8 * balance**2 + 5 * (min(left - a, b - right) < .833)
-                if best is None or cost < best[0]:
-                    best = (cost, i, left, right)
+                candidate = (cost, i, left, right)
+                if best is None or candidate < best:
+                    best = candidate
             if best is not None:
                 _, i, left, right = best
                 pending.extend(((i, hi, right, b), (lo, i, a, left)))
@@ -183,8 +222,10 @@ def split_long_cues(segments: list[dict], language: str | None = None) -> SplitR
             skipped += 1
             out.append(row)
             continue
-        limit = 2 * _width(text, language) - qc.visible_length(speaker_prefix(row))
-        if len(text) <= limit and end - start <= 7:
+        line = _width(text, language)
+        limit = 2 * line - qc.visible_length(speaker_prefix(row))
+        width = _visible(text)
+        if width <= limit and (end - start <= 7 or width <= line):
             out.append(row)
             continue
         if index + 1 < len(segments):
@@ -195,11 +236,11 @@ def split_long_cues(segments: list[dict], language: str | None = None) -> SplitR
             skipped += 1
             out.append(row)
             continue
-        parts, approximate = _divide(row, start, end, limit)
+        parts, approximate = _divide(row, start, end, limit, line)
         if len(parts) > 1:
             changed += 1
             estimated += int(approximate)
-        elif qc.visible_length(text.strip()) > limit or end - start > 7:
+        elif width > limit or (end - start > 7 and width > line):
             skipped += 1
         out.extend(parts)
     return SplitResult(out, changed, estimated, skipped, language)

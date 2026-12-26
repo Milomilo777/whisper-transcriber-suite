@@ -10,6 +10,41 @@ def cue(text, **extra):
     return dict(start=1, end=13, text=text, speaker="Sam", marked=True, **extra)
 
 
+@pytest.mark.parametrize("lang,text", [
+    ("en", "Thank you."), ("en", "a " * 20 + "ab"),
+    ("zh", "謝謝大家。"), ("ja", "あ" * 16),
+    ("fa", "می‌روم " * 7), ("ar", "سَلَام " * 8),
+    ("vi", "tôi " * 10), ("th", "ภาษา " * 8),
+])
+def test_one_line_stays_whole_despite_duration(lang, text):
+    row = cue(text)
+    result = split_long_cues([row], lang)
+    assert result.changed == result.skipped == result.estimated == 0
+    assert result.segments[0] is row
+
+
+@pytest.mark.parametrize("lang,text", [("en", "a " * 21 + "b"), ("zh", "字" * 17)])
+def test_time_can_split_more_than_one_line(lang, text):
+    row = dict(start=0, end=18, text=text)
+    assert len(split_long_cues([row], lang).segments) == 2
+    assert split_long_cues([dict(row, end=7)], lang).changed == 0
+
+
+@given(st.lists(st.sampled_from(["abc ", "A!", " .", "?", "9.5", "  ", ")", "a, ", "\n", "b:"]),
+                min_size=15, max_size=80))
+def test_fast_cuts_match_full_search(tokens):
+    from unittest.mock import patch
+    from core import subtitle_split as split
+
+    text = "".join(tokens) * 3
+    row = cue(text)
+    assert split._ascii_cuts(text) == split._cuts(text, None)
+    fast = split_long_cues([row])
+    candidates = split._candidates
+    with patch.object(split, "_candidates", lambda groups, lo, hi, timed: candidates(groups, lo, hi, True)):
+        assert fast == split_long_cues([row])
+
+
 @pytest.mark.parametrize("lang,phrase", [
     ("en", "A little more. "), ("de", "Über den Häusern, "), ("fa", "او می‌رود؟ "),
     ("ar", "أهلاً بك، "), ("zh", "漢字中文。"), ("ja", "あいうえお。"),
