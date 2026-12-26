@@ -94,6 +94,48 @@ def test_queue_write_barrier(tmp_path, monkeypatch, change):
         assert threading.current_thread() not in writes
 
 
+def test_unwritable_history_does_not_hold_up_downloads(tmp_path, monkeypatch):
+    with HistoryDB(tmp_path / "full.db") as db:
+        app = window(db, monkeypatch)
+        service = app.download_service
+        first, second = request(tmp_path), request(tmp_path / "ไทย")
+        app.download_queue.extend((first, second))
+        save = db.queue_downloads
+        monkeypatch.setattr(db, "queue_downloads", Mock(side_effect=OSError("disk is full")))
+        service._run_task = Mock()
+        app.refresh_download_queue()
+        pump(service, lambda: app.download_current is first)
+        assert second.status == "waiting" and app.log.call_count == 1
+        service._start_history(first)
+        monkeypatch.setattr(db, "queue_downloads", save)
+        pump(service, lambda: bool(second.saved_queue_state))
+        rows = db.list_downloads()
+        assert len(rows) == 2 and {r["id"] for r in rows} == {first.history_id, second.history_id}
+        assert not service._failed_saves and app.download_current is first
+
+
+@pytest.mark.parametrize("case", ["private link", "no history", "bad options"])
+def test_a_row_that_is_never_saved_does_not_block_the_queue(tmp_path, monkeypatch, case):
+    with HistoryDB(tmp_path / "kept.db") as db:
+        app = window(db, monkeypatch)
+        service = app.download_service
+        first, second = request(tmp_path), request(tmp_path / "ไทย")
+        if case == "private link":
+            first.url = "https://user:pass@example.org/clip"
+        elif case == "no history":
+            app.history = None
+        else:
+            options = "app.services.download_service._queue_options"
+            monkeypatch.setattr(options, Mock(side_effect=ValueError("not storable")))
+        first.queue_options_dirty = True  # as after adding the same link again with other options
+        app.download_queue.extend((first, second))
+        service._run_task = Mock()
+        app.refresh_download_queue()
+        pump(service, lambda: app.download_current is first)
+        first.status, app.download_current = "finished", None
+        pump(service, lambda: app.download_current is second)
+
+
 def test_deleted_pause_does_not_block_saved_neighbour(tmp_path, monkeypatch):
     with HistoryDB(tmp_path / "paused.db") as db:
         app = window(db, monkeypatch)

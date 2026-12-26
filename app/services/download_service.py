@@ -1964,6 +1964,7 @@ class DownloadService:
         self._saving: dict[VideoDownloadTask, str] = {}
         self._removed: set[VideoDownloadTask] = set()
         self._retry_save = 0.0
+        self._failed_saves = 0
 
     def _refused_store_policy(
         self, task: "VideoDownloadTask | None" = None, generation: int | None = None,
@@ -2899,8 +2900,9 @@ class DownloadService:
                 logger.warning("Could not save the download queue")
                 self.app.log(for_person(_("Could not save the download queue. Retrying."), problem=True))
             self._retry_save = time.monotonic() + 1
+            self._failed_saves += 1
         else:
-            self._retry_save = 0
+            self._retry_save = self._failed_saves = 0
             live = set(self.app.download_queue)
             for (task, state), row in zip(self._saving.items(), rows):
                 if row:
@@ -2947,12 +2949,14 @@ class DownloadService:
                 if state == "cancelled" and not task.saved_queue_state:
                     continue
                 if not _public_link(task.url):
+                    task.queue_options_dirty = False  # never written, so nothing to wait for
                     continue
                 task.queue_options_dirty = True
                 try:
                     options = "" if state == "cancelled" else _queue_options(task)
                 except (AttributeError, TypeError, ValueError):
                     logger.warning("Could not save a download's options")
+                    task.queue_options_dirty = False
                     continue
                 tasks[task] = state
                 row = 0 if state == "waiting" and not task.saved_queue_state else task.history_id
@@ -3214,13 +3218,15 @@ class DownloadService:
                 return
             # Collect the receipt and paint a pause if History was cleared.
             app.refresh_download_queue()
-            if self._queue_write is not None or self._retry_save:
+            if self._queue_write is not None or self._retry_save and self._failed_saves < 2:
                 return
+        # History that cannot be written (full disk, long lock) must not hold up the download.
+        unsaved = self._failed_saves >= 2 or _app_attr(app, "history") is None
         if app.download_current or time.monotonic() < self._next_download:
             return
         task = next((t for t in app.download_queue
                      if t.status == "waiting" and not _awaits_media(t, app.download_queue)), None)
-        if not task or getattr(task, "queue_options_dirty", False):
+        if not task or getattr(task, "queue_options_dirty", False) and not unsaved:
             return
         if getattr(task, "from_playlist", False) and offline.is_offline():
             self._hold_playlist("offline")
