@@ -36,6 +36,8 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 
 ### Fixed
 
+- The Linux installer chooses an installed Python 3.11–3.14 when the default is unsupported and explains how to install one if needed.
+
 - When the transcription engine dies while the model loads, for example for lack of memory, the app says so instead of "Cancelled", and the chosen files stay in the Queue to be run again.
 - In the Linux AppImage the buttons of questions, such as Yes and No, now follow the language of the app.
 - Model downloads now flag slow connections, respect server retry times and explain missing or damaged downloads. A local download can resume with room for just the remaining bytes and the safety margin.
