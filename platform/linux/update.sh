@@ -22,9 +22,11 @@ if [ -x "$VENV/bin/python" ]; then
   # Read after the pull, so that they get the new form.
   # shellcheck source=launchers.sh
   . "$SCRIPT_DIR/launchers.sh"
-  if owned "$GUI_LAUNCHER"; then write_gui_launcher; fi
-  if owned "$CLI_LAUNCHER"; then write_cli_launcher; fi
-  if owned "$DESKTOP_ENTRY"; then write_desktop_entry; fi
+  refresh_launcher "$GUI_LAUNCHER"
+  refresh_launcher "$CLI_LAUNCHER" transcribe
+  if matches_generated "$DESKTOP_ENTRY" desktop_text legacy; then
+    replace_generated "$DESKTOP_ENTRY" desktop_text legacy desktop_text current
+  fi
   echo "[whisper] dependencies updated. Launch with: whisper-transcriber-suite"
 else
   echo "[whisper] no virtualenv found — run platform/linux/install.sh first." >&2
