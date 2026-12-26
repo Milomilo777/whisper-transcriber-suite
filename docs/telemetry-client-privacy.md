@@ -3,7 +3,8 @@
 ## Default, content and switch
 
 Usage statistics are on from the start in every edition; no window asks first. The
-Microsoft Store edition had them off up to 2.6.0. A profile with a saved "off" stays
+Microsoft Store edition had them off by default through 2.7.0. Existing Store settings
+without the switch still mean off. A profile with a saved "off" stays
 off, also after an update, and a choice lost with a damaged settings file counts as off.
 
 After each transcription the app sends the model, language, audio length, processing
