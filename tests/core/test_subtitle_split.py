@@ -30,6 +30,39 @@ def test_time_can_split_more_than_one_line(lang, text):
     assert split_long_cues([dict(row, end=7)], lang).changed == 0
 
 
+@pytest.mark.parametrize("lang,word,amount", [
+    ("en", "word", "3.14"), ("de", "Wort", "3,14"), ("en", "time", "12:34"),
+    ("fa", "می‌رود", "۳.۱۴"), ("ar", "ساعة", "١٢:٣٤"), ("zh", "录音", "3.14"),
+])
+def test_short_subtitles_keep_numbers_together(lang, word, amount):
+    text = (word + " ") * 11 + amount + (" " + word) * 11
+    result = split_long_cues([cue(text)], lang)
+    assert result.changed == 1
+    assert sum(amount in row["text"] for row in result.segments) == 1
+    assert "".join(row["text"] for row in result.segments) == text
+
+
+def test_numeric_sentence_end_can_still_split():
+    text = "word " * 9 + "3. 14" + " word" * 9
+    result = split_long_cues([cue(text)], "en")
+    assert result.segments[0]["text"].rstrip().endswith("3.")
+    assert result.segments[1]["text"].startswith("14")
+
+
+@pytest.mark.parametrize("lang,left,right", [
+    ("fa", "۳", "٫۱۴"), ("fa", "۳", "۴"), ("zh", "３", "．１４"), ("ar", "١", "٢"),
+    ("zh", "１２：", "３４"), ("th", "๑๒:", "๓๔"),
+])
+def test_word_clocks_cannot_split_a_digit_run(lang, left, right):
+    a, b = "a" * 43 + left, right + "b" * 43
+    row = dict(start=0, end=10, text=a + b, words=[
+        dict(start=0, end=5, word=a), dict(start=5, end=10, word=b),
+    ])
+    assert split_long_cues([row], lang).segments == [row]
+    spaced = dict(row, text=a + " " + b)
+    assert split_long_cues([spaced], lang).changed == 1
+
+
 @given(st.lists(st.sampled_from(["abc ", "A!", " .", "?", "9.5", "  ", ")", "a, ", "\n", "b:"]),
                 min_size=15, max_size=80))
 def test_fast_cuts_match_full_search(tokens):

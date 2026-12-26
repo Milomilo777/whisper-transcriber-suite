@@ -120,10 +120,15 @@ def test_real_limit_even_when_transcript_ends_early(source, tmp_path, monkeypatc
 @pytest.mark.parametrize("offset,gap", [(0, False), (2, False), (0, True)])
 def test_selected_audio_follows_speech_clock(tmp_path, offset, gap):
     source = tmp_path / "two.mka"
+    # Express the hole in packet timestamps. Some ffmpeg versions retain
+    # all three seconds of the sine wave with an aselect filter.
+    duration = 2 if gap else 3
     ffmpeg("-f", "lavfi", "-i", "anullsrc=r=16000:d=6",
-           "-itsoffset", str(offset), "-f", "lavfi", "-i", "sine=frequency=900:duration=3",
+           "-itsoffset", str(offset), "-f", "lavfi", "-i", f"sine=frequency=900:duration={duration}",
            "-map", "0:a", "-map", "1:a", "-filter:a:1",
-           "aselect='not(between(t,1,2))'" if gap else "anull", "-c:a", "pcm_s16le", str(source))
+           "asetpts='PTS+gte(T,1)/TB'" if gap else "anull", "-c:a", "pcm_s16le", str(source))
+    raw = ffmpeg("-i", str(source), "-map", "0:a:1", "-ar", "8000", "-f", "s16le", "-")
+    assert abs(len(raw) / 16000 - duration) < .05
     out = tmp_path / "out.html"
     ht.write_page([dict(ROWS[0], start=offset + 2.5, end=offset + 3)], str(source),
                   out_path=str(out), audio="embedded")
