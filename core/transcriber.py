@@ -1554,6 +1554,12 @@ def _rescue_collapsed(
                     transcription_completed=True,
                 )
 
+        def may_decode() -> bool:
+            if getattr(task, "paused", False):
+                before_piece()
+            return not task.cancelled
+
+        rescue_runner.before_pull = may_decode
         rescue_runner.before_retry = save_before_retry
         kwargs = {k: v for k, v in transcribe_kwargs.items()
                   if k not in ("batch_size", "clip_timestamps", "vad_parameters")}
@@ -6405,6 +6411,14 @@ def resume_transcription(
                         task, merged, decode_cursor, cp_language, cp_lang_prob, log_cb,
                     )
 
+            def _may_decode() -> bool:
+                # Matching the overlap and filtering loops can buffer several
+                # cues before the outer progress loop sees its first one.
+                if task.paused:
+                    _wait_while_paused(task, meter, draft)
+                return not task.cancelled
+
+            runner.before_pull = _may_decode
             runner.before_retry = _save_before_retry
 
             _clue_phase(task, "worker.language")
