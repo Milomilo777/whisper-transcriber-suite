@@ -512,3 +512,61 @@ def test_a_reprobe_forgets_the_earlier_click():
         wiz._on_close()
     finally:
         root.destroy()
+
+
+@pytest.mark.parametrize("present,store", [(False, False), (True, False), (True, True)])
+def test_cached_nvidia_package_cannot_hide_native_cublas(tmp_path, monkeypatch, present, store):
+    """Another wheel can own the imported parent while the native loader scans extras."""
+    import importlib.util
+
+    from core import optional_deps as od
+
+    unrelated = tmp_path / "unrelated" / "nvidia"
+    unrelated.mkdir(parents=True)
+    init = unrelated / "__init__.py"
+    init.write_bytes(b"")
+    spec = importlib.util.spec_from_file_location("nvidia", init)
+    assert spec is not None
+    parent = importlib.util.module_from_spec(spec)
+    monkeypatch.setitem(sys.modules, "nvidia", parent)
+    monkeypatch.delitem(sys.modules, "nvidia.cublas", raising=False)
+    monkeypatch.setattr(sys, "path", list(sys.path))
+    extras = tmp_path / "pylibs"
+    lookups = []
+
+    def lookup():
+        lookups.append(True)
+        return str(extras)
+
+    monkeypatch.setattr(od.distribution, "is_store_build", lambda: store)
+    monkeypatch.setattr(od, "extras_dir", lookup)
+    folder = extras / "nvidia" / "cublas"
+    binary = folder / ("bin/cublas64_12.dll" if sys.platform == "win32" else "lib/libcublas.so.12")
+    binary.parent.mkdir(parents=True)
+    (folder / "__init__.py").write_bytes(b"")
+    if present:
+        binary.write_bytes(b"native library fixture")
+    assert od.is_available("cuda_runtime") is (present and not store)
+    if store:
+        assert not lookups
+    assert sys.modules["nvidia"] is parent
+
+
+def test_cuda_probe_does_not_pin_a_partial_namespace(tmp_path, monkeypatch):
+    from core import optional_deps as od
+
+    first = tmp_path / "first"
+    (first / "nvidia" / "cudnn").mkdir(parents=True)
+    monkeypatch.setattr(od, "extras_dir", lambda: str(first))
+    monkeypatch.setattr(sys, "path", [str(first)])
+    monkeypatch.delitem(sys.modules, "nvidia", raising=False)
+    monkeypatch.delitem(sys.modules, "nvidia.cublas", raising=False)
+    assert not od.is_available("cuda_runtime")
+    assert "nvidia" not in sys.modules
+    second = tmp_path / "second"
+    (second / "nvidia" / "cublas").mkdir(parents=True)
+    (second / "nvidia" / "__init__.py").write_bytes(b"")
+    (second / "nvidia" / "cublas" / "__init__.py").write_bytes(b"")
+    sys.path.append(str(second))
+    assert od.is_available("cuda_runtime")
+    assert "nvidia" not in sys.modules
