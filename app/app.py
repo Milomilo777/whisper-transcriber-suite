@@ -145,6 +145,8 @@ if TYPE_CHECKING or not distribution.is_store_build():
 
 logger = logging.getLogger(__name__)
 _CheckResult = TypeVar("_CheckResult")
+_ResumeSource = tuple[str, tuple[int, int] | None]
+_CheckedResume = tuple[dict[str, _ResumeSource], list[tuple[TranscriptionTask, str]]]
 _LocateIssue = Literal["restored", "original_unreadable", "changed", "unreadable", "missing_track"]
 
 # Menu labels the update notice decorates with a dot (_refresh_update_signs).
@@ -450,14 +452,14 @@ def _model_selection(app: App) -> tuple[str, str]:
     return str(cfg.get("transcribe_backend") or "faster_whisper"), str(cfg.get("whisper_model") or "")
 
 
-def _queue_approved(app: App, task: TranscriptionTask) -> None:
+def _queue_approved(app: App, task: TranscriptionTask, *, checked_download: str | None = None) -> None:
     """Remember the loader approved before a waiting task can change hands."""
     task.queue_selection = task_settings.model_selection(_inst_attr(app, "app_config", {}) or {})
     app.queue.append(task)
     bar = _inst_attr(app, "status_bar")
     if bar is not None:
         bar.clear()  # what the line said was about something earlier
-    _attach_download_row(app, task)
+    _attach_download_row(app, task, checked_download=checked_download)
 
 
 def _drop_replaced_row(app: App, old: TranscriptionTask, new: TranscriptionTask | None = None) -> None:
@@ -477,14 +479,20 @@ def _drop_replaced_row(app: App, old: TranscriptionTask, new: TranscriptionTask 
         new.replaced_task = old
 
 
-def _attach_download_row(app: App, task: TranscriptionTask) -> None:
+def _attach_download_row(app: App, task: TranscriptionTask, *, checked_download: str | None = None) -> None:
     """Give a resumed or repeated transcription back to the download row that waits for it."""
     row_id = getattr(task, "download_id", 0)
     if not row_id or getattr(task, "source_download", None) is not None:
         return
     row = next((r for r in _inst_attr(app, "download_queue", None) or ()
                 if getattr(r, "history_id", 0) == row_id), None)
-    if row is None or not _same_file(getattr(row, "saved_path", None) or "", task.file_path):
+    if row is None:
+        return
+    path = getattr(row, "saved_path", None) or ""
+    if checked_download is not None:
+        if not checked_download or path != checked_download:
+            return
+    elif not _same_file(path, task.file_path):
         return
     # A cancelled job still holds the row until the worker answers; its successor takes it
     # over. A subtitle burn stays with the job that was cancelled.
@@ -625,6 +633,17 @@ def _stop_installs_on_exit() -> None:
             )
     except Exception:  # noqa: BLE001 - the exit must go on
         logger.exception("Could not stop the package installs on exit")
+
+
+def _restore_check(
+    app: App, work: Callable[[], _CheckResult], done: Callable[[_CheckResult], None],
+) -> None:
+    """Use the input worker in the desktop app. A headless host has no event loop."""
+    check = getattr(app, "_run_input_check", None)
+    if check is None:
+        done(work())
+    else:
+        check(work, done)
 
 
 def _failed_checkpoint(row: dict[str, Any]) -> tuple[str, str] | None:
@@ -1698,6 +1717,7 @@ class App(tk.Tk):
     """
 
     entry_file: str = _resolve_entry_file()
+    _accepted_crash_resume = False
 
     # --- forward declarations of attributes assigned after init -----------
     # Transcribe tab
@@ -6262,37 +6282,56 @@ class App(tk.Tk):
         """Offer the queue action, never start a transfer at launch."""
         if not isinstance(self.history, HistoryDB) or _inst_attr(self, "_history_owner", True) is False:
             return
-        try:
-            rows = self.history.model_waits()
-        except sqlite3.Error:
-            logger.exception("Could not read files waiting for a model")
-            return
-        from core import _checkpoint
-
+        history = self.history
         known = {t.history_id for t in self.queue}
-        for row in rows:
-            if row["id"] in known:
-                continue
-            task = TranscriptionTask(row["file_path"])
-            options = row.get("run_options")
-            if not isinstance(options, dict) or not options.get("queued_only"):
-                continue
-            apply_run_options(task, options)
-            dispatch = options.get("checkpoint_dispatch")
-            if isinstance(dispatch, dict) and dispatch.get("selected"):
-                task.resume_from_checkpoint = _checkpoint.resume_checkpoint_id(dispatch["selected"])
-                task.resume = bool(task.resume_from_checkpoint)
-            task.language = row["language"] or None
-            task.whisper_task = row["task"]
-            task.waiting_history_id = task.history_id = row["id"]
-            task.waiting_model = row["model"]
-            task.open_when_done = row["status"] == "sample_wait"
-            task.sample_model = task.waiting_model if task.open_when_done else ""
-            task.status = "paused"
-            self.queue.append(task)
-        if rows:
-            self.refresh()
-            self.nb.select(self.t2)
+
+        def read() -> list[TranscriptionTask]:
+            from app.services.folder_scan import source_key
+            from core import _checkpoint
+
+            try:
+                rows = history.model_waits()
+            except sqlite3.Error:
+                logger.exception("Could not read files waiting for a model")
+                return []
+            tasks = []
+            for row in rows:
+                task = TranscriptionTask(row["file_path"])
+                options = row.get("run_options")
+                if not isinstance(options, dict) or not options.get("queued_only"):
+                    continue
+                apply_run_options(task, options)
+                dispatch = options.get("checkpoint_dispatch")
+                if isinstance(dispatch, dict) and dispatch.get("selected"):
+                    task.resume_from_checkpoint = _checkpoint.resume_checkpoint_id(dispatch["selected"])
+                    task.resume = bool(task.resume_from_checkpoint)
+                task.language = row["language"] or None
+                task.whisper_task = row["task"]
+                task.waiting_history_id = task.history_id = row["id"]
+                task.waiting_model = row["model"]
+                task.open_when_done = row["status"] == "sample_wait"
+                task.sample_model = task.waiting_model if task.open_when_done else ""
+                task.status = "paused"
+                task.folder_source_key = source_key(task.file_path)
+                tasks.append(task)
+            return tasks
+
+        def show(tasks: list[TranscriptionTask]) -> None:
+            # A folder batch can finish while the startup check is on disk.
+            # Leave a conflicting saved wait in History for a future launch.
+            known.update(t.history_id for t in self.queue)
+            active = [t for t in self.queue if t.status in ("waiting", "running", "paused")]
+            indexed = {(t.folder_source_key, job_choices(t)) for t in active if t.folder_source_key}
+            names = {(t.file_path, job_choices(t)) for t in active}
+            pending = [t for t in tasks if t.history_id not in known
+                       and (t.folder_source_key, job_choices(t)) not in indexed
+                       and (t.file_path, job_choices(t)) not in names]
+            if pending:
+                self.queue.extend(pending)
+                self.refresh()
+                self.nb.select(self.t2)
+
+        _restore_check(self, read, show)
 
     def _continue_model_waits(self, tasks: list[TranscriptionTask] | None = None, *,
                               installed: bool = False, checked: bool = False) -> None:
@@ -11152,116 +11191,134 @@ class App(tk.Tk):
         if history is None or getattr(self, "_history_owner", True) is False:
             return
 
-        def still_solo() -> bool:
-            # Another window may start while the launch prompt is pending,
-            # while it is open or while the model is loading.
-            return getattr(self, "_history_owner", None) is not True or history.claim_instance_lock()
+        from core import _checkpoint
 
-        try:
-            rows = history.list_interrupted_transcriptions() or []
-        except Exception:  # noqa: BLE001
-            return
-        try:
-            failed = [
-                r for r in history.list_resumable_transcription_failures()
-                if not staged(r) and not clipped(r) and _failed_checkpoint(r) is not None
-            ]
-        except Exception:
-            failed = []
-            logger.debug("Could not look up failed jobs with checkpoints", exc_info=True)
-        interrupted = [
-            r for r in rows
-            if r.get("status") == "interrupted"
-            and r.get("file_path")
-            and not staged(r)
-            and os.path.isfile(r["file_path"])
-        ]
-        try:
-            from core import _checkpoint
-
-            eligible = []
-            for r in interrupted:
-                try:
-                    receipt = "" if clipped(r) else _interrupted_checkpoint(r)
-                except OSError:
-                    logger.warning("Cannot verify the interrupted run yet", exc_info=True)
-                    warn_missing_selection(r)
-                    continue
-                if r.get("has_matching_finished_run") and not (
-                    receipt or (receipt is None and _checkpoint.has_checkpoint(r["file_path"]))
-                ):
-                    continue
-                # A verified saved run wins over a later dispatch that never
-                # wrote. Leave the different, unserved attempt in History.
-                r["_verified_selection"] = receipt
-                eligible.append(r)
-            interrupted = sorted(eligible, key=lambda row: not row["_verified_selection"])
-        except Exception:
-            logger.debug("Could not check for remaining interrupted work", exc_info=True)
-        # The failed row identifies the saved generation. An older interrupted
-        # row for that file must not claim or quarantine the same checkpoint.
-        candidates = [r for r in failed if os.path.isfile(r["file_path"])] + sorted(interrupted, key=clipped)
-        downloads = []
-        try:
-            if isinstance(history, HistoryDB):
-                eligible = _inst_attr(self, "_launch_download_ids")
-                live = {t.history_id for t in self.download_queue}
-                downloads = [row for row in self.download_service.recovery_candidates()
-                             if row["id"] not in live and (eligible is None or row["id"] in eligible)]
-        except Exception:
-            logger.warning("Could not read interrupted downloads")
-        if not candidates and not downloads:
-            return
-        by_source: dict[tuple[str, tuple[float, float], str], dict[str, Any]] = {}
+        unique: list[dict[str, Any]] = []
         interrupted_ids: dict[int, list[int]] = {}
-        for r in candidates:
-            key = recovery_key(r)
-            # Whole-file progress takes priority. Leave distinct settings and
-            # unoffered ranges pending, including when the offer is declined.
-            if any(key[1]) and (key[0], (0.0, 0.0), "") in by_source:
-                continue
-            # A translation that waited beside the transcription (or the reverse) is its own job.
-            other = by_source.get(key)
-            if other and kind(other) != kind(r) and (waiting_order(r) or waiting_order(other)):
-                key = key[0], key[1], kind(r)
-            choice = by_source.setdefault(key, r)
-            if r["status"] == "interrupted" and choice["status"] == "interrupted" and all(
-                r.get(key) == choice.get(key) for key in ("task", "language", "model", "run_options")
-            ):
-                interrupted_ids.setdefault(choice["id"], []).append(r["id"])
-        unique = sorted(by_source.values(), key=waiting_order)
-        n = len(unique)
-        # An intervening run may replace the checkpoint while the prompt is
-        # open, even when this is again the only window by the time it closes.
-        try:
-            from core import _checkpoint
-        except ImportError:
-            logger.warning("Cannot identify recovery files", exc_info=True)
-            return
-        offered_tokens = {
-            r["id"]: _checkpoint.checkpoint_offer_token(r["file_path"])
-            for r in unique if r["status"] == "interrupted" and not clipped(r)
-        }
-        if not still_solo():
-            return
-        prompt = _resume_prompt_text(unique) if unique else ""
-        if downloads:
-            prompt = (prompt + "\n\n" if prompt else "") + ngettext(
-                "Restore {n} unfinished download?", "Restore {n} unfinished downloads?", len(downloads),
-            ) + "\n" + _("Waiting downloads will start. Paused downloads will stay paused.")
-            accepted = messagebox.askyesno(_("Resume unfinished work?"), prompt, parent=self)
-        else:
-            accepted = messagebox.askyesno(_("Resume interrupted transcriptions?"), prompt, parent=self)
-        if not still_solo():
-            return
-        if downloads:
+        offered_tokens: dict[int, str | None] = {}
+        warnings: list[dict[str, Any]] = []
+
+        def still_solo() -> bool:
+            # Another window may start before, during or after the prompt.
+            return _inst_attr(self, "_history_owner") is not True or history.claim_instance_lock()
+
+        def discover() -> bool:
             try:
-                self.download_service.restore_queue(downloads, accepted)
+                rows = history.list_interrupted_transcriptions() or []
+            except Exception:  # noqa: BLE001
+                return False
+            try:
+                failed = [
+                    r for r in history.list_resumable_transcription_failures()
+                    if not staged(r) and not clipped(r) and _failed_checkpoint(r) is not None
+                ]
             except Exception:
-                logger.warning("Could not restore downloads")
-            if not unique:
+                failed = []
+                logger.debug("Could not look up failed jobs with checkpoints", exc_info=True)
+            interrupted = [
+                r for r in rows
+                if r.get("status") == "interrupted"
+                and r.get("file_path")
+                and not staged(r)
+                and os.path.isfile(r["file_path"])
+            ]
+            try:
+                eligible = []
+                for r in interrupted:
+                    try:
+                        receipt = "" if clipped(r) else _interrupted_checkpoint(r)
+                    except OSError:
+                        logger.warning("Cannot verify the interrupted run yet", exc_info=True)
+                        warnings.append(r)
+                        continue
+                    if r.get("has_matching_finished_run") and not (
+                        receipt or (receipt is None and _checkpoint.has_checkpoint(r["file_path"]))
+                    ):
+                        continue
+                    # A verified saved run wins over a later dispatch that never
+                    # wrote. Leave the different, unserved attempt in History.
+                    r["_verified_selection"] = receipt
+                    eligible.append(r)
+                interrupted = sorted(eligible, key=lambda row: not row["_verified_selection"])
+            except Exception:
+                logger.debug("Could not check for remaining interrupted work", exc_info=True)
+            # The failed row identifies the saved generation. An older interrupted
+            # row for that file must not claim or quarantine the same checkpoint.
+            candidates = [r for r in failed if os.path.isfile(r["file_path"])] + sorted(interrupted, key=clipped)
+            by_source: dict[tuple[str, tuple[float, float], str], dict[str, Any]] = {}
+            for r in candidates:
+                key = recovery_key(r)
+                # Whole-file progress takes priority. Leave distinct settings and
+                # unoffered ranges pending, including when the offer is declined.
+                if any(key[1]) and (key[0], (0.0, 0.0), "") in by_source:
+                    continue
+                # A translation that waited beside the transcription (or the reverse) is its own job.
+                other = by_source.get(key)
+                if other and kind(other) != kind(r) and (waiting_order(r) or waiting_order(other)):
+                    key = key[0], key[1], kind(r)
+                choice = by_source.setdefault(key, r)
+                if r["status"] == "interrupted" and choice["status"] == "interrupted" and all(
+                    r.get(key) == choice.get(key) for key in ("task", "language", "model", "run_options")
+                ):
+                    interrupted_ids.setdefault(choice["id"], []).append(r["id"])
+            unique.extend(sorted(by_source.values(), key=waiting_order))
+            # An intervening run may replace the checkpoint while the prompt is
+            # open, even when this is again the only window by the time it closes.
+            offered_tokens.update({
+                r["id"]: _checkpoint.checkpoint_offer_token(r["file_path"])
+                for r in unique if r["status"] == "interrupted" and not clipped(r)
+            })
+            return still_solo()
+
+        def offer(solo: bool) -> None:
+            for row in warnings:
+                warn_missing_selection(row)
+            warnings.clear()
+            if not solo or _inst_attr(self, "_accepted_crash_resume", False):
                 return
-        if not accepted:
+            downloads = []
+            try:
+                eligible = _inst_attr(self, "_launch_download_ids")
+                if isinstance(history, HistoryDB) and (eligible is None or eligible):
+                    live = {t.history_id for t in self.download_queue}
+                    downloads = [row for row in self.download_service.recovery_candidates()
+                                 if row["id"] not in live and (eligible is None or row["id"] in eligible)]
+            except Exception:
+                logger.warning("Could not read interrupted downloads")
+            if not unique and not downloads:
+                return
+            prompt = _resume_prompt_text(unique) if unique else ""
+            if downloads:
+                prompt = (prompt + "\n\n" if prompt else "") + ngettext(
+                    "Restore {n} unfinished download?", "Restore {n} unfinished downloads?", len(downloads),
+                ) + "\n" + _("Waiting downloads will start. Paused downloads will stay paused.")
+                accepted = messagebox.askyesno(_("Resume unfinished work?"), prompt, parent=self)
+            else:
+                accepted = messagebox.askyesno(_("Resume interrupted transcriptions?"), prompt, parent=self)
+            _restore_check(self, still_solo, lambda alone: answer(alone, downloads, accepted))
+
+        def answer(solo: bool, downloads: list[dict[str, Any]], accepted: bool) -> None:
+            if not solo:
+                return
+            if downloads:
+                try:
+                    self.download_service.restore_queue(downloads, accepted)
+                except Exception:
+                    logger.warning("Could not restore downloads")
+                if not unique:
+                    return
+            if not accepted:
+                _restore_check(self, dismiss, show_copies)
+                return
+            # Leave History eligible until worker dispatch.
+            self._accepted_crash_resume = True
+            self._when_worker_ready(
+                prepare, on_timeout=_timeout,
+                loading_label=f"resuming {len(unique)} interrupted transcription(s) when ready.",
+            )
+
+        def dismiss() -> list[str]:
+            copies: list[str] = []
             # User declined — clear the interrupted flag on the rows we
             # offered so this prompt doesn't reappear on every launch.
             try:
@@ -11270,7 +11327,7 @@ class App(tk.Tk):
                 )
             except Exception:  # noqa: BLE001
                 logger.debug("Failed to dismiss interrupted rows", exc_info=True)
-            if failed:
+            if any(r["status"] == "error" for r in unique):
                 try:
                     offered = {r["id"] for r in unique if r["status"] == "error"}
                     history.dismiss_failed_resume_offers(offered)
@@ -11280,11 +11337,6 @@ class App(tk.Tk):
             # each partial checkpoint aside in the data folder (with a readable
             # .txt copy) instead of deleting it. The kept files are not swept
             # by the age-based startup sweep; the user removes them by hand.
-            try:
-                from core import _checkpoint
-            except Exception:  # noqa: BLE001
-                logger.debug("Checkpoint module unavailable", exc_info=True)
-                return
             for r in unique:
                 if r["status"] == "error" or clipped(r):
                     continue
@@ -11301,61 +11353,30 @@ class App(tk.Tk):
                         r["file_path"], "resume declined by the user", expected_offer=offered_token,
                     )
                     if kept is not None:
-                        self.log(for_person(_("Recovery copy: {path}", path=str(kept)),
-                                            detail=f"Resume declined: partial transcript kept at {kept}"))
+                        copies.append(str(kept))
                 except Exception:  # noqa: BLE001
                     # Includes a checkpoint held by another process (a copy was
                     # kept); never delete in that case.
                     logger.warning("Could not set the declined checkpoint aside", exc_info=True)
-            return
-        # Only older interrupted rows need the legacy path lookup.
-        # See _task_has_checkpoint: go straight to the lightweight
-        # core._checkpoint module rather than core.transcriber, which
-        # would force the heavy faster_whisper/ctranslate2 backend
-        # import onto the Tk main thread for a plain file-existence check.
-        try:
-            from core import _checkpoint
-            has_resumable_checkpoint = _checkpoint.has_checkpoint
-        except Exception:  # noqa: BLE001
-            has_resumable_checkpoint = lambda _p: False  # type: ignore[assignment]
-        # Lazy model load without freezing the UI. This fires from a
-        # startup after(), i.e. on the Tk main thread, so we spawn and
-        # await the worker via after()-polling instead of a synchronous
-        # wait (which froze the app while the model loaded). On timeout
-        # the rows stay flagged interrupted for a later attempt.
-        def _do_resume() -> None:
-            if not still_solo():
-                self._accepted_crash_resume = False
-                return
+            return copies
 
-            # Take the snapshot at readiness, after any manual additions
-            # during model loading. Keep names for missing or ID-less files.
-            active_ids: set[tuple[tuple[int, int], tuple[tuple[float, float], str]]] = set()
-            active_names: set[tuple[str, tuple[tuple[float, float], str]]] = set()
-            unknown_names: set[tuple[str, tuple[tuple[float, float], str]]] = set()
+        def show_copies(copies: list[str]) -> None:
+            for kept in copies:
+                self.log(for_person(_("Recovery copy: {path}", path=kept),
+                                    detail=f"Resume declined: partial transcript kept at {kept}"))
 
-            def remember(name: str, identity: tuple[int, int] | None,
-                         span: tuple[tuple[float, float], str]) -> None:
-                active_names.add((name, span))
-                if identity is None:
-                    unknown_names.add((name, span))
-                else:
-                    active_ids.add((identity, span))
+        def prepare() -> None:
+            # Only the UI reads the live queues. The worker verifies immutable paths.
+            paths = {t.file_path for t in self.queue if t.status not in ("finished", "cancelled", "error")}
+            downloads = {row.history_id: row.saved_path for row in _inst_attr(self, "download_queue", []) or []
+                         if getattr(row, "saved_path", None)}
+            _restore_check(self, lambda: verify(paths, downloads), publish)
 
-            for existing in self.queue:
-                if existing.status not in ("finished", "cancelled", "error"):
-                    remember(_resume_source_name(existing.file_path), _resume_source_id(existing.file_path),
-                             (_task_bounds(existing), _task_kind(existing)))
-
-            enqueued = 0
-            resumed = 0
+        def verify(paths: set[str], downloads: dict[int, str]) -> _CheckedResume | None:
+            paths.update(r["file_path"] for r in unique)
+            sources = {path: (_resume_source_name(path), _resume_source_id(path)) for path in paths}
+            checked: list[tuple[TranscriptionTask, str]] = []
             for r in unique:
-                name = _resume_source_name(r["file_path"])
-                identity = _resume_source_id(r["file_path"])
-                span = bounds(r), kind(r)
-                if ((name, span) in active_names if identity is None else
-                        (identity, span) in active_ids or (name, span) in unknown_names):
-                    continue
                 # A failed job was offered specifically because it had
                 # saved work. The checkpoint may have gone while we waited
                 # for model readiness.
@@ -11373,7 +11394,7 @@ class App(tk.Tk):
                         if not clipped(r) and (
                             offered_token is None or _checkpoint.checkpoint_offer_token(r["file_path"]) != offered_token
                         ):
-                            warn_missing_selection(r)
+                            warnings.append(r)
                             continue
                         # Also restores settings for separate runs, even
                         # when a clip must start without a checkpoint.
@@ -11381,13 +11402,13 @@ class App(tk.Tk):
                         if clipped(r):
                             receipt = ""
                         selected = receipt or ""
-                        has_checkpoint = (has_resumable_checkpoint(r["file_path"])
+                        has_checkpoint = (_checkpoint.has_checkpoint(r["file_path"])
                                           if receipt is None else bool(receipt))
                         if receipt is None and has_checkpoint and offered_token:
                             task.resume_offer_token = offered_token
                 except Exception:
                     logger.warning("Could not verify saved progress for restart", exc_info=True)
-                    warn_missing_selection(r)
+                    warnings.append(r)
                     continue
                 lang = r.get("language") or ""
                 if lang and hasattr(task, "language"):
@@ -11405,9 +11426,58 @@ class App(tk.Tk):
                 ids = interrupted_ids.get(r["id"], [])
                 if has_checkpoint:
                     task.resume = True
-                    resumed += 1
                 else:
                     _restore_pending_retry(task, r.get("run_options"))
+                # Keep even a fresh clip's range until dispatch commits the
+                # replacement. A waiting row is promoted in place instead.
+                if waiting_order(r):
+                    task.waiting_history_id = task.history_id = r["id"]
+                else:
+                    task.resume_interrupted_ids = tuple(ids)
+                task.folder_source_key = sources[task.file_path][1] or os.path.normcase(os.path.abspath(task.file_path))
+                path = downloads.get(task.download_id, "")
+                checked.append((task, path if path and _same_file(path, task.file_path) else ""))
+            return (sources, checked) if still_solo() else None
+
+        def publish(result: _CheckedResume | None) -> None:
+            if result is None:
+                self._accepted_crash_resume = False
+                return
+            sources, checked = result
+            active = [t for t in self.queue if t.status not in ("finished", "cancelled", "error")]
+            if any(t.file_path not in sources for t in active):
+                # Another batch arrived during verification. Include its aliases.
+                warnings.clear()
+                prepare()
+                return
+            for row in warnings:
+                warn_missing_selection(row)
+            active_ids: set[tuple[tuple[int, int], tuple[tuple[float, float], str]]] = set()
+            active_names: set[tuple[str, tuple[tuple[float, float], str]]] = set()
+            unknown_names: set[tuple[str, tuple[tuple[float, float], str]]] = set()
+
+            def remember(name: str, identity: tuple[int, int] | None,
+                         span: tuple[tuple[float, float], str]) -> None:
+                active_names.add((name, span))
+                if identity is None:
+                    unknown_names.add((name, span))
+                else:
+                    active_ids.add((identity, span))
+
+            for existing in active:
+                name, identity = sources[existing.file_path]
+                remember(name, identity, (_task_bounds(existing), _task_kind(existing)))
+
+            enqueued = resumed = 0
+            for task, download in checked:
+                name, identity = sources[task.file_path]
+                span = _task_bounds(task), _task_kind(task)
+                if ((name, span) in active_names if identity is None else
+                        (identity, span) in active_ids or (name, span) in unknown_names):
+                    continue
+                if task.resume:
+                    resumed += 1
+                else:
                     if task.languages and _model_selection(self)[0] != "faster_whisper":
                         self.log(for_person(
                             about_file(task.file_path, _("Mixed-language audio works with the faster-whisper engine only.")),
@@ -11423,13 +11493,7 @@ class App(tk.Tk):
                             path=task.file_path,
                             detail="An interrupted job needs an explicit restart to use a cloud engine."))
                         continue
-                # Keep even a fresh clip's range until dispatch commits the
-                # replacement. A waiting row is promoted in place instead.
-                if waiting_order(r):
-                    task.waiting_history_id = task.history_id = r["id"]
-                else:
-                    task.resume_interrupted_ids = tuple(ids)
-                _queue_approved(self, task)
+                _queue_approved(self, task, checked_download=download)
                 remember(name, identity, span)
                 enqueued += 1
             if enqueued and _inst_attr(self, "queue_estimate_var") is not None:
@@ -11443,16 +11507,9 @@ class App(tk.Tk):
         def _timeout() -> None:
             self._accepted_crash_resume = False
             self.log(_model_did_not_load(
-                self, "", f"Crash-resume skipped: the model did not load ({n} task(s) not re-enqueued)"))
+                self, "", f"Crash-resume skipped: the model did not load ({len(unique)} task(s) not re-enqueued)"))
 
-        # These rows remain eligible in History while the model loads and
-        # while tasks queue. Only prompt once for them in this window.
-        self._accepted_crash_resume = True
-        self._when_worker_ready(
-            _do_resume,
-            on_timeout=_timeout,
-            loading_label=f"resuming {n} interrupted transcription(s) when ready.",
-        )
+        _restore_check(self, discover, offer)
 
     _CLIPBOARD_VK = {86: "paste", 67: "copy", 88: "cut", 65: "selectall"}
 
