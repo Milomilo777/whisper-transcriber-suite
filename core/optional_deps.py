@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import contextlib
 import importlib
+import importlib.machinery
 import importlib.metadata
 import importlib.util
 import json
@@ -754,13 +755,24 @@ def packages_for(feature: str) -> list[str]:
 
 
 def is_available(feature: str) -> bool:
-    """True iff the feature's top-level import resolves (bundled OR
-    previously installed on-demand). Never raises."""
+    """Check the import or the native cuBLAS wheel without loading it."""
     activate()
     module = FEATURES.get(feature, ("", []))[0]
     if not module:
         return False
     try:
+        if feature == "cuda_runtime":
+            # The native loader looks here even if another wheel already
+            # owns the imported nvidia package. Loading the DLL is its job.
+            if not distribution.is_store_build():
+                library = "bin/cublas64_12.dll" if sys.platform == "win32" else "lib/libcublas.so.12"
+                if (Path(extras_dir()) / "nvidia" / "cublas" / library).is_file():
+                    return True
+            # find_spec("nvidia.cublas") imports nvidia, pinning a partial
+            # namespace before pip can install a regular package there.
+            parent = importlib.util.find_spec("nvidia")
+            paths = parent.submodule_search_locations if parent else None
+            return bool(paths and importlib.machinery.PathFinder.find_spec("cublas", paths))
         return importlib.util.find_spec(module) is not None
     except Exception:  # noqa: BLE001 — find_spec can raise on broken installs
         return False
