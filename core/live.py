@@ -1030,7 +1030,7 @@ class LiveSession:
                     result.set_exception(error)
 
             threading.Thread(target=deliver, name="live-keep-exit", daemon=True).start()
-            return result.result(timeout=30.)
+            return result.result()  # a slow disk or network folder may take longer than any fixed limit
         return self._deliver_files(folder, wait=wait)
 
     def _deliver_files(self, folder: str, *, wait: bool) -> list[str]:

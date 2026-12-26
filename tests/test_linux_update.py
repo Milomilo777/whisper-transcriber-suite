@@ -216,6 +216,19 @@ def test_refresh_does_not_truncate_linked_or_unreplaceable_files(run_update, tmp
     assert set(p for p in (tmp_path / "home").rglob("*") if p.is_file()) == set(paths)
 
 
+@pytest.mark.skipif(os.name == "nt" or os.geteuid() == 0, reason="needs folder permissions that bind this user")
+def test_a_read_only_folder_does_not_fail_the_update(run_update, tmp_path):
+    _, entry, gui, cli = _old_install(tmp_path, True, True)
+    before = entry.read_bytes()
+    entry.parent.chmod(0o555)
+    try:
+        result, _events = run_update()
+    finally:
+        entry.parent.chmod(0o755)
+    assert result.returncode == 0 and "cannot write to" in result.stderr
+    assert entry.read_bytes() == before and b"REPO_ROOT=" in gui.read_bytes()
+
+
 def test_refresh_preserves_an_edit_during_staging(run_update, tmp_path):
     _, entry, gui, cli = _old_install(tmp_path, True, True)
     before = {path: path.read_bytes() for path in (entry, gui, cli)}

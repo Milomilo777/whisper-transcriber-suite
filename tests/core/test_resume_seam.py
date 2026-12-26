@@ -323,6 +323,13 @@ def test_untimed_ending_distinguishes_pauses_from_expanded_units(saved, heard, e
     ("It costs 30%.", "It costs 30 percent NO!", "NO!"),
     ("It costs $5.", "It costs five dollars NO!", "NO!"),
     ("It costs $5.", "It costs 5 dollars NO!", "NO!"),
+    ("It costs $5.", "It cost $5 NO!", "NO!"),
+    ("It cost 30%.", "It costs 30% NO!", "NO!"),
+    ("We had COVID-19.", "We had covid nineteen not flu.", "not flu."),
+    ("He picked (room 5).", "He picks room 5 NO!", "NO!"),
+    ("他今年25。", "她今年25不。", "不。"),
+    ("سنش «۲۵».", "سن او ۲۵ نه!", "نه!"),
+    ("عمرش ۲۵؟", "عمر او ۲۵ نه!", "نه!"),
 ])
 def test_an_untimed_ending_survives_a_slightly_different_reading(saved, heard, kept):
     """A word said twice is better than a word lost."""

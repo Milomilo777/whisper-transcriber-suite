@@ -44,11 +44,15 @@ def test_file_commands_survive_both_menu_refreshes(create, monkeypatch, supporte
     for method in ("_open_json_folder", "_open_in_subtitle_edit", "_remove_fillers", "_save_shareable_page"):
         monkeypatch.setattr(tv.TranscriptViewer, method, lambda self, m=method: calls.append(m))
     v = create()
+    v.minsize(960, 640)  # narrower than at launch, where these commands have buttons of their own
+    v.geometry("960x640")
+    v.update()
     buttons = {str(b["text"]): b for b in widgets(v) if isinstance(b, (ttk.Button, ttk.Menubutton))}
     share = buttons[tv.translate(tv.share_page.BUTTON_TEXT)]
     row = buttons["Save"].master.pack_slaves()
     assert row[row.index(buttons["Save"]) + 1] == share
-    assert "Remove fillers" not in buttons and tv.reveal_label("Open folder") not in buttons
+    for name in ("Remove fillers", tv.reveal_label("Open folder")):
+        assert name not in buttons or not buttons[name].winfo_ismapped()
     share.invoke()
     menu = v.nametowidget(buttons["Export"]["menu"])
     for _ in range(2):
@@ -284,7 +288,7 @@ def test_common_buttons_follow_available_width(create, monkeypatch, rtl):
     v.minsize(960, 640)
     labels = ["Remove fillers", tv.reveal_label("Open folder"), tv.readable_symbols(v, "⏮ Restart"),
               "Open in system player"]
-    for width, wide in ((1220, True), (960, False), (1330, True)):
+    for width, wide in ((1180, True), (960, False), (1330, True)):
         v.geometry(f"{width}x680")
         v.update()
         shown = {str(b["text"]): b for b in widgets(v) if isinstance(b, (ttk.Button, ttk.Menubutton))

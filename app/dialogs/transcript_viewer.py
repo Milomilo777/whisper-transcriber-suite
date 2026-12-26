@@ -1663,7 +1663,7 @@ class TranscriptViewer(tk.Toplevel):
         def fit(event: tk.Event) -> None:
             if event.widget is not row and event.widget is not self:
                 return
-            wide = self.winfo_width() >= 1200
+            wide = self.winfo_width() >= 1180
             if wide and not buttons:
                 buttons.extend(ttk.Button(row, text=label, command=run, width=-1) for label, run in actions)
             if not buttons:
