@@ -26,6 +26,26 @@ def test_no_rate_no_guess_and_no_time_for_unknown_length():
     assert estimate([current, job("paused", status="paused")], rates, 1) is None
 
 
+def test_selection_stops_estimating_once_too_many_models_are_unknown(monkeypatch):
+    from app.domain import queue_estimate
+
+    unknown = [job(str(i), model="") for i in range(1000)]
+    rates = {("tiny", False): [2]}
+    known = [job(f"ready-{i}") for i in range(4)]
+    assert estimate(unknown[:3] + known, rates, 2) == (4, 120)
+
+    calls = []
+    key = queue_estimate._key
+
+    def counted(task, speakers):
+        calls.append(task)
+        return key(task, speakers)
+
+    monkeypatch.setattr(queue_estimate, "_key", counted)
+    assert estimate(unknown, rates, 2) is None
+    assert len(calls) <= 4
+
+
 def test_completed_speed_uses_whole_job_and_matching_settings():
     done = job("finished", status="finished")
     done.speed_audio_s, done.start_time, done.end_time = 120, 10, 250

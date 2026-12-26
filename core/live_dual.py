@@ -154,7 +154,8 @@ class _Track:
             # Once samples have caught up to within one device tick,
             # a later stall must not move the entire buffered prefix.
             lag = self._delayed[-1][2] - self.end - self._delayed_duration
-            if lag > .01 and len(self._delayed) < 64 and (catching_up or observing):
+            # A full 48 kHz native ring can return over 90 short reads.
+            if lag > .01 and len(self._delayed) < 128 and (catching_up or observing):
                 self._delayed.append((pcm, rate, now))
                 self._delayed_duration += duration
                 return

@@ -394,7 +394,8 @@ def test_staggered_backlog_or_real_pause(tmp_path, mode, second_delay):
 
 @pytest.mark.parametrize("mode", ["mic", "loopback"])
 @pytest.mark.parametrize("gap", [0., .31])
-def test_new_stall_after_catchup_cannot_redate_older_packets(tmp_path, mode, gap):
+@pytest.mark.parametrize("tail", [15, 85])
+def test_new_stall_after_catchup_cannot_redate_older_packets(tmp_path, mode, gap, tail):
     from core.live import SegmenterConfig
     from core.live_dual import _Track
 
@@ -405,19 +406,20 @@ def test_new_stall_after_catchup_cannot_redate_older_packets(tmp_path, mode, gap
     with track.index:
         for i in range(50):
             track.feed(packet, 16000, (i + 1) * .02)
-        # Five caught-up bursts, then a stall spanning the 64-packet cap.
+        # Five caught-up bursts, then a stall of 300 ms or 1.7 s.
         for burst in range(1, 6):
             for _ in range(12):
                 track.feed(packet, 16000, 1. + burst * .24)
-        for _ in range(15):
-            track.feed(packet, 16000, 2.5 + gap)
+        end = 2.2 + tail * .02 + gap
+        for _ in range(tail):
+            track.feed(packet, 16000, end)
         track.flush()
         track.index.seek(0)
         spans = list(_RECORD.iter_unpack(track.index.read()))
-    assert sum(n for _, _, n, _, _ in spans) == 40000
+    assert sum(n for _, _, n, _, _ in spans) == 35200 + tail * 320
     for start, first, *_ in spans:
         assert start == pytest.approx(first / 16000 + (gap if first >= 35200 else 0.), abs=.005)
-    assert track.end == pytest.approx(2.5 + gap, abs=.005)
+    assert track.end == pytest.approx(end, abs=.005)
 
 
 def test_slew_never_sums_one_source_twice(tmp_path, monkeypatch):
