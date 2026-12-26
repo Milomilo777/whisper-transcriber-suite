@@ -7,6 +7,7 @@
     "status": "machine"
   },
   "messages": {
+    "whisper.cpp cannot run on this processor. Use Faster-Whisper.": "whisper.cpp bu işlemcide çalışmaz. Faster-Whisper kullanın.",
     "Finding the language": "Dil algılanıyor",
     "Listening for the first words": "İlk sözcükler dinleniyor",
     "{name}: No progress for {minutes} min. You can cancel this file.": "{name}: {minutes} dakikadır ilerleme yok. Bu dosyanın işlenmesini iptal edebilirsiniz.",

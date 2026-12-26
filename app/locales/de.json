@@ -7,6 +7,7 @@
     "status": "machine"
   },
   "messages": {
+    "whisper.cpp cannot run on this processor. Use Faster-Whisper.": "whisper.cpp läuft auf diesem Prozessor nicht. Verwenden Sie Faster-Whisper.",
     "Finding the language": "Sprache wird erkannt",
     "Listening for the first words": "Warte auf die ersten Wörter",
     "{name}: No progress for {minutes} min. You can cancel this file.": "{name}: Seit {minutes} Min. kein Fortschritt. Sie können die Verarbeitung dieser Datei abbrechen.",

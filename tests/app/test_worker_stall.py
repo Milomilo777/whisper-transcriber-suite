@@ -257,3 +257,10 @@ def test_first_words(rig, monkeypatch):
     assert "Listening" not in running_job_line("", [task])[1] + queue_status_cell(task)
     task.draft_cues, task.progress = [], 25
     assert "25%" in running_job_line("", [task])[1] and "25%" in queue_status_cell(task)
+
+
+def test_cpp_running_exit(rig):
+    _, worker, task, tick = rig
+    worker["spawn_backend"] = "whisper_cpp"
+    tick(5, "worker_exit", return_code=-4)
+    assert "Faster-Whisper" in task.error_reason

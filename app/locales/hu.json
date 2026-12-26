@@ -7,6 +7,7 @@
     "status": "machine"
   },
   "messages": {
+    "whisper.cpp cannot run on this processor. Use Faster-Whisper.": "A whisper.cpp nem fut ezen a processzoron. Használja a Faster-Whispert.",
     "Finding the language": "Nyelv felismerése",
     "Listening for the first words": "Az első szavak figyelése",
     "{name}: No progress for {minutes} min. You can cancel this file.": "{name}: {minutes} perce nincs előrelépés. Megszakíthatja a fájl feldolgozását.",

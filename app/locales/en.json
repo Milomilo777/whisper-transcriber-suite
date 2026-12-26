@@ -2078,6 +2078,7 @@
   "voice design\u0004Any": "Any",
   "voice style\u0004Whisper": "Whisper",
   "web access status\u0004Off": "Off",
+  "whisper.cpp cannot run on this processor. Use Faster-Whisper.": "whisper.cpp cannot run on this processor. Use Faster-Whisper.",
   "whisper.cpp via pywhispercpp — optional, quantised, kinder to weak CPUs": "whisper.cpp via pywhispercpp — optional, quantised, kinder to weak CPUs",
   "your NVIDIA GPU": "your NVIDIA GPU",
   "{audio} audio and {video} video formats loaded": "{audio} audio and {video} video formats loaded",

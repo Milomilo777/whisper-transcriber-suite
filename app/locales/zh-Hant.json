@@ -7,6 +7,7 @@
     "status": "machine"
   },
   "messages": {
+    "whisper.cpp cannot run on this processor. Use Faster-Whisper.": "此處理器無法執行 whisper.cpp。請使用 Faster-Whisper。",
     "Finding the language": "正在辨識語言",
     "Listening for the first words": "正在聆聽開頭的語句",
     "{name}: No progress for {minutes} min. You can cancel this file.": "{name}: 已有 {minutes} 分鐘沒有進展。您可以取消處理此檔案。",

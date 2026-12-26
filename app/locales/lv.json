@@ -7,6 +7,7 @@
     "status": "machine"
   },
   "messages": {
+    "whisper.cpp cannot run on this processor. Use Faster-Whisper.": "Šajā procesorā whisper.cpp nedarbojas. Izmantojiet Faster-Whisper.",
     "Finding the language": "Nosaka valodu",
     "Listening for the first words": "Gaida pirmos vārdus",
     "{name}: No progress for {minutes} min. You can cancel this file.": "{name}: Jau {minutes} min nav progresa. Varat atcelt šī faila apstrādi.",

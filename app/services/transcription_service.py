@@ -401,6 +401,12 @@ def _end_unstarted(app: Any, task: Any) -> None:
         app._release_waiting_download(task)
 
 
+def _worker_failure_reason(task: Any, code: object, fallback: str) -> str:
+    if task.failed_backend == "whisper_cpp" and code in (-4, 132, 0xC000001D, -1073741795):
+        return _("whisper.cpp cannot run on this processor. Use Faster-Whisper.")
+    return OUT_OF_MEMORY_NOTE if is_memory_failure(task) else fallback
+
+
 def mark_load_failed(task: Any, failure: dict[str, Any]) -> None:
     """End ``task`` as failed: the worker of :attr:`TranscriptionService.load_failure` died while
     it loaded the model."""
@@ -412,9 +418,9 @@ def mark_load_failed(task: Any, failure: dict[str, Any]) -> None:
     died = event.get("event") == "worker_exit"
     _remember_failure_clue(task, worker, event=event, exit_code=event.get("return_code", 0),
                            site="parent.worker_exit" if died else "worker.model")
-    task.error_reason = _("The transcription engine or model could not start; try the file again.")
-    if is_memory_failure(task):
-        task.error_reason = OUT_OF_MEMORY_NOTE
+    task.error_reason = _worker_failure_reason(
+        task, event.get("return_code"), _("The transcription engine or model could not start; try the file again.")
+    )
     keep_unused_resume(task)
 
 
@@ -3222,12 +3228,11 @@ class TranscriptionService:
                                     worker["task"].failed_backend = str(worker.get("spawn_backend") or "")
                                     _remember_failure_clue(worker["task"], worker,
                                                            event=event, site="parent.worker_exit", exit_code=code)
-                                    worker["task"].error_reason = _(
-                                        "The transcription stopped unexpectedly (exit code {code}); "
-                                        "try the file again.", code=code,
+                                    worker["task"].error_reason = _worker_failure_reason(
+                                        worker["task"], code,
+                                        _("The transcription stopped unexpectedly (exit code {code}); "
+                                          "try the file again.", code=code),
                                     )
-                                    if is_memory_failure(worker["task"]):
-                                        worker["task"].error_reason = OUT_OF_MEMORY_NOTE
                                     worker["task"].recovery_note = f"Transcription worker exited with code {code}"
                                     if lost._found_outputs:
                                         found = _("Found files that may belong to this run. Check them before retrying. {paths}",

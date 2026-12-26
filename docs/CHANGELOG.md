@@ -36,6 +36,8 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 
 ### Fixed
 
+- If whisper.cpp stops on an unsupported processor, the app suggests Faster-Whisper.
+
 - Before the first words appear, Transcribe and Queue show what the engine is doing and the elapsed time.
 
 - The Transcribe tab only offers language models whose software is available or can be installed.

@@ -7,6 +7,7 @@
     "status": "machine"
   },
   "messages": {
+    "whisper.cpp cannot run on this processor. Use Faster-Whisper.": "לא ניתן להפעיל את whisper.cpp במעבד הזה. יש להשתמש ב־Faster-Whisper.",
     "Finding the language": "זיהוי השפה",
     "Listening for the first words": "האזנה למילים הראשונות",
     "{name}: No progress for {minutes} min. You can cancel this file.": "{name}: אין התקדמות כבר {minutes} דקות. אפשר לבטל את עיבוד הקובץ הזה.",
