@@ -2802,6 +2802,7 @@ class App(tk.Tk):
 
     def _save_shareable_page_for(
         self, file_path: str, json_path: str, language: str | None = None,
+        *, task: Any = None,
     ) -> None:
         """Last Result card: save the task's transcript JSON as a shareable web page,
         linking the task's own source media."""
@@ -2814,13 +2815,19 @@ class App(tk.Tk):
                 parent=self,
             )
             return
+        media: str | None = file_path
+        if any(s.get("audio_repaired") is True for s in segments):
+            media = task_repair_path(task)
+            if not media and any(s.get("audio_track") is not None for s in segments):
+                media = file_path
         share_page.save_shareable_page(
             self,
             segments=segments,
-            media_path=file_path,
+            media_path=media,
             json_path=json_path,
             chapters=share_page.load_chapters(json_path),
             language=language,
+            **({"original_media": file_path} if media != file_path else {}),
         )
 
     @staticmethod
@@ -9483,7 +9490,7 @@ class App(tk.Tk):
             ttk.Button(
                 button_row, text=translate(share_page.BUTTON_TEXT),
                 command=lambda jp=json_output: self._save_shareable_page_for(
-                    task.file_path, jp, task_transcript_language(task)
+                    task.file_path, jp, task_transcript_language(task), task=task
                 ),
             ).pack(side="left", padx=(8, 0))
         from core.media_types import VIDEO_EXTENSIONS

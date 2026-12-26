@@ -297,6 +297,7 @@ def save_shareable_page(
     json_path: str,
     chapters: list[dict[str, Any]] | None = None,
     language: str | None = None,
+    original_media: str | None = None,
 ) -> str | None:
     """Ask, pick the file name, write the page; the saved path or None."""
     media = media_path if media_path and os.path.isfile(media_path) else None
@@ -324,7 +325,7 @@ def save_shareable_page(
     create_only = not os.path.lexists(path)
     # "All files" lets any name through: never replace the transcript or the media.
     # Ask the filesystem (os.path.normcase folds no case on macOS, whose volumes do).
-    if any(same_file(path, p, protect_existing=True) for p in (json_path, media) if p):
+    if any(same_file(path, p, protect_existing=True) for p in (json_path, media, original_media) if p):
         messagebox.showerror(translate(BUTTON_TEXT), _("Choose another file name: this one is the "
                                                      "transcript or media file itself."),
                              parent=master)  # type: ignore[arg-type]
@@ -337,7 +338,8 @@ def save_shareable_page(
     def save(**options: Any) -> str:
         return html_transcript.write_page(
             segments, media or "", out_path=path, chapters=chapters, language=language,
-            footer=footer, title=stem, create_only=create_only or embed, **options,
+            footer=footer, title=os.path.splitext(os.path.basename(path))[0] if embed else stem,
+            create_only=create_only or embed, **options,
         )
 
     try:

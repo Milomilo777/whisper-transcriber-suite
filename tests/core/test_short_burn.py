@@ -1,6 +1,11 @@
 import json
+from pathlib import Path
+from tempfile import TemporaryDirectory
+
+from hypothesis import given, settings, strategies as st
 
 from core import burn_subs
+from core.convert import _parse_cue_format
 from core.writers import srt
 
 
@@ -44,3 +49,40 @@ def test_extra_spacing_in_one_cue_does_not_block_the_rest(tmp_path):
     path.write_text(body.replace("سلام دنیا", "سلام  دنیا"), encoding="utf-8")
     burn_subs._prepare_srt(str(path), str(out), lambda result: None)
     assert out.read_text(encoding="utf-8").count("-->") > 2
+
+
+def test_merged_sidecar_is_ignored(tmp_path):
+    path = tmp_path / "صدا.srt"
+    row = dict(text="می‌روم " * 24, start=1, end=9)
+    saved = [dict(row, end=1), row]
+    source = srt.write(saved)
+    expected = burn_subs._short_srt(str(path), source, None)
+    path.with_suffix(".json").write_text(json.dumps(saved), encoding="utf-8")
+    assert burn_subs._short_srt(str(path), source, None) == expected
+
+
+@settings(deadline=None)
+@given(st.lists(st.tuples(st.integers(0, 4), st.sampled_from([0, 1, 50, 9000]),
+                          st.sampled_from(["word ", "می‌روم ", "漢字", "ภาษา ", "عربي "])),
+                min_size=1, max_size=10))
+def test_burn_preserves_selected_words_and_times(cases):
+    saved = [dict(text=token * 25, start=start, end=start + length / 1000)
+             for start, length, token in sorted(cases)]
+    source = srt.write(saved)
+    with TemporaryDirectory() as folder:
+        path = Path(folder) / "export.srt"
+        path.with_suffix(".json").write_text(json.dumps(saved), encoding="utf-8")
+        result = burn_subs._short_srt(str(path), source, None)
+    output = iter(_parse_cue_format(result, str(path)))
+    for original in _parse_cue_format(source, str(path)):
+        remaining = "".join(original["text"].split())
+        start = original["start"]
+        while remaining:
+            piece = next(output)
+            assert piece["start"] == start < piece["end"] <= original["end"]
+            start = piece["end"]
+            text = "".join(piece["text"].split())
+            assert text and remaining.startswith(text)
+            remaining = remaining[len(text):]
+        assert start == original["end"]
+    assert next(output, None) is None

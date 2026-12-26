@@ -74,11 +74,13 @@ def write(
     track = _track(segments)
     if repaired:
         track = 0  # the managed audio copy already holds the selected track
+    elif track is None and any(isinstance(s, dict) and s.get("audio_repaired") is True for s in segments):
+        raise ValueError("The transcript does not identify a single soundtrack.")
 
     def command(media: str, mp3: str) -> list[str]:
         return [
             bundled_binary("ffmpeg"), "-y", "-protocol_whitelist", "file", "-i", media,
-            "-map", f"0:a:{track or 0}", "-vn", "-sn", "-dn", "-map_chapters", "-1",
+            "-map", "0:a:0", "-vn", "-sn", "-dn", "-map_chapters", "-1",
             "-map_metadata", "-1", "-map_metadata:s:a", "-1", "-id3v2_version", "0",
             "-ac", "1", "-ar", "24000", "-c:a", "libmp3lame", "-b:a", str(_BIT_RATE),
             # A short transcript can belong to a much longer recording. Do not
@@ -109,6 +111,7 @@ def write(
     with clip_export.staged_encoding(
         os.path.abspath(source), str(scratch), ".mp3", track, seconds,
         command, lambda pct: progress(pct * 0.9), cancel_check,
+        decode_selected=not repaired,
     ) as (mp3, publish):
         staged = convert._stage_output_chunks(target, chunks(mp3))
         moved = False

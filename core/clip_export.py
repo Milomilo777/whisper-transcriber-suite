@@ -152,7 +152,7 @@ def export_clip(
 def staged_encoding(
     source: str, folder: str, ext: str, audio_track: int | None, length: float,
     command: Callable[[str, str], list[str]], progress_cb: Callable[[float], None] | None,
-    cancel_check: Callable[[], bool] | None,
+    cancel_check: Callable[[], bool] | None, *, decode_selected: bool = False,
 ) -> Iterator[tuple[str, Callable[[], None]]]:
     """Keep an encode registered until its clip or page is published.
 
@@ -185,11 +185,17 @@ def staged_encoding(
             raise ClipCancelled("cancelled")
         staged = entry.tmp_out = burn_subs._create_burn_temp(folder, ext)
         burn_subs._journal_write(entry)
-        # A picked track was transcribed from FFmpeg's own decode; a video keeps its picture.
-        if audio_track is None and ext == ".mp3":
+        # The packet clock probe only sees stream zero. A selected track can
+        # start late or have its own gaps. Decode it as for transcription.
+        if decode_selected and audio_track is not None:
+            try:
+                decoded = media_audio.prepare_audio_track(source, audio_track, _checkpoint.scratch_dir(), stopped)
+            except media_audio.AudioPreparationCancelled as exc:
+                raise ClipCancelled("cancelled") from exc
+        elif audio_track is None and ext == ".mp3":
             decoded = _decoded_timeline_copy(source, _stop_check(stopped))
-            if stopped():
-                raise ClipCancelled("cancelled")
+        if stopped():
+            raise ClipCancelled("cancelled")
         cmd = command(str(decoded or source), staged)
         try:
             burn_subs._run_ffmpeg(
