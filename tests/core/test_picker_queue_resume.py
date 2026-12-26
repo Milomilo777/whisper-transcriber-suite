@@ -419,10 +419,12 @@ def test_resume_refusal_on_display(monkeypatch, tmp_path, language):
             assert row.error_reason == RESUME_REFUSED
             assert queue_failure_line([row]) == expected
         row.error_reason = stored = ts.failure_reason(row.file_path, RESUME_REFUSED)
-        assert expected in queue_failure_line([row])
+        # As the person reads it: on Linux a right-to-left line is shaped as a whole.
+        read = i18n.plain(expected)
+        assert read in i18n.plain(queue_failure_line([row]))
         line = ts._failed_line(row, RESUME_REFUSED)
-        assert expected in line.person and expected in line.shown
-        assert row.error_reason == stored and RESUME_REFUSED in stored
+        assert read in i18n.plain(line.person) and read in i18n.plain(line.shown)
+        assert row.error_reason == stored and RESUME_REFUSED in i18n.plain(stored)
         row.error_reason = "Other failure"
         assert queue_failure_line([row]) == row.error_reason
     finally:

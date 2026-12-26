@@ -34,6 +34,8 @@ def test_dependent_download_keeps_transfer_sample(first, monkeypatch, case):
     if case == "wrong_stamp":
         evidence = key, (0, 0, 0, 0), evidence[2]
     row.completed_sample = evidence
+    # A waiting file is sampled in a thread; here only what the download brings along counts.
+    monkeypatch.setattr("core.media_audio.start_recording_samples", lambda tasks: None)
     _choose(monkeypatch, svc, "fa")
     svc.enqueue_from_form()
     app = svc.app

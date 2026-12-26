@@ -38,7 +38,7 @@ from core.media_audio import audio_ordinal
 from core.paths import SOURCE_CHANGED, SOURCE_GROWING, same_existing_file
 from core.translate_task import TRANSLATED_SUFFIX
 
-from app.i18n import N_, _, ngettext, translate
+from app.i18n import N_, _, display, ngettext, plain, translate
 from app.offline_text import shown_error
 
 if TYPE_CHECKING:
@@ -466,6 +466,8 @@ def display_resume_refusal(reason: str) -> str:
     """The worker reason may already have a translated failure prefix. Keep history intact."""
     if _RESUME_REFUSED in reason:
         return reason.replace(_RESUME_REFUSED, translate(_RESUME_REFUSED))
+    if _RESUME_REFUSED in (logical := plain(reason)):  # Linux: shaped, so its full stop has moved
+        return display(logical.replace(_RESUME_REFUSED, plain(translate(_RESUME_REFUSED))), logical=True)
     return reason
 
 
