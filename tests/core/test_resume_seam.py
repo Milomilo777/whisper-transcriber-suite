@@ -313,6 +313,22 @@ def test_untimed_ending_distinguishes_pauses_from_expanded_units(saved, heard, e
     assert _text(_join([_segment(heard, 0., 5.)], saved, 4.5)) == ending
 
 
+@pytest.mark.parametrize("saved, heard, kept", [
+    ("I said yes.", "I said yeah NO!", "NO!"),
+    ("I said yes.", "And I said yes NO!", "NO!"),
+    ("We agreed on Tuesday.", "We agree on Tuesday not Wednesday", "not Wednesday"),
+    ("He is guilty.", "He's guilty NOT!", "NOT!"),
+    ("اجازه می‌دهم.", "اجازه میدم نه!", "نه!"),
+    ("我觉得今天没有问题。", "我觉得今天没问题 不对。", "不对。"),
+    ("It costs 30%.", "It costs 30 percent NO!", "NO!"),
+    ("It costs $5.", "It costs five dollars NO!", "NO!"),
+    ("It costs $5.", "It costs 5 dollars NO!", "NO!"),
+])
+def test_an_untimed_ending_survives_a_slightly_different_reading(saved, heard, kept):
+    """A word said twice is better than a word lost."""
+    assert _text(_join([_segment(heard, 0., 5.)], saved, 4.5)).endswith(kept)
+
+
 @pytest.mark.parametrize("saved, heard, ending", [
     ("Up by 30%", "Up by 30 percent.", ""),
     ("قیمت ۳۰٪", "قیمت ۳۰ درصد.", ""),
