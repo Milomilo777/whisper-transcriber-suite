@@ -241,7 +241,7 @@ def separate_vocals(
             except Exception as error:  # noqa: BLE001
                 if not job_cancelled.get()():
                     logger.warning("Demucs failed (%s)", type(error).__name__)
-                    _notify(log, f"Note: Demucs failed ({error}); using the built-in model.")
+                    _notify(log, f"Note: Demucs failed ({error}). Using the built-in model.")
         if job_cancelled.get()():
             return audio_path
         result = _separate_vocals_inner(audio_path, model=vocal_split.MODEL_NAME, log=log)
@@ -254,7 +254,7 @@ def separate_vocals(
         if not job_cancelled.get()():
             # Native diagnostics and subprocess exceptions can include the entire command.
             logger.warning("Vocal separation failed (%s)", type(error).__name__)
-            _notify(log, f"WARN: {_FAILED} ({error}). The recording was used as it is.")
+            _notify(log, f"WARN: {_FAILED} ({error}). Used the original recording.")
         return audio_path
 
 
@@ -320,7 +320,7 @@ def _separate_vocals_inner(
         except OSError:
             pass
         if log:
-            log("Separated voice from an earlier run")
+            log("Using voices separated earlier")
         return str(cached)
 
     ensure_directory(folder)
@@ -328,7 +328,7 @@ def _separate_vocals_inner(
     try:
         with _extras_file_lock(str(out_dir), None, 1, None, strict=True) as lease:
             if not lease:
-                raise RuntimeError("could not reserve space for voice separation")
+                raise RuntimeError("could not reserve space to separate voices")
             (out_dir / ".separation").touch()
             if builtin:
                 vocal_split.split(audio_path, out_dir / "vocals.wav", log=log)
@@ -336,14 +336,14 @@ def _separate_vocals_inner(
                 _run_demucs_cli(timeline_source(audio_path), out_dir, model=model, log=log)
             found = _find_vocals_in(out_dir)
             if found is None:
-                raise RuntimeError("no result file")
+                raise RuntimeError("no audio file was created")
             if not _cache_hit(found, builtin=builtin):
-                raise RuntimeError("damaged result")
+                raise RuntimeError("the new audio file was damaged")
             # Serialize only publication. Two cold renders may race, but neither may
             # replace a valid winner while another job is reading that inode.
             with _extras_file_lock(str(folder), None, 30, None, strict=True) as locked:
                 if not locked:
-                    raise RuntimeError("the voice cache is busy")
+                    raise RuntimeError("the saved audio is in use")
                 check_input()
                 if key and key != _cache_key(audio_path, option):
                     raise RuntimeError("the recording changed")
@@ -352,7 +352,7 @@ def _separate_vocals_inner(
                 cached = _publish(found, cached, builtin=builtin)
     finally:
         _remove_stage(out_dir)
-    _notify(log, "Separated voice")
+    _notify(log, "Separated voices from music")
     prune_cache(keep=str(cached))
     return str(cached)
 
@@ -368,7 +368,7 @@ def _publish(found: Path, cached: Path, *, builtin: bool) -> Path:
         try:
             shutil.copyfile(str(found), str(staging))
             if not _cache_hit(staging, builtin=builtin):
-                raise RuntimeError("damaged copy")
+                raise RuntimeError("the audio copy was damaged")
             os.replace(str(staging), str(cached))
         except OSError:
             if _cache_hit(cached, builtin=builtin):
@@ -378,7 +378,7 @@ def _publish(found: Path, cached: Path, *, builtin: bool) -> Path:
             try:
                 shutil.copyfile(str(found), str(survivor))
                 if not _cache_hit(survivor, builtin=builtin):
-                    raise RuntimeError("damaged copy")
+                    raise RuntimeError("the audio copy was damaged")
                 return survivor
             except Exception:
                 survivor.unlink(missing_ok=True)
@@ -453,7 +453,7 @@ def _run_demucs_cli(
         if stem is None:
             return  # The caller handles a missing output for both backends.
         if not _cache_hit(stem):
-            raise RuntimeError("damaged result")
+            raise RuntimeError("the new audio file was damaged")
         selected = out_dir / "selected.wav"
         cleaned, total = vocal_split._select(audio_path, stem, selected)
         vocal_split.coverage_log(cleaned, total, log)

@@ -468,7 +468,7 @@ def test_partial_matches_are_identified(monkeypatch):
     dialog.query_var.get.return_value = "where was the bridge closed?"
     monkeypatch.setattr("app.dialogs.search_dialog.script_fonts.tree_row_tags", lambda *_a: ())
     dialog._finish_search([SearchHit("file.json", 12, "bridge closed", 2.0, passage=True)], None, 1)
-    assert "partial matches" in dialog.tree.heading.call_args.kwargs["text"]
+    assert "Passages matching some words" in dialog.tree.heading.call_args.kwargs["text"]
     dialog._finish_search([SearchHit("file.json", 12, "bridge closed", 1.0)], None, 1)
     assert dialog.tree.heading.call_args.kwargs["text"] == "Match"
 

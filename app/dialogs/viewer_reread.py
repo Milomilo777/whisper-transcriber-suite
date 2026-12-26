@@ -95,7 +95,7 @@ def busy(app: Any) -> bool:
 
 
 def _wait_message() -> str:
-    return _("Please wait for the queue to finish, then try again.")
+    return _("Wait for the queue to finish, then try again.")
 
 
 @dataclass
@@ -200,7 +200,7 @@ def show(viewer: Any, revision: reread.Cues, lines: list[int]) -> None:
     try:
         part = reread.Selection(revision, lines)
     except ValueError:
-        notify(viewer, _("Select neighbouring lines with valid times, up to five minutes."), "warning")
+        notify(viewer, _("Choose consecutive lines with valid times, up to five minutes in total."), "warning")
         return
     if getattr(viewer, "_reread", None):
         viewer._reread.lift()
@@ -222,7 +222,7 @@ class Compare(tk.Toplevel):
         self.timer: str | None = None
         self.preview: list[reread.Reading] = []
         self.models: list[Choice] = []
-        self.title(_("Read this part again"))
+        self.title(_("Transcribe this part again"))
         self.transient(viewer)
         self.resizable(True, True)
         self.protocol("WM_DELETE_WINDOW", self.destroy)
@@ -245,8 +245,8 @@ class Compare(tk.Toplevel):
         self.status.grid(row=3, column=0, columnspan=2, sticky="ew", padx=8)
         bar = ttk.Frame(self)
         bar.grid(row=4, column=0, columnspan=2, sticky="ew", padx=8, pady=8)
-        ttk.Button(bar, text=_("Play"), command=self.play).pack(side="left", padx=(0, 8))
-        self.start = ttk.Button(bar, text=_("Read again"), command=self.read, state="disabled")
+        ttk.Button(bar, text=_("▶ Play"), command=self.play).pack(side="left", padx=(0, 8))
+        self.start = ttk.Button(bar, text=_("Transcribe again"), command=self.read, state="disabled")
         self.start.pack(side="left")
         self.progress = ttk.Progressbar(bar, mode="indeterminate", length=80)
         ttk.Button(bar, text=_("Close"), command=self.destroy).pack(side="right")
@@ -347,7 +347,7 @@ class Compare(tk.Toplevel):
         models, settings = result
         self.models, self.settings = models, settings
         if not models:
-            self.status.configure(text=_("No downloaded Whisper model is available."))
+            self.status.configure(text=_("No Whisper model is available. Download one and try again."))
             return
         labels = []
         for c in models:
@@ -394,7 +394,7 @@ class Compare(tk.Toplevel):
             if cancel.is_set():
                 self.status.configure(text=_wait_message())
             elif not result:
-                self.status.configure(text=_("Could not read this part. Check the recording and model, then try again."))
+                self.status.configure(text=_("Could not transcribe this part. Check the recording and model, then try again."))
             else:
                 done(result[0])
             if self.winfo_exists() and self.models and not self.running:
@@ -435,7 +435,7 @@ class Compare(tk.Toplevel):
             self.status.configure(text=_wait_message())
             return
         self.status.configure(text=_("Downloading…") if download else
-                              " ".join(filter(None, (_("Reading this part…"), self.estimate()))))
+                              " ".join(filter(None, (_("Transcribing this part…"), self.estimate()))))
         part = self.part
         player = self.viewer._sound or self.sound
         route = player.route if player and player.loaded else None
@@ -477,14 +477,14 @@ class Compare(tk.Toplevel):
         try:
             self.preview = self.part.preview(words)
         except ValueError:
-            self.status.configure(text=_("Could not read this part. Check the recording and model, then try again."))
+            self.status.configure(text=_("Could not transcribe this part. Check the recording and model, then try again."))
             return
         self.fill(self.new, [line.text or (_("Unclear boundary") if line.uncertain else
-                                           _("Repeated text") if line.loop else _("Nothing heard"))
+                                           _("Repeated text") if line.loop else _("No speech detected"))
                              for line in self.preview])
         kept = sum(not line.text for line in self.preview)
-        notice = ngettext("Will keep and mark {n} original line.",
-                          "Will keep and mark {n} original lines.", kept) if kept else ""
+        notice = ngettext("The app will keep and mark {n} original line.",
+                          "The app will keep and mark {n} original lines.", kept) if kept else ""
         if self.part.gap_words:
             notice = (notice + " " + _("Speech between lines was left out.")).strip()
         self.status.configure(text=notice)
@@ -508,7 +508,7 @@ class Compare(tk.Toplevel):
             self.status.configure(text=_("The transcript changed. Close this window and select the lines again."))
             return
         kept = sum(not line.text for line in self.preview)
-        v._apply_edit(revision, _("Read this part again"))
+        v._apply_edit(revision, _("Transcribe this part again"))
         if v.segments is not revision and revision != v.segments:
             return
         self.destroy()

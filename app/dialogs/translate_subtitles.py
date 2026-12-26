@@ -56,9 +56,9 @@ def _error(error: Exception) -> str:
     if isinstance(error, StaleDraft):
         return _("Another window changed this draft. Copy your text and reopen the draft.")
     if isinstance(error, IncompleteDraft):
-        return _("The saved draft is incomplete. It was left unchanged.")
+        return _("The saved draft is incomplete. The app kept it for recovery.")
     if isinstance(error, sqlite3.Error):
-        return _("Could not access the draft. Check the free disk space and try again.")
+        return _("Could not access the draft. Check free disk space and try again.")
     if isinstance(error, OSError):
         return _("Could not access the file. Check the folder permissions and free disk space.")
     return _("Check that every subtitle has text and valid start and end times.")
@@ -76,13 +76,13 @@ def open_translation(parent: tk.Misc, path: str = "", segments: list[dict] | Non
     picker.title(title)
     frame = ttk.Frame(picker, padding=16)
     frame.pack(fill="both", expand=True)
-    ttk.Label(frame, text=_("Target language")).pack(anchor="w")
+    ttk.Label(frame, text=_("Target language:")).pack(anchor="w")
     codes = {subtitle_language_label(name): tags.split(",")[0]
              for name, tags in SUBTITLE_LANGUAGES if tags}
     choice = ttk.Combobox(frame, values=list(codes), width=30)
     choice.pack(fill="x", pady=8)
     ttk.Label(frame, wraplength=320, text=_(
-        "Save creates a plain subtitle file. Source styles are not copied.")).pack(anchor="w")
+        "Save creates a subtitle file without the original formatting.")).pack(anchor="w")
     snapshot = [dict(s) for s in segments] if segments is not None else None
 
     def loaded(draft: Draft, error: Exception | None) -> None:
@@ -167,7 +167,7 @@ class Editor(tk.Toplevel):
         search.bind("<Return>", lambda event: self.find(search.get()))
         shortcuts.bind_shortcut(self, "f", search.focus_set)
         ttk.Button(bar, text=_("Find next"), command=lambda: self.find(search.get())).pack(side="left", padx=8)
-        ttk.Button(bar, text=_("Next empty line"), command=lambda: self.find("")).pack(side="left")
+        ttk.Button(bar, text=_("Next untranslated line"), command=lambda: self.find("")).pack(side="left")
         footer = ttk.Frame(body)
         footer.pack(side="bottom", fill="x", pady=(8, 0))
         ttk.Button(footer, text=_("Save"), command=self.save).pack(side="right")
@@ -300,7 +300,7 @@ class Editor(tk.Toplevel):
         self.view.follow()
         self.box.focus_set()
         self.status.set(f"{self.current + 1} / {len(self.draft.lines)}" +
-                        ("  " + _("Too long to read") if self.draft.warning(self.current) else ""))
+                        ("  " + _("Too long to read in time") if self.draft.warning(self.current) else ""))
 
     def _selected(self, event: tk.Event) -> None:
         selection = self.tree.selection()
@@ -331,7 +331,7 @@ class Editor(tk.Toplevel):
                 if closing and after:
                     if messagebox.askyesno(
                         _("Discard changes?"),
-                        _error(error) + "\n\n" + _("Discard your unsaved changes to this line and close?"),
+                        _error(error) + "\n\n" + _("Discard your changes to this line and close?"),
                         parent=self, default="no",
                     ):
                         after()
@@ -405,7 +405,7 @@ class Editor(tk.Toplevel):
         name = self.draft.suggested_name
         if snapshot:
             name = "snapshot-" + name
-        other = filedialog.asksaveasfilename(parent=self, title=_("Save as…"), initialfile=name,
+        other = filedialog.asksaveasfilename(parent=self, title=_("Save As..."), initialfile=name,
                                              defaultextension=Path(name).suffix)
         if other:
             self._publish(originals, Path(other), snapshot=snapshot)
@@ -421,7 +421,7 @@ class Editor(tk.Toplevel):
                 if messagebox.askyesno(
                     _("Translate subtitles…"),
                     _("The original file changed or is unavailable. Reopen it for the latest version. "
-                      "Save a copy using the text and times from when you opened it?"),
+                      "Save a copy with the earlier text and times?"),
                     parent=self, default="no",
                 ):
                     self._save_as(originals, snapshot=True)

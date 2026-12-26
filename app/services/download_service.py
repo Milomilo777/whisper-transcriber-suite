@@ -2910,13 +2910,13 @@ class DownloadService:
                 valid.append(row)
         if damaged:
             try:
-                if not history.mark_damaged_downloads(damaged, _("The saved download settings are damaged.")):
+                if not history.mark_damaged_downloads(damaged, _("The app could not read the saved download settings.")):
                     return valid  # All were repaired or removed since the snapshot.
             except Exception:
                 # A busy database must not suppress the other candidates.
                 logger.warning("Could not mark damaged downloads in History")
             self.app.log(for_person(_(
-                "Some unfinished downloads could not be restored. Check History for details."
+                "Some downloads could not be restored. Check History for details."
             ), problem=True))
         return valid
 
@@ -3081,7 +3081,7 @@ class DownloadService:
                    "login_required": _("The site requires sign-in."),
                    "network": _("Check your network connection.")}[reason]
             self.app.log(for_person(_(
-                "{reason} Playlist downloads paused. Select a paused row and press Resume to continue.",
+                "{reason} Playlist downloads paused. Select a paused download and press Resume.",
                 reason=why,
             ), problem=True))
 

@@ -31,7 +31,7 @@ class PhoneWindow:
         win.bind("<Destroy>", lambda event: self.close() if event.widget is win else None)
         pad = tokens.SPACE_MD
         self.note = ttk.Label(win, wraplength=scaled(win, 380), text=_(
-            "Scan on the same Wi-Fi. Anyone with this link can read this session’s captions."
+            "Connect to the same Wi-Fi and scan the code. Anyone with the link can read this session’s captions."
         ))
         self.note.pack(padx=pad, pady=pad)
         self.network = ttk.Combobox(win, state="readonly")
@@ -124,7 +124,7 @@ class PhoneWindow:
         self.timer = self.window.after(500, self._poll)
 
     def _display(self, image: str) -> None:
-        self.note.configure(text=_("Scan on the same Wi-Fi. Anyone with this link can read this session’s captions."))
+        self.note.configure(text=_("Connect to the same Wi-Fi and scan the code. Anyone with the link can read this session’s captions."))
         if len(self.share.addresses) > 1:
             self.network.configure(values=self.share.addresses, state="readonly")
             self.network.set(urlsplit(self.share.url).hostname or "")

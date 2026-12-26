@@ -432,7 +432,7 @@ def test_preview_uses_one_play_button_and_readable_model_name(tmp_path, monkeypa
                     rr.Defaults(0, "en", {})))
         def buttons(w):
             for child in w.winfo_children():
-                if isinstance(child, ttk.Button) and child.cget("text") == "Play":
+                if isinstance(child, ttk.Button) and child.cget("text") == "▶ Play":
                     yield child
                 yield from buttons(child)
         assert len(list(buttons(dlg))) == 1

@@ -2784,7 +2784,7 @@ class App(tk.Tk):
         self.log(for_person(_("Saved {name}", name=os.path.basename(out_path)),
                             detail=f"✓ Burned subtitles → {out_path}"))
         if isinstance(out_path, EstimatedSubtitles):
-            self.log(for_person(_("Times within split subtitles are estimates.")))
+            self.log(for_person(_("Some subtitle split times are estimates.")))
         if getattr(self, "chime_on_complete_var", None) is not None:
             try:
                 if self.chime_on_complete_var.get():
@@ -3697,18 +3697,18 @@ class App(tk.Tk):
                 ]
                 if any(t.status == "paused" and getattr(t, "saved_queue_state", "") in ("waiting", "running")
                        for t in unsaved):
-                    question = _("A pause could not be saved. That download may start if you restore the queue.") + "\n\n" + question
+                    question = _("The app could not save a pause. That download may start when you restore the queue.") + "\n\n" + question
                 if len(unsaved) < len(transfers):
-                    question = _("Next time, you can resume unfinished downloads saved in History.") + "\n\n" + question
+                    question = _("Next time you open the app, you can resume unfinished downloads.") + "\n\n" + question
                 waiting = sum(t.status != "running" for t in unsaved)
                 if waiting:
                     question = ngettext(
-                        "{n} waiting or paused download could not be saved. Add the link again next time.",
-                        "{n} waiting or paused downloads could not be saved. Add the links again next time.",
+                        "Could not keep {n} waiting or paused download. Add its link again next time.",
+                        "Could not keep {n} waiting or paused downloads. Add their links again next time.",
                         waiting,
                     ) + "\n\n" + question
                 if len(unsaved) > waiting:
-                    question = _("The running download could not be saved. Add the link again next time.") + "\n\n" + question
+                    question = _("Could not keep the current download. Add its link again next time.") + "\n\n" + question
             try:
                 confirmed = messagebox.askyesno(
                     title,
@@ -11811,7 +11811,7 @@ class App(tk.Tk):
                                      _("Could not read {path}:\n{error}", path=path or source, error=ready),
                                      parent=window)
             else:
-                messagebox.showerror(_("Transcript missing"), _("No transcript found."), parent=window)
+                messagebox.showerror(_("Transcript missing"), _("Could not find the transcript. Check the output folder."), parent=window)
 
         threading.Thread(target=read, daemon=True, name="read-draft-output").start()
         window._opening = True

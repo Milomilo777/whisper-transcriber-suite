@@ -91,7 +91,7 @@ class FolderDialog(tk.Toplevel):
     def show_result(self, result: ScanResult) -> None:
         self.result = result
         if result.nested:
-            self.subfolders.configure(text=_("Include subfolders ({count})", count=len(result.nested)))
+            self.subfolders.configure(text=_("Include recordings in subfolders ({count})", count=len(result.nested)))
             self.subfolders.grid()
         if result.done:
             self.skip_done.grid()
@@ -113,11 +113,11 @@ class FolderDialog(tk.Toplevel):
         if not skip and available > MAX_FILES:
             warnings.append(_("Only the first {count} recordings will be added.", count=MAX_FILES))
         elif result.capped:
-            warnings.append(_("Scan limit reached. Choose smaller folders to see all files."))
+            warnings.append(_("The scan stopped early. Choose smaller folders to see all files."))
         if result.history_failed:
             warnings.append(_("Could not check History."))
         if result.unavailable:
-            warnings.append(_("Links and online-only files are skipped."))
+            warnings.append(_("Links inside the folder and online-only files are skipped."))
         self.warning.configure(text="\n".join(warnings))
         skipped = (done if skip else []) + result.unavailable
         if self._list_after is not None:

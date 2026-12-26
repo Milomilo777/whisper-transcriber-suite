@@ -3849,7 +3849,7 @@ class TranscriptViewer(tk.Toplevel):
         )
         from app.dialogs import viewer_reread
         menu.add_command(
-            label=_("Read this part again…"),
+            label=_("Transcribe this part again…"),
             state="normal" if lines and self.media_path else "disabled",
             command=lambda revision=self.segments: viewer_reread.show(self, revision, lines),
         )
@@ -5203,7 +5203,7 @@ class TranscriptViewer(tk.Toplevel):
                 sound.poll()
                 if sound.state == "Error":
                     if sound.child.error == "device":
-                        message = _("Check the sound output and press Play again.")
+                        message = _("Check your sound output, then press Play.")
                     elif sound.child.error == "worker":
                         message = _("The player stopped. Press Play to try again.")
                     else:
@@ -6609,7 +6609,7 @@ def open_viewer(
                 if activate and isinstance(master, tk.Misc):
                     _focus_on_open(existing, existing)
                 if existing._disk_stamp != prepared.stamp:
-                    notify(existing, _("The transcript changed on disk. Close this window and open it again."), "warning")
+                    notify(existing, _("The saved transcript changed. Close this window and reopen the transcript."), "warning")
                 return existing
             if (initial_seek_seconds is not None and (ear := existing.__dict__.get("_ear"))
                     and not ear.leave(initial_seek_seconds)):

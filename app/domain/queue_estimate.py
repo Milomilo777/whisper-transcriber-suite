@@ -137,6 +137,6 @@ def summary(queue: list[Any], rates: Rates, slots: int, now: datetime, speakers:
                         total, known=count, duration=duration_text(rounded))
     finish = now + timedelta(seconds=rounded)
     clock = finish.strftime("%H:%M" if finish.date() == now.date() else "%Y-%m-%d %H:%M")
-    return ngettext("{n} job to go, about {duration}, ready at about {clock}",
-                    "{n} jobs to go, about {duration}, ready at about {clock}",
+    return ngettext("{n} job left, about {duration}. Ready around {clock}.",
+                    "{n} jobs left, about {duration}. Ready around {clock}.",
                     count, duration=duration_text(rounded), clock=clock)

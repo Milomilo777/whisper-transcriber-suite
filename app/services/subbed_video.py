@@ -250,7 +250,7 @@ def end_chain(
         app.log(for_person(_("Saved {name}", name=os.path.basename(burned or "")),
                            detail=f"✓ Subtitled video: {burned}"))
         if isinstance(burned, burn_subs.EstimatedSubtitles):
-            app.log(for_person(_("Times within split subtitles are estimates.")))
+            app.log(for_person(_("Some subtitle split times are estimates.")))
         desktop_alert.burn_done(app, burned)
     elif status == "cancelled":
         name = os.path.basename(media or "")
