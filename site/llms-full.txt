@@ -111,7 +111,7 @@ Choose an audio track to transcribe, recover readable audio from damaged files, 
 
 ## Download
 - [Latest release](https://github.com/Milomilo777/whisper-transcriber-suite/releases/latest): v2.7.0 — free Windows installer, Windows portable ZIP, macOS DMG and Linux AppImage (beta), no account or sign-up required; Linux also builds from source.
-- [Microsoft Store edition](https://apps.microsoft.com/detail/9P2LJD875RBF) (Windows x64, free): passed Microsoft's Store certification, which covers that package only. It transcribes local files and live speech on the CPU, with downloads limited to videos selected in the app’s own video tab and no GPU acceleration, speaker labels, AI tools, API or MCP. The full app is the download from the website or GitHub Releases.
+- [Microsoft Store edition](https://apps.microsoft.com/detail/9P2LJD875RBF) (Windows x64, free): passed Microsoft's Store certification, which covers that package only. It transcribes local files and live speech on the CPU, with no video links, GPU acceleration, speaker labels, AI tools, API or MCP. The full app is the download from the website or GitHub Releases.
 - [All releases](https://github.com/Milomilo777/whisper-transcriber-suite/releases): full version history, every past release kept published with its own changelog.
 - [Support the project — Buy Me a Coffee](https://buymeacoffee.com/mehraz1358): funds continued cross-platform development and testing.
 
@@ -354,7 +354,7 @@ The Linux AppImage is new and still a beta: [download it for version 2.7.0](http
 It contains Linux fixes made after 2.7.0. See [how to open it and what was tested](#linux).
 Linux also runs from source: [platform/linux/README.md](https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/platform/linux/README.md).
 
-There is also a free edition for Windows in the [Microsoft Store](https://apps.microsoft.com/detail/9P2LJD875RBF). It passed Microsoft's Store certification, which covers that package only, and has fewer features: local files and live captions on the CPU, with downloads limited to videos selected in the app’s own video tab and without GPU acceleration, speaker labels, AI tools, LAN sharing, the API or MCP. For the full app, use the files above.
+There is also a free edition for Windows in the [Microsoft Store](https://apps.microsoft.com/detail/9P2LJD875RBF). It passed Microsoft's Store certification, which covers that package only, and has fewer features: local files and live captions on the CPU, without video links, GPU acceleration, speaker labels, AI tools, LAN sharing, the API or MCP. For the full app, use the files above.
 
 Apple-silicon Mac 14+, Intel Mac 12+. Older releases keep their own requirements.
 

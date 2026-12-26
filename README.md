@@ -104,7 +104,7 @@ The Linux AppImage is new and still a beta: [download it for version 2.7.0](http
 It contains Linux fixes made after 2.7.0. See [how to open it and what was tested](#linux).
 Linux also runs from source: [platform/linux/README.md](platform/linux/README.md).
 
-There is also a free edition for Windows in the [Microsoft Store](https://apps.microsoft.com/detail/9P2LJD875RBF). It passed Microsoft's Store certification, which covers that package only, and has fewer features: local files and live captions on the CPU, with downloads limited to videos selected in the app’s own video tab and without GPU acceleration, speaker labels, AI tools, LAN sharing, the API or MCP. For the full app, use the files above.
+There is also a free edition for Windows in the [Microsoft Store](https://apps.microsoft.com/detail/9P2LJD875RBF). It passed Microsoft's Store certification, which covers that package only, and has fewer features: local files and live captions on the CPU, without video links, GPU acceleration, speaker labels, AI tools, LAN sharing, the API or MCP. For the full app, use the files above.
 
 Apple-silicon Mac 14+, Intel Mac 12+. Older releases keep their own requirements.
 
