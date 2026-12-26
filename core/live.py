@@ -1114,6 +1114,7 @@ class LiveSession:
         self.finish_recording()
         with self._artifact_lock:
             if (self.is_idle() and not self.keep_recording and self.unsaved_text
+                    and not self.cleared_unsaved_text
                     and not self.incomplete_reason and not self.unreported_text_events
                     and len(self._journal_lines) - self._written_marks >= self._text_events and self.retry_journal()):
                 self._remove_own(self.recording_path)

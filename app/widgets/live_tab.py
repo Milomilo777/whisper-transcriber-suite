@@ -2074,6 +2074,7 @@ def _accurate(app: Any) -> None:
     session.keep_recording = True
     config = dict(app.app_config)
     existing = getattr(app, "_live_mix", None)
+    mixed = existing is not None
     skipped_marks: list[float] = []
     completed: queue.SimpleQueue[list[TranscriptionTask]] = queue.SimpleQueue()
     consumed = False
@@ -2106,13 +2107,14 @@ def _accurate(app: Any) -> None:
         for task in tasks:
             app.log(for_person(_("Saved {name}", name=task.file_path)))
         if len(tasks) == 1:
-            if session.mode == "dual" and getattr(app, "_live_take", None) is session:
+            if mixed and getattr(app, "_live_take", None) is session:
                 app._live_mix = (tasks[0].file_path, tasks[0].source_identity)
             app._check_task_destinations(tasks, lambda: app._enqueue_checked_file(tasks[0]))
         else:
             app._check_task_destinations(tasks, lambda: app._enqueue_checked_batch(tasks))
 
     def prepare() -> None:
+        nonlocal mixed
         try:
             folder = _recording_folder(config)
             if session.hold_for_transcription:
@@ -2133,18 +2135,20 @@ def _accurate(app: Any) -> None:
                         raise
                 paths = session.delivered_files(".wav")
                 stamps = session.delivery_stamps()
-                if len(paths) == 2:
+                if session.mode == "dual":
                     from core.live_mix import prepare as mix
 
                     try:
                         clocks = session.delivered_files(".clock")
                     except OSError:
                         clocks = []
-                    paths = mix(paths, session.labels, clocks=clocks, stamps=stamps, background=True)
+                    if len(paths) == 2:
+                        paths = mix(paths, session.labels, clocks=clocks, stamps=stamps, background=True)
+                        mixed = len(paths) == 1
             tasks = [TranscriptionTask(path) for path in paths]
             marks = list(getattr(session, "marks", []))
             per_file = [marks] if len(paths) == 1 else [[], []]
-            if marks and len(paths) == 2:
+            if marks and session.mode == "dual" and not mixed:
                 from core.live_mix import separate_marks
 
                 per_file, missing = separate_marks(paths, clocks, stamps, marks)

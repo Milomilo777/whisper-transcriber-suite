@@ -241,7 +241,7 @@ def test_loopback_buffers_scheduling_stalls_without_waiting_for_full_buffer(tmp_
     try:
         stream = speakers.wait_open("speakers")
         stream.play(.005)
-        assert stream.capacity >= 48000 * .08
+        assert stream.capacity >= 48000 * .32
     finally:
         session.stop(timeout=HANG_TIMEOUT)
     with wave.open(session.finish_recording(), "rb") as audio:

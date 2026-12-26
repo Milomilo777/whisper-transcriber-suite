@@ -60,7 +60,9 @@ _ABORT_GRACE_S = 0.5
 _CAPTURE_STALL_S = 2.0
 #: How often the loopback thread asks Windows for the current default output.
 _OUTPUT_PROBE_S = 0.5
-_LOOPBACK_BUFFER = 4096
+# A 48 kHz stream needs room for a reader stalled for hundreds of ms.
+# Keep reads small and warn independently of the requested native capacity.
+_LOOPBACK_BUFFER = 16384
 #: A lost output is looked for again this often, about ten seconds in all. Counted
 #: in tries, not by the clock: the computer may sleep in between.
 _REOPEN_WAIT_S = 0.25
@@ -1190,7 +1192,7 @@ class Recorder:
                             # Quiet playback can send no packets at all. Time the reader,
                             # not the silence, and only warn when audio is actually flowing.
                             drained_at = time.monotonic()
-                            if data and drained_at - polled_at > max(.1, _LOOPBACK_BUFFER / actual_rate):
+                            if data and drained_at - polled_at > .1:
                                 self._capture_stalled = True
                             polled_at = drained_at
                             mono = _downmix_to_mono_int16(data, channels)
