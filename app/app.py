@@ -7360,7 +7360,10 @@ class App(tk.Tk):
     def _bulk_rerun(self, tasks: list[Any]) -> None:
         # A drive can disappear while a job is waiting, before the worker
         # can return a failure code. Check failed inputs off the UI thread.
-        candidates = {id(t): t.file_path for t in tasks if getattr(t, "status", "") == "error"
+        # Live marks belong to the original recording, even on a finished
+        # or cancelled row. Check its stamp before attaching them again.
+        candidates = {id(t): t.file_path for t in tasks
+                      if (getattr(t, "status", "") == "error" or getattr(t, "live_marks", None))
                       and not getattr(t, "repair_name", None)}
         request = object()
         for t in tasks:
@@ -7398,7 +7401,7 @@ class App(tk.Tk):
                 if id(task) in candidates and id(task) not in identities:
                     self.log(for_person(f"{path}: " + _("Could not check the files or folders."), problem=True))
                 elif id(task) in identities and identities[id(task)] is None:
-                    if len(selected) == 1:
+                    if len(selected) == 1 and status == "error":
                         self._locate_task_file(task)
                         return
                     self.log(for_person(_("That file is no longer at:\n{path}", path=path), problem=True))
@@ -7438,6 +7441,10 @@ class App(tk.Tk):
             if nt.repair_name:
                 nt.source_identity = getattr(t, "source_identity", None)
                 nt.source_digest = getattr(t, "source_digest", "")
+            if (getattr(t, "live_marks", None) and nt.source_identity is not None
+                    and nt.source_identity == t.source_identity):
+                nt.live_marks = list(t.live_marks)
+                nt.source_digest = t.source_digest
             if getattr(t, "language", None):
                 nt.language = t.language
             nt.languages = getattr(t, "languages", None)
