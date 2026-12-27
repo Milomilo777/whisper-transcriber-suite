@@ -12113,6 +12113,12 @@ class App(tk.Tk):
         folder's media files) are queued, a URL goes to the Download tab,
         and anything unusable is reported in the log.
         """
+        if not _inst_attr(self, "_start_ran", True) or _inst_attr(self, "_quick_start_open"):
+            # Capture the selected model and language only after Quick start settles.
+            if not self._closing:
+                self.after(mac_native.DRAIN_POLL_MS, lambda: self.open_paths(
+                    items, empty_payload=empty_payload, require_media=require_media))
+            return
         choices = batch_choices(self)
         pick = self._pending_pick = object()
         field = _inst_attr(self, "fv")
