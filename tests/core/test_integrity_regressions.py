@@ -138,3 +138,19 @@ def test_legacy_single_model_ignores_unrelated_shard(tmp_path):
     (tmp_path / "model.safetensors").write_bytes(raw)
     (tmp_path / "extra.safetensors").write_bytes(raw[:-1])
     assert _ready(tmp_path)
+
+
+def test_indexed_model_ignores_unlisted_shards(tmp_path):
+    from core.language_model_fetch import _ready
+
+    (tmp_path / ".wts-ready").touch()
+    (tmp_path / "config.json").write_text("{}")
+    header = b'{"w":{"dtype":"F32","shape":[1],"data_offsets":[0,4]}}  '
+    raw = len(header).to_bytes(8, "little") + header + bytes(4)
+    (tmp_path / "one.safetensors").write_bytes(raw)
+    (tmp_path / "extra.safetensors").write_bytes(raw[:-1])
+    index = tmp_path / "model.safetensors.index.json"
+    index.write_text(json.dumps({"weight_map": {"w": "one.safetensors"}}))
+    assert _ready(tmp_path)
+    index.write_text(json.dumps({"weight_map": {"w": "missing.safetensors"}}))
+    assert not _ready(tmp_path)

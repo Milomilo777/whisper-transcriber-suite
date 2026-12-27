@@ -188,6 +188,15 @@ def _ready(folder: Path) -> bool:
             if "model.safetensors" in sizes:
                 return _complete_shard(folder / "model.safetensors", sizes["model.safetensors"])
             shards = [name for name in sizes if name.endswith(".safetensors")]
+            if "model.safetensors.index.json" in sizes:
+                index = json.loads((folder / "model.safetensors.index.json").read_text(encoding="utf-8"))
+                mapping = index.get("weight_map") if isinstance(index, dict) else None
+                if not isinstance(mapping, dict) or not mapping:
+                    return False
+                available = set(shards)
+                if not all(isinstance(name, str) and name in available for name in mapping.values()):
+                    return False
+                shards = list(set(mapping.values()))
             if shards:
                 return all(_complete_shard(folder / name, sizes[name]) for name in shards)
             return any(size > 8 for name, size in sizes.items() if name.endswith(".bin"))
