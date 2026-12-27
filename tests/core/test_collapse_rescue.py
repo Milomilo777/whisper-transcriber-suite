@@ -257,3 +257,13 @@ def test_a_sparse_line_with_little_speech_is_not_named():
     cues = [seg(0, 30, "two words")]
     out, report = cr.rescue(cues, 30.0, lambda a, b: [(1.0, 5.0)], lambda a, b: pytest.fail("not read again"))
     assert out == cues and report.lines() == []
+
+
+@pytest.mark.parametrize("word", ["spoken", "می‌روم"])
+def test_merged_cues_on_short_recording(word):
+    rows = [seg(i * 5, i * 5 + 5, (word + " ") * 12) for i in range(5)]
+    rows.extend([seg(25, 54, (word + " ") * 13), seg(54, 78, (word + " ") * 20)])
+    assert [s.first for s in cr.find_suspect_spans(rows, 78)] == [5, 6]
+    assert not cr.find_suspect_spans(rows[-2:], 78)[1:]  # only the leading gap
+    rows[5]["text"] = "語" * 20
+    assert not cr.find_suspect_spans(rows, 78)[0].first == 5

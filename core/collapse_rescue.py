@@ -113,15 +113,23 @@ def find_suspect_spans(segments: list[dict[str, Any]], duration: float, origin: 
     # Compare like scripts: a character rate must not make normal English look sparse.
     # Five substantial cues keep tiny files and isolated language switches conservative.
     rates: dict[bool, list[float]] = {True: [], False: []}
+    shorter: dict[bool, list[float]] = {True: [], False: []}
     for seg in segments:
         start = coerce_seconds(seg.get("start"), float("nan"))
         end = coerce_seconds(seg.get("end"), float("nan"))
         text = str(seg.get("text") or "")
-        if math.isfinite(start) and math.isfinite(end) and start >= 0 and end - start >= 8:
+        if math.isfinite(start) and math.isfinite(end) and start >= 0 and end - start >= 4:
             units = count_words(text)
             if units:
-                rates[count_cjk(text) > units / 2].append(units / (end - start))
+                script = count_cjk(text) > units / 2
+                shorter[script].append(units / (end - start))
+                if end - start >= 8:
+                    rates[script].append(units / (end - start))
     baselines = {script: median(values) for script, values in rates.items() if len(values) >= 5}
+    # Short recordings may have only the merged cues above eight seconds.
+    # Keep the five-cue minimum and use shorter peers only for long suspects.
+    fallback = {script: median(values) for script, values in shorter.items()
+                if script not in baselines and len(values) >= 5}
     spans: list[Span] = []
     previous_end = origin
     for i, seg in enumerate(segments):
@@ -135,6 +143,8 @@ def find_suspect_spans(segments: list[dict[str, Any]], duration: float, origin: 
         text = str(seg.get("text") or "")
         units = count_words(text)
         baseline = baselines.get(count_cjk(text) > units / 2, 0.0)
+        if not baseline and length >= MIN_COLLAPSED_S:
+            baseline = fallback.get(count_cjk(text) > units / 2, 0.0)
         partial = length >= PIECE_MAX_S and units < length * baseline * 0.55
         if partial or (length >= MIN_COLLAPSED_S and units < length * MAX_UNITS_PER_S):
             spans.append(Span(start, end, i, i + 1, "collapsed"))

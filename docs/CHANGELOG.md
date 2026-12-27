@@ -36,6 +36,8 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 
 ### Fixed
 
+- Short recordings can now recover speech hidden in long subtitle cues even when word timestamps are off.
+
 - Selected time ranges now recover skipped speech within the range and keep timestamps on the original recording.
 
 - A forced language such as Cantonese now gives an error when the selected multilingual Whisper model lacks its language token.
