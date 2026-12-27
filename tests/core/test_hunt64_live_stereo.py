@@ -109,3 +109,10 @@ def test_split_zero_crossings_do_not_hide_cancelled_speech():
     for _ in range(4):
         recorder._downmix_to_mono_int16(bytes(40 * 4), 2, choice)
     assert recorder._downmix_to_mono_int16(signal, 2, choice) == bytes(158)
+
+
+def test_loud_inverse_after_ordinary_loopback_intro():
+    intro = array.array("h", [12000, 12000, -12000, -12000] * 4000)
+    inverse = array.array("h", [12000, -11640, -12000, 11640] * 4000)
+    result = array.array("h", recorder._StereoChoice(16000).mix((intro + inverse).tobytes()))
+    assert result[8400:] == inverse[800::2]

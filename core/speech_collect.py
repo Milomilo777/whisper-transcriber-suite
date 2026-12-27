@@ -589,7 +589,9 @@ def cancelling_pair(left: float, right: float, mixed: float, active: int,
     hiss = (2 * nonzero >= active and mixed <= 128 ** 2 * active
             and max(abs(lag1), abs(lag2)) <= .35 * mixed)
     # One opposite-sign frame always fits a gain change, even for real stereo.
-    gain = mixed <= 64 ** 2 * active and residual <= active
+    # Even a small gain mismatch can exceed 64 counts on loud voices.
+    # Allow a mix below 1/40 of either input RMS only for matched copies.
+    gain = (mixed <= 64 ** 2 * active or min(left, right) > 1600 * mixed) and residual <= active
     slight = mixed <= 16 ** 2 * active and residual <= mixed
     return ((mixed == 0 or (active >= 16 and (hiss or gain or slight)))
             and _cancelled_mix(min(left, right), mixed))
