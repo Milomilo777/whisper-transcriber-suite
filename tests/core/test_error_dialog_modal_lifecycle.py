@@ -70,6 +70,7 @@ def test_actual_viewer_close_callback_destroys_child_error_and_restores_other_mo
     exec(compile(ast.fix_missing_locations(code),str(path),'exec'),namespace)
     for name in ('_vlc_bind_id','vlc_seek_after','_find_dialog','vlc_player','vlc_instance','_sound'):
         setattr(viewer,name,None)
+    viewer._speech_cancel = None
     viewer._dirty = False
     viewer._closing = False
     viewer._keep_open_for_cue_draft = namespace['_keep_open_for_cue_draft'].__get__(viewer)
