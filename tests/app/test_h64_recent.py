@@ -77,3 +77,24 @@ def test_rebuilt_history_does_not_inherit_a_clear(tmp_path, monkeypatch, previou
             fresh.finish_transcription(fresh.insert_transcription(path, started_at=200), "finished")
         main.App._populate_recent_menu(app)
         assert any("meeting.wav" in c.kwargs["label"] for c in menu.add_command.call_args_list)
+
+
+def test_restart_orders_by_finish_before_limit_and_clears_by_id(tmp_path, monkeypatch):
+    monkeypatch.setattr(main, "save_config", lambda config: None)
+    path = tmp_path / "history.db"
+    with HistoryDB(path) as db:
+        ids = [db.insert_transcription(f"{i}.wav", started_at=10 + i) for i in range(22)]
+        for rid in ids:
+            db.finish_transcription(rid, "finished")
+        db._conn.execute("UPDATE transcriptions SET finished_at=100+(id=?)", (ids[0],))
+        db._conn.commit()
+    with HistoryDB(path) as db:
+        assert [r["id"] for r in db.list_transcriptions(limit=2)] == [ids[0], ids[-1]]
+        app = SimpleNamespace(history=db, app_config={}, _recent_menu=Mock(), _clear_recent=Mock())
+        main.App._populate_recent_menu(app)
+        assert app._recent_menu.add_command.call_args_list[0].kwargs["label"].startswith("0.wav")
+        main.App._clear_recent(app)
+        assert app.app_config["recent_files_dismissed_through"] == ids[-1]
+        del app.app_config["recent_files_dismissed_through"]
+        main._migrate_recent_dismissals(app.app_config, db)
+        assert app.app_config["recent_files_dismissed_through"] == ids[-1]

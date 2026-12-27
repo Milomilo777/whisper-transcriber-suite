@@ -1413,11 +1413,11 @@ class HistoryDB:
                 (original_key, result_key, original, result, preferred, row["id"]),
             )
 
-    def list_transcriptions(self, limit: int = 200) -> list[dict[str, Any]]:
-        # Serialise the read through _write_lock — see list_downloads().
+    def list_transcriptions(self, limit: int = 200, *, by_id: bool = False) -> list[dict[str, Any]]:
+        order = "id DESC" if by_id else "COALESCE(finished_at, started_at) DESC, id DESC"
         with self._write_lock:
             cur = self._conn.execute(
-                "SELECT * FROM transcriptions ORDER BY id DESC LIMIT ?", (limit,)
+                f"SELECT * FROM transcriptions ORDER BY {order} LIMIT ?", (limit,)
             )
             return [_row_to_dict(r, ("output_paths", "run_options")) for r in cur.fetchall()]
 
