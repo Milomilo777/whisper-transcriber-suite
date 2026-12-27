@@ -37,6 +37,8 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 
 ### Fixed
 
+- Repeated clip and embedded page exports release their temporary file records.
+
 - GPU setup advice recognizes more missing cuDNN and cuBLAS library messages.
 
 - Adjacent unnumbered SRT cues with fractional minute and second clocks keep their own times.
