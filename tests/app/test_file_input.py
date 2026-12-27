@@ -745,6 +745,7 @@ def test_stable_watched_files_keep_arrival_order_during_load(tmp_path):
             stream.write(b"media")
         App._enqueue_watched_file(app, path)
         timer.run_all()
+    assert len(ready) == 1
     for callback in reversed(ready):
         callback()
     assert [t.file_path for t in app.queue] == paths

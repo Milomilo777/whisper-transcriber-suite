@@ -192,7 +192,7 @@ def test_quit_while_watch_loads_keeps_only_stable_files(queue, tmp_path, monkeyp
     ready = []
     app, timer = _watch_app(ready)
     vars(app).update(vars(_exit_fake(queue.history, [], [])))
-    first, changed, _ = jobs(tmp_path)
+    first, changed, last = jobs(tmp_path)
     for task in (first, changed):
         ui.App._enqueue_watched_file(app, task.file_path)
         timer.run_all()
@@ -200,9 +200,14 @@ def test_quit_while_watch_loads_keeps_only_stable_files(queue, tmp_path, monkeyp
         stream.write(b"more")
     asked = Mock(return_value=True)
     monkeypatch.setattr(ui.messagebox, "askyesno", asked)
-    ui.App.on_exit(app)
+    app._ensure_transcribe_ready = lambda: ui.App.on_exit(app)
+    ui.App._enqueue_checked_file(app, last)
     asked.assert_called_once()
     assert not app.queue
     with HistoryDB(tmp_path / "history.db") as db:
         queue.history = db
-        assert [t.file_path for t in recover(queue)] == [first.file_path]
+        restored = recover(queue)
+        assert [t.file_path for t in restored] == [first.file_path, last.file_path]
+        with open(first.file_path, "ab") as stream:
+            stream.write(b"replacement")
+        assert not ui.source_unchanged(restored[0])

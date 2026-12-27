@@ -4038,13 +4038,13 @@ class App(tk.Tk):
         # closing flag so watcher events / stability-checks in flight
         # short-circuit before touching destroyed widgets.
         self._closing = True
-        pending = [t for group, _commit in _inst_attr(self, "_loading_adds", ()) for t in group
-                   if not self._same_job_active(t)]
-        for enqueue, _timeout in _inst_attr(self, "_watch_load", ()):
+        pending = [(when, group) for when, group, _commit in _inst_attr(self, "_loading_adds", ())]
+        for when, enqueue, _timeout in _inst_attr(self, "_watch_load", ()):
             if watched := enqueue(save_only=True):
-                pending.append(watched)
+                pending.append((when, [watched]))
         if pending:
-            _remember_waiting(self, pending)
+            pending.sort(key=lambda item: item[0])
+            _remember_waiting(self, [t for _, group in pending for t in group if not self._same_job_active(t)])
         dismiss_pickers(self)
         # No restyle of windows that are about to be destroyed (getattr: the exit tests use stand-ins).
         theme_watch = getattr(self, "_system_theme_watch", None)
@@ -6278,7 +6278,7 @@ class App(tk.Tk):
         # wait_window pumps Tk. Join the first load so Quit sees every accepted
         # file and nested adds cannot commit in reverse order.
         pending = vars(self).setdefault("_loading_adds", [])
-        pending.append((tasks, commit))
+        pending.append((time.monotonic(), tasks, commit))
         if len(pending) > 1:
             return
         try:
@@ -6286,9 +6286,9 @@ class App(tk.Tk):
         finally:
             del vars(self)["_loading_adds"]
         if not ready:
-            _keep_unloaded(self, [t for group, _commit in pending for t in group])
+            _keep_unloaded(self, [t for _, group, _commit in pending for t in group])
             return
-        for _, finish in pending:
+        for _, _, finish in pending:
             finish()
 
     def _commit_checked_file(self, task: TranscriptionTask, selection: tuple[str, str], missing: bool) -> None:
@@ -10483,7 +10483,7 @@ class App(tk.Tk):
         # Unbounded: a folder that comes back reports all its new files at once.
         paths = self._watched_path_queue = Queue()
         self._watched_pending = set()
-        self._watch_load: list[tuple[Callable[..., TranscriptionTask | None], Callable[[], None]]] = []
+        self._watch_load: list[tuple[float, Callable[..., TranscriptionTask | None], Callable[[], None]]] = []
         self._watched_taken: dict[str, tuple[int, int]] = {}
         self._watched_after_ids = {}
         if not bool(self.app_config.get("watched_folder_enabled", False)):
@@ -11539,6 +11539,7 @@ class App(tk.Tk):
                 task.language = self._selected_transcribe_language()
                 App._apply_translation_option(self, task)
                 if save_only:
+                    task.source_identity = stable
                     return task
                 _queue_approved(self, task)
                 taken[norm] = version
@@ -11557,14 +11558,14 @@ class App(tk.Tk):
             # One readiness timer per watch session. Independent timers can
             # observe the same ready worker in a different order.
             callbacks = vars(self).setdefault("_watch_load", [])
-            callbacks.append((_do_enqueue, _on_timeout))
+            callbacks.append((time.monotonic(), _do_enqueue, _on_timeout))
             if len(callbacks) > 1:
                 return
 
             def settle(success: bool) -> None:
                 batch = callbacks[:]
                 callbacks.clear()
-                for enqueue, timeout in batch:
+                for _, enqueue, timeout in batch:
                     (enqueue if success else timeout)()
 
             try:
