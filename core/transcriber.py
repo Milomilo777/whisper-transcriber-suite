@@ -1606,7 +1606,7 @@ def _rescue_collapsed(
         audio_path = original_audio
         suspects = [cr.Span(0, duration, 0, len(segments_data), "collapsed")]
     else:
-        suspects = cr.find_suspect_spans(segments_data, duration, origin)
+        suspects = cr.find_suspect_spans(segments_data, duration, origin, getattr(task, "_audio_end", None))
     lm_slot = getattr(_LM_RUNNER, "slot", None)  # a web job on a Whisper language model (ADR 0018)
     model = lm_slot.model if lm_slot is not None else MODEL
     if not suspects or model is None:
@@ -1783,7 +1783,7 @@ def _rescue_resumed(
     from . import collapse_rescue
 
     original_audio = audio_path
-    if not (collapse_rescue.find_suspect_spans(segments_data, duration)
+    if not (collapse_rescue.find_suspect_spans(segments_data, duration, 0.0, task._audio_end)
             or (config.get("denoise_enabled") and collapse_rescue.filtered_loop(segments_data, duration))):
         return segments_data
     check_source = task._check_post_audio or audio_input_guard(_audio_input(task), require_stamp=True)

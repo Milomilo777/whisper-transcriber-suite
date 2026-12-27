@@ -119,7 +119,8 @@ def filtered_loop(segments: list[dict[str, Any]], duration: float) -> bool:
             ) for i, s in enumerate(segments)))
 
 
-def find_suspect_spans(segments: list[dict[str, Any]], duration: float, origin: float = 0.0) -> list[Span]:
+def find_suspect_spans(segments: list[dict[str, Any]], duration: float, origin: float = 0.0,
+                       audio_end: float | None = None) -> list[Span]:
     """The collapsed segments and long gaps of a finished transcript, in time order.
 
     ``segments`` are the transcript's dicts (``start``/``end``/``text``), sorted by start; a segment
@@ -165,8 +166,12 @@ def find_suspect_spans(segments: list[dict[str, Any]], duration: float, origin: 
         if partial or (length >= MIN_COLLAPSED_S and units < length * MAX_UNITS_PER_S):
             spans.append(Span(start, end, i, i + 1, "collapsed"))
         previous_end = max(previous_end, end)
-    if duration > 0 and origin + duration - previous_end >= MIN_GAP_S:
-        spans.append(Span(previous_end, origin + duration, len(segments), len(segments), "gap"))
+    # A decoded endpoint can confirm a short tail. Container duration alone
+    # can include extra video frames or credits with no audio track.
+    end = min(origin + duration, audio_end) if audio_end is not None else origin + duration
+    minimum = MIN_INTERIOR_GAP_S if audio_end is not None and previous_end > origin else MIN_GAP_S
+    if duration > 0 and end - previous_end >= minimum:
+        spans.append(Span(previous_end, end, len(segments), len(segments), "gap"))
     return spans
 
 

@@ -216,3 +216,43 @@ def test_short_pause_and_fragmented_noise_stay_empty(gap, runs):
     rows = [segment(0, 1, "hello"), segment(1 + gap, 3 + gap, "again")]
     out, report = cr.rescue(rows, 3 + gap, lambda a, b: runs, lambda *_: pytest.fail("noise"))
     assert out == rows and report.lines() == [] and report.found == int(gap >= 5)
+
+
+@pytest.mark.parametrize("end,text", [(18.2, "می‌روم به خانه و برمی‌گردم"), (23, "今天我们回家了"),
+                                     (13, "we are all going home"), (8, "we are all going home")])
+def test_read_missing_end_before_warning(monkeypatch, end, text):
+    import sys
+    from types import SimpleNamespace
+    from core import transcriber as tr
+    from core.backends import nvidia_asr
+    from app.domain.status_line import problem_line
+
+    task = SimpleNamespace(cancelled=False, file_path="صدا.wav", _audio_end=28)
+    old = [segment(0, end, "all of these original words stay here")]
+    logs, reads = [], []
+    monkeypatch.setattr(tr, "MODEL", object())
+    monkeypatch.setattr(tr, "mixed_language_pair", lambda task: None)
+    monkeypatch.setattr(nvidia_asr, "_decode_window", lambda path, a, b: [a, b])
+    monkeypatch.setitem(sys.modules, "faster_whisper.vad", SimpleNamespace(
+        VadOptions=lambda **kw: None, get_speech_timestamps=lambda audio, opts: [
+            dict(start=0, end=round((audio[1] - audio[0]) * 16000))]))
+
+    def read(audio, **kw):
+        reads.append(audio)
+        return [SimpleNamespace(start=0, end=audio[1] - audio[0], text=text)], None
+
+    monkeypatch.setattr(tr, "_whisper_runner", lambda *a, **kw: SimpleNamespace(transcribe=read))
+
+    def run(rows):
+        return tr._rescue_collapsed(task, rows, task.file_path, {}, False, "fa", 28, logs.append)
+
+    new = run(old)
+    assert reads and new[0] is old[0] and new[-1]["end"] == 28 and new[-1]["suspect"]
+    assert run(new) == new and not any(map(problem_line, logs))
+    text = ""
+    assert run(old) == old
+    assert [p for line in logs if (p := problem_line(line))] == [
+        f"0:{int(end):02d}-0:28 may be missing words."]
+    task.cancelled = True
+    count = len(reads)
+    assert run(old) == old and len(reads) == count

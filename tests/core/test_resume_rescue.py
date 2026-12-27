@@ -197,7 +197,11 @@ def test_the_whole_transcript_is_checked_on_the_whole_recording(run):
 
 
 def test_a_transcript_without_a_gap_is_left_alone(run, monkeypatch):
-    monkeypatch.setattr("core.collapse_rescue.find_suspect_spans", lambda segments, duration: [])
+    def no_gaps(segments, duration, origin, audio_end):
+        assert origin == 0 and duration == audio_end == 60
+        return []
+
+    monkeypatch.setattr("core.collapse_rescue.find_suspect_spans", no_gaps)
     monkeypatch.setattr(tr, "_maybe_denoise", lambda path, **kw: run.seen.append(path) or (path, ""))
     assert run.resume(lambda *a, **kw: pytest.fail("nothing to read again"))
     assert run.seen == [run.task.file_path]
