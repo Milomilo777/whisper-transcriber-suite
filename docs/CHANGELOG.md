@@ -32,6 +32,8 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 
 ### Changed
 
+- AI answers omit leading reasoning blocks. Incomplete or mismatched blocks are rejected before saving.
+
 - Subtitle translation and chapter naming stop retrying after a persistent outage or exhausted credit. Finished translations are kept.
 
 - Install CTranslate2 4.9.4 on every platform. Version 4.9.5 left more speech without text in a long recording.
