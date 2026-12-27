@@ -540,8 +540,8 @@ def _sync_engine(app: Any) -> None:
         if app.vc_voice_engine != engine:
             saved = app.app_config["voice_clone"].get(f"{engine}_voice")
             voice = model.voice_by_key(str(saved or model.DEFAULT_VOICE))
-            app.vc_voice_combo.configure(values=[v.label for v in model.VOICES])
-            app.vc_voice_var.set(voice.label)
+            app.vc_voice_combo.configure(values=[_voice_label(v) for v in model.VOICES])
+            app.vc_voice_var.set(_voice_label(voice))
             app.vc_voice_engine = engine
             app.vc_voice_chosen = bool(saved)
         _match_voice(app)
@@ -656,7 +656,8 @@ def _match_voice(app: Any) -> None:
 
     text = app.vc_text.get("1.0", "end-1c")
     english = bool(text.strip()) and not _ARABIC_LETTER.search(text)
-    app.vc_voice_var.set(tts_tinyava.voice_by_key("maya" if english else tts_tinyava.DEFAULT_VOICE).label)
+    voice = tts_tinyava.voice_by_key("maya" if english else tts_tinyava.DEFAULT_VOICE)
+    app.vc_voice_var.set(_voice_label(voice))
 
 
 def _save_prefs(app: Any) -> None:
@@ -675,10 +676,27 @@ def _save_prefs(app: Any) -> None:
         logger.exception("Could not save the voice tab preferences")
 
 
+def _voice_label(voice: Any) -> str:
+    from app.domain.languages import subtitle_language_label
+
+    language = voice.language
+    if language in ("US English", "UK English"):
+        language = language[:3] + subtitle_language_label("English")
+    else:
+        language = subtitle_language_label(language)
+    name = voice.label.partition(" — ")[0]
+    gender = getattr(voice, "gender", None)
+    if gender:
+        if gender == "female":
+            return _("{name} — {language}, female", name=name, language=language)
+        return _("{name} — {language}, male", name=name, language=language)
+    return _("{name} — {language}", name=name, language=language)
+
+
 def _selected_voice(app: Any) -> Any:
     model = _preset_engine(app.vc_engine_value_var.get())
     label = app.vc_voice_var.get()
-    return next((v for v in model.VOICES if v.label == label),
+    return next((v for v in model.VOICES if _voice_label(v) == label),
                 model.voice_by_key(model.DEFAULT_VOICE))
 
 
@@ -1978,11 +1996,11 @@ def _generate_preset(app: Any, text: str, play_when_done: bool = False) -> None:
                         piece, voice.key, path, speed=speed, progress_cb=on_fraction,
                         cancel_event=cancel_event).elapsed_seconds
 
-                payload = _run_job(app, plan, speak, cancel_event, voice.label)
+                payload = _run_job(app, plan, speak, cancel_event, _voice_label(voice))
                 _post_result(app, lambda: _generate_done(app, payload))
                 return
             hint = _time_hint(plan) if plan is not None else ""
-            status = _("Speaking as {voice}... {time}", voice=voice.label, time=hint).rstrip()
+            status = _("Speaking as {voice}... {time}", voice=_voice_label(voice), time=hint).rstrip()
             app.post_to_main(lambda: app.vc_status_var.set(status))
             _set_progress(app, 0.0)
             out = os.path.join(voice_clone.session_work_dir(),
