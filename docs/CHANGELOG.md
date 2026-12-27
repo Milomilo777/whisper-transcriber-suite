@@ -37,6 +37,8 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 
 ### Fixed
 
+- TinyAVA reads concentrations such as 1.5M NaCl without saying million.
+
 - Long Thai captions can split at timed words even without spaces.
 
 - Opening and interior JSON notes use available gaps without moving timed speech.

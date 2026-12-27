@@ -236,6 +236,8 @@ _ORDINALS = {"one": "first", "two": "second", "three": "third", "five": "fifth",
              "eight": "eighth", "nine": "ninth", "twelve": "twelfth"}
 # A line's "1." is a list number, not the end of a sentence.
 _SENTENCE_END = re.compile(r"(?m)(?P<list>^[ \t]*[0-9]+\.)|[.!?؟…]+(?=[\s\"”’»)\]]|$)|\n")
+# M denotes molarity before common solutes. Keep the match case-sensitive.
+_SOLUTE = r"[ \t]+(?:NaCl|KCl|HCl|NaOH|KOH|H2SO4|HNO3|CaCl2|MgCl2|glucose|solution|buffer)\b"
 _NUMERIC = re.compile(
     # A minus is a sign, not a range ("5-10"), a list dash ("- 4") or a name ("F-16").
     r"(?P<op>(?<![^\s(\[{\u00ab\"\u201c=:])[-\u2212](?=" + _CUR + r"?[0-9])"
@@ -252,7 +254,7 @@ _NUMERIC = re.compile(
     r"(?P<degree>[ \t]?°(?:[ \t]?[CF](?![^\W\d_]))?)?"
     # Allow uppercase M after a decimal too: "room 5B" and "4K" are names.
     r"(?:[ \t]?(?P<half>" + _HALF + r")|(?P<times>x(?![^\W\d_]|[0-9]))|(?P<ordinal>(?:st|nd|rd|th)(?![^\W\d_]))"
-    r"|(?P<scale>(?(cur)(?:bn|[kKmMbB])|(?(fraction)(?:k|M(?!\.\w))|k))(?![^\W\d_]|[0-9])))?"
+    r"|(?P<scale>(?(cur)(?:bn|[kKmMbB])|(?(fraction)(?:k|M(?!\.\w|" + _SOLUTE + r"))|k))(?![^\W\d_]|[0-9])))?"
     r"(?P<magnitude>[ \t]" + _NUMBER_WORDS + r"(?!\w))?"
     r"(?(cur)|(?P<after>[ \t]?" + _CUR + r"(?![ \t]?[-\u2212]?[0-9]))?)"
 )
