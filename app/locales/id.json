@@ -1138,6 +1138,7 @@
     "Skip": "Lewati",
     "Skip for now": "Lewati untuk sekarang",
     "Skip this version": "Lewati versi ini",
+    "Skipped {count}. First at {location}.": "{count} entri dilewati. Entri pertama di {location}.",
     "Slovak": "Slowakia",
     "Slovenian": "Slovenia",
     "Somali": "Somali",
@@ -1777,6 +1778,7 @@
       "{count} karakter"
     ],
     "{count} jobs running: {percent}% done in all": "{count} tugas sedang berjalan: {percent}% selesai secara keseluruhan",
+    "{count} skipped (no JSON)": "{count} dilewati (tidak ada berkas JSON)",
     "{description}\n\nApprox. download size: ~{size} GB": "{description}\n\nPerkiraan ukuran unduhan: ~{size} GB",
     "{done} of audio done, measuring speed...": "{done} audio selesai, mengukur kecepatan...",
     "{done} of {n} pieces are kept: press Generate with the same text and voice to continue.": [

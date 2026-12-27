@@ -1155,6 +1155,7 @@
     "Skip": "Kihagyás",
     "Skip for now": "Kihagyás egyelőre",
     "Skip this version": "A verzió kihagyása",
+    "Skipped {count}. First at {location}.": "Kihagyott bejegyzések száma: {count}. Az első helye: {location}.",
     "Slovak": "Szlovák",
     "Slovenian": "Szlovén",
     "Somali": "Szomáli",
@@ -1812,6 +1813,7 @@
       "{count} karakter"
     ],
     "{count} jobs running: {percent}% done in all": "{count} feladat fut: összesen {percent}% kész",
+    "{count} skipped (no JSON)": "Kihagyva: {count} (nincs JSON-fájl)",
     "{description}\n\nApprox. download size: ~{size} GB": "{description}\n\nHozzávetőleges letöltési méret: ~{size} GB",
     "{done} of audio done, measuring speed...": "{done} hanganyag kész, sebesség mérése...",
     "{done} of {n} pieces are kept: press Generate with the same text and voice to continue.": [

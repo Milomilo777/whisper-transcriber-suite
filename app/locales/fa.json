@@ -1155,6 +1155,7 @@
     "Skip": "رد کردن",
     "Skip for now": "فعلاً رد کردن",
     "Skip this version": "رد کردن این نسخه",
+    "Skipped {count}. First at {location}.": "تعداد موارد ردشده: {count}. اولین مورد در {location} بود.",
     "Slovak": "اسلواکی",
     "Slovenian": "اسلوونیایی",
     "Somali": "سومالیایی",
@@ -1812,6 +1813,7 @@
       "{count} نویسه"
     ],
     "{count} jobs running: {percent}% done in all": "{count} کار در حال اجرا: در مجموع {percent}% انجام شده",
+    "{count} skipped (no JSON)": "{count} مورد رد شد (بدون فایل JSON)",
     "{description}\n\nApprox. download size: ~{size} GB": "{description}\n\nحجم تقریبی دانلود: ~{size} GB",
     "{done} of audio done, measuring speed...": "{done} از صدا پردازش شد، در حال اندازه‌گیری سرعت...",
     "{done} of {n} pieces are kept: press Generate with the same text and voice to continue.": [

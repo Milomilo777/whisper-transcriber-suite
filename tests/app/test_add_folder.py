@@ -7,6 +7,7 @@ from types import SimpleNamespace
 import pytest
 
 from app.services import folder_scan as fs
+from core import burn_subs
 from core.history import HistoryDB
 
 
@@ -29,10 +30,13 @@ def write_subtitle(path):
 
 
 def test_tree_natural_order_and_skips(tmp_path):
-    populate(tmp_path, "Lecture 10.mp3", "Lecture 2.wav", "Lecture 10-subbed.mp4",
+    populate(tmp_path, "Lecture 10.mp3", "Lecture 2.wav",
              "Lecture 2.srt", "Lecture 10.txt", ".hidden/a.wav", "._file.wav",
              "中文/می‌خواهم ۲.wav", "中文/می‌خواهم ۲.vtt", "中文/新/abc.mp4",
-             "中文/新/abc.docx", "orphan-subbed.mp4", "tmp.f137.mp4")
+             "中文/新/abc.docx", "orphan-subbed.mp4", "tmp.f137.mp4.part")
+    staged = tmp_path / ".burn-staged.mp4"
+    staged.write_bytes(b"encoded")
+    burn_subs._publish_burn(str(staged), str(tmp_path / "Lecture 10-subbed.mp4"), False)
     (tmp_path / "中文/می‌خواهم ۲.json").write_text('{"segments":[{"text":"spoken"}]}', encoding="utf-8")
     result = fs.scan([str(tmp_path)])
     assert [Path(p).name for p in result.selected()] == [
@@ -40,6 +44,28 @@ def test_tree_natural_order_and_skips(tmp_path):
     assert len(result.selected(skip_done=False)) == 5
     assert len(result.selected(include_subfolders=False)) == 3
     assert result.done == {str(tmp_path / "中文/می‌خواهم ۲.wav")}
+
+
+def test_only_the_apps_burn_and_placeholder_are_skipped(tmp_path):
+    recordings = ("درس.wav", "درس-subbed.wav", "درس-subbed (2).wav", "film.mp4", "film-subbed.mp4",
+                  ".burn-abcdefgh.mp4", ".burn-interview.wav")
+    for name in recordings:
+        (tmp_path / name).write_bytes(name.encode())
+    staged = tmp_path / ".burn-staged.mp4"
+    staged.write_bytes(b"encoded")
+    burn_subs._publish_burn(str(staged), str(tmp_path / "custom.mp4"), False)
+    reserved = burn_subs.reserve_output_path(str(tmp_path / "next-subbed.mp4"))
+    active = Path(burn_subs._create_burn_temp(str(tmp_path), ".mp4"))
+    active.write_bytes(b"partial")
+    try:
+        assert sorted(fs.scan([str(tmp_path)]).selected()) == sorted(str(tmp_path / n) for n in recordings)
+        for target in (tmp_path / "custom.mp4", Path(reserved), active):
+            staged.write_bytes(b"another recording")
+            staged.replace(target)
+            assert not fs.watch_skip_reason(str(target))
+        assert len(fs.scan([str(tmp_path)]).selected()) == len(recordings) + 3
+    finally:
+        burn_subs.release_reserved_path(reserved)
 
 
 def test_configured_json_and_bad_json(tmp_path):
@@ -184,16 +210,21 @@ def test_never_probe_cloud_files_or_junctions(tmp_path, monkeypatch, attr):
     assert fs.scan([str(tmp_path)]).selected() == [str(tmp_path / "a.wav")]
 
 
-def test_simple_drop_has_no_dialog(tmp_path):
+@pytest.mark.parametrize("names", [
+    ("1.wav", "2.wav"),
+    ("lecture.f12.wav", "lecture.f251.webm", "lecture.fhls-abc.wav", "lecture.temp.wav",
+     "lecture.wav", "other.wav", "tmp.f137.mp4"),
+])
+def test_simple_drop_has_no_dialog(tmp_path, names):
     from app.dialogs.add_folder import add_folder
 
-    populate(tmp_path, "1.wav", "2.wav")
+    populate(tmp_path, *names, "tmp.f137.mp4.part", "lecture.wav.part-Frag1", "lecture.wav.ytdl")
     queued = []
     app = SimpleNamespace(_closing=False, app_config={}, history=None,
                           _run_input_check=lambda work, done: done(work()),
                           _bulk_enqueue=lambda paths, **kw: queued.extend(paths))
     add_folder(app, [str(tmp_path)], dropped=True)
-    assert queued == [str(tmp_path / "1.wav"), str(tmp_path / "2.wav")]
+    assert queued == [str(tmp_path / name) for name in names]
 
 
 def test_one_recording_beside_skipped_ones_is_shown_for_review(tmp_path, monkeypatch):

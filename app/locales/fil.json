@@ -1155,6 +1155,7 @@
     "Skip": "Laktawan",
     "Skip for now": "Laktawan muna",
     "Skip this version": "Laktawan ang bersyong ito",
+    "Skipped {count}. First at {location}.": "Nilaktawan ang {count}. Nasa {location} ang una.",
     "Slovak": "Slovak",
     "Slovenian": "Slovenian",
     "Somali": "Somali",
@@ -1812,6 +1813,7 @@
       "{count} na character"
     ],
     "{count} jobs running: {percent}% done in all": "Mga kasalukuyang gawain: {count}. Kabuuang progreso: {percent}%",
+    "{count} skipped (no JSON)": "{count} ang nilaktawan (walang JSON file)",
     "{description}\n\nApprox. download size: ~{size} GB": "{description}\n\nTinatayang laki ng download: ~{size} GB",
     "{done} of audio done, measuring speed...": "{done} na ang naprosesong audio. Sinusukat ang bilis…",
     "{done} of {n} pieces are kept: press Generate with the same text and voice to continue.": [

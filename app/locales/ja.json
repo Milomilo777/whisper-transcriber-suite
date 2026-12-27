@@ -1138,6 +1138,7 @@
     "Skip": "スキップ",
     "Skip for now": "今はスキップ",
     "Skip this version": "このバージョンをスキップ",
+    "Skipped {count}. First at {location}.": "{count} 件をスキップしました。最初の該当箇所は {location} です。",
     "Slovak": "スロバキア語",
     "Slovenian": "スロベニア語",
     "Somali": "ソマリ語",
@@ -1777,6 +1778,7 @@
       "{count} 文字"
     ],
     "{count} jobs running: {percent}% done in all": "{count}件のジョブを実行中: 全体で{percent}%完了",
+    "{count} skipped (no JSON)": "{count} 件をスキップ（JSON ファイルなし）",
     "{description}\n\nApprox. download size: ~{size} GB": "{description}\n\nおおよそのダウンロード サイズ: 約 {size} GB",
     "{done} of audio done, measuring speed...": "処理済みの音声: {done}。処理速度を測定中…",
     "{done} of {n} pieces are kept: press Generate with the same text and voice to continue.": [

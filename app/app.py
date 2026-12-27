@@ -140,7 +140,7 @@ from core.paths import bundled_binary as _bundled_binary
 from core.paths import path_key as _path_key
 from core.paths import same_file as _same_file
 from core.paths import too_long_for_windows as _path_too_long
-from core.watcher import FolderWatcher, is_media_file
+from core.watcher import FolderWatcher, has_download_sibling, is_download_intermediate, is_media_file
 
 if TYPE_CHECKING:
     from app.widgets.offline_status import NetworkLogWindow
@@ -2382,6 +2382,7 @@ class App(tk.Tk):
         # Watched files waiting for the model to load before they are queued,
         # so a second event for the same file meanwhile does not queue it twice.
         self._watched_pending: set[str] = set()
+        self._watched_downloads: dict[str, tuple[str, tuple[int, int, int], float]] = {}
         # Thread-safe queue drained on the Tk main thread by
         # _drain_watched_paths. watchdog fires callbacks from a
         # background thread; on Python 3.14 calling self.after()
@@ -3655,7 +3656,8 @@ class App(tk.Tk):
             return
 
         try:
-            out_path = _convert.convert_file(in_path, fmt)
+            with _convert.track_skipped_entries() as skipped:
+                out_path = _convert.convert_file(in_path, fmt)
         except _convert.ConvertError as e:
             messagebox.showerror(_("Convert transcript"), str(e), parent=self)
             return
@@ -3669,10 +3671,16 @@ class App(tk.Tk):
 
         self.log(for_person(_("Saved {name}", name=os.path.basename(out_path)),
                             detail=f"Converted {os.path.basename(in_path)} -> {out_path}"))
+        message = (
+            _("Wrote:\n{path}\n\nReveal it in Finder?", path=out_path) if shortcuts.is_mac()
+            else _("Wrote:\n{path}\n\nOpen its folder?", path=out_path)
+        )
+        if skipped.count:
+            warning = _("Skipped {count}. First at {location}.", count=skipped.count, location=skipped.first)
+            message = f"{warning}\n\n{message}"
         if messagebox.askyesno(
             _("Convert transcript"),
-            _("Wrote:\n{path}\n\nReveal it in Finder?", path=out_path) if shortcuts.is_mac()
-            else _("Wrote:\n{path}\n\nOpen its folder?", path=out_path),
+            message,
             parent=self,
         ):
             try:
@@ -10480,6 +10488,13 @@ class App(tk.Tk):
                                 detail=f"Could not start folder watcher: {e}", problem=True))
             return
         self._folder_watcher = watcher
+        # A fresh observer treats existing files as its baseline. Resume only
+        # the exact recordings still waiting in this folder.
+        for key, (path, signature, _since) in list(vars(self).get("_watched_downloads", {}).items()):
+            if _path_key(os.path.dirname(path)) == _path_key(folder) and _file_signature(path) == signature:
+                self._enqueue_watched_file(path)
+            else:
+                self._watched_downloads.pop(key)
         self.log(for_details(f"Watching folder for new media: {folder}"))
 
     def _drain_watched_paths(self) -> None:
@@ -11378,11 +11393,16 @@ class App(tk.Tk):
             except Exception:  # noqa: BLE001
                 pass
 
-        def _schedule(prev: tuple[int, int, int], same_checks: int) -> None:
+        possible_download = is_download_intermediate(path)
+        downloads = vars(self).setdefault("_watched_downloads", {})
+        if possible_download and (norm not in downloads or downloads[norm][1] != first):
+            downloads[norm] = (path, first, time.monotonic())
+
+        def _schedule(prev: tuple[int, int, int], same_checks: int, delay: int = _WATCH_CHECK_MS) -> None:
             # Track the id so a later event can cancel us cleanly.
             try:
                 aid = self.after(
-                    _WATCH_CHECK_MS, lambda: _check_stable_then_enqueue(prev, same_checks)
+                    delay, lambda: _check_stable_then_enqueue(prev, same_checks)
                 )
                 self._watched_after_ids[norm] = aid
             except Exception:  # noqa: BLE001
@@ -11396,8 +11416,19 @@ class App(tk.Tk):
                 return
             now = _file_signature(path)
             if now is None:
+                downloads.pop(norm, None)
                 return
             verdict, same_checks = _watch_stability_step(prev, now, same_checks)
+            if possible_download:
+                if now != prev:
+                    downloads[norm] = (path, now, time.monotonic())
+                remaining = 600 - (time.monotonic() - downloads[norm][2])
+                if remaining > 0:
+                    _schedule(now, same_checks, min(30000, max(1, int(remaining * 1000))))
+                    return
+                if _download_busy():
+                    _schedule(now, same_checks, 30000)
+                    return
             # A file locked for two unchanged minutes is queued: the job says why it failed.
             if verdict == "wait" or (
                     verdict == "ready" and same_checks < _WATCH_EMPTY_CHECKS and _held_by_writer(path)):
@@ -11405,20 +11436,25 @@ class App(tk.Tk):
                 return
             base = os.path.basename(path)
             if verdict == "empty":
+                downloads.pop(norm, None)
                 self.log(for_person(about_file(base, _("Cannot transcribe this file")), problem=True, path=path,
                                     detail=f"Watched: skipped {base} — the file stayed empty."))
                 return
             # An empty .ts file was provisionally accepted at creation.
             if not is_media_file(path):
+                downloads.pop(norm, None)
                 return
             # Don't re-enqueue a file that is already waiting or running;
             # a finished/cancelled/error row does not block a new copy.
             version = (now[0], now[2])
             if taken.get(norm) == version:
+                downloads.pop(norm, None)
                 return
             if self._active_dup_in_queue(path):
                 if norm in taken:
-                    _schedule(now, same_checks)
+                    _schedule(now, same_checks, 30000 if possible_download else _WATCH_CHECK_MS)
+                else:
+                    downloads.pop(norm, None)
                 return
             # Lazy model load without freezing the UI. The watched-folder
             # tick runs on the Tk main thread, so a synchronous wait for
@@ -11426,10 +11462,12 @@ class App(tk.Tk):
             # after()-polling instead and enqueue once it's ready.
             pending.add(norm)
             stable = now
+            since = downloads[norm][2] if possible_download else 0.0
 
             def _do_enqueue() -> None:
                 if pending is not self._watched_pending:
                     return
+                downloads.pop(norm, None)
                 pending.discard(norm)
                 if self._closing or self._active_dup_in_queue(path):
                     return
@@ -11442,6 +11480,10 @@ class App(tk.Tk):
                     # Written to again while the model loaded: wait until it
                     # settles once more.
                     self._enqueue_watched_file(path)
+                    return
+                if possible_download and _download_busy():
+                    downloads[norm] = (path, stable, since)
+                    _schedule(stable, same_checks, 30000)
                     return
                 if not is_media_file(path):
                     return
@@ -11459,6 +11501,7 @@ class App(tk.Tk):
             def _on_timeout() -> None:
                 if pending is not self._watched_pending:
                     return
+                downloads.pop(norm, None)
                 pending.discard(norm)
                 self.log(_model_did_not_load(self, path, f"Watched: skipped {base} — the model did not load"))
 
@@ -11471,10 +11514,15 @@ class App(tk.Tk):
             except Exception:
                 # The worker could not start: a later event must not find the
                 # file still marked as waiting.
+                downloads.pop(norm, None)
                 pending.discard(norm)
                 raise
 
-        _schedule(first, 0)
+        def _download_busy() -> bool:
+            return any(task.status == "running" and _path_key(task.folder) == _path_key(os.path.dirname(path))
+                       for task in vars(self).get("download_queue", ())) or has_download_sibling(path)
+
+        _schedule(first, 0, 30000 if possible_download else _WATCH_CHECK_MS)
 
     def _maybe_offer_crash_resume(self) -> None:
         """Offer to resume interrupted jobs and failures with saved checkpoints."""

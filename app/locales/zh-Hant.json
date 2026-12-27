@@ -1138,6 +1138,7 @@
     "Skip": "略過",
     "Skip for now": "暫時略過",
     "Skip this version": "略過此版本",
+    "Skipped {count}. First at {location}.": "已略過 {count} 項。第一項位於 {location}。",
     "Slovak": "斯洛伐克語",
     "Slovenian": "斯洛維尼亞語",
     "Somali": "索馬利語",
@@ -1777,6 +1778,7 @@
       "{count} 個字元"
     ],
     "{count} jobs running: {percent}% done in all": "{count} 項工作正在執行：整體已完成 {percent}%",
+    "{count} skipped (no JSON)": "已略過 {count} 項（無 JSON 檔案）",
     "{description}\n\nApprox. download size: ~{size} GB": "{description}\n\n下載大小約為：~{size} GB",
     "{done} of audio done, measuring speed...": "已完成 {done} 的音訊，正在測量速度...",
     "{done} of {n} pieces are kept: press Generate with the same text and voice to continue.": [

@@ -2515,6 +2515,7 @@ class _WrittenOutputs(list[str]):
     def __init__(self) -> None:
         super().__init__()
         self.by_format: dict[str, str] = {}
+        self.pdf_segments: list[dict[str, Any]] = []
         self.digests: dict[str, bytes] = {}
         self.partial_unsaved = False
         self.missing_glyphs = False
@@ -2566,6 +2567,7 @@ def _retry_output_destination(
         return False
     written.extend(retry)
     written.by_format.update(retry.by_format)
+    written.pdf_segments = retry.pdf_segments
     written.digests.update(retry.digests)
     if retry.missing_glyphs:
         log("WARN: Some PDF characters could not be drawn.", log_cb)
@@ -3228,6 +3230,8 @@ def _write_outputs_impl(
                 continue
             written.append(path)
             written.by_format[fmt_name] = path
+            if requested_known == ["pdf"]:
+                written.pdf_segments = format_segments
             written.missing_glyphs |= getattr(payload, "missing_glyphs", False)
             written.digests[path] = digests.get(path) or hashlib.sha256(payload).digest()
 

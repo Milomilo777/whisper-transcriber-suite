@@ -79,6 +79,13 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 
 - The web page now warns when voice separation failed and the original recording was used.
 
+- Watched folders wait ten minutes for possible download parts to settle and keep waiting while the download is active.
+- Search shows how many finished transcripts it skipped because no JSON file was available.
+- PDF-only transcriptions now send the text to Obsidian and to webhooks configured to receive it.
+- A recording named lesson-subbed.wav is no longer hidden by lesson.wav in the same folder.
+- Dropped and watched folders now include recordings with names such as lecture.f12.wav and lecture.temp.wav.
+- Convert reports how many entries it skipped and where the first one occurs, while keeping readable entries.
+- Convert keeps linked ELAN annotations, including translations, at the times of their parent annotations.
 - Moving waiting jobs up or down or choosing Do next now survives a restart.
 - A waiting job rejected before it starts no longer returns after removal and restart.
 - Add a folder no longer skips a replacement recording because its predecessor has a transcript.

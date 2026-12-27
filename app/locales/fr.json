@@ -1155,6 +1155,7 @@
     "Skip": "Ignorer",
     "Skip for now": "Ignorer pour l'instant",
     "Skip this version": "Ignorer cette version",
+    "Skipped {count}. First at {location}.": "Entrées ignorées : {count}. Première à l’emplacement {location}.",
     "Slovak": "Slovaque",
     "Slovenian": "Slovène",
     "Somali": "Somali",
@@ -1812,6 +1813,7 @@
       "{count} caractères"
     ],
     "{count} jobs running: {percent}% done in all": "{count} tâches en cours : {percent}% terminé au total",
+    "{count} skipped (no JSON)": "Transcriptions ignorées : {count} (sans fichier JSON)",
     "{description}\n\nApprox. download size: ~{size} GB": "{description}\n\nTaille approximative du téléchargement : ~{size} Go",
     "{done} of audio done, measuring speed...": "{done} d'audio traité, mesure de la vitesse...",
     "{done} of {n} pieces are kept: press Generate with the same text and voice to continue.": [

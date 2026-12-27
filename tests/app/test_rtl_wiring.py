@@ -165,7 +165,7 @@ def test_a_dialog_is_mirrored_once_when_it_first_shows(rtl_app) -> None:
 def test_search_dialog_tree_and_rows_mirror(rtl_app, monkeypatch) -> None:
     import app.dialogs.search_dialog as sd
 
-    monkeypatch.setattr("core.search.reindex_all_history", lambda: 0)
+    monkeypatch.setattr("core.search.reindex_all_history", lambda *, stats: 0)
     monkeypatch.setattr("core._threads.safe_thread", lambda target, name=None: None)
     dialog = sd.SearchDialog(rtl_app)
     try:

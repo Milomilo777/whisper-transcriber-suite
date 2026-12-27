@@ -1172,6 +1172,7 @@
     "Skip": "Прескочи",
     "Skip for now": "Прескочи за сада",
     "Skip this version": "Прескочи ову верзију",
+    "Skipped {count}. First at {location}.": "Број прескочених ставки: {count}. Прва је на локацији {location}.",
     "Slovak": "Словачки",
     "Slovenian": "Словеначки",
     "Somali": "Сомалски",
@@ -1847,6 +1848,7 @@
       "{count} знакова"
     ],
     "{count} jobs running: {percent}% done in all": "Задаци у току: {count}. Укупно завршено: {percent}%",
+    "{count} skipped (no JSON)": "Прескочено: {count} (нема JSON датотеке)",
     "{description}\n\nApprox. download size: ~{size} GB": "{description}\n\nПриближна величина преузимања: ~{size} GB",
     "{done} of audio done, measuring speed...": "{done} звука је обрађено, мери се брзина...",
     "{done} of {n} pieces are kept: press Generate with the same text and voice to continue.": [

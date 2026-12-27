@@ -1223,6 +1223,7 @@
     "Skip": "تخطي",
     "Skip for now": "التخطي الآن",
     "Skip this version": "تخطي هذا الإصدار",
+    "Skipped {count}. First at {location}.": "تم تخطي {count}. أول موضع للتخطي هو {location}.",
     "Slovak": "السلوفاكية",
     "Slovenian": "السلوفينية",
     "Somali": "الصومالية",
@@ -1952,6 +1953,7 @@
       "{count} حرف"
     ],
     "{count} jobs running: {percent}% done in all": "عدد المهام قيد التشغيل: {count}، نسبة الإنجاز الإجمالية: {percent}%",
+    "{count} skipped (no JSON)": "تم تخطي {count} (لا يوجد ملف JSON)",
     "{description}\n\nApprox. download size: ~{size} GB": "{description}\n\nحجم التنزيل التقريبي: ~{size} GB",
     "{done} of audio done, measuring speed...": "اكتمل {done} من الصوت، جارٍ قياس السرعة...",
     "{done} of {n} pieces are kept: press Generate with the same text and voice to continue.": [

@@ -21,7 +21,7 @@ import time
 import unicodedata
 from typing import Any, Callable
 
-from .burn_subs import is_burn_temp, is_own_output, is_reserved
+from .burn_subs import is_active_burn_temp, is_burn_placeholder, is_own_output
 from .media_types import MEDIA_EXTENSIONS
 from .paths import path_key, same_existing_file
 
@@ -81,8 +81,37 @@ _YTDLP_PART_RE = re.compile(
 
 
 def is_download_intermediate(path: str) -> bool:
-    """True for a yt-dlp part file that is not the finished download."""
+    """Recognise possible working names within a known download.
+
+    Folder discovery has no such context. A recording can have exactly this
+    name. Actual .part, .part-FragN and .ytdl files fail the media extension
+    check, and the watcher waits for new media to stop growing.
+    """
     return bool(_YTDLP_PART_RE.search(os.path.basename(path)))
+
+
+def has_download_sibling(path: str) -> bool:
+    """Check for another stream, merge output or partial of the same title."""
+    folder, name = os.path.split(path)
+    match = _YTDLP_PART_RE.search(name)
+    if not match:
+        return False
+    name = os.path.normcase(name)
+    stem = name[:match.start()]
+    try:
+        with os.scandir(folder) as entries:
+            for entry in entries:
+                other = os.path.normcase(entry.name)
+                if other == name or not other.startswith(stem + "."):
+                    continue
+                tail = other[len(stem):]
+                target = re.sub(r"\.(?:part(?:-Frag\d+)?|ytdl)$", "", tail, flags=re.I)
+                if (_YTDLP_PART_RE.fullmatch(target) or
+                        (target != tail and target.count(".") <= 1)) and entry.is_file():
+                    return True
+    except OSError:
+        return True  # Retry when the folder can be read again.
+    return False
 
 
 def is_media_file(path: str) -> bool:
@@ -97,7 +126,7 @@ def is_media_file(path: str) -> bool:
     ext = os.path.splitext(path)[1].lower()
     if ext not in _MEDIA_EXTENSIONS:
         return False
-    if is_burn_temp(path):
+    if is_active_burn_temp(path):
         # The hidden ".burn-*" file a running subtitle burn encodes into.
         return False
     if os.path.basename(path).startswith("._"):
@@ -255,9 +284,9 @@ def watch_skip_reason(path: str) -> str:
     download folder). Only paths this run recorded are skipped, never a name
     or a size: a ``lecture-subbed.mp4`` the user copies in is a new file.
     """
-    if is_burn_temp(path):
+    if is_active_burn_temp(path):
         return "a subtitle burn's temporary file"
-    if is_reserved(path):
+    if is_burn_placeholder(path):
         return "the placeholder of a subtitled video being made"
     if is_own_output(path):
         return "a subtitled video this app just made"
@@ -450,9 +479,6 @@ class FolderWatcher:
                 skipped = watch_skip_reason(path)
                 if skipped:
                     logger.info("Watched folder: skipped %s (%s)", path, skipped)
-                    return
-                if is_download_intermediate(path):
-                    logger.info("Watched folder: skipped %s (a yt-dlp part file)", path)
                     return
                 try:
                     cb(path)

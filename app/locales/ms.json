@@ -1138,6 +1138,7 @@
     "Skip": "Langkau",
     "Skip for now": "Langkau buat masa ini",
     "Skip this version": "Langkau versi ini",
+    "Skipped {count}. First at {location}.": "{count} entri dilangkau. Entri pertama di {location}.",
     "Slovak": "Slovak",
     "Slovenian": "Slovenia",
     "Somali": "Somali",
@@ -1777,6 +1778,7 @@
       "{count} aksara"
     ],
     "{count} jobs running: {percent}% done in all": "{count} tugas sedang berjalan: {percent}% selesai secara keseluruhan",
+    "{count} skipped (no JSON)": "{count} dilangkau (tiada fail JSON)",
     "{description}\n\nApprox. download size: ~{size} GB": "{description}\n\nAnggaran saiz muat turun: ~{size} GB",
     "{done} of audio done, measuring speed...": "{done} audio selesai, mengukur kelajuan...",
     "{done} of {n} pieces are kept: press Generate with the same text and voice to continue.": [

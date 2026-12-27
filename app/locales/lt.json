@@ -1172,6 +1172,7 @@
     "Skip": "Praleisti",
     "Skip for now": "Kol kas praleisti",
     "Skip this version": "Praleisti šią versiją",
+    "Skipped {count}. First at {location}.": "Praleista įrašų: {count}. Pirmojo vieta: {location}.",
     "Slovak": "Slovakų",
     "Slovenian": "Slovėnų",
     "Somali": "Somalių",
@@ -1847,6 +1848,7 @@
       "{count} simbolių"
     ],
     "{count} jobs running: {percent}% done in all": "Vykdomų užduočių: {count}. Iš viso atlikta {percent} %",
+    "{count} skipped (no JSON)": "Praleista: {count} (nėra JSON failo)",
     "{description}\n\nApprox. download size: ~{size} GB": "{description}\n\nApytikslis atsisiuntimo dydis: ~{size} GB",
     "{done} of audio done, measuring speed...": "{done} garso apdorota, matuojamas greitis...",
     "{done} of {n} pieces are kept: press Generate with the same text and voice to continue.": [

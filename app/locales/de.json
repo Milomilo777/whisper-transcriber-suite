@@ -1155,6 +1155,7 @@
     "Skip": "Überspringen",
     "Skip for now": "Vorerst überspringen",
     "Skip this version": "Diese Version überspringen",
+    "Skipped {count}. First at {location}.": "{count} übersprungen. Erster Eintrag bei {location}.",
     "Slovak": "Slowakisch",
     "Slovenian": "Slowenisch",
     "Somali": "Somali",
@@ -1812,6 +1813,7 @@
       "{count} Zeichen"
     ],
     "{count} jobs running: {percent}% done in all": "{count} Aufträge laufen: insgesamt {percent}% fertig",
+    "{count} skipped (no JSON)": "{count} übersprungen (keine JSON-Datei)",
     "{description}\n\nApprox. download size: ~{size} GB": "{description}\n\nUngefähre Downloadgröße: ~{size} GB",
     "{done} of audio done, measuring speed...": "{done} Audio fertig, Geschwindigkeit wird gemessen...",
     "{done} of {n} pieces are kept: press Generate with the same text and voice to continue.": [

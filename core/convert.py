@@ -65,6 +65,9 @@ import tempfile
 import time
 import unicodedata
 import uuid
+from contextlib import contextmanager
+from contextvars import ContextVar
+from dataclasses import dataclass
 from pathlib import Path
 from collections.abc import Callable, Iterable
 from typing import Any
@@ -210,6 +213,34 @@ def _copy_split_boundary(source: dict, cues: list[dict], index: int) -> None:
         cues[index]["split_boundary"] = {"edge": marker["edge"], "separator": marker["separator"]}
 
 
+@dataclass
+class SkippedEntries:
+    count: int = 0
+    first: str = ""
+
+
+_skipped: ContextVar[SkippedEntries | None] = ContextVar("skipped_entries", default=None)
+
+
+@contextmanager
+def track_skipped_entries():
+    """Collect only this conversion's omissions, without changing its path result."""
+    entries = SkippedEntries()
+    token = _skipped.set(entries)
+    try:
+        yield entries
+    finally:
+        _skipped.reset(token)
+
+
+def _skip(location: str) -> None:
+    entries = _skipped.get()
+    if entries is not None:
+        entries.count += 1
+        if not entries.first:
+            entries.first = location
+
+
 def _parse_json(text: str, path: str) -> list[dict]:
     """Parse this app's JSON output — a list of segment dicts.
 
@@ -224,6 +255,7 @@ def _parse_json(text: str, path: str) -> list[dict]:
         raise ConvertError(f"{path} is not valid JSON: {e}") from e
     # OpenAI / Whisper "verbose_json" (and this app's HTTP API) wrap the
     # list as {"text": ..., "segments": [...]}.
+    prefix = "$.segments" if isinstance(data, dict) else "$"
     if isinstance(data, dict) and isinstance(data.get("segments"), list):
         data = data["segments"]
     if not isinstance(data, list):
@@ -231,8 +263,9 @@ def _parse_json(text: str, path: str) -> list[dict]:
             f"{path} JSON must be a list of segments, got {type(data).__name__}"
         )
     segments: list[dict] = []
-    for entry in data:
+    for index, entry in enumerate(data):
         if not isinstance(entry, dict):
+            _skip(f"{prefix}[{index}]")
             continue
         start, end = _cue_bounds(entry.get("start"), entry.get("end"))
         # A hand-edited JSON can put a non-string (e.g. a number) in
@@ -241,6 +274,7 @@ def _parse_json(text: str, path: str) -> list[dict]:
         raw_text = entry.get("text")
         body = ("" if raw_text is None else str(raw_text)).strip()
         if not body:
+            _skip(f"{prefix}[{index}]")
             continue
         seg: dict[str, Any] = {"start": start, "end": end, "text": body}
         if segments and "hangul_continuation" in entry:
@@ -544,11 +578,12 @@ def _parse_cue_format(
         if not m:
             if "-->" in lines[i]:
                 skipped += 1
+                _skip(f"{os.path.basename(path)}:{i + 1}")
                 i += 1
                 # The payload of the unplaceable cue runs to a blank line or
                 # to the next readable timing line (compact SRT has no blank
                 # line between cues), never past it.
-                while i < n and lines[i].strip() != "" and not _timing(lines[i]):
+                while i < n and lines[i].strip() != "" and "-->" not in lines[i]:
                     i += 1
                 continue
             i += 1
@@ -614,11 +649,12 @@ def _parse_tsv(text: str, path: str) -> list[dict]:
     non-numeric time are ignored rather than aborting the whole parse.
     """
     segments: list[dict] = []
-    for raw in text.replace("\r\n", "\n").replace("\r", "\n").split("\n"):
+    for number, raw in enumerate(text.replace("\r\n", "\n").replace("\r", "\n").split("\n"), 1):
         if not raw.strip():
             continue
         parts = raw.split("\t", maxsplit=2)
         if len(parts) < 3:
+            _skip(f"{os.path.basename(path)}:{number}")
             continue
         start_raw, end_raw = parts[0].strip(), parts[1].strip()
         body = parts[2].strip()
@@ -626,7 +662,8 @@ def _parse_tsv(text: str, path: str) -> list[dict]:
             start = float(start_raw) / 1000.0
             end = float(end_raw) / 1000.0
         except (TypeError, ValueError, OverflowError):
-            # Header row or malformed line — skip silently.
+            if (start_raw.lower(), end_raw.lower(), body.lower()) != ("start", "end", "text"):
+                _skip(f"{os.path.basename(path)}:{number}")
             continue
         if body:
             start, end = _cue_bounds(start, end)
@@ -666,9 +703,7 @@ def _parse_eaf(text: str, path: str, *, tier_names: bool = True) -> list[dict]:
     resolving ``TIME_SLOT_REF1``/``REF2`` against that map. An annotation
     whose referenced slot is missing (malformed file) or whose
     ``ANNOTATION_VALUE`` is empty is skipped rather than aborting the whole
-    parse. ``REF_ANNOTATION`` (un-aligned, tier-linked) annotations carry no
-    direct time slots and are skipped too — only ``ALIGNABLE_ANNOTATION``
-    is time-aligned in EAF.
+    parse. Linked annotations inherit the aligned ancestor's times.
     """
     try:
         root = _safe_fromstring(text)
@@ -696,10 +731,27 @@ def _parse_eaf(text: str, path: str, *, tier_names: bool = True) -> list[dict]:
             speaker = name
         if speaker:
             speakers.update(dict.fromkeys(tier.iter("ALIGNABLE_ANNOTATION"), speaker))
-    for annotation in root.iter("ALIGNABLE_ANNOTATION"):
-        ref1 = annotation.get("TIME_SLOT_REF1")
-        ref2 = annotation.get("TIME_SLOT_REF2")
+            speakers.update(dict.fromkeys(tier.iter("REF_ANNOTATION"), speaker))
+    annotations = [a for a in root.iter() if a.tag in ("ALIGNABLE_ANNOTATION", "REF_ANNOTATION")]
+    by_id = {a.get("ANNOTATION_ID"): a for a in annotations if a.get("ANNOTATION_ID")}
+    resolved: dict[ET.Element, ET.Element | None] = {}
+    for annotation in annotations:
+        parent = annotation
+        chain = set()
+        while parent is not None and parent.tag == "REF_ANNOTATION":
+            if parent in resolved or parent in chain:
+                parent = resolved.get(parent)
+                break
+            chain.add(parent)
+            parent = by_id.get(parent.get("ANNOTATION_REF"))
+        resolved.update(dict.fromkeys(chain, parent))
+        if parent is None:
+            _skip(annotation.get("ANNOTATION_ID") or "REF_ANNOTATION")
+            continue
+        ref1 = parent.get("TIME_SLOT_REF1")
+        ref2 = parent.get("TIME_SLOT_REF2")
         if ref1 not in slots or ref2 not in slots:
+            _skip(annotation.get("ANNOTATION_ID") or annotation.tag)
             continue
         start, end = _cue_bounds(slots[ref1], slots[ref2])
         value_el = annotation.find("ANNOTATION_VALUE")
@@ -900,7 +952,7 @@ def _parse_ass(text: str, path: str, *, keep_lines: bool = False) -> list[dict]:
     segments: list[dict] = []
     in_events = False
     # Not splitlines(): it also splits at U+2028 and U+0085, inside a Dialogue line.
-    for raw in (text or "").replace("\r\n", "\n").replace("\r", "\n").split("\n"):
+    for number, raw in enumerate((text or "").replace("\r\n", "\n").replace("\r", "\n").split("\n"), 1):
         line = raw.strip()
         if not line:
             continue
@@ -924,11 +976,13 @@ def _parse_ass(text: str, path: str, *, keep_lines: bool = False) -> list[dict]:
         # last and keeps every comma it contains.
         parts = m.group(1).split(",", max(0, len(fields) - 1))
         if len(parts) < len(fields):
+            _skip(f"{os.path.basename(path)}:{number}")
             continue
         row = dict(zip(fields, parts))
         start = _ass_time_to_seconds(row.get("start", ""))
         end = _ass_time_to_seconds(row.get("end", ""))
         if start is None:
+            _skip(f"{os.path.basename(path)}:{number}")
             continue
         if end is None or end < start:
             end = start

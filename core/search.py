@@ -909,9 +909,17 @@ def index_file(
             conn.close()
 
 
+@dataclass
+class ReindexStats:
+    """Finished History rows without any existing transcript JSON."""
+
+    missing_json: int = 0
+
+
 def reindex_all_history(
     *,
     embedder: "Embedder | None" = None,
+    stats: ReindexStats | None = None,
 ) -> int:
     """Walk history.db, reindex every transcript JSON. Returns the total segments indexed.
 
@@ -920,6 +928,7 @@ def reindex_all_history(
     from .history import HistoryDB
 
     total = 0
+    missing_json = 0
     _drop_damaged_index(search_db_path())
     db_conn = _open_db()
     try:
@@ -933,8 +942,10 @@ def reindex_all_history(
                         paths = []
                 if not isinstance(paths, (list, tuple)):
                     paths = []  # a damaged cell parsed to a bare scalar
+                has_json = False
                 for p in paths:
                     if isinstance(p, str) and p.lower().endswith(".json") and os.path.isfile(p):
+                        has_json = True
                         try:
                             total += index_file(p, conn=db_conn, embedder=embedder)
                         except Exception as e:  # noqa: BLE001
@@ -945,11 +956,15 @@ def reindex_all_history(
                                 "Search index skipped %s: %s: %s",
                                 p, type(e).__name__, e,
                             )
+                if not has_json and row.get("status") == "finished":
+                    missing_json += 1
         prune_missing_files(db_conn)
         row = db_conn.execute("SELECT COUNT(*) FROM segments_fts").fetchone()
         total = int(row[0]) if row else total
     finally:
         db_conn.close()
+    if stats is not None:
+        stats.missing_json = missing_json
     return total
 
 

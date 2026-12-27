@@ -1172,6 +1172,7 @@
     "Skip": "Izlaist",
     "Skip for now": "Pagaidām izlaist",
     "Skip this version": "Izlaist šo versiju",
+    "Skipped {count}. First at {location}.": "Izlaisto ierakstu skaits: {count}. Pirmā ieraksta atrašanās vieta: {location}.",
     "Slovak": "Slovāku",
     "Slovenian": "Slovēņu",
     "Somali": "Somāļu",
@@ -1847,6 +1848,7 @@
       "{count} rakstzīmes"
     ],
     "{count} jobs running: {percent}% done in all": "Aktīvo uzdevumu skaits: {count}. Kopējais progress: {percent} %",
+    "{count} skipped (no JSON)": "Izlaisti: {count} (nav JSON faila)",
     "{description}\n\nApprox. download size: ~{size} GB": "{description}\n\nAptuvenais lejupielādes izmērs: ~{size} GB",
     "{done} of audio done, measuring speed...": "{done} audio apstrādāts, mēra ātrumu...",
     "{done} of {n} pieces are kept: press Generate with the same text and voice to continue.": [

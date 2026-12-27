@@ -387,10 +387,14 @@ def test_watcher_skips_sidecars_and_part_files(monkeypatch, tmp_path) -> None:
     fw = w.FolderWatcher(str(tmp_path), got.append)
     fw.start()
     handler = instances[-1].handler
-    for name in ("._clip.mp4", "clip.f137.mp4", "clip.temp.mp4", "clip.mp4"):
+    recordings = ("clip.f137.mp4", "clip.temp.mp4", "clip.mp4", "درس.f12.wav", "درس.temp.wav",
+                  ".burn-abcdefgh.mp4")
+    for name in ("._clip.mp4", "clip.f137.mp4.part", "clip.temp.mp4.part-Frag2", "clip.mp4.ytdl",
+                 *recordings):
+        (tmp_path / name).write_bytes(b"media")
         handler.on_created(_Event(src_path=str(tmp_path / name)))
     fw.stop()
-    assert got == [str(tmp_path / "clip.mp4")]
+    assert got == [str(tmp_path / name) for name in recordings]
 
 
 def test_stability_needs_two_unchanged_checks() -> None:

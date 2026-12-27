@@ -56,6 +56,8 @@ def _apply_done_metadata(task: Any, event: dict[str, Any]) -> None:
     """Optional worker numbers must not prevent either completion path."""
     task.speaker_labels_failed = bool(event.get("speaker_labels_failed"))
     task.transcript_stamp = event.get("transcript_stamp")
+    if event.get("pdf_parts") != len(getattr(task, "_pdf_parts", [])):
+        task._pdf_parts = []
     task._export_proof = event.get("output_receipt")
     task.speaker_labels_missing = bool(event.get("speaker_labels_missing"))
     track = audio_ordinal(event.get("audio_track"))
@@ -2892,6 +2894,13 @@ class TranscriptionService:
                         app.log(for_details(event.get("message", "")))  # a traceback or a library's own print
                     else:
                         app.model_status(event.get("message", ""))
+                elif event_type == "pdf_cues":
+                    current = worker.get("task")
+                    if (current and not self._is_stale_task_event(worker, event)
+                            and event.get("run_id") == current.run_id
+                            and event.get("index") == len(current._pdf_parts)
+                            and isinstance(event.get("data"), str)):
+                        current._pdf_parts.append(event["data"])
                 elif event_type == "cues":
                     if (worker["task"] and not self._is_stale_task_event(worker, event)
                             and event.get("run_id") == worker["task"].run_id):
@@ -3960,6 +3969,7 @@ class TranscriptionService:
             reset_speed(t)
             t.opening_stage = "decode"
             t.draft_cues = []
+            t._pdf_parts = []
             # Nor the last attempt's history note: finish_task records
             # recovery_note on error rows too, so a stale one would label
             # this attempt with the previous attempt's failure.
@@ -4002,6 +4012,9 @@ class TranscriptionService:
             # now and keeps it (a later resume reuses it).
             task_settings.stamp(t, self.app.app_config)
             command = transcribe_command(t)
+            wants_text = app.app_config.get("finish_webhook_url") and app.app_config.get("finish_webhook_include_text")
+            if not getattr(t, "open_when_done", False) and (app.app_config.get("obsidian_vault_dir") or wants_text):
+                command["pdf_handoff"] = True
             command["model_selection"] = (worker.get("sample_selection") if sample_model
                                           else task_settings.model_selection(self.app.app_config))
             try:
@@ -4659,6 +4672,8 @@ class TranscriptionService:
         """
         try:
             cfg = self.app.app_config
+            pdf_parts = getattr(task, "_pdf_parts", [])
+            task._pdf_parts = []
             if not (cfg.get("obsidian_vault_dir") or cfg.get("finish_webhook_url")):
                 return
             import time as _time
@@ -4694,6 +4709,7 @@ class TranscriptionService:
                 duration=duration,
                 output_paths=[str(p) for p in (getattr(task, "output_paths", None) or [])],
                 finished_at=_time.time(),
+                pdf_parts=pdf_parts,
             )
             finish_hooks.deliver_async(cfg, job)
         except Exception:  # noqa: BLE001 - the transcript is saved already

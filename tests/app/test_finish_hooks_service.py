@@ -119,3 +119,89 @@ def test_the_save_in_advanced_writes_the_settings(monkeypatch) -> None:
     assert cfg["finish_webhook_url"] == "https://example.com/h"
     assert cfg["finish_webhook_secret"] == "dummy-credential-A"
     assert cfg["finish_webhook_include_text"] is True
+
+
+@pytest.mark.parametrize("vault,include_text", [(True, False), (False, True), (True, True), (False, False)])
+def test_pdf_only_hands_final_cues_to_the_vault_and_opted_in_webhook(
+        tmp_path, monkeypatch, capsys, vault, include_text):
+    import io
+    import json
+    import sys
+    from core import offline, transcriber, worker
+    from core.task import TranscriptionTask
+    from app.services.transcription_service import _WORKER_LINE_MAX_CHARS
+    from tests.app.test_transcription_dispatch_and_startup_errors import _app, _idle_worker
+
+    folder = tmp_path / "vault"
+    folder.mkdir()
+    task = TranscriptionTask(str(tmp_path / "talk.wav"))
+    task.status = "waiting"
+    slot = dict(_idle_worker(), token="slot", temporary=False)
+    app = _app(workers=[slot], queue=[task], history=None, refresh=lambda: None,
+               show_last_result=lambda t: None, note_job_success=lambda: None,
+               refresh_download_queue=lambda: None, note_finished_language=lambda t: None)
+    app.app_config = dict(transcriber.config)
+    app.app_config.update(output_formats=["pdf"], obsidian_vault_dir=str(folder) if vault else "",
+                          finish_webhook_url="https://example.org/hook",
+                          finish_webhook_include_text=include_text)
+    svc = TranscriptionService(app)
+    commands, bodies = [], []
+    monkeypatch.setattr(svc, "_dispatch_command_async", lambda w, t, c: commands.append(c))
+    monkeypatch.setattr(svc, "_post_usage_stats", lambda *args: None)
+    monkeypatch.setattr(finish_hooks, "deliver_async", finish_hooks.deliver)
+    monkeypatch.setattr(offline, "is_offline", lambda *args: False)
+    monkeypatch.setattr(finish_hooks, "_default_opener", lambda req, t: bodies.append(json.loads(req.data)))
+    monkeypatch.setattr(worker, "record", lambda: None)
+    monkeypatch.setattr(worker, "setup_logging", lambda *a, **kw: None)
+    svc.dispatch_waiting()
+    lines = [dict(start=4, end=5, speaker="Sam", text="Hello \u0633\u0644\u0627\u0645")]
+
+    def transcribe(source, *args, **kwargs):
+        source.output_paths = transcriber._write_outputs(
+            str(tmp_path / "talk"), lines, source.file_path, source.output_formats)
+
+    monkeypatch.setattr(worker, "load_existing_model", lambda cb: True)
+    monkeypatch.setattr(worker, "transcribe", transcribe)
+    monkeypatch.setattr(sys, "stdin", io.StringIO(json.dumps(commands[0]) + '\n{"action":"shutdown"}\n'))
+    assert worker.main() == 0
+    assert list(tmp_path.glob("talk.*")) == [tmp_path / "talk.pdf"]
+    events = [json.loads(line) for line in capsys.readouterr().out.splitlines() if line.strip()]
+    assert any(e["event"] == "pdf_cues" for e in events) == (vault or include_text)
+    for event in events:
+        assert len(json.dumps(event)) <= _WORKER_LINE_MAX_CHARS
+        if event["event"] in ("pdf_cues", "done"):
+            if event["event"] == "pdf_cues":
+                app.worker_events.put(dict(event, _token="slot", run_id="stale", data="[]"))
+                app.worker_events.put(dict(event, _token="slot", task_id="stale", data="[]"))
+                app.worker_events.put(dict(event, _token="slot", index=1, data="[]"))
+                app.worker_events.put(dict(event, _token="slot", data=None))
+            app.worker_events.put(dict(event, _token="slot"))
+    svc._poll_once()
+    assert task.status == "finished" and not task._pdf_parts
+    assert bodies[0].get("transcript") == (lines[0]["text"] if include_text else None)
+    note = folder / "talk.md"
+    assert note.exists() == vault
+    if vault:
+        assert "**00:00:04** _Sam:_ " + lines[0]["text"] in note.read_text("utf-8")
+
+
+def test_pdf_worker_limits_event_size_and_discards_incomplete_or_legacy_handoffs(monkeypatch):
+    import json
+    from core import worker
+    from app.services.transcription_service import _WORKER_LINE_MAX_CHARS, _apply_done_metadata
+
+    text = "\u0633" * 200000
+    task = _task(run_id="test", output_paths=SimpleNamespace(pdf_segments=[dict(text=text)]))
+    events = []
+    monkeypatch.setattr(worker, "emit", lambda event, **data: events.append(data))
+    count = worker._pdf_handoff(task, "h7")
+    assert count == len(events) > 1
+    assert all(len(json.dumps(event)) < _WORKER_LINE_MAX_CHARS for event in events)
+    task.cancelled = True
+    assert worker._pdf_handoff(task, "h7") == 0
+    parts = [event["data"] for event in events]
+    assert json.loads("".join(parts))[0]["text"] == text
+    for done in ({}, {"pdf_parts": count + 1}):
+        task._pdf_parts = parts
+        _apply_done_metadata(task, done)
+        assert not task._pdf_parts

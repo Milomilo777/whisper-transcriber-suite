@@ -1155,6 +1155,7 @@
     "Skip": "Atla",
     "Skip for now": "Şimdilik atla",
     "Skip this version": "Bu sürümü atla",
+    "Skipped {count}. First at {location}.": "{count} kayıt atlandı. İlk atlanan kaydın konumu: {location}.",
     "Slovak": "Slovakça",
     "Slovenian": "Slovence",
     "Somali": "Somalice",
@@ -1812,6 +1813,7 @@
       "{count} karakter"
     ],
     "{count} jobs running: {percent}% done in all": "{count} görev çalışıyor: toplamda %{percent} tamamlandı",
+    "{count} skipped (no JSON)": "{count} kayıt atlandı (JSON dosyası yok)",
     "{description}\n\nApprox. download size: ~{size} GB": "{description}\n\nYaklaşık indirme boyutu: ~{size} GB",
     "{done} of audio done, measuring speed...": "{done} uzunluğunda ses işlendi, hız ölçülüyor...",
     "{done} of {n} pieces are kept: press Generate with the same text and voice to continue.": [

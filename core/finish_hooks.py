@@ -81,6 +81,7 @@ class FinishedJob:
     duration: float = 0.0
     output_paths: list[str] = field(default_factory=list)
     finished_at: float = 0.0
+    pdf_parts: list[str] = field(default_factory=list, repr=False)
 
 
 # --- file names --------------------------------------------------------------
@@ -411,8 +412,8 @@ def send_webhook(
 def load_segments(output_paths: list[str]) -> list[dict]:
     """The segments of the written transcript, read back from the output files.
 
-    The transcription runs in a worker process and its "done" message carries no
-    text, so the files are the source. The JSON first, then any other format
+    PDF-only jobs supply the final cues separately. For other jobs, try
+    the JSON first, then any other format
     ``core.convert`` reads (SRT, VTT, TSV ...), then this app's own Markdown and
     LRC files (timestamps kept), then plain ``.txt`` and ``.docx`` (no times: the
     segments have no ``start``). A PDF or HTML file is not read.
@@ -518,7 +519,7 @@ def deliver(config: Mapping[str, Any], job: FinishedJob) -> None:
         segments: list[dict] = []
         if vault or (url and include_text):
             try:
-                segments = load_segments(job.output_paths)
+                segments = json.loads("".join(job.pdf_parts)) if job.pdf_parts else load_segments(job.output_paths)
             except Exception:  # noqa: BLE001
                 logger.exception("finish hand-offs: could not read the transcript")
         if vault:

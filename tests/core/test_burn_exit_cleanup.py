@@ -411,7 +411,7 @@ def test_a_failed_burn_is_not_remembered_as_an_output(tmp_path, monkeypatch):
 
 
 def test_watcher_skips_burn_temps_placeholders_and_own_outputs(tmp_path, monkeypatch):
-    temp = tmp_path / ".burn-abc123.mp4"
+    temp = Path(burn_subs._create_burn_temp(str(tmp_path), ".mp4"))
     temp.write_bytes(b"x")
     placeholder = burn_subs.reserve_output_path(str(tmp_path / "Talk-subbed.mp4"))
     numbered = burn_subs.reserve_output_path(str(tmp_path / "Talk-subbed.mp4"))
@@ -432,8 +432,9 @@ def test_watcher_skips_burn_temps_placeholders_and_own_outputs(tmp_path, monkeyp
     assert watcher.watch_skip_reason(str(user_file)) == ""
 
 
-def test_is_media_file_rejects_the_burn_temp_only():
-    assert not watcher.is_media_file(".burn-abc123.mp4")
+def test_is_media_file_rejects_the_burn_temp_only(tmp_path):
+    assert not watcher.is_media_file(burn_subs._create_burn_temp(str(tmp_path), ".mp4"))
+    assert watcher.is_media_file(".burn-abc123.mp4")
     assert watcher.is_media_file("burn-notes.mp4")
     assert watcher.is_media_file("Talk-subbed.mp4")   # drops/drag stay allowed
 
