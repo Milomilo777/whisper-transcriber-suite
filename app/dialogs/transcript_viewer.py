@@ -6285,7 +6285,10 @@ class FindReplaceDialog(tk.Toplevel):
             messagebox.showinfo(_("No match"), _("'{needle}' not found.", needle=needle), parent=self)
         return False
 
+    _matched_text: str | None = None
+
     def _reveal(self, idx: int) -> None:
+        self._matched_text = _seg_text(self.viewer.segments[idx], subtitle=True)
         item = str(idx)
         try:
             self.viewer._show_cue_list()
@@ -6326,11 +6329,19 @@ class FindReplaceDialog(tk.Toplevel):
         if not self._is_valid_needle(needle):
             return
         segments = self.viewer.segments
-        if self.last_match_idx < 0 or self.last_match_idx >= len(segments):
-            if not self.find_next():
-                return
+        if self.last_match_idx < 0 and not self.find_next():
+            return
+        if self.last_match_idx >= len(segments):
+            self.find_next()
+            return
         seg = segments[self.last_match_idx]
         text = _seg_text(seg, subtitle=True)
+        if self._matched_text is not None and (
+            text != self._matched_text or self.viewer._reading_enabled.get()
+            or self.viewer.tree.selection() != (str(self.last_match_idx),)
+        ):
+            self.find_next()
+            return
         pos = max(0, self.last_match_pos)
         m = next(_segment_matches(seg, needle, pos, self.case_var.get(), for_edit=True), None)
         if m is None or m[0] != pos:

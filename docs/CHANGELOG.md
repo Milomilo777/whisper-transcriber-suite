@@ -37,6 +37,8 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 
 ### Fixed
 
+- Replace now shows the next match before editing if the previous line was hidden, changed or deselected.
+
 - Saving a shareable page from repaired audio can no longer overwrite the original recording.
 
 - Whisper now checks gaps of 5 to 15 seconds between lines for sustained speech it may have missed.
