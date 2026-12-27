@@ -4173,7 +4173,7 @@ class TranscriptViewer(tk.Toplevel):
             turn = self._speaker_turn(idx, speaker)
             if turn:
                 menu.add_command(
-                    label=_("Change speaker on {n} consecutive lines", n=len(turn)),
+                    label=ngettext("Change speaker on {n} consecutive line", "Change speaker on {n} consecutive lines", len(turn)),
                     command=lambda revision=self.segments: self._change_turn(revision, idx, turn, speaker),
                 )
             menu.add_command(
@@ -4758,7 +4758,7 @@ class TranscriptViewer(tk.Toplevel):
 
         if not valid():
             return
-        title = _("Change speaker on {n} consecutive lines", n=len(turn))
+        title = ngettext("Change speaker on {n} consecutive line", "Change speaker on {n} consecutive lines", len(turn))
         new = ask_text(self, title, _("New speaker name"), initial=current)
         if not new or new.splitlines() != [new] or not new.strip() or new.strip() == current or not valid():
             return
