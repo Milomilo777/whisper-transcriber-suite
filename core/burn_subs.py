@@ -1269,6 +1269,10 @@ def _prepare_srt(srt_path: str, safe_srt_file: str, report: Callable | None = No
         )
         shutil.copyfile(srt_path, safe_srt_file)
         return ""
+    if report is not None and not text.strip():
+        from app.i18n import _
+
+        raise ValueError(_("The transcript is empty."))
     # Burn requests short lines and a timing report. Standalone callers
     # preparing an already laid-out SRT only need escaping and RTL handling.
     if report is not None:

@@ -443,3 +443,15 @@ def test_ass_heals_invalid_display_interval_without_mutating_input(segment):
     assert fields[1] != fields[2]
     assert segment["text"] in fields[9]
     assert segment == before
+
+def test_exact_frame_end_only():
+    frame = 27 * 1001 / 24000
+    for end, stamp in [(frame, "1.12"), (frame - 1e-9, "1.13"), (frame + 1e-9, "1.13")]:
+        line = ass.write([dict(start=0.016, end=end, text="last")])
+        assert f",0:00:00.02,0:00:0{stamp}," in line
+
+def test_frame_floor_preserves_start_and_exact_centiseconds():
+    frame = 27 * 1001 / 24000
+    assert ",0:00:01.12,0:00:01.13," in ass.write([dict(start=1.12, end=frame, text="短")])
+    assert ",0:00:00.00,0:01:10.07," in ass.write([dict(start=0, end=70.07, text="سلام")])
+    assert ",0:00:00.13,0:00:01.13," in ass.write([dict(start=frame - 1, text="last")])

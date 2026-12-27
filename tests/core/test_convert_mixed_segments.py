@@ -37,3 +37,16 @@ def test_convert_file_keeps_valid_segments_among_nondict_entries(tmp_path, targe
         root = ET.parse(output).getroot()
         assert [node.text for node in root.iter("ANNOTATION_VALUE")] == [cue["text"] for cue in expected]
         assert len(list(root.iter("ALIGNABLE_ANNOTATION"))) == 2
+
+def test_untimed_notes_follow_previous_cue():
+    rows = [dict(start=10, end=12, text="intro"), dict(text="می‌روم"),
+            dict(start=None, end=None, text="再见"), dict(start=2, end=3, text="earlier")]
+    with convert.track_skipped_entries() as notice:
+        cues = convert._parse_json(json.dumps({"segments": rows}), "notes.json")
+    assert [(c["start"], c["end"]) for c in cues] == [(10, 12), (12, 13), (13, 14), (2, 3)]
+    assert (notice.count, notice.first) == (2, "$.segments[1]")
+
+def test_untimed_next_to_start_only():
+    rows = [dict(text="before"), dict(start=0, text="opening"), dict(text="after")]
+    cues = convert._parse_json(json.dumps(rows), "notes.json")
+    assert [c["start"] for c in cues] == [1, 0, 1]

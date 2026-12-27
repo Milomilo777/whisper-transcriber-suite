@@ -190,3 +190,10 @@ def test_word_clocks_do_not_split_digits(number):
     from core.subtitle_split import _cuts
     assert not any(_cuts(number, dict.fromkeys(range(1, len(number)))))
     assert _cuts("3. 14", {3: ()})[0] == [3]
+
+@pytest.mark.parametrize("word", ["información", "καλημέρα", "автомобиль", "می‌روم", "عَرَبي", "Việt", "don't"])
+def test_timed_word_edges(word):
+    from core.subtitle_split import _cuts
+
+    text = word + " 中文"
+    assert _cuts(text, dict.fromkeys(range(1, len(text))))[3] == [len(word) + 1, len(word) + 2]

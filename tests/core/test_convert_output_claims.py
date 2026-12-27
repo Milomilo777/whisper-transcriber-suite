@@ -381,3 +381,15 @@ def test_failed_automatic_commit_never_unlinks_a_completed_explicit_conversion(s
     with pytest.raises(PermissionError, match="synthetic automatic publication failure"):
         convert.convert_file(str(first), "txt")
     assert injected and target.read_text(encoding="utf-8") == "SECOND INPUT\n"
+
+@pytest.mark.parametrize("race", [False, True])
+def test_long_generated_name(tmp_path, monkeypatch, race):
+    monkeypatch.chdir(tmp_path)
+    target = "x" * 248 + ".json"
+    Path(target).write_bytes(b"original")
+    if race:
+        monkeypatch.setattr(os.path, "lexists", lambda path: False)
+    result = convert._publish_new_output(target, b"new")
+    assert result == "x" * 246 + " (1).json"
+    assert Path(result).read_bytes() == b"new"
+    assert Path(target).read_bytes() == b"original"

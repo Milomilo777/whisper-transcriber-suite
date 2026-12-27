@@ -437,3 +437,9 @@ def test_wrap_rtl_lines_properties():
             else:
                 assert RLE not in body and PDF not in body
                 assert RLM not in body or RLM in text
+
+def test_empty_burn_stops_before_encoding(tmp_path):
+    _, srt, _ = _make_files(tmp_path)
+    Path(srt).write_text("\ufeff \r\n", encoding="utf-8")
+    with pytest.raises(ValueError, match="The transcript is empty"):
+        burn_subs._prepare_srt(str(srt), str(tmp_path / "safe.srt"), [].append)
