@@ -7,6 +7,13 @@
     "status": "machine"
   },
   "messages": {
+    "TinyASR files are missing or damaged. Download TinyASR again in Advanced settings.": "Fail TinyASR hilang atau rosak. Muat turun semula dalam tetapan lanjutan.",
+    "TinyASR is in use. Wait for the other job to finish.": "TinyASR sedang digunakan. Tunggu sehingga tugas lain selesai.",
+    "TinyASR is small and fast. Use it only for Persian speech.": "TinyASR kecil dan pantas. Gunakan hanya untuk pertuturan dalam bahasa Parsi.",
+    "TinyASR needs Deno. Install Deno from the Download tab.": "TinyASR memerlukan Deno. Pasang Deno daripada tab Muat Turun.",
+    "TinyASR needs Persian. Select Persian or switch to another engine.": "Pilih bahasa Parsi atau tukar enjin.",
+    "TinyASR returned invalid word times. Try another engine.": "TinyASR memberikan masa perkataan yang tidak sah. Cuba enjin lain.",
+    "TinyASR stopped. Check Deno and CPU SIMD support or use another engine.": "TinyASR terhenti. Semak Deno dan sokongan SIMD pada CPU atau tukar enjin.",
     "whisper.cpp cannot run on this processor. Use Faster-Whisper.": "whisper.cpp tidak boleh dijalankan pada pemproses ini. Gunakan Faster-Whisper.",
     "Finding the language": "Mengesan bahasa",
     "Listening for the first words": "Mendengar perkataan pertama",

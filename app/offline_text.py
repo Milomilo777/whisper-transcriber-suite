@@ -5,7 +5,7 @@ interface shows one translated sentence instead, and keeps it apart from other e
 """
 from __future__ import annotations
 
-from app.i18n import _, pgettext
+from app.i18n import N_, _, pgettext, translate
 from core import offline
 
 
@@ -23,9 +23,29 @@ def refusal_text(english: str = "") -> RefusalText:
     return text
 
 
+# The worker and CLI keep English diagnostics. Only translate exact known reasons.
+_TINY_ERRORS = (
+    N_("TinyASR is in use. Wait for the other job to finish."),
+    N_("TinyASR files are missing or damaged. Download TinyASR again in Advanced settings."),
+    N_("TinyASR needs Deno. Install Deno from the Download tab."),
+    N_("TinyASR needs Persian. Select Persian or switch to another engine."),
+    N_("TinyASR stopped. Check Deno and CPU SIMD support or use another engine."),
+    N_("TinyASR returned invalid word times. Try another engine."),
+)
+
+
 def shown_error(error: BaseException | str) -> str:
     """The text of ``error`` for the screen: :class:`RefusalText` for a Work offline refusal."""
     text = str(error)
+    reason = text.removeprefix("tinyasr load failed: ")
+    if reason in _TINY_ERRORS:
+        return translate(reason)
+    if reason == "TinyASR stopped responding. Check the recording and try again.":
+        return _("Stopped because the transcription stopped responding; try the file again")
+    if reason == "TinyASR stopped before finishing. Try another engine.":
+        return _("The transcription stopped before it finished; try the file again.")
+    if reason == "Could not decode the audio. Check the file and selected track.":
+        return _("The audio could not be decoded.")
     refused = offline.is_refusal(error) if isinstance(error, BaseException) else offline.names_refusal(error)
     return refusal_text(text) if refused else text
 

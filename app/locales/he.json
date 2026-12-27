@@ -7,6 +7,13 @@
     "status": "machine"
   },
   "messages": {
+    "TinyASR files are missing or damaged. Download TinyASR again in Advanced settings.": "קובצי TinyASR חסרים או פגומים. יש להוריד אותם שוב בהגדרות המתקדמות.",
+    "TinyASR is in use. Wait for the other job to finish.": "TinyASR בשימוש. יש להמתין לסיום המשימה האחרת.",
+    "TinyASR is small and fast. Use it only for Persian speech.": "TinyASR קטן ומהיר. הוא מיועד לדיבור בפרסית בלבד.",
+    "TinyASR needs Deno. Install Deno from the Download tab.": "לפעולת TinyASR דרוש Deno. יש להתקין אותו בכרטיסיית ההורדות.",
+    "TinyASR needs Persian. Select Persian or switch to another engine.": "יש לבחור פרסית או לעבור למנוע אחר.",
+    "TinyASR returned invalid word times. Try another engine.": "TinyASR החזיר זמני מילים שגויים. כדאי לנסות מנוע אחר.",
+    "TinyASR stopped. Check Deno and CPU SIMD support or use another engine.": "TinyASR נעצר. יש לבדוק את Deno ואת תמיכת המעבד ב־SIMD או לעבור למנוע אחר.",
     "whisper.cpp cannot run on this processor. Use Faster-Whisper.": "לא ניתן להפעיל את whisper.cpp במעבד הזה. יש להשתמש ב־Faster-Whisper.",
     "Finding the language": "זיהוי השפה",
     "Listening for the first words": "האזנה למילים הראשונות",

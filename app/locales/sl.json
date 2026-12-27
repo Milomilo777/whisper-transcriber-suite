@@ -7,6 +7,13 @@
     "status": "machine"
   },
   "messages": {
+    "TinyASR files are missing or damaged. Download TinyASR again in Advanced settings.": "Datoteke TinyASR manjkajo ali so poškodovane. Znova jih prenesite v naprednih nastavitvah.",
+    "TinyASR is in use. Wait for the other job to finish.": "TinyASR je v uporabi. Počakajte, da se drugo opravilo konča.",
+    "TinyASR is small and fast. Use it only for Persian speech.": "TinyASR je majhen in hiter. Uporabljajte ga le za govor v perzijščini.",
+    "TinyASR needs Deno. Install Deno from the Download tab.": "TinyASR potrebuje Deno. Namestite ga na zavihku za prenose.",
+    "TinyASR needs Persian. Select Persian or switch to another engine.": "Izberite perzijščino ali zamenjajte pogon.",
+    "TinyASR returned invalid word times. Try another engine.": "TinyASR je vrnil neveljavne časovne oznake besed. Poskusite drug pogon.",
+    "TinyASR stopped. Check Deno and CPU SIMD support or use another engine.": "TinyASR se je ustavil. Preverite Deno in podporo procesorja za SIMD ali zamenjajte pogon.",
     "whisper.cpp cannot run on this processor. Use Faster-Whisper.": "whisper.cpp na tem procesorju ne deluje. Uporabite Faster-Whisper.",
     "Finding the language": "Prepoznavanje jezika",
     "Listening for the first words": "Čakanje na prve besede",

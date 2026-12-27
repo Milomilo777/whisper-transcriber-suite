@@ -54,6 +54,9 @@ def get_backend(name: str) -> Backend:
     if name == "whisper_cpp":
         from .whisper_cpp import WhisperCppBackend
         return WhisperCppBackend()
+    if name == "tinyasr":
+        from .tinyasr import TinyASR
+        return TinyASR()
     if name == "cloud_stt":
         from .cloud_stt import CloudSttBackend
         return CloudSttBackend()

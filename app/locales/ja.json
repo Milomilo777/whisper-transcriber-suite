@@ -7,6 +7,13 @@
     "status": "machine"
   },
   "messages": {
+    "TinyASR files are missing or damaged. Download TinyASR again in Advanced settings.": "TinyASR のファイルが見つからないか、破損しています。詳細設定から再ダウンロードしてください。",
+    "TinyASR is in use. Wait for the other job to finish.": "TinyASR は使用中です。別の処理が終わるまでお待ちください。",
+    "TinyASR is small and fast. Use it only for Persian speech.": "TinyASR は軽量で高速です。ペルシャ語の音声にのみ使用してください。",
+    "TinyASR needs Deno. Install Deno from the Download tab.": "TinyASR には Deno が必要です。ダウンロードタブからインストールしてください。",
+    "TinyASR needs Persian. Select Persian or switch to another engine.": "ペルシャ語を選ぶか、別のエンジンに切り替えてください。",
+    "TinyASR returned invalid word times. Try another engine.": "TinyASR が返した単語の時刻が無効です。別のエンジンをお試しください。",
+    "TinyASR stopped. Check Deno and CPU SIMD support or use another engine.": "TinyASR が停止しました。Deno と CPU の SIMD 対応を確認するか、別のエンジンに切り替えてください。",
     "whisper.cpp cannot run on this processor. Use Faster-Whisper.": "このプロセッサでは whisper.cpp を実行できません。Faster-Whisper を使用してください。",
     "Finding the language": "言語を判定中",
     "Listening for the first words": "最初の言葉を聞き取り中",
