@@ -1,6 +1,8 @@
 """One complete translation per cue, even after a rejected answer."""
 import io
 import json
+import threading
+from types import SimpleNamespace
 
 import pytest
 
@@ -60,6 +62,47 @@ def test_stream_cannot_mix_or_skip_answer_parts(monkeypatch, extra):
         list(stream)
 
 
+@pytest.mark.parametrize("kind", ["embedded", "server"])
+def test_cancel_during_local_answer_keeps_only_finished_prefix(kind, tmp_path):
+    cancel = threading.Event()
+    replies = iter(["好", "late", "دوباره"])
+
+    def answer(*args):
+        text = next(replies)
+        if text == "late":
+            cancel.set()
+        return text
+
+    if kind == "embedded":
+        runner = llm.LLMRunner(llm.LLMConfig("unused"))
+        runner._llama = SimpleNamespace(create_chat_completion=lambda **kw: {"choices": [_choice(answer())]})
+    else:
+        from .test_local_ai import _runner, _Server
+        local = _Server(answer)
+        local.count_tokens = lambda text, **kw: len(text.split())
+        runner = _runner(local, tmp_path)
+    rows = [{"text": s} for s in ("Yes", "No", "Again")]
+    assert llm.translate_segments(runner, rows, cancel_event=cancel) == ["好", "", ""]
+    assert llm.translate_segments(runner, rows[2:]) == ["دوباره"]
+
+
+def test_cancel_at_token_count_stops_before_open_chat(tmp_path):
+    from .test_local_ai import _runner, _Server
+    cancel = threading.Event()
+    local = _Server()
+    counts = []
+
+    def count(text, **kwargs):
+        counts.append(text)
+        cancel.set()
+        return 1
+
+    local.count_tokens = count
+    runner = _runner(local, tmp_path)
+    llm.translate_segments(runner, [{"text": "می‌روم"}], cancel_event=cancel)
+    assert not local.prompts and len(counts) == 1
+
+
 @pytest.mark.parametrize("kind", ["embedded", "server", "remote"])
 def test_unrequested_alternatives_are_not_one_answer(kind, monkeypatch):
     choices = [_choice("no"), _choice("yes")]
@@ -78,3 +121,13 @@ def test_unrequested_alternatives_are_not_one_answer(kind, monkeypatch):
         runner, _ = _remote(monkeypatch, iter([]))
         monkeypatch.setattr(runner, "_post_once", lambda *a: json.dumps({"choices": choices}).encode())
     assert llm.translate_segments(runner, [{"text": "你好"}]) == [""]
+
+
+def test_embedded_cancel_at_token_count_skips_generation():
+    cancel = threading.Event()
+    calls = []
+    runner = llm.LLMRunner(llm.LLMConfig("unused"))
+    runner._llama = SimpleNamespace(tokenize=lambda *a, **kw: [cancel.set()],
+                                    create_chat_completion=lambda **kw: calls.append(kw))
+    llm.translate_segments(runner, [{"text": "ไทย"}], cancel_event=cancel)
+    assert not calls

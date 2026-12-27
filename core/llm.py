@@ -569,6 +569,10 @@ class LLMRunner:
         self.last_trimmed = False
         self._llama: Any = None
         self._lock = threading.Lock()
+        self.batch_cancelled: Callable[[], bool] | None = None
+
+    def end_batch(self) -> None:
+        self.batch_cancelled = None
 
     def is_loaded(self) -> bool:
         return self._llama is not None
@@ -615,6 +619,8 @@ class LLMRunner:
                 messages, max_tokens, self.cfg.n_ctx, _token_counter(self._llama)
             )
             self.last_trimmed = fitted != messages
+            if self.batch_cancelled is not None and self.batch_cancelled():
+                return ""
             out = self._llama.create_chat_completion(
                 messages=fitted,
                 max_tokens=max_tokens,
@@ -775,8 +781,12 @@ class LocalServerRunner:
 
     def _count(self, text: str) -> int:
         self.load()
-        if self.batch_cancelled is not None:
-            return self._get_server().count_tokens(text, cancelled=self.batch_cancelled)
+        cancelled = self.batch_cancelled
+        if cancelled is not None:
+            count = self._get_server().count_tokens(text, cancelled=cancelled)
+            if cancelled():
+                raise InterruptedError
+            return count
         return self._get_server().count_tokens(text)
 
     def _chat(
@@ -1020,14 +1030,14 @@ def _retry_after_raw(headers: Any) -> float:
 
 
 @contextlib.contextmanager
-def rate_limit_batch(runner: Any) -> Iterator[RemoteLLMRunner | LocalServerRunner | None]:
+def rate_limit_batch(runner: Any) -> Iterator[RemoteLLMRunner | LocalServerRunner | LLMRunner | None]:
     """For a loop of many calls: the runner may wait out ONE explicit Retry-After in total,
     then the next one raises RemoteLLMRateLimitError so the loop can stop."""
     begin = getattr(runner, "begin_batch", None)
     if callable(begin):
         begin()
     try:
-        yield runner if isinstance(runner, (RemoteLLMRunner, LocalServerRunner)) else None
+        yield runner if isinstance(runner, (RemoteLLMRunner, LocalServerRunner, LLMRunner)) else None
     finally:
         end = getattr(runner, "end_batch", None)
         if callable(end):
@@ -1518,7 +1528,11 @@ def _translate_segments(
             else:
                 try:
                     translated = runner.translate(text, target_language=target_language)
-                    if getattr(runner, "last_trimmed", False) is True:
+                    # A local inference can finish while cancellation is in flight.
+                    if (isinstance(runner, (LLMRunner, LocalServerRunner))
+                            and cancel_event is not None and cancel_event.is_set()):
+                        translated = ""
+                    elif getattr(runner, "last_trimmed", False) is True:
                         # A fluent reply to a partial source can reverse its meaning.
                         out.shortened_count += 1
                         translated = ""
