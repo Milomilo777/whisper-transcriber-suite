@@ -37,6 +37,7 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 
 ### Fixed
 
+- Saving settings in one window no longer undoes changes another window saved after opening an older profile.
 - The web API returns HTTP 400 and names an oversized numeric field instead of dropping the connection.
 
 - Open file warns when a different recording has replaced the finished download.
