@@ -1091,17 +1091,17 @@ _WATCH_STABLE_CHECKS = 2
 _WATCH_EMPTY_CHECKS = 100
 
 
-def _file_signature(path: str) -> tuple[int, int] | None:
-    """``(size, mtime_ns)`` of ``path``, or None when it cannot be read."""
+def _file_signature(path: str) -> tuple[int, int, int] | None:
+    """``(size, mtime_ns, inode)`` of ``path``, or None when it cannot be read."""
     try:
         st = os.stat(path)
     except OSError:
         return None
-    return (st.st_size, st.st_mtime_ns)
+    return (st.st_size, st.st_mtime_ns, st.st_ino)
 
 
 def _watch_stability_step(
-    prev: tuple[int, int], now: tuple[int, int], same_checks: int,
+    prev: tuple[int, ...], now: tuple[int, ...], same_checks: int,
 ) -> tuple[str, int]:
     """One stability check of a watched file: ``(verdict, same_checks)``.
 
@@ -10383,6 +10383,7 @@ class App(tk.Tk):
         # Unbounded: a folder that comes back reports all its new files at once.
         paths = self._watched_path_queue = Queue()
         self._watched_pending = set()
+        self._watched_taken: dict[str, tuple[int, int]] = {}
         self._watched_after_ids = {}
         if not bool(self.app_config.get("watched_folder_enabled", False)):
             return
@@ -11310,6 +11311,7 @@ class App(tk.Tk):
 
         norm = os.path.normcase(os.path.abspath(path))
         pending = self._watched_pending
+        taken = vars(self).setdefault("_watched_taken", {})
         if norm in pending:
             # Already stable and waiting for the model to load.
             return
@@ -11322,7 +11324,7 @@ class App(tk.Tk):
             except Exception:  # noqa: BLE001
                 pass
 
-        def _schedule(prev: tuple[int, int], same_checks: int) -> None:
+        def _schedule(prev: tuple[int, int, int], same_checks: int) -> None:
             # Track the id so a later event can cancel us cleanly.
             try:
                 aid = self.after(
@@ -11332,7 +11334,7 @@ class App(tk.Tk):
             except Exception:  # noqa: BLE001
                 pass
 
-        def _check_stable_then_enqueue(prev: tuple[int, int], same_checks: int) -> None:
+        def _check_stable_then_enqueue(prev: tuple[int, int, int], same_checks: int) -> None:
             if pending is not self._watched_pending:
                 return
             self._watched_after_ids.pop(norm, None)
@@ -11357,7 +11359,12 @@ class App(tk.Tk):
                 return
             # Don't re-enqueue a file that is already waiting or running;
             # a finished/cancelled/error row does not block a new copy.
+            version = (now[0], now[2])
+            if taken.get(norm) == version:
+                return
             if self._active_dup_in_queue(path):
+                if norm in taken:
+                    _schedule(now, same_checks)
                 return
             # Lazy model load without freezing the UI. The watched-folder
             # tick runs on the Tk main thread, so a synchronous wait for
@@ -11389,6 +11396,7 @@ class App(tk.Tk):
                 task.language = self._selected_transcribe_language()
                 App._apply_translation_option(self, task)
                 _queue_approved(self, task)
+                taken[norm] = version
                 self.refresh()
                 self.log(for_details(f"Watched: enqueued {base}"))
                 self._warn_english_only(task.language, base)

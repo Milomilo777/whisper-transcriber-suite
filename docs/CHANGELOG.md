@@ -36,6 +36,7 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 
 ### Fixed
 
+- Watched folders transcribe a recording again if it grows or is replaced after queuing. The earlier transcript keeps its name.
 - A damaged transcription entry no longer hides other unfinished recordings or downloads at startup.
 - LRC exports use a fullwidth opening bracket for lyrics starting with a clock so players do not repeat them.
 - ELAN conversion keeps participant names and uses named tiers as fallback speakers in structured output.
