@@ -100,6 +100,10 @@ if __name__ == "__main__":
     enable_native_trace()
 
 try:
+    if __name__ == "__main__":
+        # Direct module launches bypass the app's transcription_worker_env().
+        from .hardware import ignore_invalid_thread_counts
+        ignore_invalid_thread_counts(os.environ)
     from . import task_settings
     from ._errors import OUT_OF_MEMORY_NOTE, is_memory_os_error, memory_failure
     from ._proc import parent_identity, wait_parent_gone
