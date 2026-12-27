@@ -320,3 +320,61 @@ def test_correct_by_ear_mirrors_late_controls_once(create, language, rtl):
         assert ear.box.get("1.0", "end-1c") == v.segments[0]["text"]
         rtl_layout.mirror_window(v)
         v.update()
+
+
+@pytest.mark.parametrize("playable", [False, True])
+def test_edit_guide(create, monkeypatch, playable, tmp_path):
+    from unittest.mock import MagicMock
+    from core.convert import parse_to_segments
+
+    v = create(parse_to_segments("site/example/color.srt")[0]["text"], True)
+    v.geometry("700x500")
+    v._reading_enabled.set(playable)
+    v._toggle_reading()
+    if playable:
+        v.media_path = "sample.mp3"
+        v.vlc_player = MagicMock()
+    v._show_correct_hint()
+    v.update()
+    draft = tv.EditTimestampDialog(v, 0)
+    draft.start_var.set("0.2")
+    v.update()
+    button = next(w for w in widgets(v) if isinstance(w, ttk.Button) and w["text"] == "How to edit")
+    button.focus_force()
+    v.update()
+    if playable:
+        v.vlc_player.reset_mock()
+    write = tv._write_text_atomically
+    monkeypatch.setattr(tv, "_write_text_atomically", MagicMock())
+    button.event_generate("<space>")
+    v.update()
+    panel = next(w for w in v.winfo_children() if isinstance(w, tk.Toplevel) and w.title() == "How to edit")
+    box = next(w for w in widgets(panel) if isinstance(w, tk.Text))
+    body = box.get("1.0", "end")
+    assert v._reading_hint["text"] in body and tv.shortcuts.accel_text("s") in body
+    assert all(s in body for s in ("Edit timestamp", "Change speaker", "Save", "Export"))
+    pause, back = ("⌘Return", "Shift+Return") if tv.shortcuts.is_mac() else ("Ctrl+Space", "Shift+Enter")
+    for term in ("Correct by ear", "Play again", "Tab", "Pause", pause, back):
+        assert (term in body) == playable
+    if playable:
+        assert "Reading view" in body and "Correct by ear" in body.split("Use these keys while typing.")[1]
+    panel.geometry("250x120")
+    panel.update()
+    assert box.yview()[1] < 1 and box["wrap"] == "word"
+    panel.focus_get().event_generate("<Escape>")
+    v.update()
+    assert not panel.winfo_exists() and v.focus_get() == button
+    assert draft.start_var.get() == "0.2" and not v._dirty
+    tv._write_text_atomically.assert_not_called()
+    if playable:
+        assert not v.vlc_player.method_calls
+        v.vlc_player = None
+    monkeypatch.setattr(tv, "_write_text_atomically", write)
+    draft._save()
+    v._save_changes()
+    v._finish_exports()
+    target = tmp_path / "نسخه.txt"
+    monkeypatch.setattr(tv.filedialog, "asksaveasfilename", lambda **kw: str(target))
+    v._export_paragraphs("txt")
+    v._load_segments()
+    assert v.segments[0]["start"] == .2 and v.segments[0]["text"] in target.read_text("utf8")

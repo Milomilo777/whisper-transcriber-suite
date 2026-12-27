@@ -235,3 +235,60 @@ def test_line_speaker_rejects_mixed_words_even_when_called_directly(viewer, monk
     assert [w["speaker"] for w in cue["words"]] == ["A", "منى"]
     tv.notify.assert_called_once_with(viewer, "The words and the line have different speakers. Nothing was renamed.",
                                       "warning")
+
+
+def _turn(v, index=0):
+    menu = MagicMock()
+    v._add_line_commands(menu, [index])
+    return next((c.kwargs for c in menu.add_command.call_args_list
+                 if "consecutive lines" in c.kwargs["label"]), None)
+
+
+@pytest.mark.parametrize("name", ["می‌نا", "مینا", "小明"])
+def test_turn(viewer, monkeypatch, name):
+    from core.convert import parse_to_segments
+
+    rows = parse_to_segments("site/example/color.srt")
+    viewer.segments = rows
+    for row, label in zip(rows, [" A ", "A", "B", "A", "", "A", ""]):
+        if label:
+            row.update(speaker=label, words=[dict(word=row["text"], speaker=label,
+                                                  start=row["start"], end=row["end"])])
+    rows[1]["translation"] = "二"
+    assert not _turn(viewer)
+    viewer.filtered_indices = list(range(len(rows)))
+    assert not any(_turn(viewer, i) for i in range(1, len(rows)))
+    item = _turn(viewer)
+    assert item["label"] == "Change speaker on 2 consecutive lines"
+    monkeypatch.setattr(tv, "ask_text", MagicMock(return_value=name))
+    item["command"]()
+    tv.ask_text.assert_called_once()
+    assert all(row["speaker"] == row["words"][0]["speaker"] == name for row in viewer.segments[:2])
+    assert viewer.segments[1]["translation"] == "二"
+    assert all(a is b for a, b in zip(rows[2:], viewer.segments[2:]))
+    saved = json_writer.write(viewer.segments, preserve_metadata=True)
+    assert json.loads(saved) == viewer.segments
+    viewer._restore_edit(False)
+    assert viewer.segments is rows and rows[1]["words"][0]["speaker"] == "A"
+
+
+@pytest.mark.parametrize("case", ["revision", "identity", "filter", "mixed", None, " A ", " ", "a\nb"])
+def test_turn_abort(viewer, monkeypatch, case):
+    viewer.filtered_indices = [0, 1]
+
+    def prompt(*args, **kwargs):
+        if case == "revision":
+            viewer.segments = viewer.segments.copy()
+        if case == "identity":
+            viewer.segments[1] = viewer.segments[1].copy()
+        if case == "filter":
+            viewer.filtered_indices = [0]
+        if case == "mixed":
+            viewer.segments[1]["words"][0]["speaker"] = "علی"
+        return case
+
+    monkeypatch.setattr(tv, "ask_text", prompt)
+    _turn(viewer)["command"]()
+    assert not viewer._dirty and [r["speaker"] for r in viewer.segments] == ["A", "A", "B"]
+    if case == "mixed":
+        tv.notify.assert_called_once()

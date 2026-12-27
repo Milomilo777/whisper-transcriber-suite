@@ -1523,6 +1523,10 @@ class TranscriptViewer(tk.Toplevel):
             "after a manual 'Edit timestamp...' edit). A yellow "
             "highlight marks the segment now playing."),
         ).pack(side="right")
+        guide = ttk.Button(searchbar, text=_("How to edit"), command=self._edit_guide, takefocus=True)
+        guide.pack(side="right", padx=4)
+        for key in ("<space>", "<Return>"):
+            guide.bind(key, lambda e: (guide.invoke(), "break")[1])
         ttk.Label(searchbar, text=_("Search:")).pack(side="left", padx=(0, 4))
         self.search_var = tk.StringVar()
         self.search_var.trace_add("write", lambda *_: self._on_search())
@@ -1831,6 +1835,61 @@ class TranscriptViewer(tk.Toplevel):
                 ear.show(index)
             return
         viewer_ear.Ear(self, index, typing)
+
+    def _edit_guide(self) -> None:
+        prior = self.focus_get()
+        panel = tk.Toplevel(self)
+        panel.title(_("How to edit"))
+        panel.transient(self)
+        panel.maxsize(panel.winfo_screenwidth(), panel.winfo_screenheight() - px(80))
+
+        def close() -> None:
+            panel.destroy()
+            if prior and prior.winfo_exists():
+                prior.focus_set()
+
+        panel.protocol("WM_DELETE_WINDOW", close)
+        panel.bind("<Escape>", lambda e: close())
+        ttk.Button(panel, text=_("Close"), command=close).pack(side="bottom", pady=6)
+        scroll = ttk.Scrollbar(panel)
+        scroll.pack(side="right", fill="y")
+        box = ReadingText(panel, wrap="word", width=52, height=17, padx=10, pady=8,
+                          takefocus=True)
+        script_fonts.use_text_font(box)
+        box.on_scroll = scroll.set
+        scroll.configure(command=box.yview)
+        box.pack(fill="both", expand=True)
+
+        self._show_correct_hint()
+        steps = [_("Choose a line to check its timing.") + " " + self._reading_hint.cget("text")]
+        playable = self.vlc_player is not None
+        if playable:
+            steps.append(_("Play the line again while correcting it.") + " " +
+                         _("Correct by ear") + " · " + _("Play again") + " (Tab)")
+        steps.append(_("Change a speaker from the line menu.") + "\n" +
+                     _("If Reading view is on, turn it off. Select a line with a speaker.") + "\n" +
+                     _("Edit") + " → " + _("Change speaker on this line…") + " · " + _("Edit timestamp...") +
+                     "\n" + _("For several lines, choose the command with the line count."))
+        keys = " · ".join((_("Undo") + " (" + shortcuts.accel_text("z") + ")",
+                           _("Redo") + " (" + shortcuts.accel_text("y") + ")"))
+        if playable:
+            enter = "Return" if shortcuts.is_mac() else "Enter"
+            pause = shortcuts.accel_text("Return" if shortcuts.is_mac() else "Space")
+            keys += "\n" + _("Correct by ear") + " → " + " · ".join((
+                _("Next") + f" ({enter})", _("Back") + f" (Shift+{enter})",
+                _("Pause") + f" ({pause})", _("Close") + " (Esc)"))
+        steps.append(_("Use these keys while typing.") + "\n" + keys)
+        steps.append(_("Save your changes or export a copy.") + "\n" +
+                     _("Save") + " (" + shortcuts.accel_text("s") + ") · " + _("Export"))
+        for step in steps:
+            for line in step.splitlines():
+                self._insert_reading_text(box, line + "\n", "", line)
+            box.add_text("\n", "\n")
+        box.configure(state="disabled")
+        if rtl_layout.active():
+            rtl_layout.mirror_window(panel)
+        place_over(panel, self)
+        box.focus_set()
 
     def _show_correct_hint(self) -> None:
         """How to correct a sentence in the view that is open. In the list a double-click plays, and a
@@ -4111,6 +4170,12 @@ class TranscriptViewer(tk.Toplevel):
             command=lambda revision=self.segments: self._change_line_speaker(revision, idx, seg, speaker),
         )
         if speaker:
+            turn = self._speaker_turn(idx, speaker)
+            if turn:
+                menu.add_command(
+                    label=_("Change speaker on {n} consecutive lines", n=len(turn)),
+                    command=lambda revision=self.segments: self._change_turn(revision, idx, turn, speaker),
+                )
             menu.add_command(
                 label=_("Rename '{speaker}' (everywhere)...", speaker=speaker),
                 command=lambda s=speaker: self._rename_speaker(s),
@@ -4673,6 +4738,39 @@ class TranscriptViewer(tk.Toplevel):
                 pass
         self._find_dialog = FindReplaceDialog(self)
         self._find_dialog.show()
+
+    def _speaker_turn(self, idx: int, speaker: str) -> list[dict[str, Any]]:
+        stop = idx
+        while stop < len(self.segments) and _seg_text(self.segments[stop], "speaker").strip() == speaker:
+            stop += 1
+        if stop - idx < 2 or not set(self.filtered_indices).issuperset(range(idx, stop)):
+            return []
+        return self.segments[idx:stop]
+
+    def _change_turn(
+        self, revision: list[dict[str, Any]], idx: int, turn: list[dict[str, Any]], current: str,
+    ) -> None:
+        def valid() -> bool:
+            if self.segments is not revision:
+                return False
+            live = self._speaker_turn(idx, current)
+            return len(live) == len(turn) and all(a is b for a, b in zip(live, turn))
+
+        if not valid():
+            return
+        title = _("Change speaker on {n} consecutive lines", n=len(turn))
+        new = ask_text(self, title, _("New speaker name"), initial=current)
+        if not new or new.splitlines() != [new] or not new.strip() or new.strip() == current or not valid():
+            return
+        segments = revision.copy()
+        for i, cue in enumerate(turn, idx):
+            changed = _with_speaker(cue, current, new.strip())
+            if changed is None:
+                notify(self, _("The words and the line have different speakers. Nothing was renamed."),
+                       "warning")
+                return
+            segments[i] = changed
+        self._apply_edit(segments, title)
 
     def _change_line_speaker(
         self, revision: list[dict[str, Any]], idx: int, cue: dict[str, Any], current: str,
@@ -6229,27 +6327,34 @@ class EditTimestampDialog(tk.Toplevel):
         ttk.Label(body, text=_("Start (HH:MM:SS.mmm)")).grid(
             row=0, column=0, sticky="w", pady=4
         )
-        start_entry = ttk.Entry(body, textvariable=self.start_var, width=16)
+        start_entry = self._start_entry = ttk.Entry(body, textvariable=self.start_var, width=16)
         start_entry.grid(row=0, column=1, sticky="w", padx=(6, 0))
         ttk.Label(body, text=_("End (HH:MM:SS.mmm)")).grid(
             row=1, column=0, sticky="w", pady=4
         )
-        ttk.Entry(body, textvariable=self.end_var, width=16).grid(
-            row=1, column=1, sticky="w", padx=(6, 0)
-        )
+        end_entry = ttk.Entry(body, textvariable=self.end_var, width=16)
+        end_entry.grid(row=1, column=1, sticky="w", padx=(6, 0))
+        self._preedit = False
+        for entry in (start_entry, end_entry):
+            entry.bind("<<StartComposition>>", lambda e: setattr(self, "_preedit", True))
+            entry.bind("<<EndComposition>>", lambda e: setattr(self, "_preedit", False))
+            entry.bind("<Up>", self._adjust)
+            entry.bind("<Down>", self._adjust)
+        ttk.Label(body, text=_("Up or Down adjusts by 0.1 s. Hold Shift for 1 s."),
+                  wraplength=px(320)).grid(row=2, column=0, columnspan=2, sticky="w")
 
         self.error_var = tk.StringVar(value="")
         ttk.Label(body, textvariable=self.error_var, foreground=tokens.themed(tokens.DANGER_STRONG)).grid(
-            row=2, column=0, columnspan=2, sticky="w", pady=(4, 0)
+            row=3, column=0, columnspan=2, sticky="w", pady=(4, 0)
         )
 
         btns = ttk.Frame(body)
-        btns.grid(row=3, column=0, columnspan=2, sticky="e", pady=(10, 0))
+        btns.grid(row=4, column=0, columnspan=2, sticky="e", pady=(10, 0))
         ttk.Button(btns, text=_("Save"), command=self._save).pack(side="left", padx=4)
         ttk.Button(btns, text=_("Cancel"), command=self.destroy).pack(side="left", padx=4)
 
-        self.bind("<Return>", lambda _e: self._save())
-        self.bind("<Escape>", lambda _e: self.destroy())
+        self.bind("<Return>", lambda e: None if self._composing(e.widget) else self._save())
+        self.bind("<Escape>", lambda e: None if self._composing(e.widget) else self.destroy())
         place_over(self, viewer)
         start_entry.focus_set()
         start_entry.selection_range(0, "end")
@@ -6261,6 +6366,40 @@ class EditTimestampDialog(tk.Toplevel):
     def destroy(self) -> None:
         self.viewer._cue_drafts.discard(self)
         super().destroy()
+
+    def _composing(self, widget: Any) -> bool:
+        return self._preedit or viewer_ear.composing(widget)
+
+    def _adjust(self, event: tk.Event) -> str | None:
+        entry: Any = event.widget
+        # Shift, Caps Lock and Num Lock (Mod1 on Windows, Mod2 on X11).
+        allowed = 3 | {"win32": 8, "darwin": 0}.get(sys.platform, 16)
+        if int(event.state) & ~allowed or self._composing(entry):
+            return None
+        seconds = _parse_hms_ms(entry.get())
+        if seconds is None:
+            self.error_var.set(_("Enter a valid time: HH:MM:SS.mmm, MM:SS.mmm, or plain seconds."))
+            return "break"
+        step = 1000 if int(event.state) & 1 else 100
+        ms = round(seconds * 1000) + (step if event.keysym == "Up" else -step)
+        formatted = _fmt_hms_ms(min(MAX_SECONDS, max(0, ms) / 1000))
+        length = entry.index("end")
+
+        def position(index: str) -> int | str:
+            offset = entry.index(index)
+            if offset == length:
+                return "end"
+            return max(0, len(formatted) - length + offset) if offset else 0
+
+        cursor = position("insert")
+        selection = (position("sel.first"), position("sel.last")) if entry.selection_present() else None
+        var = self.start_var if entry is self._start_entry else self.end_var
+        var.set(formatted)
+        entry.icursor(cursor)
+        if selection:
+            entry.selection_range(*selection)
+        self.error_var.set("")
+        return "break"
 
     def _save(self) -> None:
         start = _parse_hms_ms(self.start_var.get())

@@ -900,3 +900,105 @@ def test_wrapped_word_warning():
     with pytest.raises(Captured):
         tv.TranscriptViewer._refresh_quality(viewer)
     assert any(i.code == "instant_words" for i in tv.subtitle_qc.check_segments(viewer._qc_snapshot[1]))
+
+
+def test_timestamp_keys(root, tmp_path, notices):
+    from pathlib import Path
+    from core.convert import parse_to_segments
+    from core.transcriber import _write_outputs as write
+
+    rows = parse_to_segments(str(Path("site/example/color.srt")))
+    rows[0]["text"] = "می‌خواهم 中文"
+    rows[1]["words"] = [dict(start=6.56, end=7, word="Perhaps")]
+    base = str(tmp_path / "درس")
+    write(base, rows, "", ["json", "srt"])
+    v = _open(root, base + ".json")
+    root.deiconify()
+    root.update()
+    v.deiconify()
+    v.update()
+    before = v.segments
+    d = tv.EditTimestampDialog(v, 0)
+    d.update()
+    start, end = [w for w in d.winfo_children()[0].winfo_children() if isinstance(w, tv.ttk.Entry)]
+    d.deiconify()
+    d.update()
+    start.focus_force()
+    d.update()
+    assert d.focus_get() is start and start.bind("<Up>")
+    start.selection_range(1, 4)
+    for _ in range(100):
+        start.event_generate("<Up>")
+    assert start.get() == "00:00:10.000" and start.selection_present()
+    d._save()
+    assert d.error_var.get() and v.segments is before
+    for state in (4, 0x20000, 0x20004, 64):
+        start.event_generate("<Down>", state=state)
+    assert start.get() == "00:00:10.000"
+    start.event_generate("<<StartComposition>>")
+    start.event_generate("<Down>")
+    assert start.get() == "00:00:10.000"
+    start.event_generate("<Escape>")
+    assert d.winfo_exists()
+    start.event_generate("<<EndComposition>>")
+    d.start_var.set("bad")
+    start.event_generate("<Down>")
+    assert start.get() == "bad" and "valid time" in d.error_var.get()
+    d.start_var.set("0.05")
+    start.event_generate("<Down>")
+    assert start.get() == "00:00:00.000"
+    end.focus_force()
+    d.update()
+    d.end_var.set("59.950")
+    end.selection_range(0, "end")
+    end.event_generate("<Up>")
+    assert end.index("sel.last") == 12
+    assert end.get() == "00:01:00.050"
+    d.end_var.set("59.950")
+    end.selection_range(3, "end")
+    end.event_generate("<Up>")
+    assert end.index("sel.first") == 9 and end.index("sel.last") == 12
+    end.event_generate("<Shift-Down>")
+    assert end.get() == "00:00:59.050"
+    end.event_generate("<Escape>")
+    assert not d.winfo_exists() and v.segments is before
+    stale = tv.EditTimestampDialog(v, 0)
+    d = tv.EditTimestampDialog(v, 0)
+    d.update()
+    first = next(w for w in d.winfo_children()[0].winfo_children() if isinstance(w, tv.ttk.Entry))
+    first.focus_force()
+    d.update()
+    first.event_generate("<Up>")
+    d._save()
+    assert v.segments[0]["start"] == .1 and v.segments[1] is before[1]
+    edited = v.segments
+    stale._save()
+    assert stale.error_var.get() and v.segments is edited
+    stale.destroy()
+    v._undo_edit()
+    assert v.segments is before
+    v._redo_edit()
+    v._save_changes()
+    v._finish_exports()
+    _close(v)
+    assert parse_to_segments(base + ".srt")[0]["start"] == .1
+    v = _open(root, base + ".json")
+    assert v.segments == edited and v.segments[1:] == before[1:]
+    _close(v)
+
+
+def test_timestamp_numlock(monkeypatch):
+    from types import SimpleNamespace
+    from unittest.mock import MagicMock
+
+    dialog = MagicMock()
+    dialog._composing.return_value = False
+    entry = MagicMock()
+    entry.get.return_value = "59.950"
+    entry.index.return_value = 6
+    event = SimpleNamespace(widget=entry, state=9, keysym="Up")
+    monkeypatch.setattr(tv, "sys", SimpleNamespace(platform="win32"))
+    assert tv.EditTimestampDialog._adjust(dialog, event) == "break"
+    entry.icursor.assert_called_once_with("end")
+    event.state = 0x20000
+    assert tv.EditTimestampDialog._adjust(dialog, event) is None

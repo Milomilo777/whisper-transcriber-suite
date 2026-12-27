@@ -6,6 +6,12 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 
 ### Added
 
+- Open **How to edit** in the transcript viewer for quick steps and keyboard shortcuts.
+
+- Change the speaker from the selected line to the end of the turn in one undoable edit.
+
+- In **Edit timestamp**, press Up or Down to adjust either time by 0.1 seconds. Hold Shift for a full second.
+
 - Use **Give fast cues more time** in Subtitle Quality to extend cue ends by up to 0.2 seconds in one undoable edit.
 - Subtitle Quality points to the start of a phrase that repeats across cues.
 - Fix a single word in the transcript editor without losing aligned word times.
