@@ -38,6 +38,7 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 
 ### Fixed
 
+- Live stops and offers microphone settings when you decline the macOS microphone prompt.
 - For video files on Linux, the sound-only player explains how to enable video with VLC.
 - Linux checks again for the desktop microphone after you install an ALSA bridge and start another recording.
 - Linux explains how to start transcription without a graphical display.

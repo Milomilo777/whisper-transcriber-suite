@@ -1522,6 +1522,7 @@ def _start_session(app: Any, mode: str) -> None:
     app._live_stop_reason = ""
     app._live_signal_hint = False
     app._live_mac_notice_shown = False
+    app._live_mac_authorized = False
     _set_running(app, True)
     worker_log = _live_log(app)
 
@@ -2627,6 +2628,13 @@ def _check_health(app: Any) -> None:
     _show_capture_gap(app, session)
     if session is None or getattr(app, "_live_draining", False):
         return
+    if (getattr(session, "mode", "") == "mic" and mac_permissions.is_macos()
+            and not getattr(app, "_live_mac_authorized", False)):
+        status = mac_permissions.microphone_status()
+        app._live_mac_authorized = status == mac_permissions.AUTHORIZED
+        if status in (mac_permissions.DENIED, mac_permissions.RESTRICTED):
+            _fail_live(app, _("Microphone access"), mac_blocked=True)
+            return
     reason = ""
     try:
         reason = str(session.capture_error() or "")
@@ -2676,7 +2684,7 @@ def _check_health(app: Any) -> None:
         app.live_status_var.set(_("Listening…"))
 
 
-def _fail_live(app: Any, reason: str, *, detail: str = "") -> None:
+def _fail_live(app: Any, reason: str, *, detail: str = "", mac_blocked: bool = False) -> None:
     """Stop a session that can no longer work and say why, once.
 
     Goes through the normal Stop path, so chunks already captured are
@@ -2696,6 +2704,11 @@ def _fail_live(app: Any, reason: str, *, detail: str = "") -> None:
     app.live_status_var.set(_("Stopped listening: {reason}", reason=reason))
     # After the poll returns: a modal dialog inside the poll would hold
     # the transcript updates until it is closed.
+    if mac_blocked:
+        if not getattr(app, "_live_mac_notice_shown", False):
+            app._live_mac_notice_shown = True
+            app.after(0, lambda: show_mic_notice(app, mac_permissions.REASON_BLOCKED))
+        return
     app.after(0, lambda: show_error(
         app, _("Live transcription stopped"),
         reason if detail else _("Listening stopped because of a problem with the audio source or "
