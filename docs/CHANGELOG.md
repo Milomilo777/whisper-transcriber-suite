@@ -38,6 +38,7 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 
 ### Fixed
 
+- Transcribing a stereo recording now recovers speech when one microphone reverses polarity partway through, including in selected ranges and resumed jobs.
 - Replacing a stereo recording at the same path no longer reuses the old recording's decoded audio.
 - Reading a passage again no longer replaces it with two copies of the same words.
 - Short selections with only a few captions can now recover speech hidden inside a long, unusually sparse caption.
