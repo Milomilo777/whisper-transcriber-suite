@@ -211,3 +211,88 @@ def test_quit_while_watch_loads_keeps_only_stable_files(queue, tmp_path, monkeyp
         with open(first.file_path, "ab") as stream:
             stream.write(b"replacement")
         assert not ui.source_unchanged(restored[0])
+
+
+def test_rerun_batch(queue, tmp_path, monkeypatch):
+    import threading
+    import time
+
+    queue.app_config = {}
+    queue.transcription_service = SimpleNamespace(ensure_worker_ready=lambda ui: True)
+    tasks = list(jobs(tmp_path))
+    for task in tasks:
+        task.status = "finished"
+    calls = []
+    original = queue.history.record_waiting_batch
+
+    def save(rows):
+        calls.append((threading.current_thread(), len(queue.queue)))
+        return original(rows)
+
+    monkeypatch.setattr(queue.history, "record_waiting_batch", save)
+    callbacks = []
+    queue.after = lambda ms, fn: callbacks.append(fn)
+    ui.App._start_reruns(queue, tasks + tasks)
+    ui.App._start_reruns(queue, tasks)
+    deadline = time.monotonic() + 5
+    while callbacks:
+        assert time.monotonic() < deadline
+        time.sleep(.01)
+        callbacks.pop(0)()
+    assert len(calls) == 1 and calls[0][0] is not threading.current_thread()
+    assert calls[0][1] == 0
+    assert [t.file_path for t in queue.queue] == [t.file_path for t in tasks]
+    assert all(t.waiting_history_id for t in queue.queue)
+
+
+def test_clear_during_rerun(queue, tmp_path, monkeypatch):
+    import threading
+
+    queue.app_config = {}
+    queue.transcription_service = SimpleNamespace(ensure_worker_ready=lambda ui: True)
+    first, second, third = jobs(tmp_path)
+    first.status, second.status, third.status = "error", "finished", "finished"
+    first.waiting_history_id = 7
+    queue.queue.extend([first, second, third])
+    release = threading.Event()
+    callbacks = []
+    queue.after = lambda ms, fn: callbacks.append(fn)
+    monkeypatch.setattr(queue.history, "record_waiting_batch", lambda rows: [8] if release.wait(5) else [])
+    dismissed = Mock()
+    monkeypatch.setattr(ui.App, "_dismiss_waiting_resume", dismissed)
+    try:
+        ui.App._start_reruns(queue, [first, second])
+        ui.App.remove_task(queue, first)
+        ui.App.clear_completed(queue)
+        dismissed.assert_not_called()
+        assert queue.queue == [first, second]
+    finally:
+        release.set()
+
+
+def test_scan_during_rerun(queue, tmp_path):
+    from app.services.folder_scan import source_key
+
+    task = next(jobs(tmp_path))
+    task.folder_source_key = source_key(task.file_path)
+    queue._saving_reruns = {1: TranscriptionTask(task.file_path)}
+    queue._closing = False
+    queue.pb = {}
+    ui.App._commit_checked_batch(queue, [task], ui._model_selection(queue))
+    assert not queue.queue
+
+
+def test_smaller_model_during_rerun(queue, tmp_path, monkeypatch):
+    from app.services import transcription_service
+
+    queue.app_config = {}
+    queue._closing = False
+    task = next(jobs(tmp_path))
+    task.status = "error"
+    queue.queue = [task]
+    queue._saving_reruns = {id(task): TranscriptionTask(task.file_path)}
+    monkeypatch.setattr(transcription_service, "plan_smaller_model_retry", lambda *args: SimpleNamespace(smaller_model="small"))
+    monkeypatch.setattr(ui, "show_error", Mock())
+    monkeypatch.setattr(ui.messagebox, "askyesno", Mock(return_value=False))
+    ui.App._retry_with_smaller_model(queue, task)
+    ui.messagebox.askyesno.assert_not_called()

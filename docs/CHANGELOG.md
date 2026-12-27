@@ -37,6 +37,8 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 
 ### Fixed
 
+- Bulk Re-run stays responsive while History is busy and saves the waiting files together.
+
 - A watched file arriving during model startup gets its own full wait.
 
 - Confirming Save after moving the transcript works with another draft open.
