@@ -94,6 +94,7 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 
 ### Changed
 
+- Word highlights keep split characters together and recognize new sentences after । or ॥ in Indic languages.
 - English translations from Chinese, Japanese, Thai, Lao, Burmese and Cantonese now highlight whole words.
 - When a transcription is empty, the result card and Queue can suggest checking the volume, audio track or language.
 - English subtitles now keep titles like “Dr.” with the following name when space allows.
