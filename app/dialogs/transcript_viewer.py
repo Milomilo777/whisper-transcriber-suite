@@ -4227,8 +4227,8 @@ class TranscriptViewer(tk.Toplevel):
                 label=_("Rename '{speaker}' (everywhere)...", speaker=speaker),
                 command=lambda s=speaker: self._rename_speaker(s),
             )
-        menu.add_command(label=_("Repair word timing…"), command=lambda: self._repair_word_timing(seg),
-                         state="normal" if idx >= 0 and self._word_preview() else "disabled")
+        if idx >= 0 and self._word_preview():
+            menu.add_command(label=_("Repair word timing…"), command=lambda: self._repair_word_timing(seg))
         menu.add_command(label=_("Edit text…"), command=lambda: self._edit_cue_text(idx),
                          state=state)
         menu.add_command(label=_("Correct by ear"), command=self._correct_by_ear,
