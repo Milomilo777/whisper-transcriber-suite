@@ -69,3 +69,20 @@ def test_undo_and_reopen():
     assert [len(r["words"]) for r in saved] == [3, 1]
     editor._undo_edit()
     assert editor.segments == rows
+
+
+def test_decimal_gap_and_conflicting_label():
+    first = cue(0, "a")
+    first["end"] = first["words"][0]["end"] = .61
+    second = cue(1.11, "b", "c")
+    assert tw.move([first, second], True)
+    second["words"][0]["speaker"] = "X"
+    with pytest.raises(ValueError):
+        tw.move([first, second], True)
+
+
+def test_shared_mark_and_metadata():
+    with pytest.raises(ValueError):
+        tw.move([dict(cue(0, "a", "b"), marked=True), dict(cue(2, "c"), marked=True)], False)
+    with pytest.raises(ValueError):
+        tw.move([cue(0, "a", "b"), dict(cue(2, "c"), audio_track=2)], False)

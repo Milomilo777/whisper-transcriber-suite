@@ -19,3 +19,18 @@ def test_invalid():
     for patch in (dict(words=[None]), dict(translation="hello"), dict(text="x")):
         with pytest.raises(ValueError):
             tw.render([{**single("y", 1)[0], **patch}], srt=True)
+
+
+def test_empty_display_and_decimal_edge():
+    with pytest.raises(ValueError):
+        tw.render(single("\u200c", 1), srt=True)
+    rows = single("ok", .15)
+    rows[0]["words"][0]["start"] = .1
+    assert b"00:00:00,100 --> 00:00:00,150" in tw.render(rows, srt=True)
+
+
+def test_rounded_below_limit():
+    rows = single("ok", .5015)
+    rows[0]["words"][0]["start"] = .4515
+    with pytest.raises(ValueError):
+        tw.render(rows, srt=True)

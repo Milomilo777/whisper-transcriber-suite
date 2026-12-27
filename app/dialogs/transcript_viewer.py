@@ -4197,6 +4197,9 @@ class TranscriptViewer(tk.Toplevel):
         menu.add_command(label=_("Split subtitle…"), command=lambda: self._open_split_cue(idx), state=state)
         if idx >= 0:
             timed_words.add_moves(self, menu, idx)
+        elif 2 <= len(lines) <= 100 and max(lines) - min(lines) + 1 == len(lines) and all(c.get("words") for c in cues):
+            menu.add_command(label=_("Regroup selected lines…"), command=lambda revision=self.segments:
+                             timed_words.preview(self, revision, sorted(lines), _language_code(self.language)))
         menu.add_command(label=_("Join with next"), command=lambda: self._join_next(idx),
                          state="normal" if idx >= 0 and self._can_join_next(idx) else "disabled")
         menu.add_command(
