@@ -223,6 +223,10 @@ def splice(segments: list[dict[str, Any]], span: Span, new: list[dict[str, Any]]
     return segments[: span.first] + sorted(new, key=lambda s: float(s.get("start", 0.0))) + segments[span.last:]
 
 
+class OriginalUnavailable(Exception):
+    """Discard all pieces of a gap if its optional original recording changed."""
+
+
 def rescue(
     segments: list[dict[str, Any]],
     duration: float,
@@ -284,7 +288,11 @@ def rescue(
             before_piece()
             if cancelled():
                 break
-            new.extend(s for s in transcribe_piece(start, end) if str(s.get("text") or "").strip())
+            try:
+                new.extend(s for s in transcribe_piece(start, end) if str(s.get("text") or "").strip())
+            except OriginalUnavailable:
+                new.clear()
+                break
         if cancelled():
             break
         old = result[span.first:span.last]

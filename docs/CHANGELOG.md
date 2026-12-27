@@ -36,6 +36,8 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 
 ### Fixed
 
+- After voice separation, gaps with speech only in the original recording can now be filled from that recording.
+
 - Short recordings can now recover speech hidden in long subtitle cues even when word timestamps are off.
 
 - Selected time ranges now recover skipped speech within the range and keep timestamps on the original recording.
