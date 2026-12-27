@@ -40,7 +40,7 @@ from contextlib import contextmanager
 from contextvars import ContextVar
 from dataclasses import dataclass
 from itertools import accumulate
-from typing import Any, Callable, Iterator
+from typing import Any, Callable, Iterator, Literal
 
 logger = logging.getLogger(__name__)
 
@@ -150,7 +150,8 @@ _COVER = 0x400  # FFmpeg's AV_DISPOSITION_ATTACHED_PIC
 _decodings: dict[str, Decoding] = {}
 _clocks: dict[str, tuple[bool, bool]] = {}
 ChannelKey = tuple[str, int, int, int, int, tuple[float, float | None] | None]
-_first_channel: dict[ChannelKey, bool] = {}
+_Choice = bool | Literal["adaptive"]
+_first_channel: dict[ChannelKey, _Choice] = {}
 
 
 def _channel_key(path: str, ordinal: int = 0, *,
@@ -386,11 +387,16 @@ def _packets(
 
 def _sound(
     av: Any, container: Any, rate: int, result: Decoding, ordinal: int = 0,
-    check: Callable[[], None] = _go_on, *, keep_pair: bool = False, stereo: bool = False,
+    check: Callable[[], None] = _go_on, *, keep_pair: _Choice = False, stereo: bool = False,
     probe: _StereoProbe | None = None,
 ) -> Iterator[Any]:
     """16-bit mono blocks on the media's timeline; an int is that many samples of silence.
-    ``keep_pair``: a sound of two channels is not mixed."""
+    ``keep_pair``: retain both channels or restore only locally cancelled sections."""
+    if keep_pair == "adaptive":
+        probe = _StereoProbe(rate)
+        probe.done = True  # No need to save a whole channel on this pass.
+        probe.normal = True
+        keep_pair = False
     resampler: Any = None
     pair: Any = None
     pair_fifo: Any = None
@@ -411,10 +417,11 @@ def _sound(
     def convert(chunk: Any) -> Iterator[Any]:
         # Inspect the same decoded frames before downmix. Resampling
         # the mix ourselves would change ordinary mono PCM by rounding.
-        if probe is not None and not probe.done and pair is not None:
-            for block in pair.resample(None if chunk is None else pair_fifo.read()):
-                probe.add(block, save=True)
-        yield from resampler.resample(chunk)
+        mono = resampler.resample(chunk)
+        if probe is not None and pair is not None:
+            for block, mix in zip(pair.resample(None if chunk is None else pair_fifo.read()), mono):
+                probe.add(block, mix)
+        yield from mono
 
     def rest() -> Iterator[Any]:
         if fifo is not None and fifo.samples > 0:
@@ -491,17 +498,19 @@ def _sound(
                 shape = now
                 layout = "stereo" if stereo or (keep_pair and len(frame.layout.channels) == 2) else "mono"
                 resampler = av.audio.resampler.AudioResampler(format="s16", layout=layout, rate=rate)
-                if probe is not None and not probe.done:
+                if probe is not None:
                     if len(frame.layout.channels) == 2:
                         pair = av.audio.resampler.AudioResampler(format="s16", layout="stereo", rate=rate)
                         pair_fifo = av.audio.fifo.AudioFifo()
                     else:
+                        pair = None
                         probe.done = True
+                        probe.saved.clear()
                 fifo = av.audio.fifo.AudioFifo()
             frame.pts = None  # as upstream: the resampler must not judge the timestamps
             result.seconds += frame.samples / frame.sample_rate
             fifo.write(frame)
-            if probe is not None and not probe.done:
+            if pair is not None:
                 pair_fifo.write(frame)  # each resampler consumes its own frame
             if fifo.samples >= _SAMPLES_PER_BLOCK:
                 yield from convert(fifo.read())
@@ -531,13 +540,17 @@ def decode_audio(input_file: Any, sampling_rate: int = 16000) -> Any:
         if (first is None and isinstance(input_file, str) and len(container.streams.audio) > 0
                 and container.streams.audio[0].codec_context.channels == 2):
             probe = _StereoProbe(sampling_rate)
-        for sound in _sound(av, container, sampling_rate, result, keep_pair=bool(first), probe=probe):
+        for sound in _sound(av, container, sampling_rate, result, keep_pair=first or False, probe=probe):
             if probe is not None and not probe.done and isinstance(sound, int):
                 probe.saved.append(sound)
-            blocks.append(sound if isinstance(sound, int) else
-                          sound.to_ndarray().reshape(-1)[::len(sound.layout.channels)])
+            if probe is not None and not isinstance(sound, int):
+                # Keep the plane alive for repairs decided by a later block.
+                blocks.append(np.frombuffer(sound.planes[0], dtype=np.int16, count=sound.samples))
+            else:
+                blocks.append(sound if isinstance(sound, int) else
+                              sound.to_ndarray().reshape(-1)[::len(sound.layout.channels)])
         if probe is not None:
-            if probe.first(key):
+            if probe.first(key) is True:
                 blocks = probe.saved
             del probe
     gc.collect()  # the resampler is freed late otherwise (faster-whisper issue 390)
@@ -563,7 +576,7 @@ def decode_audio(input_file: Any, sampling_rate: int = 16000) -> Any:
 
 
 def cancelling_pair(left: float, right: float, mixed: float, active: int,
-                    lag1: float, lag2: float) -> bool:
+                    lag1: float, lag2: float, nonzero: int) -> bool:
     """A near-silent mix of opposite copies, not simply a quiet centre over loud sides."""
     # The sum's energy minus the energy due to a gain difference
     # measures disagreement after matching gain. Allow one PCM step RMS,
@@ -571,29 +584,91 @@ def cancelling_pair(left: float, right: float, mixed: float, active: int,
     residual = 4 * mixed - (math.sqrt(left) - math.sqrt(right)) ** 2
     # Independent hiss has little correlation at either lag. A quiet voice
     # or tone normally retains structure even when its RMS matches the hiss.
-    hiss = mixed <= 128 ** 2 * active and max(abs(lag1), abs(lag2)) <= .35 * mixed
+    # Spaced pulses can have zero correlation at both lags. Unlike hiss
+    # they leave most of the active frames exactly silent in the centre.
+    hiss = (2 * nonzero >= active and mixed <= 128 ** 2 * active
+            and max(abs(lag1), abs(lag2)) <= .35 * mixed)
     # One opposite-sign frame always fits a gain change, even for real stereo.
-    gain = mixed <= 64 ** 2 * active and residual <= active
+    # Even a small gain mismatch can exceed 64 counts on loud voices.
+    # Allow a mix below 1/40 of either input RMS only for matched copies.
+    gain = (mixed <= 64 ** 2 * active or min(left, right) > 1600 * mixed) and residual <= active
     slight = mixed <= 16 ** 2 * active and residual <= mixed
     return ((mixed == 0 or (active >= 16 and (hiss or gain or slight)))
             and _cancelled_mix(min(left, right), mixed))
+
+
+def _reversed(pair: Any, window: int) -> tuple[Any, bool]:
+    """Locate sustained inverse copies even when other parts have an audible mix."""
+    import numpy as np
+
+    # A quiet centre or DC offset alone is not evidence of a wiring change.
+    starts = np.arange(0, len(pair), window)
+    left, right = pair.astype(np.float64).T
+    a, b, total = (np.add.reduceat(x * x, starts) for x in (left, right, left + right))
+    residual = total - (np.sqrt(a) - np.sqrt(b)) ** 2
+    lengths = np.minimum(window, len(pair) - starts)
+    varying = np.maximum.reduceat(left, starts) > np.minimum.reduceat(left, starts)
+    centre = left + right
+    active = np.add.reduceat((left != 0) | (right != 0), starts)
+    # Exclude cross-window products from both short correlations.
+    def lag(n: int) -> Any:
+        products = centre * np.roll(centre, n)
+        products[np.arange(len(pair)) % window < n] = 0
+        return np.abs(np.add.reduceat(products, starts))
+
+    structured = np.maximum(lag(1), lag(2)) > .35 * total
+    hiss = (~structured & (total <= 4 * 128 ** 2 * active)
+            & (2 * np.add.reduceat(centre != 0, starts) >= active))
+    candidate = varying & (active >= 16) & (np.minimum(a, b) > 25 * total)
+    # A one-sample delay can resemble hiss. Keep the mix when shifting
+    # either side makes the channels cancel more closely.
+    if np.any(candidate & hiss):
+        for x, y in ((left, right), (right, left)):
+            shifted = (x + np.roll(y, 1)) ** 2
+            shifted[starts] = 0
+            hiss &= np.add.reduceat(shifted, starts) >= total - centre[starts] ** 2
+    reverse = candidate & ((residual <= active) | hiss)
+    normal = (structured | (np.minimum(a, b) == 0)) & (active >= 16) & (total >= .5 * np.maximum(a, b))
+    return np.repeat(reverse, lengths), bool(np.count_nonzero(normal) >= 5)
 
 
 class _StereoProbe:
     """Compare both channels and the mix in one pass, ignoring isolated clicks."""
     def __init__(self, rate: int):
         self.minimum = max(1, rate // 1000)
-        self.loud = self.active = 0
+        self.window = max(16, rate // 50)
+        self.adaptive = False
+        self.normal = False
+        self.pending: list[tuple[Any, Any, Any]] = []
+        self.loud = self.active = self.nonzero = 0
         self.lag1 = self.lag2 = self.left = self.right = self.mixed = 0.0
         self.done = False
         self.saved: list[Any] = []
 
-    def add(self, sound: Any, *, save: bool = False) -> None:
+    def add(self, sound: Any, mono: Any = None) -> None:
         import numpy as np
 
         pair = sound.to_ndarray().reshape(-1, 2)
+        if mono is not None or not (self.normal and self.adaptive):
+            reversed_frames, normal = _reversed(pair, self.window)
+            self.normal |= normal
+            if reversed_frames.any():
+                self.adaptive = True
+                if mono is not None and mono.samples == len(pair):
+                    pcm = np.frombuffer(mono.planes[0], dtype=np.int16, count=len(pair))
+                    self.pending.append((pcm, reversed_frames, pair[reversed_frames, 0]))
+            # Wait for evidence of ordinary speech too. Otherwise a pause
+            # in a quiet centre would abruptly expose the loud sides.
+            if self.normal:
+                for pcm, mask, voice in self.pending:
+                    pcm[mask] = voice
+                self.pending.clear()
+        if self.done:
+            return
         centre = pair.mean(axis=1)
-        faint = np.abs(centre) < 328
+        # Allow peaks up to five times the permitted hiss RMS. Repeated
+        # smaller peaks still count towards the energy and structure tests.
+        faint = np.abs(centre) < 5 * 128
         self.loud += len(pair) - int(np.count_nonzero(faint))
         if self.loud >= self.minimum:
             self.done = True
@@ -604,31 +679,32 @@ class _StereoProbe:
         self.left += left
         self.right += right
         centre[~faint] = 0
+        self.nonzero += int(np.count_nonzero(centre))
         self.mixed += float(np.square(centre).sum())
         self.lag1 += float((centre[1:] * centre[:-1]).sum())
         self.lag2 += float((centre[2:] * centre[:-2]).sum())
-        if save:
+        if mono is not None:
             self.saved.append(pair[:, 0].copy())
 
-    def first(self, key: ChannelKey | None) -> bool:
+    def first(self, key: ChannelKey | None) -> _Choice:
         first = not self.done and cancelling_pair(self.left, self.right, self.mixed, self.active,
-                                                  self.lag1, self.lag2)
+                                                  self.lag1, self.lag2, self.nonzero)
+        choice: _Choice = "adaptive" if self.normal and self.adaptive else bool(first)
         if key and (self.done or self.active >= self.minimum):
-            _first_channel[key] = first
-        return first
+            _first_channel[key] = choice
+        return choice
 
 
 def speech_blocks(av: Any, path: str, rate: int) -> Iterator[Any]:
     """Stream the speech decoder's mono PCM, including silence and reversed microphone wiring.
 
-    A stereo mix can need rescue only if the *whole* recording is faint. Usually the
-    first block rules it out. Keep no recording-sized buffer in the separation worker.
+    Keep no recording-sized buffer in the separation worker.
     """
     first = use_first_channel(path, _go_on)  # at the decoder's rate, so both make the same choice
     yield from _blocks(av, path, rate, 0, _go_on, first)
 
 
-def _blocks(av: Any, path: str, rate: int, ordinal: int, check: Callable[[], None], first: bool) -> Iterator[Any]:
+def _blocks(av: Any, path: str, rate: int, ordinal: int, check: Callable[[], None], first: _Choice) -> Iterator[Any]:
     import numpy as np
 
     with av.open(path, mode="r", metadata_errors="ignore") as container:
@@ -646,14 +722,16 @@ def known_channel(path: str, key: ChannelKey | None = None) -> bool | None:
 
     key = key or _channel_key(path)
     if key and key in _first_channel:
-        return _first_channel[key]
+        choice = _first_channel[key]
+        # A fixed FFmpeg pan cannot replay a change of wiring inside a cut.
+        return None if choice == "adaptive" else choice
     with av.open(path, mode="r", metadata_errors="ignore") as container:
         return None if container.streams.audio[0].codec_context.channels == 2 else False
 
 
 def use_first_channel(path: str, check: Callable[[], None], ordinal: int = 0,
-                      rate: int = 16000, *, original: ChannelKey | None = None) -> bool:
-    """Decide once per recording or exact cut of that recording."""
+                      rate: int = 16000, *, original: ChannelKey | None = None) -> _Choice:
+    """Select the mix, first channel or local recovery for this exact cut."""
     import av
 
     key = original or _channel_key(path, ordinal)
@@ -670,7 +748,7 @@ def use_first_channel(path: str, check: Callable[[], None], ordinal: int = 0,
             if len(sound.layout.channels) != 2:
                 return False
             probe.add(sound)
-            if probe.done:
+            if probe.done and probe.adaptive and probe.normal:
                 break
     return probe.first(key)
 

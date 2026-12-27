@@ -238,3 +238,125 @@ def test_gain_with_hiss_and_short_centre_reads():
     for _ in range(4):
         out = choice.mix(chunk)
     assert np.frombuffer(out, "<i2")[-1] == 1000
+
+
+@pytest.mark.parametrize("kind", ["gain", "hiss", "sparse", "room"])
+def test_centre_structure_and_peak_headroom(tmp_path, kind):
+    rng = np.random.default_rng(68)
+    side = (4000 * np.sin(np.arange(64000) / 7)).astype(int)
+    side[::500] = 25000
+    mix = {"gain": np.rint(side * .015), "hiss": rng.normal(0, 100, len(side)).round(),
+           "sparse": np.resize([60, 0, 0, -60, 0, 0], len(side)),
+           "room": np.convolve(rng.normal(0, 220, len(side)), np.ones(12) / 12, "same").round()}[kind]
+    pair = np.column_stack([side + mix, -side + mix]).astype("<i2")
+    path = str(tmp_path / "صدا.wav")
+    with wave.open(path, "wb") as wav:
+        wav.setparams((2, 2, 16000, 0, "NONE", ""))
+        wav.writeframes(pair.tobytes())
+    want = pair[:, 0] if kind in {"gain", "hiss"} else mix
+    np.testing.assert_array_equal(speech_collect.decode_audio(path) * 32768, want)
+    if kind == "sparse":
+        np.testing.assert_array_equal(np.frombuffer(recorder._StereoChoice(16000).mix(pair.tobytes()), "<i2"), mix)
+
+
+@pytest.mark.parametrize("gain", [1, .97])
+def test_wiring_changes_within_one_decode(tmp_path, gain):
+    import av
+
+    path = str(tmp_path / "گفت‌وگو 錄音.wav")
+    voice = np.tile([3000, -3000], 8000)
+    silent = np.zeros_like(voice)
+    pair = np.concatenate([np.column_stack((voice, voice)), np.column_stack((voice, -gain * voice)),
+                           np.column_stack((silent, voice))]).astype("<i2")
+    with wave.open(path, "wb") as wav:
+        wav.setparams((2, 2, 16000, 0, "NONE", ""))
+        wav.writeframes(pair.tobytes())
+    want = np.concatenate([voice, voice, voice // 2])
+    for _ in range(2):
+        np.testing.assert_array_equal(speech_collect.decode_audio(path) * 32768, want)
+    speech_collect.forget()
+    np.testing.assert_array_equal(np.concatenate(list(speech_collect.speech_blocks(av, path, 16000))), want)
+    target = str(tmp_path / "mono.wav")
+    speech_collect.write_decoded(path, target)
+    np.testing.assert_array_equal(_read(target), want)
+
+
+@needs_ffmpeg
+def test_switch_inside_repeated_cut_and_resume(tmp_path):
+    path = str(tmp_path / "switch.wav")
+    x = np.tile([1800, -1800], 32000)
+    pair = np.column_stack((x, x)).astype("<i2")
+    pair[32000:48000, 1] *= -1
+    pair[48000:, 0] = 0
+    with wave.open(path, "wb") as wav:
+        wav.setparams((2, 2, 16000, 0, "NONE", ""))
+        wav.writeframes(pair.tobytes())
+    for end in (3, 3, None):
+        cut = transcriber._slice_audio_from(path, 1, tmp_path, end)
+        want = x[16000:48000] if end else np.concatenate([x[16000:48000], x[48000:] // 2])
+        np.testing.assert_array_equal(_read(cut), want)
+
+
+def test_quiet_centre_with_pauses_keeps_the_mix(tmp_path):
+    side = np.tile([6000, -6000], 16000)
+    centre = np.tile([20, 20, -20, -20], 8000)
+    centre[:16000] = 0
+    path = str(tmp_path / "pause.wav")
+    with wave.open(path, "wb") as wav:
+        wav.setparams((2, 2, 16000, 0, "NONE", ""))
+        wav.writeframes(np.column_stack([side + centre, -side + centre]).astype("<i2").tobytes())
+    np.testing.assert_array_equal(speech_collect.decode_audio(path) * 32768, centre)
+
+
+@pytest.mark.parametrize("survivor", [[20, -20], [20, 20, 20, -20]])
+def test_quiet_surviving_microphone(tmp_path, survivor):
+    left = np.tile([8000, -8000], 80000)
+    pair = np.column_stack([left, -left * .998]).astype("<i2")
+    pair[-16000:, 0] = 0
+    pair[-16000:, 1] = np.resize(survivor, 16000)
+    path = str(tmp_path / "quiet.wav")
+    with wave.open(path, "wb") as wav:
+        wav.setparams((2, 2, 16000, 0, "NONE", ""))
+        wav.writeframes(pair.tobytes())
+    np.testing.assert_array_equal(speech_collect.decode_audio(path)[-16000:] * 32768, pair[-16000:, 1] // 2)
+
+
+def test_inverted_after_intro_with_hiss(tmp_path):
+    voice = np.tile([3000, -3000], 16000)
+    pair = np.column_stack((voice, voice)).astype("<i2")
+    pair[16000:, 1] *= -1
+    pair[16000:, 1] += np.random.default_rng(43).integers(-16, 17, 16000, dtype="<i2")
+    path = str(tmp_path / "hiss.wav")
+    with wave.open(path, "wb") as wav:
+        wav.setparams((2, 2, 16000, 0, "NONE", ""))
+        wav.writeframes(pair.tobytes())
+    np.testing.assert_array_equal(speech_collect.decode_audio(path) * 32768, voice)
+
+
+def test_replaced_stereo_source_gets_new_decoded_copy(tmp_path, monkeypatch):
+    import os
+
+    monkeypatch.setattr(_checkpoint, "scratch_dir", lambda: tmp_path)
+    path = str(tmp_path / "錄音.wav")
+    try:
+        for level in (300, 600):
+            fresh = str(tmp_path / "new.wav")
+            with wave.open(fresh, "wb") as wav:
+                wav.setparams((2, 2, 16000, 0, "NONE", ""))
+                wav.writeframes(np.tile([level, -level], 16000).astype("<i2").tobytes())
+            os.replace(fresh, path)
+            np.testing.assert_array_equal(_read(media_audio.cut_source(path)), level)
+    finally:
+        media_audio.drop_decoded_copies()
+
+
+def test_close_delay_is_not_a_wiring_change(tmp_path):
+    increments = np.random.default_rng(41).integers(-35, 36, 16000)
+    left = np.cumsum(increments)
+    pair = np.column_stack((left, -np.roll(left, 1))).astype("<i2")
+    pair[:8000, 1] = pair[:8000, 0]
+    path = str(tmp_path / "delay.wav")
+    with wave.open(path, "wb") as wav:
+        wav.setparams((2, 2, 16000, 0, "NONE", ""))
+        wav.writeframes(pair.tobytes())
+    np.testing.assert_allclose(speech_collect.decode_audio(path) * 32768, pair.mean(axis=1), atol=.5)

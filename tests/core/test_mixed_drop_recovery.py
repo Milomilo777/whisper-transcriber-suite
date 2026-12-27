@@ -72,7 +72,7 @@ class Sequential:
                 if kwargs.get('multilingual'):
                     self.model.detect_language(features)
                 self.model.generate(features)
-                yield SimpleNamespace(start=index*15., end=(index+1)*15., text='word ' * 50,
+                yield SimpleNamespace(start=index*15., end=(index+1)*15., text=' '.join(f'word{i}' for i in range(50)),
                                       words=[], seek=index*1500)
         return segments(), SimpleNamespace(language='zh')
 

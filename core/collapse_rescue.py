@@ -127,7 +127,7 @@ def find_suspect_spans(segments: list[dict[str, Any]], duration: float, origin: 
     with an unusable time is skipped. ``duration`` is the media length (0 = unknown: no tail gap).
     """
     # Compare like scripts: a character rate must not make normal English look sparse.
-    # Five substantial cues keep tiny files and isolated language switches conservative.
+    # Require five substantial cues for a median.
     rates: dict[bool, list[float]] = {True: [], False: []}
     shorter: dict[bool, list[float]] = {True: [], False: []}
     for seg in segments:
@@ -146,6 +146,10 @@ def find_suspect_spans(segments: list[dict[str, Any]], duration: float, origin: 
     # Keep the five-cue minimum and use shorter peers only for long suspects.
     fallback = {script: median(values) for script, values in shorter.items()
                 if script not in baselines and len(values) >= 5}
+    # On a short selection several merged cues can depress even the median.
+    # Only check below 0.55 units/s if a substantial same-script cue reaches
+    # two units/s. A uniformly slow speaker should not trigger this check.
+    sparse = {script for script, values in shorter.items() if 3 <= len(values) < 5 and max(values) >= 2}
     spans: list[Span] = []
     previous_end = origin
     for i, seg in enumerate(segments):
@@ -159,9 +163,10 @@ def find_suspect_spans(segments: list[dict[str, Any]], duration: float, origin: 
         length = end - start
         text = str(seg.get("text") or "")
         units = count_words(text)
-        baseline = baselines.get(count_cjk(text) > units / 2, 0.0)
+        script = count_cjk(text) > units / 2
+        baseline = baselines.get(script, 0.0)
         if not baseline and length >= MIN_COLLAPSED_S:
-            baseline = fallback.get(count_cjk(text) > units / 2, 0.0)
+            baseline = fallback.get(script, 1.0 if script in sparse else 0.0)
         partial = length >= PIECE_MAX_S and units < length * baseline * 0.55
         if partial or (length >= MIN_COLLAPSED_S and units < length * MAX_UNITS_PER_S):
             spans.append(Span(start, end, i, i + 1, "collapsed"))
@@ -251,7 +256,12 @@ def accept(old: list[dict[str, Any]], new: list[dict[str, Any]], *, kind: str = 
     of heard speech: a few words over a long noisy stretch are more likely invented than lost.
     """
     old_units, new_units = _units(old), _units(new)
-    if is_loop(new):
+    original = repeat_tokens(" ".join(str(s.get("text") or "") for s in old))
+    # Two equal lines are a gain only when one of them alone already is (a chorus, not a doubled line).
+    repeated_pair = (len(new) == 2 and _units(new[:1]) < 2 * max(1, old_units) and repeat_tokens(str(new[0].get("text") or ""))
+                     == repeat_tokens(str(new[1].get("text") or "")))
+    if is_loop(new) or (original and (repeated_pair or repeat_tokens(
+            " ".join(str(s.get("text") or "") for s in new)) == original * 2)):
         return False, "the second reading repeats itself"
     if new_units < MIN_GAINED_UNITS or new_units < 2 * max(1, old_units):
         return False, f"the second reading found only {new_units} words"

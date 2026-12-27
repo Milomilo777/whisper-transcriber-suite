@@ -259,6 +259,30 @@ def test_a_sparse_line_with_little_speech_is_not_named():
     assert out == cues and report.lines() == []
 
 
+def test_sparse_cue_with_too_few_peers_is_checked_in_place():
+    # Measured 62-second selection, four substantial cues, median only 0.65 words/s.
+    rows = [seg(12, 17.52, "fast " * 17), seg(17.52, 18.9, "a sentence"),
+            seg(23.48, 47.13, "old " * 12), seg(47.13, 57.1, "next " * 8),
+            seg(57.1, 73.89, "last " * 8)]
+    assert cr.find_suspect_spans(rows, 62, 12) == [cr.Span(23.48, 47.13, 2, 3, "collapsed")]
+    pieces = iter(["new " * 16, "old " * 12])
+    out, report = cr.rescue(rows, 62, lambda a, b: [(a, b)],
+                            lambda a, b: [seg(a, b, next(pieces))], origin=12)
+    assert report.rescued == [(23.48, 47.13, 12, 28)]
+    assert out[:2] == rows[:2] and out[4:] == rows[3:]
+    assert [s["text"] for s in out[2:4]] == ["new " * 16, "old " * 12]
+    same, report = cr.rescue(rows, 62, lambda a, b: [(a, b)],
+                             lambda a, b: [seg(a, b, "few words")], origin=12)
+    assert same == rows and report.kept
+
+
+@pytest.mark.parametrize("first", ["slow " * 3, "語" * 20])
+def test_slow_or_other_script_peers_do_not_trigger_sparse_check(first):
+    rows = [seg(0, 5, first), seg(5, 15, "slow " * 6), seg(15, 25, "slow " * 7),
+            seg(25, 50, "slow " * 12)]
+    assert cr.find_suspect_spans(rows, 50) == []
+
+
 @pytest.mark.parametrize("word", ["spoken", "می‌روم"])
 def test_merged_cues_on_short_recording(word):
     rows = [seg(i * 5, i * 5 + 5, (word + " ") * 12) for i in range(5)]
@@ -301,3 +325,12 @@ def test_rescue_script_rates():
     assert all(cr.is_loop([seg(0, 5, t * 3)]) for t in ("Cost $5 today ", "5 $ ", "$ 5 "))
     for text in ("$5 €5 £5", "$ 5 € 5 £ 5", "$ -5 € -5 £ -5", "٥ ٪ ٥ ٥", "۵٪ ۵° ۵", "می‌روم می روم می روم", "− 5 + 5 5"):
         assert not cr.is_loop([seg(0, 5, text)])
+
+
+@pytest.mark.parametrize("words", ["We heard the end of the sentence.", "امروز می‌روم به خانه و فردا برمی‌گردم"])
+def test_rereading_only_two_copies_of_old_text_is_not_a_gain(words):
+    old = [seg(0, 24, words)]
+    assert not cr.accept(old, [seg(0, 12, words), seg(12, 24, words.upper())])[0]
+    corrected = words + " today"
+    assert not cr.accept(old, [seg(0, 12, corrected), seg(12, 24, corrected)])[0]
+    assert cr.accept(old, [seg(0, 12, words), seg(12, 24, words + " more")])[0]

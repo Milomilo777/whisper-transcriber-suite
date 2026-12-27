@@ -99,6 +99,12 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 - On macOS, message box buttons follow the interface language when the Tk dialog script is available.
 - On macOS, hover over the model picker in Advanced settings to read the full selected name.
 - On macOS, a loaded list shows its rows again when you come back to its tab.
+- Live computer audio keeps loud speech when reversed stereo channels have slightly different levels.
+- Transcribing a stereo recording now recovers speech when one microphone reverses polarity partway through, including in selected ranges and resumed jobs.
+- Replacing a stereo recording at the same path no longer reuses the old recording's decoded audio.
+- Reading a passage again no longer replaces it with two copies of the same words.
+- Short selections with only a few captions can now recover speech hidden inside a long, unusually sparse caption.
+- Stereo transcription keeps quiet, spaced sounds in the centre and recovers more speech from reversed microphones with hiss or uneven levels.
 - Compare transcripts keeps all three choices visible when the window narrows.
 - Design a voice keeps the Whisper checkbox visible at the minimum window width.
 - The queue and log show the original recording name when transcribing prepared audio or resuming a job.
