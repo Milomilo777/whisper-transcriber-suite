@@ -50,3 +50,12 @@ def test_loopback_fallback_keeps_right_channel_in_audio_and_captions(tmp_path, m
         signal = live.block_rms(wav.readframes(wav.getnframes()))
     captions = [ev.text for ev in session.drain_events() if ev.kind == "text"]
     assert (signal > 0, captions) == (True, ["right speaker"])
+
+def test_cancelled_pair(monkeypatch):
+    for fallback in (False, True):
+        if fallback:
+            monkeypatch.setitem(sys.modules, "numpy", None)
+        for left, right, want in [(1000, -1000, 1000), (990, -1000, -1000),
+                                  (1000, -990, 1000), (1000, -500, 250)]:
+            pcm = array.array("h", [left, right] * 1024).tobytes()
+            assert recorder._downmix_to_mono_int16(pcm, 2) == array.array("h", [want] * 1024).tobytes()

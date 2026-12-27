@@ -1592,7 +1592,14 @@ def _downmix_to_mono_int16(data: bytes, channels: int) -> bytes:
             over = np.maximum(size - _KNEE, 0) / (1 - _KNEE)
             size = np.minimum(size, _KNEE) + (1 - _KNEE) * over / (1 + over)
             return (np.copysign(size, mixed) * 32768).astype(np.int16).tobytes()
-        mono = frames.mean(axis=1).astype(np.int16)
+        # Opposite polarity can erase both tracks. Compare block energy
+        # before truncation and keep the stronger side when the mix collapses.
+        wide = frames.astype(np.float64)
+        left, right = (wide * wide).sum(axis=0)
+        mixed = wide.mean(axis=1)
+        if 100 * (mixed * mixed).sum() < min(left, right):
+            return frames[:, int(right > left)].tobytes()
+        mono = mixed.astype(np.int16)
         return mono.tobytes()
     except Exception as e:  # noqa: BLE001
         # No numpy, numpy present-but-broken (missing MKL/DLL raises
@@ -1613,6 +1620,10 @@ def _downmix_to_mono_int16(data: bytes, channels: int) -> bytes:
                 int(_limited(sum(s * w for s, w in zip(samples[i:i + channels], weights)) / 32768) * 32768)
                 for i in range(0, len(samples), channels)
             )).tobytes()
+        left = sum(x * x for x in samples[::2])
+        right = sum(x * x for x in samples[1::2])
+        if 25 * sum((x + y) ** 2 for x, y in zip(samples[::2], samples[1::2])) < min(left, right):
+            return samples[int(right > left)::2].tobytes()
         return array.array("h", (
             int(sum(samples[i:i + channels]) / channels)
             for i in range(0, len(samples), channels)
