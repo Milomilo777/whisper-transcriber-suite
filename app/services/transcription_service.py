@@ -4522,7 +4522,8 @@ class TranscriptionService:
             self._derive_transcript_stats(task) if newly_finished else (0, 0.0)
         )
         persisted = False
-        adopted = history is not None and newly_finished and _adopt_waiting_row(task)
+        adopted = (history is not None and terminal_status in ("finished", "error")
+                   and _adopt_waiting_row(task))
         if history is not None and getattr(task, "history_id", 0):
             import time as _time
             try:

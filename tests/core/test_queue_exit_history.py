@@ -240,7 +240,7 @@ def test_resume_rechecks_other_windows_before_acting(tmp_path, monkeypatch, when
 
 
 @pytest.mark.parametrize("complete", [True, False])
-@pytest.mark.parametrize("case", ["plain", "model", "sample", "claimed", "locked", "quit", "exit_claimed"])
+@pytest.mark.parametrize("case", ["plain", "model", "sample", "claimed", "locked", "quit", "failure", "exit_claimed"])
 def test_worker_outcome_after_history_fallback(tmp_path, complete, case):
     from app.services import transcription_service as service
     from tests.core.test_worker_lifecycle_c251b import _svc
@@ -274,14 +274,16 @@ def test_worker_outcome_after_history_fallback(tmp_path, complete, case):
                 db.finish_transcription(row, "finished", ["other.txt"])
         if case == "locked":
             db._conn.execute("PRAGMA query_only=ON")
-        App.cancel(app, t)
+        if case != "failure":
+            App.cancel(app, t)
         if case == "quit":
             db._conn.execute("PRAGMA query_only=ON")
         out = source.with_suffix(".txt")
         out.write_text("سلام", encoding="utf-8")
-        app.worker_events.put(dict(event="done", _worker_id=1, _token=worker["token"],
+        kind = "error" if case == "failure" else "done"
+        app.worker_events.put(dict(event=kind, _worker_id=1, _token=worker["token"],
                                    task_id=task_correlation_id(t), outputs=[str(out)] if complete else []))
-        expected = "finished" if complete else "cancelled"
+        expected = "finished" if complete else "error" if case == "failure" else "cancelled"
         if case in ("model", "sample", "exit_claimed"):
             app.worker_events.put(dict(event="worker_exit", _worker_id=1, _token=worker["token"]))
             assert svc.settle_done_on_exit() == int(complete and case != "exit_claimed")
