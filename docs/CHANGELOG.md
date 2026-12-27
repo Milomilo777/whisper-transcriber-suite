@@ -327,7 +327,7 @@ A stray click no longer silences speech when the two stereo channels have opposi
 - Live ignores a brief click at Stop while still transcribing short final words.
 - Draining intact microphone audio after a slow disk write no longer causes a false gap warning.
 - On Linux, a delayed microphone poll at Stop keeps the queued end of a sentence.
-- Microphone recordings trim later audio when a device responds slowly to Stop and warn if the cutoff is uncertain.
+- Microphone recordings trim later audio when a device responds slowly to Stop, and warn only if the delay may have cost sound.
 
 - A complete streaming video with a silent ending no longer triggers a missing part warning.
 - Playlists still count older transcripts as complete after you move the downloaded recording.

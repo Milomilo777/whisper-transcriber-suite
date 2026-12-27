@@ -462,14 +462,22 @@ class _CaptureWave:
             self._file.close()
 
 
+#: A read in flight ends within one block of 64 ms; 40 Stops on a real microphone took 68 ms at most.
+_STOP_READ_S = .125
+
+
 def _before_stop(available: int, rate: int, clicked: float) -> tuple[int, bool]:
-    """Estimate the FIFO prefix at Stop. A delayed count has no frame timestamps."""
+    """Estimate the FIFO prefix at Stop, and say whether the delay may have cost sound.
+
+    Frames have no timestamps, so what came after Stop is taken off by the clock. That is good to a few
+    milliseconds. Only a longer delay than an ordinary read can overwrite sound from before Stop.
+    """
     elapsed = time.time() - clicked if clicked else 0.
     if 0 <= elapsed < .002:  # prompt snapshot, within scheduling jitter
         return available, False
     if elapsed < 0:
         return 0, True
-    return max(0, available - round(elapsed * rate)), True
+    return max(0, available - round(elapsed * rate)), elapsed > _STOP_READ_S
 
 
 class _Listener(threading.Thread):
@@ -545,10 +553,9 @@ class _Listener(threading.Thread):
             raise RuntimeError(_NO_MORE_SOUND)
         self._final = self._ending.is_set() or self._stopped.is_set()
         if self._final:
-            keep, uncertain = _before_stop(available, self._rate, self._stopped_at())
+            available, uncertain = _before_stop(available, self._rate, self._stopped_at())
             if uncertain:
                 # Even a previously queued prefix may have been overwritten.
-                available = keep
                 self._pieces.put((b"", True))
         else:
             available = min(available, _READ_FRAMES)

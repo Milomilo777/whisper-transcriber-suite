@@ -5,7 +5,7 @@ import pytest
 from core import recorder as rec
 
 
-@pytest.mark.parametrize("late", [0, 320, 1280])
+@pytest.mark.parametrize("late", [0, 320, 1280, 3200])
 def test_poll_preserves_backlog(monkeypatch, late):
     stop = threading.Event()
     stop.set()
@@ -25,7 +25,7 @@ def test_poll_preserves_backlog(monkeypatch, late):
         if block := listener.next_block():
             blocks.append(block)
     assert sum(len(data) for data, _ in blocks) == 10240
-    assert any(lost for _, lost in blocks) == bool(late)
+    assert any(lost for _, lost in blocks) == (late > 2000)
 
 
 @pytest.mark.parametrize("overflow,delay", [(True, .01), (False, .4), (False, 0.)])
