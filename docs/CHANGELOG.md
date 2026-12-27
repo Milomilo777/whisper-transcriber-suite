@@ -6,6 +6,10 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 
 ### Added
 
+- Use **Give fast cues more time** in Subtitle Quality to extend cue ends by up to 0.2 seconds in one undoable edit.
+- Subtitle Quality points to the start of a phrase that repeats across cues.
+- Fix a single word in the transcript editor without losing aligned word times.
+- Subtitle Quality warns when most words in a cue have no duration.
 - Choose TinyASR for offline Persian transcription with a 39 MB download and word times.
 - **Read along** shows the draft as a recording is transcribed. You can copy text before the job finishes.
 - **Add a folder** lets you include subfolders and skip recordings that already have transcripts.

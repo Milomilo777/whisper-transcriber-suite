@@ -783,3 +783,120 @@ def test_passage_checks_every_line_and_time(notices):
     hit.start_seconds = 3.
     assert tv._locate_hit(viewer, hit) == (None, None)
     assert notices[-1][1] == "warning"
+
+
+def test_quality_word_reload(root, tmp_path, monkeypatch):
+    path = tmp_path / "words.json"
+    rows = _segments()
+    rows[1]["words"] = [dict(word=w, start=2, end=2) for w in rows[1]["text"].split()]
+    path.write_text(json.dumps(rows), encoding="utf8")
+    for _ in range(2):
+        viewer = _open(root, str(path))
+        viewer._refresh_quality()
+        issue, = [i for i in viewer._qc_issues if i.code == "instant_words"]
+        assert issue.index == 1 and tv._quality_message(issue)
+        monkeypatch.setattr(viewer, "_seek_to", lambda *_: None)
+        viewer._qc_tree.selection_set(str(viewer._qc_issues.index(issue)))
+        viewer._on_qc_select(None)
+        assert viewer.tree.selection() == ("1",)
+        _close(viewer)
+
+
+def test_spelling_clock():
+    from types import SimpleNamespace
+    from core.writers.base import karaoke_tokens
+
+    words = [dict(word=" " + w, start=i, end=i+1, probability=.8, confidence=1, tokens=[2])
+             for i, w in enumerate("Lan می‌رود Hà".split())]
+    cue = dict(start=0, end=3, text="Lan می‌رود Hà", words=words)
+    def change(text, **fields):
+        obj = SimpleNamespace(segments=[dict(cue, **fields)], _apply_edit=lambda rows, _: rows[0])
+        return tv.TranscriptViewer._apply_cue_text(obj, 0, text, "edit")
+    for i, text in enumerate(("Lân می‌رود Hà", "Lan می‌آید Hà", "Lan می‌رود Hải")):
+        row = change(text)
+        assert row["words"][i] == dict(word=" " + text.split()[i], start=i, end=i+1)
+        assert row["words"][i-1] is words[i-1] and karaoke_tokens(row)
+        assert words[i]["probability"] == .8
+    for text in ("Lan Hà", "Lan Hà می‌رود", "Lan Lan Hà", "Lan ! Hà",
+                 "Lan می‌رود Hà Mai", "Lan\nمی‌آید Hà", "Lan ภา ษา Hà"):
+        assert "words" not in change(text)
+    for fields in (dict(translation="a"), dict(recognized_text="b"),
+                   dict(words=[dict(words[0], end=2), *words[1:]])):
+        assert "words" not in change("Lân می‌رود Hà", **fields)
+
+
+def test_spelling_history(root, tmp_path, notices):
+    path = tmp_path / "names.json"
+    cue = dict(start=0, end=2, text="My name",
+               words=[dict(word=w, start=i, end=i+1) for i, w in enumerate(["My", "name"])])
+    path.write_text(json.dumps([cue]), encoding="utf8")
+    viewer = _open(root, str(path))
+    _edit_first_segment(viewer, "My Name")
+    viewer._undo_edit()
+    assert viewer.segments[0]["words"] == cue["words"]
+    viewer._redo_edit()
+    viewer._save_changes()
+    viewer._finish_exports()
+    _close(viewer)
+    viewer = _open(root, str(path))
+    from core.writers.vtt import _karaoke_payload
+    assert viewer.segments[0]["words"][1]["word"] == "Name"
+    assert "<00:00:01.000><c>Name</c>" in _karaoke_payload(viewer.segments[0])
+    _close(viewer)
+
+
+def test_loop_language_snapshot(root, tmp_path):
+    path = tmp_path / "repeat.json"
+    rows = [dict(start=i, end=i+1, text="yes " * 6, language="en") for i in range(2)]
+    path.write_text(json.dumps(rows), encoding="utf8")
+    viewer = _open(root, str(path))
+    viewer._refresh_quality()
+    assert any(i.code == "cross_cue_loop" for i in viewer._qc_issues)
+    viewer.segments[1]["language"] = "vi"
+    viewer._refresh_quality()
+    assert not any(i.code == "cross_cue_loop" for i in viewer._qc_issues)
+    _close(viewer)
+
+
+def test_extend_fast_cues(root, tmp_path, monkeypatch, notices):
+    path = tmp_path / "fast.json"
+    rows = [dict(start=0, end=.7, text="hi"), dict(start=2, end=3, text="last")]
+    path.write_text(json.dumps(rows), encoding="utf8")
+    viewer = _open(root, str(path))
+    def stale(*args, **kwargs):
+        viewer.segments = viewer.segments.copy()
+        return True
+    for answer in (lambda *a, **k: False, stale):
+        monkeypatch.setattr(tv.messagebox, "askyesno", answer)
+        viewer._extend_fast_cues()
+        assert viewer.segments == rows
+    monkeypatch.setattr(tv.messagebox, "askyesno", lambda *a, **k: True)
+    viewer._extend_fast_cues()
+    viewer._extend_fast_cues()
+    assert viewer.segments[0]["end"] == .833
+    viewer._undo_edit()
+    assert viewer.segments == rows
+    viewer._redo_edit()
+    viewer._save_changes()
+    viewer._finish_exports()
+    _close(viewer)
+    viewer = _open(root, str(path))
+    assert viewer.segments[0]["end"] == .833
+    _close(viewer)
+
+
+def test_wrapped_word_warning():
+    from types import SimpleNamespace
+    cue = dict(start=0, end=2, text="你好\n世界朋友", unspaced_break=dict(offset=2, edge="好世"),
+               words=[dict(word=w, start=1, end=1) for w in ("你好世", "界", "朋友")])
+    viewer = SimpleNamespace(segments=[cue], _qc_tree=None, _qc_profiles={"a": "zh"},
+                             _qc_language_var=SimpleNamespace(get=lambda: "a"),
+                             _qc_snapshot=None)
+    class Captured(Exception):
+        pass
+    def capture(*args, **kwargs):
+        raise Captured()
+    viewer._qc_limits_var = SimpleNamespace(set=capture)
+    with pytest.raises(Captured):
+        tv.TranscriptViewer._refresh_quality(viewer)
+    assert any(i.code == "instant_words" for i in tv.subtitle_qc.check_segments(viewer._qc_snapshot[1]))

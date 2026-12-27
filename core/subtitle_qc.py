@@ -7,12 +7,14 @@ from __future__ import annotations
 import math
 import re
 import unicodedata
+from collections import deque
 from collections.abc import Sequence
 from dataclasses import dataclass
+from decimal import Decimal
 from typing import Any
 
 from core.completeness import INVISIBLE_CONTROLS
-from core.loop_guard import is_number_punctuation
+from core.loop_guard import is_number_punctuation, repeat_words
 from core.writers.base import coerce_seconds, karaoke_tokens, normalize_text, speaker_prefix
 
 
@@ -215,6 +217,84 @@ def _normalize_text_for_repeated(text: str) -> str:
     return "".join(res)
 
 
+def valid_word_times(seg: dict, *, positive: bool = False) -> bool:
+    """Require a complete, aligned clock before trusting word durations."""
+    def valid(value: Any) -> bool:
+        return (type(value) in (int, float) and 0 <= value < math.inf)
+
+    words = seg.get("words")
+    previous, stop = seg.get("start", math.nan), seg.get("end", math.nan)
+    if not (valid(previous) and valid(stop) and previous < stop and isinstance(words, list)):
+        return False
+    for word in words:
+        if not isinstance(word, dict) or not isinstance(word.get("word"), str) or not word["word"].strip():
+            return False
+        start, end = word.get("start", math.nan), word.get("end", math.nan)
+        if not (valid(start) and valid(end) and previous <= start <= end <= stop):
+            return False
+        if positive and start == end:
+            return False
+        previous = end
+    return bool(karaoke_tokens(seg))
+
+
+def _instant_majority(seg: dict) -> bool:
+    if not valid_word_times(seg):
+        return False
+    # Adapted from stable-ts (https://github.com/jianfch/stable-ts) — zero-duration ratio.
+    total = instant = 0
+    for word in seg["words"]:
+        if any(c.isalnum() for c in word["word"]):
+            total += 1
+            instant += word["start"] == word["end"]
+    return total >= 3 and 2 * instant > total
+
+
+def _loop_starts(segments: list[dict]) -> list[int]:
+    """Track matching suffixes for four periods, including partial cycles."""
+    history: deque[tuple[str, int]] = deque(maxlen=4)
+    matches = [0] * 5
+    first = [0] * 5
+    previous = None
+    position = 0
+    hits: list[tuple[int, int, int, int]] = []
+    for i, cue in enumerate(segments):
+        start = coerce_seconds(cue.get("start"), math.nan)
+        end = coerce_seconds(cue.get("end"), math.nan)
+        text = cue.get("text")
+        if not (0 <= start < end < math.inf and isinstance(text, str)):
+            previous = None
+            continue
+        identity = (cue.get("speaker"), cue.get("language"))
+        if (previous is None or previous[2] != identity or start < previous[0]
+                or not Decimal("-0.2") <= Decimal(str(start)) - Decimal(str(previous[1])) <= 2):
+            history.clear()
+            matches = [0] * 5
+        previous = None
+        for token in repeat_words(text):
+            if not any(c.isalnum() for c in token):
+                continue
+            previous = (start, end, identity)
+            position += 1
+            for p in range(1, len(history) + 1):
+                if token != history[-p][0]:
+                    matches[p] = 0
+                    continue
+                if not matches[p]:
+                    first[p] = history[-p][1]
+                matches[p] += 1
+                if matches[p] < 11 * p or first[p] == i:
+                    continue
+                left = position - matches[p] - p + 1
+                # Later discovery of a longer period can join earlier hits.
+                origin = (left, p, first[p])
+                while hits and hits[-1][3] >= origin[0]:
+                    origin = min(origin, hits.pop()[:3])
+                hits.append((*origin, position))
+            history.append((token, i))
+    return [hit[2] for hit in hits]
+
+
 def check_segments(segments: list[dict], limits: QcLimits | None = None, language: str | None = None) -> list[QcIssue]:
     """Checks segments for quality issues.
 
@@ -246,7 +326,8 @@ def check_segments(segments: list[dict], limits: QcLimits | None = None, languag
             ))
             # skip other timing checks
         else:
-            duration = end - start
+            # Decimal cue boundaries must survive subtraction at large offsets.
+            duration = float(Decimal(str(end)) - Decimal(str(start)))
             if duration <= 0:
                 issues.append(QcIssue(
                     index=i, code='non_positive_duration', severity='error',
@@ -254,9 +335,12 @@ def check_segments(segments: list[dict], limits: QcLimits | None = None, languag
                     value=duration, limit=0.0
                 ))
             else:
+                if _instant_majority(seg):
+                    issues.append(QcIssue(i, "instant_words", "warning",
+                                          "Most words in this cue have no duration.", None, None))
                 vis_len = prefix_length + visible_length(text)
                 cps = vis_len / duration
-                if cps > limits.max_cps:
+                if cps > limits.max_cps and not math.isclose(cps, limits.max_cps, rel_tol=1e-14):
                     issues.append(QcIssue(
                         index=i, code='reading_speed', severity='warning',
                         message=f'Reading speed {cps:.1f} characters per second (limit {limits.max_cps}).',
@@ -352,6 +436,9 @@ def check_segments(segments: list[dict], limits: QcLimits | None = None, languag
 
         prev_norm_text = norm_text
 
+    for index in _loop_starts(segments):
+        issues.append(QcIssue(index, "cross_cue_loop", "warning",
+                              "A phrase repeats across several cues. Check the audio.", None, None))
     # Sort by index, then code
     issues.sort(key=lambda iss: (iss.index, iss.code))
     return issues
