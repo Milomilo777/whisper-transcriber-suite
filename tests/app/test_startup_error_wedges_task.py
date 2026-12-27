@@ -96,3 +96,16 @@ def test_first_startup_error_without_a_running_setup_still_opens_the_modal(tmp_p
     svc.poll()
     assert t.status == "error"
     assert calls.modals == [{"mandatory": True}]
+
+def test_load_failure_replaces_only_its_own_status(tmp_path):
+    from unittest.mock import Mock
+
+    app, hist = _app(tmp_path, _Calls(), model_setup_running=True)
+    with hist:
+        svc = TranscriptionService(app)
+        app.status_var = Mock()
+        app.status_var.get.return_value = "Loading model worker 1..."
+        svc._note_load_failure(_worker(2, "other"), {})
+        app.status_var.set.assert_not_called()
+        svc._note_load_failure(_worker(1, "mine"), {})
+        app.status_var.set.assert_called_once_with("Model setup failed")

@@ -408,6 +408,8 @@ def task_status_label(task: object) -> str:
     """The Queue row's status: ``status_label``, except that a finished job that found no
     speech says so instead of a plain "✓ finished" (round-2 screenshot critics, 2026-10-21)."""
     status = str(getattr(task, "status", "") or "")
+    if status == "cancelling":
+        return _("Cancelling…")
     if status == "paused" and getattr(task, "waiting_model", ""):
         return _("Waiting for model")
     if status == "finished" and getattr(task, "no_speech", False):
@@ -488,10 +490,11 @@ def queue_failure_line(selected: list[Any]) -> str:
 
 def queue_result_task(selected: list[Any]) -> Any | None:
     """The task whose result the Queue's "Open transcript" / "Open output folder" buttons
-    open: exactly one selected row that finished, else None. Before these buttons a
+    open: one finished row or a cancelled row with saved files. Before these buttons a
     finished row offered its result only by right-click or double-click (screenshot
     review, 2026-10-21). No Tk."""
-    if len(selected) == 1 and getattr(selected[0], "status", "") == "finished":
+    if len(selected) == 1 and (getattr(selected[0], "status", "") == "finished" or (
+            getattr(selected[0], "status", "") == "cancelled" and getattr(selected[0], "output_paths", None))):
         return selected[0]
     return None
 

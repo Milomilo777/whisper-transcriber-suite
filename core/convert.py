@@ -1480,7 +1480,7 @@ _IS_WINDOWS = os.name == "nt"
 _LINK_UNAVAILABLE = {errno.EPERM, errno.EXDEV, errno.ENOSYS, errno.ENOTSUP, errno.EOPNOTSUPP}
 
 
-def _retire_unchanged(path: str, owned: os.stat_result) -> None:
+def _retire_unchanged(path: str, owned: os.stat_result, digest: bytes | None = None) -> None:
     """Recheck the entry away from its public name before deleting it.
 
     If another writer replaced the file during the rename, put that entry
@@ -1491,7 +1491,8 @@ def _retire_unchanged(path: str, owned: os.stat_result) -> None:
     held = os.path.join(folder, "file")
     try:
         os.rename(path, held)
-        if settled_stat(held, owned) is not None:
+        if (settled_stat(held, owned) is not None
+                and (digest is None or _copied_output_matches(held, owned, digest))):
             os.unlink(held)
         else:
             if not _install_new_output(held, path):

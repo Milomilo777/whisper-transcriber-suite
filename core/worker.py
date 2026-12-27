@@ -233,7 +233,7 @@ def _output_fields(written: Any, run_id: str = "") -> dict[str, Any]:
         digest = digests.get(path)
         if isinstance(digest, bytes):
             fields["transcript_stamp"] = [path, digest.hex()]
-    if isinstance(by_format, dict) and "partial_srt" in by_format:
+    if isinstance(by_format, dict) and ("partial_srt" in by_format or "before_speakers" in by_format):
         fields["recovery_only"] = True
     elif (run_id and written and isinstance(digests, dict) and getattr(written, "failure", None) is None
           and all(isinstance(digests.get(p), bytes) for p in fields["outputs"])):
@@ -543,9 +543,34 @@ def _normalise_task_id(value: Any) -> str:
     return str(value).strip()
 
 
+def _stop_native_call(task: "TranscriptionTask") -> None:
+    """End only the cancelled worker, after saving its accepted prefix."""
+    from .transcriber import _cancel_lock
+
+    with _cancel_lock:
+        with _state_lock:
+            if task is not _current_task or not task.cancelled:
+                return
+            save = task.cancel_save
+        if save is None or not save():
+            return  # normal cancellation, or a writer still owns the text
+        if getattr(task.output_paths, "partial_unsaved", False) and not task._finished_copy:
+            return
+        if task.checkpoint_failures and not (task.output_paths or task._finished_copy):
+            return
+        if task.output_paths:
+            emit("cancel_saved", task_id=task.task_id, file_path=task.file_path,
+                 outputs=list(task.output_paths), recovery_only=True)
+        _hard_exit(0)
+
+
 def _apply_control_flag(task: "TranscriptionTask", action: str) -> bool:
     """Set the flag for *action* on *task*; return False for unknown actions."""
     if action == "cancel":
+        if isinstance(task, TranscriptionTask) and not task.cancelled:
+            timer = threading.Timer(1.0, _stop_native_call, args=(task,))
+            timer.daemon = True
+            timer.start()
         task.cancelled = True
     elif action == "pause":
         task.paused = True

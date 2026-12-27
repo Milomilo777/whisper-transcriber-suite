@@ -924,6 +924,15 @@ class HistoryDB:
         """One transaction for a whole picker submission or automatic hold."""
         ids = []
         with self._txn() as conn:
+            # Exit waits for this receipt. Queue snapshots can retry, so bound
+            # contention with another writer without changing other transactions.
+            timeout = conn.execute("PRAGMA busy_timeout").fetchone()[0]
+            try:
+                conn.execute("PRAGMA busy_timeout=300")
+                if not conn.in_transaction:
+                    conn.execute("BEGIN IMMEDIATE")
+            finally:
+                conn.execute(f"PRAGMA busy_timeout={timeout}")
             self._register_writer(conn)
             for row, url, title, folder, label, status, options in changes:
                 if not row:

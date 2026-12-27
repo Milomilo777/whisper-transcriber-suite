@@ -177,3 +177,24 @@ def test_cleared_resume_needs_a_new_decision(tmp_path, monkeypatch):
         App.resume_download(app, task)
         pump(service, lambda: app.download_current is task)
         assert db.list_downloads()[0]["id"] == task.history_id
+
+def test_exit_under_external_writer(tmp_path, monkeypatch):
+    import sqlite3
+    from contextlib import closing
+
+    path = tmp_path / "تاریخ‌چه.db"
+    with HistoryDB(path) as db, closing(sqlite3.connect(path)) as other:
+        app = window(db, monkeypatch)
+        svc = app.download_service
+        task = request(tmp_path, "fa")
+        app.download_queue.append(task)
+        other.execute("BEGIN IMMEDIATE")
+        start = time.monotonic()
+        app.refresh_download_queue()
+        svc.flush_pending_queue()
+        svc.save_before_exit()
+        assert time.monotonic() - start < 2
+        assert task.queue_options_dirty and not task.saved_queue_state
+        other.rollback()
+        svc.save_queue()
+        assert task.saved_queue_state == "waiting"
