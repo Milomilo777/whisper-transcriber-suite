@@ -6,7 +6,7 @@ import pytest
 from core import llm
 
 
-@pytest.mark.parametrize("reason", ["content_filter", "tool_calls", None, "", "stop"])
+@pytest.mark.parametrize("reason", ["content_filter", "tool_calls", None, "", "eos", "stop"])
 @pytest.mark.parametrize("kind", ["remote", "embedded", "server"])
 def test_regular_finish_only(reason, kind, monkeypatch, tmp_path):
     text = "می‌روم"
@@ -25,7 +25,9 @@ def test_regular_finish_only(reason, kind, monkeypatch, tmp_path):
         runner = _runner(_Server(lambda p: text, reason), tmp_path)
     failed = []
     result = llm.translate_segments(runner, [{"text": "你好"}], failed=failed)
-    assert (result, failed) == (([text], []) if reason == "stop" else ([""], [0]))
+    # A compatible service may give no reason, or its own word, for a complete answer.
+    complete = reason == "stop" or (kind == "remote" and reason in (None, "", "eos"))
+    assert (result, failed) == (([text], []) if complete else ([""], [0]))
     assert not result.shortened_count
 
 

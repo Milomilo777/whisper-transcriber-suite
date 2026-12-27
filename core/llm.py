@@ -1125,7 +1125,9 @@ class RemoteLLMRunner:
             if not content and finish == "length":
                 raise _EmptyAnswerLimit(_empty_answer_message(more))
         if require_complete:
-            _check_finish(finish, content)
+            # Some compatible servers leave the reason out or use a word of their own for a full answer.
+            known = finish in ("length", "content_filter", "tool_calls", "function_call")
+            _check_finish(finish if known else "stop", content)
         return content
 
     def _fit(self, messages: list[dict[str, str]], max_tokens: int) -> tuple[list[dict[str, str]], int]:
