@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import contextlib
 import hashlib
+import http.client
 import json
 import logging
 import math
@@ -1641,6 +1642,27 @@ def _scratch_files(task: Any, path: str, command: list[str]) -> list[str]:
     if m and "--merge-output-format" in command and m.group(2) in getattr(task, "stream_format_ids", ()):
         targets.append(f"{m.group(1)}.{command[command.index('--merge-output-format') + 1]}")
     return [scratch for target in targets for scratch in download_guard.scratch_paths(target)]
+
+
+def _remote_version(url: str, direct: bool) -> dict[str, str]:
+    """Probe the media itself, never an extractor page or a changing playlist."""
+    if not direct or not url.lower().startswith(("http://", "https://")):
+        return {}
+    from urllib.parse import quote
+
+    offline.require_online("downloading this link")
+    try:
+        # Some media hosts reject HEAD. Close without consuming the body.
+        encoded = quote(url, safe=":/?#[]@!$&'()*+,;=%")
+        request = urllib.request.Request(encoded, headers={"Accept-Encoding": "identity"})
+        with urllib.request.urlopen(request, timeout=5) as response:
+            if response.status != 200 or response.headers.get("Content-Type", "").lower().startswith("text/"):
+                return {}
+            return {name: hashlib.sha256(value.encode()).hexdigest()
+                    for name in ("ETag", "Last-Modified", "Content-Length")
+                    if (value := response.headers.get(name))}
+    except (OSError, ValueError, http.client.HTTPException):
+        return {}
 
 
 def _resume_paths(
@@ -5046,6 +5068,8 @@ class DownloadService:
                 return self._plan_pass(task, stripped, run_generation, _retry_without_cookies=True)
             return None
         items = download_guard.parse_plan(out or "", command)
+        if len(items) == 1 and re.search(r"(?m)^wts-source:True:https?$", out or ""):
+            items = [download_guard.PlannedItem(items[0].source, items[0].final, direct_http=True)]
         # Every dispatched UI run has a generation, even if its queue slot
         # changed hands while the plan was being read.
         if len(items) > 1 and (run_generation is not None or app.__dict__.get("download_current") is task):
@@ -5068,6 +5092,7 @@ class DownloadService:
         number = 0
         key = _job_key(task)
         token = id(task)
+        version = _remote_version(task.url, items[0].direct_http) if items and not reserve else {}
         with _CLAIMS_LOCK:
             claims = _load_claims()
             # Names this job owns: claimed by an earlier run of it, or by the same download
@@ -5081,6 +5106,17 @@ class DownloadService:
                 s for s, rec in claims.items()
                 if rec["key"] == key and _claim_usable(s, rec, task, app)
             }
+            # Leave the old partial alone. Normal collision handling selects a
+            # new number, including when resuming a previously numbered file.
+            for stem in tuple(owned):
+                prior_version = claims.get(stem, {}).get("version")
+                if isinstance(prior_version, dict) and any(
+                    name in prior_version and prior_version[name] != value for name, value in version.items()
+                ):
+                    owned.remove(stem)
+                    # Keep a non-resumable reservation. Deleting the claim
+                    # would let Re-run adopt the old task's created paths.
+                    claims[stem].update(reserved=True, task="")
             resume_stamps = _resume_paths(task, created, claims, owned)
             resume_paths = set(resume_stamps)
             if not items and resume_paths:
@@ -5150,6 +5186,9 @@ class DownloadService:
                         continue  # Keep genuine resume records through the caption pass.
                     prior = claims.pop(k, None)  # Newest claims survive the trim.
                     claims[k] = _new_claim(key, task, reserve)
+                    previous = prior.get("version") if prior and k in owned else None
+                    if version or isinstance(previous, dict):
+                        claims[k]["version"] = {**(previous if isinstance(previous, dict) else {}), **version}
                     if prior and prior["key"] == key and isinstance(prior.get("identities"), dict):
                         # Going offline or failing to spawn leaves these
                         # files untouched. Keep their proof through launch.

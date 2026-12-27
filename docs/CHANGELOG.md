@@ -36,12 +36,10 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 
 ### Fixed
 
+- Direct downloads start a new file when the server reports a changed recording on resume.
 - Playlist entries with missing parts stay selected and show how many parts are missing.
-
 - A transcript made from a replacement recording no longer hides the original from playlist selection.
-
 - Downloads, captions and server jobs keep literal percent signs in folder names.
-
 - PDF exports and subtitled videos now warn when installed fonts cannot display some characters. The file is still saved.
 - On Linux, video links can now download when the temporary folder blocks program execution.
 - If access to the data or settings cache folder is denied, the app names the folder and can start without the cached settings.

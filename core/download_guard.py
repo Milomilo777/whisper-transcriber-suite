@@ -65,6 +65,7 @@ class PlannedItem:
 
     source: str
     final: str
+    direct_http: bool = False
 
 
 def norm(path: str) -> str:
@@ -109,7 +110,7 @@ def plan_command(command: Sequence[str]) -> list[str]:
         if arg in ("-k", "--keep-video"):
             continue
         kept.append(arg)
-    kept += ["--print", PLAN_PREFIX + "%(filename)s"]
+    kept += ["--print", PLAN_PREFIX + "%(filename)s", "--print", "wts-source:%(direct)s:%(protocol)s"]
     return kept + tail
 
 
