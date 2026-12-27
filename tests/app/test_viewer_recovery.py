@@ -260,3 +260,29 @@ def test_late_autosave(source):
     assert b.idle.wait(5)
     reopened = vr.Recovery(str(source), file_stamp(str(source)))
     assert reopened.read() == ([original[1], {"text": "می‌روم"}], (1, "می‌مانم"))
+
+
+def test_recreate_with_sibling(source, monkeypatch):
+    from app.dialogs import transcript_viewer as tv
+
+    raw = source.read_bytes()
+    stamp = file_stamp(str(source))
+    original = json.loads(raw)
+    store, sibling = [vr.Recovery(str(source), stamp, original) for _ in range(2)]
+    sibling.submit(original, (0, "می‌روم"))
+    assert sibling.idle.wait(5)
+    source.rename(source.with_suffix(".moved"))
+    viewer = SimpleNamespace(
+        json_path=str(source), media_path=None, _disk_stamp=stamp, _dirty=True,
+        segments=[{"start": 0, "end": 1, "text": "中文"}], _confirm_legacy_exports=False,
+        _recovery=SimpleNamespace(store=store, close=lambda: None),
+        _mark_unsaved=lambda: None, _queue_exports=lambda paths: None,
+    )
+    monkeypatch.setattr(tv.messagebox, "askyesno", lambda *a, **kw: True)
+    monkeypatch.setattr(tv, "notify", lambda *a, **kw: None)
+    monkeypatch.setattr(tv, "show_error", lambda *a, **kw: pytest.fail("save failed"))
+    monkeypatch.setattr(vr, "Watch", lambda v: None)
+    monkeypatch.setattr(store, "preserve", lambda: pytest.fail("reopening a removed source"))
+    tv.TranscriptViewer._save_changes(viewer)
+    assert not viewer._dirty and json.loads(source.read_bytes())[0]["text"] == "中文"
+    assert vr.Recovery(str(source), file_stamp(str(source))).read() == (original, (0, "می‌روم"))
