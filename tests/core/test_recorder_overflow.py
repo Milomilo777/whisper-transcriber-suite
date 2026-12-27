@@ -85,7 +85,7 @@ def test_direct_clock_shortfall(tmp_path, monkeypatch):
 
 def test_clock_allows_catchup_and_drift():
     clock = rec._DirectClock(16000)
-    for i in range(2000):
+    for i in range(4000):
         now = i * .0642
         assert not clock.heard(1024, max(now, 10.) if 9 < now < 10 else now)
     assert not clock.missing_at_stop()
