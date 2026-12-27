@@ -213,3 +213,22 @@ def test_after_the_failure_the_next_recording_and_a_new_search_for_devices_work(
     assert _frames(again) == 5 * 1024 and again.last_error is None
     assert calls == []  # the open PortAudio still serves
     assert rec.rescan_mic_devices() and calls == ["term", "init"]  # the dead stream does not hold it back
+
+
+@pytest.mark.parametrize("frames", [173, 1024, 1297])
+def test_disconnect_preserves_every_piece(monkeypatch, tmp_path, frames):
+    class Unplugged(_Pieces):
+        @property
+        def read_available(self):
+            if not self.sizes:
+                raise OSError("disconnected")
+            return super().read_available
+
+    pcm = bytes(i % 251 for i in range(frames * 2))
+    recorder = _recorder(monkeypatch, tmp_path, Unplugged([frames], pcm))
+    heard = bytearray()
+    recorder.on_frames = lambda block, rate: heard.extend(block)
+    recorder._mic_loop()
+    with wave.open(recorder.stop()) as saved:
+        assert saved.readframes(frames + 1) == pcm == heard
+    assert recorder.last_error == rec._NO_MORE_SOUND

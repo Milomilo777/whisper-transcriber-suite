@@ -38,6 +38,7 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 
 ### Fixed
 
+- On Linux, a microphone disconnect no longer cuts off the last part of a recorded block.
 - A scanner holding a timing recovery file open no longer stops transcription at the end of the recording.
 - Short subtitles can use the original file name in another folder without overwriting an existing file.
 - Resuming a transcript keeps minus signs, currency symbols and other marks at the start of the new speech.

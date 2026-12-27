@@ -496,6 +496,7 @@ class _Listener(threading.Thread):
         self._pieces: queue.SimpleQueue[tuple[bytes, bool] | Exception | None] = queue.SimpleQueue()
         self._ending = threading.Event()
         self._block, self._lost = b"", False
+        self._error: Exception | None = None
         self.ended = False  # every piece was handed out
         self.start()
 
@@ -568,12 +569,18 @@ class _Listener(threading.Thread):
     def next_block(self) -> tuple[bytes, bool] | None:
         """A whole block, at the end the rest; None: not yet, or :attr:`ended`."""
         size = _READ_FRAMES * CHANNELS * SAMPLE_WIDTH_BYTES
+        if self._error is not None:
+            raise self._error
         while len(self._block) < size:
             try:
                 piece = self._pieces.get(timeout=_LOOK_WAIT_S)
             except queue.Empty:
                 return None
             if isinstance(piece, Exception):
+                # Publish the final short read before reporting a disconnect.
+                if self._block:
+                    self._error = piece
+                    return self.rest()
                 raise piece
             if piece is None:
                 self.ended = True
