@@ -11699,19 +11699,33 @@ class App(tk.Tk):
                 self.log(for_person(_("Recovery copy: {path}", path=kept),
                                     detail=f"Resume declined: partial transcript kept at {kept}"))
 
+        def finished_jobs() -> set[int]:
+            return {id(t) for t in self.queue if t.status == "finished"}
+
         def prepare() -> None:
             # Only the UI reads the live queues. The worker verifies immutable paths.
+            finished = finished_jobs()
             paths = {t.file_path for t in self.queue if t.status not in ("finished", "cancelled", "error")}
             downloads = {row.history_id: row.saved_path for row in _inst_attr(self, "download_queue", []) or []
                          if getattr(row, "saved_path", None)}
-            _restore_check(self, lambda: verify(paths, downloads), publish)
+            _restore_check(self, lambda: verify(paths, downloads), lambda result: publish(result, finished))
 
         def verify(paths: set[str], downloads: dict[int, str]) -> _CheckedResume | None:
             paths.update(r["file_path"] for r in unique)
             sources = {path: (_resume_source_name(path), _resume_source_id(path)) for path in paths}
             checked: list[tuple[TranscriptionTask, str]] = []
+            # A second start can complete the waiting job during the question.
+            covered = set()
+            if any(waiting_order(r) for r in unique):
+                try:
+                    covered = {r["id"] for r in history.list_interrupted_transcriptions()
+                               if r.get("has_matching_finished_run")}
+                except Exception:
+                    logger.warning("Could not recheck completed jobs", exc_info=True)
             for r in unique:
                 forget_receipt(r)
+                if waiting_order(r) and r["id"] in covered and r.get("_verified_selection") == "":
+                    continue
                 # A failed job was offered specifically because it had
                 # saved work. The checkpoint may have gone while we waited
                 # for model readiness.
@@ -11775,7 +11789,7 @@ class App(tk.Tk):
                 checked.append((task, path if path and _same_file(path, task.file_path) else ""))
             return (sources, checked) if still_solo() else None
 
-        def publish(result: _CheckedResume | None) -> None:
+        def publish(result: _CheckedResume | None, finished: set[int]) -> None:
             if result is None:
                 self._accepted_crash_resume = False
                 return
@@ -11786,8 +11800,8 @@ class App(tk.Tk):
                 return
             sources, checked = result
             active = [t for t in self.queue if t.status not in ("finished", "cancelled", "error")]
-            if any(t.file_path not in sources for t in active):
-                # Another batch arrived during verification. Include its aliases.
+            if finished_jobs() - finished or any(t.file_path not in sources for t in active):
+                # Another batch arrived or completed during verification.
                 warnings.clear()
                 prepare()
                 return

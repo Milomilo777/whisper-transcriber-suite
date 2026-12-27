@@ -36,6 +36,7 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 
 ### Fixed
 
+- A recording completed from a second launch while recovery is open is no longer offered or transcribed again.
 - Numbers other than 0 and 1 in settings now disable statistics and automatic update checks.
 - Paused downloads can be restored while offline without asking to go online.
 - After a display is disconnected, the main window and its setup prompt return to the desktop on Linux and macOS.
