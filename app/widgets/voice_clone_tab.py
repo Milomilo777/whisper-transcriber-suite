@@ -2389,7 +2389,10 @@ def _save(app: Any) -> None:
 
     path = app.vc_last_output
     expected = getattr(app, "vc_last_output_sha256", None)
-    if not path or not os.path.isfile(path):
+    if not path:
+        return
+    if not os.path.isfile(path):
+        show_error(app, _("File missing"), f"{path}\n\n→ " + _("Generate speech"))
         return
     dest = filedialog.asksaveasfilename(
         parent=app, title=_("Save generated speech"),

@@ -228,6 +228,18 @@ _SIGNS = {"-": ("منفی", "minus"), "\u2212": ("منفی", "minus"), "+": ("ب
           "#": ("شماره", "number"), "№": ("شماره", "number"), "&": ("و", "and"), "@": ("ات", "at"),
           "%": ("درصد", "percent"), "٪": ("درصد", "percent")}
 _CUR = "[" + re.escape("".join(_CURRENCY)) + "]"
+_PRICE_SPACE = r"[ \t\xa0\u202f]?"
+_COMMA_PRICE = re.compile(
+    r"(?:(?P<sign>" + _CUR + r")" + _PRICE_SPACE + r"(?P<amount>[-\u2212]?[0-9]+,[0-9]{1,2})(?![0-9])"
+    r"|(?<![0-9.,])(?P<value>[0-9]+,[0-9]{1,2})" + _PRICE_SPACE + r"(?P<unit>" + _CUR + r")(?![ \t]?[-\u2212]?[0-9]))"
+)
+
+
+def price_version(text: str) -> str:
+    """Keep previous results separate only where the price reading changed."""
+    return VERSION + "-cents" if "," in text and _COMMA_PRICE.search(text.translate(DIGITS)) else VERSION
+
+
 _HALF = r"(?i:[ap]\.m\.|[ap]m)(?![^\W\d_])"
 _SUFFIXES = ("clock_half", "half", "times", "ordinal", "scale")
 _SCALES = {"k": ("هزار", "thousand"), "m": ("میلیون", "million"),
@@ -298,6 +310,8 @@ def numbers(text: str, voice_key: str = DEFAULT_VOICE) -> str:
     text = re.sub(r"(?<![\w.])(?!\.(?i:7z|3gp)\b)[.٫](?=[0-9]+(?![0-9]|\.\w))", "0.", text)
     text = re.sub(r"(?<![\w.])([0-9]{1,3}(?:\.[0-9]{3})+),([0-9]+)(?![0-9]|\.\w)",
                   lambda m: m[1].replace(".", "") + "." + m[2], text)
+    text = _COMMA_PRICE.sub(lambda m: (m["sign"] or "") + (m["amount"] or m["value"]).replace(",", ".")
+                            + (m["unit"] or ""), text)
     # The C of "25°C" and the letters of "10am" say nothing about the language.
     skip = {m.start(1) for m in _UNIT_LETTER.finditer(text)}
     suffixes = {i for m in _NUMERIC.finditer(text) for name in _SUFFIXES for i in range(*m.span(name))}

@@ -98,7 +98,7 @@ def _voiced(pcm: bytes, rate: int, start: float, threshold: float,
 
 
 def _blocks(tracks: list[tuple[BinaryIO, list[_Span]]], frames: int,
-            turns: list[list[tuple[float, float]]] | None = None) -> Iterator[bytes]:
+            turns: list[list[tuple[float, float]]] | None = None, *, invert: bool = False) -> Iterator[bytes]:
     import numpy as np
 
     header = io.BytesIO()
@@ -109,8 +109,10 @@ def _blocks(tracks: list[tuple[BinaryIO, list[_Span]]], frames: int,
 
     # Each span is read once. Carry its tail across a window boundary rather
     # than feeding the resampler the same audio again with a new phase.
-    output = np.zeros(_WINDOW, dtype=np.float32)
+    output = np.zeros((2, _WINDOW), dtype=np.float32)
     indices = [0, 0]
+    input_energy = mixed_energy = 0.
+    active = 0
     for offset in range(0, frames, _WINDOW):
         for i, (audio, spans) in enumerate(tracks):
             while indices[i] < len(spans):
@@ -148,18 +150,40 @@ def _blocks(tracks: list[tuple[BinaryIO, list[_Span]]], frames: int,
                     values = np.interp(np.linspace(0, len(values) - 1, length),
                                        np.arange(len(values)), values)
                 end = begin + length
-                if end > len(output):
-                    output = np.pad(output, (0, end - len(output)))
-                output[begin:end] += values
+                if end > output.shape[1]:
+                    output = np.pad(output, ((0, 0), (0, end - output.shape[1])))
+                output[i, begin:end] += values
                 indices[i] += 1
-        chunk = output[:min(_WINDOW, frames - offset)]
+        mic, computer = output[:, :min(_WINDOW, frames - offset)]
+        chunk = mic - computer if invert else mic + computer
+        if not invert:
+            # Compare aligned 20 ms frames. Solo speech must not mask cancellation.
+            starts = np.arange(0, len(chunk), _RATE // 50)
+            left, right, total = (np.add.reduceat(x * x, starts, dtype=np.float64)
+                                  for x in (mic, computer, chunk))
+            # Ignore isolated clicks and a faint noise floor on an idle input.
+            peak = np.maximum.reduceat(mic * mic + computer * computer, starts)
+            overlap = ((left + right > 8 * peak)
+                       & (np.minimum(left, right) >= .25 * np.maximum(left, right)))
+            input_energy += float((left + right)[overlap].sum())
+            mixed_energy += float(total[overlap].sum())
+            active += int(np.count_nonzero(overlap))
         # Unity gain below the knee. Peak compression is instantaneous and
         # symmetric: neither track ever controls the gain of the other.
         hot = np.abs(chunk) > 30000
         peaks = chunk[hot]
         chunk[hot] = np.sign(peaks) * (30000 + 2767 * np.tanh((np.abs(peaks) - 30000) / 2767))
         yield np.rint(chunk).astype("<i2").tobytes()
-        output = np.pad(output[_WINDOW:], (0, _WINDOW))
+        output = np.pad(output[:, _WINDOW:], ((0, 0), (0, _WINDOW)))
+
+    # Require sustained input and a 20 dB loss against combined source power.
+    # Abort staging before publication and render the entire take in one polarity.
+    if active >= 10 and mixed_energy < .01 * input_energy:
+        raise _Cancellation
+
+
+class _Cancellation(Exception):
+    pass
 
 
 def separate_marks(paths: list[str], clocks: list[str], stamps: dict[str, os.stat_result],
@@ -239,7 +263,12 @@ def _mix(paths: Sequence[str], clocks: Sequence[str], labels: tuple[str, str],
         if frames > _RATE * (2 * duration + 60) or frames * 2 > recovery.MAX_PCM_BYTES:
             raise ValueError("Implausible Live duration")
         turns: list[list[tuple[float, float]]] = [[], []]
-        staged = _stage_output_chunks(target, _blocks(tracks, frames, turns))
+        try:
+            staged = _stage_output_chunks(target, _blocks(tracks, frames, turns))
+        except _Cancellation:
+            for audio, _ in tracks:
+                audio.seek(44)
+            staged = _stage_output_chunks(target, _blocks(tracks, frames, invert=True))
         try:
             with open(staged, "rb") as result:
                 if recovery._pcm(result) != (_RATE, frames):

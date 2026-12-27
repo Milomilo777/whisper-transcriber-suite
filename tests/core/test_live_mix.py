@@ -449,3 +449,45 @@ def test_votes_follow_resized_audio(tmp_path, monkeypatch, boundary):
     rows = [dict(text="سلام", start=.81 * boundary, end=.98 * boundary)]
     live_sidecar.apply(os.stat(mixed), rows)
     assert rows[0].get("speaker") == "Me"
+
+
+@pytest.mark.parametrize("peer,expected", [(-10000, 20000), (-9200, 19200), (-5000, 5000), (10000, 20000)])
+def test_mix_uses_one_polarity_for_entire_take(tmp_path, monkeypatch, peer, expected):
+    paths, clocks = pair(tmp_path, monkeypatch)
+    for path, clock, level in zip(paths, clocks, (10000, peer)):
+        # A short in-phase opening before the sustained signal crosses a window.
+        pcm = np.full(11 * 16000, level, dtype="<i2")
+        pcm[:160] = 10000
+        pcm[1::2] *= -1
+        with wave.open(path, "wb") as audio:
+            audio.setparams((1, 2, 16000, 0, "NONE", ""))
+            audio.writeframes(pcm.tobytes())
+        Path(clock).write_bytes(_RECORD.pack(0., 0, len(pcm), 16000, True))
+    originals = [Path(p).read_bytes() for p in paths]
+    mixed, = live_mix.prepare(paths, clocks=clocks)
+    with wave.open(mixed) as audio:
+        result = np.frombuffer(audio.readframes(176000), "<i2")
+    assert result[160] == result[-2] == expected
+    assert result[0] == (0 if peer < -5000 else 20000)
+    assert [Path(p).read_bytes() for p in paths] == originals
+
+
+@pytest.mark.parametrize("duration,expected", [(4000, 20000), (1600, 0), (160000, 0)])
+def test_mix_counts_sustained_overlap_only(tmp_path, monkeypatch, duration, expected):
+    paths, clocks = pair(tmp_path, monkeypatch)
+    for i, (path, clock) in enumerate(zip(paths, clocks)):
+        pcm = np.tile(np.array([10000, 0, -10000, 0], dtype="<i2"), (16000 + duration) // 4)
+        if duration == 160000:
+            pcm[16000:] = 0
+            pcm[16000::16000] = 10000
+        if i:
+            pcm[:16000] = 1
+            pcm[16000:] *= -1
+        with wave.open(path, "wb") as audio:
+            audio.setparams((1, 2, 16000, 0, "NONE", ""))
+            audio.writeframes(pcm.tobytes())
+        Path(clock).write_bytes(_RECORD.pack(0., 0, len(pcm), 16000, True))
+    mixed, = live_mix.prepare(paths, clocks=clocks)
+    with wave.open(mixed) as audio:
+        result = np.frombuffer(audio.readframes(len(pcm)), "<i2")
+    assert result[0] == (9999 if expected else 10001) and result[16000] == expected
