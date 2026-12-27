@@ -40,6 +40,8 @@ def cue(text: str, **extra) -> dict:
     ("a = b\nb = c", "a b", "b c"),
     ("a = b\nb = a", "a b a", "b a b"),
     ("Smith = John Smith", "Smith met John Smith.", "John Smith met John Smith."),
+    ("Smith = John Smith", "John Smith met Smith.", "John Smith met John Smith."),
+    ("رضا = آقای رضا", "آقای رضا می‌رود و رضا", "آقای رضا می‌رود و آقای رضا"),
     ("x = one\nx = two", "x", "two"),
     # Literal text: nothing in a rule is a pattern.
     (r"a.c = \1 \g<0>", "abc a.c", r"abc \1 \g<0>"),
