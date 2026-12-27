@@ -28,6 +28,26 @@ def viewer(tmp_path, monkeypatch):
         root.destroy()
 
 
+def test_keys_after_closing_ear(viewer, monkeypatch):
+    errors = []
+    monkeypatch.setattr(viewer.master, "report_callback_exception", lambda *args: errors.append(args))
+    viewer.bind("<Key>", lambda event: None, add="+")
+    before = viewer.bind("<Key>")
+    for draft in ("hello", "می‌روم"):
+        viewer._correct_by_ear(0, draft)
+        viewer.update()
+        # The sibling box can go first while a layout callback is still pending.
+        viewer._ear.box.destroy()
+        viewer._ear.view.follow()
+        viewer._ear.finish()
+        viewer.tree.focus_force()
+        viewer.update()
+        viewer.tree.event_generate("<KeyPress-Down>", state=0x40008)
+        viewer.update()
+        assert not errors
+        assert viewer.bind("<Key>") == before
+
+
 def test_large_revision(viewer):
     viewer.segments = [{"text": "Interview line", "start": i, "end": i+1} for i in range(4000)]
     viewer._populate_listbox()
