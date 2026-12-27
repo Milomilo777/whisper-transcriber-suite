@@ -284,3 +284,14 @@ def test_otr_to_srt_tolerates_non_string_text(tmp_path):
             json.dumps({"text": bad_text, "media-time": 0}), encoding="utf-8"
         )
         assert otr_to_srt(str(p)) == ""  # must not raise
+
+
+def test_timestamp_class_token(tmp_path):
+    from core.integrations.otranscribe import otr_to_segments
+
+    path = tmp_path / "edit.otr"
+    html = ('<span class="active\ttimestamp selected" data-timestamp="60">1:00</span>'
+            '<span class="not-timestamp">می‌روم</span><span class>中文</span>')
+    path.write_text(json.dumps({"text": html}), encoding="utf-8")
+    rows = otr_to_segments(str(path))
+    assert [(r["start"], r["text"]) for r in rows] == [(60, "می‌روم中文")]
