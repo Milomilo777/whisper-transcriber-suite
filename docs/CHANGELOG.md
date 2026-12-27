@@ -36,6 +36,7 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 
 ### Fixed
 
+- LRC exports use a fullwidth opening bracket for lyrics starting with a clock so players do not repeat them.
 - ELAN conversion keeps participant names and uses named tiers as fallback speakers in structured output.
 - ASS captions with missing or equal end times stay visible for up to one second, until the next line starts.
 - PDF exports and subtitled videos now warn when installed fonts cannot display some characters. The file is still saved.
