@@ -30,7 +30,7 @@
       "Změnit mluvčího v {n} řádcích za sebou"
     ],
     "Check the last word times.": "Zkontrolujte časování posledních slov.",
-    "Check this unusually long word.": "Zkontrolujte toto neobvykle dlouhé slovo.",
+    "Check this unusually long word.": "Zkontrolujte neobvykle dlouhé trvání tohoto slova.",
     "Choose a 16-bit stereo WAV file.": "Vyberte 16bitový stereofonní soubor WAV.",
     "Choose a line to check its timing.": "Vyberte řádek, jehož časování chcete zkontrolovat.",
     "Choose a new MP4 file name.": "Zvolte nový název souboru MP4.",
@@ -47,8 +47,8 @@
     "Duration is non-positive: {seconds}s.": "Doba trvání není kladná: {seconds} s.",
     "Duration {seconds}s is too long (maximum {limit}s).": "Doba trvání {seconds} s je příliš dlouhá (maximum {limit} s).",
     "Duration {seconds}s is too short (minimum {limit}s).": "Doba trvání {seconds} s je příliš krátká (minimum {limit} s).",
-    "Edit text": "Upravit text titulku",
-    "Edit text…": "Upravit text titulku…",
+    "Edit text": "Upravit text",
+    "Edit text…": "Upravit text…",
     "Empty text": "Prázdný text",
     "End": "Konec",
     "Estimated word time": "Odhadované časování slova",
@@ -76,7 +76,7 @@
     "Line is too long: {count} characters (limit {limit}).": "Řádek je příliš dlouhý: {count} znaků (limit {limit}).",
     "Listen at {time}": "Poslechnout od {time}",
     "Long line": "Dlouhý řádek",
-    "Long word": "Dlouhé slovo",
+    "Long word": "Dlouhé trvání slova",
     "Match timing to another subtitle file…": "Sladit časování s jiným souborem titulků…",
     "Most words in this cue have no duration.": "Většina slov v tomto titulku má nulovou dobu trvání.",
     "New end": "Nový konec",
@@ -93,7 +93,7 @@
     "Play the line again while correcting it.": "Při opravě si řádek přehrajte znovu.",
     "Preview shift of {seconds} s": "Náhled posunu o {seconds} s",
     "Reading speed": "Rychlost čtení",
-    "Reading speed {speed} characters per second (limit {limit}).": "Rychlost čtení {speed} znaků za sekundu (limit {limit}).",
+    "Reading speed {speed} characters per second (limit {limit}).": "Rychlost čtení: {speed} zn./s (limit {limit}).",
     "Repair word timing…": "Opravit časování slov…",
     "Repeat this line": "Opakovat tento řádek",
     "Repeated phrase": "Opakující se fráze",
@@ -165,9 +165,9 @@
     "{name} — {language}, female": "{name} — {language}, ženský hlas",
     "{name} — {language}, male": "{name} — {language}, mužský hlas",
     "{n} unknown length": [
-      "{n} soubor neznámé délky",
-      "{n} soubory neznámé délky",
-      "{n} souborů neznámé délky"
+      "{n} položka s neznámou délkou",
+      "{n} položky s neznámou délkou",
+      "{n} položek s neznámou délkou"
     ],
     "{seconds} s of audio waiting": "Ve frontě je {seconds} s zvuku",
     "{times} may be missing words.": "V časech {times} mohou chybět slova.",
@@ -2502,6 +2502,19 @@
     "No NVIDIA CUDA GPU was found.": "Nebyla nalezena žádná GPU NVIDIA s podporou CUDA.",
     "This build runs on the processor only.": "Toto sestavení běží pouze na procesoru.",
     "The disk is full. Progress cannot be saved.": "Disk je plný. Průběh nelze uložit.",
-    "The disk is full.": "Disk je plný."
+    "The disk is full.": "Disk je plný.",
+    "Change {before} lines to {after}?": "Přeskupit řádky (původně: {before}, nově: {after})?",
+    "Check the opening and closing quotation marks.": "Zkontrolujte počáteční a koncové uvozovky.",
+    "Check the space before punctuation.": "Zkontrolujte mezeru před interpunkčním znaménkem.",
+    "Complete word times are needed.": "U všech slov je třeba znát čas začátku a konce.",
+    "Export one word per subtitle…": "Exportovat každé slovo jako samostatný titulek…",
+    "Export timed words (.tsv)": "Exportovat slova s časovými značkami (.tsv)",
+    "Mismatched quotation marks": "Neshodné uvozovky",
+    "Move first word to previous line": "Přesunout první slovo na předchozí řádek",
+    "Move last word to next line": "Přesunout poslední slovo na další řádek",
+    "Regroup selected lines…": "Přeskupit vybrané řádky…",
+    "Select a subtitle file.": "Vyberte soubor titulků.",
+    "Space before punctuation": "Mezera před interpunkčním znaménkem",
+    "Your spelling hints may be repeated here. Listen.": "Možná se zde opakuje vaše nápověda k pravopisu. Poslechněte si nahrávku."
   }
 }
