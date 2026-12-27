@@ -35,7 +35,7 @@ def test_real_resume_keeps_checkpoint_and_uses_saved_value(monkeypatch, saved, e
         None if data['config_fingerprint'] in kw['cfg_fingerprint'] else 'config changed')
     deleted = []
     monkeypatch.setattr(cp, 'delete_checkpoint', lambda path: deleted.append(path))
-    monkeypatch.setattr(tr, '_note_run_identity', lambda task: None)
+    monkeypatch.setattr(tr, '_note_run_identity', lambda task, **kw: None)
     observed = []
     class StopAfterValidation(Exception):
         pass

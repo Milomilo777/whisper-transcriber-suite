@@ -963,7 +963,7 @@ def test_invalid_language_retry(decode, monkeypatch):
 
 
 @pytest.mark.usefixtures("tail_only_decoder")
-@pytest.mark.parametrize("confidence", [0., 1.1, .69, .7])
+@pytest.mark.parametrize("confidence", [0., 1.1, float("nan"), .3, .7])
 def test_invalid_language_resume(decode, monkeypatch, confidence):
     task = TranscriptionTask(decode[0])
     tr._note_run_identity(task)
@@ -971,4 +971,4 @@ def test_invalid_language_resume(decode, monkeypatch, confidence):
     engine = Engine([[segment(0, 3, "می‌روم")]])
     monkeypatch.setattr(tr, "MODEL", engine)
     assert tr.resume_transcription(task)
-    assert engine.calls[0][1].get("language") == ("fa" if confidence == .7 else None)
+    assert engine.calls[0][1].get("language") == ("fa" if confidence in (.3, .7) else None)

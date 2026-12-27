@@ -27,8 +27,6 @@ if TYPE_CHECKING:
 
 from faster_whisper import WhisperModel as _WhisperModel
 
-from ..language_prior import LANGUAGE_LOCK_MIN_PROB
-
 try:  # 1.0.3+ ships this; older wheels do not
     from faster_whisper import BatchedInferencePipeline as _BatchedInferencePipeline  # type: ignore[attr-defined]
 except ImportError:  # pragma: no cover
@@ -482,7 +480,7 @@ class WhisperDecode:
                     if not options.get("language") and not options.get("multilingual"):
                         language = str(getattr(info, "language", "") or "")
                         confidence = getattr(info, "language_probability", 0) or 0
-                        if language and LANGUAGE_LOCK_MIN_PROB <= confidence <= 1:
+                        if language and 0 < confidence <= 1:
                             options["language"] = language
                     source = audio
                     if cursor > 0:

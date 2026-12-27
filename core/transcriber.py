@@ -5251,7 +5251,8 @@ def transcribe(
         # triggers a new write. See module constants for the values.
         last_checkpoint_time = time.monotonic()
         segments_since_checkpoint = 0
-        pinned = lang_code if _language_prior.LANGUAGE_LOCK_MIN_PROB <= lang_prob <= 1 else ""
+        # An unsure guess still counts: a second one could change the language half way.
+        pinned = lang_code if 0 < lang_prob <= 1 else ""
         detected_lang_so_far = lang_code
         lang_prob_so_far = lang_prob
 
@@ -6643,7 +6644,7 @@ def resume_transcription(
             # wrong answer).
             transcribe_kwargs = _build_transcribe_kwargs(task)
             pair = mixed_language_pair(task)
-            pinned = cp_language if _language_prior.LANGUAGE_LOCK_MIN_PROB <= cp_lang_prob <= 1 else ""
+            pinned = cp_language if 0 < cp_lang_prob <= 1 else ""
             if pinned and not pair:
                 transcribe_kwargs["language"] = pinned
 
