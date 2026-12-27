@@ -486,3 +486,11 @@ def test_cloud_requests_send_the_app_user_agent(monkeypatch):
     backend._post_json("https://x", {}, 10)
     backend.ping_key()
     assert seen == [APP_USER_AGENT, APP_USER_AGENT]
+
+
+@pytest.mark.parametrize("parts", [
+    "hello", [False], [{"text": "نمی‌"}, {"text": ["روم"]}], [{"text": None}],
+])
+def test_invalid_parts_are_not_silence_or_a_complete_chunk(parts):
+    with pytest.raises(RuntimeError, match="malformed"):
+        cs.extract_text_from_response({"candidates": [{"content": {"parts": parts}, "finishReason": "STOP"}]})

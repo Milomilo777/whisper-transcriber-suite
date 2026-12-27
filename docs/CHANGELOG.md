@@ -38,6 +38,7 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 
 ### Fixed
 
+- Gemini transcription reports damaged text instead of silently skipping it. Earlier completed chunks are kept.
 - When the AI cuts a chapter title short, the chapter uses its opening words instead.
 - Cancelling local subtitle translation during a token count prevents the next question. A late answer no longer fills the cancelled cue.
 - Offline AI no longer combines different replies or accepts a cut translation followed by a second ending.
