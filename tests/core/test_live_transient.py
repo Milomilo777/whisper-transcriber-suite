@@ -11,3 +11,10 @@ def test_stop_transient(tmp_path, samples, queued):
     session._segmenter.feed(pcm.ljust(2048, b"\0"))
     session.stop_capture()
     assert session._seq == queued
+
+
+def test_stop_separated_clicks(tmp_path):
+    session = LiveSession(lambda _: "", str(tmp_path))
+    session._segmenter.feed((b"\xff\x7f" + bytes(238)) * 8)
+    session.stop_capture()
+    assert session._seq == 0
