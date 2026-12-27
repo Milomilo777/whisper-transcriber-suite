@@ -11,6 +11,31 @@ from core.download_guard import PlannedItem
 from tests.core.test_downloads_keep_user_files import _task
 
 
+@pytest.mark.parametrize("converted", [False, True])
+def test_short_input_never_finishes(tmp_path, monkeypatch, converted):
+    source = tmp_path / "Talk.wav"
+    task = _task(tmp_path, output="wav")
+    service = ds.DownloadService(SimpleNamespace(download_events=Queue(), entry_file=__file__, app_config={}))
+    monkeypatch.setattr(ds, "_claims_path", lambda: tmp_path / "claims.json")
+    monkeypatch.setattr(service, "_plan_pass", lambda *args: [PlannedItem(str(source), str(source))])
+
+    def lines():
+        yield f"[download] Destination: {source}"
+        original = source.with_suffix(".orig.wav") if converted else source
+        original.write_bytes(b"RIFF" + bytes(4) + b"WAVEdata" + (32).to_bytes(4, "little") + b"x")
+        if converted:
+            source.write_bytes(b"converted")
+        yield f"[ExtractAudio] Destination: {source}"
+
+    proc = Mock(stdout=lines())
+    proc.wait.return_value = 0
+    monkeypatch.setattr(ds.subprocess, "Popen", lambda *a, **kw: proc)
+    monkeypatch.setattr(ds, "kill_download_tree", Mock())
+    command = ds.build_download_command(task, yt_dlp_path="yt-dlp", bin_path="")
+    code, error, _, saved, _ = service._run_media_process(task, command)
+    assert code and error == "Incomplete download" and saved is None
+
+
 @pytest.mark.parametrize("replace", ["paused", "stopping", None])
 def test_cancel_keeps_a_restored_source_after_pause(tmp_path, monkeypatch, replace):
     task = _task(tmp_path)

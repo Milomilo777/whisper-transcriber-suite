@@ -68,3 +68,13 @@ def test_a_negative_zero_part_is_rejected(text):
 )
 def test_ordinary_timecodes_still_parse(text, seconds):
     assert _parse_timecode(text) == seconds
+
+
+def test_short_wav(tmp_path):
+    from app.services.download_service import _short_wav
+
+    path = tmp_path / "می‌روم中文.wav"
+    for size in (9, 8, 0, 0xffffffff):
+        path.write_bytes(b"RIFF" + bytes(4) + b"WAVEJUNK\x01\0\0\0x\0data"
+                         + size.to_bytes(4, "little") + bytes(8))
+        assert _short_wav(str(path)) == (size == 9)
