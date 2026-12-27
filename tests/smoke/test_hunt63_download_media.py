@@ -52,7 +52,7 @@ def test_burn_keeps_the_soundtrack_selected_for_transcription(tmp_path, monkeypa
     srt = tmp_path / "Talk.srt"
     srt.write_text("1\n00:00:00,000 --> 00:00:01,000\nHello\n", encoding="utf-8")
     tr = SimpleNamespace(file_path=media, audio_track=None, output_paths=[str(srt)])
-    transcriber._choose_default_track(tr)
+    transcriber._choose_default_track(tr, None)
     inputs = media_audio.probe_audio_tracks(media)
     assert len(inputs) == 2 and tr.audio_track is not None
     dl = VideoDownloadTask("https://example.org/talk", str(tmp_path), "Video", {},

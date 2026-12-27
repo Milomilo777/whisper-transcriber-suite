@@ -12,7 +12,7 @@ from tests.core.test_downloads_keep_user_files import _task
 
 
 @pytest.mark.parametrize("converted", [False, True])
-def test_short_input_never_finishes(tmp_path, monkeypatch, converted):
+def test_short_input_is_reported(tmp_path, monkeypatch, converted):
     source = tmp_path / "Talk.wav"
     task = _task(tmp_path, output="wav")
     service = ds.DownloadService(SimpleNamespace(download_events=Queue(), entry_file=__file__, app_config={}))
@@ -33,7 +33,8 @@ def test_short_input_never_finishes(tmp_path, monkeypatch, converted):
     monkeypatch.setattr(ds, "kill_download_tree", Mock())
     command = ds.build_download_command(task, yt_dlp_path="yt-dlp", bin_path="")
     code, error, _, saved, _ = service._run_media_process(task, command)
-    assert code and error == "Incomplete download" and saved is None
+    assert not code and not error and saved
+    assert task.missing_parts == 1
 
 
 @pytest.mark.parametrize("replace", ["paused", "stopping", None])

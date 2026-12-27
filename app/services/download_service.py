@@ -1709,7 +1709,9 @@ def _short_wav(path: str) -> bool:
                     break
                 size = int.from_bytes(chunk[4:], "little")
                 if chunk[:4] == b"data":
-                    return size not in (0, 0xffffffff) and stream.tell() + size > os.fstat(stream.fileno()).st_size
+                    # Live writers leave 0 or a huge size, and many recorders are a little off.
+                    missing = stream.tell() + size - os.fstat(stream.fileno()).st_size
+                    return 0 < size < 0x7ffff000 and missing > size // 50
                 stream.seek(size + size % 2, os.SEEK_CUR)
     except OSError:
         pass
@@ -5616,10 +5618,7 @@ class DownloadService:
                     elif kind[0] == "merge":
                         _add_path(created, path)
                     elif kind[0] == "extract":
-                        if last_source and _short_wav(last_source):
-                            short_wav = True
-                            kill_download_tree(proc)
-                            break
+                        short_wav = short_wav or bool(last_source) and _short_wav(last_source)
                         convert_open = path
                         # Pause is visible before the process finishes stopping.
                         # Remember the completed input as extraction begins.
@@ -5698,9 +5697,9 @@ class DownloadService:
             src == dst and src.lower().endswith(".wav") and not foreign(orig := src[:-4] + ".orig" + src[-4:])
             and _short_wav(orig) for src, dst in pairs
         )):
-            _forget_claims(task, release_names=False)
-            created.clear()
-            return 1, "Incomplete download", "", None, False
+            # Tell, do not refuse: the file on the server itself can be cut.
+            if not stopped and saved_path and not getattr(task, "missing_pieces", None):
+                _note_missing(task, saved_path, "coverage")
         if refused is None:
             # Never stamp a restored source as ours on failure, or adopt it
             # as a completed file when the converter exits successfully.
