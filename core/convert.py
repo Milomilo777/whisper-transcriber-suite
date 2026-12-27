@@ -658,9 +658,7 @@ def _parse_eaf(text: str, path: str, *, tier_names: bool = True) -> list[dict]:
     resolving ``TIME_SLOT_REF1``/``REF2`` against that map. An annotation
     whose referenced slot is missing (malformed file) or whose
     ``ANNOTATION_VALUE`` is empty is skipped rather than aborting the whole
-    parse. ``REF_ANNOTATION`` (un-aligned, tier-linked) annotations carry no
-    direct time slots and are skipped too — only ``ALIGNABLE_ANNOTATION``
-    is time-aligned in EAF.
+    parse. Linked annotations inherit the aligned ancestor's times.
     """
     try:
         root = _safe_fromstring(text)
@@ -688,9 +686,24 @@ def _parse_eaf(text: str, path: str, *, tier_names: bool = True) -> list[dict]:
             speaker = name
         if speaker:
             speakers.update(dict.fromkeys(tier.iter("ALIGNABLE_ANNOTATION"), speaker))
-    for annotation in root.iter("ALIGNABLE_ANNOTATION"):
-        ref1 = annotation.get("TIME_SLOT_REF1")
-        ref2 = annotation.get("TIME_SLOT_REF2")
+            speakers.update(dict.fromkeys(tier.iter("REF_ANNOTATION"), speaker))
+    annotations = [a for a in root.iter() if a.tag in ("ALIGNABLE_ANNOTATION", "REF_ANNOTATION")]
+    by_id = {a.get("ANNOTATION_ID"): a for a in annotations if a.get("ANNOTATION_ID")}
+    resolved: dict[ET.Element, ET.Element | None] = {}
+    for annotation in annotations:
+        parent = annotation
+        chain = set()
+        while parent is not None and parent.tag == "REF_ANNOTATION":
+            if parent in resolved or parent in chain:
+                parent = resolved.get(parent)
+                break
+            chain.add(parent)
+            parent = by_id.get(parent.get("ANNOTATION_REF"))
+        resolved.update(dict.fromkeys(chain, parent))
+        if parent is None:
+            continue
+        ref1 = parent.get("TIME_SLOT_REF1")
+        ref2 = parent.get("TIME_SLOT_REF2")
         if ref1 not in slots or ref2 not in slots:
             continue
         start, end = _cue_bounds(slots[ref1], slots[ref2])
