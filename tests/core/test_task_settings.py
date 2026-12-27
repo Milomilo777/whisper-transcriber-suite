@@ -121,7 +121,7 @@ def env(monkeypatch, tmp_path):
 
     monkeypatch.setattr(diar, "is_available", lambda: True)
     monkeypatch.setattr(diar, "diarize", fake_diarize)
-    monkeypatch.setattr(diar, "assign_speakers_to_segments", lambda s, d: None)
+    monkeypatch.setattr(diar, "assign_speakers_to_segments", lambda s, d: s[0].update(speaker=d[0].speaker))
 
     chapter_calls: list[dict[str, Any]] = []
 

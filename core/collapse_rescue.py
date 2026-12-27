@@ -21,7 +21,7 @@ from statistics import median
 from dataclasses import dataclass, field
 from typing import Any, Callable, Iterable
 
-from .loop_guard import repeat_tokens
+from .loop_guard import SUSPECT_REASON, repeat_tokens
 from .text_metrics import count_cjk, count_words
 from .writers.base import coerce_seconds
 
@@ -102,6 +102,18 @@ def _units(segments: Iterable[dict[str, Any]]) -> int:
         tokens = str(segment.get("text") or "").split()
         total += count_words(" ".join(t for t in tokens if any(ch.isalnum() for ch in t)))
     return total
+
+
+def filtered_loop(segments: list[dict[str, Any]], duration: float) -> bool:
+    """A marked loop dominates a short recording and leaves most of it unread."""
+    return (bool(segments) and 0 < duration <= MIN_BUDGET_S
+            and 2 * coerce_seconds(segments[-1].get("end"), duration) < duration
+            and 2 * sum(s.get("suspect_reason") == SUSPECT_REASON for s in segments) > len(segments)
+            # Only an anchor immediately followed by its marked copy may be unmarked.
+            and all(s.get("suspect_reason") == SUSPECT_REASON or (
+                i + 1 < len(segments) and segments[i + 1].get("suspect_reason") == SUSPECT_REASON
+                and repeat_tokens(str(s.get("text"))) == repeat_tokens(str(segments[i + 1].get("text")))
+            ) for i, s in enumerate(segments)))
 
 
 def find_suspect_spans(segments: list[dict[str, Any]], duration: float, origin: float = 0.0) -> list[Span]:
@@ -235,6 +247,7 @@ def rescue(
     cancelled: Callable[[], bool] = lambda: False,
     before_piece: Callable[[], None] = lambda: None,
     origin: float = 0.0,
+    spans: list[Span] | None = None,
 ) -> tuple[list[dict[str, Any]], Report]:
     """Read the suspect stretches again; returns the new segment list and a report.
 
@@ -244,7 +257,8 @@ def rescue(
     before each piece is read (the caller waits there while the job is paused).
     """
     report = Report()
-    spans = find_suspect_spans(segments, duration, origin)
+    if spans is None:
+        spans = find_suspect_spans(segments, duration, origin)
     report.found = len(spans)
     budget = max(MAX_RESCUED_FRACTION * duration, MIN_BUDGET_S) if duration > 0 else float("inf")
     used = 0.0

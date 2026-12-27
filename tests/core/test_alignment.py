@@ -237,3 +237,31 @@ def test_partial_or_reordered_alignment_never_reassigns_text(alignment_module, m
     candidate = deepcopy(original)
     assert alignment_module.refine_word_timestamps_in_place(str(audio), candidate) is False
     assert candidate == original
+
+
+@pytest.mark.parametrize("groups", [[1, 2], [3], [1, 1, 1], [3, 1], [3, 0]])
+def test_regrouped_words(alignment_module, monkeypatch, tmp_path, groups):
+    from types import SimpleNamespace as NS
+
+    tokens = ["می‌روم", "خانه", "你", "extra"]
+    words = [NS(word=t, start=i, end=i + .5) for i, t in enumerate(tokens)]
+    rows = []
+    if groups == [3, 0]:
+        words[1].start, words[1].end = 1.9, 2.2
+        words[2].start, words[2].end = 1.8, 2.1
+    for count in groups:
+        rows.append(NS(words=words[:count]))
+        words = words[count:]
+    fake = NS(WhisperResult=lambda payload: NS(language="fa"),
+              load_model=lambda _: NS(align=lambda *a, **k: NS(segments=rows)))
+    monkeypatch.setitem(sys.modules, "stable_whisper", fake)
+    monkeypatch.setattr(alignment_module, "is_available", lambda: True)
+    audio = tmp_path / "a.wav"
+    audio.touch()
+    cues = [dict(start=0, end=2, text="می‌روم خانه"), dict(start=2, end=3, text="你")]
+    ok = alignment_module.refine_word_timestamps_in_place(str(audio), cues)
+    if sum(groups) > 3 or groups == [3, 0]:
+        assert not ok and all("words" not in cue for cue in cues)
+    else:
+        assert ok
+        assert [[w["word"] for w in cue["words"]] for cue in cues] == [tokens[:2], tokens[2:3]]
