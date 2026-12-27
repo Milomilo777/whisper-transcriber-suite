@@ -227,3 +227,8 @@ def test_revision_separates_jobs(monkeypatch):
 ])
 def test_spoken_amounts(source, expected):
     assert ava.numbers(source) == expected
+
+
+def test_decimal_like_file_extensions_keep_their_original_reading():
+    assert ava.numbers("Open .7z or .3gp") == "Open .seven z or .three gp"
+    assert ava.numbers("Play clip3.5M.mp3") == "Play clip three point five M.mp three"

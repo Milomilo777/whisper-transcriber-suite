@@ -252,7 +252,7 @@ _NUMERIC = re.compile(
     r"(?P<degree>[ \t]?°(?:[ \t]?[CF](?![^\W\d_]))?)?"
     # Allow uppercase M after a decimal too: "room 5B" and "4K" are names.
     r"(?:[ \t]?(?P<half>" + _HALF + r")|(?P<times>x(?![^\W\d_]|[0-9]))|(?P<ordinal>(?:st|nd|rd|th)(?![^\W\d_]))"
-    r"|(?P<scale>(?(cur)(?:bn|[kKmMbB])|(?(fraction)[kM]|k))(?![^\W\d_]|[0-9])))?"
+    r"|(?P<scale>(?(cur)(?:bn|[kKmMbB])|(?(fraction)(?:k|M(?!\.\w))|k))(?![^\W\d_]|[0-9])))?"
     r"(?P<magnitude>[ \t]" + _NUMBER_WORDS + r"(?!\w))?"
     r"(?(cur)|(?P<after>[ \t]?" + _CUR + r"(?![ \t]?[-\u2212]?[0-9]))?)"
 )
@@ -295,7 +295,7 @@ def numbers(text: str, voice_key: str = DEFAULT_VOICE) -> str:
     """
     text = text.translate(DIGITS)
     # Normalize before matching currency and signs. Keep dotted names and ellipses intact.
-    text = re.sub(r"(?<![\w.])[.٫](?=[0-9]+(?![0-9]|\.\w))", "0.", text)
+    text = re.sub(r"(?<![\w.])(?!\.(?i:7z|3gp)\b)[.٫](?=[0-9]+(?![0-9]|\.\w))", "0.", text)
     text = re.sub(r"(?<![\w.])([0-9]{1,3}(?:\.[0-9]{3})+),([0-9]+)(?![0-9]|\.\w)",
                   lambda m: m[1].replace(".", "") + "." + m[2], text)
     # The C of "25°C" and the letters of "10am" say nothing about the language.
