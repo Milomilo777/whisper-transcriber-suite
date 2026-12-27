@@ -114,6 +114,8 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 
 ### Fixed
 
+- Cancelling or quitting while a voice model starts no longer leaves a new worker running.
+
 - Text to Voice controls remain usable if the system cannot start a background task.
 
 - A recorded voice sample stays recoverable if you close the app during validation or the clip cannot be added.

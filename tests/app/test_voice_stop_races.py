@@ -98,6 +98,42 @@ def test_plan_launch_failure_unlocks_voice(monkeypatch, voice):
     tab.show_error.assert_called_once()
 
 
+@pytest.mark.parametrize("during", ["device", "wait", "start", "cancel"])
+def test_quit_during_voice_preparation(monkeypatch, voice, during):
+    worker = Mock()
+    monkeypatch.setattr(voice_clone_service, "VoiceCloneWorker", Mock(return_value=worker))
+    monkeypatch.setattr(_threads, "safe_thread", lambda fn, **kw: fn())
+    monkeypatch.setattr(voice_clone, "is_available", lambda: True)
+    running = []
+    if during == "wait":
+        voice.vc_worker = Mock()
+        voice.vc_worker.is_running.return_value = False
+        voice.vc_worker.wait_for_exit.side_effect = lambda: tab.stop_voice_clone_worker(voice) or True
+
+    def device():
+        if during == "device":
+            tab.stop_voice_clone_worker(voice)
+        return "cpu"
+
+    def start():
+        if during == "cancel":
+            worker.is_running.return_value = False
+            tab._cancel_generate(voice)
+        else:
+            tab.stop_voice_clone_worker(voice)
+        running.append(True)
+
+    monkeypatch.setattr(voice_clone, "default_device", device)
+    worker.start.side_effect = start
+    worker.stop.side_effect = running.clear
+    tab._generate_omnivoice(voice, "Testing")
+    assert not running
+    if during != "cancel":
+        assert voice.vc_worker is None
+    assert worker.start.call_count == int(during in ("start", "cancel"))
+    worker.generate.assert_not_called()
+
+
 def test_measure_launch_failure_keeps_confirm_usable(monkeypatch, voice):
     voice.vc_confirm_open = True
     voice.vc_plan = MagicMock()

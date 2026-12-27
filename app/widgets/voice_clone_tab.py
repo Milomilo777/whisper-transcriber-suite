@@ -2382,8 +2382,14 @@ def _ensure_worker(app: Any) -> None:
         raise VoiceCloneWorkerError(
             _("The previous voice-clone worker is still stopping; try again in a moment."))
     from app.services.voice_clone_service import VoiceCloneWorker
-    app.vc_worker = VoiceCloneWorker(app.entry_file, log=app.log_threadsafe)
-    app.vc_worker.start()
+    worker = VoiceCloneWorker(app.entry_file, log=app.log_threadsafe)
+    cancel = getattr(app, "vc_cancel_event", None)
+    if cancel is not None and cancel.is_set():
+        return
+    app.vc_worker = worker
+    worker.start()
+    if app.vc_worker is not worker or (cancel is not None and cancel.is_set()):
+        worker.stop()
 
 
 def _finish(app: Any) -> None:
