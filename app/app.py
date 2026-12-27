@@ -1847,6 +1847,21 @@ def _open_exit_wait_dialog(app: tk.Misc) -> tk.Toplevel | None:
         return None
 
 
+_last_menu: tk.Menu | None = None
+
+
+def _context_menu(owner: tk.Misc) -> tk.Menu:
+    """A new right-click menu. Tk keeps every menu until it is destroyed, so the one before goes now."""
+    global _last_menu
+    if isinstance(_last_menu, tk.Misc):
+        try:
+            _last_menu.destroy()
+        except (tk.TclError, RuntimeError):
+            pass  # its window has closed
+    _last_menu = tk.Menu(owner, tearoff=0)
+    return _last_menu
+
+
 class App(tk.Tk):
     """The Tk root.
 
@@ -7715,7 +7730,7 @@ class App(tk.Tk):
         # disagree about which actions a status offers.
         from app.widgets.tabs import button_states_for_status, should_offer_locate
         states = button_states_for_status(task.status, self._task_has_checkpoint(task))
-        m = tk.Menu(self, tearoff=0)
+        m = _context_menu(self)
         if task.status in ("running", "paused", "cancelled", "error") and getattr(task, "draft_cues", None):
             from app.widgets.read_along import open_draft
             m.add_command(label=_("Read along"), command=lambda: open_draft(self, task))
@@ -7803,7 +7818,7 @@ class App(tk.Tk):
         dstates = download_button_states_for_status(
             task.status, is_smtv=_is_smtv_task(task), has_saved_file=result is not None
         )
-        m = tk.Menu(self, tearoff=0)
+        m = _context_menu(self)
         if task.status in ("waiting", "running", "transcribing", "burning"):
             # "transcribing" = the download finished and handed off to an
             # auto-transcribe; Cancel here stops that linked task too
@@ -8062,7 +8077,7 @@ class App(tk.Tk):
         terminal = [t for t in tasks if t.status in ("finished", "cancelled", "error")]
         if not active and not terminal:
             return
-        m = tk.Menu(self, tearoff=0)
+        m = _context_menu(self)
         if active:
             m.add_command(label=_("Cancel selected ({count})", count=len(active)),
                           command=lambda ts=active: self._bulk_apply(ts, self.cancel))
@@ -8086,7 +8101,7 @@ class App(tk.Tk):
         terminal = [t for t in tasks if t.status in ("finished", "cancelled", "error")]
         if not active and not terminal:
             return
-        m = tk.Menu(self, tearoff=0)
+        m = _context_menu(self)
         if active:
             m.add_command(label=_("Cancel selected ({count})", count=len(active)),
                           command=lambda ts=active: self._bulk_apply(ts, self.cancel_download))
@@ -11956,7 +11971,7 @@ class App(tk.Tk):
                     except (tk.TclError, AttributeError):
                         pass
 
-            menu = tk.Menu(w, tearoff=0)
+            menu = _context_menu(w)
             menu.add_command(label=_("Cut"), command=lambda: w.event_generate("<<Cut>>"))
             menu.add_command(label=_("Copy"), command=lambda: w.event_generate("<<Copy>>"))
             menu.add_command(label=_("Paste"), command=lambda: w.event_generate("<<Paste>>"))
