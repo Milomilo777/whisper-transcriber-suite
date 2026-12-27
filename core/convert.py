@@ -1831,16 +1831,29 @@ def _publish_staged_output(
             _remove_staging(staged)
 
 
-def _replace_atomically(target: str, payload: bytes) -> None:
+def _replace_atomically(target: str, payload: bytes, *,
+                        approved: os.stat_result | None = None) -> str:
     """Replace an explicitly chosen output with complete staged bytes."""
+    from .paths import input_stamp
     from .verified_download import replace_with_retry
+
+    def check_target() -> None:
+        if approved is not None and input_stamp(os.stat(target)) != input_stamp(approved):
+            raise FileExistsError(target)
 
     staged = _stage_output(target, payload)
     moved = False
     try:
         # A virus scanner or a player may hold the old file for a moment.
-        replace_with_retry(Path(staged), Path(target), attempts=10, delay=0.1)
+        try:
+            replace_with_retry(Path(staged), Path(target), attempts=10, delay=0.1,
+                               check_cancel=check_target)
+        except (FileExistsError, FileNotFoundError):
+            if approved is None:
+                raise
+            target = _publish_staged_output(staged, target)
         moved = True
+        return target
     finally:
         if not moved:
             _remove_staging(staged)

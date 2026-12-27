@@ -56,7 +56,11 @@ class IntegrationsService:
         # Beside the SRT the run really wrote ("name (1).otr" for a re-run).
         otr_path = os.path.splitext(srt_path)[0] + ".otr"
         replace = False
-        if os.path.exists(otr_path):
+        try:
+            approved = os.stat(otr_path)
+        except OSError:
+            approved = None
+        if approved is not None:
             # The user may have edited this file in oTranscribe; never
             # replace it without asking.
             choice = messagebox.askyesnocancel(
@@ -89,7 +93,7 @@ class IntegrationsService:
             if not json.loads(payload)["text"].strip():
                 raise convert.ConvertError(f"{os.path.basename(srt_path)} has no subtitle cues to convert.")
             if replace:
-                _write_text_atomic(otr_path, payload)
+                otr_path = convert._replace_atomically(otr_path, payload.encode("utf-8"), approved=approved)
             else:
                 otr_path = convert._publish_new_output(otr_path, payload.encode("utf-8"))
         except Exception as e:  # noqa: BLE001
@@ -121,7 +125,10 @@ class IntegrationsService:
         if not srt_path:
             return
         try:
-            replace = os.path.exists(srt_path)
+            try:
+                approved = os.stat(srt_path)
+            except FileNotFoundError:
+                approved = None
             text = otr_to_srt(otr_path)
             if not text.strip():
                 raise convert.ConvertError(f"{os.path.basename(otr_path)} has no subtitle cues to convert.")
@@ -130,8 +137,8 @@ class IntegrationsService:
                 srt_path = convert._publish_new_output(
                     str(Path(srt_path).with_suffix(".converted.srt")), text.encode("utf-8"),
                 )
-            elif replace:
-                _write_text_atomic(srt_path, text)
+            elif approved is not None:
+                srt_path = convert._replace_atomically(srt_path, text.encode("utf-8"), approved=approved)
             else:
                 srt_path = convert._publish_new_output(srt_path, text.encode("utf-8"))
         except Exception as e:  # noqa: BLE001
