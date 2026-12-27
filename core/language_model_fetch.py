@@ -156,6 +156,27 @@ def _snapshot_sizes(folder: Path) -> dict[str, int]:
             if p.is_file() and not p.name.startswith(".")}
 
 
+def _complete_shard(path: Path, size: int) -> bool:
+    with path.open("rb") as stream:
+        length = int.from_bytes(stream.read(8), "little")
+        if length > min(size - 8, 100_000_000):
+            return False
+        header = json.loads(stream.read(length))
+    if not isinstance(header, dict):
+        return False
+    end = 0
+    for name, tensor in header.items():
+        if name == "__metadata__":
+            continue
+        offsets = tensor.get("data_offsets") if isinstance(tensor, dict) else None
+        if (not isinstance(offsets, list) or len(offsets) != 2
+                or not all(isinstance(n, int) for n in offsets)
+                or not 0 <= offsets[0] <= offsets[1]):
+            return False
+        end = max(end, offsets[1])
+    return end > 0 and 8 + length + end == size
+
+
 def _ready(folder: Path) -> bool:
     try:
         marker = (folder / ".wts-ready").read_text(encoding="utf-8")
@@ -163,7 +184,22 @@ def _ready(folder: Path) -> bool:
             return False
         sizes = _snapshot_sizes(folder)
         if not marker:  # Older installs only touched the marker.
-            return any(size > 8 for name, size in sizes.items() if name.endswith((".safetensors", ".bin")))
+            # A standalone Transformers checkpoint takes precedence over extra shards.
+            if "model.safetensors" in sizes:
+                return _complete_shard(folder / "model.safetensors", sizes["model.safetensors"])
+            shards = [name for name in sizes if name.endswith(".safetensors")]
+            if "model.safetensors.index.json" in sizes:
+                index = json.loads((folder / "model.safetensors.index.json").read_text(encoding="utf-8"))
+                mapping = index.get("weight_map") if isinstance(index, dict) else None
+                if not isinstance(mapping, dict) or not mapping:
+                    return False
+                available = set(shards)
+                if not all(isinstance(name, str) and name in available for name in mapping.values()):
+                    return False
+                shards = list(set(mapping.values()))
+            if shards:
+                return all(_complete_shard(folder / name, sizes[name]) for name in shards)
+            return any(size > 8 for name, size in sizes.items() if name.endswith(".bin"))
         recorded = json.loads(marker)
         return (isinstance(recorded, dict) and "config.json" in recorded
                 and any(name.endswith((".safetensors", ".bin")) for name in recorded)

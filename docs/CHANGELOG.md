@@ -42,6 +42,24 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 - Add a folder keeps replacement recordings selected when History identifies the earlier file.
 - An empty transcript no longer marks a missing playlist download as saved.
 - Playlist entries stay selected when only a clip was transcribed and the download is gone.
+- A zero-filled Whisper model file no longer counts as installed.
+
+- Checking a model now flags a different stock model restored into its folder and leaves the files in place.
+
+- Persian subtitle timestamps using the Arabic decimal separator now retain both fractions.
+
+- Older language model downloads with truncated safetensors shards no longer appear ready.
+
+- TSV imports flag NaN or infinite timestamps while keeping the text.
+
+- LRC lyrics starting with a spaced clock such as [ 1:02] no longer repeat.
+
+- Burning an SRT containing only timestamps now stops before encoding.
+
+- Remote translations marked as errors or cut short at the token limit no longer pass as complete.
+
+- Offline AI now reports malformed streamed text instead of silently skipping words.
+
 - After a restart, **Last result** and **Recent files** put the last transcription to finish first.
 - **Last result** now includes even a one-character transcript and skips blank files and empty subtitle headers.
 - When a saved JSON file is missing, **Open transcript** shows its path and offers to browse for it.

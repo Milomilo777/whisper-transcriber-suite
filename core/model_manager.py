@@ -1327,7 +1327,8 @@ def _ensure_model(
     manifest_entry = model_download.load_manifest().get(hf_repo or "")
     weights_present = model_weights_present(model_path)
     if weights_present and not model_download.weights_match(model_path, manifest_entry):
-        if offline.is_offline():
+        # An intact model from another catalog entry must never be replaced.
+        if offline.is_offline() or model_download.weights_match(model_path):
             raise RuntimeError(model_download.damaged_weights(model_path))
         weights_present = False
     unfinished = weights_present and _hf_download_unfinished(model_path, hf_repo)

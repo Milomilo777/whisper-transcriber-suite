@@ -1168,7 +1168,8 @@ class ChatStream:
                 if isinstance(chunk.get("timings"), dict):
                     self.timings = chunk["timings"]
                 for choice in chunk.get("choices", []):
-                    if not isinstance(choice, dict) or not isinstance(choice.get("delta", {}), dict):
+                    if (not isinstance(choice, dict) or "content" in choice
+                            or not isinstance(choice.get("delta", {}), dict)):
                         raise LocalLLMError("Invalid offline AI response choice.")
                     if choice.get("finish_reason"):
                         self.finish_reason = str(choice["finish_reason"])

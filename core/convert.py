@@ -56,6 +56,7 @@ import functools
 import hashlib
 import json
 import logging
+import math
 import os
 import re
 import shutil
@@ -151,8 +152,8 @@ def output_extension_for(fmt: str) -> str:
 # with the clock (WebVTT cue settings may follow the end time); fraction
 # digits past milliseconds are ignored.
 _CUE = re.compile(
-    r"\s*(?:(\d+)[:：])?(\d{1,2})[:：](\d{1,2})(?:[,.،，．](\d+))?\s*-->\s*"
-    r"(?:(\d+)[:：])?(\d{1,2})[:：](\d{1,2})(?:[,.،，．](\d+))?(?![\d:：])"
+    r"\s*(?:(\d+)[:：])?(\d{1,2})[:：](\d{1,2})(?:[,.،，．٫](\d+))?\s*-->\s*"
+    r"(?:(\d+)[:：])?(\d{1,2})[:：](\d{1,2})(?:[,.،，．٫](\d+))?(?![\d:：])"
 )
 # Invisible marks some editors leave in front of a timing line (a BOM in
 # the middle of a concatenated file, zero-width space, LRM / RLM).
@@ -712,6 +713,8 @@ def _parse_tsv(text: str, path: str) -> list[dict]:
         try:
             start = float(start_raw) / 1000.0
             end = float(end_raw) / 1000.0
+            if not math.isfinite(start) or not math.isfinite(end):
+                _skip(f"{os.path.basename(path)}:{number}")
         except (TypeError, ValueError, OverflowError):
             if (start_raw.lower(), end_raw.lower(), body.lower()) != ("start", "end", "text"):
                 _skip(f"{os.path.basename(path)}:{number}")

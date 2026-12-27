@@ -107,13 +107,15 @@ def test_snapshot(folder, monkeypatch):
     dest.mkdir(parents=True)
     cfg = dest / "config.json"
     weights = dest / "model.safetensors"
-    weights.write_bytes(b"data" * 4)
+    header = b'{"w":{"dtype":"F32","shape":[1],"data_offsets":[0,4]}}  '
+    complete = len(header).to_bytes(8, "little") + header + bytes(4)
+    weights.write_bytes(complete)
     (dest / ".wts-ready").touch()
     cfg.write_bytes(b"{}")
     assert fetch.transformer_snapshot(repo, folder) == dest
     weights.write_bytes(b"x")
     assert fetch.transformer_snapshot(repo, folder) is None
-    weights.write_bytes(b"data" * 4)
+    weights.write_bytes(complete)
     cfg.write_bytes(b"{")
     assert fetch.transformer_snapshot(repo, folder) is None
 

@@ -32,7 +32,7 @@ def write(segments: list[dict], audio_path: str = "") -> str:
         start = coerce_seconds(seg.get("start"))
         body = labelled_text(seg)
         # Adjacent clock tags repeat the lyric. A fullwidth bracket stays visible.
-        if re.match(r"\[[+-]?\d+:\d+(?:[.,:]\d+)?\]", body):
+        if re.match(r"\[\s*[+-]?\d+:\s*\d+(?:[.,:]\d+)?\s*\]", body):
             body = "［" + body[1:]
         lines.append(f"{fmt_lrc_time(start)}{body}")
     return "\n".join(lines) + "\n"
