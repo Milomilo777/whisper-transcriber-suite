@@ -149,3 +149,22 @@ def test_a_seek_while_playing_or_paused_is_immediate(viewer):
     media = viewer.vlc_player.media
     viewer._toggle_play()  # resume, not a new start
     assert viewer.vlc_player.media is media and viewer.vlc_player.time == 156_000
+
+
+@pytest.mark.parametrize("compare", [False, True])
+def test_other_viewer_yields_playback(viewer, monkeypatch, compare):
+    from app.dialogs.viewer_reread import Compare
+
+    viewer._toggle_play()
+    monkeypatch.setitem(tv._OPEN_VIEWERS, "گفت‌وگو", viewer)
+    other = SimpleNamespace(vlc_player=Player(), _load_at_start_time=Mock())
+    other.vlc_player.media = Media("第二.mp3")
+    if compare:
+        reader = SimpleNamespace(viewer=other, sound=Mock(), part=Mock(start=0),
+                                 pause=lambda: False, listen=Mock())
+        Compare.play(reader)
+        reader.sound.play.assert_called_once()
+    else:
+        tv.play_transcript_audio(other)
+        assert other.vlc_player.is_playing()
+    assert viewer.vlc_player.state is State.Paused

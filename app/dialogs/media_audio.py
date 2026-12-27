@@ -32,8 +32,21 @@ def playback_requested(viewer: Any) -> bool:
     )
 
 
+def pause_other_viewers(viewer: Any) -> None:
+    from app.dialogs.transcript_viewer import _OPEN_VIEWERS
+
+    for other in list(_OPEN_VIEWERS.values()):
+        if other is viewer or other._closing:
+            continue
+        if reader := other.__dict__.get("_reread"):
+            reader.pause()
+        if other.vlc_player and playback_requested(other):
+            other._toggle_play()
+
+
 def play_transcript_audio(viewer: Any) -> None:
     """Select a requested VLC stream while playback is paused at the start."""
+    pause_other_viewers(viewer)
     if reader := viewer.__dict__.get("_reread"):
         reader.pause()
     player = viewer.vlc_player
