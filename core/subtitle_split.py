@@ -54,7 +54,7 @@ def _wrap(row: dict, language: str | None) -> dict:
             or not 0 <= _clock(row.get("start")) < _clock(row.get("end"))):
         return row
     lines = qc.suggest_line_break(text, _width(text, language),
-                                  prefix_length=qc.visible_length(speaker_prefix(row)))
+                                  language=language, segment=row, prefix_length=qc.visible_length(speaker_prefix(row)))
     if lines and _safe(lines[0][-1], lines[1][0]):
         return qc._wrapped_cue(row, lines) or row
     return row
@@ -186,18 +186,19 @@ def _visible(text: str) -> int:
     return qc.visible_length(text.strip())
 
 
-def _display_break(groups: list[list[int]], lo: int, hi: int, line: int, prefix: int,
-                   starts: dict[int, int], ends: dict[int, int]) -> int | None:
+def _display_break(text: str, groups: list[list[int]], lo: int, hi: int, line: int, prefix: int,
+                   starts: dict[int, int], ends: dict[int, int], titles: dict[int, int]) -> int | None:
     """Balance two lines at an aligned edge, including in unspaced speech."""
-    best = None
+    choices = {}
     for i, rank in _candidates(groups, lo, hi, True):
         left = prefix + ends[i] - starts[lo]
         right = ends[hi] - starts[i]
         if left <= line and right <= line:
-            candidate = (abs(left - right) + rank, i)
-            if best is None or candidate < best:
-                best = candidate
-    return best[1] if best else None
+            choices[i] = abs(left - right) + rank
+    if not choices:
+        return None
+    best = min(choices, key=lambda i: (choices[i], i))
+    return qc._prefer_title(text, best, choices, titles)
 
 
 def _base_language(row: dict, language: str | None) -> str:
@@ -219,13 +220,15 @@ def _divide(row: dict, start: float, end: float, limit: int, line: int,
     if auto and not edges:
         return [row], False
     groups = _ascii_cuts(text) if edges is None and text.isascii() else _cuts(text, edges)
+    titles = qc._title_breaks(text, row, language)
+    limits = auto or qc.limits_for_language(language)
     breaks = {}
     prefix = 2 * line - limit
     # Count once per word, not once per possible cut in a long recording.
     starts = {0: 0}
     ends = {}
     conjunctions = _CONJUNCTIONS.get(language)
-    if (auto or conjunctions) and edges:
+    if (auto or conjunctions or titles) and edges:
         last = 0
         for pos in [*edges, len(text)]:
             # A separator disappears at a line or cue boundary.
@@ -234,6 +237,23 @@ def _divide(row: dict, start: float, end: float, limit: int, line: int,
             separator = token[len(token.rstrip()):]
             starts[pos] = ends[pos] + len(separator) - separator.count("\n") - separator.count("\r")
             last = pos
+
+    def fits(lo: int, hi: int, duration: float) -> bool:
+        size = ends[hi] - starts[lo] if edges else _visible(text[lo:hi])
+        if size + prefix > duration * limits.max_cps:
+            return False
+        if size + prefix <= line:
+            return True
+        if auto:
+            return _display_break(text, groups, lo, hi, line, prefix, starts, ends, titles) is not None
+        part = {"text": text[lo:hi]}
+        if edges:
+            first = edges[lo][0] if lo else 0
+            stop = edges[hi][0] if hi < len(text) else len(row["words"])
+            part["words"] = row["words"][first:stop]
+        lines = qc.suggest_line_break(text[lo:hi], line, prefix_length=prefix, language=language, segment=part)
+        return bool(lines and _safe(lines[0][-1], lines[1][0]))
+
     pending = [(0, len(text), start, end)]
     pieces: list[dict] = []
     while pending:
@@ -244,11 +264,15 @@ def _divide(row: dict, start: float, end: float, limit: int, line: int,
         wrap = None
         if auto:
             if line < width + prefix:
-                wrap = _display_break(groups, lo, hi, line, prefix, starts, ends)
+                wrap = _display_break(text, groups, lo, hi, line, prefix, starts, ends, titles)
             divide = b - a > auto.max_duration or (width + prefix > line and wrap is None)
         if divide:
+            # A replacement must fit in two cues. Keep midpoint pruning
+            # for long estimated ranges that still require subdivision.
+            reconsider = titles and b - a <= 2 * limits.max_duration and width <= 2 * limit + 1
+            alternatives = {}
             best = None
-            for i, rank in _candidates(groups, lo, hi, edges is not None):
+            for i, rank in _candidates(groups, lo, hi, edges is not None or bool(reconsider)):
                 if edges is not None:
                     _, left, right = edges[i]
                 else:
@@ -280,11 +304,22 @@ def _divide(row: dict, start: float, end: float, limit: int, line: int,
                     speed = max((prefix + ends[i] - starts[lo]) / (left - a),
                                 (prefix + ends[hi] - starts[i]) / (b - right))
                     cost += 10 * max(0., speed / auto.max_cps - 1)
+                if reconsider and i not in titles and min(left - a, b - right) >= limits.min_duration:
+                    if max(left - a, b - right) <= limits.max_duration:
+                        alternatives[i] = (cost, left, right)
                 candidate = (cost, i, left, right)
                 if best is None or candidate < best:
                     best = candidate
             if best is not None:
                 _, i, left, right = best
+                if i in titles:
+                    # Moving an otherwise valid cut must leave two readable cues.
+                    before = titles[i]
+                    for pos in sorted(alternatives, key=lambda j: (j != before, alternatives[j][0], j)):
+                        _, x, y = alternatives[pos]
+                        if qc._safe_title_alternative(text, pos) and fits(lo, pos, x - a) and fits(pos, hi, b - y):
+                            i, left, right = pos, x, y
+                            break
                 pending.extend(((i, hi, right, b), (lo, i, a, left)))
                 continue
         if wrap is not None:

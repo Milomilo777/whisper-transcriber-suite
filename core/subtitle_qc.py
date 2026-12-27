@@ -101,9 +101,61 @@ class QcIssue:
     suggestion: tuple[str, ...] | None = None
 
 
+_TITLE = re.compile(r"(?<!\S)(?:Dr|Mr|Mrs|Ms|Prof)\.[^\S\r\n]+(?=(\S)(\S))")
+
+
+def _title_breaks(text: str, row: dict, language: str | None) -> dict[int, int]:
+    """Map name starts to the preferred title starts in explicitly English cues."""
+    tag = row.get("language")
+    if not isinstance(tag, str) or not tag.strip():
+        tag = language or ""
+    if tag.strip().lower().replace("_", "-").partition("-")[0] != "en" or "." not in text:
+        return {}
+    titles = {m.end(): m.start() for m in _TITLE.finditer(text)
+              if unicodedata.category(m[1]) == "Lu" and (m[2].isalpha() or unicodedata.category(m[2]).startswith("M"))}
+    if titles and row.get("words"):
+        hard = set()
+        offset = 0
+        previous = None
+        for word, token, space in karaoke_tokens(row) or ():
+            if previous and space and (previous.get("speaker") != word.get("speaker")
+                    or coerce_seconds(word.get("start")) - coerce_seconds(previous.get("end")) >= 1.25 - 1e-9):
+                hard.add(offset)
+            offset += len(token) + int(space)
+            previous = word
+        if hard:
+            last = offset = 0
+            for pos in list(titles):
+                offset += len(normalize_text(text[last:pos])) + int(last > 0)
+                if offset in hard:
+                    del titles[pos]
+                last = pos
+    return titles
+
+
+def _safe_title_alternative(text: str, pos: int) -> bool:
+    left = pos - 1
+    while left >= 0 and text[left].isspace():
+        left -= 1
+    return (left >= 0 and text[left] not in "\u200c\u200d" and text[pos] not in "\u200c\u200d"
+            and not unicodedata.category(text[pos]).startswith("M")
+            and not "\U0001f3fb" <= text[pos] <= "\U0001f3ff")
+
+
+def _prefer_title(text: str, best: int, choices: dict[int, float], titles: dict[int, int]) -> int:
+    if best not in titles:
+        return best
+    choices = {i: cost for i, cost in choices.items() if _safe_title_alternative(text, i)}
+    before = titles[best]
+    if before in choices and before not in titles:
+        return before
+    return min((i for i in choices if i not in titles), key=lambda i: (choices[i], i), default=best)
+
+
 def suggest_line_break(
     text: str, max_line_chars: int, max_lines: int = 2,
-    *, word_boundaries: set[int] | None = None, prefix_length: int = 0,
+    *, language: str | None = None, segment: dict | None = None,
+    word_boundaries: set[int] | None = None, prefix_length: int = 0,
 ) -> list[str] | None:
     """Suggests breaking a single line into two lines."""
     if max_lines < 2 or "\n" in text or "\r" in text:
@@ -123,6 +175,9 @@ def suggest_line_break(
     if full_len > max_line_chars * 2 + longest_space_run:
         return None
 
+    titles = _title_breaks(text, segment or {}, language)
+    if titles and segment and word_boundaries is None:
+        word_boundaries = _timed_word_boundaries(segment)
     splits = []
     for i in range(1, len(text)):
         if not first_content < i < content_end:
@@ -168,10 +223,7 @@ def suggest_line_break(
 
     chunk_lens.append(visible_length(text[prev:]))
 
-    best_break = None
-    best_len_l = float('inf')
-    min_diff = float('inf')
-
+    choices = {}
     len_l = 0
     for idx, (i, _) in enumerate(splits):
         len_l += chunk_lens[idx]
@@ -181,17 +233,14 @@ def suggest_line_break(
 
         # end_spaces[idx] == len(text): only trailing spaces follow, the second line would be empty
         if 0 < len_l <= max_line_chars - prefix_length and 0 < len_r <= max_line_chars:
-            diff = abs(len_l + prefix_length - len_r)
-            if diff < min_diff or (diff == min_diff and len_l < best_len_l):
-                min_diff = diff
-                best_len_l = len_l
-                left_str = text[:i]
-                right_str = text[end_spaces[idx]:]
-                best_break = [left_str, right_str]
+            choices[end_spaces[idx]] = abs(len_l + prefix_length - len_r)
 
         len_l += skipped_len
 
-    return best_break
+    if not choices:
+        return None
+    best = _prefer_title(text, min(choices, key=choices.__getitem__), choices, titles)
+    return [text[:best].rstrip(" \t"), text[best:]]
 
 
 def _timed_word_boundaries(segment: dict) -> set[int]:
@@ -412,7 +461,7 @@ def check_segments(segments: list[dict], limits: QcLimits | None = None, languag
                     # or spaces rather than guessing a break inside a word.
                     suggested = suggest_line_break(
                         text, limits.max_line_chars, limits.max_lines,
-                        word_boundaries=_timed_word_boundaries(seg),
+                        language=language, segment=seg, word_boundaries=_timed_word_boundaries(seg),
                         prefix_length=prefix_length,
                     )
                     if suggested is not None:
