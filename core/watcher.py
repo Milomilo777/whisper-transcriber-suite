@@ -163,7 +163,7 @@ def is_transcribable(path: str) -> bool:
     """
     if is_media_file(path):
         return True
-    key = _probe_key(path)
+    key = _file_key(path)
     if key is None:
         return False
     with _probe_lock:
@@ -182,7 +182,7 @@ def cached_transcribable(path: str) -> bool | None:
     """Cached readiness for this file version, or None when ffprobe is needed."""
     if is_media_file(path):
         return True
-    key = _probe_key(path)
+    key = _file_key(path)
     if key is None:
         return False
     with _probe_lock:
@@ -214,7 +214,14 @@ def _ffprobe_has_audio(path: str) -> bool | None:
     return r.returncode == 0 and b"audio" in (r.stdout or b"")
 
 
-def _probe_key(path: str) -> _FileKey | None:
+UNKNOWN_DURATION = object()  # cached_media_duration: not probed yet
+# ffprobe's length answers per file version; None = no length.
+_duration_cache: dict[_FileKey, float | None] = {}
+# Probes run on worker threads; two finishing together must not evict and insert at once.
+_duration_lock = threading.Lock()
+
+
+def _file_key(path: str) -> _FileKey | None:
     try:
         st = os.stat(path)
     except OSError:
@@ -223,23 +230,6 @@ def _probe_key(path: str) -> _FileKey | None:
         return None
     # Change time (creation time on Windows) helps on volumes without file IDs.
     return (path, st.st_size, st.st_mtime_ns, st.st_dev, st.st_ino, st.st_ctime_ns)
-
-
-UNKNOWN_DURATION = object()  # cached_media_duration: not probed yet
-# ffprobe's length answers per file version (path, size, mtime_ns); None = no length.
-_duration_cache: dict[tuple[str, int, int], float | None] = {}
-# Probes run on worker threads; two finishing together must not evict and insert at once.
-_duration_lock = threading.Lock()
-
-
-def _file_key(path: str) -> tuple[str, int, int] | None:
-    try:
-        st = os.stat(path)
-    except OSError:
-        return None
-    if not stat.S_ISREG(st.st_mode):
-        return None
-    return (path, st.st_size, st.st_mtime_ns)
 
 
 def cached_media_duration(path: str) -> object:

@@ -204,3 +204,13 @@ def test_probe_file_identity(tmp_path, probes, monkeypatch):
         assert watcher.cached_transcribable(path) is None
         assert not watcher.is_transcribable(path)
         assert watcher.cached_transcribable(path) is False
+
+
+def test_replaced_duration(tmp_path, ffprobe_out):
+    path = tmp_path / "中文.wav"
+    path.write_bytes(b"a")
+    assert watcher.media_duration(str(path)) == 6372.48
+    _replace_preserving_time(path)
+    ffprobe_out["stdout"] = b"4"
+    assert watcher.cached_media_duration(str(path)) is watcher.UNKNOWN_DURATION
+    assert watcher.media_duration(str(path)) == 4
