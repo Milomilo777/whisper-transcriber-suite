@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import hashlib
 import os
+import shutil
 import time
 import types
 
@@ -440,3 +441,38 @@ def test_mac_correction_failure_keeps_decoded_text(endpoint_case, monkeypatch):
         tr.transcribe(task)
     assert not endpoint_case.writes
     assert cp.load_checkpoint(task.file_path)["segments"][0]["text"] == "می‌روم 中文"
+
+
+@pytest.mark.parametrize("stage", ["original", "vocals", "track", "denoise"])
+def test_processing_names_recording(endpoint_case, monkeypatch, stage):
+    from app.domain.status_line import status_line
+    from core.sample_clip import bundled_clip_path
+
+    clip = bundled_clip_path()
+    assert clip
+    case = endpoint_case
+    case.audio = case.audio.with_name("صدای‌من 音声.mp3")
+    shutil.copyfile(clip, case.audio)
+    task = output_task(case)
+    copy = case.audio.with_name("fc782_vocals.wav")
+    copy.write_bytes(case.audio.read_bytes())
+    if stage == "vocals":
+        monkeypatch.setitem(tr.config, "demucs_enabled", True)
+        monkeypatch.setattr("core.separator.separate_vocals", lambda *a, **kw: str(copy))
+    elif stage == "track":
+        task._prepared_audio = str(copy)
+    elif stage == "denoise":
+        monkeypatch.setattr(tr, "_maybe_denoise", lambda *a, **kw: (str(copy), str(copy)))
+    install_model(monkeypatch, [Segment(0, 1)])
+    messages = []
+    tr.transcribe(task, log_cb=messages.append)
+    line, = [m for m in messages if "Processing: " in m]
+    assert line.endswith(f"Processing: {task.file_path}")
+    assert status_line(line) == f"Transcribing {case.audio.name}…"
+
+
+def test_resume_names_recording(run):
+    messages = []
+    assert tr.resume_transcription(run.task, log_cb=messages.append)
+    line, = [m for m in messages if "transcribing tail slice" in m]
+    assert line.endswith(run.task.file_path)

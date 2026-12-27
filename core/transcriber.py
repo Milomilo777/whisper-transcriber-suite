@@ -5138,7 +5138,7 @@ def transcribe(
         if duration > 0:
             task._input_duration = duration
         start = time.time()
-        log(f"Processing: {audio_path}", log_cb)
+        log(f"Processing: {task.file_path}", log_cb)
 
         assert (lm_slot.model if lm_slot is not None else MODEL) is not None
         base_model = _whisper_runner(task, log_cb=log_cb, language_check=True)
@@ -6711,7 +6711,7 @@ def resume_transcription(
         _note_input_origin(task, slice_path, transcribe_slice, "denoised")
 
         start = time.time()
-        log(f"Resume: transcribing tail slice {transcribe_slice}", log_cb)
+        log(f"Resume: transcribing tail slice {task.file_path}", log_cb)
         # The resumed run measures only the tail it decodes: the checkpoint
         # holds no timing from the first run.
         try:

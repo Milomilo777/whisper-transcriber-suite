@@ -38,6 +38,7 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 
 ### Fixed
 
+- The queue and log show the original recording name when transcribing prepared audio or resuming a job.
 - Moving or replacing the running Mac app no longer cuts a second reading short and reports incomplete text as finished.
 
 - Last result skips empty Word and JSON transcripts. Add a folder recognizes Word transcripts even when history has no word count.
