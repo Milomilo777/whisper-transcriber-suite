@@ -812,6 +812,19 @@ def emit(event: str, **payload: Any) -> None:
 _gpu_fallback_reported: "tuple[str, str, str] | None" = None
 
 
+def _gpu_queue_hint(effective: Any) -> dict[str, bool]:
+    if effective.device == "cuda":
+        from .hardware import single_cuda_worker
+        from .transcriber import _current_backend_and_model, config
+
+        backend, model = _current_backend_and_model()
+        if backend == "faster_whisper" and single_cuda_worker(
+            model, effective.compute_type, int(config.get("batch_size", 16))
+        ):
+            return {"single_gpu_worker": True}
+    return {}
+
+
 def _report_gpu_fallback(effective: Any = None) -> None:
     """Send the ``warning`` event once per GPU->CPU fallback (see the module docstring).
 
@@ -828,7 +841,7 @@ def _report_gpu_fallback(effective: Any = None) -> None:
             restored = _gpu_fallback_reported is not None and effective.device == "cuda"
             _gpu_fallback_reported = None
             if restored:
-                emit("gpu_restored", compute_type=effective.compute_type)
+                emit("gpu_restored", compute_type=effective.compute_type, **_gpu_queue_hint(effective))
             return
         key = (found["device"], found["requested_device"], found["reason"])
         if key == _gpu_fallback_reported:
@@ -1474,6 +1487,7 @@ def _main() -> int:
             compute_type=eff.compute_type,
             requested_device=eff.requested_device,
             downgraded=eff.downgraded,
+            **_gpu_queue_hint(eff),
             **({"fallback_reason": fallback_reason} if fallback_reason else {}),
         )
         # The headless caller (no badge, no dialog) gets the downgrade as an explicit event.
@@ -1644,6 +1658,14 @@ def _main() -> int:
         task: TranscriptionTask | None = None
         try:
             task = TranscriptionTask(file_path)
+            # A folder override is read later, after the desktop has already
+            # admitted another model using this worker's startup batch size.
+            from .hardware import full_size_large
+
+            backend, model = _transcriber._current_backend_and_model()
+            if (backend == "faster_whisper" and not _transcriber.config.get("parallel_workers")
+                    and full_size_large(model)):
+                task._gpu_batch_limit = int(_transcriber.config.get("batch_size", 16))
             task.task_id = task_id
             task.start_time = time.time()
             try:

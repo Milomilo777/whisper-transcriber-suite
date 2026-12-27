@@ -566,6 +566,24 @@ def _cuda_batch_budget(model_path: str, compute: str, beam_size: int) -> tuple[i
     return 512, item
 
 
+def full_size_large(model: str) -> bool:
+    return _canonical_ram_model_key(model) in ("large-v1", "large-v2", "large-v3")
+
+
+def single_cuda_worker(model: str, compute: str, batch_size: int) -> bool:
+    """Reserve both Large batches before a second copy can start loading."""
+    if not full_size_large(model):
+        return False
+    # Measured after warm-up, before either job has allocated its batch.
+    # Count the other copy's weights (3 GiB in float16) and both planned
+    # batches. A later free-memory check in each decoder cannot see its
+    # neighbour's planned allocations.
+    reserve, item = _cuda_batch_budget("large-v3", compute, 5)
+    weights = 6144 if compute in ("float32", "int8_float32") else 3072
+    free = cuda_free_memory_mb()
+    return free is None or free < weights + 2 * (reserve + batch_size * item)
+
+
 def cuda_batch_size(
     configured: int, model: Any, *, model_path: str = "", beam_size: int = 5,
 ) -> int:

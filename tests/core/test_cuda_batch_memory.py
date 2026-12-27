@@ -249,3 +249,28 @@ def test_slot_uses_its_loaded_folder_and_requested_beam(setup, monkeypatch, beam
     tr._whisper_runner(TranscriptionTask("unused"), batched=True).transcribe(
         np.zeros(1), batch_size=16, beam_size=beam)
     assert calls[0]["batch_size"] == expected
+
+
+@pytest.mark.parametrize("parallel,requested,expected", [(0, 32, 16), (0, 8, 8), (1, 32, 32)])
+def test_large_worker_folder_batch_budget(setup, monkeypatch, capsys, tmp_path, parallel, requested, expected):
+    from core import worker
+    from tests.core.test_gpu_fallback_warning import _eff, _run_worker
+
+    monkeypatch.setitem(tr.config, "model", {"name": "large-v3"})
+    monkeypatch.setitem(tr.config, "transcribe_backend", "faster_whisper")
+    monkeypatch.setitem(tr.config, "batch_size", 16)
+    monkeypatch.setitem(tr.config, "parallel_workers", parallel)
+    monkeypatch.setattr(hw, "cuda_free_memory_mb", lambda index=0: 20000)
+    (tmp_path / ".whisperproject.json").write_text('{"batch_size": %d}' % requested)
+    sizes = []
+    setup.transcribe = lambda audio, **kw: (sizes.append(kw["batch_size"]) or iter(()), SimpleNamespace())
+
+    def decode(task, *args, **kwargs):
+        with tr._runtime_overrides_scope(task):
+            runner = tr._whisper_runner(task, batched=True)
+            runner.transcribe(np.zeros(1), batch_size=tr.config["batch_size"])
+
+    monkeypatch.setattr(worker, "transcribe", decode)
+    _run_worker(monkeypatch, capsys, [{"action": "transcribe", "file_path": str(tmp_path / "声.wav")}],
+                effective=_eff("cuda", "cuda", False, "", "float16"))
+    assert sizes == [expected]
