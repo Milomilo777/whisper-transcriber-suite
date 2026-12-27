@@ -41,6 +41,10 @@ def cue(text: str, **extra) -> dict:
     ("a = b\nb = a", "a b a", "b a b"),
     ("Smith = John Smith", "Smith met John Smith.", "John Smith met John Smith."),
     ("x = one\nx = two", "x", "two"),
+    ("Jon\xa0⟹\xa0John", "Jon", "John"),
+    ("Smith = John Smith", "John Smith Smith", "John Smith John Smith"),
+    ("アン = X", "Aアン アンナ", "AX アンナ"),
+    ("مي = X\nمی = Y", "مي می", "X Y"),
     # Literal text: nothing in a rule is a pattern.
     (r"a.c = \1 \g<0>", "abc a.c", r"abc \1 \g<0>"),
     ("C++ = CPP", "C++ C++11 C+", "CPP C++11 C+"),
@@ -152,6 +156,9 @@ def test_word_records_that_cannot_follow_are_dropped_not_wrong():
     untouched = {"start": 0, "end": 1, "text": "Ann", "words": [{"word": "other"}]}
     after, _ = corrections.correct_segments([untouched], corrections.parse("Jon = John").rules)
     assert after[0] is untouched
+    assert corrections._word_spans("a", [{"word": "b"}]) is None
+    stale, _ = corrections.correct_segments([dict(cue("Jo"), text="Jon")], corrections.parse("Jon = Jo").rules)
+    assert "words" not in stale[0]
 
 
 def _pipeline(monkeypatch, rules, segments):
@@ -274,3 +281,10 @@ def test_a_cancel_after_the_corrections_does_not_apply_them_again(endpoint_case,
     else:
         tr._transcribe_via_alt_backend(engine, task, None, None, None, backend=Engine())
     assert "John and Joan spoke" in endpoint_case.audio.with_suffix(".partial.srt").read_text("utf-8")
+
+
+@pytest.mark.parametrize("amount", ["12\u202f345", "۱۲\xa0۳۴۵", "١٢\u202f٣٤٥", "12，345", "12’345", "12\u202f\u200f345"])
+def test_amount_corrections(amount):
+    a, b = amount[:2], amount[-3:]
+    assert fix(f"{a} = A\n{b} = B", f"{amount} {a} {b}") == f"{amount} A B"
+    assert fix(f"{amount} = X", amount) == "X"
