@@ -171,6 +171,7 @@ def refine_word_timestamps_in_place(
     # stable-ts may split or join sentences. Consume whole words up to
     # each source text boundary, then verify spelling and clocks as before.
     stream = (w for row in refined_segments for w in getattr(row, "words", None) or [])
+    last_start = last_end = 0.0
     replacements: list[list[dict[str, Any]]] = []
     for i in range(len(segments_data)):
         try:
@@ -195,8 +196,9 @@ def refine_word_timestamps_in_place(
             if not math.isfinite(start) or not math.isfinite(end) or start < 0 or end < start:
                 return False
             # Neighbouring words can overlap, but their clocks must advance in text order.
-            if seg_words and (start < seg_words[-1]["start"] or end < seg_words[-1]["end"]):
+            if start < last_start or end < last_end:
                 return False
+            last_start, last_end = start, end
             # Repeated text alone cannot associate a result with its cue. Keep
             # crossover words, but decline the entire optional result if a word
             # is wholly outside its known source interval. Unknown bounds do
