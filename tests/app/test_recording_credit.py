@@ -1,5 +1,6 @@
 import pytest
 
+from app.services.folder_scan import scan
 from app.services.playlist_service import downloaded
 from core.history import HistoryDB
 from tests.app.test_playlist_queue import videos
@@ -30,3 +31,11 @@ def test_content(tmp_path, ext, body):
     record(tmp_path, body=body, ext=ext).unlink()
     with HistoryDB(tmp_path / "db") as db:
         assert not downloaded(db, videos(1))
+
+
+def test_stamp(tmp_path):
+    media = record(tmp_path, body="العربية".encode())
+    with HistoryDB(tmp_path / "db") as db:
+        assert scan([str(tmp_path)], history=db).done == {str(media)}
+        media.write_bytes(b"new")
+        assert not scan([str(tmp_path)], history=db).done

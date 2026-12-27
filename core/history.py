@@ -1421,7 +1421,7 @@ class HistoryDB:
             cur = self._conn.execute(
                 f"SELECT * FROM transcriptions ORDER BY {order} LIMIT ?", (limit,)
             )
-            return [_row_to_dict(r, ("output_paths", "run_options")) for r in cur.fetchall()]
+            return [_row_to_dict(r, ("output_paths", "run_options", "source_stamp")) for r in cur.fetchall()]
 
     def can_infer_outputs(self, row_id: int, paths: list[str], previous: tuple[str, ...]) -> bool:
         """Reject ambiguous crash recovery when another job could own the files.

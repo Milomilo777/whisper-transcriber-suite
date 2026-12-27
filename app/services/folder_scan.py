@@ -148,6 +148,10 @@ _Outputs = dict[str, list[tuple[str, tuple[int, ...] | None]]]
 def _matches_take(path: str, stamp: tuple[int, ...] | None) -> bool:
     if stamp is None:
         return True
+    if len(stamp) != 3:
+        from app.services.download_service import _saved_media_stamp
+
+        return _saved_media_stamp(list(stamp), path) is not None
     from core.media_audio import repair_identity
 
     try:
@@ -177,6 +181,10 @@ def _finished_outputs(history: HistoryDB) -> tuple[_Outputs, set[str]]:
             identity = identity.get("source_identity")
         stamp = (tuple(identity) if isinstance(identity, list) and len(identity) == 3
                  and all(type(v) is int for v in identity) else None)
+        if stamp is None and row.get("source_stamp") is not None:
+            saved = row["source_stamp"]
+            stamp = (tuple(saved) if isinstance(saved, list) and len(saved) == 4
+                     and all(type(v) is int for v in saved) else ())
         for output in paths:
             if not isinstance(output, str) or not output:
                 continue
