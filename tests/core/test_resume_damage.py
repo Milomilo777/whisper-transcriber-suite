@@ -24,3 +24,20 @@ def test_download_despite_history_error(tmp_path, monkeypatch):
         monkeypatch.setattr("app.app.messagebox.askyesno", ask)
         App._maybe_offer_crash_resume(window(db))
         ask.assert_called_once()
+
+
+def test_oversized_range(tmp_path):
+    import json
+
+    with HistoryDB(tmp_path / "history.db") as db:
+        good = db.insert_transcription("سلام.wav", "tiny")
+        bad = db.insert_transcription("坏.wav", "tiny")
+        db.mark_interrupted()
+        with db._conn as conn:
+            conn.execute("UPDATE transcriptions SET run_options=? WHERE id=?",
+                         (json.dumps({"clip_end": 10**350}), bad))
+        assert [r["id"] for r in db.list_interrupted_transcriptions()] == [good]
+        with db._conn as conn:
+            conn.execute("""UPDATE transcriptions SET status='error', run_options='{"resume_checkpoint_id":"x"}'""")
+            conn.execute("UPDATE transcriptions SET model=CAST(X'ff' AS TEXT) WHERE id=?", (bad,))
+        assert [r["id"] for r in db.list_resumable_transcription_failures()] == [good]

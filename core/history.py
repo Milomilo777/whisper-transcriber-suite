@@ -1675,8 +1675,20 @@ class HistoryDB:
         previous = self._conn.text_factory
         try:
             self._conn.text_factory = decode
-            return [_row_to_dict(row, ("output_paths", "run_options")) for row in cursor
-                    if not any(isinstance(value, bytes) for value in row)]
+            result = []
+            for row in cursor:
+                if any(isinstance(value, bytes) for value in row):
+                    continue
+                item = _row_to_dict(row, ("output_paths", "run_options"))
+                options = item.get("run_options")
+                # A JSON integer may be too large for the clip clock.
+                if isinstance(options, dict) and any(
+                    type(value) is int and value > sys.float_info.max
+                    for value in (options.get("clip_start"), options.get("clip_end"))
+                ):
+                    continue
+                result.append(item)
+            return result
         finally:
             self._conn.text_factory = previous
 
