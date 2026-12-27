@@ -64,3 +64,14 @@ def test_cycle(pattern):
     assert [s["text"] for s in rows[:-1]] == list(pattern * 4)
     assert annotate_segments(rows) == 0
     assert annotate_segments([dict(text=pattern[0]) for _ in range(20)]) == 0
+
+
+@pytest.mark.parametrize("char", ["7", "۷", "フ", "آ", "I"])
+def test_extreme_run(char):
+    from core.hallucination import annotate_segments
+
+    rows = [dict(text="8,4195" + char * n) for n in (31, 32, 100)]
+    assert annotate_segments(rows) == 2
+    assert "suspect" not in rows[0] and rows[1]["suspect_reason"] == "repetition"
+    assert rows[-1]["text"] == "8,4195" + char * 100
+    assert annotate_segments([dict(text="!" * 100)]) == 0

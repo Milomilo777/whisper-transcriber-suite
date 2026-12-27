@@ -120,6 +120,9 @@ def detect_repetition(text: str, *, min_repeats: int = 3) -> bool:
     """
     if not text or min_repeats < 2:
         return False
+    # A stretched digit or letter can be one token, even in a long number.
+    if re.search(r"([^\W_])\1{31,}", text):
+        return True
     # Words keep their vowel signs: \w cuts Indic words at every mark, into "repeats".
     tokens = list(repeat_words(text))
     if len(tokens) < min_repeats:

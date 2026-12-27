@@ -36,7 +36,8 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 
 ### Fixed
 
--- The transcript viewer marks sustained two- and three-line loops for review while keeping every line.
+-- Extreme runs of the same digit or letter are marked for review without changing the text.
+- The transcript viewer marks sustained two- and three-line loops for review while keeping every line.
  The result shows the detected and requested speaker counts when fewer speakers were labelled, and suggests Auto.
 - Short, separately timed replies survive even when the question contains the answer. Uncertain echoes are marked for review.
 - After noise reduction, short recordings that collapse into repeated lines can recover speech from the original audio.
