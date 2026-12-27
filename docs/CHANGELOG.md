@@ -35,8 +35,9 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 - The Microsoft Store edition also has the tab with online videos and the Download tab for them.
 
 ### Fixed
-- The result shows the detected and requested speaker counts when fewer speakers were labelled, and suggests Auto.
 
+-- The transcript viewer marks sustained two- and three-line loops for review while keeping every line.
+ The result shows the detected and requested speaker counts when fewer speakers were labelled, and suggests Auto.
 - Short, separately timed replies survive even when the question contains the answer. Uncertain echoes are marked for review.
 - After noise reduction, short recordings that collapse into repeated lines can recover speech from the original audio.
 - The log now identifies spelling hints ignored by whisper.cpp and NVIDIA ASR, including initial prompts on NVIDIA ASR.

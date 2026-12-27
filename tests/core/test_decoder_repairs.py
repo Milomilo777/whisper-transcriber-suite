@@ -49,3 +49,18 @@ def test_speaker_shortfall(monkeypatch, requested, expected):
     assert parent.speaker_shortfall == expected
     _apply_done_metadata(parent, {})
     assert parent.speaker_shortfall is None
+
+
+@pytest.mark.parametrize("pattern", [("Goodbye.", "See you tomorrow."), ("می‌روم", "برگشتم", "سلام")])
+def test_cycle(pattern):
+    from core.hallucination import annotate_segments
+
+    rows = [dict(text=t) for t in pattern * 4]
+    assert annotate_segments(rows[:-1]) == 0
+    rows[0].update(suspect=True, suspect_reason="prior")
+    rows.append(dict(text="New speech"))
+    assert annotate_segments(rows) == len(rows) - 2
+    assert rows[0]["suspect_reason"] == "prior" and "suspect" not in rows[-1]
+    assert [s["text"] for s in rows[:-1]] == list(pattern * 4)
+    assert annotate_segments(rows) == 0
+    assert annotate_segments([dict(text=pattern[0]) for _ in range(20)]) == 0
