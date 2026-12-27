@@ -12458,12 +12458,15 @@ class App(tk.Tk):
                     items, empty_payload=empty_payload, require_media=require_media))
             return
         choices = batch_choices(self)
-        pick = self._pending_pick = object()
+        # A batch queues independently and cannot supersede a pending single pick.
+        pick = _inst_attr(self, "_pending_pick")
+        if len(items) == 1:
+            pick = self._pending_pick = object()
         field = _inst_attr(self, "fv")
         initial = field.get() if field is not None else None
 
         def current() -> bool:
-            return self._pending_pick is pick and (field is None or field.get() == initial)
+            return _inst_attr(self, "_pending_pick") is pick and (field is None or field.get() == initial)
 
         if require_media:
             def deliver(result: _OpenedPaths) -> None:

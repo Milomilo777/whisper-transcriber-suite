@@ -54,3 +54,19 @@ def test_drop_keeps_independent_batch(tmp_path):
     for work, done in reversed(checks):
         done(work())
     app._bulk_enqueue.assert_called_once_with(paths)
+
+
+def test_single_then_batch(tmp_path):
+    paths = [str(tmp_path / name) for name in ("می‌خوانم.wav", "一.wav", "二.wav")]
+    for name in paths:
+        open(name, "wb").close()
+    checks = []
+    app = SimpleNamespace(_closing=False, app_config={}, fv=Mock(), nb=Mock(), t1=1,
+                          log=Mock(), _bulk_enqueue=Mock(),
+                          _run_input_check=lambda work, done: checks.append((work, done)))
+    App.open_paths(app, paths[:1])
+    App.open_paths(app, paths[1:])
+    for work, done in reversed(checks):
+        done(work())
+    app._bulk_enqueue.assert_called_once_with(paths[1:])
+    app.fv.set.assert_called_once_with(paths[0])
