@@ -486,3 +486,29 @@ def test_a_slash_that_begins_no_path_stays_as_it_was_on_linux(line: str, shown: 
 
     assert shown in rtl_shaping.visual(line, logical_input=True)
     assert rtl_shaping._forced(line, "R") == line
+
+
+@pytest.mark.parametrize("line, sign", [("زیرنویس کوتاه (.srt)", "(.srt)"), ("فایل .docx ذخیره شد", " .docx "),
+                                        ("جایگزینی (⇧⌘F)", "(⇧⌘F)")])
+def test_an_ending_and_a_mac_key_keep_their_first_sign_on_linux(line: str, sign: str) -> None:
+    pytest.importorskip("arabic_reshaper")
+    pytest.importorskip("bidi")
+    from app import rtl_shaping
+
+    shown = rtl_shaping.visual(line, logical_input=True)
+    assert sign in shown and rtl_shaping.logical(shown) == line
+
+
+def test_a_path_keeps_its_slashes_where_marks_are_used():
+    """macOS showed "Users/me/in/": the first slash went to the other end of the path."""
+    def embedded(path):
+        return "\u202a" + path + "\u202c"
+
+    line = i18n.embed_rtl("2 فایل خروجی در /Users/me/in ذخیره شد")
+    assert embedded("/Users/me/in") in line and i18n.plain(line) == "2 فایل خروجی در /Users/me/in ذخیره شد"
+    assert embedded("/Users/me/in") in i18n.one_row(line)
+    assert embedded("~/Music/") in i18n.embed_rtl("در ~/Music/، تمام")
+    assert "\u202a" not in i18n.embed_rtl("و/یا در 1/2 مانده")
+    assert "(" + embedded("⇧⌘F") + ")" in i18n.embed_rtl("جستجو و جایگزینی (⇧⌘F)")
+    assert "(" + embedded(".srt") + ")" in i18n.embed_rtl("زیرنویس کوتاه (.srt)")
+    assert "\u202a" not in i18n.embed_rtl("فایل talk.srt آماده است.")

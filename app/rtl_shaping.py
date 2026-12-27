@@ -209,11 +209,13 @@ ADDRESS = re.compile(
 #: A path in a sentence ("/home/me/", "~/Music"), its first and last slash too, like an address.
 #: Not with a right-to-left name in it, whose parts follow one another from the right.
 _RTL_SIGN = r"\u0590-\u08ff\ufb1d-\ufdff\ufe70-\ufefc"
-_PATH = re.compile(
+PATH = re.compile(
     rf"(?<![^\s\"'(\[«:])~?/[A-Za-z0-9._](?:[^\s(){_RTL_SIGN}]|\([^\s(){_RTL_SIGN}]*\))*"
     r"(?<![.,;:!?'\"<>\]«»”])"
     # What may stand between the path and the next word; the last three are the Arabic ones.
     r"(?=[.,;:!?'\")\]»”\u200e\u200f\u060c\u061b\u061f]*(?:\s|$))")
+#: Mac keys and file endings begin with a sign without a direction: "⌘F" came out as "F⌘", ".srt" as "srt.".
+SIGN_FIRST = re.compile(r"[⌃⌥⇧⌘]+[A-Za-z0-9]+|(?<![^\s(/])\.[A-Za-z][A-Za-z0-9]{1,5}\b")
 _LRM, _RLM = chr(0x200E), chr(0x200F)
 _ZWNJ = chr(0x200C)
 _ZWJ = chr(0x200D)
@@ -298,7 +300,8 @@ def _forced(shaped: str, base: str) -> str:
                 for i, ch in enumerate(shaped)
             )
         forced = ADDRESS.sub(lambda m: _LRM + m[0] + _LRM, forced)
-        forced = _PATH.sub(lambda m: _LRM + m[0] + _LRM, forced)
+        forced = PATH.sub(lambda m: _LRM + m[0] + _LRM, forced)
+        forced = SIGN_FIRST.sub(lambda m: _LRM + m[0] + _LRM, forced)
     return forced
 
 
