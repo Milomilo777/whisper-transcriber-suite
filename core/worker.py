@@ -233,7 +233,7 @@ def _output_fields(written: Any, run_id: str = "") -> dict[str, Any]:
         digest = digests.get(path)
         if isinstance(digest, bytes):
             fields["transcript_stamp"] = [path, digest.hex()]
-    if isinstance(by_format, dict) and "partial_srt" in by_format:
+    if isinstance(by_format, dict) and ("partial_srt" in by_format or "before_speakers" in by_format):
         fields["recovery_only"] = True
     elif (run_id and written and isinstance(digests, dict) and getattr(written, "failure", None) is None
           and all(isinstance(digests.get(p), bytes) for p in fields["outputs"])):

@@ -59,6 +59,7 @@ class TranscriptionTask:
         self._audio_end: float | None = None
         # The recovery copy of finished text that no checkpoint holds.
         self._finished_copy: str = ""
+        self.speaker_preview: tuple[str, os.stat_result, bytes] | None = None
         # Told the path of that copy, and "" once it is gone.
         self.kept_text_cb: Callable[[str], None] | None = None
         # The app's side: the path the worker told, named when the job fails.

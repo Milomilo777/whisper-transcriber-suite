@@ -2654,6 +2654,17 @@ def _write_task_outputs(
     formats: list[str] | None = None, *, log_cb: Callable[[str], None] | None = None, **kwargs: Any,
 ) -> list[str]:
     written = _publish_task_outputs(task, base, segments_data, audio_path, formats, log_cb=log_cb, **kwargs)
+    preview = getattr(task, "speaker_preview", None)
+    if preview and written and preview[0] not in written and isinstance(written, _WrittenOutputs):
+        from .convert import _copied_output_matches
+
+        try:
+            if (not written.failure and any(_copied_output_matches(p, os.lstat(p), written.digests[p])
+                                             for p in written if p in written.digests)
+                    and _copied_output_matches(*preview)):
+                _remove_quietly(preview[0])
+        except OSError:
+            logger.warning("Keeping the transcript saved before speaker detection")
     if change := _source_change(task):
         task._telemetry_source_change = _source_change_kind(task.file_path, task.publication_stamp)
         log(f"WARN: {change}", log_cb)
@@ -2680,6 +2691,8 @@ def _publish_task_outputs(
         kwargs["template"] = "{base}.{ext}"
     try:
         from .worker_exit import EXIT_FILE_ENV
+        if getattr(task, "speaker_preview", None):
+            kwargs["preview"] = task.speaker_preview
         options = kwargs
         if os.environ.get(EXIT_FILE_ENV):
             options = dict(kwargs, publication_run=getattr(task, "run_id", ""))
@@ -2748,6 +2761,7 @@ def _write_outputs(
     template: str | None = None,
     publication_stamp: tuple[int, ...] | None = None,
     publication_run: str = "",
+    preview: tuple[str, os.stat_result, bytes] | None = None,
 ) -> list[str]:
     """Keep the completed transcript if normal output publication fails.
 
@@ -2762,6 +2776,7 @@ def _write_outputs(
             speaker_count=speaker_count, chapters=chapters, audio_end=audio_end,
             audio_track=audio_track, audio_repaired=audio_repaired,
             preserve_existing=preserve_existing, template=template, publication_stamp=publication_stamp,
+            **({"preview": preview} if preview else {}),
         )
         if isinstance(written, _WrittenOutputs) and written.failure is None:
             from . import output_receipt
@@ -2872,6 +2887,8 @@ def _keep_interrupted_text(
     """Leave a readable prefix when a whole-file checkpoint cannot help."""
     if not segments:
         return
+    if getattr(task, "speaker_preview", None):
+        return
     if not clipped and not task.checkpoint_failures and not getattr(task, "is_server", False):
         _drop_finished_text(task)
         return
@@ -2901,6 +2918,7 @@ def _write_outputs_impl(
     template: str | None = None,
     preserve_existing: bool = False,
     publication_stamp: tuple[int, ...] | None = None,
+    preview: tuple[str, os.stat_result, bytes] | None = None,
 ) -> _WrittenOutputs:
     """Write each requested format atomically.
 
@@ -3059,6 +3077,12 @@ def _write_outputs_impl(
     claimed: dict[str, OutputClaim] = {}
     claim_permission_failures = 0
 
+    def our_preview(path: str) -> bool:
+        from .convert import _copied_output_matches
+
+        return bool(preview and path == preview[0] and "json" in requested_known
+                    and path == json_path and _copied_output_matches(*preview))
+
     def _claim(path: str) -> bool:
         """Claim exclusively; retry collisions and one transient access denial."""
         nonlocal claim_permission_failures
@@ -3097,7 +3121,7 @@ def _write_outputs_impl(
             raise RuntimeError("Could not create an output file.") from exc
         claimed[path] = claim = OutputClaim(marker, fd)
         claim.record_owner()
-        return not os.path.lexists(path)
+        return not os.path.lexists(path) or our_preview(path)
 
     def _release(path: str) -> None:
         if claim := claimed.pop(path, None):
@@ -3269,7 +3293,11 @@ def _write_outputs_impl(
                         _remove_staging(part_path)
                 else:
                     digests[path] = hashlib.sha256(payload).digest()
-                    if not _install_new_output(part_path, path, ownership=owned):
+                    if fmt_name == "json" and our_preview(path):
+                        staged = os.stat(part_path, follow_symlinks=False)
+                        os.replace(part_path, path)
+                        owned[path] = _settled(path, staged)
+                    elif not _install_new_output(part_path, path, ownership=owned):
                         _remove_staging(part_path)
             except _PublicationChanged:
                 # A staging name on the replacement volume is not ours.
@@ -3793,6 +3821,33 @@ def _apply_corrections(
         return segments
 
 
+def _save_before_speakers(task: TranscriptionTask, segments: list[dict[str, Any]],
+                          language: str, log_cb: Callable[[str], None] | None) -> None:
+    """Publish a viewer-ready transcript without promising a completed export."""
+    if not segments or getattr(task, "is_server", False):
+        return
+    import hashlib
+    from .convert import _publish_new_output
+
+    try:
+        _guard_publication(task, segments, language)
+        rows = _apply_corrections(segments, log_cb)
+        payload = get_writer("json")(rows, task.file_path).encode("utf-8")
+        owned: dict[str, os.stat_result] = {}
+        base = _task_output_base(task)
+        formats = task.output_formats or config.get("output_formats") or ["json"]
+        suffix = ".json" if "json" in formats and not os.path.lexists(base + ".chapters.json") else ".before-speakers.json"
+        path = _publish_new_output(base + suffix, payload, ownership=owned)
+        written = _WrittenOutputs()
+        written.append(path)
+        written.by_format["before_speakers"] = path
+        written.digests[path] = digest = hashlib.sha256(payload).digest()
+        task.speaker_preview = (path, owned[path], digest)
+        task.output_paths = written
+    except Exception:
+        logger.warning("Could not save the transcript before speaker detection", exc_info=True)
+
+
 def _run_post_pipeline(
     task: TranscriptionTask,
     segments_data: list[dict[str, Any]],
@@ -3819,6 +3874,7 @@ def _run_post_pipeline(
             from . import diarization as _diar
 
             if _diar.is_available():
+                _save_before_speakers(task, segments_data, detected_lang, log_cb)
                 _clue_phase(task, "worker.postprocess", stage="diarize")
                 log("Diarising speakers...", log_cb)
                 num_speakers = int(config.get("diarization_num_speakers", -1))

@@ -228,3 +228,42 @@ def test_the_worker_sends_the_place_of_the_kept_text(monkeypatch, capsys):
 
     sent = [e for e in run_worker(monkeypatch, capsys, transcribe) if e["event"] == "text_kept"]
     assert [(e["path"], e["file_path"]) for e in sent] == [("copy.json", "/tmp/x.wav")]
+
+
+
+@pytest.mark.parametrize("stop,edit", [(True, False), (False, False), (False, True)])
+def test_text_available_during_speakers(endpoint_case, monkeypatch, stop, edit):
+    from core import diarization
+
+    task = output_task(endpoint_case)
+    seen = []
+    monkeypatch.setitem(tr.config, "diarization_enabled", True)
+    monkeypatch.setattr(tr, "_run_post_pipeline", _real_post)
+    monkeypatch.setattr(diarization, "is_available", lambda: True)
+    monkeypatch.setattr(tr, "_release_asr_for_diarization", lambda: None)
+
+    def speakers(*args, **kwargs):
+        seen.extend(Path(p) for p in task.output_paths or [])
+        if edit:
+            seen[0].write_text("ویرایش‌شده", encoding="utf-8")
+        task.cancelled = stop
+        return [diarization.DiarSegment(0., 1., "SPEAKER_00")]
+
+    monkeypatch.setattr(diarization, "diarize", speakers)
+    _run("whisper", task, monkeypatch)
+    early, = seen
+    if stop:
+        assert "last words" in early.read_text(encoding="utf-8")
+        assert str(early) in task.output_paths
+        assert cp.checkpoint_path(task.file_path).exists()
+    else:
+        if edit:
+            assert early.read_text(encoding="utf-8") == "ویرایش‌شده"
+            assert str(early) not in task.output_paths
+        final = next(Path(p) for p in task.output_paths if p.endswith(".json"))
+        assert "SPEAKER_00" in final.read_text(encoding="utf-8")
+        assert task.has_speaker_labels
+        assert "last words" in final.with_suffix(".srt").read_text(encoding="utf-8")
+
+
+_real_post = tr._run_post_pipeline

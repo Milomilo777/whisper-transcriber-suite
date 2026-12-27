@@ -262,3 +262,11 @@ def test_failed_job_resume_reaches_bulk_menu_and_action_bar(monkeypatch) -> None
     fake._update_queue_action_bar = lambda: None
     App._action_bar_resume(fake)
     assert resumed == [failed]
+
+def test_cancelled_speaker_pass_still_opens_text(tmp_path):
+    task = _task("cancelled", tmp_path, tmp_path / "out", json=True)
+    fake = _fake_app([task])
+    fake._update_queue_action_bar()
+    assert fake.queue_result_buttons["view"].shown
+    fake._action_bar_view_transcript()
+    assert fake.calls[0][-2:] == (False, task.output_paths)

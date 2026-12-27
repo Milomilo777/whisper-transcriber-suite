@@ -38,6 +38,8 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 
 ### Fixed
 
+- Open the complete transcript after cancelling speaker detection. Speaker labels replace the saved text only if it is still unchanged.
+
 - A failed model load clears its loading message without replacing another job’s status.
 
 - Exit responds sooner when another app window is writing download History.
