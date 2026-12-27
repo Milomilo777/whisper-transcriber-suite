@@ -84,6 +84,19 @@ def discard(receipt: Path | None) -> None:
             logging.getLogger(__name__).debug("Could not remove the export receipt", exc_info=True)
 
 
+def _recovery_root() -> Path:
+    from ._checkpoint import user_data_dir
+
+    return user_data_dir() / "transcript-recovery"
+
+
+def _relative(path: Path, folder: Path) -> str:
+    name = path.relative_to(folder)
+    if name.anchor or ".." in name.parts:
+        raise ValueError("Invalid output name")
+    return str(name)
+
+
 def retain(task) -> Path | None:
     """Keep only relative names and worker digests on the still-writable volume."""
     proof = getattr(task, "_export_proof", None)
@@ -95,9 +108,19 @@ def retain(task) -> Path | None:
     receipt = None
     try:
         folder = Path(task.file_path).parent
-        data = json.dumps({str(Path(p).relative_to(folder)): d for p, d in outputs.items()}).encode()
-        stamp = hashlib.blake2s(data, key=run.encode()).digest()
         target = _pending(task.file_path, run)
+        root = _recovery_root()
+        if any(Path(p).is_relative_to(root) for p in outputs):
+            # A retry can include both successful originals and relocated files.
+            entries = []
+            for path, digest in outputs.items():
+                relocated = Path(path).is_relative_to(root)
+                entries.append((relocated, _relative(Path(path), root if relocated else folder), digest))
+            data = json.dumps(entries).encode()
+            target = root / target.name
+        else:
+            data = json.dumps({_relative(Path(p), folder): d for p, d in outputs.items()}).encode()
+        stamp = hashlib.blake2s(data, key=run.encode()).digest()
         with target.open("xb") as stream:
             receipt = target
             stream.write(stamp + data)
@@ -114,16 +137,30 @@ def receipt_of(row: dict) -> Path | None:
         return None
     dispatch = options.get("checkpoint_dispatch")
     run = dispatch.get("owner") if isinstance(dispatch, dict) else None
-    return _pending(row["file_path"], run) if isinstance(run, str) and run else None
+    if not isinstance(run, str) or not run:
+        return None
+    target = _pending(row["file_path"], run)
+    try:
+        if target.is_file():
+            return target
+    except OSError:
+        pass
+    try:
+        fallback = _recovery_root() / target.name
+        if fallback.is_file():
+            return fallback
+    except OSError:
+        pass
+    return target
 
 
 def retained(row: dict) -> list[str]:
-    if receipt_of(row) is None:
+    receipt = receipt_of(row)
+    if receipt is None:
         return []
     run = row["run_options"]["checkpoint_dispatch"]["owner"]
     source = row["file_path"]
     try:
-        receipt = _pending(source, run)
         if not receipt.is_file() or receipt.is_symlink():
             return []
         with receipt.open("rb") as stream:
@@ -131,6 +168,14 @@ def retained(row: dict) -> list[str]:
         if hashlib.blake2s(data, key=run.encode()).digest() != stamp:
             return []
         outputs = json.loads(data)
+        if isinstance(outputs, list):
+            paths = {}
+            for relocated, name, digest in outputs:
+                root = _recovery_root() if relocated else Path(source).parent
+                if Path(name).anchor or ".." in Path(name).parts:
+                    return []
+                paths[str(root / name)] = digest
+            return _verified_paths(paths)
         if any(Path(k).anchor or ".." in Path(k).parts for k in outputs):
             return []
         return _verified_paths({str(Path(source).parent / k): v for k, v in outputs.items()})
