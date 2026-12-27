@@ -5584,6 +5584,7 @@ def _transcribe_via_alt_backend(
     language_cb: Callable[[str, float], None] | None,
     backend: Any = None,
     prior: list[dict[str, Any]] | None = None,
+    prepared_audio: str | None = None,
 ) -> None:
     """Drive a non-default backend through the same writers + diarisation.
 
@@ -5599,19 +5600,18 @@ def _transcribe_via_alt_backend(
         backend = _get_alt_backend(backend_name, log_cb)
     _remember_task_device(task, backend)
 
-    # Demucs vocal separation — mirror the default faster-whisper path
-    # (transcribe() lines 1761-1771). Without this, an alt-backend run
-    # with demucs_enabled=true silently transcribes the raw mix while
-    # the config fingerprint records demucs as enabled, producing the
-    # same conditioning-mismatch class as F4's resume bug.
     _clue_phase(task, "worker.prepare")
     source_before_processing = _source_before_processing(task)
-    audio_path = _audio_input(task)
-    task.vocal_render = ""
-    if config.get("demucs_enabled", False):
-        audio_path = _vocal_input(task, log_cb)
-        if _stopped_early(task, log_cb, audio_path):
-            return
+    if prepared_audio is not None:
+        # Resume has already verified the stem or the original raw fallback.
+        audio_path = prepared_audio
+    else:
+        audio_path = _audio_input(task)
+        task.vocal_render = ""
+        if config.get("demucs_enabled", False):
+            audio_path = _vocal_input(task, log_cb)
+            if _stopped_early(task, log_cb, audio_path):
+                return
     _note_input_origin(task, _audio_input(task), audio_path, "vocals")
 
     duration = _prepare_transcription_audio(audio_path, log_cb)
@@ -6620,7 +6620,8 @@ def resume_transcription(
         prior_segments = list(data.get("segments") or [])
         if backend == "tinyasr":
             log(f"Resume: continuing from {last_end_time:.2f}s", log_cb)
-            _transcribe_via_alt_backend(backend, task, progress_cb, log_cb, language_cb, prior=prior_segments)
+            _transcribe_via_alt_backend(backend, task, progress_cb, log_cb, language_cb,
+                                        prior=prior_segments, prepared_audio=full_audio)
             return True
         # A mixed-language run continues as one, also when the task was rebuilt
         # from history after a crash (the history row has no field for it).

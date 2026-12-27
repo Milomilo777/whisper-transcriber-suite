@@ -38,3 +38,31 @@ def test_restart_routes_only_the_owned_tinyasr_prefix(endpoint_case, monkeypatch
     decode.assert_called_once()
     assert decode.call_args.args[0] == resumed.file_path
     assert decode.call_args.kwargs["prior"] == prior
+
+
+@pytest.mark.parametrize("raw", [True, False])
+def test_tinyasr_reuses_verified_sound(endpoint_case, monkeypatch, raw):
+    from core import separator
+
+    tr.config.update(transcribe_backend="tinyasr", demucs_enabled=True)
+    original = output_task(endpoint_case)
+    original.language = "fa"
+    stem = endpoint_case.audio.with_name("stem.wav")
+    stem.write_bytes(endpoint_case.audio.read_bytes())
+    sound = original.file_path if raw else str(stem)
+    separate = Mock(side_effect=[sound, str(stem)])
+    monkeypatch.setattr(separator, "separate_vocals", separate)
+    assert tr._vocal_input(original, None) == sound
+    prior = [{"start": 0., "end": 1., "text": "می‌شود"}]
+    tr._write_periodic_checkpoint(original, prior, 1., "fa", 0., None, periodic=True)
+    resumed = output_task(endpoint_case)
+    resumed.resume, resumed.language = True, "fa"
+    resumed.resume_from_checkpoint = original.published_checkpoint_id
+    decode = Mock(side_effect=InterruptedError)
+    monkeypatch.setattr(tr, "_get_alt_backend", lambda *_: SimpleNamespace(device="cpu", transcribe_to_segments=decode))
+    with pytest.raises(InterruptedError):
+        tr.resume_transcription(resumed)
+    assert decode.call_args.args[0] == sound
+    assert decode.call_args.kwargs["prior"] == prior
+    assert resumed.vocal_render == original.vocal_render
+    assert separate.call_count == (1 if raw else 2)
