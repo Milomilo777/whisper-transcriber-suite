@@ -6,6 +6,8 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 
 ### Added
 
+- Export timed words and confidence scores as a searchable TSV file.
+
 - Move the first or last timed word to the adjacent line in one undoable edit.
 
 - Open **How to edit** in the transcript viewer for quick steps and keyboard shortcuts.

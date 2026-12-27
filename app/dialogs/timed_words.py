@@ -1,10 +1,17 @@
 """Timed word commands for the transcript viewer."""
 from __future__ import annotations
 
+import os
+from tkinter import filedialog
 from functools import partial
 from typing import Any
 
+from app.dialogs import viewer_exports
 from app.i18n import _
+from app.widgets.error_dialog import show_error
+from app.widgets.notice import notify
+from core.paths import save_suggestion
+from core.writers.base import time_ticks
 from core import segment_ops as ops, subtitle_qc as qc
 from core.corrections import _word_spans
 
@@ -73,3 +80,57 @@ def add_moves(viewer: Any, menu: Any, index: int) -> None:
         except (ValueError, OverflowError):
             continue
         menu.add_command(label=label, command=partial(apply, start, result, label))
+
+
+def render(rows: list[dict]) -> bytes:
+    validate(rows)
+    lines = ["cue\tword_index\tstart_ms\tend_ms\tword\tprobability"]
+    for i, row in enumerate(rows, 1):
+        for j, word in enumerate(row["words"], 1):
+            a, b = (time_ticks(word[k], 1000) for k in ("start", "end"))
+            if b <= a:
+                raise ValueError
+            value = word.get("probability")
+            score = str(value) if type(value) in (int, float) and 0 <= value <= 1 else ""
+            cell = word["word"].replace("\\", "\\\\").replace("\t", "\\t").replace("\r", "\\r").replace("\n", "\\n")
+            lines.append(f"{i}\t{j}\t{a}\t{b}\t'{cell}\t{score}")
+    return ("\n".join(lines) + "\n").encode()
+
+
+def export(viewer: Any) -> None:
+    if viewer._closing:
+        return
+    ext = ".tsv"
+    stem = os.path.splitext(viewer.json_path)[0]
+    rows = viewer.segments
+    path = filedialog.asksaveasfilename(
+        parent=viewer, title=_("Export"), initialdir=os.path.dirname(stem),
+        initialfile=save_suggestion(os.path.basename(stem), ".words" + ext),
+        defaultextension=ext, confirmoverwrite=False,
+    )
+    if not path or viewer._closing or viewer.segments is not rows:
+        return
+    if not path.lower().endswith(ext):
+        path += ext
+    error: Exception | None = None
+
+    def work() -> None:
+        nonlocal error
+        try:
+            with viewer_exports.responsive_threads():
+                viewer_exports.write_atomically(path, render(rows), create_only=True)
+        except Exception as exc:
+            error = exc
+
+    def done() -> None:
+        parent = viewer.master if viewer._closing else viewer
+        if isinstance(error, FileExistsError):
+            show_error(parent, _("Save failed"), _("That file already exists. Choose another name."))
+        elif isinstance(error, (ValueError, OverflowError)):
+            notify(parent, _("Complete word times are needed."), "warning")
+        elif error:
+            show_error(parent, _("Save failed"), os.path.basename(path), detail=str(error))
+        else:
+            notify(parent, _("Saved {name}", name=os.path.basename(path)), "info")
+
+    viewer._run_file_job(work, "word-export", done, path)
