@@ -85,6 +85,11 @@ def write(segments: list[dict], audio_path: str = "", *, preserve_metadata: bool
         recognized = seg.get("recognized_text")
         if isinstance(recognized, str) and recognized:
             item["recognized_text"] = recognized
+            if out and isinstance(edge := seg.get("split_boundary"), dict):
+                from ..segment_ops import _has_matching_boundary
+
+                if _has_matching_boundary(edge, out[-1]["text"], item["text"]):
+                    item["split_boundary"] = {"edge": edge["edge"], "separator": edge["separator"]}
         if seg.get("marked") is True:
             item["marked"] = True
         if preserve_metadata:

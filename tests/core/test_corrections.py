@@ -288,3 +288,14 @@ def test_amount_corrections(amount):
     a, b = amount[:2], amount[-3:]
     assert fix(f"{a} = A\n{b} = B", f"{amount} {a} {b}") == f"{amount} A B"
     assert fix(f"{amount} = X", amount) == "X"
+
+
+@pytest.mark.parametrize("word,sep", [("Jon", " "), ("می‌روم", " "), ("张维", "")])
+def test_joined_originals(word, sep):
+    rows = [dict(text="John", recognized_text=word, start=i, end=i + 1) for i in (0, 1)]
+    joined = segment_ops.join_viewer_cues(*rows)
+    saved = convert._parse_json(get_writer("json")([joined], ""), "x.json")
+    assert saved[0]["recognized_text"] == word + sep + word
+    halves = segment_ops.split_viewer_cue(dict(rows[0], text="안녕 세상"), 2)
+    restored = segment_ops.join_viewer_cues(*convert._parse_json(get_writer("json")(halves, ""), "x.json"))
+    assert (restored["text"], restored["recognized_text"]) == ("안녕 세상", word)
