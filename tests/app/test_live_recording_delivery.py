@@ -286,3 +286,18 @@ def test_identical_stamp_damaged_sound_keeps_cache(session, tmp_path):
     for thread in app._live_deliveries:
         thread.join(HANG_TIMEOUT)
     assert Path(session.recording_path).read_bytes()[44:] == PCM
+
+
+@pytest.mark.parametrize("detail", ["ورودی‌صدا", "device removed", None])
+def test_stop_reports_late_microphone_error(session, tmp_path, monkeypatch, detail):
+    app = _app(tmp_path)
+    app.live_session = session
+    app.live_stop_btn = SimpleNamespace(configure=lambda **kw: None)
+    statuses, errors = [], []
+    app.live_status_var = SimpleNamespace(set=statuses.append)
+    session._recorder.last_error = detail
+    monkeypatch.setattr(live_tab, "_set_running", lambda *args: None)
+    monkeypatch.setattr(live_tab, "show_error", lambda *a, **kw: errors.append(kw["detail"]))
+    live_tab._stopped(app)
+    assert errors == ([detail] if detail else [])
+    assert (statuses[-1] == "Stopped.") == (not detail)

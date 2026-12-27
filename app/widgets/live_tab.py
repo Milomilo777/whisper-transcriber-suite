@@ -2386,6 +2386,11 @@ def _stopped(app: Any, kept: str = "") -> None:
         logger.debug("Could not update live controls", exc_info=True)
     _set_running(app, False)
     reason = getattr(app, "_live_stop_reason", "")
+    detail = getattr(session, "last_error", None)
+    if (not reason and getattr(session, "mode", "") == "mic" and detail
+            and not getattr(app, "_closing", False)):
+        reason = _("Some audio may be missing from this recording.")
+        show_error(app, _("Live transcription stopped"), reason, detail=detail)
     app.live_status_var.set(_("Stopped: {reason}", reason=reason) if reason else _("Stopped."))
     app.log("Live transcription stopped.")
     if kept:
