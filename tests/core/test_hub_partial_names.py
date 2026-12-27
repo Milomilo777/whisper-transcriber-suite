@@ -22,7 +22,7 @@ def _download(folder, monkeypatch, revision):
 
     def transfer(url, stream, **kwargs):
         opened.append(Path(stream.name))
-        stream.write(b"weights")
+        stream.write(b"weights\0")
 
     monkeypatch.setattr(file_download, "_get_metadata_or_catch_error", metadata)
     monkeypatch.setattr(file_download, "http_get", transfer)
@@ -57,7 +57,7 @@ def test_hashed_remnant_needs_a_unique_newer_sibling(tmp_path, monkeypatch, case
     folder = tmp_path / "sub" if case == "nested" else tmp_path
     folder.mkdir(exist_ok=True)
     finished = folder / "model.bin"
-    finished.write_bytes(b"weights")
+    finished.write_bytes(b"weights\0")
     if case in ("same age", "newer"):
         stamp = partial.stat().st_mtime_ns - (0 if case == "same age" else 10**9)
         os.utime(finished, ns=(stamp, stamp))
@@ -77,7 +77,7 @@ def test_finished_custom_download_recognises_real_hub_leftover(tmp_path, monkeyp
     cfg = {"model": {"name": "custom", "hf_repo": "example/custom"}, "model_path": str(tmp_path)}
     assert Path(model_manager.ensure_model(cfg)) == tmp_path
     assert partial.is_file()
-    assert (tmp_path / "model.bin").read_bytes() == b"weights"
+    assert (tmp_path / "model.bin").read_bytes() == b"weights\0"
 
 
 def test_long_transfer_name_can_outgrow_the_final_path(tmp_path, monkeypatch):
