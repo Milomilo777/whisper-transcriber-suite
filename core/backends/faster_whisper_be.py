@@ -15,6 +15,7 @@ import logging
 import math
 import os
 import re
+import string
 import threading
 import time
 from collections import deque
@@ -242,6 +243,63 @@ def _join_english_words(words):
     return joined
 
 
+# Adapted from faster-whisper (https://github.com/SYSTRAN/faster-whisper/blob/v1.2.1/faster_whisper/tokenizer.py) — preserve space and punctuation rules.
+def _alignment_tokenizer(tokenizer: Any) -> Any:
+    """Change only alignment boundaries. Leave translation joining to the word-time pass."""
+    if (not callable(getattr(tokenizer, "split_to_word_tokens", None))
+            or not callable(getattr(tokenizer, "decode_with_timestamps", None)) or not hasattr(tokenizer, "eot")):
+        return tokenizer
+    decode: Callable[[list[int]], str] = tokenizer.decode_with_timestamps
+    language = getattr(tokenizer, "language_code", None)
+    indic = (language in {"hi", "mr", "ne", "bn", "as", "sa"}
+             and getattr(tokenizer, "task", None) != getattr(tokenizer, "translate", -1))
+    spaced = language not in {"zh", "ja", "th", "lo", "my", "yue"}
+
+    def boundaries(tokens):
+        native = tokenizer.split_to_word_tokens(tokens)
+        full = decode(tokens)
+        danda = indic and ("।" in full or "॥" in full)
+        if not danda and "\ufffd" not in full:
+            return native
+
+        words: list[str] = []
+        groups: list[list[int]] = []
+        start = 0
+        for end, token in enumerate(tokens, 1):
+            part = tokens[start:end]
+            text = decode(part)
+            # A replacement can be a real character, corrupt bytes or a
+            # partial sequence. A continuation changes the joint decode.
+            if ("\ufffd" in text and len(part) <= 4 and end < len(tokens) and tokens[end] < tokenizer.eot
+                    and decode(tokens[start:end + 1]) != text + decode([tokens[end]])):
+                continue
+            if (not spaced or not words or token >= tokenizer.eot or text.startswith(" ")
+                    or text.strip() in string.punctuation
+                    or (danda and words[-1].endswith(("।", "॥")) and text[:1].isalnum())):
+                words.append(text)
+                groups.append(part)
+            else:
+                words[-1] += text
+                groups[-1].extend(part)
+            start = end
+        if "".join(words) == full and [i for group in groups for i in group] == tokens:
+            return words, groups
+        if "".join(native[0]) == full and [i for group in native[1] for i in group] == tokens:
+            return native
+        # A chain of packed tokens can exceed four tokens of lookahead
+        # and make upstream drop the suffix. Keep the run intact before EOT.
+        if tokens and tokens[-1] == tokenizer.eot and all(i < tokenizer.eot for i in tokens[:-1]):
+            parts = [tokens[:-1], tokens[-1:]]
+            whole = [decode(part) for part in parts]
+            if "".join(whole) == full:
+                return whole, parts
+        raise IndexError("Incomplete alignment tokens")
+
+    view = copy.copy(tokenizer)
+    view.split_to_word_tokens = boundaries
+    return view
+
+
 class WhisperModel(_WhisperModel):
     """Keep decoded text when optional alignment cannot provide usable bounds.
 
@@ -285,7 +343,7 @@ class WhisperModel(_WhisperModel):
         failed = False
         try:
             result = super().add_word_timestamps(
-                segments, tokenizer, encoder_output, num_frames,
+                segments, _alignment_tokenizer(tokenizer), encoder_output, num_frames,
                 prepend_punctuations, append_punctuations, last_speech_timestamp,
             )
         except IndexError:
