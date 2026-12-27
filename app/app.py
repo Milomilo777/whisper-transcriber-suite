@@ -3769,6 +3769,8 @@ class App(tk.Tk):
         ordered = [f for f in self._COMMON_CONVERT_FORMATS if f in all_targets]
         ordered += sorted(f for f in all_targets if f not in ordered)
         labels = {f: f"{f} (.{_convert.output_extension_for(f)})" for f in ordered}
+        if "audacity" in labels:
+            labels["audacity"] = _("Audacity labels (.aud)")
         label_to_fmt = {v: k for k, v in labels.items()}
         choices = [labels[f] for f in ordered]
 
@@ -3792,8 +3794,13 @@ class App(tk.Tk):
         fmt_var = tk.StringVar(value=labels[default])
         ttk.Combobox(
             body, textvariable=fmt_var, state="readonly",
-            values=choices, width=22,
+            values=choices, width=max(26, max(map(len, choices))),
         ).pack(anchor="w", pady=(4, 12))
+        hint = ttk.Label(body)
+        hint.pack(anchor="w")
+        fmt_var.trace_add("write", lambda *_args: hint.configure(
+            text=_("Import this text file as labels in Audacity.")
+            if label_to_fmt.get(fmt_var.get()) == "audacity" else ""))
 
         def _ok() -> None:
             result["fmt"] = label_to_fmt.get(fmt_var.get(), fmt_var.get())

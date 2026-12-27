@@ -118,7 +118,7 @@ _SMTV_DOCX = "smtv_docx"
 
 def convert_targets() -> tuple[str, ...]:
     """Targets available to the conversion dialog in this edition."""
-    return tuple(distribution.filter_output_formats([*OUTPUT_FORMATS, _SMTV_DOCX]))
+    return tuple(distribution.filter_output_formats([*OUTPUT_FORMATS, _SMTV_DOCX, "audacity"]))
 
 
 CONVERT_TARGETS: tuple[str, ...] = convert_targets()
@@ -127,7 +127,7 @@ CONVERT_TARGETS: tuple[str, ...] = convert_targets()
 # the transcriber's own table (core.writers.FORMAT_EXTENSIONS), so a converted
 # file gets the same extension a transcription writes (elan -> .eaf,
 # inqscribe -> .inqscr, express_scribe -> .txt, smtv_docx -> .docx).
-_EXT_OVERRIDES: dict[str, str] = dict(_writers.FORMAT_EXTENSIONS)
+_EXT_OVERRIDES: dict[str, str] = dict(_writers.FORMAT_EXTENSIONS, audacity="aud")
 
 
 def output_extension_for(fmt: str) -> str:
@@ -1461,7 +1461,23 @@ def convert_file(
     if parent:
         os.makedirs(parent, exist_ok=True)
 
-    if fmt == _SMTV_DOCX:
+    if fmt == "audacity":
+        def field(value: object) -> str:
+            return " ".join(str(value or "").replace("\t", " ").splitlines()).strip()
+
+        labels = []
+        for row in segments:
+            try:
+                start, end = (float(row[key]) for key in ("start", "end"))
+                if not 0 <= start < end < float("inf") or round(start, 3) >= round(end, 3):
+                    raise ValueError
+            except (KeyError, TypeError, ValueError, OverflowError) as exc:
+                raise ConvertError("Invalid label timing.") from exc
+            speaker = field(row.get("speaker"))
+            prefix = f"[[{speaker}]] " if speaker else ""
+            labels.append(f"{start:.3f}\t{end:.3f}\t{prefix}{field(row.get('text'))}\n")
+        payload = "".join(labels).encode("utf-8")
+    elif fmt == _SMTV_DOCX:
         # No language metadata survives a generic transcript file, so this
         # is filled the same way the writer treats "no language detected"
         # (neutral cue labels; see core.writers.smtv_docx_writer). work_title
