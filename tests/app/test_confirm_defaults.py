@@ -63,6 +63,7 @@ HARMLESS = {
     ("app/dialogs/transcript_viewer.py", "'Unsaved edits'"),              # Yes = save
     ("app/dialogs/transcript_viewer.py", "'Remove fillers'"),             # an edit, not saved yet
     ("app/app.py", "'Save video with switchable subtitles…'"),    # writes a new copy
+    ("app/dialogs/transcript_viewer.py", "'Correct timing drift?'"),  # timing edit with undo
     ("app/dialogs/transcript_viewer.py", "title"),                 # timing edits, each with undo
     ("app/dialogs/transcript_viewer.py", "'Apply line break'"),           # edit the draft with undo available
     ("app/widgets/hardware_wizard.py", "'Install GPU support'"),

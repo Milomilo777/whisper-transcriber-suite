@@ -1302,6 +1302,7 @@ class TranscriptViewer(tk.Toplevel):
     _timeline: list[tuple[float, int, float]]
     _reselected: str | None = None  # row selected again by _show_edit_revision
     _file_jobs: int = 0  # exports running in a thread (_run_file_job)
+    _speech_cancel: threading.Event | None = None
     _timing_cancel: threading.Event | None = None
     _clip_cancel: threading.Event | None = None  # set while a clip is being saved
     _playback_audio_track: int | None = None
@@ -2491,6 +2492,9 @@ class TranscriptViewer(tk.Toplevel):
         repair_index = bulk.index("end") or 0
         bulk.configure(postcommand=lambda: bulk.entryconfigure(
             repair_index, state="normal" if self._word_preview() else "disabled"))
+        from app.dialogs import viewer_sync
+        bulk.add_command(label=_("Sync to recorded speech…"), command=lambda: viewer_sync.run(self, _UNDO_BUDGET))
+        self._speech_index = bulk.index("end")
         more.configure(menu=bulk)
         more.pack(side="left", padx=(6, 0))
         self._qc_tree.bind("<<TreeviewSelect>>", self._on_qc_select)
@@ -2580,21 +2584,31 @@ class TranscriptViewer(tk.Toplevel):
         if menu:
             menu.entryconfigure(self._timing_index, label=_("Cancel"))
         delay: float | None = None
+        drift: subtitle_sync.Fit | None = None
+        updated: list[dict] | None = None
         invalid = oversized = False
 
         def work() -> None:
-            nonlocal delay, invalid, oversized
+            nonlocal delay, invalid, oversized, drift, updated
             try:
                 clocks = subtitle_sync.snapshot(original)
             except ValueError:
                 return
             try:
-                offset = subtitle_sync.match_file(clocks, path)
-                if offset:
+                result = subtitle_sync.fit(clocks, subtitle_sync._read_file(path), cancelled=cancel.is_set)
+                if result is None:
+                    return
+                if result.delay or result.ratio != 1:
                     # shift copies every row and word list but shares immutable text.
                     copies = [{"text": row.get("text")} for row in original]
                     oversized = segment_ops.History._undo_bytes(original, copies) > _UNDO_BUDGET
-                delay = offset
+                if not oversized and result.ratio != 1:
+                    try:
+                        updated = result.apply(original)
+                    except ValueError:
+                        return
+                    drift = result
+                delay = result.delay
             except ValueError:
                 invalid = True
 
@@ -2612,6 +2626,11 @@ class TranscriptViewer(tk.Toplevel):
                 notify(self, _("Choose a smaller, valid SRT or VTT file."), "warning")
             elif delay is None:
                 notify(self, _("No reliable timing match. Nothing changed."), "warning")
+            elif drift is not None and updated is not None:
+                from app.dialogs.viewer_sync import description
+                if (messagebox.askyesno(_("Correct timing drift?"), description(drift, original), parent=self)
+                        and not self._closing and self.segments is original and not cancel.is_set()):
+                    self._apply_edit(updated, title)
             elif not delay:
                 notify(self, _("Timing already matches."), "info")
             elif messagebox.askyesno(
@@ -5901,6 +5920,8 @@ class TranscriptViewer(tk.Toplevel):
         # Set the closing flag FIRST so any after()-loop tick in
         # flight (notably _update_position → _update_karaoke) sees
         # it and short-circuits before touching widgets.
+        if self._speech_cancel is not None:
+            self._speech_cancel.set()
         self._closing = True
         dismiss_pickers(self)
         if self._vlc_bind_id is not None:
