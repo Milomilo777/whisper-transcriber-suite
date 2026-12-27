@@ -404,7 +404,7 @@ set, except `GET /` (the page itself).
 | GET  | `/api/formats` | `{formats}` |
 | GET  | `/api/options` | `{formats, languages, diarization_available, mixed_language_available, language_models, backend_switchable}` |
 | GET  | `/api/jobs` | `{jobs: [{job_id, status, progress, paused, source, formats, created_at}]}` |
-| POST | `/api/jobs` | create a job: multipart upload OR JSON (below); replies `202 {job_id}` |
+| POST | `/api/jobs` | create a job: multipart upload OR JSON (below); replies `202 {job_id}` with optional `warnings` |
 | GET  | `/api/jobs/<id>` | `{job_id, status, progress, error, paused, outputs: [{fmt, name}]}` (+ `warning`, `warnings`, `language_model` when set) |
 | GET  | `/api/jobs/<id>/outputs` | `{job_id, outputs: [{fmt, name}]}` |
 | GET  | `/api/jobs/<id>/result?fmt=srt` | download one written output |
@@ -472,6 +472,11 @@ Fields (multipart fields or JSON keys):
   `diarization_enabled`, `diarization_num_speakers` (below 1 = automatic),
   `demucs_enabled`, `hallucination_detect_enabled`, `auto_chapters_enabled`,
   plus `clip_start` / `clip_end` in seconds.
+  If a nonempty end is invalid, nonpositive or no later than the start,
+  the server still returns HTTP 202 and transcribes through the end of the
+  recording. The reply and job status explain this in `warnings`.
+  A JSON integer too large to convert to seconds or a numeric option returns
+  HTTP 400 with the field name.
 
 **Backend is fixed to the host's setting.** A web submitter can pick formats
 and per-job options but **cannot switch the transcription backend** (for
