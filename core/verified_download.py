@@ -894,7 +894,14 @@ class _HttpsOnlyRedirects(urllib.request.HTTPRedirectHandler):
         return redirected
 
 
-_opener = urllib.request.build_opener(_HttpsOnlyRedirects, _DownloadHTTPHandler, _DownloadHTTPSHandler)
+class _DownloadOpener:
+    def open(self, req: urllib.request.Request, timeout: float) -> Any:
+        # ProxyHandler snapshots system and environment settings at construction.
+        opener = urllib.request.build_opener(_HttpsOnlyRedirects, _DownloadHTTPHandler, _DownloadHTTPSHandler)
+        return opener.open(req, timeout=timeout)
+
+
+_opener = _DownloadOpener()
 
 
 def urlopen_https_only(req, timeout: float):  # noqa: ANN001
