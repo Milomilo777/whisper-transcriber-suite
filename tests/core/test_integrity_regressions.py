@@ -126,3 +126,14 @@ def test_zero_weights(tmp_path):
     assert weights_match(tmp_path)
     path.write_bytes(bytes(2048))
     assert not weights_match(tmp_path)
+
+def test_legacy_single_model_ignores_unrelated_shard(tmp_path):
+    from core.language_model_fetch import _ready
+
+    (tmp_path / ".wts-ready").touch()
+    (tmp_path / "config.json").write_text("{}")
+    header = b'{"w":{"dtype":"F32","shape":[1],"data_offsets":[0,4]}}  '
+    raw = len(header).to_bytes(8, "little") + header + bytes(4)
+    (tmp_path / "model.safetensors").write_bytes(raw)
+    (tmp_path / "extra.safetensors").write_bytes(raw[:-1])
+    assert _ready(tmp_path)

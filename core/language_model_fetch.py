@@ -184,6 +184,9 @@ def _ready(folder: Path) -> bool:
             return False
         sizes = _snapshot_sizes(folder)
         if not marker:  # Older installs only touched the marker.
+            # A standalone Transformers checkpoint takes precedence over extra shards.
+            if "model.safetensors" in sizes:
+                return _complete_shard(folder / "model.safetensors", sizes["model.safetensors"])
             shards = [name for name in sizes if name.endswith(".safetensors")]
             if shards:
                 return all(_complete_shard(folder / name, sizes[name]) for name in shards)
