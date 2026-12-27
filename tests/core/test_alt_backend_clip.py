@@ -153,3 +153,19 @@ def test_offset_segments_shifts_in_place():
     # Zero offset is a no-op.
     transcriber._offset_segments(segs, 0.0)
     assert segs[0]["start"] == 10.0
+
+
+@pytest.mark.parametrize("engine, words", [("whisper_cpp", True), ("nvidia_asr", True),
+                                          ("whisper_cpp", False), ("mlx_whisper", True)])
+def test_engine_word_notice(monkeypatch, tmp_path, engine, words):
+    messages = []
+    monkeypatch.setattr(transcriber, "config", {"word_timestamps": words})
+    monkeypatch.setattr(transcriber, "_get_alt_backend", lambda *a: _FakeAltBackend())
+    monkeypatch.setattr(transcriber, "get_duration", lambda p: 60.)
+    monkeypatch.setattr(transcriber, "_write_outputs", lambda *a, **k: [])
+    monkeypatch.setattr(transcriber, "_write_periodic_checkpoint", lambda *a, **k: None)
+    task = TranscriptionTask(str(tmp_path / "movie.mp4"))
+    transcriber._transcribe_via_alt_backend(engine, task, None, messages.append, None)
+    notices = [m for m in messages if "Unavailable:" in m]
+    assert notices == ([f"{engine} — Unavailable: Per-word timestamps"]
+                       if words and engine != "mlx_whisper" else [])

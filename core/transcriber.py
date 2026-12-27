@@ -5398,6 +5398,12 @@ def _transcribe_via_alt_backend(
     log(f"Processing ({backend_name}): {task.file_path}", log_cb)
 
     want_words = effective_word_timestamps(config)
+    if backend_name in ("whisper_cpp", "nvidia_asr"):
+        from app.i18n import _
+
+        unavailable = [_("Per-word timestamps")] if want_words else []
+        if unavailable:
+            log(backend_name + " — " + _("Unavailable: {reason}", reason=", ".join(unavailable)), log_cb)
     vad_params = _vad_parameters()
 
     # Optional Transcribe-tab time range. Alt backends have no

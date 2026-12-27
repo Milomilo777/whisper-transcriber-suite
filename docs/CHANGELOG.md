@@ -36,6 +36,7 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 
 ### Fixed
 
+- The job log now tells you when whisper.cpp or NVIDIA ASR cannot provide per-word timestamps.
 - Speaker counts in filenames and the log now include only speakers labelled in the transcript.
 - More exact word times now keeps refined times when sentences are split or joined during alignment.
 - Search stays available while the index removes transcripts from a disconnected library.
