@@ -9,6 +9,22 @@ from app.dialogs.playlist_dialog import PlaylistDialog
 from core.playlist import Entry
 
 
+def test_floor_once():
+    from app.dialogs.playlist_dialog import _selected_length
+
+    items = [Entry("youtube", "1", "1", "中文", d) for d in (2.8, 1.2)]
+    assert "0:00:04" in _selected_length(items, {0, 1})
+
+
+def test_rtl_clock(monkeypatch):
+    from app import i18n
+    from app.dialogs.playlist_dialog import _selected_length
+
+    monkeypatch.setattr(i18n, "rtl_marks", lambda: True)
+    items = [Entry("youtube", "1", "1", "درس‌اول", 3601)]
+    assert i18n.LRE + "1:00:01" + i18n.PDF in _selected_length(items, {0})
+
+
 @pytest.mark.parametrize("partial", [False, True])
 def test_picker_filters_without_losing_selection(tmp_path, partial):
     app = tk.Tk()
@@ -56,6 +72,26 @@ def test_picker_filters_without_losing_selection(tmp_path, partial):
         dialog.toggle(256)
         dialog.toggle(1)
         assert len(dialog.selected) == 200 and 1 in dialog.selected
+        assert "3:23:20" in dialog.count.get()
+        dialog.clear()
+        assert "Selected length" not in dialog.count.get()
+        dialog.entries = [Entry("youtube", str(i), str(i), str(i), d)
+                          for i, d in enumerate((.6, .6, float("nan"), 90000))]
+        dialog.render()
+        dialog.toggle(2)
+        assert "Length unknown" in dialog.count.get()
+        dialog.toggle(0)
+        assert "<1 s" in dialog.count.get()
+        dialog.search.set("1")
+        dialog.select_all()
+        assert "0:00:01" in dialog.count.get() and "1 unknown length" in dialog.count.get()
+        dialog.search.set("")
+        dialog.toggle(3)
+        assert "25:00:01" in dialog.count.get()
+        assert not app.download_service.mock_calls
+        dialog.entries = items
+        dialog.selected = (set(range(250, 450)) - {256}) | {1}
+        dialog.render()
         dialog.mode.set("Audio and video")
         assert dialog.space.get()
         dialog.submit()

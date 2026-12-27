@@ -14,6 +14,9 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 - Select a name or phrase in Voice and choose **Preview selection** to hear up to eight seconds in a ready-made voice. Your last reading stays available to save.
 - Match subtitle timing to a local SRT or VTT file under **Quality > More**. Preview the shift before applying it and undo it in one step.
 - Local API clients can request segment timestamps, word timestamps or both in `verbose_json`.
+- See a countdown when the downloader deliberately waits before a transfer.
+- Retry only the failed downloads in a selection from the right-click menu.
+- See the total length of selected playlist videos and how many have no length listed.
 - Choose TinyASR for offline Persian transcription with a 39 MB download and word times.
 - Advanced settings shows which spelling hints the selected engine will ignore.
 - **Read along** shows the draft as a recording is transcribed. You can copy text before the job finishes.

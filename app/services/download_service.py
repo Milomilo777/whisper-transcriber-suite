@@ -1058,6 +1058,12 @@ def _utf8_subprocess_env() -> dict[str, str]:
     return env
 
 
+def _sleep_seconds(line: str) -> float:
+    match = re.fullmatch(r"\[download\] Sleeping ([0-9]+(?:\.[0-9]+)?) seconds(?:[ \t]+.+)?", line)
+    value = float(match[1]) if match else 0
+    return value if 0 < value <= 3600 else 0
+
+
 def parse_progress_line(line: str) -> dict[str, Any] | None:
     """Parse one stdout line from yt-dlp.
 
@@ -2125,6 +2131,7 @@ class DownloadService:
         self.app = app
         self._queue_write: Future[list[int]] | None = None
         self._saving: dict[VideoDownloadTask, str] = {}
+        self._waits: dict[int, tuple[VideoDownloadTask, int | None, float, int]] = {}
         self._removed: set[VideoDownloadTask] = set()
         self._retry_save = 0.0
         self._failed_saves = 0
@@ -5551,8 +5558,15 @@ class DownloadService:
         short_wav = False
         wrong_range = False
         transferred = None
+        sleeping = False
         for line in proc.stdout:  # type: ignore[union-attr]
             line = line.rstrip()
+            if line and (sleeping or line.startswith("[download] Sleeping ")):
+                delay = _sleep_seconds(line)
+                if delay or sleeping:
+                    deadline = time.monotonic() + delay if delay else 0
+                    app.download_events.put(_RunEvent("download_wait", task, deadline, generation))
+                sleeping = bool(delay)
             if line.startswith("wts-stream:"):
                 segmented = any(tag in line for tag in ("m3u8", "dash"))
                 live = line.endswith(":True")
@@ -5963,6 +5977,30 @@ class DownloadService:
         finally:
             self._polling = False
 
+    def wait_seconds(self, task: "VideoDownloadTask") -> int:
+        wait = self._waits.get(id(task))
+        if wait and task.status == "running" and wait[1] == getattr(task, "_run_generation", None):
+            return wait[3]
+        return 0
+
+    def _tick_waits(self) -> bool:
+        # Share the existing Tk poll timer. Repaint only when the displayed second changes.
+        if not self._waits:
+            return False
+        now = time.monotonic()
+        live = {id(t) for t in self.app.download_queue}
+        changed = False
+        for key, (task, generation, deadline, shown) in list(self._waits.items()):
+            remaining = math.ceil(deadline - now)
+            if (remaining <= 0 or key not in live or task.status != "running"
+                    or generation != getattr(task, "_run_generation", None)):
+                del self._waits[key]
+                changed = True
+            elif remaining != shown:
+                self._waits[key] = (task, generation, deadline, remaining)
+                changed = True
+        return changed
+
     def _take_events(self) -> None:
         app = self.app
         processed_any = False
@@ -5987,7 +6025,7 @@ class DownloadService:
                 # ALL further download progress/done/error events.
                 logger.exception("Download event handling failed for %r", kind)
 
-        if processed_any:
+        if self._tick_waits() or processed_any:
             # Rebuild the Treeview ONCE per tick, after the whole batch is
             # drained -- not once per event. A single active download can
             # emit dozens of progress/log lines per tick; rebuilding the
@@ -6031,6 +6069,11 @@ class DownloadService:
                 kind, generation, getattr(task, "_run_generation", None),
             )
             return
+        if kind == "download_wait":
+            self._waits[id(task)] = (task, generation, payload, 0)
+            return
+        if kind in ("progress", "done", "done_full", "error", "subtitle_status"):
+            self._waits.pop(id(task), None)
         if kind == "progress":
             # Defensive coercion: a non-numeric / NaN / inf percent
             # (a malformed yt-dlp progress JSON, a future event source)

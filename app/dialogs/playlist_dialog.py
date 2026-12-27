@@ -3,6 +3,7 @@ from __future__ import annotations
 
 from collections.abc import Callable
 import logging
+import math
 import os
 from queue import Empty, SimpleQueue
 import shutil
@@ -10,7 +11,7 @@ import tkinter as tk
 from tkinter import filedialog, messagebox, ttk
 from typing import TYPE_CHECKING
 
-from app import rtl_layout
+from app import i18n, rtl_layout
 from app.dpi import place_over, px, scaled_size
 from app.i18n import _, ngettext, pgettext
 from app.services.download_service import _warn_folder
@@ -27,6 +28,27 @@ if TYPE_CHECKING:
     from app.app import App
 
 logger = logging.getLogger(__name__)
+
+
+def _selected_length(entries: list[Entry], selected: set[int]) -> str:
+    if not selected:
+        return ""
+    known = [d for i in selected if (d := entries[i].duration) and 0 < d < math.inf]
+    if not known:
+        return _("Length unknown")
+    try:
+        seconds = int(math.fsum(known))
+    except OverflowError:
+        seconds = sum(int(d) for d in known) + int(math.fsum(d % 1 for d in known))
+    hours, rest = divmod(seconds, 3600)
+    clock = f"{hours}:{rest // 60:02d}:{rest % 60:02d}" if seconds else _("<1 s")
+    if seconds and i18n.rtl_marks():
+        clock = i18n.LRE + clock + i18n.PDF
+    label = _("Selected length {time}", time=clock)
+    missing = len(selected) - len(known)
+    if missing:
+        label += " · " + ngettext("{n} unknown length", "{n} unknown lengths", missing)
+    return i18n.display(label)
 
 
 class PlaylistDialog(tk.Toplevel):
@@ -188,15 +210,17 @@ class PlaylistDialog(tk.Toplevel):
                 continue
             tree.insert("", "end", iid=str(i), values=(
                 "☑" if i in self.selected else "☐", ltr_base(e.title),
-                clock_length(e.duration) if e.duration else "", e.section,
+                clock_length(e.duration) if e.duration and 0 < e.duration < math.inf else "", e.section,
                 _("Already downloaded") if (e.site, e.id) in self.done else
                 missing_parts_text(count) if (count := self.missing.get((e.site, e.id))) else "",
             ), tags=script_fonts.tree_row_tags(tree, e.title))
         self._update_count()
 
     def _update_count(self) -> None:
-        self.count.set(ngettext("{n} video, {selected} selected", "{n} videos, {selected} selected",
-                                len(self.entries), selected=len(self.selected)))
+        count = ngettext("{n} video, {selected} selected", "{n} videos, {selected} selected",
+                         len(self.entries), selected=len(self.selected))
+        length = _selected_length(self.entries, self.selected)
+        self.count.set(count + "\n" + length if length else count)
         self.add.configure(state="normal" if self.selected and not self.busy else "disabled")
 
     def select_all(self) -> None:

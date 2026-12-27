@@ -8313,9 +8313,54 @@ class App(tk.Tk):
         if active:
             m.add_command(label=_("Cancel selected ({count})", count=len(active)),
                           command=lambda ts=active: self._bulk_apply(ts, self.cancel_download))
-        if terminal:
+        failed = {id(t): (t, getattr(t, "_run_generation", 0)) for t in terminal if t.status == "error"}
+        if failed:
+            from app.services.download_service import _is_smtv_task, _same_media, _speech_choice
+            from core import download_guard
+
+            def eligible(task: VideoDownloadTask) -> bool:
+                if (task.status != "error" or getattr(task, "_run_generation", 0) != failed[id(task)][1]
+                        or offline.is_offline() or _inst_attr(self, "_closing", False)
+                        or not any(t is task for t in self.download_queue)):
+                    return False
+                distribution.require_link_download(task.url if task.format_info and _is_smtv_task(task) else "")
+                return not any(t.status not in ("finished", "error", "cancelled")
+                               and download_guard.norm(t.folder) == download_guard.norm(task.folder)
+                               and t.caption_only == task.caption_only
+                               and t.make_subbed_video == task.make_subbed_video
+                               and t.subtitles_enabled == task.subtitles_enabled
+                               and bool(t.auto_transcribe) == bool(task.auto_transcribe)
+                               and (not task.auto_transcribe or _speech_choice(task) == _speech_choice(t))
+                               and t.subtitle_lang == task.subtitle_lang and t.caption_kind == task.caption_kind
+                               and t.caption_langs == task.caption_langs and t.audio_language == task.audio_language
+                               and t.format_info.get("caption_formats") == task.format_info.get("caption_formats")
+                               and _same_media(task, t) for t in self.download_queue)
+
+            def submit(task: VideoDownloadTask) -> None:
+                if eligible(task):
+                    selected = any(t is task for t in self._selected_downloads())
+                    self._rerun_download(task, check=lambda: eligible(task) and (
+                        not selected or any(t is task for t in self._selected_downloads())))
+
+            dispatched = False
+
+            def retry() -> None:
+                nonlocal dispatched
+                if dispatched:
+                    return
+                dispatched = True
+                if index is not None:
+                    m.entryconfigure(index, state="disabled")
+                # Starting the first row or using a saved file can move the tree selection.
+                selected = {id(t) for t in self._selected_downloads()}
+                self._bulk_apply([t for key, (t, _) in failed.items() if key in selected], submit)
+
+            m.add_command(label=_("Retry failed downloads ({count})", count=len(failed)), command=retry)
+            index = m.index("end")
+        if any(t.status != "error" for t in tasks) and terminal:
             m.add_command(label=_("Re-run selected ({count})", count=len(terminal)),
                           command=lambda ts=terminal: self._bulk_apply(ts, self._rerun_download))
+        if terminal:
             m.add_command(label=_("Remove selected ({count})", count=len(terminal)),
                           command=lambda ts=terminal: self._bulk_apply(ts, self.remove_download))
         m.tk_popup(e.x_root, e.y_root)
@@ -8450,10 +8495,12 @@ class App(tk.Tk):
             return
         App._bulk_resume(self, [task])
 
-    def _rerun_download(self, task: VideoDownloadTask) -> None:
+    def _rerun_download(self, task: VideoDownloadTask, *, check: Callable[[], bool] | None = None) -> None:
         from app.domain.tasks import VideoDownloadTask as VDT
         service = _inst_attr(self, "download_service")
         if service and hasattr(service, "offer_saved") and service.offer_saved(task):
+            return
+        if check and not check():  # The saved-file prompt may have run a nested event loop.
             return
         copy = VDT(
             task.url, task.folder, task.format_label, task.format_info, task.title,
@@ -8495,6 +8542,7 @@ class App(tk.Tk):
         copy.media_source = getattr(task, "media_source", None)
         copy.stream_format_ids = set(getattr(task, "stream_format_ids", ()))
         copy._start_listing = getattr(task, "_start_listing", frozenset())
+        self.download_queue.append(copy)
         # The files now belong to the new row: Cancel on the old failed row must not delete the
         # partial the new row is about to continue.
         task.partial_paths = []
@@ -8504,7 +8552,6 @@ class App(tk.Tk):
         task.source_snapshots = {}
         task.merge_temps = set()
         task.stream_format_ids = set()
-        self.download_queue.append(copy)
         self.refresh_download_queue()
         self.download_service.process_queue()
 
@@ -10195,12 +10242,13 @@ class App(tk.Tk):
             reason = getattr(task, "transcript_error", "")
             elapsed = self.fmt_time(task)
             linked = bool(getattr(task, "transcription_task", None))
-            signature = (language, task.status, prog, elapsed, task.title, task.url, task.format_label,
+            seconds = service.wait_seconds(task) if isinstance(service, DownloadService) else 0
+            signature = (language, task.status, prog, elapsed, task.title, task.url, task.format_label, seconds,
                          task.subtitle_lang, task.detected_language, reason, linked,
                          getattr(task, "subtitle_note", ""), getattr(task, "missing_parts", 0))
             if not rebuild and self._download_cells.get(rows[index][0]) == signature:
                 continue
-            status = download_status_label(task.status)
+            status = _("Waiting {seconds} s", seconds=seconds) if seconds else download_status_label(task.status)
             if task.status == "transcribing" and not linked:
                 status = download_status_label("waiting")
                 prog = 0
