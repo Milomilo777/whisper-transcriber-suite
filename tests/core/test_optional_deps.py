@@ -604,3 +604,45 @@ def test_work_offline_while_waiting_for_install_lock_prevents_pip(tmp_path, monk
 def test_a_build_without_pip_names_the_guide_of_its_own_system(platform, guide):
     assert optional_deps._frozen_install_message(platform).endswith(f"(see {guide}).")
     assert optional_deps.FROZEN_INSTALL_MESSAGE == optional_deps._frozen_install_message(sys.platform)
+
+
+def test_every_optional_feature_pair_resolves_offline():
+    from itertools import permutations
+    from packaging.requirements import Requirement
+
+    # Released candidates and shared transitive requirements from pip's install log.
+    index = {
+        "transformers": ["5.27.1", "5.20.2"], "torch": ["2.16.0"],
+        "stable-ts": ["2.19.1"], "openai-whisper": ["20250625"],
+        "google-cloud-speech": ["2.41.0"], "google-cloud-storage": ["3.18.2"],
+        "librosa": ["0.11.0"], "soundfile": ["0.14.0"], "omnivoice": ["0.2.1"],
+        "nvidia-cublas-cu12": ["12.8.4.1"],
+    }
+    requires = {"omnivoice": ["transformers>=5.3.0", "librosa"], "stable-ts": ["openai-whisper"]}
+    for first, second in permutations(optional_deps.FEATURES, 2):
+        installed = {}
+        constraints = []
+        for feature in (first, second):
+            specs = list(map(Requirement, optional_deps.packages_for(feature)))
+            for spec in specs:
+                specs.extend(map(Requirement, requires.get(spec.name, [])))
+            for name in {spec.name for spec in specs}:
+                candidates = [v for v in index[name] if all(
+                    v in spec.specifier for spec in specs if spec.name == name)]
+                assert candidates, (feature, name)
+                installed[name] = candidates[0]
+            constraints.extend(specs)
+            for spec in constraints:
+                assert installed[spec.name] in spec.specifier, (first, second, spec, installed)
+
+
+@pytest.mark.parametrize("version", ["5.27.1", "5.20.2"])
+@pytest.mark.parametrize("feature", ["voice_clone", "nvidia_asr"])
+def test_voice_reinstall_repairs_only_stale_transformers(monkeypatch, tmp_path, version, feature):
+    deps = optional_deps
+    monkeypatch.setattr(deps, "extras_dir", lambda: str(tmp_path))
+    monkeypatch.setattr(deps, "activate", lambda: None)
+    monkeypatch.setattr(deps.importlib.metadata, "distribution", lambda name:
+                        SimpleNamespace(version=version, locate_file=lambda _: tmp_path))
+    expected = ["transformers>=5.18,<=5.20.2"] if version == "5.27.1" else []
+    assert deps.upgrade_plan(feature) == (expected, [])

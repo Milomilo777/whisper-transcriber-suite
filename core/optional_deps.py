@@ -89,6 +89,8 @@ def _mark_merging() -> None:
 def _cancel_requested(cancel_event: "threading.Event | None") -> bool:
     return _stop_requested.is_set() or (cancel_event is not None and cancel_event.is_set())
 
+_TRANSFORMERS = "transformers>=5.18,<=5.20.2"
+
 # feature key -> (import name to probe, [pip packages to install])
 FEATURES: dict[str, tuple[str, list[str]]] = {
     "alignment": ("stable_whisper", ["stable-ts"]),      # pulls torch
@@ -121,13 +123,13 @@ FEATURES: dict[str, tuple[str, list[str]]] = {
     # needs transformers >= 5.18). Re-verify and bump all three together
     # before raising this. An older on-demand transformers (e.g. 5.15 with
     # the earlier tokenizers pin) is replaced: see outdated().
-    "nvidia_asr": ("transformers", ["transformers>=5.18,<=5.20.2", "torch", "librosa"]),
+    "nvidia_asr": ("transformers", [_TRANSFORMERS, "torch", "librosa"]),
     # Clone Your Voice / Text to Voice (zero-shot voice cloning TTS).
     # OmniVoice (k2-fsa) pulls torch + its own weights (~2GB, downloaded
     # separately by the package itself on first model load, not by pip).
     # Apache-2.0 on both code and weights — chosen over other candidates
     # specifically for that clean license.
-    "voice_clone": ("omnivoice", ["omnivoice", "torch", "soundfile"]),
+    "voice_clone": ("omnivoice", ["omnivoice", "torch", "soundfile", _TRANSFORMERS]),
     # NVIDIA cuBLAS for CUDA 12 -- the only CUDA runtime library CTranslate2
     # 4.6.3+ needs on top of the graphics driver (which does not ship it).
     # ~550 MB, so it is offered by the Hardware wizard's "Install GPU

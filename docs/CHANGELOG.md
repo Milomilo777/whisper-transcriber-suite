@@ -36,6 +36,7 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 
 ### Fixed
 
+- Installing Clone Your Voice keeps offline Persian transcription working. Reinstalling either feature repairs an incompatible Transformers version.
 - Moving waiting jobs up or down or choosing Do next now survives a restart.
 - A waiting job rejected before it starts no longer returns after removal and restart.
 - Add a folder no longer skips a replacement recording because its predecessor has a transcript.
