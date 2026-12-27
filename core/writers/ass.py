@@ -175,12 +175,17 @@ def _karaoke_payload(seg: dict, *, fill_end: bool = False) -> str:
 def write(segments: list[dict], audio_path: str = "") -> str:
     """Render ``segments`` as a complete ASS script."""
     out: list[str] = [_SCRIPT_INFO, "\n", _STYLES, "\n", _EVENTS_HEADER]
-    for seg in segments or []:
-        if not isinstance(seg, dict):
-            continue
+    cues = [seg for seg in segments or [] if isinstance(seg, dict)]
+    for index, seg in enumerate(cues):
         start = coerce_seconds(seg.get("start"))
         end = coerce_seconds(seg.get("end"), start)
         start = max(0.0, start)
+        if end == start:
+            end = start + 1
+            if index + 1 < len(cues):
+                following = coerce_seconds(cues[index + 1].get("start"))
+                if following > start:
+                    end = min(end, following)
         end = max(start, end)
         start_cs, end_cs = round(start * 100), round(end * 100)
         healed = end_cs <= start_cs
