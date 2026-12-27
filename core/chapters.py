@@ -118,7 +118,7 @@ _UNSPACED_SCRIPT_RE = re.compile(
 )
 _MAX_UNSPACED_TITLE_CHARS = 30
 # Words ending in "." that are abbreviations, not a sentence end. Words
-# with an inner dot ("e.g", "U.S") count as abbreviations too.
+# with an inner dot ("e.g", "U.S") count too, except for decimal points.
 _ABBREVIATIONS = frozenset({
     "mr", "mrs", "ms", "dr", "prof", "jr", "sr", "vs", "etc",
     "mt", "ft", "inc", "ltd", "approx", "dept",
@@ -154,7 +154,7 @@ def _first_sentence(text: str) -> str:
             last = words[-1].lower() if words else ""
             # "Dr." / "e.g." / "U.S." / an initial ("J. Smith") go on;
             # "I." is a word, not an initial.
-            if (last in _ABBREVIATIONS or "." in last
+            if (last in _ABBREVIATIONS or ("." in last and not re.search(r"\d\.\d", last))
                     or (len(last) == 1 and last.isalpha() and last != "i")):
                 continue
         return text[:m.end()]
