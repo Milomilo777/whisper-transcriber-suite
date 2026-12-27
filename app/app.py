@@ -12325,6 +12325,18 @@ class App(tk.Tk):
             except tk.TclError:
                 pass
             return
+        def visible(x: int, y: int) -> bool:
+            if sys.platform == "win32":
+                return _point_on_a_monitor(x, y)
+            try:
+                width, height = self.winfo_vrootwidth(), self.winfo_vrootheight()
+                if width > 0 and height > 0:
+                    return (0 <= x - self.winfo_vrootx() < width
+                            and 0 <= y - self.winfo_vrooty() < height)
+            except (AttributeError, tk.TclError):
+                pass
+            return True
+
         # "960x640..." was the old fixed default, not a size the user chose;
         # the tabs have outgrown it (labels were truncated, lists cut off),
         # so treat it like "no saved size" and fit the screen instead.
@@ -12333,7 +12345,7 @@ class App(tk.Tk):
             and not saved_geom.startswith("960x640")
             # Saved on a monitor that is gone (a laptop undocked): the window
             # would open where nobody can see or reach it.
-            and _saved_geometry_visible(saved_geom, _point_on_a_monitor)
+            and _saved_geometry_visible(saved_geom, visible)
         ):
             try:
                 self.geometry(saved_geom)

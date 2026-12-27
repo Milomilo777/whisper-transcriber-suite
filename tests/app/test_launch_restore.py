@@ -52,6 +52,18 @@ def test_bad_unicode(tmp_path, monkeypatch, key):
     assert path.read_bytes() == next(tmp_path.glob("config.json.damaged-*")).read_bytes() == raw
 
 
+@pytest.mark.parametrize("platform", ["linux", "darwin"])
+def test_undock(monkeypatch, platform):
+    monkeypatch.setattr(ui.sys, "platform", platform)
+    host = SimpleNamespace(winfo_vrootx=lambda: -1280, winfo_vrooty=lambda: 0,
+                           winfo_vrootwidth=lambda: 2560, winfo_vrootheight=lambda: 1024,
+                           geometry=Mock(), _apply_default_geometry=Mock())
+    ui.App._apply_saved_geometry(host, "1050x720+3300+142")
+    ui.App._apply_saved_geometry(host, "1050x720+-1200+142")
+    host._apply_default_geometry.assert_called_once()
+    host.geometry.assert_called_once_with("1050x720+-1200+142")
+
+
 def test_bad_text_does_not_open_switches(tmp_path, monkeypatch):
     profile(tmp_path, monkeypatch, telemetry_opt_in="\ud800", update_check_enabled="\ud800",
             config_url="https://example.org/\ud800", theme="dark")
