@@ -41,6 +41,12 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 - Add a folder no longer skips a replacement recording because its predecessor has a transcript.
 - Recovery keeps different audio tracks, clips and translations of one recording in the queue.
 - Recovery now includes recordings queued one at a time, including downloads and re-runs.
+- Correcting the system clock no longer hides the resume prompt for a newly interrupted job.
+- Invalid thread settings such as OMP_NUM_THREADS=auto no longer prevent transcription from starting.
+- Resuming or selecting a range keeps speech from stereo recordings with reversed microphone polarity.
+- Videos with delayed audio retain speech when the two stereo channels cancel each other out.
+- Selecting a time range in a joined AAC recording now uses the correct speech even before the first full transcription.
+- Raw AAC recordings that switch sample rates no longer gain long silences that hide speech.
 - PDF exports and subtitled videos now warn when installed fonts cannot display some characters. The file is still saved.
 - On Linux, video links can now download when the temporary folder blocks program execution.
 - If access to the data or settings cache folder is denied, the app names the folder and can start without the cached settings.

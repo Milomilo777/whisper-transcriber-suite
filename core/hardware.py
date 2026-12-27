@@ -37,6 +37,7 @@ import sys
 import threading
 import tempfile
 import time
+from collections.abc import MutableMapping
 from dataclasses import dataclass, asdict
 from pathlib import Path
 from typing import Any, Callable, TypeVar
@@ -1620,14 +1621,36 @@ def cpu_forced(config: dict[str, Any]) -> bool:
     return choice is not None and choice[0] == "cpu"
 
 
+def _valid_thread_count(value: str) -> bool:
+    # CTranslate2 uses std::stoi. Python int also accepts non-ASCII digits
+    # and underscores, and has no signed 32-bit limit.
+    digits = value.strip(" \t\r\n\v\f").lstrip("0")
+    return digits.isascii() and digits.isdecimal() and len(digits) <= 10 and int(digits) <= 2147483647
+
+
+def ignore_invalid_thread_counts(env: MutableMapping[str, str]) -> None:
+    """Discard unusable native thread overrides before loading the model."""
+    ignored = []
+    for name in ("OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS", "MKL_NUM_THREADS", "NUMEXPR_NUM_THREADS"):
+        if name not in env:
+            continue
+        # OpenMP permits a list of counts for nested parallel regions.
+        counts = env[name].split(",") if name == "OMP_NUM_THREADS" else [env[name]]
+        if not all(_valid_thread_count(count) for count in counts):
+            del env[name]
+            ignored.append(name)
+    if ignored:
+        logger.warning("Ignoring invalid worker thread counts in %s", ", ".join(ignored))
+
+
 def transcription_worker_env() -> dict[str, str]:
     """Prepare a fresh worker's environment before its native imports.
 
     Setting this in worker.main() would be too late. No device probe here: it would
     load CTranslate2 into the app process, where a driver fault closes the whole app.
-    The setting only affects CUDA allocation, so a CPU worker ignores it.
     """
     env = os.environ.copy()
+    ignore_invalid_thread_counts(env)
     # The Windows virtual environment launcher waits for its child. It
     # can outlive the app and is not the owner of the worker's pipes.
     env.pop("WHISPER_WORKER_OWNER", None)
