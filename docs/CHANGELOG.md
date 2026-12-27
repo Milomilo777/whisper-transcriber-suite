@@ -36,6 +36,8 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 
 ### Fixed
 
+- A forced language such as Cantonese now gives an error when the selected multilingual Whisper model lacks its language token.
+
 - The web page now warns when voice separation failed and the original recording was used.
 
 - Moving waiting jobs up or down or choosing Do next now survives a restart.

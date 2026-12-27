@@ -522,6 +522,11 @@ def _whisper_runner(
         if pair:
             return _two_language_runner(runner, pair)
         forced = _normalize_language(getattr(task, "language", None))
+        # Older multilingual vocabularies silently omit unknown language tokens.
+        tokenizer = getattr(model, "hf_tokenizer", None)
+        if (forced and tokenizer is not None and not _english_only()
+                and tokenizer.token_to_id(f"<|{forced}|>") is None):
+            raise ValueError(f"Unavailable: Language: {forced} (Model: {_current_backend_and_model()[1]})")
         if forced and not live_chunk and not language_check:
             return _language_audited_runner(
                 runner, forced=forced, log_cb=log_cb,
