@@ -515,6 +515,7 @@ def _hint_warning(engine: str | None, prompt: str, names: str) -> str:
 class AdvancedDialog(tk.Toplevel):
     # Set by _build_prompt_section; None keeps a partly built dialog working (tests).
     _corrections: tk.Text | None = None
+    _hint_note: ttk.Label | None = None
     _pointer_used = False  # the last input was a mouse press, not a key
     _corrections_shown: str = ""
     #: Tk variables that show something instead of holding a setting (see _edits).
