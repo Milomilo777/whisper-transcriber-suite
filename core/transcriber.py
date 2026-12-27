@@ -6059,9 +6059,11 @@ def _slice_audio_from(
     slice_path = out_dir / f"{sha}.{os.getpid()}-{next(_SLICE_SEQUENCE)}.slice.wav"
 
     try:
-        source = media_audio.cut_source(source_path)
+        source, first = media_audio.slice_source(
+            source_path, end_seconds is not None and float(end_seconds) > float(start_seconds))
     except OSError as e:
         raise RuntimeError(f"Could not prepare the audio for slicing: {e}") from e
+    original = _speech_collect._channel_key(source_path) if first is None else None
     ffmpeg = bundled_binary("ffmpeg")
     cmd = [
         ffmpeg,
@@ -6077,8 +6079,8 @@ def _slice_audio_from(
     cmd += [
         # Keep silence where the audio starts late or has a gap: the times of the
         # slice are added to its start on the media's timeline.
-        "-af", "aresample=16000:async=1:first_pts=0",
-        "-ac", "1",
+        "-af", ("pan=mono|c0=c0," if first else "") + "aresample=16000:async=1:first_pts=0",
+        "-ac", "2" if first is None else "1",
         "-ar", "16000",
         "-f", "wav",
         "-y",
@@ -6119,6 +6121,17 @@ def _slice_audio_from(
         ) from subprocess.CalledProcessError(
             result.returncode, cmd, output=result.stdout, stderr=result.stderr,
         )
+    if first is None:
+        mono = out_dir / f"{sha}.{os.getpid()}-{next(_SLICE_SEQUENCE)}.slice.wav"
+        try:
+            _speech_collect.write_decoded(str(slice_path), str(mono), check=media_audio.check_job,
+                                          original=original)
+        except BaseException:
+            _remove_quietly(str(mono))
+            raise
+        finally:
+            _remove_quietly(str(slice_path))
+        return str(mono)
     return str(slice_path)
 
 

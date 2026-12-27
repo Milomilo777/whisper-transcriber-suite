@@ -89,3 +89,25 @@ def test_clock_allows_catchup_and_drift():
         now = i * .0642
         assert not clock.heard(1024, max(now, 10.) if 9 < now < 10 else now)
     assert not clock.missing_at_stop()
+
+def test_buffered_catchup():
+    clock = rec._DirectClock(16000)
+    for i in range(1, 64):
+        now = i * .064 if i == 1 else max(i * .064, 1.814)
+        assert not clock.heard(1024, now)
+        assert not clock.missing_at_stop()
+
+
+def test_paced_drain():
+    clock = rec._DirectClock(16000)
+    for i in range(80):
+        now = .064 if not i else max((i + 1) * .064, 1.814 + (i - 1) * .04)
+        assert not clock.heard(1024, now)
+        assert not clock.missing_at_stop()
+
+
+def test_short_catchup_at_stop():
+    clock = rec._DirectClock(16000)
+    for now in (0., 1., 1.058, 1.116, 1.174):
+        assert not clock.heard(1024, now)
+    assert not clock.missing_at_stop()

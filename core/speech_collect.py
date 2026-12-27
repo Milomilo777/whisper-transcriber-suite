@@ -149,7 +149,8 @@ _READ_ERRORS_MAX = 100
 _COVER = 0x400  # FFmpeg's AV_DISPOSITION_ATTACHED_PIC
 _decodings: dict[str, Decoding] = {}
 _clocks: dict[str, tuple[bool, bool]] = {}
-_first_channel: dict[tuple[str, int, int, int, int], bool] = {}
+ChannelKey = tuple[str, int, int, int, int]
+_first_channel: dict[ChannelKey, bool] = {}
 
 
 def _channel_key(path: str, ordinal: int = 0) -> tuple[str, int, int, int, int] | None:
@@ -261,7 +262,7 @@ def _read_packet_clock(
 
 def write_decoded(
     path: str, target: str, *, ordinal: int = 0, limit: float = math.inf,
-    check: Callable[[], None] = _go_on, stereo: bool = False,
+    check: Callable[[], None] = _go_on, stereo: bool = False, original: ChannelKey | None = None,
 ) -> None:
     """A 16 kHz WAV of one track, mono for speech and stereo for playback.
 
@@ -278,7 +279,8 @@ def write_decoded(
         out.setparams((channels, 2, 16000, 0, "NONE", ""))
         result = Decoding()
         written = 0
-        first = not stereo and ordinal < len(container.streams.audio) and use_first_channel(path, check, ordinal)
+        first = (not stereo and ordinal < len(container.streams.audio)
+                 and use_first_channel(path, check, ordinal, original=original))
         for sound in _sound(av, container, 16000, result, ordinal, check, stereo=stereo, keep_pair=first):
             written += channels * 2 * (sound if isinstance(sound, int) else sound.samples)
             if written > limit:
@@ -384,10 +386,13 @@ def _packets(
 def _sound(
     av: Any, container: Any, rate: int, result: Decoding, ordinal: int = 0,
     check: Callable[[], None] = _go_on, *, keep_pair: bool = False, stereo: bool = False,
+    probe: _StereoProbe | None = None,
 ) -> Iterator[Any]:
     """16-bit mono blocks on the media's timeline; an int is that many samples of silence.
     ``keep_pair``: a sound of two channels is not mixed."""
     resampler: Any = None
+    pair: Any = None
+    pair_fifo: Any = None
     fifo: Any = None
     shape: Any = None
     origin = None if container.start_time is None else container.start_time / av.time_base
@@ -402,11 +407,19 @@ def _sound(
     picture = _Picture()
     part = 0  # of the picture, for the frame before
 
+    def convert(chunk: Any) -> Iterator[Any]:
+        # Inspect the same decoded frames before downmix. Resampling
+        # the mix ourselves would change ordinary mono PCM by rounding.
+        if probe is not None and not probe.done and pair is not None:
+            for block in pair.resample(None if chunk is None else pair_fifo.read()):
+                probe.add(block, save=True)
+        yield from resampler.resample(chunk)
+
     def rest() -> Iterator[Any]:
         if fifo is not None and fifo.samples > 0:
-            yield from resampler.resample(fifo.read())
+            yield from convert(fifo.read())
         if resampler is not None:
-            yield from resampler.resample(None)
+            yield from convert(None)
 
     for packet in _packets(av, container, ordinal, picture, check):
         try:
@@ -477,12 +490,20 @@ def _sound(
                 shape = now
                 layout = "stereo" if stereo or (keep_pair and len(frame.layout.channels) == 2) else "mono"
                 resampler = av.audio.resampler.AudioResampler(format="s16", layout=layout, rate=rate)
+                if probe is not None and not probe.done:
+                    if len(frame.layout.channels) == 2:
+                        pair = av.audio.resampler.AudioResampler(format="s16", layout="stereo", rate=rate)
+                        pair_fifo = av.audio.fifo.AudioFifo()
+                    else:
+                        probe.done = True
                 fifo = av.audio.fifo.AudioFifo()
             frame.pts = None  # as upstream: the resampler must not judge the timestamps
             result.seconds += frame.samples / frame.sample_rate
             fifo.write(frame)
+            if probe is not None and not probe.done:
+                pair_fifo.write(frame)  # each resampler consumes its own frame
             if fifo.samples >= _SAMPLES_PER_BLOCK:
-                yield from resampler.resample(fifo.read())
+                yield from convert(fifo.read())
     if failure is not None and not result.seconds:
         raise failure
     if shape is not None:
@@ -502,9 +523,22 @@ def decode_audio(input_file: Any, sampling_rate: int = 16000) -> Any:
     av = fw_audio.av
     result = Decoding()
     blocks: list[Any] = []
+    key = _channel_key(input_file) if isinstance(input_file, str) else None
+    first = _first_channel.get(key) if key else None
     with av.open(input_file, mode="r", metadata_errors="ignore") as container:
-        for sound in _sound(av, container, sampling_rate, result):
-            blocks.append(sound if isinstance(sound, int) else sound.to_ndarray().reshape(-1))
+        probe = None
+        if (first is None and isinstance(input_file, str) and len(container.streams.audio) > 0
+                and container.streams.audio[0].codec_context.channels == 2):
+            probe = _StereoProbe(sampling_rate)
+        for sound in _sound(av, container, sampling_rate, result, keep_pair=bool(first), probe=probe):
+            if probe is not None and not probe.done and isinstance(sound, int):
+                probe.saved.append(sound)
+            blocks.append(sound if isinstance(sound, int) else
+                          sound.to_ndarray().reshape(-1)[::len(sound.layout.channels)])
+        if probe is not None:
+            if probe.first(key):
+                blocks = probe.saved
+            del probe
     gc.collect()  # the resampler is freed late otherwise (faster-whisper issue 390)
     if isinstance(input_file, str):
         _decodings[os.path.abspath(input_file)] = result
@@ -522,20 +556,53 @@ def decode_audio(input_file: Any, sampling_rate: int = 16000) -> Any:
             continue
         np.divide(block, 32768.0, out=whole[at:at + len(block)], dtype=np.float32)
         at += len(block)
-    if isinstance(input_file, str) and length:
-        key = _channel_key(input_file)
-        first = _first_channel.get(key) if key else None
-        if first or (first is None and max(whole.max(), -whole.min()) < _FAINT):
-            first = _use_one_channel(av, input_file, sampling_rate, whole[:length], bool(first))
-        if key:
-            _first_channel[key] = bool(first)
     decoded: Any = whole[:length].view(_buffer_type())
     decoded.spare = whole
     return decoded
 
 
-#: Peak under which a mix of two channels may have cancelled itself out.
-_FAINT = 0.01
+def cancelling_pair(left: float, right: float, mixed: float, active: int) -> bool:
+    """A near-silent mix of opposite copies, not simply a quiet centre over loud sides."""
+    # The sum's energy minus the energy due to a gain difference
+    # measures disagreement after matching gain. Allow one PCM step RMS.
+    residual = 4 * mixed - (math.sqrt(left) - math.sqrt(right)) ** 2
+    return (mixed <= 64 ** 2 * active and residual <= active
+            and _cancelled_mix(min(left, right), mixed))
+
+
+class _StereoProbe:
+    """Compare both channels and the mix in one pass, ignoring isolated clicks."""
+    def __init__(self, rate: int):
+        self.minimum = max(1, rate // 1000)
+        self.loud = self.active = 0
+        self.left = self.right = self.mixed = 0.0
+        self.done = False
+        self.saved: list[Any] = []
+
+    def add(self, sound: Any, *, save: bool = False) -> None:
+        import numpy as np
+
+        pair = sound.to_ndarray().reshape(-1, 2)
+        centre = pair.mean(axis=1)
+        faint = np.abs(centre) < 328
+        self.loud += len(pair) - int(np.count_nonzero(faint))
+        if self.loud >= self.minimum:
+            self.done = True
+            self.saved.clear()
+            return
+        self.active += int(np.count_nonzero(np.any(pair[faint], axis=1)))
+        left, right = np.square(pair[faint], dtype=np.float64).sum(axis=0)
+        self.left += left
+        self.right += right
+        self.mixed += float(np.square(centre[faint]).sum())
+        if save:
+            self.saved.append(pair[:, 0].copy())
+
+    def first(self, key: tuple[str, int, int, int, int] | None) -> bool:
+        first = not self.done and cancelling_pair(self.left, self.right, self.mixed, self.active)
+        if key and (self.done or self.active >= self.minimum):
+            _first_channel[key] = first
+        return first
 
 
 def speech_blocks(av: Any, path: str, rate: int) -> Iterator[Any]:
@@ -544,7 +611,7 @@ def speech_blocks(av: Any, path: str, rate: int) -> Iterator[Any]:
     A stereo mix can need rescue only if the *whole* recording is faint. Usually the
     first block rules it out. Keep no recording-sized buffer in the separation worker.
     """
-    first = use_first_channel(path, _go_on, rate=rate, strict=True)
+    first = use_first_channel(path, _go_on, rate=rate)
     yield from _blocks(av, path, rate, 0, _go_on, first)
 
 
@@ -560,69 +627,43 @@ def _blocks(av: Any, path: str, rate: int, ordinal: int, check: Callable[[], Non
                 yield sound.to_ndarray().reshape(-1)[::len(sound.layout.channels)]
 
 
-def use_first_channel(path: str, check: Callable[[], None], ordinal: int = 0,
-                      rate: int = 16000, *, strict: bool = False) -> bool:
-    """Decide on the entire recording before any cut or downmix."""
+def known_channel(path: str) -> bool | None:
+    """None means stereo whose polarity has not yet been checked."""
     import av
-    import numpy as np
 
-    key = _channel_key(path, ordinal)
-    if not strict and key and key in _first_channel:
+    key = _channel_key(path)
+    if key and key in _first_channel:
+        return _first_channel[key]
+    with av.open(path, mode="r", metadata_errors="ignore") as container:
+        return None if container.streams.audio[0].codec_context.channels == 2 else False
+
+
+def use_first_channel(path: str, check: Callable[[], None], ordinal: int = 0,
+                      rate: int = 16000, *, original: ChannelKey | None = None) -> bool:
+    """Decide once per recording. A bounded stereo cut can supply the evidence."""
+    import av
+
+    key = original or _channel_key(path, ordinal)
+    if key and key in _first_channel:
         return _first_channel[key]
 
-    def blocks(first: bool) -> Iterator[Any]:
-        return _blocks(av, path, rate, ordinal, check, first)
-
+    probe = _StereoProbe(rate)
     with av.open(path, mode="r", metadata_errors="ignore") as container:
-        stereo = container.streams.audio[ordinal].codec_context.channels == 2
-    first = False
-    if stereo:
-        mixed = 0.0
-        for block in blocks(False):
-            if max(int(block.max()), -int(block.min())) >= _FAINT * 32768:
+        if container.streams.audio[ordinal].codec_context.channels != 2:
+            return False
+        for sound in _sound(av, container, rate, Decoding(), ordinal, check, keep_pair=True):
+            if isinstance(sound, int):
+                continue
+            if len(sound.layout.channels) != 2:
+                return False
+            probe.add(sound)
+            if probe.done:
                 break
-            mixed += float(np.square(block, dtype=np.float64).sum())
-        else:
-            one = sum(float(np.square(b, dtype=np.float64).sum()) for b in blocks(True))
-            # decode_audio reduces a single float32 array. At the boundary
-            # rounding can decide which channel it hears, so defer to it.
-            if strict and mixed and math.isclose(one, 100 * mixed, rel_tol=0.001):
-                raise RuntimeError("the channels nearly cancel each other out")
-            first = _cancelled_mix(one, mixed)
-    if not strict and key:
-        _first_channel[key] = first
-    return first
+    return probe.first(key)
 
 
 def _cancelled_mix(one: float, mixed: float) -> bool:
     return one > 100 * mixed
-
-
-def _use_one_channel(av: Any, path: str, sampling_rate: int, mixed: Any, decided: bool) -> bool:
-    """Fill ``mixed`` with the first channel when the two cancel each other out (one microphone wired
-    the wrong way round): each is clear alone, and together there is nothing to hear."""
-    import numpy as np
-
-    with av.open(path, mode="r", metadata_errors="ignore") as container:
-        if container.streams.audio[0].codec_context.channels != 2:
-            return False
-        one = np.zeros_like(mixed)
-        at = 0
-        for sound in _sound(av, container, sampling_rate, Decoding(), keep_pair=True):
-            if isinstance(sound, int):
-                at += sound
-                continue
-            block = sound.to_ndarray().reshape(-1)
-            if len(sound.layout.channels) == 2:
-                block = block[::2]
-            block = block[:max(0, len(one) - at)]
-            one[at:at + len(block)] = block / 32768.0
-            at += len(block)
-    if decided or _cancelled_mix(float(np.square(one).mean()), float(np.square(mixed).mean())):
-        logger.info("The two channels cancel each other out: using the first one")
-        mixed[:] = one
-        return True
-    return False
 
 
 def _join_in_place(audio: Any, chunks: list[dict]) -> Any:

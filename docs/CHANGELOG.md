@@ -40,6 +40,14 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 - After a restart, **Last result** and **Recent files** put the last transcription to finish first.
 - **Last result** now includes even a one-character transcript and skips blank files and empty subtitle headers.
 - When a saved JSON file is missing, **Open transcript** shows its path and offers to browse for it.
+Computer audio keeps quiet centered speech over a wide stereo background without switching channels mid-recording.
+A stray click no longer silences speech when the two stereo channels have opposite polarity.
+- Selecting a short range of quiet stereo audio no longer decodes the full recording to check for cancellation.
+- Live ignores a brief click at Stop while still transcribing short final words.
+- Draining intact microphone audio after a slow disk write no longer causes a false gap warning.
+- On Linux, a delayed microphone poll at Stop keeps the queued end of a sentence.
+- Microphone recordings trim later audio when a device responds slowly to Stop and warn if the cutoff is uncertain.
+
 - Whisper now checks gaps of 5 to 15 seconds between lines for sustained speech it may have missed.
 - Speech recovery now spends its time on likely missing words and warns you which stretches it could not reread.
 - ASS export avoids showing a caption for an extra frame at exact 23.976 fps cuts when the cue can still fit.
@@ -321,6 +329,7 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 - The local server continues with the next job after an error it cannot format, or when a notification fails.
 - An upload to the local server that is interrupted keeps its progress.
 - An empty `WHISPER_TELEMETRY_URL` switches usage statistics off for that start.
+- The window stays responsive while **Clone my voice** finishes saving a recording on a slow drive.
 
 ## [2.7.0] - 2026-12-24
 
