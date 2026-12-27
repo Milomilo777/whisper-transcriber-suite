@@ -2,6 +2,8 @@
 // Privacy rule (tested by the site tests): this file makes no network request; the audio only goes to the worker.
 import { cues, splitLong, toSrt, toVtt } from './try-format.js?v=20261212b';
 
+import { languages, supportsSimd } from './tiny.js?v=20261227a';
+
 const card = document.querySelector('[data-try]');
 const fileInput = document.querySelector('[data-file]');
 const drop = document.querySelector('[data-drop]');
@@ -22,6 +24,8 @@ const netWarn = document.querySelector('[data-net-warn]');
 const modelInfo = document.querySelector('[data-model-info]');
 const langNote = document.querySelector('[data-lang-note]');
 const awakeNote = document.querySelector('[data-awake]');
+const tinyRadio = document.querySelector('input[name="model"][value="tinyasr"]');
+const fallback = document.querySelector('[data-fallback]');
 const largeRadio = document.querySelector('input[name="model"][value="large"]');
 const largeNote = document.querySelector('[data-large-note]');
 const removeBtn = document.querySelector('[data-remove-models]');
@@ -130,6 +134,22 @@ function onVisibility() {
 }
 
 function languageNote() {
+  const row = Object.hasOwn(languages, langSel.value) && languages[langSel.value];
+  tinyRadio.disabled = !row || !supportsSimd() || !globalThis.DecompressionStream || !globalThis.crypto?.subtle;
+  show(fallback, tinyRadio.disabled);
+  if (tinyRadio.disabled && tinyRadio.checked) document.querySelector('input[name="model"][value="small"]').checked = true;
+  if (model() === 'tinyasr' && row) {
+    const [code, , n, local] = row;
+    const source = local ? t('Our test') : t('Author’s test');
+    const vars = { n: n.toLocaleString(document.documentElement.lang || 'en') };
+    const rate = ['zh-Hans', 'ja', 'ko'].includes(code)
+      ? t('About {n} errors per 100 characters', vars)
+      : t('About {n} errors per 100 words', vars);
+    langNote.textContent = rate + ' · ' + t('Read speech') + ' (FLEURS) · ' + source
+      + (code === 'fa' ? '. ' + t('About 20 per 100 in media speech.') : '');
+    show(langNote, true);
+    return;
+  }
   // the option's own text, so a translated page names the language in its own words
   const name = WEAK.has(langSel.value) && langSel.selectedOptions[0] ? langSel.selectedOptions[0].textContent : '';
   const text = name && model() === 'small'
@@ -148,16 +168,24 @@ async function checkLarge() {
   try {
     ok = Boolean(navigator.gpu && await navigator.gpu.requestAdapter());
   } catch (e) { /* no adapter */ }
-  largeRadio.disabled = !ok;
+  largeRadio.disabled = busy || !ok;
   show(largeNote, !ok);
 }
 
 async function removeModels() {
   if (busy || removing) return;
   removing = true;
+  if (worker) worker.terminate();
+  worker = null;
   removeBtn.disabled = runBtn.disabled = true;
   let n = 0;
   let failed = false;
+  try {
+    const tiny = await caches.open('tinyasr');
+    const count = (await tiny.keys()).length;
+    if (await caches.delete('tinyasr')) n += count;
+    else if (count) failed = true;
+  } catch { failed = true; }
   try {
     const cache = await caches.open('transformers-cache');
     for (const r of await cache.keys()) {
@@ -251,7 +279,15 @@ function save(kind) {
 }
 
 function finish() {
+  if (worker?.tiny) {
+    worker.terminate();
+    worker = null;
+  }
   busy = false;
+  langSel.disabled = false;
+  document.querySelector('input[name="model"][value="small"]').disabled = false;
+  largeRadio.disabled = !largeNote.hidden;
+  languageNote();
   awaitingReply = false;
   fileInput.disabled = false;
   hiddenAt = 0;
@@ -275,6 +311,9 @@ function onMessage(event) {
     // The pipeline reports progress for both network transfers and cached files.
     statusLine.textContent = t('Preparing the speech model…')
       + ` ${Math.round(loaded / 1048576)} / ${Math.round(total / 1048576)} MB`;
+  } else if (m.type === 'position') {
+    bar.max = duration;
+    bar.value = m.seconds;
   } else if (m.type === 'transcribing') {
     bar.removeAttribute('value');
     started = Date.now();
@@ -296,17 +335,19 @@ function onMessage(event) {
   } else if (m.type === 'error') {
     show(progressBox, false);
     statusLine.textContent = '';
-    setError(m.code === 'no-webgpu' ? t('This browser has no WebGPU, which the Large model needs. Pick Small.')
+    setError(m.code === 'tinyasr' ? t('TinyASR failed. Check your connection or try Whisper Small.')
+      : m.code === 'no-webgpu' ? t('This browser has no WebGPU, which the Large model needs. Pick Small.')
       : t('It did not work in this browser: {error}. The desktop app handles this file.', { error: m.message }));
     finish();
   }
 }
 
 function workerStopped(e) {
+  const tiny = worker?.tiny;
   if (worker) worker.terminate();
   worker = null;
   // A cached worker can also stop while idle or while the next file is still being decoded.
-  if (awaitingReply) onMessage({ data: { type: 'error', message: e?.message || t('the worker stopped') } });
+  if (awaitingReply) onMessage({ data: { type: 'error', code: tiny ? 'tinyasr' : '', message: e?.message || t('the worker stopped') } });
 }
 
 async function run() {
@@ -314,6 +355,8 @@ async function run() {
   const selectedModel = model();
   const language = langSel.value;
   busy = true;
+  langSel.disabled = true;
+  document.querySelectorAll('input[name="model"]').forEach(r => { r.disabled = true; });
   fileInput.disabled = true;
   runBtn.disabled = true;
   removeBtn.disabled = true;
@@ -344,8 +387,15 @@ async function run() {
   files.clear();
   awaitingReply = true;
   try {
+    const tiny = selectedModel === 'tinyasr';
+    if (worker && tiny) {
+      worker.terminate();
+      worker = null;
+    }
     if (!worker) {
-      const current = new Worker(new URL('./try-worker.js?v=20261026b', import.meta.url), { type: 'module' });
+      const path = tiny ? './tiny-worker.js?v=20261227a' : './try-worker.js?v=20261026b';
+      const current = new Worker(new URL(path, import.meta.url), { type: 'module' });
+      current.tiny = tiny;
       worker = current;
       current.onmessage = (e) => { if (worker === current && awaitingReply) onMessage(e); };
       current.onerror = current.onmessageerror = (e) => { if (worker === current) workerStopped(e); };
@@ -359,6 +409,10 @@ async function run() {
 async function cacheNote() {
   removeBtn.disabled = busy || removing;
   if (modelInfo.hasAttribute('data-model-info-static')) return;
+  if (model() === 'tinyasr') {
+    modelInfo.textContent = '\u2066TinyASR · GitHub · 34–42 MB\u2069. ' + t('This browser may have cached the model.');
+    return;
+  }
   modelInfo.textContent = t('Download size for this model from Hugging Face: {size}.',
     { size: SIZES[model()] }) + ' ' + t('This browser may have cached the model.');
 }

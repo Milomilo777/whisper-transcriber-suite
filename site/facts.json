@@ -100,6 +100,8 @@
     "privacy": "Local transcription keeps audio on the computer. File → Work offline blocks automatic requests. Cloud speech engines receive audio."
   },
   "browser_demo": {
+    "default_model": "TinyASR",
+    "models": ["TinyASR", "Whisper Small", "Whisper Large v3 Turbo"],
     "max_minutes_computer": 10,
     "max_minutes_phone": 5,
     "speaker_labels": false,
