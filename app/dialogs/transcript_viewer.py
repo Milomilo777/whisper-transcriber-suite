@@ -2433,8 +2433,9 @@ class TranscriptViewer(tk.Toplevel):
             notify(self, _("No cues have room to extend."))
             return
         title = _("Give fast cues more time…")
-        if not messagebox.askyesno(title, _("Extend {count} cues by up to 0.2 seconds?",
-                                             count=len(changes)), parent=self):
+        question = ngettext("Extend {count} cue by up to 0.2 seconds?",
+                            "Extend {count} cues by up to 0.2 seconds?", len(changes), count=len(changes))
+        if not messagebox.askyesno(title, question, parent=self):
             return
         if revision is not self.segments or profile != self._qc_language_var.get():
             return
