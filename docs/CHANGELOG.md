@@ -37,6 +37,8 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 
 ### Fixed
 
+- Checking a model now flags a different stock model restored into its folder and leaves the files in place.
+
 - Persian subtitle timestamps using the Arabic decimal separator now retain both fractions.
 
 - Older language model downloads with truncated safetensors shards no longer appear ready.

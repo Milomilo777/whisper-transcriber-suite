@@ -1,3 +1,4 @@
+import hashlib
 import io
 import json
 from unittest.mock import Mock
@@ -88,3 +89,30 @@ def test_persian_clock():
         text = f"۰۰:۰۰:۰۱{mark}۵۰۰ --> ۰۰:۰۰:۰۲{mark}۲۵۰\nمی‌روم"
         assert _parse_cue_format(text, "a.srt", vtt=False) == [
             dict(start=1.5, end=2.25, text="می‌روم")]
+
+
+def test_other_stock_weights(tmp_path, monkeypatch):
+    from core import model_download as md
+
+    def entry(data):
+        info = md.FileInfo(len(data), hashlib.sha256(data).hexdigest())
+        return md.ManifestEntry("abc", {"model.bin": info})
+
+    stock = {"tiny": entry(b"tiny"), "large": entry(b"larger")}
+    monkeypatch.setattr(md, "load_manifest", lambda: stock)
+    path = tmp_path / "model.bin"
+    path.write_bytes(b"mine")
+    assert md.weights_match(tmp_path, stock["large"])
+    path.write_bytes(b"tiny")
+    assert md.weights_match(tmp_path, stock["tiny"])
+    assert md.weights_match(tmp_path)
+    assert not md.weights_match(tmp_path, stock["large"])
+    assert path.read_bytes() == b"tiny"
+    from core import model_manager as mm
+    monkeypatch.setattr(mm.offline, "is_offline", lambda: False)
+    monkeypatch.setattr(mm, "_resolve_hf_repo", lambda *args: "large")
+    monkeypatch.setattr(mm, "model_weights_present", lambda folder: True)
+    monkeypatch.setattr(mm, "_huggingface_failure", lambda *args: pytest.fail("replacement"))
+    with pytest.raises(RuntimeError, match="damaged"):
+        mm._ensure_model({}, {}, tmp_path, None, None, None)
+    assert path.read_bytes() == b"tiny"

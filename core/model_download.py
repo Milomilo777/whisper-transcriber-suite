@@ -177,7 +177,24 @@ def damaged_weights(folder: Path) -> str:
 
 
 def weights_match(folder: Path, entry: ManifestEntry | None = None) -> bool:
-    return _intact((folder / "model.bin").absolute())
+    path = (folder / "model.bin").absolute()
+    if not _intact(path):
+        return False
+    expected = entry.files.get("model.bin") if entry else None
+    if expected is None:
+        return True
+    try:
+        size = path.stat().st_size
+        if size != expected.size:
+            # A custom revision can be any size. Only reject a proven stock swap.
+            candidates = {info.sha256 for other in load_manifest().values()
+                          if (info := other.files.get("model.bin")) and info.size == size}
+            if candidates:
+                with path.open("rb") as stream:
+                    return hashlib.file_digest(stream, "sha256").hexdigest() not in candidates
+    except OSError:
+        pass  # A sharing violation is not evidence of a different model.
+    return True
 
 
 def _intact(path: Path, *, strict: bool = False) -> bool:
