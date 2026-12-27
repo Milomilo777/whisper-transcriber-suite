@@ -11,9 +11,12 @@ directory. Existing models in the original profile cache remain usable.
 from __future__ import annotations
 
 import hashlib
+import importlib.metadata
 import logging
 import math
 import os
+import platform
+import subprocess
 import sys
 import tempfile
 import threading
@@ -88,6 +91,52 @@ def is_available() -> bool:
             return False
         else:
             return True
+
+
+PROCESSOR_ERROR = "whisper.cpp cannot run on this processor. Use Faster-Whisper."
+
+
+def _processor_cache() -> Path | None:
+    try:
+        version = importlib.metadata.version("pywhispercpp")
+        cpu = platform.processor()
+        if not cpu:
+            return None
+        key = hashlib.sha256(f"{version}:{cpu}".encode()).hexdigest()
+        return user_cache_dir() / "whisper_cpp" / f"processor-{key}"
+    except (OSError, importlib.metadata.PackageNotFoundError):
+        return None
+
+
+def processor_blocked() -> bool:
+    marker = _processor_cache()
+    return marker is not None and marker.is_file()
+
+
+def _check_processor(path: Path) -> bool:
+    """Import alone succeeds even when ggml initialization traps on this CPU."""
+    from .. import _proc, hardware_probe
+
+    marker = _processor_cache()
+    if marker is not None and marker.is_file():
+        return False
+    result = subprocess.run(
+        hardware_probe._command("cpp-load", path.absolute()), timeout=120,
+        stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE,
+        **_proc.new_session_kwargs(),
+    )
+    code = result.returncode
+    if code in (-4, 132, 0xC000001D, -1073741795) or (
+        code == 3 and b"Windows fatal exception: code 0xc000001d" in result.stderr.splitlines()
+    ):
+        if marker is not None:
+            with suppress(OSError):
+                marker.parent.mkdir(parents=True, exist_ok=True)
+                marker.touch(exist_ok=False)
+        return False
+    if code:
+        raise RuntimeError(f"Hardware probe process failed (exit {code})")
+    return True
 
 
 def availability_reason() -> str:
@@ -244,10 +293,14 @@ def _load_check() -> Iterator[None]:
         raise RuntimeError(f"the model file is damaged or there is not enough memory ({problem.strip()})")
 
 
+def _usable_path(path: Path) -> Path:
+    return native_path(path, "whisper.cpp", lambda name: all(ch <= "\uffff" for ch in name))
+
+
 def _open_model(model_class: Any, path: Path) -> Any:
     """Load *path*. whisper.cpp cannot open a folder with an emoji in its name
     and pywhispercpp does not notice: transcribing then ends the process."""
-    usable = native_path(path, "whisper.cpp", lambda name: all(ch <= "\uffff" for ch in name))
+    usable = _usable_path(path)
     if usable == path:
         return model_class(str(path), print_progress=False)
 
@@ -336,9 +389,15 @@ class WhisperCppBackend(Backend):
             return False
 
         try:
+            _usable_path(model_path)  # Keep the actionable folder error before spawning.
+            if not _check_processor(model_path):
+                self._error = PROCESSOR_ERROR
+                if status_cb:
+                    status_cb(self._error)
+                return False
             from pywhispercpp.model import Model  # type: ignore[import-not-found]
-        except ImportError as e:
-            self._error = f"pywhispercpp import failed: {e}"
+        except (ImportError, OSError, RuntimeError, subprocess.SubprocessError) as e:
+            self._error = load_error_text(e, f"whisper.cpp load failed: {e}")
             if status_cb:
                 status_cb(self._error)
             return False

@@ -277,3 +277,34 @@ def test_cpp_load_exit(host, tmp_path, engine, code, incompatible):
     expected = "whisper.cpp cannot run on this processor. Use Faster-Whisper." if incompatible else NOT_STARTED
     assert tasks[0].error_reason == expected
     assert host.said() == [(expected, "problem")]
+
+
+def test_cpp_probe_startup_error(host, tmp_path, monkeypatch):
+    told = Mock()
+    monkeypatch.setattr("app.widgets.error_dialog.show_error", told)
+    host.app_config["transcribe_backend"] = "whisper_cpp"
+    tasks = _tasks(tmp_path, "語.wav")
+    message = "whisper.cpp cannot run on this processor. Use Faster-Whisper."
+    host.ends = [(1, [{"event": "startup_error", "message": message}])]
+    host._enqueue_checked_batch(tasks)
+    assert tasks[0].error_reason == message
+    assert told.call_args.args[2] == message
+
+
+@pytest.mark.parametrize("trace, incompatible", [
+    ("Windows fatal exception: code 0xc000001d", True),
+    ("Windows fatal exception: code 0xc0000005", False),
+])
+def test_cpp_worker_abort(host, tmp_path, monkeypatch, trace, incompatible):
+    def output(worker):
+        assert worker.ended.wait(HANG_TIMEOUT)
+        yield trace + "\n"
+        yield "Thread 0x00000774 (most recent call first):\n"
+
+    monkeypatch.setattr(Worker, "_read", output)
+    host.app_config["transcribe_backend"] = "whisper_cpp"
+    tasks = _tasks(tmp_path, "می‌روم.wav")
+    host.ends = [(3,)]
+    host._enqueue_checked_batch(tasks)
+    expected = "whisper.cpp cannot run on this processor. Use Faster-Whisper." if incompatible else NOT_STARTED
+    assert tasks[0].error_reason == expected

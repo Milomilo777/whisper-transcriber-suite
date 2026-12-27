@@ -482,6 +482,22 @@ def _processor_error(task: Any, code: object) -> str:
     return ""
 
 
+def _startup_failure(worker: dict[str, Any], event: dict[str, Any]) -> tuple[bool, str]:
+    processor = ""
+    if worker.get("spawn_backend") == "whisper_cpp":
+        from core.backends.whisper_cpp import PROCESSOR_ERROR
+        if event.get("message") == PROCESSOR_ERROR:
+            event["return_code"] = 0xC000001D
+            processor = _("whisper.cpp cannot run on this processor. Use Faster-Whisper.")
+    memory = _memory_clue(event)
+    task = worker.get("task")
+    if (memory or processor) and getattr(task, "status", "") == "running":
+        mark_load_failed(task, {"worker": worker, "event": event})
+    elif task is not None:
+        _remember_failure_clue(task, worker, event=event, site="worker.model")
+    return memory, processor
+
+
 def mark_load_failed(task: Any, failure: dict[str, Any]) -> None:
     """End ``task`` as failed: the worker of :attr:`TranscriptionService.load_failure` died while
     it loaded the model."""
@@ -1654,6 +1670,8 @@ class TranscriptionService:
 
         stderr_tail: deque[str] = deque(maxlen=STDERR_TAIL_LINES)
         exit_clue: dict[str, str] = {}
+        cpp_worker = worker.get("spawn_backend") == "whisper_cpp"
+        illegal_instruction = False
         breadcrumb: dict[str, str] | None = None
         publication: tuple[str, list[str]] | None = None
         digests: dict[str, str] = {}
@@ -1708,6 +1726,8 @@ class TranscriptionService:
                             "Could not handle a line from worker %s", worker["id"])
             finally:
                 return_code = process.wait()
+                if return_code == 3 and illegal_instruction:
+                    return_code = 0xC000001D
                 app.worker_events.put(
                     {"event": "worker_exit", "return_code": return_code,
                      "_pid": process.pid, "_worker_id": worker["id"],
@@ -1716,7 +1736,7 @@ class TranscriptionService:
                 )
 
         def _queue_worker_line(line: str) -> None:
-            nonlocal exit_clue
+            nonlocal exit_clue, illegal_instruction
             stderr_line = line.rstrip("\r\n")
             complete_line = line.endswith(("\r", "\n"))
             line = line.strip()
@@ -1730,6 +1750,8 @@ class TranscriptionService:
                 from core.failure_clue import stderr_clue
 
                 # One extra character marks a truncated line for the classifier.
+                if cpp_worker and complete_line and stderr_line == "Windows fatal exception: code 0xc000001d":
+                    illegal_instruction = True
                 stderr_tail.append(stderr_line[:2049])
                 clue = stderr_clue(list(stderr_tail)) if complete_line else {}
                 if exit_clue.get("observed_code") != "worker_native_abort" or clue.get(
@@ -1738,6 +1760,7 @@ class TranscriptionService:
                     exit_clue = clue
             else:
                 # The worker lived past that text, so it did not cause a later exit.
+                illegal_instruction = False
                 stderr_tail.clear()
                 exit_clue = {}
             if worker.get("token") == spawn_token:
@@ -2948,11 +2971,7 @@ class TranscriptionService:
                         continue
                     self._clear_stall(worker)
                     worker["ready"] = False
-                    memory_failure = _memory_clue(event)
-                    if memory_failure and getattr(worker.get("task"), "status", "") == "running":
-                        mark_load_failed(worker["task"], {"worker": worker, "event": event})
-                    elif worker.get("task") is not None:
-                        _remember_failure_clue(worker["task"], worker, event=event, site="worker.model")
+                    memory_failure, processor = _startup_failure(worker, event)
                     # The box or the model setup below tells the person.
                     app.log(for_details(event.get("message", "Existing model failed to load.")))
                     # Release any ensure_worker_ready() waiter FIRST so its
@@ -2995,7 +3014,7 @@ class TranscriptionService:
                     elif engine != "faster_whisper":
                         if not kept_healthy:
                             self._stop_workers_after_startup_error(worker)
-                            self._note_failed_start(worker)
+                            self._note_failed_start(worker, event.get("return_code"))
                         detail = str(
                             event.get("message") or "engine failed to start"
                         )
@@ -3007,7 +3026,7 @@ class TranscriptionService:
                                 show_error(
                                     app,
                                     _("Transcription engine failed to start"),
-                                    _("The selected engine ({engine}) could not "
+                                    processor or _("The selected engine ({engine}) could not "
                                       "start. Check its model/key settings in "
                                       "Advanced > Backend, or switch back to the "
                                       "default Faster-Whisper engine.", engine=label),

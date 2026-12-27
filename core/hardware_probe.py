@@ -191,9 +191,22 @@ def _native_component_report() -> dict[str, Any]:
 
 def worker_main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("operation", choices=("cuda", "snapshot", "diagnostics", "native-components", "engine", "device"))
+    parser.add_argument("operation", choices=("cuda", "snapshot", "diagnostics", "native-components", "engine", "device", "cpp-load"))
     parser.add_argument("result", type=Path)
     args = parser.parse_args()
+    if args.operation == "cpp-load":
+        # Here the argument is the input model, never a result file.
+        from . import optional_deps, worker_exit
+        from .backends.whisper_cpp import _open_model
+
+        worker_exit.enable_native_trace()
+        try:
+            optional_deps.activate()
+            from pywhispercpp.model import Model  # type: ignore[import-not-found]
+            _open_model(Model, args.result)
+        except Exception:
+            raise SystemExit(1) from None
+        return
     from dataclasses import asdict
     from ._gc_import_guard import gc_disabled_import
 

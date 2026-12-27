@@ -49,6 +49,8 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 
 - SRT conversion keeps schedules such as 10:30 --> 11:00 in the dialogue.
 
+- On unsupported processors, whisper.cpp now suggests Faster-Whisper instead of crashing while loading the model.
+- Windows upgrades remove four obsolete whisper.cpp libraries from version 2.7.0 if their contents are unchanged.
 - Search stays available while the index removes transcripts from a disconnected library.
 - Large corrections lists no longer prevent transcription from starting.
 - Very large queues can be closed and dismissed without the crash recovery prompt returning.

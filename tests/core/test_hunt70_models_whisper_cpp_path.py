@@ -31,6 +31,9 @@ def windows(monkeypatch, tmp_path):
         buffer.value = names["short"] or path
         return len(buffer.value)
 
+    from subprocess import CompletedProcess
+    monkeypatch.setattr(wc, "_processor_cache", lambda: None)
+    monkeypatch.setattr(wc.subprocess, "run", lambda *a, **kw: CompletedProcess([], 0))
     monkeypatch.setitem(sys.modules, "pywhispercpp", SimpleNamespace())
     monkeypatch.setitem(sys.modules, "pywhispercpp.model", SimpleNamespace(Model=Model))
     monkeypatch.setattr(sys, "platform", "win32")
