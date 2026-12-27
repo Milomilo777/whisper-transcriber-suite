@@ -28,6 +28,7 @@ ENGINE_NAMES = {
     "faster_whisper": "faster-whisper",
     "whisper_cpp": "whisper.cpp",
     "nvidia_asr": "NVIDIA Parakeet",
+    "tinyasr": "TinyASR",
     "cloud_stt": "Gemini API",
     "google_cloud_stt": "Google Cloud Speech-to-Text",
 }

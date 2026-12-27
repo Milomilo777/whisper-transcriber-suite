@@ -522,6 +522,10 @@
   ],
   [
    ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe3.!disclosure.!frame.!combobox:values",
+   "TinyASR (fa)"
+  ],
+  [
+   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe3.!disclosure.!frame.!combobox:values",
    "NVIDIA Parakeet TDT v3 — local, multilingual (transformers)"
   ],
   [
@@ -717,108 +721,28 @@
    "Installs transformers/torch/librosa and downloads the model ahead of time, instead of waiting on the first transcription."
   ],
   [
-   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe5.!frame.!label",
-   "Silence & noise"
-  ],
-  [
-   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe5.!frame.!label2",
-   "ⓘ"
-  ],
-  [
-   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe5.!checkbutton",
-   "Reduce background noise before transcribing"
+   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe5",
+   "TinyASR"
   ],
   [
    ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe5.!label",
-   "ⓘ"
+   "TinyASR is small and fast. Use it only for Persian speech."
   ],
   [
    ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe5.!label2",
-   "Strength:"
+   "TinyASR · Dmytro Karaush · GPL-3.0-or-later · 39 MB\nhttps://github.com/dkaraush/tinyasr"
   ],
   [
-   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe5.!combobox:values",
-   "auto"
+   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe5.!button",
+   "Download"
   ],
   [
-   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe5.!combobox:values",
-   "light"
-  ],
-  [
-   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe5.!combobox:values",
-   "medium"
-  ],
-  [
-   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe5.!combobox:values",
-   "strong"
-  ],
-  [
-   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe5.!label3",
-   "ⓘ"
-  ],
-  [
-   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe5.!disclosure.!label",
-   "▸ More options"
-  ],
-  [
-   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe5.!disclosure.!frame.!checkbutton",
-   "Skip silent parts"
-  ],
-  [
-   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe5.!disclosure.!frame.!label",
-   "ⓘ"
-  ],
-  [
-   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe5.!disclosure.!frame.!label2",
-   "Min silence (ms)"
-  ],
-  [
-   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe5.!disclosure.!frame.!label3",
-   "500"
-  ],
-  [
-   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe5.!disclosure.!frame.!label4",
-   "Threshold"
-  ],
-  [
-   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe5.!disclosure.!frame.!label5",
-   "0.50"
-  ],
-  [
-   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe5.!disclosure.!frame.!label6",
-   "Speech pad (ms)"
-  ],
-  [
-   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe5.!disclosure.!frame.!label7",
-   "400"
-  ],
-  [
-   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe5.!disclosure.!frame.!checkbutton2",
-   "Separate voices from music first (slow)"
-  ],
-  [
-   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe5.!disclosure.!frame.!label8",
-   "ⓘ"
-  ],
-  [
-   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe5.!disclosure.!frame.!checkbutton3",
-   "Flag doubtful lines"
-  ],
-  [
-   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe5.!disclosure.!frame.!label9",
-   "ⓘ"
-  ],
-  [
-   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe5.!disclosure.!frame.!button",
-   "Apply noisy-audio preset"
-  ],
-  [
-   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe5.!disclosure.!frame.!label10",
-   "ⓘ"
+   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe5.!button2",
+   "Remove"
   ],
   [
    ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe6.!frame.!label",
-   "Watched folder"
+   "Silence & noise"
   ],
   [
    ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe6.!frame.!label2",
@@ -826,14 +750,114 @@
   ],
   [
    ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe6.!checkbutton",
-   "Auto-transcribe new files dropped here"
+   "Reduce background noise before transcribing"
   ],
   [
    ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe6.!label",
+   "ⓘ"
+  ],
+  [
+   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe6.!label2",
+   "Strength:"
+  ],
+  [
+   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe6.!combobox:values",
+   "auto"
+  ],
+  [
+   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe6.!combobox:values",
+   "light"
+  ],
+  [
+   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe6.!combobox:values",
+   "medium"
+  ],
+  [
+   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe6.!combobox:values",
+   "strong"
+  ],
+  [
+   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe6.!label3",
+   "ⓘ"
+  ],
+  [
+   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe6.!disclosure.!label",
+   "▸ More options"
+  ],
+  [
+   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe6.!disclosure.!frame.!checkbutton",
+   "Skip silent parts"
+  ],
+  [
+   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe6.!disclosure.!frame.!label",
+   "ⓘ"
+  ],
+  [
+   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe6.!disclosure.!frame.!label2",
+   "Min silence (ms)"
+  ],
+  [
+   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe6.!disclosure.!frame.!label3",
+   "500"
+  ],
+  [
+   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe6.!disclosure.!frame.!label4",
+   "Threshold"
+  ],
+  [
+   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe6.!disclosure.!frame.!label5",
+   "0.50"
+  ],
+  [
+   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe6.!disclosure.!frame.!label6",
+   "Speech pad (ms)"
+  ],
+  [
+   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe6.!disclosure.!frame.!label7",
+   "400"
+  ],
+  [
+   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe6.!disclosure.!frame.!checkbutton2",
+   "Separate voices from music first (slow)"
+  ],
+  [
+   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe6.!disclosure.!frame.!label8",
+   "ⓘ"
+  ],
+  [
+   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe6.!disclosure.!frame.!checkbutton3",
+   "Flag doubtful lines"
+  ],
+  [
+   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe6.!disclosure.!frame.!label9",
+   "ⓘ"
+  ],
+  [
+   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe6.!disclosure.!frame.!button",
+   "Apply noisy-audio preset"
+  ],
+  [
+   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe6.!disclosure.!frame.!label10",
+   "ⓘ"
+  ],
+  [
+   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe7.!frame.!label",
+   "Watched folder"
+  ],
+  [
+   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe7.!frame.!label2",
+   "ⓘ"
+  ],
+  [
+   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe7.!checkbutton",
+   "Auto-transcribe new files dropped here"
+  ],
+  [
+   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe7.!label",
    "Folder"
   ],
   [
-   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe6.!button",
+   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe7.!button",
    "Browse..."
   ],
   [

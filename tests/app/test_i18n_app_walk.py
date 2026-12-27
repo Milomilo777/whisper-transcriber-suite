@@ -39,6 +39,7 @@ ALLOWED: dict[str, str] = {
     "Download all parts of this series (SMTV)": "the video-site option on the Download tab "
                                                 "(English-only by design)",
     "oTranscribe": "the name of another program (File menu)",
+    "TinyASR": "the name of another program (Advanced settings)",
 }
 # Texts allowed because they are values from core/, names or the person's data, computed at run
 # time by _dynamic_allowed / _allowed_shape. core/ is not translated; the ones a person reads as
@@ -81,6 +82,7 @@ def _dynamic_allowed() -> set[str]:
     texts |= {label for _slug, label in catalog_models({})}
     texts |= {voice.label for voice in tts_kokoro.VOICES}
     texts.add(CORE_USAGE)
+    texts.add(adv.tinyasr_source())  # name, author, licence, size, address
     texts |= {lang.endonym for lang in i18n.SUPPORTED_LANGUAGES}
     # Linux with arabic-reshaper and python-bidi: the same names, display-shaped (ltr_base).
     texts |= {rtl_shaping.visual(lang.endonym, base="L") for lang in i18n.SUPPORTED_LANGUAGES}
