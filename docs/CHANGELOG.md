@@ -38,6 +38,7 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 
 ### Fixed
 
+- A locked file now prompts you to wait for copying to finish and try again.
 - Moving a recording during language detection now gives a file selection hint instead of a system error.
 - Resume now says which model to choose to continue a recording.
 - Dropping several files while the first file is being checked keeps the first selection.

@@ -526,3 +526,20 @@ def test_full_destination_names_disk(tmp_path, monkeypatch, run_batch_checks_inl
     app.add()
     assert not app.queue
     assert "disk is full" in errors[0] and str(tmp_path) in errors[0] and "permissions" not in errors[0]
+
+
+@pytest.mark.skipif(os.name != "nt", reason="Windows file sharing")
+def test_copy_lock(tmp_path):
+    from _winapi import CloseHandle, CreateFile, FILE_GENERIC_READ
+    from app.services.transcription_service import changed_source_text
+    from core.task import TranscriptionTask
+
+    path = tmp_path / "گفت‌وگو.wav"
+    path.write_bytes(b"audio")
+    task = TranscriptionTask(str(path))
+    handle = CreateFile(str(path), FILE_GENERIC_READ, 0, 0, 3, 0, 0)
+    try:
+        assert "try again" in changed_source_text(task).lower()
+    finally:
+        CloseHandle(handle)
+    assert "changed" in changed_source_text(task)
