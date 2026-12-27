@@ -4304,7 +4304,7 @@ class DownloadService:
         index = command.index("-o") + 1
         parent = _caption_stage_parent(os.path.abspath(task.folder))
         with tempfile.TemporaryDirectory(dir=parent, prefix=".subs-", ignore_cleanup_errors=True) as stage:
-            command[index] = os.path.join(stage, os.path.basename(command[index]))
+            command[index] = os.path.join(stage.replace("%", "%%"), os.path.basename(command[index]))
             files, warning, rc, error = self._collect_subtitles(task, command, run_generation)
             published: list[str] = []
             installed: list[str] = []

@@ -692,3 +692,18 @@ def test_cancel_with_missing_claim_keeps_replacement(env, monkeypatch, replace):
     part.write_bytes(b"restored by user")
     assert svc.remove_partial_files(task) == []
     assert part.read_bytes() == b"restored by user"
+
+
+def test_literal_caption_stage(env, monkeypatch):
+    service, folder, _ = env
+    folder = folder / "درس‌اول %(id)s"
+    folder.mkdir()
+
+    def collect(task, command, generation):
+        from pathlib import Path
+        template = Path(command[command.index("-o") + 1])
+        assert template.parent.parent == Path(str(folder).replace("%", "%%"))
+        return [], False, 0, ""
+
+    monkeypatch.setattr(service, "_collect_subtitles", collect)
+    service._run_subtitle_process(_video(folder), "fa")
