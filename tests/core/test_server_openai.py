@@ -1,6 +1,6 @@
 """OpenAI-compatible /v1 routes: pure helpers + real HTTP round-trips.
 
-Hermetic: a stub transcribe writes a JSON segment sidecar (no model), and
+By default a stub transcribe writes a JSON segment sidecar (no model), and
 the server binds an ephemeral loopback port. Nothing leaves the machine.
 """
 from __future__ import annotations
@@ -11,6 +11,8 @@ import json
 import os
 import threading
 import time
+
+import pytest
 
 from core.server.httpd import (
     JobHTTPServer,
@@ -100,10 +102,10 @@ def _multipart_body(boundary, fields, filename="clip.mp4",
 
 
 def _post_transcription(srv, fields, headers=None, filename="clip.mp4",
-                        file_bytes=b"RAWMEDIA"):
+                        file_bytes=b"RAWMEDIA", timeout=10):
     boundary = "----openai-boundary"
     body = _multipart_body(boundary, fields, filename, file_bytes)
-    conn = http.client.HTTPConnection("127.0.0.1", srv.port, timeout=10)
+    conn = http.client.HTTPConnection("127.0.0.1", srv.port, timeout=timeout)
     try:
         conn.request("POST", "/v1/audio/transcriptions", body=body, headers={
             "Content-Type": f"multipart/form-data; boundary={boundary}",
@@ -430,3 +432,106 @@ def test_timestamp_after_large_file_before_long_prompt(tmp_path):
         status, _, body = _post_transcription(srv, fields, file_bytes=b"x" * (2 << 20))
         assert status == 400 and json.loads(body)["error"]["param"] == _SELECTOR
         assert not srv.manager.list()
+
+
+def test_upload_accuracy():
+    for lang, phrase in [("en", "one two three"), ("fa", "او می‌گوید سلام"),
+                         ("ar", "واحد اثنان ثلاثة"), ("vi", "một hai ba"),
+                         ("zh", "一 二 三"), ("th", "หนึ่ง สอง สาม")]:
+        rows = [dict(start=i + .5, end=i + 1, text=w) for i, w in enumerate(phrase.split())]
+        payload = dict(text=phrase, segments=rows, language=lang)
+        _check_upload(payload, phrase, phrase, lang, 3)
+        if lang == "zh":
+            _check_upload(dict(payload, text="一二三"), phrase, phrase, lang, 3)
+        for change in [dict(language="de"), dict(segments=rows[::2]), dict(text=""), dict(text=phrase.split()[0]),
+                       dict(segments=[dict(rows[0], end=float("inf")), *rows[1:]]),
+                       dict(segments=[*rows[:2], dict(rows[2], end=4)])]:
+            with pytest.raises(ValueError):
+                _check_upload(dict(payload, **change), phrase, phrase, lang, 3)
+
+
+def _check_upload(payload, direct, reference, lang, duration):
+    from types import SimpleNamespace
+    from tests.core.upload_accuracy import checked_text
+    from tools.benchmark_multilingual import normalize, score
+
+    joined = checked_text((SimpleNamespace(**row) for row in payload["segments"]), duration, lang)
+    metric = "cer" if lang in ("th", "zh", "ja") else "wer"
+    baseline = score(reference, direct, metric, lang)
+    if payload["language"] != lang:
+        raise ValueError("Upload language changed")
+
+    def units(text):
+        value = normalize(text, lang)
+        return value.replace(" ", "") if metric == "cer" else value
+
+    for text in (payload["text"], joined):
+        if (not baseline.ref_len or units(text) != units(direct)
+                or score(reference, text, metric, lang).errors > baseline.errors):
+            raise ValueError("Upload differs from direct speech")
+    return baseline
+
+
+@pytest.mark.skipif(not os.getenv("WTS_UPLOAD_CORPUS"), reason="Needs local FLEURS and tiny")
+@pytest.mark.timeout(0)
+def test_upload_accuracy_local(tmp_path, monkeypatch):
+    """Set WTS_UPLOAD_CORPUS to a directory of <language>/test.tsv and WTS_TINY to tiny."""
+    from pathlib import Path
+    from core.writers import json_writer
+    from tests.core import upload_accuracy as gate
+
+    import socket
+    import wave
+
+    connect = socket.socket.connect
+
+    def local_only(sock, address):
+        if address[0] != "127.0.0.1":
+            raise AssertionError("Unexpected network request")
+        return connect(sock, address)
+
+    monkeypatch.setattr(socket.socket, "connect", local_only)
+    folder = Path(os.environ["WTS_TINY"])
+    assert "tiny" in str(folder).lower()
+    model = gate.decoder(folder)
+    assert model._model.model.is_multilingual and model._model.model.num_languages == 99
+
+    def transcribe(task, *_):
+        segments = gate.decode(model, task.file_path, task.language)
+        path = Path(task.file_path).with_suffix(".json")
+        path.write_text(json_writer.write([vars(s) for s in segments]), encoding="utf8")
+        task.output_paths = [str(path)]
+        task.detected_language = task.language
+
+    manifests = sorted(Path(os.environ["WTS_UPLOAD_CORPUS"]).glob("*/test.tsv"))
+    assert manifests
+    with _RunningServer(tmp_path, token="local-test", transcribe_fn=transcribe) as srv:
+        def upload(wav, lang):
+            start = time.monotonic()
+            status, _, body = _post_transcription(
+                srv, {"model": "tiny", "language": lang, "response_format": "verbose_json"},
+                headers={"Authorization": "Bearer local-test"}, filename="صدا.wav",
+                file_bytes=wav.read_bytes(), timeout=180)
+            assert status == 200 and time.monotonic() - start <= 180
+            return json.loads(body)
+
+        silence = tmp_path / "silent.wav"
+        with wave.open(str(silence), "wb") as f:
+            f.setparams((1, 2, 16000, 0, "NONE", ""))
+            f.writeframes(bytes(32000))
+        empty = upload(silence, "en")
+        assert not empty["text"].strip() and not empty["segments"]
+
+        for manifest in manifests:
+            lang = manifest.parent.name
+            errors = units = 0
+            for wav, reference in gate.inputs(manifest):
+                duration = gate.bm.audio_seconds(wav)
+                direct = gate.checked_text(gate.decode(model, wav, lang), duration, lang)
+                payload = upload(wav, lang)
+                result = _check_upload(payload, direct, reference, lang, duration)
+                errors += result.errors
+                units += result.ref_len
+                with pytest.raises(ValueError):
+                    _check_upload(dict(payload, segments=[]), direct, reference, lang, duration)
+            print(lang, errors, units, flush=True)
