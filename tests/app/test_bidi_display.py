@@ -313,7 +313,7 @@ def _search_rows(monkeypatch, *, passage=False):
         start_seconds=1.0, text=PERSIAN_NAME, passage=passage,
     )
     fake = types.SimpleNamespace(
-        _closing=False, winfo_exists=lambda: 1, _search_seq=1,
+        _closing=False, winfo_exists=lambda: 1, _search_seq=1, _skipped="",
         status_var=MagicMock(), tree=_RecordingTree(), _hits=[],
         query_var=types.SimpleNamespace(get=lambda: PERSIAN_NAME),
     )

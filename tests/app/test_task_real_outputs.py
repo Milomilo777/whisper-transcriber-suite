@@ -85,9 +85,11 @@ def test_task_output_folder_is_where_the_outputs_are(tmp_path):
 def test_burn_uses_the_srt_the_rerun_wrote(tmp_path, monkeypatch):
     task = _rerun_task(tmp_path)
     burned: list[tuple[str, str, str]] = []
-    monkeypatch.setattr(
-        "core.burn_subs.burn", lambda src, srt, out, *, audio_track, manual_target: burned.append((src, srt, out))
-    )
+    def burn(src, srt, out, *, audio_track, manual_target, verify_video):
+        verify_video()
+        burned.append((src, srt, out))
+
+    monkeypatch.setattr("core.burn_subs.burn", burn)
     monkeypatch.setattr("core._threads.safe_thread", lambda fn, **k: fn())
     monkeypatch.setattr(
         appmod.filedialog, "asksaveasfilename", lambda **k: str(tmp_path / "out.mp4")
