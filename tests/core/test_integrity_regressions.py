@@ -125,7 +125,10 @@ def test_zero_weights(tmp_path):
     path = tmp_path / "model.bin"
     path.write_bytes(b"\x07" + bytes(2047))
     assert weights_match(tmp_path)
+    import os
+    stamp = path.stat().st_mtime_ns
     path.write_bytes(bytes(2048))
+    os.utime(path, ns=(stamp, stamp))
     assert not weights_match(tmp_path)
 
 def test_legacy_single_model_ignores_unrelated_shard(tmp_path):

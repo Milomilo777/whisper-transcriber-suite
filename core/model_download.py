@@ -138,6 +138,10 @@ def load_manifest(path: Path | None = None) -> dict[str, ManifestEntry]:
 
 @lru_cache(maxsize=128)
 def _weights_complete(path: Path, size: int, mtime_ns: int, inode: int) -> bool:
+    return _scan_weights(path, size)
+
+
+def _scan_weights(path: Path, size: int) -> bool:
     # Adapted from CTranslate2 (https://github.com/OpenNMT/CTranslate2/blob/master/src/models/model.cc) — binary table layout.
     # Scan only on download/load paths. Tk installation hints stay on hub.model_weights_present.
     with path.open("rb", buffering=512) as stream:
@@ -202,6 +206,9 @@ def weights_match(folder: Path, entry: ManifestEntry | None = None) -> bool:
 def _intact(path: Path, *, strict: bool = False) -> bool:
     try:
         info = path.stat()
+        # Rapid in-place Windows writes can share a timestamp, size and inode.
+        if time.time_ns() - info.st_mtime_ns < 2_000_000_000:
+            return _scan_weights(path, info.st_size)
         return _weights_complete(path, info.st_size, info.st_mtime_ns, info.st_ino)
     except FileNotFoundError:
         return False
