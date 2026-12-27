@@ -128,10 +128,8 @@ def write_bytes(segments: list[dict], audio_path: str = "") -> bytes:
         s for s in segments if isinstance(s, dict) and normalize_text(s.get("text", ""))
     ]
     if nonempty:
-        # A last segment without an end time counts up to its start.
-        last_end = coerce_seconds(
-            nonempty[-1].get("end"), coerce_seconds(nonempty[-1].get("start"))
-        )
+        # Overlapping speakers can finish in a different order.
+        last_end = max(coerce_seconds(s.get("end"), coerce_seconds(s.get("start"))) for s in nonempty)
         duration = _fmt_doc_time(last_end)
         document.add_paragraph(
             f"{len(nonempty)} segment{'' if len(nonempty) == 1 else 's'} · {duration} total",

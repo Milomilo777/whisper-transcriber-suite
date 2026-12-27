@@ -54,6 +54,14 @@ A stray click no longer silences speech when the two stereo channels have opposi
 - Interrupted jobs from 2.7.0 can resume after an unchanged large recording gets a new modification time.
 - One damaged history entry no longer hides other jobs waiting for a model after restart.
 - Watched folders now pick up recordings rewritten in place at the same size.
+- Word exports show the full duration when speakers overlap.
+- Filename templates without an extension now get the correct file extension for each format.
+- Converting JSON no longer marks unscored words as low confidence.
+- Burning subtitles stops if every timed caption falls outside the video.
+- oTranscribe exports recognize Arabic commas and full-width clocks and warn about skipped cues.
+- InqScribe conversion keeps the introduction before the first timestamp.
+- Obsidian notes and finish webhooks skip transcript files replaced before delivery.
+- If an oTranscribe import or export destination changes while saving, the conversion gets a separate filename.
 - Whisper now checks gaps of 5 to 15 seconds between lines for sustained speech it may have missed.
 - Speech recovery now spends its time on likely missing words and warns you which stretches it could not reread.
 - ASS export avoids showing a caption for an extra frame at exact 23.976 fps cuts when the cue can still fit.

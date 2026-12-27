@@ -873,6 +873,7 @@ def _parse_inqscribe(text: str, path: str) -> list[dict]:
         )
 
     segments: list[dict] = []
+    opening = _unescape_inqscribe(" ".join(text[:matches[0].start()].split()))
     for i, m in enumerate(matches):
         h, mm, ss, frac = m.groups()
         # Right-pad the fractional part to centiseconds (InqScribe's own
@@ -882,6 +883,11 @@ def _parse_inqscribe(text: str, path: str) -> list[dict]:
         body_start = m.end()
         body_end = matches[i + 1].start() if i + 1 < len(matches) else len(text)
         body = _unescape_inqscribe(" ".join(text[body_start:body_end].split()))
+        if i == 0 and opening:
+            if start > 0:
+                segments.append({"start": 0.0, "end": start, "text": opening})
+            else:
+                body = f"{opening} {body}".strip()
         if not body:
             continue
         segments.append({"start": start, "text": body})
@@ -889,10 +895,8 @@ def _parse_inqscribe(text: str, path: str) -> list[dict]:
     # Resolve end times: next segment's start, last gets +5s (matches the
     # otr_to_srt convention for an open-ended final cue).
     for i, seg in enumerate(segments):
-        if i + 1 < len(segments):
-            seg["end"] = segments[i + 1]["start"]
-        else:
-            seg["end"] = seg["start"] + 5.0
+        if "end" not in seg:
+            seg["end"] = segments[i + 1]["start"] if i + 1 < len(segments) else seg["start"] + 5.0
     return segments
 
 
@@ -1196,8 +1200,11 @@ def parse_to_segments(path: str, *, keep_lines: bool = False, tier_names: bool =
             raw = fb.read()
     except OSError as e:
         raise ConvertError(f"Could not read {path}: {e}") from e
-    text = _decode_text(raw, path)
+    return _parse_bytes(raw, path, keep_lines=keep_lines, tier_names=tier_names)
 
+
+def _parse_bytes(raw: bytes, path: str, *, keep_lines: bool = False, tier_names: bool = True) -> list[dict]:
+    text = _decode_text(raw, path)
     fmt = _detect_format(path, text)
     if fmt == "json":
         return _parse_json(text, path)
@@ -1849,16 +1856,29 @@ def _publish_staged_output(
             _remove_staging(staged)
 
 
-def _replace_atomically(target: str, payload: bytes) -> None:
+def _replace_atomically(target: str, payload: bytes, *,
+                        approved: os.stat_result | None = None) -> str:
     """Replace an explicitly chosen output with complete staged bytes."""
+    from .paths import input_stamp
     from .verified_download import replace_with_retry
+
+    def check_target() -> None:
+        if approved is not None and input_stamp(os.stat(target)) != input_stamp(approved):
+            raise FileExistsError(target)
 
     staged = _stage_output(target, payload)
     moved = False
     try:
         # A virus scanner or a player may hold the old file for a moment.
-        replace_with_retry(Path(staged), Path(target), attempts=10, delay=0.1)
+        try:
+            replace_with_retry(Path(staged), Path(target), attempts=10, delay=0.1,
+                               check_cancel=check_target)
+        except (FileExistsError, FileNotFoundError):
+            if approved is None:
+                raise
+            target = _publish_staged_output(staged, target)
         moved = True
+        return target
     finally:
         if not moved:
             _remove_staging(staged)

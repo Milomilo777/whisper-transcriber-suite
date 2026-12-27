@@ -121,7 +121,7 @@ def write(segments: list[dict], audio_path: str = "", *, preserve_metadata: bool
                     word_start, _safe_float(w.get("end", word_start), fallback_end)
                 ))
                 score = w.get("probability")
-                probability = _safe_float(score, math.nan if preserve_metadata else 0.0)
+                probability = _safe_float(score, math.nan)
                 coerced_words.append({
                     **(w if preserve_metadata else {}),
                     "start": word_start,
@@ -133,7 +133,7 @@ def write(segments: list[dict], audio_path: str = "", *, preserve_metadata: bool
                              else str(w["word"])),
                     "probability": probability,
                 })
-                if preserve_metadata and (isinstance(score, bool) or not 0 <= probability <= 1):
+                if isinstance(score, bool) or not 0 <= probability <= 1:
                     # Unknown confidence must stay distinct from a measured zero.
                     coerced_words[-1].pop("probability")
             if coerced_words:

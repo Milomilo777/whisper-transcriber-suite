@@ -4764,6 +4764,17 @@ class TranscriptionService:
                     duration = max(0.0, duration - start)
                 if end > start:
                     duration = min(duration, end - start)
+            proof = getattr(task, "_export_proof", None)
+            stamp = getattr(task, "transcript_stamp", None)
+            digests = None
+            if (isinstance(proof, (tuple, list)) and len(proof) == 2 and proof[0]
+                    and proof[0] == getattr(task, "run_id", None) and isinstance(proof[1], dict)):
+                digests = dict(proof[1])
+            elif (isinstance(stamp, (tuple, list)) and len(stamp) == 2
+                  and isinstance(stamp[0], str) and isinstance(stamp[1], str)):
+                digests = {stamp[0]: stamp[1]}
+            elif not (cfg.get("obsidian_vault_dir") or cfg.get("finish_webhook_include_text")):
+                digests = {}  # Metadata-only webhooks need no file access.
             job = finish_hooks.FinishedJob(
                 job_id=task_correlation_id(task),
                 title=os.path.splitext(os.path.basename(task.file_path))[0],
@@ -4774,7 +4785,7 @@ class TranscriptionService:
                 duration=duration,
                 output_paths=[str(p) for p in (getattr(task, "output_paths", None) or [])],
                 finished_at=_time.time(),
-                pdf_parts=pdf_parts,
+                pdf_parts=pdf_parts, digests=digests,
             )
             finish_hooks.deliver_async(cfg, job)
         except Exception:  # noqa: BLE001 - the transcript is saved already

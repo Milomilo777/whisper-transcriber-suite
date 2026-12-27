@@ -1252,6 +1252,23 @@ def _short_srt(srt_path: str, text: str, report: Callable | None) -> str:
     return rendered
 
 
+def _check_overlap(path: str, duration: float) -> None:
+    if duration <= 0:
+        return
+    from .convert import _parse_cue_format
+
+    try:
+        with open(path, encoding="utf-8-sig") as stream:
+            cues = _parse_cue_format(stream.read(), path)
+    except (ValueError, OverflowError):
+        return  # Leave non-UTF-8 files and unsupported clocks to FFmpeg.
+    if cues and not any(cue["start"] < duration and cue["end"] > cue["start"] for cue in cues):
+        from app.i18n import _
+
+        raise ValueError(_("Invalid time range") + ". " +
+                         _("Check that every subtitle has text and valid start and end times."))
+
+
 def _prepare_srt(srt_path: str, safe_srt_file: str, report: Callable | None = None) -> str:
     """Copy the SRT for ffmpeg with markup escaped and RTL lines wrapped;
     return its forced font.
@@ -1386,6 +1403,7 @@ def burn(
         font = _prepare_srt(srt_path, safe_srt_file, reports.append)
         if entry.abandoned.is_set() or _closing.is_set():
             raise BurnCancelled("Subtitle burn cancelled")
+        _check_overlap(safe_srt_file, duration_s)
         subtitle_filter = f"{_EVEN_FRAME},subtitles=subs.srt"
         if font:
             subtitle_filter += f":force_style='FontName={font}'"
