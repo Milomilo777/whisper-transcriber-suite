@@ -38,6 +38,7 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 
 ### Fixed
 
+- Resume now uses the same noise removal strength as the start of the recording.
 - Compare transcripts keeps all three choices visible when the window narrows.
 - Design a voice keeps the Whisper checkbox visible at the minimum window width.
 - The queue and log show the original recording name when transcribing prepared audio or resuming a job.

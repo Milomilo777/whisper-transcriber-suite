@@ -200,8 +200,40 @@ def test_a_transcript_without_a_gap_is_left_alone(run, monkeypatch):
     monkeypatch.setattr("core.collapse_rescue.find_suspect_spans", lambda segments, duration: [])
     monkeypatch.setattr(tr, "_maybe_denoise", lambda path, **kw: run.seen.append(path) or (path, ""))
     assert run.resume(lambda *a, **kw: pytest.fail("nothing to read again"))
-    assert len(run.seen) == 1  # the tail
+    assert run.seen == [run.task.file_path]
     assert _texts(run.case.writes[-1]) == ["before the gap", "after it", "the rest"]
+
+
+@pytest.mark.parametrize("mode", ["filtered", "clean", "cancel"])
+def test_resume_measures_noise_before_cutting_the_tail(run, monkeypatch, tmp_path, mode):
+    monkeypatch.setitem(tr.config, "denoise_enabled", True)
+    tr._write_periodic_checkpoint(run.task, SAVED, 50.0, "en", 0.99, None)
+    monkeypatch.setattr("core.collapse_rescue.find_suspect_spans", lambda *a: [])
+    cached = tmp_path / "clean.wav"
+    cached.write_bytes(b"filtered full recording")
+    slice_audio = tr._slice_audio_from
+
+    def denoise(path, **kwargs):
+        run.seen.append(("measure", path, kwargs["duration_s"], kwargs["cache"]))
+        run.task.cancelled = mode == "cancel"
+        return path if mode == "clean" else str(cached)
+
+    def cut(path, start, directory):
+        run.seen.append(("cut", path, start))
+        return slice_audio(path, start, directory)
+
+    monkeypatch.setattr("core.denoise.denoise_audio", denoise)
+    monkeypatch.setattr(tr, "_slice_audio_from", cut)
+    assert run.resume(lambda *a, **kw: pytest.fail("no gaps"))
+    expected = [("measure", run.task.file_path, 60.0, True)]
+    if mode == "cancel":
+        assert cp.load_checkpoint(run.task.file_path)["segments"] == SAVED
+        assert not run.case.writes
+    else:
+        expected.append(("cut", run.task.file_path if mode == "clean" else str(cached), 50.0))
+        assert run.case.writes[-1][-1]["start"] == 50.0
+    assert run.seen == expected
+    assert cached.exists() and not (tmp_path / "tail.wav").exists()
 
 
 @pytest.mark.parametrize("replaced", ["the prepared sound", "the recording"])
@@ -476,3 +508,23 @@ def test_resume_names_recording(run):
     assert tr.resume_transcription(run.task, log_cb=messages.append)
     line, = [m for m in messages if "transcribing tail slice" in m]
     assert line.endswith(run.task.file_path)
+
+
+def test_resume_gap_uses_the_same_noise_render(run, monkeypatch, tmp_path):
+    cached = tmp_path / "صدای‌من.wav"
+    cached.write_bytes(b"filtered")
+    calls = []
+
+    def denoise(path, **kw):
+        calls.append(path)
+        return (str(cached) if len(calls) == 1 else path), ""
+
+    def rescue(task, rows, path, *args, **kw):
+        run.seen.append((path, kw["original_audio"]))
+        kw["check_input"]()
+        return rows
+
+    monkeypatch.setattr(tr, "_maybe_denoise", denoise)
+    assert run.resume(rescue)
+    assert calls == [run.task.file_path]
+    assert run.seen == [(str(cached), run.task.file_path)]
