@@ -64,3 +64,18 @@ def test_invalid_tsv(start, end):
         rows = convert._parse_tsv(f"0\t500\tسلام\n{start}\t{end}\t中文", "a.tsv")
     assert track.count == 1
     assert [r["text"] for r in rows] == ["سلام"]
+
+
+def test_legacy_shards(tmp_path):
+    from core.language_model_fetch import _ready
+
+    (tmp_path / ".wts-ready").touch()
+    (tmp_path / "config.json").write_text("{}")
+    header = json.dumps({"w": {"data_offsets": [0, 16]}, "__metadata__": {}}).encode()
+    raw = len(header).to_bytes(8, "little") + header + bytes(16)
+    for name in ("a", "b"):
+        path = tmp_path / (name + ".safetensors")
+        path.write_bytes(raw)
+    assert _ready(tmp_path)
+    path.write_bytes(raw[:-1])
+    assert not _ready(tmp_path)
