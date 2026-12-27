@@ -749,3 +749,41 @@ def test_stable_watched_files_keep_arrival_order_during_load(tmp_path):
     for callback in reversed(ready):
         callback()
     assert [t.file_path for t in app.queue] == paths
+
+
+@pytest.mark.parametrize("name, attrs", [(".录音.wav.icloud", 0), ("درس‌یک.wav", 0x1000),
+                                         ("cloud.wav", 0x400000), ("cloud.wav", 0x40000)])
+def test_cloud_placeholder(tmp_path, monkeypatch, name, attrs):
+    import os
+    from app.widgets.tabs import file_ready_state
+    path = tmp_path / name
+    path.touch()
+    original = os.stat
+
+    def metadata(p, *args, **kwargs):
+        result = original(p, *args, **kwargs)
+        if str(p) == str(path):
+            return types.SimpleNamespace(st_mode=result.st_mode, st_size=0, st_mtime_ns=0,
+                                         st_file_attributes=attrs, st_mtime=0)
+        return result
+
+    monkeypatch.setattr(os, "stat", metadata)
+    monkeypatch.setattr(w, "is_transcribable", lambda p: p.endswith(".wav"))
+    messages = []
+    monkeypatch.setattr(app_mod, "show_error", lambda parent, title, text: messages.append(text))
+    app = _fake_app()
+    app.fv.set(str(path))
+    app._apply_task_options = lambda t: False
+    assert "download" in file_ready_state(str(path))[1].lower()
+    App.add(app)
+    assert "try again" in messages[0]
+
+
+def test_cloud_batch(tmp_path, media, run_batch_checks_inline, monkeypatch):
+    placeholder = tmp_path / "گفت‌وگو.wav.icloud"
+    placeholder.touch()
+    fake = run_batch_checks_inline(_fake_app())
+    monkeypatch.setattr(w, "is_transcribable", lambda p: p == media)
+    App._bulk_enqueue(fake, [str(placeholder), media])
+    assert [t.file_path for t in fake.queue] == [media]
+    assert any("download" in getattr(line, "person", "").lower() for line in fake.logs)

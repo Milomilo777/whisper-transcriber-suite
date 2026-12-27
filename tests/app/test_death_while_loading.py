@@ -308,3 +308,19 @@ def test_cpp_worker_abort(host, tmp_path, monkeypatch, trace, incompatible):
     host._enqueue_checked_batch(tasks)
     expected = "whisper.cpp cannot run on this processor. Use Faster-Whisper." if incompatible else NOT_STARTED
     assert tasks[0].error_reason == expected
+
+
+def test_memory_failure_retires_model_waits(host, tmp_path):
+    from core.history import HistoryDB
+
+    tasks = _tasks(tmp_path, "درس‌یک.wav", "中文.wav")
+    with HistoryDB(tmp_path / "history.db") as host.history:
+        ids = host.history.record_waiting_batch([(t.file_path, "", "transcribe", {}) for t in tasks],
+                                                waiting_model="large-v3")
+        for task, row in zip(tasks, ids):
+            task.waiting_history_id = task.history_id = row
+            task.status, task.waiting_model = "paused", "large-v3"
+        host.queue, host.status_var, host.ends = tasks, Mock(), [(-9,)]
+        App._continue_model_waits(host, tasks, installed=True, checked=True)
+        assert all(t.error_reason == OUT_OF_MEMORY_NOTE for t in tasks)
+        assert not host.history.model_waits()

@@ -54,3 +54,53 @@ def test_drop_keeps_independent_batch(tmp_path):
     for work, done in reversed(checks):
         done(work())
     app._bulk_enqueue.assert_called_once_with(paths)
+
+
+def test_single_then_batch(tmp_path):
+    paths = [str(tmp_path / name) for name in ("می‌خوانم.wav", "一.wav", "二.wav")]
+    for name in paths:
+        open(name, "wb").close()
+    checks = []
+    app = SimpleNamespace(_closing=False, app_config={}, fv=Mock(), nb=Mock(), t1=1,
+                          log=Mock(), _bulk_enqueue=Mock(),
+                          _run_input_check=lambda work, done: checks.append((work, done)))
+    App.open_paths(app, paths[:1])
+    App.open_paths(app, paths[1:])
+    for work, done in reversed(checks):
+        done(work())
+    app._bulk_enqueue.assert_called_once_with(paths[1:])
+    app.fv.set.assert_called_once_with(paths[0])
+
+
+@pytest.mark.parametrize("later_first", [True, False])
+def test_partial_batch_stays_independent(tmp_path, later_first):
+    from tests.app.test_file_input import _fake_app
+
+    first, second = tmp_path / "درس‌یک.wav", tmp_path / "二.wav"
+    first.touch()
+    second.touch()
+    checks = []
+    app = _fake_app(app_config={}, _bulk_enqueue=Mock(),
+                    _run_input_check=lambda work, done: checks.append((work, done)))
+    App.open_paths(app, [str(first)])
+    App.open_paths(app, [str(second), str(tmp_path / "gone.wav")])
+    for work, done in reversed(checks) if later_first else checks:
+        done(work())
+    assert app.fv.get() == str(first)
+    app._bulk_enqueue.assert_called_once_with([str(second)])
+
+
+@pytest.mark.parametrize("with_file", [True, False])
+def test_link_does_not_count_as_a_file_pick(tmp_path, with_file):
+    from tests.app.test_file_input import _fake_app
+
+    first, second = tmp_path / "درس‌یک.wav", tmp_path / "二.wav"
+    first.touch()
+    second.touch()
+    checks = []
+    app = _fake_app(app_config={}, _run_input_check=lambda work, done: checks.append((work, done)))
+    App.open_paths(app, [str(first)])
+    App.open_paths(app, ["https://example.org"] + ([str(second)] if with_file else []))
+    for work, done in checks:
+        done(work())
+    assert app.fv.get() == str(second if with_file else first)

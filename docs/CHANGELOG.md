@@ -40,6 +40,14 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 
 - Replacing a watched folder twice in quick succession no longer queues recordings already in the replacement.
 - The queue and History show a completed transcript as finished if you pressed Pause or Cancel just before the worker exited without reporting completion.
+- If only one file in a dropped batch is available, it still joins the queue. Dropping a link keeps a pending file selection.
+- Online-only recordings and iCloud placeholders now ask you to download the file and try again.
+- A file name that cannot be saved no longer prevents other queued files from returning after restart.
+- Files that fail when a downloaded model loads no longer reappear as waiting after a restart.
+- A locked file now prompts you to wait for copying to finish and try again.
+- Moving a recording during language detection now gives a file selection hint instead of a system error.
+- Resume now says which model to choose to continue a recording.
+- Dropping several files while the first file is being checked keeps the first selection.
 - Compare transcripts keeps all three choices visible when the window narrows.
 - Design a voice keeps the Whisper checkbox visible at the minimum window width.
 - The queue and log show the original recording name when transcribing prepared audio or resuming a job.

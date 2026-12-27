@@ -73,6 +73,7 @@ from app.services.transcription_service import (
     TranscriptionService,
     bring_back_replaced,
     changed_source_text,
+    copy_lock_notice,
     drop_download_request,
     failure_reason,
     keep_unused_resume,
@@ -474,14 +475,20 @@ def _sample_sources(tasks: list[TranscriptionTask]) -> None:
         start_recording_samples(unseen)
 
 
-def _remember_waiting(app: App, batch: list[TranscriptionTask], log: Callable[[str], None] | None = None) -> None:
+def _remember_waiting(app: App, batch: list[TranscriptionTask], log: Callable[[str], None] | None = None,
+                      *, waiting_model: str = "", sample: bool = False) -> None:
     history = _inst_attr(app, "history")
     if isinstance(history, HistoryDB):
         try:
-            ids = history.record_waiting_batch(
-                (t.file_path, t.language or "", t.whisper_task, task_run_options(t, dispatched=True))
-                for t in batch
-            )
+            # SQLite TEXT rejects surrogate escapes. Keep the remaining rows and their IDs aligned.
+            valid = [t for t in batch if not re.search(r"[\ud800-\udfff]", t.file_path)]
+            if len(valid) != len(batch):
+                (log or app.log)(for_person(_("Some file names cannot be saved for restart."), problem=True))
+            batch = valid
+            jobs = ((t.file_path, t.language or "", t.whisper_task, task_run_options(t, dispatched=True))
+                    for t in batch)
+            ids = (history.record_waiting_batch(jobs, waiting_model=waiting_model, sample=sample)
+                   if waiting_model or sample else history.record_waiting_batch(jobs))
             for queued, row_id in zip(batch, ids):
                 queued.waiting_history_id = queued.history_id = row_id
         except (sqlite3.Error, UnicodeEncodeError) as exc:
@@ -617,6 +624,8 @@ def _keep_unloaded(app: App, tasks: list[TranscriptionTask]) -> None:
         task.waiting_model = ""
         if failure:
             mark_load_failed(task, failure)
+            if task.waiting_history_id:
+                App._dismiss_waiting_resume(app, task, waiting_only=True)
         else:
             task.status, task.cancelled, task.end_time = "cancelled", True, time.time()
             keep_unused_resume(task)
@@ -1206,6 +1215,21 @@ def _point_on_a_monitor(x: int, y: int) -> bool:
         return bool(user32.MonitorFromPoint(wintypes.POINT(x, y), monitor_defaulttonull))
     except Exception:  # noqa: BLE001 - a failed check must not hide the window
         return True
+
+
+def _cloud_placeholder(path: str) -> bool:
+    """Check metadata before probing audio, which can trigger a cloud download."""
+    if path.lower().endswith(".icloud") and "." in os.path.basename(path)[:-7].lstrip("."):
+        return True
+    try:
+        # Windows OFFLINE, RECALL_ON_OPEN and RECALL_ON_DATA_ACCESS.
+        return bool(getattr(os.stat(path), "st_file_attributes", 0) & (0x1000 | 0x40000 | 0x400000))
+    except OSError:
+        return False
+
+
+def _cloud_advice() -> str:
+    return _("Download this file to your computer first, then try again.")
 
 
 def _clean_pasted_path(text: str) -> str:
@@ -6288,6 +6312,10 @@ class App(tk.Tk):
         # row (click-through test, 2026-10-21): turn it away here, with the reason.
         from core.watcher import is_transcribable
 
+        notice = _cloud_advice() if _cloud_placeholder(text) else copy_lock_notice(text)
+        if notice:
+            show_error(self, _("Cannot transcribe this file"), notice)
+            return
         if not is_transcribable(text):
             name = os.path.basename(text)
             self.log(for_details(f"Not queued: {name} is not an audio or video file."))
@@ -6627,15 +6655,7 @@ class App(tk.Tk):
         if not pending:
             self.nb.select(self.t2)
             return
-        if isinstance(self.history, HistoryDB):
-            try:
-                ids = self.history.record_waiting_batch(
-                    ((t.file_path, t.language or "", t.whisper_task, task_run_options(t, dispatched=True))
-                     for t in pending), waiting_model=slug, sample=sample)
-                for t, row_id in zip(pending, ids):
-                    t.waiting_history_id = t.history_id = row_id
-            except (sqlite3.Error, UnicodeEncodeError):
-                self.log(for_person(_("The waiting files are not remembered after a restart."), problem=True))
+        _remember_waiting(self, pending, waiting_model=slug, sample=sample)
         self.queue.extend(pending)
         self.refresh()
         App._continue_model_waits(self, pending, installed=available, checked=True)
@@ -7271,6 +7291,8 @@ class App(tk.Tk):
                 task.checked_output_template = choices.template
             pending.append(task)
 
+        unavailable: list[tuple[str, str]] = []
+
         def collect() -> tuple[list[TranscriptionTask], list[str], list[str], list[str]]:
             from app.services.folder_scan import is_local_file
             from core.media_audio import repair_identity
@@ -7281,7 +7303,10 @@ class App(tk.Tk):
                     unreadable.append(path)
                     continue
                 if path and os.path.isfile(path):
-                    if is_transcribable(path):
+                    notice = _cloud_advice() if _cloud_placeholder(path) else copy_lock_notice(path)
+                    if notice:
+                        unavailable.append((path, notice))
+                    elif is_transcribable(path):
                         try:
                             task.source_identity = repair_identity(Path(path))
                         except OSError:
@@ -7306,6 +7331,8 @@ class App(tk.Tk):
             if folder:
                 for task in result[0]:
                     task.from_folder = True
+            for path, notice in unavailable:
+                self.log(for_person(about_file(path, notice), problem=True, path=path))
             self._prepare_batch(*result)
 
         self._run_input_check(collect, collected)
@@ -8196,11 +8223,11 @@ class App(tk.Tk):
             if (saved and current and saved != current
                     and (t.status == "cancelled" or (t.status == "error" and getattr(t, "resume", False)))
                     and _model_selection(self)[0] == "faster_whisper"):
-                notice = f"{_('Resume')} — {_('Model:')} {saved} ≠ {current}. {_('Re-run')}"
+                notice = _("Choose {model} to resume, or choose Re-run to start again.", model=saved)
                 if t.status == "cancelled":
                     t.error_reason = RESUME_REFUSED
                 self.log(for_person(about_file(t.file_path, notice), problem=True, path=t.file_path,
-                                    detail=f"{notice}. {translate(RESUME_REFUSED)}"))
+                                    detail=f"{notice} {_('Model:')} {current}. {translate(RESUME_REFUSED)}"))
             else:
                 compatible.append(t)
         if not compatible:
@@ -12458,12 +12485,18 @@ class App(tk.Tk):
                     items, empty_payload=empty_payload, require_media=require_media))
             return
         choices = batch_choices(self)
-        pick = self._pending_pick = object()
+        # A batch queues independently and cannot supersede a pending single pick.
+        local_count = sum(1 for item in map(str.strip, items)
+                          if item and not item.startswith(("http://", "https://")))
+        batch = local_count > 1
+        pick = _inst_attr(self, "_pending_pick")
+        if local_count == 1:
+            pick = self._pending_pick = object()
         field = _inst_attr(self, "fv")
         initial = field.get() if field is not None else None
 
         def current() -> bool:
-            return self._pending_pick is pick and (field is None or field.get() == initial)
+            return _inst_attr(self, "_pending_pick") is pick and (field is None or field.get() == initial)
 
         if require_media:
             def deliver(result: _OpenedPaths) -> None:
@@ -12472,7 +12505,7 @@ class App(tk.Tk):
                 if not mac_native.ready_for_documents(self):
                     self.after(mac_native.DRAIN_POLL_MS, lambda: deliver(result))
                     return
-                App._accept_paths(self, result, empty_payload, choices, current)
+                App._accept_paths(self, result, empty_payload, choices, current, batch=batch)
 
             self._run_input_check(lambda: App._collect_paths(items, True, expand=False), deliver)
             return
@@ -12483,7 +12516,7 @@ class App(tk.Tk):
                 if backend != _model_selection(self)[0]:
                     self.log(for_person(_("Could not check the files or folders."), problem=True))
                     return
-                App._accept_paths(self, result, empty_payload, choices, current)
+                App._accept_paths(self, result, empty_payload, choices, current, batch=batch)
 
             self._run_input_check(lambda: App._collect_paths(items, False, expand=False), checked)
             return
@@ -12510,7 +12543,9 @@ class App(tk.Tk):
                 continue
             local = _file_uri_to_path(s) if s.startswith("file://") else s
             if local and os.path.isfile(local):
-                if require_media and not is_transcribable(local):
+                if require_media and _cloud_placeholder(local):
+                    messages.append(for_person(about_file(local, _cloud_advice()), problem=True, path=local))
+                elif require_media and not is_transcribable(local):
                     unsupported.append(s)
                 else:
                     paths.append(local)
@@ -12549,7 +12584,7 @@ class App(tk.Tk):
         return _OpenedPaths(paths, urls, [], unsupported, unreadable, too_long, messages)
 
     def _accept_paths(self, result: _OpenedPaths, empty_payload: bool, choices: BatchChoices | None = None,
-                      current: Callable[[], bool] = lambda: True) -> None:
+                      current: Callable[[], bool] = lambda: True, *, batch: bool = False) -> None:
         paths, urls, folders, unsupported, unreadable, too_long, messages = result
         for message in messages:
             self.log(message)
@@ -12581,7 +12616,8 @@ class App(tk.Tk):
             else:
                 add_folder(self, folders, dropped=True, files=paths)
         elif paths:
-            if len(paths) == 1:
+            # A rejected member must not turn a batch into a competing field update.
+            if len(paths) == 1 and not batch:
                 if current():
                     _pick_dropped_file(self, paths[0])
             else:
