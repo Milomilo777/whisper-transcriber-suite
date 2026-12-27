@@ -360,3 +360,24 @@ def test_bad_filename_keeps_neighbours(queue, tmp_path):
     assert first.history_id and not bad.history_id and last.history_id > first.history_id
     assert queue.log.called
     assert [t.file_path for t in recover(queue)] == [first.file_path, last.file_path]
+
+@pytest.mark.parametrize("reason", ["model", "source"])
+def test_refused_waiting_job_records_the_queue_error(queue, tmp_path, reason):
+    from tests.core.test_worker_lifecycle_c251b import _app, _svc
+
+    job = next(jobs(tmp_path))
+    app = _app(history=queue.history)
+    ui._queue_approved(app, job)
+    if reason == "model":
+        job.queue_selection = "previous"
+    else:
+        with open(job.file_path, "ab") as recording:
+            recording.write(b"changed")
+    service = _svc(app)
+    service.start_worker()
+    app.workers[0]["ready"] = True
+    service.dispatch_waiting()
+    row, = queue.history.list_transcriptions()
+    assert job.status == row["status"] == "error"
+    assert job.error_reason and row["error"] == job.error_reason
+    assert not recover(queue)

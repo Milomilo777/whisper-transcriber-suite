@@ -563,3 +563,21 @@ def test_language_check_lost_model(tmp_path):
     assert not ts._missing_recording(TranscriptionTask(str(path)), {
         "failure_site": "worker.language", "observed_code": "file_not_found",
     })
+
+@pytest.mark.parametrize("complete", [True, False])
+def test_pause_during_export_keeps_a_completed_transcript(tmp_path, complete):
+    calls = _Calls()
+    app, hist = _app(tmp_path, calls)
+    with hist:
+        t = _task(str(tmp_path / "می‌روم.mp4"), hist)
+        t.status, t.paused = "paused", True
+        t.output_formats = ["srt"] if complete else ["srt", "txt"]
+        out = tmp_path / "می‌روم.srt"
+        out.write_text("1\n00:00:00,000 --> 00:00:01,000\n你好\n\n", encoding="utf-8")
+        app.workers.append(_worker(1, "tok1", t))
+        app.worker_events.put(_error_event(t, [str(out)]))
+        TranscriptionService(app).poll()
+        row, = hist.list_transcriptions()
+        assert t.status == row["status"] == ("finished" if complete else "error")
+        assert row["output_paths"] == [str(out)]
+        assert calls.shown == ([t] if complete else [])

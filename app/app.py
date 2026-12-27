@@ -8995,7 +8995,10 @@ class App(tk.Tk):
         if (ids or failed_id or waiting_id) and self.history is not None:
             try:
                 if waiting_id:
-                    self.history.cancel_waiting_transcription(waiting_id)
+                    if task.status == "cancelled" and getattr(task, "output_paths", None):
+                        self.history.cancel_waiting_transcription(waiting_id, output_paths=task.output_paths)
+                    else:
+                        self.history.cancel_waiting_transcription(waiting_id)
                     task.waiting_history_id = 0
                 if waiting_only:
                     return
@@ -9022,7 +9025,11 @@ class App(tk.Tk):
         # A run that never started has saved nothing: the row it replaced comes back, with its
         # Resume. A waiting Resume keeps its own.
         restored = t.status == "waiting" and not getattr(t, "resume", False) and bring_back_replaced(self, t)
-        App._dismiss_waiting_resume(self, t, waiting_only=restored)
+        # When dispatch could not write History, its queued row still belongs to the worker's
+        # eventual result. A complete export can win the race with Cancel.
+        if not (t.status in ("running", "paused") and getattr(t, "waiting_history_id", 0)
+                and not getattr(t, "history_id", 0)):
+            App._dismiss_waiting_resume(self, t, waiting_only=restored)
         t.cancelled = True
         t.status = "cancelled"
         self._just_cancelled = (t, [q for q in _inst_attr(self, "queue") or [] if q.status in ("waiting", "running")])

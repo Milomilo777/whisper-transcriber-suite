@@ -63,6 +63,11 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 - Converting compact SRT files keeps spoken years and recognizes consecutive cue numbers in other scripts.
 - Bilingual SRT files keep labels such as `<music>` visible in both languages.
 - Resumed direct downloads still check the saved file size when the server omits it on retry.
+- When History becomes writable again before the worker fails, the failed job no longer returns as unfinished after a restart.
+- History shows why a waiting file could not start instead of listing it as cancelled.
+- Pausing just as export finishes no longer hides a complete transcript if the worker then reports an error.
+- A waiting job already taken by another worker can no longer start again when History retries run out.
+- If History was busy when a job started, cancelling during export now keeps the final result in History.
 - A scanner holding a timing recovery file open no longer stops transcription at the end of the recording.
 - Short subtitles can use the original file name in another folder without overwriting an existing file.
 - Resuming a transcript keeps minus signs, currency symbols and other marks at the start of the new speech.

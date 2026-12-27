@@ -461,6 +461,10 @@ class _Connection(sqlite3.Connection):
         return super().executemany(sql, *args)
 
 
+class WaitingJobUnavailable(sqlite3.OperationalError):
+    """The queued row no longer belongs to this dispatch."""
+
+
 class HistoryDB:
     def __init__(self, path: str | Path | None = None, *,
                  recover_corrupt: bool = True) -> None:
@@ -1231,11 +1235,14 @@ class HistoryDB:
                 zip(sorted(ids), ids),
             )
 
-    def cancel_waiting_transcription(self, row_id: int) -> None:
+    _QUEUED = ("status IN ('waiting','interrupted','model_wait','sample_wait') "
+               "AND json_extract(run_options, '$.queued_only')=1")
+
+    def cancel_waiting_transcription(self, row_id: int, *, output_paths: list[str] | None = None) -> None:
         with self._txn() as conn:
             conn.execute(
-                "UPDATE transcriptions SET status='cancelled' WHERE id=? AND status IN ('waiting','interrupted','model_wait','sample_wait') "
-                "AND json_extract(run_options, '$.queued_only')=1", (row_id,),
+                "UPDATE transcriptions SET status='cancelled', output_paths=COALESCE(?, output_paths, '[]') "
+                "WHERE id=? AND " + self._QUEUED, (json.dumps(output_paths) if output_paths else None, row_id),
             )
 
     @staticmethod
@@ -1263,12 +1270,11 @@ class HistoryDB:
             if waiting_id:
                 changed = conn.execute(
                     "UPDATE transcriptions SET status='running', model=?, started_at=?, language=?, task=?,"
-                    " source_stamp=?, run_options=?, error='' WHERE id=? AND file_path=? AND status IN ('waiting','interrupted','model_wait','sample_wait')"
-                    " AND json_extract(run_options, '$.queued_only')=1",
+                    " source_stamp=?, run_options=?, error='' WHERE id=? AND file_path=? AND " + self._QUEUED,
                     (model, started_at, language, task, stamp, json.dumps(run_options or {}), waiting_id, file_path),
                 ).rowcount
                 if changed != 1:
-                    raise sqlite3.OperationalError("The waiting transcription is no longer available")
+                    raise WaitingJobUnavailable("The waiting transcription is no longer available")
                 self._record_dispatch(conn, waiting_id)
                 return waiting_id
             cur = _insert_job(
@@ -1295,7 +1301,8 @@ class HistoryDB:
                              speed_x: float = 0.0,
                              device: str = "",
                              model: str = "",
-                             run_options: dict[str, Any] | None = None) -> bool:
+                             run_options: dict[str, Any] | None = None,
+                             waiting_path: str = "") -> bool:
         """Returns True iff a row was actually updated.
 
         ``speed_x`` / ``device`` record how fast the run went and on what;
@@ -1327,11 +1334,13 @@ class HistoryDB:
                 " language=COALESCE(NULLIF(?, ''), language), error=?,"
                 " word_count=?, speed_x=?, device=?,"
                 " model=COALESCE(NULLIF(?, ''), model),"
-                " run_options=COALESCE(?, run_options) WHERE id=?",
+                " run_options=COALESCE(?, run_options) WHERE id=?"
+                + (" AND file_path=? AND " + self._QUEUED if waiting_path else ""),
                 (status, int(time.time()), paths_json, duration_seconds,
                  language, error, int(word_count or 0), float(speed_x or 0.0),
                  str(device or ""), str(model or ""),
-                 json.dumps(run_options) if run_options is not None else None, row_id),
+                 json.dumps(run_options) if run_options is not None else None, row_id)
+                + ((waiting_path,) if waiting_path else ()),
             )
             if cur.rowcount != 1:
                 logger.error(
@@ -1984,7 +1993,7 @@ class HistoryDB:
         self, row_id: int, output_paths: Iterable[str], duration_seconds: float,
         word_count: int, error: str = "", language: str = "",
         speed_x: float = 0.0, device: str = "", model: str = "",
-        audio_track: int | None = None,
+        audio_track: int | None = None, waiting_path: str = "",
     ) -> bool:
         """Finish a row whose job completed while the app was exiting.
 
@@ -2005,10 +2014,11 @@ class HistoryDB:
                 " duration_seconds=?, word_count=?, error=?,"
                 " language=COALESCE(NULLIF(?, ''), language), speed_x=?, device=?,"
                 " model=COALESCE(NULLIF(?, ''), model)"
-                " WHERE id=? AND status IN ('running','waiting','interrupted')",
+                " WHERE id=? AND " + ("file_path=? AND " + self._QUEUED if waiting_path
+                                      else "status IN ('running','waiting','interrupted')"),
                 (int(time.time()), json.dumps(paths), float(duration_seconds),
                  int(word_count or 0), error, str(language or ""), float(speed_x or 0.0),
-                 str(device or ""), str(model or ""), int(row_id)),
+                 str(device or ""), str(model or ""), int(row_id)) + ((waiting_path,) if waiting_path else ()),
             ).rowcount
             if n == 1:
                 self._clear_reused_preferences(conn, paths)

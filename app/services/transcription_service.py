@@ -30,6 +30,7 @@ from core import distribution, task_settings
 from core._errors import OPEN_KEPT_TEXT, OUT_OF_MEMORY_NOTE, START_MEMORY_MESSAGES, kept_text_note
 from core._proc import WORKER_STOP_EXIT_CODE, new_session_kwargs, python_command
 from core._proc import stop_transcription_tree as kill_process_tree
+from core.history import WaitingJobUnavailable
 from core.speed_meter import apply_final_speed, apply_live_speed, reset_speed
 from core.task import (
     NO_SPEECH_NOTE, TranscriptionTask, input_identities, relocate_task, source_growing, source_unchanged,
@@ -487,7 +488,7 @@ def _restore_resume_draft(task: Any) -> None:
 
 
 def _adopt_waiting_row(task: Any) -> bool:
-    """A finished job that ran without a row of its own ends the row it waited with, so no launch offers it again."""
+    """Use the queued row to settle a dispatched job that could not record its start."""
     if not getattr(task, "history_id", 0) and getattr(task, "waiting_history_id", 0):
         task.history_id, task.waiting_history_id = task.waiting_history_id, 0
         return True
@@ -502,7 +503,9 @@ def _end_unstarted(app: Any, task: Any) -> None:
         bring_back_replaced(app, task, beside=True)
     if (row_id := getattr(task, "waiting_history_id", 0)) and app.history is not None:
         try:
-            app.history.cancel_waiting_transcription(row_id)
+            app.history.finish_transcription(
+                row_id, status="error", error=getattr(task, "error_reason", ""), waiting_path=task.file_path,
+            )
             task.waiting_history_id = task.history_id = 0
         except Exception:
             logger.warning("Could not retire rejected waiting job", exc_info=True)
@@ -2055,6 +2058,11 @@ class TranscriptionService:
         history = getattr(app, "history", None)
         if history is None:
             return 0
+        # Quit can beat the scheduled retry after a locked cancellation. The worker
+        # has already detached, so its exit event cannot retire the queued row.
+        for task in getattr(app, "queue", ()):
+            if getattr(task, "status", "") == "cancelled" and getattr(task, "waiting_history_id", 0):
+                app._dismiss_waiting_resume(task)
         by_worker: dict[Any, Any] = {}
         for worker in list(app.workers):
             task = worker.get("task")
@@ -2108,9 +2116,11 @@ class TranscriptionService:
                     outputs = event.get("outputs")
                     if not isinstance(outputs, list):
                         outputs = getattr(task, "output_paths", None) or []
-                    history.mark_transcription_cancelled_after_exit(
-                        int(task.history_id), [p for p in outputs if isinstance(p, str)],
-                    )
+                    paths = [p for p in outputs if isinstance(p, str)]
+                    if not task.history_id and getattr(task, "waiting_history_id", 0):
+                        history.cancel_waiting_transcription(task.waiting_history_id, output_paths=paths)
+                    else:
+                        history.mark_transcription_cancelled_after_exit(int(task.history_id), paths)
                 elif isinstance(event.get("outputs"), list) and event["outputs"]:
                     history.record_interrupted_outputs(
                         int(task.history_id), [p for p in event["outputs"] if isinstance(p, str)],
@@ -2157,7 +2167,7 @@ class TranscriptionService:
         outs = event.get("outputs")
         if event.get("recovery_only") is True:
             return False
-        if not (isinstance(outs, list) and outs) or getattr(failed, "status", None) != "running":
+        if not (isinstance(outs, list) and outs) or getattr(failed, "status", None) not in ("running", "paused"):
             return False
         previous = getattr(failed, "output_paths", None)
         failed.output_paths = [str(p) for p in outs]
@@ -2409,7 +2419,7 @@ class TranscriptionService:
         if not complete:
             return False
         task.output_paths = paths
-        _adopt_waiting_row(task)
+        waiting_id = getattr(task, "waiting_history_id", 0) if not task.history_id else 0
         _apply_done_metadata(task, event)
         task.no_speech = no_speech
         word_count, _duration = self._derive_transcript_stats(task)
@@ -2427,14 +2437,18 @@ class TranscriptionService:
             model=str(getattr(task, "speed_model", "") or ""),
             audio_track=audio_ordinal(getattr(task, "audio_track", None)),
         )
+        if waiting_id:
+            fields["waiting_path"] = task.file_path
+        row_id = waiting_id or task.history_id
         try:
-            ok = bool(history.mark_transcription_finished_after_exit(int(task.history_id), **fields))
+            ok = bool(history.mark_transcription_finished_after_exit(int(row_id), **fields))
         except Exception:
             from core import output_receipt
 
-            history.defer_finish(task.history_id, receipt=output_receipt.retain(task), **fields)
+            history.defer_finish(row_id, receipt=output_receipt.retain(task), **fields)
             raise
         if ok:
+            _adopt_waiting_row(task)
             original = getattr(task, "comparison_source", None)
             if original:
                 try:
@@ -4030,6 +4044,16 @@ class TranscriptionService:
                     # A success after earlier failures clears the retry count.
                     self._history_insert_failures.pop(id(t), None)
                     self._history_unwritable = False
+                except WaitingJobUnavailable:
+                    # A lost claim must never enter the retry path that eventually runs without History.
+                    t.history_id = t.waiting_history_id = 0
+                    t.status = "error"
+                    t.end_time = _time.time()
+                    t.error_reason = _("This job is no longer waiting. Check History before trying again.")
+                    _end_unstarted(app, t)
+                    app.log(_failed_line(t, t.error_reason))
+                    app.refresh()
+                    continue
                 except Exception as e:
                     # A transient DB lock (antivirus) is common on Windows:
                     # leave the task 'waiting' for the next tick. A SUSTAINED
@@ -4502,7 +4526,8 @@ class TranscriptionService:
             self._derive_transcript_stats(task) if newly_finished else (0, 0.0)
         )
         persisted = False
-        adopted = history is not None and newly_finished and _adopt_waiting_row(task)
+        adopted = (history is not None and terminal_status in ("finished", "error")
+                   and _adopt_waiting_row(task))
         if history is not None and getattr(task, "history_id", 0):
             import time as _time
             try:
@@ -4572,6 +4597,8 @@ class TranscriptionService:
                     model=str(getattr(task, "speed_model", "") or "")
                     if newly_finished else "",
                 )
+                if adopted:
+                    fields["waiting_path"] = task.file_path
                 try:
                     persisted = _retry_on_lock(lambda: history.finish_transcription(
                         task.history_id, status=terminal_status, **fields,
@@ -4606,7 +4633,9 @@ class TranscriptionService:
                     f"History record update failed: {e}; the transcript "
                     "files themselves are still on disk."
                 )
-        if newly_finished and (getattr(task, "waiting_history_id", 0) or getattr(task, "resume_interrupted_ids", ())):
+        pending = getattr(task, "waiting_history_id", 0)
+        if ((newly_finished and (pending or getattr(task, "resume_interrupted_ids", ())))
+                or (terminal_status == "cancelled" and pending and not getattr(task, "history_id", 0))):
             # It ran without a row of its own, so its old offer must not come back.
             app._dismiss_waiting_resume(task)
         if newly_finished:
