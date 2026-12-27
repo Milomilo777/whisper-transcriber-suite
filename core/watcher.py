@@ -90,6 +90,30 @@ def is_download_intermediate(path: str) -> bool:
     return bool(_YTDLP_PART_RE.search(os.path.basename(path)))
 
 
+def has_download_sibling(path: str) -> bool:
+    """Check for another stream, merge output or partial of the same title."""
+    folder, name = os.path.split(path)
+    match = _YTDLP_PART_RE.search(name)
+    if not match:
+        return False
+    name = os.path.normcase(name)
+    stem = name[:match.start()]
+    try:
+        with os.scandir(folder) as entries:
+            for entry in entries:
+                other = os.path.normcase(entry.name)
+                if other == name or not other.startswith(stem + "."):
+                    continue
+                tail = other[len(stem):]
+                target = re.sub(r"\.(?:part(?:-Frag\d+)?|ytdl)$", "", tail, flags=re.I)
+                if (_YTDLP_PART_RE.fullmatch(target) or
+                        (target != tail and target.count(".") <= 1)) and entry.is_file():
+                    return True
+    except OSError:
+        return True  # Retry when the folder can be read again.
+    return False
+
+
 def is_media_file(path: str) -> bool:
     """True when ``path``'s extension is one of the watched media types.
 

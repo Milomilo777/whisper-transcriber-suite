@@ -36,6 +36,7 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 
 ### Fixed
 
+- Watched folders wait ten minutes for possible download parts to settle and keep waiting while the download is active.
 - Search shows how many finished transcripts it skipped because no JSON file was available.
 - PDF-only transcriptions now send the text to Obsidian and to webhooks configured to receive it.
 - A recording named lesson-subbed.wav is no longer hidden by lesson.wav in the same folder.
