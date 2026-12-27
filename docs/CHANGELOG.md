@@ -38,6 +38,7 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 
 ### Fixed
 
+- Upgrading with a recording drive disconnected now recovers saved progress after reconnecting and restarting.
 - Conversion reports damaged fractional subtitle times even when the clocks omit hours.
 - Converting compact SRT files keeps spoken years and recognizes consecutive cue numbers in other scripts.
 - Bilingual SRT files keep labels such as `<music>` visible in both languages.
