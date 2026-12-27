@@ -6,6 +6,8 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 
 ### Added
 
+- In Subtitle Quality, match cue times to speech in a local recording. Listen at three points before applying the shift.
+
 - Use **Give fast cues more time** in Subtitle Quality to extend cue ends by up to 0.2 seconds in one undoable edit.
 - Subtitle Quality points to the start of a phrase that repeats across cues.
 - Fix a single word in the transcript editor without losing aligned word times.

@@ -67,22 +67,22 @@ def _correlate(a, b):
     return np.rint(np.fft.irfft(product, n)[:len(a) + len(b) - 1]).astype(np.int64)
 
 
-def _peak(hits, total: int) -> float | None:
+def _peak(hits, total: int, recording: bool = False) -> float | None:
     import numpy as np
 
     best = hits.max()
     peaks = np.flatnonzero(hits == best)
     width = peaks[-1] - peaks[0]
-    if width > 5 or len(peaks) != width + 1 or 40 * best < 17 * total:
+    if width > 5 or len(peaks) != width + 1 or 200 * best < (72 if recording else 85) * total:
         return None
     center = (int(peaks[0]) + int(peaks[-1])) / 2
     distant = hits[np.abs(np.arange(len(hits)) - center) > 200]
-    if abs(center - 6000) > 3000 or 20 * (best - distant.max()) < total:
+    if abs(center - 6000) > 3000 or (25 if recording else 20) * (best - distant.max()) < total:
         return None
     return (center - 6000) / 100
 
 
-def estimate(current: Clocks, reference: Clocks) -> float | None:
+def estimate(current: Clocks, reference: Clocks, *, recording: bool = False) -> float | None:
     import numpy as np
 
     a, b = _mask(current), _mask(reference)
@@ -91,19 +91,22 @@ def estimate(current: Clocks, reference: Clocks) -> float | None:
     # At exactly 60 seconds the extreme lag has no overlapping samples.
     origin = len(a)
     hits = np.pad(_correlate(a, b), 1)[origin - 6000:origin + 6001]
-    delay = _peak(hits, int(a.sum() + b.sum()))
+    delay = _peak(hits, int(a.sum() + b.sum()), recording)
     if delay is None or current.earliest + delay < 0 or current.latest + delay > 14400:
         return None
     k = round(delay * 100)
     left, right = max(0, -k), max(0, k)
+    if recording:
+        # Include unmatched tails in the consistency check on cut recordings.
+        b = np.pad(b, (0, max(0, len(a) + k - len(b))))
     size = min(len(a) - left, len(b) - right)
     shifted = np.zeros_like(b)
     shifted[right:right + size] = a[left:left + size]
-    bounds = np.linspace(b.argmax(), len(b), 4, dtype=int)
+    bounds = np.linspace(min(b.argmax(), shifted.argmax()) if recording else b.argmax(), len(b), 4, dtype=int)
     for start, end in zip(bounds, bounds[1:]):
         x, y = shifted[start:end], b[start:end]
         nx, ny = x.sum(), y.sum()
-        if min(nx, ny) < 300 or 8 * (x & y).sum() < 3 * (nx + ny):
+        if min(nx, ny) < 300 or 40 * (x & y).sum() < (12 if recording else 15) * (nx + ny):
             return None
     return 0. if abs(delay) < .02 else delay
 

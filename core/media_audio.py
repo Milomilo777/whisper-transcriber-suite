@@ -55,7 +55,7 @@ def _probe(source: str, timeout: float) -> dict:
     result = subprocess.run(
         [bundled_binary("ffprobe"), "-v", "error", "-protocol_whitelist", "file",
          "-select_streams", "a",
-         "-show_entries", "format=duration:stream=channels,duration:stream_tags=language,title:stream_disposition=default",
+         "-show_entries", "format=duration,start_time,format_name:stream=channels,duration:stream_tags=language,title:stream_disposition=default",
          "-of", "json", "-i", os.path.abspath(source)],
         stdin=subprocess.DEVNULL, capture_output=True, check=True, timeout=timeout,
         encoding="utf-8", errors="replace",

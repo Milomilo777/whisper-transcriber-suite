@@ -1300,6 +1300,7 @@ class TranscriptViewer(tk.Toplevel):
     _timeline: list[tuple[float, int, float]]
     _reselected: str | None = None  # row selected again by _show_edit_revision
     _file_jobs: int = 0  # exports running in a thread (_run_file_job)
+    _speech_cancel: threading.Event | None = None
     _timing_cancel: threading.Event | None = None
     _clip_cancel: threading.Event | None = None  # set while a clip is being saved
     _playback_audio_track: int | None = None
@@ -2422,6 +2423,9 @@ class TranscriptViewer(tk.Toplevel):
         bulk.add_command(label=_("Give fast cues more time…"), command=self._extend_fast_cues)
         bulk.add_command(label=_("Match timing to another subtitle file…"), command=lambda: self._match_timing())
         self._timing_index = bulk.index("end")
+        from app.dialogs import viewer_sync
+        bulk.add_command(label=_("Sync to recorded speech…"), command=lambda: viewer_sync.run(self, _UNDO_BUDGET))
+        self._speech_index = bulk.index("end")
         more.configure(menu=bulk)
         more.pack(side="left", padx=(6, 0))
         self._qc_tree.bind("<<TreeviewSelect>>", self._on_qc_select)
@@ -5749,6 +5753,8 @@ class TranscriptViewer(tk.Toplevel):
         # Set the closing flag FIRST so any after()-loop tick in
         # flight (notably _update_position → _update_karaoke) sees
         # it and short-circuits before touching widgets.
+        if self._speech_cancel is not None:
+            self._speech_cancel.set()
         self._closing = True
         dismiss_pickers(self)
         if self._vlc_bind_id is not None:
