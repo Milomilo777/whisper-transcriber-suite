@@ -298,3 +298,20 @@ def test_source_warning_fits_above_actions_when_resized(editor):
                 assert button.winfo_ismapped()
                 assert button.winfo_y() >= label.winfo_y() + label.winfo_height()
         probe.destroy()
+
+
+def test_search_field_shrinks_before_navigation_buttons(editor):
+    body = editor.tree.master
+    bar = next(row for row in body.winfo_children()
+               if any(isinstance(w, ttk.Entry) for w in row.winfo_children()))
+    search, *buttons = bar.winfo_children()
+    buttons[-1].configure(text="Nächste unübersetzte Zeile")
+    editor.update()
+    width = sum(b.winfo_reqwidth() for b in buttons) + 110
+    for size in (width, width + 350):
+        editor.geometry(f"{size}x560")
+        editor.update()
+        assert search.winfo_ismapped() and search.winfo_width() >= 40
+        for button in buttons:
+            assert button.winfo_ismapped()
+            assert button.winfo_width() >= button.winfo_reqwidth()

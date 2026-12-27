@@ -217,7 +217,7 @@ class Editor(tk.Toplevel):
         body.pack(fill="both", expand=True)
         bar = ttk.Frame(body)
         bar.pack(fill="x", pady=(0, 8))
-        search = ttk.Entry(bar, width=14)
+        search = ttk.Entry(bar, width=1)
         search.pack(side="left", fill="x", expand=True)
         search.bind("<Return>", lambda event: self.find(search.get()))
         shortcuts.bind_shortcut(self, "f", search.focus_set)
