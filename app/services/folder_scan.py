@@ -15,7 +15,7 @@ from core.burn_subs import SUBBED_STEM_RE
 from core.history import HistoryDB
 from core.paths import render_filename_template, too_long_for_windows
 from core.translate_task import TRANSLATED_LANGUAGE, translated_base
-from core.watcher import is_download_intermediate, is_media_file
+from core.watcher import is_media_file
 from core.writers import BINARY_WRITERS, WRITERS, extension_for
 
 _TRANSCRIPT_TYPES = {extension_for(key) for key in (*WRITERS, *BINARY_WRITERS)}
@@ -353,7 +353,7 @@ def scan(
                             children.append(path)
                         else:
                             result.capped = True
-                    elif stat.S_ISREG(info.st_mode) and is_media_file(path) and not is_download_intermediate(path):
+                    elif stat.S_ISREG(info.st_mode) and is_media_file(path):
                         media.append(path)
         except OSError:
             failed(folder)

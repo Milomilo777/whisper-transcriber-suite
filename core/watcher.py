@@ -81,7 +81,12 @@ _YTDLP_PART_RE = re.compile(
 
 
 def is_download_intermediate(path: str) -> bool:
-    """True for a yt-dlp part file that is not the finished download."""
+    """Recognise possible working names within a known download.
+
+    Folder discovery has no such context. A recording can have exactly this
+    name. Actual .part, .part-FragN and .ytdl files fail the media extension
+    check, and the watcher waits for new media to stop growing.
+    """
     return bool(_YTDLP_PART_RE.search(os.path.basename(path)))
 
 
@@ -442,9 +447,6 @@ class FolderWatcher:
                 skipped = watch_skip_reason(path)
                 if skipped:
                     logger.info("Watched folder: skipped %s (%s)", path, skipped)
-                    return
-                if is_download_intermediate(path):
-                    logger.info("Watched folder: skipped %s (a yt-dlp part file)", path)
                     return
                 try:
                     cb(path)

@@ -32,7 +32,7 @@ def test_tree_natural_order_and_skips(tmp_path):
     populate(tmp_path, "Lecture 10.mp3", "Lecture 2.wav", "Lecture 10-subbed.mp4",
              "Lecture 2.srt", "Lecture 10.txt", ".hidden/a.wav", "._file.wav",
              "中文/می‌خواهم ۲.wav", "中文/می‌خواهم ۲.vtt", "中文/新/abc.mp4",
-             "中文/新/abc.docx", "orphan-subbed.mp4", "tmp.f137.mp4")
+             "中文/新/abc.docx", "orphan-subbed.mp4", "tmp.f137.mp4.part")
     (tmp_path / "中文/می‌خواهم ۲.json").write_text('{"segments":[{"text":"spoken"}]}', encoding="utf-8")
     result = fs.scan([str(tmp_path)])
     assert [Path(p).name for p in result.selected()] == [
@@ -184,16 +184,21 @@ def test_never_probe_cloud_files_or_junctions(tmp_path, monkeypatch, attr):
     assert fs.scan([str(tmp_path)]).selected() == [str(tmp_path / "a.wav")]
 
 
-def test_simple_drop_has_no_dialog(tmp_path):
+@pytest.mark.parametrize("names", [
+    ("1.wav", "2.wav"),
+    ("lecture.f12.wav", "lecture.f251.webm", "lecture.fhls-abc.wav", "lecture.temp.wav",
+     "lecture.wav", "other.wav", "tmp.f137.mp4"),
+])
+def test_simple_drop_has_no_dialog(tmp_path, names):
     from app.dialogs.add_folder import add_folder
 
-    populate(tmp_path, "1.wav", "2.wav")
+    populate(tmp_path, *names, "tmp.f137.mp4.part", "lecture.wav.part-Frag1", "lecture.wav.ytdl")
     queued = []
     app = SimpleNamespace(_closing=False, app_config={}, history=None,
                           _run_input_check=lambda work, done: done(work()),
                           _bulk_enqueue=lambda paths, **kw: queued.extend(paths))
     add_folder(app, [str(tmp_path)], dropped=True)
-    assert queued == [str(tmp_path / "1.wav"), str(tmp_path / "2.wav")]
+    assert queued == [str(tmp_path / name) for name in names]
 
 
 def test_one_recording_beside_skipped_ones_is_shown_for_review(tmp_path, monkeypatch):
