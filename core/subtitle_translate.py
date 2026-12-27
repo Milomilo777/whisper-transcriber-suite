@@ -6,6 +6,7 @@ import json
 import os
 import re
 import sqlite3
+import time
 from collections import Counter
 from contextlib import closing, suppress
 from dataclasses import dataclass
@@ -237,6 +238,39 @@ class Draft:
         else:
             self._carry(source)
 
+    def _sync_edits(self, db: sqlite3.Connection, source: str) -> None:
+        """Only actual edits to the same ordered dialogue survive a timing round trip."""
+        db.execute("CREATE TABLE IF NOT EXISTS edits (id INTEGER PRIMARY KEY, edited INTEGER)")
+        latest = dict(db.execute("SELECT id, edited FROM edits"))
+        dialogue = [(line.prefix, line.original) for line in self.lines]
+        changes = {}
+        for path in self.database.parent.glob(f"*.{self.target.lower()}.sqlite3"):
+            if path == self.database:
+                continue
+            try:
+                with closing(sqlite3.connect(path.absolute().as_uri() + "?mode=ro", uri=True)) as other:
+                    other.execute("BEGIN")
+                    if not other.execute("SELECT 1 FROM sources WHERE path=?", (source,)).fetchone():
+                        continue
+                    rows = other.execute("SELECT id, prefix, original, translation, edited "
+                                         "FROM cues LEFT JOIN edits USING(id) ORDER BY id").fetchall()
+            except sqlite3.DatabaseError:
+                continue
+            if [(r[1], r[2]) for r in rows] != dialogue:
+                continue
+            for i, (index, _, _, text, edited) in enumerate(rows):
+                if (index == i and isinstance(text, str) and isinstance(edited, int)
+                        and edited > latest.get(i, 0)):
+                    latest[i] = edited
+                    changes[i] = text
+        if changes:
+            for i, text in changes.items():
+                self.lines[i].translation = text
+                db.execute("UPDATE cues SET translation=? WHERE id=?", (text, i))
+                db.execute("INSERT OR REPLACE INTO edits VALUES (?, ?)", (i, latest[i]))
+            self.revision += 1
+            db.execute("UPDATE state SET revision=?", (self.revision,))
+
     def _load(self) -> None:
         lines = self.lines
         source = os.path.normcase(str(self.source.absolute()))
@@ -257,6 +291,8 @@ class Draft:
                                ((i, s.prefix, s.original, s.start, s.end, s.translation)
                                 for i, s in enumerate(lines)))
 
+            self._sync_edits(db, source)
+
     def keep(self, index: int, text: str, position: int) -> None:
         if not 0 <= position < len(self.lines) or not 0 <= index < len(self.lines):
             raise IndexError
@@ -275,6 +311,8 @@ class Draft:
             )
             if changed.rowcount != 1:
                 raise IncompleteDraft("Incomplete translation draft.")
+            if text != line.translation:
+                db.execute("INSERT OR REPLACE INTO edits VALUES (?, ?)", (index, time.time_ns()))
         self.revision += 1
         self.lines[index].translation = text
         self.position = position

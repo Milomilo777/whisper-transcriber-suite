@@ -269,3 +269,38 @@ def test_swapped_database_during_keep(source, tmp_path):
     with pytest.raises(IncompleteDraft):
         d.keep(0, "أهلا", 1)
     assert d.database.read_bytes() == raw
+
+
+def test_restore_timing_keeps_latest_edits_per_line(source, tmp_path):
+    raw = source.read_bytes()
+    def timing(n):
+        source.write_bytes(raw.replace(b"00:00:", f"00:0{n}:".encode()))
+        return Draft.open(source, "fa", folder=tmp_path)
+
+    old = timing(1)
+    old.keep(0, "می‌روم", 1)
+    old.keep(1, "你好", 0)
+    shifted = timing(2)
+    shifted.keep(0, "می‌مانم", 1)
+    old.keep(0, "می‌روم", 1)
+    old.keep(1, "再见", 0)
+    for n in (1, 2, 3):
+        current = timing(n)
+        assert [s.translation for s in current.lines] == ["می‌مانم", "再见"]
+        assert "می‌مانم" in current.save().read_text("utf8")
+    from core.subtitle_translate import StaleDraft
+    with pytest.raises(StaleDraft):
+        old.keep(1, "旧", 0)
+    current.keep(0, "", 1)
+    assert timing(1).lines[0].translation == ""
+
+
+def test_timing_sync_requires_same_dialogue_and_path(source, tmp_path):
+    def draft(path, shift, label):
+        return Draft.open(path, "ar", folder=tmp_path, segments=[
+            dict(text="نعم", speaker=label, start=shift, end=shift+1)])
+
+    draft(source, 0, "A").keep(0, "أجل", 0)
+    draft(source, 1, "B").keep(0, "لا", 0)
+    draft(tmp_path / "other.json", 2, "A").keep(0, "غير", 0)
+    assert draft(source, 0, "A").lines[0].translation == "أجل"
