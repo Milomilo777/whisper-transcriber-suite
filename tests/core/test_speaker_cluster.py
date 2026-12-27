@@ -545,27 +545,70 @@ def test_tunable_neighbour_cap_and_edge_similarity_keep_legacy_mode(monkeypatch)
 
 @pytest.mark.parametrize("case", ["queued_before_timeout", "flushed_before_exit"])
 def test_queued_or_flushed_events_win_over_timeout_and_worker_exit(fake_worker, monkeypatch, case):
+    import queue
     import time
 
+    from core import _proc
+
+    queued = case == "queued_before_timeout"
+    ready = threading.Event()
+    stopping = threading.Event()
+    kill = _proc.kill_process_tree
+
+    def stop(process, *, force):
+        if force:
+            stopping.set()
+        return kill(process, force=force)
+
+    class ObservedQueue(queue.Queue):
+        def put(self, item, *args, **kwargs):
+            kind = item.get("event") if isinstance(item, dict) else None
+            if not queued and kind == "fallback":
+                # Flushed by the child, but the parent must drain the reader
+                # after stopping the worker to see this result.
+                ready.set()
+                if not stopping.wait(HANG_TIMEOUT):
+                    return  # Missing fallback makes the assertion fail.
+            super().put(item, *args, **kwargs)
+            if queued and kind == "done":
+                ready.set()
+
+    monkeypatch.setattr(_proc, "kill_process_tree", stop)
+    monkeypatch.setattr(queue, "Queue", ObservedQueue)
+    monkeypatch.setattr(diar, "WORKER_MIN_TIMEOUT_S", HANG_TIMEOUT)
     monkeypatch.setattr("core.transcriber.get_duration", lambda path: 0.01)
+    monotonic = time.monotonic
+    expired = False
+
+    def expire_after_delivery(fraction):
+        nonlocal expired
+        if fraction == 0.5 and not expired:
+            assert ready.wait(HANG_TIMEOUT)
+            # Cross the deadline only once the intended pipe ordering holds.
+            clock.setattr(time, "monotonic", lambda: monotonic() + HANG_TIMEOUT + 1)
+            expired = True
+
     if case == "queued_before_timeout":
-        monkeypatch.setattr(diar, "WORKER_MIN_TIMEOUT_S", 0.05)
         fake_worker("""
             emit({'event': 'progress', 'fraction': 0.5})
             emit({'event': 'fallback', 'segments': [{'start': 0, 'end': 2, 'speaker': 'Speaker 07'}]})
             emit({'event': 'done', 'segments': [{'start': 0, 'end': 2, 'speaker': 'Speaker 00'}]})
         """)
-        result = diar.diarize("in-memory.wav", progress_cb=lambda _f: time.sleep(0.12))
-        assert result == [diar.DiarSegment(0, 2, "Speaker 00")]
+        expected = "Speaker 00"
     else:
-        monkeypatch.setattr(diar, "WORKER_MIN_TIMEOUT_S", 0.05)
         fake_worker("""
             emit({'event': 'progress', 'fraction': 0.5})
             emit({'event': 'fallback', 'segments': [{'start': 0, 'end': 2, 'speaker': 'Speaker 07'}]})
-            time.sleep(30)
+            import threading
+            threading.Event().wait(120)
         """)
-        result = diar.diarize("in-memory.wav", progress_cb=lambda _f: time.sleep(0.12))
-        assert result == [diar.DiarSegment(0, 2, "Speaker 07")]
+        expected = "Speaker 07"
+
+    with monkeypatch.context() as clock:
+        result = diar.diarize("in-memory.wav", progress_cb=expire_after_delivery)
+    assert expired
+    assert stopping.is_set() == (not queued)
+    assert result == [diar.DiarSegment(0, 2, expected)]
 
 
 def test_hung_window_extraction_hits_stall_limit_not_masked_by_heartbeat(fake_worker, monkeypatch, caplog):
