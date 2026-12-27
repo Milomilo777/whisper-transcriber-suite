@@ -92,8 +92,9 @@ def test_long_whitespace_run(monkeypatch):
     assert calls <= 1
 
 
-def test_damaged_arabic_decimal_clock():
-    text = "1\n00:00:00٫000 --> 00:00:01٫500\nمرحبا\n2\n00:00:01٫500 --> 00:00:0X٫000\nWorld"
+@pytest.mark.parametrize("end", ["0X٫000", "02٫X00"])
+def test_damaged_arabic_decimal_clock(end):
+    text = f"1\n00:00:00٫000 --> 00:00:01٫500\nمرحبا\n2\n00:00:01٫500 --> 00:00:{end}\nWorld"
     with convert.track_skipped_entries() as skipped:
         cues = convert._parse_cue_format(text, "a.srt")
     assert cues == [{"start": 0, "end": 1.5, "text": "مرحبا"}]

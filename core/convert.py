@@ -180,7 +180,7 @@ def _timing(line: str) -> re.Match[str] | None:
     match = _CUE.match(cleaned)
     # A damaged end can still have a readable prefix before the bad digit.
     if (match and match[1] and match.end() < len(cleaned)
-            and re.match(r"[,.،，．]?[xX?]", cleaned[match.end():match.end() + 2])):
+            and re.match(_DECIMAL + r"?[xX?]", cleaned[match.end():match.end() + 2])):
         return None
     return match
 
