@@ -257,3 +257,20 @@ def test_centre_structure_and_peak_headroom(tmp_path, kind):
     np.testing.assert_array_equal(speech_collect.decode_audio(path) * 32768, want)
     if kind == "sparse":
         np.testing.assert_array_equal(np.frombuffer(recorder._StereoChoice(16000).mix(pair.tobytes()), "<i2"), mix)
+
+
+def test_replaced_stereo_source_gets_new_decoded_copy(tmp_path, monkeypatch):
+    import os
+
+    monkeypatch.setattr(_checkpoint, "scratch_dir", lambda: tmp_path)
+    path = str(tmp_path / "錄音.wav")
+    try:
+        for level in (300, 600):
+            fresh = str(tmp_path / "new.wav")
+            with wave.open(fresh, "wb") as wav:
+                wav.setparams((2, 2, 16000, 0, "NONE", ""))
+                wav.writeframes(np.tile([level, -level], 16000).astype("<i2").tobytes())
+            os.replace(fresh, path)
+            np.testing.assert_array_equal(_read(media_audio.cut_source(path)), level)
+    finally:
+        media_audio.drop_decoded_copies()

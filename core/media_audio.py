@@ -553,7 +553,7 @@ def _new_copy(folder: Path, *, repair: bool = False) -> tuple[Path, int]:
     return Path(name), limit
 
 
-_decoded_copies: dict[str, str] = {}
+_decoded_copies: dict[speech_collect.ChannelKey | str, str] = {}
 _copies_lock = threading.Lock()
 #: Whether the job of this thread was cancelled; its steps may read the whole recording.
 job_cancelled: ContextVar[Callable[[], bool]] = ContextVar("job_cancelled", default=lambda: False)
@@ -610,7 +610,8 @@ def timeline_source(path: str) -> str:
 def _decoded_copy(path: str) -> str:
     from ._checkpoint import scratch_dir
 
-    key = os.path.abspath(path)
+    # A replacement can need the same repair but contain different speech.
+    key = speech_collect._channel_key(path) or os.path.abspath(path)
     with _copies_lock:
         if key not in _decoded_copies:
             _decoded_copies[key] = str(prepare_audio_track(path, 0, scratch_dir(), job_cancelled.get()))
