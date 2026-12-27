@@ -10352,7 +10352,7 @@ class App(tk.Tk):
         ``existing``: the files known to be there (a restored result; looked up off the Tk thread).
         "Open transcript" and "Open folder" first, then the files, folded, with "Open" buttons.
         """
-        from app.widgets.tabs import _fmt_bytes, capped_rows, missing_parts_text, queue_language_cell
+        from app.widgets.tabs import _fmt_bytes, capped_rows, empty_result_detail, missing_parts_text, queue_language_cell
 
         restored = existing is not None
         # Wipe any previous result card body and rebuild from scratch
@@ -10405,7 +10405,11 @@ class App(tk.Tk):
                 text=spoken,
                 foreground=tokens.themed(tokens.TEXT_MUTED),
             ).pack(anchor="w", pady=(2, 0))
-        if no_speech:
+        if no_speech and (detail := empty_result_detail(task)):
+            ttk.Label(
+                self.last_result_body, text=detail, foreground=tokens.themed(tokens.WARNING_TEXT),
+            ).pack(anchor="w", pady=(2, 0))
+        elif no_speech:
             ttk.Label(
                 self.last_result_body,
                 text=_("No speech was found in {name}", name=os.path.basename(task.file_path)),

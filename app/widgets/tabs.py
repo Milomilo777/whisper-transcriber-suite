@@ -460,15 +460,28 @@ def speaker_shortfall_text(counts: tuple[int, int]) -> str:
     return with_mark("⚠", f"{_('Speakers:')} {counts[0]}/{counts[1]} → {pgettext('language choice', 'Auto')}")
 
 
-def queue_failure_line(selected: list[Any]) -> str:
-    """The red line under the Queue's buttons: why the one selected failed job failed.
+def empty_result_detail(task: Any) -> str:
+    hint = getattr(task, "empty_hint", "")
+    if hint == "silent_audio":
+        return _("Audio is silent. Check the volume.")
+    if hint == "no_speech_detected":
+        return _("No speech detected. Check the audio track.")
+    if hint == "no_text":
+        return _("No words recognized. Check the language.")
+    return ""
 
-    Empty unless exactly one row is selected and it failed. A Treeview cell has no room
+
+def queue_failure_line(selected: list[Any]) -> str:
+    """Explain a warning or failure for one selected Queue row.
+
+    A Treeview cell has no room
     for a reason, so the row says only "error" (click-through test, 2026-10-21). No Tk.
     """
     if len(selected) == 1 and getattr(selected[0], "status", "") == "finished":
         task = selected[0]
         notes = []
+        if getattr(task, "no_speech", False) and (detail := empty_result_detail(task)):
+            notes.append(detail)
         if missing := getattr(task, "missing_parts", 0):
             notes.append(with_mark("⚠", missing_parts_text(missing)))
         if not getattr(task, "no_speech", False) and (

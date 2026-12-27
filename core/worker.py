@@ -293,6 +293,9 @@ def _emit_done(task: "TranscriptionTask", file_path: str, task_id: str, *, pdf_h
         word_count=int(getattr(task, "word_count", 0) or 0),
         audio_duration=float(getattr(task, "audio_duration", 0.0) or 0.0),
         no_speech=bool(getattr(task, "no_speech", False)),
+        empty_hint=(getattr(task, "empty_hint", "") if getattr(task, "no_speech", False)
+                    and not getattr(task, "cancelled", False)
+                    and not getattr(task, "joined_unreadable", False) else ""),
         cancelled=bool(getattr(task, "cancelled", False)),
         audio_track=getattr(task, "audio_track", None),
         speaker_labels_failed=bool(getattr(task, "speaker_labels_failed", False)
@@ -1747,7 +1750,8 @@ def _main() -> int:
                 emit("language_detected", language=lang, probability=prob, file_path=file_path)
 
             try:
-                if joined_past_reach(file_path):
+                task.joined_unreadable = joined_past_reach(file_path)
+                if task.joined_unreadable:
                     log_cb("WARN: this file is several recordings joined end to end, and not all "
                            "of it can be read. Transcribe the recordings one by one.")
                 # No idle sleep mid-job: see core/keep_awake.py.

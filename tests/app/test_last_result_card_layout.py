@@ -312,3 +312,10 @@ def test_the_card_says_when_history_lacks_the_result(root, tmp_path, fields, sai
     fake = _card(root, tmp_path, 1, **fields)[0]
     texts = [str(w.cget("text")) for w in _all(fake.last_result_body) if w.winfo_class() == "TLabel"]
     assert any("not listed in History" in text for text in texts) is said
+
+
+def test_retained_speech_card_only_suggests_language(root, tmp_path):
+    fake, _, _ = _card(root, tmp_path, 0, names=["clip.srt"], no_speech=True, empty_hint="no_text")
+    texts = _texts(fake)
+    assert texts.count("No words recognized. Check the language.") == 1
+    assert not any("No speech was found" in text or "recording has sound" in text for text in texts)
