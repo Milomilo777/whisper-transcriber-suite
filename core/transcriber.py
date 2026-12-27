@@ -5402,6 +5402,10 @@ def _transcribe_via_alt_backend(
         from app.i18n import _
 
         unavailable = [_("Per-word timestamps")] if want_words else []
+        if str(config.get("hotwords") or "").strip():
+            unavailable.append(_("Names and unusual words"))
+        if backend_name == "nvidia_asr" and str(config.get("initial_prompt") or "").strip():
+            unavailable.append(_("Initial prompt"))
         if unavailable:
             log(backend_name + " — " + _("Unavailable: {reason}", reason=", ".join(unavailable)), log_cb)
     vad_params = _vad_parameters()

@@ -36,6 +36,7 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 
 ### Fixed
 
+- The log now identifies spelling hints ignored by whisper.cpp and NVIDIA ASR, including initial prompts on NVIDIA ASR.
 - The job log now tells you when whisper.cpp or NVIDIA ASR cannot provide per-word timestamps.
 - Speaker counts in filenames and the log now include only speakers labelled in the transcript.
 - More exact word times now keeps refined times when sentences are split or joined during alignment.
