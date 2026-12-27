@@ -263,6 +263,10 @@ def _parse_json(text: str, path: str) -> list[dict]:
             f"{path} JSON must be a list of segments, got {type(data).__name__}"
         )
     segments: list[dict] = []
+    # Leave wholly untimed text imports alone. In mixed files, give notes
+    # the same one-second duration as start-only subtitles.
+    first_timed = next((row for row in data if isinstance(row, dict)
+                        and row.get("start") is not None and row.get("text")), None)
     for index, entry in enumerate(data):
         if not isinstance(entry, dict):
             _skip(f"{prefix}[{index}]")
@@ -276,6 +280,12 @@ def _parse_json(text: str, path: str) -> list[dict]:
         if not body:
             _skip(f"{prefix}[{index}]")
             continue
+        if first_timed and entry.get("start") is None and entry.get("end") is None:
+            _skip(f"{prefix}[{index}]")
+            previous = segments[-1] if segments else first_timed
+            left, right = _cue_bounds(previous["start"], previous.get("end"))
+            start = right if right > left else left + 1
+            end = start + 1
         seg: dict[str, Any] = {"start": start, "end": end, "text": body}
         if segments and "hangul_continuation" in entry:
             from .segment_ops import valid_hangul_continuation
