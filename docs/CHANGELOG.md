@@ -105,6 +105,7 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 - Reading a passage again no longer replaces it with two copies of the same words.
 - Short selections with only a few captions can now recover speech hidden inside a long, unusually sparse caption.
 - Stereo transcription keeps quiet, spaced sounds in the centre and recovers more speech from reversed microphones with hiss or uneven levels.
+- Mixed-language transcription checks the language again after a clear pause so a switch is less likely to erase the next sentence.
 - Compare transcripts keeps all three choices visible when the window narrows.
 - Design a voice keeps the Whisper checkbox visible at the minimum window width.
 - The queue and log show the original recording name when transcribing prepared audio or resuming a job.
