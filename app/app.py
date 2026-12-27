@@ -318,7 +318,7 @@ def _migrate_recent_dismissals(config: dict[str, Any], history: HistoryDB) -> No
     if not config.get("recent_files_dismissed"):
         return
     try:
-        rows = history.list_transcriptions(limit=10)
+        rows = history.list_transcriptions(limit=10, by_id=True)
         latest = rows[0]["id"] if rows else 0
         through = config.get("recent_files_dismissed_through")
         if type(through) is int:
@@ -3041,17 +3041,19 @@ class App(tk.Tk):
                 self, guessed, language=language, media_path=file_path, playback_path=playback_path,
             )
         else:
-            # The viewer reads and saves .json files only; a run that wrote
-            # just srt/vtt/... (json not among the formats) has nothing to open.
-            # Say so, and still let the user pick a .json by hand.
-            if messagebox.askyesno(
-                _("Open transcript"),
-                _("No transcript .json was saved for {name}: "
-                  "the viewer opens .json files only. Turn on \"Whisper JSON\" in the "
-                  "output formats to get one next time. "
-                  "Choose a .json file yourself?", name=os.path.basename(file_path)),
-                parent=self,
-            ):
+            if json_path:
+                message = (
+                    _("The transcript file is no longer where it was saved. It may have been moved or deleted.")
+                    + "\n" + json_path + "\n\n" + _("Browse") + "?"
+                )
+            else:
+                message = _(
+                    "No transcript .json was saved for {name}: "
+                    "the viewer opens .json files only. Turn on \"Whisper JSON\" in the "
+                    "output formats to get one next time. "
+                    "Choose a .json file yourself?", name=os.path.basename(file_path),
+                )
+            if messagebox.askyesno(_("Open transcript"), message, parent=self):
                 _open_transcript_viewer(self, None)
 
     def _save_shareable_page_for(
@@ -3152,11 +3154,12 @@ class App(tk.Tk):
         if history is not None:
             try:
                 rows = history.list_transcriptions(limit=10) or []
+                if rows and isinstance(rows[0], dict) and type(rows[0].get("id")) is int:
+                    latest = history.list_transcriptions(limit=1, by_id=True)[0]
+                    self.app_config["recent_files_dismissed_through"] = latest["id"]
+                    self.app_config["recent_files_dismissed_started"] = latest.get("started_at")
             except Exception:  # noqa: BLE001
                 rows = []
-            if rows and isinstance(rows[0], dict) and type(rows[0].get("id")) is int:
-                self.app_config["recent_files_dismissed_through"] = rows[0]["id"]
-                self.app_config["recent_files_dismissed_started"] = rows[0].get("started_at")
             for row in rows:
                 p = row.get("file_path") if isinstance(row, dict) else None
                 if isinstance(p, str) and p:
