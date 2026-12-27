@@ -841,6 +841,14 @@ def index_file(
                          json_path)
             return 0
         segments, digest = snapshot
+        # Model inference can take minutes. Prepare packed vectors before
+        # locking, then publish one complete transcript atomically.
+        vectors = {}
+        if embedder is not None:
+            for idx, seg in enumerate(segments):
+                if text := _segment_text(seg):
+                    vec = embedder.embed(text)
+                    vectors[idx] = (_vector_to_blob(vec), len(vec))
         indexed = 0
         with conn:
             # Another window may have indexed a later revision while we
@@ -879,11 +887,10 @@ def index_file(
                 )
                 indexed += 1
                 if embedder is not None:
-                    vec = embedder.embed(text)
                     conn.execute(
                         "INSERT INTO embeddings (json_path, segment_index, "
                         "vector, dim) VALUES (?, ?, ?, ?)",
-                        (json_path, idx, _vector_to_blob(vec), len(vec)),
+                        (json_path, idx, *vectors[idx]),
                     )
             if not _digest_tracking_ready(conn):
                 # Older versions replace indexed_files without updating digests.
@@ -959,15 +966,50 @@ def prune_missing_files(conn: sqlite3.Connection) -> int:
             "UNION SELECT json_path FROM segments_fts"
         )
     }
-    missing = [p for p in paths if not os.path.exists(p)]
-    if missing:
-        with conn:
-            if conn.execute("SELECT 1 FROM sqlite_master WHERE name='indexed_digests'").fetchone():
-                conn.executemany("DELETE FROM indexed_digests WHERE json_path=?", ((p,) for p in missing))
-            for p in missing:
-                for table in ("segments_fts", "embeddings", "indexed_files"):
-                    conn.execute(f"DELETE FROM {table} WHERE json_path=?", (p,))
-    return len(missing)
+    if not paths:
+        return 0
+    # Retire freshness markers first. An interrupted cleanup must never
+    # make a partially removed transcript look up to date on reconnect.
+    digests = conn.execute("SELECT 1 FROM sqlite_master WHERE name='indexed_digests'").fetchone()
+    removed: set[str] = set()
+    candidates = list(paths)
+    for offset in range(0, len(candidates), 500):
+        # Retry outside the lock if a writer raced the filesystem checks.
+        # Under sustained writes leave that page for the next refresh.
+        for _ in range(3):
+            version = conn.execute("PRAGMA data_version").fetchone()[0]
+            batch = [(p,) for p in candidates[offset:offset + 500] if not os.path.exists(p)]
+            if not batch:
+                break
+            with conn:
+                if not conn.in_transaction:
+                    conn.execute("BEGIN IMMEDIATE")
+                if conn.execute("PRAGMA data_version").fetchone()[0] != version:
+                    continue
+                removed.update(p for (p,) in batch)
+                conn.executemany("DELETE FROM indexed_files WHERE json_path=?", batch)
+                if digests:
+                    conn.executemany("DELETE FROM indexed_digests WHERE json_path=?", batch)
+            break
+    # FTS paths are unindexed. Scan once by rowid, closing each cursor
+    # before writing so another connection can read between pages.
+    if not removed:
+        return 0
+    for table in ("segments_fts", "embeddings"):
+        last = -1
+        while rows := conn.execute(
+            f"SELECT rowid, json_path FROM {table} WHERE rowid>? ORDER BY rowid LIMIT 500", (last,)
+        ).fetchall():
+            last = rows[-1][0]
+            targets = [(rowid, path, path) for rowid, path in rows if path in removed]
+            if targets:
+                with conn:
+                    # Another window can reindex a restored file between pages.
+                    conn.executemany(
+                        f"DELETE FROM {table} WHERE rowid=? AND json_path=? "
+                        "AND NOT EXISTS (SELECT 1 FROM indexed_files WHERE json_path=?)", targets,
+                    )
+    return len(removed)
 
 
 # ---------------------------------------------------------------- query
