@@ -711,6 +711,7 @@ def test_native_chunk_does_not_box_samples_while_recording(monkeypatch):
 
 def test_stop_pads_word_only(tmp_path):
     for pcm, expected in [(_speech(.15), True), (bytes(4800), False),
+                          (b"\x00\x20" * 2400, False),
                           (b"\xff\x7f" + bytes(4798), False)]:
         from tests.core.test_live_quiet_playback import session as make_session
         session, heard = make_session(tmp_path, "mic")

@@ -213,6 +213,7 @@ class Segmenter:
     #: Loudest recent block, fading by half every ten seconds of sound.
     _loudest: float = 0.0
     _quiet: QuietSound | None = None
+    _rescue_tail: bool = False
 
     # ---------- the silence gate -------------------------------------
 
@@ -333,6 +334,14 @@ class Segmenter:
 
     def flush(self, *, min_seconds: float = _MIN_TAIL_S) -> bytes | None:
         """Return the trailing audio at stop, if it is worth transcribing."""
+        if self._rescue_tail and self._voiced and self.buffered_seconds < min_seconds:
+            # Ignore DC and a click that opened the gate for just one block.
+            step = 2 * max(1, round(.02 * self.config.sample_rate))
+            pcm = bytes(self._buf)
+            if (pcm != pcm[:2] * (len(pcm) // 2)
+                    and sum(block_rms(pcm[i:i + step]) > self.gate
+                            for i in range(0, len(pcm), step)) >= 3):
+                min_seconds = 0.
         if not self._voiced or self.buffered_seconds < min_seconds:
             if self._quiet:
                 self._quiet.discarded(bytes(self._buf))
@@ -616,6 +625,7 @@ class LiveSession:
     _queued: int = 0
     _busy: bool = False
     _seq: int = 0
+    _tail_seq: int = -1
     _elapsed_bytes: int = 0
     _captured_bytes: int = field(default=0, init=False)
     marks: list[float] = field(default_factory=list, init=False)
@@ -758,13 +768,10 @@ class LiveSession:
             # Serialize the final flush with any late frame from a device
             # whose stop timed out. Close admission before releasing the lock.
             with self._lock:
-                tail = self._segmenter.flush(min_seconds=0.)
-                # A click can open the gate for one block. Require sound
-                # in several 20 ms slices before rescuing a short tail.
-                step = 2 * max(1, round(.02 * self.config.sample_rate))
-                if tail and (len(tail) >= _MIN_TAIL_S * self.config.bytes_per_second()
-                             or sum(block_rms(tail[i:i + step]) > self._segmenter.gate
-                                    for i in range(0, len(tail), step)) >= 3):
+                self._segmenter._rescue_tail = True
+                tail = self._segmenter.flush()
+                if tail:
+                    self._tail_seq = self._seq + 1
                     self._submit(tail)
                 self._capture_done.set()
         except BaseException:
@@ -1410,7 +1417,8 @@ class LiveSession:
         seq, pcm, start_s, rate = item
         # Pad only the decoder input. Captions still end at the last real sample.
         captured = len(pcm)
-        pcm = pcm.ljust(2 * round(rate * _MIN_TAIL_S), b"\0")
+        if seq == self._tail_seq:
+            pcm = pcm.ljust(2 * round(rate * _MIN_TAIL_S), b"\0")
         if self._discard.is_set():
             self._discarded_chunks += 1
             return
