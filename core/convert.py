@@ -263,7 +263,7 @@ def _skip(location: str) -> None:
             entries.first = location
 
 
-def _parse_json(text: str, path: str) -> list[dict]:
+def _parse_json(text: str, path: str, *, regions: bool = False) -> list[dict]:
     """Parse this app's JSON output — a list of segment dicts.
 
     Each entry must be an object; ``start``/``end`` coerce to float (missing
@@ -296,6 +296,12 @@ def _parse_json(text: str, path: str) -> list[dict]:
         if not isinstance(entry, dict):
             _skip(f"{prefix}[{index}]")
             continue
+        if regions:
+            try:
+                if not 0 <= float(entry["start"]) < float(entry["end"]) < float("inf"):
+                    raise ValueError
+            except (KeyError, TypeError, ValueError, OverflowError) as exc:
+                raise ConvertError("Invalid label timing.") from exc
         start, end = _cue_bounds(entry.get("start"), entry.get("end"))
         # A hand-edited JSON can put a non-string (e.g. a number) in
         # "text"; ``(value or "").strip()`` raised AttributeError (not a
@@ -1258,7 +1264,8 @@ def _decode_text(raw: bytes, path: str) -> str:
     return text
 
 
-def parse_to_segments(path: str, *, keep_lines: bool = False, tier_names: bool = True) -> list[dict]:
+def parse_to_segments(path: str, *, keep_lines: bool = False, tier_names: bool = True,
+                     regions: bool = False) -> list[dict]:
     """Parse a transcript file into the universal segment list.
 
     Auto-detects the format by extension then content. Returns a list of
@@ -1287,14 +1294,15 @@ def parse_to_segments(path: str, *, keep_lines: bool = False, tier_names: bool =
             raw = fb.read()
     except OSError as e:
         raise ConvertError(f"Could not read {path}: {e}") from e
-    return _parse_bytes(raw, path, keep_lines=keep_lines, tier_names=tier_names)
+    return _parse_bytes(raw, path, keep_lines=keep_lines, tier_names=tier_names, regions=regions)
 
 
-def _parse_bytes(raw: bytes, path: str, *, keep_lines: bool = False, tier_names: bool = True) -> list[dict]:
+def _parse_bytes(raw: bytes, path: str, *, keep_lines: bool = False, tier_names: bool = True,
+                     regions: bool = False) -> list[dict]:
     text = _decode_text(raw, path)
     fmt = _detect_format(path, text)
     if fmt == "json":
-        return _parse_json(text, path)
+        return _parse_json(text, path, regions=regions)
     if fmt in ("srt", "vtt"):
         is_vtt = fmt == "vtt" or text.lstrip().upper().startswith("WEBVTT")
         return _parse_cue_format(text, path, vtt=is_vtt, keep_lines=keep_lines)
@@ -1441,7 +1449,13 @@ def convert_file(
 
     if segments is None:
         # Plain text historically omits structural tier labels.
-        segments = parse_to_segments(in_path, keep_lines=True, tier_names=fmt != "txt")
+        if fmt == "audacity":
+            with track_skipped_entries() as skipped:
+                segments = parse_to_segments(in_path, keep_lines=True, regions=True)
+            if skipped.count:
+                raise ConvertError("Invalid label timing.")
+        else:
+            segments = parse_to_segments(in_path, keep_lines=True, tier_names=fmt != "txt")
     if not segments:
         # Emitting nothing would replace an existing target with an empty
         # shell (an existing .vtt became the 7-byte "WEBVTT\n") and report

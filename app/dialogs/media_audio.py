@@ -292,15 +292,15 @@ def offer_subtitles(app: Any, task: TranscriptionTask, submit: Any, current: Any
     from core.media_audio import repair_identity
 
     path = Path(task.file_path)
+    old = vars(app).get("_subtitle_probe")
+    if old is not None:
+        old.set()
     identity = task.source_identity
-    if (path.suffix.lower() not in sub.FORMATS or task.clip_start is not None
+    if ("tk" not in vars(app) or path.suffix.lower() not in sub.FORMATS or task.clip_start is not None
             or task.clip_end is not None or not identity or str(path).startswith(("//", "\\\\"))):
         submit()
         return
     stop = Event()
-    old = getattr(app, "_subtitle_probe", None)
-    if old is not None:
-        old.set()
     app._subtitle_probe = stop
 
     def valid() -> bool:
@@ -331,6 +331,7 @@ def offer_subtitles(app: Any, task: TranscriptionTask, submit: Any, current: Any
         note = ttk.Label(frame, text=_("SRT keeps text and timing only."))
         note.pack(pady=10)
         cancel = Event()
+        dlg.bind("<Destroy>", lambda e: cancel.set() if e.widget is dlg else None)
 
         def close() -> None:
             cancel.set()
@@ -370,7 +371,7 @@ def offer_subtitles(app: Any, task: TranscriptionTask, submit: Any, current: Any
                     result = ""
                 app.post_to_main(lambda: done(result))
 
-            safe_thread(worker, name="save-subtitles")
+            safe_thread(worker, name="save-subtitles", daemon=False)
 
         transcribe = ttk.Button(frame, text=_("Transcribe"), command=proceed, default="active")
         transcribe.pack(side="left")

@@ -65,3 +65,17 @@ def test_stage(tmp_path, monkeypatch, failure):
             soft.save(video, srt, dest, srt.read_bytes(), cancel=stop)
         assert set(tmp_path.iterdir()) == {video, srt}
     assert video.read_bytes() == b"original"
+
+
+@pytest.mark.parametrize("tail", ["bad --> bad\nB", "00:00:02,000 --> 00:00:03,000\n"])
+def test_partial_cues(tmp_path, tail):
+    srt = tmp_path / "a.srt"
+    srt.write_text("1\n00:00:00,000 --> 00:00:01,000\nA\n\n2\n" + tail)
+    with pytest.raises(ValueError):
+        soft.cues(srt)
+
+
+def test_literal_arrow(tmp_path):
+    srt = tmp_path / "arrow.srt"
+    srt.write_text("1\n00:00:01,000 --> 00:00:02,000\nA --> B\n")
+    assert soft.cues(srt)[0]["text"] == "A --> B"

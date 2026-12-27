@@ -38,3 +38,15 @@ def test_offer(tmp_path, monkeypatch, action):
         assert save.call_count == int(action == "Save subtitles")
     finally:
         root.destroy()
+
+
+def test_clip_supersedes_whole_file(tmp_path):
+    from threading import Event
+    from types import SimpleNamespace
+    app = SimpleNamespace(_subtitle_probe=Event())
+    task = TranscriptionTask(str(tmp_path / "a.mp4"))
+    task.clip_start = 1
+    submit = Mock()
+    offer_subtitles(app, task, submit, lambda: True)
+    submit.assert_called_once()
+    assert app._subtitle_probe.is_set()

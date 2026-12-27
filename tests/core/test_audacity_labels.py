@@ -26,3 +26,11 @@ def test_bad_tail(tmp_path, end):
     with pytest.raises(convert.ConvertError):
         convert.convert_file(str(src), "audacity", segments=rows)
     assert not list(tmp_path.iterdir())
+
+
+@pytest.mark.parametrize("start", ["NaN", "-1", '"oops"'])
+def test_bad_file_time(tmp_path, start):
+    src = tmp_path / "bad.json"
+    src.write_text('[{"start":' + start + ',"end":3,"text":"A"}]')
+    with pytest.raises(convert.ConvertError):
+        convert.convert_file(str(src), "audacity")

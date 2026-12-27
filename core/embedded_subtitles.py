@@ -62,6 +62,17 @@ def probe(path: Path, stop: Event, timeout: float = 1) -> dict[str, Any]:
                                      "-of", "json", *source(path)], timeout, stop))
 
 
+def timed_rows(path: Path) -> list[dict]:
+    with convert.track_skipped_entries() as skipped:
+        rows = convert.parse_to_segments(str(path), keep_lines=True)
+    timing_lines = sum(convert._timing(line) is not None
+                       for line in path.read_text(encoding="utf-8-sig").splitlines())
+    if (skipped.count or not rows or timing_lines != len(rows)
+            or any(not r["text"].strip() or not 0 <= r["start"] < r["end"] for r in rows)):
+        raise ValueError
+    return rows
+
+
 def read_track(path: Path, index: int, stop: Event) -> list[dict]:
     with tempfile.TemporaryDirectory() as folder:
         stage = Path(folder) / "track.srt"
@@ -69,10 +80,7 @@ def read_track(path: Path, index: int, stop: Event) -> list[dict]:
                        "-c:s", "srt", "-f", "srt", str(stage)], 120, stop)
         if not 0 < stage.stat().st_size <= 32_000_000:
             raise ValueError
-        rows = convert.parse_to_segments(str(stage), keep_lines=True)
-        if not rows or any(not r["text"].strip() or not 0 <= r["start"] < r["end"] for r in rows):
-            raise ValueError
-        return rows
+        return timed_rows(stage)
 
 
 def save(path: Path, identity: tuple[int, int, int], track: Track, stop: Event) -> str:

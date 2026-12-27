@@ -3003,6 +3003,9 @@ class App(tk.Tk):
                     ttk.Button(progress, text=_("Cancel"), command=cancel_copy.set).pack(pady=8)
                     progress.protocol("WM_DELETE_WINDOW", cancel_copy.set)
                     progress.bind("<Escape>", lambda e: cancel_copy.set())
+                    progress.bind("<Destroy>", lambda e: cancel_copy.set())
+                    safe_thread(lambda: worker(raw, state == "stale"), name="copy-subtitles", daemon=False)
+                    return
                 safe_thread(lambda: worker(raw, state == "stale"), name="burn-subs")
 
             self.post_to_main(approve)
@@ -3022,7 +3025,9 @@ class App(tk.Tk):
                     from core import soft_subs
                     final = soft_subs.save(Path(recording.file_path), Path(srt_path), Path(out_path),
                                            approved_srt, verify=verify_video, cancel=cancel_copy)
-                    self.post_to_main(lambda: messagebox.showinfo(title, final, parent=self))
+                    def saved() -> None:
+                        messagebox.showinfo(title, final, parent=self)
+                    self.post_to_main(saved)
                     return
                 final_out = burn_subs.burn(
                     recording.file_path, srt_path, out_path, audio_track=audio_track, manual_target=target,
@@ -3046,8 +3051,10 @@ class App(tk.Tk):
                 if switchable:
                     if cancel_copy.is_set():
                         return
-                    self.post_to_main(lambda: messagebox.showerror(
-                        title, _("Could not save this copy. You can burn subtitles instead."), parent=self))
+                    def failed() -> None:
+                        messagebox.showerror(
+                            title, _("Could not save this copy. You can burn subtitles instead."), parent=self)
+                    self.post_to_main(failed)
                     return
                 msg = (_("Cannot open the selected audio track in {name}.", name=os.path.basename(task.file_path))
                        if isinstance(e, burn_subs.AudioTrackError) else str(e))

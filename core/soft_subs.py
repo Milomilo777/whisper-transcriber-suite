@@ -7,7 +7,7 @@ from pathlib import Path
 from threading import Event
 from typing import Callable
 
-from . import burn_subs, convert, embedded_subtitles as sub
+from . import burn_subs, embedded_subtitles as sub
 from .media_audio import repair_identity
 
 
@@ -27,14 +27,12 @@ def layout(streams: list[dict]) -> tuple[int, list[int]]:
 
 
 def cues(path: Path) -> list[dict]:
-    rows = convert.parse_to_segments(str(path), keep_lines=True)
+    rows = sub.timed_rows(path)
     end = 0
     for row in rows:
-        if not end <= row["start"] < row["end"] or not row["text"].strip():
+        if end > row["start"]:
             raise ValueError
         end = row["end"]
-    if not rows:
-        raise ValueError
     return rows
 
 
