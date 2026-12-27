@@ -31,6 +31,7 @@ from app.widgets.wheel import WheelSteps
 from app.widgets.wrap_row import WrapRow, wrap_to_width
 from core import distribution
 from core.config import effective_word_timestamps
+from core.language_models import startup_language
 from core.paths import too_long_for_windows
 
 if TYPE_CHECKING:
@@ -1290,7 +1291,8 @@ def build_transcribe_tab(app: "App", parent: ttk.Frame) -> None:
     )
     # Always start at "Auto" — the language is deliberately NOT restored
     # from config (user request: every launch defaults to auto-detect).
-    app.transcribe_lang_var = tk.StringVar(value="Auto")
+    # An engine with one language refuses "Auto", so watched folders would fail after a restart.
+    app.transcribe_lang_var = tk.StringVar(value=startup_language(app.app_config))
     # Mixed-language audio (experimental): off on every launch, like the language.
     app.mixed_lang_var = tk.BooleanVar(value=False)
     app.transcribe_lang2_var = tk.StringVar(value="English")

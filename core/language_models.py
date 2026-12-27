@@ -427,6 +427,12 @@ def _migrate_previous_path(cfg: dict[str, Any]) -> None:
         return
 
 
+def startup_language(cfg: dict[str, Any]) -> str:
+    """The Language box after a launch: Auto, unless the saved engine knows one language only."""
+    engine = str(cfg.get("transcribe_backend") or "").strip().lower()
+    return "Persian" if engine == TINY_PERSIAN.engine else "Auto"
+
+
 def suggestions(cfg: dict[str, Any], language: str | None) -> list[tuple[str, LanguageModel]]:
     """What the Transcribe tab says for ``language``: "offer" rows to use, "leave" for the one in use.
 

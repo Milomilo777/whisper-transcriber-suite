@@ -404,6 +404,14 @@ def test_the_model_in_use_says_what_it_still_downloads(App, monkeypatch, model_t
     assert (f"Needs a one-time download ({size})." in text) if size else "download" not in text
 
 
+def test_the_language_after_a_launch_fits_the_saved_engine():
+    from app.domain.languages import SUBTITLE_LANGUAGES
+
+    assert lm.startup_language({}) == lm.startup_language({"transcribe_backend": "faster_whisper"}) == "Auto"
+    assert lm.startup_language({"transcribe_backend": "nvidia_asr"}) == "Auto"
+    assert dict(SUBTITLE_LANGUAGES)[lm.startup_language({"transcribe_backend": "tinyasr"})] == "fa"
+
+
 def test_offer_tinyasr_after_explicit_persian(App, monkeypatch):
     import app.app as app_mod
     from app.dialogs import advanced
