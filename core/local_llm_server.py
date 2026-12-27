@@ -1145,7 +1145,9 @@ class ChatStream:
                     if choice.get("finish_reason"):
                         self.finish_reason = str(choice["finish_reason"])
                     piece = (choice.get("delta") or {}).get("content")
+                    if piece is not None and not isinstance(piece, str):
+                        raise LocalLLMError("Expected text in the offline AI response content.")
                     if piece:
-                        yield str(piece)
+                        yield piece
         finally:
             self.close()

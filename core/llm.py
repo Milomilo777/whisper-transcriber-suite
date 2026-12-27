@@ -531,6 +531,12 @@ class TranslationCutoff(ValueError):
         self.partial = partial
 
 
+def _answer_text(content: object) -> str:
+    if not isinstance(content, str):
+        raise ValueError("Expected text in the AI response content.")
+    return content.strip()
+
+
 def _check_finish(reason: object, content: str) -> None:
     if reason == "length":
         raise TranslationCutoff(content)
@@ -604,7 +610,7 @@ class LLMRunner:
             )
         try:
             choice = out["choices"][0]
-            content = str(choice["message"]["content"] or "").strip()
+            content = _answer_text(choice["message"]["content"])
             if require_complete:
                 _check_finish(choice.get("finish_reason"), content)
             return content
@@ -1191,9 +1197,9 @@ class RemoteLLMRunner:
         try:
             data = json.loads(raw.decode("utf-8"))
             choice = data["choices"][0]
-            content = str(choice["message"]["content"] or "").strip()
+            content = _answer_text(choice["message"]["content"])
             finish = str(choice.get("finish_reason") or "")
-        except (json.JSONDecodeError, KeyError, IndexError, TypeError,
+        except (ValueError, KeyError, IndexError, TypeError,
                 AttributeError, UnicodeDecodeError) as e:
             raise RemoteLLMError(
                 f"{url} returned an unexpected response shape: {e}"
