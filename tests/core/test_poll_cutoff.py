@@ -53,3 +53,22 @@ def test_final_poll_overwritten(monkeypatch, overflow, delay):
             blocks.append(block)
     assert b"".join(data for data, _ in blocks) == b"AB" * 1024 + b"CD" * (0 if delay else 2048)
     assert any(lost for _, lost in blocks) == bool(delay)
+
+
+def test_overflow_during_stop():
+    stop = threading.Event()
+
+    class Input:
+        @property
+        def read_available(self):
+            return 0 if stop.is_set() else 1024
+
+        def read(self, n):
+            stop.set()
+            return b"CD" * n, True
+
+    listener = rec._Listener(Input(), 16000, stop, lambda: None)
+    listener.join(2)
+    assert not listener.is_alive()
+    assert listener.next_block() == (b"", True)
+    assert listener.input_bytes == 0

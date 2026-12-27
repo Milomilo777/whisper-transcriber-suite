@@ -550,7 +550,8 @@ class _Listener(threading.Thread):
             piece, overflow = self._stream.read(min(available - taken, _READ_FRAMES))
             if not piece:
                 raise RuntimeError(_NO_MORE_SOUND)
-            if self._final and overflow:
+            if overflow and (self._final or self._stopped.is_set()):
+                self._final = True
                 self._pieces.put((b"", True))
                 break
             self.input_bytes += len(piece)
