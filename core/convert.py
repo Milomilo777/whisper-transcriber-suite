@@ -161,9 +161,9 @@ _CUE = re.compile(
 _LEADING_INVISIBLE = "".join(chr(c) for c in (0xFEFF, 0x200B, 0x200E, 0x200F))
 
 
-# Inside dialogue, require a whole pair of fractional, three-field clocks.
+# Inside dialogue, require a whole pair of fractional clocks, with or without hours.
 # Accept damage markers only opposite an intact clock, never arbitrary words.
-_FULL_CLOCK = r"\d+[:：]\d{2}[:：]\d{2}" + _DECIMAL + r"\d+"
+_FULL_CLOCK = r"(?:\d+[:：])?\d{2}[:：]\d{2}" + _DECIMAL + r"\d+"
 _DAMAGED_CLOCK = _FULL_CLOCK.replace(r"\d", r"[\dxX?]")
 _BROKEN_PAIR = re.compile(
     rf"(?:{_FULL_CLOCK}\s*-->\s*{_DAMAGED_CLOCK}|{_DAMAGED_CLOCK}\s*-->\s*{_FULL_CLOCK})"
@@ -179,7 +179,7 @@ def _timing(line: str) -> re.Match[str] | None:
     cleaned = line.lstrip().lstrip(_LEADING_INVISIBLE)
     match = _CUE.match(cleaned)
     # A damaged end can still have a readable prefix before the bad digit.
-    if (match and match[1] and match.end() < len(cleaned)
+    if (match and (match[1] or match[4]) and match.end() < len(cleaned)
             and re.match(_DECIMAL + r"?[xX?]", cleaned[match.end():match.end() + 2])):
         return None
     return match
@@ -500,6 +500,8 @@ def _cue_counter(line: str) -> tuple[str, int] | None:
     may be of any script: "2.", "\u0662." and "13." all have the form "0.".
     """
     bare = "".join(ch for ch in line if unicodedata.category(ch) != "Cf").strip()
+    if len(bare) <= 18 and _is_ascii_digits(bare):
+        return "0", int(bare)
     digits = re.findall(r"\d+", bare)
     # A longer run of digits is no counter (and int() refuses a very long one).
     if not digits or max(map(len, digits)) > 18:
@@ -533,20 +535,36 @@ class _SrtCounters:
             i += 1
         return i
 
-    def timing_line(self, i: int) -> bool:
-        """Note how the cue with its timing line at *i* is counted; True if by a plain number."""
+    def timing_line(self, i: int) -> None:
+        """Record the counter form at a separated cue boundary."""
         lines, lead = self._lines, i - 1
         if lead <= self._text_to or (lead and lines[lead - 1].strip()):
-            return False
+            return
         counter = _cue_counter(lines[lead])
         if counter and lead != self._isolated:
             self._forms.add(counter[0])
-        return _is_ascii_digits(lines[lead])
 
     def next_number(self, timing_at: int, line: str) -> bool:
         """A retained payload line cannot number the following cue."""
         own = _cue_counter(self._lines[timing_at - 1]) if timing_at - 1 > self._text_to else None
         return bool(own and _cue_counter(line) == (own[0], own[1] + 1))
+
+    def compact_number(self, timing_at: int, following: int) -> bool:
+        line = self._lines[following - 1]
+        if self.next_number(timing_at, line):
+            return True
+        # A cut may skip numbers. Require the sequence to continue before
+        # treating an unexpected number as a counter instead of speech.
+        counter = _cue_counter(line)
+        if not counter or counter[0] not in self._forms:
+            return False
+        # Two adjacent numbers alone can be a pair of spoken years.
+        for step in (1, 2):
+            following = self._next_arrow(following + 1)
+            if (following == len(self._lines)
+                    or _cue_counter(self._lines[following - 1]) != (counter[0], counter[1] + step)):
+                return False
+        return True
 
     def text_after_blank(self, i: int, timing_at: int) -> tuple[list[str], int]:
         """The rest of an SRT cue from the blank line at *i* on, and where it ends.
@@ -656,7 +674,6 @@ def _parse_cue_format(
     counted in a warning. *keep_lines*: see :func:`parse_to_segments`.
     """
     lines = text.replace("\r\n", "\n").replace("\r", "\n").split("\n")
-    numbered = False
     counters = _SrtCounters(lines)
     segments: list[dict] = []
     skipped = 0
@@ -683,8 +700,8 @@ def _parse_cue_format(
                 continue
             i += 1
             continue
-        if i and counters.timing_line(i):
-            numbered = True
+        if i:
+            counters.timing_line(i)
         g = m.groups()
         start = _clock_to_seconds(g[0], g[1], g[2], g[3])
         end = _clock_to_seconds(g[4], g[5], g[6], g[7])
@@ -715,7 +732,7 @@ def _parse_cue_format(
                         counters._text_to = i - 1
                         break
                 else:
-                    if numbered and len(body_lines) > 1 and _is_ascii_digits(body_lines[-1]):
+                    if not vtt and len(body_lines) > 1 and counters.compact_number(timing_at, i):
                         body_lines.pop()
                     elif body_lines:
                         counters._text_to = i - 1

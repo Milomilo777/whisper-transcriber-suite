@@ -239,3 +239,91 @@ def test_stale_hub(folder, monkeypatch, resume):
     monkeypatch.setattr(md.mm, "_download_via_huggingface", stale)
     with pytest.raises(RuntimeError, match="failed"):
         md.mm.ensure_model(cfg)
+
+
+@pytest.mark.parametrize("cancel", [False, True])
+def test_interrupted_repair(folder, monkeypatch, cancel):
+    import errno
+    import threading
+    from tests.core.test_model_download import entry, REPO
+
+    data = _weights()
+    pin = entry(data)
+    final = folder / "model.bin"
+    final.write_bytes(data[:-1])
+    (folder / "model.bin.part").write_bytes(data)
+    event = threading.Event()
+
+    def interrupt(*args):
+        if cancel:
+            event.set()
+        else:
+            raise OSError(errno.ENOSPC, "full")
+
+    with monkeypatch.context() as patch:
+        patch.setattr(md.mm, "_require_free_space", interrupt)
+        downloader = md.ModelDownloader(hosts=["http://127.0.0.1:1"])
+        if cancel:
+            assert not downloader.download(REPO, folder, pin, cancel_event=event)
+        else:
+            with pytest.raises(md.mm.HuggingFaceDownloadError):
+                downloader.download(REPO, folder, pin)
+    assert md.ModelDownloader(hosts=["http://127.0.0.1:1"]).download(REPO, folder, pin)
+    assert final.read_bytes() == data
+    assert not list(folder.glob("*.bak"))
+
+
+@pytest.mark.parametrize("interrupted", [True, False])
+def test_repair_keeps_replacement(folder, monkeypatch, interrupted):
+    from tests.core.test_model_download import entry, REPO
+
+    data = _weights()
+    final = folder / "model.bin"
+    final.write_bytes(data[:-1])
+    (folder / "model.bin.part").write_bytes(data)
+    replacement = folder / "restored"
+    replacement.write_bytes(b"personal file")
+
+    def restore(*args):
+        replacement.replace(next(folder.glob("*.bak"), final))
+        if interrupted:
+            raise OSError("full")
+
+    monkeypatch.setattr(md.mm, "_require_free_space", restore)
+    try:
+        md.ModelDownloader(hosts=["http://127.0.0.1:1"]).download(REPO, folder, entry(data))
+    except md.mm.HuggingFaceDownloadError:
+        pass
+    assert not final.exists() or final.read_bytes() == data
+    assert any(p.read_bytes() == b"personal file" for p in folder.glob("*.bak"))
+
+
+@pytest.mark.parametrize("interrupt", [True, False])
+def test_rewritten_backup(folder, monkeypatch, interrupt):
+    import os
+    import time
+    from tests.core.test_model_download import entry, REPO
+
+    data = _weights()
+    final = folder / "model.bin"
+    final.write_bytes(data[:-1])
+    (folder / "model.bin.part").write_bytes(data)
+    other = b"x" * (len(data) - 1)
+
+    def edit(*args):
+        backup, = folder.glob("*.bak")
+        stamp = backup.stat()
+        time.sleep(.04)
+        backup.write_bytes(other)
+        os.utime(backup, ns=(stamp.st_atime_ns, stamp.st_mtime_ns))
+        if interrupt:
+            raise OSError("full")
+
+    monkeypatch.setattr(md.mm, "_require_free_space", edit)
+    downloader = md.ModelDownloader(hosts=["http://127.0.0.1:1"])
+    if interrupt:
+        with pytest.raises(md.mm.HuggingFaceDownloadError):
+            downloader.download(REPO, folder, entry(data))
+    else:
+        assert downloader.download(REPO, folder, entry(data))
+    assert [p.read_bytes() for p in folder.glob("*.bak")] == [other]

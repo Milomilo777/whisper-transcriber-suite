@@ -5231,7 +5231,8 @@ class DownloadService:
         number = 0
         key = _job_key(task)
         token = id(task)
-        version = _remote_version(task.url, items[0].direct_http) if items and not reserve else {}
+        direct = bool(items and items[0].direct_http)
+        version = _remote_version(task.url, direct) if items and not reserve else {}
         if response is not None:
             response.update(version)
         with _CLAIMS_LOCK:
@@ -5330,6 +5331,9 @@ class DownloadService:
                     previous = prior.get("version") if prior and k in owned else None
                     if version or isinstance(previous, dict):
                         claims[k]["version"] = {**(previous if isinstance(previous, dict) else {}), **version}
+                        if response is not None and item is items[0] and direct:
+                            # A failed probe must not discard the partial's known full length.
+                            response.update(claims[k]["version"])
                     if prior and prior["key"] == key and isinstance(prior.get("identities"), dict):
                         # Going offline or failing to spawn leaves these
                         # files untouched. Keep their proof through launch.

@@ -29,11 +29,12 @@ import threading
 import time
 import unicodedata
 import uuid
+from pathlib import Path
 from typing import Any, Callable, NamedTuple
 
 from ._proc import kill_process_tree, new_session_kwargs
 from .media_audio import audio_ordinal
-from .paths import bundled_binary, path_key, same_file, saved_stamp, settled_stat
+from .paths import bundled_binary, change_time, path_key, same_file, saved_stamp, settled_stat
 
 logger = logging.getLogger(__name__)
 
@@ -399,12 +400,19 @@ def release_reserved_path(path: str) -> None:
         logger.warning("Could not remove the empty placeholder %s", path)
 
 
-def _publish_reserved(staged: str, path: str) -> None:
-    """Publish without replacing even a file that arrived after the unlink."""
+def _install_video(staged: str, path: str) -> os.stat_result:
+    """Track the actual installation, including a copy on drives without links."""
     from .convert import _install_new_output
 
+    ownership: dict[str, os.stat_result] = {}
+    _install_new_output(staged, path, ownership=ownership)
+    return ownership[path]
+
+
+def _publish_reserved(staged: str, path: str) -> os.stat_result:
+    """Publish without replacing even a file that arrived after the unlink."""
     _release_empty(path)
-    _install_new_output(staged, path)
+    return _install_video(staged, path)
 
 
 class ManualTarget(NamedTuple):
@@ -412,6 +420,7 @@ class ManualTarget(NamedTuple):
 
     approved: os.stat_result | None
     digest: bytes | None = None
+    changed: int = 0
 
 
 def manual_target(path: str) -> ManualTarget:
@@ -421,7 +430,11 @@ def manual_target(path: str) -> ManualTarget:
         return ManualTarget(None)
     if not stat.S_ISREG(info.st_mode) or is_reserved(path) or not info.st_size:
         return ManualTarget(None)
-    return ManualTarget(info)
+    try:
+        changed = change_time(Path(path), info)
+    except OSError:
+        return ManualTarget(None)
+    return ManualTarget(info, changed=changed) if changed else ManualTarget(None)
 
 
 def _snapshot_target(path: str, target: ManualTarget) -> ManualTarget:
@@ -429,26 +442,30 @@ def _snapshot_target(path: str, target: ManualTarget) -> ManualTarget:
     from .paths import keeps_file_identity
 
     info = target.approved
-    if info is None or target.digest is not None or keeps_file_identity(path):
+    if info is None:
         return target
     try:
+        # Subtitle preparation can take time after the save dialog closes.
+        if target.changed and change_time(Path(path), os.lstat(path)) != target.changed:
+            return ManualTarget(None)
+        if target.digest is not None or keeps_file_identity(path):
+            return target
         with open(path, "rb") as stream:
             current = os.fstat(stream.fileno())
             if _file_id(current) == _file_id(info) and current.st_size == info.st_size:
-                return ManualTarget(info, hashlib.file_digest(stream, "sha256").digest())
+                return target._replace(digest=hashlib.file_digest(stream, "sha256").digest())
     except OSError:
         pass
     return ManualTarget(None)  # Save beside an unreadable or changed video.
 
 
-def _publish_manual(staged: str, path: str, target: ManualTarget) -> None:
+def _publish_manual(staged: str, path: str, target: ManualTarget) -> os.stat_result:
     """Never unlink a new arrival, even between checking and installing."""
     from .convert import _install_new_output
 
     approved = target.approved
     if approved is None:
-        _install_new_output(staged, path)
-        return
+        return _install_video(staged, path)
 
     def matches(info: os.stat_result) -> bool:
         return (_file_id(info) == _file_id(approved) and info.st_size == approved.st_size)
@@ -456,8 +473,7 @@ def _publish_manual(staged: str, path: str, target: ManualTarget) -> None:
     try:
         current = os.stat(path, follow_symlinks=False)
     except FileNotFoundError:
-        _install_new_output(staged, path)
-        return
+        return _install_video(staged, path)
     if not matches(current):
         raise FileExistsError(path)
     # Check the actual file moved aside as well. A second encoder or sync
@@ -476,7 +492,7 @@ def _publish_manual(staged: str, path: str, target: ManualTarget) -> None:
                 with open(held, "rb") as stream:
                     if hashlib.file_digest(stream, "sha256").digest() != expected.digest:
                         raise FileExistsError(path)
-            _install_new_output(staged, path)
+            installed = _install_video(staged, path)
         except BaseException:
             if not _install_new_output(held, path):
                 os.unlink(held)
@@ -485,6 +501,7 @@ def _publish_manual(staged: str, path: str, target: ManualTarget) -> None:
             os.unlink(held)
         except OSError:
             logger.warning("Previous video kept at %s", held)
+        return installed
     finally:
         try:
             os.rmdir(folder)
@@ -499,6 +516,8 @@ def _publish_burn(
     staged: str, path: str, automatic: bool, manual_target: ManualTarget | None = None,
 ) -> str:
     """Only an explicit save may overwrite. Keep the staged encode across retries."""
+    from .convert import _settled
+
     candidate = path
     for attempt in range(17):
         if attempt:
@@ -513,15 +532,16 @@ def _publish_burn(
             while True:
                 try:
                     if exclusive:
-                        _publish_reserved(staged, candidate)
+                        installed = _publish_reserved(staged, candidate)
                     elif manual_target is not None:
-                        _publish_manual(staged, candidate, manual_target)
+                        installed = _publish_manual(staged, candidate, manual_target)
                     else:
+                        encoded = os.lstat(staged)
                         os.replace(staged, candidate)
+                        installed = _settled(candidate, encoded)
                     published = True
-                    stamp = _output_stamp(candidate)
-                    if stamp is not None:
-                        _published[key] = stamp
+                    # A sync may have replaced the file before the next stat.
+                    _published[key] = _file_id(installed), installed.st_size
                     return candidate
                 except FileExistsError:
                     if (not exclusive and manual_target is None) or attempt == 16:

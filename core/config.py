@@ -982,6 +982,9 @@ def _legacy_database_intent(
             intent.get("source") != source_key or type(intent.get("complete")) is not bool
         ):
             raise ValueError("Invalid legacy database migration receipt; not importing")
+        if "pending" in intent and (not isinstance(intent["pending"], dict)
+                or not all(isinstance(v, str) for v in intent["pending"].values())):
+            raise ValueError("Invalid legacy progress migration receipt")
         return marker, intent
     if new_config.exists() or not (source.is_dir() if database == "partials" else source.is_file()):
         return None
@@ -990,22 +993,30 @@ def _legacy_database_intent(
     return marker, intent
 
 
-def _import_partials(source: Path, destination: Path) -> None:
+def _import_partials(source: Path, destination: Path, pending: dict[str, str] | None) -> dict[str, str]:
     from ._checkpoint import media_identity_problem, source_key
 
-    for path in source.glob("*.json"):
+    def import_one(path: Path, previous: str) -> str | None:
         target = destination / path.name
         if len(path.stem) != 40 or path.is_symlink() or not path.is_file() or target.exists():
-            continue
+            return
         try:
             raw = path.read_bytes()
             data = json.loads(raw)
             if (not isinstance(data, dict) or not isinstance(data.get("source_path"), str)
                     or source_key(data["source_path"]) != path.stem
-                    or not isinstance(data.get("segments"), list) or media_identity_problem(data)):
-                continue
+                    or not isinstance(data.get("segments"), list)):
+                return
+            # Only retry the exact progress left behind on the first launch.
+            # A completed or discarded checkpoint must never come back.
+            if previous and previous != hashlib.sha256(raw).hexdigest():
+                return
+            if media_identity_problem(data):
+                if not os.path.isfile(data["source_path"]):
+                    return hashlib.sha256(raw).hexdigest()
+                return
         except (ValueError, RecursionError, OverflowError):
-            continue
+            return
         destination.mkdir(parents=True, exist_ok=True)
         # Publish exactly the bytes validated above, even if the old
         # application replaces the checkpoint during migration.
@@ -1018,7 +1029,21 @@ def _import_partials(source: Path, destination: Path) -> None:
             try:
                 publish_new_file(staged, target)
             except FileExistsError:
-                continue
+                return
+
+    retry: dict[str, str] = {}
+    for path in source.glob("*.json"):
+        if pending is not None and path.name not in pending:
+            continue
+        previous = pending.get(path.name, "") if pending else ""
+        try:
+            remaining = import_one(path, previous)
+        except OSError:
+            # A locked file must not make successfully imported rows eligible again.
+            remaining = previous
+        if remaining is not None:
+            retry[path.name] = remaining
+    return retry
 
 
 def migrate_legacy_app_data() -> None:
@@ -1101,7 +1126,11 @@ def migrate_legacy_app_data() -> None:
                 marker, intent = pending
                 try:
                     if name == "partials":
-                        _import_partials(legacy["data"] / name, user_data_dir() / name)
+                        retry = _import_partials(legacy["data"] / name, user_data_dir() / name,
+                                                 intent.get("pending"))
+                        if retry:
+                            _write_disk_dict(str(marker), {**intent, "pending": retry})
+                            continue
                     else:
                         from .search import copy_legacy_index
 

@@ -54,6 +54,15 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 - Offline AI no longer combines different replies or accepts a cut translation followed by a second ending.
 - Bilingual subtitles leave a gap for a cancelled or malformed AI reply and keep the next translation with its own cue.
 - An empty AI answer at the token limit gets the same single retry when the service reports max_tokens.
+- Retrying an interrupted model repair no longer leaves a second copy of the damaged weights behind.
+- Model installation detects a different catalog model even when both weight files have the same size. Custom models are preserved.
+- Saving a subtitled video uses a new name if the previous video changed while subtitles were being prepared.
+- Watched folders pick up a recording that replaces a subtitled video immediately after saving.
+- Upgrading with a recording drive disconnected now recovers saved progress after reconnecting and restarting.
+- Conversion reports damaged fractional subtitle times even when the clocks omit hours.
+- Converting compact SRT files keeps spoken years and recognizes consecutive cue numbers in other scripts.
+- Bilingual SRT files keep labels such as `<music>` visible in both languages.
+- Resumed direct downloads still check the saved file size when the server omits it on retry.
 - A scanner holding a timing recovery file open no longer stops transcription at the end of the recording.
 - Short subtitles can use the original file name in another folder without overwriting an existing file.
 - Resuming a transcript keeps minus signs, currency symbols and other marks at the start of the new speech.

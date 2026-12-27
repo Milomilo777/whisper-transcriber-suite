@@ -82,7 +82,7 @@ def test_late_collision_during_burn_retry_and_salvage(tmp_path, monkeypatch):
     install = convert._install_new_output
     attempts = []
 
-    def race(source, target):
+    def race(source, target, **kwargs):
         assert Path(source).read_bytes() == b"new"
         assert burn_subs.is_own_output(target)
         attempts.append(target)
@@ -90,7 +90,7 @@ def test_late_collision_during_burn_retry_and_salvage(tmp_path, monkeypatch):
             raise PermissionError("busy")
         if len(attempts) in (2, 3):
             Path(target).write_bytes(b"other")
-        return install(source, target)
+        return install(source, target, **kwargs)
 
     monkeypatch.setattr(convert, "_install_new_output", race)
     result = burn_subs.burn(str(video), str(srt), reserved, placeholder=reserved)
@@ -205,3 +205,56 @@ def test_rewrite_during_encode(tmp_path, monkeypatch):
     result = burn_subs.burn(str(video), str(srt), str(path), manual_target=target)
     assert path.read_bytes() == b"restored"
     assert Path(result).read_bytes() == b"new"
+
+
+def test_arrival_after_install(tmp_path, monkeypatch):
+    path = tmp_path / "می‌روم.mp4"
+    staged = tmp_path / "stage.mp4"
+    staged.write_bytes(b"encode")
+    other = tmp_path / "中文.mp4"
+    other.write_bytes(b"user recording")
+    install = burn_subs._publish_manual
+
+    def replace_after(*args):
+        installed = install(*args)
+        other.replace(path)
+        return installed
+
+    monkeypatch.setattr(burn_subs, "_publish_manual", replace_after)
+    burn_subs._publish_burn(str(staged), str(path), False, burn_subs.manual_target(str(path)))
+    assert not burn_subs.is_own_output(str(path))
+
+
+def test_rewrite_after_picker(tmp_path, monkeypatch):
+    import os
+    import time
+
+    monkeypatch.setattr("core.paths.keeps_file_identity", lambda _: False)
+    path = tmp_path / "中文.mp4"
+    path.write_bytes(b"approved")
+    stamp = path.stat()
+    target = burn_subs.manual_target(str(path))
+    time.sleep(0.04)
+    path.write_bytes(b"restored")
+    os.utime(path, ns=(stamp.st_atime_ns, stamp.st_mtime_ns))
+    staged = tmp_path / "stage.mp4"
+    staged.write_bytes(b"new")
+    result = burn_subs._publish_burn(str(staged), str(path), False, target)
+    assert path.read_bytes() == b"restored"
+    assert Path(result).read_bytes() == b"new"
+
+
+def test_own_copied_video(tmp_path, monkeypatch):
+    import errno
+    from core import convert
+
+    def unsupported(*args):
+        raise OSError(errno.EPERM, "links unavailable")
+
+    monkeypatch.setattr(convert, "_IS_WINDOWS", False)
+    monkeypatch.setattr(convert.os, "link", unsupported)
+    staged = tmp_path / "stage.mp4"
+    staged.write_bytes(b"encode")
+    dest = str(tmp_path / "中文.mp4")
+    burn_subs._publish_burn(str(staged), dest, False, burn_subs.manual_target(dest))
+    assert burn_subs.is_own_output(dest)
