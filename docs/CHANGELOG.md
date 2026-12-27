@@ -36,6 +36,7 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 
 ### Fixed
 
+- Correcting the system clock no longer hides the resume prompt for a newly interrupted job.
 - Invalid thread settings such as OMP_NUM_THREADS=auto no longer prevent transcription from starting.
 - Resuming or selecting a range keeps speech from stereo recordings with reversed microphone polarity.
 - Videos with delayed audio retain speech when the two stereo channels cancel each other out.

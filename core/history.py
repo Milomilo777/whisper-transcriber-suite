@@ -79,6 +79,14 @@ CREATE TABLE IF NOT EXISTS transcriptions (
 CREATE INDEX IF NOT EXISTS idx_downloads_status ON downloads(status);
 CREATE INDEX IF NOT EXISTS idx_transcriptions_status ON transcriptions(status);
 CREATE INDEX IF NOT EXISTS idx_transcriptions_file_id ON transcriptions(file_path, id);
+CREATE TABLE IF NOT EXISTS local_dispatches (
+    dispatch_id INTEGER PRIMARY KEY,
+    transcription_id INTEGER NOT NULL UNIQUE
+);
+CREATE TRIGGER IF NOT EXISTS forget_dispatch AFTER DELETE ON transcriptions
+BEGIN
+    DELETE FROM local_dispatches WHERE transcription_id = OLD.id;
+END;
 CREATE TABLE IF NOT EXISTS transcript_comparisons (
     id INTEGER PRIMARY KEY,
     original_key TEXT NOT NULL,
@@ -481,8 +489,15 @@ class HistoryDB:
             with self._conn:
                 self._conn.executescript(SCHEMA)
         except sqlite3.Error as e:
-            # An existing database may already have the entire schema.
+            # Defer a locked upgrade even if only the dispatch table or trigger is missing.
+            if _is_transient_lock_error(e):
+                raise
             logger.exception("history.db schema creation failed: %s", e)
+            self._conn.execute("SELECT transcription_id, dispatch_id FROM local_dispatches LIMIT 0")
+            if not self._conn.execute(
+                "SELECT 1 FROM sqlite_master WHERE type='trigger' AND name='forget_dispatch'"
+            ).fetchone():
+                raise
         self._migrate_schema()
         # Do not give callers a partially initialized database after an I/O
         # error. Compile queries against the tables and migrated columns.
@@ -881,12 +896,15 @@ class HistoryDB:
         if self._pending_finishes:
             self._retry_finishes()
 
-    def _register_writer(self, conn: sqlite3.Connection) -> None:
-        """Register even non-GUI writers before their running rows become visible."""
+    def _retry_pending_schema(self) -> None:
         if self._schema_pending:
             self._setup_pragmas()
             self._create_schema()
             self._schema_pending = False
+
+    def _register_writer(self, conn: sqlite3.Connection) -> None:
+        """Register even non-GUI writers before their running rows become visible."""
+        self._retry_pending_schema()
         if self._instance_lock is None:
             # Serialize with a competing launch, including a CLI that never
             # performs a startup sweep or a window whose first scan failed.
@@ -1162,6 +1180,12 @@ class HistoryDB:
                 "AND json_extract(run_options, '$.queued_only')=1", (row_id,),
             )
 
+    @staticmethod
+    def _record_dispatch(conn: sqlite3.Connection, row_id: int) -> None:
+        # A queued row can predate a job dispatched before it. Keep this order
+        # local to the database, separate from imported transcription IDs.
+        conn.execute("INSERT INTO local_dispatches (transcription_id) VALUES (?)", (row_id,))
+
     def insert_transcription(self, file_path: str, model: str = "",
                              started_at: int | None = None,
                              language: str = "",
@@ -1180,19 +1204,22 @@ class HistoryDB:
                 ).rowcount
                 if changed != 1:
                     raise sqlite3.OperationalError("The waiting transcription is no longer available")
+                self._record_dispatch(conn, waiting_id)
                 return waiting_id
             cur = _insert_job(
                 conn, "transcriptions", "file_path, model, status, started_at, language, task, run_options",
                 (file_path, model, "running", started_at, language, task or "transcribe",
                  json.dumps(run_options) if run_options else ""),
             )
+            row_id = int(cur.lastrowid or 0)
+            self._record_dispatch(conn, row_id)
             # Both operations must roll back together on a failed dispatch.
             if resume_interrupted_ids:
                 conn.executemany(
                     "UPDATE transcriptions SET status='cancelled' WHERE id=? AND status='interrupted'",
                     ((row_id,) for row_id in resume_interrupted_ids),
                 )
-            return int(cur.lastrowid or 0)
+            return row_id
 
     def finish_transcription(self, row_id: int, status: str,
                              output_paths: Iterable[str] = (),
@@ -1672,12 +1699,18 @@ class HistoryDB:
         so the caller can check for any remaining checkpoint before offering it.
         """
         with self._write_lock:
+            self._retry_pending_schema()
             cur = self._conn.execute(
                 "SELECT original.*, EXISTS ("
                 " SELECT 1 FROM transcriptions AS finished"
+                " LEFT JOIN local_dispatches AS later ON later.transcription_id=finished.id"
                 " WHERE finished.status='finished'"
-                " AND (COALESCE(finished.started_at, finished.finished_at, 0), finished.id)"
-                " > (COALESCE(original.started_at, original.finished_at, 0), original.id)"
+                # A clock rollback cannot turn an earlier finish into a later dispatch.
+                # Keep the timeline fallback for pre-migration and imported attempts.
+                " AND CASE WHEN attempt.dispatch_id IS NOT NULL"
+                " THEN later.dispatch_id > attempt.dispatch_id"
+                " ELSE (COALESCE(finished.started_at, finished.finished_at, 0), finished.id)"
+                " > (COALESCE(original.started_at, original.finished_at, 0), original.id) END"
                 " AND finished.file_path = original.file_path"
                 " AND COALESCE(finished.task, 'transcribe') = COALESCE(original.task, 'transcribe')"
                 # Each attempt has its own checkpoint owner, even for identical options, and only
@@ -1697,7 +1730,9 @@ class HistoryDB:
                 " AND (COALESCE(original.language, '') = '' OR finished.language = original.language)"
                 " AND (COALESCE(original.model, '') = '' OR finished.model = original.model)"
                 ") AS has_matching_finished_run"
-                " FROM transcriptions AS original WHERE original.status='interrupted'"
+                " FROM transcriptions AS original"
+                " LEFT JOIN local_dispatches AS attempt ON attempt.transcription_id=original.id"
+                " WHERE original.status='interrupted'"
                 " ORDER BY COALESCE(original.started_at, original.finished_at, 0) DESC,"
                 " original.id DESC LIMIT ?", (limit,)
             )
