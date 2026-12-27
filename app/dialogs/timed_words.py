@@ -11,7 +11,8 @@ from app.i18n import _
 from app.widgets.error_dialog import show_error
 from app.widgets.notice import notify
 from core.paths import save_suggestion
-from core.writers.base import time_ticks
+from core.writers import srt as subrip
+from core.writers.base import MAX_SECONDS, time_ticks
 from core import segment_ops as ops, subtitle_qc as qc
 from core.corrections import _word_spans
 
@@ -82,25 +83,33 @@ def add_moves(viewer: Any, menu: Any, index: int) -> None:
         menu.add_command(label=label, command=partial(apply, start, result, label))
 
 
-def render(rows: list[dict]) -> bytes:
+def render(rows: list[dict], *, srt: bool = False) -> bytes:
     validate(rows)
+    subtitles = []
     lines = ["cue\tword_index\tstart_ms\tend_ms\tword\tprobability"]
     for i, row in enumerate(rows, 1):
         for j, word in enumerate(row["words"], 1):
             a, b = (time_ticks(word[k], 1000) for k in ("start", "end"))
-            if b <= a:
+            if b <= a or word["end"] > MAX_SECONDS:
                 raise ValueError
+            if srt:
+                if b - a < 50 or word["end"] < word["start"] + 0.05:
+                    raise ValueError
+                subtitles.append(dict(start=a / 1000, end=b / 1000, text=word["word"].strip()))
+                continue
             value = word.get("probability")
             score = str(value) if type(value) in (int, float) and 0 <= value <= 1 else ""
             cell = word["word"].replace("\\", "\\\\").replace("\t", "\\t").replace("\r", "\\r").replace("\n", "\\n")
             lines.append(f"{i}\t{j}\t{a}\t{b}\t'{cell}\t{score}")
+    if srt:
+        return subrip.write(subtitles).encode()
     return ("\n".join(lines) + "\n").encode()
 
 
-def export(viewer: Any) -> None:
+def export(viewer: Any, *, srt: bool = False) -> None:
     if viewer._closing:
         return
-    ext = ".tsv"
+    ext = ".srt" if srt else ".tsv"
     stem = os.path.splitext(viewer.json_path)[0]
     rows = viewer.segments
     path = filedialog.asksaveasfilename(
@@ -118,7 +127,7 @@ def export(viewer: Any) -> None:
         nonlocal error
         try:
             with viewer_exports.responsive_threads():
-                viewer_exports.write_atomically(path, render(rows), create_only=True)
+                viewer_exports.write_atomically(path, render(rows, srt=srt), create_only=True)
         except Exception as exc:
             error = exc
 

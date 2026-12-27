@@ -29,18 +29,19 @@ def test_incomplete():
         tw.render([{**row("hi"), "text": "hi there"}])
 
 
-def test_create_only(tmp_path, monkeypatch):
+@pytest.mark.parametrize("srt", [True, False])
+def test_create_only(tmp_path, monkeypatch, srt):
     viewer = SimpleNamespace(segments=[row("yes")], json_path=str(tmp_path / "test.json"),
                              _closing=False, _run_file_job=lambda work, name, done, path: (work(), done()))
-    path = tmp_path / "می‌گوید.tsv"
+    path = tmp_path / ("می‌گوید.srt" if srt else "می‌گوید.tsv")
     monkeypatch.setattr(tw, "notify", lambda *a: None)
     monkeypatch.setattr(tw, "show_error", lambda *a, **kw: None)
     monkeypatch.setattr(tw.filedialog, "asksaveasfilename", lambda **kw: "")
-    tw.export(viewer)
+    tw.export(viewer, srt=srt)
     assert not path.exists()
     monkeypatch.setattr(tw.filedialog, "asksaveasfilename", lambda **kw: str(path))
-    tw.export(viewer)
-    assert path.read_bytes() == tw.render(viewer.segments)
+    tw.export(viewer, srt=srt)
+    assert path.read_bytes() == tw.render(viewer.segments, srt=srt)
     path.write_bytes(b"keep")
-    tw.export(viewer)
+    tw.export(viewer, srt=srt)
     assert path.read_bytes() == b"keep"

@@ -1796,6 +1796,7 @@ class TranscriptViewer(tk.Toplevel):
         menu.add_command(label=_("SubRip — .srt"), command=lambda: self._export_document("srt"))
         menu.add_command(label=_("Short subtitles for video (.srt)"),
                          command=lambda: short_subtitles.run(self, _language_code(self.language), export=True))
+        menu.add_command(label=_("Export one word per subtitle…"), command=lambda: timed_words.export(self, srt=True))
         menu.add_command(label=_("Export timed words (.tsv)"), command=lambda: timed_words.export(self))
         menu.add_command(label=_("WebVTT — .vtt"), command=lambda: self._export_document("vtt"))
         menu.add_command(label=_("Plain text (.txt)"), command=lambda: self._export_paragraphs("txt"))
