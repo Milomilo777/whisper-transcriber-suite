@@ -208,3 +208,22 @@ def test_revision_separates_jobs(monkeypatch):
     assert tts_job.job_key(*args) == first
     monkeypatch.setattr(ava, "VERSION", "different")
     assert tts_job.job_key(*args) != first
+
+
+@pytest.mark.parametrize(("source", "expected"), [
+    ("Pay $.50", "Pay zero point five zero dollars"),
+    ("Rate -.5 to −.5", "Rate minus zero point five to minus zero point five"),
+    ("Rate .5-.8", "Rate zero point five-zero point eight"),
+    ("Rate 1–.5", "Rate one–zero point five"),
+    ("نرخ ٫۵٪ می‌شود", "نرخ صفر ممیز پنج درصد می‌شود"),
+    ("Pay 1.000,5", "Pay one thousand point five"),
+    ("Pay 1,000.5", "Pay one thousand point five"),
+    ("At 10:05", "At ten oh five"),
+    ("Walk 1/2 mile", "Walk one over two mile"),
+    ("سهم ۱/۲", "سهم یک روی دو"),
+    ("Total 3.5M", "Total three point five million"),
+    ("v1.2.3 x.5.mp3 ...5", "v one point two.three x.five.mp three ...five"),
+    ("File .5.wav", "File .five.wav"),
+])
+def test_spoken_amounts(source, expected):
+    assert ava.numbers(source) == expected
