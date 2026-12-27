@@ -123,3 +123,14 @@ def test_picture_probe_uses_streams_not_suffix(tmp_path, monkeypatch):
     assert sound.audio_only("album.mp3")
     streams.video.append(SimpleNamespace(disposition=1))
     assert not sound.audio_only("movie.mp4")
+
+
+def test_linux_video_hint(monkeypatch):
+    from app.dialogs import transcript_viewer as viewer
+
+    monkeypatch.setattr(viewer.sys, "platform", "linux")
+    window = Mock(_closing=False, _sound=Mock(state="Playing"), _vlc_note=Mock())
+    for path, video in (("می‌روم.MP4", True), ("speech.wav", False)):
+        window.media_path = path
+        viewer.TranscriptViewer._update_position(window)
+        assert ("VLC" in window._vlc_note.configure.call_args.kwargs["text"]) == video
