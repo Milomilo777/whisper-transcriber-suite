@@ -561,13 +561,17 @@ def decode_audio(input_file: Any, sampling_rate: int = 16000) -> Any:
     return decoded
 
 
-def cancelling_pair(left: float, right: float, mixed: float, active: int) -> bool:
+def cancelling_pair(left: float, right: float, mixed: float, active: int,
+                    lag1: float, lag2: float) -> bool:
     """A near-silent mix of opposite copies, not simply a quiet centre over loud sides."""
     # The sum's energy minus the energy due to a gain difference
     # measures disagreement after matching gain. Allow one PCM step RMS,
     # or the noise of a real cable when nothing else is left in the mix.
     residual = 4 * mixed - (math.sqrt(left) - math.sqrt(right)) ** 2
-    return (mixed <= 64 ** 2 * active and (residual <= active or mixed <= 16 ** 2 * active)
+    # Independent hiss has little correlation at either lag. A quiet voice
+    # or tone normally retains structure even when its RMS matches the hiss.
+    hiss = mixed <= 128 ** 2 * active and max(abs(lag1), abs(lag2)) <= .35 * mixed
+    return ((hiss or (mixed <= 64 ** 2 * active and residual <= active))
             and _cancelled_mix(min(left, right), mixed))
 
 
@@ -576,7 +580,7 @@ class _StereoProbe:
     def __init__(self, rate: int):
         self.minimum = max(1, rate // 1000)
         self.loud = self.active = 0
-        self.left = self.right = self.mixed = 0.0
+        self.lag1 = self.lag2 = self.left = self.right = self.mixed = 0.0
         self.done = False
         self.saved: list[Any] = []
 
@@ -595,12 +599,16 @@ class _StereoProbe:
         left, right = np.square(pair[faint], dtype=np.float64).sum(axis=0)
         self.left += left
         self.right += right
-        self.mixed += float(np.square(centre[faint]).sum())
+        centre[~faint] = 0
+        self.mixed += float(np.square(centre).sum())
+        self.lag1 += float((centre[1:] * centre[:-1]).sum())
+        self.lag2 += float((centre[2:] * centre[:-2]).sum())
         if save:
             self.saved.append(pair[:, 0].copy())
 
     def first(self, key: tuple[str, int, int, int, int] | None) -> bool:
-        first = not self.done and cancelling_pair(self.left, self.right, self.mixed, self.active)
+        first = not self.done and cancelling_pair(self.left, self.right, self.mixed, self.active,
+                                                  self.lag1, self.lag2)
         if key and (self.done or self.active >= self.minimum):
             _first_channel[key] = first
         return first

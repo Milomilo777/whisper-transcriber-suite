@@ -23,7 +23,12 @@ def test_loopback_holds_one_choice(tmp_path, monkeypatch, fallback, inverted):
     click = np.zeros_like(side)
     click[0] = 32000
     blocks.insert(0, (click, click))
-    expected = np.concatenate([left if inverted else (left + right) // 2 for left, right in blocks])
+    # The live recorder switches after two 10 ms windows and fades over 5 ms.
+    expected = np.concatenate([(left + right) // 2 for left, right in blocks])
+    start = 1024 + 160 if inverted else 2048 + 160
+    target = np.concatenate([left for left, _ in blocks])
+    weight = np.minimum(80, np.arange(1, len(target) - start + 1))
+    expected[start:] += (target[start:] - expected[start:]) * weight // 80
 
     def read(count, **kwargs):
         data = np.column_stack(blocks.pop(0)).astype("<i2")
@@ -157,3 +162,27 @@ def test_noisy_inverted_cable_keeps_the_voice(tmp_path):
         wav.writeframes(pair.astype("<i2").tobytes())
     heard = np.asarray(speech_collect.decode_audio(path))
     assert np.sqrt(np.square(heard).mean()) > 0.02
+
+
+@pytest.mark.parametrize("centre", ["noise", "speech", "periodic", "loud"])
+def test_independent_noise_only(tmp_path, centre):
+    rng = np.random.default_rng(17)
+    t = np.arange(16000)
+    side = (4500 * np.sin(t * .17)).astype(int)
+    mix = {"noise": rng.integers(-100, 101, len(t)),
+           "speech": (90 * np.sin(t * np.pi / 4)).astype(int),
+           "periodic": np.tile([50, 50, -50, -50], 4000),
+           "loud": rng.integers(-300, 301, len(t))}[centre]
+    pair = np.column_stack([side + mix, -side + mix]).astype("<i2")
+    path = str(tmp_path / "錄音.wav")
+    with wave.open(path, "wb") as wav:
+        wav.setparams((2, 2, 16000, 0, "NONE", ""))
+        wav.writeframes(pair.tobytes())
+    want = side + mix if centre == "noise" else mix
+    np.testing.assert_array_equal(speech_collect.decode_audio(path) * 32768, want)
+    live = recorder._StereoChoice(16000).mix(pair.tobytes())
+    heard = np.frombuffer(live, "<i2")[480:]
+    if centre == "noise":
+        assert np.std(heard) > 2800
+    else:
+        np.testing.assert_array_equal(heard, want[480:])

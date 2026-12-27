@@ -37,6 +37,8 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 
 ### Fixed
 
+- Restored speech lost when opposite stereo channels cancel out and leave only microphone hiss.
+
 - Re-run checks that a finished or cancelled recording was not replaced while waiting in the queue.
 - Download Audio reports missing sound when a WAV arrives much shorter than its own header says.
 - Add a folder keeps recordings selected when an unclaimed JSON transcript predates them.
