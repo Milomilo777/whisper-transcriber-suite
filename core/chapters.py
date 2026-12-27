@@ -209,6 +209,52 @@ def title_chapters_with_llm(
         return _title_chapters_with_llm(segments, boundaries, runner=runner, cancelled=cancelled)
 
 
+_TITLE_QUOTES = {'"': '"', "'": "'", "“": "”", "‘": "’", "«": "»", "「": "」", "『": "』", "《": "》"}
+
+
+def _whole_wrapper(title: str) -> bool:
+    if len(title) < 2 or _TITLE_QUOTES.get(title[0]) != title[-1]:
+        return False
+    opening, closing = title[0], title[-1]
+    inner = title[1:-1]
+    if opening == closing:
+        # Repeated ASCII wrappers are common. Two internal apostrophes
+        # could also delimit separate phrases, even without spaces.
+        for _ in range(4):
+            inner = inner.strip()
+            if len(inner) < 2 or inner[0] != opening or inner[-1] != closing:
+                break
+            inner = inner[1:-1]
+        if inner.count(closing) > 1:
+            return False
+    depth = 1
+    for i, mark in enumerate(inner):
+        if mark == closing:
+            if (mark in "'’" and 0 < i < len(inner) - 1 and inner[i + 1].isalnum()
+                    and (inner[i - 1].isalnum() or unicodedata.category(inner[i - 1]).startswith("M"))):
+                continue
+            depth -= 1
+            if depth == 0:  # The first quoted phrase ends before the last mark.
+                return False
+        elif mark == opening:
+            depth += 1
+    return depth == 1
+
+
+def _clean_headline(answer: str) -> str:
+    """Return an empty string to request the existing heuristic fallback."""
+    title = answer.strip()
+    if re.search(r"[\x1c-\x1f]", answer) or re.search(r"[\x00-\x1f\x85\u2028\u2029]", title):
+        return ""
+    for _ in range(4):
+        if not _whole_wrapper(title):
+            break
+        title = title[1:-1].strip()
+    if len(title) > 120:
+        return ""
+    return title if any(c.isalnum() for c in title) else ""
+
+
 def _title_chapters_with_llm(
     segments: list[dict[str, Any]],
     boundaries: list[ChapterBoundary],
@@ -244,9 +290,9 @@ def _title_chapters_with_llm(
                 "chapter. Respond with only the headline, no quotes.",
                 **({"require_complete": True} if built_in else {}),
             )
-            raw = (raw or "").strip().strip('"').strip("'")
-            if raw and len(raw) <= 120:
-                titles.append(raw)
+            headline = _clean_headline(raw or "")
+            if headline:
+                titles.append(headline)
                 continue
         except (RemoteLLMAuthError, RemoteLLMRateLimitError) as e:
             # A spent limit would fail every remaining chapter the same way: keep the plain
