@@ -40,6 +40,11 @@ def test_processor_probe(monkeypatch, tmp_path, code, trace):
     run.return_value = subprocess.CompletedProcess([], 0, stderr=TRACE)
     assert backend.load() and run.call_count == 4
     model.assert_called_once()
+    # The answer is kept, and a slow disk is no reason to refuse the engine.
+    assert backend.load() and run.call_count == 4
+    monkeypatch.setattr("importlib.metadata.version", lambda name: "1.5.5")
+    run.side_effect = subprocess.TimeoutExpired("probe", 120)
+    assert backend.load() and run.call_count == 5
 
 
 def test_probe_opens_model_without_replacing_it(tmp_path, monkeypatch):

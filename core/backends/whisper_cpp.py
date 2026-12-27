@@ -120,11 +120,17 @@ def _check_processor(path: Path) -> bool:
     marker = _processor_cache()
     if marker is not None and marker.is_file():
         return False
-    result = subprocess.run(
-        hardware_probe._command("cpp-load", path.absolute()), timeout=120,
-        stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE,
-        **_proc.new_session_kwargs(),
-    )
+    works = marker.with_name(marker.name + "-ok") if marker is not None else None
+    if works is not None and works.is_file():
+        return True  # one extra load per library version and processor
+    try:
+        result = subprocess.run(
+            hardware_probe._command("cpp-load", path.absolute()), timeout=120,
+            stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE,
+            **_proc.new_session_kwargs(),
+        )
+    except subprocess.TimeoutExpired:
+        return True  # A trap ends the helper at once. A slow disk proves nothing.
     code = result.returncode
     if code in (-4, 132, 0xC000001D, -1073741795) or (
         code == 3 and b"Windows fatal exception: code 0xc000001d" in result.stderr.splitlines()
@@ -136,6 +142,10 @@ def _check_processor(path: Path) -> bool:
         return False
     if code:
         raise RuntimeError(f"Hardware probe process failed (exit {code})")
+    if works is not None:
+        with suppress(OSError):
+            works.parent.mkdir(parents=True, exist_ok=True)
+            works.touch()
     return True
 
 
