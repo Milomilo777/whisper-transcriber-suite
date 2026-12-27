@@ -123,9 +123,13 @@ def main(argv: list[str]) -> int:
             return 1
         if os.environ.get("FAKE_YTDLP_DIRECT") and "wts-source:%(direct)s:%(protocol)s" in argv:
             print("wts-source:True:https")
+            if os.environ.get("FAKE_RESPONSE"):
+                print("wts-response-ready")
         for t in titles:
             print("wts-plan:" + _fill(template, t, src_ext), flush=True)
         return 0
+    if version := os.environ.get("FAKE_RESPONSE"):
+        print("wts-response:" + version, flush=True)
     for t in titles:
         if os.environ.get("FAKE_YTDLP_MISSING_ITEM") == t:
             print("ERROR: HTTP 404", flush=True)

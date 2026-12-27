@@ -38,6 +38,8 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 
 ### Fixed
 
+- Direct media downloads with compatible yt-dlp versions save response validators without spending an extra request on a fresh link.
+
 - Model download help explains that the mirror may redirect back and how to copy a complete faster-whisper model.
 
 - Downloads reject HTML sign-in pages before saving them as partial models or add-ons.
