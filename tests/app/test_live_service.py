@@ -460,6 +460,14 @@ def test_spawn_failure_is_reported_clearly(monkeypatch):
         lt.start(wait_ready=False)
 
 
+@pytest.mark.parametrize("prob,lock", [(float("nan"), False), (float("inf"), False),
+                                        (1.01, False), (.69, False), (.7, True), (1., True)])
+def test_invalid_language_lock(prob, lock):
+    worker = LiveTranscriber("unused")
+    worker.accept_language(dict(language="fa", text="می‌روم", language_probability=prob))
+    assert worker.language == ("fa" if lock else None)
+
+
 def test_bad_decode_warns_in_live():
     logs = []
     worker = LiveTranscriber("unused", log=logs.append)

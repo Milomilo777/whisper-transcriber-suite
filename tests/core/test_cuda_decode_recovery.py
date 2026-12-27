@@ -937,3 +937,38 @@ def test_bad_decode_adapter(decode):
     logs = []
     rows, _ = backend.transcribe_to_segments(decode[0], log_cb=logs.append)
     assert rows[0]["suspect"] and any("as suspect" in line for line in logs)
+
+
+def test_invalid_language_retry(decode, monkeypatch):
+    gpu = Engine([[RuntimeError("CUDA failed")]])
+    original = gpu.transcribe
+
+    def detect(*a, **k):
+        segments, info = original(*a, **k)
+        info.language_probability = float("nan")
+        return segments, info
+
+    gpu.transcribe = detect
+    cpu = Engine([[segment(0, 1, "你好")]], "cpu", "int8")
+    monkeypatch.setattr(tr, "MODEL", gpu)
+    monkeypatch.setattr(tr, "WhisperModel", lambda *a, **k: cpu)
+    task = TranscriptionTask(decode[0])
+    rescue = []
+    monkeypatch.setattr(tr, "_rescue_collapsed", lambda task, data, path, opts, words, lang, *a, **k:
+                        rescue.append(lang) or data)
+    tr.transcribe(task)
+    assert rescue == [""]
+    assert not cpu.calls[0][1].get("language")
+    assert task.language_probability == 0
+
+
+@pytest.mark.usefixtures("tail_only_decoder")
+@pytest.mark.parametrize("confidence", [0., 1.1, .69, .7])
+def test_invalid_language_resume(decode, monkeypatch, confidence):
+    task = TranscriptionTask(decode[0])
+    tr._note_run_identity(task)
+    tr._write_periodic_checkpoint(task, [{"start": 0, "end": 7, "text": "saved"}], 7, "fa", confidence, None)
+    engine = Engine([[segment(0, 3, "می‌روم")]])
+    monkeypatch.setattr(tr, "MODEL", engine)
+    assert tr.resume_transcription(task)
+    assert engine.calls[0][1].get("language") == ("fa" if confidence == .7 else None)

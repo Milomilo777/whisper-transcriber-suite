@@ -36,6 +36,8 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 
 ### Fixed
 
+- Live stays in Auto when language detection returns an invalid confidence score.
+
 - Files and Live retry long runs of exclamation marks with invalid decoder scores on the CPU. If the problem persists, the text is kept and flagged for review.
 
 - After noise reduction, short recordings that collapse into repeated lines can recover speech from the original audio.

@@ -698,3 +698,8 @@ def test_a_model_of_one_language_is_not_asked_for_the_language(wiring, monkeypat
     assert bool(detector.calls) is bool(reads) is multilingual
     assert "Language prior failed" not in caplog.text
     assert task.detected_language == "en"
+
+
+def test_invalid_language_mass():
+    with pytest.raises(ValueError):
+        prior.choose_language([{"fa": 1.01}], ["fa"])

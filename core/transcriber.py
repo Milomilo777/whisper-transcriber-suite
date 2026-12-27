@@ -4480,7 +4480,7 @@ def _language_audited_runner(
                     if row:
                         token, probability = row[0]
                         language = str(token)[2:-2]
-                        if forced and language != forced and probability >= 0.9 and seek not in warned:
+                        if forced and language != forced and 0.9 <= probability <= 1 and seek not in warned:
                             warned.add(seek)
                             message = (f"Note: forced language={forced}, but {segment.start + time_offset:.2f}-"
                                        f"{segment.end + time_offset:.2f}s strongly detects {language} ({probability:.0%}).")
@@ -5181,6 +5181,8 @@ def transcribe(
 
         lang_code = prior.language if prior and prior.language is not None else str(getattr(info, "language", "") or "")
         lang_prob = prior.probability if prior else float(getattr(info, "language_probability", 0.0) or 0.0)
+        if not 0 <= lang_prob <= 1:
+            lang_prob = 0.0
         if lang_code:
             # Audit B10: warn the user when language detection was a
             # low-confidence guess. Whisper has been known to return
@@ -5213,6 +5215,7 @@ def transcribe(
         # triggers a new write. See module constants for the values.
         last_checkpoint_time = time.monotonic()
         segments_since_checkpoint = 0
+        pinned = lang_code if _language_prior.LANGUAGE_LOCK_MIN_PROB <= lang_prob <= 1 else ""
         detected_lang_so_far = lang_code
         lang_prob_so_far = lang_prob
 
@@ -5227,7 +5230,7 @@ def transcribe(
             restart=(
                 None if use_batched else _loop_guard_restart(
                     runner, audio_path, transcribe_kwargs, _ts_offset,
-                    detected_lang_so_far, _guard_tmp, check_decode_input,
+                    pinned, _guard_tmp, check_decode_input,
                     on_restart=draft.restart,
                 )
             ),
@@ -5349,7 +5352,7 @@ def transcribe(
 
                 rescued_segments = _rescue_collapsed(
                     task, segments_data, audio_path, transcribe_kwargs, want_words,
-                    detected_lang_so_far, float(getattr(info, "duration", 0.0) or 0.0), log_cb,
+                    pinned, float(getattr(info, "duration", 0.0) or 0.0), log_cb,
                     before_piece=lambda: _wait_while_paused(task, meter),
                     check_input=check_rescue_input,
                     original_audio=_before_denoise,
@@ -6604,8 +6607,9 @@ def resume_transcription(
             # wrong answer).
             transcribe_kwargs = _build_transcribe_kwargs(task)
             pair = mixed_language_pair(task)
-            if cp_language and not pair:
-                transcribe_kwargs["language"] = cp_language
+            pinned = cp_language if _language_prior.LANGUAGE_LOCK_MIN_PROB <= cp_lang_prob <= 1 else ""
+            if pinned and not pair:
+                transcribe_kwargs["language"] = pinned
 
             use_batched = PIPELINE is not None and _whisper_has_segmentation(transcribe_kwargs)
             runner = _whisper_runner(task, batched=use_batched, log_cb=log_cb)
@@ -6661,7 +6665,7 @@ def resume_transcription(
             _clue_phase(task, "worker.segments")
             decode_again = functools.partial(
                 _loop_guard_restart, runner, transcribe_slice, transcribe_kwargs, 0.0,
-                cp_language or str(getattr(info, "language", "") or ""),
+                pinned,
                 guard_tmp, check_decode_input,
                 on_restart=draft.restart,
             )
@@ -6804,7 +6808,7 @@ def resume_transcription(
             merged = prior_segments + new_segments_data
             if merged and not task.cancelled:
                 rescued = _rescue_resumed(
-                    task, merged, transcribe_kwargs, want_words, cp_language, total_dur, log_cb, audio_path=full_audio,
+                    task, merged, transcribe_kwargs, want_words, pinned, total_dur, log_cb, audio_path=full_audio,
                     before_piece=lambda: _wait_while_paused(task, meter),
                 )
                 if rescued != merged:

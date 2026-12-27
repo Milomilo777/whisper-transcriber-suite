@@ -244,3 +244,12 @@ def test_forced_warning_uses_cuda_retry_cursor(monkeypatch):
     segments, _ = decoder.transcribe('audio.wav', language='zh')
     assert [(s.start, s.end) for s in segments] == [(0., 15.), (15., 30.)]
     assert len(logs) == 1 and '3615.00-3630.00s' in logs[0]
+
+
+def test_invalid_language_audit():
+    logs = []
+    shared = Sequential()
+    shared.model.detect_language = lambda features: [[("<|fa|>", 1.01)]]
+    runner = t._language_audited_runner(shared, forced="zh", log_cb=logs.append)
+    assert list(runner.transcribe(["fa"], language="zh")[0])
+    assert not logs

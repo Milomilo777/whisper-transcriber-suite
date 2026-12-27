@@ -27,6 +27,7 @@ import time
 import uuid
 from typing import Any, Callable, Optional
 
+from core.language_prior import LANGUAGE_LOCK_MIN_PROB
 from core._proc import kill_process_tree, new_session_kwargs, python_command
 
 logger = logging.getLogger(__name__)
@@ -37,11 +38,6 @@ MODEL_READY_TIMEOUT_S = 600.0
 #: large model on a weak CPU is slow, and abandoning early would silently
 #: drop audio the user spoke.
 CHUNK_TIMEOUT_S = 180.0
-#: Auto-detect locks onto the first confident answer. Whisper's language
-#: detection is a whole extra encoder pass per chunk -- measured on a
-#: 4-core i7-6700 it doubled per-chunk time for every model size -- so
-#: re-detecting a language that cannot change mid-sentence is pure cost.
-LANGUAGE_LOCK_MIN_PROB = 0.7
 
 
 class LiveWorkerError(RuntimeError):
@@ -243,7 +239,7 @@ class LiveTranscriber:
         prob = float(result.get("language_probability") or 0.0)
         if not lang or not str(result.get("text") or "").strip():
             return
-        if prob < LANGUAGE_LOCK_MIN_PROB:
+        if not LANGUAGE_LOCK_MIN_PROB <= prob <= 1:
             return
         self.language = lang
         self.locked_language = lang
