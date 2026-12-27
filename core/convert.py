@@ -610,7 +610,8 @@ def _vtt_block_follows(lines: list[str], at: int) -> bool:
     """
     following: list[str] = []
     separated = False
-    for line in lines[at:]:
+    for index in range(at, len(lines)):
+        line = lines[index]
         if line == "" or len(following) == 2:
             break
         if line.strip():
@@ -689,7 +690,8 @@ def _parse_cue_format(
             if not lines[i].strip():
                 if body_lines and (not vtt or _vtt_block_follows(lines, i)):
                     break
-                i += 1  # YouTube's " " before the text
+                while i < n and lines[i] and not lines[i].strip():
+                    i += 1  # Skip the entire run, including YouTube's leading spaces.
                 continue
             following = _timing(lines[i])
             if not following and _broken_pair(lines[i]):

@@ -75,3 +75,18 @@ def test_spoken_note_after_spaces(after):
     text = "WEBVTT\n\n00:01 --> 00:03\nHello\n   \nNOTE سلام‌دنیا" + after
     cues = convert._parse_cue_format(text, "a.vtt", vtt=True)
     assert cues[0]["text"] == "Hello NOTE سلام‌دنیا" + (" more" if after == "\nmore" else "")
+
+
+def test_long_whitespace_run(monkeypatch):
+    calls = 0
+    original = convert._vtt_block_follows
+
+    def counted(lines, at):
+        nonlocal calls
+        calls += 1
+        return original(lines, at)
+
+    monkeypatch.setattr(convert, "_vtt_block_follows", counted)
+    text = "WEBVTT\n\n00:01 --> 00:03\nHello\n" + " \n" * 500 + "你好"
+    assert convert._parse_cue_format(text, "a.vtt", vtt=True)[0]["text"] == "Hello 你好"
+    assert calls <= 1
