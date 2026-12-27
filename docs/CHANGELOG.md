@@ -38,6 +38,7 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 
 ### Fixed
 
+- Model installation detects a different catalog model even when both weight files have the same size. Custom models are preserved.
 - Saving a subtitled video uses a new name if the previous video changed while subtitles were being prepared.
 - Watched folders pick up a recording that replaces a subtitled video immediately after saving.
 - Upgrading with a recording drive disconnected now recovers saved progress after reconnecting and restarting.

@@ -194,6 +194,12 @@ def damaged_weights(folder: Path) -> str:
             "again (start a transcription, or pick the model in Advanced settings).")
 
 
+@lru_cache(maxsize=32)
+def _stock_digest(path: Path, stamp: tuple[int, ...], changed: int) -> str:
+    # Multiple installation checks can refer to the same multi-GB weights.
+    return verified.file_sha256(path)
+
+
 def weights_match(folder: Path, entry: ManifestEntry | None = None) -> bool:
     path = (folder / "model.bin").absolute()
     if not _intact(path):
@@ -202,14 +208,19 @@ def weights_match(folder: Path, entry: ManifestEntry | None = None) -> bool:
     if expected is None:
         return True
     try:
-        size = path.stat().st_size
-        if size != expected.size:
-            # A custom revision can be any size. Only reject a proven stock swap.
-            candidates = {info.sha256 for other in load_manifest().values()
-                          if (info := other.files.get("model.bin")) and info.size == size}
-            if candidates:
-                with path.open("rb") as stream:
-                    return hashlib.file_digest(stream, "sha256").hexdigest() not in candidates
+        from core.paths import change_time, input_stamp
+
+        stat_info = path.stat()
+        # Custom revisions can have any size. Even two stock models can
+        # share a size, so only a digest unique to a different model rules it out.
+        others = {info.sha256 for other in load_manifest().values()
+                  if (info := other.files.get("model.bin")) and info.size == stat_info.st_size
+                  and info.sha256 != expected.sha256}
+        if others:
+            changed = change_time(path, stat_info)
+            digest = (_stock_digest(path, input_stamp(stat_info), changed)
+                      if changed else verified.file_sha256(path))
+            return digest not in others
     except OSError:
         pass  # A sharing violation is not evidence of a different model.
     return True
@@ -1064,6 +1075,8 @@ class ModelDownloader:
                 if not final.is_file():
                     raise mm.ModelDestinationNotWritable(folder)
                 if _installed_file(final, entry):
+                    if name == "model.bin" and not weights_match(folder, entry):
+                        raise mm.HuggingFaceDownloadError(damaged_weights(folder))
                     # A restore can win publication after the transfer. Only
                     # retire a complete pinned download, never an unknown prefix.
                     saved = verified.partial_fingerprint(part)

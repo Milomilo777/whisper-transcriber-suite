@@ -199,3 +199,29 @@ def test_overlapping_legacy_weights(tmp_path):
     header = json.dumps({k: dict(dtype="F32", shape=[1], data_offsets=[0, 4]) for k in "xy"}).encode()
     (tmp_path / "model.safetensors").write_bytes(len(header).to_bytes(8, "little") + header + bytes(4))
     assert not _ready(tmp_path)
+
+
+def test_same_size_stock_weights(tmp_path, monkeypatch):
+    from core import model_download as md
+    from tests.core.test_model_download import entry
+
+    stock = {"a": entry(b"tiny\0"), "b": entry(b"huge\0")}
+    monkeypatch.setattr(md, "load_manifest", lambda: stock)
+    path = tmp_path / "model.bin"
+    for body, valid in [(b"mine\0", True), (b"huge\0", True), (b"tiny\0", False)]:
+        path.write_bytes(body)
+        assert md.weights_match(tmp_path, stock["b"]) is valid
+        assert path.read_bytes() == body
+
+
+def test_downloader_refuses_stock_swap(tmp_path, monkeypatch):
+    from core import model_download as md
+    from tests.core.test_model_download import entry
+
+    stock = {"a": entry(b"tiny\0"), "b": entry(b"larger\0")}
+    monkeypatch.setattr(md, "load_manifest", lambda: stock)
+    path = tmp_path / "model.bin"
+    path.write_bytes(b"tiny\0")
+    with pytest.raises(md.mm.HuggingFaceDownloadError, match="damaged"):
+        md.ModelDownloader(hosts=["http://127.0.0.1:1"]).download("b", tmp_path, stock["b"])
+    assert path.read_bytes() == b"tiny\0"
