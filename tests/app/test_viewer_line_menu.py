@@ -82,3 +82,12 @@ def test_without_one_visible_line_the_commands_are_off(viewer, selected, reading
     assert [r[0] for r in rows[:2]] == ["Undo", "Redo"]
     several = len(selected) == 2 and not reading
     assert [name for name, state, _c in rows[3:] if state == "normal"] == (["Copy text", "Mark or unmark"] if several else [])
+
+@pytest.mark.parametrize("metadata", [{"translation": "نعم"}, {"id": 0}, {"cue_id": "a"}, {}])
+def test_regroup_menu_requires_editable_words(viewer, metadata):
+    viewer.segments = [dict(start=i, end=i+1, text="می‌روم",
+                            words=[dict(start=i, end=i+1, word="می‌روم")], **metadata) for i in range(2)]
+    viewer.tree.selection.return_value = ("0", "1")
+    viewer._refresh_history_menu()
+    labels = [label for label, state, _ in viewer._edit_menu.rows if state == "normal"]
+    assert ("Regroup selected lines…" in labels) == (not metadata)

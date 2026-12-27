@@ -168,6 +168,14 @@ def _pauses(row: dict) -> list[dict]:
     return [row, *reversed(parts)]
 
 
+def can_regroup(rows: list[dict]) -> bool:
+    try:
+        validate(rows, editing=True)
+    except (ValueError, OverflowError):
+        return False
+    return True
+
+
 def regroup(rows: list[dict], language: str | None) -> list[dict]:
     if not 2 <= len(rows) <= 100:
         raise ValueError
