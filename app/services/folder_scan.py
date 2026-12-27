@@ -272,16 +272,24 @@ def readable_transcript(path: str) -> bool:
             head = stream.read(65536)
             if ext not in {"txt", "srt", "vtt", "tsv"}:
                 return bool(head.strip())
+            if ext in ("srt", "vtt"):
+                if re.search(rb"[\x00-\x08\x0b\x0c\x0e-\x1f]", head):
+                    return False
+                if ext == "vtt" or b"-->" in head:
+                    from core.convert import _timing
+
+                    # Only the clock and presence of speech matter. Legacy
+                    # cue bytes need no code page guess for this check.
+                    lines = head.decode("utf-8-sig", "replace").splitlines()
+                    return any(_timing(start) and cue.strip()
+                               for start, cue in zip(lines, lines[1:]))
             import codecs
             text = codecs.getincrementaldecoder("utf-8-sig")().decode(head, final=len(head) < 65536)
             if "\x00" in text:
                 return False
-            if ext == "srt" and "-->" not in text:
+            if ext == "srt":
                 # Older imports can contain plain text without cue timings.
                 return bool(text.strip()) and not text.strip().isdigit()
-            if ext in ("srt", "vtt"):
-                lines = text.splitlines()
-                return any("-->" in start and cue.strip() for start, cue in zip(lines, lines[1:]))
             if ext == "tsv":
                 return any(line.split("\t", 2)[-1].strip() for line in text.splitlines()[1:])
             return bool(text.strip())

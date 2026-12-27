@@ -165,3 +165,30 @@ def test_docx_body(tmp_path):
     from core.writers.docx_writer import write_bytes
     out.write_bytes(write_bytes([], "talk.wav"))
     assert not readable_transcript(str(out))
+
+
+@pytest.mark.parametrize("ext,body,valid", [
+    ("srt", b"caf\xe9", True), ("vtt", "سلام".encode("cp1256"), True),
+    ("srt", b"\xff\x00", False), ("srt", b"\x01\xe9", False),
+    ("srt", b" ", False), ("srt", b"\x01", False),
+])
+def test_legacy_cue(tmp_path, ext, body, valid):
+    from app.domain.last_result import newest_result
+    from app.services.folder_scan import readable_transcript
+
+    out = tmp_path / ("درس‌اول." + ext)
+    out.write_bytes((b"WEBVTT\n\n" if ext == "vtt" else b"1\n") +
+                    b"00:00:00.000 --> 00:00:01.000\n" + body)
+    row = dict(file_path="talk.wav", status="finished", output_paths=[str(out)])
+    assert readable_transcript(str(out)) is valid
+    assert bool(newest_result([row])) is valid
+    out.write_bytes(b"garbage --> data\n\xff")
+    assert not readable_transcript(str(out))
+
+
+def test_handwritten_clock(tmp_path):
+    from app.services.folder_scan import readable_transcript
+
+    out = tmp_path / "中文.srt"
+    out.write_text("1\n۰۰:۰۰:۰۰ --> ۰۰:۰۰:۰۱\nمی‌روم", encoding="utf-8")
+    assert readable_transcript(str(out))

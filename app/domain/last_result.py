@@ -17,6 +17,10 @@ from core.task import TranscriptionTask, apply_run_options
 def _has_content(path: str) -> bool:
     """Ignore whitespace and the wrappers left by text writers with no cues."""
     ext = os.path.splitext(path)[1].lower()
+    if ext in (".srt", ".vtt"):
+        from app.services.folder_scan import readable_transcript
+
+        return readable_transcript(path)
     try:
         with open(path, encoding="utf-8-sig", errors="replace") as stream:
             chunks = iter(lambda: stream.read(4096), "")
@@ -31,9 +35,9 @@ def _has_content(path: str) -> bool:
                         return True
                     tail = chunk[-len(marker):]
                 return False
-            if ext in (".vtt", ".tsv", ".md", ".lrc"):
+            if ext in (".tsv", ".md", ".lrc"):
                 header = stream.readline(4096)
-                if header.startswith(("WEBVTT", "start\tend\ttext", "# ", "[ti:")):
+                if header.startswith(("start\tend\ttext", "# ", "[ti:")):
                     while header and not header.endswith("\n"):
                         header = stream.readline(4096)
                 elif header.strip():

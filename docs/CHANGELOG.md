@@ -37,6 +37,7 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 
 ### Fixed
 
+- Add a folder and Last result recognize subtitles saved in older encodings.
 - Watched folders start without sampling every existing recording. On polling-only shares, the first same-size edit of an existing file can look like a timestamp change.
 - Add a folder keeps nonempty recordings such as talk.temp.wav beside talk.mp4.
 - Re-run checks that a finished or cancelled recording was not replaced while waiting in the queue.
