@@ -155,21 +155,23 @@ def _change_time(path: Path, entry: os.stat_result) -> int:
 
 def _copy_cleanup(path: Path) -> Callable[[], None]:
     """Retire only the decoded track we received, even after a long playback."""
-    from app.dialogs.viewer_exports import retire_temporary
+    from app.dialogs.viewer_exports import file_stamp, retire_temporary
 
     owned = path.lstat()
     if not stat.S_ISREG(owned.st_mode) or owned.st_nlink != 1:
         raise OSError("Unexpected temporary audio file")
     changed = _change_time(path, owned)
+    # FAT volumes may report zero. Keep content evidence for those copies.
+    stamp = None if changed else file_stamp(str(path))
 
     def remove() -> None:
         entry = path.lstat()
         if (not owned.st_ino or not os.path.samestat(owned, entry)
                 or not stat.S_ISREG(entry.st_mode) or entry.st_nlink != 1
                 or owned.st_size != entry.st_size or owned.st_mtime_ns != entry.st_mtime_ns
-                or not changed or changed != _change_time(path, entry)):
+                or (not changed and stamp is None) or changed != _change_time(path, entry)):
             return
-        retire_temporary(path, entry)
+        retire_temporary(path, entry, digest=stamp[2] if stamp else None)
 
     return remove
 

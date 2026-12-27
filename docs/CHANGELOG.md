@@ -38,6 +38,7 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 
 ### Fixed
 
+- The player now removes unchanged decoded audio copies on drives that report no file change time.
 - Starting again with a full profile drive finds the open window when the system user cache still has room.
 - When an older WhisperProject window is still transcribing, recovery waits until you close it and start the new app again.
 - First-time upgrades from WhisperProject bring over saved voice names and matching transcription progress.

@@ -123,3 +123,27 @@ def test_picture_probe_uses_streams_not_suffix(tmp_path, monkeypatch):
     assert sound.audio_only("album.mp3")
     streams.video.append(SimpleNamespace(disposition=1))
     assert not sound.audio_only("movie.mp4")
+
+
+def test_zero_change_time_removes_only_unchanged_decode(tmp_path, monkeypatch):
+    import os
+    monkeypatch.setattr(sound, "_change_time", lambda *_: 0)
+    path = tmp_path / "می‌روم.wav"
+    recording(path)
+    cleanup = sound._copy_cleanup(path)
+    stamp = path.stat()
+    path.write_bytes(b"x" * stamp.st_size)
+    os.utime(path, ns=(stamp.st_atime_ns, stamp.st_mtime_ns))
+    cleanup()
+    assert path.exists()
+    sound._copy_cleanup(path)()
+    assert not path.exists()
+
+
+def test_missing_digest_cannot_retire_a_copy(tmp_path, monkeypatch):
+    monkeypatch.setattr(sound, "_change_time", lambda *_: 0)
+    monkeypatch.setattr("app.dialogs.viewer_exports.file_stamp", lambda *_: None)
+    path = tmp_path / "decode.wav"
+    recording(path)
+    sound._copy_cleanup(path)()
+    assert path.exists()
