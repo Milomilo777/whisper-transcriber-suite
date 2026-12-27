@@ -746,6 +746,21 @@ def test_repeat_stops(viewer, replay, monkeypatch, stop):
     assert ear.timer is None and player.set_time.call_count == 1
 
 
+@pytest.mark.skipif(sys.platform == "darwin", reason="Windows Alt state")
+def test_alt_seek_with_caps_and_num_lock(viewer, replay):
+    ear, player, _, _ = replay
+    box = ear.box
+    box.focus_force()
+    viewer.update()
+    # Windows reports Alt, Num Lock and Caps Lock together as 0x2000a.
+    for state in (0x2000B, 0x2000E):  # Shift, then Control (AltGr)
+        box.event_generate("<KeyPress-J>", state=state)
+    player.set_time.assert_not_called()
+    for key in ("J", "L"):
+        box.event_generate(f"<KeyPress-{key}>", state=0x2000A)
+    assert [c.args for c in player.set_time.call_args_list] == [(850,), (2150,)]
+
+
 def test_seek_in_draft(viewer, replay):
     ear, player, tick, clock = replay
     box = ear.box

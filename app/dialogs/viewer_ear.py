@@ -100,9 +100,11 @@ class Ear(ttk.Frame):
         menu.add_separator()
         mac = sys.platform == "darwin"
         for key, delta, label in (("j", -5, _("Back 5 seconds")), ("l", 5, _("Forward 5 seconds"))):
-            sequence = f"<Command-Option-{key}>" if mac else f"<Alt-{key}>"
-            if not any(box.tk.call("bind", tag, sequence) for tag in box.bindtags()):
-                box.bind(sequence, lambda e, d=delta: self.skip(d, e))
+            # Caps Lock changes the keysym even with Alt held. skip rejects Shift and AltGr.
+            for letter in (key, key.upper()):
+                sequence = f"<Command-Option-{letter}>" if mac else f"<Alt-{letter}>"
+                if not any(box.tk.call("bind", tag, sequence) for tag in box.bindtags()):
+                    box.bind(sequence, lambda e, d=delta: self.skip(d, e))
             menu.add_command(label=label, accelerator=("⌘⌥" if mac else "Alt+") + key.upper(),
                              command=lambda d=delta: self.skip(d))
 
