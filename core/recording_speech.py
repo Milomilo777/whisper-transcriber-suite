@@ -11,6 +11,10 @@ from core import media_audio, subtitle_sync
 from core.paths import bundled_binary
 
 
+#: Speech is found with 0.1 s of room around it: a correct transcript measured 0.13 s off.
+_MATCHES = .2
+
+
 def stamp(path: str) -> tuple[int, int, int, int]:
     from core.history import _on_windows_share
 
@@ -117,12 +121,14 @@ def match(rows: list[dict], spans: list[tuple[float, float]], duration: float = 
     current = subtitle_sync.snapshot(rows)
     dialogue = tuple(span for row, span in zip(rows, current.spans)
                      if not subtitle_sync.sound_label(row.get("text") or ""))
-    result = subtitle_sync.fit(current._replace(spans=dialogue), reference, True, cancelled)
+    result = subtitle_sync.fit_speech(current._replace(spans=dialogue), reference, cancelled)
     if result and len(dialogue) != len(rows):
-        full = subtitle_sync.fit(current, reference, True, cancelled)
+        full = subtitle_sync.fit_speech(current, reference, cancelled)
         if full and any(abs((full.ratio-result.ratio)*t + full.delay-result.delay) > .200000001
                         for t in (0., max(end for _, end in current.spans))):
             return None
     if result is None or current.latest * result.ratio + result.delay > duration:
         return None
+    if result.ratio == 1 and abs(result.delay) <= _MATCHES:
+        return subtitle_sync.Fit(1., 0.)
     return result

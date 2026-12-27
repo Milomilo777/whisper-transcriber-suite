@@ -72,6 +72,21 @@ def test_invalid(bad):
         sync.snapshot(rows()*1251)
 
 
+def test_a_word_without_length_does_not_refuse_the_transcript():
+    """Whisper gives some words no length; nearly every real transcript has one."""
+    def spoken(cues):
+        return [dict(r, words=[dict(start=r["start"], end=r["start"], word="می‌"),
+                               dict(start=r["start"], end=r["end"], word="روم")]) for r in cues]
+
+    assert match(spoken(rows()), rows(4.23)) == 4.23
+    moved = sync.Fit(25 / 24, 1.).apply(spoken(rows()))
+    assert moved[0]["words"][0]["start"] == moved[0]["words"][0]["end"] == moved[0]["start"]
+    backwards = spoken(rows())
+    backwards[0]["words"][0]["end"] -= .1
+    with pytest.raises(ValueError):
+        sync.snapshot(backwards)
+
+
 @pytest.mark.parametrize("ext", ["srt", "vtt"])
 def test_file(tmp_path, ext):
     path = tmp_path / ("می‌روم." + ext)

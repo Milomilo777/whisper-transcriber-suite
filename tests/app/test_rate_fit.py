@@ -32,7 +32,7 @@ def test_refuse():
         assert sync.fit(sync.snapshot(a), sync.snapshot(ref)) is None
     a[0]["words"][0]["start"] = 1
     assert sync.fit(sync.snapshot(a), sync.snapshot(b)) is None
-    a[0]["words"][0].update(start=5,end=5.00001)
+    a[0].update(start=5, end=5.00001)
     with pytest.raises(ValueError):
         sync.Fit(.96, -2).apply(a)
 

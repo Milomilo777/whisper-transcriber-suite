@@ -108,7 +108,7 @@ def test_menu_cancels_in_flight_match(viewer):
 def test_unsafe_transform_does_not_blame_file(viewer, monkeypatch):
     from core import subtitle_sync
     monkeypatch.setattr(subtitle_sync, "fit", lambda *a, **kw: subtitle_sync.Fit(.96, -2))
-    viewer.segments[0]["words"][0].update(start=42.012, end=42.013)
+    viewer.segments[0].update(start=42.012, end=42.013)
     viewer._match_timing()
     assert tv.notify.call_args.args[1] == "No reliable timing match. Nothing changed."
     assert not viewer._dirty

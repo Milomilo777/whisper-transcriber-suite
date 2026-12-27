@@ -10,8 +10,13 @@ from app.dialogs import viewer_sync as ui
 
 
 def cues():
-    rng = random.Random(120)
-    return [dict(start=i*6+5, end=i*6+6+rng.random()*4, text="می‌گوید") for i in range(35)]
+    # Pauses of different lengths: cues at a steady beat fit at every beat, so nothing tells their place.
+    rng, t, made = random.Random(120), 5., []
+    for _ in range(35):
+        end = t + 1 + rng.random()*4
+        made.append(dict(start=t, end=end, text="می‌گوید"))
+        t = end + rng.uniform(.4, 3)
+    return made
 
 
 @pytest.mark.parametrize("active", [True, False])
@@ -55,14 +60,52 @@ def test_recording():
     rows = cues()
     spans = [(r["start"]+2, r["end"]+2) for r in rows]
     assert speech.match(rows, spans) == sync.Fit(1, 2)
+    for delay, told in ((.13, 0), (-.2, 0), (.25, .25), (-.3, -.3)):
+        moved = [(r["start"]+delay, r["end"]+delay) for r in rows]
+        assert speech.match(rows, moved) == sync.Fit(1, pytest.approx(told))
     assert speech.match(rows, []) is None
     assert speech.match(rows, spans[:22]) is None
     assert speech.match(rows, [(i, i+.49) for i in range(200)]) is None
-    hits = np.zeros(12001)
-    hits[6000:6006] = 36
-    assert sync._peak(hits, 100, True) == .025
-    hits[6006] = 36
-    assert sync._peak(hits, 100, True) is None
+    beat = [dict(start=i*6+5, end=i*6+8, text="می‌گوید") for i in range(35)]
+    assert speech.match(beat, [(r["start"]+2, r["end"]+2) for r in beat]) is None
+
+
+def talk(count, seed=7):
+    """A talk: long stretches of speech with short pauses, a cue every few seconds."""
+    rng, t, spans = random.Random(seed), 2., []
+    for _ in range(count):
+        end = t + rng.uniform(2, 14)
+        spans.append((t, end))
+        t = end + rng.uniform(.35, .9)
+    return spans
+
+
+def lines(spans, ratio=1., delay=0., seed=3):
+    rng, rows = random.Random(seed), []
+    for a, b in spans:
+        while b - a > .6:  # a person's subtitles: not to the hundredth, and some shorter than the speech
+            end = min(b, a + rng.uniform(2, 5))
+            rows.append(dict(start=(a+rng.uniform(0, .1))*ratio+delay, end=(end-rng.uniform(0, .1))*ratio+delay, text="بله"))
+            a = end
+    return rows
+
+
+def test_continuous_speech():
+    """Nearly all real talks were refused: speech overlaps itself at any place, only the pauses tell."""
+    spans = talk(60)
+    assert speech.match(lines(spans), spans) == sync.Fit(1, 0)
+    fit = speech.match(lines(spans, delay=7.4), spans)
+    assert fit is not None and fit.ratio == 1 and fit.delay == pytest.approx(-7.4, abs=.12)
+    assert speech.match(lines(spans, delay=7.4), talk(60, seed=8)) is None
+    later = spans[30][0]
+    cut = [r if r["start"] < later else dict(r, start=r["start"]+5, end=r["end"]+5) for r in lines(spans)]
+    assert speech.match(cut, spans) is None
+
+
+def test_a_changed_speed():
+    spans = talk(130)
+    fit = speech.match(lines(spans, 24/25), spans)
+    assert fit is not None and fit.ratio == pytest.approx(25/24) and fit.delay == pytest.approx(0, abs=.12)
 
 
 def test_seams_and_cancel():

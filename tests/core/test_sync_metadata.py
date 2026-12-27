@@ -19,9 +19,9 @@ def test_scoring_copy(monkeypatch):
     refs = [(3,5)]
     def fake(current, *args):
         return sync.Fit(1, 2 if len(current.spans)==20 else 2.3)
-    monkeypatch.setattr(sync, "fit", fake)
+    monkeypatch.setattr(sync, "fit_speech", fake)
     assert speech.match(rows, refs) is None
-    monkeypatch.setattr(sync, "fit", lambda current,*args: sync.Fit(1, 2) if len(current.spans)==20 else None)
+    monkeypatch.setattr(sync, "fit_speech", lambda current,*args: sync.Fit(1, 2) if len(current.spans)==20 else None)
     result = speech.match(rows, refs).apply(rows)
     assert len(result) == 21 and result[-1] == dict(rows[-1],start=122,end=123)
     assert rows[-1]["start"] == 120

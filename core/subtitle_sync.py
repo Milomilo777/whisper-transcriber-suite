@@ -12,13 +12,14 @@ class Clocks(NamedTuple):
     latest: float
 
 
-def _interval(row: dict) -> tuple[float, float]:
+def _interval(row: dict, instant: bool = False) -> tuple[float, float]:
+    """*instant*: a word, which Whisper often gives no length."""
     if not isinstance(row, dict):
         raise ValueError
     a, b = row.get("start"), row.get("end")
     if not isinstance(a, (int, float)) or not isinstance(b, (int, float)):
         raise ValueError
-    if isinstance(a, bool) or isinstance(b, bool) or not 0 <= a < b <= 14400:
+    if isinstance(a, bool) or isinstance(b, bool) or not 0 <= a <= b <= 14400 or (a == b and not instant):
         raise ValueError
     return a, b
 
@@ -36,7 +37,7 @@ def snapshot(segments: list[dict]) -> Clocks:
         if not isinstance(words, list):
             raise ValueError
         for word in words:
-            start, end = _interval(word)
+            start, end = _interval(word, instant=True)
             first, last = min(first, start), max(last, end)
     return Clocks(tuple(spans), first, last)
 
@@ -68,22 +69,22 @@ def _correlate(a, b):
     return np.rint(np.fft.irfft(product, n)[:len(a) + len(b) - 1]).astype(np.int64)
 
 
-def _peak(hits, total: int, recording: bool = False) -> float | None:
+def _peak(hits, total: int) -> float | None:
     import numpy as np
 
     best = hits.max()
     peaks = np.flatnonzero(hits == best)
     width = peaks[-1] - peaks[0]
-    if width > 5 or len(peaks) != width + 1 or 200 * best < (72 if recording else 85) * total:
+    if width > 5 or len(peaks) != width + 1 or 200 * best < 85 * total:
         return None
     center = (int(peaks[0]) + int(peaks[-1])) / 2
     distant = hits[np.abs(np.arange(len(hits)) - center) > 200]
-    if abs(center - 6000) > 3000 or (25 if recording else 20) * (best - distant.max()) < total:
+    if abs(center - 6000) > 3000 or 20 * (best - distant.max()) < total:
         return None
     return (center - 6000) / 100
 
 
-def estimate(current: Clocks, reference: Clocks, *, recording: bool = False) -> float | None:
+def estimate(current: Clocks, reference: Clocks) -> float | None:
     import numpy as np
 
     a, b = _mask(current), _mask(reference)
@@ -92,22 +93,19 @@ def estimate(current: Clocks, reference: Clocks, *, recording: bool = False) -> 
     # At exactly 60 seconds the extreme lag has no overlapping samples.
     origin = len(a)
     hits = np.pad(_correlate(a, b), 1)[origin - 6000:origin + 6001]
-    delay = _peak(hits, int(a.sum() + b.sum()), recording)
+    delay = _peak(hits, int(a.sum() + b.sum()))
     if delay is None or current.earliest + delay < 0 or current.latest + delay > 14400:
         return None
     k = round(delay * 100)
     left, right = max(0, -k), max(0, k)
-    if recording:
-        # Include unmatched tails in the consistency check on cut recordings.
-        b = np.pad(b, (0, max(0, len(a) + k - len(b))))
     size = min(len(a) - left, len(b) - right)
     shifted = np.zeros_like(b)
     shifted[right:right + size] = a[left:left + size]
-    bounds = np.linspace(min(b.argmax(), shifted.argmax()) if recording else b.argmax(), len(b), 4, dtype=int)
+    bounds = np.linspace(b.argmax(), len(b), 4, dtype=int)
     for start, end in zip(bounds, bounds[1:]):
         x, y = shifted[start:end], b[start:end]
         nx, ny = x.sum(), y.sum()
-        if min(nx, ny) < 300 or 40 * (x & y).sum() < (12 if recording else 15) * (nx + ny):
+        if min(nx, ny) < 300 or 40 * (x & y).sum() < 15 * (nx + ny):
             return None
     return 0. if abs(delay) < .02 else delay
 
@@ -157,11 +155,90 @@ class Fit(NamedTuple):
         end = max(row["end"] for row in rows)
         result = linear_sync(rows, (0, self.delay), (end, self.ratio * end + self.delay))
         for row in result:
-            for item in (row, *row.get("words", [])):
-                a, b = _interval(item)
-                if round(a * 1000) >= round(b * 1000):
-                    raise ValueError
+            a, b = _interval(row)
+            if round(a * 1000) >= round(b * 1000):
+                raise ValueError
+            for word in row.get("words", []):
+                _interval(word, instant=True)
         return result
+
+
+_RATES = (24000 / 1001, 24., 25.)
+_RATIOS = [1.] + [x/y for x in _RATES for y in _RATES if x != y]
+
+
+def _scaled(track: Clocks, ratio: float) -> Clocks:
+    return Clocks(tuple((x*ratio, y*ratio) for x, y in track.spans), track.earliest*ratio, track.latest*ratio)
+
+
+def _likeness(a, b):
+    """How well *a* follows *b* at every lag (in 0.01 s): Pearson's r over their common part, and the lags.
+
+    Speech with few pauses overlaps itself almost as well at any lag; only its pauses tell the right
+    one, and the plain overlap hides them."""
+    import numpy as np
+
+    size = len(a) + len(b) - 1
+    n = 1 << size.bit_length()
+    fa, fb = (np.fft.rfft(x[::step].astype(float), n) for x, step in ((a, -1), (b, 1)))
+    ones = [np.fft.rfft(np.ones(len(x)), n) for x in (a, b)]
+
+    def total(x, y):
+        return np.fft.irfft(x * y, n)[:size]
+
+    common = np.maximum(np.rint(total(ones[0], ones[1])), 1)
+    x, y = total(fa, ones[1]) / common, total(ones[0], fb) / common
+    r = (total(fa, fb) / common - x*y) / np.sqrt(np.maximum((x - x*x) * (y - y*y), 1e-6))
+    r[2 * common < min(len(a), len(b))] = -1.
+    return r, np.arange(size) - (len(a) - 1)
+
+
+def fit_speech(current: Clocks, reference: Clocks, cancelled: Callable[[], bool] = lambda: False) -> Fit | None:
+    """The timing that puts *current*, a transcript, on *reference*, the speech found in the recording."""
+    import numpy as np
+
+    a, b = _mask(current), _mask(reference)
+    if a is None or b is None:
+        return None
+    found = []
+    for ratio in _RATIOS if min(len(a) - a.argmax(), len(b) - b.argmax()) >= 60000 else [1.]:
+        if cancelled():
+            return None
+        scaled = _mask(_scaled(current, ratio))
+        if scaled is None:
+            return None
+        r, lags = _likeness(scaled, b)
+        near = np.abs(lags) <= 6000
+        r, lags = r[near], lags[near]
+        best = int(r.argmax())
+        distant = r[np.abs(lags - lags[best]) > 200]
+        found.append((float(r[best]), ratio, int(lags[best]), float(distant.max()) if len(distant) else 1., scaled))
+    top = max(found)
+    # One constant shift explains more than a changed speed; that needs clearly better evidence.
+    if top[1] != 1 and (top[0] < 1.25 * found[0][0] or abs(top[1] - 1) * len(a) < 50):
+        top = found[0]
+    score, ratio, lag, other, a = top
+    # Measured: wrong pairs reached 1.84 times their next best place, right ones 2.6 to 10 times.
+    if score < .2 or score < 2.2 * other or abs(lag) > 5990:
+        return None
+    # A cut in the recording, or another edition of it, agrees in one part only.
+    for lo, hi in zip(*[iter(np.repeat(np.linspace(a.argmax(), len(a), 6, dtype=int), 2)[1:-1])] * 2):
+        if a[lo:hi].sum() < 300:
+            continue
+        first = max(0, lo + lag - 3000)
+        around = b[first:max(first, hi + lag + 3000)]
+        if around.sum() < 300:
+            return None
+        r, lags = _likeness(a[lo:hi], around)
+        off = lags + first - lo - lag
+        r, off = r[np.abs(off) <= 3000], off[np.abs(off) <= 3000]
+        place = int(r.argmax())
+        here, next_best = r[np.abs(off) <= 30], r[np.abs(off - off[place]) > 200]
+        # A short part has chance peaks: another place counts only when it is clearly the best one.
+        if (abs(off[place]) > 30 and r[place] > 1.3 * here.max(initial=0.)
+                and r[place] > 1.2 * next_best.max(initial=0.)):
+            return None
+    return Fit(ratio, lag / 100)
 
 
 def _consistent(a, b, delay: float) -> bool:
@@ -185,7 +262,7 @@ def _consistent(a, b, delay: float) -> bool:
     return True
 
 
-def fit(current: Clocks, reference: Clocks, recording: bool = False,
+def fit(current: Clocks, reference: Clocks,
         cancelled: Callable[[], bool] = lambda: False) -> Fit | None:
     import numpy as np
 
@@ -198,23 +275,17 @@ def fit(current: Clocks, reference: Clocks, recording: bool = False,
         return None
     length = evidence(current)
     if min(length, evidence(reference)) < 600:
-        delay = estimate(current, reference, recording=recording)
+        delay = estimate(current, reference)
         return None if delay is None else Fit(1., delay)
     b = _mask(reference)
     if b is None:
         return None
-    rates = (24000 / 1001, 24., 25.)
-    ratios = [1.] + [x/y for x in rates for y in rates if x != y]
     scores = []
 
-    def scale(ratio: float) -> Clocks:
-        return Clocks(tuple((x*ratio, y*ratio) for x, y in current.spans),
-                      current.earliest*ratio, current.latest*ratio)
-
-    for ratio in ratios:
+    for ratio in _RATIOS:
         if cancelled():
             return None
-        scaled = scale(ratio)
+        scaled = _scaled(current, ratio)
         a = _mask(scaled)
         if a is None:
             return None
@@ -223,17 +294,17 @@ def fit(current: Clocks, reference: Clocks, recording: bool = False,
     constant = scores[0][0]
     scores.sort(reverse=True)
     score, ratio = scores[0]
-    winner = scale(ratio)
+    winner = _scaled(current, ratio)
     if score - scores[1][0] < .03 or cancelled():
         return None
     if ratio != 1:
         if abs(ratio-1)*length < .5:
             return None
         if score - constant < .04:
-            fixed = estimate(current, reference, recording=recording)
+            fixed = estimate(current, reference)
             if fixed is not None and _consistent(_mask(current), b, fixed):
                 return None
-    delay = estimate(winner, reference, recording=recording)
+    delay = estimate(winner, reference)
     if delay is None or not _consistent(_mask(winner), b, delay):
         return None
     return Fit(ratio, delay)
