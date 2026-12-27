@@ -2225,6 +2225,11 @@ def _usable_settings(data: dict[str, Any], *, writing: bool = False) -> dict[str
         r"[0-9]{1,5}x[0-9]{1,5}(?:(?:[+-]|\+-)[0-9]{1,9}(?:[+-]|\+-)[0-9]{1,9})?", geom
     )):
         damaged.add("window_geometry")
+    for key, value in data.items():
+        try:
+            json.dumps({key: value}, ensure_ascii=False).encode("utf-8")
+        except UnicodeEncodeError:
+            damaged.add(key)
     if damaged:
         # Preserve the original separately from the rotating save backup.
         try:
@@ -2242,6 +2247,12 @@ def _usable_settings(data: dict[str, Any], *, writing: bool = False) -> dict[str
                 raise ConfigSaveError(0, "Could not preserve damaged settings") from exc
             logger.warning("Could not copy damaged settings")
         data = {k: v for k, v in data.items() if k not in damaged}
+        # A missing switch or URL could enable a default network request.
+        for key in damaged:
+            if key in _PRIVACY_CLOSED:
+                data[key] = _PRIVACY_CLOSED[key]
+            elif key == "config_url":
+                data[key] = ""
     return data
 
 

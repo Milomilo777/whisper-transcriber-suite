@@ -43,6 +43,34 @@ def test_bad_position(tmp_path, monkeypatch, geom):
     assert path.read_bytes() == next(tmp_path.glob("config.json.damaged-*")).read_bytes() == raw
 
 
+@pytest.mark.parametrize("key", ["theme", "download_folder"])
+def test_bad_unicode(tmp_path, monkeypatch, key):
+    path = profile(tmp_path, monkeypatch, window_geometry="1050x720+-90+80", **{key: "x\ud83d"})
+    raw = path.read_bytes()
+    cfg = config.load_config(fetch_online=False)
+    assert cfg[key] == config.DEFAULT_CONFIG[key] and cfg["window_geometry"] == "1050x720+-90+80"
+    assert path.read_bytes() == next(tmp_path.glob("config.json.damaged-*")).read_bytes() == raw
+
+
+def test_bad_text_does_not_open_switches(tmp_path, monkeypatch):
+    profile(tmp_path, monkeypatch, telemetry_opt_in="\ud800", update_check_enabled="\ud800",
+            config_url="https://example.org/\ud800", theme="dark")
+    cfg = config.load_config(fetch_online=False)
+    assert not cfg["telemetry_opt_in"] and not cfg["update_check_enabled"] and not cfg["config_url"]
+    assert cfg["theme"] == "dark"
+
+
+@pytest.mark.parametrize("extra", [{}, {"\ud800": 1}], ids=["value", "key"])
+def test_unrelated_save_keeps_default(tmp_path, monkeypatch, extra):
+    profile(tmp_path, monkeypatch, theme="dark", download_folder="x\ud800", **extra)
+    cfg = config.load_config(fetch_online=False)
+    cfg["batch_size"] = 5
+    config.save_config(cfg)
+    again = config.load_config(fetch_online=False)
+    assert again["download_folder"] == config.DEFAULT_CONFIG["download_folder"]
+    assert again["theme"] == "dark" and again["batch_size"] == 5
+
+
 def test_failed_backup_can_retry(tmp_path, monkeypatch):
     path = profile(tmp_path, monkeypatch, window_geometry="1050x720--90+80")
     with monkeypatch.context() as patch:
