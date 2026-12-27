@@ -6058,12 +6058,13 @@ def _slice_audio_from(
     # A retry can run while its previous decoder still owns the old slice.
     slice_path = out_dir / f"{sha}.{os.getpid()}-{next(_SLICE_SEQUENCE)}.slice.wav"
 
+    bounded = end_seconds is not None and float(end_seconds) > float(start_seconds)
+    span = (start_seconds, end_seconds) if bounded or start_seconds > 0 else None
+    original = _speech_collect._channel_key(source_path, span=span)
     try:
-        source, first = media_audio.slice_source(
-            source_path, end_seconds is not None and float(end_seconds) > float(start_seconds))
+        source, first = media_audio.slice_source(source_path, span is not None, original)
     except OSError as e:
         raise RuntimeError(f"Could not prepare the audio for slicing: {e}") from e
-    original = _speech_collect._channel_key(source_path) if first is None else None
     ffmpeg = bundled_binary("ffmpeg")
     cmd = [
         ffmpeg,
@@ -6072,7 +6073,7 @@ def _slice_audio_from(
         "-i", source,
         "-map", "0:a:0",
     ]
-    if end_seconds is not None and float(end_seconds) > float(start_seconds):
+    if bounded and end_seconds is not None:
         # -t after -i bounds the OUTPUT duration; combined with the
         # pre-input -ss this yields exactly [start_seconds, end_seconds].
         cmd += ["-t", f"{float(end_seconds) - float(start_seconds):.3f}"]

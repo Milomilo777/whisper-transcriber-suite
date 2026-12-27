@@ -107,11 +107,17 @@ def test_one_second_range(tmp_path, recording):
     cut = transcriber._slice_audio_from(source, 20, tmp_path, 21)
     np.testing.assert_array_equal(_read(cut), voice[320000:336000])
     assert sum(frames) <= 32000
-    assert speech_collect.known_channel(source) == inverted
+    assert speech_collect.known_channel(source) is None
+    key = speech_collect._channel_key(source, span=(20, 21))
+    assert speech_collect.known_channel(source, key) == inverted
+    frames.clear()
+    repeat = transcriber._slice_audio_from(source, 20, tmp_path, 21)
+    np.testing.assert_array_equal(_read(repeat), _read(cut))
+    assert not frames
     frames.clear()
     next_cut = transcriber._slice_audio_from(source, 21, tmp_path, 22)
     np.testing.assert_array_equal(_read(next_cut), voice[336000:352000])
-    assert not frames
+    assert 0 < sum(frames) <= 32000
 
 
 @needs_ffmpeg
@@ -186,3 +192,33 @@ def test_independent_noise_only(tmp_path, centre):
         assert np.std(heard) > 2800
     else:
         np.testing.assert_array_equal(heard, want[480:])
+
+
+@needs_ffmpeg
+@pytest.mark.parametrize("order", [(0, 1), (1, 0)])
+@pytest.mark.parametrize("name", ["گفت‌وگو", "錄音"])
+def test_cut_choice_is_local(tmp_path, order, name):
+    import av
+
+    source = str(tmp_path / (name + ".wav"))
+    pair = np.repeat([[1200, -1200], [0, 1200]], 16000, axis=0).astype("<i2")
+    with wave.open(source, "wb") as wav:
+        wav.setparams((2, 2, 16000, 0, "NONE", ""))
+        wav.writeframes(pair.tobytes())
+    for start in order:
+        cut = transcriber._slice_audio_from(source, start, tmp_path, start + 1)
+        want = 1200 if start == 0 else 600
+        np.testing.assert_array_equal(speech_collect.decode_audio(cut) * 32768, want)
+        np.testing.assert_array_equal(np.concatenate(list(speech_collect.speech_blocks(av, cut, 16000))), want)
+        resume = transcriber._slice_audio_from(cut, .5, tmp_path)
+        np.testing.assert_array_equal(_read(resume), want)
+        assert speech_collect.known_channel(source) is None
+    wide = transcriber._slice_audio_from(source, 0, tmp_path, 2)
+    np.testing.assert_array_equal(_read(wide), pair.mean(axis=1))
+    tail = transcriber._slice_audio_from(source, .25, tmp_path)
+    np.testing.assert_array_equal(_read(tail), pair[4000:].mean(axis=1))
+    assert speech_collect.known_channel(source) is None
+    np.testing.assert_array_equal(speech_collect.decode_audio(source) * 32768, pair.mean(axis=1))
+    speech_collect.forget()
+    assert not speech_collect.use_first_channel(source, lambda: None)
+    np.testing.assert_array_equal(_read(transcriber._slice_audio_from(source, 0, tmp_path, 1)), 1200)

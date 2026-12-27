@@ -564,14 +564,15 @@ def check_job() -> None:
         raise AudioPreparationCancelled("cancelled")
 
 
-def slice_source(path: str, bounded: bool) -> tuple[str, bool | None]:
-    """For a bounded seek, defer the stereo check until FFmpeg has cut the pair."""
+def slice_source(path: str, partial: bool,
+                 key: speech_collect.ChannelKey | None) -> tuple[str, bool | None]:
+    """For a partial seek, defer the stereo check until FFmpeg has cut the pair."""
     from av.error import FFmpegError
 
-    if not bounded or speech_collect.has_own_clock(path, check_job):
+    if not partial or speech_collect.has_own_clock(path, check_job):
         return cut_source(path), False
     try:
-        return path, speech_collect.known_channel(path)
+        return path, speech_collect.known_channel(path, key) if key else None
     except MemoryError:
         raise
     except (FFmpegError, OSError, ValueError, IndexError):

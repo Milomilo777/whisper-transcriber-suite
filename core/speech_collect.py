@@ -149,18 +149,19 @@ _READ_ERRORS_MAX = 100
 _COVER = 0x400  # FFmpeg's AV_DISPOSITION_ATTACHED_PIC
 _decodings: dict[str, Decoding] = {}
 _clocks: dict[str, tuple[bool, bool]] = {}
-ChannelKey = tuple[str, int, int, int, int]
+ChannelKey = tuple[str, int, int, int, int, tuple[float, float | None] | None]
 _first_channel: dict[ChannelKey, bool] = {}
 
 
-def _channel_key(path: str, ordinal: int = 0) -> tuple[str, int, int, int, int] | None:
+def _channel_key(path: str, ordinal: int = 0, *,
+                 span: tuple[float, float | None] | None = None) -> ChannelKey | None:
     # A retry may replace a recording at the same path. A share that cannot
     # describe the file only costs the memory of the choice, not the job.
     try:
         info = os.stat(path)
     except OSError:
         return None
-    return os.path.abspath(path), ordinal, info.st_ino, info.st_size, info.st_mtime_ns
+    return os.path.abspath(path), ordinal, info.st_ino, info.st_size, info.st_mtime_ns, span
 
 
 def _go_on() -> None:
@@ -606,7 +607,7 @@ class _StereoProbe:
         if save:
             self.saved.append(pair[:, 0].copy())
 
-    def first(self, key: tuple[str, int, int, int, int] | None) -> bool:
+    def first(self, key: ChannelKey | None) -> bool:
         first = not self.done and cancelling_pair(self.left, self.right, self.mixed, self.active,
                                                   self.lag1, self.lag2)
         if key and (self.done or self.active >= self.minimum):
@@ -636,11 +637,11 @@ def _blocks(av: Any, path: str, rate: int, ordinal: int, check: Callable[[], Non
                 yield sound.to_ndarray().reshape(-1)[::len(sound.layout.channels)]
 
 
-def known_channel(path: str) -> bool | None:
+def known_channel(path: str, key: ChannelKey | None = None) -> bool | None:
     """None means stereo whose polarity has not yet been checked."""
     import av
 
-    key = _channel_key(path)
+    key = key or _channel_key(path)
     if key and key in _first_channel:
         return _first_channel[key]
     with av.open(path, mode="r", metadata_errors="ignore") as container:
@@ -649,7 +650,7 @@ def known_channel(path: str) -> bool | None:
 
 def use_first_channel(path: str, check: Callable[[], None], ordinal: int = 0,
                       rate: int = 16000, *, original: ChannelKey | None = None) -> bool:
-    """Decide once per recording. A bounded stereo cut can supply the evidence."""
+    """Decide once per recording or exact cut of that recording."""
     import av
 
     key = original or _channel_key(path, ordinal)
