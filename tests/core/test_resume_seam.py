@@ -639,3 +639,18 @@ def test_the_second_try_keeps_the_settings(resume):
     first, second = resume.asked
     assert (first[1], second[1]) == (40.0, 50.0)
     assert second[0].get("condition_on_previous_text") == first[0].get("condition_on_previous_text")
+
+
+@pytest.mark.parametrize("saved,tail", [("气温为", s + "5度") for s in "−-＋－＄￥€﷼"] + [
+    ("دمای امروز", " − ۵ درجه"), ("الحرارة", " ؜− ٥ درجات"), ("ราคา", "＋5"), ("Giá", " $ 5"),
+    ("温度5", "°"), ("价格", " ％ 5"), ("现在", "°C"), ("می", "\u200cروم"), ("我说", "’tis"), ("他说‘好’", "然后")])
+def test_seam_symbols(saved, tail):
+    assert _join([_segment(saved + tail, 0, 6)], saved, 3)[0].text.strip() == tail.strip()
+
+
+def test_seam_clock():
+    assert resume_seam.overlap([dict(start=i, text="go") for i in (0, 2)], 7)[0] == 2
+    line = _segment("go − ۵", 0, 4, _words("go − ۵", step=1))
+    got = _join([line], "go", 1.2)[0]
+    assert got.text.strip() == "− ۵" and got.words[0].start == 1.2
+    assert _text(_join([_segment("30 %. more", 0, 3, _words("30 %. more", step=1))], "30%.", 1)) == "more"

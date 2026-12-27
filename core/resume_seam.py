@@ -47,7 +47,8 @@ MAX_DIFFERENCE = 0.6
 _MAX_REST_DIFFERENCE = 0.3
 _MIN_REST_WORDS = 4
 #: Punctuation that belongs to the word after it.
-_OPENING = ("Ps", "Pi", "Pd")
+_OPENING = ("Ps", "Pi", "Pd", "Sc", "Sm")
+_MEASURES = "%％٪‰‱°℃℉"
 
 # Scripts written without spaces between words: every character may start the new part.
 _UNSPACED = re.compile("[\u0e00-\u0eff\u0f00-\u0fff\u1000-\u109f\u1780-\u17ff\u3040-\u30ff\u3400-\u9fff\uf900-\ufaff]")
@@ -104,6 +105,13 @@ def _clocked(item: Any) -> bool:
     return start is not None and end is not None and 0 <= start <= end
 
 
+def _opens(text: str) -> bool:
+    """A detached prefix must survive the cut, including a directional mark before a sign."""
+    ch = (text.strip() or " ")[0]
+    return (unicodedata.category(ch) in _OPENING
+            or ch in _MEASURES + "'’＇\u200c\u200d\u061c\u200e\u200f")
+
+
 def _split(text: str) -> list[str]:
     """``text`` in words, or in characters where the script has no spaces; nothing is dropped."""
     parts: list[str] = []
@@ -113,8 +121,7 @@ def _split(text: str) -> list[str]:
             continue
         for part in _CHARACTERS.findall(token):
             ch = part[0]
-            kind = unicodedata.category(ch)
-            if parts and not ch.isspace() and kind not in _OPENING and (kind[0] == "M" or not ch.isalnum()):
+            if parts and not ch.isspace() and not ch.isalnum() and not _opens(ch):
                 parts[-1] += part
             else:
                 parts.append(part)
@@ -135,8 +142,10 @@ def _pieces(segment: Any) -> list[_Piece]:
     step = (end - start) / max(1, len(text))
     out, at = [], 0
     for part in _split(text):
-        out.append((part, start + at * step, start, end))
-        at += len(part)
+        # A checkpoint can end just before a Persian half-space.
+        for chunk in re.split(r"(?<=\w)(?=\u200c)", part):
+            out.append((chunk, start + at * step, start, end))
+            at += len(chunk)
     return out
 
 
@@ -275,11 +284,10 @@ def _changed(item: Any, **changes: Any) -> Any:
 def _rest(segment: Any, skip: int, pieces: Sequence[_Piece], cursor: float) -> Any | None:
     """``segment`` without its first ``skip`` pieces, starting no earlier than ``cursor``."""
     # A mark goes with the word before it, unless it opens the next one.
-    while 0 < skip < len(pieces) and not _letters(pieces[skip][0]) and (
-            unicodedata.category((pieces[skip][0].strip() or " ")[0]) not in _OPENING):
+    while 0 < skip < len(pieces) and not _letters(pieces[skip][0]) and not _opens(pieces[skip][0]):
         skip += 1
     text = "".join(piece[0] for piece in pieces[skip:])
-    if skip and not _letters(text):
+    if skip and not _letters(text) and not any(ch in _MEASURES for ch in text):
         return None
     start = max(cursor, pieces[skip][1] if skip else float(segment.start))
     if not skip and start == segment.start:
@@ -345,6 +353,12 @@ def new_lines(
             close()
         yield from again()
         return
+    # A timed unit or closing quote can have its own piece after the last saved word.
+    if skip and skip < len(heard) and heard[skip][2] <= cursor + _LATE_S:
+        mark = heard[skip][0].strip().rstrip(_STOPS)
+        if (len(mark) == 1 and mark in _MEASURES + "'’＇" and saved_text.rstrip().rstrip(_STOPS).endswith(mark)
+                and not heard[skip - 1][0].rstrip().rstrip(_STOPS).endswith(mark)):
+            skip += 1
     # A word or a line that only this reading has, but that belongs to the time of the saved lines.
     while skip < len(heard) and _is_over(heard[skip], cursor):
         skip += 1

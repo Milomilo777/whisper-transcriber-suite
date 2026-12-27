@@ -38,6 +38,7 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 
 ### Fixed
 
+- Resuming a transcript keeps minus signs, currency symbols and other marks at the start of the new speech.
 - Replacing a watched folder twice in quick succession no longer queues recordings already in the replacement.
 - The queue and History show a completed transcript as finished if you pressed Pause or Cancel just before the worker exited without reporting completion.
 - Compare transcripts keeps all three choices visible when the window narrows.
