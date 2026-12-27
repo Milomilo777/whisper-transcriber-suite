@@ -189,6 +189,11 @@ def write(segments: list[dict], audio_path: str = "") -> str:
                     end = min(end, following)
         end = max(start, end)
         start_cs, end_cs = round(start * 100), round(end * 100)
+        # Keep exact 24000/1001 frame cuts exclusive in libass. Never
+        # snap nearby timestamps or inferred start-only durations.
+        frame = round(end * 24000 / 1001)
+        if not start_only and end == frame * 1001 / 24000 and frame * 1001 // 240 > start_cs:
+            end_cs = frame * 1001 // 240
         healed = end_cs <= start_cs
         if healed:
             # Keep the rounded end within the source extent whenever there
