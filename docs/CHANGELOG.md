@@ -38,6 +38,8 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 
 ### Fixed
 
+- A failed model load clears its loading message without replacing another job’s status.
+
 - Exit responds sooner when another app window is writing download History.
 
 - Compare transcripts keeps all three choices visible when the window narrows.

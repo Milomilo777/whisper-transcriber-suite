@@ -1089,6 +1089,9 @@ class TranscriptionService:
 
     def _note_load_failure(self, worker: dict[str, Any], event: dict[str, Any]) -> None:
         """Tell the callers that wait for ``worker`` that it died: their dialog closes as on a Cancel."""
+        status = getattr(self.app, "status_var", None)
+        if callable(getattr(status, "get", None)) and status.get() == _("Loading model worker {number}...", number=worker.get("id")):
+            status.set(_("Model setup failed"))
         for waiter in self._load_waiters:
             if waiter["worker_id"] == worker.get("id"):
                 waiter["failure"] = {"worker": dict(worker), "event": event}
