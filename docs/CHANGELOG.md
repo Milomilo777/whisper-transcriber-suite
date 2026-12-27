@@ -36,6 +36,7 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 
 ### Fixed
 
+- Live reports a microphone failure even if Stop is pressed before queued audio reaches disk.
 - Live F7 marks follow microphone input even when saving audio falls behind on Linux.
 - Moving waiting jobs up or down or choosing Do next now survives a restart.
 - A waiting job rejected before it starts no longer returns after removal and restart.

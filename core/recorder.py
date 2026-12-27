@@ -479,6 +479,7 @@ class _Listener(threading.Thread):
         self._rate = rate
         self._pending = 0
         self.input_bytes = 0
+        self.aborting = False
         self._heard = heard  # called each time sound came
         self._clock = _SoundClock(rate)
         self._pieces: queue.SimpleQueue[tuple[bytes, bool] | Exception | None] = queue.SimpleQueue()
@@ -507,7 +508,8 @@ class _Listener(threading.Thread):
                     raise RuntimeError(_NO_MORE_SOUND)
                 self._stopped.wait(_LOOK_WAIT_S)
         except Exception as error:  # noqa: BLE001 - next_block() raises it after the sound before it
-            self._pieces.put(error)
+            if not self.aborting:
+                self._pieces.put(error)
         self._pieces.put(None)
 
     def _take(self) -> bool:
@@ -641,6 +643,7 @@ class Recorder:
     _mic_guard: threading.Lock = field(default_factory=threading.Lock, init=False, repr=False)
     _direct_input: Any = field(default=None, init=False, repr=False)
     _listener: _Listener | None = field(default=None, init=False, repr=False)
+    _read_aborted: bool = field(default=False, init=False, repr=False)
     _mic_tail: int = field(default=0, init=False, repr=False)
     _loopback_guard: threading.Lock = field(default_factory=threading.Lock, init=False, repr=False)
     _loopback_stream: Any = field(default=None, init=False, repr=False)
@@ -705,6 +708,7 @@ class Recorder:
         self.reference_silent = self.recover_reference
         self._overflow_blocks = 0
         self._capture_stalled = False
+        self._read_aborted = False
         self._mic_tail = 0
         self._loopback_tail = 0
         self._stop_event.clear()
@@ -996,6 +1000,12 @@ class Recorder:
             return
         logger.info("Aborting pending microphone read")
         try:
+            listener = self._listener
+            if listener is not None:
+                # Already queued failures predate this abort and must still surface.
+                listener.aborting = True
+            else:
+                self._read_aborted = True
             abort()
         except Exception:  # noqa: BLE001
             logger.exception("Aborting the audio stream failed")
@@ -1231,7 +1241,7 @@ class Recorder:
         except Exception as e:  # noqa: BLE001
             if opening:
                 return e
-            if self._stop_event.is_set() and reading:
+            if self._read_aborted and reading:
                 # stop() aborted a read that did not return: not a failure.
                 logger.info("Mic read ended by Stop: %s", e)
             else:
