@@ -517,7 +517,8 @@ class _SrtCounters:
         lines, end = self._lines, self._next_arrow(i)
         while end < len(lines) and lines[end - 1].strip():
             match = _timing(lines[end])
-            if not match or match[1] or match[5] or self.next_number(timing_at, lines[end - 1]):
+            if (not match or match[1] or match[5] or (match[4] and match[8])
+                    or self.next_number(timing_at, lines[end - 1])):
                 break
             if not lines[end - 2].strip() and self._is_counter(end - 1, end, timing_at):
                 break
@@ -646,11 +647,14 @@ def _parse_cue_format(
             following = _timing(lines[i])
             if following:
                 # A schedule in SRT dialogue looks like a pair of MM:SS clocks.
-                # Without a separator, require a matching next cue number.
+                # A fractional pair or matching number marks a cue instead.
                 if not vtt and following[1] is None and following[5] is None:
                     if body_lines and counters.next_number(timing_at, body_lines[-1]):
                         if len(body_lines) > 1:
                             body_lines.pop()
+                        break
+                    if following[4] and following[8]:
+                        counters._text_to = i - 1
                         break
                 else:
                     if numbered and len(body_lines) > 1 and _is_ascii_digits(body_lines[-1]):

@@ -37,6 +37,8 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 
 ### Fixed
 
+- Adjacent unnumbered SRT cues with fractional minute and second clocks keep their own times.
+
 - Compact SRT files keep a lone spoken number before a short clock.
 
 - After a restart, **Last result** and **Recent files** put the last transcription to finish first.
