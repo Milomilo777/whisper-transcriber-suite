@@ -235,9 +235,24 @@ _COMMA_PRICE = re.compile(
 )
 
 
+# Require a currency cue so phone numbers and separate values stay separate.
+_GROUPED = r"[1-9][0-9]{0,2}(?:[ \xa0\u202f][0-9]{3}){1,3}(?:[.,٫][0-9]+)?"
+_SPACE_PRICE = re.compile(
+    _CUR + _PRICE_SPACE + r"[-\u2212]?" + _GROUPED + r"(?![0-9]|[ \xa0\u202f][0-9])"
+    r"|(?<![0-9.,٫])(?<![0-9][ \xa0\u202f])" + _GROUPED + _PRICE_SPACE + _CUR + r"(?![ \t]?[-\u2212]?[0-9])"
+)
+
+
+def _localized(text: str) -> str:
+    return _SPACE_PRICE.sub(lambda m: "".join(m[0].split()), text)
+
+
 def price_version(text: str) -> str:
-    """Keep previous results separate only where the price reading changed."""
-    return VERSION + "-cents" if "," in text and _COMMA_PRICE.search(text.translate(DIGITS)) else VERSION
+    """Separate cached speech when localized number readings change."""
+    digits = text.translate(DIGITS)
+    if _localized(digits) != digits:
+        return VERSION + "-localized"
+    return VERSION + "-cents" if "," in text and _COMMA_PRICE.search(digits) else VERSION
 
 
 _HALF = r"(?i:[ap]\.m\.|[ap]m)(?![^\W\d_])"
@@ -314,7 +329,7 @@ def numbers(text: str, voice_key: str = DEFAULT_VOICE) -> str:
     else after it. A sentence without letters takes the nearest one outside it. A text without
     letters is English when a number has a suffix ("7am", "1st"), else in the language of the voice.
     """
-    text = text.translate(DIGITS)
+    text = _localized(text.translate(DIGITS))
     # Normalize before matching currency and signs. Keep dotted names and ellipses intact.
     text = _LEADING_DECIMAL.sub(lambda m: m["extension"] or "0.", text)
     text = re.sub(r"(?<![\w.])([0-9]{1,3}(?:\.[0-9]{3})+),([0-9]+)(?![0-9]|\.\w)",
