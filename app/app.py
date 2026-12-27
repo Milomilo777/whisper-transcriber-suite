@@ -796,6 +796,28 @@ def _interrupted_checkpoint(row: dict[str, Any], task: TranscriptionTask | None 
     return _checkpoint.resume_checkpoint_id(data.get("resume_id"))
 
 
+def _input_method_only_for_text(root: tk.Misc) -> None:
+    """Use the X input method (ibus) only while a text field has the focus.
+
+    Otherwise Tk opens an input context for every widget, and on GNOME each one waits for ibus:
+    the first window then needs up to a minute. Tk gives an input context the focus only while it
+    handles <FocusIn>, so that event is repeated once the method is on; the first key counts too.
+    """
+    root.tk.eval("""
+        tk useinputmethods 0
+        proc wts_input_method_on {w} {
+            if {![tk useinputmethods]} {
+                tk useinputmethods 1
+                event generate $w <FocusIn>
+            }
+        }
+        foreach class {Entry TEntry Text TCombobox Spinbox TSpinbox} {
+            bind $class <FocusIn> {+wts_input_method_on %W}
+            bind $class <FocusOut> {+tk useinputmethods 0}
+        }
+    """)
+
+
 def _same_run_saved_again(row: dict[str, Any]) -> bool:
     """The worker of a killed app lives on for some seconds and saves its own progress once more."""
     from core import _checkpoint
@@ -2060,6 +2082,7 @@ class App(tk.Tk):
             # (StartupWMClass in the .desktop files); every other Tk program is plain "Tk".
             # Tk keeps only the first letter of a class in upper case.
             super().__init__(className="Whispertranscribersuite")
+            _input_method_only_for_text(self)
         else:
             super().__init__()
         if sys.platform == "darwin":

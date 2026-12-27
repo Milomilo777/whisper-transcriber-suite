@@ -175,6 +175,7 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 - Answering **No** to saving the Live text on exit discards only the lines you saw. Lines that arrive later are asked about again.
 - Transcript edits made while the app asks whether to close are no longer lost, and a clip or export that starts then is waited for.
 - A time range that is interrupted and cannot be resumed keeps the speech recognised so far.
+- Linux: on desktops that use ibus, such as GNOME, the window opens much faster. Typing through an input method works as before.
 - After a crash and a quick restart, answering yes to "Resume it now?" resumes the job even when the old run saved once more, and names a file it cannot resume.
 - A batch or a retry no longer uses a recording that was replaced in the meantime.
 - After a crash of the transcription process, files that were in the folder before are no longer shown as its results.
