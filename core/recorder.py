@@ -640,8 +640,9 @@ class _DirectClock:
         self.last = now
         duration = frames / self.rate
         self.debt = max(0., self.debt + elapsed - duration * 1.005)
-        # Count delivered time, so a single long wait cannot confirm loss.
-        self.late = self.late + duration if self.debt > .5 else 0.
+        # Neither a single stall nor a burst of immediate catch-up reads
+        # confirms loss. Require both elapsed time and delivered audio.
+        self.late = self.late + min(duration, elapsed) if self.debt > .5 else 0.
         return self.late >= 1.
 
     def missing_at_stop(self) -> bool:

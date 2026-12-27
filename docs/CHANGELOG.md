@@ -37,6 +37,7 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 
 ### Fixed
 
+- Draining intact microphone audio after a slow disk write no longer causes a false gap warning.
 - On Linux, a delayed microphone poll at Stop keeps the queued end of a sentence.
 - Microphone recordings trim later audio when a device responds slowly to Stop and warn if the cutoff is uncertain.
 
