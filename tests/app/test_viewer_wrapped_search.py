@@ -123,7 +123,8 @@ def test_find_then_replace_uses_original_offsets_and_keeps_other_breaks(separato
     text = "Intro\r\nStra\u00dfe" + separator + "Zwei.\r\nSTRASSE Zwei."
     cues = [{"text": text}]
 
-    def apply_edit(index, new_text, _label):
+    def apply_edit(index, new_text, _label, *, manual):
+        assert not manual
         cues[index]["text"] = new_text
         return True
 
