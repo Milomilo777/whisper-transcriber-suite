@@ -4421,7 +4421,7 @@ class DownloadService:
 
     def _record_subtitle(
         self, task: VideoDownloadTask, track: str, path: str, *, source_hash: str = "",
-        source_path: str = "",
+        source_path: str = "", export_key: str = "",
     ) -> None:
         """Remember the actual collision-safe name, identity and bytes of each install."""
         try:
@@ -4439,8 +4439,9 @@ class DownloadService:
             if source_hash and group and group.get("track", [])[:1] != [name]:
                 # An OTR embeds the VTT's actual filename. A fresh numbered
                 # copy needs a matching OTR even when the text is identical.
-                group = {k: v for k, v in group.items() if k != ".otr"}
-            kind = "track" if source_hash else os.path.splitext(path)[1].lower()
+                # A caption document also carries the source stem as its title.
+                group = {k: v for k, v in group.items() if k != ".otr" and not k.endswith(":smtv_docx")}
+            kind = "track" if source_hash else export_key or os.path.splitext(path)[1].lower()
             group = {**group, kind: [name, _stamp_fields(snapshot), digest]}
             if source_hash:
                 group["hash"] = source_hash
@@ -4862,6 +4863,23 @@ class DownloadService:
         self, task: VideoDownloadTask, run_generation: int | None = None, *, manual_code: str = "",
         stage_folder: str | None = None, video_duration: float | None = None,
     ) -> None:
+        lock = _media_lock(task)
+        if not lock.acquire(timeout=_STOP_WAIT):
+            raise DownloadRefused(_(
+                "The earlier run of this download is still stopping. Wait a moment and try again."
+            ))
+        try:
+            if not _stop_requested(task, run_generation):
+                self._run_caption_locked(task, run_generation, manual_code, stage_folder, video_duration)
+            elif task.cancelled and not manual_code:
+                self._post_terminal("done", task, "cancelled", run_generation)
+        finally:
+            lock.release()
+
+    def _run_caption_locked(
+        self, task: VideoDownloadTask, run_generation: int | None, manual_code: str,
+        stage_folder: str | None, video_duration: float | None,
+    ) -> None:
         """"Use captions instead" shortcut: fetch only the existing captions
         and convert them to the transcript formats chosen in Advanced
         settings ('output_formats'). Never downloads media and never
@@ -4981,6 +4999,14 @@ class DownloadService:
         if caption_kind == "auto":
             segments = _convert.dedupe_rolling_captions(segments)
 
+        # A failed job can already have published some formats. Match the actual
+        # numbered track and distinguish formats that share an extension.
+        receipts = getattr(task, "subtitle_receipts", {})
+        track = "" if manual_code else next((key for key, group in receipts.items()
+            if isinstance(group, dict) and isinstance(group.get("track"), list)
+            and group["track"][:1] == [os.path.basename(caption_path)]
+            and _verified_track(task.folder, group, caption_path)), "")
+
         # Re-run carries format_info forward. Older tasks have no snapshot.
         formats = (getattr(task, "format_info", None) or {}).get("caption_formats")
         wanted_formats = [f for f in (formats or app.app_config.get("output_formats") or ["srt"]) if f]
@@ -4995,6 +5021,8 @@ class DownloadService:
             wanted_formats,
             key=lambda f: _convert.output_extension_for(f.lower()) != f.lower(),
         ):
+            if _stop_requested(task, run_generation):
+                break
             fmt_lower = fmt.lower()
             if fmt_lower not in convertible:
                 # docx / pdf need extra context convert_file doesn't offer
@@ -5015,9 +5043,15 @@ class DownloadService:
                 root, ext = os.path.splitext(default)
                 target = f"{root}.{fmt_lower}{ext}"
             try:
-                out_path = _convert.convert_file(
-                    caption_path, fmt_lower, target, segments=segments, overwrite=False,
-                )
+                key = f"caption:{caption_kind}:{fmt_lower}"
+                out_path = _verified_output(task.folder, receipts[track].get(key)) if track else ""
+                if not out_path:
+                    out_path = _convert.convert_file(
+                        caption_path, fmt_lower, target, segments=segments, overwrite=False,
+                        ownership=task.subtitle_files if track else None,
+                    )
+                    if track:
+                        self._record_subtitle(task, track, out_path, source_path=caption_path, export_key=key)
                 written.append(out_path)
                 seen_defaults.add(default_key)
             except (OSError, RuntimeError, _convert.ConvertError) as e:

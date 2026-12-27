@@ -52,7 +52,7 @@ from typing import TYPE_CHECKING, Any, Callable, Collection, Literal, NamedTuple
 
 from app.dialogs import share_page, viewer_ear, viewer_exports, viewer_fixes, viewer_recovery, viewer_sound
 from app.dialogs.ask_text import ask_text
-from app.dialogs.media_audio import play_transcript_audio
+from app.dialogs.media_audio import pause_transcript_audio, play_transcript_audio, playback_requested
 from app.dialogs import short_subtitles, timed_words
 from app import mac_native, rtl_layout, rtl_shaping, shortcuts
 from app.i18n import (
@@ -2073,7 +2073,7 @@ class TranscriptViewer(tk.Toplevel):
         if self.vlc_player is None or (sys.platform == "darwin" and int(event.state) & 0x4):
             return "break"
         self._seek_reading_point(event, index)
-        if not self.vlc_player.is_playing():
+        if not playback_requested(self):
             self._toggle_play()
         return "break"
 
@@ -5791,9 +5791,8 @@ class TranscriptViewer(tk.Toplevel):
             self._find_vlc_again()
         if self.vlc_player is None or self._vlc_bind_pending:
             return
-        if self.vlc_player.is_playing():
-            self.vlc_player.pause()
-            self.play_btn.configure(text=_("▶ Play"))
+        if playback_requested(self):
+            pause_transcript_audio(self)
         else:
             play_transcript_audio(self)
             self.play_btn.configure(text=readable_symbols(self, _("⏸ Pause")))

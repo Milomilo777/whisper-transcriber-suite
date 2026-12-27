@@ -8,6 +8,7 @@ from tkinter import messagebox, ttk
 from typing import Any
 
 from app import rtl_layout, shortcuts
+from app.dialogs.media_audio import pause_transcript_audio, playback_requested
 from app.i18n import _
 from app.theme import script_fonts
 from app.widgets.notice import notify
@@ -321,11 +322,8 @@ class Ear(ttk.Frame):
     def stop(self) -> None:
         self.cancel_timer()
         v = self.viewer
-        if getattr(v, "_audio_track_pending", False):
-            # VLC is paused until the requested track becomes available.
-            v._audio_track_paused = True
-        if v.vlc_player and v.vlc_player.is_playing():
-            v._toggle_play()
+        if v.vlc_player and playback_requested(v):
+            pause_transcript_audio(v)
 
     def watch(self) -> None:
         self.cancel_timer()
@@ -368,8 +366,7 @@ class Ear(ttk.Frame):
         v = self.viewer
         self.box.focus_set()
         if self.current() and v.vlc_player:
-            if v.vlc_player.is_playing() or (getattr(v, "_audio_track_pending", False)
-                                             and not getattr(v, "_audio_track_paused", False)):
+            if playback_requested(v):
                 self.stop()
             elif v._player_state() == "Paused":
                 v._toggle_play()

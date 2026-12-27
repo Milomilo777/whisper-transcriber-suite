@@ -26,8 +26,43 @@ from core.task import TranscriptionTask
 logger = logging.getLogger(__name__)
 
 
+def playback_requested(viewer: Any) -> bool:
+    if viewer.vlc_player.is_playing():
+        return True
+    if getattr(viewer, "_audio_track_pending", False):
+        return not getattr(viewer, "_audio_track_paused", False)
+    return getattr(viewer, "_player_state", lambda: "")() in ("Opening", "Buffering")
+
+
+def pause_transcript_audio(viewer: Any) -> None:
+    selecting = getattr(viewer, "_audio_track_pending", False)
+    if selecting:
+        viewer._audio_track_paused = True
+    if not selecting or viewer.vlc_player.is_playing():
+        if hasattr(viewer.vlc_player, "set_pause"):
+            viewer.vlc_player.set_pause(1)
+        else:
+            viewer.vlc_player.pause()
+    viewer.play_btn.configure(text=_("▶ Play"))
+
+
+def pause_other_viewers(viewer: Any) -> None:
+    from app.dialogs.transcript_viewer import _OPEN_VIEWERS
+
+    for other in list(_OPEN_VIEWERS.values()):
+        if other is viewer or other._closing:
+            continue
+        if reader := other.__dict__.get("_reread"):
+            reader.pause()
+        if other.vlc_player and playback_requested(other):
+            pause_transcript_audio(other)
+
+
 def play_transcript_audio(viewer: Any) -> None:
     """Select a requested VLC stream while playback is paused at the start."""
+    pause_other_viewers(viewer)
+    if reader := viewer.__dict__.get("_reread"):
+        reader.pause()
     player = viewer.vlc_player
     viewer._load_at_start_time()
     ordinal = getattr(viewer, "_playback_audio_track", None)
