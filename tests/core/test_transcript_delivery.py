@@ -135,3 +135,13 @@ def test_burn_overlap(tmp_path, monkeypatch, duration):
     monkeypatch.setattr(burn_subs, "_run_ffmpeg", lambda *a, **kw: pytest.fail("encode"))
     with pytest.raises(ValueError if duration == 4 else pytest.fail.Exception):
         burn_subs.burn(str(video), str(sub), str(tmp_path / "out.mp4"))
+
+
+@pytest.mark.parametrize("score", [None, 0.0, 0.87, True, -1])
+def test_unknown_score(score):
+    word = dict(start=0, end=1, word="中文")
+    if score is not None:
+        word["probability"] = score
+    saved = json.loads(json_writer.write([dict(start=0, end=2, text="中文", words=[word])]))
+    assert saved[0]["words"][0].get("probability", "absent") == (
+        score if score in (0.0, 0.87) else "absent")

@@ -37,6 +37,7 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 
 ### Fixed
 
+- Converting JSON no longer marks unscored words as low confidence.
 - Burning subtitles stops if every timed caption falls outside the video.
 - oTranscribe exports recognize Arabic commas and full-width clocks and warn about skipped cues.
 - InqScribe conversion keeps the introduction before the first timestamp.
