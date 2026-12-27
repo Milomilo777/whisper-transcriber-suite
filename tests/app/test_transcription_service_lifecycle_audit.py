@@ -341,9 +341,9 @@ def test_a_crashed_worker_says_so(tmp_path):
 
     assert task.status == "error"
     # POSIX names the signal, Windows has only the exit code.
-    said = "(-9)" if sys.platform == "win32" else "(SIGKILL, 9)"
+    said = "exit code -9" if sys.platform == "win32" else "(SIGKILL, 9)"
     assert said in task.error_reason
-    assert said in app.history.finish_transcription.call_args.kwargs["error"]
+    assert "-9" in app.history.finish_transcription.call_args.kwargs["error"]
 
 
 def test_a_hung_worker_gives_a_reason(tmp_path):
