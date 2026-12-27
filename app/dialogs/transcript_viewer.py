@@ -743,6 +743,8 @@ def _quality_message(issue: subtitle_qc.QcIssue) -> str:
     value, limit = issue.value, issue.limit
     if issue.code == "cross_cue_loop":
         return _("A phrase repeats across several cues. Check the audio.")
+    if issue.code == "estimated_word":
+        return _("Estimated word time")
     if issue.code == "instant_words":
         return _("Most words in this cue have no duration.")
     if issue.code == "bad_timing":
@@ -2485,9 +2487,54 @@ class TranscriptViewer(tk.Toplevel):
         bulk.add_command(label=_("Give fast cues more time…"), command=self._extend_fast_cues)
         bulk.add_command(label=_("Match timing to another subtitle file…"), command=lambda: self._match_timing())
         self._timing_index = bulk.index("end")
+        bulk.add_command(label=_("Repair word timing…"), command=lambda: self._repair_word_timing())
+        repair_index = bulk.index("end") or 0
+        bulk.configure(postcommand=lambda: bulk.entryconfigure(
+            repair_index, state="normal" if self._word_preview() else "disabled"))
         more.configure(menu=bulk)
         more.pack(side="left", padx=(6, 0))
         self._qc_tree.bind("<<TreeviewSelect>>", self._on_qc_select)
+
+    def _word_preview(self) -> tuple[int, dict] | None:
+        lines = self._selected_lines()
+        if len(lines) != 1 or lines[0] < 0:
+            return None
+        index = lines[0]
+        fixed = segment_ops.repair_word_times(self.segments[index])
+        if fixed is None:
+            return None
+        for other in self.segments:
+            if (other.get("speaker") and other.get("speaker") != fixed.get("speaker")
+                    and _seg_float(other, "start") < fixed["end"]
+                    and _seg_float(other, "end") > fixed["start"]):
+                return None
+        return index, fixed
+
+    def _repair_word_timing(self, expected: dict | None = None) -> None:
+        revision = self.segments
+        preview = self._word_preview()
+        if not preview:
+            return
+        index, fixed = preview
+        if expected is not None and revision[index] is not expected:
+            return
+        title = _("Repair word timing…")
+
+        def times(word: dict) -> str:
+            return " – ".join(_fmt_hms_ms(word[k]) if word.get(k) is not None else "?"
+                              for k in ("start", "end"))
+
+        changes = [f'{new["word"]}  {times(old)} → {times(new)}'
+                   for old, new in zip(revision[index]["words"], fixed["words"]) if old != new]
+        prompt = _("Estimated word times. Listen before applying.") + "\n\n" + "\n".join(changes)
+        if not messagebox.askyesno(title, prompt, parent=self, default="no"):
+            return
+        if getattr(self, "_closing", False) or self.segments is not revision or self._word_preview() != preview:
+            return
+        updated = revision.copy()
+        updated[index] = fixed
+        if self._apply_edit(updated, title):
+            self._refresh_quality()
 
     def _extend_fast_cues(self) -> None:
         revision = self.segments
@@ -4180,6 +4227,8 @@ class TranscriptViewer(tk.Toplevel):
                 label=_("Rename '{speaker}' (everywhere)...", speaker=speaker),
                 command=lambda s=speaker: self._rename_speaker(s),
             )
+        menu.add_command(label=_("Repair word timing…"), command=lambda: self._repair_word_timing(seg),
+                         state="normal" if idx >= 0 and self._word_preview() else "disabled")
         menu.add_command(label=_("Edit text…"), command=lambda: self._edit_cue_text(idx),
                          state=state)
         menu.add_command(label=_("Correct by ear"), command=self._correct_by_ear,

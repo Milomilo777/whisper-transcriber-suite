@@ -13,6 +13,7 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 - In **Edit timestamp**, press Up or Down to adjust either time by 0.1 seconds. Hold Shift for a full second.
 
 - The subtitle translation editor flags consecutive lines that match the original when the target language uses a different script.
+- Preview and repair a missing word time or small overlap on one line. Quality marks estimated times.
 - Use **Give fast cues more time** in Subtitle Quality to extend cue ends by up to 0.2 seconds in one undoable edit.
 - Subtitle Quality points to the start of a phrase that repeats across cues.
 - Fix a single word in the transcript editor without losing aligned word times.
@@ -66,6 +67,7 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 - English translations from Chinese, Japanese, Thai, Lao, Burmese and Cantonese now highlight whole words.
 - When a transcription is empty, the result card and Queue can suggest checking the volume, audio track or language.
 - English subtitles now keep titles like “Dr.” with the following name when space allows.
+- Word highlighting keeps refined times when only punctuation changes.
 - Speaker labels now count all the time each person spoke in a subtitle, even across interruptions.
 - Long subtitles with word times now favor breaks that keep dates like “2. September” together or put words like “but” at the start of a new English or Persian clause.
 - Generated chapter titles drop enclosing quotes, keep apostrophes in names and fall back to the transcript for invalid replies.

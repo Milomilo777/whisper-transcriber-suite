@@ -384,6 +384,11 @@ def check_segments(segments: list[dict], limits: QcLimits | None = None, languag
                     value=duration, limit=0.0
                 ))
             else:
+                words = seg.get("words")
+                if isinstance(words, list) and any(
+                    isinstance(w, dict) and w.get("timing_estimated") is True for w in words
+                ):
+                    issues.append(QcIssue(i, "estimated_word", "warning", "Estimated word time", None, None))
                 if _instant_majority(seg):
                     issues.append(QcIssue(i, "instant_words", "warning",
                                           "Most words in this cue have no duration.", None, None))
