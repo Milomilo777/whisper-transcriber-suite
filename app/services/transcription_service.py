@@ -834,6 +834,18 @@ def task_correlation_id(t: Any) -> str:
     return cid
 
 
+def _dispatch_lines(command: dict[str, Any]) -> str:
+    """Keep each pipe record below the worker cap, under one write lock."""
+    settings = command.get("settings")
+    if (not isinstance(settings, dict) or not isinstance(rules := settings.get("corrections"), str)
+            or len(rules) <= 65536):
+        return json.dumps(command) + "\n"
+    # Even a supplementary character takes at most 12 JSON escape bytes.
+    chunks = [json.dumps(rules[i:i + 65536]) for i in range(0, len(rules), 65536)]
+    header = {**command, "settings": {**settings, "corrections": ""}, "correction_chunks": len(chunks)}
+    return "\n".join([json.dumps(header), *chunks]) + "\n"
+
+
 def transcribe_command(t: Any) -> dict[str, Any]:
     """Build the JSON command dispatched to a transcription worker.
 
@@ -4117,7 +4129,7 @@ class TranscriptionService:
         the wedge.
         """
         app = self.app
-        msg = json.dumps(command) + "\n"
+        msg = _dispatch_lines(command)
         worker_id = worker.get("id", "?")
         target = self._send_target(worker)
         ticket = self._take_send_ticket(target)
@@ -4133,7 +4145,7 @@ class TranscriptionService:
                     # Recovery must look for the same files we ask for.
                     if getattr(task, "checked_output_template", None) is None:
                         task.output_formats = output_formats_for(task, command["output_formats"])
-                        outgoing = json.dumps({**command, "output_formats": task.output_formats}) + "\n"
+                        outgoing = _dispatch_lines({**command, "output_formats": task.output_formats})
                     # The directory may be on a slow share. Snapshot before
                     # sending the command, without blocking the Tk thread.
                     task._pre_dispatch_outputs = self._snapshot_previous_outputs(task)
