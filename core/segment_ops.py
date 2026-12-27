@@ -748,6 +748,58 @@ class ComparisonBlock:
     result: str
 
 
+_TimedText = tuple[float, str]
+
+
+def _comparison_rows(left: list[_TimedText], right: list[_TimedText]) -> list[ComparisonBlock]:
+    """Split a connected overlap only where both revisions agree on cue order."""
+    def span(a: list[_TimedText], b: list[_TimedText]) -> ComparisonBlock:
+        start = min(side[0][0] for side in (a, b) if side)
+        return ComparisonBlock(start, "\n".join(t for _, t in a), "\n".join(t for _, t in b))
+
+    if min(len(left), len(right)) < 3 or len(left) * len(right) > 250_000:
+        return [span(left, right)]
+
+    def unique(side: list[_TimedText]) -> dict[str, int]:
+        positions: dict[str, int] = {}
+        for index, (_, text) in enumerate(side):
+            positions[text] = -1 if text in positions else index
+        return {text: i for text, i in positions.items() if i >= 0}
+
+    other = unique(right)
+    pairs = [(i, other[t]) for t, i in unique(left).items() if t in other]
+    # Exclude both ends of every crossing, including nested crossings.
+    later_min = [len(right)] * len(pairs)
+    for k in range(len(pairs) - 2, -1, -1):
+        later_min[k] = min(later_min[k + 1], pairs[k + 1][1])
+    earlier_max = -1
+    offsets: dict[tuple[int, int], float] = {}
+    for k, (i, j) in enumerate(pairs):
+        if earlier_max < j < later_min[k]:
+            offsets[i, j] = right[j][0] - left[i][0]
+        earlier_max = max(earlier_max, j)
+
+    rows: list[ComparisonBlock] = []
+    a = b = 0
+    # Decimal timestamps can round just above either inclusive limit.
+    epsilon = 1e-9
+    for (i, j), offset in offsets.items():
+        if abs(offset) > 10 + epsilon and not any(
+            abs(offset - offsets.get((i + step, j + step), math.inf)) <= 3 + epsilon
+            for step in (-1, 1)
+        ):
+            continue
+        if a < i or b < j:
+            rows.append(span(left[a:i], right[b:j]))
+        rows.append(span(left[i:i + 1], right[j:j + 1]))
+        a, b = i + 1, j + 1
+    if a < len(left) or b < len(right):
+        rows.append(span(left[a:], right[b:]))
+    if any(prev.start > cur.start for prev, cur in zip(rows, rows[1:])):
+        return [span(left, right)]
+    return rows
+
+
 def compare_time_blocks(original: list[dict], result: list[dict]) -> list[ComparisonBlock]:
     """Align overlapping cues from different versions without dropping any cue."""
     entries: list[tuple[float, float, int, str]] = []
@@ -761,18 +813,18 @@ def compare_time_blocks(original: list[dict], result: list[dict]) -> list[Compar
     entries.sort(key=lambda entry: entry[0])
     blocks: list[ComparisonBlock] = []
     start = end = 0.0
-    sides: tuple[list[str], list[str]] = ([], [])
+    sides: tuple[list[_TimedText], list[_TimedText]] = ([], [])
     for cue_start, cue_end, side, text in entries:
         if not any(sides):
             start, end = cue_start, cue_end
         elif cue_start >= end and cue_start != start:
-            blocks.append(ComparisonBlock(start, "\n".join(sides[0]), "\n".join(sides[1])))
+            blocks.extend(_comparison_rows(*sides))
             sides = ([], [])
             start, end = cue_start, cue_end
-        sides[side].append(text)
+        sides[side].append((cue_start, text))
         end = max(end, cue_end)
     if any(sides):
-        blocks.append(ComparisonBlock(start, "\n".join(sides[0]), "\n".join(sides[1])))
+        blocks.extend(_comparison_rows(*sides))
     return blocks
 
 
