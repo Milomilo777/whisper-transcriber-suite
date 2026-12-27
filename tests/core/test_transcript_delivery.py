@@ -106,3 +106,19 @@ def test_inq_opening(prefix):
     assert rows[:-1] == ([dict(start=0, end=5, text=prefix)] if prefix.strip() else [])
     assert convert._parse_inqscribe("Intro [00:00]Next", "talk") == [dict(start=0, end=5, text="Intro Next")]
     assert convert._parse_inqscribe("Intro [00:10]", "talk") == [dict(start=0, end=10, text="Intro")]
+
+
+@pytest.mark.parametrize("comma", ["،", "，", ",", "bad", "missing"])
+def test_otr_clock(integration, monkeypatch, comma):
+    api, task, source, _, _, _ = integration
+    warnings = []
+    monkeypatch.setattr(service.messagebox, "showwarning", lambda *a, **kw: warnings.append(a))
+    with source.open("a", encoding="utf8") as stream:
+        if comma == "missing":
+            stream.write("2\n00:00:03,500 -> 00:00:04,000\n中文\n")
+        else:
+            stream.write(f"2\n00:00:03{comma}500 --> 00:00:04,000\n中文\n")
+    api.export_task_to_otr(task)
+    body = json.loads(source.with_suffix(".otr").read_text(encoding="utf8"))["text"]
+    assert ("中文" in body) == (comma not in ("bad", "missing"))
+    assert bool(warnings) == (comma in ("bad", "missing"))

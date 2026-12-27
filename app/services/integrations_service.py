@@ -88,7 +88,8 @@ class IntegrationsService:
         ):
             return
         try:
-            payload = srt_to_otr(srt_path, os.path.basename(task.file_path))
+            with convert.track_skipped_entries() as skipped:
+                payload = srt_to_otr(srt_path, os.path.basename(task.file_path))
             # An empty export still has a nonempty JSON wrapper.
             if not json.loads(payload)["text"].strip():
                 raise convert.ConvertError(f"{os.path.basename(srt_path)} has no subtitle cues to convert.")
@@ -103,6 +104,10 @@ class IntegrationsService:
                 _("Could not create the oTranscribe (.otr) file."), detail=str(e),
             )
             return
+        if skipped.count:
+            messagebox.showwarning(_("Export → oTranscribe (.otr)"),
+                                   _("Skipped {count}. First at {location}.",
+                                     count=skipped.count, location=skipped.first), parent=self.app)
         self.app.log(for_person(_("Saved {name}", name=os.path.basename(otr_path)), detail=f"Saved {otr_path}"))
         self.app.status_var.set(_("Saved {name}", name=os.path.basename(otr_path)))
 

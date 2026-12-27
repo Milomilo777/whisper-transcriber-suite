@@ -37,6 +37,7 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 
 ### Fixed
 
+- oTranscribe exports recognize Arabic commas and full-width clocks and warn about skipped cues.
 - InqScribe conversion keeps the introduction before the first timestamp.
 - Obsidian notes and finish webhooks skip transcript files replaced before delivery.
 - If an oTranscribe import or export destination changes while saving, the conversion gets a separate filename.
