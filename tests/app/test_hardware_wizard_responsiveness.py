@@ -259,3 +259,16 @@ def test_timeout_can_retry_once_old_detector_finishes(window, monkeypatch):
     assert not wizard._busy
     assert len(wizard._tiers) == 2
     assert not wizard._user_picked
+
+
+def test_checkmark_does_not_take_space_from_hardware_name(window):
+    root, wizard = window
+    tree = wizard.tree
+    before = tree.column("pick", "width")
+    label = tree.column("label", "width")
+    root.deiconify()
+    wizard.deiconify()
+    wizard.geometry(f"{tree.winfo_reqwidth() + 240}x600")
+    root.update()
+    assert tree.column("label", "width") > label
+    assert tree.column("pick", "width") == before
