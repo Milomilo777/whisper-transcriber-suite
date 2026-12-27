@@ -210,7 +210,7 @@ def test_rapid_rerun_only_salvages_its_own_output(monkeypatch, tmp_path, new_out
     # Only the dispatch runs inline: the output check below starts and joins a real thread.
     with monkeypatch.context() as inline:
         inline.setattr(service_module.threading, "Thread", lambda **kw:
-                       SimpleNamespace(start=kw["target"]))
+                       SimpleNamespace(is_alive=lambda: False, start=lambda: kw["target"](*kw.get("args", ()))))
         App._rerun_task(app, original)
         svc.dispatch_waiting()
 
