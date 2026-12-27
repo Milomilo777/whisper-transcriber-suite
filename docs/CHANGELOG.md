@@ -114,6 +114,8 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 
 ### Fixed
 
+- A recorded voice sample stays recoverable if you close the app during validation or the clip cannot be added.
+
 - Live now transcribes the last partial audio block saved when a long recording reaches the WAV size limit.
 
 - GPU transcription now uses word timing to split long Whisper subtitle blocks even when word times are turned off. Turning word times off still keeps them out of JSON, VTT and ASS files.
