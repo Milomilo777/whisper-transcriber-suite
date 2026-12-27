@@ -43,6 +43,7 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 - Resuming a transcript keeps minus signs, currency symbols and other marks at the start of the new speech.
 - A sign timed exactly at the resume point stays with the next amount, even across two subtitles.
 - Pause and Cancel take effect before Whisper reads more repeated lines or restarts from a saved position.
+- Checking gaps for missed speech now respects Pause and Cancel between audio reads and voice checks.
 - A second reading that repeats the same phrase across two subtitles no longer replaces the original sentence.
 - Saved corrections leave digits inside larger amounts alone, including numbers grouped with nonbreaking spaces.
 - Joining two corrected subtitles in the viewer keeps both original lines in JSON even when they were identical.

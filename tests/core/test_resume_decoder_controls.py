@@ -229,6 +229,41 @@ def test_control_inside_repeat_buffer(endpoint_case, monkeypatch, action):
         assert [s["text"] for s in endpoint_case.writes[-1]] == ["می‌روم", "end"]
 
 
+@pytest.mark.parametrize("action", ["pause", "cancel", "continue", "original"])
+def test_control_between_gap_scans(endpoint_case, monkeypatch, rescue_vad_import, action):
+    from core.backends import nvidia_asr
+
+    task = output_task(endpoint_case)
+    rows = [dict(start=i, end=i + 1, text="speech") for i in (0, 16, 32)]
+    if action == "original":
+        task.vocal_render = "vocals"
+        task._check_post_audio = lambda: None
+    reads, scans, waits = [], [], []
+
+    def window(*args):
+        reads.append(task.paused)
+        return [1]
+
+    def scan(*args):
+        scans.append(task.paused)
+        if len(scans) == 1:
+            task.paused = action != "continue"
+        return []
+
+    def wait():
+        if task.paused:
+            waits.append(len(reads))
+            task.cancelled = action == "cancel"
+            task.paused = False
+
+    monkeypatch.setattr(transcriber, "MODEL", object())
+    monkeypatch.setattr(nvidia_asr, "_decode_window", window)
+    monkeypatch.setattr(sys.modules["faster_whisper.vad"], "get_speech_timestamps", scan)
+    assert real_rescue(task, rows, task.file_path, {}, False, "en", 33., None, before_piece=wait) == rows
+    assert reads == scans == [False] * {"cancel": 1, "original": 4}.get(action, 2)
+    assert waits == ([] if action == "continue" else [1])
+
+
 @pytest.mark.parametrize("action", ["pause", "cancel"])
 def test_control_during_resume_fallback_slice(endpoint_case, monkeypatch, action):
     task = output_task(endpoint_case)

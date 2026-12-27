@@ -1688,9 +1688,15 @@ def _rescue_collapsed(
             return audio
 
         def detect(start: float, end: float, original: bool = False) -> list[tuple[float, float]]:
+            if not may_decode():
+                return []
             audio = read_window(start, end, original)
+            if not len(audio) or not may_decode():
+                return []
             with _vad_window.windowed_vad(_vad_window_seconds()):
-                runs = get_speech_timestamps(audio, vad) if len(audio) else []
+                runs = get_speech_timestamps(audio, vad)
+            if not may_decode():
+                return []
             return [(start + r["start"] / cr.SAMPLE_RATE, start + r["end"] / cr.SAMPLE_RATE) for r in runs]
 
         def speech_in(start: float, end: float) -> list[tuple[float, float]]:
@@ -1719,7 +1725,7 @@ def _rescue_collapsed(
                 if not original:
                     raise
                 raise cr.OriginalUnavailable from error
-            if not len(audio):
+            if not len(audio) or not may_decode():
                 return []
             rescue_runner.language_offset = start
             segs, _info = rescue_runner.transcribe(audio, **kwargs)
