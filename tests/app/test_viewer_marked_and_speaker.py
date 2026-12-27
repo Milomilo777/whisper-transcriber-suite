@@ -16,6 +16,9 @@ from core.writers import docx_writer, json_writer
 def viewer(monkeypatch):
     v = tv.TranscriptViewer.__new__(tv.TranscriptViewer)
     v._w = ".viewer"
+    v._reading_enabled = MagicMock()
+    v._reading_enabled.get.return_value = False
+    v.tree = MagicMock()
     v.segments = [
         {"start": 0, "end": 1, "text": "one", "speaker": "A", "marked": True},
         {"start": 1, "end": 2, "text": "two", "speaker": "A", "marked": True,
@@ -110,6 +113,7 @@ def test_marked_copy_requires_verified_clipboard(viewer, failure):
 
 def _speaker_action(viewer, lines):
     menu = MagicMock()
+    viewer.tree.selection.return_value = tuple(map(str, lines))
     viewer._add_line_commands(menu, lines)
     return next(call.kwargs for call in menu.add_command.call_args_list
                 if call.kwargs["label"] == "Change speaker on this line…")
@@ -239,6 +243,7 @@ def test_line_speaker_rejects_mixed_words_even_when_called_directly(viewer, monk
 
 def _turn(v, index=0):
     menu = MagicMock()
+    v.tree.selection.return_value = (str(index),)
     v._add_line_commands(menu, [index])
     return next((c.kwargs for c in menu.add_command.call_args_list
                  if "consecutive lines" in c.kwargs["label"]), None)

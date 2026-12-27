@@ -4450,6 +4450,13 @@ class TranscriptViewer(tk.Toplevel):
 
     def _add_line_commands(self, menu: tk.Menu, lines: list[int]) -> None:
         """The commands for the selected *lines*; most of them need exactly one."""
+        revision = self.segments
+
+        def on_line(action: Callable[[int], None]) -> None:
+            # On X11 the posted menu can outlive the revision it was built for.
+            if self.segments is revision:
+                action(idx)
+
         cues = [self.segments[line] for line in lines]
         idx = lines[0] if len(lines) == 1 else -1
         seg = self.segments[idx] if idx >= 0 else {}
@@ -4476,7 +4483,7 @@ class TranscriptViewer(tk.Toplevel):
             )
         if idx >= 0 and self._word_preview():
             menu.add_command(label=_("Repair word timing…"), command=lambda: self._repair_word_timing(seg))
-        menu.add_command(label=_("Edit text…"), command=lambda: self._edit_cue_text(idx),
+        menu.add_command(label=_("Edit text…"), command=lambda: on_line(self._edit_cue_text),
                          state=state)
         menu.add_command(label=_("Correct by ear"), command=self._correct_by_ear,
                          state="normal" if self.media_path and self.filtered_indices else "disabled")
@@ -4487,14 +4494,14 @@ class TranscriptViewer(tk.Toplevel):
                 command=lambda: self._confirm_apply_line_break(idx, seg, line_break),
             )
         menu.add_command(label=_("Edit timestamp..."), state=state,
-                         command=lambda: self._open_edit_timestamp(idx))
-        menu.add_command(label=_("Split subtitle…"), command=lambda: self._open_split_cue(idx), state=state)
+                         command=lambda: on_line(self._open_edit_timestamp))
+        menu.add_command(label=_("Split subtitle…"), command=lambda: on_line(self._open_split_cue), state=state)
         if idx >= 0:
             timed_words.add_moves(self, menu, idx)
-        elif 2 <= len(lines) <= 100 and max(lines) - min(lines) + 1 == len(lines) and all(c.get("words") for c in cues):
+        elif 2 <= len(lines) <= 100 and max(lines) - min(lines) + 1 == len(lines) and timed_words.can_regroup(cues):
             menu.add_command(label=_("Regroup selected lines…"), command=lambda revision=self.segments:
                              timed_words.preview(self, revision, sorted(lines), _language_code(self.language)))
-        menu.add_command(label=_("Join with next"), command=lambda: self._join_next(idx),
+        menu.add_command(label=_("Join with next"), command=lambda: on_line(self._join_next),
                          state="normal" if idx >= 0 and self._can_join_next(idx) else "disabled")
         menu.add_command(
             label=_("Copy text"), state="normal" if lines else "disabled",
@@ -4870,6 +4877,10 @@ class TranscriptViewer(tk.Toplevel):
         ):
             return True
         ear = self.__dict__.get("_ear")
+        # Tk runs background completion callbacks while a modal editor holds a row index.
+        if self.__dict__.get("_choosing_cue_edit") and not (ear and ear.committing):
+            notify(self, _("Finish or cancel the open cue edit first."), "warning")
+            return False
         anchor = None
         if ear and not ear.committing and ear.has_changes():
             anchor = next((i for i, cue in enumerate(segments) if cue is ear.anchor), None)
@@ -4995,14 +5006,22 @@ class TranscriptViewer(tk.Toplevel):
         return True
 
     def _edit_cue_text(self, index: int) -> None:
-        if (ear := self._ear) and ear.index == index and not ear.leave():
-            return
-        dialog = EditCueDialog(self, _seg_text(self.segments[index], subtitle=True))
+        self._choosing_cue_edit = True
+        try:
+            if (ear := self._ear) and ear.index == index and not ear.leave():
+                return
+            dialog = EditCueDialog(self, _seg_text(self.segments[index], subtitle=True))
+        finally:
+            self._choosing_cue_edit = False
         if dialog.result is not None:
             self._commit_cue_text(index, dialog.result)
 
     def _open_split_cue(self, index: int) -> None:
-        dialog = SplitCueDialog(self, self.segments[index])
+        self._choosing_cue_edit = True
+        try:
+            dialog = SplitCueDialog(self, self.segments[index])
+        finally:
+            self._choosing_cue_edit = False
         if dialog.result is not None:
             self._split_at_caret(index, *dialog.result)
 

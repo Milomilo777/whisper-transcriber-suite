@@ -67,7 +67,8 @@ def run(viewer: Any, language: str | None, *, export: bool = False) -> None:
         elif rows == original:
             message = _("No subtitles were changed.")
         else:
-            viewer._apply_edit(rows, _("Split long subtitles"))
+            if not viewer._apply_edit(rows, _("Split long subtitles")):
+                return
             message = _("Subtitles updated. Use Undo to restore the previous lines.")
         if result.estimated:
             message += "\n" + _("Some subtitle split times are estimates.")
