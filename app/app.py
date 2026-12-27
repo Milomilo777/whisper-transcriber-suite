@@ -11633,7 +11633,14 @@ class App(tk.Tk):
                 if not unique:
                     return
             if not accepted:
-                _restore_check(self, dismiss, show_copies)
+                # The startup dialog runs a nested event loop. A newer Resume
+                # may already be waiting for a worker when this offer is declined.
+                claimed = {
+                    (_checkpoint.source_key(t.file_path), t.resume_from_checkpoint or t.resume_offer_token)
+                    for t in _inst_attr(self, "queue", [])
+                    if t.status not in ("finished", "cancelled", "error") and getattr(t, "resume", False)
+                }
+                _restore_check(self, lambda: dismiss(claimed), show_copies)
                 return
             # Keep this loader across both worker startup and late-arrival checks.
             approved_loader = current_loader()
@@ -11650,7 +11657,7 @@ class App(tk.Tk):
 
             output_receipt.discard(output_receipt.receipt_of(row))
 
-        def dismiss() -> list[str]:
+        def dismiss(claimed: set[tuple[str, str]]) -> list[str]:
             copies: list[str] = []
             # User declined — clear the interrupted flag on the rows we
             # offered so this prompt doesn't reappear on every launch.
@@ -11678,7 +11685,7 @@ class App(tk.Tk):
                     if not _checkpoint.has_checkpoint(r["file_path"]):
                         continue
                     offered_token = offered_tokens.get(r["id"])
-                    if not offered_token:
+                    if not offered_token or (_checkpoint.source_key(r["file_path"]), offered_token) in claimed:
                         continue
                     receipt = _interrupted_checkpoint(r)
                     if receipt is not None and receipt != offered_token:
