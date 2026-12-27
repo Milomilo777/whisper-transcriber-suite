@@ -936,10 +936,12 @@ class RemoteLLMProviderStop(RemoteLLMError):
 
 
 def _quota_exhausted(raw: bytes) -> bool:
-    if len(raw) >= 2000:  # A bounded read may have cut off trailing data.
+    if len(raw) > 2000:  # A bounded read may have cut off trailing data.
         return False
+    from .config import _reject_nonfinite
+
     try:
-        data = json.loads(raw.decode("utf-8"))
+        data = json.loads(raw.decode("utf-8"), parse_constant=_reject_nonfinite)
     except (ValueError, RecursionError):
         return False
     error = data.get("error") if isinstance(data, dict) else None
@@ -1316,7 +1318,7 @@ class RemoteLLMRunner:
                 raw_error = b""
                 try:
                     with watch():
-                        raw_error = e.read(2000)
+                        raw_error = e.read(2001)
                         body = raw_error.decode("utf-8", errors="replace")[:500]
                 except Exception:  # noqa: BLE001
                     pass

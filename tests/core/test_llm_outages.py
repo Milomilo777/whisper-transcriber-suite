@@ -30,7 +30,7 @@ def provider(monkeypatch, failures, code, body):
 def test_quota_terminal(monkeypatch, code, key, value):
     body = json.dumps({"message": "private" * 100, "error": {key: value}}).encode()
     runner, calls = provider(monkeypatch, {1}, code, body)
-    with pytest.raises(llm.RemoteLLMError) as error:
+    with pytest.raises(llm.RemoteLLMProviderStop) as error:
         runner.translate("می‌روم")
     assert "private" not in str(error.value)
     assert len(calls) == 1
@@ -58,3 +58,24 @@ def test_outage_scope(monkeypatch, code, caplog):
 def test_single_bad_input(monkeypatch):
     runner, _ = provider(monkeypatch, {1}, 400, b"bad input")
     assert llm.translate_segments(runner, [{"text": "x"}] * 2) == ["", "ok"]
+
+@pytest.mark.parametrize("tail,terminal", [(b"", True), (b',"bad":NaN', False)])
+def test_exact_read_limit(monkeypatch, tail, terminal):
+    raw = b'{"error":{"type":"insufficient_quota"}' + tail + b'}'
+    runner, calls = provider(monkeypatch, {1}, 429, raw.ljust(2000 if terminal else 100))
+    if terminal:
+        with pytest.raises(llm.RemoteLLMProviderStop):
+            runner.translate("x")
+    else:
+        assert runner.translate("x") == "ok"
+    assert len(calls) == (1 if terminal else 2)
+
+
+def test_chapter_outage(monkeypatch):
+    from core import chapters
+
+    runner, calls = provider(monkeypatch, range(1, 5), 503, b"private")
+    rows = [{"text": "你好", "start": 0, "end": 10}]
+    bounds = [chapters.ChapterBoundary(start=0, end=10, segment_start=0, segment_end=0)] * 3
+    assert chapters.title_chapters_with_llm(rows, bounds, runner=runner) == chapters.title_chapters_with_llm(rows, bounds)
+    assert len(calls) == 4
