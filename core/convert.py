@@ -774,6 +774,9 @@ def _parse_tsv(text: str, path: str) -> list[dict]:
             continue
         start_raw, end_raw = parts[0].strip(), parts[1].strip()
         body = parts[2].strip()
+        # Decode the writer's doubled leading quote. Keep legacy "literal" rows.
+        if re.fullmatch(r'"""(?:[^"]|"")*"', body):
+            body = body[1:-1].replace('""', '"')
         try:
             start = float(start_raw) / 1000.0
             end = float(end_raw) / 1000.0

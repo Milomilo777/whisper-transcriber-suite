@@ -44,6 +44,9 @@ def write(segments: list[dict], audio_path: str = "") -> str:
             # of aborting the whole .tsv on seg.get().
             continue
         text = labelled_text(seg).replace("\t", " ")
+        # Only a leading quote switches a spreadsheet into quoted-field mode.
+        if text.startswith('"'):
+            text = '"' + text.replace('"', '""') + '"'
         start_ms = _ms(seg.get("start", 0.0))
         # A missing or unusable end falls back to the start and an earlier
         # end is clamped to it, as in the subtitle writers (0 here made a

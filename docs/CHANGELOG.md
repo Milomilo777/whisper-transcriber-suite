@@ -38,6 +38,7 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 
 ### Fixed
 
+- TSV now quotes text fields beginning with a double quote so spreadsheets keep later rows separate. Other fields keep their original layout.
 - SRT now inserts an invisible word joiner in labels such as `<music>` so players do not hide them. Standard styling tags stay unchanged.
 - Compare transcripts keeps all three choices visible when the window narrows.
 - Design a voice keeps the Whisper checkbox visible at the minimum window width.
