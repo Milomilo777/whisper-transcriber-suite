@@ -806,8 +806,8 @@ def test_preparation_is_not_manual_pause(viewer, replay, monkeypatch, state):
     assert player.set_time.call_count == 2
 
 
-@pytest.mark.parametrize("action", ["stop", "toggle", "restart", "continue"])
-def test_ear_stop_during_track_selection(action):
+@pytest.mark.parametrize("action", ["stop", "toggle", "restart", "continue", "main", "resume"])
+def test_ear_stop_during_track_selection(action, monkeypatch):
     from types import SimpleNamespace
     from app.dialogs.media_audio import play_transcript_audio
     from app.dialogs.viewer_ear import Ear
@@ -830,7 +830,14 @@ def test_ear_stop_during_track_selection(action):
     ear.stop = lambda: Ear.stop(ear)
     view._toggle_play()
     player.audio_set_track.assert_called_once_with(46)
-    if action == "toggle":
+    if action in ("main", "resume"):
+        view._vlc_bind_pending = False
+        view.play_btn = Mock()
+        monkeypatch.setattr(tv, "readable_symbols", lambda v, text: text)
+        tv.TranscriptViewer._toggle_play(view)
+        if action == "resume":
+            tv.TranscriptViewer._toggle_play(view)
+    elif action == "toggle":
         Ear.toggle(ear)
     elif action != "continue":
         ear.stop()
@@ -838,4 +845,4 @@ def test_ear_stop_during_track_selection(action):
             view._toggle_play()
     callbacks.pop()()
     assert not view._audio_track_pending
-    assert player.set_pause.call_count == int(action in ("restart", "continue"))
+    assert player.set_pause.call_count == int(action in ("restart", "continue", "resume"))

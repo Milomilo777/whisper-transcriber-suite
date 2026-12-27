@@ -26,6 +26,12 @@ from core.task import TranscriptionTask
 logger = logging.getLogger(__name__)
 
 
+def playback_requested(viewer: Any) -> bool:
+    return viewer.vlc_player.is_playing() or (
+        getattr(viewer, "_audio_track_pending", False) and not getattr(viewer, "_audio_track_paused", False)
+    )
+
+
 def play_transcript_audio(viewer: Any) -> None:
     """Select a requested VLC stream while playback is paused at the start."""
     player = viewer.vlc_player

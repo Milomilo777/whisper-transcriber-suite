@@ -6,6 +6,7 @@ import tkinter as tk
 from tkinter import ttk
 from typing import Any, Callable
 
+from app.dialogs.media_audio import playback_requested
 from app.i18n import _
 from app.widgets.notice import notify
 from core import recording_speech as speech, segment_ops, subtitle_sync
@@ -25,7 +26,7 @@ def listen(viewer: Any, t: float, current: Callable[[], bool]) -> None:
     if not current() or (viewer._ear and not viewer._ear.leave(t)) or not current():
         return
     viewer._seek_to(t)
-    if viewer.vlc_player and not viewer.vlc_player.is_playing():
+    if viewer.vlc_player and not playback_requested(viewer):
         viewer._toggle_play()
 
 
