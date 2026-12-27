@@ -79,3 +79,12 @@ def test_legacy_shards(tmp_path):
     assert _ready(tmp_path)
     path.write_bytes(raw[:-1])
     assert not _ready(tmp_path)
+
+
+def test_persian_clock():
+    from core.convert import _parse_cue_format
+
+    for mark in ("٫", ","):
+        text = f"۰۰:۰۰:۰۱{mark}۵۰۰ --> ۰۰:۰۰:۰۲{mark}۲۵۰\nمی‌روم"
+        assert _parse_cue_format(text, "a.srt", vtt=False) == [
+            dict(start=1.5, end=2.25, text="می‌روم")]

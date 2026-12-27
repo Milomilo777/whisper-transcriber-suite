@@ -152,8 +152,8 @@ def output_extension_for(fmt: str) -> str:
 # with the clock (WebVTT cue settings may follow the end time); fraction
 # digits past milliseconds are ignored.
 _CUE = re.compile(
-    r"\s*(?:(\d+)[:：])?(\d{1,2})[:：](\d{1,2})(?:[,.،，．](\d+))?\s*-->\s*"
-    r"(?:(\d+)[:：])?(\d{1,2})[:：](\d{1,2})(?:[,.،，．](\d+))?(?![\d:：])"
+    r"\s*(?:(\d+)[:：])?(\d{1,2})[:：](\d{1,2})(?:[,.،，．٫](\d+))?\s*-->\s*"
+    r"(?:(\d+)[:：])?(\d{1,2})[:：](\d{1,2})(?:[,.،，．٫](\d+))?(?![\d:：])"
 )
 # Invisible marks some editors leave in front of a timing line (a BOM in
 # the middle of a concatenated file, zero-width space, LRM / RLM).

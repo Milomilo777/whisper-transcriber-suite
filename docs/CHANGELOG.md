@@ -37,6 +37,8 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 
 ### Fixed
 
+- Persian subtitle timestamps using the Arabic decimal separator now retain both fractions.
+
 - Older language model downloads with truncated safetensors shards no longer appear ready.
 
 - TSV imports report skipped rows with NaN or infinite timestamps.
