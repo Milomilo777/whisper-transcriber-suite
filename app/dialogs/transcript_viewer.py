@@ -4042,6 +4042,12 @@ class TranscriptViewer(tk.Toplevel):
             command=lambda revision=self.segments: self._change_line_speaker(revision, idx, seg, speaker),
         )
         if speaker:
+            turn = self._speaker_turn(idx, speaker)
+            if turn:
+                menu.add_command(
+                    label=_("Change speaker on {n} consecutive lines", n=len(turn)),
+                    command=lambda revision=self.segments: self._change_turn(revision, idx, turn, speaker),
+                )
             menu.add_command(
                 label=_("Rename '{speaker}' (everywhere)...", speaker=speaker),
                 command=lambda s=speaker: self._rename_speaker(s),
@@ -4604,6 +4610,39 @@ class TranscriptViewer(tk.Toplevel):
                 pass
         self._find_dialog = FindReplaceDialog(self)
         self._find_dialog.show()
+
+    def _speaker_turn(self, idx: int, speaker: str) -> list[dict[str, Any]]:
+        stop = idx
+        while stop < len(self.segments) and _seg_text(self.segments[stop], "speaker").strip() == speaker:
+            stop += 1
+        if stop - idx < 2 or not set(self.filtered_indices).issuperset(range(idx, stop)):
+            return []
+        return self.segments[idx:stop]
+
+    def _change_turn(
+        self, revision: list[dict[str, Any]], idx: int, turn: list[dict[str, Any]], current: str,
+    ) -> None:
+        def valid() -> bool:
+            if self.segments is not revision:
+                return False
+            live = self._speaker_turn(idx, current)
+            return len(live) == len(turn) and all(a is b for a, b in zip(live, turn))
+
+        if not valid():
+            return
+        title = _("Change speaker on {n} consecutive lines", n=len(turn))
+        new = ask_text(self, title, _("New speaker name"), initial=current)
+        if not new or new.splitlines() != [new] or not new.strip() or new.strip() == current or not valid():
+            return
+        segments = revision.copy()
+        for i, cue in enumerate(turn, idx):
+            changed = _with_speaker(cue, current, new.strip())
+            if changed is None:
+                notify(self, _("The words and the line have different speakers. Nothing was renamed."),
+                       "warning")
+                return
+            segments[i] = changed
+        self._apply_edit(segments, title)
 
     def _change_line_speaker(
         self, revision: list[dict[str, Any]], idx: int, cue: dict[str, Any], current: str,
