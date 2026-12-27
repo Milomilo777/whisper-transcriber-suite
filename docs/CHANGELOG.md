@@ -38,6 +38,7 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 
 ### Fixed
 
+- Retrying an interrupted model repair no longer leaves a second copy of the damaged weights behind.
 - Model installation detects a different catalog model even when both weight files have the same size. Custom models are preserved.
 - Saving a subtitled video uses a new name if the previous video changed while subtitles were being prepared.
 - Watched folders pick up a recording that replaces a subtitled video immediately after saving.

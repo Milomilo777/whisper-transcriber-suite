@@ -262,6 +262,40 @@ def _installed_file(path: Path, entry: ManifestEntry | None = None) -> bool:
             and (path.name != "model.bin" or entry is None or _intact(path.absolute(), strict=True)))
 
 
+@contextlib.contextmanager
+def _repair_backup(backup: Path, final: Path) -> Iterator[None]:
+    """Restore on interruption so a retry can still account for the old weights."""
+    from core.paths import change_time
+
+    def changed() -> int:
+        try:
+            return change_time(backup, backup.stat())
+        except OSError:
+            return 0
+
+    saved = verified.partial_fingerprint(backup)
+    stamp = changed()
+
+    def unchanged() -> bool:
+        return bool(stamp and changed() == stamp and saved is not None
+                    and verified.partial_fingerprint(backup) == saved)
+
+    try:
+        with backup.open("rb") as stream:
+            binary = backup.stat().st_size < 4 or not _text_weights(stream.read(512))
+        yield
+    except BaseException:
+        if unchanged():
+            with contextlib.suppress(OSError):
+                _publish_model_file(backup, final)  # Never overwrite a concurrent restore.
+        raise
+    # Keep unrelated text and any file that replaced the backup during transfer.
+    if binary and unchanged():
+        with contextlib.suppress(OSError, verified.DownloadError):
+            with verified.retire_part(backup, saved):
+                pass
+
+
 def _retire_damaged(path: Path) -> None:
     # Move the placeholder before downloading. A restore that wins the
     # race to this name must survive both this step and final publication.
@@ -1037,7 +1071,8 @@ class ModelDownloader:
             busy = ("This file is already being downloaded (another window of the app?); "
                     "wait for that download to finish.")
             with verified.exclusive_lock(folder / _DOWNLOAD_LOCK_NAME, busy, strict=True):
-                ok = self._download(repo, folder, entry, cancel_event)
+                with contextlib.ExitStack() as repairs:
+                    ok = self._download(repo, folder, entry, cancel_event, repairs)
                 if ok:
                     _check_cancel(cancel_event)
                     _discard_hub_partials(folder, entry, cancel_event)
@@ -1062,10 +1097,9 @@ class ModelDownloader:
         return ", ".join(dict.fromkeys(urllib.parse.urlsplit(h).hostname or "" for h in self.tried))
 
     def _download(self, repo: str, folder: Path, entry: ManifestEntry,
-                  cancel: threading.Event | None) -> bool:
+                  cancel: threading.Event | None, repairs: contextlib.ExitStack) -> bool:
         self._prepared_parts.clear()
         missing = []
-        cut_off: list[Path] = []
         needed = 0
         for name, info in entry.files.items():
             final = folder / name
@@ -1094,13 +1128,10 @@ class ModelDownloader:
 
                     backup = folder / ("model.bin." + uuid.uuid4().hex + ".bak")
                     final.rename(backup)
+                    repairs.enter_context(_repair_backup(backup, final))
                     if _intact(backup):
                         _publish_model_file(backup, final)
                         continue
-                    # Text may be an unrelated document. Keep its backup.
-                    with backup.open("rb") as stream:
-                        if backup.stat().st_size < 4 or not _text_weights(stream.read(512)):
-                            cut_off.append(backup)
                 else:
                     _retire_damaged(final)
             verified.sweep_fresh_parts(part, lock_name=_DOWNLOAD_LOCK_NAME)
@@ -1118,9 +1149,6 @@ class ModelDownloader:
         for name, info in missing:
             _check_cancel(cancel)
             self._download_file(repo, folder / name, info, hosts, entry.commit, cancel)
-        for backup in cut_off:  # gigabytes that can never load, replaced by the whole file
-            with contextlib.suppress(OSError):
-                backup.unlink()
         _check_cancel(cancel)
         return True
 
