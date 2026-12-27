@@ -333,6 +333,19 @@ def test_a_left_to_right_box_is_left_to_tk(root) -> None:
     assert rt._selected(box, box._parts) == "Plain"
 
 
+@pytest.mark.parametrize("backwards", [False, True])
+def test_first_rtl_append_keeps_tk_selection(root, backwards):
+    copied = []
+    box, rows = _box(root, "🙂 Chinese 中文\ncall 911 urgently\n", copied)
+    box.tag_add("sel", "2.0", "2.4")
+    box.mark_set("insert", "2.0" if backwards else "2.4")
+    box.add_text(PERSIAN[0], PERSIAN[0], rtl=True)
+    box.event_generate("<<Copy>>")
+    assert copied == ["call"]
+    assert rows.caret == rows.text.index("call") + (0 if backwards else 4)
+    assert box.get("sel.first", "sel.last") == "call"
+
+
 def test_a_label_shows_the_beginning_of_a_sentence_on_its_first_row(root) -> None:
     from tkinter import ttk
 

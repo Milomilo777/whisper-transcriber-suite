@@ -138,6 +138,12 @@ class ShapedRows:
         if not self.active:  # until now a change of the width was left to Tk
             self._renew(self._now())
             self.active = rtl_shaping.has_rtl_letter(text)
+            if self.active and (selection := self._box.tag_ranges("sel")):
+                # Until this append Tk indices refer directly to the original text.
+                first = len(self._box.get("1.0", selection[0]))
+                last = min(len(self.text), first + len(self._box.get(selection[0], selection[-1])))
+                backwards = self._box.compare("insert", "==", selection[0])
+                self.anchor, self.caret = (last, first) if backwards else (first, last)
         self._parts.append((text, tags, rtl))
         for tag in tags:
             self._begins.setdefault(tag, len(self.text))
