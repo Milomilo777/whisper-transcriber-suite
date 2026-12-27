@@ -101,8 +101,10 @@ def test_snapshot(folder, monkeypatch):
     weights.write_bytes(b"data" * 4)
     cfg.write_bytes(b"{")
     assert fetch.transformer_snapshot(repo, folder) is None
+
     def repair(*a, **kw):
         assert kw["force_download"]
+        assert not (dest / ".wts-ready").exists()
         cfg.write_bytes(b"{}")
 
     monkeypatch.setattr(huggingface_hub, "snapshot_download", repair)

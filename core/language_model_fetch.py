@@ -245,14 +245,15 @@ def transformer_source(model_id: str) -> str:
         marker = folder / ".wts-ready"
         offline.require_online(f"downloading {repo}")
         # A stale Hub metadata file can otherwise make a damaged local file a cache hit.
-        repair = marker.exists()
-        if repair:
-            marker.write_text("invalid", encoding="utf-8")
-        snapshot_download(repo, local_dir=str(folder), ignore_patterns=_SKIP_FILES,
-                          **({"force_download": True} if repair else {}))
+        pending = folder / ".wts-ready.pending"
+        if marker.exists():
+            marker.replace(pending)
+        if pending.exists():
+            snapshot_download(repo, local_dir=str(folder), ignore_patterns=_SKIP_FILES, force_download=True)
+        else:
+            snapshot_download(repo, local_dir=str(folder), ignore_patterns=_SKIP_FILES)
         if not _has_weights(folder) or _hf_download_unfinished(folder):
             raise RuntimeError("the files are not complete after the download")
-        pending = marker.with_suffix(".tmp")
         pending.write_text(json.dumps(_snapshot_sizes(folder)), encoding="utf-8")
         pending.replace(marker)
     return str(folder)
