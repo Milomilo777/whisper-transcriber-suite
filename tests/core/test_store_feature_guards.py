@@ -1,6 +1,7 @@
 """Windowless Store policy checks at executable-install and media URL seams."""
 from __future__ import annotations
 
+from contextlib import ExitStack
 from pathlib import Path
 from queue import Queue
 from types import SimpleNamespace
@@ -234,7 +235,9 @@ def test_store_policy_does_not_block_model_data_downloads(policy, monkeypatch, t
     entry = model_download.ManifestEntry("a" * 40, {"model.bin": model_download.FileInfo(1, "0" * 64)})
     folder = tmp_path / "model-cache"
     assert downloader.download("example/model", folder, entry) is True
-    transfer.assert_called_once_with("example/model", folder, entry, None)
+    rollback = transfer.call_args.args[-1]
+    assert isinstance(rollback, ExitStack)
+    transfer.assert_called_once_with("example/model", folder, entry, None, rollback)
 
 
 @pytest.mark.parametrize("policy", ["retain", "omit"], indirect=True)
