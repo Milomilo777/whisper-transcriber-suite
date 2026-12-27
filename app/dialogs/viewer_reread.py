@@ -15,6 +15,7 @@ from typing import Any, Callable
 
 from app import dpi, rtl_shaping
 from app.dialogs import viewer_sound
+from app.dialogs.media_audio import playback_requested
 from app.domain.languages import WHISPER_LANGUAGES, subtitle_language_label
 from app.domain.speed_text import duration_text
 from app.i18n import _, ngettext, reading_order
@@ -524,15 +525,20 @@ class Compare(tk.Toplevel):
             notify(v, ngettext("Kept and marked {n} original line.",
                                "Kept and marked {n} original lines.", kept))
 
-    def play(self) -> None:
-        v = self.viewer
+    def pause(self) -> bool:
         if self.listen_timer:
             self.after_cancel(self.listen_timer)
             self.listen_timer = None
         if self.sound and self.sound.is_playing():
             self.sound.pause()
+            return True
+        return False
+
+    def play(self) -> None:
+        v = self.viewer
+        if self.pause():
             return
-        if v.vlc_player and v.vlc_player.is_playing():
+        if v.vlc_player and playback_requested(v):
             v._toggle_play()
         if self.sound is None:
             self.sound = viewer_sound.Playback()

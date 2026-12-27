@@ -34,6 +34,8 @@ def playback_requested(viewer: Any) -> bool:
 
 def play_transcript_audio(viewer: Any) -> None:
     """Select a requested VLC stream while playback is paused at the start."""
+    if reader := viewer.__dict__.get("_reread"):
+        reader.pause()
     player = viewer.vlc_player
     viewer._load_at_start_time()
     ordinal = getattr(viewer, "_playback_audio_track", None)

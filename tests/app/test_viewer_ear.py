@@ -846,3 +846,29 @@ def test_ear_stop_during_track_selection(action, monkeypatch):
     callbacks.pop()()
     assert not view._audio_track_pending
     assert player.set_pause.call_count == int(action in ("restart", "continue", "resume"))
+
+@pytest.mark.parametrize("pending", [False, True])
+def test_compare_and_main_take_turns(monkeypatch, pending):
+    from types import SimpleNamespace
+    from app.dialogs.viewer_reread import Compare
+
+    monkeypatch.setattr(tv, "readable_symbols", lambda v, text: text)
+    player, sound = Mock(), Mock()
+    player.is_playing.return_value = not pending
+    player.pause.side_effect = lambda: setattr(player.is_playing, "return_value", False)
+    sound.is_playing.return_value = False
+    sound.play.side_effect = lambda: setattr(sound.is_playing, "return_value", True)
+    v = SimpleNamespace(vlc_player=player, _vlc_bind_pending=False, _audio_track_pending=pending,
+                        _playback_audio_track=1 if pending else None, play_btn=Mock(),
+                        _load_at_start_time=Mock())
+    v._toggle_play = lambda: tv.TranscriptViewer._toggle_play(v)
+    reader = v._reread = SimpleNamespace(viewer=v, sound=sound, part=Mock(start=1),
+                                        listen_timer=None, listen=Mock(), after_cancel=Mock())
+    reader.pause = lambda: Compare.pause(reader)
+    Compare.play(reader)
+    assert not tv.playback_requested(v)
+    sound.play.assert_called_once()
+    reader.listen_timer = "timer"
+    v._toggle_play()
+    sound.pause.assert_called_once()
+    reader.after_cancel.assert_called_once_with("timer")
