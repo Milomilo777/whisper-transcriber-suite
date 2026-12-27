@@ -1,9 +1,10 @@
 """One complete translation per cue, even after a rejected answer."""
+import io
 import json
 
 import pytest
 
-from core import llm
+from core import llm, local_llm_server as server
 
 
 def _remote(monkeypatch, replies):
@@ -40,3 +41,40 @@ def test_bad_remote_choice_does_not_replace_a_cue(monkeypatch, bad):
     assert llm.translate_segments(runner, [{"text": "می‌روم"}, {"text": "Hi"}],
                                   failed=failed) == ["", "你好"]
     assert failed == [0] and len(sent) == 2
+
+
+@pytest.mark.parametrize("extra", [
+    {"index": 1, "delta": {"content": "不"}},
+    {"index": False, "delta": {"content": "نه"}},
+    {"message": {"content": "not "}},
+    {"delta": {"content": "نه"}, "finish_reason": "length"},
+    {"error": "failed"},
+])
+def test_stream_cannot_mix_or_skip_answer_parts(monkeypatch, extra):
+    stream = server.ChatStream(io.BytesIO(), io.BytesIO(), str)
+    choices = [{"index": 0, "delta": {"content": "می‌روم"}}, extra, {"finish_reason": "stop"}]
+    body = io.BytesIO(b"".join(b"data: " + json.dumps({"choices": [c]}).encode() + b"\n"
+                               for c in choices))
+    monkeypatch.setattr(stream, "_response", lambda: body)
+    with pytest.raises(server.LocalLLMError):
+        list(stream)
+
+
+@pytest.mark.parametrize("kind", ["embedded", "server", "remote"])
+def test_unrequested_alternatives_are_not_one_answer(kind, monkeypatch):
+    choices = [_choice("no"), _choice("yes")]
+    if kind == "server":
+        stream = server.ChatStream(io.BytesIO(), io.BytesIO(), str)
+        data = {"choices": [{"delta": {"content": t}} for t in ("نمی‌", "روم")]}
+        body = io.BytesIO(b"data: " + json.dumps(data).encode() + b"\ndata: [DONE]\n")
+        monkeypatch.setattr(stream, "_response", lambda: body)
+        with pytest.raises(server.LocalLLMError):
+            list(stream)
+        return
+    if kind == "embedded":
+        runner = llm.LLMRunner(llm.LLMConfig("unused"))
+        runner._llama = SimpleNamespace(create_chat_completion=lambda **kw: {"choices": [_choice("other", index=1)]})
+    else:
+        runner, _ = _remote(monkeypatch, iter([]))
+        monkeypatch.setattr(runner, "_post_once", lambda *a: json.dumps({"choices": choices}).encode())
+    assert llm.translate_segments(runner, [{"text": "你好"}]) == [""]

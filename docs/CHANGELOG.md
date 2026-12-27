@@ -38,6 +38,7 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 
 ### Fixed
 
+- Offline AI no longer combines different replies or accepts a cut translation followed by a second ending.
 - Bilingual subtitles leave a gap for a cancelled or malformed AI reply and keep the next translation with its own cue.
 - An empty AI answer at the token limit gets the same single retry when the service reports max_tokens.
 - A scanner holding a timing recovery file open no longer stops transcription at the end of the recording.
