@@ -1448,7 +1448,7 @@ class Recorder:
                         else:
                             logger.info("Loopback recording goes on with %s", info.get("name"))
                         converter = RateConverter(actual_rate, rate)
-                        stereo = _StereoChoice()
+                        stereo = _StereoChoice(actual_rate)
                         polled_at = probed_at = time.monotonic()
                         # Silent outputs may deliver no loopback packets. Poll
                         # the nonblocking availability API so Stop can close the
@@ -1622,30 +1622,54 @@ def _surround_weights(channels: int) -> list[float]:
     return [_FRONT, _FRONT, _CENTRE, *[_SURROUND] * (channels - 3)]
 
 
-@dataclass
 class _StereoChoice:
-    """Hold the same side (or the mix) until the output device changes."""
-    side: int | None = None
+    """Require 20 ms of cancellation to enter, release on the first normal slice."""
 
-    def observe(self, data: bytes) -> None:
+    def __init__(self, rate: int = 48000):
+        self.window = max(1, rate // 100)
+        self.fade = max(1, rate // 200)
+        self.quiet = self.evidence = self.weight = self.side = 0
+
+    def mix(self, data: bytes, *, standalone: bool = False) -> bytes:
         from .speech_collect import cancelling_pair
 
-        # One decision on the first active block. A shared click or
-        # silence before the microphone opens tells us no polarity.
         samples = array.array("h", data[:len(data) // 4 * 4])
-        left = right = total = active = loud = 0
-        for x, y in zip(samples[::2], samples[1::2]):
-            if abs(x + y) >= 656:
-                loud += 1
-            elif x or y:
-                active += 1
-                left += x * x
-                right += y * y
-                total += (x + y) ** 2
-        if loud >= 16:
-            self.side = -1
-        elif active >= 16:
-            self.side = int(right > left) if cancelling_pair(left, right, total / 4, active) else -1
+        output = array.array("h")
+        # A standalone conversion can inspect its entire buffer before emitting it.
+        step = max(2, len(samples)) if standalone else 2 * self.window
+        for start in range(0, len(samples), step):
+            xs = samples[start:start + step:2]
+            ys = samples[start + 1:start + step:2]
+            left = right = total = active = 0
+            for x, y in zip(xs, ys):
+                if x or y:
+                    active += 1
+                    left += x * x
+                    right += y * y
+                    total += (x + y) ** 2
+            # A read can end on a single zero crossing. Only sustained silence resets.
+            self.quiet = 0 if active else self.quiet + len(xs)
+            if cancelling_pair(left, right, total / 4, active):
+                self.evidence += active
+            elif active or self.quiet >= self.window:
+                self.evidence = 0
+                if not active:
+                    self.weight = 0
+            rescue = self.evidence >= (16 if standalone else 2 * self.window)
+            if rescue and not self.weight:
+                self.side = int(right > left)
+                if standalone:
+                    self.weight = self.fade
+            # Keep polarity through gain fluctuations and finish a fade across reads.
+            for x, y in zip(xs, ys):
+                if rescue:
+                    self.weight = min(self.fade, self.weight + 1)
+                elif self.weight:
+                    self.weight -= 1
+                side = y if self.side else x
+                output.append(int(((x + y) * (self.fade - self.weight) +
+                                   2 * side * self.weight) / (2 * self.fade)))
+        return output.tobytes()
 
 
 def _downmix_to_mono_int16(data: bytes, channels: int, stereo: _StereoChoice | None = None) -> bytes:
@@ -1659,11 +1683,7 @@ def _downmix_to_mono_int16(data: bytes, channels: int, stereo: _StereoChoice | N
     if channels <= 1:
         return data
     if channels == 2:
-        choice = stereo or _StereoChoice()
-        if choice.side is None and data:
-            choice.observe(data)
-        if choice.side in (0, 1):
-            return array.array("h", data[:len(data) // 4 * 4])[choice.side::2].tobytes()
+        return (stereo or _StereoChoice()).mix(data, standalone=stereo is None)
     try:
         import numpy as np  # type: ignore[import-not-found]
         arr = np.frombuffer(data, dtype=np.int16)
@@ -1671,17 +1691,15 @@ def _downmix_to_mono_int16(data: bytes, channels: int, stereo: _StereoChoice | N
             # Trim trailing partial frame so reshape is safe.
             arr = arr[: (arr.size // channels) * channels]
         frames = arr.reshape(-1, channels)
-        if channels > 2:
-            mixed = frames @ np.array(_surround_weights(channels)) / 32768
-            size = np.abs(mixed)
-            over = np.maximum(size - _KNEE, 0) / (1 - _KNEE)
-            size = np.minimum(size, _KNEE) + (1 - _KNEE) * over / (1 + over)
-            return (np.copysign(size, mixed) * 32768).astype(np.int16).tobytes()
-        return frames.mean(axis=1).astype(np.int16).tobytes()
+        mixed = frames @ np.array(_surround_weights(channels)) / 32768
+        size = np.abs(mixed)
+        over = np.maximum(size - _KNEE, 0) / (1 - _KNEE)
+        size = np.minimum(size, _KNEE) + (1 - _KNEE) * over / (1 + over)
+        return (np.copysign(size, mixed) * 32768).astype(np.int16).tobytes()
     except Exception as e:  # noqa: BLE001
         # No numpy, numpy present-but-broken (missing MKL/DLL raises
         # OSError, not ImportError), or a corrupt/unexpected block this
-        # block's reshape/mean choked on — any of these must degrade to
+        # block's reshape choked on — any of these must degrade to
         # the pure-Python fallback below rather than abort the whole
         # take (this can run per-block in the capture loop).
         if not isinstance(e, ImportError):
@@ -1691,14 +1709,9 @@ def _downmix_to_mono_int16(data: bytes, channels: int, stereo: _StereoChoice | N
         # dropping a partial frame. Speech can be isolated on any channel.
         sample_bytes = SAMPLE_WIDTH_BYTES * channels
         samples = array.array("h", data[:len(data) // sample_bytes * sample_bytes])
-        if channels > 2:
-            weights = _surround_weights(channels)
-            return array.array("h", (
-                int(_limited(sum(s * w for s, w in zip(samples[i:i + channels], weights)) / 32768) * 32768)
-                for i in range(0, len(samples), channels)
-            )).tobytes()
+        weights = _surround_weights(channels)
         return array.array("h", (
-            int(sum(samples[i:i + channels]) / channels)
+            int(_limited(sum(s * w for s, w in zip(samples[i:i + channels], weights)) / 32768) * 32768)
             for i in range(0, len(samples), channels)
         )).tobytes()
 

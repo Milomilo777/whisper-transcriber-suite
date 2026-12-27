@@ -47,6 +47,7 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 - Saving or deleting a preset keeps other presets intact, including thresholds written as whole numbers.
 - Saving settings in one window no longer undoes changes another window saved after opening an older profile.
 - The web API returns HTTP 400 and names an oversized numeric field instead of dropping the connection.
+- Computer sound no longer disappears from live transcription and saved recordings when stereo channels switch between normal and opposite polarity.
 
 - Open file warns when a different recording has replaced the finished download.
 - Add a folder no longer skips two recordings that share one unclaimed JSON transcript.
