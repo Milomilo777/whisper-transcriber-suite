@@ -6,6 +6,8 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 
 ### Added
 
+- Save an MP4 copy with switchable subtitles without re-encoding H.264 video.
+
 - Save an existing subtitle track as SRT before transcribing a video.
 
 - Export timed captions as Audacity labels in **Convert transcript**.

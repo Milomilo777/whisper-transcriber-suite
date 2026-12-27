@@ -386,6 +386,7 @@ a = Analysis(
         'core.corrections',
         'core.cue_stream',
         'core.diarization',
+        'core.soft_subs',
         'core.speaker_cluster',
         'core.download_guard',
         'core.hallucination',
