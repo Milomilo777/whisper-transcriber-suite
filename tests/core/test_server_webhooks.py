@@ -488,3 +488,19 @@ def test_manager_default_sender_refuses_loopback(tmp_path, webhook_threads):
         assert len(webhook_threads) == 1
         _join_webhook_threads(webhook_threads)
         assert rec.received == []
+
+@pytest.mark.parametrize("render", ["", "raw", "uvr:abc"])
+def test_voice_fallback_reaches_phone(tmp_path, render):
+    def transcribe(task, *callbacks):
+        task.vocal_render = render
+        _writing_transcribe(task, *callbacks)
+
+    mgr = _make_manager(tmp_path, transcribe=transcribe)
+    try:
+        jid = mgr.submit_upload("clip.wav", b"audio", ["srt"], options={"demucs_enabled": bool(render)})
+        job = _wait_terminal(mgr, jid)
+        assert job.status == STATUS_FINISHED
+        assert job.public_dict().get("warnings", []) == (
+            ["The voice could not be separated from the music"] if render == "raw" else [])
+    finally:
+        mgr.stop()

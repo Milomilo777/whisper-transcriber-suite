@@ -1730,6 +1730,9 @@ class JobManager:
                     job.set_warning(task.route_warning)
                 # A provider may already have supplied labels even when the
                 # optional local detector failed. Do not claim they are gone.
+                if getattr(task, "vocal_render", "") == "raw":
+                    from ..separator import _FAILED as separation_failed
+                    task.add_warning(separation_failed)
                 if task.speaker_labels_failed:
                     task.add_warning("Local speaker detection failed or was unavailable.")
                 elif task.speaker_labels_missing:
