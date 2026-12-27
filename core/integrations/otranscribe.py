@@ -307,7 +307,7 @@ class _OtrParser(HTMLParser):
     def handle_starttag(self, tag, attrs):
         if tag == "span":
             attrs_dict = dict(attrs)
-            if attrs_dict.get("class") == "timestamp":
+            if "timestamp" in re.split(r"[ \t\n\f\r]+", attrs_dict.get("class") or ""):
                 self._flush()
                 ts_raw = attrs_dict.get("data-timestamp") or "0"
                 # _safe_seconds also rejects NaN/Infinity, which float()

@@ -71,6 +71,9 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 - GPU setup advice recognizes more missing cuDNN and cuBLAS library messages.
 - Adjacent unnumbered SRT cues with fractional minute and second clocks keep their own times.
 - Compact SRT files keep a lone spoken number before a short clock.
+- **Make subtitled video** uses the approved subtitles even if another editor replaces the file before encoding.
+- Importing an oTranscribe file keeps timestamps that have extra HTML classes.
+- Converting compact SRT or WebVTT files now reports skipped cues with damaged timestamps instead of adding them to the preceding dialogue.
 - After a restart, **Last result** and **Recent files** put the last transcription to finish first.
 - **Save As** shows the missing file path and points to **Generate speech** if the result was moved.
 - **tiny-ava** reads prices such as €12,50 and 12,50 € as one amount.

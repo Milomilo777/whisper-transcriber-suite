@@ -502,6 +502,7 @@ def test_manual_burn_stopped_by_exit_is_not_reported_as_a_failure(tmp_path, monk
 
     posted, shown = [], []
     monkeypatch.setattr(app_module.filedialog, "asksaveasfilename", lambda **k: str(tmp_path / "o.mp4"))
+    (tmp_path / "a.srt").write_bytes(b"1\n00:00:00,000 --> 00:00:01,000\nhello")
     monkeypatch.setattr(app_module, "task_srt_output", lambda t: str(tmp_path / "a.srt"))
     monkeypatch.setattr(app_module.messagebox, "showerror", lambda *a, **k: shown.append(a))
 

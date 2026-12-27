@@ -1283,22 +1283,27 @@ def _timing_only_srt(text: str) -> bool:
     return found
 
 
-def _prepare_srt(srt_path: str, safe_srt_file: str, report: Callable | None = None) -> str:
+def _prepare_srt(
+    srt_path: str, safe_srt_file: str, report: Callable | None = None, raw: bytes | None = None,
+) -> str:
     """Copy the SRT for ffmpeg with markup escaped and RTL lines wrapped;
     return its forced font.
 
     A file that is not UTF-8 is copied byte for byte (ffmpeg reads it as
     before) with no wrap and no forced font.
     """
+    if raw is None:
+        with open(srt_path, "rb") as f:
+            raw = f.read()
     try:
-        with open(srt_path, "r", encoding="utf-8-sig", newline="") as f:
-            text = f.read()
+        text = raw.decode("utf-8-sig")
     except UnicodeDecodeError:
         logger.warning(
             "Subtitle burn: %s is not UTF-8; burning it without the RTL/font fix",
             srt_path,
         )
-        shutil.copyfile(srt_path, safe_srt_file)
+        with open(safe_srt_file, "wb") as f:
+            f.write(raw)
         return ""
     if report is not None and (not text.strip() or _timing_only_srt(text)):
         from app.i18n import _
@@ -1330,6 +1335,7 @@ def burn(
     placeholder: str = "",
     manual_target: ManualTarget | None = None,
     verify_video: Callable[[], None] | None = None,
+    approved_srt: bytes | None = None,
 ) -> str:
     """Write ``out_path`` with the SRT subtitles burned into the video.
 
@@ -1371,6 +1377,9 @@ def burn(
     if _closing.is_set():
         raise BurnCancelled("The app is closing")
     video_path = os.path.abspath(video_path)
+    if manual_target is not None and approved_srt is None:
+        with open(srt_path, "rb") as source:
+            approved_srt = source.read()
     if audio_track is None:
         info = probe_media(video_path)
     else:
@@ -1414,7 +1423,10 @@ def burn(
     published = False
     try:
         reports: list[Any] = []
-        font = _prepare_srt(srt_path, safe_srt_file, reports.append)
+        if approved_srt is None:
+            font = _prepare_srt(srt_path, safe_srt_file, reports.append)
+        else:
+            font = _prepare_srt(srt_path, safe_srt_file, reports.append, approved_srt)
         if entry.abandoned.is_set() or _closing.is_set():
             raise BurnCancelled("Subtitle burn cancelled")
         _check_overlap(safe_srt_file, duration_s)
