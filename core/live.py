@@ -78,7 +78,7 @@ class QuietSound:
         self._levels: deque[float] = deque(maxlen=round(10 / self._BLOCK_S))
         self._raised: deque[bool] = deque(maxlen=round(1 / self._BLOCK_S))
         self._quiet_s = self._loud_s = 0.0
-        self.now = False
+        self.now = self._missed = False
         #: Stays set: the quiet part is missing from the text for good.
         self.found = False
 
@@ -104,7 +104,23 @@ class QuietSound:
             self._quiet_s += self._BLOCK_S
         # Once shown, the hint survives a pause of half a minute.
         self.now = self._quiet_s >= (1 if self.now else 3) and self._quiet_s > self._loud_s
+        if self._missed and level > self.gate:
+            self._missed = False
+        self.now = self.now or self._missed
         self.found = self.found or self.now
+
+    def discarded(self, pcm: bytes) -> None:
+        """Check an omitted phrase independently of earlier loud speech."""
+        levels = [block_rms(pcm[i:i + self._size]) for i in range(0, len(pcm), self._size)]
+        if len(levels) < 12 or max(levels) <= self.gate / 2:
+            return
+        # A raised stretch, not isolated keystrokes or steady room tone.
+        floor = sorted(levels)[len(levels) // 10]
+        threshold = max(self.gate / 4, 2 * floor)
+        raised = [x for x in levels if x > threshold]
+        if (len(raised) >= 6 and max(raised) > 1.3 * min(raised)
+                and any(min(levels[i:i + 5]) > threshold for i in range(len(levels) - 4))):
+            self.now = self.found = self._missed = True
 
 
 # ------------------------------------------------------------- segmentation
@@ -196,6 +212,7 @@ class Segmenter:
     _dropped_bytes: int = 0
     #: Loudest recent block, fading by half every ten seconds of sound.
     _loudest: float = 0.0
+    _quiet: QuietSound | None = None
 
     # ---------- the silence gate -------------------------------------
 
@@ -292,6 +309,8 @@ class Segmenter:
             # text on silence, and that junk is the main thing that makes
             # a live transcript untrustworthy. Still count the bytes: the
             # caller's session timeline must include this span.
+            if self._quiet:
+                self._quiet.discarded(chunk)
             self._dropped_bytes += split_at
             return b""
         return chunk
@@ -315,6 +334,8 @@ class Segmenter:
     def flush(self, *, min_seconds: float = _MIN_TAIL_S) -> bytes | None:
         """Return the trailing audio at stop, if it is worth transcribing."""
         if not self._voiced or self.buffered_seconds < min_seconds:
+            if self._quiet:
+                self._quiet.discarded(bytes(self._buf))
             self._buf.clear()
             self._voiced = False
             self._silence_bytes = 0
@@ -649,6 +670,8 @@ class LiveSession:
         self._segmenter = Segmenter(
             replace(self.config, quiet_rms=QUIET_PLAYBACK_RMS) if self.mode == "loopback" else self.config)
         self._quiet = QuietSound(self.config)
+        if self.mode == "mic":
+            self._segmenter._quiet = self._quiet
         self._chunks = queue.Queue(maxsize=max(1, self.max_pending_chunks))
 
     # ---------- lifecycle -------------------------------------------

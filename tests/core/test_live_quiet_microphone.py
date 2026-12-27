@@ -113,3 +113,19 @@ def test_two_sources(meeting, mic_level, computer_level, state):  # noqa: F811
         devices["loopback"].feed(played[i:i + BLOCK] if computer_level else bytes(BLOCK))
         devices["mic"].feed(said[i:i + BLOCK])
     assert s.input_signal_state() == state
+
+def test_quiet_after_loud(mic):
+    hear(mic, spoken(6, .08) + bytes(32000))
+    hear(mic, (b"\x00\x01" * 4096 + b"\x80\x00" * 2048 + bytes(4096)) * 8)
+    mic.transcript_saved = True
+    assert finish(mic) == mic.recording_path
+    assert "too quiet" in mic.incomplete_reason
+
+
+def test_quiet_stop_and_click_train(mic):
+    mic._quiet.discarded((b"\x00\x01" * 2048 + b"\x80\x00" * 2048 + bytes(8192)) * 4)
+    assert not mic._quiet.found
+    hear(mic, b"\x00\x01" * 4096 + b"\x80\x00" * 4096 + bytes(16384))
+    assert not mic._quiet.found
+    mic.stop_capture()
+    assert mic._quiet.now and mic._quiet.found

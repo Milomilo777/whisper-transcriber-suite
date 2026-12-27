@@ -36,6 +36,7 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 
 ### Fixed
 
+- Live now warns and keeps the recording for retry when a quieter phrase is skipped after a louder speaker.
 - Computer audio now keeps the stronger stereo channel when opposite polarities cancel in mono.
 - Live captions now include short final words cut off by Stop, without extending their timestamps.
 - Microphone recordings now warn about sustained missing audio even when the driver reports no overflow.
