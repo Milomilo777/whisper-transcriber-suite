@@ -183,7 +183,7 @@ def test_cancel_restored_claim(tmp_path, monkeypatch, change):
 
 @pytest.mark.parametrize("mode", ["resume", "restart", "edit", "missing", "edited_caption", "new", "collision",
                                   "interrupted", "restamped", "in_memory", "changed_during_export",
-                                  "late_number", "late_changed"])
+                                  "late_number", "late_changed", "late_retry", "late_edit", "retry", "retry_edit"])
 def test_resumed_subtitle_receipts(tmp_path, monkeypatch, mode):
     monkeypatch.setattr(ds, "_claims_path", lambda: tmp_path/"claims.json")
     monkeypatch.setattr(ds.offline, "is_offline", lambda: False)
@@ -224,6 +224,18 @@ def test_resumed_subtitle_receipts(tmp_path, monkeypatch, mode):
 
                 patch.setattr(ds, "write_subtitle_extra_formats", change_then_export)
             run(w, task)
+        if mode in ("late_retry", "late_edit"):
+            if mode == "late_edit":
+                import os
+                old = source.with_suffix(".txt")
+                stamp = old.stat()
+                old.write_bytes(b"x" * stamp.st_size)
+                os.utime(old, ns=(stamp.st_atime_ns, stamp.st_mtime_ns))
+            task.status = "error"
+            db.finish_download(task.history_id, "error", [])
+            App._rerun_download(w, task)
+            task = w.download_queue[-1]
+            run(w, task)
         if mode.startswith("late_"):
             media = tmp_path/"درس‌ها.mp3"
             media.write_bytes(b"unrelated")
@@ -234,6 +246,8 @@ def test_resumed_subtitle_receipts(tmp_path, monkeypatch, mode):
             if mode == "late_changed":
                 source.with_suffix(".txt").write_bytes(b"edited")
             s._renumber_subtitles(task, plan, 0, number)
+            if mode == "late_edit":
+                assert old.read_bytes() == b"x" * stamp.st_size
             source = tmp_path/"درس‌ها (1).fa.vtt"
             part = tmp_path/"درس‌ها (1).mp3.part"
             part.write_bytes(b"part")
@@ -241,6 +255,19 @@ def test_resumed_subtitle_receipts(tmp_path, monkeypatch, mode):
             ds._release_run_claims(task)
         before = files()
         assert len(before) >= 3
+        if mode in ("retry", "retry_edit"):
+            task.status = "error"
+            db.finish_download(task.history_id, "error", [])
+            if mode == "retry_edit":
+                source.write_bytes(b"edit")
+            App._rerun_download(w, task)
+            run(w, w.download_queue[-1])
+            if mode == "retry_edit":
+                assert source.read_bytes() == b"edit"
+                assert before < files()
+            else:
+                assert files() == before
+            return
         if mode != "interrupted":
             App.pause_download(w, task)
     with HistoryDB(tmp_path/"history.db") as db:

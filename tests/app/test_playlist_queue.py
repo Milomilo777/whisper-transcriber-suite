@@ -140,6 +140,27 @@ def test_offline_after_addition_holds_instead_of_failing_every_row(monkeypatch):
     assert all(t.status == "paused" for t in app.download_queue)
 
 
+@pytest.mark.parametrize("case", ["speech", "captions", "format", "language", "same"])
+def test_retry_preserves_caption_choice(monkeypatch, case):
+    app, service = queue(monkeypatch)
+    app.download_service = service
+    assert add(service, 1, captions_first=case != "speech")
+    failed, = app.download_queue
+    failed.status = "error"
+    assert add(service, 1, captions_first=case != "captions",
+               caption_formats=("txt",) if case == "format" else ("srt",))
+    active = app.download_queue[-1]
+    if case == "language":
+        active.transcribe_language = "zh"
+    App._rerun_download(app, failed)
+    if case == "same":
+        assert app.download_queue == [failed, active]
+    else:
+        _, _, retry = app.download_queue
+        assert retry.captions_first == failed.captions_first
+        assert retry.media_source is None
+
+
 def test_retry_keeps_video_identity(monkeypatch):
     app, service = queue(monkeypatch)
     add(service, 1)
