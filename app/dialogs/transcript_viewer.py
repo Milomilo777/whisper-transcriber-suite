@@ -738,6 +738,51 @@ def _show_all_lines(viewer: Any) -> None:
     viewer.search_var.set("")
 
 
+def _choose_gaps(parent: tk.Misc, rows: list[dict], changes: dict[int, float], skipped: int) -> list[int]:
+    chosen: list[int] = []
+
+    class Preview(simpledialog.Dialog):
+        def body(self, master):
+            ttk.Label(master, text=_("Skipped {count} to protect timing or reading speed.",
+                                     count=skipped)).pack()
+            frame = ttk.Frame(master)
+            frame.pack(fill="both", expand=True)
+            self.tree = ttk.Treeview(frame, columns=("cue", "old", "new"), show="headings")
+            for key, title in zip(("cue", "old", "new"), (_("Cue"), _("End"), _("New end"))):
+                self.tree.heading(key, text=title)
+                self.tree.column(key, width=px(135))
+            scroll = ttk.Scrollbar(frame, command=self.tree.yview)
+            self.tree.configure(yscrollcommand=scroll.set)
+            scroll.pack(side="right", fill="y")
+            self.tree.pack(fill="both", expand=True)
+            for i, end in changes.items():
+                self.tree.insert("", "end", iid=str(i), values=(
+                    i + 1, _fmt_hms_ms(rows[i]["end"]), _fmt_hms_ms(end)))
+            self.tree.selection_set(self.tree.get_children())
+            return self.tree
+
+        def buttonbox(self):
+            bar = ttk.Frame(self)
+            bar.pack(pady=6)
+            apply = ttk.Button(bar, command=self.ok)
+            apply.pack(side="left")
+            ttk.Button(bar, text=_("Cancel"), command=self.cancel).pack(side="left")
+
+            def count(event=None):
+                n = len(self.tree.selection())
+                apply.configure(text=f"{_('Apply')} ({n}/{len(changes)})", state="normal" if n else "disabled")
+
+            self.tree.bind("<<TreeviewSelect>>", count)
+            self.bind("<Escape>", self.cancel)
+            count()
+
+        def apply(self):
+            chosen.extend(map(int, self.tree.selection()))
+
+    Preview(parent, _("Preview 83 ms gaps…"))
+    return chosen
+
+
 def _quality_message(issue: subtitle_qc.QcIssue) -> str:
     """Translate the viewer's findings without changing exported diagnostics."""
     value, limit = issue.value, issue.limit
@@ -2422,12 +2467,33 @@ class TranscriptViewer(tk.Toplevel):
         bulk.add_command(label=_("Split long subtitles"), command=lambda: short_subtitles.run(
             self, self._qc_profiles.get(self._qc_language_var.get()) or _language_code(self.language),
         ))
+        bulk.add_command(label=_("Preview 83 ms gaps…"), command=self._preview_gaps)
         bulk.add_command(label=_("Give fast cues more time…"), command=self._extend_fast_cues)
         bulk.add_command(label=_("Match timing to another subtitle file…"), command=lambda: self._match_timing())
         self._timing_index = bulk.index("end")
         more.configure(menu=bulk)
         more.pack(side="left", padx=(6, 0))
         self._qc_tree.bind("<<TreeviewSelect>>", self._on_qc_select)
+
+    def _preview_gaps(self) -> None:
+        revision = self.segments
+        profile = self._qc_language_var.get()
+        language = self._qc_profiles.get(profile) or _language_code(self.language)
+        limits = subtitle_qc.limits_for_language(language)
+        changes, skipped = subtitle_qc.gap_repairs(revision, limits)
+        if not changes:
+            notify(self, _("No gaps can be safely changed."))
+            return
+        chosen = _choose_gaps(self, revision, changes, skipped)
+        if (not chosen or revision is not self.segments or profile != self._qc_language_var.get()
+                or language != (self._qc_profiles.get(profile) or _language_code(self.language))
+                or changes != subtitle_qc.gap_repairs(revision, limits)[0]):
+            return
+        updated = revision.copy()
+        for index in chosen:
+            updated[index] = dict(revision[index], end=changes[index])
+        if self._apply_edit(updated, _("Preview 83 ms gaps…")):
+            self._refresh_quality()
 
     def _extend_fast_cues(self) -> None:
         revision = self.segments

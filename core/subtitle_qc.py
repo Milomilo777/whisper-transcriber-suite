@@ -520,3 +520,36 @@ def apply_line_breaks(
         seen.add(idx)
         applied += 1
     return result, applied
+
+
+def gap_repairs(rows: list[dict], limits: QcLimits) -> tuple[dict[int, float], int]:
+    """Plan end-only edits. Count short gaps rejected by the safety checks."""
+    changes: dict[int, float] = {}
+    skipped = 0
+    clocks = []
+    for row in rows:
+        a, b = row.get("start"), row.get("end")
+        if (any(type(t) not in (int, float) for t in (a, b)) or not 0 <= a < b < 2**53 / 1000
+                or (clocks and a < clocks[-1][0]) or row.get("locked")
+                or "translation" in row or "recognized_text" in row):
+            return {}, len(rows)
+        clocks.append((Decimal(str(a)), Decimal(str(b))))
+    previous = Decimal(0)
+    for i, (start, end) in enumerate(clocks[:-1]):
+        following = clocks[i + 1][0]
+        overlap = start < previous
+        previous = max(previous, end)
+        if not 0 <= following - end < Decimal("0.083"):
+            continue
+        target = (int(following * 1000) - 83) / Decimal(1000)
+        duration = target - start
+        row = rows[i]
+        text = row.get("text")
+        if (overlap or not isinstance(text, str) or not has_visible_text(text)
+                or not Decimal(str(limits.min_duration)) <= duration <= Decimal(str(limits.max_duration))
+                or visible_length(speaker_prefix(row)) + visible_length(text) > duration * Decimal(str(limits.max_cps))
+                or ("words" in row and (not valid_word_times(row) or row["words"][-1]["end"] > float(target)))):
+            skipped += 1
+            continue
+        changes[i] = float(target)
+    return changes, skipped
