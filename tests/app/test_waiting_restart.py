@@ -87,3 +87,17 @@ def test_replaced_take(queue, tmp_path, stamp):
     with open(task.file_path, "ab") as audio:
         audio.write(b"new")
     assert (task.file_path in scan([str(tmp_path)], history=queue.history).done) == (stamp == "unknown")
+
+
+def test_remove_rejected(queue, tmp_path):
+    from app.services.transcription_service import _end_unstarted
+
+    task, other, _ = jobs(tmp_path)
+    ui._queue_approved(queue, task)
+    ui._queue_approved(queue, other)
+    task.status = "error"
+    task.resume_interrupted_ids = (other.history_id,)
+    _end_unstarted(queue, task)
+    ui.App.remove_task(queue, task)
+    assert task.resume_interrupted_ids == (other.history_id,)
+    assert [t.file_path for t in recover(queue)] == [other.file_path]

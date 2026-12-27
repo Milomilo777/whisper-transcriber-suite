@@ -457,6 +457,12 @@ def _adopt_waiting_row(task: Any) -> bool:
 
 def _end_unstarted(app: Any, task: Any) -> None:
     """What a job that failed while it waited leaves behind: its own Resume, or the row it replaced."""
+    if (row_id := getattr(task, "waiting_history_id", 0)) and app.history is not None:
+        try:
+            app.history.cancel_waiting_transcription(row_id)
+            task.waiting_history_id = task.history_id = 0
+        except Exception:
+            logger.warning("Could not retire rejected waiting job", exc_info=True)
     keep_unused_resume(task)
     _restore_resume_draft(task)
     if not getattr(task, "resume", False):
