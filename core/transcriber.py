@@ -5411,16 +5411,6 @@ def _transcribe_via_alt_backend(
     log(f"Processing ({backend_name}): {task.file_path}", log_cb)
 
     want_words = effective_word_timestamps(config)
-    if backend_name in ("whisper_cpp", "nvidia_asr"):
-        from app.i18n import _
-
-        unavailable = [_("Per-word timestamps")] if want_words else []
-        if str(config.get("hotwords") or "").strip():
-            unavailable.append(_("Names and unusual words"))
-        if backend_name == "nvidia_asr" and str(config.get("initial_prompt") or "").strip():
-            unavailable.append(_("Initial prompt"))
-        if unavailable:
-            log(backend_name + " — " + _("Unavailable: {reason}", reason=", ".join(unavailable)), log_cb)
     vad_params = _vad_parameters()
 
     # Optional Transcribe-tab time range. Alt backends have no
@@ -5577,6 +5567,20 @@ def _transcribe_via_alt_backend(
                 os.unlink(_tmp)
             except OSError:
                 pass
+
+    if backend_name in ("whisper_cpp", "nvidia_asr"):
+        from app.i18n import _
+
+        missing_words = want_words and any(
+            str(s.get("text") or "").strip() and not s.get("words") for s in segments_data
+        )
+        unavailable = [_("Per-word timestamps")] if missing_words else []
+        if str(config.get("hotwords") or "").strip():
+            unavailable.append(_("Names and unusual words"))
+        if backend_name == "nvidia_asr" and str(config.get("initial_prompt") or "").strip():
+            unavailable.append(_("Initial prompt"))
+        if unavailable:
+            log(backend_name + " — " + _("Unavailable: {reason}", reason=", ".join(unavailable)), log_cb)
 
     if lang_info.language:
         if language_cb:
