@@ -361,6 +361,9 @@ def test_lost_shaped_selection_stays_cleared(root, transfer):
         other.insert(0, "other")
         other.selection_range(0, "end")
         root.update()
+        if root.tk.call("tk", "windowingsystem") != "x11":
+            assert rows.selected_text() == rows.text  # only X11 has one selection for all windows
+            return
     else:
         box.tag_remove("sel", "1.0", "end")
     assert not box.tag_ranges("sel")

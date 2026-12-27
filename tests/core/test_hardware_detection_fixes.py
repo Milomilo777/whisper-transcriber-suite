@@ -434,6 +434,8 @@ def test_installing_cuda_runtime_keeps_nvidia_cudnn_from_an_earlier_install(
             staging = Path(cmd[cmd.index("--target") + 1])
             (staging / "nvidia" / "cublas" / "lib").mkdir(parents=True)
             (staging / "nvidia" / "cublas" / "lib" / "libcublas.so.12").write_bytes(b"y")
+            (staging / "nvidia" / "cublas" / "bin").mkdir()
+            (staging / "nvidia" / "cublas" / "bin" / "cublas64_12.dll").write_bytes(b"y")
             if real_wheels:
                 (staging / "nvidia" / "__init__.py").write_bytes(b"")
                 (staging / "nvidia" / "cublas" / "__init__.py").write_bytes(b"")

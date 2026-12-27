@@ -561,6 +561,24 @@ class _SrtCounters:
         return counter[1] == own[1] + 1 or (end < len(lines) and before < timing_at - 1)
 
 
+def _vtt_block_follows(lines: list[str], at: int) -> bool:
+    """Whether the whitespace-only line *at* stands before a new cue or note.
+
+    Only an empty line separates WebVTT blocks, but some editors leave spaces on it.
+    """
+    following: list[str] = []
+    for line in lines[at:]:
+        if line == "" or len(following) == 2:
+            break
+        if line.strip():
+            following.append(line)
+    if not following:
+        return False
+    first = following[0].lstrip()
+    return (first == "NOTE" or first.startswith(("NOTE ", "NOTE\t"))
+            or any(_timing(line) for line in following))
+
+
 def _parse_cue_format(
     text: str, path: str, *, vtt: bool = False, keep_lines: bool = False,
 ) -> list[dict]:
@@ -621,8 +639,8 @@ def _parse_cue_format(
         i += 1
         while i < n and lines[i] != "":
             if not lines[i].strip():
-                if body_lines and not vtt:
-                    break  # SRT whitespace separator
+                if body_lines and (not vtt or _vtt_block_follows(lines, i)):
+                    break
                 i += 1  # YouTube's " " before the text
                 continue
             following = _timing(lines[i])

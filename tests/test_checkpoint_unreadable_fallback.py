@@ -4,6 +4,7 @@ import builtins
 from contextlib import ExitStack, nullcontext
 import logging
 import os
+import sys
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -46,7 +47,7 @@ def route(tmp_path, monkeypatch):
 
     config = {'transcribe_backend': 'test_offline'}
     namespace = {'_checkpoint': cp, '_transcriber': SimpleNamespace(config=config), 'command': {},
-        'config': config, 'logger': logging.getLogger(__name__), 'os': os, 'task_settings': task_settings,
+        'config': config, 'logger': logging.getLogger(__name__), 'os': os, 'sys': sys, 'task_settings': task_settings,
         '_remember_task_device': lambda *a, **k: None, '_clue_phase': lambda *a: None,
         '_with_task_prefix': lambda callback, task: callback,
         '_runtime_overrides_scope': lambda task: nullcontext(config),
@@ -61,7 +62,7 @@ def route(tmp_path, monkeypatch):
     names = {'resume_transcription', 'transcribe', '_protect_existing_checkpoint',
              '_keep_checkpoint_aside', '_note_run_identity', '_publication_stamp',
              '_decode_input_stamp', '_checkpoint_track_problem',
-             '_choose_default_track', '_audio_input', '_prepare_task_input'}
+             '_choose_default_track', '_audio_input', '_prepare_task_input', '_start_checkpoint_digest'}
     functions = [node for node in tree.body if isinstance(node, ast.FunctionDef) and node.name in names]
     assert len(functions) == len(names)
     # Execute the actual worker's fallback branch, not a handwritten substitute.

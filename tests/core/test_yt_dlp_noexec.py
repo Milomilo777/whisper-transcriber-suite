@@ -61,7 +61,7 @@ def test_noexec_launch(monkeypatch, tmp_path, cache, launch):
         service._plan_pass(task, cmd)
     else:
         monkeypatch.setattr(service, "_plan_pass", lambda *args: None)
-        monkeypatch.setattr(service, "_claim_names", lambda *args: (cmd, None, {}, 0))
+        monkeypatch.setattr(service, "_claim_names", lambda *args, **kw: (cmd, None, {}, 0))
         service._run_media_locked(task, cmd, None)
     assert len(seen) == 1 and not seen[0].exists()
 
