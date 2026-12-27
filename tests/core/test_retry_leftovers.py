@@ -79,3 +79,34 @@ def test_invalid_program(folder, monkeypatch):
     monkeypatch.setattr(llm.verified_download, "download_verified", lambda *a, **kw: None)
     llm.install_local_ai(llm.LocalAIPlan(None, llm.LOCAL_MODELS[0], False))
     assert exe.read_bytes() == b"good"
+
+
+def test_snapshot(folder, monkeypatch):
+    import huggingface_hub
+    from core import storage
+    from core.backends.nvidia_asr import DEFAULT_MODEL_ID as repo
+
+    monkeypatch.setattr(storage, "selected_root", lambda: folder)
+    monkeypatch.setattr(huggingface_hub, "try_to_load_from_cache", lambda *a: None)
+    dest = fetch._managed_folder(repo, folder)
+    dest.mkdir(parents=True)
+    cfg = dest / "config.json"
+    weights = dest / "model.safetensors"
+    weights.write_bytes(b"data" * 4)
+    (dest / ".wts-ready").touch()
+    cfg.write_bytes(b"{}")
+    assert fetch.transformer_snapshot(repo, folder) == dest
+    weights.write_bytes(b"x")
+    assert fetch.transformer_snapshot(repo, folder) is None
+    weights.write_bytes(b"data" * 4)
+    cfg.write_bytes(b"{")
+    assert fetch.transformer_snapshot(repo, folder) is None
+    def repair(*a, **kw):
+        assert kw["force_download"]
+        cfg.write_bytes(b"{}")
+
+    monkeypatch.setattr(huggingface_hub, "snapshot_download", repair)
+    assert fetch.transformer_source(repo) == str(dest)
+    assert fetch.transformer_snapshot(repo, folder) == dest
+    weights.write_bytes(b"x")
+    assert fetch.transformer_snapshot(repo, folder) is None

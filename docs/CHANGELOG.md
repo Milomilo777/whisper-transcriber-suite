@@ -36,6 +36,8 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 
 ### Fixed
 
+- Parakeet and language models check their configuration and saved file sizes before reusing a managed download.
+
 - Offline AI setup replaces an empty server program or one the system rejects as invalid.
 
 - Voice cloning and other optional installs retry setup when only an empty package folder remains.
