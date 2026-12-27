@@ -3241,8 +3241,10 @@ class TranscriptionService:
                             message = event.get("message", "Worker error")
                             if not event.get("recovery_only"):
                                 if (_resume_source_missing(failed) or
-                                        event.get("failure_site") in ("worker.prepare", "worker.decode")
-                                        and event.get("observed_code") == "file_not_found"):
+                                        event.get("observed_code") == "file_not_found" and (
+                                            event.get("failure_site") in ("worker.prepare", "worker.decode")
+                                            or event.get("failure_site") == "worker.language"
+                                            and not os.path.isfile(failed.file_path))):
                                     message = _("File not found: check the path, or click Browse files...")
                                 elif event.get("observed_code") == "audio_input_changed":
                                     message = "The selected file changed. Choose it again."

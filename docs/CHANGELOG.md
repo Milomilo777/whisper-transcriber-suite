@@ -38,6 +38,7 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 
 ### Fixed
 
+- Moving a recording during language detection now gives a file selection hint instead of a system error.
 - Resume now says which model to choose to continue a recording.
 - Dropping several files while the first file is being checked keeps the first selection.
 - Compare transcripts keeps all three choices visible when the window narrows.

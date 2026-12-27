@@ -543,3 +543,15 @@ def test_a_job_that_ran_without_a_row_ends_the_row_it_waited_with(tmp_path, endi
         row, = db.list_transcriptions()
         assert (row["id"], row["status"], row["output_paths"]) == (row_id, "finished", [str(out)])
         assert not db.list_interrupted_transcriptions()
+
+
+def test_language_check_moved_recording(tmp_path):
+    app, hist = _app(tmp_path, _Calls())
+    task = _task(str(tmp_path / "录音.wav"), hist)
+    app.workers.append(_worker(1, "tok1", task, ready=True))
+    app.worker_events.put(dict(event="error", _token="tok1", _worker_id=1,
+                               failure_site="worker.language", observed_code="file_not_found",
+                               message="Check that the recording and model drive are available, then retry. "
+                                       f"[WinError 2] File not found: {task.file_path!r}"))
+    TranscriptionService(app).poll()
+    assert task.error_reason.startswith("File not found:")
