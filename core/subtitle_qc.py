@@ -372,6 +372,29 @@ def _loop_starts(segments: list[dict]) -> list[int]:
     return [hit[2] for hit in hits]
 
 
+_SPACE_BEFORE = re.compile(r"([^\W_]) {1,2}([,.،؟])")
+_FORMATTED = re.compile(r"[<>{}\t]|://|www\.|\w\.\w{2,}\b", re.I)
+
+
+_NEXT_CHAR = re.compile(r"\S")
+
+
+def _punctuation_space(text: str) -> bool:
+    for line in text.splitlines():
+        # Longer runs may be deliberate alignment.
+        if not _SPACE_BEFORE.search(line) or _FORMATTED.search(line):
+            continue
+        for match in _SPACE_BEFORE.finditer(line):
+            following = _NEXT_CHAR.search(line, match.end())
+            tail = following[0] if following else ""
+            if match[2] == "." and tail.startswith((".", "…")):
+                continue
+            if match[1].isdigit() and tail[:1].isdigit():
+                continue
+            return True
+    return False
+
+
 def check_segments(segments: list[dict], limits: QcLimits | None = None, language: str | None = None) -> list[QcIssue]:
     """Checks segments for quality issues.
 
@@ -394,6 +417,9 @@ def check_segments(segments: list[dict], limits: QcLimits | None = None, languag
         elif not isinstance(text, str):
             text = str(text)
         prefix_length = visible_length(speaker_prefix(seg)) if text.strip() else 0
+        if _punctuation_space(text):
+            issues.append(QcIssue(i, "punctuation_space", "warning",
+                                  "Check the space before punctuation.", None, None))
 
         if not (math.isfinite(start) and math.isfinite(end) and start >= 0 and end >= 0):
             issues.append(QcIssue(

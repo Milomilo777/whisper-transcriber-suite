@@ -787,6 +787,8 @@ def _choose_gaps(parent: tk.Misc, rows: list[dict], changes: dict[int, float], s
 def _quality_message(issue: subtitle_qc.QcIssue) -> str:
     """Translate the viewer's findings without changing exported diagnostics."""
     value, limit = issue.value, issue.limit
+    if issue.code == "punctuation_space":
+        return _("Check the space before punctuation.")
     if issue.code == "cross_cue_loop":
         return _("A phrase repeats across several cues. Check the audio.")
     if issue.code == "estimated_word":
@@ -2832,6 +2834,7 @@ class TranscriptViewer(tk.Toplevel):
                 "out_of_order": _("Out of order"), "repeated": _("Repeated text"),
                 "empty_text": _("Empty text"), "instant_words": _("Words without duration"),
                 "collapsed_tail": _("Last word times"), "stretched_word": _("Long word"),
+                "punctuation_space": _("Space before punctuation"),
                 "cross_cue_loop": _("Repeated phrase"),
                 "estimated_word": _("Estimated word time"), "gap_too_small": _("Short gap"),
             }
