@@ -157,3 +157,35 @@ def test_clip_source(recording, monkeypatch, when):
         assert results == [str(out)]
     else:
         assert isinstance(results[0], OSError) and "changed" in str(results[0])
+
+
+@pytest.mark.parametrize("when", ["before", "during", "copy"])
+def test_burn_source(recording, monkeypatch, when):
+    path, task = recording
+    srt = path.with_suffix(".srt")
+    srt.write_text("1\n00:00:00,000 --> 00:00:01,000\nدرس‌اول\n", encoding="utf8")
+    task.output_paths = [str(srt)]
+    out = path.with_suffix(".mp4")
+    calls, errors = [], []
+
+    def encode(cmd, **kw):
+        calls.append(True)
+        Path(cmd[-1]).write_bytes(b"encoded")
+        if when == "during":
+            path.write_bytes(b"take2")
+
+    app = SimpleNamespace(log=Mock(), post_to_main=lambda fn: fn(), _burn_subs_done=Mock(),
+                          _burn_subs_failed=errors.append)
+    monkeypatch.setattr("core._threads.safe_thread", lambda fn, **kw: fn())
+    monkeypatch.setattr("tkinter.filedialog.asksaveasfilename", lambda **kw: str(out))
+    probe = Mock(return_value=burn_subs.MediaInfo(1, True, "aac"))
+    monkeypatch.setattr(burn_subs, "probe_media", probe)
+    monkeypatch.setattr(burn_subs, "_run_ffmpeg", encode)
+    other = path.with_suffix(".new")
+    other.write_bytes(b"take2" if when == "before" else b"take1")
+    other.replace(path)
+    App._burn_subs_for(app, task)
+    assert calls == ([] if when == "before" else [True])
+    assert probe.called == (when != "before")
+    assert out.exists() == (when == "copy")
+    assert srt.exists() and bool(errors) == (when != "copy")

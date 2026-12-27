@@ -2891,6 +2891,7 @@ class App(tk.Tk):
         """
         from core import burn_subs
 
+        recording = copy.copy(task)
         base, _unused = os.path.splitext(task.file_path)
         srt_path = task_srt_output(task)
         if srt_path is None:
@@ -2924,10 +2925,15 @@ class App(tk.Tk):
                             detail=f"Burning subtitles into {os.path.basename(out_path)}..."))
         audio_track = getattr(task, "audio_track", None)
 
+        def verify_video() -> None:
+            share_page.verify_source(recording, recording.file_path)
+
         def worker() -> None:
             try:
+                verify_video()
                 final_out = burn_subs.burn(
-                    task.file_path, srt_path, out_path, audio_track=audio_track, manual_target=target,
+                    recording.file_path, srt_path, out_path, audio_track=audio_track, manual_target=target,
+                    verify_video=verify_video,
                 ) or out_path
                 # Tk methods touched from a thread → route via the
                 # main-thread queue (self.after(0, ...) from a worker
