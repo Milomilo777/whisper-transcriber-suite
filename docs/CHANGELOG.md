@@ -36,6 +36,8 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 
 ### Fixed
 
+- Very large queues can be closed and dismissed without the crash recovery prompt returning.
+
 - Watching a growing file no longer uses more memory with each change.
 
 - Watched folders pick up a replacement recording after its name disappears, even with the same timestamp.
