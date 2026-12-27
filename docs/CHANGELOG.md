@@ -37,6 +37,8 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 
 ### Fixed
 
+- Restoring subtitle timings no longer overwrites translations of an identical file.
+
 - TinyAVA keeps .3g2 and split archive suffixes distinct from decimals.
 
 - TinyAVA reads concentrations such as 1.5M NaCl without saying million.

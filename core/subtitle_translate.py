@@ -188,6 +188,8 @@ class Draft:
                 modified = path.stat().st_mtime_ns
                 with closing(sqlite3.connect(path.absolute().as_uri() + "?mode=ro", uri=True)) as db:
                     same_file = db.execute("SELECT 1 FROM sources WHERE path=?", (source,)).fetchone()
+                    if not same_file and ".local-" in path.name:
+                        continue
                     rows = self._sibling_rows(db, path, edits=False)
             except (OSError, sqlite3.DatabaseError):
                 # An unreadable sibling must not prevent opening this file.
@@ -289,6 +291,18 @@ class Draft:
                     latest[i] = edited
                     changes[i] = text
         if changes:
+            # Identical files share a draft until an edit from a different cut
+            # belongs to just one path. Preserve the other file's text and
+            # invalidate open windows that still point at the shared draft.
+            if db.execute("SELECT 1 FROM sources WHERE path<>?", (source,)).fetchone():
+                for i, text in changes.items():
+                    self.lines[i].translation = text
+                self.revision += 1
+                self.database = self._private_path(source)
+                self._load(seed_edits=latest)
+                db.execute("DELETE FROM sources WHERE path=?", (source,))
+                db.execute("UPDATE state SET revision=revision+1")
+                return
             for i, text in changes.items():
                 self.lines[i].translation = text
                 db.execute("UPDATE cues SET translation=? WHERE id=?", (text, i))
@@ -298,9 +312,16 @@ class Draft:
             if self.carried is not None:
                 self.carried = len(self.lines) - self.empty
 
-    def _load(self) -> None:
+    def _private_path(self, source: str) -> Path:
+        tag = hashlib.sha256(os.fsencode(source)).hexdigest()[:24]
+        key, suffix = self.database.name.split(".", 1)
+        return self.database.with_name(f"{key}.local-{tag}.{suffix}")
+
+    def _load(self, *, seed_edits: dict[int, int] | None = None) -> None:
         lines = self.lines
         source = os.path.normcase(str(self.source.absolute()))
+        if seed_edits is None and (private := self._private_path(source)).is_file():
+            self.database = private
         with closing(sqlite3.connect(self.database)) as db, db:
             db.execute("BEGIN IMMEDIATE")
             existing = db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='state'").fetchone()
@@ -312,12 +333,17 @@ class Draft:
             if existing:
                 self._restore(db)
             else:
-                self._seed(source)
+                if seed_edits is None:
+                    self._seed(source)
                 db.execute("INSERT INTO state VALUES (?, ?)", (self.position, self.revision))
                 db.executemany("INSERT INTO cues VALUES (?, ?, ?, ?, ?, ?)",
                                ((i, s.prefix, s.original, s.start, s.end, s.translation)
                                 for i, s in enumerate(lines)))
 
+                if seed_edits is not None:
+                    db.execute("CREATE TABLE edits (id INTEGER PRIMARY KEY, edited INTEGER)")
+                    db.executemany("INSERT INTO edits VALUES (?, ?)", seed_edits.items())
+                    return
             self._sync_edits(db, source)
 
     def keep(self, index: int, text: str, position: int) -> None:
