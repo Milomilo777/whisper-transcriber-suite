@@ -216,12 +216,56 @@ def speech_output(path: str, words: object) -> bool:
             or (isinstance(words, int) and words > 0))
 
 
+def _docx_text(path: str) -> bool:
+    import io
+    import zipfile
+    import zlib
+    from typing import cast
+    from xml.etree import ElementTree as ET
+
+    class BoundedReader(io.BufferedReader):
+        def read(self, size: int = -1) -> bytes:
+            # ZipFile loads the entire central directory before opening a member.
+            if size > 262144:
+                raise ValueError
+            return super().read(size)
+
+    word = "{http://schemas.openxmlformats.org/wordprocessingml/2006/main}"
+    try:
+        with BoundedReader(io.FileIO(path)) as stream, zipfile.ZipFile(stream) as package:
+            package.getinfo("[Content_Types].xml")
+            package.getinfo("_rels/.rels")
+            with package.open("word/document.xml") as document:
+                # Bound decompression even for a long recording on the UI thread.
+                head = document.read(65537)
+                parser = ET.XMLPullParser(("start", "end"))
+                parser.feed(head)
+                if len(head) <= 65536:
+                    parser.close()
+                inside = heading = found = False
+                # Only start/end events were requested, never namespace events.
+                for event, node in cast(Iterable[tuple[str, ET.Element]], parser.read_events()):
+                    if node.tag == word + "body":
+                        inside = event == "start"
+                    elif node.tag == word + "p":
+                        heading = False
+                    elif node.tag == word + "pStyle":
+                        heading = node.get(word + "val") in ("Heading1", "IntenseQuote")
+                    elif inside and not heading and event == "end" and node.tag == word + "t" and (node.text or "").strip():
+                        found = True
+                return found
+    except (OSError, ValueError, LookupError, RuntimeError, zipfile.BadZipFile, ET.ParseError, zlib.error, EOFError):
+        return False
+
+
 def readable_transcript(path: str) -> bool:
     ext = os.path.splitext(path)[1][1:].lower()
     if ext == "json":
         return _transcript(path, os.path.dirname(path))  # also excludes chapter lists
     if ext not in _TRANSCRIPT_TYPES or not is_local_file(path):
         return False
+    if ext == "docx":
+        return _docx_text(path)
     try:
         with open(path, "rb") as stream:
             # Keep the read bounded even for an hour-long subtitle file.

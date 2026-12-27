@@ -146,3 +146,22 @@ def test_unclaimed_json_age(tmp_path):
     for delta in (-1, 0, 1):
         os.utime(source, (1600000000 + delta,) * 2)
         assert scan([str(tmp_path)]).selected() == ([str(source)] if delta > 0 else [])
+
+
+def test_docx_body(tmp_path):
+    from docx import Document
+    from app.services.folder_scan import readable_transcript
+
+    out = tmp_path / "中文.docx"
+    doc = Document()
+    doc.add_paragraph("  ")
+    doc.save(out)
+    assert not readable_transcript(str(out))
+    doc.add_paragraph("می‌روم")
+    doc.save(out)
+    assert readable_transcript(str(out))
+    out.write_bytes(out.read_bytes()[:128])
+    assert not readable_transcript(str(out))
+    from core.writers.docx_writer import write_bytes
+    out.write_bytes(write_bytes([], "talk.wav"))
+    assert not readable_transcript(str(out))
