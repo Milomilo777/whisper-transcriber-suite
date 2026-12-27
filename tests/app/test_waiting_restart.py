@@ -80,6 +80,9 @@ def test_replaced_take(queue, tmp_path, stamp):
         task.source_digest = "a" * 64
     options = task_run_options(task, dispatched=True) if stamp != "unknown" else {}
     row = queue.history.insert_transcription(task.file_path, run_options=options)
+    if stamp == "unknown":  # a row of an older release
+        with queue.history._txn() as conn:
+            conn.execute("UPDATE transcriptions SET source_stamp=NULL WHERE id=?", (row,))
     out = tmp_path / "saved.txt"
     out.write_text("speech")
     queue.history.finish_transcription(row, "finished", [str(out)])
