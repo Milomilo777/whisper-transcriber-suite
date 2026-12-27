@@ -730,6 +730,39 @@ def _show_all_lines(viewer: Any) -> None:
     viewer.search_var.set("")
 
 
+def _quality_message(issue: subtitle_qc.QcIssue) -> str:
+    """Translate the viewer's findings without changing exported diagnostics."""
+    value, limit = issue.value, issue.limit
+    if issue.code == "bad_timing":
+        return _("Segment timing is missing, negative, or invalid.")
+    if issue.code == "out_of_order":
+        return _("Segment starts before the previous segment.")
+    if issue.code == "overlap":
+        return _("Segment overlaps with the previous segment.")
+    if issue.code == "empty_text":
+        return _("Text has no visible characters.")
+    if issue.code == "repeated":
+        return _("Text is identical to the previous segment.")
+    if value is None:
+        return issue.message
+    if issue.code == "non_positive_duration":
+        return _("Duration is non-positive: {seconds}s.", seconds=f"{value:.3f}")
+    if issue.code == "reading_speed":
+        return _("Reading speed {speed} characters per second (limit {limit}).", speed=f"{value:.1f}", limit=limit)
+    if issue.code == "too_short":
+        return _("Duration {seconds}s is too short (minimum {limit}s).", seconds=f"{value:.3f}", limit=limit)
+    if issue.code == "too_long":
+        return _("Duration {seconds}s is too long (maximum {limit}s).", seconds=f"{value:.3f}", limit=limit)
+    if issue.code == "gap_too_small":
+        return _("Gap between segments {seconds}s is too small (minimum {limit}s).", seconds=f"{value:.3f}", limit=limit)
+    if issue.code == "too_many_lines":
+        return _("Segment has {count} lines (limit {limit}).", count=value, limit=limit)
+    if issue.code == "line_too_long":
+        message = _("Line is too long: {count} characters (limit {limit}).", count=value, limit=limit)
+        return display(message + " " + _("(a 2-line break fits)")) if issue.suggestion else message
+    return issue.message
+
+
 def _cue_seek_seconds(seg: dict[str, Any]) -> float | None:
     """Only send valid, signed 64-bit millisecond times to the media player."""
     start = _seg_float(seg, "start", math.nan)
@@ -2423,7 +2456,7 @@ class TranscriptViewer(tk.Toplevel):
         for row, issue in enumerate(self._qc_issues):
             self._qc_tree.insert("", "end", iid=str(row), values=(
                 issue.index + 1, _("Error") if issue.severity == "error" else _("Warning"),
-                issue.message))
+                _quality_message(issue)))
 
     def _on_qc_select(self, _event: tk.Event | None) -> None:
         selected = self._qc_tree.selection()
@@ -2444,7 +2477,7 @@ class TranscriptViewer(tk.Toplevel):
         start = _cue_seek_seconds(self.segments[idx])
         self._qc_detail_var.set(_("Cue {cue} at {time}: {message}",
                                   cue=idx + 1, time=(_fmt_hms_ms(start) if start is not None else
-                                                    _("invalid or out of range")), message=issue.message))
+                                                    _("invalid or out of range")), message=_quality_message(issue)))
         suggestion = issue.suggestion
         if suggestion and (preview := self.__dict__.get("_qc_preview_label")) is not None:
             rtl = begins_rtl(" ".join(suggestion))
