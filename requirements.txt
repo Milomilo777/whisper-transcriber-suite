@@ -10,6 +10,10 @@
 
 # Core transcription
 faster-whisper>=1.0.3
+# faster-whisper accepts any CTranslate2 4.x. On a 30-minute recording 4.9.5
+# left 23 passages without text where 4.9.4 left 5, so stay on the measured
+# version. The Linux package pins the same one.
+ctranslate2==4.9.4
 # PyAV 19.0.0 (2026-09-29) removed the `metadata_errors` argument of
 # av.open(), which faster-whisper (<= 1.2.1) still passes when decoding
 # audio. With av 19 every transcription fails with
