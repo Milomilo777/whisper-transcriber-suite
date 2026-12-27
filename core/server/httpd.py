@@ -3138,10 +3138,9 @@ class JobRequestHandler(BaseHTTPRequestHandler):
             return
         timestamps = fields.timestamps if response_format == "verbose_json" else set()
         if "" in timestamps:
-            from app.i18n import _
             self._send_openai_error(
                 HTTPStatus.BAD_REQUEST,
-                _("Use word or segment for timestamp_granularities[]."),
+                "Use word or segment for timestamp_granularities[].",
                 param=_TIMESTAMP_FIELD)
             return
         language = normalize_language(fields.get("language", ""))
