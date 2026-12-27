@@ -531,6 +531,13 @@ class TranslationCutoff(ValueError):
         self.partial = partial
 
 
+def _check_finish(reason: object, content: str) -> None:
+    if reason == "length":
+        raise TranslationCutoff(content)
+    if reason != "stop":
+        raise ValueError("The AI provider did not return a completed answer.")
+
+
 class LLMRunner:
     """Wraps a single llama_cpp.Llama instance.
 
@@ -598,8 +605,8 @@ class LLMRunner:
         try:
             choice = out["choices"][0]
             content = str(choice["message"]["content"] or "").strip()
-            if require_complete and choice.get("finish_reason") == "length":
-                raise TranslationCutoff(content)
+            if require_complete:
+                _check_finish(choice.get("finish_reason"), content)
             return content
         except (KeyError, IndexError, TypeError):
             return ""
@@ -767,8 +774,8 @@ class LocalServerRunner:
         with server.used_by(self), server.open_chat(
                 fitted, max_tokens=max_tokens, temperature=temperature, options=options) as stream:
             content = "".join(stream).strip()
-        if require_complete and stream.finish_reason == "length":
-            raise TranslationCutoff(content)
+        if require_complete:
+            _check_finish(stream.finish_reason, content)
         return content
 
     def summarise(self, transcript_text: str, *, max_bullets: int = 8) -> str:
@@ -1075,8 +1082,8 @@ class RemoteLLMRunner:
             content, finish = self._chat_once(sent, max_tokens=more, temperature=temperature, waited=waited)
             if not content and finish == "length":
                 raise _EmptyAnswerLimit(_empty_answer_message(more))
-        if require_complete and finish == "length":
-            raise TranslationCutoff(content)
+        if require_complete:
+            _check_finish(finish, content)
         return content
 
     def _fit(self, messages: list[dict[str, str]], max_tokens: int) -> tuple[list[dict[str, str]], int]:

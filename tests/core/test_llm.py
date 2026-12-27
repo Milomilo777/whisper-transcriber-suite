@@ -243,7 +243,7 @@ def test_runner_translate_strips_wrapped_quotes(tmp_path, monkeypatch):
             pass
 
         def create_chat_completion(self, **_kw):
-            return {"choices": [{"message": {"content": '"Bonjour."'}}]}
+            return {"choices": [{"finish_reason": "stop", "message": {"content": '"Bonjour."'}}]}
 
     fake_module.Llama = _FakeLlama  # type: ignore[attr-defined]
     monkeypatch.setitem(sys.modules, "llama_cpp", fake_module)
@@ -281,7 +281,7 @@ class _FakeHTTPResponse:
 
 def _chat_completion_body(content: str) -> bytes:
     return json.dumps(
-        {"choices": [{"message": {"content": content}}]}
+        {"choices": [{"finish_reason": "stop", "message": {"content": content}}]}
     ).encode("utf-8")
 
 
@@ -531,7 +531,7 @@ class _ContextAwareLlama:
                 f"of {self.n_ctx}"
             )
         self.calls.append((content, max_tokens))
-        return {"choices": [{"message": {"content": "summary ok"}}]}
+        return {"choices": [{"finish_reason": "stop", "message": {"content": "summary ok"}}]}
 
 
 class _NoTokenizeLlama:
@@ -546,7 +546,7 @@ class _NoTokenizeLlama:
         if len(content) // 4 >= self.n_ctx:
             raise ValueError("Requested tokens exceed context window")
         self.calls.append((content, max_tokens))
-        return {"choices": [{"message": {"content": "ok"}}]}
+        return {"choices": [{"finish_reason": "stop", "message": {"content": "ok"}}]}
 
 
 def _runner_with_fake_llama(monkeypatch, tmp_path, fake):
