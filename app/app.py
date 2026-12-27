@@ -11489,7 +11489,8 @@ class App(tk.Tk):
                 if settled:  # Recompute which earlier attempts now have a matching finished run.
                     rows = [r for r in history.list_interrupted_transcriptions() if r["id"] not in settled]
             except Exception:  # noqa: BLE001
-                return False
+                logger.warning("Could not read interrupted transcriptions", exc_info=True)
+                rows = []
             try:
                 failed = [
                     r for r in history.list_resumable_transcription_failures()

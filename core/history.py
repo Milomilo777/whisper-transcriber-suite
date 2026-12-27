@@ -1663,6 +1663,23 @@ class HistoryDB:
             ).fetchone()
             return row is not None
 
+    def _resume_rows(self, cursor: sqlite3.Cursor) -> list[dict[str, Any]]:
+        # Call under _write_lock. SQLite otherwise aborts iteration at the
+        # first invalid UTF-8 cell, hiding even the rows after it.
+        def decode(raw: bytes) -> str | bytes:
+            try:
+                return raw.decode()
+            except UnicodeDecodeError:
+                return raw
+
+        previous = self._conn.text_factory
+        try:
+            self._conn.text_factory = decode
+            return [_row_to_dict(row, ("output_paths", "run_options")) for row in cursor
+                    if not any(isinstance(value, bytes) for value in row)]
+        finally:
+            self._conn.text_factory = previous
+
     def list_interrupted_transcriptions(self, limit: int = -1) -> list[dict[str, Any]]:
         """Every ``interrupted`` row, newest first, however old.
 
@@ -1701,7 +1718,7 @@ class HistoryDB:
                 " ORDER BY COALESCE(original.started_at, original.finished_at, 0) DESC,"
                 " original.id DESC LIMIT ?", (limit,)
             )
-            return [_row_to_dict(r, ("output_paths", "run_options")) for r in cur]
+            return self._resume_rows(cur)
 
     def list_resumable_transcription_failures(self, limit: int = -1) -> list[dict[str, Any]]:
         """Return the latest failed attempt for each source with a resume offer.
@@ -1739,7 +1756,7 @@ class HistoryDB:
                 "ORDER BY COALESCE(failed.started_at, failed.finished_at, 0) DESC, "
                 "failed.id DESC LIMIT ?", (sys.float_info.max, limit),
             )
-            return [_row_to_dict(row, ("output_paths", "run_options")) for row in rows]
+            return self._resume_rows(rows)
 
     def dismiss_failed_resume_offers(
         self, row_ids: Iterable[int], *, expected_receipt: str | None = None,

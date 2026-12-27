@@ -36,6 +36,7 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 
 ### Fixed
 
+- A damaged transcription entry no longer hides other unfinished recordings or downloads at startup.
 - LRC exports use a fullwidth opening bracket for lyrics starting with a clock so players do not repeat them.
 - ELAN conversion keeps participant names and uses named tiers as fallback speakers in structured output.
 - ASS captions with missing or equal end times stay visible for up to one second, until the next line starts.
