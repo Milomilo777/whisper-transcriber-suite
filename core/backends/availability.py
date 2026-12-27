@@ -261,6 +261,8 @@ def _whisper_cpp_status(cfg: Mapping[str, Any], *, deep: bool = True) -> EngineS
     try:
         from . import whisper_cpp
 
+        if deep and whisper_cpp.processor_blocked():
+            return EngineStatus("whisper_cpp", False, whisper_cpp.PROCESSOR_ERROR, blocked=True)
         if deep and not whisper_cpp.is_available():
             return EngineStatus(
                 "whisper_cpp", False, whisper_cpp.availability_reason(), blocked=True

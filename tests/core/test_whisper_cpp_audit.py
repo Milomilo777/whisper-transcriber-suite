@@ -131,6 +131,9 @@ def test_backend_load_success(monkeypatch, tmp_path):
     fake_mod2.Model = MockModel
     fake_mod.model = fake_mod2
 
+    from subprocess import CompletedProcess
+    monkeypatch.setattr(wc, "_processor_cache", lambda: None)
+    monkeypatch.setattr(wc.subprocess, "run", lambda *a, **kw: CompletedProcess([], 0))
     monkeypatch.setitem(sys.modules, "pywhispercpp", fake_mod)
     monkeypatch.setitem(sys.modules, "pywhispercpp.model", fake_mod2)
 
