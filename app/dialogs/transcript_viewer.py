@@ -891,6 +891,7 @@ def _parse_hms_ms(text: str) -> float | None:
 
 
 _SUSPECT_REASONS = {
+    "hint-echo": N_("Possible spelling hint echo. Listen here."),
     "repetition": N_("Repeated words"),
     "repeated-line": N_("Repeated line"),
     "bag-of-hallucinations": N_("Often misheard phrase"),
@@ -2780,6 +2781,7 @@ class TranscriptViewer(tk.Toplevel):
         # Match the editor's defensive text display, without changing the original data.
         cues = [{"start": seg.get("start"), "end": seg.get("end"),
                  "text": _seg_text(seg, subtitle=True), "words": seg.get("words"),
+                 "hint_echo": bool(seg.get("suspect") and seg.get("suspect_reason") == "hint-echo"),
                  "unspaced_break": seg.get("unspaced_break"),
                  "speaker": seg.get("speaker"), "language": seg.get("language")}
                 for seg in self.segments]
@@ -2800,6 +2802,9 @@ class TranscriptViewer(tk.Toplevel):
         self._qc_issues = sorted(subtitle_qc.check_segments(
             cues, limits=limits, language=transcript_language),
             key=lambda issue: issue.severity != "error")
+        self._qc_issues.extend(
+            subtitle_qc.QcIssue(i, "hint-echo", "warning", translate(_SUSPECT_REASONS["hint-echo"]), None, None)
+            for i, cue in enumerate(cues) if cue["hint_echo"])
         errors = sum(issue.severity == "error" for issue in self._qc_issues)
         if not cues:
             summary = _("No cues to check.")
@@ -2843,6 +2848,7 @@ class TranscriptViewer(tk.Toplevel):
                 "punctuation_space": _("Space before punctuation"),
                 "mismatched_quotes": _("Mismatched quotation marks"),
                 "cross_cue_loop": _("Repeated phrase"),
+                "hint-echo": translate(_SUSPECT_REASONS["hint-echo"]),
                 "estimated_word": _("Estimated word time"), "gap_too_small": _("Short gap"),
             }
             self._qc_filter.configure(values=[_("All findings"), *[
