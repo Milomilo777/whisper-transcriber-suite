@@ -461,6 +461,10 @@ class _Connection(sqlite3.Connection):
         return super().executemany(sql, *args)
 
 
+class WaitingJobUnavailable(sqlite3.OperationalError):
+    """The queued row no longer belongs to this dispatch."""
+
+
 class HistoryDB:
     def __init__(self, path: str | Path | None = None, *,
                  recover_corrupt: bool = True) -> None:
@@ -1268,7 +1272,7 @@ class HistoryDB:
                     (model, started_at, language, task, stamp, json.dumps(run_options or {}), waiting_id, file_path),
                 ).rowcount
                 if changed != 1:
-                    raise sqlite3.OperationalError("The waiting transcription is no longer available")
+                    raise WaitingJobUnavailable("The waiting transcription is no longer available")
                 self._record_dispatch(conn, waiting_id)
                 return waiting_id
             cur = _insert_job(

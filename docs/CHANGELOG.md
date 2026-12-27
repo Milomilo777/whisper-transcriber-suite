@@ -39,6 +39,7 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 ### Fixed
 
 - Pausing just as export finishes no longer hides a complete transcript if the worker then reports an error.
+- A waiting job already taken by another worker can no longer start again when History retries run out.
 - A scanner holding a timing recovery file open no longer stops transcription at the end of the recording.
 - Short subtitles can use the original file name in another folder without overwriting an existing file.
 - Resuming a transcript keeps minus signs, currency symbols and other marks at the start of the new speech.

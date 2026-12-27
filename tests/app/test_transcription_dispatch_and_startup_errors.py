@@ -513,3 +513,25 @@ def test_redispatch_cannot_credit_the_last_attempts_outputs(sent):
     app = _app(queue=[task], workers=[_idle_worker()])
     TranscriptionService(app).dispatch_waiting()
     assert sent and not task.output_paths and not task.no_speech
+
+@pytest.mark.parametrize("claimed", [True, False])
+def test_waiting_row_cannot_be_dispatched_twice(tmp_path, sent, claimed):
+    from core.history import HistoryDB
+    from core.task import TranscriptionTask
+
+    path = tmp_path / "第二次.wav"
+    path.touch()
+    task = TranscriptionTask(str(path))
+    with HistoryDB(tmp_path / "jobs.db") as db:
+        row, = db.record_waiting_batch([(str(path), "", "transcribe", {})])
+        task.waiting_history_id = task.history_id = row
+        if claimed:
+            db.insert_transcription(str(path), waiting_id=row)
+        app = _app(history=db, queue=[task], workers=[_idle_worker()], refresh=lambda: None)
+        svc = TranscriptionService(app)
+        for _ in range(service_module._MAX_HISTORY_INSERT_ATTEMPTS + 1):
+            svc.dispatch_waiting()
+        assert len(sent) == int(not claimed)
+        assert task.status == ("error" if claimed else "running")
+        assert task.history_id == (0 if claimed else row)
+        assert db.list_transcriptions()[0]["status"] == "running"

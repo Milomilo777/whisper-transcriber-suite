@@ -30,6 +30,7 @@ from core import distribution, task_settings
 from core._errors import OPEN_KEPT_TEXT, OUT_OF_MEMORY_NOTE, START_MEMORY_MESSAGES, kept_text_note
 from core._proc import WORKER_STOP_EXIT_CODE, new_session_kwargs, python_command
 from core._proc import stop_transcription_tree as kill_process_tree
+from core.history import WaitingJobUnavailable
 from core.speed_meter import apply_final_speed, apply_live_speed, reset_speed
 from core.task import (
     NO_SPEECH_NOTE, TranscriptionTask, input_identities, relocate_task, source_growing, source_unchanged,
@@ -4026,6 +4027,16 @@ class TranscriptionService:
                     # A success after earlier failures clears the retry count.
                     self._history_insert_failures.pop(id(t), None)
                     self._history_unwritable = False
+                except WaitingJobUnavailable:
+                    # A lost claim must never enter the retry path that eventually runs without History.
+                    t.history_id = t.waiting_history_id = 0
+                    t.status = "error"
+                    t.end_time = _time.time()
+                    t.error_reason = _("This job is no longer waiting. Check History before trying again.")
+                    _end_unstarted(app, t)
+                    app.log(_failed_line(t, t.error_reason))
+                    app.refresh()
+                    continue
                 except Exception as e:
                     # A transient DB lock (antivirus) is common on Windows:
                     # leave the task 'waiting' for the next tick. A SUSTAINED
