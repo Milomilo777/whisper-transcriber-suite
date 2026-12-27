@@ -125,6 +125,14 @@ class _Font(Protocol):
     def covers(self, cp: int) -> bool: ...
 
 
+def _unicode_map(content: str) -> str:
+    return re.sub(
+        r"<([0-9a-fA-F]{5,6})>",
+        lambda m: "<" + chr(int(m[1], 16)).encode("utf-16-be").hex().upper() + ">",
+        content,
+    )
+
+
 class SystemFont:
     """One OS font file, registered with reportlab on first use."""
 
@@ -153,8 +161,19 @@ class SystemFont:
         from reportlab.pdfbase.ttfonts import TTFont  # type: ignore[import-not-found]
         from reportlab.lib.fonts import addMapping  # type: ignore[import-not-found]
 
+        class UnicodeFont(TTFont):
+            def addObjects(self, doc):
+                # ReportLab emits scalar hex for supplementary characters.
+                # Fix only this font's new streams before PDF compression.
+                existing = set(doc.idToObject)
+                super().addObjects(doc)
+                for key in doc.idToObject.keys() - existing:
+                    if key.startswith("toUnicodeCMap:"):
+                        stream = doc.idToObject[key]
+                        stream.content = _unicode_map(stream.content)
+
         try:
-            regular = TTFont(self.name, self.path, subfontIndex=0)
+            regular = UnicodeFont(self.name, self.path, subfontIndex=0)
             pdfmetrics.registerFont(regular)
         except Exception as e:  # noqa: BLE001 — any unreadable font is skipped
             log.info("PDF: skipping font %s: %s", self.path, e)
@@ -164,7 +183,7 @@ class SystemFont:
             try:
                 # In a collection that is its own bold file, the second face is bold.
                 index = 1 if self.bold_path == self.path else 0
-                pdfmetrics.registerFont(TTFont(self.bold_name, self.bold_path, subfontIndex=index))
+                pdfmetrics.registerFont(UnicodeFont(self.bold_name, self.bold_path, subfontIndex=index))
             except Exception as e:  # noqa: BLE001
                 log.info("PDF: no bold for %s: %s", self.path, e)
                 self.bold_name = self.name
