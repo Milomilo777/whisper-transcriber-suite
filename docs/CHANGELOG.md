@@ -10,7 +10,7 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 
 - Preview the line count and regroup selected timed dialogue without transcribing it again.
 
-- Export a separate SRT with one subtitle per timed word.
+- Export a separate SRT with one subtitle per timed word; a word too short to read is shown with its neighbour.
 
 - Export timed words and confidence scores as a searchable TSV file.
 

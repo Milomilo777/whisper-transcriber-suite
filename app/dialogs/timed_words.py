@@ -13,7 +13,7 @@ from app.widgets.error_dialog import show_error
 from app.widgets.notice import notify
 from core.paths import save_suggestion
 from core.writers import srt as subrip
-from core.writers.base import MAX_SECONDS, time_ticks
+from core.writers.base import MAX_SECONDS, karaoke_tokens, time_ticks
 from core import segment_ops as ops, subtitle_qc as qc, subtitle_split as split
 from core.corrections import _word_spans
 
@@ -30,7 +30,7 @@ def validate(rows: list[dict], *, editing: bool = False) -> None:
     metadata = None
     for row in rows:
         if (not isinstance(row, dict) or not isinstance(row.get("text"), str)
-                or row.get("translation") or not qc.valid_word_times(row, positive=True)
+                or row.get("translation") or not qc.valid_word_times(row)
                 or row["start"] < last or (editing and not _word_spans(row["text"], row["words"]))):
             raise ValueError
         last = row["end"]
@@ -62,6 +62,7 @@ def move(rows: list[dict], previous: bool) -> list[dict]:
         raise ValueError
     a, b = ops.split_viewer_cue(donor, spans[1 if previous else -1][0])
     result = [ops.join_viewer_cues(left, a), b] if previous else [a, ops.join_viewer_cues(b, right)]
+    validate(result)
     if (_content(rows) != _content(result) or result[0]["end"] != result[0]["words"][-1]["end"]
             or result[1]["start"] != result[1]["words"][0]["start"]):
         raise ValueError
@@ -90,21 +91,47 @@ def add_moves(viewer: Any, menu: Any, index: int) -> None:
         menu.add_command(label=label, command=partial(apply, start, result, label))
 
 
+def _one_word_cues(row: dict) -> list[dict]:
+    """Show an unreadably short word, often an instant one, with the nearer word beside it."""
+    spaced = {id(word) for word, _token, space in karaoke_tokens(row) or () if space}
+    cues: list[dict] = [dict(start=w["start"], end=w["end"], text=w["word"].strip(), space=id(w) in spaced)
+                        for w in row["words"]]
+
+    def readable(cue: dict) -> bool:
+        a, b = (time_ticks(cue[k], 1000) for k in ("start", "end"))
+        return b - a >= 50 and _milliseconds(cue["start"], cue["end"]) >= 50 and qc.has_visible_text(cue["text"])
+
+    i = 0
+    while i < len(cues):
+        if readable(cues[i]):
+            i += 1
+            continue
+        if len(cues) == 1:
+            raise ValueError
+        after = cues[i + 1]["start"] - cues[i]["end"] if i + 1 < len(cues) else float("inf")
+        before = cues[i]["start"] - cues[i - 1]["end"] if i else float("inf")
+        i -= before < after
+        left, right = cues[i:i + 2]
+        space = " " if right["space"] else ""
+        cues[i:i + 2] = [dict(left, end=right["end"], text=left["text"] + space + right["text"])]
+    return cues
+
+
 def render(rows: list[dict], *, srt: bool = False) -> bytes:
     validate(rows)
     subtitles = []
     lines = ["cue\tword_index\tstart_ms\tend_ms\tword\tprobability"]
     for i, row in enumerate(rows, 1):
+        if row["end"] > MAX_SECONDS:
+            raise ValueError
+        if srt:
+            for cue in _one_word_cues(row):
+                a, b = (time_ticks(cue[k], 1000) for k in ("start", "end"))
+                subtitles.append(dict(start=a / 1000, end=b / 1000, text=cue["text"]))
+            continue
         for j, word in enumerate(row["words"], 1):
+            # Whisper gives some words no length. The table reports what was measured.
             a, b = (time_ticks(word[k], 1000) for k in ("start", "end"))
-            if b <= a or word["end"] > MAX_SECONDS:
-                raise ValueError
-            if srt:
-                duration = _milliseconds(word["start"], word["end"])
-                if b - a < 50 or duration < 50 or not qc.has_visible_text(word["word"]):
-                    raise ValueError
-                subtitles.append(dict(start=a / 1000, end=b / 1000, text=word["word"].strip()))
-                continue
             value = word.get("probability")
             score = str(value) if type(value) in (int, float) and 0 <= value <= 1 else ""
             cell = word["word"].replace("\\", "\\\\").replace("\t", "\\t").replace("\r", "\\r").replace("\n", "\\n")
@@ -120,6 +147,11 @@ def export(viewer: Any, *, srt: bool = False) -> None:
     ext = ".srt" if srt else ".tsv"
     stem = os.path.splitext(viewer.json_path)[0]
     rows = viewer.segments
+    try:
+        validate(rows)
+    except (ValueError, OverflowError):
+        notify(viewer, _("Complete word times are needed."), "warning")
+        return
     path = filedialog.asksaveasfilename(
         parent=viewer, title=_("Export"), initialdir=os.path.dirname(stem),
         initialfile=save_suggestion(os.path.basename(stem), ".words" + ext),

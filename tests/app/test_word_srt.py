@@ -1,3 +1,5 @@
+from types import SimpleNamespace
+
 import pytest
 
 from app.dialogs import timed_words as tw
@@ -13,6 +15,39 @@ def test_limits(text):
     for duration in (.049, .0499, 0, float("nan")):
         with pytest.raises(ValueError):
             tw.render(single(text, duration), srt=True)
+
+
+def spoken(text, *times):
+    names = text.split()
+    return dict(text=text, start=times[0][0], end=times[-1][1],
+                words=[dict(word=w, start=a, end=b) for w, (a, b) in zip(names, times, strict=True)])
+
+
+def test_whisper_gives_some_words_no_length():
+    row = spoken("in the middle of it", (17.05, 17.25), (17.25, 17.25), (17.25, 17.6), (17.6, 17.8), (17.9, 17.92))
+    text = tw.render([row], srt=True).decode()
+    assert [line for line in text.splitlines() if line.isalpha() or " " in line and "-->" not in line] == [
+        "in", "the middle", "of it"]
+    assert "00:00:17,250 --> 00:00:17,600" in text and "00:00:17,600 --> 00:00:17,920" in text
+    table = tw.render([row]).decode().splitlines()
+    assert len(table) == 6 and table[2].split("\t")[2:5] == ["17250", "17250", "'the"]
+
+
+def test_an_instant_word_joins_the_nearer_side():
+    row = spoken("می‌روم به خانه", (0, 1), (1.1, 1.1), (3, 4))
+    assert "می‌روم به\n" in tw.render([row], srt=True).decode()
+    row = dict(text="你好吗", start=0, end=2, words=[
+        dict(word="你", start=0, end=0), dict(word="好", start=0, end=1), dict(word="吗", start=1, end=2)])
+    assert "\n你好\n" in tw.render([row], srt=True).decode()
+
+
+def test_the_lack_of_word_times_is_said_before_a_name_is_asked(monkeypatch):
+    said = []
+    monkeypatch.setattr(tw, "notify", lambda _w, text, kind: said.append((text, kind)))
+    monkeypatch.setattr(tw.filedialog, "asksaveasfilename", lambda **_k: pytest.fail("asked for a name"))
+    viewer = SimpleNamespace(segments=[dict(start=0, end=1, text="hi")], json_path="a.json", _closing=False)
+    tw.export(viewer, srt=True)
+    assert said == [("Complete word times are needed.", "warning")]
 
 
 def test_invalid():

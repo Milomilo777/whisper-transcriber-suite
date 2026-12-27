@@ -33,6 +33,18 @@ def test_refuse(patch):
         tw.move([cue(0, "a"), cue(1, "b")], False)
 
 
+def test_an_instant_word_does_not_forbid_the_move():
+    rows = [cue(0, "in", "the", "middle"), cue(3, "of", "it")]
+    rows[0]["words"][1]["end"] = 1
+    result = tw.move(rows, False)
+    assert [r["text"] for r in result] == ["in the", "middle of it"]
+    # Alone it would leave a line without any length.
+    rows = [dict(cue(0, "the", "end")), cue(2, "of", "it")]
+    rows[0]["words"][0]["end"] = 0
+    with pytest.raises(ValueError):
+        tw.move(rows, False)
+
+
 def test_filter_and_revision():
     rows = [cue(0, "a", "b"), cue(2, "c", "d")]
     edits = []
