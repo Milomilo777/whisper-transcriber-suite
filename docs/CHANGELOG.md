@@ -37,6 +37,8 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 
 ### Fixed
 
+- LRC lyrics starting with a spaced clock such as [ 1:02] no longer repeat.
+
 - Burning an SRT containing only timestamps now stops before encoding.
 
 - Remote translations marked as errors or cut short at the token limit no longer pass as complete.

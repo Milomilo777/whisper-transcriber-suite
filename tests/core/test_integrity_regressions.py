@@ -47,3 +47,10 @@ def test_empty_timed_burn(tmp_path):
     prepare("ไทย\n")
     with pytest.raises(ValueError):
         prepare("\n2\n00:00:02,000 --> 00:00:03,000\n\n")
+
+
+def test_spaced_lyric():
+    from core.writers.lrc import write
+
+    assert "[ verse] 中文" in write([dict(start=0, text="[ verse] 中文")])
+    assert "［ 1:02] سلام" in write([dict(start=0, text="[ 1:02] سلام")])
