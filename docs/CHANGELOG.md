@@ -37,6 +37,7 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 
 ### Fixed
 
+- An empty transcript no longer marks a missing playlist download as saved.
 - Playlist entries stay selected when only a clip was transcribed and the download is gone.
 - After a restart, **Last result** and **Recent files** put the last transcription to finish first.
 - **Last result** now includes even a one-character transcript and skips blank files and empty subtitle headers.

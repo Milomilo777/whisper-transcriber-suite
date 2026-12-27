@@ -183,12 +183,7 @@ def _finished_outputs(history: HistoryDB) -> tuple[_Outputs, set[str]]:
             key = _key(output)
             if key not in claimed:
                 claimed.add(key)
-                # Formatted documents can contain headers with no speech. For
-                # these formats require a positive word count from the worker.
-                ext = os.path.splitext(output)[1][1:].lower()
-                words = row.get("word_count")
-                if whole_recording(options) and (ext in {"txt", "json", "srt", "vtt", "tsv"}
-                              or (isinstance(words, int) and words > 0)):
+                if whole_recording(options) and speech_output(output, row.get("word_count")):
                     outputs.setdefault(_key(source), []).append((output, stamp))
     return outputs, claimed
 
@@ -203,7 +198,13 @@ def _history_keys(path: str, aliases: dict[Path, set[Path]]) -> Iterable[str]:
                 yield _key(str(alias / source.relative_to(parent)))
 
 
-def _history_transcript(path: str) -> bool:
+def speech_output(path: str, words: object) -> bool:
+    # Formatted documents can contain headers even without speech.
+    return (os.path.splitext(path)[1].lower() in {".txt", ".json", ".srt", ".vtt", ".tsv"}
+            or (isinstance(words, int) and words > 0))
+
+
+def readable_transcript(path: str) -> bool:
     ext = os.path.splitext(path)[1][1:].lower()
     if ext == "json":
         return _transcript(path, os.path.dirname(path))  # also excludes chapter lists
@@ -215,7 +216,13 @@ def _history_transcript(path: str) -> bool:
             head = stream.read(65536)
             if ext not in {"txt", "srt", "vtt", "tsv"}:
                 return bool(head.strip())
-            text = head.decode("utf-8-sig", errors="replace")
+            import codecs
+            text = codecs.getincrementaldecoder("utf-8-sig")().decode(head, final=len(head) < 65536)
+            if "\x00" in text:
+                return False
+            if ext == "srt" and "-->" not in text:
+                # Older imports can contain plain text without cue timings.
+                return bool(text.strip()) and not text.strip().isdigit()
             if ext in ("srt", "vtt"):
                 lines = text.splitlines()
                 return any("-->" in start and cue.strip() for start, cue in zip(lines, lines[1:]))
@@ -229,7 +236,7 @@ def _history_transcript(path: str) -> bool:
 def _has_transcript(path: str, outputs: _Outputs, claimed: set[str],
                     aliases: dict[Path, set[Path]], config: Mapping[str, Any]) -> bool:
     for key in _history_keys(path, aliases):
-        if any(_matches_take(path, stamp) and _history_transcript(p) for p, stamp in outputs.get(key, ())):
+        if any(_matches_take(path, stamp) and readable_transcript(p) for p, stamp in outputs.get(key, ())):
             return True
 
     def unclaimed_json(candidate: str) -> bool:

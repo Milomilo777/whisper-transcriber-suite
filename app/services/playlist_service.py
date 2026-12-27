@@ -7,7 +7,7 @@ import os
 from urllib.parse import parse_qs, urlsplit
 
 from app.services.download_service import _saved_media_stamp
-from app.services.folder_scan import whole_recording
+from app.services.folder_scan import readable_transcript, speech_output, whole_recording
 from core.history import HistoryDB
 from core.paths import saved_stamp
 from core.playlist import Entry
@@ -68,7 +68,13 @@ def downloaded(history: HistoryDB, entries: list[Entry],
     # completions in one clock tick leave the association uncertain.
     latest: dict[str, VideoKey | None] = {}
     stamps: dict[str, object] = {}
-    for _, group in groupby(history.playlist_history(), key=lambda row: row["at_time"]):
+    snapshot = history.playlist_history()
+    # Even a later clip takes ownership of an overwritten transcript.
+    owners = {os.path.normcase(out): row for row in sorted(
+        (r for r in snapshot if r["file_path"] is not None and isinstance(r["output_paths"], list)),
+        key=lambda r: (r["completed"], r["job"]))
+        for out in row["output_paths"] if isinstance(out, str)}
+    for _, group in groupby(snapshot, key=lambda row: row["at_time"]):
         rows = list(group)
         seen: set[str] = set()
         changed: set[str] = set()
@@ -116,7 +122,12 @@ def downloaded(history: HistoryDB, entries: list[Entry],
                                        and stamps[path] != saved_stamp(row.get("source_stamp"))):
                     continue
                 key = latest.get(path)
-                if key is not None and key in wanted and key not in done and _survives(row["output_paths"]):
+                paths = row["output_paths"]
+                if (key is not None and key in wanted and key not in done and isinstance(paths, list)
+                        and any(isinstance(out, str) and os.path.isabs(out)
+                                and owners.get(os.path.normcase(out)) is row
+                                and speech_output(out, row["word_count"]) and readable_transcript(out)
+                                for out in paths)):
                     done.add(key)
     return done
 

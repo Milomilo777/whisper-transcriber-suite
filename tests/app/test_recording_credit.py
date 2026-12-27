@@ -22,3 +22,11 @@ def test_bounds(tmp_path, bounds):
     record(tmp_path, bounds).unlink()
     with HistoryDB(tmp_path / "db") as db:
         assert bool(downloaded(db, videos(1))) == (bounds == {"clip_start": 0})
+
+
+@pytest.mark.parametrize("ext,body", [(".txt", b""), (".txt", b"\xff"), (".txt", b"  "),
+                                     (".srt", b"1\n00:00:00 --> 00:00:01\n\n"), (".json", b"[]")])
+def test_content(tmp_path, ext, body):
+    record(tmp_path, body=body, ext=ext).unlink()
+    with HistoryDB(tmp_path / "db") as db:
+        assert not downloaded(db, videos(1))

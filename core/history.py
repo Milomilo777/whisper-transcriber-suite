@@ -1112,10 +1112,12 @@ class HistoryDB:
         with self._write_lock:
             rows = self._conn.execute(
                 """SELECT url, output_paths, media_info, COALESCE(finished_at, started_at) AS at_time,
-                          NULL AS file_path, NULL AS source_stamp, NULL AS run_options
+                          NULL AS file_path, NULL AS source_stamp, NULL AS run_options, NULL AS word_count,
+                          NULL AS completed, NULL AS job
                    FROM downloads WHERE status='finished'
                    UNION ALL
-                   SELECT NULL, output_paths, NULL, started_at, file_path, source_stamp, run_options
+                   SELECT NULL, output_paths, NULL, started_at, file_path, source_stamp, run_options,
+                          word_count, COALESCE(finished_at, started_at), id
                    FROM transcriptions WHERE status='finished'
                    ORDER BY at_time"""
             ).fetchall()
