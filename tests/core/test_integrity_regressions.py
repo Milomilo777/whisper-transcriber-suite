@@ -64,7 +64,8 @@ def test_invalid_tsv(start, end):
     with convert.track_skipped_entries() as track:
         rows = convert._parse_tsv(f"0\t500\tسلام\n{start}\t{end}\t中文", "a.tsv")
     assert track.count == 1
-    assert [r["text"] for r in rows] == ["سلام"]
+    assert [r["text"] for r in rows] == ["سلام", "中文"]
+    assert track.first == "a.tsv:2"
 
 
 def test_legacy_shards(tmp_path):
