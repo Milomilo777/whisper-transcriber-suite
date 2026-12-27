@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import json
 import subprocess
+import sys
 import threading
 from types import SimpleNamespace
 from unittest.mock import Mock
@@ -19,6 +20,8 @@ from tests.core.test_worker_lifecycle_c251b import _app
 from tests.timing import HANG_TIMEOUT
 
 NOT_STARTED = "The transcription engine or model could not start; try the file again."
+SEGFAULT = NOT_STARTED if sys.platform == "win32" else "The engine stopped (SIGSEGV, 11). Try again."
+ILLEGAL = NOT_STARTED if sys.platform == "win32" else "The engine stopped (SIGILL, 4). Try again."
 
 
 class Worker:
@@ -108,7 +111,7 @@ def _tasks(tmp_path, *names):
 
 @pytest.mark.parametrize("end, reason", [
     ((-9,), OUT_OF_MEMORY_NOTE),
-    ((-11,), NOT_STARTED),
+    ((-11,), SEGFAULT),
     ((1,), NOT_STARTED),
     ((1, [{"event": "startup_error", "message": "bad file", "failure_site": "worker.model"}]), NOT_STARTED),
 ])
@@ -274,7 +277,8 @@ def test_cpp_load_exit(host, tmp_path, engine, code, incompatible):
     tasks = _tasks(tmp_path, "می‌روم.wav", "語.wav")
     host.ends = [(code,)]
     host._enqueue_checked_batch(tasks)
-    expected = "whisper.cpp cannot run on this processor. Use Faster-Whisper." if incompatible else NOT_STARTED
+    expected = ("whisper.cpp cannot run on this processor. Use Faster-Whisper." if incompatible
+                else ILLEGAL if code == -4 else SEGFAULT)
     assert tasks[0].error_reason == expected
     assert host.said() == [(expected, "problem")]
 

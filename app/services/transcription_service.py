@@ -516,6 +516,31 @@ def _processor_error(task: Any, code: object) -> str:
     return ""
 
 
+def _exit_reason(event: dict[str, Any], *, starting: bool = False) -> str:
+    code = event.get("return_code")
+    label = str(code)
+    if type(code) is int:
+        if sys.platform == "win32" and -(1 << 31) <= code <= 0xFFFFFFFF:
+            status = code & 0xFFFFFFFF
+            if 0x80000000 <= status < 0xE0000000:
+                label = f"{code}, 0x{status:08X}"
+            if status in (0xC0000135, 0xC0000139, 0xC0000142):
+                return _("The engine could not start ({code}). Repair the installation and try again.", code=label)
+            if status == 0xC0000005 and event.get("_gpu_loading"):
+                return _("The engine stopped while loading ({code}). Try the CPU.", code=label)
+        elif sys.platform != "win32" and code < 0:
+            import signal
+            try:
+                name = signal.Signals(-code).name
+            except ValueError:
+                pass
+            else:
+                return _("The engine stopped ({signal}, {number}). Try again.", signal=name, number=-code)
+    if starting and label == str(code):
+        return _("The transcription engine or model could not start; try the file again.")
+    return _("The transcription stopped unexpectedly (exit code {code}); try the file again.", code=label)
+
+
 def _startup_failure(worker: dict[str, Any], event: dict[str, Any]) -> tuple[bool, str]:
     processor = ""
     if worker.get("spawn_backend") == "whisper_cpp":
@@ -543,8 +568,8 @@ def mark_load_failed(task: Any, failure: dict[str, Any]) -> None:
     died = event.get("event") == "worker_exit"
     _remember_failure_clue(task, worker, event=event, exit_code=event.get("return_code", 0),
                            site="parent.worker_exit" if died else "worker.model")
-    task.error_reason = _processor_error(task, event.get("return_code")) or _(
-        "The transcription engine or model could not start; try the file again."
+    task.error_reason = _processor_error(task, event.get("return_code")) or (
+        _exit_reason(event, starting=True) if died else _("The transcription engine or model could not start; try the file again.")
     )
     if is_memory_failure(task) or _memory_clue(event):
         task.error_reason = OUT_OF_MEMORY_NOTE
@@ -1732,6 +1757,9 @@ class TranscriptionService:
         from core.failure_clue import STDERR_TAIL_LINES
 
         stderr_tail: deque[str] = deque(maxlen=STDERR_TAIL_LINES)
+        structured: dict[str, str] = {}
+        aborted = False
+        gpu_loading = False
         exit_clue: dict[str, str] = {}
         cpp_worker = worker.get("spawn_backend") == "whisper_cpp"
         illegal_instruction = False
@@ -1767,6 +1795,8 @@ class TranscriptionService:
                 try:
                     run_id = getattr(worker.get("task"), "run_id", None) if worker.get("token") == spawn_token else None
                     result: dict[str, Any] = dict(worker_exit.combine(breadcrumb, exit_clue, run_id))
+                    if gpu_loading:
+                        result["_gpu_loading"] = True
                     if publication and publication[0] == run_id and publication[1]:
                         result["_publication"] = publication
                         result["output_digests"] = digests
@@ -1799,7 +1829,7 @@ class TranscriptionService:
                 )
 
         def _queue_worker_line(line: str) -> None:
-            nonlocal exit_clue, illegal_instruction
+            nonlocal exit_clue, illegal_instruction, structured, gpu_loading, aborted
             stderr_line = line.rstrip("\r\n")
             complete_line = line.endswith(("\r", "\n"))
             line = line.strip()
@@ -1807,7 +1837,7 @@ class TranscriptionService:
                 parsed = json.loads(line) if len(line) <= _WORKER_LINE_MAX_CHARS else None
             except (ValueError, RecursionError):
                 parsed = None
-            if not isinstance(parsed, dict):
+            if not isinstance(parsed, dict) or not isinstance(parsed.get("event"), str):
                 # stderr is already merged into stdout. Keep a small local
                 # tail; only its closed classification enters an exit event.
                 from core.failure_clue import stderr_clue
@@ -1817,15 +1847,27 @@ class TranscriptionService:
                     illegal_instruction = True
                 stderr_tail.append(stderr_line[:2049])
                 clue = stderr_clue(list(stderr_tail)) if complete_line else {}
-                if exit_clue.get("observed_code") != "worker_native_abort" or clue.get(
-                    "observed_code"
-                ) not in (None, "none"):
+                observed = clue.get("observed_code")
+                if observed == "worker_native_abort":
+                    aborted = True
+                    exit_clue = structured or clue
+                elif observed not in (None, "none") or clue.get("exception_family") not in (None, "other"):
+                    aborted = False
+                    structured = exit_clue = clue
+                elif not aborted:
                     exit_clue = clue
             else:
                 # The worker lived past that text, so it did not cause a later exit.
                 illegal_instruction = False
                 stderr_tail.clear()
                 exit_clue = {}
+                structured = {}
+                aborted = False
+                # Only the CUDA loader sends this protocol log. A later log
+                # (including CPU fallback) or ready event ends that evidence.
+                if parsed["event"] != "heartbeat":
+                    gpu_loading = (parsed["event"] == "log" and
+                                   parsed.get("message") == "Checking the GPU with a short warm-up pass...")
             if worker.get("token") == spawn_token:
                 worker["stderr_clue"] = exit_clue
             if not line:
@@ -2752,7 +2794,8 @@ class TranscriptionService:
                     logger.exception("Could not stop failed worker %s", failed.get("id", "?"))
         return True
 
-    def _note_failed_start(self, failed: dict[str, Any], code: object = None, *, memory: bool = False) -> bool:
+    def _note_failed_start(self, failed: dict[str, Any], code: object = None, *, memory: bool = False,
+                           event: dict[str, Any] | None = None) -> bool:
         """A worker ended before it was ready. The second time in a row with none working,
         the waiting jobs end: dispatch would otherwise start workers for as long as one
         waits, with the same box or question each time. True when jobs were ended.
@@ -2778,10 +2821,8 @@ class TranscriptionService:
             task.status = "error"
             task.end_time = _time.time()
             task.failed_backend = str(failed.get("spawn_backend") or "")
-            task.error_reason = _processor_error(task, code) or _(
-                "The transcription engine or model could not start; try the file again."
-            )
-            if memory or failed.get("killed_for_memory"):
+            task.error_reason = _processor_error(task, code) or _exit_reason(event or {}, starting=True)
+            if memory or failed.get("killed_for_memory") or (event and _memory_clue(event)):
                 task.error_reason = OUT_OF_MEMORY_NOTE
                 task.failed_model = str(failed.get("model_name") or "")
             _end_unstarted(app, task)
@@ -3469,10 +3510,7 @@ class TranscriptionService:
                                     worker["task"].failed_backend = str(worker.get("spawn_backend") or "")
                                     _remember_failure_clue(worker["task"], worker,
                                                            event=event, site="parent.worker_exit", exit_code=code)
-                                    worker["task"].error_reason = _processor_error(worker["task"], code) or _(
-                                        "The transcription stopped unexpectedly (exit code {code}); "
-                                        "try the file again.", code=code,
-                                    )
+                                    worker["task"].error_reason = _processor_error(worker["task"], code) or _exit_reason(event)
                                     if is_memory_failure(worker["task"]):
                                         worker["task"].error_reason = OUT_OF_MEMORY_NOTE
                                     worker["task"].recovery_note = f"Transcription worker exited with code {code}"
@@ -3498,7 +3536,7 @@ class TranscriptionService:
                     self._release_pending_load(worker, success=False)
                     if (own_exit and worker["task"] is None and not worker.get("loaded")
                             and worker.get("shutdown_process") is not process):
-                        self._note_failed_start(worker, event.get("return_code"))
+                        self._note_failed_start(worker, event.get("return_code"), event=event)
                     if own_exit and worker["task"] is None and worker in app.workers:
                         if worker.get("restart_after_exit") is process and not getattr(app, "_closing", False):
                             self._schedule_worker_restart(worker)
