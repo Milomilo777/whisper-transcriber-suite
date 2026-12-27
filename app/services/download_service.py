@@ -659,7 +659,7 @@ def build_subtitle_command(
     ))
     title = title_template(task.folder, clip_tag) + clip_tag
     stem = f"{title} ({number})" if number > 0 else title
-    output = os.path.join(task.folder, stem + ".%(ext)s")
+    output = os.path.join(task.folder.replace("%", "%%"), stem + ".%(ext)s")
     manual_only = getattr(task, "captions_first", False)
     sub_langs = subtitle_lang_args(lang) if manual_only else subtitle_lang_patterns(lang)
     command = [yt_dlp_path, *_YT_DLP_OWN_SETTINGS]
@@ -915,7 +915,7 @@ def build_download_command(
     )
     clip_tag = _section_name_suffix(sections_arg)
     output = os.path.join(
-        task.folder, title_template(task.folder, clip_tag) + clip_tag + ".%(ext)s"
+        task.folder.replace("%", "%%"), title_template(task.folder, clip_tag) + clip_tag + ".%(ext)s"
     )
     command = [yt_dlp_path, *_YT_DLP_OWN_SETTINGS]
     rate = validate_download_rate_limit(getattr(task, "download_rate_limit_kib", 0))
