@@ -621,7 +621,8 @@ class FolderWatcher:
                 waiting = set()
             else:
                 due = waiting & names
-                waiting = here.unknown(found) - before.keys()
+                # A confirmed vacancy ends the old recording, even on FAT.
+                waiting = names - before.keys()
                 # A paused copy may already have passed the app's stability
                 # checks. Coalesce rapid scans and let the app check again.
                 for name in names & before.keys():
