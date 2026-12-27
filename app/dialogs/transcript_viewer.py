@@ -2037,7 +2037,8 @@ class TranscriptViewer(tk.Toplevel):
         stem = os.path.splitext(filename)[0]
         path = filedialog.asksaveasfilename(
             parent=self, title=_("Export paragraphs"), initialdir=folder,
-            initialfile=f"{stem}.paragraphs.{format_key}", defaultextension=f".{format_key}",
+            initialfile=core_paths.save_suggestion(stem, f".paragraphs.{format_key}"),
+            defaultextension=f".{format_key}",
             filetypes=[(format_key.upper(), f"*.{format_key}")], confirmoverwrite=False,
         )
         if not path:
@@ -2057,10 +2058,11 @@ class TranscriptViewer(tk.Toplevel):
         if not any(_seg_text(seg).strip() for seg in self.segments):
             notify(self, _("The transcript is empty."), "info")
             return
+        folder, filename = os.path.split(self.json_path)
+        name = core_paths.save_suggestion(os.path.splitext(filename)[0], f".{fmt}")
         path = filedialog.asksaveasfilename(
             parent=self, title=_("Export"), initialdir=os.path.dirname(self.json_path),
-            initialfile=os.path.basename(
-                burn_subs.free_output_path(f"{os.path.splitext(self.json_path)[0]}.{fmt}")),
+            initialfile=os.path.basename(burn_subs.free_output_path(os.path.join(folder, name))),
             defaultextension=f".{fmt}", filetypes=[(fmt.upper(), f"*.{fmt}")], confirmoverwrite=False,
         )
         if not path:
@@ -4093,7 +4095,8 @@ class TranscriptViewer(tk.Toplevel):
         times = f"{_fmt_hms(start)}-{_fmt_hms(end)}".replace(":", ".")
         path = filedialog.asksaveasfilename(
             parent=self, title=_("Save as clip…"), initialdir=os.path.dirname(self.json_path),
-            initialfile=f"{os.path.splitext(os.path.basename(self.json_path))[0]} {times}",
+            initialfile=core_paths.save_suggestion(os.path.splitext(os.path.basename(self.json_path))[0],
+                                                   f" {times}"),
             filetypes=[(fmt.upper(), f"*.{fmt}") for fmt in formats], typevariable=chosen,
             confirmoverwrite=False,
         )

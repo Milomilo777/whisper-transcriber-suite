@@ -22,6 +22,7 @@ from app.theme import fonts, tokens
 from app.widgets.notice import notify
 from app.widgets.platform import open_async, pack_dialog_buttons
 from core import page_audio
+from core.paths import save_suggestion
 from core.paths import same_file
 from core.task import TranscriptionTask, source_unchanged
 from core.writers import html_transcript
@@ -367,7 +368,7 @@ def save_shareable_page(
         parent=master,  # type: ignore[arg-type]
         title=translate(BUTTON_TEXT),
         initialdir=folder,
-        initialfile=stem + ".html",
+        initialfile=save_suggestion(stem, ".html"),
         defaultextension=".html",
         filetypes=[(_("Web page"), "*.html"), (_("All files"), "*.*")],
     )

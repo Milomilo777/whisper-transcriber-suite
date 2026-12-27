@@ -151,9 +151,10 @@ def output_extension_for(fmt: str) -> str:
 # and those cues used to be dropped without a word. A timing line starts
 # with the clock (WebVTT cue settings may follow the end time); fraction
 # digits past milliseconds are ignored.
+_DECIMAL = r"[,.،，．٫]"
 _CUE = re.compile(
-    r"\s*(?:(\d+)[:：])?(\d{1,2})[:：](\d{1,2})(?:[,.،，．٫](\d+))?\s*-->\s*"
-    r"(?:(\d+)[:：])?(\d{1,2})[:：](\d{1,2})(?:[,.،，．٫](\d+))?(?![\d:：])"
+    r"\s*(?:(\d+)[:：])?(\d{1,2})[:：](\d{1,2})(?:" + _DECIMAL + r"(\d+))?\s*-->\s*"
+    r"(?:(\d+)[:：])?(\d{1,2})[:：](\d{1,2})(?:" + _DECIMAL + r"(\d+))?(?![\d:：])"
 )
 # Invisible marks some editors leave in front of a timing line (a BOM in
 # the middle of a concatenated file, zero-width space, LRM / RLM).
@@ -162,7 +163,7 @@ _LEADING_INVISIBLE = "".join(chr(c) for c in (0xFEFF, 0x200B, 0x200E, 0x200F))
 
 # Inside dialogue, require a whole pair of fractional, three-field clocks.
 # Accept damage markers only opposite an intact clock, never arbitrary words.
-_FULL_CLOCK = r"\d+[:：]\d{2}[:：]\d{2}[,.،，．]\d+"
+_FULL_CLOCK = r"\d+[:：]\d{2}[:：]\d{2}" + _DECIMAL + r"\d+"
 _DAMAGED_CLOCK = _FULL_CLOCK.replace(r"\d", r"[\dxX?]")
 _BROKEN_PAIR = re.compile(
     rf"(?:{_FULL_CLOCK}\s*-->\s*{_DAMAGED_CLOCK}|{_DAMAGED_CLOCK}\s*-->\s*{_FULL_CLOCK})"
@@ -179,7 +180,7 @@ def _timing(line: str) -> re.Match[str] | None:
     match = _CUE.match(cleaned)
     # A damaged end can still have a readable prefix before the bad digit.
     if (match and match[1] and match.end() < len(cleaned)
-            and re.match(r"[,.،，．]?[xX?]", cleaned[match.end():match.end() + 2])):
+            and re.match(_DECIMAL + r"?[xX?]", cleaned[match.end():match.end() + 2])):
         return None
     return match
 
@@ -358,8 +359,7 @@ def _parse_json(text: str, path: str) -> list[dict]:
         segments.append(seg)
         if "split_boundary" in entry:
             _copy_split_boundary(entry, segments, len(segments) - 1)
-    # A start-only cue has no explicit end. Keep its relative fallback.
-    if deferred and any(row.get("end") is not None for row in data if isinstance(row, dict)):
+    if deferred:
         cursor = tail + len(deferred)
     for notes, base in ((deferred, tail), (pending, cursor)):
         for j, note in enumerate(notes):
@@ -603,22 +603,34 @@ class _SrtCounters:
         return counter[1] == own[1] + 1 or (end < len(lines) and before < timing_at - 1)
 
 
-def _vtt_block_follows(lines: list[str], at: int) -> bool:
+def _vtt_block_follows(lines: list[str], at: int, timing_at: int) -> bool:
     """Whether the whitespace-only line *at* stands before a new cue or note.
 
     Only an empty line separates WebVTT blocks, but some editors leave spaces on it.
     """
     following: list[str] = []
-    for line in lines[at:]:
+    separated = False
+    for index in range(at, len(lines)):
+        line = lines[index]
         if line == "" or len(following) == 2:
             break
         if line.strip():
             following.append(line)
+        elif following:
+            separated = True
     if not following:
         return False
     first = following[0].lstrip()
-    return (first == "NOTE" or first.startswith(("NOTE ", "NOTE\t"))
-            or any(_timing(line) for line in following))
+    if _timing(first):
+        return True
+    if len(following) < 2 or not _timing(following[1]):
+        return False
+    if first == "NOTE" or first.startswith(("NOTE ", "NOTE\t")):
+        # Require evidence of padded separators before this cue as well.
+        return (separated and timing_at >= 2 and bool(lines[timing_at - 1].strip())
+                and lines[timing_at - 2] == lines[at])
+    # An identifier belongs immediately above its clock, without padding.
+    return not separated
 
 
 def _parse_cue_format(
@@ -681,9 +693,10 @@ def _parse_cue_format(
         i += 1
         while i < n and lines[i] != "":
             if not lines[i].strip():
-                if body_lines and (not vtt or _vtt_block_follows(lines, i)):
+                if body_lines and (not vtt or _vtt_block_follows(lines, i, timing_at)):
                     break
-                i += 1  # YouTube's " " before the text
+                while i < n and lines[i] and not lines[i].strip():
+                    i += 1  # Skip the entire run, including YouTube's leading spaces.
                 continue
             following = _timing(lines[i])
             if not following and _broken_pair(lines[i]):

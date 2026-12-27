@@ -68,3 +68,42 @@ def test_spoken_year_is_not_a_counter():
 def test_separated_counter_can_skip_numbers():
     text = "1\n00:01 --> 00:02\nA\n\n3\n00:03 --> 00:04\nC"
     assert [c["text"] for c in convert._parse_cue_format(text, "a.srt")] == ["A", "C"]
+
+
+@pytest.mark.parametrize("after", ["\nmore", "", "\n00:04 --> 00:05\nNext"])
+def test_spoken_note_after_spaces(after):
+    text = "WEBVTT\n\n00:01 --> 00:03\nHello\n   \nNOTE سلام‌دنیا" + after
+    cues = convert._parse_cue_format(text, "a.vtt", vtt=True)
+    assert cues[0]["text"] == "Hello NOTE سلام‌دنیا" + (" more" if after == "\nmore" else "")
+
+
+def test_long_whitespace_run(monkeypatch):
+    calls = 0
+    original = convert._vtt_block_follows
+
+    def counted(lines, at, timing_at):
+        nonlocal calls
+        calls += 1
+        return original(lines, at, timing_at)
+
+    monkeypatch.setattr(convert, "_vtt_block_follows", counted)
+    text = "WEBVTT\n\n00:01 --> 00:03\nHello\n" + " \n" * 500 + "你好"
+    assert convert._parse_cue_format(text, "a.vtt", vtt=True)[0]["text"] == "Hello 你好"
+    assert calls <= 1
+
+
+@pytest.mark.parametrize("end", ["0X٫000", "02٫X00"])
+def test_damaged_arabic_decimal_clock(end):
+    text = f"1\n00:00:00٫000 --> 00:00:01٫500\nمرحبا\n2\n00:00:01٫500 --> 00:00:{end}\nWorld"
+    with convert.track_skipped_entries() as skipped:
+        cues = convert._parse_cue_format(text, "a.srt")
+    assert cues == [{"start": 0, "end": 1.5, "text": "مرحبا"}]
+    assert skipped.count == 1
+
+
+@pytest.mark.parametrize("word", ["NOTE می‌روم", "再见"])
+@pytest.mark.parametrize("lead", ["", "   \n   \n"])
+def test_last_spoken_line_between_spaces(word, lead):
+    text = f"WEBVTT\n\n{lead}00:01 --> 00:03\nHello\n   \n{word}\n   \n00:04 --> 00:05\nNext"
+    cues = convert._parse_cue_format(text, "a.vtt", vtt=True)
+    assert [c["text"] for c in cues] == ["Hello " + word, "Next"]

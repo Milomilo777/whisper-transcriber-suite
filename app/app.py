@@ -139,6 +139,7 @@ from core.logging_setup import active_log_file, get_ui_logger, open_log_folder, 
 from core.paths import bin_dir as _resource_bin_dir
 from core.paths import bundled_binary as _bundled_binary
 from core.paths import path_key as _path_key
+from core.paths import save_suggestion
 from core.paths import same_file as _same_file
 from core.paths import too_long_for_windows as _path_too_long
 from core.watcher import FolderWatcher, has_download_sibling, is_download_intermediate, is_media_file
@@ -2929,12 +2930,12 @@ class App(tk.Tk):
             messagebox.showwarning(_("No SRT found"), message, parent=self)
             return
         # Suggest "<base>-subbed.mp4" so the source is never clobbered.
-        suggested = base + "-subbed.mp4"
+        suggested = save_suggestion(os.path.basename(base), "-subbed.mp4")
         out_path = filedialog.asksaveasfilename(
             parent=self,
             title=_("Save burned-in video as..."),
             initialdir=os.path.dirname(os.path.abspath(task.file_path)),
-            initialfile=os.path.basename(suggested),
+            initialfile=suggested,
             defaultextension=".mp4",
             filetypes=[(_("MP4 video"), "*.mp4"), (_("All files"), "*.*")],
         )

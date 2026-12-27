@@ -49,4 +49,4 @@ def test_untimed_notes_follow_previous_cue():
 def test_untimed_next_to_start_only():
     rows = [dict(text="before"), dict(start=0, text="opening"), dict(text="after")]
     cues = convert._parse_json(json.dumps(rows), "notes.json")
-    assert [c["start"] for c in cues] == [1, 0, 1]
+    assert [(c["start"], c["end"]) for c in cues] == [(1, 2), (0, 0), (2, 3)]

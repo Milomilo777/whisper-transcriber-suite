@@ -14,6 +14,7 @@ from app.domain.task_outputs import task_srt_output
 from app.i18n import _
 from app.widgets.error_dialog import show_error
 from core import convert
+from core.paths import save_suggestion
 from core.integrations.otranscribe import otr_to_srt, srt_to_otr
 
 if TYPE_CHECKING:
@@ -119,7 +120,7 @@ class IntegrationsService:
         )
         if not otr_path:
             return
-        suggested = Path(otr_path).with_suffix(".srt").name
+        suggested = save_suggestion(Path(otr_path).stem, ".srt")
         srt_path = filedialog.asksaveasfilename(
             title=_("Save SRT as..."),
             defaultextension=".srt",

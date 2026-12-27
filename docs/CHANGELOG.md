@@ -41,6 +41,13 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 - Add a folder and Last result recognize subtitles saved in older encodings.
 - Watched folders start without sampling every existing recording. On polling-only shares, the first same-size edit of an existing file can look like a timestamp change.
 - Add a folder keeps nonempty recordings such as talk.temp.wav beside talk.mp4.
+- Save dialogs shorten long recording names so macOS can enable Save and keep the export suffix.
+- WebVTT import preserves a final spoken line between two space-only lines.
+- Subtitle import reports unreadable Arabic decimal fractions instead of rounding down.
+- JSON imports keep closing notes separate from deferred titles even without end times.
+- A damaged Arabic-decimal timestamp no longer joins the previous subtitle.
+- WebVTT files with long runs of space-only lines import faster.
+- WebVTT import keeps spoken NOTE lines after spaces inside a cue.
 - Re-run checks that a finished or cancelled recording was not replaced while waiting in the queue.
 - Download Audio reports missing sound when a WAV arrives much shorter than its own header says.
 - Add a folder keeps recordings selected when an unclaimed JSON transcript predates them.
