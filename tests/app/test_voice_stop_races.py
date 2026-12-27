@@ -70,3 +70,40 @@ def test_reference_waits_for_acceptance(monkeypatch, tmp_path, outcome):
             assert status.text == tab._("Idle.")
         take, = recording_recovery.find_recordings(tmp_path)
         assert take.seconds == 1
+
+
+@pytest.fixture
+def voice(monkeypatch):
+    app = MagicMock()
+    app.vc_mode_radios = app.vc_design_widgets = []
+    app.vc_engine_value_var.get.return_value = "omnivoice"
+    app.vc_text.get.return_value = "Testing"
+    app.vc_speed_var.get.return_value = 1
+    app.vc_mode_var.get.return_value = "auto"
+    app.vc_planning = app.vc_busy = app.vc_confirm_open = False
+    app.vc_recorder = app.vc_worker = app.vc_plan = app.app_config = None
+    app.vc_recording_after_id = None
+    settings = dict(mode="auto", consent=False, samples=[], instruct="", language="en")
+    monkeypatch.setattr(tab, "_voice_settings", lambda *args: settings)
+    monkeypatch.setattr(tab, "show_error", Mock())
+    return app
+
+
+def test_plan_launch_failure_unlocks_voice(monkeypatch, voice):
+    monkeypatch.setattr(_threads, "safe_thread", Mock(side_effect=RuntimeError("no threads")))
+    tab._generate(voice)
+    assert not voice.vc_busy and not voice.vc_planning and voice.vc_cancel_event is None
+    voice.vc_generate_btn.configure.assert_called_with(state="normal")
+    voice.vc_text.configure.assert_called_with(state="normal")
+    tab.show_error.assert_called_once()
+
+
+def test_measure_launch_failure_keeps_confirm_usable(monkeypatch, voice):
+    voice.vc_confirm_open = True
+    voice.vc_plan = MagicMock()
+    monkeypatch.setattr(tab, "_can_measure", lambda plan: True)
+    monkeypatch.setattr(tab, "_show_confirm", Mock())
+    monkeypatch.setattr(_threads, "safe_thread", Mock(side_effect=RuntimeError("no threads")))
+    tab._measure_speed(voice)
+    assert not voice.vc_measuring and voice.vc_cancel_event is None
+    tab._show_confirm.assert_called_once_with(voice)

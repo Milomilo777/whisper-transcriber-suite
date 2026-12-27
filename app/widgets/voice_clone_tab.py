@@ -1449,8 +1449,20 @@ def _generate(app: Any) -> None:
             return
         _post_result(app, lambda: _on_plan(app, plan, cancel_event))
 
+    _launch_generation(app, worker, "voice-plan")
+
+
+def _launch_generation(app: Any, worker: Callable[[], None], name: str) -> None:
+    """A refused thread cannot post the completion that unlocks the tab."""
     from core._threads import safe_thread
-    safe_thread(worker, name="voice-plan")
+
+    try:
+        safe_thread(worker, name=name)
+    except RuntimeError as error:
+        if getattr(app, "vc_planning", False):
+            app.vc_planning = False
+            _lock_draft(app, False)
+        _generate_failed(app, shown_error(error))
 
 
 def _voice_settings(app: Any, engine: str) -> "dict[str, Any]":
@@ -1782,7 +1794,6 @@ def _confirm_start(app: Any) -> None:
 def _check_finished(app: Any, plan: _JobPlan) -> None:
     """Recheck the offered take off the UI thread, including its audio digest."""
     from core import tts_job
-    from core._threads import safe_thread
 
     cancel = threading.Event()
     app.vc_cancel_event = cancel
@@ -1813,7 +1824,7 @@ def _check_finished(app: Any, plan: _JobPlan) -> None:
 
         _post_result(app, finish)
 
-    safe_thread(worker, name="voice-check-finished")
+    _launch_generation(app, worker, "voice-check-finished")
 
 
 def _use_finished(app: Any, plan: _JobPlan) -> None:
@@ -1917,7 +1928,10 @@ def _measure_speed(app: Any) -> None:
         _post_result(app, lambda: _on_measured(app, plan, cal, cancel_event))
 
     from core._threads import safe_thread
-    safe_thread(worker, name="kokoro-measure")
+    try:
+        safe_thread(worker, name="kokoro-measure")
+    except RuntimeError as error:
+        _measure_failed(app, plan, shown_error(error), cancel_event)
 
 
 def _on_measured(app: Any, plan: _JobPlan, cal: Any, cancel_event: threading.Event) -> None:
@@ -2156,8 +2170,7 @@ def _generate_preset(app: Any, text: str, play_when_done: bool = False,
                 busy = _is_job_busy(e)
                 _post_result(app, lambda: _generate_failed(app, message, kept, busy))
 
-    from core._threads import safe_thread
-    safe_thread(worker, name=f"{engine}-generate")
+    _launch_generation(app, worker, f"{engine}-generate")
 
 
 def _generate_omnivoice(app: Any, text: str) -> None:
@@ -2302,8 +2315,7 @@ def _generate_omnivoice(app: Any, text: str) -> None:
 
                 _post_result(app, failed)
 
-    from core._threads import safe_thread
-    safe_thread(worker, name="voice-clone-generate")
+    _launch_generation(app, worker, "voice-clone-generate")
 
 
 def _run_omnivoice_job(app: Any, plan: _JobPlan, samples: "list[str]", consent: bool,

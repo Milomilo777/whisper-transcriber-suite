@@ -114,6 +114,8 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 
 ### Fixed
 
+- Text to Voice controls remain usable if the system cannot start a background task.
+
 - A recorded voice sample stays recoverable if you close the app during validation or the clip cannot be added.
 
 - Live now transcribes the last partial audio block saved when a long recording reaches the WAV size limit.
