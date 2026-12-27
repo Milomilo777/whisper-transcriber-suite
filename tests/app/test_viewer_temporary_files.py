@@ -14,7 +14,8 @@ from tests.timing import HANG_TIMEOUT
 def next_tick(path):
     """Wait until the file system gives a later ctime than that of ``path``. The kernel sets it
     from a clock with steps of some milliseconds; an edit in the same step cannot be seen."""
-    if os.name == "nt":  # the creation time, which no edit moves
+    if os.name == "nt":  # stat gives the creation time here; the change time has steps of up to 16 ms
+        time.sleep(0.05)
         return
     fresh, start = path.with_name("tick"), time.monotonic()
     fresh.touch()

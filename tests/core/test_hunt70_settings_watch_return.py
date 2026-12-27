@@ -135,7 +135,7 @@ def test_another_stick_at_the_path_is_not_transcribed(tmp_path, fast):
         assert watch.replaced == []  # what is there at the start needs no word
         _swap(watch, folder, tmp_path / "pulled", other)
         assert watch.got == [] and watch.replaced == [5]
-        (folder / "dropped.mp3").write_bytes(b"new")  # it is watched from now on
+        (folder / "dropped.mp3").touch()  # it is watched from now on; one step, so one event
         assert _wait(lambda: watch.got)
         time.sleep(1.2)
         assert watch.got == ["dropped.mp3"]
@@ -155,7 +155,7 @@ def test_files_of_a_folder_that_was_missing_at_the_start_are_named(tmp_path, fas
         os.rename(stick, folder)
         time.sleep(1.5)
         assert watch.got == [] and watch.replaced == told
-        (folder / "dropped.mp3").write_bytes(b"new")
+        (folder / "dropped.mp3").touch()
         assert _wait(lambda: watch.got)
         _swap(watch, folder, tmp_path / "pulled", tmp_path / "pulled")
         assert watch.got == ["dropped.mp3"] and watch.replaced == told  # the same stick again
@@ -282,7 +282,8 @@ def test_the_listing_does_not_repeat_what_an_event_reported(tmp_path, monkeypatc
     names = [f"take{i:02}.mp3" for i in range(20)]
     with _Watch(folder) as watch:
         for name in names:
-            (folder / name).write_bytes(b"x")
+            # In one step: a size that grows after the event is rightly told again.
+            (folder / name).touch()
             time.sleep(0.05)
         time.sleep(2.5)
         assert sorted(watch.got) == names
@@ -302,7 +303,7 @@ def test_a_folder_numbered_anew_at_each_look_is_still_watched(tmp_path, fast, mo
     with _Watch(folder) as watch:
         observer = watch.watcher._observer
         for i in range(4):
-            _fill(folder, f"new{i}.mp3")
+            (folder / f"new{i}.mp3").touch()
             assert _wait(lambda: f"new{i}.mp3" in watch.got)
         time.sleep(1.2)
         assert watch.got == [f"new{i}.mp3" for i in range(4)] and watch.lost == []
