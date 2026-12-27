@@ -734,3 +734,17 @@ def test_choosing_several_files_names_a_path_that_is_too_long(
     assert shown[-1][0].startswith(REASON) and shown[-1][1] == "\n".join(long)
     assert [detail for _text, detail in shown[:-1]] == ([gone] if others else [])
     assert any(all(path in line for path in long) for line in fake.logs)
+
+
+def test_stable_watched_files_keep_arrival_order_during_load(tmp_path):
+    ready = []
+    app, timer = _watch_app(ready)
+    paths = [str(tmp_path / name) for name in ("a.wav", "صوت.wav", "c.wav")]
+    for path in paths:
+        with open(path, "wb") as stream:
+            stream.write(b"media")
+        App._enqueue_watched_file(app, path)
+        timer.run_all()
+    for callback in reversed(ready):
+        callback()
+    assert [t.file_path for t in app.queue] == paths

@@ -36,6 +36,7 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 
 ### Fixed
 
+- Quitting while a model loads now asks about added files and offers them on restart. New files keep their order during loading.
 - On macOS, a recording blocked by folder permissions now points to Files and Folders in System Settings.
 - A stalled transcription keeps its warning when you select another file and stops showing a time left.
 - After noise reduction, short recordings that collapse into repeated lines can recover speech from the original audio.
