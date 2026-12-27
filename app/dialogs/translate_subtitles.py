@@ -289,7 +289,7 @@ class Editor(tk.Toplevel):
 
     def _row(self, i: int) -> None:
         line = self.draft.lines[i]
-        mark = "⚠ " if self.draft.warning(i) else ""
+        mark = "⚠ " if self.draft.copied(i) or self.draft.warning(i) else ""
         time = mark + fmt_srt_time(line.start)
         values = (time, _cell(line.prefix + line.original), _cell(line.translation))
         tags = script_fonts.tree_row_tags(self.tree, *values, language=self.draft.target)
@@ -345,8 +345,12 @@ class Editor(tk.Toplevel):
         self.box.edit_reset()
         self.view.follow()
         self.box.focus_set()
-        self.status.set(f"{self.current + 1} / {len(self.draft.lines)}" +
-                        ("  " + _("Too long to read in time") if self.draft.warning(self.current) else ""))
+        details = [f"{self.current + 1} / {len(self.draft.lines)}"]
+        if self.draft.copied(self.current):
+            details.append(_("This line matches the source. Check the translation."))
+        if self.draft.warning(self.current):
+            details.append(_("Too long to read in time"))
+        self.status.set("\n".join(details))
 
     def _selected(self, event: tk.Event) -> None:
         selection = self.tree.selection()
@@ -399,7 +403,9 @@ class Editor(tk.Toplevel):
                 else:
                     messagebox.showerror(_("Could not save the draft"), _error(error), parent=self)
                 return
-            self._row(old)
+            for i in (old - 1, old, old + 1):
+                if self.tree.exists(str(i)):
+                    self._row(i)
             self._show()
             if after:
                 after()

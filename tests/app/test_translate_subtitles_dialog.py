@@ -258,3 +258,23 @@ def test_app_exit_closes_nested_editor_after_pending_keep(editor):
         time.sleep(.01)
     assert not viewer.winfo_exists()
     assert Draft.open(draft.source, "fa", folder=draft.database.parent).position == 1
+
+
+def test_copy_marks_follow_kept_edits(editor, tmp_path):
+    source = tmp_path / "copies.srt"
+    source.write_text("1\n00:00:00,000 --> 00:00:05,000\nThe first sentence.\n\n"
+                      "2\n00:00:06,000 --> 00:00:11,000\nThe next sentence.\n")
+    dialog = ui.Editor(editor.master, Draft.open(source, "fa", folder=tmp_path))
+    dialog.update()
+    for line in dialog.draft.lines:
+        dialog.box.insert("1.0", line.original)
+        dialog.advance()
+        wait(dialog)
+    assert "Check the translation" in dialog.status.get()
+    assert all(dialog.tree.set(str(i), "time").startswith("⚠") for i in range(2))
+    dialog.box.delete("1.0", "end")
+    dialog.box.insert("1.0", "او می‌گوید")
+    dialog._keep(0)
+    wait(dialog)
+    assert "Check the translation" not in dialog.status.get()
+    assert not any(dialog.tree.set(str(i), "time").startswith("⚠") for i in range(2))

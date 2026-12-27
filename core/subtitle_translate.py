@@ -7,6 +7,7 @@ import os
 import re
 import sqlite3
 import time
+import unicodedata
 from collections import Counter
 from contextlib import closing, suppress
 from dataclasses import dataclass
@@ -68,6 +69,33 @@ class Line:
     prefix: str
     translation: str = ""
     number: str = ""
+
+
+_NON_TEXT = re.compile(
+    r"</?[a-z][^<>]*>|{\\[^{}]*}|(?:https?://|www\.)\S+|(?<!\S)[^\s@]+@[\w.-]+\.\w+", re.I)
+_EASTERN = ("ARABIC ", "CJK UNIFIED IDEOGRAPH-", "CJK COMPATIBILITY IDEOGRAPH-",
+            "HIRAGANA ", "KATAKANA ", "HALFWIDTH KATAKANA ", "HANGUL ", "HALFWIDTH HANGUL ", "THAI ")
+
+
+def _plain(text: str) -> str:
+    return " ".join(_NON_TEXT.sub("", unicodedata.normalize("NFC", text)).split())
+
+
+def _matches_source(line: Line, latin: bool) -> bool:
+    if not line.translation:
+        return False
+    source = _plain(line.original)
+    if source.casefold() != _plain(line.translation).casefold():
+        return False
+    # Lists of quoted names often stay in the original script.
+    if re.search(r"""["'”’»」』] *[,،、] *["'“‘«「『]""", source):
+        return False
+    letters = [c for c in source if c.isalpha()]
+    if len(letters) < 12 or (latin and source.isupper()):
+        return False
+    scripts = ("LATIN ",) if latin else _EASTERN
+    count = sum(unicodedata.name(c, "").startswith(scripts) for c in letters)
+    return count * 10 >= len(letters) * 9
 
 
 def _read(path: Path, raw: bytes) -> list[dict]:
@@ -436,6 +464,16 @@ class Draft:
             elif needle in (line.prefix + line.original).casefold() or needle in line.translation.casefold():
                 return i
         return None
+
+    def copied(self, index: int) -> bool:
+        """Only flag runs of matching lines across clearly different scripts."""
+        target = self.target.partition("-")[0].lower()
+        if target not in {"ar", "fa", "zh", "ja", "ko", "th", "en"}:
+            return False
+        latin = target != "en"
+        return _matches_source(self.lines[index], latin) and any(
+            0 <= i < len(self.lines) and _matches_source(self.lines[i], latin)
+            for i in (index - 1, index + 1))
 
     def warning(self, index: int) -> bool:
         line = self.lines[index]
