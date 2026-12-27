@@ -36,6 +36,7 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 
 ### Fixed
 
+- Re-run selected now queues each selected audio track of the same file.
 - Burn subtitles now stops if the finished job’s video has been replaced.
 - Save as clip now stops if the recording changes after you open the transcript.
 - Saving a page with sound now checks that the recording still matches the open transcript. You can still save without sound.

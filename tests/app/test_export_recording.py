@@ -189,3 +189,13 @@ def test_burn_source(recording, monkeypatch, when):
     assert probe.called == (when != "before")
     assert out.exists() == (when == "copy")
     assert srt.exists() and bool(errors) == (when != "copy")
+
+
+def test_rerun_track(recording):
+    path, task = recording
+    other = TranscriptionTask(str(path))
+    task.audio_track = 1
+    app = SimpleNamespace(queue=[task])
+    for track in (0, 1):
+        other.audio_track = track
+        assert App._active_dup_in_queue(app, str(path), rerun=other) == (track == 1)

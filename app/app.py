@@ -7870,8 +7870,7 @@ class App(tk.Tk):
                 # runs on the Tk thread, once per queue row, per candidate).
                 if getattr(existing, "status", "") in ("finished", "cancelled", "error"):
                     continue
-                if rerun is not None and (_task_bounds(existing), _task_kind(existing)) != (
-                        _task_bounds(rerun), _task_kind(rerun)):
+                if rerun is not None and job_choices(existing) != job_choices(rerun):
                     continue
                 if _same_file(os.path.abspath(existing.file_path), os.path.abspath(file_path)):
                     return True
