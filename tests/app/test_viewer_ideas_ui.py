@@ -56,7 +56,7 @@ def test_viewer_edit_split_read_and_compare_on_desktop(tmp_path, monkeypatch):
             assert exit_answers == [False]
             assert viewer.segments[0]["text"] == "Hello world."
             viewer._refresh_history_menu()
-            assert viewer._edit_menu.entrycget(0, "label") == "Undo Edit cue text"
+            assert viewer._edit_menu.entrycget(0, "label") == "Undo Edit text"
             viewer._edit_menu.invoke(0)
             assert viewer.segments[0]["text"] == "Hello world"
 

@@ -4007,7 +4007,7 @@ class TranscriptViewer(tk.Toplevel):
                 label=_("Rename '{speaker}' (everywhere)...", speaker=speaker),
                 command=lambda s=speaker: self._rename_speaker(s),
             )
-        menu.add_command(label=_("Edit cue text…"), command=lambda: self._edit_cue_text(idx),
+        menu.add_command(label=_("Edit text…"), command=lambda: self._edit_cue_text(idx),
                          state=state)
         menu.add_command(label=_("Correct by ear"), command=self._correct_by_ear,
                          state="normal" if self.media_path and self.filtered_indices else "disabled")
@@ -4019,7 +4019,7 @@ class TranscriptViewer(tk.Toplevel):
             )
         menu.add_command(label=_("Edit timestamp..."), state=state,
                          command=lambda: self._open_edit_timestamp(idx))
-        menu.add_command(label=_("Split cue…"), command=lambda: self._open_split_cue(idx), state=state)
+        menu.add_command(label=_("Split subtitle…"), command=lambda: self._open_split_cue(idx), state=state)
         menu.add_command(label=_("Join with next"), command=lambda: self._join_next(idx),
                          state="normal" if idx >= 0 and self._can_join_next(idx) else "disabled")
         menu.add_command(
@@ -4509,7 +4509,7 @@ class TranscriptViewer(tk.Toplevel):
         if old == text:
             return True
         before = self.segments
-        self._apply_cue_text(index, text, _("Edit cue text"))
+        self._apply_cue_text(index, text, _("Edit text"))
         if self.segments is before:
             return False
         if strip := self.__dict__.get("_fix_strip"):
@@ -4535,7 +4535,7 @@ class TranscriptViewer(tk.Toplevel):
             notify(self, _("Choose a valid boundary in each text."), "warning")
             return
         self._apply_edit([*self.segments[:index], *pieces, *self.segments[index + 1:]],
-                         _("Split cue"))
+                         _("Split subtitle"))
 
     def _can_join_next(self, index: int) -> bool:
         visible = self.__dict__.get("filtered_indices")
@@ -5986,7 +5986,7 @@ class EditCueDialog(simpledialog.Dialog):
         self.viewer = viewer
         self.initial_text = text
         self.result: str | None = None
-        super().__init__(viewer, title=_("Edit cue text"))
+        super().__init__(viewer, title=_("Edit text"))
 
     def body(self, master: tk.Misc) -> tk.Text:
         self.text = tk.Text(master, wrap="word", width=64, height=10, undo=True, maxundo=32)
@@ -6033,7 +6033,7 @@ class SplitCueDialog(simpledialog.Dialog):
         self.cue = cue
         self.result: tuple[int, int | None] | None = None
         self.fields: list[tk.Text] = []
-        super().__init__(viewer, title=_("Split cue…"))
+        super().__init__(viewer, title=_("Split subtitle…"))
 
     def body(self, master: tk.Misc) -> tk.Text:
         ttk.Label(master, text=_("Place the caret at the split in each text.")).pack(anchor="w")
@@ -6064,7 +6064,7 @@ class SplitCueDialog(simpledialog.Dialog):
     def buttonbox(self) -> None:
         buttons = ttk.Frame(self)
         buttons.pack(pady=(0, 8))
-        ttk.Button(buttons, text=_("Split cue"), command=self.ok).pack(side="left", padx=4)
+        ttk.Button(buttons, text=_("Split subtitle"), command=self.ok).pack(side="left", padx=4)
         ttk.Button(buttons, text=_("Cancel"), command=self.cancel).pack(side="left", padx=4)
         self.bind("<Escape>", self.cancel)
 
