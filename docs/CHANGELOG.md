@@ -38,6 +38,7 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 
 ### Fixed
 
+- Saving a subtitled video uses a new name if the previous video changed while subtitles were being prepared.
 - Watched folders pick up a recording that replaces a subtitled video immediately after saving.
 - Upgrading with a recording drive disconnected now recovers saved progress after reconnecting and restarting.
 - Conversion reports damaged fractional subtitle times even when the clocks omit hours.

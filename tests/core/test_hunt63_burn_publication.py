@@ -225,6 +225,25 @@ def test_arrival_after_install(tmp_path, monkeypatch):
     assert not burn_subs.is_own_output(str(path))
 
 
+def test_rewrite_after_picker(tmp_path, monkeypatch):
+    import os
+    import time
+
+    monkeypatch.setattr("core.paths.keeps_file_identity", lambda _: False)
+    path = tmp_path / "中文.mp4"
+    path.write_bytes(b"approved")
+    stamp = path.stat()
+    target = burn_subs.manual_target(str(path))
+    time.sleep(0.04)
+    path.write_bytes(b"restored")
+    os.utime(path, ns=(stamp.st_atime_ns, stamp.st_mtime_ns))
+    staged = tmp_path / "stage.mp4"
+    staged.write_bytes(b"new")
+    result = burn_subs._publish_burn(str(staged), str(path), False, target)
+    assert path.read_bytes() == b"restored"
+    assert Path(result).read_bytes() == b"new"
+
+
 def test_own_copied_video(tmp_path, monkeypatch):
     import errno
     from core import convert

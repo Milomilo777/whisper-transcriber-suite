@@ -29,11 +29,12 @@ import threading
 import time
 import unicodedata
 import uuid
+from pathlib import Path
 from typing import Any, Callable, NamedTuple
 
 from ._proc import kill_process_tree, new_session_kwargs
 from .media_audio import audio_ordinal
-from .paths import bundled_binary, path_key, same_file, saved_stamp, settled_stat
+from .paths import bundled_binary, change_time, path_key, same_file, saved_stamp, settled_stat
 
 logger = logging.getLogger(__name__)
 
@@ -419,6 +420,7 @@ class ManualTarget(NamedTuple):
 
     approved: os.stat_result | None
     digest: bytes | None = None
+    changed: int = 0
 
 
 def manual_target(path: str) -> ManualTarget:
@@ -428,7 +430,11 @@ def manual_target(path: str) -> ManualTarget:
         return ManualTarget(None)
     if not stat.S_ISREG(info.st_mode) or is_reserved(path) or not info.st_size:
         return ManualTarget(None)
-    return ManualTarget(info)
+    try:
+        changed = change_time(Path(path), info)
+    except OSError:
+        return ManualTarget(None)
+    return ManualTarget(info, changed=changed) if changed else ManualTarget(None)
 
 
 def _snapshot_target(path: str, target: ManualTarget) -> ManualTarget:
@@ -436,13 +442,18 @@ def _snapshot_target(path: str, target: ManualTarget) -> ManualTarget:
     from .paths import keeps_file_identity
 
     info = target.approved
-    if info is None or target.digest is not None or keeps_file_identity(path):
+    if info is None:
         return target
     try:
+        # Subtitle preparation can take time after the save dialog closes.
+        if target.changed and change_time(Path(path), os.lstat(path)) != target.changed:
+            return ManualTarget(None)
+        if target.digest is not None or keeps_file_identity(path):
+            return target
         with open(path, "rb") as stream:
             current = os.fstat(stream.fileno())
             if _file_id(current) == _file_id(info) and current.st_size == info.st_size:
-                return ManualTarget(info, hashlib.file_digest(stream, "sha256").digest())
+                return target._replace(digest=hashlib.file_digest(stream, "sha256").digest())
     except OSError:
         pass
     return ManualTarget(None)  # Save beside an unreadable or changed video.
