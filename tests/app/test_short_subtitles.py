@@ -71,3 +71,37 @@ def test_same_name_in_delivery_folder(tmp_path, viewer, monkeypatch, stem):
     target.write_bytes(b"another export")
     short.run(viewer, "en", export=True)
     assert target.read_bytes() == b"another export"
+
+@pytest.mark.parametrize("split", [False, True])
+@pytest.mark.parametrize("text", ["می‌روم خانه", "نعم هنا", "last line"])
+def test_background_split_during_cue_dialog(viewer, monkeypatch, split, text):
+    from app.dialogs import transcript_viewer as tv
+
+    editor = tv.TranscriptViewer.__new__(tv.TranscriptViewer)
+    editor.__dict__.update(viewer.__dict__)
+    editor._dirty = False
+    monkeypatch.setattr(tv, "notify", lambda *a: None)
+    editor._ear = editor._find_dialog = editor._row_menu = None
+    editor._populate_listbox = lambda: None
+    editor.language = "en"
+    editor.segments.append(dict(start=15, end=18, text=text))
+    original = editor.segments
+    pending = []
+    editor._run_file_job = lambda work, name, done, *a: (work(), pending.append(done))
+    short.run(editor, "en")
+
+    def dialog(*args):
+        pending.pop()()
+        assert not editor._apply_edit([dict(original[0], text="other")], "Replace")
+        return SimpleNamespace(result=(text.index(" "), None) if split else text + "!")
+
+    monkeypatch.setattr(tv, "SplitCueDialog" if split else "EditCueDialog", dialog)
+    (editor._open_split_cue if split else editor._edit_cue_text)(1)
+    assert editor.segments[0] == original[0]
+    assert [r["text"] for r in editor.segments[1:]] == (text.split() if split else [text + "!"])
+    editor._undo_edit()
+    assert editor.segments is original
+    editor._redo_edit()
+    short.run(editor, "en")
+    pending.pop()()
+    assert len(editor.segments) > 3

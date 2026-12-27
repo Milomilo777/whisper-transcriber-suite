@@ -375,8 +375,12 @@ class Watch:
             self.ready.set()
         self.store.prune()
 
-    def _unchanged(self) -> bool:
+    def _unchanged(self, snapshot: Snapshot) -> bool:
         v = self.viewer
+        if getattr(v, "_choosing_cue_edit", False):
+            # Retry verification after Cancel. Saving changes the revision and invalidates this offer.
+            self.found = snapshot
+            return False
         return (not v._closing and v.segments is self.original and v._disk_stamp == self.stamp
                 and not v._ear and not v._cue_drafts)
 
@@ -405,7 +409,7 @@ class Watch:
 
         def poll() -> None:
             self.checking = None
-            if not self._unchanged():
+            if not self._unchanged(snapshot):
                 return
             if not done.is_set():
                 self.checking = v.after(30, poll)
@@ -439,7 +443,7 @@ class Watch:
                 _("Unsaved transcript edits"), _("Recover the unsaved corrections?") + preview +
                 ("\n" + _("Recovery copy: {path}", path=str(self.copy_path)) if self.store.base else ""), parent=v,
             )
-            if not self._unchanged():
+            if not self._unchanged(snapshot):
                 return
             if recover:
                 self._verify(snapshot, accepted=True)
@@ -455,9 +459,9 @@ class Watch:
             return
         self.timer = v.after(2000, self.tick)
         if self.ready.is_set() and self.found:
-            if self._unchanged():
-                self._verify(self.found, accepted=False)
-            self.found = None
+            snapshot, self.found = self.found, None
+            if self._unchanged(snapshot):
+                self._verify(snapshot, accepted=False)
         self._snapshot()
 
     def _snapshot(self) -> None:

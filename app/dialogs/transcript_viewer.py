@@ -4870,6 +4870,10 @@ class TranscriptViewer(tk.Toplevel):
         ):
             return True
         ear = self.__dict__.get("_ear")
+        # Tk runs background completion callbacks while a modal editor holds a row index.
+        if self.__dict__.get("_choosing_cue_edit") and not (ear and ear.committing):
+            notify(self, _("Finish or cancel the open cue edit first."), "warning")
+            return False
         anchor = None
         if ear and not ear.committing and ear.has_changes():
             anchor = next((i for i, cue in enumerate(segments) if cue is ear.anchor), None)
@@ -4995,14 +4999,22 @@ class TranscriptViewer(tk.Toplevel):
         return True
 
     def _edit_cue_text(self, index: int) -> None:
-        if (ear := self._ear) and ear.index == index and not ear.leave():
-            return
-        dialog = EditCueDialog(self, _seg_text(self.segments[index], subtitle=True))
+        self._choosing_cue_edit = True
+        try:
+            if (ear := self._ear) and ear.index == index and not ear.leave():
+                return
+            dialog = EditCueDialog(self, _seg_text(self.segments[index], subtitle=True))
+        finally:
+            self._choosing_cue_edit = False
         if dialog.result is not None:
             self._commit_cue_text(index, dialog.result)
 
     def _open_split_cue(self, index: int) -> None:
-        dialog = SplitCueDialog(self, self.segments[index])
+        self._choosing_cue_edit = True
+        try:
+            dialog = SplitCueDialog(self, self.segments[index])
+        finally:
+            self._choosing_cue_edit = False
         if dialog.result is not None:
             self._split_at_caret(index, *dialog.result)
 

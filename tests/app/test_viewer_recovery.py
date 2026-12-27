@@ -101,6 +101,9 @@ def test_decline_through_viewer_does_not_prompt_again(source, monkeypatch):
     for _ in range(2):
         watch = vr.Watch(viewer)
         assert watch.ready.wait(5)
+        viewer._choosing_cue_edit = True
+        watch.tick()
+        viewer._choosing_cue_edit = False
         watch.tick()
         deadline = time.monotonic() + 5
         while watch.checking:
@@ -113,7 +116,7 @@ def test_decline_through_viewer_does_not_prompt_again(source, monkeypatch):
     assert viewer.segments == json.loads(source.read_bytes())
 
 
-@pytest.mark.parametrize("change", ["missing", "replaced", "source", "unchanged"])
+@pytest.mark.parametrize("change", ["missing", "replaced", "source", "split", "unchanged"])
 def test_recovery_verifies_chosen_draft_across_confirmation(source, monkeypatch, change):
     first = written(source)
     callbacks, asked, applied, typing = [], [], [], []
@@ -132,6 +135,8 @@ def test_recovery_verifies_chosen_draft_across_confirmation(source, monkeypatch,
 
     def ask(*args, **kwargs):
         asked.append(args)
+        if change == "split":
+            viewer._choosing_cue_edit = True
         if change == "source":
             source.write_bytes(b"[]")
         if change == "replaced":
@@ -163,6 +168,8 @@ def test_recovery_verifies_chosen_draft_across_confirmation(source, monkeypatch,
     else:
         assert not applied and not typing and viewer.segments is original
         assert not watch.store.accepted and not watch.store.path.exists()
+        if change == "split":
+            assert watch.found
         if change == "replaced":
             assert json.loads(first.path.read_bytes())["lines"] == [{"text": "می‌رود"}]
 
