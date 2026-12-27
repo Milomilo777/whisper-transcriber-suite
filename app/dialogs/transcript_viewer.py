@@ -6159,27 +6159,34 @@ class EditTimestampDialog(tk.Toplevel):
         ttk.Label(body, text=_("Start (HH:MM:SS.mmm)")).grid(
             row=0, column=0, sticky="w", pady=4
         )
-        start_entry = ttk.Entry(body, textvariable=self.start_var, width=16)
+        start_entry = self._start_entry = ttk.Entry(body, textvariable=self.start_var, width=16)
         start_entry.grid(row=0, column=1, sticky="w", padx=(6, 0))
         ttk.Label(body, text=_("End (HH:MM:SS.mmm)")).grid(
             row=1, column=0, sticky="w", pady=4
         )
-        ttk.Entry(body, textvariable=self.end_var, width=16).grid(
-            row=1, column=1, sticky="w", padx=(6, 0)
-        )
+        end_entry = ttk.Entry(body, textvariable=self.end_var, width=16)
+        end_entry.grid(row=1, column=1, sticky="w", padx=(6, 0))
+        self._preedit = False
+        for entry in (start_entry, end_entry):
+            entry.bind("<<StartComposition>>", lambda e: setattr(self, "_preedit", True))
+            entry.bind("<<EndComposition>>", lambda e: setattr(self, "_preedit", False))
+            entry.bind("<Up>", self._adjust)
+            entry.bind("<Down>", self._adjust)
+        ttk.Label(body, text=_("Up or Down adjusts by 0.1 s. Hold Shift for 1 s."),
+                  wraplength=px(320)).grid(row=2, column=0, columnspan=2, sticky="w")
 
         self.error_var = tk.StringVar(value="")
         ttk.Label(body, textvariable=self.error_var, foreground=tokens.themed(tokens.DANGER_STRONG)).grid(
-            row=2, column=0, columnspan=2, sticky="w", pady=(4, 0)
+            row=3, column=0, columnspan=2, sticky="w", pady=(4, 0)
         )
 
         btns = ttk.Frame(body)
-        btns.grid(row=3, column=0, columnspan=2, sticky="e", pady=(10, 0))
+        btns.grid(row=4, column=0, columnspan=2, sticky="e", pady=(10, 0))
         ttk.Button(btns, text=_("Save"), command=self._save).pack(side="left", padx=4)
         ttk.Button(btns, text=_("Cancel"), command=self.destroy).pack(side="left", padx=4)
 
-        self.bind("<Return>", lambda _e: self._save())
-        self.bind("<Escape>", lambda _e: self.destroy())
+        self.bind("<Return>", lambda e: None if self._composing(e.widget) else self._save())
+        self.bind("<Escape>", lambda e: None if self._composing(e.widget) else self.destroy())
         place_over(self, viewer)
         start_entry.focus_set()
         start_entry.selection_range(0, "end")
@@ -6191,6 +6198,40 @@ class EditTimestampDialog(tk.Toplevel):
     def destroy(self) -> None:
         self.viewer._cue_drafts.discard(self)
         super().destroy()
+
+    def _composing(self, widget: Any) -> bool:
+        return self._preedit or viewer_ear.composing(widget)
+
+    def _adjust(self, event: tk.Event) -> str | None:
+        entry: Any = event.widget
+        # Shift, Caps Lock and Num Lock (Mod1 on Windows, Mod2 on X11).
+        allowed = 3 | {"win32": 8, "darwin": 0}.get(sys.platform, 16)
+        if int(event.state) & ~allowed or self._composing(entry):
+            return None
+        seconds = _parse_hms_ms(entry.get())
+        if seconds is None:
+            self.error_var.set(_("Enter a valid time: HH:MM:SS.mmm, MM:SS.mmm, or plain seconds."))
+            return "break"
+        step = 1000 if int(event.state) & 1 else 100
+        ms = round(seconds * 1000) + (step if event.keysym == "Up" else -step)
+        formatted = _fmt_hms_ms(min(MAX_SECONDS, max(0, ms) / 1000))
+        length = entry.index("end")
+
+        def position(index: str) -> int | str:
+            offset = entry.index(index)
+            if offset == length:
+                return "end"
+            return max(0, len(formatted) - length + offset) if offset else 0
+
+        cursor = position("insert")
+        selection = (position("sel.first"), position("sel.last")) if entry.selection_present() else None
+        var = self.start_var if entry is self._start_entry else self.end_var
+        var.set(formatted)
+        entry.icursor(cursor)
+        if selection:
+            entry.selection_range(*selection)
+        self.error_var.set("")
+        return "break"
 
     def _save(self) -> None:
         start = _parse_hms_ms(self.start_var.get())
