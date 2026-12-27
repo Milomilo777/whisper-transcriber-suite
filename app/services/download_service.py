@@ -2494,6 +2494,14 @@ class DownloadService:
                                                     or task.subtitle_lang != active.subtitle_lang))
                     or not _same_media(task, active)):
                 continue
+            # A creator track can complete the row without producing any media.
+            # Only an identical caption request can share that outcome.
+            if task.captions_first or active.captions_first:
+                if (task.captions_first != active.captions_first
+                        or task.format_info.get("caption_formats") != active.format_info.get("caption_formats")
+                        or _speech_choice(task) != _speech_choice(active)):
+                    other = other or active
+                    continue
             here = download_guard.norm(task.folder) == download_guard.norm(active.folder)
             transcribes = bool(active.auto_transcribe) or active.status == "transcribing"
             if not here or speech and transcribes and _speech_choice(task) != _speech_choice(active):

@@ -119,6 +119,25 @@ def test_restore_language_dependency(tmp_path, changed):
     assert ds._source_media(row) == ("" if changed else str(media))
 
 
+def test_caption_retry_does_not_reopen_active_speech(tmp_path):
+    media = tmp_path / "درس‌ها.mp3"
+    media.write_bytes(b"audio" * 500)
+    with HistoryDB(tmp_path / "history.db") as db:
+        app = window(db)
+        source = request(tmp_path, "fa")
+        add(app, source)
+        source.status, source.saved_path = "transcribing", str(media)
+        service = app.download_service
+        assert service._finish_history(source, "finished", [str(media)])
+        service._ask_saved = Mock(return_value="use")
+        other = request(tmp_path, "zh")
+        other.captions_first = True
+        other.format_info.update(caption_formats=("srt",))
+        assert not service.offer_saved(other)
+        service._ask_saved.assert_not_called()
+        assert source.transcribe_language == "fa"
+
+
 @pytest.mark.parametrize("case", ["cleared", "locked", "retry", "ok"])
 def test_pause_receipt(tmp_path, monkeypatch, case):
     path = tmp_path / "history.db"

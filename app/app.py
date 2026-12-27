@@ -8389,7 +8389,9 @@ class App(tk.Tk):
                                and t.make_subbed_video == task.make_subbed_video
                                and t.subtitles_enabled == task.subtitles_enabled
                                and bool(t.auto_transcribe) == bool(task.auto_transcribe)
-                               and (not task.auto_transcribe or _speech_choice(task) == _speech_choice(t))
+                               and t.captions_first == task.captions_first
+                               and (not (task.auto_transcribe or task.captions_first)
+                                    or _speech_choice(task) == _speech_choice(t))
                                and t.subtitle_lang == task.subtitle_lang and t.caption_kind == task.caption_kind
                                and t.caption_langs == task.caption_langs and t.audio_language == task.audio_language
                                and t.format_info.get("caption_formats") == task.format_info.get("caption_formats")
