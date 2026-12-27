@@ -423,3 +423,20 @@ def test_late_probe_does_not_move_a_render_twice(run, monkeypatch, tmp_path):
     assert run.resume(lambda task, segments, *a, **kw: segments)
     assert run.case.writes[-1][0]["start"] == 0
     assert run.case.writes[-1][-1]["start"] == 50
+
+
+def test_mac_correction_failure_keeps_decoded_text(endpoint_case, monkeypatch):
+    from types import SimpleNamespace
+    task = output_task(endpoint_case)
+    install_model(monkeypatch, [Segment(0., 1., "می‌روم 中文")])
+    monkeypatch.setattr(tr, "sys", SimpleNamespace(platform="darwin", frozen=True))
+    monkeypatch.setattr(tr, "_preload_mac_export", lambda formats: None)
+
+    def broken(*args):
+        raise ImportError("unavailable")
+
+    monkeypatch.setattr(tr._corrections, "parse", broken)
+    with pytest.raises(RuntimeError, match="Reopen"):
+        tr.transcribe(task)
+    assert not endpoint_case.writes
+    assert cp.load_checkpoint(task.file_path)["segments"][0]["text"] == "می‌روم 中文"

@@ -1,9 +1,10 @@
-"""A frozen Mac worker cannot import more modules once its executable is gone."""
+"""Frozen Mac exports, queue holds and recovery when a running bundle moves."""
 import os
 from pathlib import Path
 import shutil
 import subprocess
 import sys
+import zlib
 from types import SimpleNamespace
 
 import pytest
@@ -109,3 +110,124 @@ def test_changed_app_holds_waiting_queue(tmp_path, monkeypatch, change):
     service.dispatch_waiting()
     assert not sent and [t.status for t in jobs] == ["waiting", "waiting"]
     assert [m.person for m in messages] == ["The app was moved or updated. Reopen it to continue."]
+
+
+@pytest.mark.parametrize("failure", [ImportError(), zlib.error(), SystemExit("archive")])
+def test_mac_read_failure(monkeypatch, failure):
+    from core import collapse_rescue, transcriber as tr
+    from core.task import TranscriptionTask
+    import builtins
+
+    real = builtins.__import__
+
+    def broken(name, *args, **kwargs):
+        if name == "faster_whisper.vad":
+            raise failure
+        return real(name, *args, **kwargs)
+
+    monkeypatch.setattr(collapse_rescue, "find_suspect_spans", lambda *a: [object()])
+    monkeypatch.setattr(tr, "MODEL", object())
+    monkeypatch.setattr(tr, "sys", SimpleNamespace(platform="darwin", frozen=True))
+    task = TranscriptionTask("می‌روم.wav")
+    cues = [{"start": 0., "end": 1., "text": "中文"}]
+    monkeypatch.setattr(builtins, "__import__", broken)
+    with pytest.raises(RuntimeError, match="Reopen"):
+        tr._rescue_collapsed(task, cues, task.file_path, {}, False, "en", 90., None)
+
+
+@pytest.mark.parametrize("platform,frozen,error,stop", [
+    ("win32", True, ImportError(), False), ("darwin", False, ImportError(), False),
+    ("darwin", True, ValueError(), False), ("darwin", True, ImportError(), True),
+])
+def test_optional_import(monkeypatch, platform, frozen, error, stop):
+    from core import transcriber as tr
+
+    def fail(*args):
+        raise error
+
+    monkeypatch.setattr(tr, "sys", SimpleNamespace(platform=platform, frozen=frozen))
+    monkeypatch.setattr(tr._corrections, "parse", fail)
+    if stop:
+        with pytest.raises(RuntimeError, match="Reopen"):
+            tr._apply_corrections([], None)
+    else:
+        assert tr._apply_corrections([], None) == []
+
+
+def test_missing_optional_part_of_an_unmoved_app_is_no_move(monkeypatch):
+    from core import transcriber as tr
+
+    def fail(*args):
+        raise ImportError("not installed")
+
+    monkeypatch.setattr(tr._corrections, "parse", fail)
+    for moved in (False, True):
+        monkeypatch.setattr(tr, "sys", SimpleNamespace(
+            platform="darwin", frozen=True, _wts_bundle_changed=lambda: moved))
+        if moved:
+            with pytest.raises(RuntimeError, match="Reopen"):
+                tr._apply_corrections([], None)
+        else:
+            assert tr._apply_corrections([], None) == []
+
+
+def test_damaged_pyz_blocks_publication(monkeypatch):
+    from core import transcriber as tr
+    monkeypatch.setattr(tr, "sys", SimpleNamespace(platform="darwin", frozen=True, _wts_archive_failed=True))
+    with pytest.raises(RuntimeError, match="Reopen"):
+        tr._publish_task_outputs(SimpleNamespace(), "x", [], "x.wav")
+
+
+def test_moved_app_blocks_direct_restart(monkeypatch):
+    from tests.core.test_task_settings import _service_with
+    service, _, _ = _service_with({}, [], monkeypatch)
+    service._mac_executable = (-1,) * 4
+    messages = []
+    service.app.log = messages.append
+    service.start_worker({})
+    assert "Reopen" in messages[0].person
+
+
+def test_no_second_reading_with_replaced_ffmpeg(monkeypatch):
+    from core import collapse_rescue, transcriber as tr
+    from core.task import TranscriptionTask
+
+    monkeypatch.setattr(tr, "sys", SimpleNamespace(platform="darwin", frozen=True, _wts_bundle_changed=lambda: True))
+    monkeypatch.setattr(tr, "MODEL", object())
+    task = TranscriptionTask("測試.wav")
+    cues = [{"start": 0., "end": 1., "text": "می‌روم"}]
+    monkeypatch.setattr(collapse_rescue, "find_suspect_spans", lambda *a: [])
+    assert tr._rescue_collapsed(task, cues, task.file_path, {}, False, "en", 90., None) is cues
+    monkeypatch.setattr(collapse_rescue, "find_suspect_spans", lambda *a: [object()])
+    with pytest.raises(RuntimeError, match="Reopen"):
+        tr._rescue_collapsed(task, cues, task.file_path, {}, False, "en", 90., None)
+
+
+def test_unknown_pyz_is_untouched(monkeypatch, caplog):
+    import runpy
+
+    reader = SimpleNamespace(extract=object())
+    original = reader.extract
+    monkeypatch.setitem(sys.modules, "pyimod01_archive", SimpleNamespace())
+    monkeypatch.setitem(sys.modules, "pyimod02_importers", SimpleNamespace(pyz_archive=reader))
+    monkeypatch.setattr(sys, "platform", "darwin")
+    monkeypatch.setattr(sys, "frozen", True, raising=False)
+    runpy.run_path("platform/rthook_pyz.py")
+    assert reader.extract is original and "Cannot pin PyInstaller archive" in caplog.text
+
+
+@pytest.mark.parametrize("setting,value", [("diarization_enabled", True), ("alignment", "stable_ts"),
+                                           ("ai_enabled", True)])
+def test_moved_native_post_step(monkeypatch, setting, value):
+    from core import transcriber as tr
+    from core.task import TranscriptionTask
+
+    monkeypatch.setattr(tr, "sys", SimpleNamespace(platform="darwin", frozen=True, _wts_bundle_changed=lambda: True))
+    monkeypatch.setattr(tr, "config", {"auto_chapters_enabled": True, setting: value})
+    task = TranscriptionTask("語.wav")
+    task._check_post_audio = lambda: None
+    monkeypatch.setattr("core.diarization.is_available", lambda: False)
+    monkeypatch.setattr("core.alignment.is_available", lambda: False)
+    monkeypatch.setattr(tr, "_maybe_get_llm_runner", lambda: None)
+    with pytest.raises(RuntimeError, match="Reopen"):
+        tr._run_post_pipeline(task, [], "fa", None)
