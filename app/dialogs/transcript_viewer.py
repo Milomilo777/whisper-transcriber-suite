@@ -1611,9 +1611,9 @@ class TranscriptViewer(tk.Toplevel):
         self.bind("<F8>", self._next_flag)
 
         # Pack the file name last so a long name yields space to the search controls.
-        self._media_label = ttk.Label(searchbar, foreground=tokens.themed(tokens.TEXT_MUTED))
+        self._media_label = ttk.Label(searchbar, width=1, anchor="e", foreground=tokens.themed(tokens.TEXT_MUTED))
         self._refresh_media_label()
-        self._media_label.pack(side="right", padx=8)
+        self._media_label.pack(side="right", fill="x", expand=True, padx=8)
 
         toolbar = ttk.Frame(outer)
         toolbar.pack(fill="x", pady=(0, 6))
