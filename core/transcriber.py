@@ -1201,9 +1201,23 @@ def _keep_timing_recovery(source: str, segments: list[dict[str, Any]], reason: s
             json.dump({"source_path": source, "segments": segments, "reason": reason},
                       handle, ensure_ascii=True)
             _checkpoint._flush_to_disk(handle)
-        os.replace(name, final)
-    finally:
+            saved = os.fstat(handle.fileno())
+    except BaseException:
         _remove_quietly(name)
+        raise
+    # Windows may update the last-write time only when the writer closes.
+    modified = os.stat(name, follow_symlinks=False).st_mtime_ns
+    try:
+        _checkpoint._replace_with_retry(name, final)
+    except OSError:
+        # The closed, flushed original is already a complete recovery record.
+        # Report its actual location even when a scanner prevents renaming it.
+        current = os.stat(name, follow_symlinks=False)
+        if (not os.path.samestat(saved, current) or saved.st_size != current.st_size
+                or current.st_mtime_ns != modified):
+            raise
+        logger.warning("Could not rename timing record %s", name, exc_info=True)
+        return name
     return final
 
 
