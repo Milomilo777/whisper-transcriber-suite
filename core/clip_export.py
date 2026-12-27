@@ -117,6 +117,7 @@ def export_clip(
     audio_track: int | None = None,
     progress_cb: Callable[[float], None] | None = None,
     cancel_check: Callable[[], bool] | None = None,
+    verify_source: Callable[[], None] | None = None,
 ) -> str:
     """Write ``start``..``end`` (seconds) of *source* to a new ``.mp3`` or ``.mp4`` file.
 
@@ -139,10 +140,14 @@ def export_clip(
     def command(media: str, staged: str) -> list[str]:
         return clip_command(bundled_binary("ffmpeg"), media, staged, start, end, audio_track)
 
+    if verify_source is not None:
+        verify_source()
     with staged_encoding(
         source, os.path.dirname(out_path), ext, audio_track, end - start + 2 * MARGIN_S,
         command, progress_cb, cancel_check,
     ) as (staged, publish):
+        if verify_source is not None:
+            verify_source()
         publish()
         return burn_subs._publish_burn(
             staged, out_path, automatic=False, manual_target=burn_subs.ManualTarget(None))

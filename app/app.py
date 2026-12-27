@@ -2891,6 +2891,7 @@ class App(tk.Tk):
         """
         from core import burn_subs
 
+        recording = copy.copy(task)
         base, _unused = os.path.splitext(task.file_path)
         srt_path = task_srt_output(task)
         if srt_path is None:
@@ -2924,10 +2925,15 @@ class App(tk.Tk):
                             detail=f"Burning subtitles into {os.path.basename(out_path)}..."))
         audio_track = getattr(task, "audio_track", None)
 
+        def verify_video() -> None:
+            share_page.verify_source(recording, recording.file_path)
+
         def worker() -> None:
             try:
+                verify_video()
                 final_out = burn_subs.burn(
-                    task.file_path, srt_path, out_path, audio_track=audio_track, manual_target=target,
+                    recording.file_path, srt_path, out_path, audio_track=audio_track, manual_target=target,
+                    verify_video=verify_video,
                 ) or out_path
                 # Tk methods touched from a thread → route via the
                 # main-thread queue (self.after(0, ...) from a worker
@@ -3051,6 +3057,14 @@ class App(tk.Tk):
             media = task_repair_path(task)
             if not media and any(s.get("audio_track") is not None for s in segments):
                 media = file_path
+        options: dict[str, Any] = {}
+        if media == file_path and getattr(task, "source_identity", None):
+            options["recording"] = copy.copy(task)
+        elif media and media != file_path and getattr(task, "repair_identity", None):
+            recording = options["recording"] = TranscriptionTask(media)
+            recording.source_identity = task.repair_identity
+            recording.source_digest = getattr(task, "repair_digest", "")
+            recording.source_sample = getattr(task, "repair_sample", "")
         share_page.save_shareable_page(
             self,
             segments=segments,
@@ -3059,6 +3073,7 @@ class App(tk.Tk):
             chapters=share_page.load_chapters(json_path),
             language=language,
             **({"original_media": file_path} if media != file_path else {}),
+            **options,
         )
 
     @staticmethod
@@ -7855,8 +7870,7 @@ class App(tk.Tk):
                 # runs on the Tk thread, once per queue row, per candidate).
                 if getattr(existing, "status", "") in ("finished", "cancelled", "error"):
                     continue
-                if rerun is not None and (_task_bounds(existing), _task_kind(existing)) != (
-                        _task_bounds(rerun), _task_kind(rerun)):
+                if rerun is not None and job_choices(existing) != job_choices(rerun):
                     continue
                 if _same_file(os.path.abspath(existing.file_path), os.path.abspath(file_path)):
                     return True

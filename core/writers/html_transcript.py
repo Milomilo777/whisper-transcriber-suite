@@ -371,6 +371,7 @@ def write_page(
     title: str | None = None,
     create_only: bool = False,
     confirmed: os.stat_result | None = None,
+    verify_source: Callable[[], None] | None = None,
     progress_cb: Callable[[float], None] | None = None,
     cancel_check: Callable[[], bool] | None = None,
 ) -> str:
@@ -416,6 +417,8 @@ def write_page(
     from core import convert
 
     def install(staged: str) -> bool:
+        if verify_source is not None:
+            verify_source()
         # Two windows can confirm the same version before either finishes.
         with _replace_lock if previous is not None else nullcontext():
             if cancel_check is not None and cancel_check():
@@ -438,6 +441,8 @@ def write_page(
 
         if previous is None and os.path.lexists(out_path):
             raise FileExistsError(out_path)
+        if verify_source is not None:
+            verify_source()
         page_audio.write(segments, audio_path, out_path, page, single_track_copy, progress_cb, cancel_check, install)
         return out_path
 
