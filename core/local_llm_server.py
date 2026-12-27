@@ -1161,18 +1161,18 @@ class ChatStream:
                     chunk = json.loads(data)
                 except json.JSONDecodeError as e:
                     raise LocalLLMError(f"The offline AI engine sent an unreadable reply: {e}") from e
-                if not isinstance(chunk, dict):
-                    continue
+                if not isinstance(chunk, dict) or not isinstance(chunk.get("choices", []), list):
+                    raise LocalLLMError("Invalid offline AI response frame.")
                 if "error" in chunk:
                     raise LocalLLMError(f"The offline AI engine reported an error: {chunk['error']}")
                 if isinstance(chunk.get("timings"), dict):
                     self.timings = chunk["timings"]
-                for choice in chunk.get("choices") or []:
-                    if not isinstance(choice, dict):
-                        continue
+                for choice in chunk.get("choices", []):
+                    if not isinstance(choice, dict) or not isinstance(choice.get("delta", {}), dict):
+                        raise LocalLLMError("Invalid offline AI response choice.")
                     if choice.get("finish_reason"):
                         self.finish_reason = str(choice["finish_reason"])
-                    piece = (choice.get("delta") or {}).get("content")
+                    piece = choice.get("delta", {}).get("content")
                     if piece is not None and not isinstance(piece, str):
                         raise LocalLLMError("Expected text in the offline AI response content.")
                     if piece:

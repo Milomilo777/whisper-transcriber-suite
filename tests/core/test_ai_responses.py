@@ -73,3 +73,16 @@ def test_chapter_auth_failure_uses_plain_titles(monkeypatch):
     rows = [{"start": i * 60, "end": i * 60 + 20, "text": "Hello"} for i in range(3)]
     assert len(chapters.build_chapters(rows, runner=_runner(), min_chapter_seconds=5)) == 3
     assert len(calls) == 1
+
+
+@pytest.mark.parametrize("chunk", [42, {"choices": ["bad"]}, {"choices": [{"delta": False}]}])
+def test_invalid_stream_frame_cannot_drop_middle_text(chunk, monkeypatch):
+    import io
+    from core import local_llm_server as server
+    stream = server.ChatStream(io.BytesIO(), io.BytesIO(), str)
+    frames = [{"choices": [{"delta": {"content": "Go"}}]}, chunk,
+              {"choices": [{"delta": {}, "finish_reason": "stop"}]}]
+    body = io.BytesIO(b"".join(b"data: " + json.dumps(f).encode() + b"\n" for f in frames))
+    monkeypatch.setattr(stream, "_response", lambda: body)
+    with pytest.raises(server.LocalLLMError):
+        list(stream)
