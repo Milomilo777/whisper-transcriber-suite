@@ -297,4 +297,6 @@ def test_merged_cues_on_short_recording(word):
 def test_rereading_only_two_copies_of_old_text_is_not_a_gain(words):
     old = [seg(0, 24, words)]
     assert not cr.accept(old, [seg(0, 12, words), seg(12, 24, words.upper())])[0]
+    corrected = words + " today"
+    assert not cr.accept(old, [seg(0, 12, corrected), seg(12, 24, corrected)])[0]
     assert cr.accept(old, [seg(0, 12, words), seg(12, 24, words + " more")])[0]

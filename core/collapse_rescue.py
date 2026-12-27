@@ -238,8 +238,10 @@ def accept(old: list[dict[str, Any]], new: list[dict[str, Any]], *, kind: str = 
     """
     old_units, new_units = _units(old), _units(new)
     original = repeat_tokens(" ".join(str(s.get("text") or "") for s in old))
-    if is_loop(new) or (original and repeat_tokens(
-            " ".join(str(s.get("text") or "") for s in new)) == original * 2):
+    repeated_pair = (len(new) == 2 and repeat_tokens(str(new[0].get("text") or ""))
+                     == repeat_tokens(str(new[1].get("text") or "")))
+    if is_loop(new) or (original and (repeated_pair or repeat_tokens(
+            " ".join(str(s.get("text") or "") for s in new)) == original * 2)):
         return False, "the second reading repeats itself"
     if new_units < MIN_GAINED_UNITS or new_units < 2 * max(1, old_units):
         return False, f"the second reading found only {new_units} words"
