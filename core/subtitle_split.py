@@ -105,8 +105,7 @@ def _cuts(text: str, edges: dict | None) -> list[list[int]]:
         if i >= len(text) or text[i].isspace():
             continue
         a, b = text[i - 1], text[i]
-        if not (a.isspace() or a in _SENTENCE + _CLAUSE or qc._is_cjk(a) or qc._is_cjk(b)
-                or edges is not None and not (a.isascii() and b.isascii() and a.isalnum() and b.isalnum())):
+        if not (a.isspace() or a in _SENTENCE + _CLAUSE or qc._is_cjk(a) or qc._is_cjk(b)):
             continue
         if _inside_number(text, i):
             continue
