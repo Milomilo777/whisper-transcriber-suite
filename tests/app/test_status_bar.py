@@ -321,3 +321,55 @@ def test_a_line_after_the_program_was_closed_goes_to_the_file_only():
     r.mainloop()
     App.log(late, "third")  # type: ignore[arg-type]
     assert lines == ["first", "second", "third"]
+
+
+def test_linux_batch_notifies_once(app, monkeypatch):
+    from app import app as module
+
+    notices = []
+    monkeypatch.setattr(module.sys, "platform", "linux")
+    monkeypatch.setattr(module.desktop_alert, "post_linux", lambda text, title: notices.append(text))
+    app.chime_on_complete_var = app.tray = None
+    app.queue = [types.SimpleNamespace(file_path=f"می‌روم{i}.wav", status="waiting",
+                                       start_time=9e12, output_paths=[]) for i in range(30)]
+    for task in app.queue:
+        task.status = "finished"
+        App._announce_last_result(app, task, ["a.txt"], 1)
+    assert len(notices) == 1 and '30 files transcribed' in notices[0]
+
+
+@pytest.mark.parametrize("end", ["error", "cancelled"])
+def test_linux_batch_last_failed(app, monkeypatch, end):
+    from app import app as module
+
+    notices = []
+    monkeypatch.setattr(module.sys, "platform", "linux")
+    monkeypatch.setattr(module.desktop_alert, "post_linux", lambda text, title: notices.append(text))
+    app.chime_on_complete_var = app.tray = None
+    first = types.SimpleNamespace(file_path="a.wav", status="finished", start_time=9e12, output_paths=[])
+    last = types.SimpleNamespace(status="waiting")
+    app.queue = [first, last]
+    App._announce_last_result(app, first, ["a.txt"], 1)
+    last.status = end
+    module.desktop_alert.job_ended(app, last)
+    assert len(notices) == 1 and "1 file transcribed" in notices[0]
+
+
+@pytest.mark.parametrize("paused", [True, False])
+def test_linux_tray_batch_after_resume(app, monkeypatch, paused):
+    from app import app as module
+
+    notices = []
+    monkeypatch.setattr(module.sys, "platform", "linux")
+    monkeypatch.setattr(module.desktop_alert, "post_linux", lambda *_: None)
+    app.chime_on_complete_var = None
+    app.tray = types.SimpleNamespace(notify=lambda title, body: notices.append(body))
+    app.queue = [types.SimpleNamespace(file_path="talk.wav", status="waiting",
+                                       start_time=9e12, output_paths=[]) for _ in range(2)]
+    if paused:
+        app.queue[-1].status = "paused"
+    for task in app.queue:
+        assert not notices
+        task.status = "finished"
+        App._announce_last_result(app, task, ["a.txt"], 1)
+    assert notices == ["Queue done: 2 files transcribed"]
