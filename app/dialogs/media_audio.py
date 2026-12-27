@@ -297,7 +297,7 @@ def offer_subtitles(app: Any, task: TranscriptionTask, submit: Any, current: Any
         old.set()
     identity = task.source_identity
     if ("tk" not in vars(app) or path.suffix.lower() not in sub.FORMATS or task.clip_start is not None
-            or task.clip_end is not None or not identity or str(path).startswith(("//", "\\\\"))):
+            or task.clip_end is not None or task.resume or not identity or str(path).startswith(("//", "\\\\"))):
         submit()
         return
     stop = Event()
@@ -309,13 +309,15 @@ def offer_subtitles(app: Any, task: TranscriptionTask, submit: Any, current: Any
         except OSError:
             return False
 
-    def finish(options: list[sub.Track]) -> None:
+    options: list[sub.Track] = []
+
+    def finish(files: list[sub.Subtitle]) -> None:
         if stop.is_set():
             return
         stop.set()
         if not valid():
             return
-        if not options:
+        if not options and not files:
             submit()
             return
         dlg = tk.Toplevel(app)
@@ -325,8 +327,10 @@ def offer_subtitles(app: Any, task: TranscriptionTask, submit: Any, current: Any
         frame.pack()
         labels = [_("Track {number} · {language} · {codec}", number=t.index,
                     language=t.language or _("Unknown language"), codec=t.codec) for t in options]
+        labels.extend(file.path.name for file in files)
         selector = ttk.Combobox(frame, values=labels, width=42, state="readonly")
-        selector.current(0)
+        if len(files) <= 1:
+            selector.current(0)
         selector.pack(fill="x")
         note = ttk.Label(frame, text=_("SRT keeps text and timing only."))
         note.pack(pady=10)
@@ -358,8 +362,20 @@ def offer_subtitles(app: Any, task: TranscriptionTask, submit: Any, current: Any
 
         def extract() -> None:
             index = selector.current()
-            if index < 0 or not valid():
+            if index < 0:
+                return
+            if not valid():
                 close()
+                return
+            if index >= len(options):
+                from app.dialogs.translate_subtitles import open_translation
+
+                file = files[index - len(options)]
+                if not file.current():
+                    note.configure(text=_("Could not read this subtitle track."))
+                    return
+                close()
+                open_translation(app, str(file.path), current=file.current)
                 return
             for widget in (transcribe, save, selector):
                 widget.configure(state="disabled")
@@ -377,6 +393,17 @@ def offer_subtitles(app: Any, task: TranscriptionTask, submit: Any, current: Any
         transcribe.pack(side="left")
         save = ttk.Button(frame, text=_("Save subtitles"), command=extract)
         save.pack(side="left", padx=8)
+
+        def selected(event: Any = None) -> None:
+            index = selector.current()
+            external = index >= len(options)
+            save.configure(text=_("Translate subtitles…") if external else _("Save subtitles"),
+                           state="disabled" if index < 0 else "normal")
+            note.configure(text=_("Select a subtitle file.") if index < 0 else
+                           "" if external else _("SRT keeps text and timing only."))
+
+        selector.bind("<<ComboboxSelected>>", selected)
+        selected()
         ttk.Button(frame, text=_("Cancel"), command=close).pack(side="left")
         dlg.protocol("WM_DELETE_WINDOW", close)
         dlg.bind("<Escape>", lambda e: close())
@@ -386,13 +413,22 @@ def offer_subtitles(app: Any, task: TranscriptionTask, submit: Any, current: Any
         transcribe.focus_set()
 
     def inspect() -> None:
+        nonlocal options
+        files = []
         try:
+            if stop.is_set() or not sub.local_video_or_subtitle(path):
+                app.post_to_main(lambda: finish([]))
+                return
             streams = sub.probe(path, stop)["streams"]
-            options = sub.tracks(streams) if any(s["codec_type"] == "video" and not
-                s.get("disposition", {}).get("attached_pic") for s in streams) else []
+            if any(s["codec_type"] == "video" and not s.get("disposition", {}).get("attached_pic")
+                   for s in streams):
+                options = sub.tracks(streams)
+                target = "en" if task.whisper_task == "translate" else task.language
+                app.post_to_main(lambda: app.after(1000, lambda: finish([])))
+                files = sub.siblings(path, target, stop)
         except Exception:
-            options = []
-        app.post_to_main(lambda: finish(options))
+            pass
+        app.post_to_main(lambda: finish(files))
 
     app.after(1500, lambda: finish([]))
     safe_thread(inspect, name="check-subtitles")

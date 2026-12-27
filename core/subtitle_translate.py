@@ -98,7 +98,7 @@ def _matches_source(line: Line, latin: bool) -> bool:
     return count * 10 >= len(letters) * 9
 
 
-def _read(path: Path, raw: bytes) -> list[dict]:
+def _read(path: Path, raw: bytes, *, require_order: bool = False) -> list[dict]:
     ext = path.suffix.lower()
     if ext == ".json":
         data = json.loads(convert._decode_text(raw, str(path)))
@@ -158,6 +158,8 @@ def _read(path: Path, raw: bytes) -> list[dict]:
         raise ValueError("Check for missing text or invalid subtitle times.")
     # Convert sorts stably by start time, including simultaneous cues.
     order = sorted(range(len(rows)), key=lambda i: timings[i][0])
+    if require_order and any(i != index for i, index in enumerate(order)):
+        raise ValueError("Subtitle cues are out of order.")
     original = dict(zip(order, rows))
     for i, (start, number) in enumerate(timings):
         if original[i]["start"] != start:

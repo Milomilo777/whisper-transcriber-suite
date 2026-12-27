@@ -52,6 +52,8 @@ def _worker(parent: tk.Misc, work: Callable[[], Any], done: Callable[[Any, Excep
 
 
 def _error(error: Exception) -> str:
+    if isinstance(error, SourceChanged):
+        return _("Could not read this subtitle track.")
     if isinstance(error, InvalidRow):
         return _("Check the text and times in subtitle {number}.", number=error.args[0])
     if isinstance(error, InvalidTarget):
@@ -84,7 +86,8 @@ def dismiss_pickers(owner: tk.Misc) -> None:
 
 
 def open_translation(parent: tk.Misc, path: str = "", segments: list[dict] | None = None,
-                     seek: Callable[[float], None] | None = None) -> None:
+                     seek: Callable[[float], None] | None = None, *,
+                     current: Callable[[], bool] | None = None) -> None:
     def closing() -> bool:
         node: tk.Misc | None = parent
         while node is not None:
@@ -151,7 +154,13 @@ def open_translation(parent: tk.Misc, path: str = "", segments: list[dict] | Non
         code = codes.get(value, value.lower())
         start.configure(state="disabled")
         choice.configure(state="disabled")
-        _worker(picker, lambda: Draft.open(Path(path), code, segments=snapshot), loaded)
+
+        def read() -> Draft:
+            if current and not current():
+                raise SourceChanged
+            return Draft.open(Path(path), code, segments=snapshot)
+
+        _worker(picker, read, loaded)
 
     def restore(code: str, error: Exception | None) -> None:
         if not active():
