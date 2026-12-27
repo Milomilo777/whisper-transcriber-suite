@@ -40,12 +40,14 @@ def test_locate_checks_the_original_language_against_the_current_model(
     app._ensure_transcribe_ready.assert_not_called()
 
 
-def test_reruns_check_saved_languages_before_loading(monkeypatch):
-    app = ui.App.__new__(ui.App)
+def test_reruns_check_saved_languages_before_loading(monkeypatch, tmp_path, run_batch_checks_inline):
+    app = run_batch_checks_inline(ui.App.__new__(ui.App))
     app.app_config = {"whisper_model": "tiny.en"}
     app.log = Mock()
     app.transcription_service = SimpleNamespace(ensure_worker_ready=Mock(return_value=True))
-    task = TranscriptionTask("talk.wav")
+    (tmp_path / "talk.wav").touch()
+    task = TranscriptionTask(str(tmp_path / "talk.wav"))
+    task.status = "finished"
     task.languages = ("en", "fr")
     app.queue = [task]
     ask = Mock(return_value=english_only_model.CHOICE_CANCEL)
@@ -144,6 +146,8 @@ def test_missing_bulk_rerun_skips_missing_and_removed_tasks(tmp_path, run_batch_
                               for name in ("gone.wav", "removed.wav", "ready.wav")]
     failed.status = "error"
     failed.failure_clue = {"observed_code": "file_not_found", "failure_site": "worker.decode"}
+    (tmp_path / "ready.wav").touch()
+    (tmp_path / "removed.wav").touch()
     removed.status = ready.status = "finished"
     app.queue = [failed, removed, ready]
     app.log = Mock()
@@ -200,7 +204,10 @@ def test_direct_rerun_supersedes_pending_bulk_check(tmp_path, run_batch_checks_i
     pending = []
     app._run_input_check = lambda work, done: pending.append(lambda: done(work()))
     app._bulk_rerun(list(app.queue))
+    (tmp_path / "ready.wav").touch()
     app._rerun_task(ready)
+    pending[1]()
+    assert len(app.queue) == 3 and app.queue[-1].source_identity
     app.queue[-1].status = "finished"
     pending[0]()
     assert len(app.queue) == 3
@@ -244,3 +251,27 @@ def test_model_refresh_keeps_current_advice_until_the_engine_changes(host):
     app.low_memory_banner.pack_forget.assert_called_once()
     app._sync_model_picker_for_engine()
     app.low_memory_banner.pack_forget.assert_called_once()
+
+
+def test_rerun_independent_drives(tmp_path, monkeypatch, run_batch_checks_inline):
+    app = run_batch_checks_inline(ui.App.__new__(ui.App))
+    ready = tmp_path / "ready.wav"
+    ready.touch()
+    failed, first = TranscriptionTask("offline.wav"), TranscriptionTask(str(ready))
+    failed.status, first.status = "error", "finished"
+    paused = TranscriptionTask("offline.wav")
+    paused.status = "paused"
+    app.queue = [failed, first, paused]
+    app.log, app.refresh, app._locate_task_file = Mock(), Mock(), Mock()
+    app.transcription_service = SimpleNamespace(ensure_worker_ready=lambda _: True)
+    pending = []
+    app._run_input_check = lambda work, done: pending.append(lambda: done(work()))
+    split = ui.os.path.splitdrive
+    monkeypatch.setattr(ui.os.path, "splitdrive", lambda p: ("remote", p) if p == "offline.wav" else split(p))
+    app._bulk_rerun(list(app.queue))
+    assert len(pending) == 2
+    pending[1]()
+    assert [t.file_path for t in app.queue if t.status == "waiting"] == [str(ready)]
+    pending[0]()
+    pending[2]()
+    app._locate_task_file.assert_not_called()

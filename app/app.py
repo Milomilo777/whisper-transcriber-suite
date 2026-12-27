@@ -744,10 +744,12 @@ def _including_reruns(app: App) -> list[TranscriptionTask]:
 
 def _index_new_arrivals(
     app: App, retry: Callable[[], None], incoming: tuple[TranscriptionTask, ...] = (),
+    *, drive: str | None = None,
 ) -> bool:
     """A restore and a checked batch can land in either order. Stat late rows off Tk."""
     late = [t for t in _including_reruns(app) if t.status in ("waiting", "running", "paused")
-            and getattr(t, "folder_source_key", None) is None]
+            and getattr(t, "folder_source_key", None) is None
+            and (drive is None or os.path.normcase(os.path.splitdrive(t.file_path)[0]) == drive)]
     late.extend(t for t in incoming if t.folder_source_key is None)
     if not late:
         return False
@@ -7965,17 +7967,26 @@ class App(tk.Tk):
         return False
 
     def _bulk_rerun(self, tasks: list[Any]) -> None:
-        # A drive can disappear while a job is waiting, before the worker
-        # can return a failure code. Check failed inputs off the UI thread.
-        # Live marks belong to the original recording, even on a finished
-        # or cancelled row. Check its stamp before attaching them again.
-        candidates = {id(t): t.file_path for t in tasks
-                      if (getattr(t, "status", "") == "error" or getattr(t, "live_marks", None))
-                      and not getattr(t, "repair_name", None)}
+        # Check the current take, not the previous run's stamp. Independent
+        # drives must not wait for a disconnected share to time out.
+        drives: dict[str, list[Any]] = {}
+        for task in tasks:
+            drives.setdefault(os.path.normcase(os.path.splitdrive(task.file_path)[0]), []).append(task)
+        for drive, group in drives.items():
+            App._check_reruns(self, group, drive, single=len(tasks) == 1)
+
+    def _check_reruns(self, tasks: list[Any], drive: str, *, single: bool) -> None:
+        downloads = {r.history_id: r.saved_path for r in _inst_attr(self, "download_queue", []) or []
+                     if getattr(r, "history_id", 0) and getattr(r, "saved_path", "")}
+        linked = {id(t): downloads.get(getattr(t, "download_id", 0), "") for t in tasks}
+        candidates = {id(t) for t in tasks if not getattr(t, "repair_name", None)}
+        strict = {id(t) for t in tasks if t.status == "error" or getattr(t, "live_marks", None)}
+        keys: dict[int, tuple[int, int] | str] = {}
         request = object()
         for t in tasks:
             t._rerun_request = request
-        if not candidates:
+        # A headless queue without an input checker can only stage jobs.
+        if "app_config" not in vars(self) or not getattr(self, "_run_input_check", None):
             App._start_reruns(self, tasks)
             return
         selected = [(t, t.file_path, t.status) for t in tasks]
@@ -7983,11 +7994,25 @@ class App(tk.Tk):
 
         def inspect_inputs() -> dict[int, tuple[int, int, int] | None]:
             from core.media_audio import repair_identity
+            from app.services.folder_scan import source_key
 
             checked_files: dict[int, tuple[int, int, int] | None] = {}
-            for key, path in candidates.items():
+            for task, path, _status in selected:
+                key = id(task)
+                if linked[key] and not _same_file(linked[key], path):
+                    linked[key] = ""
+                if key not in candidates:
+                    keys[key] = source_key(path)
+                    continue
                 try:
-                    checked_files[key] = repair_identity(Path(path))
+                    if key in strict:
+                        checked_files[key] = repair_identity(Path(path))
+                        keys[key] = source_key(path)
+                    else:
+                        info = os.stat(path)
+                        checked_files[key] = info.st_size, info.st_mtime_ns, info.st_ino
+                        keys[key] = ((info.st_dev, info.st_ino) if info.st_ino
+                                     else os.path.normcase(os.path.abspath(path)))
                 except (FileNotFoundError, NotADirectoryError):
                     checked_files[key] = None
                 except (OSError, ValueError):
@@ -7999,6 +8024,8 @@ class App(tk.Tk):
             if selection != task_settings.model_selection(self.app_config):
                 self.log(for_person(_("Cancelled.")))
                 return
+            if _index_new_arrivals(self, lambda: checked(identities), drive=drive):
+                return
             queued = {id(t) for t in self.queue}
             ready = []
             for task, path, status in selected:
@@ -8008,19 +8035,21 @@ class App(tk.Tk):
                 if id(task) in candidates and id(task) not in identities:
                     self.log(for_person(f"{path}: " + _("Could not check the files or folders."), problem=True))
                 elif id(task) in identities and identities[id(task)] is None:
-                    if len(selected) == 1 and status == "error":
+                    if single and status == "error":
                         self._locate_task_file(task)
                         return
                     self.log(for_person(_("That file is no longer at:\n{path}", path=path), problem=True))
                 else:
                     ready.append(task)
             if ready:
-                App._start_reruns(self, ready, identities)
+                App._start_reruns(self, ready, identities, keys, linked)
 
         self._run_input_check(inspect_inputs, checked)
 
     def _start_reruns(self, tasks: list[Any],
-                      identities: dict[int, tuple[int, int, int] | None] | None = None) -> None:
+                      identities: dict[int, tuple[int, int, int] | None] | None = None,
+                      keys: dict[int, tuple[int, int] | str] | None = None,
+                      linked: dict[int, str] | None = None) -> None:
         if not all(_confirm_task_model(self, task) for task in tasks):
             return
         selection = _model_selection(self)
@@ -8032,13 +8061,24 @@ class App(tk.Tk):
         pending = vars(self).setdefault("_saving_reruns", {})
         accepted: list[tuple[Any, TranscriptionTask]] = []
         approved = task_settings.model_selection(_inst_attr(self, "app_config", {}) or {})
+        active = [row for row in _including_reruns(self)
+                  if row.status not in ("finished", "cancelled", "error")]
+        names = {(os.path.normcase(os.path.abspath(row.file_path)), job_choices(row)) for row in active}
+        sources = {(getattr(row, "folder_source_key", None), job_choices(row)) for row in active}
         for t in tasks:
-            if App._active_dup_in_queue(self, t.file_path, rerun=t):
+            key = keys.get(id(t)) if keys else None
+            name = os.path.normcase(os.path.abspath(t.file_path)), job_choices(t)
+            source = key, job_choices(t)
+            if (name in names or source in sources if key is not None
+                    else App._active_dup_in_queue(self, t.file_path, rerun=t)):
                 self.log(for_person(
                     _("Already in the queue: {name}", name=os.path.basename(t.file_path)),
                     detail=f"Re-run skipped: {os.path.basename(t.file_path)} is already in the queue."))
                 continue
+            names.add(name)
+            sources.add(source)
             nt = TranscriptionTask(t.file_path)
+            nt.folder_source_key = key
             if identities is not None:
                 nt.source_identity = identities.get(id(t))
             nt.open_when_done = bool(getattr(t, "open_when_done", False))
@@ -8084,7 +8124,8 @@ class App(tk.Tk):
             for old, new in accepted:
                 del pending[id(old)]
                 _drop_replaced_row(self, old, new)
-                _queue_approved(self, new, sample=False, persist=False)
+                _queue_approved(self, new, sample=False, persist=False,
+                                checked_download=linked.get(id(old), "") if linked else None)
                 new.queue_selection = approved
             _sample_sources(self.queue)
             self.refresh()

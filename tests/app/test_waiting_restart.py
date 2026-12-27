@@ -299,3 +299,55 @@ def test_smaller_model_during_rerun(queue, tmp_path, monkeypatch):
     monkeypatch.setattr(ui.messagebox, "askyesno", Mock(return_value=False))
     ui.App._retry_with_smaller_model(queue, task)
     ui.messagebox.askyesno.assert_not_called()
+
+@pytest.mark.parametrize("status", ["finished", "cancelled"])
+def test_rerun_captures_current_recording(queue, tmp_path, monkeypatch, status):
+    import threading
+    import time
+    from pathlib import Path
+    from core.task import source_unchanged
+
+    old, other, alias = jobs(tmp_path)
+    alias.file_path = str(tmp_path / "alias.wav")
+    Path(alias.file_path).hardlink_to(old.file_path)
+    alias.status = status
+    queue.refresh_download_queue = Mock()
+    old.download_id = 10
+    queue.download_queue = [SimpleNamespace(history_id=10, saved_path=old.file_path,
+                                            status="finished", transcript_error="failed")]
+    old.status = other.status = status
+    queue.queue.extend([old, other, alias])
+    queue.app_config = {}
+    queue.transcription_service = SimpleNamespace(ensure_worker_ready=lambda ui: True)
+    callbacks = []
+    queue.after = lambda ms, fn: callbacks.append(fn)
+    path = Path(old.file_path)
+    path.write_bytes(b"chosen before re-run")
+    expected = repair_identity(path)
+    queue._closing = False
+    queue.post_to_main = callbacks.append
+    queue._run_input_check = ui.App._run_input_check.__get__(queue)
+    reads = []
+    stat = ui.os.stat
+
+    def observe(name, *args, **kwargs):
+        if str(name) in (old.file_path, other.file_path):
+            reads.append(threading.current_thread())
+        return stat(name, *args, **kwargs)
+
+    monkeypatch.setattr(ui.os, "stat", observe)
+    ui.App._bulk_rerun(queue, [old, other, alias])
+    deadline = time.monotonic() + 5
+    while not any(t.status == "waiting" for t in queue.queue):
+        assert time.monotonic() < deadline
+        time.sleep(.005)
+        if callbacks:
+            callbacks.pop(0)()
+    assert threading.current_thread() not in reads
+    fresh, control = queue.queue[-2:]
+    assert fresh.source_download is queue.download_queue[0]
+    assert fresh.source_identity == expected
+    assert source_unchanged(fresh, refresh=True)
+    path.write_bytes(b"replacement")
+    assert not source_unchanged(fresh, refresh=True)
+    assert source_unchanged(control, refresh=True)
