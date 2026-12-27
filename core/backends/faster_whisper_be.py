@@ -14,6 +14,7 @@ import gc
 import logging
 import math
 import os
+import re
 import threading
 import time
 from collections import deque
@@ -216,6 +217,31 @@ def _alignment_window(original, frames, frames_per_second):
     return (start, end) if math.isfinite(end) and end > start else None
 
 
+def _join_english_words(words):
+    """Keep upstream punctuation attachments and combine only intra-word cuts."""
+    text = "".join(w["word"] for w in words)
+    english = re.compile(r"[A-Za-z]+(?:['’‐‑-][A-Za-z]+)*")
+    cuts = {i for match in english.finditer(text)
+            for i in range(match.start() + 1, match.end())}
+    joined = []
+    offset = 0
+    previous_bridge = False
+    for word in words:
+        end = offset + len(word["word"])
+        # A single clock spanning two words cannot be split reliably.
+        bridge = len(english.findall(word["word"])) > 1
+        if offset in cuts and not (previous_bridge or bridge):
+            first = joined[-1]
+            first["word"] += word["word"]
+            first["end"] = word["end"]
+            first["probability"] = min(first["probability"], word["probability"])
+        else:
+            joined.append(word.copy())
+        previous_bridge = bridge
+        offset = end
+    return joined
+
+
 class WhisperModel(_WhisperModel):
     """Keep decoded text when optional alignment cannot provide usable bounds.
 
@@ -271,6 +297,9 @@ class WhisperModel(_WhisperModel):
             result = last_speech_timestamp
         frame_counts = num_frames if isinstance(num_frames, (list, tuple)) else [num_frames] * len(raw)
         batch = _batch_alignment.get()
+        task = getattr(tokenizer, "task", None)
+        translate = (task is not None and task == getattr(tokenizer, "translate", None)
+                     and getattr(tokenizer, "language_code", None) in ("zh", "ja", "th", "lo", "my", "yue"))
         for index, (group, original) in enumerate(zip(segments, raw)):
             unusable = failed or any(s["end"] <= s["start"] for s, _, _ in original)
             # Sequential get_end prefers earlier aligned words to a later
@@ -283,6 +312,10 @@ class WhisperModel(_WhisperModel):
             unaligned_tail = (text_tail >= 0 and not group[text_tail].get("words")
                               and any(segment.get("words") for segment in group[:text_tail]))
             if not (unusable or unaligned_tail):
+                if translate:
+                    for segment in group:
+                        if segment.get("words"):
+                            segment["words"] = _join_english_words(segment["words"])
                 continue
             # Restore the whole decode group. Upstream get_end searches words
             # across the group before falling back to the last segment end;
