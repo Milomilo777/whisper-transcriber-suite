@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Whisper онлайн – Безкоштовне розшифрування без надсилання файлів</title>
-<meta name="description" content="Перетворіть аудіо чи відео на текст із Whisper у браузері без надсилання файлу й реєстрації. Збережіть як TXT, SRT або VTT. До 10 хвилин на комп’ютері або 5 на телефоні.">
+<meta name="description" content="Перетворіть аудіо чи відео на текст із TinyASR або Whisper у браузері без надсилання файлу й реєстрації. Збережіть як TXT, SRT або VTT. До 10 хвилин на комп’ютері або 5 на телефоні.">
 <meta name="author" content="translation-robot">
 <meta name="theme-color" content="#f5f7fb">
 <meta name="color-scheme" content="light">
@@ -58,7 +58,7 @@
 
 <meta property="og:type" content="website">
 <meta property="og:title" content="Whisper онлайн – Безкоштовне розшифрування без надсилання файлів">
-<meta property="og:description" content="Перетворіть аудіо чи відео на текст із Whisper у браузері без надсилання файлу й реєстрації. Збережіть як TXT, SRT або VTT. До 10 хвилин на комп’ютері або 5 на телефоні.">
+<meta property="og:description" content="Перетворіть аудіо чи відео на текст із TinyASR або Whisper у браузері без надсилання файлу й реєстрації. Збережіть як TXT, SRT або VTT. До 10 хвилин на комп’ютері або 5 на телефоні.">
 <meta property="og:url" content="https://whisper-transcriber-suite.com/uk/try/">
 <meta property="og:image" content="https://whisper-transcriber-suite.com/assets/social-card-2026-09b.png">
 <meta property="og:image:width" content="1200">
@@ -68,7 +68,7 @@
 <meta property="og:locale" content="uk_UA">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Whisper онлайн – Безкоштовне розшифрування без надсилання файлів">
-<meta name="twitter:description" content="Перетворіть аудіо чи відео на текст із Whisper у браузері без надсилання файлу й реєстрації. Збережіть як TXT, SRT або VTT. До 10 хвилин на комп’ютері або 5 на телефоні.">
+<meta name="twitter:description" content="Перетворіть аудіо чи відео на текст із TinyASR або Whisper у браузері без надсилання файлу й реєстрації. Збережіть як TXT, SRT або VTT. До 10 хвилин на комп’ютері або 5 на телефоні.">
 <meta name="twitter:image" content="https://whisper-transcriber-suite.com/assets/social-card-2026-09b.png">
 
 <link rel="icon" href="/assets/logo.svg" type="image/svg+xml">
@@ -151,17 +151,17 @@
       "url": "https://whisper-transcriber-suite.com/uk/try/",
       "applicationCategory": "MultimediaApplication",
       "operatingSystem": "Any (a current web browser)",
-      "browserRequirements": "Requires WebAssembly; the Large model requires WebGPU",
-      "description": "Перетворіть аудіо чи відео на текст із Whisper у браузері без надсилання файлу й реєстрації. Збережіть як TXT, SRT або VTT. До 10 хвилин на комп’ютері або 5 на телефоні.",
+      "browserRequirements": "WebAssembly · TinyASR (SIMD + gzip) · Whisper Large v3 Turbo (WebGPU)",
+      "description": "Перетворіть аудіо чи відео на текст із TinyASR або Whisper у браузері без надсилання файлу й реєстрації. Збережіть як TXT, SRT або VTT. До 10 хвилин на комп’ютері або 5 на телефоні.",
       "featureList": [
         "Транскрибуйте файл MP3, WAV, M4A, OGG або MP4 тривалістю до 10 хвилин (5 на телефоні)",
-        "Whisper Small (250 МБ) або Large v3 Turbo (730 МБ, WebGPU) працює у вкладці браузера",
+        "TinyASR (за замовчуванням, ≈35 МБ) · Whisper Small (250 МБ, WebAssembly) · Large v3 Turbo (730 МБ, WebGPU)",
         "Завантажити TXT, SRT або VTT",
         "Без завантаження: аудіо ніколи не залишає ваш пристрій",
         "Без реєстрації та безкоштовно"
       ],
       "inLanguage": "uk",
-      "dateModified": "2026-12-17",
+      "dateModified": "2026-12-27",
       "isAccessibleForFree": true,
       "offers": {
         "@type": "Offer",
@@ -205,7 +205,7 @@
           "name": "Чи можна користуватися Whisper онлайн без облікового запису?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Так. Ця безкоштовна демоверсія запускає модель Whisper від OpenAI на вашому пристрої. Виберіть одну з 16 мов запису."
+            "text": "Так. Ця безкоштовна демоверсія запускає TinyASR або модель Whisper від OpenAI на вашому пристрої. Виберіть одну з 16 мов запису."
           }
         },
         {
@@ -213,7 +213,7 @@
           "name": "Чи надсилається моє аудіо на сервер?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Ні. Браузер завантажує модель із Hugging Face, а середовище виконання — із jsDelivr. Аудіо залишається на вашому пристрої."
+            "text": "Ні. Аудіо залишається на вашому пристрої. Завантаження — TinyASR (GitHub) · Whisper (Hugging Face + jsDelivr)."
           }
         },
         {
@@ -229,7 +229,7 @@
           "name": "Яку модель вибрати?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Почніть зі Small (близько 250 МБ, WebAssembly). Для Large v3 Turbo (близько 730 МБ) потрібен WebGPU."
+            "text": "TinyASR (за замовчуванням, ≈35 МБ) · Whisper Small (250 МБ, WebAssembly) · Large v3 Turbo (730 МБ, WebGPU)"
           }
         },
         {
@@ -253,7 +253,7 @@
     {
       "@type": "WebPage",
       "datePublished": "2026-10-26",
-      "dateModified": "2026-12-17",
+      "dateModified": "2026-12-27",
       "name": "Whisper онлайн – Безкоштовне розшифрування без надсилання файлів",
       "url": "https://whisper-transcriber-suite.com/uk/try/",
       "inLanguage": "uk"
@@ -339,7 +339,7 @@
   <div class="guide-wrap">
     <nav class="crumbs" aria-label="Навігаційні крихти"><a href="/uk/">Головна</a> › Спробувати у браузері</nav>
     <article>
-      <h1>Безкоштовно перетворюйте аудіо на текст онлайн із Whisper</h1>
+      <h1>Безкоштовно перетворюйте аудіо на текст онлайн із TinyASR або Whisper</h1>
       <p class="guide-lede">Виберіть файл і мову запису. Аудіо залишається в цій вкладці. Збережіть текст чи субтитри без реєстрації.</p>
       <p class="guide-sub">По одному файлу. До 10 хвилин на комп’ютері або 5 на телефоні. <a href="/uk/#download">Довший запис?</a></p>
 
@@ -359,8 +359,9 @@
         <section class="try-step" aria-labelledby="try-model-title">
           <h2 id="try-model-title">2. Виберіть мовну модель та мову</h2>
           <div class="try-row">
-            <label><input type="radio" name="model" value="small" checked> Мала (Small) · WebAssembly · 250 MB</label>
-            <label><input type="radio" name="model" value="large"> Велика (Large) · WebGPU · 730 MB</label>
+            <label><input type="radio" name="model" value="tinyasr" checked> TinyASR · ≈35 МБ</label>
+            <label><input type="radio" name="model" value="small"> Whisper Small · WebAssembly · 250 МБ</label>
+            <label><input type="radio" name="model" value="large"> Whisper Large v3 Turbo · WebGPU · 730 МБ</label>
           </div>
           <p class="try-note" data-large-note hidden>Цей браузер не має WebGPU, який потрібен моделі Large. Виберіть Small.</p>
           <div class="try-row">
@@ -385,9 +386,10 @@
               </select>
             </label>
           </div>
-          <p class="try-warn" data-lang-note hidden></p>
-          <p class="try-note" data-model-info>Браузер завантажує модель із Hugging Face і зберігає її в кеші, якщо є достатньо місця.</p>
-          <p class="try-note">Середовище виконання для браузера з jsDelivr.</p>
+          <p class="try-warn" data-fallback hidden>TinyASR тут недоступний. Виберіть Whisper Small (250 МБ).</p>
+          <p class="try-note" data-lang-note aria-live="polite" hidden></p>
+          <p class="try-note" data-model-info></p>
+          <p class="try-note" translate="no" dir="ltr"><a href="https://github.com/dkaraush/tinyasr#readme">TinyASR · dkaraush · GPL-3.0-or-later</a> · Whisper · Hugging Face + jsDelivr</p>
           <p class="try-note"><button class="btn btn-ghost" type="button" data-remove-models>Видалити завантажені моделі</button> <span data-remove-note aria-live="polite" hidden></span></p>
           <p class="try-warn" data-net-warn hidden>Здається, ви використовуєте мобільні дані або режим економії даних. Завантаження моделі велике; Wi-Fi краще.</p>
         </section>
@@ -430,10 +432,10 @@
 
       <h2>Запитання</h2>
       <div class="faq-list">
-        <article class="qa"><h3>Чи можна користуватися Whisper онлайн без облікового запису?</h3><div class="faq-a"><p>Так. Ця безкоштовна демоверсія запускає модель Whisper від OpenAI на вашому пристрої. Виберіть одну з 16 мов запису.</p></div></article>
-        <article class="qa"><h3>Чи надсилається моє аудіо на сервер?</h3><div class="faq-a"><p>Ні. Браузер завантажує модель із Hugging Face, а середовище виконання — із jsDelivr. Аудіо залишається на вашому пристрої.</p></div></article>
+        <article class="qa"><h3>Чи можна користуватися Whisper онлайн без облікового запису?</h3><div class="faq-a"><p>Так. Ця безкоштовна демоверсія запускає TinyASR або модель Whisper від OpenAI на вашому пристрої. Виберіть одну з 16 мов запису.</p></div></article>
+        <article class="qa"><h3>Чи надсилається моє аудіо на сервер?</h3><div class="faq-a"><p>Ні. Аудіо залишається на вашому пристрої. Завантаження — TinyASR (GitHub) · Whisper (Hugging Face + jsDelivr).</p></div></article>
         <article class="qa"><h3>Що можна зберегти?</h3><div class="faq-a"><p>Скопіюйте текст або завантажте TXT, SRT чи VTT. Для позначення мовців або пакетної обробки скористайтеся програмою для комп’ютера.</p></div></article>
-        <article class="qa"><h3>Яку модель вибрати?</h3><div class="faq-a"><p>Почніть зі Small (близько 250 МБ, WebAssembly). Для Large v3 Turbo (близько 730 МБ) потрібен WebGPU.</p></div></article>
+        <article class="qa"><h3>Яку модель вибрати?</h3><div class="faq-a"><p>TinyASR (за замовчуванням, ≈35 МБ) · Whisper Small (250 МБ, WebAssembly) · Large v3 Turbo (730 МБ, WebGPU)</p></div></article>
         <article class="qa"><h3>Які файли працюють?</h3><div class="faq-a"><p>Спробуйте MP3, WAV, M4A, OGG, MP4 або WebM. Підтримка форматів залежить від браузера. До 10 хвилин на комп’ютері або 5 на телефоні.</p></div></article>
         <article class="qa"><h3>Чи зберігається модель, і чи можу я її видалити?</h3><div class="faq-a"><p>Браузер може зберегти модель у кеші. На кроці 2 виберіть <strong>Видалити завантажені моделі</strong> або очистьте дані сайту.</p></div></article>
       </div>
@@ -457,29 +459,36 @@
 
 <script type="application/json" id="i18n-strings">
 {
-  "This page was in the background for {time}. A phone may pause a page in the background; the transcription goes on now. Keep this page open until it finishes.": "Ця сторінка була у фоновому режимі протягом {time}. Телефон може призупиняти сторінки у фоновому режимі; транскрипція зараз продовжується. Тримайте цю сторінку відкритою до завершення.",
-  "Small makes many mistakes in {language}. Pick Large for a much better result, or use the free desktop app.": "Small робить багато помилок, якщо мова — {language}. Виберіть Large для набагато кращого результату, або використовуйте безкоштовну десктопну програму.",
-  "Model files removed from this browser: {n}.": "Файли моделі видалено з цього браузера: {n}.",
-  "Could not remove all model files. Try again.": "Не вдалося видалити всі файли моделі. Спробуйте ще раз.",
-  "No downloaded model was found in this browser.": "У цьому браузері не знайдено завантаженої моделі.",
-  "This file is {length} long. The limit here is {max} minutes.": "Тривалість файлу — {length}. Тут діє обмеження в {max} хвилин.",
-  "Limit of {max} min per file.": "До {max} хв на файл.",
-  "Transcribing in this browser… {time} so far (it can take about as long as the audio, or longer on a phone).": "Транскрибування у цьому браузері… {time} наразі (це може зайняти приблизно стільки ж часу, скільки триває аудіо, або довше на телефоні).",
-  "No speech was found in this file.": "У цьому файлі не знайдено мови.",
-  "This browser has no WebGPU, which the Large model needs. Pick Small.": "Цей браузер не має WebGPU, який потрібен моделі Large. Виберіть Small.",
-  "It did not work in this browser: {error}. The desktop app handles this file.": "Це не спрацювало в цьому браузері: {error}. Десктопна програма обробляє цей файл.",
   "The screen stays on while this runs. Keep this page open until it finishes.": "Екран залишається увімкненим, поки це працює. Тримайте цю сторінку відкритою до завершення.",
   "Keep this page open and the screen on until it finishes: a phone pauses pages in the background.": "Тримайте цю сторінку відкритою, а екран увімкненим до завершення: телефон призупиняє сторінки у фоновому режимі.",
+  "This page was in the background for {time}. A phone may pause a page in the background; the transcription goes on now. Keep this page open until it finishes.": "Ця сторінка була у фоновому режимі протягом {time}. Телефон може призупиняти сторінки у фоновому режимі; транскрипція зараз продовжується. Тримайте цю сторінку відкритою до завершення.",
+  "Our test": "Наш тест",
+  "Author’s test": "Тест розробника",
+  "About {n} errors per 100 characters": "Близько {n} помилок на 100 символів",
+  "About {n} errors per 100 words": "Близько {n} помилок на 100 слів",
+  "Read speech": "Читання вголос",
+  "About 20 per 100 in media speech.": "У мовленні в медіа близько 20 на 100 слів.",
+  "Small makes many mistakes in {language}. Pick Large for a much better result, or use the free desktop app.": "Small робить багато помилок, якщо мова — {language}. Виберіть Large для набагато кращого результату, або використовуйте безкоштовну десктопну програму.",
+  "Could not remove all model files. Try again.": "Не вдалося видалити всі файли моделі. Спробуйте ще раз.",
+  "Model files removed from this browser: {n}.": "Файли моделі видалено з цього браузера: {n}.",
+  "No downloaded model was found in this browser.": "У цьому браузері не знайдено завантаженої моделі.",
+  "This file is {length} long. The limit here is {max} minutes.": "Тривалість файлу — {length}. Тут діє обмеження в {max} хвилин.",
+  "Preparing the speech model…": "Підготовка мовної моделі…",
+  "Transcribing in this browser… {time} so far (it can take about as long as the audio, or longer on a phone).": "Транскрибування у цьому браузері… {time} наразі (це може зайняти приблизно стільки ж часу, скільки триває аудіо, або довше на телефоні).",
+  "No speech was found in this file.": "У цьому файлі не знайдено мови.",
+  "TinyASR failed. Check your connection or try Whisper Small.": "Збій TinyASR. Перевірте з’єднання або спробуйте Whisper Small.",
+  "This browser has no WebGPU, which the Large model needs. Pick Small.": "Цей браузер не має WebGPU, який потрібен моделі Large. Виберіть Small.",
+  "It did not work in this browser: {error}. The desktop app handles this file.": "Це не спрацювало в цьому браузері: {error}. Десктопна програма обробляє цей файл.",
+  "the worker stopped": "фоновий процес зупинився",
   "Reading the file…": "Читання файлу…",
   "This browser cannot read the sound of this file. Try an MP3, WAV or M4A, or the desktop app.": "Цей браузер не може прочитати звук цього файлу. Спробуйте MP3, WAV чи M4A, або десктопну програму.",
-  "the worker stopped": "фоновий процес зупинився",
-  "Preparing the speech model…": "Підготовка мовної моделі…",
   "This browser may have cached the model.": "Можливо, цей браузер уже зберіг модель у кеші.",
   "Download size for this model from Hugging Face: {size}.": "Розмір моделі для завантаження з Hugging Face: {size}.",
-  "This browser cannot run the speech model. Try a current Chrome, Edge, Firefox or Safari, or the free desktop app.": "Цей браузер не може запустити мовну модель. Спробуйте поточні Chrome, Edge, Firefox чи Safari, або безкоштовну десктопну програму."
+  "This browser cannot run the speech model. Try a current Chrome, Edge, Firefox or Safari, or the free desktop app.": "Цей браузер не може запустити мовну модель. Спробуйте поточні Chrome, Edge, Firefox чи Safari, або безкоштовну десктопну програму.",
+  "Limit of {max} min per file.": "До {max} хв на файл."
 }
 </script>
 <script src="/js/lang.js?v=20261020a" defer></script>
-<script type="module" src="/try/try.js?v=20261217a"></script>
+<script type="module" src="/try/try.js?v=20261227a"></script>
 </body>
 </html>

@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Whisper 線上轉錄 – 免費，免上傳檔案</title>
-<meta name="description" content="用 Whisper 在瀏覽器中將音訊或影片轉成文字，免上傳、免註冊。可儲存為 TXT、SRT 或 VTT。電腦上最長10分鐘，手機上最長5分鐘。">
+<meta name="description" content="用 TinyASR 或 Whisper 在瀏覽器中將音訊或影片轉成文字，免上傳、免註冊。可儲存為 TXT、SRT 或 VTT。電腦上最長10分鐘，手機上最長5分鐘。">
 <meta name="author" content="translation-robot">
 <meta name="theme-color" content="#f5f7fb">
 <meta name="color-scheme" content="light">
@@ -58,7 +58,7 @@
 
 <meta property="og:type" content="website">
 <meta property="og:title" content="Whisper 線上轉錄 – 免費，免上傳檔案">
-<meta property="og:description" content="用 Whisper 在瀏覽器中將音訊或影片轉成文字，免上傳、免註冊。可儲存為 TXT、SRT 或 VTT。電腦上最長10分鐘，手機上最長5分鐘。">
+<meta property="og:description" content="用 TinyASR 或 Whisper 在瀏覽器中將音訊或影片轉成文字，免上傳、免註冊。可儲存為 TXT、SRT 或 VTT。電腦上最長10分鐘，手機上最長5分鐘。">
 <meta property="og:url" content="https://whisper-transcriber-suite.com/zh-tw/try/">
 <meta property="og:image" content="https://whisper-transcriber-suite.com/assets/social-card-2026-09b.png">
 <meta property="og:image:width" content="1200">
@@ -68,7 +68,7 @@
 <meta property="og:locale" content="zh_TW">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Whisper 線上轉錄 – 免費，免上傳檔案">
-<meta name="twitter:description" content="用 Whisper 在瀏覽器中將音訊或影片轉成文字，免上傳、免註冊。可儲存為 TXT、SRT 或 VTT。電腦上最長10分鐘，手機上最長5分鐘。">
+<meta name="twitter:description" content="用 TinyASR 或 Whisper 在瀏覽器中將音訊或影片轉成文字，免上傳、免註冊。可儲存為 TXT、SRT 或 VTT。電腦上最長10分鐘，手機上最長5分鐘。">
 <meta name="twitter:image" content="https://whisper-transcriber-suite.com/assets/social-card-2026-09b.png">
 
 <link rel="icon" href="/assets/logo.svg" type="image/svg+xml">
@@ -151,17 +151,17 @@
       "url": "https://whisper-transcriber-suite.com/zh-tw/try/",
       "applicationCategory": "MultimediaApplication",
       "operatingSystem": "Any (a current web browser)",
-      "browserRequirements": "Requires WebAssembly; the Large model requires WebGPU",
-      "description": "用 Whisper 在瀏覽器中將音訊或影片轉成文字，免上傳、免註冊。可儲存為 TXT、SRT 或 VTT。電腦上最長10分鐘，手機上最長5分鐘。",
+      "browserRequirements": "WebAssembly · TinyASR (SIMD + gzip) · Whisper Large v3 Turbo (WebGPU)",
+      "description": "用 TinyASR 或 Whisper 在瀏覽器中將音訊或影片轉成文字，免上傳、免註冊。可儲存為 TXT、SRT 或 VTT。電腦上最長10分鐘，手機上最長5分鐘。",
       "featureList": [
         "轉錄長達 10 分鐘的 MP3、WAV、M4A、OGG 或 MP4 檔案（手機上為 5 分鐘）",
-        "Whisper Small (250 MB) 或 Large v3 Turbo (730 MB，WebGPU) 在瀏覽器分頁中執行",
+        "TinyASR (預設, ≈35 MB) · Whisper Small (250 MB, WebAssembly) · Large v3 Turbo (730 MB, WebGPU)",
         "下載 TXT、SRT 或 VTT",
         "無需上傳：音訊絕不會離開您的裝置",
         "無需註冊且免費"
       ],
       "inLanguage": "zh-TW",
-      "dateModified": "2026-12-17",
+      "dateModified": "2026-12-27",
       "isAccessibleForFree": true,
       "offers": {
         "@type": "Offer",
@@ -205,7 +205,7 @@
           "name": "沒有帳號也能線上使用 Whisper 嗎？",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "可以。這個免費示範版會在你的裝置上執行 OpenAI 的 Whisper 模型。錄音語言有 16 種可選。"
+            "text": "可以。這個免費示範版會在你的裝置上執行 TinyASR 或 OpenAI 的 Whisper 模型。錄音語言有 16 種可選。"
           }
         },
         {
@@ -213,7 +213,7 @@
           "name": "我的音訊會被上傳嗎？",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "不會。瀏覽器會從 Hugging Face 下載模型，從 jsDelivr 下載執行環境。音訊會留在你的裝置上。"
+            "text": "不會。音訊只會留在你的裝置上。 下載來源 — TinyASR (GitHub) · Whisper (Hugging Face + jsDelivr)."
           }
         },
         {
@@ -229,7 +229,7 @@
           "name": "該選哪個模型？",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "先試試 Small（約 250 MB，使用 WebAssembly）。Large v3 Turbo（約 730 MB）需要 WebGPU。"
+            "text": "TinyASR (預設, ≈35 MB) · Whisper Small (250 MB, WebAssembly) · Large v3 Turbo (730 MB, WebGPU)"
           }
         },
         {
@@ -253,7 +253,7 @@
     {
       "@type": "WebPage",
       "datePublished": "2026-10-26",
-      "dateModified": "2026-12-17",
+      "dateModified": "2026-12-27",
       "name": "Whisper 線上轉錄 – 免費，免上傳檔案",
       "url": "https://whisper-transcriber-suite.com/zh-tw/try/",
       "inLanguage": "zh-TW"
@@ -339,7 +339,7 @@
   <div class="guide-wrap">
     <nav class="crumbs" aria-label="階層導覽"><a href="/zh-tw/">首頁</a> › 在瀏覽器中嘗試</nav>
     <article>
-      <h1>用 Whisper 免費在線上將音訊轉成文字</h1>
+      <h1>用 TinyASR 或 Whisper 免費在線上將音訊轉成文字</h1>
       <p class="guide-lede">選擇檔案和錄音使用的語言。音訊會留在這個分頁。免註冊即可儲存文字或字幕。</p>
       <p class="guide-sub">一次處理一個檔案。電腦上最長10分鐘，手機上最長5分鐘。<a href="/zh-tw/#download">檔案更長嗎？</a></p>
 
@@ -359,8 +359,9 @@
         <section class="try-step" aria-labelledby="try-model-title">
           <h2 id="try-model-title">2. 選擇語音模型和語言</h2>
           <div class="try-row">
-            <label><input type="radio" name="model" value="small" checked> 小型 (Small) · WebAssembly · 250 MB</label>
-            <label><input type="radio" name="model" value="large"> 大型 (Large) · WebGPU · 730 MB</label>
+            <label><input type="radio" name="model" value="tinyasr" checked> TinyASR · ≈35 MB</label>
+            <label><input type="radio" name="model" value="small"> Whisper Small · WebAssembly · 250 MB</label>
+            <label><input type="radio" name="model" value="large"> Whisper Large v3 Turbo · WebGPU · 730 MB</label>
           </div>
           <p class="try-note" data-large-note hidden>此瀏覽器沒有 Large 模型所需的 WebGPU。請選擇 Small。</p>
           <div class="try-row">
@@ -385,9 +386,10 @@
               </select>
             </label>
           </div>
-          <p class="try-warn" data-lang-note hidden></p>
-          <p class="try-note" data-model-info>瀏覽器會從 Hugging Face 下載模型，並在空間足夠時將模型存入快取。</p>
-          <p class="try-note">瀏覽器執行環境來自 jsDelivr。</p>
+          <p class="try-warn" data-fallback hidden>這裡無法使用 TinyASR。請選擇 Whisper Small（250 MB）。</p>
+          <p class="try-note" data-lang-note aria-live="polite" hidden></p>
+          <p class="try-note" data-model-info></p>
+          <p class="try-note" translate="no" dir="ltr"><a href="https://github.com/dkaraush/tinyasr#readme">TinyASR · dkaraush · GPL-3.0-or-later</a> · Whisper · Hugging Face + jsDelivr</p>
           <p class="try-note"><button class="btn btn-ghost" type="button" data-remove-models>移除已下載的模型</button> <span data-remove-note aria-live="polite" hidden></span></p>
           <p class="try-warn" data-net-warn hidden>您似乎正在使用行動數據或處於數據節省模式。模型下載檔案很大；建議使用 Wi-Fi。</p>
         </section>
@@ -430,10 +432,10 @@
 
       <h2>常見問題</h2>
       <div class="faq-list">
-        <article class="qa"><h3>沒有帳號也能線上使用 Whisper 嗎？</h3><div class="faq-a"><p>可以。這個免費示範版會在你的裝置上執行 OpenAI 的 Whisper 模型。錄音語言有 16 種可選。</p></div></article>
-        <article class="qa"><h3>我的音訊會被上傳嗎？</h3><div class="faq-a"><p>不會。瀏覽器會從 Hugging Face 下載模型，從 jsDelivr 下載執行環境。音訊會留在你的裝置上。</p></div></article>
+        <article class="qa"><h3>沒有帳號也能線上使用 Whisper 嗎？</h3><div class="faq-a"><p>可以。這個免費示範版會在你的裝置上執行 TinyASR 或 OpenAI 的 Whisper 模型。錄音語言有 16 種可選。</p></div></article>
+        <article class="qa"><h3>我的音訊會被上傳嗎？</h3><div class="faq-a"><p>不會。音訊只會留在你的裝置上。 下載來源 — TinyASR (GitHub) · Whisper (Hugging Face + jsDelivr).</p></div></article>
         <article class="qa"><h3>可以儲存哪些內容？</h3><div class="faq-a"><p>複製文字或下載 TXT、SRT 或 VTT 檔案。若要標示說話者或批次處理，請使用桌面版應用程式。</p></div></article>
-        <article class="qa"><h3>該選哪個模型？</h3><div class="faq-a"><p>先試試 Small（約 250 MB，使用 WebAssembly）。Large v3 Turbo（約 730 MB）需要 WebGPU。</p></div></article>
+        <article class="qa"><h3>該選哪個模型？</h3><div class="faq-a"><p>TinyASR (預設, ≈35 MB) · Whisper Small (250 MB, WebAssembly) · Large v3 Turbo (730 MB, WebGPU)</p></div></article>
         <article class="qa"><h3>支援哪些檔案？</h3><div class="faq-a"><p>請試用 MP3、WAV、M4A、OGG、MP4 或 WebM。支援的格式依瀏覽器而異。電腦上最長 10 分鐘，手機上最長 5 分鐘。</p></div></article>
         <article class="qa"><h3>模型會保留嗎？我可以刪除它嗎？</h3><div class="faq-a"><p>瀏覽器可能會將模型存入快取。請在步驟 2 選擇<strong>移除已下載的模型</strong>，或清除網站資料。</p></div></article>
       </div>
@@ -457,29 +459,36 @@
 
 <script type="application/json" id="i18n-strings">
 {
-  "This page was in the background for {time}. A phone may pause a page in the background; the transcription goes on now. Keep this page open until it finishes.": "此頁面在背景執行了 {time}。手機可能會暫停背景中的頁面；轉錄現在繼續進行。在完成之前請保持此頁面開啟。",
-  "Small makes many mistakes in {language}. Pick Large for a much better result, or use the free desktop app.": "Small 在{language}中會犯很多錯誤。選擇 Large 以獲得更好的結果，或使用免費的桌面應用程式。",
-  "Model files removed from this browser: {n}.": "已從此瀏覽器移除模型檔案：{n}。",
-  "Could not remove all model files. Try again.": "無法移除所有模型檔案。請再試一次。",
-  "No downloaded model was found in this browser.": "在此瀏覽器中找不到已下載的模型。",
-  "This file is {length} long. The limit here is {max} minutes.": "檔案長度為 {length}，這裡的上限是 {max} 分鐘。",
-  "Limit of {max} min per file.": "每個檔案最長 {max} 分鐘。",
-  "Transcribing in this browser… {time} so far (it can take about as long as the audio, or longer on a phone).": "正在此瀏覽器中轉錄... 目前已耗時 {time}（可能需要與音訊一樣長的時間，在手機上可能更長）。",
-  "No speech was found in this file.": "在此檔案中找不到語音。",
-  "This browser has no WebGPU, which the Large model needs. Pick Small.": "此瀏覽器沒有 Large 模型所需的 WebGPU。請選擇 Small。",
-  "It did not work in this browser: {error}. The desktop app handles this file.": "在此瀏覽器中無法運作：{error}。桌面應用程式可以處理此檔案。",
   "The screen stays on while this runs. Keep this page open until it finishes.": "執行期間螢幕會保持亮起。在完成之前請保持此頁面開啟。",
   "Keep this page open and the screen on until it finishes: a phone pauses pages in the background.": "在完成之前請保持此頁面開啟且螢幕亮起：手機會暫停背景中的頁面。",
+  "This page was in the background for {time}. A phone may pause a page in the background; the transcription goes on now. Keep this page open until it finishes.": "此頁面在背景執行了 {time}。手機可能會暫停背景中的頁面；轉錄現在繼續進行。在完成之前請保持此頁面開啟。",
+  "Our test": "本站測試",
+  "Author’s test": "作者測試",
+  "About {n} errors per 100 characters": "每 100 個字元約有 {n} 處錯誤",
+  "About {n} errors per 100 words": "每 100 個詞約有 {n} 處錯誤",
+  "Read speech": "朗讀語音",
+  "About 20 per 100 in media speech.": "媒體語音中每 100 個詞約有 20 處錯誤。",
+  "Small makes many mistakes in {language}. Pick Large for a much better result, or use the free desktop app.": "Small 在{language}中會犯很多錯誤。選擇 Large 以獲得更好的結果，或使用免費的桌面應用程式。",
+  "Could not remove all model files. Try again.": "無法移除所有模型檔案。請再試一次。",
+  "Model files removed from this browser: {n}.": "已從此瀏覽器移除模型檔案：{n}。",
+  "No downloaded model was found in this browser.": "在此瀏覽器中找不到已下載的模型。",
+  "This file is {length} long. The limit here is {max} minutes.": "檔案長度為 {length}，這裡的上限是 {max} 分鐘。",
+  "Preparing the speech model…": "正在準備語音模型...",
+  "Transcribing in this browser… {time} so far (it can take about as long as the audio, or longer on a phone).": "正在此瀏覽器中轉錄... 目前已耗時 {time}（可能需要與音訊一樣長的時間，在手機上可能更長）。",
+  "No speech was found in this file.": "在此檔案中找不到語音。",
+  "TinyASR failed. Check your connection or try Whisper Small.": "TinyASR 執行失敗。請檢查網路連線或試用 Whisper Small。",
+  "This browser has no WebGPU, which the Large model needs. Pick Small.": "此瀏覽器沒有 Large 模型所需的 WebGPU。請選擇 Small。",
+  "It did not work in this browser: {error}. The desktop app handles this file.": "在此瀏覽器中無法運作：{error}。桌面應用程式可以處理此檔案。",
+  "the worker stopped": "工作程式已停止",
   "Reading the file…": "正在讀取檔案...",
   "This browser cannot read the sound of this file. Try an MP3, WAV or M4A, or the desktop app.": "此瀏覽器無法讀取此檔案的聲音。請嘗試 MP3、WAV 或 M4A，或使用桌面應用程式。",
-  "the worker stopped": "工作程式已停止",
-  "Preparing the speech model…": "正在準備語音模型...",
   "This browser may have cached the model.": "這個瀏覽器可能已將模型存入快取。",
   "Download size for this model from Hugging Face: {size}.": "從 Hugging Face 下載此模型的檔案大小為 {size}。",
-  "This browser cannot run the speech model. Try a current Chrome, Edge, Firefox or Safari, or the free desktop app.": "此瀏覽器無法執行語音模型。請嘗試目前版本的 Chrome、Edge、Firefox 或 Safari，或使用免費的桌面應用程式。"
+  "This browser cannot run the speech model. Try a current Chrome, Edge, Firefox or Safari, or the free desktop app.": "此瀏覽器無法執行語音模型。請嘗試目前版本的 Chrome、Edge、Firefox 或 Safari，或使用免費的桌面應用程式。",
+  "Limit of {max} min per file.": "每個檔案最長 {max} 分鐘。"
 }
 </script>
 <script src="/js/lang.js?v=20261020a" defer></script>
-<script type="module" src="/try/try.js?v=20261217a"></script>
+<script type="module" src="/try/try.js?v=20261227a"></script>
 </body>
 </html>

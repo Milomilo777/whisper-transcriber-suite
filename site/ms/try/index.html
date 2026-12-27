@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Whisper dalam talian – Transkripsi percuma tanpa muat naik</title>
-<meta name="description" content="Transkripsikan audio atau video dengan Whisper dalam pelayar tanpa memuat naik fail atau mendaftar. Simpan sebagai TXT, SRT atau VTT. Sehingga 10 minit pada komputer atau 5 minit pada telefon.">
+<meta name="description" content="Transkripsikan audio atau video dengan TinyASR atau Whisper dalam pelayar tanpa memuat naik fail atau mendaftar. Simpan sebagai TXT, SRT atau VTT. Sehingga 10 minit pada komputer atau 5 minit pada telefon.">
 <meta name="author" content="translation-robot">
 <meta name="theme-color" content="#f5f7fb">
 <meta name="color-scheme" content="light">
@@ -58,7 +58,7 @@
 
 <meta property="og:type" content="website">
 <meta property="og:title" content="Whisper dalam talian – Transkripsi percuma tanpa muat naik">
-<meta property="og:description" content="Transkripsikan audio atau video dengan Whisper dalam pelayar tanpa memuat naik fail atau mendaftar. Simpan sebagai TXT, SRT atau VTT. Sehingga 10 minit pada komputer atau 5 minit pada telefon.">
+<meta property="og:description" content="Transkripsikan audio atau video dengan TinyASR atau Whisper dalam pelayar tanpa memuat naik fail atau mendaftar. Simpan sebagai TXT, SRT atau VTT. Sehingga 10 minit pada komputer atau 5 minit pada telefon.">
 <meta property="og:url" content="https://whisper-transcriber-suite.com/ms/try/">
 <meta property="og:image" content="https://whisper-transcriber-suite.com/assets/social-card-2026-09b.png">
 <meta property="og:image:width" content="1200">
@@ -68,7 +68,7 @@
 <meta property="og:locale" content="ms_MY">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Whisper dalam talian – Transkripsi percuma tanpa muat naik">
-<meta name="twitter:description" content="Transkripsikan audio atau video dengan Whisper dalam pelayar tanpa memuat naik fail atau mendaftar. Simpan sebagai TXT, SRT atau VTT. Sehingga 10 minit pada komputer atau 5 minit pada telefon.">
+<meta name="twitter:description" content="Transkripsikan audio atau video dengan TinyASR atau Whisper dalam pelayar tanpa memuat naik fail atau mendaftar. Simpan sebagai TXT, SRT atau VTT. Sehingga 10 minit pada komputer atau 5 minit pada telefon.">
 <meta name="twitter:image" content="https://whisper-transcriber-suite.com/assets/social-card-2026-09b.png">
 
 <link rel="icon" href="/assets/logo.svg" type="image/svg+xml">
@@ -153,17 +153,17 @@
       "url": "https://whisper-transcriber-suite.com/ms/try/",
       "applicationCategory": "MultimediaApplication",
       "operatingSystem": "Any (a current web browser)",
-      "browserRequirements": "Requires WebAssembly; the Large model requires WebGPU",
-      "description": "Transkripsikan audio atau video dengan Whisper dalam pelayar tanpa memuat naik fail atau mendaftar. Simpan sebagai TXT, SRT atau VTT. Sehingga 10 minit pada komputer atau 5 minit pada telefon.",
+      "browserRequirements": "WebAssembly · TinyASR (SIMD + gzip) · Whisper Large v3 Turbo (WebGPU)",
+      "description": "Transkripsikan audio atau video dengan TinyASR atau Whisper dalam pelayar tanpa memuat naik fail atau mendaftar. Simpan sebagai TXT, SRT atau VTT. Sehingga 10 minit pada komputer atau 5 minit pada telefon.",
       "featureList": [
         "Transkripsikan fail MP3, WAV, M4A, OGG atau MP4 sehingga 10 minit (5 pada telefon)",
-        "Whisper Small (250 MB) atau Large v3 Turbo (730 MB, WebGPU) berjalan di tab penyemak imbas",
+        "TinyASR (lalai, ≈35 MB) · Whisper Small (250 MB, WebAssembly) · Large v3 Turbo (730 MB, WebGPU)",
         "Muat turun TXT, SRT atau VTT",
         "Tiada muat naik: audio tidak pernah meninggalkan peranti anda",
         "Tiada pendaftaran dan tiada kos"
       ],
       "inLanguage": "ms",
-      "dateModified": "2026-12-17",
+      "dateModified": "2026-12-27",
       "isAccessibleForFree": true,
       "offers": {
         "@type": "Offer",
@@ -207,7 +207,7 @@
           "name": "Bolehkah saya menggunakan Whisper dalam talian tanpa akaun?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Ya. Demo percuma ini menjalankan model Whisper daripada OpenAI pada peranti anda. Pilih satu daripada 16 bahasa pertuturan."
+            "text": "Ya. Demo percuma ini menjalankan TinyASR atau model Whisper daripada OpenAI pada peranti anda. Pilih satu daripada 16 bahasa pertuturan."
           }
         },
         {
@@ -215,7 +215,7 @@
           "name": "Adakah audio saya dimuat naik?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Tidak. Pelayar memuat turun model daripada Hugging Face dan persekitaran masa jalan daripada jsDelivr. Audio kekal pada peranti anda."
+            "text": "Tidak. Audio kekal pada peranti anda. Muat turun — TinyASR (GitHub) · Whisper (Hugging Face + jsDelivr)."
           }
         },
         {
@@ -231,7 +231,7 @@
           "name": "Model manakah yang patut saya pilih?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Mulakan dengan Small (kira-kira 250 MB, WebAssembly). Large v3 Turbo (kira-kira 730 MB) memerlukan WebGPU."
+            "text": "TinyASR (lalai, ≈35 MB) · Whisper Small (250 MB, WebAssembly) · Large v3 Turbo (730 MB, WebGPU)"
           }
         },
         {
@@ -255,7 +255,7 @@
     {
       "@type": "WebPage",
       "datePublished": "2026-10-26",
-      "dateModified": "2026-12-17",
+      "dateModified": "2026-12-27",
       "name": "Whisper dalam talian – Transkripsi percuma tanpa muat naik",
       "url": "https://whisper-transcriber-suite.com/ms/try/",
       "inLanguage": "ms"
@@ -341,7 +341,7 @@
   <div class="guide-wrap">
     <nav class="crumbs" aria-label="Jejak navigasi"><a href="/ms/">Halaman Utama</a> › Cuba di penyemak imbas</nav>
     <article>
-      <h1>Transkripsikan audio dalam talian secara percuma dengan Whisper</h1>
+      <h1>Transkripsikan audio dalam talian secara percuma dengan TinyASR atau Whisper</h1>
       <p class="guide-lede">Pilih fail dan bahasa pertuturan. Audio kekal dalam tab ini. Simpan teks atau sari kata tanpa mendaftar.</p>
       <p class="guide-sub">Satu fail pada satu masa. Sehingga 10 minit pada komputer atau 5 minit pada telefon. <a href="/ms/#download">Fail lebih panjang?</a></p>
 
@@ -361,8 +361,9 @@
         <section class="try-step" aria-labelledby="try-model-title">
           <h2 id="try-model-title">2. Pilih model pertuturan dan bahasa</h2>
           <div class="try-row">
-            <label><input type="radio" name="model" value="small" checked> Kecil (Small) · WebAssembly · 250 MB</label>
-            <label><input type="radio" name="model" value="large"> Besar (Large) · WebGPU · 730 MB</label>
+            <label><input type="radio" name="model" value="tinyasr" checked> TinyASR · ≈35 MB</label>
+            <label><input type="radio" name="model" value="small"> Whisper Small · WebAssembly · 250 MB</label>
+            <label><input type="radio" name="model" value="large"> Whisper Large v3 Turbo · WebGPU · 730 MB</label>
           </div>
           <p class="try-note" data-large-note hidden>Penyemak imbas ini tidak mempunyai WebGPU, yang mana model Large perlukan. Pilih Small.</p>
           <div class="try-row">
@@ -387,9 +388,10 @@
               </select>
             </label>
           </div>
-          <p class="try-warn" data-lang-note hidden></p>
-          <p class="try-note" data-model-info>Pelayar anda memuat turun model daripada Hugging Face dan menyimpannya dalam cache jika ruang mencukupi.</p>
-          <p class="try-note">Persekitaran masa jalan pelayar daripada jsDelivr.</p>
+          <p class="try-warn" data-fallback hidden>TinyASR tidak tersedia di sini. Pilih Whisper Small (250 MB).</p>
+          <p class="try-note" data-lang-note aria-live="polite" hidden></p>
+          <p class="try-note" data-model-info></p>
+          <p class="try-note" translate="no" dir="ltr"><a href="https://github.com/dkaraush/tinyasr#readme">TinyASR · dkaraush · GPL-3.0-or-later</a> · Whisper · Hugging Face + jsDelivr</p>
           <p class="try-note"><button class="btn btn-ghost" type="button" data-remove-models>Alih keluar model yang dimuat turun</button> <span data-remove-note aria-live="polite" hidden></span></p>
           <p class="try-warn" data-net-warn hidden>Anda nampaknya menggunakan data mudah alih atau dalam mod penjimat data. Muat turun model adalah besar; Wi-Fi adalah lebih baik.</p>
         </section>
@@ -432,10 +434,10 @@
 
       <h2>Soalan</h2>
       <div class="faq-list">
-        <article class="qa"><h3>Bolehkah saya menggunakan Whisper dalam talian tanpa akaun?</h3><div class="faq-a"><p>Ya. Demo percuma ini menjalankan model Whisper daripada OpenAI pada peranti anda. Pilih satu daripada 16 bahasa pertuturan.</p></div></article>
-        <article class="qa"><h3>Adakah audio saya dimuat naik?</h3><div class="faq-a"><p>Tidak. Pelayar memuat turun model daripada Hugging Face dan persekitaran masa jalan daripada jsDelivr. Audio kekal pada peranti anda.</p></div></article>
+        <article class="qa"><h3>Bolehkah saya menggunakan Whisper dalam talian tanpa akaun?</h3><div class="faq-a"><p>Ya. Demo percuma ini menjalankan TinyASR atau model Whisper daripada OpenAI pada peranti anda. Pilih satu daripada 16 bahasa pertuturan.</p></div></article>
+        <article class="qa"><h3>Adakah audio saya dimuat naik?</h3><div class="faq-a"><p>Tidak. Audio kekal pada peranti anda. Muat turun — TinyASR (GitHub) · Whisper (Hugging Face + jsDelivr).</p></div></article>
         <article class="qa"><h3>Apakah yang boleh saya simpan?</h3><div class="faq-a"><p>Salin teks atau muat turun TXT, SRT atau VTT. Untuk label penutur atau pemprosesan kelompok, gunakan aplikasi desktop.</p></div></article>
-        <article class="qa"><h3>Model manakah yang patut saya pilih?</h3><div class="faq-a"><p>Mulakan dengan Small (kira-kira 250 MB, WebAssembly). Large v3 Turbo (kira-kira 730 MB) memerlukan WebGPU.</p></div></article>
+        <article class="qa"><h3>Model manakah yang patut saya pilih?</h3><div class="faq-a"><p>TinyASR (lalai, ≈35 MB) · Whisper Small (250 MB, WebAssembly) · Large v3 Turbo (730 MB, WebGPU)</p></div></article>
         <article class="qa"><h3>Fail manakah yang berfungsi?</h3><div class="faq-a"><p>Cuba MP3, WAV, M4A, OGG, MP4 atau WebM. Sokongan format bergantung pada pelayar. Sehingga 10 minit pada komputer atau 5 minit pada telefon.</p></div></article>
         <article class="qa"><h3>Adakah model disimpan, dan bolehkah saya memadamkannya?</h3><div class="faq-a"><p>Pelayar mungkin menyimpan model dalam cache. Pilih <strong>Alih keluar model yang dimuat turun</strong> pada langkah 2 atau kosongkan data laman.</p></div></article>
       </div>
@@ -459,29 +461,36 @@
 
 <script type="application/json" id="i18n-strings">
 {
-  "This page was in the background for {time}. A phone may pause a page in the background; the transcription goes on now. Keep this page open until it finishes.": "Halaman ini berada di latar belakang untuk {time}. Telefon mungkin menjeda halaman di latar belakang; transkripsi berterusan sekarang. Pastikan halaman ini dibuka sehingga ia selesai.",
-  "Small makes many mistakes in {language}. Pick Large for a much better result, or use the free desktop app.": "Small membuat banyak kesilapan dalam {language}. Pilih Large untuk hasil yang jauh lebih baik, atau gunakan apl desktop percuma.",
-  "Model files removed from this browser: {n}.": "Fail model dialih keluar dari penyemak imbas ini: {n}.",
-  "Could not remove all model files. Try again.": "Tidak semua fail model dapat dialih keluar. Cuba lagi.",
-  "No downloaded model was found in this browser.": "Tiada model yang dimuat turun ditemui dalam penyemak imbas ini.",
-  "This file is {length} long. The limit here is {max} minutes.": "Tempoh fail ini ialah {length}. Had di sini ialah {max} minit.",
-  "Limit of {max} min per file.": "Had {max} minit bagi setiap fail.",
-  "Transcribing in this browser… {time} so far (it can take about as long as the audio, or longer on a phone).": "Mentranskripsi dalam penyemak imbas ini... setakat ini {time} (ia boleh mengambil masa yang sama dengan audio, atau lebih lama pada telefon).",
-  "No speech was found in this file.": "Tiada pertuturan ditemui dalam fail ini.",
-  "This browser has no WebGPU, which the Large model needs. Pick Small.": "Penyemak imbas ini tidak mempunyai WebGPU, yang mana model Large perlukan. Pilih Small.",
-  "It did not work in this browser: {error}. The desktop app handles this file.": "Ia tidak berfungsi dalam penyemak imbas ini: {error}. Apl desktop mengendalikan fail ini.",
   "The screen stays on while this runs. Keep this page open until it finishes.": "Skrin kekal dihidupkan semasa ini berjalan. Pastikan halaman ini dibuka sehingga ia selesai.",
   "Keep this page open and the screen on until it finishes: a phone pauses pages in the background.": "Pastikan halaman ini dibuka dan skrin dihidupkan sehingga ia selesai: telefon menjeda halaman di latar belakang.",
+  "This page was in the background for {time}. A phone may pause a page in the background; the transcription goes on now. Keep this page open until it finishes.": "Halaman ini berada di latar belakang untuk {time}. Telefon mungkin menjeda halaman di latar belakang; transkripsi berterusan sekarang. Pastikan halaman ini dibuka sehingga ia selesai.",
+  "Our test": "Ujian kami",
+  "Author’s test": "Ujian pembangun",
+  "About {n} errors per 100 characters": "Kira-kira {n} kesilapan bagi setiap 100 aksara",
+  "About {n} errors per 100 words": "Kira-kira {n} kesilapan bagi setiap 100 perkataan",
+  "Read speech": "Teks yang dibaca kuat",
+  "About 20 per 100 in media speech.": "Kira-kira 20 bagi setiap 100 perkataan dalam pertuturan di media.",
+  "Small makes many mistakes in {language}. Pick Large for a much better result, or use the free desktop app.": "Small membuat banyak kesilapan dalam {language}. Pilih Large untuk hasil yang jauh lebih baik, atau gunakan apl desktop percuma.",
+  "Could not remove all model files. Try again.": "Tidak semua fail model dapat dialih keluar. Cuba lagi.",
+  "Model files removed from this browser: {n}.": "Fail model dialih keluar dari penyemak imbas ini: {n}.",
+  "No downloaded model was found in this browser.": "Tiada model yang dimuat turun ditemui dalam penyemak imbas ini.",
+  "This file is {length} long. The limit here is {max} minutes.": "Tempoh fail ini ialah {length}. Had di sini ialah {max} minit.",
+  "Preparing the speech model…": "Menyediakan model pertuturan...",
+  "Transcribing in this browser… {time} so far (it can take about as long as the audio, or longer on a phone).": "Mentranskripsi dalam penyemak imbas ini... setakat ini {time} (ia boleh mengambil masa yang sama dengan audio, atau lebih lama pada telefon).",
+  "No speech was found in this file.": "Tiada pertuturan ditemui dalam fail ini.",
+  "TinyASR failed. Check your connection or try Whisper Small.": "TinyASR gagal. Semak sambungan atau cuba Whisper Small.",
+  "This browser has no WebGPU, which the Large model needs. Pick Small.": "Penyemak imbas ini tidak mempunyai WebGPU, yang mana model Large perlukan. Pilih Small.",
+  "It did not work in this browser: {error}. The desktop app handles this file.": "Ia tidak berfungsi dalam penyemak imbas ini: {error}. Apl desktop mengendalikan fail ini.",
+  "the worker stopped": "proses latar belakang terhenti",
   "Reading the file…": "Membaca fail...",
   "This browser cannot read the sound of this file. Try an MP3, WAV or M4A, or the desktop app.": "Penyemak imbas ini tidak dapat membaca bunyi fail ini. Cuba MP3, WAV atau M4A, atau apl desktop.",
-  "the worker stopped": "proses latar belakang terhenti",
-  "Preparing the speech model…": "Menyediakan model pertuturan...",
   "This browser may have cached the model.": "Pelayar ini mungkin telah menyimpan model dalam cache.",
   "Download size for this model from Hugging Face: {size}.": "Saiz muat turun model ini daripada Hugging Face ialah {size}.",
-  "This browser cannot run the speech model. Try a current Chrome, Edge, Firefox or Safari, or the free desktop app.": "Penyemak imbas ini tidak dapat menjalankan model pertuturan. Cuba Chrome, Edge, Firefox atau Safari semasa, atau apl desktop percuma."
+  "This browser cannot run the speech model. Try a current Chrome, Edge, Firefox or Safari, or the free desktop app.": "Penyemak imbas ini tidak dapat menjalankan model pertuturan. Cuba Chrome, Edge, Firefox atau Safari semasa, atau apl desktop percuma.",
+  "Limit of {max} min per file.": "Had {max} minit bagi setiap fail."
 }
 </script>
 <script src="/js/lang.js?v=20261020a" defer></script>
-<script type="module" src="/try/try.js?v=20261217a"></script>
+<script type="module" src="/try/try.js?v=20261227a"></script>
 </body>
 </html>

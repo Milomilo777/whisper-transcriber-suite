@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Whisper online – Gratis transcriberen zonder upload</title>
-<meta name="description" content="Transcribeer audio of video met Whisper in je browser. Geen upload of registratie. Sla op als TXT, SRT of VTT. Tot 10 minuten op een computer of 5 op een telefoon.">
+<meta name="description" content="Transcribeer audio of video met TinyASR of Whisper in je browser. Geen upload of registratie. Sla op als TXT, SRT of VTT. Tot 10 minuten op een computer of 5 op een telefoon.">
 <meta name="author" content="translation-robot">
 <meta name="theme-color" content="#f5f7fb">
 <meta name="color-scheme" content="light">
@@ -58,7 +58,7 @@
 
 <meta property="og:type" content="website">
 <meta property="og:title" content="Whisper online – Gratis transcriberen zonder upload">
-<meta property="og:description" content="Transcribeer audio of video met Whisper in je browser. Geen upload of registratie. Sla op als TXT, SRT of VTT. Tot 10 minuten op een computer of 5 op een telefoon.">
+<meta property="og:description" content="Transcribeer audio of video met TinyASR of Whisper in je browser. Geen upload of registratie. Sla op als TXT, SRT of VTT. Tot 10 minuten op een computer of 5 op een telefoon.">
 <meta property="og:url" content="https://whisper-transcriber-suite.com/nl/try/">
 <meta property="og:image" content="https://whisper-transcriber-suite.com/assets/social-card-2026-09b.png">
 <meta property="og:image:width" content="1200">
@@ -68,7 +68,7 @@
 <meta property="og:locale" content="nl_NL">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Whisper online – Gratis transcriberen zonder upload">
-<meta name="twitter:description" content="Transcribeer audio of video met Whisper in je browser. Geen upload of registratie. Sla op als TXT, SRT of VTT. Tot 10 minuten op een computer of 5 op een telefoon.">
+<meta name="twitter:description" content="Transcribeer audio of video met TinyASR of Whisper in je browser. Geen upload of registratie. Sla op als TXT, SRT of VTT. Tot 10 minuten op een computer of 5 op een telefoon.">
 <meta name="twitter:image" content="https://whisper-transcriber-suite.com/assets/social-card-2026-09b.png">
 
 <link rel="icon" href="/assets/logo.svg" type="image/svg+xml">
@@ -153,17 +153,17 @@
       "url": "https://whisper-transcriber-suite.com/nl/try/",
       "applicationCategory": "MultimediaApplication",
       "operatingSystem": "Any (a current web browser)",
-      "browserRequirements": "Requires WebAssembly; the Large model requires WebGPU",
-      "description": "Transcribeer audio of video met Whisper in je browser. Geen upload of registratie. Sla op als TXT, SRT of VTT. Tot 10 minuten op een computer of 5 op een telefoon.",
+      "browserRequirements": "WebAssembly · TinyASR (SIMD + gzip) · Whisper Large v3 Turbo (WebGPU)",
+      "description": "Transcribeer audio of video met TinyASR of Whisper in je browser. Geen upload of registratie. Sla op als TXT, SRT of VTT. Tot 10 minuten op een computer of 5 op een telefoon.",
       "featureList": [
         "Transcribeer een MP3, WAV, M4A, OGG of MP4-bestand van maximaal 10 minuten (5 op een telefoon)",
-        "Whisper Small (250 MB) of Large v3 Turbo (730 MB, WebGPU) draait in het browsertabblad",
+        "TinyASR (standaard, ≈35 MB) · Whisper Small (250 MB, WebAssembly) · Large v3 Turbo (730 MB, WebGPU)",
         "TXT, SRT of VTT downloaden",
         "Geen upload: de audio verlaat uw apparaat nooit",
         "Geen registratie en geen kosten"
       ],
       "inLanguage": "nl",
-      "dateModified": "2026-12-17",
+      "dateModified": "2026-12-27",
       "isAccessibleForFree": true,
       "offers": {
         "@type": "Offer",
@@ -207,7 +207,7 @@
           "name": "Kan ik Whisper online gebruiken zonder account?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Ja. Deze gratis demo draait het Whisper-model van OpenAI op je apparaat. Kies een van de 16 gesproken talen."
+            "text": "Ja. Deze gratis demo draait TinyASR of het Whisper-model van OpenAI op je apparaat. Kies een van de 16 gesproken talen."
           }
         },
         {
@@ -215,7 +215,7 @@
           "name": "Wordt mijn audio geüpload?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Nee. Je browser downloadt het model van Hugging Face en de runtime van jsDelivr. De audio blijft op je apparaat."
+            "text": "Nee. De audio blijft op je apparaat. Downloads — TinyASR (GitHub) · Whisper (Hugging Face + jsDelivr)."
           }
         },
         {
@@ -231,7 +231,7 @@
           "name": "Welk model kies ik?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Begin met Small (ongeveer 250 MB, WebAssembly). Large v3 Turbo (ongeveer 730 MB) vereist WebGPU."
+            "text": "TinyASR (standaard, ≈35 MB) · Whisper Small (250 MB, WebAssembly) · Large v3 Turbo (730 MB, WebGPU)"
           }
         },
         {
@@ -255,7 +255,7 @@
     {
       "@type": "WebPage",
       "datePublished": "2026-10-26",
-      "dateModified": "2026-12-17",
+      "dateModified": "2026-12-27",
       "name": "Whisper online – Gratis transcriberen zonder upload",
       "url": "https://whisper-transcriber-suite.com/nl/try/",
       "inLanguage": "nl"
@@ -341,7 +341,7 @@
   <div class="guide-wrap">
     <nav class="crumbs" aria-label="Kruimelpad"><a href="/nl/">Home</a> › Probeer in de browser</nav>
     <article>
-      <h1>Gratis online audio transcriberen met Whisper</h1>
+      <h1>Gratis online audio transcriberen met TinyASR of Whisper</h1>
       <p class="guide-lede">Kies een bestand en de gesproken taal. De audio blijft in dit tabblad. Sla tekst of ondertitels op zonder registratie.</p>
       <p class="guide-sub">Eén bestand per keer. Tot 10 minuten op een computer of 5 op een telefoon. <a href="/nl/#download">Langer bestand?</a></p>
 
@@ -361,8 +361,9 @@
         <section class="try-step" aria-labelledby="try-model-title">
           <h2 id="try-model-title">2. Kies het spraakmodel en de taal</h2>
           <div class="try-row">
-            <label><input type="radio" name="model" value="small" checked> Klein (Small) · WebAssembly · 250 MB</label>
-            <label><input type="radio" name="model" value="large"> Groot (Large) · WebGPU · 730 MB</label>
+            <label><input type="radio" name="model" value="tinyasr" checked> TinyASR · ≈35 MB</label>
+            <label><input type="radio" name="model" value="small"> Whisper Small · WebAssembly · 250 MB</label>
+            <label><input type="radio" name="model" value="large"> Whisper Large v3 Turbo · WebGPU · 730 MB</label>
           </div>
           <p class="try-note" data-large-note hidden>Deze browser heeft geen WebGPU, wat het Large-model nodig heeft. Kies Small.</p>
           <div class="try-row">
@@ -387,9 +388,10 @@
               </select>
             </label>
           </div>
-          <p class="try-warn" data-lang-note hidden></p>
-          <p class="try-note" data-model-info>Je browser downloadt het model van Hugging Face en slaat het op in de cache als er genoeg ruimte is.</p>
-          <p class="try-note">Browserruntime van jsDelivr.</p>
+          <p class="try-warn" data-fallback hidden>TinyASR is hier niet beschikbaar. Kies Whisper Small (250 MB).</p>
+          <p class="try-note" data-lang-note aria-live="polite" hidden></p>
+          <p class="try-note" data-model-info></p>
+          <p class="try-note" translate="no" dir="ltr"><a href="https://github.com/dkaraush/tinyasr#readme">TinyASR · dkaraush · GPL-3.0-or-later</a> · Whisper · Hugging Face + jsDelivr</p>
           <p class="try-note"><button class="btn btn-ghost" type="button" data-remove-models>Gedownloade modellen verwijderen</button> <span data-remove-note aria-live="polite" hidden></span></p>
           <p class="try-warn" data-net-warn hidden>U lijkt op mobiele data of in databesparende modus te zijn. De modeldownload is groot; wifi is beter.</p>
         </section>
@@ -432,10 +434,10 @@
 
       <h2>Vragen</h2>
       <div class="faq-list">
-        <article class="qa"><h3>Kan ik Whisper online gebruiken zonder account?</h3><div class="faq-a"><p>Ja. Deze gratis demo draait het Whisper-model van OpenAI op je apparaat. Kies een van de 16 gesproken talen.</p></div></article>
-        <article class="qa"><h3>Wordt mijn audio geüpload?</h3><div class="faq-a"><p>Nee. Je browser downloadt het model van Hugging Face en de runtime van jsDelivr. De audio blijft op je apparaat.</p></div></article>
+        <article class="qa"><h3>Kan ik Whisper online gebruiken zonder account?</h3><div class="faq-a"><p>Ja. Deze gratis demo draait TinyASR of het Whisper-model van OpenAI op je apparaat. Kies een van de 16 gesproken talen.</p></div></article>
+        <article class="qa"><h3>Wordt mijn audio geüpload?</h3><div class="faq-a"><p>Nee. De audio blijft op je apparaat. Downloads — TinyASR (GitHub) · Whisper (Hugging Face + jsDelivr).</p></div></article>
         <article class="qa"><h3>Wat kan ik opslaan?</h3><div class="faq-a"><p>Kopieer de tekst of download TXT, SRT of VTT. Gebruik de desktopapp voor sprekerlabels of batchverwerking.</p></div></article>
-        <article class="qa"><h3>Welk model kies ik?</h3><div class="faq-a"><p>Begin met Small (ongeveer 250 MB, WebAssembly). Large v3 Turbo (ongeveer 730 MB) vereist WebGPU.</p></div></article>
+        <article class="qa"><h3>Welk model kies ik?</h3><div class="faq-a"><p>TinyASR (standaard, ≈35 MB) · Whisper Small (250 MB, WebAssembly) · Large v3 Turbo (730 MB, WebGPU)</p></div></article>
         <article class="qa"><h3>Welke bestanden werken?</h3><div class="faq-a"><p>Probeer MP3, WAV, M4A, OGG, MP4 of WebM. De ondersteuning verschilt per browser. Maximaal 10 minuten op een computer of 5 op een telefoon.</p></div></article>
         <article class="qa"><h3>Wordt het model bewaard, en kan ik het verwijderen?</h3><div class="faq-a"><p>De browser kan het model in de cache opslaan. Kies in stap 2 <strong>Gedownloade modellen verwijderen</strong> of wis de sitegegevens.</p></div></article>
       </div>
@@ -459,29 +461,36 @@
 
 <script type="application/json" id="i18n-strings">
 {
-  "This page was in the background for {time}. A phone may pause a page in the background; the transcription goes on now. Keep this page open until it finishes.": "Deze pagina stond {time} op de achtergrond. Een telefoon pauzeert mogelijk pagina's op de achtergrond; de transcriptie gaat nu verder. Houd deze pagina open totdat het klaar is.",
-  "Small makes many mistakes in {language}. Pick Large for a much better result, or use the free desktop app.": "Small maakt veel fouten in de taal {language}. Kies Large voor een veel beter resultaat, of gebruik de gratis desktop-app.",
-  "Model files removed from this browser: {n}.": "Modelbestanden verwijderd uit deze browser: {n}.",
-  "Could not remove all model files. Try again.": "Niet alle modelbestanden konden worden verwijderd. Probeer het opnieuw.",
-  "No downloaded model was found in this browser.": "Er is geen gedownload model gevonden in deze browser.",
-  "This file is {length} long. The limit here is {max} minutes.": "Dit bestand duurt {length}. De limiet is hier {max} minuten.",
-  "Limit of {max} min per file.": "Maximaal {max} min per bestand.",
-  "Transcribing in this browser… {time} so far (it can take about as long as the audio, or longer on a phone).": "Bezig met transcriberen in deze browser… {time} tot nu toe (het kan ongeveer net zo lang duren als de audio, of langer op een telefoon).",
-  "No speech was found in this file.": "Er is geen spraak gevonden in dit bestand.",
-  "This browser has no WebGPU, which the Large model needs. Pick Small.": "Deze browser heeft geen WebGPU, wat het Large-model nodig heeft. Kies Small.",
-  "It did not work in this browser: {error}. The desktop app handles this file.": "Het werkte niet in deze browser: {error}. De desktop-app kan dit bestand wel verwerken.",
   "The screen stays on while this runs. Keep this page open until it finishes.": "Het scherm blijft aan terwijl dit draait. Houd deze pagina open totdat het klaar is.",
   "Keep this page open and the screen on until it finishes: a phone pauses pages in the background.": "Houd deze pagina open en het scherm aan totdat het klaar is: een telefoon pauzeert pagina's op de achtergrond.",
+  "This page was in the background for {time}. A phone may pause a page in the background; the transcription goes on now. Keep this page open until it finishes.": "Deze pagina stond {time} op de achtergrond. Een telefoon pauzeert mogelijk pagina's op de achtergrond; de transcriptie gaat nu verder. Houd deze pagina open totdat het klaar is.",
+  "Our test": "Onze test",
+  "Author’s test": "Test van de maker",
+  "About {n} errors per 100 characters": "Ongeveer {n} fouten per 100 tekens",
+  "About {n} errors per 100 words": "Ongeveer {n} fouten per 100 woorden",
+  "Read speech": "Voorgelezen tekst",
+  "About 20 per 100 in media speech.": "In de media ongeveer 20 per 100 woorden.",
+  "Small makes many mistakes in {language}. Pick Large for a much better result, or use the free desktop app.": "Small maakt veel fouten in de taal {language}. Kies Large voor een veel beter resultaat, of gebruik de gratis desktop-app.",
+  "Could not remove all model files. Try again.": "Niet alle modelbestanden konden worden verwijderd. Probeer het opnieuw.",
+  "Model files removed from this browser: {n}.": "Modelbestanden verwijderd uit deze browser: {n}.",
+  "No downloaded model was found in this browser.": "Er is geen gedownload model gevonden in deze browser.",
+  "This file is {length} long. The limit here is {max} minutes.": "Dit bestand duurt {length}. De limiet is hier {max} minuten.",
+  "Preparing the speech model…": "Spraakmodel wordt voorbereid…",
+  "Transcribing in this browser… {time} so far (it can take about as long as the audio, or longer on a phone).": "Bezig met transcriberen in deze browser… {time} tot nu toe (het kan ongeveer net zo lang duren als de audio, of langer op een telefoon).",
+  "No speech was found in this file.": "Er is geen spraak gevonden in dit bestand.",
+  "TinyASR failed. Check your connection or try Whisper Small.": "TinyASR werkte niet. Controleer je verbinding of probeer Whisper Small.",
+  "This browser has no WebGPU, which the Large model needs. Pick Small.": "Deze browser heeft geen WebGPU, wat het Large-model nodig heeft. Kies Small.",
+  "It did not work in this browser: {error}. The desktop app handles this file.": "Het werkte niet in deze browser: {error}. De desktop-app kan dit bestand wel verwerken.",
+  "the worker stopped": "het achtergrondproces is gestopt",
   "Reading the file…": "Bestand wordt gelezen…",
   "This browser cannot read the sound of this file. Try an MP3, WAV or M4A, or the desktop app.": "Deze browser kan het geluid van dit bestand niet lezen. Probeer een MP3, WAV of M4A, of de desktop-app.",
-  "the worker stopped": "het achtergrondproces is gestopt",
-  "Preparing the speech model…": "Spraakmodel wordt voorbereid…",
   "This browser may have cached the model.": "Deze browser heeft het model mogelijk in de cache opgeslagen.",
   "Download size for this model from Hugging Face: {size}.": "Downloadgrootte van dit model via Hugging Face: {size}.",
-  "This browser cannot run the speech model. Try a current Chrome, Edge, Firefox or Safari, or the free desktop app.": "Deze browser kan het spraakmodel niet draaien. Probeer een huidige Chrome, Edge, Firefox of Safari, of de gratis desktop-app."
+  "This browser cannot run the speech model. Try a current Chrome, Edge, Firefox or Safari, or the free desktop app.": "Deze browser kan het spraakmodel niet draaien. Probeer een huidige Chrome, Edge, Firefox of Safari, of de gratis desktop-app.",
+  "Limit of {max} min per file.": "Maximaal {max} min per bestand."
 }
 </script>
 <script src="/js/lang.js?v=20261020a" defer></script>
-<script type="module" src="/try/try.js?v=20261217a"></script>
+<script type="module" src="/try/try.js?v=20261227a"></script>
 </body>
 </html>

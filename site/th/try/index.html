@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Whisper ออนไลน์ – ถอดเสียงฟรีโดยไม่ต้องอัปโหลด</title>
-<meta name="description" content="ใช้ Whisper ถอดเสียงจากไฟล์เสียงหรือวิดีโอในเบราว์เซอร์ ไม่ต้องอัปโหลดหรือสมัครสมาชิก บันทึกเป็น TXT, SRT หรือ VTT สูงสุด 10 นาทีบนคอมพิวเตอร์หรือ 5 นาทีบนโทรศัพท์">
+<meta name="description" content="ใช้ TinyASR หรือ Whisper ถอดเสียงจากไฟล์เสียงหรือวิดีโอในเบราว์เซอร์ ไม่ต้องอัปโหลดหรือสมัครสมาชิก บันทึกเป็น TXT, SRT หรือ VTT สูงสุด 10 นาทีบนคอมพิวเตอร์หรือ 5 นาทีบนโทรศัพท์">
 <meta name="author" content="translation-robot">
 <meta name="theme-color" content="#f5f7fb">
 <meta name="color-scheme" content="light">
@@ -58,7 +58,7 @@
 
 <meta property="og:type" content="website">
 <meta property="og:title" content="Whisper ออนไลน์ – ถอดเสียงฟรีโดยไม่ต้องอัปโหลด">
-<meta property="og:description" content="ใช้ Whisper ถอดเสียงจากไฟล์เสียงหรือวิดีโอในเบราว์เซอร์ ไม่ต้องอัปโหลดหรือสมัครสมาชิก บันทึกเป็น TXT, SRT หรือ VTT สูงสุด 10 นาทีบนคอมพิวเตอร์หรือ 5 นาทีบนโทรศัพท์">
+<meta property="og:description" content="ใช้ TinyASR หรือ Whisper ถอดเสียงจากไฟล์เสียงหรือวิดีโอในเบราว์เซอร์ ไม่ต้องอัปโหลดหรือสมัครสมาชิก บันทึกเป็น TXT, SRT หรือ VTT สูงสุด 10 นาทีบนคอมพิวเตอร์หรือ 5 นาทีบนโทรศัพท์">
 <meta property="og:url" content="https://whisper-transcriber-suite.com/th/try/">
 <meta property="og:image" content="https://whisper-transcriber-suite.com/assets/social-card-2026-09b.png">
 <meta property="og:image:width" content="1200">
@@ -68,7 +68,7 @@
 <meta property="og:locale" content="th_TH">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Whisper ออนไลน์ – ถอดเสียงฟรีโดยไม่ต้องอัปโหลด">
-<meta name="twitter:description" content="ใช้ Whisper ถอดเสียงจากไฟล์เสียงหรือวิดีโอในเบราว์เซอร์ ไม่ต้องอัปโหลดหรือสมัครสมาชิก บันทึกเป็น TXT, SRT หรือ VTT สูงสุด 10 นาทีบนคอมพิวเตอร์หรือ 5 นาทีบนโทรศัพท์">
+<meta name="twitter:description" content="ใช้ TinyASR หรือ Whisper ถอดเสียงจากไฟล์เสียงหรือวิดีโอในเบราว์เซอร์ ไม่ต้องอัปโหลดหรือสมัครสมาชิก บันทึกเป็น TXT, SRT หรือ VTT สูงสุด 10 นาทีบนคอมพิวเตอร์หรือ 5 นาทีบนโทรศัพท์">
 <meta name="twitter:image" content="https://whisper-transcriber-suite.com/assets/social-card-2026-09b.png">
 
 <link rel="icon" href="/assets/logo.svg" type="image/svg+xml">
@@ -151,17 +151,17 @@
       "url": "https://whisper-transcriber-suite.com/th/try/",
       "applicationCategory": "MultimediaApplication",
       "operatingSystem": "Any (a current web browser)",
-      "browserRequirements": "Requires WebAssembly; the Large model requires WebGPU",
-      "description": "ใช้ Whisper ถอดเสียงจากไฟล์เสียงหรือวิดีโอในเบราว์เซอร์ ไม่ต้องอัปโหลดหรือสมัครสมาชิก บันทึกเป็น TXT, SRT หรือ VTT สูงสุด 10 นาทีบนคอมพิวเตอร์หรือ 5 นาทีบนโทรศัพท์",
+      "browserRequirements": "WebAssembly · TinyASR (SIMD + gzip) · Whisper Large v3 Turbo (WebGPU)",
+      "description": "ใช้ TinyASR หรือ Whisper ถอดเสียงจากไฟล์เสียงหรือวิดีโอในเบราว์เซอร์ ไม่ต้องอัปโหลดหรือสมัครสมาชิก บันทึกเป็น TXT, SRT หรือ VTT สูงสุด 10 นาทีบนคอมพิวเตอร์หรือ 5 นาทีบนโทรศัพท์",
       "featureList": [
         "ถอดเสียงไฟล์ MP3, WAV, M4A, OGG หรือ MP4 ความยาวสูงสุด 10 นาที (5 นาทีบนโทรศัพท์)",
-        "Whisper Small (250 MB) หรือ Large v3 Turbo (730 MB, WebGPU) จะทำงานในแท็บเบราว์เซอร์",
+        "TinyASR (ค่าเริ่มต้น, ≈35 MB) · Whisper Small (250 MB, WebAssembly) · Large v3 Turbo (730 MB, WebGPU)",
         "ดาวน์โหลด TXT, SRT หรือ VTT",
         "ไม่ต้องอัปโหลด: เสียงจะไม่ออกจากอุปกรณ์ของคุณ",
         "ไม่ต้องสมัครสมาชิกและไม่มีค่าใช้จ่าย"
       ],
       "inLanguage": "th",
-      "dateModified": "2026-12-17",
+      "dateModified": "2026-12-27",
       "isAccessibleForFree": true,
       "offers": {
         "@type": "Offer",
@@ -205,7 +205,7 @@
           "name": "ใช้ Whisper ออนไลน์โดยไม่มีบัญชีได้ไหม",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "ได้ รุ่นสาธิตฟรีนี้ใช้โมเดล Whisper ของ OpenAI บนอุปกรณ์ของคุณ เลือกภาษาที่พูดได้จาก 16 ภาษา"
+            "text": "ได้ รุ่นสาธิตฟรีนี้ใช้ TinyASR หรือโมเดล Whisper ของ OpenAI บนอุปกรณ์ของคุณ เลือกภาษาที่พูดได้จาก 16 ภาษา"
           }
         },
         {
@@ -213,7 +213,7 @@
           "name": "เสียงของฉันถูกอัปโหลดหรือไม่?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "ไม่ เบราว์เซอร์ดาวน์โหลดโมเดลจาก Hugging Face และรันไทม์จาก jsDelivr เสียงยังอยู่ในอุปกรณ์ของคุณ"
+            "text": "ไม่ ไฟล์เสียงยังอยู่ในอุปกรณ์ของคุณ แหล่งดาวน์โหลด — TinyASR (GitHub) · Whisper (Hugging Face + jsDelivr)."
           }
         },
         {
@@ -229,7 +229,7 @@
           "name": "ควรเลือกโมเดลใด",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "เริ่มด้วย Small (ประมาณ 250 MB, WebAssembly) ส่วน Large v3 Turbo (ประมาณ 730 MB) ต้องใช้ WebGPU"
+            "text": "TinyASR (ค่าเริ่มต้น, ≈35 MB) · Whisper Small (250 MB, WebAssembly) · Large v3 Turbo (730 MB, WebGPU)"
           }
         },
         {
@@ -253,7 +253,7 @@
     {
       "@type": "WebPage",
       "datePublished": "2026-10-26",
-      "dateModified": "2026-12-17",
+      "dateModified": "2026-12-27",
       "name": "Whisper ออนไลน์ – ถอดเสียงฟรีโดยไม่ต้องอัปโหลด",
       "url": "https://whisper-transcriber-suite.com/th/try/",
       "inLanguage": "th"
@@ -339,7 +339,7 @@
   <div class="guide-wrap">
     <nav class="crumbs" aria-label="เบรดครัมบ์"><a href="/th/">หน้าแรก</a> › ทดลองใช้ในเบราว์เซอร์</nav>
     <article>
-      <h1>ถอดเสียงออนไลน์ฟรีด้วย Whisper</h1>
+      <h1>ถอดเสียงออนไลน์ฟรีด้วย TinyASR หรือ Whisper</h1>
       <p class="guide-lede">เลือกไฟล์และภาษาที่พูด เสียงจะอยู่ในแท็บนี้ บันทึกข้อความหรือคำบรรยายได้โดยไม่ต้องสมัครสมาชิก</p>
       <p class="guide-sub">ครั้งละหนึ่งไฟล์ สูงสุด 10 นาทีบนคอมพิวเตอร์หรือ 5 นาทีบนโทรศัพท์ <a href="/th/#download">ไฟล์ยาวกว่านี้ไหม</a></p>
 
@@ -359,8 +359,9 @@
         <section class="try-step" aria-labelledby="try-model-title">
           <h2 id="try-model-title">2. เลือกโมเดลเสียงและภาษา</h2>
           <div class="try-row">
-            <label><input type="radio" name="model" value="small" checked> ขนาดเล็ก (Small) · WebAssembly · 250 MB</label>
-            <label><input type="radio" name="model" value="large"> ขนาดใหญ่ (Large) · WebGPU · 730 MB</label>
+            <label><input type="radio" name="model" value="tinyasr" checked> TinyASR · ≈35 MB</label>
+            <label><input type="radio" name="model" value="small"> Whisper Small · WebAssembly · 250 MB</label>
+            <label><input type="radio" name="model" value="large"> Whisper Large v3 Turbo · WebGPU · 730 MB</label>
           </div>
           <p class="try-note" data-large-note hidden>เบราว์เซอร์นี้ไม่มี WebGPU ซึ่งจำเป็นสำหรับโมเดล Large โปรดเลือก Small</p>
           <div class="try-row">
@@ -385,9 +386,10 @@
               </select>
             </label>
           </div>
-          <p class="try-warn" data-lang-note hidden></p>
-          <p class="try-note" data-model-info>เบราว์เซอร์จะดาวน์โหลดโมเดลจาก Hugging Face และเก็บไว้ในแคชหากมีพื้นที่เพียงพอ</p>
-          <p class="try-note">รันไทม์ของเบราว์เซอร์มาจาก jsDelivr</p>
+          <p class="try-warn" data-fallback hidden>ใช้ TinyASR ที่นี่ไม่ได้ ให้เลือก Whisper Small (250 MB).</p>
+          <p class="try-note" data-lang-note aria-live="polite" hidden></p>
+          <p class="try-note" data-model-info></p>
+          <p class="try-note" translate="no" dir="ltr"><a href="https://github.com/dkaraush/tinyasr#readme">TinyASR · dkaraush · GPL-3.0-or-later</a> · Whisper · Hugging Face + jsDelivr</p>
           <p class="try-note"><button class="btn btn-ghost" type="button" data-remove-models>นำโมเดลที่ดาวน์โหลดออก</button> <span data-remove-note aria-live="polite" hidden></span></p>
           <p class="try-warn" data-net-warn hidden>คุณดูเหมือนจะใช้ข้อมูลมือถือหรือโหมดประหยัดข้อมูล ไฟล์โมเดลมีขนาดใหญ่; ควรใช้ Wi-Fi</p>
         </section>
@@ -430,10 +432,10 @@
 
       <h2>คำถาม</h2>
       <div class="faq-list">
-        <article class="qa"><h3>ใช้ Whisper ออนไลน์โดยไม่มีบัญชีได้ไหม</h3><div class="faq-a"><p>ได้ รุ่นสาธิตฟรีนี้ใช้โมเดล Whisper ของ OpenAI บนอุปกรณ์ของคุณ เลือกภาษาที่พูดได้จาก 16 ภาษา</p></div></article>
-        <article class="qa"><h3>เสียงของฉันถูกอัปโหลดหรือไม่?</h3><div class="faq-a"><p>ไม่ เบราว์เซอร์ดาวน์โหลดโมเดลจาก Hugging Face และรันไทม์จาก jsDelivr เสียงยังอยู่ในอุปกรณ์ของคุณ</p></div></article>
+        <article class="qa"><h3>ใช้ Whisper ออนไลน์โดยไม่มีบัญชีได้ไหม</h3><div class="faq-a"><p>ได้ รุ่นสาธิตฟรีนี้ใช้ TinyASR หรือโมเดล Whisper ของ OpenAI บนอุปกรณ์ของคุณ เลือกภาษาที่พูดได้จาก 16 ภาษา</p></div></article>
+        <article class="qa"><h3>เสียงของฉันถูกอัปโหลดหรือไม่?</h3><div class="faq-a"><p>ไม่ ไฟล์เสียงยังอยู่ในอุปกรณ์ของคุณ แหล่งดาวน์โหลด — TinyASR (GitHub) · Whisper (Hugging Face + jsDelivr).</p></div></article>
         <article class="qa"><h3>บันทึกอะไรได้บ้าง</h3><div class="faq-a"><p>คัดลอกข้อความหรือดาวน์โหลด TXT, SRT หรือ VTT หากต้องการระบุผู้พูดหรือประมวลผลหลายไฟล์เป็นชุด ให้ใช้แอปเดสก์ท็อป</p></div></article>
-        <article class="qa"><h3>ควรเลือกโมเดลใด</h3><div class="faq-a"><p>เริ่มด้วย Small (ประมาณ 250 MB, WebAssembly) ส่วน Large v3 Turbo (ประมาณ 730 MB) ต้องใช้ WebGPU</p></div></article>
+        <article class="qa"><h3>ควรเลือกโมเดลใด</h3><div class="faq-a"><p>TinyASR (ค่าเริ่มต้น, ≈35 MB) · Whisper Small (250 MB, WebAssembly) · Large v3 Turbo (730 MB, WebGPU)</p></div></article>
         <article class="qa"><h3>ไฟล์ประเภทใดที่ใช้งานได้?</h3><div class="faq-a"><p>ลองใช้ MP3, WAV, M4A, OGG, MP4 หรือ WebM รูปแบบที่รองรับขึ้นอยู่กับเบราว์เซอร์ ความยาวสูงสุด 10 นาทีบนคอมพิวเตอร์ หรือ 5 นาทีบนโทรศัพท์</p></div></article>
         <article class="qa"><h3>โมเดลจะถูกเก็บไว้หรือไม่ และฉันสามารถลบมันได้ไหม?</h3><div class="faq-a"><p>เบราว์เซอร์อาจเก็บโมเดลไว้ในแคช เลือก <strong>นำโมเดลที่ดาวน์โหลดออก</strong> ในขั้นตอนที่ 2 หรือล้างข้อมูลเว็บไซต์</p></div></article>
       </div>
@@ -457,29 +459,36 @@
 
 <script type="application/json" id="i18n-strings">
 {
-  "This page was in the background for {time}. A phone may pause a page in the background; the transcription goes on now. Keep this page open until it finishes.": "หน้านี้ทำงานอยู่เบื้องหลังเป็นเวลา {time} โทรศัพท์อาจหยุดหน้าเว็บในพื้นหลังชั่วคราว การถอดเสียงกำลังดำเนินการต่อไป โปรดเปิดหน้านี้ไว้จนกว่าจะเสร็จสิ้น",
-  "Small makes many mistakes in {language}. Pick Large for a much better result, or use the free desktop app.": "Small มักจะทำผิดพลาดบ่อยครั้งในภาษา{language} เลือก Large เพื่อผลลัพธ์ที่ดีกว่ามาก หรือใช้แอปเดสก์ท็อปฟรี",
-  "Model files removed from this browser: {n}.": "ลบไฟล์โมเดลออกจากเบราว์เซอร์นี้แล้ว: {n} ไฟล์",
-  "Could not remove all model files. Try again.": "ลบไฟล์โมเดลได้ไม่ครบ โปรดลองอีกครั้ง",
-  "No downloaded model was found in this browser.": "ไม่พบโมเดลที่ดาวน์โหลดไว้ในเบราว์เซอร์นี้",
-  "This file is {length} long. The limit here is {max} minutes.": "ไฟล์นี้ยาว {length} ที่นี่จำกัดไว้ที่ {max} นาที",
-  "Limit of {max} min per file.": "สูงสุด {max} นาทีต่อไฟล์",
-  "Transcribing in this browser… {time} so far (it can take about as long as the audio, or longer on a phone).": "กำลังถอดเสียงในเบราว์เซอร์นี้… ผ่านไปแล้ว {time} (อาจใช้เวลาประมาณเท่ากับความยาวของเสียง หรือนานกว่าบนโทรศัพท์)",
-  "No speech was found in this file.": "ไม่พบเสียงพูดในไฟล์นี้",
-  "This browser has no WebGPU, which the Large model needs. Pick Small.": "เบราว์เซอร์นี้ไม่มี WebGPU ซึ่งจำเป็นสำหรับโมเดล Large โปรดเลือก Small",
-  "It did not work in this browser: {error}. The desktop app handles this file.": "ทำงานไม่สำเร็จในเบราว์เซอร์นี้: {error} แอปเดสก์ท็อปสามารถจัดการไฟล์นี้ได้",
   "The screen stays on while this runs. Keep this page open until it finishes.": "หน้าจอจะเปิดทิ้งไว้ขณะกำลังดำเนินการ โปรดเปิดหน้านี้ไว้จนกว่าจะเสร็จสิ้น",
   "Keep this page open and the screen on until it finishes: a phone pauses pages in the background.": "โปรดเปิดหน้านี้ไว้และเปิดหน้าจอจนกว่าจะเสร็จสิ้น: โทรศัพท์อาจหยุดหน้าเว็บในพื้นหลังชั่วคราว",
+  "This page was in the background for {time}. A phone may pause a page in the background; the transcription goes on now. Keep this page open until it finishes.": "หน้านี้ทำงานอยู่เบื้องหลังเป็นเวลา {time} โทรศัพท์อาจหยุดหน้าเว็บในพื้นหลังชั่วคราว การถอดเสียงกำลังดำเนินการต่อไป โปรดเปิดหน้านี้ไว้จนกว่าจะเสร็จสิ้น",
+  "Our test": "การทดสอบของเรา",
+  "Author’s test": "การทดสอบของผู้พัฒนา",
+  "About {n} errors per 100 characters": "ผิดประมาณ {n} ตัวอักษรต่อ 100 ตัวอักษร",
+  "About {n} errors per 100 words": "ผิดประมาณ {n} คำต่อ 100 คำ",
+  "Read speech": "การอ่านออกเสียง",
+  "About 20 per 100 in media speech.": "เสียงพูดในสื่อผิดประมาณ 20 คำต่อ 100 คำ",
+  "Small makes many mistakes in {language}. Pick Large for a much better result, or use the free desktop app.": "Small มักจะทำผิดพลาดบ่อยครั้งในภาษา{language} เลือก Large เพื่อผลลัพธ์ที่ดีกว่ามาก หรือใช้แอปเดสก์ท็อปฟรี",
+  "Could not remove all model files. Try again.": "ลบไฟล์โมเดลได้ไม่ครบ โปรดลองอีกครั้ง",
+  "Model files removed from this browser: {n}.": "ลบไฟล์โมเดลออกจากเบราว์เซอร์นี้แล้ว: {n} ไฟล์",
+  "No downloaded model was found in this browser.": "ไม่พบโมเดลที่ดาวน์โหลดไว้ในเบราว์เซอร์นี้",
+  "This file is {length} long. The limit here is {max} minutes.": "ไฟล์นี้ยาว {length} ที่นี่จำกัดไว้ที่ {max} นาที",
+  "Preparing the speech model…": "กำลังเตรียมโมเดลเสียง…",
+  "Transcribing in this browser… {time} so far (it can take about as long as the audio, or longer on a phone).": "กำลังถอดเสียงในเบราว์เซอร์นี้… ผ่านไปแล้ว {time} (อาจใช้เวลาประมาณเท่ากับความยาวของเสียง หรือนานกว่าบนโทรศัพท์)",
+  "No speech was found in this file.": "ไม่พบเสียงพูดในไฟล์นี้",
+  "TinyASR failed. Check your connection or try Whisper Small.": "TinyASR ทำงานไม่สำเร็จ โปรดตรวจสอบการเชื่อมต่อหรือลอง Whisper Small",
+  "This browser has no WebGPU, which the Large model needs. Pick Small.": "เบราว์เซอร์นี้ไม่มี WebGPU ซึ่งจำเป็นสำหรับโมเดล Large โปรดเลือก Small",
+  "It did not work in this browser: {error}. The desktop app handles this file.": "ทำงานไม่สำเร็จในเบราว์เซอร์นี้: {error} แอปเดสก์ท็อปสามารถจัดการไฟล์นี้ได้",
+  "the worker stopped": "กระบวนการหยุดทำงาน",
   "Reading the file…": "กำลังอ่านไฟล์…",
   "This browser cannot read the sound of this file. Try an MP3, WAV or M4A, or the desktop app.": "เบราว์เซอร์นี้ไม่สามารถอ่านเสียงของไฟล์นี้ได้ โปรดลองใช้ MP3, WAV หรือ M4A หรือแอปเดสก์ท็อป",
-  "the worker stopped": "กระบวนการหยุดทำงาน",
-  "Preparing the speech model…": "กำลังเตรียมโมเดลเสียง…",
   "This browser may have cached the model.": "เบราว์เซอร์นี้อาจเก็บโมเดลไว้ในแคชแล้ว",
   "Download size for this model from Hugging Face: {size}.": "ขนาดดาวน์โหลดโมเดลนี้จาก Hugging Face คือ {size}",
-  "This browser cannot run the speech model. Try a current Chrome, Edge, Firefox or Safari, or the free desktop app.": "เบราว์เซอร์นี้ไม่สามารถเรียกใช้โมเดลเสียงได้ โปรดลองใช้ Chrome, Edge, Firefox หรือ Safari ปัจจุบัน หรือแอปเดสก์ท็อปฟรี"
+  "This browser cannot run the speech model. Try a current Chrome, Edge, Firefox or Safari, or the free desktop app.": "เบราว์เซอร์นี้ไม่สามารถเรียกใช้โมเดลเสียงได้ โปรดลองใช้ Chrome, Edge, Firefox หรือ Safari ปัจจุบัน หรือแอปเดสก์ท็อปฟรี",
+  "Limit of {max} min per file.": "สูงสุด {max} นาทีต่อไฟล์"
 }
 </script>
 <script src="/js/lang.js?v=20261020a" defer></script>
-<script type="module" src="/try/try.js?v=20261217a"></script>
+<script type="module" src="/try/try.js?v=20261227a"></script>
 </body>
 </html>

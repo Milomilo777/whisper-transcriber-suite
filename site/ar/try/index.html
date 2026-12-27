@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Whisper عبر الإنترنت – نسخ صوتي مجاني دون رفع الملفات</title>
-<meta name="description" content="حوّل الصوت أو الفيديو إلى نص باستخدام Whisper في المتصفح دون رفع الملف أو التسجيل. احفظ بصيغة TXT أو SRT أو VTT. حتى 10 دقائق على الكمبيوتر أو 5 دقائق على الهاتف.">
+<meta name="description" content="حوّل الصوت أو الفيديو إلى نص باستخدام TinyASR أو Whisper في المتصفح دون رفع الملف أو التسجيل. احفظ بصيغة TXT أو SRT أو VTT. حتى 10 دقائق على الكمبيوتر أو 5 دقائق على الهاتف.">
 <meta name="author" content="translation-robot">
 <meta name="theme-color" content="#f5f7fb">
 <meta name="color-scheme" content="light">
@@ -58,7 +58,7 @@
 
 <meta property="og:type" content="website">
 <meta property="og:title" content="Whisper عبر الإنترنت – نسخ صوتي مجاني دون رفع الملفات">
-<meta property="og:description" content="حوّل الصوت أو الفيديو إلى نص باستخدام Whisper في المتصفح دون رفع الملف أو التسجيل. احفظ بصيغة TXT أو SRT أو VTT. حتى 10 دقائق على الكمبيوتر أو 5 دقائق على الهاتف.">
+<meta property="og:description" content="حوّل الصوت أو الفيديو إلى نص باستخدام TinyASR أو Whisper في المتصفح دون رفع الملف أو التسجيل. احفظ بصيغة TXT أو SRT أو VTT. حتى 10 دقائق على الكمبيوتر أو 5 دقائق على الهاتف.">
 <meta property="og:url" content="https://whisper-transcriber-suite.com/ar/try/">
 <meta property="og:image" content="https://whisper-transcriber-suite.com/assets/social-card-2026-09b.png">
 <meta property="og:image:width" content="1200">
@@ -68,7 +68,7 @@
 <meta property="og:locale" content="ar_AR">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Whisper عبر الإنترنت – نسخ صوتي مجاني دون رفع الملفات">
-<meta name="twitter:description" content="حوّل الصوت أو الفيديو إلى نص باستخدام Whisper في المتصفح دون رفع الملف أو التسجيل. احفظ بصيغة TXT أو SRT أو VTT. حتى 10 دقائق على الكمبيوتر أو 5 دقائق على الهاتف.">
+<meta name="twitter:description" content="حوّل الصوت أو الفيديو إلى نص باستخدام TinyASR أو Whisper في المتصفح دون رفع الملف أو التسجيل. احفظ بصيغة TXT أو SRT أو VTT. حتى 10 دقائق على الكمبيوتر أو 5 دقائق على الهاتف.">
 <meta name="twitter:image" content="https://whisper-transcriber-suite.com/assets/social-card-2026-09b.png">
 
 <link rel="icon" href="/assets/logo.svg" type="image/svg+xml">
@@ -151,17 +151,17 @@
       "url": "https://whisper-transcriber-suite.com/ar/try/",
       "applicationCategory": "MultimediaApplication",
       "operatingSystem": "Any (a current web browser)",
-      "browserRequirements": "Requires WebAssembly; the Large model requires WebGPU",
-      "description": "حوّل الصوت أو الفيديو إلى نص باستخدام Whisper في المتصفح دون رفع الملف أو التسجيل. احفظ بصيغة TXT أو SRT أو VTT. حتى 10 دقائق على الكمبيوتر أو 5 دقائق على الهاتف.",
+      "browserRequirements": "WebAssembly · TinyASR (SIMD + gzip) · Whisper Large v3 Turbo (WebGPU)",
+      "description": "حوّل الصوت أو الفيديو إلى نص باستخدام TinyASR أو Whisper في المتصفح دون رفع الملف أو التسجيل. احفظ بصيغة TXT أو SRT أو VTT. حتى 10 دقائق على الكمبيوتر أو 5 دقائق على الهاتف.",
       "featureList": [
         "تفريغ ملف MP3 أو WAV أو M4A أو OGG أو MP4 تصل مدته إلى 10 دقائق (5 على الهاتف)",
-        "يعمل Whisper Small (250 ميجابايت) أو Large v3 Turbo (730 ميجابايت، WebGPU) في علامة تبويب المتصفح",
+        "TinyASR (الافتراضي، ≈35 ميغابايت) · Whisper Small (250 ميغابايت، WebAssembly) · Large v3 Turbo (730 ميغابايت، WebGPU)",
         "تنزيل TXT أو SRT أو VTT",
         "بدون تحميل: لا يغادر الصوت جهازك أبداً",
         "بدون تسجيل وبدون تكلفة"
       ],
       "inLanguage": "ar",
-      "dateModified": "2026-12-17",
+      "dateModified": "2026-12-27",
       "isAccessibleForFree": true,
       "offers": {
         "@type": "Offer",
@@ -205,7 +205,7 @@
           "name": "هل يمكنني استخدام Whisper عبر الإنترنت دون حساب؟",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "نعم. يشغّل هذا العرض المجاني نموذج Whisper من OpenAI على جهازك. اختر لغة الكلام من بين 16 لغة."
+            "text": "نعم. يشغّل هذا العرض المجاني TinyASR أو نموذج Whisper من OpenAI على جهازك. اختر لغة الكلام من بين 16 لغة."
           }
         },
         {
@@ -213,7 +213,7 @@
           "name": "هل يُرفع الصوت إلى خادم؟",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "لا. ينزّل المتصفح النموذج من Hugging Face وبيئة التشغيل من jsDelivr. يبقى الصوت على جهازك."
+            "text": "لا. يبقى الصوت على جهازك. التنزيلات — TinyASR (GitHub) · Whisper (Hugging Face + jsDelivr)."
           }
         },
         {
@@ -229,7 +229,7 @@
           "name": "أي نموذج أختار؟",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "ابدأ بنموذج Small (حوالي 250 ميغابايت، WebAssembly). يتطلب Large v3 Turbo (حوالي 730 ميغابايت) دعم WebGPU."
+            "text": "TinyASR (الافتراضي، ≈35 ميغابايت) · Whisper Small (250 ميغابايت، WebAssembly) · Large v3 Turbo (730 ميغابايت، WebGPU)"
           }
         },
         {
@@ -253,7 +253,7 @@
     {
       "@type": "WebPage",
       "datePublished": "2026-10-26",
-      "dateModified": "2026-12-17",
+      "dateModified": "2026-12-27",
       "name": "Whisper عبر الإنترنت – نسخ صوتي مجاني دون رفع الملفات",
       "url": "https://whisper-transcriber-suite.com/ar/try/",
       "inLanguage": "ar"
@@ -339,7 +339,7 @@
   <div class="guide-wrap">
     <nav class="crumbs" aria-label="مسار التنقل"><a href="/ar/">الصفحة الرئيسية</a> › جرب في المتصفح</nav>
     <article>
-      <h1>حوّل الصوت إلى نص مجانًا عبر الإنترنت باستخدام Whisper</h1>
+      <h1>حوّل الصوت إلى نص مجانًا عبر الإنترنت باستخدام TinyASR أو Whisper</h1>
       <p class="guide-lede">اختر الملف ولغة الكلام. يبقى الصوت في علامة التبويب هذه. احفظ النص أو الترجمة دون تسجيل.</p>
       <p class="guide-sub">ملف واحد في كل مرة. حتى 10 دقائق على الكمبيوتر أو 5 دقائق على الهاتف. <a href="/ar/#download">لديك ملف أطول؟</a></p>
 
@@ -359,8 +359,9 @@
         <section class="try-step" aria-labelledby="try-model-title">
           <h2 id="try-model-title">2. اختر نموذج الكلام واللغة</h2>
           <div class="try-row">
-            <label><input type="radio" name="model" value="small" checked> الصغير (Small) · WebAssembly · 250 MB</label>
-            <label><input type="radio" name="model" value="large"> الكبير (Large) · WebGPU · 730 MB</label>
+            <label><input type="radio" name="model" value="tinyasr" checked> TinyASR · ≈35 ميغابايت</label>
+            <label><input type="radio" name="model" value="small"> Whisper Small · WebAssembly · 250 ميغابايت</label>
+            <label><input type="radio" name="model" value="large"> Whisper Large v3 Turbo · WebGPU · 730 ميغابايت</label>
           </div>
           <p class="try-note" data-large-note hidden>لا يحتوي هذا المتصفح على WebGPU، والذي يحتاجه نموذج Large. اختر Small.</p>
           <div class="try-row">
@@ -385,9 +386,10 @@
               </select>
             </label>
           </div>
-          <p class="try-warn" data-lang-note hidden></p>
-          <p class="try-note" data-model-info>ينزّل متصفحك النموذج من Hugging Face ويحفظه مؤقتًا إذا توفرت مساحة كافية.</p>
-          <p class="try-note">بيئة تشغيل المتصفح من jsDelivr.</p>
+          <p class="try-warn" data-fallback hidden>لا يتوفر TinyASR هنا. استخدم Whisper Small (250 ميغابايت).</p>
+          <p class="try-note" data-lang-note aria-live="polite" hidden></p>
+          <p class="try-note" data-model-info></p>
+          <p class="try-note" translate="no" dir="ltr"><a href="https://github.com/dkaraush/tinyasr#readme">TinyASR · dkaraush · GPL-3.0-or-later</a> · Whisper · Hugging Face + jsDelivr</p>
           <p class="try-note"><button class="btn btn-ghost" type="button" data-remove-models>إزالة النماذج التي تم تنزيلها</button> <span data-remove-note aria-live="polite" hidden></span></p>
           <p class="try-warn" data-net-warn hidden>يبدو أنك تستخدم بيانات الهاتف المحمول أو في وضع توفير البيانات. تنزيل النموذج كبير؛ شبكة Wi-Fi أفضل.</p>
         </section>
@@ -430,10 +432,10 @@
 
       <h2>أسئلة</h2>
       <div class="faq-list">
-        <article class="qa"><h3>هل يمكنني استخدام Whisper عبر الإنترنت دون حساب؟</h3><div class="faq-a"><p>نعم. يشغّل هذا العرض المجاني نموذج Whisper من OpenAI على جهازك. اختر لغة الكلام من بين 16 لغة.</p></div></article>
-        <article class="qa"><h3>هل يُرفع الصوت إلى خادم؟</h3><div class="faq-a"><p>لا. ينزّل المتصفح النموذج من Hugging Face وبيئة التشغيل من jsDelivr. يبقى الصوت على جهازك.</p></div></article>
+        <article class="qa"><h3>هل يمكنني استخدام Whisper عبر الإنترنت دون حساب؟</h3><div class="faq-a"><p>نعم. يشغّل هذا العرض المجاني TinyASR أو نموذج Whisper من OpenAI على جهازك. اختر لغة الكلام من بين 16 لغة.</p></div></article>
+        <article class="qa"><h3>هل يُرفع الصوت إلى خادم؟</h3><div class="faq-a"><p>لا. يبقى الصوت على جهازك. التنزيلات — TinyASR (GitHub) · Whisper (Hugging Face + jsDelivr).</p></div></article>
         <article class="qa"><h3>ماذا يمكنني أن أحفظ؟</h3><div class="faq-a"><p>انسخ النص أو نزّل ملف TXT أو SRT أو VTT. لتمييز المتحدثين أو معالجة الملفات على دفعات استخدم تطبيق سطح المكتب.</p></div></article>
-        <article class="qa"><h3>أي نموذج أختار؟</h3><div class="faq-a"><p>ابدأ بنموذج Small (حوالي 250 ميغابايت، WebAssembly). يتطلب Large v3 Turbo (حوالي 730 ميغابايت) دعم WebGPU.</p></div></article>
+        <article class="qa"><h3>أي نموذج أختار؟</h3><div class="faq-a"><p>TinyASR (الافتراضي، ≈35 ميغابايت) · Whisper Small (250 ميغابايت، WebAssembly) · Large v3 Turbo (730 ميغابايت، WebGPU)</p></div></article>
         <article class="qa"><h3>ما هي الملفات التي تعمل؟</h3><div class="faq-a"><p>جرّب MP3 أو WAV أو M4A أو OGG أو MP4 أو WebM. يختلف الدعم حسب المتصفح. الحد الأقصى 10 دقائق على الكمبيوتر أو 5 دقائق على الهاتف.</p></div></article>
         <article class="qa"><h3>هل يتم الاحتفاظ بالنموذج، وهل يمكنني حذفه؟</h3><div class="faq-a"><p>قد يحتفظ المتصفح بالنموذج في ذاكرة التخزين المؤقت. اختر <strong>إزالة النماذج التي تم تنزيلها</strong> في الخطوة 2 أو امسح بيانات الموقع.</p></div></article>
       </div>
@@ -457,29 +459,36 @@
 
 <script type="application/json" id="i18n-strings">
 {
-  "This page was in the background for {time}. A phone may pause a page in the background; the transcription goes on now. Keep this page open until it finishes.": "كانت هذه الصفحة في الخلفية لمدة {time}. قد يقوم الهاتف بإيقاف الصفحة مؤقتاً في الخلفية؛ يستمر التفريغ الآن. اترك هذه الصفحة مفتوحة حتى تنتهي.",
-  "Small makes many mistakes in {language}. Pick Large for a much better result, or use the free desktop app.": "يرتكب Small العديد من الأخطاء في {language}. اختر Large للحصول على نتيجة أفضل بكثير، أو استخدم تطبيق سطح المكتب المجاني.",
-  "Model files removed from this browser: {n}.": "تمت إزالة ملفات النموذج من هذا المتصفح: {n}.",
-  "Could not remove all model files. Try again.": "تعذّر حذف جميع ملفات النموذج. حاول مرة أخرى.",
-  "No downloaded model was found in this browser.": "لم يتم العثور على نموذج تم تنزيله في هذا المتصفح.",
-  "This file is {length} long. The limit here is {max} minutes.": "مدة الملف {length}. الحد هنا {max} دقائق.",
-  "Limit of {max} min per file.": "الحد {max} دقائق لكل ملف.",
-  "Transcribing in this browser… {time} so far (it can take about as long as the audio, or longer on a phone).": "يتم التفريغ في هذا المتصفح… {time} حتى الآن (يمكن أن يستغرق الأمر وقتاً يقارب طول الصوت، أو أطول على الهاتف).",
-  "No speech was found in this file.": "لم يتم العثور على كلام في هذا الملف.",
-  "This browser has no WebGPU, which the Large model needs. Pick Small.": "لا يحتوي هذا المتصفح على WebGPU، والذي يحتاجه نموذج Large. اختر Small.",
-  "It did not work in this browser: {error}. The desktop app handles this file.": "لم يعمل في هذا المتصفح: {error}. يتعامل تطبيق سطح المكتب مع هذا الملف.",
   "The screen stays on while this runs. Keep this page open until it finishes.": "تظل الشاشة قيد التشغيل أثناء تشغيل هذا. اترك هذه الصفحة مفتوحة حتى تنتهي.",
   "Keep this page open and the screen on until it finishes: a phone pauses pages in the background.": "اترك هذه الصفحة مفتوحة والشاشة قيد التشغيل حتى تنتهي: يقوم الهاتف بإيقاف الصفحات مؤقتاً في الخلفية.",
+  "This page was in the background for {time}. A phone may pause a page in the background; the transcription goes on now. Keep this page open until it finishes.": "كانت هذه الصفحة في الخلفية لمدة {time}. قد يقوم الهاتف بإيقاف الصفحة مؤقتاً في الخلفية؛ يستمر التفريغ الآن. اترك هذه الصفحة مفتوحة حتى تنتهي.",
+  "Our test": "اختبارنا",
+  "Author’s test": "اختبار المطوّر",
+  "About {n} errors per 100 characters": "نحو {n} أخطاء لكل 100 حرف",
+  "About {n} errors per 100 words": "نحو {n} أخطاء لكل 100 كلمة",
+  "Read speech": "نص مقروء",
+  "About 20 per 100 in media speech.": "نحو 20 لكل 100 كلمة في الإعلام.",
+  "Small makes many mistakes in {language}. Pick Large for a much better result, or use the free desktop app.": "يرتكب Small العديد من الأخطاء في {language}. اختر Large للحصول على نتيجة أفضل بكثير، أو استخدم تطبيق سطح المكتب المجاني.",
+  "Could not remove all model files. Try again.": "تعذّر حذف جميع ملفات النموذج. حاول مرة أخرى.",
+  "Model files removed from this browser: {n}.": "تمت إزالة ملفات النموذج من هذا المتصفح: {n}.",
+  "No downloaded model was found in this browser.": "لم يتم العثور على نموذج تم تنزيله في هذا المتصفح.",
+  "This file is {length} long. The limit here is {max} minutes.": "مدة الملف {length}. الحد هنا {max} دقائق.",
+  "Preparing the speech model…": "يتم تحضير نموذج الكلام…",
+  "Transcribing in this browser… {time} so far (it can take about as long as the audio, or longer on a phone).": "يتم التفريغ في هذا المتصفح… {time} حتى الآن (يمكن أن يستغرق الأمر وقتاً يقارب طول الصوت، أو أطول على الهاتف).",
+  "No speech was found in this file.": "لم يتم العثور على كلام في هذا الملف.",
+  "TinyASR failed. Check your connection or try Whisper Small.": "تعذّر تشغيل TinyASR. تحقق من الاتصال أو جرّب Whisper Small.",
+  "This browser has no WebGPU, which the Large model needs. Pick Small.": "لا يحتوي هذا المتصفح على WebGPU، والذي يحتاجه نموذج Large. اختر Small.",
+  "It did not work in this browser: {error}. The desktop app handles this file.": "لم يعمل في هذا المتصفح: {error}. يتعامل تطبيق سطح المكتب مع هذا الملف.",
+  "the worker stopped": "توقفت العملية",
   "Reading the file…": "قراءة الملف…",
   "This browser cannot read the sound of this file. Try an MP3, WAV or M4A, or the desktop app.": "لا يمكن لهذا المتصفح قراءة صوت هذا الملف. جرب MP3 أو WAV أو M4A، أو تطبيق سطح المكتب.",
-  "the worker stopped": "توقفت العملية",
-  "Preparing the speech model…": "يتم تحضير نموذج الكلام…",
   "This browser may have cached the model.": "ربما حفظ هذا المتصفح النموذج في ذاكرة التخزين المؤقت.",
   "Download size for this model from Hugging Face: {size}.": "حجم تنزيل هذا النموذج من Hugging Face هو {size}.",
-  "This browser cannot run the speech model. Try a current Chrome, Edge, Firefox or Safari, or the free desktop app.": "لا يمكن لهذا المتصفح تشغيل نموذج الكلام. جرب Chrome أو Edge أو Firefox أو Safari الحالي، أو تطبيق سطح المكتب المجاني."
+  "This browser cannot run the speech model. Try a current Chrome, Edge, Firefox or Safari, or the free desktop app.": "لا يمكن لهذا المتصفح تشغيل نموذج الكلام. جرب Chrome أو Edge أو Firefox أو Safari الحالي، أو تطبيق سطح المكتب المجاني.",
+  "Limit of {max} min per file.": "الحد {max} دقائق لكل ملف."
 }
 </script>
 <script src="/js/lang.js?v=20261020a" defer></script>
-<script type="module" src="/try/try.js?v=20261217a"></script>
+<script type="module" src="/try/try.js?v=20261227a"></script>
 </body>
 </html>

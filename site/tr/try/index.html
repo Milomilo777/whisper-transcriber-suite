@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Whisper çevrimiçi – Dosya yüklemeden ücretsiz deşifre</title>
-<meta name="description" content="Whisper ile sesi veya videoyu tarayıcıda yazıya dökün. Dosya yüklemeniz veya üye olmanız gerekmez. TXT, SRT veya VTT olarak kaydedin. Bilgisayarda en fazla 10, telefonda 5 dakika.">
+<meta name="description" content="TinyASR veya Whisper ile sesi veya videoyu tarayıcıda yazıya dökün. Dosya yüklemeniz veya üye olmanız gerekmez. TXT, SRT veya VTT olarak kaydedin. Bilgisayarda en fazla 10, telefonda 5 dakika.">
 <meta name="author" content="translation-robot">
 <meta name="theme-color" content="#f5f7fb">
 <meta name="color-scheme" content="light">
@@ -58,7 +58,7 @@
 
 <meta property="og:type" content="website">
 <meta property="og:title" content="Whisper çevrimiçi – Dosya yüklemeden ücretsiz deşifre">
-<meta property="og:description" content="Whisper ile sesi veya videoyu tarayıcıda yazıya dökün. Dosya yüklemeniz veya üye olmanız gerekmez. TXT, SRT veya VTT olarak kaydedin. Bilgisayarda en fazla 10, telefonda 5 dakika.">
+<meta property="og:description" content="TinyASR veya Whisper ile sesi veya videoyu tarayıcıda yazıya dökün. Dosya yüklemeniz veya üye olmanız gerekmez. TXT, SRT veya VTT olarak kaydedin. Bilgisayarda en fazla 10, telefonda 5 dakika.">
 <meta property="og:url" content="https://whisper-transcriber-suite.com/tr/try/">
 <meta property="og:image" content="https://whisper-transcriber-suite.com/assets/social-card-2026-09b.png">
 <meta property="og:image:width" content="1200">
@@ -68,7 +68,7 @@
 <meta property="og:locale" content="tr_TR">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Whisper çevrimiçi – Dosya yüklemeden ücretsiz deşifre">
-<meta name="twitter:description" content="Whisper ile sesi veya videoyu tarayıcıda yazıya dökün. Dosya yüklemeniz veya üye olmanız gerekmez. TXT, SRT veya VTT olarak kaydedin. Bilgisayarda en fazla 10, telefonda 5 dakika.">
+<meta name="twitter:description" content="TinyASR veya Whisper ile sesi veya videoyu tarayıcıda yazıya dökün. Dosya yüklemeniz veya üye olmanız gerekmez. TXT, SRT veya VTT olarak kaydedin. Bilgisayarda en fazla 10, telefonda 5 dakika.">
 <meta name="twitter:image" content="https://whisper-transcriber-suite.com/assets/social-card-2026-09b.png">
 
 <link rel="icon" href="/assets/logo.svg" type="image/svg+xml">
@@ -153,17 +153,17 @@
       "url": "https://whisper-transcriber-suite.com/tr/try/",
       "applicationCategory": "MultimediaApplication",
       "operatingSystem": "Any (a current web browser)",
-      "browserRequirements": "Requires WebAssembly; the Large model requires WebGPU",
-      "description": "Whisper ile sesi veya videoyu tarayıcıda yazıya dökün. Dosya yüklemeniz veya üye olmanız gerekmez. TXT, SRT veya VTT olarak kaydedin. Bilgisayarda en fazla 10, telefonda 5 dakika.",
+      "browserRequirements": "WebAssembly · TinyASR (SIMD + gzip) · Whisper Large v3 Turbo (WebGPU)",
+      "description": "TinyASR veya Whisper ile sesi veya videoyu tarayıcıda yazıya dökün. Dosya yüklemeniz veya üye olmanız gerekmez. TXT, SRT veya VTT olarak kaydedin. Bilgisayarda en fazla 10, telefonda 5 dakika.",
       "featureList": [
         "10 dakikaya (telefonda 5) kadar olan bir MP3, WAV, M4A, OGG veya MP4 dosyasını transkribe edin",
-        "Whisper Small (250 MB) veya Large v3 Turbo (730 MB, WebGPU) tarayıcı sekmesinde çalışır",
+        "TinyASR (varsayılan, ≈35 MB) · Whisper Small (250 MB, WebAssembly) · Large v3 Turbo (730 MB, WebGPU)",
         "TXT, SRT veya VTT indir",
         "Yükleme yok: ses cihazınızdan asla ayrılmaz",
         "Kayıt yok ve ücretsiz"
       ],
       "inLanguage": "tr",
-      "dateModified": "2026-12-17",
+      "dateModified": "2026-12-27",
       "isAccessibleForFree": true,
       "offers": {
         "@type": "Offer",
@@ -207,7 +207,7 @@
           "name": "Whisper’ı çevrimiçi olarak hesapsız kullanabilir miyim?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Evet. Bu ücretsiz demo, OpenAI’ın Whisper modelini cihazınızda çalıştırır. 16 konuşma dilinden birini seçin."
+            "text": "Evet. Bu ücretsiz demo, TinyASR’ı veya OpenAI’ın Whisper modelini cihazınızda çalıştırır. 16 konuşma dilinden birini seçin."
           }
         },
         {
@@ -215,7 +215,7 @@
           "name": "Sesim yükleniyor mu?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Hayır. Tarayıcı modeli Hugging Face’ten, çalışma ortamını jsDelivr’dan indirir. Ses cihazınızda kalır."
+            "text": "Hayır. Ses cihazınızda kalır. İndirmeler — TinyASR (GitHub) · Whisper (Hugging Face + jsDelivr)."
           }
         },
         {
@@ -231,7 +231,7 @@
           "name": "Hangi modeli seçmeliyim?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Small ile başlayın (yaklaşık 250 MB, WebAssembly). Large v3 Turbo (yaklaşık 730 MB) için WebGPU gerekir."
+            "text": "TinyASR (varsayılan, ≈35 MB) · Whisper Small (250 MB, WebAssembly) · Large v3 Turbo (730 MB, WebGPU)"
           }
         },
         {
@@ -255,7 +255,7 @@
     {
       "@type": "WebPage",
       "datePublished": "2026-10-26",
-      "dateModified": "2026-12-17",
+      "dateModified": "2026-12-27",
       "name": "Whisper çevrimiçi – Dosya yüklemeden ücretsiz deşifre",
       "url": "https://whisper-transcriber-suite.com/tr/try/",
       "inLanguage": "tr"
@@ -341,7 +341,7 @@
   <div class="guide-wrap">
     <nav class="crumbs" aria-label="İçerik haritası"><a href="/tr/">Ana Sayfa</a> › Tarayıcıda deneyin</nav>
     <article>
-      <h1>Whisper ile sesi çevrimiçi ve ücretsiz yazıya dökün</h1>
+      <h1>TinyASR veya Whisper ile sesi çevrimiçi ve ücretsiz yazıya dökün</h1>
       <p class="guide-lede">Dosyayı ve konuşulan dili seçin. Ses bu sekmede kalır. Üye olmadan metni veya altyazıyı kaydedin.</p>
       <p class="guide-sub">Her seferinde tek dosya. Bilgisayarda en fazla 10, telefonda 5 dakika. <a href="/tr/#download">Daha uzun bir dosya mı?</a></p>
 
@@ -361,8 +361,9 @@
         <section class="try-step" aria-labelledby="try-model-title">
           <h2 id="try-model-title">2. Konuşma modelini ve dili seçin</h2>
           <div class="try-row">
-            <label><input type="radio" name="model" value="small" checked> Küçük (Small) · WebAssembly · 250 MB</label>
-            <label><input type="radio" name="model" value="large"> Büyük (Large) · WebGPU · 730 MB</label>
+            <label><input type="radio" name="model" value="tinyasr" checked> TinyASR · ≈35 MB</label>
+            <label><input type="radio" name="model" value="small"> Whisper Small · WebAssembly · 250 MB</label>
+            <label><input type="radio" name="model" value="large"> Whisper Large v3 Turbo · WebGPU · 730 MB</label>
           </div>
           <p class="try-note" data-large-note hidden>Bu tarayıcıda Large modelinin ihtiyaç duyduğu WebGPU yok. Small'u seçin.</p>
           <div class="try-row">
@@ -387,9 +388,10 @@
               </select>
             </label>
           </div>
-          <p class="try-warn" data-lang-note hidden></p>
-          <p class="try-note" data-model-info>Tarayıcınız modeli Hugging Face’ten indirir ve yeterli alan varsa önbelleğe alır.</p>
-          <p class="try-note">Tarayıcı çalışma ortamı jsDelivr’dan gelir.</p>
+          <p class="try-warn" data-fallback hidden>TinyASR burada kullanılamıyor. Diğer seçenek: Whisper Small (250 MB).</p>
+          <p class="try-note" data-lang-note aria-live="polite" hidden></p>
+          <p class="try-note" data-model-info></p>
+          <p class="try-note" translate="no" dir="ltr"><a href="https://github.com/dkaraush/tinyasr#readme">TinyASR · dkaraush · GPL-3.0-or-later</a> · Whisper · Hugging Face + jsDelivr</p>
           <p class="try-note"><button class="btn btn-ghost" type="button" data-remove-models>İndirilen modelleri kaldır</button> <span data-remove-note aria-live="polite" hidden></span></p>
           <p class="try-warn" data-net-warn hidden>Mobil veride veya veri tasarrufu modunda görünüyorsunuz. Model indirmesi büyüktür; Wi-Fi daha iyidir.</p>
         </section>
@@ -432,10 +434,10 @@
 
       <h2>Sorular</h2>
       <div class="faq-list">
-        <article class="qa"><h3>Whisper’ı çevrimiçi olarak hesapsız kullanabilir miyim?</h3><div class="faq-a"><p>Evet. Bu ücretsiz demo, OpenAI’ın Whisper modelini cihazınızda çalıştırır. 16 konuşma dilinden birini seçin.</p></div></article>
-        <article class="qa"><h3>Sesim yükleniyor mu?</h3><div class="faq-a"><p>Hayır. Tarayıcı modeli Hugging Face’ten, çalışma ortamını jsDelivr’dan indirir. Ses cihazınızda kalır.</p></div></article>
+        <article class="qa"><h3>Whisper’ı çevrimiçi olarak hesapsız kullanabilir miyim?</h3><div class="faq-a"><p>Evet. Bu ücretsiz demo, TinyASR’ı veya OpenAI’ın Whisper modelini cihazınızda çalıştırır. 16 konuşma dilinden birini seçin.</p></div></article>
+        <article class="qa"><h3>Sesim yükleniyor mu?</h3><div class="faq-a"><p>Hayır. Ses cihazınızda kalır. İndirmeler — TinyASR (GitHub) · Whisper (Hugging Face + jsDelivr).</p></div></article>
         <article class="qa"><h3>Neleri kaydedebilirim?</h3><div class="faq-a"><p>Metni kopyalayın veya TXT, SRT ya da VTT indirin. Konuşmacı etiketleri veya toplu işlem için masaüstü uygulamasını kullanın.</p></div></article>
-        <article class="qa"><h3>Hangi modeli seçmeliyim?</h3><div class="faq-a"><p>Small ile başlayın (yaklaşık 250 MB, WebAssembly). Large v3 Turbo (yaklaşık 730 MB) için WebGPU gerekir.</p></div></article>
+        <article class="qa"><h3>Hangi modeli seçmeliyim?</h3><div class="faq-a"><p>TinyASR (varsayılan, ≈35 MB) · Whisper Small (250 MB, WebAssembly) · Large v3 Turbo (730 MB, WebGPU)</p></div></article>
         <article class="qa"><h3>Hangi dosyalar çalışır?</h3><div class="faq-a"><p>MP3, WAV, M4A, OGG, MP4 veya WebM deneyin. Desteklenen biçimler tarayıcıya göre değişir. Bilgisayarda en fazla 10 dakika, telefonda 5 dakika.</p></div></article>
         <article class="qa"><h3>Model saklanıyor mu ve silebilir miyim?</h3><div class="faq-a"><p>Tarayıcı modeli önbelleğe alabilir. 2. adımda <strong>İndirilen modelleri kaldır</strong> seçeneğini kullanın veya site verilerini temizleyin.</p></div></article>
       </div>
@@ -459,29 +461,36 @@
 
 <script type="application/json" id="i18n-strings">
 {
-  "This page was in the background for {time}. A phone may pause a page in the background; the transcription goes on now. Keep this page open until it finishes.": "Bu sayfa {time} süresince arka plandaydı. Bir telefon arka plandaki bir sayfayı duraklatabilir; transkripsiyon şimdi devam ediyor. Bitene kadar bu sayfayı açık tutun.",
-  "Small makes many mistakes in {language}. Pick Large for a much better result, or use the free desktop app.": "Small {language} dilinde birçok hata yapıyor. Çok daha iyi bir sonuç için Large'ı seçin veya ücretsiz masaüstü uygulamasını kullanın.",
-  "Model files removed from this browser: {n}.": "Bu tarayıcıdan kaldırılan model dosyaları: {n}.",
-  "Could not remove all model files. Try again.": "Tüm model dosyaları kaldırılamadı. Tekrar deneyin.",
-  "No downloaded model was found in this browser.": "Bu tarayıcıda indirilmiş model bulunamadı.",
-  "This file is {length} long. The limit here is {max} minutes.": "Dosya süresi {length}. Buradaki sınır {max} dakika.",
-  "Limit of {max} min per file.": "Dosya başına en fazla {max} dakika.",
-  "Transcribing in this browser… {time} so far (it can take about as long as the audio, or longer on a phone).": "Bu tarayıcıda transkribe ediliyor… şimdiye kadar {time} (ses kadar, veya telefonda daha uzun sürebilir).",
-  "No speech was found in this file.": "Bu dosyada konuşma bulunamadı.",
-  "This browser has no WebGPU, which the Large model needs. Pick Small.": "Bu tarayıcıda Large modelinin ihtiyaç duyduğu WebGPU yok. Small'u seçin.",
-  "It did not work in this browser: {error}. The desktop app handles this file.": "Bu tarayıcıda çalışmadı: {error}. Masaüstü uygulaması bu dosyayı destekler.",
   "The screen stays on while this runs. Keep this page open until it finishes.": "Bu çalışırken ekran açık kalır. Bitene kadar bu sayfayı açık tutun.",
   "Keep this page open and the screen on until it finishes: a phone pauses pages in the background.": "Bitene kadar bu sayfayı açık ve ekranı açık tutun: telefon arka plandaki sayfaları duraklatır.",
+  "This page was in the background for {time}. A phone may pause a page in the background; the transcription goes on now. Keep this page open until it finishes.": "Bu sayfa {time} süresince arka plandaydı. Bir telefon arka plandaki bir sayfayı duraklatabilir; transkripsiyon şimdi devam ediyor. Bitene kadar bu sayfayı açık tutun.",
+  "Our test": "Testimiz",
+  "Author’s test": "Geliştiricinin testi",
+  "About {n} errors per 100 characters": "100 karakterde yaklaşık {n} hata",
+  "About {n} errors per 100 words": "100 kelimede yaklaşık {n} hata",
+  "Read speech": "Sesli okuma",
+  "About 20 per 100 in media speech.": "Medyadaki konuşmalarda 100 kelimede yaklaşık 20 hata.",
+  "Small makes many mistakes in {language}. Pick Large for a much better result, or use the free desktop app.": "Small {language} dilinde birçok hata yapıyor. Çok daha iyi bir sonuç için Large'ı seçin veya ücretsiz masaüstü uygulamasını kullanın.",
+  "Could not remove all model files. Try again.": "Tüm model dosyaları kaldırılamadı. Tekrar deneyin.",
+  "Model files removed from this browser: {n}.": "Bu tarayıcıdan kaldırılan model dosyaları: {n}.",
+  "No downloaded model was found in this browser.": "Bu tarayıcıda indirilmiş model bulunamadı.",
+  "This file is {length} long. The limit here is {max} minutes.": "Dosya süresi {length}. Buradaki sınır {max} dakika.",
+  "Preparing the speech model…": "Konuşma modeli hazırlanıyor…",
+  "Transcribing in this browser… {time} so far (it can take about as long as the audio, or longer on a phone).": "Bu tarayıcıda transkribe ediliyor… şimdiye kadar {time} (ses kadar, veya telefonda daha uzun sürebilir).",
+  "No speech was found in this file.": "Bu dosyada konuşma bulunamadı.",
+  "TinyASR failed. Check your connection or try Whisper Small.": "TinyASR çalışmadı. Bağlantınızı kontrol edin veya Whisper Small’u deneyin.",
+  "This browser has no WebGPU, which the Large model needs. Pick Small.": "Bu tarayıcıda Large modelinin ihtiyaç duyduğu WebGPU yok. Small'u seçin.",
+  "It did not work in this browser: {error}. The desktop app handles this file.": "Bu tarayıcıda çalışmadı: {error}. Masaüstü uygulaması bu dosyayı destekler.",
+  "the worker stopped": "işlem durdu",
   "Reading the file…": "Dosya okunuyor…",
   "This browser cannot read the sound of this file. Try an MP3, WAV or M4A, or the desktop app.": "Bu tarayıcı bu dosyanın sesini okuyamıyor. Bir MP3, WAV veya M4A, veya masaüstü uygulamasını deneyin.",
-  "the worker stopped": "işlem durdu",
-  "Preparing the speech model…": "Konuşma modeli hazırlanıyor…",
   "This browser may have cached the model.": "Bu tarayıcı modeli önbelleğe almış olabilir.",
   "Download size for this model from Hugging Face: {size}.": "Bu modelin Hugging Face’ten indirme boyutu: {size}.",
-  "This browser cannot run the speech model. Try a current Chrome, Edge, Firefox or Safari, or the free desktop app.": "Bu tarayıcı konuşma modelini çalıştıramıyor. Güncel bir Chrome, Edge, Firefox veya Safari, veya ücretsiz masaüstü uygulamasını deneyin."
+  "This browser cannot run the speech model. Try a current Chrome, Edge, Firefox or Safari, or the free desktop app.": "Bu tarayıcı konuşma modelini çalıştıramıyor. Güncel bir Chrome, Edge, Firefox veya Safari, veya ücretsiz masaüstü uygulamasını deneyin.",
+  "Limit of {max} min per file.": "Dosya başına en fazla {max} dakika."
 }
 </script>
 <script src="/js/lang.js?v=20261020a" defer></script>
-<script type="module" src="/try/try.js?v=20261217a"></script>
+<script type="module" src="/try/try.js?v=20261227a"></script>
 </body>
 </html>
