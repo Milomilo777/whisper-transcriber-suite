@@ -235,3 +235,18 @@ def test_probe_tiers_serializes_concurrent_calls(monkeypatch):
     t.join(timeout=HANG_TIMEOUT)
     assert not t.is_alive(), "probe_tiers() never returned after unlock"
     assert "done" in result
+
+
+@pytest.mark.parametrize("error", [
+    "cudaErrorUnsupportedPtxVersion", "the provided PTX was compiled with an unsupported toolchain.",
+    "cuBLAS failed with status CUBLAS_STATUS_NOT_SUPPORTED", "Requested int8 compute type",
+    "cuBLAS failed with status CUBLAS_STATUS_EXECUTION_FAILED", "unexpected failure",
+])
+def test_actual_cause(error):
+    reason = hw.cuda_load_failure_reason(error)
+    assert "missing or broken" not in reason and "can install" not in reason
+    assert hw.classify_cuda_load_failure(error) != "runtime_libs"
+    if "ptx" in error.lower():
+        assert "driver" in reason
+    if "compute type" in error or "STATUS_NOT_SUPPORTED" in error:
+        assert not reason  # The native message already identifies the refusal.

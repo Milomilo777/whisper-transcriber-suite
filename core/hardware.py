@@ -894,8 +894,7 @@ def classify_cuda_load_failure(exc_text: str) -> str:
         and cuDNN for CTranslate2 < 4.6.3).
       * ``"no_driver"`` -- the NVIDIA driver is missing, too old or broken.
       * ``"no_device"`` -- the driver works but shows the app no card.
-      * ``"unknown"`` -- matches no known pattern; the caller falls back to the
-        generic runtime-libraries message.
+      * ``"unknown"`` -- no evidence for a specific remedy.
 
     Heuristic and best-effort only -- a misclassification only changes which
     explanatory sentence is logged/shown; the fallback-to-CPU behaviour itself
@@ -903,6 +902,8 @@ def classify_cuda_load_failure(exc_text: str) -> str:
     """
     text = exc_text.lower()
     arch_markers = (
+        "cudaerrorunsupportedptxversion",
+        "ptx was compiled with an unsupported toolchain",
         "no kernel image",
         "invalid device function",
         "cuda capability",
@@ -920,10 +921,10 @@ def classify_cuda_load_failure(exc_text: str) -> str:
     if "no cuda-capable device" in text:
         return "no_device"
     lib_markers = (
-        "cudnn", "cublas", "dll", "shared object", "cannot open",
-        "unable to load", "is not found", "no such file",
+        "cannot open", "unable to load", "could not load", "cannot be loaded",
+        "is not found", "no such file", "not installed", "missing",
     )
-    if any(m in text for m in lib_markers):
+    if ("cublas" in text or "cudnn" in text) and any(m in text for m in lib_markers):
         return "runtime_libs"
     return "unknown"
 
@@ -976,6 +977,13 @@ def cuda_load_failure_reason(exc_text: str) -> str:
         return _ARCH_UNSUPPORTED_REASON
     if kind == "out_of_memory":
         return _OUT_OF_MEMORY_REASON
+    if kind == "unknown":
+        # Preserve native refusals verbatim in the caller's status. For an
+        # unexplained failure offer diagnostics without guessing a missing DLL.
+        if "compute type" in exc_text.lower() or "status_not_supported" in exc_text.lower():
+            return ""
+        from app.i18n import _
+        return _("Re-detect hardware…") + " (CUDA / cuBLAS)"
     from . import optional_deps
 
     advice = _INSTALL_LIBS_ADVICE if optional_deps.can_install() else optional_deps.FROZEN_INSTALL_MESSAGE

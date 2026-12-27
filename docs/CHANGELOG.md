@@ -36,6 +36,8 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 
 ### Fixed
 
+- GPU fallback messages distinguish driver compatibility and unsupported operations from missing CUDA libraries.
+
 - Live stays in Auto when language detection returns an invalid confidence score.
 
 - Files and Live retry long runs of exclamation marks with invalid decoder scores on the CPU. If the problem persists, the text is kept and flagged for review.
