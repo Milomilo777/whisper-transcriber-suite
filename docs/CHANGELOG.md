@@ -36,6 +36,7 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 
 ### Fixed
 
+- A damaged saved window position now falls back to the default and keeps a copy of the settings file.
 - Files opened at launch now wait for Quick start and use the model you choose.
 - Moving waiting jobs up or down or choosing Do next now survives a restart.
 - A waiting job rejected before it starts no longer returns after removal and restart.

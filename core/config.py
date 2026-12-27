@@ -2058,7 +2058,7 @@ def _read_for_write(path: str) -> dict[str, Any] | None:
     """
     status, data, _ = _recover_locked(path)
     if status == "ok" and data is not None:
-        return data
+        return _usable_settings(data, writing=True)
     if status == "missing":
         return None
     if status == "corrupt":
@@ -2213,6 +2213,35 @@ def _read_local_config() -> dict[str, Any]:
     """
     data, closed = _read_local_config_state()
     _READ_STATE.closed = closed
+    return _usable_settings(data)
+
+
+def _usable_settings(data: dict[str, Any], *, writing: bool = False) -> dict[str, Any]:
+    """Apply the same fallback on load and when merging a later unrelated edit."""
+    damaged: set[str] = set()
+    geom = data.get("window_geometry", "")
+    if not isinstance(geom, str) or (geom and not re.fullmatch(
+        r"maximised(?:\+-?[0-9]{1,9}\+-?[0-9]{1,9})?|"
+        r"[0-9]{1,5}x[0-9]{1,5}(?:(?:[+-]|\+-)[0-9]{1,9}(?:[+-]|\+-)[0-9]{1,9})?", geom
+    )):
+        damaged.add("window_geometry")
+    if damaged:
+        # Preserve the original separately from the rotating save backup.
+        try:
+            path = config_path()
+            raw = Path(path).read_bytes()
+            if _parse_config_bytes(raw) != data:
+                raise OSError("Settings changed during recovery")
+            backup = Path(path + ".damaged-" + hashlib.sha256(raw).hexdigest()[:16])
+            if not backup.exists():
+                _copy_legacy_settings(path, backup, replace=False)
+            if backup.read_bytes() != raw:
+                raise OSError("Incomplete settings backup")
+        except OSError as exc:
+            if writing:
+                raise ConfigSaveError(0, "Could not preserve damaged settings") from exc
+            logger.warning("Could not copy damaged settings")
+        data = {k: v for k, v in data.items() if k not in damaged}
     return data
 
 
