@@ -180,7 +180,8 @@ def write(segments: list[dict], audio_path: str = "") -> str:
         start = coerce_seconds(seg.get("start"))
         end = coerce_seconds(seg.get("end"), start)
         start = max(0.0, start)
-        if end == start:
+        start_only = end == start
+        if start_only:
             end = start + 1
             if index + 1 < len(cues):
                 following = coerce_seconds(cues[index + 1].get("start"))
@@ -197,7 +198,7 @@ def write(segments: list[dict], audio_path: str = "") -> str:
             else:
                 end_cs = 1
         start, end = start_cs / 100, end_cs / 100
-        payload = _karaoke_payload(dict(seg, start=start, end=end), fill_end=healed)
+        payload = _karaoke_payload(dict(seg, start=start, end=end), fill_end=healed or start_only)
         if not payload:
             continue
         out.append(
