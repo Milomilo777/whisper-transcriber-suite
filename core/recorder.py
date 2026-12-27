@@ -1640,7 +1640,7 @@ class _StereoChoice:
         for start in range(0, len(samples), step):
             xs = samples[start:start + step:2]
             ys = samples[start + 1:start + step:2]
-            left = right = total = active = 0
+            left = right = total = active = nonzero = 0
             lag1 = lag2 = prev = older = 0
             for x, y in zip(xs, ys):
                 if x or y:
@@ -1648,12 +1648,13 @@ class _StereoChoice:
                     left += x * x
                     right += y * y
                     total += (x + y) ** 2
+                    nonzero += int(x + y != 0)
                 lag1 += (x + y) * prev
                 lag2 += (x + y) * older
                 older, prev = prev, x + y
             # A read can end on a single zero crossing. Only sustained silence resets.
             self.quiet = 0 if active else self.quiet + len(xs)
-            if cancelling_pair(left, right, total / 4, active, lag1 / 4, lag2 / 4):
+            if cancelling_pair(left, right, total / 4, active, lag1 / 4, lag2 / 4, nonzero):
                 self.evidence += active
             elif 0 < active < 16 and min(left, right) > 25 * total:
                 pass  # A short, nearly cancelling tail cannot confirm or refute the previous window.

@@ -563,7 +563,7 @@ def decode_audio(input_file: Any, sampling_rate: int = 16000) -> Any:
 
 
 def cancelling_pair(left: float, right: float, mixed: float, active: int,
-                    lag1: float, lag2: float) -> bool:
+                    lag1: float, lag2: float, nonzero: int) -> bool:
     """A near-silent mix of opposite copies, not simply a quiet centre over loud sides."""
     # The sum's energy minus the energy due to a gain difference
     # measures disagreement after matching gain. Allow one PCM step RMS,
@@ -571,7 +571,10 @@ def cancelling_pair(left: float, right: float, mixed: float, active: int,
     residual = 4 * mixed - (math.sqrt(left) - math.sqrt(right)) ** 2
     # Independent hiss has little correlation at either lag. A quiet voice
     # or tone normally retains structure even when its RMS matches the hiss.
-    hiss = mixed <= 128 ** 2 * active and max(abs(lag1), abs(lag2)) <= .35 * mixed
+    # Spaced pulses can have zero correlation at both lags. Unlike hiss
+    # they leave most of the active frames exactly silent in the centre.
+    hiss = (2 * nonzero >= active and mixed <= 128 ** 2 * active
+            and max(abs(lag1), abs(lag2)) <= .35 * mixed)
     # One opposite-sign frame always fits a gain change, even for real stereo.
     gain = mixed <= 64 ** 2 * active and residual <= active
     slight = mixed <= 16 ** 2 * active and residual <= mixed
@@ -583,7 +586,7 @@ class _StereoProbe:
     """Compare both channels and the mix in one pass, ignoring isolated clicks."""
     def __init__(self, rate: int):
         self.minimum = max(1, rate // 1000)
-        self.loud = self.active = 0
+        self.loud = self.active = self.nonzero = 0
         self.lag1 = self.lag2 = self.left = self.right = self.mixed = 0.0
         self.done = False
         self.saved: list[Any] = []
@@ -593,7 +596,9 @@ class _StereoProbe:
 
         pair = sound.to_ndarray().reshape(-1, 2)
         centre = pair.mean(axis=1)
-        faint = np.abs(centre) < 328
+        # Allow peaks up to five times the permitted hiss RMS. Repeated
+        # smaller peaks still count towards the energy and structure tests.
+        faint = np.abs(centre) < 5 * 128
         self.loud += len(pair) - int(np.count_nonzero(faint))
         if self.loud >= self.minimum:
             self.done = True
@@ -604,6 +609,7 @@ class _StereoProbe:
         self.left += left
         self.right += right
         centre[~faint] = 0
+        self.nonzero += int(np.count_nonzero(centre))
         self.mixed += float(np.square(centre).sum())
         self.lag1 += float((centre[1:] * centre[:-1]).sum())
         self.lag2 += float((centre[2:] * centre[:-2]).sum())
@@ -612,7 +618,7 @@ class _StereoProbe:
 
     def first(self, key: ChannelKey | None) -> bool:
         first = not self.done and cancelling_pair(self.left, self.right, self.mixed, self.active,
-                                                  self.lag1, self.lag2)
+                                                  self.lag1, self.lag2, self.nonzero)
         if key and (self.done or self.active >= self.minimum):
             _first_channel[key] = first
         return first

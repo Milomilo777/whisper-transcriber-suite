@@ -238,3 +238,22 @@ def test_gain_with_hiss_and_short_centre_reads():
     for _ in range(4):
         out = choice.mix(chunk)
     assert np.frombuffer(out, "<i2")[-1] == 1000
+
+
+@pytest.mark.parametrize("kind", ["gain", "hiss", "sparse", "room"])
+def test_centre_structure_and_peak_headroom(tmp_path, kind):
+    rng = np.random.default_rng(68)
+    side = (4000 * np.sin(np.arange(64000) / 7)).astype(int)
+    side[::500] = 25000
+    mix = {"gain": np.rint(side * .015), "hiss": rng.normal(0, 100, len(side)).round(),
+           "sparse": np.resize([60, 0, 0, -60, 0, 0], len(side)),
+           "room": np.convolve(rng.normal(0, 220, len(side)), np.ones(12) / 12, "same").round()}[kind]
+    pair = np.column_stack([side + mix, -side + mix]).astype("<i2")
+    path = str(tmp_path / "صدا.wav")
+    with wave.open(path, "wb") as wav:
+        wav.setparams((2, 2, 16000, 0, "NONE", ""))
+        wav.writeframes(pair.tobytes())
+    want = pair[:, 0] if kind in {"gain", "hiss"} else mix
+    np.testing.assert_array_equal(speech_collect.decode_audio(path) * 32768, want)
+    if kind == "sparse":
+        np.testing.assert_array_equal(np.frombuffer(recorder._StereoChoice(16000).mix(pair.tobytes()), "<i2"), mix)
