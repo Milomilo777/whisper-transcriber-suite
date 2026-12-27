@@ -8,6 +8,7 @@ Windowless: no Tk root is created.
 from __future__ import annotations
 
 import json
+import sys
 import threading
 import time
 from queue import Empty
@@ -339,8 +340,10 @@ def test_a_crashed_worker_says_so(tmp_path):
     svc._poll_once()
 
     assert task.status == "error"
-    assert "-9" in task.error_reason
-    assert "-9" in app.history.finish_transcription.call_args.kwargs["error"]
+    # POSIX names the signal, Windows has only the exit code.
+    said = "(-9)" if sys.platform == "win32" else "(SIGKILL, 9)"
+    assert said in task.error_reason
+    assert said in app.history.finish_transcription.call_args.kwargs["error"]
 
 
 def test_a_hung_worker_gives_a_reason(tmp_path):

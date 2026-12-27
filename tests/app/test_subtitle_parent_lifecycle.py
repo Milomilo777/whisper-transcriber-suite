@@ -111,7 +111,7 @@ def test_pending_picker_goes_away_before_slow_player_teardown(editor, monkeypatc
     editor._keep_open_for_cue_draft = lambda: False
     editor._on_close = lambda: None
     editor._vlc_bind_id = editor.vlc_seek_after = editor._find_dialog = None
-    editor.vlc_player = editor.vlc_instance = None
+    editor.vlc_player = editor.vlc_instance = editor._speech_cancel = None
     editor._close_sound = lambda: None
     # The viewer can stay alive after the close command, e.g. while VLC stops.
     monkeypatch.setattr(editor, "destroy", Mock())
