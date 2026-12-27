@@ -7,6 +7,7 @@ import os
 from urllib.parse import parse_qs, urlsplit
 
 from app.services.download_service import _saved_media_stamp
+from app.services.folder_scan import whole_recording
 from core.history import HistoryDB
 from core.paths import saved_stamp
 from core.playlist import Entry
@@ -107,7 +108,7 @@ def downloaded(history: HistoryDB, entries: list[Entry],
         for path in anonymous - named_legacy:
             latest[path] = None
         for row in rows:
-            if isinstance(row["file_path"], str):
+            if isinstance(row["file_path"], str) and whole_recording(row.get("run_options")):
                 path = os.path.normcase(row["file_path"])
                 # A replacement and transcript in the same second can be
                 # in either order. The next second has an unambiguous owner.

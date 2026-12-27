@@ -156,6 +156,12 @@ def _matches_take(path: str, stamp: tuple[int, ...] | None) -> bool:
         return False
 
 
+def whole_recording(options: object) -> bool:
+    return options in ("", None) or (isinstance(options, dict)
+                                     and options.get("clip_start") in (None, 0)
+                                     and options.get("clip_end") is None)
+
+
 def _finished_outputs(history: HistoryDB) -> tuple[_Outputs, set[str]]:
     """One snapshot. Even a clip owns its filename, including a default JSON sidecar."""
     outputs: _Outputs = {}
@@ -165,10 +171,6 @@ def _finished_outputs(history: HistoryDB) -> tuple[_Outputs, set[str]]:
         if row["status"] != "finished" or not isinstance(paths, list) or not isinstance(source, str):
             continue
         options = row["run_options"]
-        if options in ("", None):
-            options = {}  # plain runs in older profiles
-        whole = (isinstance(options, dict) and options.get("clip_start") in (None, 0)
-                 and options.get("clip_end") is None)
         dispatch = options.get("checkpoint_dispatch") if isinstance(options, dict) else None
         identity = dispatch.get("source_identity") if isinstance(dispatch, dict) else None
         if isinstance(identity, dict):
@@ -185,7 +187,7 @@ def _finished_outputs(history: HistoryDB) -> tuple[_Outputs, set[str]]:
                 # these formats require a positive word count from the worker.
                 ext = os.path.splitext(output)[1][1:].lower()
                 words = row.get("word_count")
-                if whole and (ext in {"txt", "json", "srt", "vtt", "tsv"}
+                if whole_recording(options) and (ext in {"txt", "json", "srt", "vtt", "tsv"}
                               or (isinstance(words, int) and words > 0)):
                     outputs.setdefault(_key(source), []).append((output, stamp))
     return outputs, claimed
