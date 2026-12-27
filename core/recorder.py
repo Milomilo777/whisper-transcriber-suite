@@ -488,7 +488,6 @@ class _Listener(threading.Thread):
         self._stopped = stopped
         self._stopped_at = stopped_at
         self._rate = rate
-        self._pending = 0
         self.input_bytes = 0
         self.aborting = False
         self.abort_error: Exception | None = None
@@ -542,16 +541,18 @@ class _Listener(threading.Thread):
         if self._final:
             keep, uncertain = _before_stop(available, self._rate, self._stopped_at())
             if uncertain:
-                # Previously queued frames predate Stop even if input paused.
-                available = min(available, max(self._pending, keep))
+                # Even a previously queued prefix may have been overwritten.
+                available = keep
                 self._pieces.put((b"", True))
         else:
-            self._pending = max(0, available - _READ_FRAMES)
             available = min(available, _READ_FRAMES)
         while taken < available:
             piece, overflow = self._stream.read(min(available - taken, _READ_FRAMES))
             if not piece:
                 raise RuntimeError(_NO_MORE_SOUND)
+            if self._final and overflow:
+                self._pieces.put((b"", True))
+                break
             self.input_bytes += len(piece)
             self._pieces.put((bytes(piece), bool(overflow)))
             taken += len(piece) // size

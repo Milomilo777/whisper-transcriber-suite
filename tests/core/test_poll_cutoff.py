@@ -26,3 +26,30 @@ def test_poll_preserves_backlog(monkeypatch, late):
             blocks.append(block)
     assert sum(len(data) for data, _ in blocks) == 10240
     assert any(lost for _, lost in blocks) == bool(late)
+
+
+@pytest.mark.parametrize("overflow,delay", [(True, .01), (False, .4), (False, 0.)])
+def test_final_poll_overwritten(monkeypatch, overflow, delay):
+    stop = threading.Event()
+    monkeypatch.setattr(rec.time, "time", lambda: 100. + delay)
+
+    class Input:
+        @property
+        def read_available(self):
+            return 2048 if stop.is_set() else 3072
+
+        def read(self, n):
+            if stop.is_set():
+                return b"CD" * n, overflow
+            stop.set()
+            return b"AB" * n, False
+
+    listener = rec._Listener(Input(), 16000, stop, lambda: None, lambda: 100.)
+    listener.join(2)
+    assert not listener.is_alive()
+    blocks = []
+    while not listener.ended:
+        if block := listener.next_block():
+            blocks.append(block)
+    assert b"".join(data for data, _ in blocks) == b"AB" * 1024 + b"CD" * (0 if delay else 2048)
+    assert any(lost for _, lost in blocks) == bool(delay)
