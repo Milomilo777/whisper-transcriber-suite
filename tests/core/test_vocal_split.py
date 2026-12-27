@@ -750,14 +750,21 @@ def test_declared_tail_missing_is_not_cached(tmp_path, engine):
         vs._separate(str(source), str(tmp_path / "v.wav"), "model", lambda f: None)
 
 
-def test_faint_mix_boundary_is_left_to_the_decoder(tmp_path, engine):
+def test_faint_mix_boundary_follows_the_decoder(tmp_path):
     source = tmp_path / "border.wav"
     tile = np.array([[1010, -808]] * 3 + [[1000, -800]] * 125, dtype="<i2")
     with wave.open(str(source), "wb") as out:
         out.setparams((2, 2, 16000, 0, "NONE", ""))
         out.writeframes(tile.tobytes() * 128)
-    with pytest.raises(RuntimeError, match="channels"):
-        vs._separate(str(source), str(tmp_path / "v.wav"), "model", lambda f: None)
+    pytest.importorskip("faster_whisper")
+    from core import speech_collect
+
+    heard = np.asarray(speech_collect.decode_audio(str(source)))
+    speech_collect._first_channel.clear()  # the separator runs in a process of its own
+    import av
+    parts = [np.zeros(b, "<i2") if isinstance(b, int) else b
+             for b in speech_collect.speech_blocks(av, str(source), 16000)]
+    np.testing.assert_array_equal(np.concatenate(parts), np.round(heard * 32768).astype("<i2"))
 
 
 def test_truncated_container_keeps_original_warning(tmp_path, engine):

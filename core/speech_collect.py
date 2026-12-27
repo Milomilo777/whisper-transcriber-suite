@@ -564,9 +564,10 @@ def decode_audio(input_file: Any, sampling_rate: int = 16000) -> Any:
 def cancelling_pair(left: float, right: float, mixed: float, active: int) -> bool:
     """A near-silent mix of opposite copies, not simply a quiet centre over loud sides."""
     # The sum's energy minus the energy due to a gain difference
-    # measures disagreement after matching gain. Allow one PCM step RMS.
+    # measures disagreement after matching gain. Allow one PCM step RMS,
+    # or the noise of a real cable when nothing else is left in the mix.
     residual = 4 * mixed - (math.sqrt(left) - math.sqrt(right)) ** 2
-    return (mixed <= 64 ** 2 * active and residual <= active
+    return (mixed <= 64 ** 2 * active and (residual <= active or mixed <= 16 ** 2 * active)
             and _cancelled_mix(min(left, right), mixed))
 
 
@@ -611,7 +612,7 @@ def speech_blocks(av: Any, path: str, rate: int) -> Iterator[Any]:
     A stereo mix can need rescue only if the *whole* recording is faint. Usually the
     first block rules it out. Keep no recording-sized buffer in the separation worker.
     """
-    first = use_first_channel(path, _go_on, rate=rate)
+    first = use_first_channel(path, _go_on)  # at the decoder's rate, so both make the same choice
     yield from _blocks(av, path, rate, 0, _go_on, first)
 
 

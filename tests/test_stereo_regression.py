@@ -144,3 +144,16 @@ def test_replacement_during_cut(tmp_path, monkeypatch):
     monkeypatch.setattr(subprocess, "run", replace)
     transcriber._slice_audio_from(source, 0, tmp_path, 1)
     assert not speech_collect.use_first_channel(source, lambda: None)
+
+
+def test_noisy_inverted_cable_keeps_the_voice(tmp_path):
+    pytest.importorskip("faster_whisper")
+    rng = np.random.default_rng(1)
+    voice = 1500 * np.sin(np.arange(32000) / 9)
+    pair = np.column_stack([voice + rng.normal(0, 8, 32000), -voice + rng.normal(0, 8, 32000)])
+    path = str(tmp_path / "noisy.wav")
+    with wave.open(path, "wb") as wav:
+        wav.setparams((2, 2, 16000, 0, "NONE", ""))
+        wav.writeframes(pair.astype("<i2").tobytes())
+    heard = np.asarray(speech_collect.decode_audio(path))
+    assert np.sqrt(np.square(heard).mean()) > 0.02
