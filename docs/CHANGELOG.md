@@ -6,6 +6,8 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 
 ### Added
 
+- `transcribe --help` and missing file errors show two example commands. Invalid formats point to help.
+
 - Choose TinyASR for offline Persian transcription with a 39 MB download and word times.
 - **Read along** shows the draft as a recording is transcribed. You can copy text before the job finishes.
 - **Add a folder** lets you include subfolders and skip recordings that already have transcripts.

@@ -126,3 +126,80 @@ def test_cli_does_not_attach_existing_outputs_to_failed_run(monkeypatch, tmp_pat
     assert gui._cli_transcribe(args) == 4
     assert finish_calls == [[]]
     assert stale.read_text(encoding="utf-8") == "existing transcript"
+
+
+def test_transcribe_examples(monkeypatch, tmp_path, capsys):
+    import shlex
+    import wave
+    from pathlib import Path
+    from unittest.mock import MagicMock
+    import pytest
+    import gui
+    from core import config, history, transcriber
+
+    monkeypatch.setattr(gui.sys, "frozen", False, raising=False)
+    parser = gui._build_argparser()
+    for argv, status in [([], 2), (["--help"], 0)]:
+        with pytest.raises(SystemExit) as exc:
+            parser.parse_args(["transcribe", *argv])
+        assert exc.value.code == status
+        out, err = capsys.readouterr()
+        assert not (out if status else err)
+        examples = [line.strip() for line in (err or out).splitlines() if "My interview.wav" in line]
+        assert examples == ['python gui.py transcribe "My interview.wav"',
+                            'python gui.py transcribe "My interview.wav" -l fa -f srt txt']
+
+    monkeypatch.chdir(tmp_path)
+    Path("My interview.wav").write_bytes((Path(__file__).resolve().parents[1] / "fixtures/sample.wav").read_bytes())
+    monkeypatch.setattr(config, "load_config", lambda: {"output_formats": ["json"]})
+    monkeypatch.setattr(config, "save_config", lambda *_: pytest.fail("saved settings"))
+    monkeypatch.setattr(history, "HistoryDB", MagicMock())
+    monkeypatch.setattr(transcriber, "config", {})
+    monkeypatch.setattr(transcriber, "load_existing_model", lambda *_: True)
+    seen = []
+
+    def local(task, *args, **kwargs):
+        with wave.open(str(task.file_path)) as audio:
+            assert audio.readframes(1)
+        seen.append(task.output_formats)
+        task.output_paths = []
+        for fmt in task.output_formats:
+            path = Path(task.file_path).with_suffix("." + fmt)
+            path.write_bytes(b"fixture")
+            task.output_paths.append(str(path))
+
+    monkeypatch.setattr(transcriber, "transcribe", local)
+    for line in examples:
+        argv = shlex.split(line)[2:]
+        assert gui._cli_transcribe(parser.parse_args(argv)) == 0
+        argv[1] = r"C:\گفت‌وگو\My interview.wav"
+        assert parser.parse_args(argv).file == argv[1]
+    assert seen == [["json"], ["srt", "txt"]]
+
+
+def test_transcribe_error_scope(capsys):
+    import gui
+    import pytest
+
+    for argv in ("transcribe a -f bad", "transcribe a --bad", "transcribe a --audio-track -1",
+                 "serve --bad", "mcp --bad"):
+        with pytest.raises(SystemExit) as exc:
+            gui._build_argparser().parse_args(argv.split())
+        assert exc.value.code == 2
+        out, err = capsys.readouterr()
+        assert not out and "My interview.wav" not in err
+        assert ("See transcribe --help" in err) == ("-f bad" in argv)
+
+
+def test_frozen_examples_and_misleading_value(monkeypatch, capsys):
+    import gui
+    import pytest
+
+    monkeypatch.setattr(gui.sys, "frozen", True, raising=False)
+    monkeypatch.setattr(gui.sys, "platform", "darwin")
+    with pytest.raises(SystemExit):
+        gui._build_argparser().parse_args(["transcribe", "a", "--audio-track=--formats/-f:"])
+    assert "See transcribe" not in capsys.readouterr().err
+    with pytest.raises(SystemExit):
+        gui._build_argparser().parse_args(["transcribe"])
+    assert '"Whisper Transcriber Suite" transcribe' in capsys.readouterr().err
