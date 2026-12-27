@@ -85,7 +85,7 @@ def test_task_output_folder_is_where_the_outputs_are(tmp_path):
 def test_burn_uses_the_srt_the_rerun_wrote(tmp_path, monkeypatch):
     task = _rerun_task(tmp_path)
     burned: list[tuple[str, str, str]] = []
-    def burn(src, srt, out, *, audio_track, manual_target, verify_video):
+    def burn(src, srt, out, *, audio_track, manual_target, verify_video, approved_srt=None):
         verify_video()
         burned.append((src, srt, out))
 
