@@ -141,6 +141,7 @@ class TranscriptionTask:
         # The decoder's full stat is separate from the selection on the wire.
         self.checkpoint_source_stat: os.stat_result | None = None
         self.run_source_sample: str = ""
+        self.checkpoint_digest: str = ""
         self.run_source_head: str = ""
         # Set by the app when this task was auto-spawned from a finished
         # download. Holds the originating VideoDownloadTask so the

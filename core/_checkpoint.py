@@ -28,7 +28,7 @@ import os
 import re
 import tempfile
 import time
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from contextlib import ExitStack, contextmanager, nullcontext
 from contextvars import ContextVar
 from pathlib import Path
@@ -453,15 +453,60 @@ def _source_file_stamp(st: os.stat_result) -> list[int]:
     return [saved_device(st.st_dev), st.st_ino, st.st_mtime_ns]
 
 
+_resume_read: ContextVar[Callable[[str, os.stat_result], str] | None] = ContextVar("resume_read", default=None)
+
+
+def source_digest(path: str, st: os.stat_result, cancelled: Callable[[], bool] = lambda: False) -> str:
+    """Hash every byte, retaining the original small-file digest format."""
+    from .paths import input_stamp
+
+    try:
+        with open(path, "rb") as stream:
+            digest = hashlib.sha256(st.st_size.to_bytes(8, "big"))
+            while not cancelled():
+                block = stream.read(1024 * 1024)
+                if not block:
+                    if input_stamp(os.fstat(stream.fileno()))[:4] == input_stamp(st)[:4]:
+                        return digest.hexdigest()
+                    break
+                digest.update(block)
+    except OSError:
+        pass
+    return ""
+
+
+@contextmanager
+def resume_reads(cancelled: Callable[[], bool]) -> Iterator[None]:
+    """Share one read across validation, preparation and the next checkpoint."""
+    from .paths import input_stamp
+
+    cache = {}
+
+    def read(path: str, st: os.stat_result) -> str:
+        key = path, input_stamp(st)
+        if key not in cache:
+            cache[key] = source_digest(path, st, cancelled)
+        return cache[key]
+
+    token = _resume_read.set(read)
+    try:
+        yield
+    finally:
+        _resume_read.reset(token)
+
+
+def checkpoint_digest(path: str, st: os.stat_result, cancelled: Callable[[], bool]) -> str:
+    read = _resume_read.get()
+    return read(path, st) if read else source_digest(path, st, cancelled)
+
+
 def _only_times_moved(data: dict[str, Any], st: os.stat_result, path: str) -> bool:
-    """The same file with the same content, by the sample of the run's start, under another write time."""
+    """The same file with the same content, by the full digest at the run's start, under another write time."""
     saved, sample = saved_stamp(data.get("source_file_stamp")), data.get("source_sample")
     if not (st.st_ino and isinstance(saved, list) and saved[:2] == _source_file_stamp(st)[:2]
             and isinstance(sample, str) and sample):
         return False
-    from .media_audio import content_sample
-
-    return content_sample(path) == sample
+    return checkpoint_digest(path, st, lambda: False) == sample
 
 
 def _same_source_file(data: dict[str, Any], st: os.stat_result, path: str) -> bool:
@@ -1213,6 +1258,7 @@ def recovery_header(source_path: str) -> dict[str, Any] | None:
     return header
 
 
+@resume_reads(lambda: False)
 def unfinished_part(
     source_path: str, cfg: dict[str, Any], *, model_name: str, language: str | None = None,
     languages: tuple[str, str] | None = None, whisper_task: str = "transcribe",
@@ -1494,8 +1540,8 @@ def media_identity_problem(data: dict[str, Any]) -> str:
         return f"{UNVERIFIABLE_PREFIX} (source_size {saved_size!r} is unusable)"
     # Allow 1 ms slop -- filesystem mtime granularity on some volumes is
     # coarser than Python's float repr suggests.
-    if abs(saved_mtime - float(st.st_mtime)) > 0.001 and not _only_times_moved(data, st, src):
-        return "source file mtime has changed since checkpoint"
+    if abs(saved_mtime - float(st.st_mtime)) > 0.001:
+        return "" if _only_times_moved(data, st, src) else "source file mtime has changed since checkpoint"
     if "source_file_stamp" in data and not _same_source_file(data, st, src):
         return "source file identity has changed since checkpoint"
     return ""

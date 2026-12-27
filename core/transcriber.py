@@ -1937,6 +1937,9 @@ def _note_run_identity(task: "TranscriptionTask", *, observed: os.stat_result | 
     identity = _checkpoint.note_source_identity(task.file_path, observed=observed, cache=False)
     try:
         task.checkpoint_source_stat = identity
+        task.checkpoint_digest = (_checkpoint.checkpoint_digest(
+            task.file_path, identity, lambda: getattr(task, "cancelled", False)
+        ) if identity is not None and _clip_timestamps_arg(task) is None else "")
         task.run_source_sample = input_sample(task.file_path)
         task.run_source_head = input_head(task.file_path, identity.st_size) if identity is not None else ""
         task.identity_noted = True
@@ -2217,7 +2220,7 @@ def _write_periodic_checkpoint(
         _checkpoint.write_checkpoint(
             task.file_path,
             source_identity=getattr(task, "checkpoint_source_stat", None),
-            source_sample=getattr(task, "run_source_sample", ""),
+            source_sample=getattr(task, "checkpoint_digest", ""),
             backend=backend,
             model_name=model_name,
             language=detected_language or "",
@@ -6089,6 +6092,7 @@ def resume_transcription(
             return False
 
         task.checkpoint_guard = ("", b"")
+        media.enter_context(_checkpoint.resume_reads(lambda: getattr(task, "cancelled", False)))
         data = _checkpoint.load_offered_checkpoint(task.file_path, getattr(task, "resume_offer_token", ""))
         offered = getattr(task, "resume_offer_token", "")
         if offered and data is None:
@@ -6097,7 +6101,7 @@ def resume_transcription(
             data is None or data.get("resume_id") != selected
             or _checkpoint.matching_resume_source(data, task.file_path) is None
         ):
-            return False
+            return bool(getattr(task, "cancelled", False))
         if data is None:
             # None also means unreadable. Preserve that first failed read
             # before a fresh route can reread valid bytes and supersede them.
@@ -6133,6 +6137,8 @@ def resume_transcription(
             model_name=model_name,
             cfg_fingerprint=cfg_fp,
         )
+        if getattr(task, "cancelled", False):
+            return True
         # The validator checks decoder settings for partial work. A selected
         # receipt still has to match the task even when decoding is complete.
         if (selected or offered) and (

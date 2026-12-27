@@ -259,3 +259,58 @@ def test_the_length_is_still_measured_after_a_new_write_time(tmp_path, change, e
     change(path)
     tr._remember_audio_end(task, str(path))
     assert task._audio_end == end
+
+def test_resume_checks_between_sample_blocks(tmp_path, monkeypatch):
+    path = tmp_path / "می‌روم.wav"
+    path.write_bytes(b"a" * LARGE)
+    task = TranscriptionTask(str(path))
+    monkeypatch.setattr(tr, "config", {})
+    tr._write_periodic_checkpoint(task, [{"start": 0., "end": 1., "text": "private"}], 1., "en", 1., None)
+    data = _checkpoint.load_checkpoint(str(path))
+    touch(path)
+    assert _checkpoint.matching_resume_source(data, str(path))
+    with path.open("r+b") as stream:
+        stream.seek(8192)
+        stream.write(b"b")
+    touch(path)
+    assert not _checkpoint.matching_resume_source(data, str(path))
+    assert _checkpoint.media_identity_problem(data)
+
+def test_cancel_verifying_selected_progress(tmp_path, monkeypatch):
+    path = tmp_path / "check.wav"
+    path.write_bytes(b"x" * LARGE)
+    task = TranscriptionTask(str(path))
+    tr._write_periodic_checkpoint(task, [{"start": 0., "end": 1., "text": "saved"}], 1., "en", 1., None)
+    task.resume_from_checkpoint = _checkpoint.load_checkpoint(str(path))["resume_id"]
+    touch(path)
+    original = _checkpoint.source_digest
+
+    def stop(path, st, cancelled):
+        task.cancelled = True
+        assert not original(path, st, cancelled)
+        return ""
+
+    monkeypatch.setattr(_checkpoint, "source_digest", stop)
+    assert tr.resume_transcription(task)
+    assert task.cancelled and _checkpoint.load_checkpoint(str(path))["resume_id"] == task.resume_from_checkpoint
+
+def test_resume_reads_once_per_stamp(tmp_path, monkeypatch):
+    path = tmp_path / "中文.wav"
+    path.write_bytes(b"audio")
+    original = _checkpoint.source_digest
+    reads = []
+
+    def counted(*args):
+        reads.append(1)
+        return original(*args)
+
+    monkeypatch.setattr(_checkpoint, "source_digest", counted)
+    with _checkpoint.resume_reads(lambda: False):
+        st = path.stat()
+        for _ in range(2):
+            assert _checkpoint.checkpoint_digest(str(path), st, lambda: False)
+        assert len(reads) == 1
+        touch(path)
+        assert _checkpoint.checkpoint_digest(str(path), path.stat(), lambda: False)
+        assert len(reads) == 2
+    assert not original(str(path), st)
