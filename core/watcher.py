@@ -270,7 +270,8 @@ def _version(st: os.stat_result) -> tuple[int, int]:
     return st.st_size, identity
 
 
-def _listing(folder: str, versions: dict[str, tuple[int, int]]) -> set[tuple[str, int, int]] | None:
+def _listing(folder: str, versions: dict[str, tuple[int, int]],
+             previous: dict[str, tuple[int, int]] | None = None) -> set[tuple[str, int, int]] | None:
     """``(name, size, mtime_ns)`` of the files in ``folder``; None when it cannot be listed."""
     found: set[tuple[str, int, int]] = set()
     try:
@@ -282,7 +283,8 @@ def _listing(folder: str, versions: dict[str, tuple[int, int]]) -> set[tuple[str
                         found.add((entry.name, st.st_size, st.st_mtime_ns))
                         versions[entry.name] = _version(st)
                 except OSError:
-                    continue
+                    if previous and entry.name in previous:
+                        versions[entry.name] = previous[entry.name]
     except (OSError, ValueError):
         return None
     return found
@@ -331,6 +333,11 @@ class _Once:
             # a delayed Windows rename notification.
             keep = max(2, int(2 / _FOLDER_CHECK_SECONDS) + 1)
             self._rounds = [{}, *self._rounds[:keep]]
+
+    def forget(self, name: str) -> None:
+        with self._lock:
+            for told in self._rounds:
+                told.pop(unicodedata.normalize("NFC", os.path.normcase(name)), None)
 
     def first(self, name: str, source: str, version: tuple[int, int] | None = None) -> bool:
         name = unicodedata.normalize("NFC", os.path.normcase(name))
@@ -414,6 +421,7 @@ class FolderWatcher:
         self.on_error = on_error
         self.on_lost = on_lost
         self.on_replaced = on_replaced
+        self.on_vacant: Callable[[str], None] | None = None
         self._stopped = threading.Event()
         self._observer: Any = None
         self._thread: threading.Thread | None = None
@@ -591,7 +599,7 @@ class FolderWatcher:
                         self._shut_down(new)
                         return
             versions: dict[str, tuple[int, int]] = {}
-            found = _listing(self.folder, versions)
+            found = _listing(self.folder, versions, before if here else None)
             if found is None:
                 continue
             names = {name for name, _size, _mtime in found}
@@ -621,9 +629,17 @@ class FolderWatcher:
                 here.key = key
                 waiting = set()
             else:
+                for gone in before.keys() - versions.keys():
+                    once.forget(gone)
+                    if self.on_vacant is not None:
+                        self.on_vacant(os.path.join(self.folder, gone))
+                unreadable = versions.keys() - names
                 due = waiting & names
                 # A confirmed vacancy ends the old recording, even on FAT.
-                waiting = names - before.keys()
+                waiting = (names - before.keys()) | (waiting & unreadable)
+                if unreadable:
+                    found.update((name, size, stamp) for (name, size), times in here._times.items()
+                                 if name in unreadable for stamp in times)
                 # A paused copy may already have passed the app's stability
                 # checks. Coalesce rapid scans and let the app check again.
                 for name in names & before.keys():
