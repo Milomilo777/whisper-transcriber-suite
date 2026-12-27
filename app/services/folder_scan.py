@@ -415,7 +415,7 @@ def scan(
         if key in visited or (depth and key in roots):
             continue
         visited.add(key)
-        media: list[str] = []
+        media: dict[str, int] = {}
         children: list[str] = []
         try:
             if _unavailable(os.lstat(folder)):
@@ -447,7 +447,7 @@ def scan(
                         else:
                             result.capped = True
                     elif stat.S_ISREG(info.st_mode) and is_media_file(path):
-                        media.append(path)
+                        media[path] = info.st_size
         except OSError:
             failed(folder)
             continue
@@ -458,7 +458,9 @@ def scan(
             if cancelled():
                 return result
             part = _YTDLP_PART_RE.search(path)
-            if part and os.path.normcase(path[:part.start()]) in merged:
+            # Only empty placeholders are safe to ignore by name. A matching
+            # video cannot prove who created a nonempty recording.
+            if part and media[path] == 0 and os.path.normcase(path[:part.start()]) in merged:
                 continue
             if watch_skip_reason(path):
                 continue

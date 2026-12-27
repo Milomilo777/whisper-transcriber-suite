@@ -9,3 +9,10 @@ def test_retained_streams(tmp_path):
     merged.touch()
     assert list(scan([str(tmp_path)]).files) == [str(merged)]
     assert list(scan([], files=[str(audio)]).files) == [str(audio)]
+
+
+def test_independent_recordings(tmp_path):
+    for name in ("درس‌اول", "中文"):
+        for suffix in (".mp4", ".temp.wav", ".f140.m4a", ".f137.mp4"):
+            (tmp_path / (name + suffix)).write_bytes(b"recording")
+    assert set(scan([str(tmp_path)]).files) == {str(p) for p in tmp_path.iterdir()}
