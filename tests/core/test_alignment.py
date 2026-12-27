@@ -243,7 +243,7 @@ def test_partial_or_reordered_alignment_never_reassigns_text(alignment_module, m
 def test_regrouped_words(alignment_module, monkeypatch, tmp_path, groups):
     from types import SimpleNamespace as NS
 
-    tokens = ["می‌روم", "خانه", "你好", "extra"]
+    tokens = ["می‌روم", "خانه", "你", "extra"]
     words = [NS(word=t, start=i, end=i + .5) for i, t in enumerate(tokens)]
     rows = []
     if groups == [3, 0]:
@@ -258,7 +258,7 @@ def test_regrouped_words(alignment_module, monkeypatch, tmp_path, groups):
     monkeypatch.setattr(alignment_module, "is_available", lambda: True)
     audio = tmp_path / "a.wav"
     audio.touch()
-    cues = [dict(start=0, end=2, text="می‌روم خانه"), dict(start=2, end=3, text="你好")]
+    cues = [dict(start=0, end=2, text="می‌روم خانه"), dict(start=2, end=3, text="你")]
     ok = alignment_module.refine_word_timestamps_in_place(str(audio), cues)
     if sum(groups) > 3 or groups == [3, 0]:
         assert not ok and all("words" not in cue for cue in cues)
