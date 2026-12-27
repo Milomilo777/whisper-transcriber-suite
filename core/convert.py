@@ -359,8 +359,7 @@ def _parse_json(text: str, path: str) -> list[dict]:
         segments.append(seg)
         if "split_boundary" in entry:
             _copy_split_boundary(entry, segments, len(segments) - 1)
-    # A start-only cue has no explicit end. Keep its relative fallback.
-    if deferred and any(row.get("end") is not None for row in data if isinstance(row, dict)):
+    if deferred:
         cursor = tail + len(deferred)
     for notes, base in ((deferred, tail), (pending, cursor)):
         for j, note in enumerate(notes):

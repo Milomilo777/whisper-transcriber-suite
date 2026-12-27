@@ -37,6 +37,7 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 
 ### Fixed
 
+- JSON imports keep closing notes separate from deferred titles even without end times.
 - A damaged Arabic-decimal timestamp no longer joins the previous subtitle.
 - WebVTT files with long runs of space-only lines import faster.
 - WebVTT import keeps spoken NOTE lines after spaces inside a cue.
