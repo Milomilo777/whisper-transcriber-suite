@@ -38,6 +38,7 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 
 ### Fixed
 
+- Short subtitles can use the original file name in another folder without overwriting an existing file.
 - Replacing a watched folder twice in quick succession no longer queues recordings already in the replacement.
 - The queue and History show a completed transcript as finished if you pressed Pause or Cancel just before the worker exited without reporting completion.
 - Compare transcripts keeps all three choices visible when the window narrows.

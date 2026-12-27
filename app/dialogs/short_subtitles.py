@@ -9,7 +9,7 @@ from app.dialogs import viewer_exports
 from app.i18n import _, ngettext
 from app.widgets.error_dialog import show_error
 from app.widgets.notice import notify
-from core.paths import save_suggestion
+from core.paths import same_file, save_suggestion
 from core import subtitle_split
 
 
@@ -28,7 +28,7 @@ def run(viewer: Any, language: str | None, *, export: bool = False) -> None:
             return
         if not path.lower().endswith(".srt"):
             path += ".srt"
-        if os.path.basename(path).casefold() == (os.path.basename(stem) + ".srt").casefold():
+        if same_file(path, stem + ".srt"):
             show_error(viewer, _("Save failed"), _("Choose a new file name to keep the original subtitles."))
             return
     original = viewer.segments
