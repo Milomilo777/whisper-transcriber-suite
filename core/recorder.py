@@ -634,7 +634,7 @@ class _DirectClock:
     def __init__(self, rate: int) -> None:
         self.rate = rate
         self.last: float | None = None
-        self.debt = self.late = 0.
+        self.debt = self.late = self.peak = 0.
 
     def heard(self, frames: int, now: float) -> bool:
         elapsed = now - self.last if self.last is not None else 0.
@@ -643,7 +643,11 @@ class _DirectClock:
         self.debt = max(0., self.debt + elapsed - duration * 1.005)
         # Neither a single stall nor a burst of immediate catch-up reads
         # confirms loss. Require both elapsed time and delivered audio.
-        self.late = self.late + min(duration, elapsed) if self.debt > .5 else 0.
+        self.peak = max(self.peak, self.debt)
+        if self.debt <= .5 or self.peak - self.debt > .03:
+            self.peak, self.late = self.debt, 0.
+        else:
+            self.late += min(duration, elapsed)
         return self.late >= 1.
 
     def missing_at_stop(self) -> bool:
