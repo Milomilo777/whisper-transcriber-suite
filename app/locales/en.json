@@ -1692,6 +1692,7 @@
   "Times are rough estimates for {gpu} ({memory} GB), from faster-whisper's published GPU benchmark; a model too large for its memory runs on the {where} and shows that slower time.": "Times are rough estimates for {gpu} ({memory} GB), from faster-whisper's published GPU benchmark; a model too large for its memory runs on the {where} and shows that slower time.",
   "Times are rough estimates for {gpu}, from faster-whisper's published GPU benchmark; a model too large for its memory runs on the {where} and shows that slower time.": "Times are rough estimates for {gpu}, from faster-whisper's published GPU benchmark; a model too large for its memory runs on the {where} and shows that slower time.",
   "Times as H:MM:SS, e.g. 0:00:51 to 0:01:25; 0:00:00 = the whole video.": "Times as H:MM:SS, e.g. 0:00:51 to 0:01:25; 0:00:00 = the whole video.",
+  "TinyASR for Persian is very small and fast, but makes more mistakes than the largest model.": "TinyASR for Persian is very small and fast, but makes more mistakes than the largest model.",
   "Title": "Title",
   "To use the microphone, install this package and try again:": "To use the microphone, install this package and try again:",
   "Too long to read in time": "Too long to read in time",

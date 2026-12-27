@@ -46,6 +46,13 @@ class LanguageModel:
     files: tuple[tuple[str, int, str], ...] = ()
 
 
+# Explicit desktop choice only. Never a primary model, even if a feed withdraws
+# the primary Persian model. The user obtains the files separately.
+TINY_PERSIAN = LanguageModel(
+    "fa", "TinyASR", "tinyasr", "tinyasr-fa", 0.039, "GPL-3.0-or-later", "",
+    "https://github.com/dkaraush/tinyasr",
+)
+
 # One primary per language for the existing web/LAN and quick-start policies.
 LANGUAGE_MODELS: dict[str, LanguageModel] = {
     "fa": LanguageModel(
@@ -292,7 +299,7 @@ def set_online(rows: tuple[LanguageModel, ...], withdrawn: frozenset[str]) -> No
 
 
 def desktop_models() -> tuple[LanguageModel, ...]:
-    """Every row the app can run and switch back from."""
+    """Installed catalog and feed rows. Separate external engines have no feed row."""
     return (*LANGUAGE_MODELS.values(), *_KNOWN_ONLINE.values())
 
 
@@ -350,6 +357,9 @@ def quick_start_best(language: str | None, ram_gb: float = 0.0, *, instead_of: s
 
 
 def can_offer(row: LanguageModel) -> bool:
+    if row == TINY_PERSIAN:
+        from .distribution import is_store_build
+        return not is_store_build()
     if row.engine == ENGINE_WHISPER:
         return True
     from . import optional_deps
@@ -379,6 +389,8 @@ def for_language(language: str | None) -> LanguageModel | None:
 def active(cfg: dict[str, Any]) -> LanguageModel | None:
     """The row whose model the config runs now, or None when a general model is in use."""
     engine = str(cfg.get("transcribe_backend") or ENGINE_WHISPER).strip().lower()
+    if engine == TINY_PERSIAN.engine:
+        return TINY_PERSIAN
     for row in desktop_models():
         if row.engine != engine:
             continue
@@ -430,6 +442,9 @@ def suggestions(cfg: dict[str, Any], language: str | None) -> list[tuple[str, La
     dismissed = dismissed if isinstance(dismissed, list) else []
     actions = [("leave" if row == current else "offer", row) for row in offered_models()
                if row.language == code and (row == current or (row.model not in dismissed and can_offer(row)))]
+    if (code == "fa" and current is None and TINY_PERSIAN.model not in dismissed
+            and len(actions) < 2 and can_offer(TINY_PERSIAN)):
+        actions.append(("offer", TINY_PERSIAN))
     if current is not None and ("leave", current) not in actions:
         actions.insert(1, ("leave", current))
     return actions
@@ -456,7 +471,7 @@ def apply_language_model(cfg: dict[str, Any], row: LanguageModel) -> dict[str, A
     """
     from .model_manager import DEFAULT_MODEL_SLUG
 
-    if row not in desktop_models():
+    if row not in desktop_models() and not (row == TINY_PERSIAN and can_offer(row)):
         raise ValueError("This language model is not offered")
     remembered = cfg.get(PREVIOUS_KEY)
     if active(cfg) is not None and isinstance(remembered, dict):
@@ -487,7 +502,7 @@ def apply_language_model(cfg: dict[str, Any], row: LanguageModel) -> dict[str, A
     cfg["transcribe_backend"] = row.engine
     if row.engine == ENGINE_WHISPER:
         _set_whisper_model(cfg, row.model)
-    else:
+    elif row.engine == ENGINE_TRANSFORMERS:
         cfg["nvidia_asr_model_id"] = row.model
     return cfg
 
@@ -564,6 +579,9 @@ def installed_here(row: LanguageModel, cfg: dict[str, Any] | None = None) -> boo
     (an older copy would be upgraded on load, a download) and the model's files are in the Hugging
     Face cache (config plus weights). Never downloads, never raises.
     """
+    if row == TINY_PERSIAN:
+        from .backends.tinyasr import TinyASR
+        return TinyASR().is_ready()
     if row.engine == ENGINE_WHISPER:
         try:
             from pathlib import Path

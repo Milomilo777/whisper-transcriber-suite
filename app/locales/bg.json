@@ -7,6 +7,7 @@
     "status": "machine"
   },
   "messages": {
+    "TinyASR for Persian is very small and fast, but makes more mistakes than the largest model.": "TinyASR за персийски е много малък и бърз, но допуска повече грешки от най-големия модел.",
     "whisper.cpp cannot run on this processor. Use Faster-Whisper.": "whisper.cpp не работи на този процесор. Използвайте Faster-Whisper.",
     "Finding the language": "Определяне на езика",
     "Listening for the first words": "Слушане за първите думи",

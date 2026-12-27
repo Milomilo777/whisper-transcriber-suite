@@ -46,6 +46,7 @@ def engine_choices(apple_silicon: bool) -> list[tuple[str, str]]:
 _BASE_CHOICES: list[tuple[str, str]] = [
     ("Faster-Whisper — offline, default", "faster_whisper"),
     ("whisper.cpp — offline, low-end CPUs", "whisper_cpp"),
+    ("TinyASR (fa)", "tinyasr"),
     (
         "NVIDIA Parakeet TDT v3 — local, multilingual (transformers)",
         "nvidia_asr",
@@ -395,7 +396,18 @@ def google_cloud_runtime_status(have_key: bool) -> EngineStatus:
     return EngineStatus("google_cloud_stt", True, "")
 
 
+def _tinyasr_status(cfg: Mapping[str, Any]) -> EngineStatus:
+    from .tinyasr import TinyASR
+
+    try:
+        TinyASR().load()
+    except (OSError, RuntimeError) as e:
+        return EngineStatus("tinyasr", False, str(e), blocked=True)
+    return EngineStatus("tinyasr", True, "")
+
+
 _PROBES: dict[str, Callable[[Mapping[str, Any]], EngineStatus]] = {
+    "tinyasr": _tinyasr_status,
     "faster_whisper": _faster_whisper_status_deep,
     "mlx_whisper": _mlx_status_deep,
     "whisper_cpp": _whisper_cpp_status,
@@ -416,6 +428,9 @@ def engine_status(value: Any, cfg: Mapping[str, Any], *, deep: bool = True) -> E
     """
     engine = normalise_engine(value)
     if not deep:
+        if engine == "tinyasr":
+            from app.i18n import _
+            return EngineStatus(engine, False, _("Checking model…"))
         if engine == "google_cloud_stt":
             if has_gcloud_key(cfg):
                 return EngineStatus(engine, True, "")

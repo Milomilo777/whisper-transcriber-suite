@@ -578,3 +578,10 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
   with any redistribution. The pip packages already include theirs inside
   `site-packages`; for FFmpeg in particular, verify the bundled build's
   LGPL/GPL terms when distributing.
+
+## Optional separate speech engine
+
+[TinyASR](https://github.com/dkaraush/tinyasr) by Dmytro Karaush is licensed under
+[GPL-3.0-or-later](https://github.com/dkaraush/tinyasr/blob/39021c5372df3d311c9968583c60331e03ab097b/LICENSE).
+The application distributes none of its code, WebAssembly or model files. A user who chooses it downloads
+them directly from the author. Its LICENSE stays in the model folder.
