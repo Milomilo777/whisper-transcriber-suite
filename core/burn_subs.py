@@ -276,6 +276,18 @@ def is_reserved(path: str) -> bool:
         return _output_key(path) in _reserved
 
 
+def is_burn_placeholder(path: str) -> bool:
+    """A reservation can outlive the empty file if a sync replaces it."""
+    if not _reserved or not is_reserved(path):
+        return False
+    reservation = _reservation(path)
+    try:
+        info = os.stat(path, follow_symlinks=False)
+    except OSError:
+        return True  # The create event can arrive before the name is visible.
+    return not info.st_size and (reservation is None or _file_id(info) == reservation[1])
+
+
 def _drop_reservation_token(key: str, token: str) -> None:
     """Remove one attempt's token; forget the key when no token is left."""
     with _reserved_lock:
@@ -481,6 +493,9 @@ def _publish_burn(
                     else:
                         os.replace(staged, candidate)
                     published = True
+                    stamp = _output_stamp(candidate)
+                    if stamp is not None:
+                        _published[key] = stamp
                     return candidate
                 except FileExistsError:
                     if (not exclusive and manual_target is None) or attempt == 16:
@@ -493,11 +508,10 @@ def _publish_burn(
                         break  # Locked original destination. Salvage under a free name.
                     time.sleep(0.1)
         finally:
-            if not published:
-                if not already_known:
-                    _produced.discard(key)
-                if exclusive:
-                    release_reserved_path(candidate)
+            if not already_known:
+                _produced.discard(key)
+            if not published and exclusive:
+                release_reserved_path(candidate)
     raise FileExistsError(path)
 
 
@@ -544,8 +558,19 @@ _active: list[_ActiveBurn] = []
 _active_lock = threading.Lock()
 # Set when the app closes: from then on no burn starts ffmpeg.
 _closing = threading.Event()
-# Outputs this run of the app wrote (see is_own_output).
+# Names being installed, then the specific files this run published.
 _produced: set[str] = set()
+_published: dict[str, tuple[_FileId, int]] = {}
+_encoding: dict[str, tuple[int, int]] = {}
+_encoding_lock = threading.Lock()
+
+
+def _output_stamp(path: str) -> tuple[_FileId, int] | None:
+    try:
+        info = os.stat(path, follow_symlinks=False)
+    except OSError:
+        return None
+    return _file_id(info), info.st_size
 
 
 def _output_key(path: str) -> str:
@@ -556,14 +581,31 @@ def _output_key(path: str) -> str:
 
 
 def is_burn_temp(path: str) -> bool:
-    """True for the hidden temp file a running burn encodes into."""
-    # Use path.replace for Windows-style paths seen on POSIX
+    """True for names with the burn prefix, including unrelated files."""
     return os.path.basename(path).startswith(_BURN_TEMP_PREFIX)
+
+
+def is_active_burn_temp(path: str) -> bool:
+    """The encoder changes size and write time but keeps the same file."""
+    if not is_burn_temp(path):
+        return False
+    with _encoding_lock:
+        identity = _encoding.get(_output_key(path))
+    if identity is None:
+        return False
+    try:
+        info = os.stat(path, follow_symlinks=False)
+    except OSError:
+        return True
+    return identity == (info.st_dev, info.st_ino)
 
 
 def is_own_output(path: str) -> bool:
     """True when a burn of this run of the app wrote *path*."""
-    return _output_key(path) in _produced
+    if not _published and not _produced:
+        return False
+    key = _output_key(path)
+    return key in _produced or (key in _published and _output_stamp(path) == _published[key])
 
 
 def _create_burn_temp(folder: str, ext: str) -> str:
@@ -581,11 +623,17 @@ def _create_burn_temp(folder: str, ext: str) -> str:
     while True:
         name = _BURN_TEMP_PREFIX + "".join(secrets.choice(_BURN_TEMP_CHARS) for _ in range(8)) + ext
         path = os.path.join(folder, name)
-        try:
-            fd = os.open(path, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o666)
-        except FileExistsError:
-            continue
-        os.close(fd)
+        # A watcher can receive the create event before open returns.
+        with _encoding_lock:
+            try:
+                fd = os.open(path, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o666)
+            except FileExistsError:
+                continue
+            try:
+                info = os.fstat(fd)
+                _encoding[_output_key(path)] = (info.st_dev, info.st_ino)
+            finally:
+                os.close(fd)
         return path
 
 
@@ -1492,6 +1540,9 @@ def burn(
         keep_finished = not published and entry.publication is not None and (
             bool(placeholder) or manual_target is not None or _closing.is_set()
         )
+        if tmp_out:
+            with _encoding_lock:
+                _encoding.pop(_output_key(tmp_out), None)
         if tmp_out and not keep_finished:
             try:
                 os.unlink(tmp_out)

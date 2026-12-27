@@ -387,7 +387,8 @@ def test_watcher_skips_sidecars_and_part_files(monkeypatch, tmp_path) -> None:
     fw = w.FolderWatcher(str(tmp_path), got.append)
     fw.start()
     handler = instances[-1].handler
-    recordings = ("clip.f137.mp4", "clip.temp.mp4", "clip.mp4", "درس.f12.wav", "درس.temp.wav")
+    recordings = ("clip.f137.mp4", "clip.temp.mp4", "clip.mp4", "درس.f12.wav", "درس.temp.wav",
+                  ".burn-abcdefgh.mp4")
     for name in ("._clip.mp4", "clip.f137.mp4.part", "clip.temp.mp4.part-Frag2", "clip.mp4.ytdl",
                  *recordings):
         (tmp_path / name).write_bytes(b"media")

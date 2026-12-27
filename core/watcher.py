@@ -21,7 +21,7 @@ import time
 import unicodedata
 from typing import Any, Callable
 
-from .burn_subs import is_burn_temp, is_own_output, is_reserved
+from .burn_subs import is_active_burn_temp, is_burn_placeholder, is_own_output
 from .media_types import MEDIA_EXTENSIONS
 from .paths import path_key, same_existing_file
 
@@ -102,7 +102,7 @@ def is_media_file(path: str) -> bool:
     ext = os.path.splitext(path)[1].lower()
     if ext not in _MEDIA_EXTENSIONS:
         return False
-    if is_burn_temp(path):
+    if is_active_burn_temp(path):
         # The hidden ".burn-*" file a running subtitle burn encodes into.
         return False
     if os.path.basename(path).startswith("._"):
@@ -260,9 +260,9 @@ def watch_skip_reason(path: str) -> str:
     download folder). Only paths this run recorded are skipped, never a name
     or a size: a ``lecture-subbed.mp4`` the user copies in is a new file.
     """
-    if is_burn_temp(path):
+    if is_active_burn_temp(path):
         return "a subtitle burn's temporary file"
-    if is_reserved(path):
+    if is_burn_placeholder(path):
         return "the placeholder of a subtitled video being made"
     if is_own_output(path):
         return "a subtitled video this app just made"

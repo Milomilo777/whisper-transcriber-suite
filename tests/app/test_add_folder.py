@@ -7,6 +7,7 @@ from types import SimpleNamespace
 import pytest
 
 from app.services import folder_scan as fs
+from core import burn_subs
 from core.history import HistoryDB
 
 
@@ -29,10 +30,13 @@ def write_subtitle(path):
 
 
 def test_tree_natural_order_and_skips(tmp_path):
-    populate(tmp_path, "Lecture 10.mp3", "Lecture 2.wav", "Lecture 10-subbed.mp4",
+    populate(tmp_path, "Lecture 10.mp3", "Lecture 2.wav",
              "Lecture 2.srt", "Lecture 10.txt", ".hidden/a.wav", "._file.wav",
              "中文/می‌خواهم ۲.wav", "中文/می‌خواهم ۲.vtt", "中文/新/abc.mp4",
              "中文/新/abc.docx", "orphan-subbed.mp4", "tmp.f137.mp4.part")
+    staged = tmp_path / ".burn-staged.mp4"
+    staged.write_bytes(b"encoded")
+    burn_subs._publish_burn(str(staged), str(tmp_path / "Lecture 10-subbed.mp4"), False)
     (tmp_path / "中文/می‌خواهم ۲.json").write_text('{"segments":[{"text":"spoken"}]}', encoding="utf-8")
     result = fs.scan([str(tmp_path)])
     assert [Path(p).name for p in result.selected()] == [
@@ -40,6 +44,28 @@ def test_tree_natural_order_and_skips(tmp_path):
     assert len(result.selected(skip_done=False)) == 5
     assert len(result.selected(include_subfolders=False)) == 3
     assert result.done == {str(tmp_path / "中文/می‌خواهم ۲.wav")}
+
+
+def test_only_the_apps_burn_and_placeholder_are_skipped(tmp_path):
+    recordings = ("درس.wav", "درس-subbed.wav", "درس-subbed (2).wav", "film.mp4", "film-subbed.mp4",
+                  ".burn-abcdefgh.mp4", ".burn-interview.wav")
+    for name in recordings:
+        (tmp_path / name).write_bytes(name.encode())
+    staged = tmp_path / ".burn-staged.mp4"
+    staged.write_bytes(b"encoded")
+    burn_subs._publish_burn(str(staged), str(tmp_path / "custom.mp4"), False)
+    reserved = burn_subs.reserve_output_path(str(tmp_path / "next-subbed.mp4"))
+    active = Path(burn_subs._create_burn_temp(str(tmp_path), ".mp4"))
+    active.write_bytes(b"partial")
+    try:
+        assert sorted(fs.scan([str(tmp_path)]).selected()) == sorted(str(tmp_path / n) for n in recordings)
+        for target in (tmp_path / "custom.mp4", Path(reserved), active):
+            staged.write_bytes(b"another recording")
+            staged.replace(target)
+            assert not fs.watch_skip_reason(str(target))
+        assert len(fs.scan([str(tmp_path)]).selected()) == len(recordings) + 3
+    finally:
+        burn_subs.release_reserved_path(reserved)
 
 
 def test_configured_json_and_bad_json(tmp_path):

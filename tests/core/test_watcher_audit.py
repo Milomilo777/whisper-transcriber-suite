@@ -5,8 +5,11 @@ import core.watcher as watcher
 def test_watch_skip_reason_returns_empty_string_for_new_file():
     assert watcher.watch_skip_reason("test.mp4") == ""
 
-def test_watch_skip_reason_returns_reason_for_burn_temp():
-    assert watcher.watch_skip_reason(".burn-temp-file.mp4") == "a subtitle burn's temporary file"
+def test_watch_skip_reason_returns_reason_for_burn_temp(tmp_path):
+    from core import burn_subs
+    temp = burn_subs._create_burn_temp(str(tmp_path), ".mp4")
+    assert watcher.watch_skip_reason(temp) == "a subtitle burn's temporary file"
+    assert not watcher.watch_skip_reason(".burn-temp-file.mp4")
 
 def test_is_inside_handles_unicode():
     assert watcher._is_inside("/folder", b"/folder/unicode_\xe2\x98\x83.mp4")
