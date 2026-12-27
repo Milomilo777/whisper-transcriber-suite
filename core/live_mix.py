@@ -125,10 +125,10 @@ def _blocks(tracks: list[tuple[BinaryIO, list[_Span]]], frames: int,
                 stop = _end(span)
                 if indices[i] + 1 < len(spans):
                     following = round(spans[indices[i] + 1].start * _RATE)
-                    if following - stop <= .03 * _RATE:
+                    if following <= stop or (span.frames > 1 and following - stop <= .03 * _RATE):
                         stop = following
                 length = stop - offset - begin
-                if length <= 0:
+                if length < 0 or (not length and span.frames * _RATE > 2 * span.rate):
                     raise ValueError("Invalid Live clock boundary")
                 converter = RateConverter(span.rate, _RATE)
                 pieces = []
@@ -143,8 +143,15 @@ def _blocks(tracks: list[tuple[BinaryIO, list[_Span]]], frames: int,
                         _voiced(pcm, span.rate, start, QUIET_PLAYBACK_RMS if i else SegmenterConfig().silence_rms,
                                 turns[i], stop / _RATE, scale)
                     remaining -= len(pcm)
-                    values = np.frombuffer(converter.convert(pcm), dtype="<i2")
+                    # A single native frame has no neighbour to interpolate
+                    # against. It may occupy zero or one output sample.
+                    converted = pcm if span.frames == 1 else converter.convert(pcm)
+                    values = np.frombuffer(converted, dtype="<i2")
                     pieces.append(values)
+                if not length:
+                    # Its bytes still belonged to this span, not the next.
+                    indices[i] += 1
+                    continue
                 values = np.concatenate(pieces)
                 if length != len(values):
                     values = np.interp(np.linspace(0, len(values) - 1, length),

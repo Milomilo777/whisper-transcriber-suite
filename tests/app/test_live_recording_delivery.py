@@ -385,3 +385,48 @@ def test_dual_delivery_checks_each_writer_stamp(tmp_path, damaged):
     with pytest.raises(OSError, match="Held recording changed"):
         session.deliver_recording(str(tmp_path))
     assert session.delivered_files(".wav") == [str(next(tmp_path.glob("live-recording-*/live-session.wav")))]
+
+
+@pytest.mark.parametrize("phase", ["normal", "exit", "draining"])
+def test_delivery_thread_refused_leaves_take_discoverable(session, tmp_path, monkeypatch, phase):
+    start = threading.Thread.start
+    cleanup = []
+    draining = threading.Event()
+    if phase == "draining":
+        draining.set()
+        monkeypatch.setattr(session, "_threads_alive", draining.is_set)
+
+    def refused(thread):
+        if thread.name.startswith("live-keep"):
+            raise RuntimeError("cannot start thread")
+        cleanup.append(thread)
+        start(thread)
+
+    monkeypatch.setattr(threading.Thread, "start", refused)
+    try:
+        assert _keep(_app(tmp_path), session, now=phase == "exit") == []
+        if draining.is_set():
+            assert cleanup and not recovery.find_recordings(tmp_path)
+    finally:
+        draining.clear()
+        for thread in cleanup:
+            thread.join(HANG_TIMEOUT)
+    assert Path(session.recording_path).read_bytes()[44:] == PCM
+    assert len(recovery.find_recordings(tmp_path)) == 1
+
+
+def test_failed_launch_before_transcript_save_can_retry(session, tmp_path, monkeypatch):
+    app = _app(tmp_path)
+    session._text_events = session._delivered_text_events = 1
+    session._journal("می‌شود")
+    with monkeypatch.context() as patch:
+        def refused(thread):
+            raise RuntimeError("cannot start thread")
+        patch.setattr(threading.Thread, "start", refused)
+        assert _keep(app, session) == []
+    assert not recovery.find_recordings(tmp_path)
+    assert live_tab._release_one(app, session)
+    for thread in app._live_deliveries:
+        thread.join(HANG_TIMEOUT)
+    assert not Path(session.work_dir).exists()
+    assert next(tmp_path.glob("live-recording-*.wav")).read_bytes()[44:] == PCM

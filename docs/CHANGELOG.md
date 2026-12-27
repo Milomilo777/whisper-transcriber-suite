@@ -40,6 +40,12 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 
 - GPU transcription now uses word timing to split long Whisper subtitle blocks even when word times are turned off. Turning word times off still keeps them out of JSON, VTT and ASS files.
 - Automatic scheduling runs one full-size Whisper Large job at a time when two could exhaust GPU memory and force transcription onto the CPU.
+- TinyAva reads the currency name when a nonbreaking space separates it from the amount.
+- If Live cannot start saving a recording, you can find it under Interrupted recordings once capture finishes.
+- A final single sample after a pause no longer makes Live send two separate recordings for transcription.
+- A slow disk after you stop recording computer audio no longer causes a false missing-audio warning.
+- Live keeps the last samples of computer audio when you change to a device with a different sample rate.
+- On Linux, a microphone disconnect no longer cuts off the last part of a recorded block.
 - A scanner holding a timing recovery file open no longer stops transcription at the end of the recording.
 - Short subtitles can use the original file name in another folder without overwriting an existing file.
 - Resuming a transcript keeps minus signs, currency symbols and other marks at the start of the new speech.

@@ -343,3 +343,47 @@ def test_wasapi_warns_when_a_busy_reader_outlasts_its_buffer(tmp_path, monkeypat
         assert wait(lambda: session.gap_detected)
     finally:
         session.stop(timeout=HANG_TIMEOUT)
+
+
+@pytest.mark.parametrize("rate", [16000, 44100, 48000])
+def test_output_change_keeps_last_sample_interval(tmp_path, monkeypatch, rate):
+    speakers = Speakers(monkeypatch, {"usb": (48000, 1), "headset": (rate, 1)}, "usb")
+    session = _session(tmp_path)
+    session.start()
+    try:
+        speakers.wait_open("usb").play(.25)
+        speakers.default = "headset"
+        speakers.wait_open("headset", 2).play(.25)
+    finally:
+        session.stop(timeout=HANG_TIMEOUT)
+    with wave.open(session.finish_recording(), "rb") as audio:
+        assert audio.getframerate() == 48000
+        assert audio.readframes(24001) == (8000).to_bytes(2, "little") * 24000
+    assert session.elapsed() == .5
+
+
+@pytest.mark.parametrize("delay_before_stop", [False, True])
+def test_only_time_before_stop_counts_toward_playback_stall(tmp_path, monkeypatch, delay_before_stop):
+    from tests.core.test_loopback_idle_stop import Loopback, install
+    import time
+
+    stream = Loopback()
+    stream.available = [240, 120, 120]
+    install(monkeypatch, stream)
+    monkeypatch.setattr(rec, "_default_output", lambda: None)
+    now = [10.]
+    monkeypatch.setattr(rec, "time", types.SimpleNamespace(monotonic=lambda: now[0], time=time.time))
+    monkeypatch.setattr(rec, "monotonic", lambda: now[0])
+    take = rec.Recorder(str(tmp_path / "take.wav"), mode="loopback")
+
+    def sink(*_):
+        if not take._stop_event.is_set():
+            now[0] += .25 if delay_before_stop else 0.
+            take.request_stop()
+            now[0] += .25  # Slow disk after the queue was frozen.
+
+    take.on_frames = sink
+    take._loopback_loop()
+    with wave.open(take.stop()) as audio:
+        assert audio.readframes(361) == b"\x02\x00" * 360
+    assert take.gap_detected == delay_before_stop

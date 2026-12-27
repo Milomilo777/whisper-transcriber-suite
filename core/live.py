@@ -666,6 +666,7 @@ class LiveSession:
     _delivered: dict[str, tuple[os.stat_result, str, os.stat_result]] = field(default_factory=dict, init=False, repr=False)
     _delivery_requested: bool = field(default=False, init=False)
     _delivery_pending: bool = field(default=False, init=False)
+    _delivery_failed: bool = field(default=False, init=False)
     _deliver_lock: Any = field(default_factory=threading.Lock, init=False, repr=False)
     #: The window removed finished sentences before they could be saved.
     cleared_unsaved_text: bool = field(default=False, init=False)
@@ -1072,7 +1073,11 @@ class LiveSession:
                 except BaseException as error:
                     result.set_exception(error)
 
-            threading.Thread(target=deliver, name="live-keep-exit", daemon=True).start()
+            try:
+                threading.Thread(target=deliver, name="live-keep-exit", daemon=True).start()
+            except RuntimeError:
+                self.delivery_failed()
+                raise
             return result.result()  # a slow disk or network folder may take longer than any fixed limit
         return self._deliver_files(folder, wait=wait)
 
@@ -1121,15 +1126,24 @@ class LiveSession:
             except BaseException:
                 if marked is not None:
                     marked.release()  # offered again as an interrupted recording
-                with self._artifact_lock:
-                    if self._delivery_pending and self._lease is not None:
-                        self._lease.release()
+                self.delivery_failed(copying=True)
                 raise
             if marked is not None:
                 marked.finish()
         with self._artifact_lock:
             self._retire_delivered()
         return new
+
+    def delivery_failed(self, *, copying: bool = False) -> None:
+        """Leave the completed take discoverable even if the copy worker could not start."""
+        with self._artifact_lock:
+            if not copying and self._deliver_lock.locked():
+                return  # Another worker still owns the copy.
+            # Saving outstanding text makes a fresh delivery request.
+            # Keep that retry's marker locked through verification.
+            self._delivery_failed = not self.unsaved_text
+            if self._delivery_pending and self._lease is not None:
+                self._lease.release()
 
     def _mark_while_copying(self) -> _recovery.CaptureLease | None:
         if self._lease is not None or not self.recording_path or self.recording_path in self._delivered:
@@ -1274,6 +1288,8 @@ class LiveSession:
                 # Transcript autosave may finish while the delivery worker is
                 # reading back the copy. Let that worker retire the marker.
                 self._delivery_pending = True
+                if self._delivery_failed:
+                    self._lease.release()  # The worker failed before deferred cleanup ran.
                 return kept
             self._lease.finish()
             self._lease = None

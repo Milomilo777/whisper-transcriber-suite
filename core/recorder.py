@@ -496,6 +496,7 @@ class _Listener(threading.Thread):
         self._pieces: queue.SimpleQueue[tuple[bytes, bool] | Exception | None] = queue.SimpleQueue()
         self._ending = threading.Event()
         self._block, self._lost = b"", False
+        self._error: Exception | None = None
         self.ended = False  # every piece was handed out
         self.start()
 
@@ -568,12 +569,18 @@ class _Listener(threading.Thread):
     def next_block(self) -> tuple[bytes, bool] | None:
         """A whole block, at the end the rest; None: not yet, or :attr:`ended`."""
         size = _READ_FRAMES * CHANNELS * SAMPLE_WIDTH_BYTES
+        if self._error is not None:
+            raise self._error
         while len(self._block) < size:
             try:
                 piece = self._pieces.get(timeout=_LOOK_WAIT_S)
             except queue.Empty:
                 return None
             if isinstance(piece, Exception):
+                # Publish the final short read before reporting a disconnect.
+                if self._block:
+                    self._error = piece
+                    return self.rest()
                 raise piece
             if piece is None:
                 self.ended = True
@@ -1455,6 +1462,8 @@ class Recorder:
                         else:
                             logger.info("Loopback recording goes on with %s", info.get("name"))
                         converter = RateConverter(actual_rate, rate)
+                        native_frames = converted_frames = 0
+                        last_sample = b""
                         stereo = _StereoChoice(actual_rate)
                         polled_at = probed_at = time.monotonic()
                         # Silent outputs may deliver no loopback packets. Poll
@@ -1515,7 +1524,9 @@ class Recorder:
                                 drain_budget -= frames
                             # Quiet playback can send no packets at all. Time the reader,
                             # not the silence, and only warn when audio is actually flowing.
-                            drained_at = time.monotonic()
+                            # A frozen queue can take time to write after Stop.
+                            # Count only delays while capture was still requested.
+                            drained_at = self._stop_tick if self._stop_tick is not None else time.monotonic()
                             if data and drained_at - polled_at > .1:
                                 self._capture_stalled = True
                             polled_at = drained_at
@@ -1530,13 +1541,24 @@ class Recorder:
                                 continue
                             lost, tries = None, 0
                             last_packet_at = time.monotonic()
+                            native_frames += len(mono) // 2
+                            last_sample = mono[-2:]
                             mono = converter.convert(mono)
+                            converted_frames += len(mono) // 2
                             if mono:
                                 wf.writeframes(mono)
                                 wrote_any_frames = True
                                 self._emit_frames(mono, rate)
                             if drain_budget <= 0 and remaining:
                                 break
+                        # Interpolation waits for a neighbour. At an endpoint
+                        # boundary hold the last sample for its own interval.
+                        missing = round(native_frames * rate / actual_rate) - converted_frames
+                        if missing > 0:
+                            tail = converter.convert(last_sample * 2)[:2 * missing]
+                            wf.writeframes(tail)
+                            wrote_any_frames = True
+                            self._emit_frames(tail, rate)
                     finally:
                         with self._loopback_guard:
                             self._loopback_stream = None

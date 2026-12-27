@@ -2352,6 +2352,8 @@ def _deliver_recording(app: Any, session: Any, kept: str, *, now: bool = False) 
         thread.start()
     except RuntimeError:
         logger.exception("Could not start the thread that copies the live recording")
+        if getattr(session, "_delivery_requested", False):
+            session.delivery_failed()
         failed()
         return
     app._live_deliveries = [t for t in getattr(app, "_live_deliveries", None) or [] if t.is_alive()] + [thread]

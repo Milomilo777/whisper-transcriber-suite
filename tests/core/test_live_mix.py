@@ -491,3 +491,32 @@ def test_mix_counts_sustained_overlap_only(tmp_path, monkeypatch, duration, expe
     with wave.open(mixed) as audio:
         result = np.frombuffer(audio.readframes(len(pcm)), "<i2")
     assert result[0] == (9999 if expected else 10001) and result[16000] == expected
+
+
+@pytest.mark.parametrize("start", [2., 2.00002])
+def test_single_native_frame_after_pause_keeps_both_tracks(tmp_path, monkeypatch, start):
+    paths, clocks = pair(tmp_path, monkeypatch)
+    with wave.open(paths[1], "wb") as audio:
+        audio.setparams((1, 2, 48000, 0, "NONE", ""))
+        audio.writeframes(np.full(48001, 2000, dtype="<i2").tobytes())
+    Path(clocks[1]).write_bytes(_RECORD.pack(0., 0, 48000, 48000, True)
+                                + _RECORD.pack(start, 48000, 1, 48000, False))
+    mixed, = live_mix.prepare(paths, clocks=clocks)
+    with wave.open(mixed) as audio:
+        assert audio.getnframes() == round((start + 1 / 48000) * 16000)
+        samples = np.frombuffer(audio.readframes(audio.getnframes()), "<i2")
+    assert samples[2400] == 15000 and samples[18400] == 13000
+    if len(samples) > 32000:
+        assert samples[-1] == 2000
+
+
+def test_single_frame_does_not_fill_a_gap(tmp_path, monkeypatch):
+    paths, clocks = pair(tmp_path, monkeypatch)
+    with wave.open(paths[1], "wb") as audio:
+        audio.setparams((1, 2, 48000, 0, "NONE", ""))
+        audio.writeframes(b"\xff\x7f" + bytes(96000))
+    Path(clocks[1]).write_bytes(_RECORD.pack(0., 0, 1, 48000, False)
+                                + _RECORD.pack(.025, 1, 48000, 48000, False))
+    mixed, = live_mix.prepare(paths, clocks=clocks)
+    with wave.open(mixed) as audio:
+        assert not any(audio.readframes(401))
