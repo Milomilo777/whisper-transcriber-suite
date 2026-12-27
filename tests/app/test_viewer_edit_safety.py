@@ -676,3 +676,90 @@ def test_aqua_focus_uses_native_activation(root, monkeypatch):
     monkeypatch.setattr(desktop_alert, "window_has_focus", lambda w: True)
     tv._focus_on_open(window, window)
     assert raised
+
+
+@pytest.mark.parametrize("change", ["selection", "filter", "reading", "edited", "deleted"])
+def test_stale_replace_reveals_before_edit(root, tmp_path, change):
+    viewer, dlg = _dialog(root, tmp_path, ["می‌رود north", "می‌رود 中文"])
+    try:
+        dlg.find_var.set("می‌رود")
+        dlg.replace_var.set("رفت")
+        assert dlg.find_next()
+        if change == "deleted":
+            assert dlg.find_next()
+            viewer._apply_edit(viewer.segments[:1], "delete")
+            dlg.replace_current()
+            assert viewer.segments[0]["text"] == "می‌رود north"
+            assert viewer.tree.selection() == ("0",)
+            return
+        if change == "filter":
+            viewer.search_var.set("中文")
+        elif change == "reading":
+            viewer._reading_enabled.set(True)
+            viewer._toggle_reading()
+        elif change == "edited":
+            viewer._apply_cue_text(0, "می‌رود south", "edit")
+            viewer.tree.selection_set("0")
+        else:
+            viewer.tree.selection_set("1")
+        before = [s["text"] for s in viewer.segments]
+        dlg.replace_current()
+        assert [s["text"] for s in viewer.segments] == before
+        assert viewer.tree.selection() == ("1",)
+        dlg.replace_current()
+        assert [s["text"] for s in viewer.segments] == [before[0], "رفت 中文"]
+    finally:
+        dlg.destroy()
+        _close(viewer)
+
+
+def test_changed_search_result(root, tmp_path, monkeypatch):
+    from types import SimpleNamespace
+    from app.dialogs.search_dialog import SearchDialog
+    from core.search import SearchHit
+
+    path = tmp_path / "中文.json"
+    rows = [dict(text=t, start=i, end=i+1) for i, t in enumerate(["می‌رود", "other"])]
+    path.write_text(json.dumps(rows), encoding="utf8")
+    hits = [SearchHit(str(path), 1, "می‌رود", 1., 1.)]
+    dialog = SimpleNamespace(tree=SimpleNamespace(focus=lambda: "0"), _hits=hits, _master_window=root)
+    warnings = []
+    seeks = []
+    monkeypatch.setattr(tv.TranscriptViewer, "_seek_to", lambda self, seconds: seeks.append(seconds))
+    monkeypatch.setattr(tv, "notify", lambda *a: warnings.append(a))
+    SearchDialog._open_selected(dialog)
+    viewer = tv._OPEN_VIEWERS[tv._viewer_key(str(path))]
+    try:
+        assert viewer.tree.selection() == ("0",)
+        assert seeks == [0.] and not warnings
+        hits[0] = SearchHit(str(path), 0, "other", 1.)
+        SearchDialog._open_selected(dialog)
+        assert viewer.tree.selection() == ("1",)
+        hits[0] = SearchHit(str(path), 0, "gone", 1.)
+        SearchDialog._open_selected(dialog)
+        assert warnings[-1][2] == "warning"
+        assert viewer.tree.selection() == ("1",)
+        assert seeks == [0., 1.]
+        viewer._apply_cue_text(1, "می‌رود", "edit")
+        hits[0] = SearchHit(str(path), 2, "می‌رود", 1., 2.)
+        warnings.clear()
+        SearchDialog._open_selected(dialog)
+        assert warnings[-1][2] == "warning"
+    finally:
+        _close(viewer)
+
+
+def test_passage_checks_every_line_and_time(notices):
+    from types import SimpleNamespace
+    from core.search import SearchHit
+
+    viewer = SimpleNamespace(segments=[dict(text=t, start=i) for i, t in
+                                      enumerate(["中文", "old", "中文", "ใหม่"])])
+    hit = SearchHit("a.json", 0, "中文 ใหม่", 1., passage=True, passage_lines=("中文", "ใหม่"))
+    assert tv._locate_hit(viewer, hit) == (2., 2)
+    hit = SearchHit("a.json", 0, "中文", 1.)
+    assert tv._locate_hit(viewer, hit) == (0., 0)
+    assert not notices
+    hit.start_seconds = 3.
+    assert tv._locate_hit(viewer, hit) == (None, None)
+    assert notices[-1][1] == "warning"

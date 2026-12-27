@@ -32,6 +32,7 @@ def test_adjacent(tmp_path, first, second, query):
         best = sm.search(query, passages=True, conn=db)[0]
         assert best.passage and best.segment_index == 1 and best.start_seconds == 2
         assert best.text == first + " " + second
+        assert best.passage_lines == (first, second)
         assert best.end_seconds == 6
 
 

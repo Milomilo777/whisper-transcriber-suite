@@ -333,7 +333,7 @@ class SearchDialog(tk.Toplevel):
         open_viewer(
             self._master_window, hit.json_path,
             initial_seek_seconds=hit.start_seconds,
-            initial_segment_index=hit.segment_index,
+            initial_segment_index=hit.segment_index, search_hit=hit,
             media_path=source, allow_media_guess=False,
         )
 

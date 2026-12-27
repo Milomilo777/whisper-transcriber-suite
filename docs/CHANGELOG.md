@@ -62,6 +62,12 @@ A stray click no longer silences speech when the two stereo channels have opposi
 - InqScribe conversion keeps the introduction before the first timestamp.
 - Obsidian notes and finish webhooks skip transcript files replaced before delivery.
 - If an oTranscribe import or export destination changes while saving, the conversion gets a separate filename.
+- Opening a search result follows a moved passage or warns if it can no longer be identified.
+
+- Replace now shows the next match before editing if the previous line was hidden, changed or deselected.
+
+- Saving a shareable page from repaired audio can no longer overwrite the original recording.
+
 - Whisper now checks gaps of 5 to 15 seconds between lines for sustained speech it may have missed.
 - Speech recovery now spends its time on likely missing words and warns you which stretches it could not reread.
 - ASS export avoids showing a caption for an extra frame at exact 23.976 fps cuts when the cue can still fit.
