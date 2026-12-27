@@ -8313,9 +8313,43 @@ class App(tk.Tk):
         if active:
             m.add_command(label=_("Cancel selected ({count})", count=len(active)),
                           command=lambda ts=active: self._bulk_apply(ts, self.cancel_download))
-        if terminal:
+        failed = {id(t): (t, getattr(t, "_run_generation", 0)) for t in terminal if t.status == "error"}
+        if failed:
+            from app.services.download_service import _is_smtv_task, _same_media
+            from core import download_guard
+
+            def eligible(task: VideoDownloadTask) -> bool:
+                if (task.status != "error" or getattr(task, "_run_generation", 0) != failed[id(task)][1]
+                        or offline.is_offline() or _inst_attr(self, "_closing", False)
+                        or not any(t is task for t in self.download_queue)
+                        or not any(t is task for t in self._selected_downloads())):
+                    return False
+                distribution.require_link_download(task.url if task.format_info and _is_smtv_task(task) else "")
+                return not any(t.status not in ("finished", "error", "cancelled")
+                               and download_guard.norm(t.folder) == download_guard.norm(task.folder)
+                               and t.caption_only == task.caption_only
+                               and _same_media(task, t) for t in self.download_queue)
+
+            def submit(task: VideoDownloadTask) -> None:
+                if eligible(task):
+                    self._rerun_download(task, check=lambda: eligible(task))
+
+            dispatched = False
+
+            def retry() -> None:
+                nonlocal dispatched
+                if dispatched:
+                    return
+                dispatched = True
+                m.entryconfigure(index, state="disabled")
+                self._bulk_apply([t for t, generation in failed.values()], submit)
+
+            m.add_command(label=_("Retry failed downloads ({count})", count=len(failed)), command=retry)
+            index = m.index("end")
+        if any(t.status != "error" for t in tasks) and terminal:
             m.add_command(label=_("Re-run selected ({count})", count=len(terminal)),
                           command=lambda ts=terminal: self._bulk_apply(ts, self._rerun_download))
+        if terminal:
             m.add_command(label=_("Remove selected ({count})", count=len(terminal)),
                           command=lambda ts=terminal: self._bulk_apply(ts, self.remove_download))
         m.tk_popup(e.x_root, e.y_root)
@@ -8450,10 +8484,12 @@ class App(tk.Tk):
             return
         App._bulk_resume(self, [task])
 
-    def _rerun_download(self, task: VideoDownloadTask) -> None:
+    def _rerun_download(self, task: VideoDownloadTask, *, check: Callable[[], bool] | None = None) -> None:
         from app.domain.tasks import VideoDownloadTask as VDT
         service = _inst_attr(self, "download_service")
         if service and hasattr(service, "offer_saved") and service.offer_saved(task):
+            return
+        if check and not check():  # The saved-file prompt may have run a nested event loop.
             return
         copy = VDT(
             task.url, task.folder, task.format_label, task.format_info, task.title,
@@ -8495,6 +8531,7 @@ class App(tk.Tk):
         copy.media_source = getattr(task, "media_source", None)
         copy.stream_format_ids = set(getattr(task, "stream_format_ids", ()))
         copy._start_listing = getattr(task, "_start_listing", frozenset())
+        self.download_queue.append(copy)
         # The files now belong to the new row: Cancel on the old failed row must not delete the
         # partial the new row is about to continue.
         task.partial_paths = []
@@ -8504,7 +8541,6 @@ class App(tk.Tk):
         task.source_snapshots = {}
         task.merge_temps = set()
         task.stream_format_ids = set()
-        self.download_queue.append(copy)
         self.refresh_download_queue()
         self.download_service.process_queue()
 
