@@ -1700,6 +1700,8 @@ def _packet_check(path: str, seconds: float) -> int:
 
     audio: dict[bytes, float] = {}
     video: dict[bytes, float] = {}
+    frames: dict[bytes, int] = {}
+    longest: dict[bytes, float] = {}
     try:
         with tempfile.TemporaryFile() as packets:
             result = subprocess.run(
@@ -1722,9 +1724,16 @@ def _packet_check(path: str, seconds: float) -> int:
                     audio[key] = audio.get(key, 0.) + min(duration, .25)
                 else:
                     video[key] = video.get(key, 0.) + duration
+                    frames[key] = frames.get(key, 0) + 1
+                    longest[key] = max(longest.get(key, 0.), duration)
     except (subprocess.TimeoutExpired, OSError, ValueError):
         return 0
+    # A regular video track can continue after the audio ends. Do not
+    # let one stretched frame cover a missing segment in both tracks.
     coverage = audio or video
+    if audio:
+        for key, total in video.items():
+            coverage[key] = total - longest[key] + total / frames[key]
     if result.returncode or not coverage:
         return -1
     return int(max(coverage.values()) + .6 < seconds)
