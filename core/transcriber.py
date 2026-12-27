@@ -3750,6 +3750,8 @@ def _run_post_pipeline(
     task.speaker_labels_failed = False
     task.has_speaker_labels = False
     task.speaker_labels_missing = False
+    task.speaker_shortfall = None
+    requested = -1
     check_input = getattr(task, "_check_post_audio", None) or audio_input_guard(_audio_input(task))
     if config.get("diarization_enabled", False) and not task.cancelled:
         try:
@@ -3791,6 +3793,7 @@ def _run_post_pipeline(
                 # A turn without a matching cue is absent from the transcript.
                 speakers = sorted({str(s["speaker"]) for s in segments_data if s.get("speaker")})
                 speaker_count = len(speakers)
+                requested = num_speakers
                 log(f"Diarisation: {len(speakers)} speaker(s) — {', '.join(speakers)}",
                     log_cb)
             else:
@@ -3958,6 +3961,12 @@ def _run_post_pipeline(
             log(f"WARN: Auto-chapter detection failed (continuing): {e}", log_cb)
 
     task.has_speaker_labels = any(s.get("speaker") for s in segments_data)
+    if requested > 0:
+        found = len({str(s["speaker"]) for s in segments_data
+                     if s.get("speaker") and str(s.get("text") or "").strip()})
+        if 0 < found < requested:
+            task.speaker_shortfall = (found, requested)
+            log(f"WARN: Diarisation: Speakers: {found}/{requested} — Auto", log_cb)
     return speaker_count
 
 

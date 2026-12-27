@@ -21,3 +21,31 @@ def test_uncertain_echo():
     assert len(kept) == 2 and kept[0]["suspect_reason"] == "repetition"
     assert "suspect" not in answer
     assert loop_guard.collapse_micro_cues([dict(answer, end=0), dict(other, start=0)]) == [dict(other, start=0)]
+
+
+@pytest.mark.parametrize("requested,expected", [(2, (1, 2)), (-1, None), (1, None)])
+def test_speaker_shortfall(monkeypatch, requested, expected):
+    from core import diarization as d, transcriber as tr, worker
+    from app.services.transcription_service import _apply_done_metadata
+
+    monkeypatch.setattr(tr, "config", dict(diarization_enabled=True, diarization_num_speakers=requested,
+                                          alignment="none", auto_chapters_enabled=False))
+    monkeypatch.setattr(tr, "_release_asr_for_diarization", lambda: None)
+    monkeypatch.setattr(d, "is_available", lambda: True)
+    monkeypatch.setattr(d, "diarize", lambda *a, **kw: [d.DiarSegment(0, 2, "A"), d.DiarSegment(4, 6, "B")])
+    task = tr.TranscriptionTask("talk.wav")
+    rows = [dict(start=0, end=1, text="می‌روم")]
+    messages = []
+    assert tr._run_post_pipeline(task, rows, "fa", messages.append) == 1
+    assert rows[0]["speaker"] == "A" and not task.speaker_labels_missing
+    assert any("Auto" in m and "1/2" in m for m in messages) == bool(expected)
+    events = []
+    monkeypatch.setattr(worker, "emit", lambda event, **kw: events.append(kw))
+    monkeypatch.setattr(worker, "_report_gpu_fallback", lambda: None)
+    monkeypatch.setattr(worker, "record", lambda: None)
+    worker._emit_done(task, task.file_path, "test")
+    parent = tr.TranscriptionTask("talk.wav")
+    _apply_done_metadata(parent, events[0])
+    assert parent.speaker_shortfall == expected
+    _apply_done_metadata(parent, {})
+    assert parent.speaker_shortfall is None

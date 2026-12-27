@@ -10236,6 +10236,12 @@ class App(tk.Tk):
                 text=_("Speaker detection failed — the transcript was saved without speaker labels."),
                 foreground=tokens.themed(tokens.WARNING_TEXT),
             ).pack(anchor="w", pady=(2, 0))
+        elif not no_speech and (counts := getattr(task, "speaker_shortfall", None)):
+            ttk.Label(
+                self.last_result_body,
+                text=with_mark("⚠", f"{_('Speakers:')} {counts[0]}/{counts[1]} → {_('Auto')}"),
+                foreground=tokens.themed(tokens.WARNING_TEXT),
+            ).pack(anchor="w", pady=(2, 0))
         if not existing and not no_speech:  # older no-speech workers deliberately skipped exports
             ttk.Label(
                 self.last_result_body,

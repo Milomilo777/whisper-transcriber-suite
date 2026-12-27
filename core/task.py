@@ -206,6 +206,7 @@ class TranscriptionTask:
         self.has_speaker_labels: bool = False
         self.speaker_labels_failed: bool = False
         self.speaker_labels_missing: bool = False
+        self.speaker_shortfall: tuple[int, int] | None = None
         # Stream pieces the site did not deliver for the downloaded recording: the
         # transcript has gaps there, and the result says so.
         self.missing_parts: int = 0

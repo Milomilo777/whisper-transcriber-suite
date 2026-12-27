@@ -60,6 +60,9 @@ def _apply_done_metadata(task: Any, event: dict[str, Any]) -> None:
         task._pdf_parts = []
     task._export_proof = event.get("output_receipt")
     task.speaker_labels_missing = bool(event.get("speaker_labels_missing"))
+    counts = event.get("speaker_shortfall")
+    task.speaker_shortfall = (tuple(counts) if isinstance(counts, (tuple, list)) and len(counts) == 2
+                              and all(isinstance(n, int) for n in counts) else None)
     track = audio_ordinal(event.get("audio_track"))
     if track is not None:
         task.audio_track = track
