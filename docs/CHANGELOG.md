@@ -38,6 +38,8 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 
 ### Fixed
 
+- Downloads reject HTML sign-in pages before saving them as partial models or add-ons.
+
 - Add-on downloads pick up proxy changes without restarting the app.
 
 - Model and add-on downloads use Keychain trust on macOS and the system CA bundle for Requests on Linux.

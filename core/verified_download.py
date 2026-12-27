@@ -1101,6 +1101,8 @@ def _fetch(
         offline.require_online(what)
         check_cancel()
         with context, _opener.open(req, timeout=timeout) as r:
+            if r.headers.get("Content-Type", "").partition(";")[0].strip().lower() == "text/html":
+                raise DownloadError(f"Could not download {what}: received an HTML page instead of file data.")
             start = _resume_offset(r, offset)
             if offset and not start:
                 _check_free_space(part.parent, size)
