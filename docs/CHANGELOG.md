@@ -48,6 +48,11 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 - Saving settings in one window no longer undoes changes another window saved after opening an older profile.
 - The web API returns HTTP 400 and names an oversized numeric field instead of dropping the connection.
 - Computer sound no longer disappears from live transcription and saved recordings when stereo channels switch between normal and opposite polarity.
+- Tiny-ava now says the mathematical minus sign in subtraction and spaced negative values.
+
+- Tiny-ava reads decimal commas in measurements and percentages, including 1,25 mg and 1,25%.
+
+- Tiny-ava reads prices such as €1 234,56 as a single amount.
 
 - Open file warns when a different recording has replaced the finished download.
 - Add a folder no longer skips two recordings that share one unclaimed JSON transcript.
