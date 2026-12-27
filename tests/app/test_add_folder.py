@@ -47,9 +47,8 @@ def test_tree_natural_order_and_skips(tmp_path):
 
 
 def test_only_the_apps_burn_and_placeholder_are_skipped(tmp_path):
-    recordings = ("درس.wav", "درس-subbed.wav", "درس-subbed (2).wav", "film.mp4", "film-subbed.mp4",
-                  ".burn-abcdefgh.mp4", ".burn-interview.wav")
-    for name in recordings:
+    recordings = ("درس.wav", "درس-subbed.wav", "درس-subbed (2).wav", "film.mp4", "other-subbed.mp4")
+    for name in (*recordings, "film-subbed.mp4", "film-subbed (2).mp4", ".burn-abcdefgh.mp4"):
         (tmp_path / name).write_bytes(name.encode())
     staged = tmp_path / ".burn-staged.mp4"
     staged.write_bytes(b"encoded")
@@ -63,7 +62,7 @@ def test_only_the_apps_burn_and_placeholder_are_skipped(tmp_path):
             staged.write_bytes(b"another recording")
             staged.replace(target)
             assert not fs.watch_skip_reason(str(target))
-        assert len(fs.scan([str(tmp_path)]).selected()) == len(recordings) + 3
+        assert len(fs.scan([str(tmp_path)]).selected()) == len(recordings) + 2  # hidden names stay out
     finally:
         burn_subs.release_reserved_path(reserved)
 

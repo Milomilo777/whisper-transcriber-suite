@@ -37,15 +37,10 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 ### Fixed
 
 - Search stays available while the index removes transcripts from a disconnected library.
-
 - Large corrections lists no longer prevent transcription from starting.
-
 - Very large queues can be closed and dismissed without the crash recovery prompt returning.
-
 - Watching a growing file no longer uses more memory with each change.
-
 - Watched folders pick up a replacement recording after its name disappears, even with the same timestamp.
-
 - On Linux, copying after clearing a selection or selecting text elsewhere no longer copies an old transcript selection.
 - On Linux, Ctrl+C in Live keeps copying the highlighted words when the first right-to-left line arrives.
 - Re-run selected now queues each selected audio track of the same file.
@@ -70,15 +65,10 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 - Restoring subtitle timings now keeps the latest translation edits for unchanged dialogue.
 - Saving recovered transcript edits now keeps other windows’ drafts available as separate copies.
 - After voice separation, gaps with speech only in the original recording can now be filled from that recording.
-
 - Short recordings can now recover speech hidden in long subtitle cues even when word timestamps are off.
-
 - Selected time ranges now recover skipped speech within the range and keep timestamps on the original recording.
-
 - A forced language such as Cantonese now gives an error when the selected multilingual Whisper model lacks its language token.
-
 - The web page now warns when voice separation failed and the original recording was used.
-
 - Watched folders wait ten minutes for possible download parts to settle and keep waiting while the download is active.
 - Search shows how many finished transcripts it skipped because no JSON file was available.
 - PDF-only transcriptions now send the text to Obsidian and to webhooks configured to receive it.

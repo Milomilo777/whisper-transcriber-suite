@@ -11,8 +11,9 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
-from core.burn_subs import is_burn_temp
+from core.burn_subs import SUBBED_STEM_RE
 from core.history import HistoryDB
+from core.media_types import VIDEO_EXTENSIONS
 from core.paths import render_filename_template, too_long_for_windows
 from core.translate_task import TRANSLATED_LANGUAGE, translated_base
 from core.watcher import is_media_file, watch_skip_reason
@@ -336,11 +337,9 @@ def scan(
                         result.capped = True
                         break
                     remaining -= 1
-                    if entry.name.lower() == "$recycle.bin":
+                    if entry.name.startswith(".") or entry.name.lower() == "$recycle.bin":
                         continue
                     path = entry.path
-                    if entry.name.startswith(".") and not is_burn_temp(path):
-                        continue
                     try:
                         info = os.lstat(path)
                     except OSError:
@@ -351,8 +350,6 @@ def scan(
                     elif getattr(info, "st_file_attributes", 0) & _HIDDEN_SYSTEM:
                         continue
                     elif stat.S_ISDIR(info.st_mode):
-                        if entry.name.startswith("."):
-                            continue
                         if depth < _MAX_DEPTH:
                             children.append(path)
                         else:
@@ -362,10 +359,17 @@ def scan(
         except OSError:
             failed(folder)
             continue
+        stems = {os.path.normcase(os.path.splitext(p)[0]) for p in media}
         for path in sorted(media, key=_natural):
             if cancelled():
                 return result
             if watch_skip_reason(path):
+                continue
+            # A subtitled copy from an earlier run repeats the video beside it.
+            # An audio file cannot be one, whatever its name.
+            stem, ext = os.path.splitext(path)
+            match = SUBBED_STEM_RE.search(stem)
+            if match and ext.lower() in VIDEO_EXTENSIONS and os.path.normcase(stem[:match.start()]) in stems:
                 continue
             if not accept(path, depth):
                 stack.clear()
