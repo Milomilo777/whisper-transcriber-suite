@@ -2202,6 +2202,32 @@ class TranscriptionService:
         except Exception:  # noqa: BLE001 - the checkpoint stays on disk for the next-launch offer
             logger.warning("Could not look up the checkpoint of a dead worker", exc_info=True)
 
+    @staticmethod
+    def _accept_exit_publication(task: Any, event: dict[str, Any]) -> bool:
+        """Only a verified publication for this run can supersede Pause or Cancel."""
+        proof = event.get("_publication")
+        if (getattr(task, "status", None) not in ("running", "paused", "cancelled")
+                or not proof or not proof[0] or proof[0] != getattr(task, "run_id", "") or not proof[1]):
+            return False
+        task.output_paths = proof[1]
+        task._export_proof = proof[0], event.get("output_digests")
+        return True
+
+    def _recover_exit_outputs(self, task: Any, event: dict[str, Any]) -> bool:
+        task._found_outputs = []
+        if self._accept_exit_publication(task, event):
+            return True
+        if getattr(task, "status", None) != "running":
+            return False
+        if getattr(task, "output_paths", None) or (
+            getattr(self.app, "history", None) is not None and getattr(task, "history_id", 0)
+        ):
+            return self._are_outputs_complete(task)
+        if getattr(task, "run_id", ""):
+            # Without History, offer candidates without claiming delivery.
+            self._check_outputs(task, candidates_only=True)
+        return False
+
     def _are_outputs_complete(self, task: Any) -> bool:
         """Returns True if the output files expected for this task exist on disk.
 
@@ -3381,36 +3407,9 @@ class TranscriptionService:
                     worker["process"] = None
                     worker["killed_for_memory"] = bool(event.get("_killed_for_memory"))
                     if worker["task"] is not None:
-                        # Any live task pins its worker slot until it is
-                        # finished: the old ("running", "paused") allowlist
-                        # left e.g. a "cancelled"-but-unacknowledged task
-                        # pinned forever with its history row open. Preserve
-                        # an already-terminal status; anything else died
-                        # with its worker, so it is an error.
-                        if getattr(worker["task"], "status", None) not in (
-                            "finished", "error", "cancelled",
-                        ):
-                            # The worker process crashed, but check if it successfully
-                            # wrote its files before dying (e.g. crash after writing outputs
-                            # but before emitting 'done'). If so, treat it as a success so 
-                            # the work isn't discarded.
-                            lost = worker["task"]
-                            proof = event.get("_publication")
-                            confirmed = bool(proof and proof[0] == getattr(lost, "run_id", "") and proof[1])
-                            if confirmed:
-                                lost.output_paths = proof[1]
-                                lost._export_proof = proof[0], event.get("output_digests")
-                            lost._found_outputs = []
-                            identifiable = getattr(lost, "output_paths", None) or (
-                                getattr(app, "history", None) is not None and getattr(lost, "history_id", 0)
-                            )
-                            if not identifiable and getattr(lost, "run_id", "") and lost.status == "running":
-                                # Even with History disabled, offer a possible
-                                # file without ever treating it as delivered.
-                                self._check_outputs(lost, candidates_only=True)
-                            if identifiable and getattr(lost, "status", None) == "running" and (
-                                confirmed or self._are_outputs_complete(lost)
-                            ):
+                        lost = worker["task"]
+                        if getattr(lost, "status", None) not in ("finished", "error", "cancelled"):
+                            if self._recover_exit_outputs(lost, event):
                                 worker["task"].status = "finished"
                                 note = f"Worker exited with code {event.get('return_code')} after writing all outputs"
                                 worker["task"].recovery_note = note
@@ -3450,8 +3449,8 @@ class TranscriptionService:
                                             else f"Transcription worker exited with code {code}")
                                 self.finish_task(worker, keep_status=True)
                         else:
-                            # paused/cancelled/other terminal: unchanged behaviour (paused -> error)
-                            self.finish_task(worker, keep_status=True)
+                            # A late Cancel follows the same format checks as done.
+                            self.finish_task(worker, keep_status=not self._accept_exit_publication(lost, event))
                     # A worker that dies before going ready would otherwise hang
                     # an ensure_worker_ready() modal forever — release it.
                     if process is None or worker.get("shutdown_process") is not process:
