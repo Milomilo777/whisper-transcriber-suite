@@ -393,7 +393,9 @@ def _strip_wrapped_quotes(text: str, source: str = "") -> str:
     for open_q, close_q in _WRAPPING_QUOTE_PAIRS:
         # A second opening mark inside means two quoted phrases; "'" is also an apostrophe.
         if t[0] == open_q and t[-1] == close_q and (open_q == "'" or open_q not in t[1:-1]):
-            return t[1:-1].strip()
+            unwrapped = t[1:-1].strip()
+            _check_visible_lines(unwrapped)
+            return unwrapped
     return t
 
 
@@ -549,6 +551,8 @@ def _answer_text(content: object) -> str:
 _TOKEN_LIMITS = ("length", "max_tokens")
 
 
+# Ignore invisible formatting only when checking markers, never in returned text.
+_FORMAT_MARKS = re.compile(r"[\u00ad\u061c\u200b-\u200f\u202a-\u202e\u2060-\u206f\ufeff]")
 _REASONING_TAG = re.compile(r"</?think(?:ing)?(?=[\s/>]|$)|</?th(?:i(?:n(?:k(?:i(?:n)?)?)?)?)?\Z", re.I | re.ASCII)
 _OPEN_REASONING = re.compile(r"<(think(?:ing)?)(?:\s[^<>]*)?>", re.I | re.ASCII)
 _CLOSE_REASONING = re.compile(r"</(think(?:ing)?)\s*>", re.I | re.ASCII)
@@ -557,7 +561,7 @@ _CLOSE_REASONING = re.compile(r"</(think(?:ing)?)\s*>", re.I | re.ASCII)
 def _visible_answer(content: str, source: str) -> str:
     """Consume only leading envelopes. Never put an ambiguous reply into a recoverable error."""
     invalid = "The AI provider did not return a completed answer."
-    ambiguous = _REASONING_TAG.match(source.lstrip())
+    ambiguous = _REASONING_TAG.match(_FORMAT_MARKS.sub("", source).lstrip())
     pos = 0
     while _REASONING_TAG.match(content, pos):
         opening = _OPEN_REASONING.match(content, pos)
@@ -583,11 +587,12 @@ def _check_visible_lines(answer: str) -> None:
     for line in answer.splitlines():
         line = line.lstrip()
         if fence:
-            if line.startswith(fence):
+            if _FORMAT_MARKS.sub("", line).lstrip().startswith(fence):
                 fence = ""
         elif line.startswith(("```", "~~~")):
             fence = line[:3]
         else:
+            line = _FORMAT_MARKS.sub("", line).lstrip()
             start = re.sub(r"^(?:[-*#•_\s]|\d+[.)]|\[[ xX]\])+", "", line)
             if _REASONING_TAG.match(start):
                 raise ValueError("The AI provider did not return a completed answer.")
