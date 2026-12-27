@@ -4505,11 +4505,13 @@ class TranscriptViewer(tk.Toplevel):
     def _redo_edit(self) -> None:
         self._restore_edit(redo=True)
 
-    def _apply_cue_text(self, index: int, text: str, label: str) -> bool:
+    def _apply_cue_text(self, index: int, text: str, label: str, *, manual: bool = True) -> bool:
         if text == _seg_text(self.segments[index], subtitle=True):
             return True
         segments = self.segments.copy()
         segments[index] = segments[index].copy()
+        if manual and (words := segment_ops.corrected_words(segments[index], text)):
+            segments[index]["words"] = words
         _set_segment_text(segments[index], text, keep_wrap=True)
         return self._apply_edit(segments, label)
 
@@ -6414,7 +6416,7 @@ class FindReplaceDialog(tk.Toplevel):
             return
         replacement = self.replace_var.get() or ""
         if not self.viewer._apply_cue_text(
-            self.last_match_idx, text[:m[0]] + replacement + text[m[1]:], _("Replace"),
+            self.last_match_idx, text[:m[0]] + replacement + text[m[1]:], _("Replace"), manual=False,
         ):
             return
         if self._for_later():

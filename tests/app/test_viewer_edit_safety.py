@@ -796,3 +796,44 @@ def test_quality_word_reload(root, tmp_path):
         issue, = [i for i in viewer._qc_issues if i.code == "instant_words"]
         assert issue.index == 1 and tv._quality_message(issue)
         _close(viewer)
+
+
+def test_spelling_clock():
+    from types import SimpleNamespace
+    from core.writers.base import karaoke_tokens
+
+    words = [dict(word=" " + w, start=i, end=i+1, probability=.8, confidence=1, tokens=[2])
+             for i, w in enumerate("Lan می‌رود Hà".split())]
+    cue = dict(start=0, end=3, text="Lan می‌رود Hà", words=words)
+    def change(text, **fields):
+        obj = SimpleNamespace(segments=[dict(cue, **fields)], _apply_edit=lambda rows, _: rows[0])
+        return tv.TranscriptViewer._apply_cue_text(obj, 0, text, "edit")
+    for i, text in enumerate(("Lân می‌رود Hà", "Lan می‌آید Hà", "Lan می‌رود Hải")):
+        row = change(text)
+        assert row["words"][i] == dict(word=" " + text.split()[i], start=i, end=i+1)
+        assert row["words"][i-1] is words[i-1] and karaoke_tokens(row)
+        assert words[i]["probability"] == .8
+    for text in ("Lan Hà", "Lan Hà می‌رود", "Lan Lan Hà", "Lan ! Hà",
+                 "Lan می‌رود Hà Mai", "Lan\nمی‌آید Hà", "Lan ภา ษา Hà"):
+        assert "words" not in change(text)
+    for fields in (dict(translation="a"), dict(recognized_text="b"),
+                   dict(words=[dict(words[0], end=2), *words[1:]])):
+        assert "words" not in change("Lân می‌رود Hà", **fields)
+
+
+def test_spelling_history(root, tmp_path, notices):
+    path = tmp_path / "names.json"
+    cue = dict(start=0, end=2, text="My name",
+               words=[dict(word=w, start=i, end=i+1) for i, w in enumerate(["My", "name"])])
+    path.write_text(json.dumps({"segments": [cue]}), encoding="utf8")
+    viewer = _open(root, str(path))
+    _edit_first_segment(viewer, "My Name")
+    viewer._undo_edit()
+    assert viewer.segments[0]["words"] == cue["words"]
+    viewer._redo_edit()
+    viewer._save_changes()
+    viewer._finish_exports()
+    _close(viewer)
+    viewer = _open(root, str(path))
+    assert viewer.segments[0]["words"][1]["word"] == "Name"
+    _close(viewer)

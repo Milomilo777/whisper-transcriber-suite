@@ -6,6 +6,8 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 
 ### Added
 
+- Fix a single word in the transcript editor without losing aligned word times.
+
 - Subtitle Quality warns when most words in a cue have no duration.
 
 - Choose TinyASR for offline Persian transcription with a 39 MB download and word times.

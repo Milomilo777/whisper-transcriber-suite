@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import copy
 import math
+import re
 import string
 import struct
 import sys
@@ -11,7 +12,7 @@ import unicodedata
 from collections.abc import Callable, Iterable
 from dataclasses import dataclass, field
 
-from core.subtitle_qc import has_visible_text
+from core.subtitle_qc import has_visible_text, valid_word_times
 from core.writers.base import coerce_seconds, normalize_text, unwrapped_text, words_match_text
 
 class SegmentOpError(ValueError):
@@ -866,3 +867,31 @@ class History:
             return self._redo_stack[-1][1]
         return None
 
+
+
+def corrected_words(seg: dict, text: str) -> list[dict] | None:
+    """Retain measured spans for one unambiguous manual correction."""
+    old = seg.get("text")
+    if (not isinstance(old, str) or seg.get("unspaced_break")
+            or "translation" in seg or "recognized_text" in seg
+            or not valid_word_times(seg, positive=True)):
+        return None
+    words = seg["words"]
+    before, after = old.split(), text.split()
+    if (len(words) < 2 or len(words) != len(after)
+            or before != [w["word"].strip() for w in words]
+            or re.split(r"\S+", old) != re.split(r"\S+", text)):
+        return None
+    changes = [i for i, pair in enumerate(zip(before, after)) if pair[0] != pair[1]]
+    if len(changes) != 1:
+        return None
+    i = changes[0]
+    for token in (before[i], after[i]):
+        if not any(c.isalnum() for c in token) or token in before[max(0, i-1):i] + before[i+1:i+2]:
+            return None
+    result = words.copy()
+    record = result[i] = words[i].copy()
+    record["word"] = record["word"].replace(before[i], after[i], 1)
+    for key in ("probability", "confidence", "tokens", "token_ids", "token_id", "token"):
+        record.pop(key, None)
+    return result if words_match_text(dict(seg, text=text, words=result)) else None
