@@ -58,3 +58,16 @@ def test_real_viewer_history_undo(viewer, monkeypatch):
     assert editor._dirty and len(editor.segments) > 1
     editor._undo_edit()
     assert not editor._dirty and editor.segments == viewer.segments
+
+
+@pytest.mark.parametrize("stem", ["color", "می‌نویسم", "中文"])
+def test_same_name_in_delivery_folder(tmp_path, viewer, monkeypatch, stem):
+    viewer.json_path = str(tmp_path / (stem + ".json"))
+    target = tmp_path / "Delivery" / (stem + ".srt")
+    target.parent.mkdir()
+    monkeypatch.setattr(short.filedialog, "asksaveasfilename", lambda **kw: str(target))
+    short.run(viewer, "en", export=True)
+    assert target.read_bytes().count(b"-->") > 1
+    target.write_bytes(b"another export")
+    short.run(viewer, "en", export=True)
+    assert target.read_bytes() == b"another export"

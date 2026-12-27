@@ -1213,3 +1213,67 @@ def test_read_only_clip_reports_profile_recovery(endpoint_case, monkeypatch):
     assert not task.output_paths
     saved, = notified
     assert json.loads(Path(saved).read_bytes())["segments"][0]["text"] == "中文 می‌شود"
+
+
+@pytest.mark.parametrize("code", [5, 32, 33])
+@pytest.mark.parametrize("hold", [0.2, 2, 20])
+def test_busy_padding_record(endpoint_case, monkeypatch, code, hold):
+    import os
+    import time
+    from contextlib import ExitStack
+
+    task = output_task(endpoint_case)
+    install_model(monkeypatch, [Segment(.1, 1, "می‌نویسم", []), Segment(1.1, 1.5, "中文", []),
+                                Segment(2.99, 3.48, "padding", [])])
+    replace = os.replace
+    attempts = []
+    with ExitStack() as stack:
+        def busy(src, dst):
+            if str(dst).endswith(".timing-recovery.json"):
+                attempts.append(time.monotonic())
+                if attempts[-1] - attempts[0] < hold:
+                    if code == 32 and os.name == "nt":
+                        if len(attempts) == 1:
+                            stack.enter_context(open(src, "rb"))
+                        with pytest.raises(OSError) as caught:
+                            replace(src, dst)
+                        assert caught.value.winerror == 32
+                        raise caught.value
+                    error = PermissionError("busy")
+                    error.winerror = code
+                    raise error
+                stack.close()
+            return replace(src, dst)
+
+        monkeypatch.setattr(os, "replace", busy)
+        tr.transcribe(task)
+    assert len(attempts) > 1 and attempts[-1] - attempts[0] < 1.8
+    assert bool(list(cp.partials_dir().glob("*.timing-recovery.json"))) == (hold < 1)
+    if hold > 1:
+        raw, = cp.partials_dir().glob("timing-*.tmp")
+        assert json.loads(raw.read_text(encoding="utf-8"))["segments"][-1]["text"] == "padding"
+    text = next(Path(p) for p in task.output_paths if p.endswith(".txt")).read_text(encoding="utf-8")
+    assert "می‌نویسم" in text and "中文" in text and "padding" not in text
+
+
+@pytest.mark.parametrize("damage", ["missing", "truncated", "rewritten"])
+def test_lost_timing_record_is_not_reported_as_saved(tmp_path, monkeypatch, damage):
+    import os
+
+    monkeypatch.setattr(cp, "partials_dir", lambda: tmp_path)
+    monkeypatch.setattr(cp, "_REPLACE_RETRY_SECONDS", 0)
+
+    def lost(src, dst):
+        if damage == "missing":
+            Path(src).unlink()
+            raise FileNotFoundError(src)
+        if damage == "rewritten":
+            Path(src).write_bytes(b"x" * Path(src).stat().st_size)
+            os.utime(src, (1000000000, 1000000000))
+        else:
+            Path(src).write_bytes(b"truncated")
+        raise PermissionError(src)
+
+    monkeypatch.setattr(os, "replace", lost)
+    with pytest.raises(OSError):
+        tr._keep_timing_recovery("input.wav", [{"text": "中文"}], "test")
