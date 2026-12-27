@@ -64,6 +64,7 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 - Open the complete transcript after cancelling speaker detection. The app saves the labelled files before removing the temporary JSON and keeps any edits you made.
 - A failed model load clears its loading message without replacing another job’s status.
 - Exit responds sooner when another app window is writing download History.
+- Long transcriptions with word times now save shorter, wrapped SRT, WebVTT and ASS subtitles. Text paragraphs and JSON segments stay together.
 - Compare transcripts keeps all three choices visible when the window narrows.
 - Design a voice keeps the Whisper checkbox visible at the minimum window width.
 - The queue and log show the original recording name when transcribing prepared audio or resuming a job.

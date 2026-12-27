@@ -63,6 +63,7 @@ from .paths import (SOURCE_GROWING, InputStamp, audio_input_guard, bundled_binar
                     input_sample, input_stamp, name_excess, render_filename_template as _render_filename_template,
                     same_input, shorten_stem, stat_when_ready)
 from .segment_ops import tidy_decoded_times
+from .subtitle_split import subtitle_cues
 from .task import TranscriptionTask, task_output_stem
 from .cue_stream import CueStream
 from .writers import (
@@ -2478,7 +2479,7 @@ def _save_partial_subtitles(
             kept = _keep_timing_recovery(task.file_path, segments, str(error))
             raise _TimingBoundsError(f"{error} Recovery data: {kept}") from error
         final_lines = bounded if corrected else _apply_corrections(bounded, log_cb)
-        text = get_writer("srt")(final_lines, task.file_path)
+        text = get_writer("srt")(subtitle_cues(final_lines, language), task.file_path)
         import hashlib
         from .convert import _publish_new_output
         _check_publication(task.file_path, getattr(task, "publication_stamp", None))
@@ -3219,6 +3220,8 @@ def _write_outputs_impl(
             try:
                 try:
                     format_segments = _segments_for_writer(segments_data, audio_end, fmt_name, source=audio_path)
+                    if fmt_name in {"srt", "vtt", "ass"}:
+                        format_segments = subtitle_cues(format_segments, lang)
                 except _TimingBoundsError as error:
                     if timing_recovery is None:
                         timing_recovery = _keep_timing_recovery(audio_path, segments_data, str(error))

@@ -8,7 +8,7 @@ from bisect import bisect_left, bisect_right
 from dataclasses import dataclass
 
 from core import segment_ops, subtitle_qc as qc
-from core.writers.base import karaoke_tokens, speaker_prefix
+from core.writers.base import MAX_SECONDS, coerce_seconds, karaoke_tokens, normalize_subtitle_text, speaker_prefix
 
 _SENTENCE = ".!?…。！？؟।"
 _CLAUSE = ",;:،؛、，；："
@@ -166,7 +166,22 @@ def _visible(text: str) -> int:
     return qc.visible_length(text.strip())
 
 
-def _divide(row: dict, start: float, end: float, limit: int, line: int) -> tuple[list[dict], bool]:
+def _display_break(groups: list[list[int]], lo: int, hi: int, line: int, prefix: int,
+                   starts: dict[int, int], ends: dict[int, int]) -> int | None:
+    """Balance two lines at an aligned edge, including in unspaced speech."""
+    best = None
+    for i, rank in _candidates(groups, lo, hi, True):
+        left = prefix + ends[i] - starts[lo]
+        right = ends[hi] - starts[i]
+        if left <= line and right <= line:
+            candidate = (abs(left - right) + rank, i)
+            if best is None or candidate < best:
+                best = candidate
+    return best[1] if best else None
+
+
+def _divide(row: dict, start: float, end: float, limit: int, line: int,
+            auto: qc.QcLimits | None = None) -> tuple[list[dict], bool]:
     """Bisect long ranges near the middle, preferring punctuation and pauses.
 
     All offsets and estimated clocks refer to the original cue. Keeping only
@@ -174,14 +189,35 @@ def _divide(row: dict, start: float, end: float, limit: int, line: int) -> tuple
     """
     text = row["text"]
     edges = _word_edges(row, text, start, end)
+    if auto and not edges:
+        return [row], False
     groups = _ascii_cuts(text) if edges is None and text.isascii() else _cuts(text, edges)
+    breaks = {}
+    prefix = 2 * line - limit
+    # Count once per word, not once per possible cut in a long recording.
+    starts = {0: 0}
+    ends = {}
+    if auto and edges:
+        last = 0
+        for pos in [*edges, len(text)]:
+            # A separator disappears at a line or cue boundary.
+            token = text[last:pos]
+            ends[pos] = starts[last] + _visible(token)
+            starts[pos] = ends[pos] + len(token) - len(token.rstrip())
+            last = pos
     pending = [(0, len(text), start, end)]
     pieces: list[dict] = []
     while pending:
         lo, hi, a, b = pending.pop()
         chunk = text[lo:hi]
         width = _visible(chunk)
-        if width > limit or (b - a > 7 and width > line):
+        divide = width > limit or (b - a > 7 and width > line)
+        wrap = None
+        if auto:
+            if line < width + prefix:
+                wrap = _display_break(groups, lo, hi, line, prefix, starts, ends)
+            divide = b - a > auto.max_duration or (width + prefix > line and wrap is None)
+        if divide:
             best = None
             for i, rank in _candidates(groups, lo, hi, edges is not None):
                 if edges is not None:
@@ -196,6 +232,13 @@ def _divide(row: dict, start: float, end: float, limit: int, line: int) -> tuple
                 balance = abs(2 * i - lo - hi) / (hi - lo)
                 # Discourage a tiny fragment even at a sentence boundary.
                 cost = rank + 8 * balance**2 + 5 * (min(left - a, b - right) < .833)
+                if auto:
+                    if min(left - a, b - right) < auto.min_duration:
+                        continue
+                    # A new label and the lost inter-word gap both cost reading time.
+                    speed = max((prefix + ends[i] - starts[lo]) / (left - a),
+                                (prefix + ends[hi] - starts[i]) / (b - right))
+                    cost += 10 * max(0., speed / auto.max_cps - 1)
                 candidate = (cost, i, left, right)
                 if best is None or candidate < best:
                     best = candidate
@@ -203,7 +246,9 @@ def _divide(row: dict, start: float, end: float, limit: int, line: int) -> tuple
                 _, i, left, right = best
                 pending.extend(((i, hi, right, b), (lo, i, a, left)))
                 continue
-        if lo == 0 and hi == len(text):
+        if wrap is not None:
+            breaks[lo] = wrap - lo
+        if lo == 0 and hi == len(text) and not breaks:
             return [row], False
         part = dict(row, text=chunk, start=a, end=b)
         if edges is not None:
@@ -222,7 +267,61 @@ def _divide(row: dict, start: float, end: float, limit: int, line: int) -> tuple
         pieces.append(part)
     if "".join(piece["text"] for piece in pieces) != text:
         return [row], False
+    if breaks:
+        offset = 0
+        for index, piece in enumerate(pieces):
+            chunk = piece["text"]
+            cut = breaks.get(offset)
+            if cut:
+                lines = [chunk[:cut].rstrip(" \t"), chunk[cut:]]
+                pieces[index] = qc._wrapped_cue(piece, lines) or piece
+            offset += len(chunk)
     return pieces, edges is None
+
+
+def subtitle_cues(segments: list[dict], language: str | None) -> list[dict]:
+    """Display copies for transcription exports. Never infer a word's time."""
+    out = []
+    segments = [s for s in segments if isinstance(s, dict)]
+    previous_visible = None
+    for index, row in enumerate(segments):
+        text = row.get("text")
+        # ASS uses even a blank record to bound a preceding start-only cue.
+        if not normalize_subtitle_text(text):
+            out.append(row)
+            continue
+        prev, previous_visible = previous_visible, row
+        start, end = _clock(row.get("start")), _clock(row.get("end"))
+        following = _clock(segments[index + 1].get("start")) if index + 1 < len(segments) else -1
+        # A correction can spread one word's duration over several new words.
+        if ("recognized_text" in row or not row.get("words")
+                or not isinstance(text, str) or "\n" in text or "\r" in text
+                or row.get("translation") or row.get("unspaced_break")
+                or not 0 <= start < end <= MAX_SECONDS or 0 <= following < end):
+            out.append(row)
+            continue
+        tag = row.get("language")
+        if not isinstance(tag, str) or not tag:
+            tag = language
+        if not isinstance(tag, str) or not tag:
+            tag = "zh" if _CJK.search(text) else None
+        limits = qc.limits_for_language(tag)
+        line = limits.max_line_chars
+        limit = 2 * line - qc.visible_length(speaker_prefix(row))
+        if end - start <= limits.max_duration and _visible(text) <= limit - line:
+            out.append(row)
+            continue
+        # prepare_cues may merge a zero-length predecessor and discard a
+        # matching prefix as a duplicate. Keep the original cue in that case.
+        if prev is not None:
+            a = max(0, round(coerce_seconds(prev.get("start")) * 1000))
+            b = round(coerce_seconds(prev.get("end")) * 1000)
+            if b <= a and round(start * 1000) - a < 100:
+                out.append(row)
+                continue
+        parts, _ = _divide(row, start, end, limit, line, limits)
+        out.extend(parts)
+    return out
 
 
 def split_long_cues(segments: list[dict], language: str | None = None, *,
