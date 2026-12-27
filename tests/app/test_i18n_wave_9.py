@@ -256,13 +256,15 @@ def _subtitle_statuses(mp: pytest.MonkeyPatch, mod: Any, tmp: Path) -> States:
 
     def phase(name: str, result: tuple[list[str], bool, int], method: str = "_subtitle_phase",
               config: dict[str, Any] | None = None, cancel_during_fetch: bool = False,
-              **task_kw: Any) -> None:
+              pause_during_fetch: bool = False, **task_kw: Any) -> None:
         app = _download_app([], app_config=config or {})
         service = mod.DownloadService(app)
 
         def fetch(t: Any, *_a: Any) -> tuple[list[str], bool, int]:
             if cancel_during_fetch:
                 t.cancelled = True  # a run cancelled before the phase starts no fetch at all
+            if pause_during_fetch:
+                t.paused = True
             return result
 
         mp.setattr(service, "_fetch_subtitles", fetch)
@@ -280,8 +282,8 @@ def _subtitle_statuses(mp: pytest.MonkeyPatch, mod: Any, tmp: Path) -> States:
 
     co = "_run_caption_only_task"
     phase("captions_no_language", ([], False, 0), co, subtitle_lang="")
-    phase("captions_cancelled", (files, False, 0), co, cancelled=True)
-    phase("captions_paused", (files, False, 0), co, paused=True)
+    phase("captions_cancelled", (files, False, 0), co, cancel_during_fetch=True)
+    phase("captions_paused", (files, False, 0), co, pause_during_fetch=True)
     phase("captions_none_available", ([], True, 0), co)
     phase("captions_failed", ([], False, 1), co)
     phase("captions_nothing_written", ([], False, 0), co)
