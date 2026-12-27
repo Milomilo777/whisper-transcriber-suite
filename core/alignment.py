@@ -235,6 +235,20 @@ def _lexeme(token: str) -> str:
     return token[start:end]
 
 
+def _internal_quotes(text: str) -> list[tuple[int, str]]:
+    # A tokenizer can split a contraction immediately before the apostrophe.
+    text = unicodedata.normalize("NFC", text)
+    count = 0
+    result = []
+    for i, char in enumerate(text):
+        if char.isalnum():
+            count += 1
+        elif (char in "'’＇" and 0 < i < len(text) - 1
+              and not text[i-1].isspace() and not text[i+1].isspace()):
+            result.append((count, char))
+    return result
+
+
 def _punctuation_alignment(rows: list[dict], refined: list[Any]) -> bool:
     """Retry spelling mismatches only when every original token has one partner."""
     from .writers.base import words_match_text
@@ -251,9 +265,12 @@ def _punctuation_alignment(rows: list[dict], refined: list[Any]) -> bool:
         if not isinstance(old, list) or not new or len(old) != len(new) or not words_match_text(row):
             return False
         tokens = [getattr(w, "word", None) for w in new]
-        if not all(isinstance(t, str) for t in tokens):
+        text = getattr(segment, "text", None)
+        if not isinstance(text, str) or not isinstance(row.get("text"), str):
             return False
-        if not words_match_text(dict(text=getattr(segment, "text", None),
+        if _internal_quotes(text) != _internal_quotes(row["text"]):
+            return False
+        if not words_match_text(dict(text=text,
                                      words=[dict(word=t) for t in tokens])):
             return False
         low, high = row.get("start", math.nan), row.get("end", math.nan)
@@ -263,7 +280,7 @@ def _punctuation_alignment(rows: list[dict], refined: list[Any]) -> bool:
         keys = []
         updated = []
         for word, aligned, token in zip(old, new, tokens):
-            if not isinstance(word, dict) or not isinstance(word.get("word"), str):
+            if not isinstance(token, str) or not isinstance(word, dict) or not isinstance(word.get("word"), str):
                 return False
             key = _lexeme(token)
             if not key or key != _lexeme(word["word"]):

@@ -37,7 +37,10 @@ def test_substitution(monkeypatch, text, new):
 
 def test_ambiguous(monkeypatch):
     row, refined = pair("yes", "yes!")
-    assert not run(monkeypatch, [row, row], [refined, refined])
+    repeat, second = pair("yes", "yes?")
+    repeat.update(start=2, end=4)
+    second.words[0].start, second.words[0].end = 2.1, 3
+    assert not run(monkeypatch, [row, repeat], [refined, second])
     refined.words.append(NS(word="!", start=1, end=2))
     assert not run(monkeypatch, [row], [refined])
 
@@ -50,4 +53,10 @@ def test_rollback_and_count(monkeypatch):
     assert row["words"][0]["probability"] == .8
     assert not run(monkeypatch, [row], [refined, NS(words=[])])
     row["words"].append(dict(word=""))
+    assert not run(monkeypatch, [row], [refined])
+
+
+def test_internal_apostrophe_across_records(monkeypatch):
+    row = dict(text="don't", start=0, end=1, words=[dict(word="don"), dict(word="'t")])
+    refined = NS(text="dont!", words=[NS(word="don", start=0, end=.4), NS(word="t!", start=.4, end=.8)])
     assert not run(monkeypatch, [row], [refined])

@@ -138,6 +138,8 @@ def write(segments: list[dict], audio_path: str = "", *, preserve_metadata: bool
                              else str(w["word"])),
                     "probability": probability,
                 })
+                if w.get("timing_estimated") is True:
+                    coerced_words[-1]["timing_estimated"] = True
                 if isinstance(score, bool) or not 0 <= probability <= 1:
                     # Unknown confidence must stay distinct from a measured zero.
                     coerced_words[-1].pop("probability")

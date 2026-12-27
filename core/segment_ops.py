@@ -869,6 +869,80 @@ class History:
 
 
 
+def repair_word_times(cue: dict) -> dict | None:
+    """Preview one internal clock repair without changing the source revision."""
+    from statistics import median
+
+    words = cue.get("words")
+    if (cue.get("translation") or cue.get("recognized_text") or not isinstance(words, list)
+            or len(words) < 3 or not words_match_text(cue)):
+        return None
+
+    def valid(t: object) -> bool:
+        return isinstance(t, (float, int)) and not isinstance(t, bool) and 0 <= t < math.inf
+
+    low, high = cue.get("start", math.nan), cue.get("end", math.nan)
+    if not valid(low) or not valid(high) or low >= high:
+        return None
+    speakers = set()
+    missing = []
+    durations = []
+    for i, word in enumerate(words):
+        if (not isinstance(word, dict) or word.get("timing_estimated")
+                or not isinstance(word.get("word"), str) or not any(c.isalnum() for c in word["word"])):
+            return None
+        for speaker in (cue.get("speaker"), word.get("speaker")):
+            if speaker:
+                if not isinstance(speaker, str):
+                    return None
+                speakers.add(speaker.strip())
+        for key in ("start", "end"):
+            if word.get(key) is None:
+                missing.append((i, key))
+            elif not valid(word[key]) or not low <= word[key] <= high:
+                return None
+        if word.get("start") is not None and word.get("end") is not None:
+            if word["end"] <= word["start"]:
+                return None
+            durations.append(word["end"] - word["start"])
+    if len(speakers) > 1 or len(durations) < 3 or len(missing) > 1:
+        return None
+
+    result = dict(cue, words=words.copy())
+
+    def replace(index: int, key: str, time: float) -> None:
+        updated: dict = dict(words[index], timing_estimated=True)
+        updated[key] = time
+        updated.pop("probability", None)
+        updated.pop("confidence", None)
+        result["words"][index] = updated
+
+    if missing:
+        i, key = missing[0]
+        if not 0 < i < len(words) - 1:
+            return None
+        replace(i, key, words[i-1]["end"] if key == "start" else words[i+1]["start"])
+        repaired = result["words"][i]
+        duration = repaired["end"] - repaired["start"]
+        if not .04 - 1e-9 <= duration <= min(1., 2 * median(durations)) + 1e-9:
+            return None
+    else:
+        overlaps = [i for i in range(1, len(words)) if words[i-1]["end"] > words[i]["start"]]
+        if len(overlaps) != 1:
+            return None
+        i = overlaps[0]
+        left, right = words[i-1], words[i]
+        if (left["end"] - right["start"] > .08 + 1e-9
+                or left["start"] >= right["start"] or left["end"] >= right["end"]):
+            return None
+        middle = round((left["end"] + right["start"]) / 2, 3)
+        if min(middle - left["start"], right["end"] - middle) < .04 - 1e-9:
+            return None
+        replace(i-1, "end", middle)
+        replace(i, "start", middle)
+    return result if valid_word_times(result, positive=True) else None
+
+
 def corrected_words(seg: dict, text: str) -> list[dict] | None:
     """Retain measured spans for one unambiguous manual correction."""
     old = seg.get("text")
