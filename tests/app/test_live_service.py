@@ -458,3 +458,11 @@ def test_spawn_failure_is_reported_clearly(monkeypatch):
     lt = LiveTranscriber("gui.py")
     with pytest.raises(LiveWorkerError, match="Could not start"):
         lt.start(wait_ready=False)
+
+
+def test_bad_decode_warns_in_live():
+    logs = []
+    worker = LiveTranscriber("unused", log=logs.append)
+    worker.accept_language(dict(language="en", text="!"*224, language_probability=1.,
+                                segments=[dict(suspect=True, suspect_reason="repetition")]))
+    assert not worker.language and any("as suspect" in line for line in logs)

@@ -36,6 +36,8 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 
 ### Fixed
 
+- Files and Live retry long runs of exclamation marks with invalid decoder scores on the CPU. If the problem persists, the text is kept and flagged for review.
+
 - After noise reduction, short recordings that collapse into repeated lines can recover speech from the original audio.
 - The log now identifies spelling hints ignored by whisper.cpp and NVIDIA ASR, including initial prompts on NVIDIA ASR.
 - The job log now tells you when whisper.cpp or NVIDIA ASR leaves speech without per-word timestamps.

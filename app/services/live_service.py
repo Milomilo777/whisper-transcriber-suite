@@ -231,6 +231,12 @@ class LiveTranscriber:
 
     def accept_language(self, result: dict[str, Any]) -> None:
         """After auto-detect is confident once, stop re-detecting per chunk."""
+        if any(isinstance(row, dict) and row.get("suspect_reason") == "repetition"
+               for row in result.get("segments") or []):
+            if self._log:
+                self._log("Hallucination detector flagged 1 segment(s) "
+                          "as suspect — open the transcript viewer to review.")
+            return
         if self.language:
             return
         lang = str(result.get("language") or "")

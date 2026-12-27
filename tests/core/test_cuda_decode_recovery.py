@@ -887,3 +887,53 @@ def test_a_card_that_stays_too_small_is_not_tried_for_every_file(decode, monkeyp
     free[0] = 8000
     tr._ensure_default_backend_loaded()
     assert loads[-1] == 8000 and not tr._DEVICE_DOWNGRADED
+
+
+@pytest.mark.parametrize("live", [False, True])
+@pytest.mark.parametrize("persistent", [False, True])
+def test_bad_decode_retry(decode, monkeypatch, live, persistent):
+    audio, written, slices = decode
+    bad = segment(2, 10, "!" * 224)
+    bad.tokens, bad.no_speech_prob = [0] * 224, float("nan")
+    gpu = Engine([[segment(0, 2, "first"), bad]])
+    tail = segment(0, 8, "می‌روم")
+    cpu = Engine([[bad if persistent else tail]], "cpu", "int8")
+    monkeypatch.setattr(tr, "MODEL", gpu)
+    monkeypatch.setattr(tr, "WhisperModel", lambda *a, **k: cpu)
+    logs = []
+    if live:
+        rows = tr.transcribe_chunk_to_text(audio)["segments"]
+    else:
+        tr.transcribe(TranscriptionTask(audio), log_cb=logs.append)
+        rows = written[-1]
+        assert any("as suspect" in line for line in logs) == persistent
+    assert [s[1] for s in slices] == [2] and len(cpu.calls) == 1
+    assert [r["text"] for r in rows] == ["first", bad.text if persistent else tail.text]
+    assert bool(rows[-1].get("suspect")) == persistent
+
+
+@pytest.mark.parametrize("text,tokens,score", [
+    ("!!!", [0]*3, float("nan")), ("!"*224, [0]*223+[1], float("nan")),
+    ("!"*224, [0]*224, .01), ("你好"*112, [0]*224, float("nan")),
+    ("!"*224, None, float("nan")),
+])
+def test_bad_decode_controls(decode, monkeypatch, text, tokens, score):
+    item = segment(0, 2, text)
+    item.tokens, item.no_speech_prob = tokens, score
+    monkeypatch.setattr(tr, "MODEL", Engine([[item]]))
+    monkeypatch.setattr(tr, "WhisperModel", lambda *a, **k: pytest.fail("unexpected retry"))
+    assert tr.transcribe_chunk_to_text(decode[0])["text"] == text
+
+
+def test_bad_decode_adapter(decode):
+    from core.backends.faster_whisper_be import FasterWhisperBackend
+
+    item = segment(0, 2, "!" * 224)
+    item.tokens, item.avg_logprob = [0] * 224, float("-inf")
+    backend = FasterWhisperBackend()
+    backend._model = Engine([[item]], "cpu", "int8")
+    backend._ready = True
+    backend._device = "cpu"
+    logs = []
+    rows, _ = backend.transcribe_to_segments(decode[0], log_cb=logs.append)
+    assert rows[0]["suspect"] and any("as suspect" in line for line in logs)

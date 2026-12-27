@@ -33,7 +33,7 @@ from pathlib import Path
 from typing import Any, Callable, Iterable, Iterator
 
 from .backends.faster_whisper_be import (
-    BatchedInferencePipeline, WhisperModel, segment_decode_end, window_seconds)
+    BatchedInferencePipeline, WhisperModel, corrupt_repetition, segment_decode_end, window_seconds)
 
 from . import _checkpoint, distribution
 from ._errors import OPEN_KEPT_TEXT, is_memory_os_error, load_error_text
@@ -603,6 +603,8 @@ def _whisper_runner(
         None if live_chunk else _vad_window_seconds(),
         temperature=temperature,
     )
+    if log_cb:
+        decoder.warn = log_cb
     decoder.language_offset = float(getattr(task, "clip_start", None) or 0.0)
     return decoder
 
@@ -1040,6 +1042,8 @@ def _segment_to_dict(seg: Any, want_words: bool) -> dict[str, Any]:
         "text": (seg.text or "").strip(),
     }
     remember_edge_spaces(payload, seg.text or "")
+    if corrupt_repetition(seg):
+        payload.update(suspect=True, suspect_reason="repetition")
     decoded_language = getattr(seg, "decoded_language", None)
     if decoded_language:
         payload["language"] = decoded_language
@@ -4644,6 +4648,8 @@ def transcribe_chunk_to_text(
             "end": float((seg.get("end") if isinstance(seg, dict) else getattr(seg, "end", 0)) or 0.0),
             "text": text,
         })
+        if corrupt_repetition(seg):
+            out[-1].update(suspect=True, suspect_reason="repetition")
         if previous:
             if (space_after or previous[-1].isspace() or raw[0].isspace()
                     or (isinstance(seg, dict) and seg.get("space_before") is True)):
