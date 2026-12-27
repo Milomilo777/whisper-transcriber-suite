@@ -36,6 +36,8 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 
 ### Fixed
 
+- Watching a growing file no longer uses more memory with each change.
+
 - Watched folders pick up a replacement recording after its name disappears, even with the same timestamp.
 
 - Moving waiting jobs up or down or choosing Do next now survives a restart.

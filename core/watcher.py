@@ -297,15 +297,15 @@ def _same_time(one: int, other: int) -> bool:
 
 
 class _Contents:
-    """Every file version ever seen in one folder of one volume."""
+    """Latest media snapshot in one folder of one volume."""
 
     def __init__(self) -> None:
         self.key: tuple[object, int] | None = None
         self._times: dict[tuple[str, int], set[int]] = {}
 
     def add(self, found: set[tuple[str, int, int]]) -> None:
-        for name, size, mtime in found:
-            self._times.setdefault((name, size), set()).add(mtime)
+        self._times = {(name, size): {mtime} for name, size, mtime in found
+                       if os.path.splitext(name)[1].lower() in _MEDIA_EXTENSIONS}
 
     def unknown(self, found: set[tuple[str, int, int]]) -> set[str]:
         return {name for name, size, mtime in found
@@ -605,6 +605,7 @@ class FolderWatcher:
                     # for what is on it already.
                     here = _Contents()
                     seen.append(here)
+                    del seen[:-16]  # Bound disconnected volume snapshots.
                     due: set[str] = set()
                     if len(seen) > 1 or missing_at_start:
                         left_out = sum(is_media_file(os.path.join(self.folder, name)) for name in names)
