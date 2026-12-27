@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import os
+import sys
 import wave
 from pathlib import Path
 from types import SimpleNamespace
@@ -207,7 +208,8 @@ def test_a_recording_without_read_permission_is_named_in_plain_words(folder, nam
 
     path = os.path.join(os.sep, "media", folder, name)
     said = failure_reason(path, PermissionError(13, "Permission denied", path))
-    assert said == f"{name} could not be read as audio or video."
+    hint = " Allow access in System Settings, Privacy & Security, Files and Folders." if sys.platform == "darwin" else ""
+    assert said == f"{name} could not be read as audio or video." + hint
     other = failure_reason(path, PermissionError(13, "Permission denied", path + ".srt"))
     assert other.startswith("Transcription failed: ")
 
@@ -461,3 +463,16 @@ def test_windows_digest_allows_rename(tmp_path):
     with open(str(path), "rb", opener=_checkpoint._digest_open) as reader:
         path.rename(path.with_suffix(".wav"))
         assert reader.read() == b"voice"
+
+@pytest.mark.parametrize("code,description", [(1, "Operation not permitted"), (13, "Permission denied")])
+@pytest.mark.parametrize("folder", ["Documents", "Desktop", "Downloads", "Volumes/媒体"])
+def test_mac_input_permissions(monkeypatch, code, description, folder):
+    from app.services import transcription_service as service
+    path = f"/{folder}/می‌روم.wav"
+    monkeypatch.setattr(service.sys, "platform", "darwin")
+    reason = service.failure_reason(path, str(PermissionError(code, description, path)))
+    assert reason == ("می‌روم.wav could not be read as audio or video. "
+                      "Allow access in System Settings, Privacy & Security, Files and Folders.")
+    assert "Settings" not in service.failure_reason(path, PermissionError(code, description, path + ".txt"))
+    monkeypatch.setattr(service.sys, "platform", "linux")
+    assert "Settings" not in service.failure_reason(path, PermissionError(code, description, path))

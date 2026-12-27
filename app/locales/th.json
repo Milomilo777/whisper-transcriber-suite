@@ -101,6 +101,7 @@
     "Age": "อายุ",
     "Albanian": "แอลเบเนีย",
     "All files": "ไฟล์ทั้งหมด",
+    "Allow access in System Settings, Privacy & Security, Files and Folders.": "อนุญาตให้เข้าถึงได้ที่ การตั้งค่าระบบ → ความเป็นส่วนตัวและความปลอดภัย → ไฟล์และโฟลเดอร์",
     "Already downloaded.": "ดาวน์โหลดแล้ว",
     "Already in the queue: {name}": "อยู่ในคิวแล้ว: {name}",
     "Already on this computer.": "มีอยู่ในคอมพิวเตอร์นี้แล้ว",

@@ -262,6 +262,10 @@ def failure_reason(file_path: str, message: object) -> str:
         return _("The repaired audio changed. Repair the recording again.")
     name = os.path.basename(file_path or "")
     denied = f"[Errno 13] Permission denied: {file_path!r}"
+    if name and sys.platform == "darwin" and str(message) in (
+            denied, f"[Errno 1] Operation not permitted: {file_path!r}"):
+        return (_("{name} could not be read as audio or video.", name=name) + " "
+                + _("Allow access in System Settings, Privacy & Security, Files and Folders."))
     if name and str(message) == denied:
         return _("{name} could not be read as audio or video.", name=name)
     if name and not is_media_file(file_path):
