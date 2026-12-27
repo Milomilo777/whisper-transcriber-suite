@@ -153,7 +153,8 @@ _MULTIPART_HEADER_WINDOW = 1024 * 1024
 # A bounded window read from the END of the temp file to find the closing
 # boundary, so the file part's end offset is located without buffering the
 # payload. The trailing boundary + any text parts after the file are small.
-_MULTIPART_TAIL_WINDOW = 64 * 1024
+# Give text fields the same budget on either side of the media part.
+_MULTIPART_TAIL_WINDOW = _MULTIPART_HEADER_WINDOW
 
 # A dedicated, small cap for the JSON / URL control POST body, applied
 # independently of the (large) multipart upload cap. A control request is a
@@ -530,8 +531,24 @@ def parse_multipart_filename(content_type: str | None) -> str:
     return ""
 
 
+_TIMESTAMP_FIELD = "timestamp_granularities[]"
+
+
+class _UploadFields(dict[str, str]):
+    def __init__(self) -> None:
+        super().__init__()
+        self.timestamps: set[str] = set()
+
+    def add(self, name: str, value: str) -> None:
+        if name == _TIMESTAMP_FIELD:
+            # Keep one invalid marker even if later values are valid.
+            self.timestamps.add(value if value in ("segment", "word") else "")
+        else:
+            self[name] = value
+
+
 def extract_upload(body: bytes, boundary: str) -> tuple[str, bytes,
-                                                        dict[str, str]]:
+                                                        _UploadFields]:
     """Parse a multipart/form-data body into ``(filename, file_bytes, fields)``.
 
     A deliberately small parser for exactly the shape this server's own
@@ -540,9 +557,9 @@ def extract_upload(body: bytes, boundary: str) -> tuple[str, bytes,
     part is present. Pure (no I/O) so it is unit-testable.
     """
     if not boundary:
-        return "", b"", {}
+        return "", b"", _UploadFields()
     delim = b"--" + boundary.encode("latin-1")
-    fields: dict[str, str] = {}
+    fields = _UploadFields()
     filename = ""
     file_bytes = b""
     for chunk in body.split(delim):
@@ -565,7 +582,7 @@ def extract_upload(body: bytes, boundary: str) -> tuple[str, bytes,
             filename = fname
             file_bytes = value
         elif name:
-            fields[name] = value.decode("utf-8", "replace")
+            fields.add(name, value.decode("utf-8", "replace"))
     return filename, file_bytes, fields
 
 
@@ -580,7 +597,7 @@ class _UploadParts(NamedTuple):
     filename: str
     file_start: int
     file_end: int
-    fields: dict[str, str]
+    fields: _UploadFields
 
 
 class _UploadError(Exception):
@@ -608,7 +625,7 @@ class _StreamedUpload(NamedTuple):
     filename: str
     file_start: int
     file_end: int
-    fields: dict[str, str]
+    fields: _UploadFields
 
 
 def _boundary_line(marker: bytes, *, partial: bool = False, tail: bool = False) -> re.Pattern[bytes]:
@@ -633,13 +650,13 @@ def scan_multipart_file(data: bytes, boundary: str, *, partial: bool = False) ->
     field whose closing delimiter has not been read yet.
     """
     if not boundary:
-        return _UploadParts("", -1, -1, {})
+        return _UploadParts("", -1, -1, _UploadFields())
     try:
         delim_base = b"--" + boundary.encode("latin-1")
     except UnicodeEncodeError:
         delim_base = b"--" + boundary.encode("utf-8", "replace")
     line = _boundary_line(delim_base, partial=partial)
-    fields: dict[str, str] = {}
+    fields = _UploadFields()
     filename = ""
     file_start = -1
     file_end = -1
@@ -664,7 +681,7 @@ def scan_multipart_file(data: bytes, boundary: str, *, partial: bool = False) ->
             file_start = body_start
             file_end = body_end
         elif name and (match or not partial):
-            fields[name] = data[body_start:body_end].decode("utf-8", "replace")
+            fields.add(name, data[body_start:body_end].decode("utf-8", "replace"))
 
     return _UploadParts(filename, file_start, file_end, fields)
 
@@ -1183,6 +1200,7 @@ def openai_verbose_words(
 
 def build_openai_verbose_json(
     segments: list[dict[str, Any]], *, language: str = "",
+    timestamps: set[str] | None = None,
 ) -> dict[str, Any]:
     """Build the ``verbose_json`` response from our segment list.
 
@@ -1200,12 +1218,14 @@ def build_openai_verbose_json(
         "language": language,
         "duration": duration,
         "text": openai_full_text(segments, language),
-        "segments": openai_verbose_segments(segments),
-        "usage": {"type": "duration", "seconds": int(round(duration))},
     }
-    words = openai_verbose_words(segments)
-    if words:
-        payload["words"] = words
+    if not timestamps or "segment" in timestamps:
+        payload["segments"] = openai_verbose_segments(segments)
+    payload["usage"] = {"type": "duration", "seconds": int(round(duration))}
+    if not timestamps or "word" in timestamps:
+        words = openai_verbose_words(segments)
+        if words or timestamps:
+            payload["words"] = words
     return payload
 
 
@@ -2793,7 +2813,7 @@ class JobRequestHandler(BaseHTTPRequestHandler):
     @staticmethod
     def _extract_upload_from_file(
         tmp_path: str, size: int, boundary: str,
-    ) -> tuple[str, int, int, dict[str, str]]:
+    ) -> tuple[str, int, int, _UploadFields]:
         """Locate the file part's ``[start, end)`` range + text fields on disk.
 
         Reads only a bounded leading window (headers + the file part's header)
@@ -2818,7 +2838,7 @@ class JobRequestHandler(BaseHTTPRequestHandler):
             parts = scan_multipart_file(head, boundary, partial=len(head) < size)
             file_start = parts.file_start
             file_end = parts.file_end
-            fields = dict(parts.fields)
+            fields = parts.fields
             if file_start < 0:
                 return "", -1, -1, fields
             # Whenever the whole body did NOT fit the leading window, the small
@@ -2862,6 +2882,7 @@ class JobRequestHandler(BaseHTTPRequestHandler):
                     # the after-file text fields (formats/language/options) are
                     # recovered. Leading-window fields, if any, take precedence.
                     tail_parts = scan_multipart_file(tail[match.start() + 2:], boundary)
+                    fields.timestamps.update(tail_parts.fields.timestamps)
                     for key, val in tail_parts.fields.items():
                         fields.setdefault(key, val)
             return parts.filename, file_start, file_end, fields
@@ -3090,7 +3111,7 @@ class JobRequestHandler(BaseHTTPRequestHandler):
             if waiting:
                 self._srv.release_sync_wait()
 
-    def _openai_stage_upload(self, upload: _StreamedUpload) -> tuple[Job, str] | None:
+    def _openai_stage_upload(self, upload: _StreamedUpload) -> tuple[Job, str, set[str]] | None:
         """Validate the fields and enqueue the media, or send an error."""
         if (not upload.filename or upload.file_start < 0
                 or upload.file_end <= upload.file_start):
@@ -3115,8 +3136,14 @@ class JobRequestHandler(BaseHTTPRequestHandler):
                 "formats: " + ", ".join(OPENAI_RESPONSE_FORMATS) + ".",
                 param="response_format")
             return
-        # ``prompt`` / ``temperature`` / ``timestamp_granularities[]`` are
-        # accepted but ignored — the engine's own settings decide those.
+        timestamps = fields.timestamps if response_format == "verbose_json" else set()
+        if "" in timestamps:
+            from app.i18n import _
+            self._send_openai_error(
+                HTTPStatus.BAD_REQUEST,
+                _("Use word or segment for timestamp_granularities[]."),
+                param=_TIMESTAMP_FIELD)
+            return
         language = normalize_language(fields.get("language", ""))
         problem = english_only_problem(language)
         if problem:
@@ -3155,13 +3182,14 @@ class JobRequestHandler(BaseHTTPRequestHandler):
                 err_type="server_error")
             return
         try:
-            return manager.enqueue_upload(job_id), response_format
+            return manager.enqueue_upload(job_id), response_format, timestamps
         except QueueFull as e:
             manager.discard(job_id)
             self._send_openai_error(HTTPStatus.SERVICE_UNAVAILABLE, str(e), err_type="server_error")
             return None
 
-    def _openai_wait_and_reply(self, queued: Job, response_format: str) -> None:
+    def _openai_wait_and_reply(self, queued: Job, response_format: str,
+                               timestamps: set[str]) -> None:
         try:
             job = self._wait_for_job(queued)
         except _ClientGone:
@@ -3181,7 +3209,7 @@ class JobRequestHandler(BaseHTTPRequestHandler):
                 HTTPStatus.INTERNAL_SERVER_ERROR,
                 job.error or "transcription failed", err_type="server_error")
             return
-        self._openai_send_result(job, response_format)
+        self._openai_send_result(job, response_format, timestamps)
 
     def _wait_for_job(self, job: Job) -> Job | None:
         """Block until ``job`` is terminal, or the server stops.
@@ -3210,7 +3238,8 @@ class JobRequestHandler(BaseHTTPRequestHandler):
                 raise _ClientGone()
             time.sleep(_OPENAI_POLL_INTERVAL_S)
 
-    def _openai_send_result(self, job: Job, response_format: str) -> None:
+    def _openai_send_result(self, job: Job, response_format: str,
+                            timestamps: set[str] | None = None) -> None:
         """Read the job's JSON sidecar and render the requested format."""
         try:
             _path, raw = self._read_job_output(job, "json")
@@ -3264,7 +3293,7 @@ class JobRequestHandler(BaseHTTPRequestHandler):
             return
         if response_format == "verbose_json":
             self._send_json(HTTPStatus.OK, build_openai_verbose_json(
-                segments, language=language))
+                segments, language=language, timestamps=timestamps))
             return
         self._send_json(
             HTTPStatus.OK, {"text": openai_full_text(segments, language)})

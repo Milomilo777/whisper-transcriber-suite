@@ -224,7 +224,8 @@ client that really left fails harmlessly.
 | `model` | yes | any non-empty value (use `whisper-1`); the server ignores it, the model is chosen in the app |
 | `language` | no | ISO code such as `en`; an unknown or empty value means auto-detect |
 | `response_format` | no | `json` (default), `text`, `srt`, `verbose_json`, `vtt` |
-| `prompt`, `temperature`, `timestamp_granularities[]` | no | accepted and ignored |
+| `timestamp_granularities[]` | no | For `verbose_json`, send `segment` or `word`. Repeat the field for both. Other formats ignore it. |
+| `prompt`, `temperature` | no | accepted and ignored |
 
 Responses:
 
@@ -234,7 +235,14 @@ Responses:
 - `verbose_json`: `task`, `language` (the detected ISO code, e.g. `en`),
   `duration`, `text`, `segments` (every field the OpenAI SDK type declares;
   log-probability style fields carry neutral `0` values) and `usage`; `words`
-  is added only when the transcript carries word timings.
+  is added only when the transcript carries word timings by default.
+
+Keep multipart headers and text fields within 1 MiB on each side of the file.
+With `timestamp_granularities[]`, only the requested arrays are included.
+Duplicates have no effect. An empty or unknown value returns 400 for
+`verbose_json`. The field only selects existing timings. If word times are
+unavailable, a request for words returns `"words": []`. Turn on **Per-word
+timestamps** in the app before transcribing with a supported engine.
 
 `diarized_json` is not supported and returns a 400.
 
@@ -246,7 +254,7 @@ Errors use OpenAI's envelope:
 
 | Status | When |
 |---|---|
-| 400 | missing `file` or `model`, unsupported `response_format`, not multipart, or a `language` the server's English-only model cannot do (see [Security caveats](#security-caveats)) |
+| 400 | missing `file` or `model`, unsupported `response_format`, invalid `timestamp_granularities[]` for `verbose_json`, not multipart, or a `language` the server's English-only model cannot do (see [Security caveats](#security-caveats)) |
 | 401 | wrong or missing token (`code` is `invalid_api_key`) |
 | 403 | refused by the [browser protections](#browser-protections) (`code` is `forbidden`) |
 | 411 | upload with neither `Content-Length` nor `Transfer-Encoding: chunked` |
