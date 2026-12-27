@@ -575,7 +575,7 @@ class FolderWatcher:
         seen: list[_Contents] = []
         here: _Contents | None = None  # None until this visit's first listing
         before: dict[str, tuple[int, int]] = {}
-        samples: dict[str, tuple[int, str]] = {}
+        samples: dict[str, str] = {}
         changed: dict[str, float] = {}
         last_scan = time.monotonic()
         waiting: set[str] = set()  # new in it; the event gets one round to come first
@@ -640,8 +640,8 @@ class FolderWatcher:
             if found is None:
                 continue
             names = {name for name, _size, _mtime in found}
-            # Keep a baseline for polling shares: at most 1 MB of a large file,
-            # because a share can hold terabytes. Never reread an unchanged file.
+            # Sample only new or changing candidates. The first timestamp
+            # change of an old file establishes a baseline (it may be a touch).
             from .media_audio import content_sample
 
             rewritten = set()
@@ -652,9 +652,10 @@ class FolderWatcher:
             for name, _size, stamp in found:
                 if os.path.splitext(name)[1].lower() not in _MEDIA_EXTENSIONS:
                     continue
-                previous = samples.get(name)
-                if previous and previous[0] == stamp and before.get(name) == versions[name]:
+                if here is None or (before.get(name) == versions[name]
+                                    and stamp in here._times.get((name, _size), ())):
                     continue
+                previous = samples.get(name)
                 if stopped.is_set():
                     return
                 sample = ""
@@ -667,9 +668,9 @@ class FolderWatcher:
                         sample = content_sample(path)
                 except OSError:
                     pass
-                if previous and before.get(name) == versions[name] and (not sample or previous[1] != sample):
+                if previous is not None and before.get(name) == versions[name] and (not sample or previous != sample):
                     rewritten.add(name)
-                samples[name] = stamp, sample
+                samples[name] = sample
             if here is None:
                 changed.clear()
                 key = _volume_key(now)
