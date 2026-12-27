@@ -407,7 +407,7 @@ def _user_cancelled(task: Any) -> bool:
 
     A failure that follows such a Cancel must not turn it into an error.
     """
-    return bool(getattr(task, "cancelled", False)) and getattr(task, "status", None) == "cancelled"
+    return bool(getattr(task, "cancelled", False)) and getattr(task, "status", None) in ("cancelling", "cancelled")
 
 
 def _mark_stopped_early(task: Any) -> None:
@@ -1090,7 +1090,8 @@ class TranscriptionService:
     def _note_load_failure(self, worker: dict[str, Any], event: dict[str, Any]) -> None:
         """Tell the callers that wait for ``worker`` that it died: their dialog closes as on a Cancel."""
         status = getattr(self.app, "status_var", None)
-        if callable(getattr(status, "get", None)) and status.get() == _("Loading model worker {number}...", number=worker.get("id")):
+        if (status is not None and callable(getattr(status, "get", None))
+                and status.get() == _("Loading model worker {number}...", number=worker.get("id"))):
             status.set(_("Model setup failed"))
         for waiter in self._load_waiters:
             if waiter["worker_id"] == worker.get("id"):
@@ -1164,7 +1165,7 @@ class TranscriptionService:
         self.app.worker_ready = any(not w.get("sample_model") for w in ready)
         self.app.model_ready = self.app.worker_ready
         self.app.model_loading = not ready
-        if ready_count:
+        if ready_count and not any(w.get("task") for w in ready):
             self.app.status_var.set(
                 ngettext("Model ready ({n} worker)", "Model ready ({n} workers)", ready_count)
             )
@@ -2056,7 +2057,7 @@ class TranscriptionService:
                 continue
             if kind == "language_detected" and wid not in done and not self._is_stale_task_event(worker, event):
                 current.detected_language = event.get("language", "")
-            if kind in ("done", "error") and not self._is_stale_task_event(worker, event):
+            if kind in ("done", "error", "cancel_saved") and not self._is_stale_task_event(worker, event):
                 # A late failure can carry exports too. Prefer the definitive
                 # completion if both replies were waiting for the last poll.
                 if kind == "done" or (wid not in done and event.get("outputs")):
@@ -2074,7 +2075,7 @@ class TranscriptionService:
                 if self._settle_one_done(history, task, event):
                     settled += 1
                     continue
-                if getattr(task, "status", None) == "cancelled":
+                if getattr(task, "status", None) in ("cancelled", "cancelling"):
                     outputs = event.get("outputs")
                     if not isinstance(outputs, list):
                         outputs = getattr(task, "output_paths", None) or []
@@ -2109,7 +2110,7 @@ class TranscriptionService:
         task._failure_stats_posted_for = run_key
         if event.get("event") == "done":
             task.failure_clue = outcome_clue(event)
-        if status != "cancelled":  # the exit stopped it, not the person's own Cancel
+        if status not in ("cancelled", "cancelling"):  # the exit stopped it, not the person's own Cancel
             task.recovery_note = APP_STOP_NOTE
         return self._post_usage_stats(task, 0, 0.0, worker, status="cancelled")
 
@@ -2862,6 +2863,29 @@ class TranscriptionService:
                 "silence for %d worker(s)", gap, excused,
             )
 
+    def _accept_worker_text(self, worker: dict[str, Any], event_type: str, event: dict[str, Any]) -> None:
+        if event_type == "pdf_cues":
+            current = worker.get("task")
+            if (current and not self._is_stale_task_event(worker, event)
+                    and event.get("run_id") == current.run_id
+                    and event.get("index") == len(current._pdf_parts)
+                    and isinstance(event.get("data"), str)):
+                current._pdf_parts.append(event["data"])
+        elif event_type == "cues":
+            if (worker["task"] and not self._is_stale_task_event(worker, event)
+                    and event.get("run_id") == worker["task"].run_id):
+                from app.domain.draft_text import accept
+                try:
+                    accept(worker["task"], event["first"], event["items"])
+                except Exception:
+                    logger.debug("Invalid draft batch", exc_info=True)
+        elif event_type == "cancel_saved":
+            if worker["task"] and _user_cancelled(worker["task"]) and not self._is_stale_task_event(worker, event):
+                worker["task"].output_paths = event["outputs"]
+        elif event_type == "text_kept":
+            if worker["task"] and not self._is_stale_task_event(worker, event):
+                worker["task"].kept_text = str(event.get("path") or "")
+
     def _poll_once(self, opens_no_window: bool = False) -> None:
         app = self.app
         import time as _time
@@ -2951,24 +2975,8 @@ class TranscriptionService:
                         app.log(for_details(event.get("message", "")))  # a traceback or a library's own print
                     else:
                         app.model_status(event.get("message", ""))
-                elif event_type == "pdf_cues":
-                    current = worker.get("task")
-                    if (current and not self._is_stale_task_event(worker, event)
-                            and event.get("run_id") == current.run_id
-                            and event.get("index") == len(current._pdf_parts)
-                            and isinstance(event.get("data"), str)):
-                        current._pdf_parts.append(event["data"])
-                elif event_type == "cues":
-                    if (worker["task"] and not self._is_stale_task_event(worker, event)
-                            and event.get("run_id") == worker["task"].run_id):
-                        from app.domain.draft_text import accept
-                        try:
-                            accept(worker["task"], event["first"], event["items"])
-                        except Exception:
-                            logger.debug("Invalid draft batch", exc_info=True)
-                elif event_type == "text_kept":
-                    if worker["task"] and not self._is_stale_task_event(worker, event):
-                        worker["task"].kept_text = str(event.get("path") or "")
+                elif event_type in ("pdf_cues", "cues", "cancel_saved", "text_kept"):
+                    self._accept_worker_text(worker, event_type, event)
                 elif event_type == "low_memory":
                     self._show_low_memory_warning(worker, event)
                 elif event_type == "ready":
@@ -2998,8 +3006,8 @@ class TranscriptionService:
                 elif event_type == "startup_error":
                     # A loader stopped by the picker may have read the next
                     # selection before seeing shutdown. Its exit still drains.
-                    if (worker.get("task") is None and worker.get("process") is not None
-                            and worker.get("shutdown_process") is worker["process"]):
+                    if ((worker.get("task") is None or _user_cancelled(worker.get("task")))
+                            and worker.get("process") is not None and worker.get("shutdown_process") is worker["process"]):
                         self._release_pending_load(worker, success=False)
                         continue
                     self._clear_stall(worker)
@@ -3391,7 +3399,7 @@ class TranscriptionService:
                         # an already-terminal status; anything else died
                         # with its worker, so it is an error.
                         if getattr(worker["task"], "status", None) not in (
-                            "finished", "error", "cancelled",
+                            "finished", "error", "cancelling", "cancelled",
                         ):
                             # The worker process crashed, but check if it successfully
                             # wrote its files before dying (e.g. crash after writing outputs
@@ -3711,15 +3719,10 @@ class TranscriptionService:
             if task is None and not worker.get("ready") and not worker.get("loaded") and process is not None:
                 # Before ready there is no task on the pipe. Match each loader
                 # to a distinct waiting file without marking it dispatched.
-                task = (worker.get("work") or {}).get("cancel_loading")
-                if task is not None and self._others_wait_for(worker["id"]):
-                    worker["work"].pop("cancel_loading", None)
-                    task = None
-                if task is None:
-                    task = next((t for t in getattr(self.app, "queue", ()) if id(t) not in claimed
-                                 and getattr(t, "status", None) == "waiting"
-                                 and getattr(t, "sample_model", "") == worker.get("sample_model", "")), None)
-                    claimed.add(id(task))
+                task = next((t for t in getattr(self.app, "queue", ()) if id(t) not in claimed
+                             and getattr(t, "status", None) == "waiting"
+                             and getattr(t, "sample_model", "") == worker.get("sample_model", "")), None)
+                claimed.add(id(task))
             quiet = self._quiet_seconds(worker, task, now)
             pace = worker.get("pace")
             if pace is not None and getattr(task, "status", None) == "paused":
@@ -4351,12 +4354,14 @@ class TranscriptionService:
         parking it until that task registers if the control overtook the
         transcribe on the pipe; a control with no matching task is reported
         back as ``control_unmatched`` instead of silently vanishing.
-        The transcriber honours the flag at the next segment boundary
-        (cancel also flushes a resumable checkpoint). Returns False when the
-        task isn't on a worker yet (still ``waiting``) — nothing to signal.
+        A blocked decoder can save its accepted prefix on the control
+        thread. An unshared loader has no file to save. False means no
+        worker will acknowledge this request.
         """
         for worker in self.app.workers:
             if worker.get("task") is task:
+                if action == "cancel" and getattr(task, "cancelled", False):
+                    task.status = "cancelling"
                 # Same id the transcribe command carried (task_correlation_id
                 # caches it on the task), so the worker pairs the two even if
                 # this line wins the stdin-lock race.
@@ -4365,13 +4370,30 @@ class TranscriptionService:
                     {"action": action, "task_id": task_correlation_id(task)},
                 )
                 return True
-        if action == "cancel":
+        if action == "cancel" and getattr(task, "cancelled", False):
+            sample = getattr(task, "sample_model", "")
+            if any(row is not task and row.status == "waiting" and getattr(row, "sample_model", "") == sample
+                   for row in getattr(self.app, "queue", ())):
+                return False
             for worker in self.app.workers:
+                process = worker.get("process")
                 state = worker.get("work")
-                if (state and state["task"] is task and worker.get("task") is None
-                        and not worker.get("ready") and not self._others_wait_for(worker["id"])):
-                    state["cancel_loading"] = task
-                    break
+                # Before the first poll only a queue-spawned loader belongs to this file.
+                owns = (state["task"] is task and state.get("process") is process if state
+                        else worker.get("temporary") and task in getattr(self.app, "queue", ()))
+                if (not owns or worker.get("sample_model", "") != sample or worker.get("task") is not None
+                        or worker.get("ready") or worker.get("loaded") or self._others_wait_for(worker["id"])
+                        or process is None or process.poll() is not None or worker.get("shutdown_process") is process):
+                    continue
+                self._stop_target(worker, process)
+                try:
+                    process.kill()  # no file has been dispatched to this loader
+                except OSError:
+                    self._stop_in_background(worker, process, keep_tracked=True)
+                worker["task"] = task
+                task.status = "cancelling"
+                keep_unused_resume(task)
+                return True
         return False
 
     def finish_task(self, worker: dict[str, Any], keep_status: bool = False) -> None:
@@ -4385,6 +4407,9 @@ class TranscriptionService:
         # via time.time() - start_time forever.
         if getattr(task, "end_time", None) is None:
             task.end_time = _time.time()
+        was_cancelling = task.status == "cancelling"
+        if was_cancelling:
+            task.status = "cancelled"
         _name_kept_text(task)
         # A Cancel that arrived after the worker had already written ALL its
         # files (or had found no speech) still ends in a ``done`` event that
@@ -4597,6 +4622,14 @@ class TranscriptionService:
             else:
                 # Saved and reported: now the optional Obsidian note / webhook.
                 self._run_finish_hooks(task, audio_duration, worker)
+        if was_cancelling:
+            status = getattr(app, "status_var", None)
+            if status is not None and callable(getattr(status, "get", None)) and status.get() == _("Cancelling…"):
+                from app.widgets.tabs import task_status_label
+
+                status.set(task_status_label(task) if task.status != "cancelled" else _(
+                    "{name}: cancelled at {percent}%", name=os.path.basename(task.file_path),
+                    percent=int(getattr(task, "progress", 0) or 0)))
         # P4-4 — usage stats POST (best-effort, daemon thread, swallows all
         # errors). post_stats_async checks telemetry_opt_in + stats_url.
         # A finished run posts its real counts. A run that ends in a terminal

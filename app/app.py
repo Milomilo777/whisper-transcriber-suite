@@ -8996,7 +8996,7 @@ class App(tk.Tk):
         # Terminal-status guard (mirrors pause()/resume()): a right-click menu
         # left open while the task finished could otherwise flip a just-
         # completed task back to "cancelled".
-        if getattr(t, "status", "") in ("finished", "cancelled", "error"):
+        if getattr(t, "status", "") in ("finished", "cancelling", "cancelled", "error"):
             return
         # A run that never started has saved nothing: the row it replaced comes back, with its
         # Resume. A waiting Resume keeps its own.
@@ -9004,17 +9004,9 @@ class App(tk.Tk):
         App._dismiss_waiting_resume(self, t, waiting_only=restored)
         t.cancelled = True
         t.status = "cancelled"
-        # Freeze the Elapsed column at the cancel moment so the user
-        # sees how long the task actually ran before they stopped it.
-        if getattr(t, "end_time", None) is None:
-            t.end_time = time.time()
         self._just_cancelled = (t, [q for q in _inst_attr(self, "queue") or [] if q.status in ("waiting", "running")])
-        # Cooperative cancel: tell the worker to stop at the next segment
-        # boundary. The transcriber flushes a resumable checkpoint and the
-        # worker emits "done", which finish_task() routes to release (and
-        # retire, if temporary) the worker — so a partial run is no longer
-        # lost the way a hard kill+restart lost it. The liveness watchdog
-        # still reaps a worker that wedges instead of honouring the cancel.
+        # An attached worker owns the final status until it acknowledges
+        # the stop or exits after saving the checkpoint.
         cancelled = _("{name}: cancelled at {percent}%",
                       name=os.path.basename(t.file_path), percent=int(getattr(t, "progress", 0) or 0))
         if not self.transcription_service.send_control(t, "cancel"):
@@ -9027,7 +9019,11 @@ class App(tk.Tk):
             self._release_waiting_download(t)
             desktop_alert.job_ended(self, t)
         else:
+            if t.status == "cancelling":
+                cancelled = _("Cancelling…")
             self.log(for_person(cancelled, detail="Cancelling task; saving a resume checkpoint..."))
+        if t.status == "cancelled" and getattr(t, "end_time", None) is None:
+            t.end_time = time.time()
         App._star_queue_end(self)
         # The status line kept "<name>: 7% done — <last words>" and the overall bar its value
         # after a Cancel (screenshot reviews, 2026-10-21): say it was cancelled.

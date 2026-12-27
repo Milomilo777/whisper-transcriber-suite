@@ -348,12 +348,17 @@ def test_checkpoint_is_saved_before_reloading_weights(decode, monkeypatch):
     monkeypatch.setattr(tr, "MODEL", gpu)
     monkeypatch.setattr(tr, "compute_type", "int8_float16")
 
+    task = TranscriptionTask(audio)
+    retry_points = []
+
     def load(*args, **kwargs):
         assert cp.load_checkpoint(audio)["segments"][0]["text"] == "durable"
+        retry_points.append(task.cancel_save)
         return cpu
 
     monkeypatch.setattr(tr, "WhisperModel", load)
-    tr.transcribe(TranscriptionTask(audio))
+    tr.transcribe(task)
+    assert retry_points == [None]
 
 
 @pytest.mark.parametrize("rnnt", [False, True])

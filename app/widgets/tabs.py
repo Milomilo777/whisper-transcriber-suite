@@ -408,6 +408,8 @@ def task_status_label(task: object) -> str:
     """The Queue row's status: ``status_label``, except that a finished job that found no
     speech says so instead of a plain "✓ finished" (round-2 screenshot critics, 2026-10-21)."""
     status = str(getattr(task, "status", "") or "")
+    if status == "cancelling":
+        return _("Cancelling…")
     if status == "paused" and getattr(task, "waiting_model", ""):
         return _("Waiting for model")
     if status == "finished" and getattr(task, "no_speech", False):

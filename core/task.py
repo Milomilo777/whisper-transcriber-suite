@@ -74,6 +74,7 @@ class TranscriptionTask:
         self.end_time: float | None = None
         self.paused: bool = False
         self.cancelled: bool = False
+        self.cancel_save: Callable[[], bool] | None = None
         self._gpu_temperature_controller: Any = None
         # Phase 2a additions
         self.detected_language: str = ""

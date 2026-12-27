@@ -2656,13 +2656,13 @@ def _write_task_outputs(
     written = _publish_task_outputs(task, base, segments_data, audio_path, formats, log_cb=log_cb, **kwargs)
     preview = getattr(task, "speaker_preview", None)
     if preview and written and preview[0] not in written and isinstance(written, _WrittenOutputs):
-        from .convert import _copied_output_matches
+        from .convert import _copied_output_matches, _retire_unchanged
 
         try:
             if (not written.failure and any(_copied_output_matches(p, os.lstat(p), written.digests[p])
                                              for p in written if p in written.digests)
                     and _copied_output_matches(*preview)):
-                _remove_quietly(preview[0])
+                _retire_unchanged(*preview)
         except OSError:
             logger.warning("Keeping the transcript saved before speaker detection")
     if change := _source_change(task):
@@ -2691,8 +2691,6 @@ def _publish_task_outputs(
         kwargs["template"] = "{base}.{ext}"
     try:
         from .worker_exit import EXIT_FILE_ENV
-        if getattr(task, "speaker_preview", None):
-            kwargs["preview"] = task.speaker_preview
         options = kwargs
         if os.environ.get(EXIT_FILE_ENV):
             options = dict(kwargs, publication_run=getattr(task, "run_id", ""))
@@ -2761,7 +2759,6 @@ def _write_outputs(
     template: str | None = None,
     publication_stamp: tuple[int, ...] | None = None,
     publication_run: str = "",
-    preview: tuple[str, os.stat_result, bytes] | None = None,
 ) -> list[str]:
     """Keep the completed transcript if normal output publication fails.
 
@@ -2776,7 +2773,6 @@ def _write_outputs(
             speaker_count=speaker_count, chapters=chapters, audio_end=audio_end,
             audio_track=audio_track, audio_repaired=audio_repaired,
             preserve_existing=preserve_existing, template=template, publication_stamp=publication_stamp,
-            **({"preview": preview} if preview else {}),
         )
         if isinstance(written, _WrittenOutputs) and written.failure is None:
             from . import output_receipt
@@ -2918,7 +2914,6 @@ def _write_outputs_impl(
     template: str | None = None,
     preserve_existing: bool = False,
     publication_stamp: tuple[int, ...] | None = None,
-    preview: tuple[str, os.stat_result, bytes] | None = None,
 ) -> _WrittenOutputs:
     """Write each requested format atomically.
 
@@ -3077,12 +3072,6 @@ def _write_outputs_impl(
     claimed: dict[str, OutputClaim] = {}
     claim_permission_failures = 0
 
-    def our_preview(path: str) -> bool:
-        from .convert import _copied_output_matches
-
-        return bool(preview and path == preview[0] and "json" in requested_known
-                    and path == json_path and _copied_output_matches(*preview))
-
     def _claim(path: str) -> bool:
         """Claim exclusively; retry collisions and one transient access denial."""
         nonlocal claim_permission_failures
@@ -3121,7 +3110,7 @@ def _write_outputs_impl(
             raise RuntimeError("Could not create an output file.") from exc
         claimed[path] = claim = OutputClaim(marker, fd)
         claim.record_owner()
-        return not os.path.lexists(path) or our_preview(path)
+        return not os.path.lexists(path)
 
     def _release(path: str) -> None:
         if claim := claimed.pop(path, None):
@@ -3293,11 +3282,7 @@ def _write_outputs_impl(
                         _remove_staging(part_path)
                 else:
                     digests[path] = hashlib.sha256(payload).digest()
-                    if fmt_name == "json" and our_preview(path):
-                        staged = os.stat(part_path, follow_symlinks=False)
-                        os.replace(part_path, path)
-                        owned[path] = _settled(path, staged)
-                    elif not _install_new_output(part_path, path, ownership=owned):
+                    if not _install_new_output(part_path, path, ownership=owned):
                         _remove_staging(part_path)
             except _PublicationChanged:
                 # A staging name on the replacement volume is not ours.
@@ -3832,12 +3817,14 @@ def _save_before_speakers(task: TranscriptionTask, segments: list[dict[str, Any]
     try:
         _guard_publication(task, segments, language)
         rows = _apply_corrections(segments, log_cb)
+        if task.audio_track is not None or task.repair_name:
+            rows = [dict(row, audio_track=task.audio_track, audio_repaired=bool(task.repair_name)) for row in rows]
         payload = get_writer("json")(rows, task.file_path).encode("utf-8")
         owned: dict[str, os.stat_result] = {}
         base = _task_output_base(task)
-        formats = task.output_formats or config.get("output_formats") or ["json"]
-        suffix = ".json" if "json" in formats and not os.path.lexists(base + ".chapters.json") else ".before-speakers.json"
-        path = _publish_new_output(base + suffix, payload, ownership=owned)
+        # Never replace a public pathname. The normal writers publish the
+        # labelled set first, then retire this copy only if it is unchanged.
+        path = _publish_new_output(base + ".before-speakers.json", payload, ownership=owned)
         written = _WrittenOutputs()
         written.append(path)
         written.by_format["before_speakers"] = path
@@ -3938,12 +3925,17 @@ def _run_post_pipeline(
                 # timings that the subsequent media-bound guard would reject.
                 aligned_segments = copy.deepcopy(segments_data)
                 check_input()
-                ok = _align.refine_word_timestamps_in_place(
-                    media_audio.timeline_source(_audio_input(task)),
-                    aligned_segments,
-                    language=detected_lang or None,
-                    log_cb=log_cb,
-                )
+                _cancel_point(task, lambda: bool(task.resume_checkpoint_id or task.resume_from_checkpoint
+                                                 or task._finished_copy or task.speaker_preview))
+                try:
+                    ok = _align.refine_word_timestamps_in_place(
+                        media_audio.timeline_source(_audio_input(task)),
+                        aligned_segments,
+                        language=detected_lang or None,
+                        log_cb=log_cb,
+                    )
+                finally:
+                    _cancel_point(task, None)
                 check_input()
                 if ok:
                     audio_end = _positive_duration(getattr(task, "_audio_end", None))
@@ -5091,6 +5083,29 @@ def _preload_mac_export(formats: Any) -> None:
                 pdf_bidi.engine()
 
 
+# A worker runs one file at a time. Its control thread may take over a save
+# only while the main thread is inside a native call with a stable prefix.
+_cancel_lock = threading.Lock()
+
+
+def _cancel_point(task: TranscriptionTask, save: Callable[[], bool] | None) -> None:
+    with _cancel_lock:
+        task.cancel_save = save
+
+
+def _pull_segments(task: TranscriptionTask, rows: Iterable[Any], save: Callable[[], bool]) -> Iterator[Any]:
+    iterator = iter(rows)
+    while not task.cancelled:
+        _cancel_point(task, save)
+        try:
+            row = next(iterator)
+        except StopIteration:
+            return
+        finally:
+            _cancel_point(task, None)
+        yield row
+
+
 def transcribe(
     task: TranscriptionTask,
     progress_cb: Callable[[int], None] | None = None,
@@ -5154,6 +5169,7 @@ def transcribe(
         progress = JobProgress(progress_cb, diarization=bool(config.get("diarization_enabled", False)))
         progress_cb = progress.transcription
 
+        _cancel_point(task, lambda: True)
         global MODEL
         lm_slot = getattr(_LM_RUNNER, "slot", None)  # a Whisper language model (ADR 0018)
         if lm_slot is None:
@@ -5176,6 +5192,7 @@ def transcribe(
             # case MODEL is still None but MODEL_READY is True). Lazy-load the
             # default model now instead of crashing on `assert MODEL is not None`.
             _ensure_default_backend_loaded(log_cb)
+        _cancel_point(task, None)
         _remember_task_device(task, whisper=True)
 
         # Optional separation of the voice from music. Returns the input path
@@ -5292,6 +5309,7 @@ def transcribe(
         meter = _speed_meter.SpeedMeter(_meter_end, _clip_start_s)
         meter.start()
         _clue_phase(task, "worker.language")
+        _cancel_point(task, lambda: True)
         try:
             check_decode_input = audio_input_guard(audio_path, require_stamp=True)
             _wait_while_paused(task, meter)
@@ -5329,6 +5347,7 @@ def transcribe(
                 log("Task cancelled", log_cb)
                 return
             raise
+        _cancel_point(task, None)
         _clue_phase(task, "worker.segments")
         _report_damage(audio_path, log_cb, 0.0 if clip is not None else max(
             duration, _wave_header_seconds(_audio_input(task))))
@@ -5413,6 +5432,7 @@ def transcribe(
         recognised: list[dict[str, Any]] | None = None
 
         def _save_before_retry() -> None:
+            _cancel_point(task, None)  # retry owns the checkpoint and may start ffmpeg
             draft.restart()
             if segments_data and clip is None:
                 _write_periodic_checkpoint(
@@ -5446,7 +5466,7 @@ def transcribe(
         try:
             # faster-whisper returns a lazy generator. Keep the slice alive
             # until iteration finishes, not merely until transcribe() returns.
-            for seg in segments:
+            for seg in _pull_segments(task, segments, _handle_cancelled):
                 if _handle_cancelled():
                     return
                 _wait_while_paused(task, meter, draft)
@@ -6697,6 +6717,7 @@ def resume_transcription(
 
         # Make sure the model is loaded — same wait as transcribe().
         global MODEL
+        _cancel_point(task, lambda: True)
         _clue_phase(task, "worker.model")
         while not MODEL_READY:
             if MODEL_ERROR:
@@ -6710,6 +6731,7 @@ def resume_transcription(
         # started on an alt backend (MODEL None, MODEL_READY True) while
         # this file resolves to the default backend.
         _ensure_default_backend_loaded(log_cb)
+        _cancel_point(task, None)
         _remember_task_device(task, whisper=True)
 
         # Hear the last saved lines again: a cut at the saved position can leave a stray
@@ -6808,6 +6830,7 @@ def resume_transcription(
                 transcribe_kwargs["batch_size"] = int(config.get("batch_size", 16))
 
             def _save_before_retry() -> None:
+                _cancel_point(task, None)  # retry owns the checkpoint and may start ffmpeg
                 draft.restart()
                 merged = prior_segments + new_segments_data
                 if merged:
@@ -6826,6 +6849,7 @@ def resume_transcription(
             runner.before_retry = _save_before_retry
 
             _clue_phase(task, "worker.language")
+            _cancel_point(task, lambda: True)
             check_decode_input = audio_input_guard(transcribe_slice, require_stamp=True)
             _wait_while_paused(task, meter)
             if task.cancelled:
@@ -6852,6 +6876,7 @@ def resume_transcription(
             # timeline (shifted below). The last checkpointed line seeds its
             # text; its times are on the other timeline, so the first tail
             # copy never counts as back to back with it.
+            _cancel_point(task, None)
             _clue_phase(task, "worker.segments")
             decode_again = functools.partial(
                 _loop_guard_restart, runner, transcribe_slice, transcribe_kwargs, 0.0,
@@ -6931,7 +6956,7 @@ def resume_transcription(
                             continue
                 return d
 
-            for seg in new_segments_iter:
+            for seg in _pull_segments(task, new_segments_iter, _handle_resume_cancelled):
                 if _handle_resume_cancelled():
                     return True  # We "handled" the cancel cleanly.
                 _wait_while_paused(task, meter, draft)
