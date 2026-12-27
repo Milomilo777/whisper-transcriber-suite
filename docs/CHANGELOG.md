@@ -69,6 +69,15 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 - Restoring a subtitle after a recut keeps newer translations and clears for uniquely matched lines.
 - Restoring subtitle timings now keeps the latest translation edits for unchanged dialogue.
 - Saving recovered transcript edits now keeps other windows’ drafts available as separate copies.
+- After voice separation, gaps with speech only in the original recording can now be filled from that recording.
+
+- Short recordings can now recover speech hidden in long subtitle cues even when word timestamps are off.
+
+- Selected time ranges now recover skipped speech within the range and keep timestamps on the original recording.
+
+- A forced language such as Cantonese now gives an error when the selected multilingual Whisper model lacks its language token.
+
+- The web page now warns when voice separation failed and the original recording was used.
 
 - Moving waiting jobs up or down or choosing Do next now survives a restart.
 - A waiting job rejected before it starts no longer returns after removal and restart.

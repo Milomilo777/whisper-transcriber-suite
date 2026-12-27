@@ -104,7 +104,7 @@ def _units(segments: Iterable[dict[str, Any]]) -> int:
     return total
 
 
-def find_suspect_spans(segments: list[dict[str, Any]], duration: float) -> list[Span]:
+def find_suspect_spans(segments: list[dict[str, Any]], duration: float, origin: float = 0.0) -> list[Span]:
     """The collapsed segments and long gaps of a finished transcript, in time order.
 
     ``segments`` are the transcript's dicts (``start``/``end``/``text``), sorted by start; a segment
@@ -113,17 +113,25 @@ def find_suspect_spans(segments: list[dict[str, Any]], duration: float) -> list[
     # Compare like scripts: a character rate must not make normal English look sparse.
     # Five substantial cues keep tiny files and isolated language switches conservative.
     rates: dict[bool, list[float]] = {True: [], False: []}
+    shorter: dict[bool, list[float]] = {True: [], False: []}
     for seg in segments:
         start = coerce_seconds(seg.get("start"), float("nan"))
         end = coerce_seconds(seg.get("end"), float("nan"))
         text = str(seg.get("text") or "")
-        if math.isfinite(start) and math.isfinite(end) and start >= 0 and end - start >= 8:
+        if math.isfinite(start) and math.isfinite(end) and start >= 0 and end - start >= 4:
             units = count_words(text)
             if units:
-                rates[count_cjk(text) > units / 2].append(units / (end - start))
+                script = count_cjk(text) > units / 2
+                shorter[script].append(units / (end - start))
+                if end - start >= 8:
+                    rates[script].append(units / (end - start))
     baselines = {script: median(values) for script, values in rates.items() if len(values) >= 5}
+    # Short recordings may have only the merged cues above eight seconds.
+    # Keep the five-cue minimum and use shorter peers only for long suspects.
+    fallback = {script: median(values) for script, values in shorter.items()
+                if script not in baselines and len(values) >= 5}
     spans: list[Span] = []
-    previous_end = 0.0
+    previous_end = origin
     for i, seg in enumerate(segments):
         start = coerce_seconds(seg.get("start"), float("nan"))
         end = coerce_seconds(seg.get("end"), float("nan"))
@@ -135,12 +143,14 @@ def find_suspect_spans(segments: list[dict[str, Any]], duration: float) -> list[
         text = str(seg.get("text") or "")
         units = count_words(text)
         baseline = baselines.get(count_cjk(text) > units / 2, 0.0)
+        if not baseline and length >= MIN_COLLAPSED_S:
+            baseline = fallback.get(count_cjk(text) > units / 2, 0.0)
         partial = length >= PIECE_MAX_S and units < length * baseline * 0.55
         if partial or (length >= MIN_COLLAPSED_S and units < length * MAX_UNITS_PER_S):
             spans.append(Span(start, end, i, i + 1, "collapsed"))
         previous_end = max(previous_end, end)
-    if duration > 0 and duration - previous_end >= MIN_GAP_S:
-        spans.append(Span(previous_end, duration, len(segments), len(segments), "gap"))
+    if duration > 0 and origin + duration - previous_end >= MIN_GAP_S:
+        spans.append(Span(previous_end, origin + duration, len(segments), len(segments), "gap"))
     return spans
 
 
@@ -213,6 +223,10 @@ def splice(segments: list[dict[str, Any]], span: Span, new: list[dict[str, Any]]
     return segments[: span.first] + sorted(new, key=lambda s: float(s.get("start", 0.0))) + segments[span.last:]
 
 
+class OriginalUnavailable(Exception):
+    """Discard all pieces of a gap if its optional original recording changed."""
+
+
 def rescue(
     segments: list[dict[str, Any]],
     duration: float,
@@ -220,6 +234,7 @@ def rescue(
     transcribe_piece: Callable[[float, float], list[dict[str, Any]]],
     cancelled: Callable[[], bool] = lambda: False,
     before_piece: Callable[[], None] = lambda: None,
+    origin: float = 0.0,
 ) -> tuple[list[dict[str, Any]], Report]:
     """Read the suspect stretches again; returns the new segment list and a report.
 
@@ -229,7 +244,7 @@ def rescue(
     before each piece is read (the caller waits there while the job is paused).
     """
     report = Report()
-    spans = find_suspect_spans(segments, duration)
+    spans = find_suspect_spans(segments, duration, origin)
     report.found = len(spans)
     budget = max(MAX_RESCUED_FRACTION * duration, MIN_BUDGET_S) if duration > 0 else float("inf")
     used = 0.0
@@ -273,7 +288,11 @@ def rescue(
             before_piece()
             if cancelled():
                 break
-            new.extend(s for s in transcribe_piece(start, end) if str(s.get("text") or "").strip())
+            try:
+                new.extend(s for s in transcribe_piece(start, end) if str(s.get("text") or "").strip())
+            except OriginalUnavailable:
+                new.clear()
+                break
         if cancelled():
             break
         old = result[span.first:span.last]

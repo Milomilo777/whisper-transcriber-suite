@@ -522,6 +522,12 @@ def _whisper_runner(
         if pair:
             return _two_language_runner(runner, pair)
         forced = _normalize_language(getattr(task, "language", None))
+        # Older multilingual vocabularies silently omit unknown language tokens.
+        tokenizer = getattr(model, "hf_tokenizer", None)
+        selected = options.get("language")  # Resume may pin a different language.
+        if (selected and tokenizer is not None and not _english_only()
+                and tokenizer.token_to_id(f"<|{selected}|>") is None):
+            raise ValueError(f"Unavailable: Language: {selected} (Model: {_current_backend_and_model()[1]})")
         if forced and not live_chunk and not language_check:
             return _language_audited_runner(
                 runner, forced=forced, log_cb=log_cb,
@@ -1550,7 +1556,13 @@ def _rescue_collapsed(
     """
     from . import collapse_rescue as cr
 
-    suspects = cr.find_suspect_spans(segments_data, duration)
+    # Keep cues, words and warnings on the source clock. Only the audio
+    # reader seeks relative to the slice. Budget by its measured length.
+    origin = float(getattr(task, "clip_start", None) or 0.0)
+    clipped = _clip_timestamps_arg(task) is not None
+    if clipped and task._audio_end is not None:
+        duration = max(0.0, task._audio_end - origin)
+    suspects = cr.find_suspect_spans(segments_data, duration, origin)
     lm_slot = getattr(_LM_RUNNER, "slot", None)  # a web job on a Whisper language model (ADR 0018)
     model = lm_slot.model if lm_slot is not None else MODEL
     if not suspects or model is None:
@@ -1566,7 +1578,7 @@ def _rescue_collapsed(
         del model
 
         def save_before_retry() -> None:
-            if segments_data:
+            if segments_data and not clipped:
                 _write_periodic_checkpoint(
                     task, segments_data, float(segments_data[-1]["end"]), language,
                     float(getattr(task, "language_probability", 0.0) or 0.0), log_cb,
@@ -1588,20 +1600,49 @@ def _rescue_collapsed(
         vad = VadOptions(threshold=float(config.get("vad_threshold", 0.5)),
                          max_speech_duration_s=cr.PIECE_MAX_S, min_silence_duration_ms=300)
 
-        def read_window(start: float, end: float) -> Any:
-            check_input()
-            audio = _decode_window(media_audio.cut_source(audio_path), start, end)
-            check_input()
+        # Selection and reading happen in different orders. Remember which
+        # gaps passed VAD only on the original, including its selected track.
+        stem = getattr(task, "vocal_render", "") not in ("", "raw")
+        gaps = {(s.start, s.end) for s in suspects if s.kind == "gap"} if stem else set()
+        original_gaps: list[tuple[float, float]] = []
+
+        def read_window(start: float, end: float, original: bool = False) -> Any:
+            check = task._check_post_audio if original else check_input
+            path = _audio_input(task) if original else audio_path
+            offset = 0.0 if original else origin
+            check()
+            audio = _decode_window(media_audio.cut_source(path), start - offset, end - offset)
+            check()
             return audio
 
-        def speech_in(start: float, end: float) -> list[tuple[float, float]]:
-            audio = read_window(start, end)
+        def detect(start: float, end: float, original: bool = False) -> list[tuple[float, float]]:
+            audio = read_window(start, end, original)
             with _vad_window.windowed_vad(_vad_window_seconds()):
                 runs = get_speech_timestamps(audio, vad) if len(audio) else []
             return [(start + r["start"] / cr.SAMPLE_RATE, start + r["end"] / cr.SAMPLE_RATE) for r in runs]
 
+        def speech_in(start: float, end: float) -> list[tuple[float, float]]:
+            speech = detect(start, end)
+            if ((start, end) in gaps and not task.cancelled and task._check_post_audio
+                    and sum(b - a for a, b in speech) < cr.MIN_SPEECH_S):
+                try:
+                    dry = detect(start, end, True)
+                except Exception:
+                    logger.warning("Could not check the original recording", exc_info=True)
+                    return speech
+                if sum(b - a for a, b in dry) >= cr.MIN_SPEECH_S:
+                    original_gaps.append((start, end))
+                    return dry
+            return speech
+
         def transcribe_piece(start: float, end: float) -> list[dict[str, Any]]:
-            audio = read_window(start, end)
+            original = any(a <= start < b for a, b in original_gaps)
+            try:
+                audio = read_window(start, end, original)
+            except Exception as error:
+                if not original:
+                    raise
+                raise cr.OriginalUnavailable from error
             if not len(audio):
                 return []
             rescue_runner.language_offset = start
@@ -1613,7 +1654,7 @@ def _rescue_collapsed(
             return raw
 
         result, report = cr.rescue(segments_data, duration, speech_in, transcribe_piece,
-                                   cancelled=lambda: bool(task.cancelled), before_piece=before_piece)
+                                   cancelled=lambda: bool(task.cancelled), before_piece=before_piece, origin=origin)
     except Exception as e:  # noqa: BLE001 - a second reading must never cost the first one
         logger.exception("collapsed-window rescue failed")
         log(f"Could not read a suspect stretch again ({e}); the transcript stays as it was.", log_cb)
@@ -1645,7 +1686,7 @@ def _vocal_input(task: Any, log_cb: Callable[[str], None] | None) -> str:
     from .vocal_split import wait_for_resume
 
     source = _audio_input(task)
-    task.vocal_render = "raw"
+    task.vocal_render = ""
 
     _wait_for_preparation(task)
     if task.cancelled:
@@ -1655,7 +1696,10 @@ def _vocal_input(task: Any, log_cb: Callable[[str], None] | None) -> str:
         prepared = separator.separate_vocals(source, enabled=True, log=log_cb)
     finally:
         wait_for_resume.reset(token)
-    if prepared == source or task.cancelled:
+    if task.cancelled:
+        return source
+    if prepared == source:
+        task.vocal_render = "raw"
         return source
     digest = hashlib.sha256()
     try:
@@ -1665,6 +1709,7 @@ def _vocal_input(task: Any, log_cb: Callable[[str], None] | None) -> str:
                     return source
                 digest.update(block)
     except OSError as error:
+        task.vocal_render = "raw"
         log(f"WARN: Could not read the separated voice ({error.strerror}). Using the original recording.", log_cb)
         return source
     task.vocal_render = f"{separator.RENDER_REVISION}:{digest.hexdigest()}"
@@ -5281,9 +5326,8 @@ def transcribe(
                     last_checkpoint_time = time.monotonic()
                     segments_since_checkpoint = 0
             draft.flush()
-            # ADR 0017: read collapsed windows and long silent-looking gaps again, whole-file
-            # runs only, while the decoded input (a denoised temp file) still exists.
-            if clip is None and segments_data and not task.cancelled:
+            # ADR 0017: read suspect spans while the slice or denoised input still exists.
+            if segments_data and not task.cancelled:
                 rescued_segments = _rescue_collapsed(
                     task, segments_data, audio_path, transcribe_kwargs, want_words,
                     detected_lang_so_far, float(getattr(info, "duration", 0.0) or 0.0), log_cb,
