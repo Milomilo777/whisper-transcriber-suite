@@ -1285,6 +1285,9 @@ class AdvancedDialog(tk.Toplevel):
         text = "" if st.ready or waits else format_engine_status(st, action_hint="")
         # The shared status says "... in Advanced settings" (right on the
         # Transcribe tab); inside this dialog point at the setup line.
+        if text and st.value == "tinyasr" and st.detail:
+            detail = shown_error(st.detail)
+            text = i18n.with_mark("⚠", st.detail if detail == st.detail else detail)
         text = text.replace(" in Advanced settings", " (open its setup line below)")
         try:
             var.set(text)

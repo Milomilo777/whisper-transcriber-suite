@@ -73,3 +73,25 @@ def test_arabic_labels_are_formatted_once():
             "Unavailable: {reason}", reason=labels)
     finally:
         i18n.set_language(before)
+
+
+def test_tinyasr_warning_uses_existing_translation(monkeypatch):
+    from types import SimpleNamespace
+    from unittest.mock import Mock
+    from app import i18n
+
+    monkeypatch.setattr(i18n, "_STATE", i18n._STATE)
+    dialog = SimpleNamespace(_engine_warning=Mock(), _engine_warning_var=Mock())
+    detail = "TinyASR needs Deno. Install Deno from the Download tab."
+    for lang in ("en", "fa", "ar", "he", "de"):
+        i18n.set_language(lang)
+        status = advanced.EngineStatus("tinyasr", False, detail, True)
+        advanced.AdvancedDialog._set_engine_warning(dialog, status)
+        assert i18n._(detail) in dialog._engine_warning_var.set.call_args.args[0]
+        status = advanced.EngineStatus("tinyasr", False, "Unrecognized reason", True)
+        advanced.AdvancedDialog._set_engine_warning(dialog, status)
+        dialog._engine_warning_var.set.assert_called_with("⚠ Unrecognized reason")
+    i18n.set_language("en")
+    missing = "TinyASR files are missing or damaged. Download TinyASR again in Advanced settings."
+    advanced.AdvancedDialog._set_engine_warning(dialog, advanced.EngineStatus("tinyasr", False, missing, True))
+    assert "(open its setup line below)" in dialog._engine_warning_var.set.call_args.args[0]
