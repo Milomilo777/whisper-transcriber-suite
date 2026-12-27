@@ -42,6 +42,7 @@ huggingface-hub>=1.31,<2
 
 # HTTP for model + asset downloads
 requests>=2.31.0
+truststore>=0.10.0; sys_platform == "darwin"
 
 # UI
 sv-ttk>=2.6.0

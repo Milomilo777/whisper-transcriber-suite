@@ -14,7 +14,7 @@ Since Python 3.13 urllib's shared opener keeps the SSL context it made first.
 - A ``SSL_CERT_FILE`` / ``SSL_CERT_DIR`` the user has set is never touched, unless nothing is there: a
   removed program left it behind, and every HTTPX or Requests download would fail.
 - Windows: combine the Windows ROOT and CA stores with certifi for OpenSSL, HTTPX and Requests.
-- Frozen macOS build: always certifi; the default path belongs to the build machine.
+- macOS: native Keychain validation plus certifi in frozen builds.
 - Elsewhere (Linux, macOS from source): the default store when it holds certificates (a Linux
   distribution's store also carries local corporate CAs), else certifi.
 """
@@ -157,6 +157,15 @@ def configure() -> str:
     ``env``, ``system+certifi``, ``system``, ``certifi`` or ``none`` (nothing usable)."""
     global source
     _forget_missing_paths()
+    if sys.platform == "darwin" and not (os.environ.get(_ENV_FILE) or os.environ.get(_ENV_DIR)):
+        # App startup only. Use Security.framework for Keychain trust across
+        # urllib, Requests and HTTPX, including new download worker processes.
+        try:
+            import truststore
+        except ImportError:
+            logger.warning("Native macOS trust unavailable. Using the configured CA bundle.")
+        else:
+            truststore.inject_into_ssl()
     if os.environ.get(_ENV_FILE) or os.environ.get(_ENV_DIR):
         source = "env"
     elif sys.platform == "win32":
@@ -167,6 +176,12 @@ def configure() -> str:
         source = "system"
     else:
         source = _use_certifi()
+    if sys.platform.startswith("linux") and source == "system":
+        # Requests otherwise chooses certifi independently of OpenSSL.
+        paths = ssl.get_default_verify_paths()
+        bundle = paths.cafile or paths.capath
+        if bundle and not (os.environ.get(_REQUESTS_FILE) or os.environ.get(_CURL_FILE)):
+            os.environ[_REQUESTS_FILE] = bundle
     return source
 
 
