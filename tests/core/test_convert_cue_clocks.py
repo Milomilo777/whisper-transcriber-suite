@@ -81,10 +81,10 @@ def test_long_whitespace_run(monkeypatch):
     calls = 0
     original = convert._vtt_block_follows
 
-    def counted(lines, at):
+    def counted(lines, at, timing_at):
         nonlocal calls
         calls += 1
-        return original(lines, at)
+        return original(lines, at, timing_at)
 
     monkeypatch.setattr(convert, "_vtt_block_follows", counted)
     text = "WEBVTT\n\n00:01 --> 00:03\nHello\n" + " \n" * 500 + "你好"
@@ -99,3 +99,11 @@ def test_damaged_arabic_decimal_clock(end):
         cues = convert._parse_cue_format(text, "a.srt")
     assert cues == [{"start": 0, "end": 1.5, "text": "مرحبا"}]
     assert skipped.count == 1
+
+
+@pytest.mark.parametrize("word", ["NOTE می‌روم", "再见"])
+@pytest.mark.parametrize("lead", ["", "   \n   \n"])
+def test_last_spoken_line_between_spaces(word, lead):
+    text = f"WEBVTT\n\n{lead}00:01 --> 00:03\nHello\n   \n{word}\n   \n00:04 --> 00:05\nNext"
+    cues = convert._parse_cue_format(text, "a.vtt", vtt=True)
+    assert [c["text"] for c in cues] == ["Hello " + word, "Next"]

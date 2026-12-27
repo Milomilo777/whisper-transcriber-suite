@@ -603,7 +603,7 @@ class _SrtCounters:
         return counter[1] == own[1] + 1 or (end < len(lines) and before < timing_at - 1)
 
 
-def _vtt_block_follows(lines: list[str], at: int) -> bool:
+def _vtt_block_follows(lines: list[str], at: int, timing_at: int) -> bool:
     """Whether the whitespace-only line *at* stands before a new cue or note.
 
     Only an empty line separates WebVTT blocks, but some editors leave spaces on it.
@@ -621,11 +621,16 @@ def _vtt_block_follows(lines: list[str], at: int) -> bool:
     if not following:
         return False
     first = following[0].lstrip()
+    if _timing(first):
+        return True
+    if len(following) < 2 or not _timing(following[1]):
+        return False
     if first == "NOTE" or first.startswith(("NOTE ", "NOTE\t")):
-        # Only infer a standalone comment between two padded separators
-        # when the second leads to a cue. Otherwise NOTE is dialogue.
-        return separated and len(following) == 2 and bool(_timing(following[1]))
-    return any(_timing(line) for line in following)
+        # Require evidence of padded separators before this cue as well.
+        return (separated and timing_at >= 2 and bool(lines[timing_at - 1].strip())
+                and lines[timing_at - 2] == lines[at])
+    # An identifier belongs immediately above its clock, without padding.
+    return not separated
 
 
 def _parse_cue_format(
@@ -688,7 +693,7 @@ def _parse_cue_format(
         i += 1
         while i < n and lines[i] != "":
             if not lines[i].strip():
-                if body_lines and (not vtt or _vtt_block_follows(lines, i)):
+                if body_lines and (not vtt or _vtt_block_follows(lines, i, timing_at)):
                     break
                 while i < n and lines[i] and not lines[i].strip():
                     i += 1  # Skip the entire run, including YouTube's leading spaces.
