@@ -572,7 +572,7 @@ def slice_source(path: str, partial: bool,
     if not partial or speech_collect.has_own_clock(path, check_job):
         return cut_source(path), False
     try:
-        return path, speech_collect.known_channel(path, key) if key else None
+        return path, speech_collect.known_channel(path, key)
     except MemoryError:
         raise
     except (FFmpegError, OSError, ValueError, IndexError):
