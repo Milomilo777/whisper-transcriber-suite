@@ -531,6 +531,15 @@ class TranslationCutoff(ValueError):
         self.partial = partial
 
 
+def _single_choice(data: dict[str, Any]) -> dict[str, Any]:
+    choices = data["choices"]
+    if (not isinstance(choices, list) or len(choices) != 1 or not isinstance(choices[0], dict)
+            or data.get("error") or choices[0].get("error")
+            or type(choices[0].get("index", 0)) is not int or choices[0].get("index", 0) != 0):
+        raise ValueError("The AI provider did not return a completed answer.")
+    return choices[0]
+
+
 def _answer_text(content: object) -> str:
     if not isinstance(content, str):
         raise ValueError("Expected text in the AI response content.")
@@ -612,7 +621,7 @@ class LLMRunner:
                 temperature=temperature,
             )
         try:
-            choice = out["choices"][0]
+            choice = _single_choice(out)
             content = _answer_text(choice["message"]["content"])
             if require_complete:
                 _check_finish(choice.get("finish_reason"), content)
@@ -1129,10 +1138,9 @@ class RemoteLLMRunner:
                 raise _EmptyAnswerLimit(_empty_answer_message(more))
         if require_complete:
             # Some compatible servers leave the reason out or use a word of their own for a full answer.
-            if finish == "max_tokens":
-                finish = "length"
-            known = finish in ("error", "length", "content_filter", "tool_calls", "function_call")
-            _check_finish(finish if known else "stop", content)
+            if finish in _TOKEN_LIMITS or finish in (
+                    "error", "cancelled", "canceled", "content_filter", "tool_calls", "function_call"):
+                _check_finish(finish, content)
         return content
 
     def _fit(self, messages: list[dict[str, str]], max_tokens: int) -> tuple[list[dict[str, str]], int]:
@@ -1241,9 +1249,12 @@ class RemoteLLMRunner:
                         delay -= step
         try:
             data = json.loads(raw.decode("utf-8"))
-            choice = data["choices"][0]
+            choice = _single_choice(data)
+            reason = choice.get("finish_reason")
+            if reason is not None and not isinstance(reason, str):
+                raise ValueError("The AI provider did not return a completed answer.")
             content = _answer_text(choice["message"]["content"])
-            finish = str(choice.get("finish_reason") or "")
+            finish = (reason or "").strip().lower()
         except (ValueError, KeyError, IndexError, TypeError,
                 AttributeError, UnicodeDecodeError) as e:
             raise RemoteLLMError(
