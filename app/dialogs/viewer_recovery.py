@@ -1,6 +1,7 @@
 """Separate crash copies for transcript edits. Never write to the original."""
 from __future__ import annotations
 
+from collections import Counter
 from contextlib import nullcontext
 import hashlib
 import json
@@ -21,11 +22,66 @@ from app.widgets.notice import notify
 from core.config import user_data_dir
 from core.paths import publish_new_file
 from core.process_exit import pid_alive
+from core.writers.base import MAX_SECONDS
 
 Draft = tuple[int, str]
 Cues = list[dict[str, Any]]
 Snapshot = tuple[Cues, Draft | None]
 _KEEP_SECONDS = 28 * 86400
+
+_CueKey = tuple[int, int, str, str]
+
+
+def _cue_key(row: dict[str, Any]) -> _CueKey:
+    start, end = row["start"], row["end"]
+    if (type(start) not in (int, float) or type(end) not in (int, float)
+            or not 0 <= start < end <= MAX_SECONDS):
+        raise ValueError
+    text, speaker = row.get("text", ""), row.get("speaker") or ""
+    if not isinstance(text, str) or not isinstance(speaker, str):
+        raise ValueError
+    return (round(start * 1000.0), round(end * 1000.0),
+            text.replace("\r\n", "\n").replace("\r", "\n"), speaker)
+
+
+def _difference(rows: list[_CueKey], other: list[_CueKey]) -> tuple[int, str]:
+    remaining = Counter(other)
+    count = 0
+    examples = []
+    for number, key in enumerate(rows, 1):
+        if remaining[key]:
+            remaining[key] -= 1
+            continue
+        count += 1
+        if count <= 2:
+            hours, rest = divmod(key[0], 3600000)
+            minutes, rest = divmod(rest, 60000)
+            seconds, ms = divmod(rest, 1000)
+            examples.append(f"#{number} {hours:02}:{minutes:02}:{seconds:02}.{ms:03}")
+    return count, " · ".join(examples)
+
+
+def _preview(original: Cues | None, snapshot: Snapshot) -> str:
+    if original is None:
+        return ""
+    lines, typing = snapshot
+    try:
+        before = [_cue_key(row) for row in original]
+        after = [_cue_key(row) for row in lines]
+    except (KeyError, ValueError, OverflowError):
+        return ""
+    added, draft = _difference(after, before)
+    removed, saved = _difference(before, after)
+    result = ""
+    if added or removed:
+        result = "\n" + _("Draft only: {added} · Original only: {removed}", added=added, removed=removed)
+        if draft:
+            result += "\n" + _("Draft: {cues}", cues=draft)
+        if saved:
+            result += "\n" + _("Original: {cues}", cues=saved)
+    if typing:
+        result += "\n" + _("An unfinished line is saved.")
+    return result
 
 
 def _key(source: str, digest: bytes) -> str:
@@ -78,6 +134,7 @@ class Recovery:
         self.source = os.path.abspath(source)
         self.key = _key(self.source, stamp[2])
         self.original = original or []
+        self.baseline = original
         self.opened = raw if raw is not None or original is None else Path(source).read_bytes()
         self.base: bytes | None = None
         self.prefix = _key(self.source, b"") + "-"
@@ -175,6 +232,7 @@ class Recovery:
                 original = [x for x in json.loads(raw.decode("utf-8-sig")) if isinstance(x, dict)]
                 if found := self._read_key(key, original):
                     self.base = raw
+                    self.baseline = original
                     return found
             except (OSError, ValueError, RecursionError):
                 continue
@@ -327,15 +385,18 @@ class Watch:
         v = self.viewer
         done = Event()
         matches = False
+        preview = ""
 
         def read() -> None:
-            nonlocal matches
+            nonlocal matches, preview
             try:
                 previous = self.store.previous
                 info = self.store._previous_info
                 if previous is not None and info is not None and file_stamp(self.store.source) == self.stamp:
                     path, digest = previous
                     matches = _verified(path, info, digest) is not None
+                    if matches and not accepted:
+                        preview = _preview(self.store.baseline, snapshot)
             except OSError:
                 # The draft may already have been recovered by another viewer.
                 pass
@@ -375,7 +436,7 @@ class Watch:
                 target._snapshot()
                 return
             recover = messagebox.askyesno(
-                _("Unsaved transcript edits"), _("Recover the unsaved corrections?") +
+                _("Unsaved transcript edits"), _("Recover the unsaved corrections?") + preview +
                 ("\n" + _("Recovery copy: {path}", path=str(self.copy_path)) if self.store.base else ""), parent=v,
             )
             if not self._unchanged():

@@ -6,6 +6,7 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 
 ### Added
 
+- Before recovering unsaved transcript edits, see how many cues differ, a few cue numbers and times, and whether a line was left unfinished.
 - Use **Give fast cues more time** in Subtitle Quality to extend cue ends by up to 0.2 seconds in one undoable edit.
 - Subtitle Quality points to the start of a phrase that repeats across cues.
 - Fix a single word in the transcript editor without losing aligned word times.
