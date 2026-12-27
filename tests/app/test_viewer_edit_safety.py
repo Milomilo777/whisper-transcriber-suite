@@ -352,6 +352,26 @@ def test_second_open_focuses_the_open_viewer(root, tmp_path) -> None:
     _close(second)
 
 
+@pytest.mark.parametrize("close", [True, False])
+def test_draft_must_not_inherit_an_alias(root, tmp_path, notices, close):
+    a = _write_outputs(tmp_path, ["json"])
+    first = tv.open_viewer(root, a, activate=False)
+    b = tmp_path / "می‌خوانم.json"
+    b.hardlink_to(a)
+    if not close:
+        b.write_text(json.dumps([dict(start=0, end=1, text="می‌خوانم")]), encoding="utf-8")
+    prepared = tv.prepare_transcript(str(b), object())
+    if close:
+        _close(first)
+    second = tv.open_viewer(root, str(b), prepared=prepared, activate=False)
+    assert second is not first and second._registry_key == tv._viewer_path(str(b))
+    if close:
+        os.unlink(a)
+        with open(a, "w", encoding="utf-8") as stream:
+            json.dump([dict(start=0, end=1, text="中文")], stream)
+        assert tv.open_viewer(root, a, activate=False).segments[0]["text"] == "中文"
+
+
 def test_viewer_leaves_the_registry_when_its_parent_goes(tmp_path) -> None:
     json_path = _write_outputs(tmp_path, ["json"])
     try:
