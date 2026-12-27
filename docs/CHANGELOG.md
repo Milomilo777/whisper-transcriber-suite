@@ -37,6 +37,7 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 
 ### Fixed
 
+- Add Folder skips separate download streams kept beside the merged video.
 - Interrupted jobs from 2.7.0 can resume after an unchanged large recording gets a new modification time.
 - One damaged history entry no longer hides other jobs waiting for a model after restart.
 - Watched folders now pick up recordings rewritten in place at the same size.
