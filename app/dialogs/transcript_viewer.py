@@ -2471,9 +2471,52 @@ class TranscriptViewer(tk.Toplevel):
         bulk.add_command(label=_("Give fast cues more time…"), command=self._extend_fast_cues)
         bulk.add_command(label=_("Match timing to another subtitle file…"), command=lambda: self._match_timing())
         self._timing_index = bulk.index("end")
+        bulk.add_command(label=_("Save visible findings…"), command=self._save_quality, state="disabled")
+        self._qc_save_index = bulk.index("end")
         more.configure(menu=bulk)
         more.pack(side="left", padx=(6, 0))
         self._qc_tree.bind("<<TreeviewSelect>>", self._on_qc_select)
+
+    def _save_quality(self) -> None:
+        self._ensure_quality()
+        revision = self.segments
+        issues = self._qc_issues
+        ids = self._qc_tree.get_children()
+        if not ids:
+            return
+        profile = self._qc_language_var.get()
+        limits = self._qc_limits_var.get()
+        path = filedialog.asksaveasfilename(parent=self, title=_("Save visible findings…"),
+                                            defaultextension=".txt", filetypes=[(_("Text files"), "*.txt")])
+        if (not path or self.__dict__.get("_closing") or revision is not self.segments
+                or issues is not self._qc_issues or profile != self._qc_language_var.get()
+                or ids != self._qc_tree.get_children()):
+            return
+        if not path.lower().endswith(".txt"):
+            path += ".txt"
+        lines = [f"{profile} · {limits}", f"{len(ids)}/{len(issues)}"]
+        for item in ids:
+            issue = issues[int(item)]
+            start = _cue_seek_seconds(revision[issue.index])
+            stamp = _fmt_hms_ms(start) if start is not None else _("invalid or out of range")
+            level = _("Error") if issue.severity == "error" else _("Warning")
+            detail = _quality_message(issue)
+            if (issue.value is not None and issue.limit is not None
+                    and math.isfinite(issue.value) and math.isfinite(issue.limit)):
+                detail += f" ({issue.value:g} / {issue.limit:g})"
+            lines.append(f"{issue.index + 1}  {stamp}  {level}  {detail}")
+        try:
+            data = ("\n".join(lines) + "\n").encode("utf-8")
+            stamp_written = viewer_exports.write_atomically(path, data, create_only=True)
+            if viewer_exports.file_stamp(path) != stamp_written:
+                raise viewer_exports.ChangedWhileBuilding(path)
+        except FileExistsError:
+            show_error(self, _("Save failed"), _("That file already exists. Choose another name."))
+            return
+        except (OSError, ValueError, viewer_exports.ChangedWhileBuilding):
+            show_error(self, _("Save failed"), _("Could not save the file"))
+            return
+        notify(self, _("Saved {count} findings without transcript text.", count=len(ids)), "success")
 
     def _preview_gaps(self) -> None:
         revision = self.segments
@@ -2607,7 +2650,7 @@ class TranscriptViewer(tk.Toplevel):
         self._qc_limits_var.set(_(
             "{language}: {cps} characters/s, {chars} characters/line, {lines} lines; "
             "duration {minimum}–{maximum}s, gap ≥ {gap}s. Advisory defaults.",
-            language=language or _("Unknown language (general)"), cps=limits.max_cps,
+            language=language if re.fullmatch(r"[a-z]{2,3}", language) else _("Unknown language (general)"), cps=limits.max_cps,
             chars=limits.max_line_chars, lines=limits.max_lines, minimum=limits.min_duration,
             maximum=limits.max_duration, gap=limits.min_gap))
         selected = self._quality_key()
@@ -2665,6 +2708,7 @@ class TranscriptViewer(tk.Toplevel):
         self._qc_preview_var.set("")
         self._qc_apply_break_btn.state(["disabled"])
         count = len({i.index for i in self._visible_quality() if i.suggestion})
+        self._qc_bulk.entryconfigure(self._qc_save_index, state="normal" if counts else "disabled")
         self._qc_bulk.entryconfigure(0, state="normal" if count else "disabled",
                                      label=f"{_('Apply all line breaks')} ({count})")
         for row, issue in enumerate(self._qc_issues):

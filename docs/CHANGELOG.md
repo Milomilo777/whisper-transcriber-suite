@@ -6,6 +6,7 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 
 ### Added
 
+- Save visible Quality findings as a text report without including the transcript.
 - Preview 83 ms subtitle gaps and shorten selected cues without moving timed words.
 - Filter Subtitle Quality by finding and apply line breaks only to visible suggestions.
 - Use **Give fast cues more time** in Subtitle Quality to extend cue ends by up to 0.2 seconds in one undoable edit.

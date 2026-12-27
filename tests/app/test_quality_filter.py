@@ -6,6 +6,7 @@ def test_visible_ids_and_bulk(monkeypatch):
     v = tv.TranscriptViewer.__new__(tv.TranscriptViewer)
     v._qc_issues = [tv.subtitle_qc.QcIssue(i, "line_too_long" if i % 2 else "reading_speed",
                     "warning", "", 45, 42, ("one", "two")) for i in range(10000)]
+    v._qc_save_index = 5
     v._qc_code = "line_too_long"
     v._qc_tree = Mock()
     v._qc_tree.selection.return_value = ("3",)
