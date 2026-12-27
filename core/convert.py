@@ -151,8 +151,8 @@ def output_extension_for(fmt: str) -> str:
 # with the clock (WebVTT cue settings may follow the end time); fraction
 # digits past milliseconds are ignored.
 _CUE = re.compile(
-    r"\s*(?:(\d+):)?(\d{1,2}):(\d{1,2})(?:[,.](\d+))?\s*-->\s*"
-    r"(?:(\d+):)?(\d{1,2}):(\d{1,2})(?:[,.](\d+))?(?![\d:])"
+    r"\s*(?:(\d+)[:：])?(\d{1,2})[:：](\d{1,2})(?:[,.،，．](\d+))?\s*-->\s*"
+    r"(?:(\d+)[:：])?(\d{1,2})[:：](\d{1,2})(?:[,.،，．](\d+))?(?![\d:：])"
 )
 # Invisible marks some editors leave in front of a timing line (a BOM in
 # the middle of a concatenated file, zero-width space, LRM / RLM).
@@ -475,7 +475,7 @@ class _SrtCounters:
         self._identifiers = _has_srt_identifiers(lines)
         self._forms: set[str] = set()
         self._isolated = -1
-        self._text_to = -1  # the last line that was read as text after a blank line
+        self._text_to = -1  # last known payload line before a possible counter
 
     def _next_arrow(self, i: int) -> int:
         while i < len(self._lines) and "-->" not in self._lines[i]:
@@ -492,6 +492,11 @@ class _SrtCounters:
             self._forms.add(counter[0])
         return _is_ascii_digits(lines[lead])
 
+    def next_number(self, timing_at: int, line: str) -> bool:
+        """A retained payload line cannot number the following cue."""
+        own = _cue_counter(self._lines[timing_at - 1]) if timing_at - 1 > self._text_to else None
+        return bool(own and _cue_counter(line) == (own[0], own[1] + 1))
+
     def text_after_blank(self, i: int, timing_at: int) -> tuple[list[str], int]:
         """The rest of an SRT cue from the blank line at *i* on, and where it ends.
 
@@ -500,6 +505,14 @@ class _SrtCounters:
         runs to the next line with an arrow, without the counter in front of it.
         """
         lines, end = self._lines, self._next_arrow(i)
+        while end < len(lines) and lines[end - 1].strip():
+            match = _timing(lines[end])
+            if not match or match[1] or match[5] or self.next_number(timing_at, lines[end - 1]):
+                break
+            if not lines[end - 2].strip() and self._is_counter(end - 1, end, timing_at):
+                break
+            # A blank earlier in the payload does not separate this schedule.
+            end = self._next_arrow(end + 1)
         # normalize_text drops control characters too: old files end in 0x1A.
         held = [k for k in range(i, end) if _normalize_text(lines[k])]
         if held and self._is_counter(held[-1], end, timing_at):
@@ -598,14 +611,24 @@ def _parse_cue_format(
         i += 1
         while i < n and lines[i] != "":
             if not lines[i].strip():
-                if body_lines:
-                    break  # a whitespace-only separator after the text
+                if body_lines and not vtt:
+                    break  # SRT whitespace separator
                 i += 1  # YouTube's " " before the text
                 continue
-            if _timing(lines[i]):
-                if numbered and len(body_lines) > 1 and _is_ascii_digits(body_lines[-1]):
-                    body_lines.pop()
-                break
+            following = _timing(lines[i])
+            if following:
+                # A schedule in SRT dialogue looks like a pair of MM:SS clocks.
+                # Without a separator, require a matching next cue number.
+                if not vtt and following[1] is None and following[5] is None:
+                    if body_lines and counters.next_number(timing_at, body_lines[-1]):
+                        body_lines.pop()
+                        break
+                else:
+                    if numbered and len(body_lines) > 1 and _is_ascii_digits(body_lines[-1]):
+                        body_lines.pop()
+                    elif body_lines:
+                        counters._text_to = i - 1
+                    break
             body_lines.append(lines[i])
             i += 1
         if not vtt and i < n and not lines[i].strip():

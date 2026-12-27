@@ -43,6 +43,11 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 - More exact word times now keeps refined times when sentences are split or joined during alignment.
 - Switching to a missing model and back no longer makes waiting transcriptions fail. They wait until the selected model is available.
 - Overlapping hardware checks no longer make the app overlook an available GPU.
+- Subtitle conversion reads Arabic commas and fullwidth punctuation in timestamps without changing dialogue.
+
+- WebVTT conversion keeps dialogue after lines containing only spaces, tabs or nonbreaking spaces.
+
+- SRT conversion keeps schedules such as 10:30 --> 11:00 in the dialogue.
 
 - Search stays available while the index removes transcripts from a disconnected library.
 - Large corrections lists no longer prevent transcription from starting.
