@@ -76,6 +76,8 @@ class Recovery:
         self.source = os.path.abspath(source)
         self.key = _key(self.source, stamp[2])
         self.original = original or []
+        self.base: bytes | None = None
+        self.prefix = _key(self.source, b"") + "-"
         self.folder = user_data_dir() / "viewer-drafts"
         self.path = self.folder / f"{self.key}-{uuid4().hex}.draft"
         self._active: tuple[os.stat_result, bytes] | None = None
@@ -88,6 +90,20 @@ class Recovery:
         self._previous_info: os.stat_result | None = None
         self.accepted = False
         self.declined = False
+
+    def preserve(self) -> None:
+        """Keep the exact index base for other windows before replacing the file."""
+        if not self.accepted and not any(p != self.path for p in self.folder.glob(self.key + "-*.draft")):
+            return
+        raw = Path(self.source).read_bytes()
+        if _key(self.source, hashlib.sha256(raw).digest()) != self.key:
+            return
+        self.folder.mkdir(parents=True, exist_ok=True)
+        path = self.folder / (self.prefix + self.key + ".base")
+        if not path.exists():
+            write_atomically(str(path), raw, create_only=True)
+        if _regular(path).st_size != len(raw) or path.read_bytes() != raw:
+            raise OSError("Could not verify the recovery base")
 
     def prune(self) -> None:
         """On the reader thread, expire declined and obsolete copies only."""
@@ -116,6 +132,8 @@ class Recovery:
                     else:
                         if not stat.S_ISREG(status.st_mode):
                             continue
+                        if (self.folder / (_key(source, b"") + "-" + record["source"] + ".base")).exists():
+                            continue
                         stamp = file_stamp(source)
                         if stamp is None or _key(source, stamp[2]) == record["source"]:
                             continue
@@ -125,8 +143,36 @@ class Recovery:
                 continue
 
     def read(self) -> Snapshot | None:
+        if found := self._read_key(self.key, self.original):
+            return found
+        for path in self.folder.glob(self.prefix + "*.base"):
+            key = path.stem[len(self.prefix):]
+            if key == self.key or not re.fullmatch("[0-9a-f]{64}", key):
+                continue
+            try:
+                info = _regular(path)
+                pending = any(self.folder.glob(key + "-*.draft"))
+                if not pending and (info.st_mtime >= time.time() - _KEEP_SECONDS
+                                    or any(self.folder.glob(key + "-*.declined"))):
+                    continue
+                raw = path.read_bytes()
+                digest = hashlib.sha256(raw).digest()
+                if _key(self.source, digest) != key:
+                    continue
+                if not pending:
+                    _retire(path, info, digest)
+                    continue
+                original = [x for x in json.loads(raw.decode("utf-8-sig")) if isinstance(x, dict)]
+                if found := self._read_key(key, original):
+                    self.base = raw
+                    return found
+            except (OSError, ValueError, RecursionError):
+                continue
+        return None
+
+    def _read_key(self, key: str, original: Cues) -> Snapshot | None:
         candidates: list[tuple[int, Path]] = []
-        for path in self.folder.glob(self.key + "-*.draft"):
+        for path in self.folder.glob(key + "-*.draft"):
             if path == self.path:
                 continue
             try:
@@ -139,17 +185,17 @@ class Recovery:
                 info = _regular(path)
                 raw = path.read_bytes()
                 record = json.loads(raw)
-                if not isinstance(record, dict) or record.get("source") != self.key:
+                if not isinstance(record, dict) or record.get("source") != key:
                     continue
                 pid = record.get("pid")
                 if type(pid) is not int or pid_alive(pid):
                     continue
                 lines = record.get("lines")
                 if not isinstance(lines, list) or not lines or not all(
-                    isinstance(x, dict) or (type(x) is int and 0 <= x < len(self.original)) for x in lines
+                    isinstance(x, dict) or (type(x) is int and 0 <= x < len(original)) for x in lines
                 ):
                     continue
-                cues = [self.original[x] if type(x) is int else x for x in lines]
+                cues = [original[x] if type(x) is int else x for x in lines]
                 draft = record.get("typing")
                 if draft is not None:
                     if not (isinstance(draft, list) and len(draft) == 2 and type(draft[0]) is int
@@ -177,7 +223,8 @@ class Recovery:
     def _publish(self, data: bytes, suffix: str) -> tuple[Path, os.stat_result, bytes]:
         # A fresh name keeps the old revision recoverable until the new one
         # has been opened and checked. Declined copies get a fresh clock too.
-        path = self.folder / f"{self.key}-{uuid4().hex}.{suffix}"
+        key = self.previous[0].name[:64] if suffix == "declined" and self.previous else self.key
+        path = self.folder / f"{key}-{uuid4().hex}.{suffix}"
         stamp = write_atomically(str(path), data, create_only=True)
         info = _regular(path)
         if _verified(path, info, stamp[2]) != data:
@@ -210,6 +257,11 @@ class Recovery:
                         self._active = None
                 # Retire only the exact crash copy accepted here, after its replacement is safe.
                 if (self.accepted or self.declined) and self.previous and self._previous_info:
+                    # A separate viewer still needs its original recovery entry
+                    # until the user saves or discards that copy.
+                    if cues is not None and not self.previous[0].name.startswith(self.key):
+                        self.failed = False
+                        continue
                     previous, digest = self.previous
                     raw = _verified(previous, self._previous_info, digest)
                     if raw is not None:
@@ -230,6 +282,7 @@ class Watch:
     def __init__(self, viewer: Any) -> None:
         self.viewer = viewer
         self.store = Recovery(viewer.json_path, viewer._disk_stamp, viewer.segments)
+        self.copy_path = Path(self.store.source).with_name(f"recovered-{uuid4().hex[:12]}.json")
         self.original = viewer.segments
         self.stamp = viewer._disk_stamp
         self.checking: str | None = None
@@ -284,15 +337,31 @@ class Watch:
             if not matches:
                 return
             if accepted:
+                target = self
+                if self.store.base is not None:
+                    from app.dialogs.transcript_viewer import open_viewer
+                    path = str(self.copy_path)
+                    try:
+                        stamp = write_atomically(path, self.store.base, create_only=True)
+                        copy = open_viewer(v.master, path, allow_media_guess=False, output_paths=[path])
+                    except OSError:
+                        notify(v, _("Save failed"), "warning")
+                        return
+                    if not copy or copy._disk_stamp != stamp or not copy._recovery:
+                        return
+                    target = copy._recovery
+                    target.store.previous = self.store.previous
+                    target.store._previous_info = self.store._previous_info
                 lines, typing = snapshot
-                self.store.accepted = True
-                v._apply_edit(lines, _("Recover corrections"))
+                target.store.accepted = True
+                target.viewer._apply_edit(lines, _("Recover corrections"))
                 if typing:
-                    v._correct_by_ear(*typing)
-                self._snapshot()
+                    target.viewer._correct_by_ear(*typing)
+                target._snapshot()
                 return
             recover = messagebox.askyesno(
-                _("Unsaved transcript edits"), _("Recover the unsaved corrections?"), parent=v,
+                _("Unsaved transcript edits"), _("Recover the unsaved corrections?") +
+                ("\n" + _("Recovery copy: {path}", path=str(self.copy_path)) if self.store.base else ""), parent=v,
             )
             if not self._unchanged():
                 return
