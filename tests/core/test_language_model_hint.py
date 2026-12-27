@@ -436,3 +436,12 @@ def test_offer_tinyasr_after_explicit_persian(App, monkeypatch):
     a._on_language_model_button(1)
     assert saved[-1]["transcribe_backend"] == "faster_whisper"
     assert saved[-1]["whisper_model"] == "large-v3"
+
+
+def test_tinyasr_requires_explicit_persian(App):
+    a = _bare_app(App, "Auto")
+    a._finished_language = "fa"
+    for choice in ("Auto", "Arabic", "English", "Thai", "Chinese", "Vietnamese", "Persian"):
+        a.transcribe_lang_var.set(choice)
+        a._refresh_language_model_hint()
+        assert (("offer", lm.TINY_PERSIAN) in a._language_model_actions) == (choice == "Persian")

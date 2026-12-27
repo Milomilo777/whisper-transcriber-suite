@@ -5385,7 +5385,7 @@ class App(tk.Tk):
         if alternative:
             widgets.append(alternative)
         anchor = _inst_attr(self, "language_model_anchor")
-        actions = lm.suggestions(self.app_config, self._language_for_model_offer())
+        actions = self._language_model_suggestions()
         self._language_model_actions = actions
         dismiss_buttons = _inst_attr(self, "language_model_dismiss_buttons") or []
         for slot, (row, var, button) in enumerate(widgets):
@@ -5428,9 +5428,15 @@ class App(tk.Tk):
         from core import language_models as lm
         return _("Back to Whisper") if lm.previous_is_whisper(self.app_config) else _("Switch back")
 
-    def _language_for_model_offer(self) -> str | None:
-        """The picked language; on Auto the language of the last file finished in this session."""
-        return self._selected_transcribe_language() or _inst_attr(self, "_finished_language")
+    def _language_model_suggestions(self):
+        from core import language_models as lm
+
+        language = self._selected_transcribe_language()
+        actions = lm.suggestions(self.app_config, language or _inst_attr(self, "_finished_language"))
+        # TinyASR cannot detect the language. Never offer it on Auto, even after Persian.
+        if not language and ("offer", lm.TINY_PERSIAN) in actions:
+            actions.remove(("offer", lm.TINY_PERSIAN))
+        return actions
 
     def note_finished_language(self, task: Any) -> None:
         """A finished file turned out to be in a language: offer its better model, if any (ADR 0026)."""
@@ -5464,7 +5470,7 @@ class App(tk.Tk):
         model keys, restart the worker, and re-sync the pickers."""
         from core import language_models as lm
         # Recompute: the config may have changed since the line was drawn (Advanced settings).
-        actions = lm.suggestions(self.app_config, self._language_for_model_offer())
+        actions = self._language_model_suggestions()
         if actions != _inst_attr(self, "_language_model_actions") or not 0 <= slot < len(actions):
             self._refresh_language_model_hint()
             return
