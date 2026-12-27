@@ -82,7 +82,8 @@ def test_normalize_language_falls_back_to_autodetect(raw):
 
 
 @pytest.mark.parametrize("code,token", [("yue", None), ("yue", 50358), ("zh", 50260), ("fa", 50300)])
-def test_forced_language_requires_model_token(monkeypatch, code, token):
+@pytest.mark.parametrize("resume", [False, True])
+def test_forced_language_requires_model_token(monkeypatch, code, token, resume):
     from types import SimpleNamespace
     from core import transcriber as tr
 
@@ -92,7 +93,7 @@ def test_forced_language_requires_model_token(monkeypatch, code, token):
                             transcribe=lambda audio, **kw: (iter(calls.append(kw) or []), SimpleNamespace()))
     monkeypatch.setattr(tr, "MODEL", model)
     task = tr.TranscriptionTask('voice.wav')
-    task.language = code
+    task.language = ("yue" if code == "zh" else None) if resume else code
     runner = tr._whisper_runner(task)
     if token is None:
         with pytest.raises(ValueError, match="yue"):
