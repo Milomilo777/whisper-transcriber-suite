@@ -268,7 +268,8 @@ def _parse_json(text: str, path: str) -> list[dict]:
     pending: list[dict] = []
     deferred: list[dict] = []
     cursor = tail = 0.0
-    timed = False
+    timed = any(isinstance(row, dict) and row.get("start") is not None
+                and row.get("text") is not None and str(row["text"]).strip() for row in data)
     for index, entry in enumerate(data):
         if not isinstance(entry, dict):
             _skip(f"{prefix}[{index}]")
@@ -284,9 +285,10 @@ def _parse_json(text: str, path: str) -> list[dict]:
             continue
         seg: dict[str, Any] = {"start": start, "end": end, "text": body}
         if entry.get("start") is None and entry.get("end") is None:
-            pending.append(seg)
+            if timed:
+                _skip(f"{prefix}[{index}]")
+                pending.append(seg)
         else:
-            timed = True
             if pending:
                 # Keep out-of-order imports in source order. Contiguous
                 # speech leaves no room, so defer those notes until the end.
@@ -335,15 +337,9 @@ def _parse_json(text: str, path: str) -> list[dict]:
         segments.append(seg)
         if "split_boundary" in entry:
             _copy_split_boundary(entry, segments, len(segments) - 1)
-    if timed and (deferred or pending or any(
-            isinstance(row, dict) and row.get("start") is None and row.get("end") is None
-            for row in data)):
-        for index, row in enumerate(data):
-            if (isinstance(row, dict) and row.get("start") is None and row.get("end") is None
-                    and row.get("text") is not None and str(row["text"]).strip()):
-                _skip(f"{prefix}[{index}]")
-        for j, note in enumerate(deferred + pending):
-            note["start"], note["end"] = tail + j, tail + j + 1
+    for notes, base in ((deferred, tail), (pending, cursor)):
+        for j, note in enumerate(notes):
+            note["start"], note["end"] = base + j, base + j + 1
     return segments
 
 
