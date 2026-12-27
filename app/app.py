@@ -11439,8 +11439,12 @@ class App(tk.Tk):
         def kind(row: dict[str, Any]) -> str:
             return "translate" if row.get("task") == "translate" else "transcribe"
 
-        def recovery_key(row: dict[str, Any]) -> tuple[str, tuple[float, float], str]:
-            return os.path.normcase(os.path.abspath(row["file_path"])), bounds(row), ""
+        def recovery_key(row: dict[str, Any]) -> tuple[str, tuple[float, float], int | None, str]:
+            from core.media_audio import audio_ordinal
+
+            options = row.get("run_options")
+            track = audio_ordinal(options.get("audio_track")) if isinstance(options, dict) else None
+            return os.path.normcase(os.path.abspath(row["file_path"])), bounds(row), track, ""
 
         def waiting_order(row: dict[str, Any]) -> int:
             options = row.get("run_options")
@@ -11533,17 +11537,18 @@ class App(tk.Tk):
             # The failed row identifies the saved generation. An older interrupted
             # row for that file must not claim or quarantine the same checkpoint.
             candidates = [r for r in failed if os.path.isfile(r["file_path"])] + sorted(interrupted, key=clipped)
-            by_source: dict[tuple[str, tuple[float, float], str], dict[str, Any]] = {}
+            by_source: dict[tuple[str, tuple[float, float], int | None, str], dict[str, Any]] = {}
             for r in candidates:
                 key = recovery_key(r)
                 # Whole-file progress takes priority. Leave distinct settings and
                 # unoffered ranges pending, including when the offer is declined.
-                if any(key[1]) and (key[0], (0.0, 0.0), "") in by_source:
+                whole = by_source.get((key[0], (0.0, 0.0), key[2], ""))
+                if any(key[1]) and whole and not (waiting_order(r) or waiting_order(whole)):
                     continue
                 # A translation that waited beside the transcription (or the reverse) is its own job.
                 other = by_source.get(key)
                 if other and kind(other) != kind(r) and (waiting_order(r) or waiting_order(other)):
-                    key = key[0], key[1], kind(r)
+                    key = key[0], key[1], key[2], kind(r)
                 choice = by_source.setdefault(key, r)
                 if r["status"] == "interrupted" and choice["status"] == "interrupted" and all(
                     r.get(key) == choice.get(key) for key in ("task", "language", "model", "run_options")
@@ -11762,12 +11767,12 @@ class App(tk.Tk):
                 return
             for row in warnings:
                 warn_missing_selection(row, accepted=True)
-            active_ids: set[tuple[tuple[int, int], tuple[tuple[float, float], str]]] = set()
-            active_names: set[tuple[str, tuple[tuple[float, float], str]]] = set()
-            unknown_names: set[tuple[str, tuple[tuple[float, float], str]]] = set()
+            active_ids: set[tuple[tuple[int, int], tuple[tuple[float, float], Any, str]]] = set()
+            active_names: set[tuple[str, tuple[tuple[float, float], Any, str]]] = set()
+            unknown_names: set[tuple[str, tuple[tuple[float, float], Any, str]]] = set()
 
             def remember(name: str, identity: tuple[int, int] | None,
-                         span: tuple[tuple[float, float], str]) -> None:
+                         span: tuple[tuple[float, float], Any, str]) -> None:
                 active_names.add((name, span))
                 if identity is None:
                     unknown_names.add((name, span))
@@ -11776,12 +11781,12 @@ class App(tk.Tk):
 
             for existing in active:
                 name, identity = sources[existing.file_path]
-                remember(name, identity, (_task_bounds(existing), _task_kind(existing)))
+                remember(name, identity, job_choices(existing))
 
             enqueued = resumed = 0
             for task, download in checked:
                 name, identity = sources[task.file_path]
-                span = _task_bounds(task), _task_kind(task)
+                span = job_choices(task)
                 if ((name, span) in active_names if identity is None else
                         (identity, span) in active_ids or (name, span) in unknown_names):
                     continue

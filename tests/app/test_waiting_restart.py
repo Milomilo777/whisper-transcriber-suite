@@ -52,3 +52,20 @@ def test_single_saved_before_append(queue, tmp_path, monkeypatch):
     monkeypatch.setattr(queue.history, "record_waiting_batch", Mock(side_effect=sqlite3.Error()))
     ui._queue_approved(queue, other)
     assert "not remembered" in queue.log.call_args.args[0].person
+
+
+@pytest.mark.parametrize("live", [False, True])
+def test_distinct_choices(queue, tmp_path, live):
+    path = next(jobs(tmp_path)).file_path
+    requests = [(0, None, "transcribe"), (1, None, "transcribe"), (1, 3, "transcribe"), (1, None, "translate")]
+    for track, start, kind in requests:
+        task = TranscriptionTask(path)
+        task.audio_track, task.clip_start, task.whisper_task = track, start, kind
+        queue.history.record_waiting_batch([(path, "", kind, task_run_options(task, dispatched=True))])
+    queue.history.mark_interrupted_on_launch()
+    if live:
+        active = TranscriptionTask(path)
+        active.audio_track = 0
+        queue.queue.append(active)
+    ui.App._maybe_offer_crash_resume(queue)
+    assert [(t.audio_track, t.clip_start, t.whisper_task) for t in queue.queue] == requests
