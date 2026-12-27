@@ -37,6 +37,11 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 
 ### Fixed
 
+- Open file warns when a different recording has replaced the finished download.
+- Add a folder no longer skips two recordings that share one unclaimed JSON transcript.
+- Add a folder keeps replacement recordings selected when History identifies the earlier file.
+- An empty transcript no longer marks a missing playlist download as saved.
+- Playlist entries stay selected when only a clip was transcribed and the download is gone.
 - After a restart, **Last result** and **Recent files** put the last transcription to finish first.
 - **Last result** now includes even a one-character transcript and skips blank files and empty subtitle headers.
 - When a saved JSON file is missing, **Open transcript** shows its path and offers to browse for it.

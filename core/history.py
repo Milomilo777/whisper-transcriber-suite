@@ -1112,14 +1112,16 @@ class HistoryDB:
         with self._write_lock:
             rows = self._conn.execute(
                 """SELECT url, output_paths, media_info, COALESCE(finished_at, started_at) AS at_time,
-                          NULL AS file_path, NULL AS source_stamp
+                          NULL AS file_path, NULL AS source_stamp, NULL AS run_options, NULL AS word_count,
+                          NULL AS completed, NULL AS job
                    FROM downloads WHERE status='finished'
                    UNION ALL
-                   SELECT NULL, output_paths, NULL, started_at, file_path, source_stamp
+                   SELECT NULL, output_paths, NULL, started_at, file_path, source_stamp, run_options,
+                          word_count, COALESCE(finished_at, started_at), id
                    FROM transcriptions WHERE status='finished'
                    ORDER BY at_time"""
             ).fetchall()
-        return [_row_to_dict(row, ("output_paths", "media_info", "source_stamp")) for row in rows]
+        return [_row_to_dict(row, ("output_paths", "media_info", "source_stamp", "run_options")) for row in rows]
 
     def matching_downloads(self, url: str, *, video_key: tuple[str, str] | None = None) -> list[dict[str, Any]]:
         """Candidates only. The caller checks format, clip bounds and file identity."""
@@ -1419,7 +1421,7 @@ class HistoryDB:
             cur = self._conn.execute(
                 f"SELECT * FROM transcriptions ORDER BY {order} LIMIT ?", (limit,)
             )
-            return [_row_to_dict(r, ("output_paths", "run_options")) for r in cur.fetchall()]
+            return [_row_to_dict(r, ("output_paths", "run_options", "source_stamp")) for r in cur.fetchall()]
 
     def can_infer_outputs(self, row_id: int, paths: list[str], previous: tuple[str, ...]) -> bool:
         """Reject ambiguous crash recovery when another job could own the files.

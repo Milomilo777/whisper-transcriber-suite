@@ -6,6 +6,7 @@ import logging
 import os
 import re
 import stat
+from collections import Counter
 from collections.abc import Callable, Iterable, Mapping
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -13,7 +14,7 @@ from typing import Any
 
 from core.burn_subs import SUBBED_STEM_RE
 from core.history import HistoryDB
-from core.media_types import VIDEO_EXTENSIONS
+from core.media_types import MEDIA_EXTENSIONS, VIDEO_EXTENSIONS
 from core.paths import render_filename_template, too_long_for_windows
 from core.translate_task import TRANSLATED_LANGUAGE, translated_base
 from core.watcher import _YTDLP_PART_RE, is_media_file, watch_skip_reason
@@ -148,12 +149,22 @@ _Outputs = dict[str, list[tuple[str, tuple[int, ...] | None]]]
 def _matches_take(path: str, stamp: tuple[int, ...] | None) -> bool:
     if stamp is None:
         return True
+    if len(stamp) != 3:
+        from app.services.download_service import _saved_media_stamp
+
+        return _saved_media_stamp(list(stamp), path) is not None
     from core.media_audio import repair_identity
 
     try:
         return repair_identity(Path(path)) == stamp
     except OSError:
         return False
+
+
+def whole_recording(options: object) -> bool:
+    return options in ("", None) or (isinstance(options, dict)
+                                     and options.get("clip_start") in (None, 0)
+                                     and options.get("clip_end") is None)
 
 
 def _finished_outputs(history: HistoryDB) -> tuple[_Outputs, set[str]]:
@@ -165,28 +176,23 @@ def _finished_outputs(history: HistoryDB) -> tuple[_Outputs, set[str]]:
         if row["status"] != "finished" or not isinstance(paths, list) or not isinstance(source, str):
             continue
         options = row["run_options"]
-        if options in ("", None):
-            options = {}  # plain runs in older profiles
-        whole = (isinstance(options, dict) and options.get("clip_start") in (None, 0)
-                 and options.get("clip_end") is None)
         dispatch = options.get("checkpoint_dispatch") if isinstance(options, dict) else None
         identity = dispatch.get("source_identity") if isinstance(dispatch, dict) else None
         if isinstance(identity, dict):
             identity = identity.get("source_identity")
         stamp = (tuple(identity) if isinstance(identity, list) and len(identity) == 3
                  and all(type(v) is int for v in identity) else None)
+        if stamp is None and row.get("source_stamp") is not None:
+            saved = row["source_stamp"]
+            stamp = (tuple(saved) if isinstance(saved, list) and len(saved) == 4
+                     and all(type(v) is int for v in saved) else ())
         for output in paths:
             if not isinstance(output, str) or not output:
                 continue
             key = _key(output)
             if key not in claimed:
                 claimed.add(key)
-                # Formatted documents can contain headers with no speech. For
-                # these formats require a positive word count from the worker.
-                ext = os.path.splitext(output)[1][1:].lower()
-                words = row.get("word_count")
-                if whole and (ext in {"txt", "json", "srt", "vtt", "tsv"}
-                              or (isinstance(words, int) and words > 0)):
+                if whole_recording(options) and speech_output(output, row.get("word_count")):
                     outputs.setdefault(_key(source), []).append((output, stamp))
     return outputs, claimed
 
@@ -201,7 +207,13 @@ def _history_keys(path: str, aliases: dict[Path, set[Path]]) -> Iterable[str]:
                 yield _key(str(alias / source.relative_to(parent)))
 
 
-def _history_transcript(path: str) -> bool:
+def speech_output(path: str, words: object) -> bool:
+    # Formatted documents can contain headers even without speech.
+    return (os.path.splitext(path)[1].lower() in {".txt", ".json", ".srt", ".vtt", ".tsv"}
+            or (isinstance(words, int) and words > 0))
+
+
+def readable_transcript(path: str) -> bool:
     ext = os.path.splitext(path)[1][1:].lower()
     if ext == "json":
         return _transcript(path, os.path.dirname(path))  # also excludes chapter lists
@@ -213,7 +225,13 @@ def _history_transcript(path: str) -> bool:
             head = stream.read(65536)
             if ext not in {"txt", "srt", "vtt", "tsv"}:
                 return bool(head.strip())
-            text = head.decode("utf-8-sig", errors="replace")
+            import codecs
+            text = codecs.getincrementaldecoder("utf-8-sig")().decode(head, final=len(head) < 65536)
+            if "\x00" in text:
+                return False
+            if ext == "srt" and "-->" not in text:
+                # Older imports can contain plain text without cue timings.
+                return bool(text.strip()) and not text.strip().isdigit()
             if ext in ("srt", "vtt"):
                 lines = text.splitlines()
                 return any("-->" in start and cue.strip() for start, cue in zip(lines, lines[1:]))
@@ -225,14 +243,14 @@ def _history_transcript(path: str) -> bool:
 
 
 def _has_transcript(path: str, outputs: _Outputs, claimed: set[str],
-                    aliases: dict[Path, set[Path]], config: Mapping[str, Any]) -> bool:
+                    aliases: dict[Path, set[Path]], config: Mapping[str, Any], unique: Callable[[], bool]) -> bool:
     for key in _history_keys(path, aliases):
-        if any(_matches_take(path, stamp) and _history_transcript(p) for p, stamp in outputs.get(key, ())):
+        if any(_matches_take(path, stamp) and readable_transcript(p) for p, stamp in outputs.get(key, ())):
             return True
 
     def unclaimed_json(candidate: str) -> bool:
         return (not any(key in claimed for key in _history_keys(candidate, aliases))
-                and _transcript(candidate, os.path.dirname(path)))
+                and _transcript(candidate, os.path.dirname(path)) and unique())
 
     base = os.path.splitext(path)[0]
     template = str(config.get("output_filename_template") or "{base}.{ext}")
@@ -281,7 +299,33 @@ def scan(
     outputs: _Outputs | None = None
     claimed: set[str] = set()
 
-    def accept(path: str, depth: int) -> bool:
+    # Direct drops need siblings outside the selection. Cache one directory
+    # at a time without consuming the budget for explicitly chosen folders.
+    sibling_budget = _MAX_ENTRIES
+    last_folder = ""
+    siblings: Counter[str] = Counter()
+
+    def only_take(path: str) -> bool:
+        nonlocal last_folder, sibling_budget
+        folder = os.path.dirname(path) or "."
+        if folder != last_folder:
+            last_folder = folder
+            siblings.clear()
+            try:
+                with os.scandir(folder) as entries:
+                    for entry in entries:
+                        if not sibling_budget or cancelled():
+                            siblings.clear()
+                            return False
+                        sibling_budget -= 1
+                        stem, ext = os.path.splitext(entry.name)
+                        if ext.lower() in MEDIA_EXTENSIONS:
+                            siblings[os.path.normcase(stem)] += 1
+            except OSError:
+                siblings.clear()
+        return siblings[os.path.normcase(Path(path).stem)] == 1
+
+    def accept(path: str, depth: int, unique: bool | None = None) -> bool:
         nonlocal outputs, claimed
         key = _key(path)
         if key in seen:
@@ -295,7 +339,8 @@ def scan(
                 result.history_failed = True
         # Finished rows remain visible and can be included in a new batch.
         # Only unfinished recordings consume the default addition limit.
-        if not result.history_failed and _has_transcript(path, outputs, claimed, aliases, config or {}):
+        if not result.history_failed and _has_transcript(path, outputs, claimed, aliases, config or {},
+                                                         lambda: only_take(path) if unique is None else unique):
             result.done.add(path)
         elif len(seen) - len(result.done) >= MAX_FILES:
             result.capped = True
@@ -359,7 +404,7 @@ def scan(
         except OSError:
             failed(folder)
             continue
-        stems = {os.path.normcase(os.path.splitext(p)[0]) for p in media}
+        stems = Counter(os.path.normcase(os.path.splitext(p)[0]) for p in media)
         merged = {os.path.normcase(os.path.splitext(p)[0]) for p in media
                   if os.path.splitext(p)[1].lower() in VIDEO_EXTENSIONS}
         for path in sorted(media, key=_natural):
@@ -376,7 +421,7 @@ def scan(
             match = SUBBED_STEM_RE.search(stem)
             if match and ext.lower() in VIDEO_EXTENSIONS and os.path.normcase(stem[:match.start()]) in stems:
                 continue
-            if not accept(path, depth):
+            if not accept(path, depth, remaining > 0 and stems[os.path.normcase(stem)] == 1):
                 stack.clear()
                 break
         else:
