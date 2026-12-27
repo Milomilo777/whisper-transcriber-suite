@@ -58,7 +58,7 @@ class _Track:
         self._delayed_duration = 0.
         self.start: float | None = None
         self.rate = 0
-        self.frames = self.indexed = self.written = self.read = self.waiting = 0
+        self.frames = self.indexed = self.written = self.read = self.waiting = self.waiting_frames = 0
         self.next: _Span | None = None
         self.index: BinaryIO | None = None
         self.index_stamp: os.stat_result | None = None
@@ -78,9 +78,10 @@ class _Track:
         if self.index.write(data) != len(data):
             raise OSError("Could not write the Live clock")
         self.written += 1
-        self.indexed = stop
         if speech:
             self.waiting += 1
+            self.waiting_frames += stop - self.indexed
+        self.indexed = stop
 
     def peek(self) -> _Span | None:
         while self.next is None and self.read < self.written:
@@ -409,7 +410,7 @@ class DualSession(live.LiveSession):
                 self._flush_track(track)
                 if self._discard.is_set():
                     self._discarded_chunks += track.waiting
-                    track.waiting = 0
+                    track.waiting = track.waiting_frames = 0
             self._capture_done.set()
             self._wake.set()
         return self.recording_path
@@ -476,6 +477,11 @@ class DualSession(live.LiveSession):
                 return False
         return True
 
+    def waiting_seconds(self) -> float:
+        # Each track has a fixed native rate, verified when reading its clock.
+        with self._lock:
+            return max((t.waiting_frames / t.rate for t in self._tracks if t.rate), default=0.)
+
     def pending_chunks(self) -> int:
         with self._lock:
             return sum(t.waiting for t in self._tracks) + int(self._busy)
@@ -486,7 +492,7 @@ class DualSession(live.LiveSession):
             count = sum(t.waiting for t in self._tracks)
             self._discarded_chunks += count
             for track in self._tracks:
-                track.waiting = 0
+                track.waiting = track.waiting_frames = 0
             self._wake.set()
             return count
 
@@ -505,7 +511,8 @@ class DualSession(live.LiveSession):
                 span = track.peek()
             except (OSError, ValueError, struct.error) as error:
                 self._index_failure(track, error)
-                track.read, track.waiting = track.written, 0
+                track.read = track.written
+                track.waiting = track.waiting_frames = 0
                 continue
             if span:
                 candidates.append((span.start, -i, span))
@@ -531,6 +538,7 @@ class DualSession(live.LiveSession):
         track = self._tracks[-neg]
         track.next = None
         track.waiting -= 1
+        track.waiting_frames -= span.frames
         self._busy = True
         return -neg, span
 
