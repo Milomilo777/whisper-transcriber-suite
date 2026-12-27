@@ -5,6 +5,7 @@ from pathlib import Path
 from threading import current_thread, main_thread
 import time
 import tkinter as tk
+from types import SimpleNamespace
 from unittest.mock import Mock
 import pytest
 
@@ -779,6 +780,21 @@ def test_alt_seek_with_caps_and_num_lock(viewer, replay):
     for key in ("J", "L"):
         box.event_generate(f"<KeyPress-{key}>", state=0x2000A)
     assert [c.args for c in player.set_time.call_args_list] == [(850,), (2150,)]
+
+
+def test_alt_seek_with_a_persian_layout(replay):
+    """The keys keep their place; a layout with Latin letters keeps its own names."""
+    ear, player, _, _ = replay
+
+    def press(name, code, state=0x20000):
+        return ear.skip_by_place(SimpleNamespace(keysym=name, keycode=code, state=state))
+
+    assert [press("Arabic_teh", 74), press("Arabic_meem", 76)] == ["break", "break"]
+    assert [c.args for c in player.set_time.call_args_list] == [(850,), (2150,)]
+    for name, code, state in (("j", 74, 0x20000), ("n", 76, 0x20000), ("Arabic_noon", 75, 0x20000),
+                              ("Down", 40, 0x60000), ("Arabic_teh", 74, 0x20004)):
+        assert press(name, code, state) is None
+    assert player.set_time.call_count == 2
 
 
 def test_seek_in_draft(viewer, replay):

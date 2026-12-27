@@ -107,6 +107,8 @@ class Ear(ttk.Frame):
                     box.bind(sequence, lambda e, d=delta: self.skip(d, e))
             menu.add_command(label=label, accelerator=("⌘⌥" if mac else "Alt+") + key.upper(),
                              command=lambda d=delta: self.skip(d))
+        if sys.platform == "win32":
+            box.bind("<Alt-KeyPress>", self.skip_by_place, add="+")
 
         def popup(event: tk.Event) -> str:
             box.focus_set()
@@ -338,6 +340,13 @@ class Ear(ttk.Frame):
     def schedule(self) -> None:
         generation = self.generation
         self.timer = self.after(40, lambda: self.check() if generation == self.generation else None)
+
+    def skip_by_place(self, event: tk.Event) -> str | None:
+        """The J and L keys while a Persian, Russian or other layout names them differently."""
+        if len(event.keysym) == 1 and event.keysym.isascii() and event.keysym.isalpha():
+            return None  # Respect a Latin layout.
+        delta = {ord("J"): -5, ord("L"): 5}.get(event.keycode)
+        return self.skip(delta, event) if delta else None
 
     def skip(self, seconds: int, event: tk.Event | None = None) -> str | None:
         # Shift, Control (including Windows AltGr), or X11's level-three shift.
