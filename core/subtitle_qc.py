@@ -99,6 +99,7 @@ class QcIssue:
     value: float | None
     limit: float | None
     suggestion: tuple[str, ...] | None = None
+    seek: float | None = None
 
 
 _TITLE = re.compile(r"(?<!\S)(?:Dr|Mr|Mrs|Ms|Prof)\.[^\S\r\n]+(?=(\S)(\S))")
@@ -288,8 +289,6 @@ def valid_word_times(seg: dict, *, positive: bool = False) -> bool:
 
 
 def _instant_majority(seg: dict) -> bool:
-    if not valid_word_times(seg):
-        return False
     # Adapted from stable-ts (https://github.com/jianfch/stable-ts) — zero-duration ratio.
     total = instant = 0
     for word in seg["words"]:
@@ -297,6 +296,35 @@ def _instant_majority(seg: dict) -> bool:
             total += 1
             instant += word["start"] == word["end"]
     return total >= 3 and 2 * instant > total
+
+
+def _word_edge(seg: dict, index: int) -> QcIssue | None:
+    """Inspect lexical edges only after checking for a majority of instant words."""
+    words = [w for w in seg["words"] if any(c.isalnum() for c in w["word"])]
+    if len(words) < 5:
+        return None
+    spans = [Decimal(str(w["end"])) - Decimal(str(w["start"])) for w in words]
+    positive = [i for i, span in enumerate(spans) if span > 0]
+    if len(positive) < 3:
+        return None
+
+    def seek(i: int) -> float | None:
+        target = max(0.0, words[i]["start"] - 0.25)
+        return target if target < (2**63 - 1) / 1000 else None
+
+    last = positive[-1]
+    if len(words) - last > 2:
+        return QcIssue(index, "collapsed_tail", "warning", "Check the last word times.",
+                       None, None, seek=seek(last + 1))
+    # Adapted from stable-ts (https://github.com/jianfch/stable-ts) — median-relative edge length.
+    if max(spans[positive[0]], spans[last]) > 2:
+        median = sorted(spans[i] for i in positive)[len(positive) // 2]
+        limit = max(Decimal(2), median * Decimal("2.5"))
+        for i in (positive[0], last):
+            if spans[i] > limit:
+                return QcIssue(index, "stretched_word", "warning", "Check this unusually long word.",
+                               float(spans[i]), float(limit), seek=seek(i))
+    return None
 
 
 def _loop_starts(segments: list[dict]) -> list[int]:
@@ -389,9 +417,12 @@ def check_segments(segments: list[dict], limits: QcLimits | None = None, languag
                     isinstance(w, dict) and w.get("timing_estimated") is True for w in words
                 ):
                     issues.append(QcIssue(i, "estimated_word", "warning", "Estimated word time", None, None))
-                if _instant_majority(seg):
-                    issues.append(QcIssue(i, "instant_words", "warning",
-                                          "Most words in this cue have no duration.", None, None))
+                if valid_word_times(seg):
+                    if _instant_majority(seg):
+                        issues.append(QcIssue(i, "instant_words", "warning",
+                                              "Most words in this cue have no duration.", None, None))
+                    elif edge := _word_edge(seg, i):
+                        issues.append(edge)
                 vis_len = prefix_length + visible_length(text)
                 cps = vis_len / duration
                 if cps > limits.max_cps and not math.isclose(cps, limits.max_cps, rel_tol=1e-14):
@@ -427,7 +458,7 @@ def check_segments(segments: list[dict], limits: QcLimits | None = None, languag
                         value=start, limit=prev_valid_end
                     ))
 
-                gap = start - prev_valid_end
+                gap = float(Decimal(str(start)) - Decimal(str(prev_valid_end)))
                 if 0 <= gap < limits.min_gap:
                     issues.append(QcIssue(
                         index=i, code='gap_too_small', severity='warning',
@@ -574,3 +605,36 @@ def apply_line_breaks(
         seen.add(idx)
         applied += 1
     return result, applied
+
+
+def gap_repairs(rows: list[dict], limits: QcLimits) -> tuple[dict[int, float], int]:
+    """Plan end-only edits. Count short gaps rejected by the safety checks."""
+    changes: dict[int, float] = {}
+    skipped = 0
+    clocks = []
+    for row in rows:
+        a, b = row.get("start", math.nan), row.get("end", math.nan)
+        if (any(type(t) not in (int, float) for t in (a, b)) or not 0 <= a < b < 2**53 / 1000
+                or (clocks and a < clocks[-1][0]) or row.get("locked")
+                or "translation" in row or "recognized_text" in row):
+            return {}, len(rows)
+        clocks.append((Decimal(str(a)), Decimal(str(b))))
+    previous = Decimal(0)
+    for i, (start, end) in enumerate(clocks[:-1]):
+        following = clocks[i + 1][0]
+        overlap = start < previous
+        previous = max(previous, end)
+        if not 0 <= following - end < Decimal("0.083"):
+            continue
+        target = (int(following * 1000) - 83) / Decimal(1000)
+        duration = target - start
+        row = rows[i]
+        text = row.get("text")
+        if (overlap or not isinstance(text, str) or not has_visible_text(text)
+                or not Decimal(str(limits.min_duration)) <= duration <= Decimal(str(limits.max_duration))
+                or visible_length(speaker_prefix(row)) + visible_length(text) > duration * Decimal(str(limits.max_cps))
+                or ("words" in row and (not valid_word_times(row) or row["words"][-1]["end"] > float(target)))):
+            skipped += 1
+            continue
+        changes[i] = float(target)
+    return changes, skipped

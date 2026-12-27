@@ -23,6 +23,10 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 - In Subtitle Quality, match cue times to speech in a local recording. Listen at three points before applying the shift.
 - After saving a complete bilingual SRT, you can also save an ASS file with the original at the top and the translation at the bottom.
 
+- Subtitle Quality flags unusually long edge words and missing durations at the end of a cue.
+- Save visible Quality findings as a text report without including the transcript.
+- Add short gaps between subtitles that touch, after a preview and without moving timed words.
+- Filter Subtitle Quality by finding and apply line breaks only to visible suggestions.
 - Use **Give fast cues more time** in Subtitle Quality to extend cue ends by up to 0.2 seconds in one undoable edit.
 - Subtitle Quality points to the start of a phrase that repeats across cues.
 - Fix a single word in the transcript editor without losing aligned word times.

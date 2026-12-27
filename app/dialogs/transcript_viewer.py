@@ -739,6 +739,51 @@ def _show_all_lines(viewer: Any) -> None:
     viewer.search_var.set("")
 
 
+def _choose_gaps(parent: tk.Misc, rows: list[dict], changes: dict[int, float], skipped: int) -> list[int]:
+    chosen: list[int] = []
+
+    class Preview(simpledialog.Dialog):
+        def body(self, master):
+            ttk.Label(master, text=_("Skipped {count} to protect timing or reading speed.",
+                                     count=skipped)).pack()
+            frame = ttk.Frame(master)
+            frame.pack(fill="both", expand=True)
+            self.tree = ttk.Treeview(frame, columns=("cue", "old", "new"), show="headings")
+            for key, title in zip(("cue", "old", "new"), (_("Cue"), _("End"), _("New end"))):
+                self.tree.heading(key, text=title)
+                self.tree.column(key, width=px(135))
+            scroll = ttk.Scrollbar(frame, command=self.tree.yview)
+            self.tree.configure(yscrollcommand=scroll.set)
+            scroll.pack(side="right", fill="y")
+            self.tree.pack(fill="both", expand=True)
+            for i, end in changes.items():
+                self.tree.insert("", "end", iid=str(i), values=(
+                    i + 1, _fmt_hms_ms(rows[i]["end"]), _fmt_hms_ms(end)))
+            self.tree.selection_set(self.tree.get_children())
+            return self.tree
+
+        def buttonbox(self):
+            bar = ttk.Frame(self)
+            bar.pack(pady=6)
+            apply = ttk.Button(bar, command=self.ok)
+            apply.pack(side="left")
+            ttk.Button(bar, text=_("Cancel"), command=self.cancel).pack(side="left")
+
+            def count(event=None):
+                n = len(self.tree.selection())
+                apply.configure(text=f"{_('Apply')} ({n}/{len(changes)})", state="normal" if n else "disabled")
+
+            self.tree.bind("<<TreeviewSelect>>", count)
+            self.bind("<Escape>", self.cancel)
+            count()
+
+        def apply(self):
+            chosen.extend(map(int, self.tree.selection()))
+
+    Preview(parent, _("Add short gaps between subtitles…"))
+    return chosen
+
+
 def _quality_message(issue: subtitle_qc.QcIssue) -> str:
     """Translate the viewer's findings without changing exported diagnostics."""
     value, limit = issue.value, issue.limit
@@ -746,6 +791,10 @@ def _quality_message(issue: subtitle_qc.QcIssue) -> str:
         return _("A phrase repeats across several cues. Check the audio.")
     if issue.code == "estimated_word":
         return _("Estimated word time")
+    if issue.code == "collapsed_tail":
+        return _("Check the last word times.")
+    if issue.code == "stretched_word":
+        return _("Check this unusually long word.")
     if issue.code == "instant_words":
         return _("Most words in this cue have no duration.")
     if issue.code == "bad_timing":
@@ -2409,6 +2458,9 @@ class TranscriptViewer(tk.Toplevel):
                                values=list(self._qc_profiles), state="readonly")
         profile.pack(side="left", fill="x", expand=True, padx=(4, 0))
         profile.bind("<<ComboboxSelected>>", lambda _event: self._refresh_quality())
+        self._qc_code: str | None = None
+        self._qc_filter = ttk.Combobox(parent, state="readonly", width=1)
+        self._qc_filter.bind("<<ComboboxSelected>>", lambda event: self._filter_quality(event))
         self._qc_summary_var = tk.StringVar()
         ttk.Label(parent, textvariable=self._qc_summary_var, wraplength=px(340)).pack(
             fill="x", pady=(6, 0))
@@ -2486,7 +2538,8 @@ class TranscriptViewer(tk.Toplevel):
         bulk.add_command(label=_("Split long subtitles"), command=lambda: short_subtitles.run(
             self, self._qc_profiles.get(self._qc_language_var.get()) or _language_code(self.language),
         ))
-        bulk.add_command(label=_("Give fast cues more time…"), command=self._extend_fast_cues)
+        bulk.add_command(label=_("Add short gaps between subtitles…"), command=lambda: self._preview_gaps())
+        bulk.add_command(label=_("Give fast cues more time…"), command=lambda: self._extend_fast_cues())
         bulk.add_command(label=_("Match timing to another subtitle file…"), command=lambda: self._match_timing())
         self._timing_index = bulk.index("end")
         bulk.add_command(label=_("Repair word timing…"), command=lambda: self._repair_word_timing())
@@ -2496,6 +2549,10 @@ class TranscriptViewer(tk.Toplevel):
         from app.dialogs import viewer_sync
         bulk.add_command(label=_("Sync to recorded speech…"), command=lambda: viewer_sync.run(self, _UNDO_BUDGET))
         self._speech_index = bulk.index("end")
+        bulk.add_command(label=_("Save visible findings…"), command=lambda: self._save_quality(), state="disabled")
+        save_index = bulk.index("end")
+        assert save_index is not None
+        self._qc_save_index = save_index
         more.configure(menu=bulk)
         more.pack(side="left", padx=(6, 0))
         self._qc_tree.bind("<<TreeviewSelect>>", self._on_qc_select)
@@ -2539,6 +2596,67 @@ class TranscriptViewer(tk.Toplevel):
         updated = revision.copy()
         updated[index] = fixed
         if self._apply_edit(updated, title):
+            self._refresh_quality()
+
+    def _save_quality(self) -> None:
+        self._ensure_quality()
+        revision = self.segments
+        issues = self._qc_issues
+        ids = self._qc_tree.get_children()
+        if not ids:
+            return
+        profile = self._qc_language_var.get()
+        limits = self._qc_limits_var.get()
+        path = filedialog.asksaveasfilename(parent=self, title=_("Save visible findings…"),
+                                            defaultextension=".txt", filetypes=[(_("Text files"), "*.txt")])
+        if (not path or self.__dict__.get("_closing") or revision is not self.segments
+                or issues is not self._qc_issues or profile != self._qc_language_var.get()
+                or ids != self._qc_tree.get_children()):
+            return
+        if not path.lower().endswith(".txt"):
+            path += ".txt"
+        lines = [f"{profile} · {limits}", f"{len(ids)}/{len(issues)}"]
+        for item in ids:
+            issue = issues[int(item)]
+            start = _cue_seek_seconds(revision[issue.index])
+            stamp = _fmt_hms_ms(start) if start is not None else _("invalid or out of range")
+            level = _("Error") if issue.severity == "error" else _("Warning")
+            detail = _quality_message(issue)
+            if (issue.value is not None and issue.limit is not None
+                    and math.isfinite(issue.value) and math.isfinite(issue.limit)):
+                detail += f" ({issue.value:g} / {issue.limit:g})"
+            lines.append(f"{issue.index + 1}  {stamp}  {level}  {detail}")
+        try:
+            data = ("\n".join(lines) + "\n").encode("utf-8")
+            stamp_written = viewer_exports.write_atomically(path, data, create_only=True)
+            if viewer_exports.file_stamp(path) != stamp_written:
+                raise viewer_exports.ChangedWhileBuilding(path)
+        except FileExistsError:
+            show_error(self, _("Save failed"), _("That file already exists. Choose another name."))
+            return
+        except (OSError, ValueError, viewer_exports.ChangedWhileBuilding):
+            show_error(self, _("Save failed"), _("Could not save the file"))
+            return
+        notify(self, _("Saved {count} findings without transcript text.", count=len(ids)), "success")
+
+    def _preview_gaps(self) -> None:
+        revision = self.segments
+        profile = self._qc_language_var.get()
+        language = self._qc_profiles.get(profile) or _language_code(self.language)
+        limits = subtitle_qc.limits_for_language(language)
+        changes, skipped = subtitle_qc.gap_repairs(revision, limits)
+        if not changes:
+            notify(self, _("No gaps can be safely changed."))
+            return
+        chosen = _choose_gaps(self, revision, changes, skipped)
+        if (not chosen or revision is not self.segments or profile != self._qc_language_var.get()
+                or language != (self._qc_profiles.get(profile) or _language_code(self.language))
+                or changes != subtitle_qc.gap_repairs(revision, limits)[0]):
+            return
+        updated = revision.copy()
+        for index in chosen:
+            updated[index] = dict(revision[index], end=changes[index])
+        if self._apply_edit(updated, _("Add short gaps between subtitles…")):
             self._refresh_quality()
 
     def _extend_fast_cues(self) -> None:
@@ -2668,12 +2786,12 @@ class TranscriptViewer(tk.Toplevel):
         self._qc_limits_var.set(_(
             "{language}: {cps} characters/s, {chars} characters/line, {lines} lines; "
             "duration {minimum}–{maximum}s, gap ≥ {gap}s. Advisory defaults.",
-            language=language or _("Unknown language (general)"), cps=limits.max_cps,
+            language=language if re.fullmatch(r"[a-z]{2,3}", language) else _("Unknown language (general)"), cps=limits.max_cps,
             chars=limits.max_line_chars, lines=limits.max_lines, minimum=limits.min_duration,
             maximum=limits.max_duration, gap=limits.min_gap))
+        selected = self._quality_key()
         self._qc_issues = sorted(subtitle_qc.check_segments(cues, limits=limits),
                                  key=lambda issue: issue.severity != "error")
-        self._qc_tree.delete(*self._qc_tree.get_children())
         errors = sum(issue.severity == "error" for issue in self._qc_issues)
         if not cues:
             summary = _("No cues to check.")
@@ -2682,15 +2800,67 @@ class TranscriptViewer(tk.Toplevel):
         else:
             summary = f"{_('Error')}: {errors} · {_('Warning')}: {len(self._qc_issues) - errors}"
         self._qc_summary_var.set(summary)
+        self._render_quality(selected)
+
+    def _quality_key(self) -> tuple[int, str] | None:
+        selection = self._qc_tree.selection()
+        if selection:
+            issue = self._qc_issues[int(selection[0])]
+            return issue.index, issue.code
+        return None
+
+    def _filter_quality(self, event: tk.Event) -> None:
+        self._qc_code = self._qc_codes[self._qc_filter.current()]
+        self._render_quality(self._quality_key())
+
+    def _visible_quality(self) -> list[subtitle_qc.QcIssue]:
+        code = self.__dict__.get("_qc_code")
+        return [i for i in self._qc_issues if not code or i.code == code]
+
+    def _render_quality(self, selected: tuple[int, str] | None = None) -> None:
+        from collections import Counter
+        counts = Counter(i.code for i in self._qc_issues)
+        self._qc_codes: list[str | None] = [None, *counts]
+        if self._qc_code not in counts:
+            self._qc_code = None
+        if len(counts) > 1:
+            labels = {
+                "reading_speed": _("Reading speed"), "too_short": _("Too short"),
+                "too_long": _("Too long"), "line_too_long": _("Long line"),
+                "too_many_lines": _("Too many lines"), "bad_timing": _("Invalid timing"),
+                "non_positive_duration": _("Invalid duration"), "overlap": _("Overlap"),
+                "out_of_order": _("Out of order"), "repeated": _("Repeated text"),
+                "empty_text": _("Empty text"), "instant_words": _("Words without duration"),
+                "collapsed_tail": _("Last word times"), "stretched_word": _("Long word"),
+                "cross_cue_loop": _("Repeated phrase"),
+                "estimated_word": _("Estimated word time"), "gap_too_small": _("Short gap"),
+            }
+            self._qc_filter.configure(values=[_("All findings"), *[
+                display(_("{type} ({count})", type=labels.get(k, k), count=n)) for k, n in counts.items()]])
+            self._qc_filter.current(self._qc_codes.index(self._qc_code))
+            self._qc_filter.pack(before=self._qc_tree.master, fill="x")
+        else:
+            self._qc_filter.pack_forget()
+        self._qc_restored: str | None = None
+        self._qc_tree.delete(*self._qc_tree.get_children())
         self._qc_detail_var.set("")
         self._qc_preview_var.set("")
         self._qc_apply_break_btn.state(["disabled"])
-        has_suggestions = any(issue.suggestion for issue in self._qc_issues)
-        self._qc_bulk.entryconfigure(0, state="normal" if has_suggestions else "disabled")
+        count = len({i.index for i in self._visible_quality() if i.suggestion})
+        self._qc_bulk.entryconfigure(self._qc_save_index, state="normal" if counts else "disabled")
+        self._qc_bulk.entryconfigure(0, state="normal" if count else "disabled",
+                                     label=f"{_('Apply all line breaks')} ({count})")
         for row, issue in enumerate(self._qc_issues):
+            if self._qc_code and issue.code != self._qc_code:
+                continue
             self._qc_tree.insert("", "end", iid=str(row), values=(
                 issue.index + 1, _("Error") if issue.severity == "error" else _("Warning"),
                 _quality_message(issue)))
+            if selected == (issue.index, issue.code):
+                self._qc_restored = str(row)
+                self._qc_tree.selection_set(str(row))
+                self._qc_tree.see(str(row))
+                self._qc_tree.after_idle(lambda: setattr(self, "_qc_restored", None))
 
     def _on_qc_select(self, _event: tk.Event | None) -> None:
         selected = self._qc_tree.selection()
@@ -2705,9 +2875,10 @@ class TranscriptViewer(tk.Toplevel):
         idx = issue.index
         if not 0 <= idx < len(self.segments):
             return
-        if self._ear and not self._ear.follow(idx):
+        restored = selected[0] == self.__dict__.get("_qc_restored")
+        if not restored and self._ear and not self._ear.follow(idx):
             return
-        self._show_cue_list()
+
         start = _cue_seek_seconds(self.segments[idx])
         self._qc_detail_var.set(_("Cue {cue} at {time}: {message}",
                                   cue=idx + 1, time=(_fmt_hms_ms(start) if start is not None else
@@ -2720,14 +2891,19 @@ class TranscriptViewer(tk.Toplevel):
             _("Suggested break:\n{preview}", preview="\n".join(suggestion)) if suggestion else ""
         )
         self._qc_apply_break_btn.state(["!disabled"] if suggestion else ["disabled"])
+        if restored:
+            return
+        self._qc_restored = None
+        self._show_cue_list()
         item = str(idx)
         if not self.tree.exists(item):
             _show_all_lines(self)
+        self._reselected = item
         self.tree.selection_set(item)
         self.tree.focus(item)
         self.tree.see(item)
         if start is not None:
-            self._seek_to(start)
+            self._seek_to(issue.seek if issue.seek is not None else start)
         self._set_active_segment(idx)
 
     def _qc_suggestion_for_cue(self, idx: int) -> tuple[str, ...] | None:
@@ -2772,7 +2948,8 @@ class TranscriptViewer(tk.Toplevel):
     def _apply_all_line_breaks(self) -> None:
         if getattr(self, "_closing", False):
             return
-        issues = getattr(self, "_qc_issues", ())
+        self._ensure_quality()
+        issues = self._visible_quality()
         segments, applied = subtitle_qc.apply_line_breaks(self.segments, issues)
         if not applied:
             return
