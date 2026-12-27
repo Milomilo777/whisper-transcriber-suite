@@ -36,7 +36,13 @@ def test_create_only(tmp_path, monkeypatch, srt):
     path = tmp_path / ("می‌گوید.srt" if srt else "می‌گوید.tsv")
     monkeypatch.setattr(tw, "notify", lambda *a: None)
     monkeypatch.setattr(tw, "show_error", lambda *a, **kw: None)
-    monkeypatch.setattr(tw.filedialog, "asksaveasfilename", lambda **kw: "")
+
+    def cancel(**kw):
+        assert kw["filetypes"] == [(path.suffix[1:].upper(), "*" + path.suffix)]
+        assert kw["defaultextension"] == path.suffix
+        return ""
+
+    monkeypatch.setattr(tw.filedialog, "asksaveasfilename", cancel)
     tw.export(viewer, srt=srt)
     assert not path.exists()
     monkeypatch.setattr(tw.filedialog, "asksaveasfilename", lambda **kw: str(path))
