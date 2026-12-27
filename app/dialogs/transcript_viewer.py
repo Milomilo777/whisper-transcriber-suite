@@ -784,6 +784,22 @@ def _choose_gaps(parent: tk.Misc, rows: list[dict], changes: dict[int, float], s
     return chosen
 
 
+def _fit_finding(message: str, font: tkfont.Font, room: int) -> tuple[str, int]:
+    """Prefer two complete lines to scrolling when both fit in the pane."""
+    width = font.measure(message)
+    if room < width <= 2 * room + font.measure(" "):
+        raw = plain(message)
+        spaces = [i for i, ch in enumerate(raw) if ch == " "]
+        last = bisect_right(spaces, room, key=lambda i: font.measure(raw[:i]))
+        if last:
+            split = spaces[last - 1]
+            lines = [_in_reading_order(part) for part in (raw[:split], raw[split + 1:])]
+            widest = max(map(font.measure, lines))
+            if widest <= room:
+                return "\n".join(lines), widest
+    return message, width
+
+
 def _quality_message(issue: subtitle_qc.QcIssue) -> str:
     """Translate the viewer's findings without changing exported diagnostics."""
     value, limit = issue.value, issue.limit
@@ -2502,10 +2518,10 @@ class TranscriptViewer(tk.Toplevel):
         horizontal.grid(row=1, column=0, sticky="ew")
         self._qc_tree.configure(yscrollcommand=scroll.set, xscrollcommand=horizontal.set)
 
-        # On first display Tk can leave the stretched column at its requested
-        # width, pushing the cue number off the right edge in a mirrored table.
-        # Fit once, keeping the measured minimums and any later manual resize.
         tree = self._qc_tree
+        self._qc_heading_min = int(tree.column("finding", "minwidth"))
+        self._qc_row_font = row_font
+
         fitted = False
 
         def fit_findings(_event: tk.Event) -> None:
@@ -2513,11 +2529,9 @@ class TranscriptViewer(tk.Toplevel):
             if fitted or tree.winfo_width() <= 1:
                 return
             fitted = True
-            start, end = tree.xview()
-            if end - start < 1:
-                total = sum(int(tree.column(k, "width")) for k in ("cue", "level", "finding"))
-                room = int(tree.column("finding", "width")) - round(total * (1 - end + start))
-                tree.column("finding", width=max(int(tree.column("finding", "minwidth")), room))
+            # The real pane width is unknown until Tk maps the table.
+            if self._qc_issues:
+                self._render_quality(self._quality_key())
 
         tree.bind("<Map>", fit_findings, add="+")
         # The rows under the findings list are packed from the bottom BEFORE the
@@ -2866,17 +2880,42 @@ class TranscriptViewer(tk.Toplevel):
         self._qc_bulk.entryconfigure(self._qc_save_index, state="normal" if counts else "disabled")
         self._qc_bulk.entryconfigure(0, state="normal" if count else "disabled",
                                      label=f"{_('Apply all line breaks')} ({count})")
+        tree = self._qc_tree
+        fit = isinstance(tree, ttk.Treeview) and tree.winfo_width() > 1
+        room = 0
+        if fit:
+            fixed = sum(int(tree.column(k, "width")) for k in ("cue", "level"))
+            room = tree.winfo_width() - fixed - px(4)
+        messages: dict[str, tuple[str, int]] = {}
         for row, issue in enumerate(self._qc_issues):
             if self._qc_code and issue.code != self._qc_code:
                 continue
+            message = _quality_message(issue)
+            if fit:
+                if message not in messages:
+                    messages[message] = _fit_finding(message, self._qc_row_font, room - px(16))
+                message = messages[message][0]
             self._qc_tree.insert("", "end", iid=str(row), values=(
                 issue.index + 1, _("Error") if issue.severity == "error" else _("Warning"),
-                _quality_message(issue)))
+                message))
             if selected == (issue.index, issue.code):
                 self._qc_restored = str(row)
                 self._qc_tree.selection_set(str(row))
                 self._qc_tree.see(str(row))
                 self._qc_tree.after_idle(lambda: setattr(self, "_qc_restored", None))
+
+        if fit:
+            # Tk clips within each cell before it scrolls the table.
+            width = max(self._qc_heading_min, max((w for _, w in messages.values()), default=0) + px(16))
+            if any("\n" in text for text, _ in messages.values()):
+                height = 2 * self._qc_row_font.metrics("linespace") + px(4)
+                style = f"Quality{height}.Treeview"
+                ttk.Style(tree).configure(style, rowheight=height)
+                tree.configure(style=style)
+            else:
+                tree.configure(style="")
+            tree.column("finding", minwidth=width, width=max(width, room))
+            tree.xview_moveto(1.0 if rtl_layout.active() else 0.0)
 
     def _on_qc_select(self, _event: tk.Event | None) -> None:
         selected = self._qc_tree.selection()

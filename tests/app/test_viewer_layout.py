@@ -378,3 +378,49 @@ def test_edit_guide(create, monkeypatch, playable, tmp_path):
     v._export_paragraphs("txt")
     v._load_segments()
     assert v.segments[0]["start"] == .2 and v.segments[0]["text"] in target.read_text("utf8")
+
+@pytest.mark.parametrize("rtl", [False, True])
+def test_findings_reach_both_edges(create, rtl, monkeypatch):
+    from tkinter import font
+
+    v = create("A long line. " * 20, rtl)
+    tree = v._qc_tree
+    text = ("می‌روم " if rtl else "Long finding ") * 24
+    monkeypatch.setattr(tv, "_quality_message", lambda issue: text)
+    v._render_quality()
+    v._right_notebook.select(tree.master.master)
+    v.update()
+    face = font.Font(root=tree, font=ttk.Style(tree).lookup("Treeview", "font") or "TkDefaultFont")
+    assert tree.set("0", "finding") == text
+    assert tree.column("finding", "minwidth") >= face.measure(text)
+    assert tree.xview()[int(rtl)] == float(rtl)
+    tree.xview_moveto(float(not rtl))
+    v.update()
+    assert tree.xview()[int(not rtl)] == float(not rtl)
+    monkeypatch.setattr(tv, "_quality_message", lambda issue: "OK")
+    v._render_quality()
+    v.update()
+    assert tree.xview() == (0.0, 1.0)
+
+
+def test_quality_remap_keeps_manual_width(create):
+    v = create("A long line. " * 20)
+    tree = v._qc_tree
+    v._right_notebook.select(tree.master.master)
+    v.update()
+    tree.column("finding", width=900, stretch=False)
+    v._right_notebook.select(0)
+    v.update()
+    v._right_notebook.select(tree.master.master)
+    v.update()
+    assert tree.column("finding", "width") == 900
+
+
+def test_wrap_by_pixel_width():
+    class Face:
+        def measure(self, text):
+            return sum(10 if ch == "W" else 1 for ch in text)
+
+    assert tv._fit_finding("WWW W iiiiiiiiii", Face(), 30) == ("WWW\nW iiiiiiiiii", 30)
+    assert tv._fit_finding("WWW", Face(), 30) == ("WWW", 30)
+    assert tv._fit_finding("WWW WWW", Face(), 30) == ("WWW\nWWW", 30)
