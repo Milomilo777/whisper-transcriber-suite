@@ -126,3 +126,8 @@ def test_unwrapped_translation_checks_exposed_reasoning(kind):
     assert fake(kind, '"می‌روم"').translate("hello") == "می‌روم"
     literal = '"<think>literal</think>"'
     assert fake(kind, literal).translate(literal) == literal
+
+
+def test_format_mark_does_not_create_code_fence():
+    with pytest.raises(ValueError):
+        fake("server", "`\u200f``\n<think>private</think>").translate("hello")

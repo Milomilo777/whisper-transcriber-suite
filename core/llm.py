@@ -585,13 +585,14 @@ def _visible_answer(content: str, source: str) -> str:
 def _check_visible_lines(answer: str) -> None:
     fence = ""
     for line in answer.splitlines():
-        line = _FORMAT_MARKS.sub("", line).lstrip()
+        line = line.lstrip()
         if fence:
-            if line.startswith(fence):
+            if _FORMAT_MARKS.sub("", line).lstrip().startswith(fence):
                 fence = ""
         elif line.startswith(("```", "~~~")):
             fence = line[:3]
         else:
+            line = _FORMAT_MARKS.sub("", line).lstrip()
             start = re.sub(r"^(?:[-*#•_\s]|\d+[.)]|\[[ xX]\])+", "", line)
             if _REASONING_TAG.match(start):
                 raise ValueError("The AI provider did not return a completed answer.")
