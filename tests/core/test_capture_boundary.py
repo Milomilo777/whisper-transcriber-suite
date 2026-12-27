@@ -93,3 +93,54 @@ def test_listener_freezes_last_batch():
         if block := listener.next_block():
             blocks.append(block[0])
     assert list(map(len, blocks)) == [2048, 2048, 2048, 4]
+
+
+@pytest.mark.parametrize("hang", [False, True])
+def test_final_sync(monkeypatch, tmp_path, caplog, hang):
+    take = _recorder(monkeypatch, tmp_path, _Stream(1))
+    entered = threading.Event()
+    release = threading.Event()
+    close = rec._CaptureWave.close
+
+    def slow(wav):
+        close(wav)
+        entered.set()
+        release.wait(2 if hang else .12)
+
+    monkeypatch.setattr(rec._CaptureWave, "close", slow)
+    monkeypatch.setattr(rec, "_DISK_TIMEOUT_S", .05 if hang else 1, raising=False)
+    take.on_frames = lambda *_: take.request_stop()
+    take.start()
+    try:
+        assert entered.wait(2)
+        path = take.stop(timeout=.02)
+        assert take.is_running() == hang
+        assert bool(take.last_error) == hang
+        assert ("phase=disk" in caplog.text) == hang
+        assert "incomplete" not in (take.last_error or "")
+    finally:
+        release.set()
+        take._thread.join(2)
+    with wave.open(take.stop()) as wav:
+        assert wav.readframes(2048) == b"\x05\x00" * 1024
+
+
+def test_abort_cannot_block_stop(tmp_path, caplog):
+    take = rec.Recorder(str(tmp_path / "wedged.wav"))
+    release = threading.Event()
+    take._thread = threading.Thread(target=release.wait, args=(2,))
+    take._thread.start()
+
+    class Driver:
+        def abort(self):
+            release.wait(1)
+            release.set()
+
+    take._stream = Driver()
+    try:
+        take.stop(timeout=.02)
+        assert not release.is_set()
+        assert "phase=capture" in caplog.text
+    finally:
+        release.set()
+        take._thread.join(2)

@@ -36,6 +36,8 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 
 ### Fixed
 
+- Stop allows extra time for the final WAV save on slow disks without reporting a stalled recording.
+
 - Transcribing a two-source Live recording again keeps the combined conversation and bookmarks when the first audio packets arrived together.
 
 - On Linux, microphone recordings no longer keep collecting new audio after Stop while input is continuous.

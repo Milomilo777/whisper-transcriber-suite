@@ -28,6 +28,8 @@ Design notes:
 from __future__ import annotations
 
 import array
+import ctypes
+import errno
 import logging
 import math
 import os
@@ -43,6 +45,7 @@ import weakref
 from contextlib import ExitStack
 from dataclasses import dataclass, field
 from pathlib import Path
+from time import monotonic
 from typing import Any, Callable, Optional, cast
 
 from ._checkpoint import _flush_to_disk
@@ -56,6 +59,7 @@ _WINDOWS = os.name == "nt"
 SAMPLE_RATE = 16_000
 #: How long stop() waits for the capture thread before aborting its stream.
 _ABORT_GRACE_S = 0.5
+_DISK_TIMEOUT_S = 10.
 # A normal read takes about 64 ms. Allow for scheduling and buffered audio.
 _CAPTURE_STALL_S = 2.0
 #: How often the loopback thread asks Windows for the current default output.
@@ -618,6 +622,7 @@ class Recorder:
     # multi-hour recording no longer buffers the whole take in RAM (OOM).
     _frames: list[bytes] = field(default_factory=list, repr=False)
     _stop_event: threading.Event = field(default_factory=threading.Event, repr=False)
+    _abort_guard: threading.Lock = field(default_factory=threading.Lock, init=False, repr=False)
     _mic_guard: threading.Lock = field(default_factory=threading.Lock, init=False, repr=False)
     _direct_input: Any = field(default=None, init=False, repr=False)
     _mic_tail: int = field(default=0, init=False, repr=False)
@@ -635,6 +640,7 @@ class Recorder:
     _started_at: float = 0.0
     _stopped_at: float = 0.0
     _wrote_wave: bool = False
+    _closing_at: float | None = field(default=None, init=False, repr=False)
     # Live reserves its empty recording before the native device probe.
     reserved_output: os.stat_result | None = field(default=None, kw_only=True, repr=False)
     startup_cancel: threading.Event = field(default_factory=threading.Event, kw_only=True, repr=False)
@@ -679,6 +685,7 @@ class Recorder:
             raise RuntimeError("Recorder is already running")
         self._frames.clear()
         self._wrote_wave = False
+        self._closing_at = None
         self.reference_silent = self.recover_reference
         self._overflow_blocks = 0
         self._capture_stalled = False
@@ -789,8 +796,8 @@ class Recorder:
             self._mic_guard.release()
 
     def _detach_input(self) -> None:
-        with self._mic_guard:
-            self._direct_input = None
+        with self._mic_guard, self._abort_guard:
+            self._direct_input = self._stream = None
 
     def request_stop(self) -> None:
         """Freeze the readable input count before Stop, even during a slow WAV write."""
@@ -807,7 +814,9 @@ class Recorder:
                 self._mic_guard.release()
             else:
                 try:
-                    threading.Thread(target=self._freeze_input, args=(stream,), daemon=True).start()
+                    snapshot = threading.Thread(target=self._freeze_input, args=(stream,), daemon=True)
+                    snapshot.start()
+                    snapshot.join(.02)
                 except RuntimeError:
                     self._capture_stalled = True
                     self._mic_guard.release()
@@ -821,6 +830,17 @@ class Recorder:
             self._capture_stalled = True
             self._stop_event.set()
             return
+        snapshot = threading.Thread(target=self._freeze_playback, daemon=True)
+        try:
+            snapshot.start()
+        except RuntimeError:
+            self._capture_stalled = True
+            self._stop_event.set()
+            self._loopback_guard.release()
+            return
+        snapshot.join(.02)
+
+    def _freeze_playback(self) -> None:
         try:
             stream = self._loopback_stream
             if stream is not None:
@@ -868,15 +888,30 @@ class Recorder:
             # does not, abort the stream so a blocked read raises and the
             # capture thread can close its own WAV (it deletes nothing).
             thread.join(timeout=min(_ABORT_GRACE_S, timeout))
-            if thread.is_alive():
-                self._abort_stream()
+            if thread.is_alive() and self._closing_at is None:
+                if self._stream is not None:
+                    # A driver can wedge in abort itself. Keep teardown
+                    # behind that call, without trapping the Stop caller.
+                    aborter = threading.Thread(target=self._abort_stream, daemon=True)
+                    try:
+                        aborter.start()
+                        aborter.join(.02)
+                    except RuntimeError:
+                        logger.exception("Could not start microphone abort")
                 thread.join(timeout=max(0.0, timeout - (time.monotonic() - began)))
+            if thread.is_alive() and self._closing_at is not None:
+                # Count time already spent closing during the capture join.
+                thread.join(timeout=max(0., _DISK_TIMEOUT_S - (monotonic() - self._closing_at)))
         # If the capture thread is wedged (still alive after join), leave
         # whatever it has streamed to disk untouched rather than racing it
         # for the same file handle. A partial WAV beats a truncated/empty
         # one and avoids the two-writer corruption.
         if thread is not None and thread.is_alive():
+            disk = self._closing_at is not None
+            logger.warning("Recording Stop timeout phase=%s limit=%gs",
+                           "disk" if disk else "capture", _DISK_TIMEOUT_S if disk else timeout)
             self.last_error = self.last_error or (
+                "WAV: " + (ctypes.FormatError(1460) if os.name == "nt" else os.strerror(errno.ETIMEDOUT)) if disk else
                 f"Recording did not stop within {timeout:g} seconds; the file may be incomplete."
             )
             return self.output_path
@@ -923,7 +958,7 @@ class Recorder:
         return self.output_path
 
     def _abort_stream(self) -> None:
-        """Abort the microphone stream from the stopping thread.
+        """Abort the microphone stream from a helper thread.
 
         sounddevice's ``abort()`` is documented as safe to call while
         another thread is blocked in ``read()``: that read then raises.
@@ -931,12 +966,18 @@ class Recorder:
         blocking on an idle output. Its native stream stays owned by the
         capture thread; never close it concurrently with a read.
         """
-        stream = self._stream
-        abort = getattr(stream, "abort", None)
+        if not self._abort_guard.acquire(blocking=False):
+            return
+        try:
+            self._abort_active_read()
+        finally:
+            self._abort_guard.release()
+
+    def _abort_active_read(self) -> None:
+        abort = getattr(self._stream, "abort", None)
         if not callable(abort):
             return
-        logger.warning("Capture thread did not stop in %.1f s; aborting the stream",
-                       _ABORT_GRACE_S)
+        logger.info("Aborting pending microphone read")
         try:
             abort()
         except Exception:  # noqa: BLE001
@@ -1103,13 +1144,13 @@ class Recorder:
                 # Stream straight to disk — never buffer the whole take in
                 # memory (a multi-hour recording would OOM the app).
                 wf = self._open_wave(actual_rate)
+                listening.callback(self._detach_input)
                 if sys.platform.startswith("linux") and hasattr(type(stream), "read_available"):
                     self._stream = stream
                     source = _Listener(stream, actual_rate, self._stop_event, self._capture_tick)
                     listening.callback(source.close)
                 else:
                     self._direct_input = stream
-                    listening.callback(self._detach_input)
                 remaining = (None if self.max_mic_seconds is None
                              else int(actual_rate * self.max_mic_seconds) * CHANNELS * SAMPLE_WIDTH_BYTES)
                 self._capture_tick()
@@ -1171,6 +1212,7 @@ class Recorder:
                     logger.exception("Could not confirm microphone stream closure")
             if wf is not None:
                 try:
+                    self._closing_at = monotonic()
                     wf.close()
                     self._wrote_wave = True
                 except Exception as error:  # noqa: BLE001
@@ -1378,6 +1420,7 @@ class Recorder:
         finally:
             if wf is not None:
                 try:
+                    self._closing_at = monotonic()
                     wf.close()
                     self._wrote_wave = True
                 except Exception as error:  # noqa: BLE001
