@@ -38,6 +38,7 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 
 ### Fixed
 
+- Bilingual SRT files keep labels such as `<music>` visible in both languages.
 - Resumed direct downloads still check the saved file size when the server omits it on retry.
 - A scanner holding a timing recovery file open no longer stops transcription at the end of the recording.
 - Short subtitles can use the original file name in another folder without overwriting an existing file.

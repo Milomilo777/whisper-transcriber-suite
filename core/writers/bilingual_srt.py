@@ -20,6 +20,7 @@ import stat
 import tempfile
 import zipfile
 
+from .srt import escape_literal_tags
 from .base import (
     unwrapped_text,
     escape_cue_separator,
@@ -82,7 +83,7 @@ def write(
     ):
         out.extend([str(index),
                     f"{fmt_srt_time(start_ms / 1000)} --> {fmt_srt_time(end_ms / 1000)}",
-                    body, ""])
+                    escape_literal_tags(body), ""])
     return "\n".join(out)
 
 

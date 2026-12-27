@@ -18,6 +18,14 @@ from .base import (
 )
 
 
+def escape_literal_tags(line: str) -> str:
+    # Preserve conventional styling and comparisons without a closing tag.
+    return re.sub(
+        r"<(?!/?(?:i|b|u|s|font|span|strong|em|br)(?:\s[^<>]*)?/?>)(?=/?[a-z][^<>\n]*>)",
+        "<\u2060", line, flags=re.IGNORECASE,
+    )
+
+
 def write(segments: list[dict], audio_path: str = "") -> str:
     def render_text(seg: dict) -> str:
         # escape_cue_separator: literal "-->" in the payload would
@@ -32,11 +40,7 @@ def write(segments: list[dict], audio_path: str = "") -> str:
         # "-->" in it adds a second separator to the cue.
         # As in burn_subs.escape_cue_text, interrupt tag syntax with a word joiner.
         line = escape_cue_separator(speaker_prefix(seg)) + text
-        # Preserve conventional styling and comparisons without a closing tag.
-        return re.sub(
-            r"<(?!/?(?:i|b|u|s|font|span|strong|em|br)(?:\s[^<>]*)?/?>)(?=/?[a-z][^<>\n]*>)",
-            "<\u2060", line, flags=re.IGNORECASE,
-        )
+        return escape_literal_tags(line)
 
     out: list[str] = []
     for i, (start_ms, end_ms, text) in enumerate(
