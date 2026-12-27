@@ -36,6 +36,7 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 
 ### Fixed
 
+- More exact word times now keeps refined times when sentences are split or joined during alignment.
 - Search stays available while the index removes transcripts from a disconnected library.
 
 - Large corrections lists no longer prevent transcription from starting.

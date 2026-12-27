@@ -168,8 +168,9 @@ def refine_word_timestamps_in_place(
     # before mutating any caller-owned list.
     from .writers.base import words_match_text
 
-    if len(refined_segments) != len(segments_data):
-        return False
+    # stable-ts may split or join sentences. Consume whole words up to
+    # each source text boundary, then verify spelling and clocks as before.
+    stream = (w for row in refined_segments for w in getattr(row, "words", None) or [])
     replacements: list[list[dict[str, Any]]] = []
     for i in range(len(segments_data)):
         try:
@@ -179,9 +180,13 @@ def refine_word_timestamps_in_place(
         except (KeyError, TypeError, ValueError, OverflowError):
             low = high = 0.0
             known_cue = False
-        words = getattr(refined_segments[i], "words", None) or []
+        remaining = len("".join(str(segments_data[i].get("text") or "").split()))
         seg_words: list[dict[str, Any]] = []
-        for w in words:
+        while remaining > 0:
+            w = next(stream, None)
+            if w is None:
+                return False
+            remaining -= len("".join(str(getattr(w, "word", "") or "").split()))
             try:
                 start = float(getattr(w, "start", math.nan))
                 end = float(getattr(w, "end", math.nan))
@@ -208,6 +213,8 @@ def refine_word_timestamps_in_place(
         if candidate.get("text") and not words_match_text(candidate):
             return False
         replacements.append(seg_words)
+    if next(stream, None) is not None:
+        return False
     spliced_any = False
     for segment, seg_words in zip(segments_data, replacements):
         if seg_words:
