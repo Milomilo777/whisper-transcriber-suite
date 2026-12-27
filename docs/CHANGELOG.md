@@ -54,6 +54,12 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 - Quitting while a model loads now asks about added files and offers them on restart. New files keep their order during loading.
 - On macOS, a recording blocked by folder permissions now points to Files and Folders in System Settings.
 - A stalled transcription keeps its warning when you select another file and stops showing a time left.
+- GPU fallback messages distinguish driver compatibility and unsupported operations from missing CUDA libraries.
+
+- Live stays in Auto when language detection returns an invalid confidence score.
+
+- Files and Live retry long runs of exclamation marks with invalid decoder scores on the CPU. If the problem persists, the text is kept and flagged for review.
+
 - After noise reduction, short recordings that collapse into repeated lines can recover speech from the original audio.
 - The log now identifies spelling hints ignored by whisper.cpp and NVIDIA ASR, including initial prompts on NVIDIA ASR.
 - The job log now tells you when whisper.cpp or NVIDIA ASR leaves speech without per-word timestamps.

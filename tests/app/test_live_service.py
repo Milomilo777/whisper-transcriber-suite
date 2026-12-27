@@ -458,3 +458,19 @@ def test_spawn_failure_is_reported_clearly(monkeypatch):
     lt = LiveTranscriber("gui.py")
     with pytest.raises(LiveWorkerError, match="Could not start"):
         lt.start(wait_ready=False)
+
+
+@pytest.mark.parametrize("prob,lock", [(float("nan"), False), (float("inf"), False),
+                                        (1.01, False), (.69, False), (.7, True), (1., True)])
+def test_invalid_language_lock(prob, lock):
+    worker = LiveTranscriber("unused")
+    worker.accept_language(dict(language="fa", text="می‌روم", language_probability=prob))
+    assert worker.language == ("fa" if lock else None)
+
+
+def test_bad_decode_warns_in_live():
+    logs = []
+    worker = LiveTranscriber("unused", log=logs.append)
+    worker.accept_language(dict(language="en", text="!"*224, language_probability=1.,
+                                segments=[dict(suspect=True, suspect_reason="repetition")]))
+    assert not worker.language and any("as suspect" in line for line in logs)

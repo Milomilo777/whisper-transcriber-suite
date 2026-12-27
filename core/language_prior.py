@@ -7,6 +7,13 @@ from dataclasses import dataclass, field
 from typing import Protocol
 
 
+#: Auto-detect locks onto the first confident answer. Whisper's language
+#: detection is a whole extra encoder pass per chunk -- measured on a
+#: 4-core i7-6700 it doubled per-chunk time for every model size -- so
+#: re-detecting a language that cannot change mid-sentence is pure cost.
+LANGUAGE_LOCK_MIN_PROB = 0.7
+
+
 # faster-whisper accepts ISO-639-1 (+ a few special) codes only — never a
 # BCP-47 region tag like "en-US" / "pt-BR". Passing one makes transcribe()
 # raise, which silently produced NO output when an auto-transcribe carried
@@ -121,7 +128,7 @@ def choose_language(
         if not window:
             raise ValueError("Detector returned no language probabilities")
         for language, probability in sorted(window.items()):
-            if not language or not math.isfinite(probability) or probability < 0:
+            if not language or not 0 <= probability <= 1:
                 raise ValueError("Invalid language probability")
             mass[language] = mass.get(language, 0.0) + probability
         count += 1

@@ -27,6 +27,8 @@ if TYPE_CHECKING:
 
 from faster_whisper import WhisperModel as _WhisperModel
 
+from ..language_prior import LANGUAGE_LOCK_MIN_PROB
+
 try:  # 1.0.3+ ships this; older wheels do not
     from faster_whisper import BatchedInferencePipeline as _BatchedInferencePipeline  # type: ignore[attr-defined]
 except ImportError:  # pragma: no cover
@@ -318,6 +320,17 @@ def _cuda_failure(exc: RuntimeError) -> str:
     return ""
 
 
+def corrupt_repetition(seg: Any) -> bool:
+    """Whisper token zero decodes to '!'. Require both token and score evidence."""
+    text = (getattr(seg, "text", "") or "").strip()
+    if len(text) < 128 or text.strip("!"):
+        return False
+    tokens = getattr(seg, "tokens", None)
+    return (tokens == [0] * len(text)
+            and any(not math.isfinite(score) for name in ("no_speech_prob", "avg_logprob")
+                    if (score := getattr(seg, name, None)) is not None))
+
+
 class WhisperDecode:
     """Retry a CUDA decode from its last yielded timestamp, including lazy errors.
 
@@ -344,6 +357,7 @@ class WhisperDecode:
         self.before_retry: Callable[[], None] = lambda: None
         self.before_pull: Callable[[], bool] | None = None
         self.retry_enabled = True
+        self.warn: Callable[[str], None] = logger.warning
 
     def _failure(self, exc: RuntimeError) -> str:
         from ..hardware import cuda_error_text
@@ -444,6 +458,11 @@ class WhisperDecode:
                                 seg = next(source)
                             except StopIteration:
                                 break
+                            if corrupt_repetition(seg):
+                                if self.retry_enabled and self._is_cuda():
+                                    raise RuntimeError("CUDA failed while transcribing")
+                                self.warn("Hallucination detector flagged 1 segment(s) "
+                                          "as suspect — open the transcript viewer to review.")
                             cursor = max(cursor, segment_decode_end(
                                 seg, float(getattr(seg, "end", 0.0) or 0.0),
                             ))
@@ -462,7 +481,8 @@ class WhisperDecode:
                     # mixed-language decoding deliberately detects each stretch.
                     if not options.get("language") and not options.get("multilingual"):
                         language = str(getattr(info, "language", "") or "")
-                        if language:
+                        confidence = getattr(info, "language_probability", 0) or 0
+                        if language and LANGUAGE_LOCK_MIN_PROB <= confidence <= 1:
                             options["language"] = language
                     source = audio
                     if cursor > 0:
@@ -859,6 +879,8 @@ class FasterWhisperBackend(Backend):
             lambda options, oom: self._recover_decode(options, oom, log_cb), self._vad_window_s,
             temperature=temperature,
         )
+        if log_cb:
+            runner.warn = log_cb
         if self._pipeline is not None:
             if self._decode_batch_size:
                 batch_size = min(batch_size, self._decode_batch_size)
@@ -901,6 +923,8 @@ class FasterWhisperBackend(Backend):
                 "end": float(seg.end),
                 "text": (seg.text or "").strip(),
             }
+            if corrupt_repetition(seg):
+                payload.update(suspect=True, suspect_reason="repetition")
             if want_words:
                 words = getattr(seg, "words", None) or []
                 payload["words"] = [
