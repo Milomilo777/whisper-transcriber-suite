@@ -650,7 +650,7 @@ def _safe_fromstring(text: str) -> ET.Element:
     return ET.fromstring(text)  # noqa: S314
 
 
-def _parse_eaf(text: str, path: str) -> list[dict]:
+def _parse_eaf(text: str, path: str, *, tier_names: bool = True) -> list[dict]:
     """Parse an ELAN ``.eaf`` (XML): TIME_ORDER slots + ALIGNABLE_ANNOTATIONs.
 
     Reads every ``TIME_SLOT`` in ``TIME_ORDER`` into a ``{id: seconds}`` map,
@@ -679,6 +679,15 @@ def _parse_eaf(text: str, path: str) -> list[dict]:
             continue
 
     segments: list[dict] = []
+    speakers = {}
+    for tier in root.iter("TIER"):
+        speaker = tier.get("PARTICIPANT", "").strip()
+        name = tier.get("TIER_ID", "").strip()
+        # Our own writer puts unlabelled speech on a single default tier.
+        if not speaker and tier_names and name != "default":
+            speaker = name
+        if speaker:
+            speakers.update(dict.fromkeys(tier.iter("ALIGNABLE_ANNOTATION"), speaker))
     for annotation in root.iter("ALIGNABLE_ANNOTATION"):
         ref1 = annotation.get("TIME_SLOT_REF1")
         ref2 = annotation.get("TIME_SLOT_REF2")
@@ -690,6 +699,8 @@ def _parse_eaf(text: str, path: str) -> list[dict]:
         if not body:
             continue
         segments.append({"start": start, "end": end, "text": body})
+        if annotation in speakers:
+            segments[-1]["speaker"] = speakers[annotation]
     # ELAN groups speakers by tier. Stable ordering keeps simultaneous
     # annotations in document order while interleaving turns across tiers.
     segments.sort(key=lambda cue: cue["start"])
@@ -1043,7 +1054,7 @@ def _decode_text(raw: bytes, path: str) -> str:
     return text
 
 
-def parse_to_segments(path: str, *, keep_lines: bool = False) -> list[dict]:
+def parse_to_segments(path: str, *, keep_lines: bool = False, tier_names: bool = True) -> list[dict]:
     """Parse a transcript file into the universal segment list.
 
     Auto-detects the format by extension then content. Returns a list of
@@ -1085,7 +1096,7 @@ def parse_to_segments(path: str, *, keep_lines: bool = False) -> list[dict]:
     if fmt == "tsv":
         return _parse_tsv(text, path)
     if fmt == "elan":
-        return _parse_eaf(text, path)
+        return _parse_eaf(text, path, tier_names=tier_names)
     if fmt == "inqscribe":
         return _parse_inqscribe(text, path)
     # _detect_format only returns members of PARSE_FORMATS; otr handled above.
@@ -1221,7 +1232,9 @@ def convert_file(
             f"Choose one of: {', '.join(targets)}."
         )
 
-    segments = segments if segments is not None else parse_to_segments(in_path, keep_lines=True)
+    if segments is None:
+        # Plain text historically omits structural tier labels.
+        segments = parse_to_segments(in_path, keep_lines=True, tier_names=fmt != "txt")
     if not segments:
         # Emitting nothing would replace an existing target with an empty
         # shell (an existing .vtt became the 7-byte "WEBVTT\n") and report
