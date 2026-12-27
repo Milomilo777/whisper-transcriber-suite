@@ -301,3 +301,24 @@ def test_stop_reports_late_microphone_error(session, tmp_path, monkeypatch, deta
     live_tab._stopped(app)
     assert errors == ([detail] if detail else [])
     assert (statuses[-1] == "Stopped.") == (not detail)
+
+
+@pytest.mark.parametrize("damaged", [True, False])
+def test_dual_delivery_checks_each_writer_stamp(tmp_path, damaged):
+    folder = tmp_path / "live" / "dual"
+    folder.mkdir(parents=True)
+    session = DualSession(lambda _: "", str(folder))
+    session.recording_path = live.write_wav(str(folder / recovery.LIVE_AUDIO), PCM, 16000)
+    session.computer_path = live.write_wav(str(folder / recovery.COMPUTER_AUDIO), PCM, 48000)
+    for path in (session.recording_path, session.computer_path):
+        device = SimpleNamespace(final_stamp=os.stat(path), is_running=lambda: False)
+        session._tracks.append(SimpleNamespace(path=path, device=device, index=None))
+    session._recorder = session._tracks[0].device
+    if not damaged:
+        assert len(session.deliver_recording(str(tmp_path))) == 2
+        return
+    with open(session.computer_path, "ab") as stream:
+        stream.write(b"xy")
+    with pytest.raises(OSError, match="Held recording changed"):
+        session.deliver_recording(str(tmp_path))
+    assert session.delivered_files(".wav") == [str(next(tmp_path.glob("live-recording-*/live-session.wav")))]

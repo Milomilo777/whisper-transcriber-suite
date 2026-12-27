@@ -288,7 +288,7 @@ def test_metadata_never_blocks_queue(tmp_path, monkeypatch):
     app._enqueue_checked_file.assert_called_once()
 
 
-@pytest.mark.parametrize("changed", ["no", "append", "replace", "before_button"])
+@pytest.mark.parametrize("changed", ["no", "append", "replace", "before_button", "no_button", "foreign_stamp"])
 def test_late_writer_stamp(tmp_path, monkeypatch, changed):
     import sys
     from core import recorder
@@ -322,7 +322,11 @@ def test_late_writer_stamp(tmp_path, monkeypatch, changed):
         saved, = session.deliver_recording(str(tmp_path / "音声"))
         assert Path(saved).read_bytes() == expected
     else:
-        if changed in ("replace", "before_button"):
+        if changed == "foreign_stamp":
+            session._take_stamps[str(path)] = tmp_path.stat()
+        elif changed in ("replace", "before_button", "no_button"):
+            if changed == "no_button":
+                session._take_stamps.clear()
             path.rename(tmp_path / "old.wav")
             live.write_wav(str(path), b"xy" * 2048, 16000)
             if changed == "before_button":

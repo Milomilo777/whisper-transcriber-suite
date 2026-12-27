@@ -154,6 +154,24 @@ def test_failed_abort_while_listener_exits(tmp_path, monkeypatch):
     assert device.last_error == recorder._NO_MORE_SOUND
 
 
+def test_loopback_final_stamp(tmp_path, monkeypatch):
+    from tests.core.test_loopback_idle_stop import Loopback, install
+
+    stream = Loopback()
+    stream.available = [240, 120, 120]
+    install(monkeypatch, stream)
+    path = tmp_path / "play.wav"
+    device = recorder.Recorder(str(path), mode="loopback")
+
+    def stop(*args):
+        device.request_stop()
+        device.startup_cancel.set()
+
+    device.on_frames = stop
+    device._loopback_loop()
+    assert device.final_stamp.st_size == path.stat().st_size == 44 + 720
+
+
 def test_reused_recorder_forgets_abort_and_stamp(tmp_path, monkeypatch):
     device = recorder.Recorder(str(tmp_path / "new.wav"), mode="loopback")
     device._read_aborted = True
