@@ -37,6 +37,8 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 
 ### Fixed
 
+- Opening and interior JSON notes use available gaps without moving timed speech.
+
 - Repeated clip and embedded page exports release their temporary file records.
 
 - GPU setup advice recognizes more missing cuDNN and cuBLAS library messages.

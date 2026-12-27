@@ -265,8 +265,10 @@ def _parse_json(text: str, path: str) -> list[dict]:
     segments: list[dict] = []
     # Leave wholly untimed text imports alone. In mixed files, give notes
     # the same one-second duration as start-only subtitles.
-    first_timed = next((row for row in data if isinstance(row, dict)
-                        and row.get("start") is not None and row.get("text")), None)
+    pending: list[dict] = []
+    deferred: list[dict] = []
+    cursor = tail = 0.0
+    timed = False
     for index, entry in enumerate(data):
         if not isinstance(entry, dict):
             _skip(f"{prefix}[{index}]")
@@ -280,13 +282,23 @@ def _parse_json(text: str, path: str) -> list[dict]:
         if not body:
             _skip(f"{prefix}[{index}]")
             continue
-        if first_timed and entry.get("start") is None and entry.get("end") is None:
-            _skip(f"{prefix}[{index}]")
-            previous = segments[-1] if segments else first_timed
-            left, right = _cue_bounds(previous["start"], previous.get("end"))
-            start = right if right > left else left + 1
-            end = start + 1
         seg: dict[str, Any] = {"start": start, "end": end, "text": body}
+        if entry.get("start") is None and entry.get("end") is None:
+            pending.append(seg)
+        else:
+            timed = True
+            if pending:
+                # Keep out-of-order imports in source order. Contiguous
+                # speech leaves no room, so defer those notes until the end.
+                if start == cursor:
+                    deferred.extend(pending)
+                else:
+                    step = min(1.0, (start - cursor) / len(pending)) if start > cursor else 1.0
+                    for j, note in enumerate(pending):
+                        note["start"], note["end"] = cursor + j * step, cursor + (j + 1) * step
+                pending.clear()
+            cursor = end if end > start else start + 1
+            tail = max(tail, cursor)
         if segments and "hangul_continuation" in entry:
             from .segment_ops import valid_hangul_continuation
 
@@ -323,6 +335,15 @@ def _parse_json(text: str, path: str) -> list[dict]:
         segments.append(seg)
         if "split_boundary" in entry:
             _copy_split_boundary(entry, segments, len(segments) - 1)
+    if timed and (deferred or pending or any(
+            isinstance(row, dict) and row.get("start") is None and row.get("end") is None
+            for row in data)):
+        for index, row in enumerate(data):
+            if (isinstance(row, dict) and row.get("start") is None and row.get("end") is None
+                    and row.get("text") is not None and str(row["text"]).strip()):
+                _skip(f"{prefix}[{index}]")
+        for j, note in enumerate(deferred + pending):
+            note["start"], note["end"] = tail + j, tail + j + 1
     return segments
 
 
