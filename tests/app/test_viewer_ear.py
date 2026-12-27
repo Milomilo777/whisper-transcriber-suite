@@ -615,3 +615,55 @@ def test_rejected_bulk_action_does_not_report_success(viewer, monkeypatch, bulk)
     apply()
     assert viewer._dirty
     notice.assert_called_once()
+
+
+def test_save_offers_sibling_in_separate_viewer(viewer, monkeypatch):
+    from app.dialogs import viewer_recovery as vr
+    monkeypatch.setattr(vr, "pid_alive", lambda pid: False)
+    monkeypatch.setattr(vr.messagebox, "askyesno", lambda *a, **k: True)
+    original = viewer.segments
+    sibling = vr.Recovery(viewer.json_path, viewer._disk_stamp, original)
+    sibling.submit([original[0], dict(original[1], text="می‌روم")], (1, "می‌مانم"))
+    assert sibling.idle.wait(5)
+    viewer._commit_cue_text(0, "ใหม่")
+    viewer._save_changes()
+    deadline = time.monotonic() + 3
+    while time.monotonic() < deadline:
+        viewer.update()
+        copies = [v for v in viewer.master.winfo_children() if isinstance(v, tv.TranscriptViewer) and v != viewer]
+        if copies and copies[0]._ear:
+            break
+        time.sleep(.02)
+    copy, = copies
+    assert copy.json_path != viewer.json_path
+    assert copy.segments[0] == original[0]
+    assert copy.segments[1]["text"] == "می‌روم"
+    assert copy._ear.draft() == (1, "می‌مانم")
+    assert viewer.segments[0]["text"] == "ใหม่" and not viewer._dirty
+    assert copy._recovery.store.idle.wait(5) and sibling.path.exists()
+    assert copy._ear.commit()
+    copy._ear.finish()
+    watch = copy._recovery
+    copy._save_changes()
+    assert watch.store.idle.wait(5) and not sibling.path.exists()
+    assert json.loads(Path(copy.json_path).read_bytes())[1]["text"] == "می‌مانم"
+    assert json.loads(Path(viewer.json_path).read_bytes())[0]["text"] == "ใหม่"
+
+
+def test_save_without_writable_draft_folder(viewer, monkeypatch):
+    store = viewer._recovery.store
+    mkdir = Path.mkdir
+
+    def denied(path, *args, **kwargs):
+        if path == store.folder:
+            raise PermissionError
+        return mkdir(path, *args, **kwargs)
+
+    monkeypatch.setattr(Path, "mkdir", denied)
+    monkeypatch.setattr(tv, "show_error", Mock())
+    viewer._commit_cue_text(0, "می‌روم")
+    store.submit(viewer.segments, None)
+    assert store.idle.wait(5) and store.failed
+    viewer._save_changes()
+    assert not viewer._dirty
+    assert json.loads(Path(viewer.json_path).read_bytes())[0]["text"] == "می‌روم"

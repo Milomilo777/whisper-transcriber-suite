@@ -4682,6 +4682,8 @@ class TranscriptViewer(tk.Toplevel):
                     restored.append(item)
                 restored.extend(cues[pos:])
                 payload_s = json.dumps(restored, indent=2, ensure_ascii=False, allow_nan=False) + "\n"
+            if watch := self.__dict__.get("_recovery"):
+                watch.store.preserve()
             written_stamp = _write_text_atomically(
                 self.json_path, payload_s, expect_stamp=disk_stamp, check_missing=True,
             )

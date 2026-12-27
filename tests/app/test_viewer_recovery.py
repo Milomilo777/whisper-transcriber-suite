@@ -201,3 +201,51 @@ def test_unchanged_words_stay_on_disk_in_the_original(source):
         record["lines"] = [bad]
         first.path.write_text(json.dumps(record), encoding="utf-8")
         assert again.read() is None
+
+
+def test_siblings_after_save(source):
+    original = json.loads(source.read_bytes())
+    def reopen():
+        return vr.Recovery(str(source), file_stamp(str(source)), json.loads(source.read_bytes()))
+
+    for text in ("می‌روم", "می‌مانم", "ภาษาไทย"):
+        item = reopen()
+        item.submit([item.original[1], {"text": text}], (1, text + "!"))
+        assert item.idle.wait(5)
+    seen = set()
+    for i in range(3):
+        store = reopen()
+        lines, typing = store.read()
+        assert lines[0] == original[1]
+        assert typing == (1, lines[1]["text"] + "!")
+        seen.add(lines[1]["text"])
+        if i:
+            assert json.loads(store.base) == original
+        else:
+            store.preserve()
+            source.write_bytes(b'[{"text":"different"}]')
+        store.accepted = True
+        store.submit(None, None)
+        assert store.idle.wait(5)
+    assert len(seen) == 3 and reopen().read() is None
+
+
+def test_late_sibling_needs_verified_base(source):
+    stamp = file_stamp(str(source))
+    original = json.loads(source.read_bytes())
+    store = vr.Recovery(str(source), stamp, original)
+    sibling = vr.Recovery(str(source), stamp, original)
+    store.accepted = True
+    store.preserve()
+    source.write_bytes(b"[]")
+    sibling.submit(original, (0, "你好"))
+    assert sibling.idle.wait(5)
+    def reopen():
+        return vr.Recovery(str(source), file_stamp(str(source)))
+    assert reopen().read() == (original, (0, "你好"))
+    age(sibling.path)
+    reopen().prune()
+    assert sibling.path.exists()
+    base, = store.folder.glob("*.base")
+    base.write_bytes(b"[{}, {}]")
+    assert reopen().read() is None
