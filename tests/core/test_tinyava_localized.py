@@ -71,3 +71,13 @@ def test_price_then_separate_value(tail):
 
 def test_previous_price_key():
     assert ava.price_version("مبلغ €۱۲,۵۰") == ava.VERSION + "-cents"
+
+
+@pytest.mark.parametrize("price", [
+    "Pay €\u202f12.50", "Pay 12\xa0€", "می‌شود ۱۲٫۵۰\u202f€", "مبلغ €\xa0۲٬۰۰۰",
+])
+def test_currency_spacing_without_decimal_comma(price):
+    plain = price.replace("\u202f", " ").replace("\xa0", " ")
+    assert ava.numbers(price) == ava.numbers(plain)
+    assert ava.price_version(price) != ava.price_version(plain)
+    assert ava.numbers("Call 12\xa0345") == "Call twelve\xa0three hundred forty five"

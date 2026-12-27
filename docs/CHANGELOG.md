@@ -38,6 +38,7 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 
 ### Fixed
 
+- TinyAva reads the currency name when a nonbreaking space separates it from the amount.
 - If Live cannot start saving a recording, you can find it under Interrupted recordings once capture finishes.
 - A final single sample after a pause no longer makes Live send two separate recordings for transcription.
 - A slow disk after you stop recording computer audio no longer causes a false missing-audio warning.

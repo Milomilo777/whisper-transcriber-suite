@@ -229,6 +229,9 @@ _SIGNS = {"-": ("منفی", "minus"), "\u2212": ("منفی", "minus"), "+": ("ب
           "%": ("درصد", "percent"), "٪": ("درصد", "percent")}
 _CUR = "[" + re.escape("".join(_CURRENCY)) + "]"
 _PRICE_SPACE = r"[ \t\xa0\u202f]?"
+_CURRENCY_GAP = re.compile(
+    r"(?<=" + _CUR + r")[\xa0\u202f](?=[-\u2212]?[0-9])|(?<=[0-9])[\xa0\u202f](?=" + _CUR + r")"
+)
 _COMMA_PRICE = re.compile(
     r"(?:(?P<sign>" + _CUR + r")" + _PRICE_SPACE + r"(?P<amount>[-\u2212]?[0-9]+,[0-9]{1,2})(?![0-9])"
     r"|(?<![0-9.,])(?P<value>[0-9]+,[0-9]{1,2})" + _PRICE_SPACE + r"(?P<unit>" + _CUR + r")(?![ \t]?[-\u2212]?[0-9]))"
@@ -264,6 +267,7 @@ _MATH_MINUS = re.compile(
 
 
 def _localized(text: str) -> str:
+    text = _CURRENCY_GAP.sub(" ", text)
     text = _MATH_MINUS.sub(lambda m: (" −" if m["binary"] is not None else "−") + (m[2] or ""), text)
     text = _SPACE_PRICE.sub(lambda m: "".join(m[0].split()), text)
     return _COMMA_MEASURE.sub(lambda m: m[1] + "." + m[2] + (" " if m[3] else ""), text)
@@ -272,6 +276,8 @@ def _localized(text: str) -> str:
 def price_version(text: str) -> str:
     """Separate cached speech when localized number readings change."""
     digits = text.translate(DIGITS)
+    if _CURRENCY_GAP.search(digits):
+        return VERSION + "-currency-gap"
     if _localized(digits) != digits:
         return VERSION + "-localized"
     return VERSION + "-cents" if "," in text and _COMMA_PRICE.search(digits) else VERSION
