@@ -1,5 +1,10 @@
+from types import SimpleNamespace
+from unittest.mock import Mock
+
 import pytest
 
+from app.app import App
+from app.services.download_service import _media_stamp
 from app.services.folder_scan import scan
 from app.services.playlist_service import downloaded
 from core.history import HistoryDB
@@ -51,3 +56,22 @@ def test_siblings(tmp_path, flat):
     assert found().done == {str(media)}
     media.with_suffix(".MP3").touch()
     assert not found().done
+
+
+def test_open(tmp_path, monkeypatch):
+    warn = Mock()
+    monkeypatch.setattr("app.app.show_error", warn)
+    path = tmp_path / "bài.wav"
+    path.write_bytes(b"a")
+    task = SimpleNamespace(status="finished", saved_path=str(path),
+                           completed_media={str(path.resolve()).lower(): _media_stamp(str(path))})
+    from core import download_guard
+    task.completed_media = {download_guard.norm(str(path)): _media_stamp(str(path))}
+    app = SimpleNamespace(_selected_downloads=lambda: [task], _open_file=Mock())
+    App._download_action_open(app)
+    app._open_file.assert_called_once_with(str(path))
+    warn.assert_not_called()
+    path.write_bytes(b"other")
+    App._download_action_open(app)
+    app._open_file.assert_called_once()
+    warn.assert_called_once()

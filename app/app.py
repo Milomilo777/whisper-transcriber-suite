@@ -7890,7 +7890,7 @@ class App(tk.Tk):
             if result:
                 m.add_command(
                     label=_("Open file"),
-                    command=lambda p=result: self._open_file(p),
+                    command=lambda: App._open_checked_download(self, task, result),
                 )
             transcript_file = App._download_transcript_file(task) if task.status == "finished" else None
             if transcript_file:
@@ -8767,13 +8767,21 @@ class App(tk.Tk):
                 return str(path)
         return None
 
+    def _open_checked_download(self, task: Any, path: str) -> None:
+        from app.services.download_service import _changed_download
+
+        if path == str(getattr(task, "saved_path", "")) and _changed_download(task, path):
+            show_error(self, _("Open file"), _("The selected file changed. Choose it again."))
+            return
+        self._open_file(path)
+
     def _download_action_open(self) -> None:
         """Open button — opens the result file of a finished download, else
         falls back to its download folder."""
         for t in list(self._selected_downloads()):
             result = App._download_result_file(t)
             if result:
-                self._open_file(result)
+                App._open_checked_download(self, t, result)
             elif getattr(t, "folder", ""):
                 self._open_folder(t.folder)
 
