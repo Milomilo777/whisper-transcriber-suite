@@ -118,7 +118,10 @@ class FolderDialog(tk.Toplevel):
         if result.history_failed:
             warnings.append(_("Could not check History."))
         if result.unavailable:
-            warnings.append(_("Links inside the folder and online-only files are skipped."))
+            warnings.append(_("Skipped links, online-only files or items that could not be checked."))
+        if result.marked:
+            warnings.append(ngettext("Skipped {n} marked folder", "Skipped {n} marked folders", result.marked))
+            warnings.append(_("To skip a folder, put a .wts-skip file in it."))
         self.warning.configure(text="\n".join(warnings))
         skipped = (done if skip else []) + result.unavailable
         if self._list_after is not None:
@@ -252,16 +255,17 @@ def add_folder(app: Any, folders: list[str], *, dropped: bool = False,
             _report_too_long(app, result.too_long)
             if stop.is_set() or app._closing:
                 return
-        if not result.files and not result.unavailable:
+        needs_review = result.capped or result.unavailable or result.marked
+        if not result.files and not (result.unavailable or result.marked):
             if window:
                 window.destroy()
             if not result.unreadable and not result.too_long:
                 show_error(app, _("Cannot transcribe these files"), _("None of the chosen files is audio or video."))
             return
-        simple = not (result.done or result.nested or result.capped or result.history_failed or result.unavailable)
+        simple = not (result.done or result.nested or result.history_failed or needs_review)
         submitted = choices._replace(template=config["output_filename_template"]) if choices else None
         if window is None and config.get("transcribe_backend") == app.app_config.get("transcribe_backend"):
-            if len(result.files) == 1 and not (result.capped or result.unavailable):
+            if len(result.files) == 1 and not needs_review:
                 from app.app import _pick_dropped_file
 
                 if current():
