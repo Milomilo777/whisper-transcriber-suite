@@ -60,6 +60,12 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 
 - Files and Live retry long runs of exclamation marks with invalid decoder scores on the CPU. If the problem persists, the text is kept and flagged for review.
 
+- Exactly silent recordings now produce empty transcripts even with voice activity detection off. Quiet nonzero samples still reach the recognizer.
+- Long hotwords and initial prompts now share the decoder limit. Hotwords take priority and the log shows which hints were shortened.
+- Extreme runs of the same digit or letter are marked for review without changing the text.
+- The transcript viewer marks sustained two- and three-line loops for review while keeping every line.
+- The result shows the detected and requested speaker counts when fewer speakers were labelled, and suggests Auto.
+- Short, separately timed replies survive even when the question contains the answer. Uncertain echoes are marked for review.
 - After noise reduction, short recordings that collapse into repeated lines can recover speech from the original audio.
 - The log now identifies spelling hints ignored by whisper.cpp and NVIDIA ASR, including initial prompts on NVIDIA ASR.
 - The job log now tells you when whisper.cpp or NVIDIA ASR leaves speech without per-word timestamps.

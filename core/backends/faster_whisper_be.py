@@ -20,6 +20,7 @@ from collections import deque
 from contextlib import nullcontext
 from contextvars import ContextVar
 from pathlib import Path
+from types import SimpleNamespace
 from typing import TYPE_CHECKING, Any, Callable
 
 if TYPE_CHECKING:
@@ -72,8 +73,23 @@ def _window_options(window: int | None) -> dict[str, Any]:
     return {"chunk_length": window, "condition_on_previous_text": False}
 
 
-def _transcribe_in_windows(transcribe: Callable[..., Any], audio: Any, options: dict[str, Any]) -> Any:
+def _transcribe_in_windows(run: Callable[..., Any], audio: Any, options: dict[str, Any], model: Any) -> Any:
     """Run ``transcribe`` with the window of the language, given or detected."""
+    def transcribe(source: Any, **kwargs: Any) -> Any:
+        import numpy as np
+
+        rate = getattr(getattr(model, "feature_extractor", None), "sampling_rate", None)
+        if rate and not isinstance(source, np.ndarray):
+            # Use the installed decoder (including stereo cancellation recovery).
+            # Read afresh on a language retry: VAD can compact this buffer in place.
+            from faster_whisper.transcribe import decode_audio
+            source = decode_audio(source, sampling_rate=rate)
+        if isinstance(source, np.ndarray) and source.size and not source.any():
+            return iter(()), SimpleNamespace(language=kwargs.get("language") or "",
+                                              language_probability=0., duration=source.size / (rate or 16000),
+                                              duration_after_vad=0., all_language_probs=None, digital_silence=True)
+        return run(source, **kwargs)
+
     if (options.get("chunk_length") is not None or options.get("task") == "translate"
             or options.get("multilingual")):
         return transcribe(audio, **options)
@@ -97,7 +113,7 @@ if _BatchedInferencePipeline is not None:
 
         def transcribe(self, audio, **kwargs):
             with speech_collect.batch_source_bounds():
-                return _transcribe_in_windows(super().transcribe, audio, kwargs)
+                return _transcribe_in_windows(super().transcribe, audio, kwargs, getattr(self, "model", None))
 
         def forward(self, features, tokenizer, chunks_metadata, options):
             token = _batch_alignment.set((self.model, chunks_metadata))
@@ -194,6 +210,21 @@ class WhisperModel(_WhisperModel):
     publishing segments. Tokens remain authoritative; word times are optional.
     """
 
+    def get_prompt(self, tokenizer, previous_tokens, without_timestamps=False, prefix=None, hotwords=None):
+        # Upstream caps these independently. Reserve the generation half of
+        # the context even when a later window supplies a full history.
+        budget = self.max_length // 2 - 1
+        names = len(tokenizer.encode(" " + hotwords.strip())) if hotwords and not prefix else 0
+        room = max(0, budget - names)
+        warn = getattr(self, "_hint_log", logger.warning)
+        if names > budget:
+            warn(f"Hotwords: {names} → {budget} tokens")
+        if len(previous_tokens) > room:
+            if hotwords or hasattr(self, "_hint_log"):
+                warn(f"Initial prompt / previous text: {len(previous_tokens)} → {room} tokens")
+            previous_tokens = previous_tokens[-room:] if room else []
+        return super().get_prompt(tokenizer, previous_tokens, without_timestamps, prefix, hotwords)
+
     def transcribe(self, audio, **kwargs):
         def decode(audio: Any, **options: Any) -> Any:
             view = self
@@ -203,7 +234,7 @@ class WhisperModel(_WhisperModel):
                 view.feature_extractor = copy.copy(self.feature_extractor)
             return _WhisperModel.transcribe(view, audio, **options)
 
-        return _transcribe_in_windows(decode, audio, kwargs)
+        return _transcribe_in_windows(decode, audio, kwargs, self)
 
     # Adapted from faster-whisper (https://github.com/SYSTRAN/faster-whisper/blob/v1.2.1/faster_whisper/transcribe.py) — guard the alignment mutation seam.
     def add_word_timestamps(

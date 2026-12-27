@@ -298,6 +298,7 @@ def _emit_done(task: "TranscriptionTask", file_path: str, task_id: str, *, pdf_h
         speaker_labels_failed=bool(getattr(task, "speaker_labels_failed", False)
                                    and not getattr(task, "has_speaker_labels", False)),
         speaker_labels_missing=bool(getattr(task, "speaker_labels_missing", False)),
+        speaker_shortfall=getattr(task, "speaker_shortfall", None),
         **{**facts, **_speed_fields(task)},
     )
     record()

@@ -103,6 +103,7 @@ from app.widgets.tabs import (
     build_server_tab,
     build_transcribe_tab,
     path_too_long_text,
+    speaker_shortfall_text,
     sync_transcribe_empty_state,
 )
 from app.widgets.tray import TrayController
@@ -10263,6 +10264,12 @@ class App(tk.Tk):
             ttk.Label(
                 self.last_result_body,
                 text=_("Speaker detection failed — the transcript was saved without speaker labels."),
+                foreground=tokens.themed(tokens.WARNING_TEXT),
+            ).pack(anchor="w", pady=(2, 0))
+        elif not no_speech and (counts := getattr(task, "speaker_shortfall", None)):
+            ttk.Label(
+                self.last_result_body,
+                text=speaker_shortfall_text(counts),
                 foreground=tokens.themed(tokens.WARNING_TEXT),
             ).pack(anchor="w", pady=(2, 0))
         if not existing and not no_speech:  # older no-speech workers deliberately skipped exports

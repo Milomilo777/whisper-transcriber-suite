@@ -120,6 +120,9 @@ def detect_repetition(text: str, *, min_repeats: int = 3) -> bool:
     """
     if not text or min_repeats < 2:
         return False
+    # A stretched digit or letter can be one token, even in a long number.
+    if re.search(r"([^\W_])\1{31,}", text):
+        return True
     # Words keep their vowel signs: \w cuts Indic words at every mark, into "repeats".
     tokens = list(repeat_words(text))
     if len(tokens) < min_repeats:
@@ -207,7 +210,21 @@ def annotate_segments(
     """
     flagged = 0
     vad_list = list(vad_segments) if vad_segments else None
-    for seg in segments:
+    # Four consecutive copies of a two- or three-line cycle. Include
+    # already marked lines in the pattern, preserving their original reason.
+    recent: list[str] = []
+    for i, seg in enumerate(segments):
+        raw = seg.get("text")
+        recent.append(raw.strip().casefold() if isinstance(raw, str) else "")
+        recent = recent[-12:]
+        for width in (2, 3):
+            cycle = recent[-width:]
+            if (len(recent) >= 4 * width and all(cycle) and len(set(cycle)) > 1
+                    and recent[-4 * width:] == cycle * 4):
+                for line in segments[i + 1 - 4 * width:i + 1]:
+                    if not line.get("suspect"):
+                        line.update(suspect=True, suspect_reason="repetition")
+                        flagged += 1
         if seg.get("suspect"):
             continue
         raw_text = seg.get("text")

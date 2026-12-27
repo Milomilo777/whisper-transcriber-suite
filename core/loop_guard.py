@@ -164,7 +164,7 @@ def collapse_micro_cues(segments: list[dict[str, Any]]) -> list[dict[str, Any]]:
     """Collapse identical <=300 ms cues; keep ordinary spoken repetitions.
 
     A run collapses only when its copies are too short to have been said, and a
-    cue echoing a longer neighbour goes only when no pause sets it apart.
+    short answer with its own word timing survives even beside a matching line.
 
     This final pass also sees rescue decodes and completed resume checkpoints,
     which do not necessarily pass through the streaming restart guard. Only
@@ -226,13 +226,29 @@ def collapse_micro_cues(segments: list[dict[str, Any]]) -> list[dict[str, Any]]:
             tiny = cue[4]
             previous = kept[-1] if kept else None
             following = runs[i + 1] if i + 1 < len(runs) else None
-            if tiny and (
-                (previous is not None and round(previous[2] - previous[1], 6) > .3
-                 and adjacent(previous, cue, .25) and contains(previous, cue))
-                or (following is not None and round(following[2] - following[1], 6) > .3
-                    and adjacent(cue, following, .25) and contains(following, cue))
-            ):
-                continue
+            if tiny and cue[3]:
+                left = (previous is not None and round(previous[2] - previous[1], 6) > .3
+                        and adjacent(previous, cue, .25) and contains(previous, cue))
+                right = (following is not None and round(following[2] - following[1], 6) > .3
+                         and adjacent(cue, following, .25) and contains(following, cue))
+                if left or right:
+                    # A contiguous edge repeat without word evidence is the
+                    # classic decoder echo. A pause or interior match is weaker.
+                    edge = (left and previous and previous[3][-len(cue[3]):] == cue[3]
+                            and adjacent(previous, cue, 0)) or (
+                        right and following and following[3][:len(cue[3])] == cue[3]
+                        and adjacent(cue, following, 0))
+                    words = cue[0].get("words") or []
+                    if not isinstance(words, (list, tuple)):
+                        words = [None]
+                    timed = any(isinstance(w, dict) and isinstance(w.get("start"), (int, float))
+                                and isinstance(w.get("end"), (int, float))
+                                and cue[1] <= w["start"] < w["end"] <= cue[2] for w in words)
+                    if cue[2] == cue[1] or (not words and (edge or unspeakable(cue)
+                                                          or round(cue[2] - cue[1], 6) > .3)):
+                        continue
+                    if (not timed or unspeakable(cue)) and not cue[0].get("suspect"):
+                        cue = (dict(cue[0], suspect=True, suspect_reason="repetition"), *cue[1:])
             kept.append(cue)
         if len(kept) == len(cues):
             return [cue[0] for cue in kept]

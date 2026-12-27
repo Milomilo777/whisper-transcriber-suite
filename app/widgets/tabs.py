@@ -414,6 +414,7 @@ def task_status_label(task: object) -> str:
         return with_mark("⚠", pgettext("task status", "no speech found"))
     if status == "finished" and (getattr(task, "speaker_labels_failed", False)
                                  or getattr(task, "speaker_labels_missing", False)
+                                 or getattr(task, "speaker_shortfall", None)
                                  or getattr(task, "missing_parts", 0)):
         return with_mark("⚠", _status_text(status))
     return status_label(status)
@@ -452,6 +453,10 @@ def queue_language_cell(code: str, probability: object = None) -> str:
     return name
 
 
+def speaker_shortfall_text(counts: tuple[int, int]) -> str:
+    return with_mark("⚠", f"{_('Speakers:')} {counts[0]}/{counts[1]} → {pgettext('language choice', 'Auto')}")
+
+
 def queue_failure_line(selected: list[Any]) -> str:
     """The red line under the Queue's buttons: why the one selected failed job failed.
 
@@ -467,6 +472,8 @@ def queue_failure_line(selected: list[Any]) -> str:
             getattr(task, "speaker_labels_failed", False) or getattr(task, "speaker_labels_missing", False)
         ):
             notes.append(_("Speaker detection failed — the transcript was saved without speaker labels."))
+        elif not getattr(task, "no_speech", False) and (counts := getattr(task, "speaker_shortfall", None)):
+            notes.append(speaker_shortfall_text(counts))
         return "\n".join(notes)
     from app.services.transcription_service import display_resume_refusal
 

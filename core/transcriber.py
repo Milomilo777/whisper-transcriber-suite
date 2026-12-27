@@ -496,6 +496,13 @@ def _whisper_runner(
     pair = None if live_chunk or language_check else mixed_language_pair(task)
 
     memory_checked = False
+    reported: set[str] = set()
+
+    def hint_log(message: str) -> None:
+        field = message.partition(":")[0]
+        if field not in reported:
+            reported.add(field)
+            log(message, log_cb)
 
     def current(options: dict[str, Any]) -> Any:
         nonlocal memory_checked
@@ -520,6 +527,14 @@ def _whisper_runner(
                     beam_size=int(options.get("beam_size", 5)))
                 memory_checked = True
             runner = pipeline
+        if (options.get("initial_prompt") or options.get("hotwords")) and hasattr(model, "get_prompt"):
+            view = copy.copy(model)
+            view._hint_log = hint_log
+            if runner is model:
+                runner = view
+            else:
+                runner = copy.copy(runner)
+                runner.model = view
         if pair:
             return _two_language_runner(runner, pair)
         forced = _normalize_language(getattr(task, "language", None))
@@ -1767,6 +1782,9 @@ _SILENT_PEAK = 0.001
 
 def _remember_empty_reason(task: Any, info: Any) -> None:
     """Keep why a run may end without words; ``_emit_done`` reports it only when it did."""
+    if getattr(info, "digital_silence", False) is True:
+        task._telemetry_empty_reason = "silent_audio"
+        return
     speech = getattr(info, "duration_after_vad", None)
     if speech is None or speech > 0:
         task._telemetry_empty_reason = "no_text"
@@ -3757,6 +3775,8 @@ def _run_post_pipeline(
     task.speaker_labels_failed = False
     task.has_speaker_labels = False
     task.speaker_labels_missing = False
+    task.speaker_shortfall = None
+    requested = None
     check_input = getattr(task, "_check_post_audio", None) or audio_input_guard(_audio_input(task))
     if config.get("diarization_enabled", False) and not task.cancelled:
         try:
@@ -3791,15 +3811,7 @@ def _run_post_pipeline(
                 )
                 check_input()
                 _diar.assign_speakers_to_segments(segments_data, diar_segments)
-                has_speech = any(str(s.get("text") or "").strip() for s in segments_data)
-                task.speaker_labels_missing = (
-                    has_speech and not any(s.get("speaker") for s in segments_data)
-                )
-                # A turn without a matching cue is absent from the transcript.
-                speakers = sorted({str(s["speaker"]) for s in segments_data if s.get("speaker")})
-                speaker_count = len(speakers)
-                log(f"Diarisation: {len(speakers)} speaker(s) — {', '.join(speakers)}",
-                    log_cb)
+                requested = num_speakers
             else:
                 task.speaker_labels_failed = True
                 log(f"Diarisation skipped: {_diar.availability_reason()}", log_cb)
@@ -3965,6 +3977,17 @@ def _run_post_pipeline(
             log(f"WARN: Auto-chapter detection failed (continuing): {e}", log_cb)
 
     task.has_speaker_labels = any(s.get("speaker") for s in segments_data)
+    if requested is not None:
+        # Cleanup may remove the only cue bearing a label.
+        speakers = sorted({str(s["speaker"]) for s in segments_data
+                           if s.get("speaker") and str(s.get("text") or "").strip()})
+        speaker_count = len(speakers)
+        task.speaker_labels_missing = not speakers and any(
+            str(s.get("text") or "").strip() for s in segments_data)
+        log(f"Diarisation: {speaker_count} speaker(s) — {', '.join(speakers)}", log_cb)
+        if 0 < speaker_count < requested:
+            task.speaker_shortfall = (speaker_count, requested)
+            log(f"WARN: Diarisation: Speakers: {speaker_count}/{requested} — Auto", log_cb)
     return speaker_count
 
 
