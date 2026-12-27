@@ -1521,6 +1521,10 @@ class TranscriptViewer(tk.Toplevel):
             "after a manual 'Edit timestamp...' edit). A yellow "
             "highlight marks the segment now playing."),
         ).pack(side="right")
+        guide = ttk.Button(searchbar, text=_("How to edit"), command=self._edit_guide, takefocus=True)
+        guide.pack(side="right", padx=4)
+        for key in ("<space>", "<Return>"):
+            guide.bind(key, lambda e: (guide.invoke(), "break")[1])
         ttk.Label(searchbar, text=_("Search:")).pack(side="left", padx=(0, 4))
         self.search_var = tk.StringVar()
         self.search_var.trace_add("write", lambda *_: self._on_search())
@@ -1825,6 +1829,61 @@ class TranscriptViewer(tk.Toplevel):
                 ear.show(index)
             return
         viewer_ear.Ear(self, index, typing)
+
+    def _edit_guide(self) -> None:
+        prior = self.focus_get()
+        panel = tk.Toplevel(self)
+        panel.title(_("How to edit"))
+        panel.transient(self)
+        panel.maxsize(panel.winfo_screenwidth(), panel.winfo_screenheight() - px(80))
+
+        def close() -> None:
+            panel.destroy()
+            if prior and prior.winfo_exists():
+                prior.focus_set()
+
+        panel.protocol("WM_DELETE_WINDOW", close)
+        panel.bind("<Escape>", lambda e: close())
+        ttk.Button(panel, text=_("Close"), command=close).pack(side="bottom", pady=6)
+        scroll = ttk.Scrollbar(panel)
+        scroll.pack(side="right", fill="y")
+        box = ReadingText(panel, wrap="word", width=52, height=17, padx=10, pady=8,
+                          takefocus=True)
+        script_fonts.use_text_font(box)
+        box.on_scroll = scroll.set
+        scroll.configure(command=box.yview)
+        box.pack(fill="both", expand=True)
+
+        self._show_correct_hint()
+        steps = [_("Choose a line to check its timing.") + " " + self._reading_hint.cget("text")]
+        playable = self.vlc_player is not None
+        if playable:
+            steps.append(_("Play the line again while correcting it.") + " " +
+                         _("Correct by ear") + " · " + _("Play again") + " (Tab)")
+        steps.append(_("Change a speaker from the line menu.") + "\n" +
+                     _("If Reading view is on, turn it off. Select a line with a speaker.") + "\n" +
+                     _("Edit") + " → " + _("Change speaker on this line…") + " · " + _("Edit timestamp...") +
+                     "\n" + _("For several lines, choose the command with the line count."))
+        keys = " · ".join((_("Undo") + " (" + shortcuts.accel_text("z") + ")",
+                           _("Redo") + " (" + shortcuts.accel_text("y") + ")"))
+        if playable:
+            enter = "Return" if shortcuts.is_mac() else "Enter"
+            pause = shortcuts.accel_text("Return" if shortcuts.is_mac() else "Space")
+            keys += "\n" + _("Correct by ear") + " → " + " · ".join((
+                _("Next") + f" ({enter})", _("Back") + f" (Shift+{enter})",
+                _("Pause") + f" ({pause})", _("Close") + " (Esc)"))
+        steps.append(_("Use these keys while typing.") + "\n" + keys)
+        steps.append(_("Save your changes or export a copy.") + "\n" +
+                     _("Save") + " (" + shortcuts.accel_text("s") + ") · " + _("Export"))
+        for step in steps:
+            for line in step.splitlines():
+                self._insert_reading_text(box, line + "\n", "", line)
+            box.add_text("\n", "\n")
+        box.configure(state="disabled")
+        if rtl_layout.active():
+            rtl_layout.mirror_window(panel)
+        place_over(panel, self)
+        box.focus_set()
 
     def _show_correct_hint(self) -> None:
         """How to correct a sentence in the view that is open. In the list a double-click plays, and a
