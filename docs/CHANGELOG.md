@@ -38,6 +38,7 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 
 ### Fixed
 
+- When an older WhisperProject window is still transcribing, recovery waits until you close it and start the new app again.
 - First-time upgrades from WhisperProject bring over saved voice names and matching transcription progress.
 - Settings with ambiguous Windows character encoding stay untouched so that corrections cannot silently insert the wrong letters. Save the file as UTF-8 to use those rules.
 - Compare transcripts keeps all three choices visible when the window narrows.

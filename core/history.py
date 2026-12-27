@@ -137,6 +137,31 @@ def _on_windows_share(path: Path) -> bool:
     return drive.startswith("\\\\") or _remote_drive(drive + "\\")
 
 
+def _legacy_history_busy(source: Path) -> bool:
+    # Pre-rebrand releases have no instance lock. Check before our own
+    # read-only connection opens the database and its WAL sidecars.
+    if sys.platform == "linux":
+        # WAL sidecars survive crashes. SQLite keeps a shared database
+        # lock while the connection is active, even between transactions.
+        try:
+            entry = source.stat()
+            device = f"{os.major(entry.st_dev):02x}:{os.minor(entry.st_dev):02x}"
+            with open("/proc/locks", encoding="ascii") as locks:
+                return any(f"{device}:{entry.st_ino}" in line.split() for line in locks)
+        except OSError:
+            pass
+    if os.name != "nt":
+        return Path(str(source) + "-shm").exists()
+    import _winapi
+
+    try:
+        handle = _winapi.CreateFile(str(source), 0x80000000, 0, 0, 3, 0, 0)
+    except OSError:
+        return True
+    _winapi.CloseHandle(handle)
+    return False
+
+
 def import_legacy_history(source: Path, destination: Path, source_key: str) -> None:
     """Merge one legacy snapshot and its retry receipt in ONE transaction.
 
@@ -155,11 +180,18 @@ def import_legacy_history(source: Path, destination: Path, source_key: str) -> N
             if time.monotonic() >= deadline:
                 raise TimeoutError("Legacy history snapshot timed out")
 
+        busy = _legacy_history_busy(source)
         with closing(sqlite3.connect(_read_only_uri(str(source)), uri=True)) as original:
             with closing(sqlite3.connect(snapshot_path)) as snapshot:
                 original.backup(snapshot, pages=64, progress=check_deadline, sleep=0.02)
                 if snapshot.execute("PRAGMA quick_check").fetchall() != [("ok",)]:
                     raise sqlite3.DatabaseError("Legacy history snapshot is damaged")
+                if busy:
+                    columns = {r[1] for r in snapshot.execute("PRAGMA table_info(transcriptions)")}
+                    if "status" in columns and "run_options" not in columns and snapshot.execute(
+                        "SELECT 1 FROM transcriptions WHERE status IN ('running','waiting') LIMIT 1"
+                    ).fetchone():
+                        raise OSError("Previous version may still be transcribing; retry on next launch")
                 _merge_legacy_history(snapshot, destination, source_key)
 
 
