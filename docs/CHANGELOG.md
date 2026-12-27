@@ -36,6 +36,7 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 
 ### Fixed
 
+- Selecting a time range in a joined AAC recording now uses the correct speech even before the first full transcription.
 - Raw AAC recordings that switch sample rates no longer gain long silences that hide speech.
 - PDF exports and subtitled videos now warn when installed fonts cannot display some characters. The file is still saved.
 - On Linux, video links can now download when the temporary folder blocks program execution.

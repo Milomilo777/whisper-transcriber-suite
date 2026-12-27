@@ -210,6 +210,8 @@ def _read_packet_clock(
             frame = (codec.frame_size or 0) / (codec.sample_rate or 1)
             # MP4 stores the distance to the next packet as the length of a packet.
             by_frame = frame > 0 and "mp4" in container.format.name
+            adts = container.format.name == "aac"
+            rate_index = None
             end = None
             # The picture is read too, so that a long part without sound can be cancelled.
             picture = _Picture()
@@ -217,6 +219,15 @@ def _read_packet_clock(
                 if progress is not None and packet.pos is not None and container.size > 0:
                     progress(100 * packet.pos / container.size)
                 own = own or (longest is not None and packet.size > longest)
+                if adts and packet.size >= 7:
+                    # ADTS sampling_frequency_index. Seeking counts all frames at the first rate.
+                    header = bytes(packet)[:3]
+                    if header[0] == 255 and header[1] & 0xF6 == 0xF0:
+                        current = header[2] >> 2 & 15
+                        if rate_index is not None and current != rate_index:
+                            own = True
+                            break
+                        rate_index = current
                 if packet.pts is None:
                     continue
                 at = float(packet.pts * packet.time_base)
