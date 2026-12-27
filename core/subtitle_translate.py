@@ -14,6 +14,7 @@ from pathlib import Path
 
 from core import convert, subtitle_qc
 from core.config import _write_text_atomic, user_data_dir
+from core.paths import save_suggestion
 from core.writers.base import (
     escape_cue_separator, escape_vtt_text, fmt_srt_time, fmt_vtt_time,
     normalize_subtitle_text, speaker_prefix,
@@ -417,9 +418,7 @@ class Draft:
     def suggested_name(self) -> str:
         ext = ".vtt" if self.source.suffix.lower() == ".vtt" else ".srt"
         suffix = "." + self.target + ext
-        # Leave room for collision numbers on both byte- and UTF-16-limited volumes.
-        stem = self.source.stem.encode("utf8")[:240 - len(suffix)].decode("utf8", "ignore")
-        return stem + suffix
+        return save_suggestion(self.source.stem, suffix)
 
     def save(self, *, use_original: bool = False, folder: Path | None = None,
              destination: Path | None = None, snapshot: bool = False) -> Path:

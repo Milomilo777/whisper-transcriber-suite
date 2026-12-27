@@ -37,6 +37,7 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 
 ### Fixed
 
+- Save dialogs shorten long recording names so macOS can enable Save and keep the export suffix.
 - WebVTT import preserves a final spoken line between two space-only lines.
 - Subtitle import reports unreadable Arabic decimal fractions instead of rounding down.
 - JSON imports keep closing notes separate from deferred titles even without end times.

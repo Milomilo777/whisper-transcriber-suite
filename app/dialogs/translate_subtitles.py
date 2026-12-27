@@ -19,6 +19,7 @@ from app.i18n import _, ngettext, one_row, reading_order
 from app.theme import script_fonts
 from app.widgets.reading_text import EditView, ReadingText, begins_rtl
 from app.widgets.status_bar import clip_to_width
+from core.paths import save_suggestion
 from core.subtitle_translate import (
     Draft, IncompleteDraft, InvalidRow, InvalidTarget, SourceChanged, StaleDraft, UnsupportedFormat, last_target,
 )
@@ -468,7 +469,8 @@ class Editor(tk.Toplevel):
     def _save_as(self, originals: bool, *, snapshot: bool = False) -> None:
         name = self.draft.suggested_name
         if snapshot:
-            name = "snapshot-" + name
+            stem, language, extension = name.rsplit(".", 2)
+            name = save_suggestion("snapshot-" + stem, f".{language}.{extension}")
         other = filedialog.asksaveasfilename(parent=self, title=_("Save As..."), initialfile=name,
                                              defaultextension=Path(name).suffix)
         if other:

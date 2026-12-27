@@ -35,6 +35,23 @@ APP_AUTHOR = False  # platformdirs: omit author segment on Windows
 PROFILE_ENV = "WTS_PROFILE_DIR"
 
 
+def save_suggestion(stem: str, ending: str) -> str:
+    """Leave room for numbering or a clip extension, even after macOS decomposition."""
+    def size(text: str) -> int:
+        return len(unicodedata.normalize("NFD", text).encode("utf8", "surrogatepass"))
+
+    remaining = 240 - size(ending)
+    for i, char in enumerate(stem):
+        remaining -= size(char)
+        if remaining < 0:
+            # Keep combining marks and joined emoji together.
+            while i and (unicodedata.category(stem[i]).startswith("M")
+                         or "\u200d" in stem[i - 1:i + 1] or "🏻" <= stem[i] <= "🏿"):
+                i -= 1
+            return (stem[:i] or "_") + ending
+    return stem + ending
+
+
 def profile_root() -> Path | None:
     raw = os.environ.get(PROFILE_ENV, "").strip()
     return Path(raw) if raw else None

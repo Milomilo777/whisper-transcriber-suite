@@ -9,6 +9,7 @@ from app.dialogs import viewer_exports
 from app.i18n import _, ngettext
 from app.widgets.error_dialog import show_error
 from app.widgets.notice import notify
+from core.paths import save_suggestion
 from core import subtitle_split
 
 
@@ -20,7 +21,7 @@ def run(viewer: Any, language: str | None, *, export: bool = False) -> None:
         stem = os.path.splitext(viewer.json_path)[0]
         path = filedialog.asksaveasfilename(
             parent=viewer, title=_("Short subtitles for video (.srt)"),
-            initialdir=os.path.dirname(stem), initialfile=os.path.basename(stem) + ".short.srt",
+            initialdir=os.path.dirname(stem), initialfile=save_suggestion(os.path.basename(stem), ".short.srt"),
             defaultextension=".srt", confirmoverwrite=False,
         )
         if not path:

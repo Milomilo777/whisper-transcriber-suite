@@ -257,6 +257,8 @@ def test_dialogue_arrow_and_long_export(source, tmp_path):
     d.source = tmp_path / ("x" * 249 + ".srt")
     assert len(d.suggested_name) <= 240
     assert d.suggested_name.endswith(".zh-Hans.srt")
+    d.source = tmp_path / ("é" * 83 + ".srt")
+    assert d.suggested_name == "é" * 76 + ".zh-Hans.srt"
 
 
 def test_swapped_database_during_keep(source, tmp_path):
