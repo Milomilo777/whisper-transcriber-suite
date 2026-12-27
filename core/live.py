@@ -336,11 +336,11 @@ class Segmenter:
         """Return the trailing audio at stop, if it is worth transcribing."""
         if self._rescue_tail and self._voiced and self.buffered_seconds < min_seconds:
             # Ignore DC and a click that opened the gate for just one block.
-            step = 2 * max(1, round(.02 * self.config.sample_rate))
+            step = 2 * max(1, round(.005 * self.config.sample_rate))
             pcm = bytes(self._buf)
             if (pcm != pcm[:2] * (len(pcm) // 2)
                     and sum(block_rms(pcm[i:i + step]) > self.gate
-                            for i in range(0, len(pcm), step)) >= 3):
+                            for i in range(0, len(pcm) - step + 1, step)) >= 8):
                 min_seconds = 0.
         if not self._voiced or self.buffered_seconds < min_seconds:
             if self._quiet:
