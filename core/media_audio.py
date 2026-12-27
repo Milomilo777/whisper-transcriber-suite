@@ -562,7 +562,17 @@ def cut_source(path: str) -> str:
     That is ``path``, or its decoded copy when its clock starts again: FFmpeg
     would cut such a file at other places and leave sound out.
     """
-    return _decoded_copy(path) if speech_collect.has_own_clock(path, check_job) else path
+    from av.error import FFmpegError
+
+    if speech_collect.has_own_clock(path, check_job):
+        return _decoded_copy(path)
+    try:
+        first = speech_collect.use_first_channel(path, check_job)
+    except MemoryError:
+        raise
+    except (FFmpegError, OSError, ValueError, IndexError):
+        return path  # Keep FFmpeg's fallback for files PyAV cannot open.
+    return _decoded_copy(path) if first else path
 
 
 def timeline_jumps(path: str) -> bool:

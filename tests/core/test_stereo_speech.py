@@ -14,7 +14,7 @@ from tests.core.test_delayed_audio_timeline import needs_ffmpeg, _FFMPEG
 
 
 @needs_ffmpeg
-@pytest.mark.parametrize("mode", ["late"])
+@pytest.mark.parametrize("mode", ["resume", "range", "late"])
 @pytest.mark.parametrize("gain", [-1, 1, 0])
 def test_stereo_speech(tmp_path, monkeypatch, mode, gain):
     monkeypatch.setattr(_checkpoint, "scratch_dir", lambda: tmp_path)
@@ -40,6 +40,17 @@ def test_stereo_speech(tmp_path, monkeypatch, mode, gain):
         assert abs(samples).max() == pytest.approx(0.125 * abs(gain), abs=.001)
         if not delay and gain != -1:
             assert media_audio.cut_source(source) == source
+
+
+def test_probe_error_keeps_ffmpeg_fallback(monkeypatch):
+    import av
+
+    def eof(*args):
+        raise av.error.EOFError(1, "truncated")
+
+    monkeypatch.setattr(speech_collect, "has_own_clock", lambda *args: False)
+    monkeypatch.setattr(speech_collect, "use_first_channel", eof)
+    assert media_audio.cut_source("truncated.wav") == "truncated.wav"
 
 
 def test_one_channel_decision_survives_cuts_until_replacement(tmp_path, monkeypatch):
