@@ -351,3 +351,12 @@ def test_rerun_captures_current_recording(queue, tmp_path, monkeypatch, status):
     path.write_bytes(b"replacement")
     assert not source_unchanged(fresh, refresh=True)
     assert source_unchanged(control, refresh=True)
+
+
+def test_bad_filename_keeps_neighbours(queue, tmp_path):
+    first, last, _ = jobs(tmp_path)
+    bad = TranscriptionTask("bad\udcff.wav")
+    ui._remember_waiting(queue, [first, bad, last])
+    assert first.history_id and not bad.history_id and last.history_id > first.history_id
+    assert queue.log.called
+    assert [t.file_path for t in recover(queue)] == [first.file_path, last.file_path]

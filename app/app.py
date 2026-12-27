@@ -474,14 +474,20 @@ def _sample_sources(tasks: list[TranscriptionTask]) -> None:
         start_recording_samples(unseen)
 
 
-def _remember_waiting(app: App, batch: list[TranscriptionTask], log: Callable[[str], None] | None = None) -> None:
+def _remember_waiting(app: App, batch: list[TranscriptionTask], log: Callable[[str], None] | None = None,
+                      *, waiting_model: str = "", sample: bool = False) -> None:
     history = _inst_attr(app, "history")
     if isinstance(history, HistoryDB):
         try:
-            ids = history.record_waiting_batch(
-                (t.file_path, t.language or "", t.whisper_task, task_run_options(t, dispatched=True))
-                for t in batch
-            )
+            # SQLite TEXT rejects surrogate escapes. Keep the remaining rows and their IDs aligned.
+            valid = [t for t in batch if not re.search(r"[\ud800-\udfff]", t.file_path)]
+            if len(valid) != len(batch):
+                (log or app.log)(for_person(_("Some file names cannot be saved for restart."), problem=True))
+            batch = valid
+            jobs = ((t.file_path, t.language or "", t.whisper_task, task_run_options(t, dispatched=True))
+                    for t in batch)
+            ids = (history.record_waiting_batch(jobs, waiting_model=waiting_model, sample=sample)
+                   if waiting_model or sample else history.record_waiting_batch(jobs))
             for queued, row_id in zip(batch, ids):
                 queued.waiting_history_id = queued.history_id = row_id
         except (sqlite3.Error, UnicodeEncodeError) as exc:
@@ -6629,15 +6635,7 @@ class App(tk.Tk):
         if not pending:
             self.nb.select(self.t2)
             return
-        if isinstance(self.history, HistoryDB):
-            try:
-                ids = self.history.record_waiting_batch(
-                    ((t.file_path, t.language or "", t.whisper_task, task_run_options(t, dispatched=True))
-                     for t in pending), waiting_model=slug, sample=sample)
-                for t, row_id in zip(pending, ids):
-                    t.waiting_history_id = t.history_id = row_id
-            except (sqlite3.Error, UnicodeEncodeError):
-                self.log(for_person(_("The waiting files are not remembered after a restart."), problem=True))
+        _remember_waiting(self, pending, waiting_model=slug, sample=sample)
         self.queue.extend(pending)
         self.refresh()
         App._continue_model_waits(self, pending, installed=available, checked=True)
