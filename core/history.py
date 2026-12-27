@@ -1155,6 +1155,16 @@ class HistoryDB:
                 ids.append(int(cur.lastrowid or 0))
         return ids
 
+    def reorder_waiting(self, ids: list[int]) -> None:
+        """Permute existing positions so later additions still sort after this queue."""
+        with self._txn() as conn:
+            conn.executemany(
+                "UPDATE transcriptions SET run_options=json_set(run_options, '$.waiting_order', ?) "
+                "WHERE id=? AND status IN ('waiting','interrupted','model_wait','sample_wait') "
+                "AND json_extract(run_options, '$.queued_only')=1",
+                zip(sorted(ids), ids),
+            )
+
     def cancel_waiting_transcription(self, row_id: int) -> None:
         with self._txn() as conn:
             conn.execute(

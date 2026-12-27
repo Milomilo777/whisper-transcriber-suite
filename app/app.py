@@ -8919,6 +8919,13 @@ class App(tk.Tk):
                 return "break"
             task = selected[0]
         if move_waiting(self.queue, task, direction):
+            history = _inst_attr(self, "history")
+            if isinstance(history, HistoryDB):
+                try:
+                    history.reorder_waiting([t.waiting_history_id for t in self.queue
+                                             if t.status == "waiting" and t.waiting_history_id])
+                except sqlite3.Error:
+                    self.log(for_person(_("The waiting files are not remembered after a restart."), problem=True))
             self.refresh()
             self.show_task_in_queue(task)
         return "break"
@@ -11448,7 +11455,10 @@ class App(tk.Tk):
 
         def waiting_order(row: dict[str, Any]) -> int:
             options = row.get("run_options")
-            return row["id"] if isinstance(options, dict) and options.get("queued_only") is True else 0
+            if not isinstance(options, dict) or options.get("queued_only") is not True:
+                return 0
+            rank = options.get("waiting_order")
+            return rank if type(rank) is int and rank > 0 else row["id"]
 
         def warn_missing_selection(row: dict[str, Any], *, accepted: bool = False) -> None:
             waiting = waiting_order(row)

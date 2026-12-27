@@ -101,3 +101,12 @@ def test_remove_rejected(queue, tmp_path):
     ui.App.remove_task(queue, task)
     assert task.resume_interrupted_ids == (other.history_id,)
     assert [t.file_path for t in recover(queue)] == [other.file_path]
+
+
+@pytest.mark.parametrize("direction", [-1, 0, 1])
+def test_move_restart(queue, tmp_path, direction):
+    for task in jobs(tmp_path):
+        ui._queue_approved(queue, task)
+    ui.App.move_waiting(queue, direction, queue.queue[0 if direction == 1 else -1])
+    expected = [t.file_path for t in queue.queue]
+    assert [t.file_path for t in recover(queue)] == expected
