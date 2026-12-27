@@ -41,6 +41,8 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 
 ### Changed
 
+- Subtitles that start exactly after a long silence now stay with the speech that follows.
+
 - Speaker labels now count all the time each person spoke in a subtitle, even across interruptions.
 - Long subtitles with word times now favor breaks that keep dates like “2. September” together or put words like “but” at the start of a new English or Persian clause.
 - Generated chapter titles drop enclosing quotes, keep apostrophes in names and fall back to the transcript for invalid replies.
