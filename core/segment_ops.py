@@ -519,14 +519,14 @@ LONG_PAUSE_S = 5.0
 SHORT_LINE_S = 0.5
 
 
-def tidy_decoded_times(segments: list[dict]) -> list[dict]:
+def tidy_decoded_times(segments: list[dict], *, protected: Callable[[str, int], bool] | None = None) -> list[dict]:
     """Decoded cues that leave the screen when the speech stops: a new list, every word kept in order.
 
     A cue whose word times show a pause of :data:`LONG_PAUSE_S` is divided there, and a cue that ends
     after the next one begins (a guessed end behind the decoded window) ends where that one begins.
     """
     try:
-        divided = [part for cue in segments for part in _split_at_pauses(cue)]
+        divided = [part for cue in segments for part in _split_at_pauses(cue, protected)]
         out = []
         for cue, following in zip(divided, [*divided[1:], None]):
             limit = math.inf if following is None else following["start"]
@@ -544,7 +544,7 @@ def _within(cue: dict, first: float, last: float) -> dict:
     return cue
 
 
-def _split_at_pauses(cue: dict) -> list[dict]:
+def _split_at_pauses(cue: dict, protected: Callable[[str, int], bool] | None) -> list[dict]:
     words = list(cue.get("words") or [])
     done: list[dict] = []
     first = 0  # of the words in ``cue``, which is what is left of the decoded one
@@ -568,6 +568,8 @@ def _split_at_pauses(cue: dict) -> list[dict]:
             continue
         text, letters = str(cue["text"]), sum(len("".join(w["word"].split())) for w in words[first:index])
         offset = next((at for at in range(len(text)) if len("".join(text[:at].split())) == letters), 0)
+        if protected and protected(text, offset):
+            continue
         try:
             left, right = split_viewer_cue(whole, offset)
         except SegmentOpError:

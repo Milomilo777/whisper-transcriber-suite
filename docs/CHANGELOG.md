@@ -36,6 +36,7 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 
 ### Fixed
 
+- Saved phrase corrections now apply across long pauses within a decoded line and keep the original word times for one-to-one replacements.
 - Resuming after a recording's write time changes now checks the entire file, so even short muted passages invalidate the old transcript.
 - Moving waiting jobs up or down or choosing Do next now survives a restart.
 - A waiting job rejected before it starts no longer returns after removal and restart.

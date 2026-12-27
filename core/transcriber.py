@@ -3606,6 +3606,20 @@ def _release_asr_for_diarization() -> None:
     gc.collect()
 
 
+def _tidy_for_corrections(segments: list[dict]) -> list[dict]:
+    """Keep a matched phrase together until post-processing corrects its timed words."""
+    def protected(text: str, offset: int) -> bool:
+        return any(start < offset < end for start, end, _ in _corrections.find_edits(text, rules))
+
+    try:
+        rules, _ = _corrections.parse(config.get("corrections"))
+        if rules:
+            return tidy_decoded_times(segments, protected=protected)
+    except Exception:  # Optional corrections must never prevent the completed checkpoint.
+        logger.warning("Could not check corrections before dividing cues")
+    return tidy_decoded_times(segments)
+
+
 def _apply_corrections(
     segments: list[dict[str, Any]], log_cb: Callable[[str], None] | None,
 ) -> list[dict[str, Any]]:
@@ -5284,7 +5298,7 @@ def transcribe(
         if _handle_cancelled():
             return
         _finish_speed(task, meter)
-        segments_data = tidy_decoded_times(segments_data)
+        segments_data = _tidy_for_corrections(segments_data)
 
         # Save first: the post steps (diarisation, alignment) run native code
         # that can crash the process, so persist the finished transcript as a
@@ -6724,7 +6738,7 @@ def resume_transcription(
             return True
         _finish_speed(task, meter, resumed=True)
 
-        final_segments = tidy_decoded_times(prior_segments + new_segments_data)
+        final_segments = _tidy_for_corrections(prior_segments + new_segments_data)
         # A cancel in the post steps saves these: a copy, because the steps correct the text of the other.
         prior_segments, new_segments_data = [], list(final_segments)
 
