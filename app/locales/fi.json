@@ -1298,6 +1298,7 @@
     "The app is not allowed to write there. Choose another download folder and try again.": "Sovelluksella ei ole oikeutta kirjoittaa tähän sijaintiin. Valitse toinen latauskansio ja yritä uudelleen.",
     "The app stopped because of an unexpected error:\n\n{error}\n\nThe details are in app.log in the app's log folder.": "Sovellus pysähtyi odottamattoman virheen vuoksi:\n\n{error}\n\nTiedot ovat tiedostossa app.log sovelluksen lokikansiossa.",
     "The app stopped because of an unexpected error:\n\n{error}\n\nThe details are in app.log in {folder}.": "Sovellus pysähtyi odottamattoman virheen vuoksi:\n\n{error}\n\nTiedot ovat tiedostossa app.log kansiossa {folder}.",
+    "The app was moved or updated. Reopen it to continue.": "Sovellus on siirretty tai päivitetty. Jatka avaamalla se uudelleen.",
     "The audio could not be decoded.": "Äänen dekoodaus epäonnistui.",
     "The audio is not copied into the page: it plays “{file_name}” from where that file is now, and it records the way there (the folder names between the page and the media). Keep the page and the media file together (for example in one folder) when you move or send them.": "Ääntä ei kopioida sivulle. Sivu toistaa tiedoston ”{file_name}” sen nykyisestä sijainnista ja tallentaa tiedoston suhteellisen polun (sivun ja mediatiedoston välisten kansioiden nimet). Pidä sivu ja mediatiedosto yhdessä (esimerkiksi samassa kansiossa), kun siirrät tai lähetät niitä.",
     "The clips changed: tick the permission box again.": "Leikkeet muuttuivat: valitse luparuutu uudelleen.",

@@ -1298,6 +1298,7 @@
     "The app is not allowed to write there. Choose another download folder and try again.": "Appen har ikke tillatelse til å skrive filer der. Velg en annen nedlastingsmappe og prøv igjen.",
     "The app stopped because of an unexpected error:\n\n{error}\n\nThe details are in app.log in the app's log folder.": "Appen stoppet på grunn av en uventet feil:\n\n{error}\n\nDetaljene står i app.log i loggmappen til appen.",
     "The app stopped because of an unexpected error:\n\n{error}\n\nThe details are in app.log in {folder}.": "Appen stoppet på grunn av en uventet feil:\n\n{error}\n\nDetaljene står i app.log i {folder}.",
+    "The app was moved or updated. Reopen it to continue.": "Appen er flyttet eller oppdatert. Åpne den på nytt for å fortsette.",
     "The audio could not be decoded.": "Lyden kunne ikke dekodes.",
     "The audio is not copied into the page: it plays “{file_name}” from where that file is now, and it records the way there (the folder names between the page and the media). Keep the page and the media file together (for example in one folder) when you move or send them.": "Lyden kopieres ikke til siden. Siden spiller av «{file_name}» fra filens nåværende plassering og lagrer filbanen (mappenavnene mellom siden og mediefilen). Hold siden og mediefilen sammen (for eksempel i én mappe) når du flytter eller sender dem.",
     "The clips changed: tick the permission box again.": "Klippene er endret: kryss av i tillatelsesboksen igjen.",

@@ -1279,6 +1279,7 @@
     "The app is not allowed to write there. Choose another download folder and try again.": "앱에 해당 위치에 파일을 저장할 권한이 없습니다. 다른 다운로드 폴더를 선택하고 다시 시도하세요.",
     "The app stopped because of an unexpected error:\n\n{error}\n\nThe details are in app.log in the app's log folder.": "예기치 않은 오류로 앱이 중지되었습니다:\n\n{error}\n\n자세한 내용은 앱 로그 폴더의 app.log에 있습니다.",
     "The app stopped because of an unexpected error:\n\n{error}\n\nThe details are in app.log in {folder}.": "예기치 않은 오류로 앱이 중지되었습니다:\n\n{error}\n\n자세한 내용은 {folder}의 app.log에 있습니다.",
+    "The app was moved or updated. Reopen it to continue.": "앱이 이동되었거나 업데이트되었습니다. 계속하려면 앱을 다시 여세요.",
     "The audio could not be decoded.": "오디오를 디코딩하지 못했습니다.",
     "The audio is not copied into the page: it plays “{file_name}” from where that file is now, and it records the way there (the folder names between the page and the media). Keep the page and the media file together (for example in one folder) when you move or send them.": "오디오는 페이지에 복사되지 않습니다: “{file_name}”을(를) 현재 위치에서 재생하며, 그곳까지의 경로(페이지와 미디어 사이의 폴더 이름)를 기록합니다. 옮기거나 보낼 때는 페이지와 미디어 파일을 함께(예: 한 폴더에) 두세요.",
     "The clips changed: tick the permission box again.": "클립이 바뀌었습니다: 허락 확인란을 다시 선택하세요.",

@@ -1317,6 +1317,7 @@
     "The app is not allowed to write there. Choose another download folder and try again.": "Aplikácia nemá povolenie zapisovať súbory do tohto umiestnenia. Vyberte iný priečinok na stiahnuté súbory a skúste to znova.",
     "The app stopped because of an unexpected error:\n\n{error}\n\nThe details are in app.log in the app's log folder.": "Aplikácia sa zastavila pre neočakávanú chybu:\n\n{error}\n\nPodrobnosti sú v app.log v priečinku denníkov aplikácie.",
     "The app stopped because of an unexpected error:\n\n{error}\n\nThe details are in app.log in {folder}.": "Aplikácia sa zastavila pre neočakávanú chybu:\n\n{error}\n\nPodrobnosti sú v app.log v priečinku {folder}.",
+    "The app was moved or updated. Reopen it to continue.": "Aplikácia bola presunutá alebo aktualizovaná. Ak chcete pokračovať, znova ju otvorte.",
     "The audio could not be decoded.": "Zvuk sa nepodarilo dekódovať.",
     "The audio is not copied into the page: it plays “{file_name}” from where that file is now, and it records the way there (the folder names between the page and the media). Keep the page and the media file together (for example in one folder) when you move or send them.": "Zvuk sa do stránky nekopíruje: prehráva „{file_name}“ z miesta, kde sa súbor práve nachádza, a zaznamenáva cestu k nemu (názvy priečinkov medzi stránkou a médiom). Pri presune alebo odosielaní držte stránku a mediálny súbor pohromade (napríklad v jednom priečinku).",
     "The clips changed: tick the permission box again.": "Ukážky sa zmenili: znova začiarknite políčko súhlasu.",

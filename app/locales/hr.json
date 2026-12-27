@@ -1317,6 +1317,7 @@
     "The app is not allowed to write there. Choose another download folder and try again.": "Aplikacija nema dopuštenje za pisanje na toj lokaciji. Odaberite drugu mapu za preuzimanja i pokušajte ponovno.",
     "The app stopped because of an unexpected error:\n\n{error}\n\nThe details are in app.log in the app's log folder.": "Aplikacija se zaustavila zbog neočekivane pogreške:\n\n{error}\n\nPojedinosti su u app.log u mapi zapisnika aplikacije.",
     "The app stopped because of an unexpected error:\n\n{error}\n\nThe details are in app.log in {folder}.": "Aplikacija se zaustavila zbog neočekivane pogreške:\n\n{error}\n\nPojedinosti su u app.log u {folder}.",
+    "The app was moved or updated. Reopen it to continue.": "Aplikacija je premještena ili ažurirana. Za nastavak je ponovno otvorite.",
     "The audio could not be decoded.": "Nije moguće dekodirati zvuk.",
     "The audio is not copied into the page: it plays “{file_name}” from where that file is now, and it records the way there (the folder names between the page and the media). Keep the page and the media file together (for example in one folder) when you move or send them.": "Zvuk se ne kopira u stranicu: reproducira „{file_name}” s mjesta na kojem se ta datoteka sada nalazi i bilježi put do nje (nazive mapa između stranice i medija). Držite stranicu i medijsku datoteku zajedno (na primjer u jednoj mapi) kada ih premještate ili šaljete.",
     "The clips changed: tick the permission box again.": "Isječci su se promijenili: ponovno označite okvir dopuštenja.",

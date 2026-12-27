@@ -962,9 +962,24 @@ def _retry_on_lock(fn: Any) -> Any:
             _time.sleep(delay)
 
 
+def _executable_stamp() -> tuple[int, int, int, int] | None:
+    try:
+        st = os.stat(sys.executable)
+    except OSError:
+        return None
+    return st.st_dev, st.st_ino, st.st_size, st.st_mtime_ns
+
+
 class TranscriptionService:
     def __init__(self, app: "App") -> None:
         self.app = app
+        self._mac_executable = None
+        self._app_moved = False
+        if sys.platform == "darwin" and getattr(sys, "frozen", False):
+            self._mac_executable = _executable_stamp()
+            # The GUI must also finish receiving the result without reopening the bundle.
+            from app.domain import draft_text, queue_estimate  # noqa: F401
+            from core import convert, finish_hooks, output_receipt, stats  # noqa: F401
         # Set by ensure_worker_ready while the modal is up; cleared
         # in poll() once a ``ready`` event is observed for the
         # awaited worker. Used to route ready events back to the
@@ -3808,6 +3823,12 @@ class TranscriptionService:
                 if worker.get("sample_model"):
                     self.retire_worker(worker)
             self._history_insert_failures.clear()
+            return
+        if self._app_moved:
+            return
+        if self._mac_executable is not None and _executable_stamp() != self._mac_executable:
+            self._app_moved = True
+            app.log(for_person(_("The app was moved or updated. Reopen it to continue."), problem=True))
             return
         # Drop counters for tasks that left the waiting set (dispatched,
         # cancelled, removed); a stale id must not shorten a later task's

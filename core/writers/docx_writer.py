@@ -47,6 +47,10 @@ def _fmt_doc_time(seconds: float) -> str:
     return fmt_srt_time(seconds).split(",")[0]
 
 
+# Frozen Mac workers keep the bundled template across a move of the app.
+_template_bytes: bytes | None = None
+
+
 def _require_docx() -> Any:
     """Lazy-import python-docx; raise a clean error if absent."""
     try:
@@ -107,7 +111,7 @@ def write_bytes(segments: list[dict], audio_path: str = "") -> bytes:
     """Build the docx and return its raw zip bytes."""
     docx = _require_docx()
 
-    document = docx.Document()
+    document = docx.Document(io.BytesIO(_template_bytes)) if _template_bytes else docx.Document()
     title = sanitize_for_xml(
         os.path.basename(audio_path) if audio_path else "Transcript"
     )

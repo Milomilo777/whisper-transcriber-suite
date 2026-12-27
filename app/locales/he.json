@@ -1317,6 +1317,7 @@
     "The app is not allowed to write there. Choose another download folder and try again.": "לאפליקציה אין הרשאה לשמור קבצים במיקום הזה. בחר תיקיית הורדות אחרת ונסה שוב.",
     "The app stopped because of an unexpected error:\n\n{error}\n\nThe details are in app.log in the app's log folder.": "היישום נעצר בגלל שגיאה לא צפויה:\n\n{error}\n\nהפרטים ב-app.log בתיקיית היומנים של היישום.",
     "The app stopped because of an unexpected error:\n\n{error}\n\nThe details are in app.log in {folder}.": "היישום נעצר בגלל שגיאה לא צפויה:\n\n{error}\n\nהפרטים ב-app.log ב-{folder}.",
+    "The app was moved or updated. Reopen it to continue.": "היישום הועבר או עודכן. פתח אותו מחדש כדי להמשיך.",
     "The audio could not be decoded.": "לא ניתן היה לפענח את השמע.",
     "The audio is not copied into the page: it plays “{file_name}” from where that file is now, and it records the way there (the folder names between the page and the media). Keep the page and the media file together (for example in one folder) when you move or send them.": "השמע אינו מועתק לדף: הוא מנגן את “{file_name}” מהמיקום הנוכחי של הקובץ, ורושם את הדרך אליו (שמות התיקיות בין הדף למדיה). שמור את הדף ואת קובץ המדיה יחד (למשל בתיקייה אחת) כשאתה מעביר או שולח אותם.",
     "The clips changed: tick the permission box again.": "הקטעים השתנו: סמן שוב את תיבת ההרשאה.",

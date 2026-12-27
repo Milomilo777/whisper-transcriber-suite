@@ -1298,6 +1298,7 @@
     "The app is not allowed to write there. Choose another download folder and try again.": "Appen har inte behörighet att skriva filer där. Välj en annan nedladdningsmapp och försök igen.",
     "The app stopped because of an unexpected error:\n\n{error}\n\nThe details are in app.log in the app's log folder.": "Appen stoppades på grund av ett oväntat fel:\n\n{error}\n\nDetaljerna finns i app.log i appens loggmapp.",
     "The app stopped because of an unexpected error:\n\n{error}\n\nThe details are in app.log in {folder}.": "Appen stoppades på grund av ett oväntat fel:\n\n{error}\n\nDetaljerna finns i app.log i {folder}.",
+    "The app was moved or updated. Reopen it to continue.": "Appen har flyttats eller uppdaterats. Öppna den igen för att fortsätta.",
     "The audio could not be decoded.": "Ljudet kunde inte avkodas.",
     "The audio is not copied into the page: it plays “{file_name}” from where that file is now, and it records the way there (the folder names between the page and the media). Keep the page and the media file together (for example in one folder) when you move or send them.": "Ljudet kopieras inte till sidan. Sidan spelar upp ”{file_name}” från filens nuvarande plats och sparar sökvägen dit (mappnamnen mellan sidan och mediefilen). Håll ihop sidan och mediefilen (till exempel i samma mapp) när du flyttar eller skickar dem.",
     "The clips changed: tick the permission box again.": "Klippen har ändrats: markera rutan för tillstånd igen.",

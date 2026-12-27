@@ -1298,6 +1298,7 @@
     "The app is not allowed to write there. Choose another download folder and try again.": "برنامه اجازه ندارد در آن محل فایل ذخیره کند. پوشه دیگری برای دانلود انتخاب کنید و دوباره تلاش کنید.",
     "The app stopped because of an unexpected error:\n\n{error}\n\nThe details are in app.log in the app's log folder.": "برنامه به دلیل یک خطای غیرمنتظره متوقف شد:\n\n{error}\n\nجزئیات در فایل app.log در پوشه گزارش برنامه است.",
     "The app stopped because of an unexpected error:\n\n{error}\n\nThe details are in app.log in {folder}.": "برنامه به دلیل یک خطای غیرمنتظره متوقف شد:\n\n{error}\n\nجزئیات در فایل app.log در {folder} است.",
+    "The app was moved or updated. Reopen it to continue.": "برنامه جابه‌جا یا به‌روزرسانی شده است. برای ادامه، آن را دوباره باز کنید.",
     "The audio could not be decoded.": "رمزگشایی صدا ممکن نشد.",
     "The audio is not copied into the page: it plays “{file_name}” from where that file is now, and it records the way there (the folder names between the page and the media). Keep the page and the media file together (for example in one folder) when you move or send them.": "صدا داخل صفحه کپی نمی‌شود: صفحه «{file_name}» را از همان جایی که الان هست پخش می‌کند و مسیر رسیدن به آن را (نام پوشه‌های میان صفحه و فایل رسانه) ثبت می‌کند. وقتی صفحه و فایل رسانه را جابه‌جا می‌کنید یا می‌فرستید، آن‌ها را کنار هم (مثلاً در یک پوشه) نگه دارید.",
     "The clips changed: tick the permission box again.": "کلیپ‌ها تغییر کردند: دوباره تیک کادر اجازه را بزنید.",

@@ -22,6 +22,7 @@ import logging
 import os
 import struct
 import subprocess
+import sys
 import tempfile
 import threading
 import time
@@ -2018,6 +2019,8 @@ def _note_run_identity(task: "TranscriptionTask", *, observed: os.stat_result | 
     A task owns its observation. In particular, clips never delete a
     whole-file checkpoint, so process-wide entries would outlive each upload.
     """
+    if sys.platform == "darwin" and getattr(sys, "frozen", False):
+        _preload_mac_export(task.output_formats or config.get("output_formats"))
     identity = _checkpoint.note_source_identity(task.file_path, observed=observed, cache=False)
     try:
         task.checkpoint_source_stat = identity
@@ -4922,6 +4925,39 @@ def _apply_language_prior(
         log(f"Auto language: using {decision.language} ({decision.probability:.0%} of sampled "
             "probability) after verifying the audio against the detected language.", log_cb)
     return decision
+
+
+def _preload_mac_export(formats: Any) -> None:
+    # PyInstaller reopens the executable for each lazy import. After a
+    # bundle swap even a caught import can terminate the worker (SystemExit).
+    import ctypes  # noqa: F401
+    import encodings.ascii  # noqa: F401
+    import encodings.utf_16_le  # noqa: F401
+    from . import (  # noqa: F401
+        _liveness_tick, alignment, chapters, collapse_rescue, convert, diarization, finish_hooks,
+        hallucination, live_sidecar, llm, output_receipt, stats,
+    )
+    with suppress(ImportError):
+        import psutil  # type: ignore[import-not-found]  # noqa: F401
+
+    if isinstance(formats, list):
+        from .writers import docx_writer, pdf_bidi, pdf_writer, smtv_docx_writer
+
+        if "docx" in formats or "smtv_docx" in formats:
+            import encodings.cp437  # noqa: F401
+            with suppress(RuntimeError, OSError, AttributeError):
+                docx = docx_writer._require_docx()
+                if "docx" in formats and not docx_writer._template_bytes:
+                    docx_writer._template_bytes = Path(docx.api._default_docx_path()).read_bytes()
+            if "smtv_docx" in formats and not smtv_docx_writer._template_bytes:
+                with suppress(OSError):
+                    smtv_docx_writer._template_bytes = Path(smtv_docx_writer.template_path()).read_bytes()
+        if "pdf" in formats:
+            import encodings.mac_roman  # noqa: F401
+            import encodings.utf_16_be  # noqa: F401
+            with suppress(RuntimeError):
+                pdf_writer._require_reportlab()
+                pdf_bidi.engine()
 
 
 def transcribe(

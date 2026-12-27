@@ -1317,6 +1317,7 @@
     "The app is not allowed to write there. Choose another download folder and try again.": "Програма не має дозволу записувати файли в це розташування. Виберіть іншу папку для завантажень і повторіть спробу.",
     "The app stopped because of an unexpected error:\n\n{error}\n\nThe details are in app.log in the app's log folder.": "Застосунок зупинився через непередбачену помилку:\n\n{error}\n\nПодробиці — в app.log у папці журналів застосунку.",
     "The app stopped because of an unexpected error:\n\n{error}\n\nThe details are in app.log in {folder}.": "Застосунок зупинився через непередбачену помилку:\n\n{error}\n\nПодробиці — в app.log у {folder}.",
+    "The app was moved or updated. Reopen it to continue.": "Програму переміщено або оновлено. Щоб продовжити, відкрийте її знову.",
     "The audio could not be decoded.": "Не вдалося декодувати аудіо.",
     "The audio is not copied into the page: it plays “{file_name}” from where that file is now, and it records the way there (the folder names between the page and the media). Keep the page and the media file together (for example in one folder) when you move or send them.": "Аудіо не копіюється в сторінку: вона відтворює «{file_name}» з його поточного розташування й запам'ятовує шлях до нього (назви папок між сторінкою та медіафайлом). Під час переміщення чи надсилання тримайте сторінку й медіафайл разом (наприклад, в одній папці).",
     "The clips changed: tick the permission box again.": "Зразки голосу змінилися. Знову поставте позначку, щоб підтвердити дозвіл.",

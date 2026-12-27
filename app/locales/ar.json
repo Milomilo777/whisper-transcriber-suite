@@ -1374,6 +1374,7 @@
     "The app is not allowed to write there. Choose another download folder and try again.": "لا يُسمح للتطبيق بالكتابة في هذا الموقع. اختر مجلدًا آخر للتنزيل وحاول مرة أخرى.",
     "The app stopped because of an unexpected error:\n\n{error}\n\nThe details are in app.log in the app's log folder.": "توقف التطبيق بسبب خطأ غير متوقع:\n\n{error}\n\nالتفاصيل في app.log في مجلد سجلات التطبيق.",
     "The app stopped because of an unexpected error:\n\n{error}\n\nThe details are in app.log in {folder}.": "توقف التطبيق بسبب خطأ غير متوقع:\n\n{error}\n\nالتفاصيل في app.log في {folder}.",
+    "The app was moved or updated. Reopen it to continue.": "نُقل التطبيق أو حُدّث. أعد فتحه للمتابعة.",
     "The audio could not be decoded.": "تعذر فك ترميز الصوت.",
     "The audio is not copied into the page: it plays “{file_name}” from where that file is now, and it records the way there (the folder names between the page and the media). Keep the page and the media file together (for example in one folder) when you move or send them.": "لا يُنسخ الصوت إلى الصفحة: إنها تشغِّل «{file_name}» من مكانه الحالي، وتسجِّل الطريق إليه (أسماء المجلدات بين الصفحة والوسائط). أبقِ الصفحة وملف الوسائط معًا (في مجلد واحد مثلًا) عند نقلهما أو إرسالهما.",
     "The clips changed: tick the permission box again.": "تغيَّرت المقاطع: حدِّد مربع الإذن مرة أخرى.",

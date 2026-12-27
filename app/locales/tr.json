@@ -1298,6 +1298,7 @@
     "The app is not allowed to write there. Choose another download folder and try again.": "Uygulamanın bu konuma dosya yazma izni yok. Başka bir indirme klasörü seçip tekrar deneyin.",
     "The app stopped because of an unexpected error:\n\n{error}\n\nThe details are in app.log in the app's log folder.": "Uygulama beklenmeyen bir hata nedeniyle durdu:\n\n{error}\n\nAyrıntılar, uygulamanın günlük klasöründeki app.log dosyasında.",
     "The app stopped because of an unexpected error:\n\n{error}\n\nThe details are in app.log in {folder}.": "Uygulama beklenmeyen bir hata nedeniyle durdu:\n\n{error}\n\nAyrıntılar {folder} içindeki app.log dosyasında.",
+    "The app was moved or updated. Reopen it to continue.": "Uygulama taşındı veya güncellendi. Devam etmek için uygulamayı yeniden açın.",
     "The audio could not be decoded.": "Ses çözümlenemedi.",
     "The audio is not copied into the page: it plays “{file_name}” from where that file is now, and it records the way there (the folder names between the page and the media). Keep the page and the media file together (for example in one folder) when you move or send them.": "Ses sayfaya kopyalanmaz: sayfa “{file_name}” dosyasını şu an bulunduğu yerden çalar ve oraya giden yolu kaydeder (sayfa ile medya arasındaki klasör adları). Taşırken veya gönderirken sayfayı ve medya dosyasını bir arada tutun (örneğin tek bir klasörde).",
     "The clips changed: tick the permission box again.": "Klipler değişti: izin kutusunu yeniden işaretleyin.",

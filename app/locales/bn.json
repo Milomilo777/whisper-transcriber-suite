@@ -1298,6 +1298,7 @@
     "The app is not allowed to write there. Choose another download folder and try again.": "অ্যাপটির সেখানে ফাইল সংরক্ষণ করার অনুমতি নেই। ডাউনলোডের জন্য অন্য ফোল্ডার বেছে নিয়ে আবার চেষ্টা করুন।",
     "The app stopped because of an unexpected error:\n\n{error}\n\nThe details are in app.log in the app's log folder.": "একটি অপ্রত্যাশিত ত্রুটির কারণে অ্যাপ বন্ধ হয়ে গেছে:\n\n{error}\n\nবিস্তারিত অ্যাপের লগ ফোল্ডারের app.log-এ আছে।",
     "The app stopped because of an unexpected error:\n\n{error}\n\nThe details are in app.log in {folder}.": "একটি অপ্রত্যাশিত ত্রুটির কারণে অ্যাপ বন্ধ হয়ে গেছে:\n\n{error}\n\nবিস্তারিত {folder}-এর app.log-এ আছে।",
+    "The app was moved or updated. Reopen it to continue.": "অ্যাপটি সরানো বা আপডেট করা হয়েছে। চালিয়ে যেতে অ্যাপটি আবার খুলুন।",
     "The audio could not be decoded.": "অডিও ডিকোড করা যায়নি।",
     "The audio is not copied into the page: it plays “{file_name}” from where that file is now, and it records the way there (the folder names between the page and the media). Keep the page and the media file together (for example in one folder) when you move or send them.": "অডিও পৃষ্ঠায় কপি করা হয় না: এটি “{file_name}” ফাইলটি এখন যেখানে আছে সেখান থেকে চালায়, এবং সেখানে যাওয়ার পথ (পৃষ্ঠা ও মিডিয়ার মাঝের ফোল্ডারের নাম) লিখে রাখে। সরানো বা পাঠানোর সময় পৃষ্ঠা ও মিডিয়া ফাইল একসঙ্গে রাখুন (যেমন একটি ফোল্ডারে)।",
     "The clips changed: tick the permission box again.": "ক্লিপগুলো বদলেছে: অনুমতির বাক্সে আবার টিক দিন।",

@@ -1298,6 +1298,7 @@
     "The app is not allowed to write there. Choose another download folder and try again.": "ऐप को उस स्थान पर फ़ाइलें सेव करने की अनुमति नहीं है। डाउनलोड के लिए कोई दूसरा फ़ोल्डर चुनें और फिर कोशिश करें।",
     "The app stopped because of an unexpected error:\n\n{error}\n\nThe details are in app.log in the app's log folder.": "एक अप्रत्याशित त्रुटि के कारण ऐप रुक गया:\n\n{error}\n\nविवरण ऐप के लॉग फ़ोल्डर में app.log में है।",
     "The app stopped because of an unexpected error:\n\n{error}\n\nThe details are in app.log in {folder}.": "एक अप्रत्याशित त्रुटि के कारण ऐप रुक गया:\n\n{error}\n\nविवरण {folder} में app.log में है।",
+    "The app was moved or updated. Reopen it to continue.": "ऐप को दूसरी जगह ले जाया गया है या अपडेट किया गया है। जारी रखने के लिए इसे फिर से खोलें।",
     "The audio could not be decoded.": "ऑडियो डिकोड नहीं हो सका।",
     "The audio is not copied into the page: it plays “{file_name}” from where that file is now, and it records the way there (the folder names between the page and the media). Keep the page and the media file together (for example in one folder) when you move or send them.": "ऑडियो पेज में कॉपी नहीं होता: यह “{file_name}” को वहीं से चलाता है जहां वह फ़ाइल अभी है, और वहां तक का रास्ता दर्ज करता है (पेज और मीडिया के बीच के फ़ोल्डर नाम)। पेज और मीडिया फ़ाइल को ले जाते या भेजते समय उन्हें साथ रखें (उदाहरण के लिए एक फ़ोल्डर में)।",
     "The clips changed: tick the permission box again.": "क्लिप बदल गईं: अनुमति वाले बॉक्स पर फिर से सही का निशान लगाएं।",

@@ -1279,6 +1279,7 @@
     "The app is not allowed to write there. Choose another download folder and try again.": "Ứng dụng không có quyền ghi tệp vào vị trí đó. Hãy chọn thư mục tải xuống khác rồi thử lại.",
     "The app stopped because of an unexpected error:\n\n{error}\n\nThe details are in app.log in the app's log folder.": "Ứng dụng đã dừng do lỗi không mong muốn:\n\n{error}\n\nChi tiết trong app.log ở thư mục nhật ký của ứng dụng.",
     "The app stopped because of an unexpected error:\n\n{error}\n\nThe details are in app.log in {folder}.": "Ứng dụng đã dừng do lỗi không mong muốn:\n\n{error}\n\nChi tiết trong app.log ở {folder}.",
+    "The app was moved or updated. Reopen it to continue.": "Ứng dụng đã được di chuyển hoặc cập nhật. Hãy mở lại ứng dụng để tiếp tục.",
     "The audio could not be decoded.": "Không giải mã được âm thanh.",
     "The audio is not copied into the page: it plays “{file_name}” from where that file is now, and it records the way there (the folder names between the page and the media). Keep the page and the media file together (for example in one folder) when you move or send them.": "Âm thanh không được sao chép vào trang: trang phát “{file_name}” từ vị trí hiện tại của tệp đó, và ghi lại đường dẫn tới đó (tên các thư mục giữa trang và tệp đa phương tiện). Hãy để trang và tệp đa phương tiện cùng nhau (ví dụ trong một thư mục) khi bạn di chuyển hoặc gửi chúng.",
     "The clips changed: tick the permission box again.": "Các đoạn đã thay đổi: hãy đánh dấu lại ô cho phép.",

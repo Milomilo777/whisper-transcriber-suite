@@ -1279,6 +1279,7 @@
     "The app is not allowed to write there. Choose another download folder and try again.": "應用程式沒有權限在該位置寫入檔案。請選擇其他下載資料夾，然後重試。",
     "The app stopped because of an unexpected error:\n\n{error}\n\nThe details are in app.log in the app's log folder.": "應用程式因非預期的錯誤而停止：\n\n{error}\n\n詳細資料見應用程式記錄檔資料夾中的 app.log。",
     "The app stopped because of an unexpected error:\n\n{error}\n\nThe details are in app.log in {folder}.": "應用程式因非預期的錯誤而停止：\n\n{error}\n\n詳細資料見 {folder} 中的 app.log。",
+    "The app was moved or updated. Reopen it to continue.": "App 已移至其他位置或已更新。請重新打開 App 以繼續。",
     "The audio could not be decoded.": "無法解碼音訊。",
     "The audio is not copied into the page: it plays “{file_name}” from where that file is now, and it records the way there (the folder names between the page and the media). Keep the page and the media file together (for example in one folder) when you move or send them.": "音訊不會複製到頁面中：頁面從「{file_name}」目前所在位置播放它，並記錄前往該檔案的路徑（頁面與媒體之間的資料夾名稱）。移動或傳送時，請將頁面和媒體檔案放在一起（例如同一個資料夾中）。",
     "The clips changed: tick the permission box again.": "片段已變更：請再次勾選許可方塊。",

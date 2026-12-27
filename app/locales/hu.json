@@ -1298,6 +1298,7 @@
     "The app is not allowed to write there. Choose another download folder and try again.": "Az alkalmazásnak nincs engedélye ide írni. Válasszon másik letöltési mappát, és próbálja újra.",
     "The app stopped because of an unexpected error:\n\n{error}\n\nThe details are in app.log in the app's log folder.": "Az alkalmazás váratlan hiba miatt leállt:\n\n{error}\n\nA részletek az alkalmazás naplómappájában lévő app.log fájlban találhatók.",
     "The app stopped because of an unexpected error:\n\n{error}\n\nThe details are in app.log in {folder}.": "Az alkalmazás váratlan hiba miatt leállt:\n\n{error}\n\nA részletek az app.log fájlban találhatók itt: {folder}.",
+    "The app was moved or updated. Reopen it to continue.": "Az alkalmazást áthelyezték vagy frissítették. A folytatáshoz nyissa meg újra.",
     "The audio could not be decoded.": "Nem sikerült dekódolni a hangot.",
     "The audio is not copied into the page: it plays “{file_name}” from where that file is now, and it records the way there (the folder names between the page and the media). Keep the page and the media file together (for example in one folder) when you move or send them.": "A hang nem kerül bele az oldalba. Az oldal a(z) „{file_name}” fájlt a jelenlegi helyéről játssza le, és menti a relatív elérési utat (az oldal és a médiafájl közötti mappák nevét). Áthelyezéskor vagy küldéskor tartsa együtt az oldalt és a médiafájlt (például egy mappában).",
     "The clips changed: tick the permission box again.": "A minták megváltoztak: jelölje be újra az engedély jelölőnégyzetét.",

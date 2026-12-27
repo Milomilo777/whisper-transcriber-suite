@@ -1317,6 +1317,7 @@
     "The app is not allowed to write there. Choose another download folder and try again.": "Апликација нема дозволу да уписује датотеке на ту локацију. Изаберите другу фасциклу за преузимања и покушајте поново.",
     "The app stopped because of an unexpected error:\n\n{error}\n\nThe details are in app.log in the app's log folder.": "Апликација је заустављена због неочекиване грешке:\n\n{error}\n\nДетаљи су у app.log у фасцикли дневника апликације.",
     "The app stopped because of an unexpected error:\n\n{error}\n\nThe details are in app.log in {folder}.": "Апликација је заустављена због неочекиване грешке:\n\n{error}\n\nДетаљи су у app.log у {folder}.",
+    "The app was moved or updated. Reopen it to continue.": "Апликација је премештена или ажурирана. Поново је отворите да бисте наставили.",
     "The audio could not be decoded.": "Декодирање аудио-записа није успело.",
     "The audio is not copied into the page: it plays “{file_name}” from where that file is now, and it records the way there (the folder names between the page and the media). Keep the page and the media file together (for example in one folder) when you move or send them.": "Звук се не копира у страницу: она репродукује „{file_name}“ са места где је та датотека сада и бележи путању до ње (имена фасцикли између странице и медија). Држите страницу и медијску датотеку заједно (на пример у једној фасцикли) када их премештате или шаљете.",
     "The clips changed: tick the permission box again.": "Снимци су се променили: поново означите поље за дозволу.",
