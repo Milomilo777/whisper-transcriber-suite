@@ -89,3 +89,21 @@ def test_offline_owner_and_moved_private_file(tmp_path):
     moved = b.rename(tmp_path / "ไทย.srt")
     assert read(moved).lines[0].translation == "private"
     assert read(a).lines[0].translation == "original"
+
+
+def test_fork_retains_edit_order_when_newest_sibling_is_offline(tmp_path, monkeypatch):
+    monkeypatch.setattr("core.subtitle_translate.time.time_ns", count(1).__next__)
+
+    def draft(name, start):
+        return Draft.open(tmp_path / name, "fa", folder=tmp_path,
+                          segments=[dict(start=start, end=start + 1, text="bank")])
+
+    draft("A", 0).keep(0, "original", 0)
+    draft("B", 0)
+    draft("B", 1).keep(0, "older", 0)
+    latest = draft("B", 2)
+    latest.keep(0, "newest", 0)
+    assert draft("B", 0).lines[0].translation == "newest"
+    latest.database.rename(tmp_path / "offline")
+    assert draft("B", 0).lines[0].translation == "newest"
+    assert draft("A", 0).lines[0].translation == "original"
