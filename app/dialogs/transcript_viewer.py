@@ -331,21 +331,21 @@ class _SubtitleSave(NamedTuple):
 _SUBTITLE_SAVES: dict[str, _SubtitleSave] = {}
 
 
-def _subtitle_state(path: str) -> str:
+def _subtitle_state(path: str, raw: bytes | None = None) -> str:
     save = _SUBTITLE_SAVES.get(os.path.abspath(path))
     if save is None:
         return "untracked"
     if not save.ready.is_set():
         return "pending"
-    if (path in save.published and save.published[path] == _file_stamp(path)
+    if (path in save.published and save.published[path] == _file_stamp(path, raw)
             and save.stamp == _file_stamp(save.transcript)):
         return "current"
     return "stale"
 
 
-def can_burn_subtitle(parent: tk.Misc, path: str) -> bool:
+def can_burn_subtitle(parent: tk.Misc, path: str, raw: bytes | None = None) -> bool:
     """Never send an older subtitle to the encoder without a decision."""
-    state = _subtitle_state(path)
+    state = _subtitle_state(path, raw)
     if state == "pending":
         notify(parent, _("Some files were not updated") + "\n" + path, "warning")
         return False

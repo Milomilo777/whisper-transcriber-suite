@@ -2936,7 +2936,16 @@ class App(tk.Tk):
 
         target = burn_subs.manual_target(out_path)
         from app.dialogs.transcript_viewer import can_burn_subtitle
-        if not can_burn_subtitle(self, srt_path):
+        # A stale-file prompt can itself outlive a concurrent subtitle edit.
+        try:
+            approved_srt = Path(srt_path).read_bytes()
+            if not can_burn_subtitle(self, srt_path, approved_srt):
+                return
+            if Path(srt_path).read_bytes() != approved_srt:
+                self._burn_subs_failed(_("The selected file changed. Choose it again."))
+                return
+        except OSError as exc:
+            self._burn_subs_failed(str(exc))
             return
         self.log(for_person(about_file(out_path, pgettext("task status", "adding subtitles")),
                             detail=f"Burning subtitles into {os.path.basename(out_path)}..."))
@@ -2950,7 +2959,7 @@ class App(tk.Tk):
                 verify_video()
                 final_out = burn_subs.burn(
                     recording.file_path, srt_path, out_path, audio_track=audio_track, manual_target=target,
-                    verify_video=verify_video,
+                    verify_video=verify_video, approved_srt=approved_srt,
                 ) or out_path
                 # Tk methods touched from a thread → route via the
                 # main-thread queue (self.after(0, ...) from a worker
