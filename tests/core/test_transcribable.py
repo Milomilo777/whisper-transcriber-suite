@@ -170,3 +170,47 @@ def test_a_long_name_is_cut_in_the_middle_on_the_ready_line(tmp_path):
     path = _touch(tmp_path, long_name, b"x" * 2048)
     kind, line = file_ready_state(path, duration=19)
     assert kind == "file" and line == f"Ready: {short} (0:19, 2.0 KB)"
+
+
+def _replace_preserving_time(path):
+    import os
+
+    stamp = path.stat().st_mtime_ns
+    other = path.with_suffix(".tmp")
+    other.write_bytes(b"b")
+    other.replace(path)
+    os.utime(path, ns=(stamp, stamp))
+
+
+def test_replaced_audio(tmp_path, probes, monkeypatch):
+    path = tmp_path / "می‌روم.md"
+    path.write_bytes(b"a")
+    assert not watcher.is_transcribable(str(path))
+    assert watcher.cached_transcribable(str(path)) is False
+    _replace_preserving_time(path)
+    monkeypatch.setattr(watcher, "_ffprobe_has_audio", lambda _: True)
+    assert watcher.cached_transcribable(str(path)) is None
+    assert watcher.is_transcribable(str(path))
+
+
+def test_probe_file_identity(tmp_path, probes, monkeypatch):
+    import stat
+    from types import SimpleNamespace
+
+    path = _touch(tmp_path, "ไทย.md")
+    info = SimpleNamespace(st_mode=stat.S_IFREG, st_size=1, st_mtime_ns=1, st_dev=1, st_ino=1, st_ctime_ns=1)
+    monkeypatch.setattr(watcher, "os", SimpleNamespace(stat=lambda _: info, path=watcher.os.path))
+    for info.st_dev, info.st_ino, info.st_ctime_ns in [(1, 1, 1), (2, 1, 1), (2, 0, 1), (2, 0, 2)]:
+        assert watcher.cached_transcribable(path) is None
+        assert not watcher.is_transcribable(path)
+        assert watcher.cached_transcribable(path) is False
+
+
+def test_replaced_duration(tmp_path, ffprobe_out):
+    path = tmp_path / "中文.wav"
+    path.write_bytes(b"a")
+    assert watcher.media_duration(str(path)) == 6372.48
+    _replace_preserving_time(path)
+    ffprobe_out["stdout"] = b"4"
+    assert watcher.cached_media_duration(str(path)) is watcher.UNKNOWN_DURATION
+    assert watcher.media_duration(str(path)) == 4

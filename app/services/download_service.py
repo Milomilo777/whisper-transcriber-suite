@@ -1694,6 +1694,28 @@ def _stream_seconds(url: str) -> float:
     return 0
 
 
+def _short_wav(path: str) -> bool:
+    """Compare the RIFF data chunk with the download without reading samples."""
+    if not path.lower().endswith(".wav"):
+        return False
+    try:
+        with open(path, "rb") as stream:
+            header = stream.read(12)
+            if header[:4] != b"RIFF" or header[8:] != b"WAVE":
+                return False
+            for _ in range(128):
+                chunk = stream.read(8)
+                if len(chunk) != 8:
+                    break
+                size = int.from_bytes(chunk[4:], "little")
+                if chunk[:4] == b"data":
+                    return size not in (0, 0xffffffff) and stream.tell() + size > os.fstat(stream.fileno()).st_size
+                stream.seek(size + size % 2, os.SEEK_CUR)
+    except OSError:
+        pass
+    return False
+
+
 def _packet_check(path: str, seconds: float) -> int:
     """No media (-1), inconclusive/intact (0), or a coverage gap (1)."""
     from core.paths import bundled_binary
@@ -5511,6 +5533,7 @@ class DownloadService:
         source_path = items[0].source if items and plan and plan[0].direct_http else ""
         partial = resume_stamps.get(download_guard.norm(source_path + ".part")) if source_path else None
         size_hash = retry_size if retry_size is not None else response.get("Content-Length")
+        short_wav = False
         wrong_range = False
         transferred = None
         for line in proc.stdout:  # type: ignore[union-attr]
@@ -5593,6 +5616,10 @@ class DownloadService:
                     elif kind[0] == "merge":
                         _add_path(created, path)
                     elif kind[0] == "extract":
+                        if last_source and _short_wav(last_source):
+                            short_wav = True
+                            kill_download_tree(proc)
+                            break
                         convert_open = path
                         # Pause is visible before the process finishes stopping.
                         # Remember the completed input as extraction begins.
@@ -5665,6 +5692,15 @@ class DownloadService:
                 fresh = original_command
                 fresh[fresh.index("-c")] = "--no-continue"
                 return self._transfer_media(env, task, fresh, generation, size_hash or "")
+        # Same-format extraction can finish before we read its announcement.
+        # In that case yt-dlp kept the original under a different name.
+        if short_wav or (not stopped and not refused and any(
+            src == dst and src.lower().endswith(".wav") and not foreign(orig := src[:-4] + ".orig" + src[-4:])
+            and _short_wav(orig) for src, dst in pairs
+        )):
+            _forget_claims(task, release_names=False)
+            created.clear()
+            return 1, "Incomplete download", "", None, False
         if refused is None:
             # Never stamp a restored source as ours on failure, or adopt it
             # as a completed file when the converter exits successfully.

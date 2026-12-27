@@ -37,6 +37,11 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 
 ### Fixed
 
+- Download Audio reports an incomplete WAV instead of marking a short fragment as finished.
+- Add a folder keeps recordings selected when an unclaimed JSON transcript predates them.
+- A damaged or empty Word transcript no longer hides a recording in Add a folder.
+- Dropping a replacement recording with an unfamiliar extension checks its audio again.
+- Recording length estimates refresh after a same-size replacement with a preserved timestamp.
 - Open file warns when a different recording has replaced the finished download.
 - Add a folder no longer skips two recordings that share one unclaimed JSON transcript.
 - Add a folder keeps replacement recordings selected when History identifies the earlier file.
