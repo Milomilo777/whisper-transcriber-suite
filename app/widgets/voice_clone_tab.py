@@ -408,6 +408,7 @@ def build_voice_clone_tab(app: Any, parent: Any) -> None:
     )
 
     app.vc_design_frame = ttk.Frame(app.vc_omni_frame)
+    app.vc_design_frame.columnconfigure((0, 1, 2, 3), weight=1)
     app.vc_design_widgets = []
     for col, (label, var, values) in enumerate((
         (_("Gender"), app.vc_gender_var, _vc.DESIGN_GENDERS),
