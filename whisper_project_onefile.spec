@@ -233,6 +233,7 @@ a = Analysis(
         'app.dialogs.ai_install',
         'app.dialogs.ask_text',
         'app.dialogs.statistics',
+        'app.dialogs.timed_words',
         'app.dialogs.transcript_viewer',
         'app.dialogs.translate_subtitles',
         'app.dialogs.search_dialog',

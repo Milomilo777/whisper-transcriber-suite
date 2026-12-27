@@ -53,7 +53,7 @@ from typing import TYPE_CHECKING, Any, Callable, Collection, Literal, NamedTuple
 from app.dialogs import share_page, viewer_ear, viewer_exports, viewer_fixes, viewer_recovery, viewer_sound
 from app.dialogs.ask_text import ask_text
 from app.dialogs.media_audio import play_transcript_audio
-from app.dialogs import short_subtitles
+from app.dialogs import short_subtitles, timed_words
 from app import mac_native, rtl_layout, rtl_shaping, shortcuts
 from app.i18n import (
     N_, NBSP, SHAPED_PLATFORMS, _, display, embed_rtl, lazy, longest_row, ngettext, one_row, pgettext, plain,
@@ -4193,6 +4193,8 @@ class TranscriptViewer(tk.Toplevel):
         menu.add_command(label=_("Edit timestamp..."), state=state,
                          command=lambda: self._open_edit_timestamp(idx))
         menu.add_command(label=_("Split subtitle…"), command=lambda: self._open_split_cue(idx), state=state)
+        if idx >= 0:
+            timed_words.add_moves(self, menu, idx)
         menu.add_command(label=_("Join with next"), command=lambda: self._join_next(idx),
                          state="normal" if idx >= 0 and self._can_join_next(idx) else "disabled")
         menu.add_command(

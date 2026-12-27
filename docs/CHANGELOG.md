@@ -6,6 +6,8 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 
 ### Added
 
+- Move the first or last timed word to the adjacent line in one undoable edit.
+
 - Open **How to edit** in the transcript viewer for quick steps and keyboard shortcuts.
 
 - Change the speaker from the selected line to the end of the turn in one undoable edit.
