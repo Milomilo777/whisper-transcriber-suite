@@ -537,6 +537,7 @@ class _SrtCounters:
         leads = [_cue_counter(lines[k - 1]) if k else None
                  for k, line in enumerate(lines) if "-->" in line and _timing(line)]
         self._all_counted = len({lead and lead[0] for lead in leads}) == 1 and leads[0] is not None
+        self._run_end = -1
         self._isolated = -1
         self._text_to = -1  # last known payload line before a possible counter
 
@@ -558,6 +559,26 @@ class _SrtCounters:
         """A retained payload line cannot number the following cue."""
         own = _cue_counter(self._lines[timing_at - 1]) if timing_at - 1 > self._text_to else None
         return bool(own and _cue_counter(line) == (own[0], own[1] + 1))
+
+    def short_counter(self, timing_at: int, following: int) -> bool:
+        """At a fractional MM:SS boundary require a continued count or a reset after a run."""
+        if not self._all_counted or timing_at - 1 <= self._text_to:
+            return False
+        counter = _cue_counter(self._lines[following - 1])
+        if not counter or counter[0] not in self._forms or 1000 <= counter[1] < 3000:
+            return False
+
+        def has_text(start: int, end: int) -> bool:
+            return any(self._lines[k].strip().strip(_LEADING_INVISIBLE) for k in range(start + 1, end - 1))
+
+        if not has_text(timing_at, following):
+            return False
+        if counter[1] == 1 and self._run_end == timing_at:
+            return True
+        arrow = self._next_arrow(following + 1)
+        return (arrow < len(self._lines) and _timing(self._lines[arrow]) is not None
+                and _cue_counter(self._lines[arrow - 1]) == (counter[0], counter[1] + 1)
+                and has_text(following, arrow))
 
     def compact_number(self, timing_at: int, following: int) -> bool:
         line = self._lines[following - 1]
@@ -748,10 +769,14 @@ def _parse_cue_format(
                 if not vtt and following[1] is None and following[5] is None:
                     if body_lines and counters.next_number(timing_at, body_lines[-1]):
                         if len(body_lines) > 1:
+                            counters._run_end = i
                             body_lines.pop()
                         break
                     if following[4] and following[8]:
-                        counters._text_to = i - 1
+                        if len(body_lines) > 1 and counters.short_counter(timing_at, i):
+                            body_lines.pop()
+                        else:
+                            counters._text_to = i - 1
                         break
                 else:
                     if not vtt and len(body_lines) > 1 and counters.compact_number(timing_at, i):

@@ -144,3 +144,37 @@ def test_spoken_years_before_full_clocks():
             "00:00:02,000 --> 00:00:03,000\n中文\n۲۰۲۶\n00:00:04,000 --> 00:00:05,000\nEnd")
     assert [r["text"] for r in convert._parse_cue_format(text, "a.srt")] == [
         "می‌روم ۲۰۲۵", "中文 ۲۰۲۶", "End"]
+
+
+@pytest.mark.parametrize("numbers", [("1", "7", "8"), ("۹", "۱۰", "۱")])
+def test_compact_short_clocks_with_renumbered_cues(numbers):
+    text = "".join(f"{n}\n00:0{i},000 --> 00:0{i},500\n{word}\n"
+                   for i, (n, word) in enumerate(zip(numbers, ("می‌روم", "中文", "End"))))
+    rows = convert._parse_cue_format(text, "a.srt", keep_lines=True)
+    assert [r["text"] for r in rows] == ["می‌روم", "中文", "End"]
+
+
+def test_compact_short_clocks_keep_spoken_numbers():
+    text = ("1\n00:00,000 --> 00:01,000\nمی‌روم\n۲۰۲۵\n"
+            "00:02,000 --> 00:03,000\n7\n00:04,000 --> 00:05,000\nEnd")
+    assert [r["text"] for r in convert._parse_cue_format(text, "a.srt")] == [
+        "می‌روم ۲۰۲۵", "7", "End"]
+
+
+@pytest.mark.parametrize("number", ["911", "۹۱۱"])
+def test_short_clock_keeps_unconfirmed_number(number):
+    text = f"1\n00:00,000 --> 00:01,000\nCall\n{number}\n00:02,000 --> 00:03,000\nnow!"
+    assert convert._parse_cue_format(text, "a.srt")[0]["text"] == f"Call {number}"
+
+
+def test_short_clock_keeps_numeric_reply_before_numbered_run():
+    text = ("1\n00:00,000 --> 00:01,000\n2\n00:02,000 --> 00:03,000\nA\n"
+            "3\n00:04,000 --> 00:05,000\nB\n00:06,000 --> 00:07,000\nC")
+    assert [r["text"] for r in convert._parse_cue_format(text, "a.srt")] == ["2", "A", "B", "C"]
+
+
+@pytest.mark.parametrize("padding", ["", "\u200f\n"])
+def test_numeric_reply_does_not_confirm_a_short_clock_counter(padding):
+    text = ("1\n00:00,000 --> 00:01,000\nCount\n7\n"
+            f"00:02,000 --> 00:03,000\n{padding}8\n00:04,000 --> 00:05,000\n9")
+    assert [r["text"] for r in convert._parse_cue_format(text, "a.srt")] == ["Count 7", "8", "9"]
