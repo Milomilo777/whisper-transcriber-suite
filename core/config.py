@@ -1651,6 +1651,12 @@ def _parse_config_bytes(raw: bytes) -> dict[str, Any] | None:
             data = json.loads(text, parse_constant=_reject_nonfinite)
         except (ValueError, RecursionError):
             return None
+        if encoding == "cp1252" and isinstance(data, dict):
+            # An ANSI editor may have used any Windows code page. Never
+            # apply guessed replacement text or let a save make it permanent.
+            rules = data.get("corrections")
+            if isinstance(rules, str) and not rules.isascii():
+                raise OSError("Save settings as UTF-8 before using non-ASCII corrections")
         return data if isinstance(data, dict) else None
     return None
 
@@ -1680,7 +1686,11 @@ def _read_config_file_keyed(
                 return "unreadable", None, None
             time.sleep(0.05)
     key = (st.st_ino, st.st_size, st.st_mtime_ns)
-    data = _parse_config_bytes(raw)
+    try:
+        data = _parse_config_bytes(raw)
+    except OSError as error:
+        logger.warning("Cannot safely decode %s: %s", path, error)
+        return "unreadable", None, key
     return ("ok", data, key) if data is not None else ("corrupt", None, key)
 
 
