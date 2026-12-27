@@ -1,5 +1,7 @@
 # Work offline: see it, and check it yourself
 
+[Where copies can remain](#where-copies-can-remain) · [Before sharing an interview](#before-sharing-an-interview)
+
 **File → Work offline** (or **Advanced → App behaviour**) keeps the app off the network. Which
 request does what while it is on is listed in [CONFIG.md → Network use](CONFIG.md#network-use);
 the code is `core/offline.py`. This page covers what the app shows while the switch is on and how
@@ -137,3 +139,32 @@ A short screen recording that shows the check end to end:
    **No** when it offers to turn Work offline off, start a transcription of a local file (works).
 4. Open **Network log** and click **Verify offline now**: three `OK` lines.
 5. Show that no app row appeared in the PowerShell window or Resource Monitor.
+
+## Where copies can remain
+
+Use the actual folders in your storage settings, including old locations after a move.
+See [default folders](CONFIG.md#where-things-live-phase-12). On Windows the usual data
+folder is `%LOCALAPPDATA%\WhisperTranscriberSuite`. Check each profile separately.
+
+| After this action | What to check and who can remove it |
+|---|---|
+| Remove a finished transcription from Queue | You still have the original in its source or download folder. Check beside it and in your chosen output folder for text, subtitles, JSON and other files with the same base name. Keep or delete each separately. |
+| File → Recent files → Clear list | This hides entries until new work appears. Paths can stay in `config.json` under `recent_files_dismissed`. The data folder’s `history.db` still holds job details. There is no per-file erase here. |
+| Cancel or resume | Check the data folder’s `partials` for unfinished text and files marked `unverified`, and `viewer-drafts` for editor recovery. A missing original does not mean these are gone. Check the contents before giving up recovery. |
+| Clear Live or discard at exit | Clear can leave unsaved lines with audio. Discard at exit can remove an unneeded single-source session and its journal. Check **Open folder** in [Live recovery](LIVE.md) for WAVs and `live-journal*.txt`. Check downloads and the data folder’s `live-recordings` for saved copies. Both sources are kept in dual mode. |
+| Upload over LAN | Ask the server operator to check its cache under `server_jobs` for staged media and results left after cleanup, and its data folder under `server_outputs` for archived results. Server history is separate from a remote client’s list. |
+| Finish processing | Check your system temp folder after a crash and the audio cache for `denoise` and `demucs` renders. Cached audio can outlast the job. |
+| Troubleshoot | **Help → Open log folder** shows `app.log` and older rotations. Check for names and paths. Copies you saved or sent stay with you or the recipient. |
+| Export, share or sync | Check export destinations, browser downloads and site data on each device, clipboard history, synced folders, trash and backups. Each device owner or service manages its copies. |
+
+## Before sharing an interview
+
+Stop sharing and finish or cancel active jobs. Verify the original and the result you want to
+keep. Close the app before removing identified spare files. Leave shared databases and unknown
+recovery files alone. Deleting an entry cannot guarantee erasure from backups or other devices.
+
+Turn on **File → Work offline** before opening the copy. It allows local services and does
+not stop incoming LAN requests, earlier transfers or other apps syncing files. Stop the LAN
+server separately. Online, cloud recognition can send audio and remote AI tools can send
+text to their providers. Check **Help → Usage statistics** and [network use](CONFIG.md#network-use)
+before reconnecting. Review a separate redacted copy before you send anything.
