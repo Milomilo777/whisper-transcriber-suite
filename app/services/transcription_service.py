@@ -4398,6 +4398,12 @@ class TranscriptionService:
             sample = getattr(task, "sample_model", "")
             if any(row is not task and row.status == "waiting" and getattr(row, "sample_model", "") == sample
                    for row in getattr(self.app, "queue", ())):
+                # Another file needs a model, but not from a loader that already
+                # stopped moving: end that one, the queue starts a new one.
+                for worker in list(self.app.workers):
+                    if worker.get("stall_task") is task and worker.get("task") is None and not worker.get("ready"):
+                        self._clear_stall(worker)
+                        self.retire_worker(worker)
                 return False
             for worker in self.app.workers:
                 process = worker.get("process")
