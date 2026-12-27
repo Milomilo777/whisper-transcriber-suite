@@ -451,3 +451,31 @@ def test_replace_atomically_reports_the_replace_error_not_the_cleanup_one(monkey
         faults.setattr(convert.os, "unlink", _unlink_boom)
         with pytest.raises(OSError, match="target locked"):
             convert._replace_atomically(str(target), b"x")
+
+def test_isolated_edited_counter():
+    from core.convert import _parse_cue_format
+
+    for label in ("3.", "3,", "3 -", "3.0", "۳.", "2026.", "3.5", "3 apples"):
+        text = "".join(f"{n if n != 3 else label}\n00:00:0{n},000 --> 00:00:0{n},500\nسال ۲۰۲۶\n\n"
+                       for n in range(1, 5))
+        rows = _parse_cue_format(text, "example.srt")
+        expected = "سال ۲۰۲۶" + (" " + label if label in ("2026.", "3.5", "3 apples") else "")
+        assert " ".join(rows[1]["text"].split()) == expected
+
+def test_edited_counter_does_not_teach_a_spoken_year():
+    from core.convert import _parse_cue_format
+
+    for edited in ("3.", "\u200f۳."):
+        text = "".join(f"{label}\n00:00:0{n},000 --> 00:00:0{n},500\nword\n\n"
+                       for n, label in enumerate(("1", "2", edited, "4", "2026.", "6"), 1))
+        rows = _parse_cue_format(text, "years.srt")
+        assert rows[1]["text"] == "word"
+        assert "2026." in rows[3]["text"]
+
+def test_spoken_number_without_both_neighbours():
+    from core.convert import _parse_cue_format
+
+    for labels in (("1", "3.", "4"), ("2", "3.", "5")):
+        text = "".join(f"{label}\n00:00:0{n},000 --> 00:00:0{n},500\nword\n\n"
+                       for n, label in enumerate(labels, 1))
+        assert "3." in _parse_cue_format(text, "spoken.srt")[0]["text"]

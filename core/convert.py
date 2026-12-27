@@ -440,6 +440,7 @@ class _SrtCounters:
         self._lines = lines
         self._identifiers = _has_srt_identifiers(lines)
         self._forms: set[str] = set()
+        self._isolated = -1
         self._text_to = -1  # the last line that was read as text after a blank line
 
     def _next_arrow(self, i: int) -> int:
@@ -453,7 +454,7 @@ class _SrtCounters:
         if lead <= self._text_to or (lead and lines[lead - 1].strip()):
             return False
         counter = _cue_counter(lines[lead])
-        if counter:
+        if counter and lead != self._isolated:
             self._forms.add(counter[0])
         return _is_ascii_digits(lines[lead])
 
@@ -483,6 +484,13 @@ class _SrtCounters:
             # When the first number is missing, the count still goes on after this one.
             arrow = self._next_arrow(end + 1)
             after = _cue_counter(lines[arrow - 1]) if arrow < len(lines) else None
+            # An editor may punctuate just one number in a plain sequence.
+            if (after == ("0", counter[1] + 1) and timing_at - 1 > self._text_to
+                    and _cue_counter(lines[timing_at - 1]) == ("0", counter[1] - 1)
+                    and re.fullmatch(r"\d+(?:[.,]|[.,]0|\s*-)", "".join(
+                        ch for ch in lines[last] if unicodedata.category(ch) != "Cf").strip())):
+                self._isolated = last
+                return True
             return counter[0] in self._forms or after == (counter[0], counter[1] + 1)
         # With a blank line before the timing line (some files have one after every
         # line) or at the end of a cut file it is a counter only when this cue is

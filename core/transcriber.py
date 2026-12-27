@@ -1928,7 +1928,38 @@ def _guard_publication(
         raise _OutputRecoveryError(str(error), kept, segments) from error
 
 
-def _note_run_identity(task: "TranscriptionTask", *, observed: os.stat_result | None = None) -> None:
+def _start_checkpoint_digest(task: TranscriptionTask, st: os.stat_result) -> None:
+    path = task.file_path
+    if st.st_size <= media_audio._FULL_DIGEST_LIMIT:
+        # The run sample already covered every byte in this format.
+        try:
+            if input_stamp(os.stat(path)) == input_stamp(st):
+                task.checkpoint_digest = task.run_source_sample
+        except OSError:
+            pass
+        return
+
+    def stopped() -> bool:
+        return task.checkpoint_reader is not reader or getattr(task, "cancelled", False)
+
+    def collect() -> None:
+        try:
+            digest = _checkpoint.source_digest(path, st, stopped)
+            if digest and input_stamp(os.stat(path)) == input_stamp(st) and not stopped():
+                task.checkpoint_digest = digest
+        except Exception:
+            pass  # Optional evidence must never interrupt transcription.
+
+    reader = threading.Thread(target=collect, daemon=True)
+    task.checkpoint_reader = reader
+    try:
+        reader.start()
+    except RuntimeError:
+        task.checkpoint_reader = None
+
+
+def _note_run_identity(task: "TranscriptionTask", *, observed: os.stat_result | None = None,
+                       completed: bool = False) -> None:
     """Record the identity of the media this run starts on for its checkpoints.
 
     A task owns its observation. In particular, clips never delete a
@@ -1937,7 +1968,12 @@ def _note_run_identity(task: "TranscriptionTask", *, observed: os.stat_result | 
     identity = _checkpoint.note_source_identity(task.file_path, observed=observed, cache=False)
     try:
         task.checkpoint_source_stat = identity
-        task.run_source_sample = input_sample(task.file_path)
+        task.checkpoint_reader = None
+        task.checkpoint_digest = _checkpoint.cached_digest(task.file_path, identity) if identity else ""
+        small = identity is not None and identity.st_size <= media_audio._FULL_DIGEST_LIMIT
+        task.run_source_sample = (small and task.checkpoint_digest) or input_sample(task.file_path)
+        if not completed and not task.checkpoint_digest and identity is not None and _clip_timestamps_arg(task) is None:
+            _start_checkpoint_digest(task, identity)
         task.run_source_head = input_head(task.file_path, identity.st_size) if identity is not None else ""
         task.identity_noted = True
         if identity is not None and str(task.file_path).lower().endswith(".wav"):
@@ -2217,7 +2253,7 @@ def _write_periodic_checkpoint(
         _checkpoint.write_checkpoint(
             task.file_path,
             source_identity=getattr(task, "checkpoint_source_stat", None),
-            source_sample=getattr(task, "run_source_sample", ""),
+            source_sample=getattr(task, "checkpoint_digest", ""),
             backend=backend,
             model_name=model_name,
             language=detected_language or "",
@@ -3580,8 +3616,9 @@ def transcribe_with_language_model(
     try:
         _choose_default_track(task, log_cb)
         _protect_existing_checkpoint(task, log_cb)
-        _note_run_identity(task)
         with _runtime_overrides_scope(task), ExitStack() as media:
+            _note_run_identity(task)
+            media.callback(setattr, task, "checkpoint_reader", None)
             if not _prepare_task_input(task, media):
                 return
             logger.info("transcribe_backend=nvidia_asr language_model=%s file=%s", model_id, task.file_path)
@@ -3601,6 +3638,20 @@ def _release_asr_for_diarization() -> None:
     if isinstance(getattr(_LM_RUNNER, "slot", None), _WhisperLanguageModel):
         release_language_model()
     gc.collect()
+
+
+def _tidy_for_corrections(segments: list[dict]) -> list[dict]:
+    """Keep a matched phrase together until post-processing corrects its timed words."""
+    def protected(text: str, offset: int) -> bool:
+        return any(start < offset < end for start, end, _ in _corrections.find_edits(text, rules))
+
+    try:
+        rules, _ = _corrections.parse(config.get("corrections"))
+        if rules:
+            return tidy_decoded_times(segments, protected=protected)
+    except Exception:  # Optional corrections must never prevent the completed checkpoint.
+        logger.warning("Could not check corrections before dividing cues")
+    return tidy_decoded_times(segments)
 
 
 def _apply_corrections(
@@ -4846,7 +4897,6 @@ def transcribe(
     # blank the identity stored in its checkpoints.
     _choose_default_track(task, log_cb)
     _protect_existing_checkpoint(task, log_cb)
-    _note_run_identity(task)
     task._audio_end = None
     task._audio_delay = 0.0
     # Wrap the per-file work in ``_runtime_overrides_scope`` so any
@@ -4855,6 +4905,8 @@ def transcribe(
     # also returns the freshly-loaded ``runtime_cfg`` so the backend
     # dispatch below can read it without a second ``load_config``.
     with _runtime_overrides_scope(task) as runtime_cfg, ExitStack() as media:
+        _note_run_identity(task)
+        media.callback(setattr, task, "checkpoint_reader", None)
         # Backend dispatch — when the user has chosen a non-default
         # engine via config["transcribe_backend"], delegate to a backend
         # implementation. The original faster_whisper code below remains
@@ -5281,7 +5333,7 @@ def transcribe(
         if _handle_cancelled():
             return
         _finish_speed(task, meter)
-        segments_data = tidy_decoded_times(segments_data)
+        segments_data = _tidy_for_corrections(segments_data)
 
         # Save first: the post steps (diarisation, alignment) run native code
         # that can crash the process, so persist the finished transcript as a
@@ -6089,6 +6141,7 @@ def resume_transcription(
             return False
 
         task.checkpoint_guard = ("", b"")
+        media.enter_context(_checkpoint.resume_reads(lambda: getattr(task, "cancelled", False)))
         data = _checkpoint.load_offered_checkpoint(task.file_path, getattr(task, "resume_offer_token", ""))
         offered = getattr(task, "resume_offer_token", "")
         if offered and data is None:
@@ -6097,7 +6150,7 @@ def resume_transcription(
             data is None or data.get("resume_id") != selected
             or _checkpoint.matching_resume_source(data, task.file_path) is None
         ):
-            return False
+            return bool(getattr(task, "cancelled", False))
         if data is None:
             # None also means unreadable. Preserve that first failed read
             # before a fresh route can reread valid bytes and supersede them.
@@ -6133,6 +6186,8 @@ def resume_transcription(
             model_name=model_name,
             cfg_fingerprint=cfg_fp,
         )
+        if getattr(task, "cancelled", False):
+            return True
         # The validator checks decoder settings for partial work. A selected
         # receipt still has to match the task even when decoding is complete.
         if (selected or offered) and (
@@ -6269,10 +6324,8 @@ def resume_transcription(
                     _keep_checkpoint_aside(task, reason, log_cb)
                 log(f"WARN: Could not resume because {reason}. Your saved text was kept.", log_cb)
                 return False
-        if observed_source is None:
-            _note_run_identity(task)
-        else:
-            _note_run_identity(task, observed=observed_source)
+        _note_run_identity(task, observed=observed_source, completed=data.get("transcription_completed") is True)
+        media.callback(setattr, task, "checkpoint_reader", None)
         if data["segments"]:
             task.resume_checkpoint_id = _checkpoint.resume_checkpoint_id(data.get("resume_id"))
         # A legacy missing key meant False even if this profile was created
@@ -6718,7 +6771,7 @@ def resume_transcription(
             return True
         _finish_speed(task, meter, resumed=True)
 
-        final_segments = tidy_decoded_times(prior_segments + new_segments_data)
+        final_segments = _tidy_for_corrections(prior_segments + new_segments_data)
         # A cancel in the post steps saves these: a copy, because the steps correct the text of the other.
         prior_segments, new_segments_data = [], list(final_segments)
 

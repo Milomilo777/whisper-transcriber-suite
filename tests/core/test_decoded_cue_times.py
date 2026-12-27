@@ -171,3 +171,25 @@ def test_pause_without_word_times_keeps_one_cue(endpoint_case, monkeypatch, text
     assert tr.resume_transcription(task) if resume else tr.transcribe(task) is None
     expected = [("saved", 0., .6), (text, 1., 43.)] if resume else [(text, 0., 42.)]
     assert _shape(endpoint_case.writes[-1]) == expected
+
+@pytest.mark.parametrize("phrase", ["one two", "می‌روم خانه"])
+@pytest.mark.parametrize("resume", [False, True])
+def test_pause_inside_correction(endpoint_case, monkeypatch, phrase, resume):
+    monkeypatch.setitem(tr.config, "corrections", phrase + " = first second")
+    monkeypatch.setattr(tr, "_pcm_duration", lambda path, **kwargs: None)
+    monkeypatch.setattr(tr, "get_duration", lambda path: 60.)
+    task = output_task(endpoint_case)
+    if resume:
+        tr._write_periodic_checkpoint(task, [{"start": 0., "end": .6, "text": "saved"}], 1., "en", .99, None)
+        monkeypatch.setattr(tr._resume_seam, "overlap", lambda saved, cursor: (0., ""))
+    words = [Word(a, a + 1, w) for a, w in zip([2., 10., 20., 30.], ("before " + phrase + " after").split())]
+    install_model(monkeypatch, [Segment(2., 31., "before " + phrase + " after", words)], duration=60.)
+    assert tr.resume_transcription(task) if resume else tr.transcribe(task) is None
+    cues = tr._apply_corrections(endpoint_case.writes[-1], None)[-3:]
+    assert _shape(cues) == [("before", 2., 3.), ("first second", 10., 21.), ("after", 30., 31.)]
+    assert [w["start"] for w in cues[1]["words"]] == [10., 20.]
+
+def test_failed_phrase_lookup_still_splits(monkeypatch):
+    monkeypatch.setitem(tr.config, "corrections", "one two = first second")
+    monkeypatch.setattr(tr._corrections, "find_edits", lambda *args: 1 / 0)
+    assert len(tr._tidy_for_corrections([_cue("one two", (0, 1), (10, 11))])) == 2

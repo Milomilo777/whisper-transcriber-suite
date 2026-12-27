@@ -61,6 +61,11 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 - Save recording and transcribe again accepts the completed Live recording after a delayed final write.
 - Live reports a microphone failure even if Stop is pressed before queued audio reaches disk.
 - Live F7 marks follow microphone input even when saving audio falls behind on Linux.
+- Startup and adding files no longer scan entire recordings to offer interrupted jobs. The selected recording is verified when you resume.
+- Long recordings can start transcribing while the app checks their contents for future resumes.
+- Converting numbered SRT files now recognizes a single edited counter such as 3. or 3 - between consecutive numbers without dropping later spoken years.
+- Saved phrase corrections now apply across long pauses within a decoded line and keep the original word times for one-to-one replacements.
+- Resuming after a recording's write time changes now checks the entire file, so even short muted passages invalidate the old transcript.
 - Moving waiting jobs up or down or choosing Do next now survives a restart.
 - A waiting job rejected before it starts no longer returns after removal and restart.
 - Add a folder no longer skips a replacement recording because its predecessor has a transcript.

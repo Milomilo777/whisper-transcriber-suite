@@ -769,7 +769,7 @@ def _failed_checkpoint(row: dict[str, Any]) -> tuple[str, str] | None:
 
 
 def _interrupted_checkpoint(row: dict[str, Any], task: TranscriptionTask | None = None) -> str | None:
-    """Return this attempt's verified receipt, '' for fresh, None for legacy lookup."""
+    """Return this attempt's candidate receipt, '' for fresh, None for legacy lookup."""
     from core import _checkpoint
 
     options = row.get("run_options")
@@ -802,7 +802,7 @@ def _interrupted_checkpoint(row: dict[str, Any], task: TranscriptionTask | None 
         return ""
     if not _checkpoint.resume_checkpoint_id(data.get("resume_id")):
         return None  # no file ID: recheck by digest at the worker
-    if _checkpoint.matching_resume_source(data, path) is None:
+    if _checkpoint.matching_resume_source(data, path, candidate=True) is None:
         raise OSError("The original recording has changed")
     if task is not None:
         from core.media_audio import audio_ordinal
