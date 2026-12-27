@@ -11,6 +11,7 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 - Fix a single word in the transcript editor without losing aligned word times.
 - Subtitle Quality warns when most words in a cue have no duration.
 - Live shows how many seconds of audio are waiting to be transcribed.
+- Select a name or phrase in Voice and choose **Preview selection** to hear up to eight seconds in a ready-made voice. Your last reading stays available to save.
 - Choose TinyASR for offline Persian transcription with a 39 MB download and word times.
 - Advanced settings shows which spelling hints the selected engine will ignore.
 - **Read along** shows the draft as a recording is transcribed. You can copy text before the job finishes.
