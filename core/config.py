@@ -1675,19 +1675,24 @@ def _forget_missing_logged() -> None:
     _MISSING_LOGGED.clear()
 
 
+def _editor_encoding() -> str:
+    """What an editor on this computer calls ANSI: Arabic letters on an Arabic Windows, Western ones elsewhere."""
+    return "mbcs" if sys.platform == "win32" else "cp1252"
+
+
 def _parse_config_bytes(raw: bytes) -> dict[str, Any] | None:
     """Parse config.json bytes; ``None`` when they are not a JSON object.
 
     UTF-8 (with or without a BOM) first; a file saved by an editor in the
-    Windows ANSI code page (cp1252) is read too, and the next save writes it
+    ANSI code page of this Windows is read too, and the next save writes it
     back as UTF-8. Non-finite literals (Infinity, NaN) count as damage, and
-    so does a UTF-8 file with a stray invalid byte: read as cp1252 its
+    so does a UTF-8 file with a stray invalid byte: read as ANSI its
     non-Latin text (Persian, for example) would turn into mojibake that the
     next save makes permanent.
     """
     # A UTF-16 byte order mark: Windows PowerShell writes files that way.
     utf16 = raw.startswith((b"\xff\xfe", b"\xfe\xff"))
-    for encoding in ("utf-16",) if utf16 else ("utf-8-sig", "cp1252"):
+    for encoding in ("utf-16",) if utf16 else ("utf-8-sig", _editor_encoding()):
         try:
             text = raw.decode(encoding)
         except UnicodeDecodeError:
@@ -1699,8 +1704,8 @@ def _parse_config_bytes(raw: bytes) -> dict[str, Any] | None:
         except (ValueError, RecursionError):
             return None
         if encoding == "cp1252" and isinstance(data, dict):
-            # An ANSI editor may have used any Windows code page. Never
-            # apply guessed replacement text or let a save make it permanent.
+            # Without a Windows code page to ask, never apply guessed
+            # replacement text or let a save make it permanent.
             rules = data.get("corrections")
             if isinstance(rules, str) and not rules.isascii():
                 raise OSError("Save settings as UTF-8 before using non-ASCII corrections")
