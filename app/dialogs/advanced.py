@@ -502,6 +502,16 @@ def _with_term(term: str, help_text: str) -> str:
     return f"{term}\n\n{help_text}"
 
 
+def _hint_warning(engine: str | None, prompt: str, names: str) -> str:
+    ignores_both = engine in ("nvidia_asr", "tinyasr", "google_cloud_stt")
+    ignored = []
+    if ignores_both and prompt.strip():
+        ignored.append(_("What it is about (helps with spelling)"))
+    if (ignores_both or engine in ("whisper_cpp", "mlx_whisper")) and names.strip():
+        ignored.append(_("Names and unusual words"))
+    return _("Unavailable: {reason}", reason=", ".join(map(plain, ignored))) if ignored else ""
+
+
 class AdvancedDialog(tk.Toplevel):
     # Set by _build_prompt_section; None keeps a partly built dialog working (tests).
     _corrections: tk.Text | None = None
@@ -1084,6 +1094,8 @@ class AdvancedDialog(tk.Toplevel):
         ``plain``: on Linux a widget holds a right-to-left text shaped, not as it is typed."""
         foldable = isinstance(parent, Disclosure) or callable(getattr(parent, "is_open", None))
         for child in parent.winfo_children():
+            if child is self._hint_note:  # Repeats field labels and may disappear between hits.
+                continue
             if isinstance(child, (tk.Toplevel, tk.Menu)) or not (child.winfo_manager() or foldable):
                 continue
             help_text = getattr(child, "help_text", None)
@@ -1937,6 +1949,28 @@ class AdvancedDialog(tk.Toplevel):
         field.bind("<Shift-Tab>", lambda e: self._leave_text(e.widget.tk_focusPrev()))
         help_icon(prompt_section, self._corrections_help()).grid(
             row=2, column=2, sticky="nw", padx=8, pady=4)
+        note = self._hint_note = ttk.Label(
+            prompt_section, wraplength=px(360), **rtl_layout.text_kw(prompt_section, justify="left"))
+        note.grid(row=3, column=0, columnspan=3, sticky="ew", padx=8, pady=4)
+
+        def refresh(*_args: str) -> None:
+            message = _hint_warning(engine_value_for_label(self._backend_display.get()),
+                                    self._initial_prompt.get(), self._hotwords.get())
+            note.configure(text=message)
+            if message:
+                note.grid()
+            else:
+                note.grid_remove()
+
+        traces = [(var, var.trace_add("write", refresh))
+                  for var in (self._backend_display, self._initial_prompt, self._hotwords)]
+
+        def detach(_event: object) -> None:
+            for var, token in traces:
+                var.trace_remove("write", token)
+
+        note.bind("<Destroy>", detach, add="+")
+        refresh()
         prompt_section.columnconfigure(1, weight=1)
         return prompt_section
 
