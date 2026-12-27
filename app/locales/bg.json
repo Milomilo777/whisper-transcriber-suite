@@ -28,7 +28,7 @@
       "Смени говорителя на {n} поредни реда"
     ],
     "Check the last word times.": "Проверете времевите позиции на последните думи.",
-    "Check this unusually long word.": "Проверете тази необичайно дълга дума.",
+    "Check this unusually long word.": "Проверете необичайно голямата продължителност на тази дума.",
     "Choose a 16-bit stereo WAV file.": "Изберете 16-битов стерео WAV файл.",
     "Choose a line to check its timing.": "Изберете ред, за да проверите времето му.",
     "Choose a new MP4 file name.": "Изберете ново име на MP4 файла.",
@@ -45,8 +45,8 @@
     "Duration is non-positive: {seconds}s.": "Продължителността не е положителна: {seconds} s.",
     "Duration {seconds}s is too long (maximum {limit}s).": "Продължителността от {seconds} s е твърде голяма (максимум {limit} s).",
     "Duration {seconds}s is too short (minimum {limit}s).": "Продължителността от {seconds} s е твърде малка (минимум {limit} s).",
-    "Edit text": "Редактирай текста на субтитъра",
-    "Edit text…": "Редактирай текста на субтитъра…",
+    "Edit text": "Редактирай текста",
+    "Edit text…": "Редактирай текста…",
     "Empty text": "Празен текст",
     "End": "Край",
     "Estimated word time": "Приблизително време на думата",
@@ -58,7 +58,7 @@
     "For several lines, choose the command with the line count.": "За няколко реда изберете командата с броя на редовете.",
     "Forward 5 seconds": "Напред с 5 секунди",
     "Gap between segments {seconds}s is too small (minimum {limit}s).": "Паузата от {seconds} s между сегментите е твърде кратка (минимум {limit} s).",
-    "Give fast cues more time…": "Удължи субтитрите, които се четат твърде бързо…",
+    "Give fast cues more time…": "Удължи субтитрите с недостатъчно време за четене…",
     "How to edit": "Как се редактира",
     "Identify speakers…": "Разпознай говорителите…",
     "If Reading view is on, turn it off. Select a line with a speaker.": "Ако изгледът за четене е включен, изключете го. Изберете ред с говорител.",
@@ -73,7 +73,7 @@
     "Line is too long: {count} characters (limit {limit}).": "Редът е твърде дълъг: {count} знака (ограничение {limit}).",
     "Listen at {time}": "Прослушай от {time}",
     "Long line": "Дълъг ред",
-    "Long word": "Дълга дума",
+    "Long word": "Дума с голяма продължителност",
     "Match timing to another subtitle file…": "Синхронизирай по друг файл със субтитри…",
     "Most words in this cue have no duration.": "Повечето думи в този субтитър са с нулева продължителност.",
     "New end": "Нов край",
@@ -160,8 +160,8 @@
     "{name} — {language}, female": "{name} — {language}, женски глас",
     "{name} — {language}, male": "{name} — {language}, мъжки глас",
     "{n} unknown length": [
-      "{n} файл с неизвестна продължителност",
-      "{n} файла с неизвестна продължителност"
+      "{n} видео с неизвестна продължителност",
+      "{n} видеа с неизвестна продължителност"
     ],
     "{seconds} s of audio waiting": "В опашката има {seconds} s аудио",
     "{times} may be missing words.": "На позициите {times} може да липсват думи.",
@@ -2432,6 +2432,19 @@
     "No NVIDIA CUDA GPU was found.": "Не е намерен GPU на NVIDIA с CUDA.",
     "This build runs on the processor only.": "Тази версия работи само на процесора.",
     "The disk is full. Progress cannot be saved.": "Дискът е пълен. Напредъкът не може да се запази.",
-    "The disk is full.": "Дискът е пълен."
+    "The disk is full.": "Дискът е пълен.",
+    "Change {before} lines to {after}?": "Да се прегрупират ли редовете (преди: {before}, след: {after})?",
+    "Check the opening and closing quotation marks.": "Проверете отварящите и затварящите кавички.",
+    "Check the space before punctuation.": "Проверете интервала преди препинателния знак.",
+    "Complete word times are needed.": "Необходими са начално и крайно време за всяка дума.",
+    "Export one word per subtitle…": "Експортирай по една дума на субтитър…",
+    "Export timed words (.tsv)": "Експортирай думите с времеви маркери (.tsv)",
+    "Mismatched quotation marks": "Несъответстващи кавички",
+    "Move first word to previous line": "Премести първата дума на предишния ред",
+    "Move last word to next line": "Премести последната дума на следващия ред",
+    "Regroup selected lines…": "Прегрупирай избраните редове…",
+    "Select a subtitle file.": "Изберете файл със субтитри.",
+    "Space before punctuation": "Интервал преди препинателен знак",
+    "Your spelling hints may be repeated here. Listen.": "Тук може да се повтарят вашите подсказки за правописа. Прослушайте записа."
   }
 }
