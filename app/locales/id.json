@@ -2219,7 +2219,7 @@
     "Also save an ASS file with the original above and the translation below?": "Simpan juga berkas ASS dengan teks asli di atas dan terjemahan di bawah?",
     "An unfinished line is saved.": "Baris yang belum selesai disunting sudah disimpan.",
     "Audacity labels (.aud)": "Label Audacity (.aud)",
-    "Audio is silent. Check the volume.": "Audio tidak terdengar. Periksa volumenya.",
+    "Audio is silent. Check the volume.": "Audio hening. Periksa volumenya.",
     "Back 5 seconds": "Mundur 5 detik",
     "Cannot open a window without DISPLAY. Start from a desktop session or use the transcribe command.": "Jendela tidak dapat dibuka tanpa DISPLAY. Jalankan dari sesi desktop atau gunakan perintah transcribe.",
     "Change a speaker from the line menu.": "Ganti pembicara melalui menu baris.",
@@ -2271,7 +2271,7 @@
     "Line is too long: {count} characters (limit {limit}).": "Baris terlalu panjang: {count} karakter (batas {limit}).",
     "Listen at {time}": "Dengarkan pada {time}",
     "Long line": "Baris panjang",
-    "Long word": "Durasi kata panjang",
+    "Long word": "Durasi kata terlalu lama",
     "Match timing to another subtitle file…": "Sesuaikan waktu dengan berkas subtitel lain…",
     "Most words in this cue have no duration.": "Sebagian besar kata dalam subtitel ini tidak memiliki durasi.",
     "New end": "Waktu akhir baru",
@@ -2362,6 +2362,19 @@
     "{times} may be missing words.": "Mungkin ada kata yang terlewat pada {times}.",
     "{type} ({count})": "{type} ({count})",
     "▶ Preview selection": "▶ Pratinjau pilihan",
-    "The disk is full.": "Disk penuh."
+    "The disk is full.": "Disk penuh.",
+    "Change {before} lines to {after}?": "Ubah {before} baris menjadi {after} baris?",
+    "Check the opening and closing quotation marks.": "Periksa tanda kutip pembuka dan penutup.",
+    "Check the space before punctuation.": "Periksa spasi sebelum tanda baca.",
+    "Complete word times are needed.": "Waktu untuk setiap kata diperlukan.",
+    "Export one word per subtitle…": "Ekspor satu kata per subtitel…",
+    "Export timed words (.tsv)": "Ekspor kata beserta waktunya (.tsv)",
+    "Mismatched quotation marks": "Tanda kutip tidak cocok",
+    "Move first word to previous line": "Pindahkan kata pertama ke baris sebelumnya",
+    "Move last word to next line": "Pindahkan kata terakhir ke baris berikutnya",
+    "Regroup selected lines…": "Kelompokkan ulang baris terpilih…",
+    "Select a subtitle file.": "Pilih berkas subtitel.",
+    "Space before punctuation": "Spasi sebelum tanda baca",
+    "Your spelling hints may be repeated here. Listen.": "Nama atau kata dari daftar petunjuk ejaan Anda mungkin terulang di sini. Dengarkan."
   }
 }

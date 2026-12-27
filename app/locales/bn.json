@@ -2334,7 +2334,7 @@
     "Label by microphone channel…": "মাইক্রোফোনের চ্যানেল অনুযায়ী বক্তার নাম দিন…",
     "Last word times": "শেষের শব্দগুলোর সময়",
     "Left channel": "বাঁ চ্যানেল",
-    "Length unknown": "দৈর্ঘ্য অজানা",
+    "Length unknown": "সময়কাল অজানা",
     "Line is too long: {count} characters (limit {limit}).": "লাইনটি খুব লম্বা: {count}টি অক্ষর (সীমা {limit})।",
     "Listen at {time}": "{time} থেকে শুনুন",
     "Long line": "লম্বা লাইন",
@@ -2347,7 +2347,7 @@
     "No gaps can be safely changed.": "নিরাপদে বদলানোর মতো কোনো ফাঁক নেই।",
     "No reliable timing match. Nothing changed.": "সময়ের নির্ভরযোগ্য মিল পাওয়া যায়নি। কোনো পরিবর্তন হয়নি।",
     "No speaker labels found.": "কোনো বক্তার নাম পাওয়া যায়নি।",
-    "No speech detected. Check the audio track.": "কোনো কথাবার্তা শনাক্ত হয়নি। অডিও ট্র্যাকটি পরীক্ষা করুন।",
+    "No speech detected. Check the audio track.": "কোনো কথা শনাক্ত হয়নি। অডিও ট্র্যাকটি পরীক্ষা করুন।",
     "No words recognized. Check the language.": "কোনো শব্দ চেনা যায়নি। ভাষা ঠিক আছে কি না দেখুন।",
     "Original: {cues}": "মূল লেখা: {cues}",
     "Out of order": "ক্রম ঠিক নেই",
@@ -2359,7 +2359,7 @@
     "Repair word timing…": "শব্দের সময় ঠিক করুন…",
     "Repeat this line": "এই লাইনটি বারবার চালান",
     "Repeated phrase": "একই কথা বারবার এসেছে",
-    "Resumed with the original settings. Choose Re-run to change them.": "আগের সেটিংস দিয়ে আবার শুরু হয়েছে। সেটিংস বদলাতে ‘আবার চালান’ বেছে নিন।",
+    "Resumed with the original settings. Choose Re-run to change them.": "আগের সেটিংস দিয়ে যেখানে থেমেছিল সেখান থেকে চালু হয়েছে। সেটিংস বদলাতে ‘আবার চালান’ বেছে নিন।",
     "Retry failed downloads ({count})": "ব্যর্থ ডাউনলোডগুলো আবার চালান ({count})",
     "Right channel": "ডান চ্যানেল",
     "SRT keeps text and timing only.": "SRT-তে শুধু লেখা ও সময় থাকে।",
@@ -2425,13 +2425,26 @@
     "{name} — {language}, female": "{name} — {language}, নারী কণ্ঠ",
     "{name} — {language}, male": "{name} — {language}, পুরুষ কণ্ঠ",
     "{n} unknown length": [
-      "{n}টির দৈর্ঘ্য অজানা",
-      "{n}টির দৈর্ঘ্য অজানা"
+      "{n}টির সময়কাল অজানা",
+      "{n}টির সময়কাল অজানা"
     ],
     "{seconds} s of audio waiting": "{seconds} সেকেন্ডের অডিও অপেক্ষায় আছে",
     "{times} may be missing words.": "{times} সময়ে কিছু শব্দ বাদ পড়ে থাকতে পারে।",
     "{type} ({count})": "{type} ({count})",
     "▶ Preview selection": "▶ নির্বাচিত অংশের প্রিভিউ",
-    "The disk is full.": "ডিস্ক পূর্ণ।"
+    "The disk is full.": "ডিস্ক পূর্ণ।",
+    "Change {before} lines to {after}?": "{before}টি লাইন বদলে {after}টি করবেন?",
+    "Check the opening and closing quotation marks.": "শুরু ও শেষের উদ্ধৃতি চিহ্নগুলো মিলিয়ে দেখুন।",
+    "Check the space before punctuation.": "বিরামচিহ্নের আগের ফাঁকটি পরীক্ষা করুন।",
+    "Complete word times are needed.": "প্রতিটি শব্দের শুরু ও শেষের সময় দরকার।",
+    "Export one word per subtitle…": "প্রতি সাবটাইটেলে একটি শব্দ রেখে রপ্তানি করুন…",
+    "Export timed words (.tsv)": "সময়সহ শব্দ রপ্তানি করুন (.tsv)",
+    "Mismatched quotation marks": "উদ্ধৃতি চিহ্নের অমিল",
+    "Move first word to previous line": "প্রথম শব্দটি আগের লাইনে সরান",
+    "Move last word to next line": "শেষ শব্দটি পরের লাইনে সরান",
+    "Regroup selected lines…": "নির্বাচিত লাইনগুলো নতুন করে ভাগ করুন…",
+    "Select a subtitle file.": "একটি সাবটাইটেল ফাইল বেছে নিন।",
+    "Space before punctuation": "বিরামচিহ্নের আগে ফাঁক",
+    "Your spelling hints may be repeated here. Listen.": "আপনার তালিকার নাম বা শব্দ এখানে পুনরাবৃত্তি হয়ে থাকতে পারে। শুনে দেখুন।"
   }
 }

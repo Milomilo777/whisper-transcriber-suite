@@ -2334,7 +2334,7 @@
     "Label by microphone channel…": "Angiv talere efter mikrofonkanal…",
     "Last word times": "Tidskoder for de sidste ord",
     "Left channel": "Venstre kanal",
-    "Length unknown": "Ukendt længde",
+    "Length unknown": "Ukendt varighed",
     "Line is too long: {count} characters (limit {limit}).": "Linjen er for lang: {count} tegn (grænse: {limit}).",
     "Listen at {time}": "Lyt ved {time}",
     "Long line": "Lang linje",
@@ -2374,7 +2374,7 @@
     "Segment overlaps with the previous segment.": "Segmentet overlapper det forrige segment.",
     "Segment starts before the previous segment.": "Segmentet starter før det forrige segment.",
     "Segment timing is missing, negative, or invalid.": "Segmentets tidskoder mangler, er negative eller er ugyldige.",
-    "Selected length {time}": "Valgt længde: {time}",
+    "Selected length {time}": "Valgt varighed: {time}",
     "Shift {count} cue by {seconds} seconds?": [
       "Forskyd {count} undertekst med {seconds} s?",
       "Forskyd {count} undertekster med {seconds} s?"
@@ -2425,13 +2425,26 @@
     "{name} — {language}, female": "{name} — {language}, kvindestemme",
     "{name} — {language}, male": "{name} — {language}, mandestemme",
     "{n} unknown length": [
-      "{n} med ukendt længde",
-      "{n} med ukendt længde"
+      "{n} med ukendt varighed",
+      "{n} med ukendt varighed"
     ],
     "{seconds} s of audio waiting": "{seconds} s lyd venter",
     "{times} may be missing words.": "Der mangler muligvis ord ved {times}.",
     "{type} ({count})": "{type} ({count})",
     "▶ Preview selection": "▶ Afspil markeringen",
-    "The disk is full.": "Disken er fuld."
+    "The disk is full.": "Disken er fuld.",
+    "Change {before} lines to {after}?": "Skift antal linjer fra {before} til {after}?",
+    "Check the opening and closing quotation marks.": "Tjek de indledende og afsluttende anførselstegn.",
+    "Check the space before punctuation.": "Tjek mellemrummet før tegnsætningstegnet.",
+    "Complete word times are needed.": "Alle ord skal have start- og sluttider.",
+    "Export one word per subtitle…": "Eksportér ét ord pr. undertekst…",
+    "Export timed words (.tsv)": "Eksportér ord med tidskoder (.tsv)",
+    "Mismatched quotation marks": "Anførselstegn passer ikke sammen",
+    "Move first word to previous line": "Flyt første ord til forrige linje",
+    "Move last word to next line": "Flyt sidste ord til næste linje",
+    "Regroup selected lines…": "Omgruppér valgte linjer…",
+    "Select a subtitle file.": "Vælg en undertekstfil.",
+    "Space before punctuation": "Mellemrum før tegnsætningstegn",
+    "Your spelling hints may be repeated here. Listen.": "Navne eller ord fra din liste kan være gentaget her. Lyt efter."
   }
 }
