@@ -159,6 +159,23 @@ class Draft:
             _write_text_atomic(root / "last-target", target)
         return draft
 
+    def _sibling_rows(self, db: sqlite3.Connection, path: Path, *, edits: bool) -> list[tuple]:
+        # A truncated draft can make a repeated line look unique. Verify the
+        # complete cue list against the content key before matching any line.
+        query = "SELECT id, start, end, original, prefix, translation"
+        query += ", edited FROM cues LEFT JOIN edits USING(id)" if edits else " FROM cues"
+        rows = db.execute(query + " ORDER BY id").fetchall()
+        if any(row[0] != i for i, row in enumerate(rows)):
+            return []
+        identity = [self.target.lower(), [row[1:5] for row in rows]]
+        try:
+            key = hashlib.sha256(json.dumps(identity).encode()).hexdigest()
+        except TypeError:  # Unexpected SQLite blob in the cue data.
+            return []
+        if not path.name.startswith(key + "."):
+            return []
+        return [(r[4], r[3], *r[5:]) for r in rows]
+
     def _carry(self, source: str) -> None:
         """Seed a new version from one related draft. Never align by time alone."""
         current = [(line.prefix, line.original) for line in self.lines]
@@ -171,7 +188,7 @@ class Draft:
                 modified = path.stat().st_mtime_ns
                 with closing(sqlite3.connect(path.absolute().as_uri() + "?mode=ro", uri=True)) as db:
                     same_file = db.execute("SELECT 1 FROM sources WHERE path=?", (source,)).fetchone()
-                    rows = db.execute("SELECT prefix, original, translation FROM cues ORDER BY id").fetchall()
+                    rows = self._sibling_rows(db, path, edits=False)
             except (OSError, sqlite3.DatabaseError):
                 # An unreadable sibling must not prevent opening this file.
                 continue
@@ -239,10 +256,12 @@ class Draft:
             self._carry(source)
 
     def _sync_edits(self, db: sqlite3.Connection, source: str) -> None:
-        """Only actual edits to the same ordered dialogue survive a timing round trip."""
+        """Follow actual edits across revisions, including explicit clears."""
         db.execute("CREATE TABLE IF NOT EXISTS edits (id INTEGER PRIMARY KEY, edited INTEGER)")
         latest = dict(db.execute("SELECT id, edited FROM edits"))
         dialogue = [(line.prefix, line.original) for line in self.lines]
+        counts = Counter(dialogue)
+        unique = {key: i for i, key in enumerate(dialogue) if counts[key] == 1}
         changes = {}
         for path in self.database.parent.glob(f"*.{self.target.lower()}.sqlite3"):
             if path == self.database:
@@ -252,14 +271,20 @@ class Draft:
                     other.execute("BEGIN")
                     if not other.execute("SELECT 1 FROM sources WHERE path=?", (source,)).fetchone():
                         continue
-                    rows = other.execute("SELECT id, prefix, original, translation, edited "
-                                         "FROM cues LEFT JOIN edits USING(id) ORDER BY id").fetchall()
+                    rows = self._sibling_rows(other, path, edits=True)
             except sqlite3.DatabaseError:
                 continue
-            if [(r[1], r[2]) for r in rows] != dialogue:
-                continue
-            for i, (index, _, _, text, edited) in enumerate(rows):
-                if (index == i and isinstance(text, str) and isinstance(edited, int)
+            previous = [(r[0], r[1]) for r in rows]
+            # Timing changes alone preserve repeated dialogue by position.
+            repeats = Counter(previous) if previous != dialogue else None
+            for pos, key in enumerate(previous):
+                i = pos
+                if repeats is not None:
+                    if repeats[key] != 1 or key not in unique:
+                        continue
+                    i = unique[key]
+                text, edited = rows[pos][2:]
+                if (isinstance(text, str) and isinstance(edited, int)
                         and edited > latest.get(i, 0)):
                     latest[i] = edited
                     changes[i] = text
@@ -270,6 +295,8 @@ class Draft:
                 db.execute("INSERT OR REPLACE INTO edits VALUES (?, ?)", (i, latest[i]))
             self.revision += 1
             db.execute("UPDATE state SET revision=?", (self.revision,))
+            if self.carried is not None:
+                self.carried = len(self.lines) - self.empty
 
     def _load(self) -> None:
         lines = self.lines

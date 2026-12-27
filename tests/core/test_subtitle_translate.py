@@ -304,3 +304,54 @@ def test_timing_sync_requires_same_dialogue_and_path(source, tmp_path):
     draft(source, 1, "B").keep(0, "لا", 0)
     draft(tmp_path / "other.json", 2, "A").keep(0, "غير", 0)
     assert draft(source, 0, "A").lines[0].translation == "أجل"
+
+
+def test_recut_keeps_unique_edits_and_clears(source, tmp_path):
+    def draft(words, shift, target="fa"):
+        return Draft.open(source, target, folder=tmp_path, segments=[
+            dict(start=i + shift, end=i + shift + 1, text=w) for i, w in enumerate(words)])
+
+    words = ["Go", "Stop", "Ready", "好", "好", "نعم"]
+    old = draft(words, 0)
+    for i in range(len(words)):
+        old.keep(i, str(i), i)
+    cut = draft(["Stop", "Go", "ไทย", "好", "نعم", "نعم"], 1)
+    assert [x.translation for x in cut.lines] == ["1", "0", "", "", "", ""]
+    for i, value in enumerate(["", "می‌روم", "ใหม่", "你好", "أجل", "لا"]):
+        cut.keep(i, value, i)
+    draft(words, 3, "vi").keep(0, "Đi", 0)
+    for shift in (2, 0):
+        result = draft(words, shift)
+        assert [x.translation for x in result.lines] == ["می‌روم", "", "2", "3", "4", "5"]
+        assert result.carried == (5 if shift else None)
+        assert result.empty == 1
+
+
+@pytest.mark.parametrize("existing", [True, False])
+def test_truncated_repeat_is_not_unique(source, tmp_path, existing):
+    def draft(words):
+        return Draft.open(source, "ar", folder=tmp_path, segments=[
+            dict(start=i, end=i + 1, text=w) for i, w in enumerate(words)])
+
+    words = ["نعم", "لا"]
+    if existing:
+        draft(words).keep(0, "أجل", 0)
+    bad = draft(["نعم", "ربما", "نعم"])
+    bad.keep(0, "خطأ", 0)
+    with closing(sqlite3.connect(bad.database)) as db, db:
+        db.execute("DELETE FROM cues WHERE id=2")
+    assert draft(words).lines[0].translation == ("أجل" if existing else "")
+
+
+@pytest.mark.parametrize("damage", ["blob", "gap"])
+def test_skip_invalid_sibling(source, tmp_path, damage):
+    bad = Draft.open(source, "fa", folder=tmp_path)
+    bad.keep(1, "می‌روم", 1)
+    with closing(sqlite3.connect(bad.database)) as db, db:
+        if damage == "blob":
+            db.execute("UPDATE cues SET original=x'80' WHERE id=0")
+        else:
+            db.execute("UPDATE cues SET id=3 WHERE id=1")
+            db.execute("UPDATE edits SET id=3 WHERE id=1")
+    source.write_bytes(source.read_bytes().replace(b"Hello", b"Hallo"))
+    assert Draft.open(source, "fa", folder=tmp_path).empty == 2

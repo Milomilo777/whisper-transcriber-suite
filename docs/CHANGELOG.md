@@ -36,6 +36,7 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 
 ### Fixed
 
+- Restoring a subtitle after a recut keeps newer translations and clears for uniquely matched lines.
 - Restoring subtitle timings now keeps the latest translation edits for unchanged dialogue.
 - Saving recovered transcript edits now keeps other windows’ drafts available as separate copies.
 
