@@ -54,3 +54,31 @@ def test_a_translation_is_opened_as_english(tmp_path):
 def test_the_look_at_start_is_off_the_window_thread():
     assert "self._look_for_last_result" in inspect.getsource(App.__init__)
     assert "safe_thread(self._load_last_result" in inspect.getsource(App._look_for_last_result)
+
+
+def test_short_and_blank_exports(tmp_path):
+    from core.writers import WRITERS, BINARY_WRITERS
+    for kind in (*WRITERS, *BINARY_WRITERS, "html"):
+        assert newest_result([_row(tmp_path, "blank", kind=kind, text="")]) is None
+        assert newest_result([_row(tmp_path, "spaces", kind=kind, text=" \n\t   ")]) is None
+    for text in ("I", "Hi\n", "字", "م", "می‌روم", "[]"):
+        assert newest_result([_row(tmp_path, "短", kind="txt", text=text)])
+    assert newest_result([_row(tmp_path, "silent", kind="JSON", text="\ufeff[ \n ]\n")]) is None
+    assert newest_result([_row(tmp_path, "ok", kind="json", text='[{"text":"字"}]')])
+
+
+def test_empty_text_writer_headers_are_not_transcripts(tmp_path):
+    from core.writers import WRITERS, extension_for
+
+    for name, write in WRITERS.items():
+        kind = extension_for(name)
+        assert newest_result([_row(tmp_path, "talk", kind=kind, text=write([], "talk.mp3"))]) is None, name
+        body = write([dict(start=0, end=1, text="字")], "talk.mp3")
+        assert newest_result([_row(tmp_path, "talk", kind=kind, text=body)]), name
+
+
+def test_content_crossing_read_boundary(tmp_path):
+    assert newest_result([_row(tmp_path, "long", kind="ass", text=" " * 4093 + "Dialogue: 字")])
+    assert newest_result([_row(tmp_path, "long", kind="txt", text=" " * 4096 + "字")])
+    assert newest_result([_row(tmp_path, "long", kind="json", text="[" + " " * 8192 + "]")]) is None
+    assert newest_result([_row(tmp_path, "long", kind="md", text="# " + "字" * 4096 + "\n\nHi")])
