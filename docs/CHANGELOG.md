@@ -41,6 +41,11 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 - Converting a long filename again shortens the generated name as needed to fit its number.
 - When converting JSON with a mix of timed and untimed lines, closing notes now follow the preceding caption.
 - Short subtitles keep words such as “información” together when speech timing splits them into pieces.
+- When recording both sources, Live shows "No speech detected" for a silent computer feed.
+- Live now warns and keeps the recording for retry when a quieter phrase is skipped after a louder speaker.
+- Computer audio now keeps the stronger stereo channel when opposite polarities cancel in mono.
+- Live captions now include short final words cut off by Stop, without extending their timestamps.
+- Microphone recordings now warn about sustained missing audio even when the driver reports no overflow.
 - After noise reduction, short recordings that collapse into repeated lines can recover speech from the original audio.
 - The log now identifies spelling hints ignored by whisper.cpp and NVIDIA ASR, including initial prompts on NVIDIA ASR.
 - The job log now tells you when whisper.cpp or NVIDIA ASR leaves speech without per-word timestamps.

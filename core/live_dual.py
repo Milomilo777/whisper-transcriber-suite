@@ -297,6 +297,11 @@ class DualSession(live.LiveSession):
         return "quiet" if mic and mic.is_running() and self._quiet.now else "ok"
 
     @property
+    def computer_silent(self) -> bool:
+        return (len(self._tracks) == 2 and not self._stopping.is_set() and not self._tracks[1].problem
+                and self.clock() - max(self._started_at, self._last_signal_at) >= 8)
+
+    @property
     def source_warning(self) -> str:
         for track in self._tracks:
             device = track.device
@@ -358,6 +363,8 @@ class DualSession(live.LiveSession):
                                         self._silent_seconds + len(pcm) / (rate * 2))
                 # While the computer plays, faint microphone sound is mostly its echo.
                 track.quiet = None if self._tracks[1].start is not None else self._quiet
+            elif pcm.strip(b"\0"):
+                self._last_signal_at = self._started_at + now
             try:
                 track.feed(pcm, rate, now)
             except Exception as error:

@@ -617,6 +617,27 @@ class _SoundClock:
         return missing
 
 
+class _DirectClock:
+    """Allow startup latency, 0.5% clock drift and a burst of buffered reads."""
+
+    def __init__(self, rate: int) -> None:
+        self.rate = rate
+        self.last: float | None = None
+        self.debt = self.late = 0.
+
+    def heard(self, frames: int, now: float) -> bool:
+        elapsed = now - self.last if self.last is not None else 0.
+        self.last = now
+        duration = frames / self.rate
+        self.debt = max(0., self.debt + elapsed - duration * 1.005)
+        # Count delivered time, so a single long wait cannot confirm loss.
+        self.late = self.late + duration if self.debt > .5 else 0.
+        return self.late >= 1.
+
+    def missing_at_stop(self) -> bool:
+        return self.late >= .25
+
+
 @dataclass
 class Recorder:
     """Owns a single recording session.
@@ -1212,6 +1233,7 @@ class Recorder:
                     listening.callback(source.close)
                 else:
                     self._direct_input = stream
+                clock = _DirectClock(actual_rate)
                 remaining = (None if self.max_mic_seconds is None
                              else int(actual_rate * self.max_mic_seconds) * CHANNELS * SAMPLE_WIDTH_BYTES)
                 self._capture_tick()
@@ -1226,6 +1248,8 @@ class Recorder:
                     reading = False
                     if source is stream:
                         self._capture_tick()
+                    if source is stream and clock.heard(len(data) // 2, monotonic()):
+                        self._capture_stalled = True
                     if overflow:
                         # PortAudio dropped samples between reads: the
                         # block sequence continues but the missing audio
@@ -1252,6 +1276,8 @@ class Recorder:
                         self.reference_silent = False
                     wrote_any_frames = True
                     self._emit_frames(block, actual_rate)
+                if clock.missing_at_stop():
+                    self._capture_stalled = True
         except Exception as e:  # noqa: BLE001
             if opening:
                 return e
@@ -1566,7 +1592,14 @@ def _downmix_to_mono_int16(data: bytes, channels: int) -> bytes:
             over = np.maximum(size - _KNEE, 0) / (1 - _KNEE)
             size = np.minimum(size, _KNEE) + (1 - _KNEE) * over / (1 + over)
             return (np.copysign(size, mixed) * 32768).astype(np.int16).tobytes()
-        mono = frames.mean(axis=1).astype(np.int16)
+        # Opposite polarity can erase both tracks. Compare block energy
+        # before truncation and keep the stronger side when the mix collapses.
+        wide = frames.astype(np.float64)
+        left, right = (wide * wide).sum(axis=0)
+        mixed = wide.mean(axis=1)
+        if 100 * (mixed * mixed).sum() < min(left, right):
+            return frames[:, int(right > left)].tobytes()
+        mono = mixed.astype(np.int16)
         return mono.tobytes()
     except Exception as e:  # noqa: BLE001
         # No numpy, numpy present-but-broken (missing MKL/DLL raises
@@ -1587,6 +1620,10 @@ def _downmix_to_mono_int16(data: bytes, channels: int) -> bytes:
                 int(_limited(sum(s * w for s, w in zip(samples[i:i + channels], weights)) / 32768) * 32768)
                 for i in range(0, len(samples), channels)
             )).tobytes()
+        left = sum(x * x for x in samples[::2])
+        right = sum(x * x for x in samples[1::2])
+        if 25 * sum((x + y) ** 2 for x, y in zip(samples[::2], samples[1::2])) < min(left, right):
+            return samples[int(right > left)::2].tobytes()
         return array.array("h", (
             int(sum(samples[i:i + channels]) / channels)
             for i in range(0, len(samples), channels)

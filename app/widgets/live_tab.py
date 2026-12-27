@@ -2664,6 +2664,9 @@ def _check_health(app: Any) -> None:
             # would hold the transcript updates until it is closed.
             app._live_mac_notice_shown = True
             app.after(0, lambda: show_mic_notice(app, mac_permissions.REASON_BLOCKED))
+    elif getattr(session, "computer_silent", False) is True:
+        app._live_signal_hint = True
+        app.live_status_var.set(f"{session.labels[1]}: " + _("No speech detected"))
     elif _nothing_plays(app, session):
         if not getattr(app, "_live_signal_hint", False):
             app._live_signal_hint = True
