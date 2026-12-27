@@ -115,15 +115,15 @@ def valid_hangul_continuation(marker: object, right: str, left: str | None = Non
 
 def _remember_split(right: dict, text: str, left_part: str, right_part: str,
                     *, translation: bool = False) -> None:
-    """Keep a known separator only when joining would guess it incorrectly."""
+    """Record non-default separators and shared originals of corrected halves."""
     key = "translation_boundary" if translation else "split_boundary"
     legacy = "translation_continuation" if translation else "hangul_continuation"
     right.pop(key, None)
     right.pop(legacy, None)
     separator = " " if len(left_part) + len(right_part) < len(text) else ""
-    if separator != cue_separator(left_part, right_part):
+    if separator != cue_separator(left_part, right_part) or (not translation and right.get("recognized_text")):
         edge = left_part[-1] + right_part[0]
-        if all(map(_hangul, edge)):
+        if not separator and all(map(_hangul, edge)):
             right[legacy] = edge
         else:
             right[key] = {"edge": edge, "separator": separator}
@@ -609,8 +609,10 @@ def join_viewer_cues(left: dict, right: dict) -> dict:
     if "recognized_text" in joined:
         # Both halves of a split cue carry the whole recognised line: keep it once.
         first, second = (str(cue.get("recognized_text") or unwrapped_text(cue)).strip() for cue in pair)
-        joined["recognized_text"] = (
-            first if first == second else first + cue_separator(first, second) + second)
+        boundary = right.get("split_boundary", right.get("hangul_continuation"))
+        shared = (left.get("recognized_text") and left.get("recognized_text") == right.get("recognized_text")
+                  and _has_matching_boundary(boundary, unwrapped_text(left).rstrip(), unwrapped_text(right).lstrip()))
+        joined["recognized_text"] = first if shared else first + cue_separator(first, second) + second
     if left.get("marked") is True or right.get("marked") is True:
         joined["marked"] = True
     if "words" in joined and not words_match_text(joined):

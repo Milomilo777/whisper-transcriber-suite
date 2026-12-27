@@ -205,3 +205,20 @@ def test_heuristic_title_keeps_a_short_unspaced_script_sentence():
     segs = [{"start": 0.0, "end": 5.0, "text": "今天我们来讨论。第二句。"}]
     b = ch.ChapterBoundary(start=0.0, end=5.0, segment_start=0, segment_end=0)
     assert ch.heuristic_title(segs, b) == "今天我们来讨论"
+
+
+@pytest.mark.parametrize("number", ["2.0", "۲.۰", "−٢.٠٪", "＄5.00", "v1.2.3"])
+def test_decimal_title(number):
+    text = f"Install version {number}. Restart now."
+    assert ch.build_chapters([dict(text=text, start=0, end=5)])[0]["title"] == f"Install version {number}"
+
+
+def test_chapter_edges():
+    rows = [dict(start=None, end=60, text="Dr. Li and I. Go."), dict(start=63, end=65)]
+    assert len(ch.detect_chapter_boundaries(rows)) == 2
+    boundary = ch.ChapterBoundary(0, 60, 0, 1)
+    assert ch.heuristic_title(rows[:1], boundary, max_words=4) == "Dr. Li and I"
+    assert ch._slice_text(rows[:1], boundary) == rows[0]["text"]
+    assert ch.heuristic_title([dict(text="字" * 30)], boundary) == "字" * 30
+    assert ch.heuristic_title([dict(text="字" * 12), dict(text="next")], boundary) == "字" * 12
+    assert ch.heuristic_title([dict(text="Hi"), dict(text="there")], boundary) == "Hi there"

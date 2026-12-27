@@ -76,3 +76,34 @@ def test_half_a_receipt_is_removed_on_a_full_disk(monkeypatch, tmp_path):
     monkeypatch.setattr(Path, "open", full)
     assert output_receipt.retain(task) is None
     assert not list(tmp_path.glob(".wts-*"))
+
+
+def test_receipt_edges(tmp_path, monkeypatch):
+    import hashlib
+    r, file, marker = output_receipt, tmp_path / "می‌روم.txt", tmp_path / "exit"
+    file.write_bytes(b"ok")
+    paths, digest = [str(file)], hashlib.sha256(b"ok").digest()
+    monkeypatch.setenv(r.EXIT_FILE_ENV, str(marker))
+    r.record("", "a", paths, {str(file): digest})
+    r.record("", "a", [], {})
+    assert r.verified(marker, "run", "a") == paths
+    assert r.verified(marker, "", "a") == r.verified(marker, "run", "b") == []
+    assert r.retained({}) == [] and r.receipt_of(dict(run_options=dict(queued_only=True, checkpoint_dispatch=dict(owner="a")))) is None
+    task = SimpleNamespace(run_id="run", file_path=str(tmp_path / "x"), output_paths=paths)
+    for task._export_proof in (None, ("old", {})):
+        assert r.retain(task) is None
+    task._export_proof = ("run", {str(file): digest.hex()})
+    row = dict(file_path=task.file_path, run_options=dict(checkpoint_dispatch=dict(owner="run")))
+    receipt = r.retain(task)
+    assert receipt and r.retained(row) == paths
+    monkeypatch.setattr(Path, "is_symlink", lambda p: p == receipt and p.exists())
+    assert not r.retained(row)
+    r.discard(receipt)
+    monkeypatch.setattr(Path, "is_file", lambda p: p == receipt)  # disappears between stat and open
+    assert not receipt.exists() and r.retained(row) == []
+    file.write_bytes(b"changed")
+    assert r.verified(marker, "run", "a") == []
+    file.unlink()
+    assert r.verified(marker, "run", "a") == [] and not r.available(paths, False)
+    marker.with_name("publication.json").write_bytes(b"?")
+    assert r.verified(marker, "run", "a") == []

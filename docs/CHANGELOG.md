@@ -40,6 +40,12 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 
 - A scanner holding a timing recovery file open no longer stops transcription at the end of the recording.
 - Short subtitles can use the original file name in another folder without overwriting an existing file.
+- Resuming a transcript keeps minus signs, currency symbols and other marks at the start of the new speech.
+- A second reading that repeats the same phrase across two subtitles no longer replaces the original sentence.
+- Saved corrections leave digits inside larger amounts alone, including numbers grouped with nonbreaking spaces.
+- Joining two corrected subtitles in the viewer keeps both original lines in JSON even when they were identical.
+- Short subtitles keep grouped prices and signed amounts on one screen.
+- Chapter titles made from the transcript stop at the sentence ending after a decimal number.
 - Replacing a watched folder twice in quick succession no longer queues recordings already in the replacement.
 - The queue and History show a completed transcript as finished if you pressed Pause or Cancel just before the worker exited without reporting completion.
 - If only one file in a dropped batch is available, it still joins the queue. Dropping a link keeps a pending file selection.

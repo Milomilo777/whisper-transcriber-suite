@@ -267,3 +267,37 @@ def test_merged_cues_on_short_recording(word):
     assert not cr.find_suspect_spans(rows[-2:], 78)[1:]  # only the leading gap
     rows[5]["text"] = "語" * 20
     assert not cr.find_suspect_spans(rows, 78)[0].first == 5
+
+
+@pytest.mark.parametrize("phrase", ["thank you.", "می‌روم خانه.", "شكرا لكم.", "xin chào."])
+def test_rescue_across_cues(phrase):
+    old = [seg(0, 20, "Do not sign")]
+    new = [seg(i, i + 5, (" " + phrase) * 3) for i in (0, 5)]
+    assert cr.rescue(old, 20, lambda *_: [(0, 10)], lambda *_: new)[0] == old
+    assert cr.is_loop([seg(0, 5, phrase), seg(5, 10, phrase)]) is False
+    assert not cr.is_loop(new + [seg(10, 12, "new words")])
+
+
+def test_rescue_limits():
+    a = seg(0, 5, "go")
+    b = dict(a, suspect_reason=cr.SUSPECT_REASON)
+    assert cr.filtered_loop([a, b, b], 11) and not cr.filtered_loop([b, b, a], 11)
+    assert not cr.filtered_loop([a, b], 11) and not cr.filtered_loop([b], 10)
+    assert cr.enough_speech([(0, cr.MIN_RUN_S)], short_gap=True) and cr.enough_speech([(0, 8)], short_gap=False)
+    assert cr.is_loop([a] * 3 + [dict(a, text=x) for x in "xyz"]) and cr.is_loop([dict(a, text="go " * 3)])
+    assert not cr.find_suspect_spans([seg(5, 6, "go")], 0)
+    assert cr.find_suspect_spans([a, seg(10, 11, "go")], 0)[0].start == 5
+    seen = []
+    new = seg(20, 30, "one two three four five")
+    cr.rescue([seg(20, 40, "go")], 40, lambda a, b: seen.append(a) or [(a, a + 8)], lambda start, _: [new] if start else [])
+    assert seen == [20, 0] and not new.get("suspect")
+
+
+def test_rescue_script_rates():
+    peers = [seg(i, i + 4, "one two three four") for i in range(0, 20, 4)]
+    assert cr.find_suspect_spans(peers[:4] + [seg(16, 40, "中 a " * 3)], 40)
+    slow = [seg(i, i + 8, "slow") for i in range(20, 60, 8)]
+    assert not cr.find_suspect_spans(peers * 2 + slow + [seg(60, 80, "a " * 6)], 80)
+    assert all(cr.is_loop([seg(0, 5, t * 3)]) for t in ("Cost $5 today ", "5 $ ", "$ 5 "))
+    for text in ("$5 €5 £5", "$ 5 € 5 £ 5", "$ -5 € -5 £ -5", "٥ ٪ ٥ ٥", "۵٪ ۵° ۵", "می‌روم می روم می روم", "− 5 + 5 5"):
+        assert not cr.is_loop([seg(0, 5, text)])

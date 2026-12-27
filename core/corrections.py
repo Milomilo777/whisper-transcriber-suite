@@ -77,6 +77,12 @@ def _fold(text: str) -> _Folded:
             continue
         elif ch in _IGNORED:
             continue
+        elif ch in "\u00a0\u202f" and units and units[-1].isdigit():
+            # Keep grouping distinct from the space between independent numbers.
+            after = i + 1
+            while after < len(text) and text[after] in _IGNORED:
+                after += 1
+            ch = "\u00a0" if text[after:after + 1].isdigit() else " "
         elif ch.isspace():
             if units and units[-1] == " " and ends[-1] == i:
                 ends[-1] = i + 1
@@ -138,7 +144,7 @@ def _continues(units: tuple[str, ...], edge: int, step: int) -> bool:
     # An address or a number is one word: "ann.lee@example.com", "3.5", "10:30".
     if units[near] in "@." and _joined(units[edge], units[beyond]):
         return True
-    if units[near] in ",:/\u066b\u066c" and units[edge].isdigit() and units[beyond].isdigit():
+    if units[near] in ",:/،٫٬，．：'’＇\u00a0" and units[edge].isdigit() and units[beyond].isdigit():
         return True
     # "Don't" is not the name Don.
     return (step > 0 and units[edge] in "nN" and units[near] in "'\u2019" and units[beyond] in "tT"
@@ -169,7 +175,9 @@ class _Rule(NamedTuple):
 
 
 def _clean(text: str) -> str:
-    return " ".join(text.split())
+    # Normalize spaces around rule separators but retain grouping inside amounts.
+    return re.sub(r"(?<=\d)([\u00a0\u202f])(?=[\u061c\u200e\u200f]*\d)|\s+",
+                  lambda m: m[1] or " ", text.strip())
 
 
 def _make_rule(wrong: str, right: str) -> tuple[tuple[str, ...], _Rule] | None:

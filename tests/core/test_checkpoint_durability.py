@@ -74,6 +74,7 @@ def _source_stat_blip(monkeypatch, source):
 def test_transient_stat_failure_keeps_the_checkpoint_resumable(
         data_dir, source, monkeypatch):
     _write(source)
+    monkeypatch.setattr(cp, "_RUN_IDENTITY", {})
     real_stat = _source_stat_blip(monkeypatch, source)
     # A momentary source-stat failure during a periodic write: the write
     # must still succeed (the segments are paid for) without poisoning it.
@@ -202,3 +203,13 @@ def test_write_still_creates_a_missing_partials_dir(data_dir, source):
     _write(source)
     assert (data_dir / "partials").is_dir()
     assert load_checkpoint(str(source)) is not None
+
+
+def test_checkpoint_fields(data_dir, source):
+    fields = dict(resume_id="b" * 32, owner_run_id="a" * 16, source_sample="d" * 64,
+                  requested_language="fa", repair_name="x", repair_identity=(1, 2, 3), vocal_render="raw")
+    data = json.loads(_write(source, **fields).read_bytes())
+    assert data["source_file_stamp"] == cp._source_file_stamp(source.stat()) and data["source_full_digest"] is True
+    assert dict(fields, repair_identity=[1, 2, 3]).items() <= data.items()
+    old = json.loads(_write(source, source_sample="d" * 64).read_bytes())
+    assert not {"requested_language", "source_sample", "source_file_stamp", "resume_id"} & old.keys()

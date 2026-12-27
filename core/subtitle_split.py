@@ -14,7 +14,7 @@ _SENTENCE = ".!?…。！？؟।"
 _CLAUSE = ",;:،؛、，；："
 _CLOSING = _SENTENCE + _CLAUSE + ")]}»”’」』】）ぁぃぅぇぉっゃゅょァィゥェォッャュョー"
 _JOIN = "\u200c\u200d"
-_NUMBER_SEPARATORS = ".,:،٫٬，．："
+_NUMBER_SEPARATORS = ".,:،٫٬，．：'’＇"
 _CJK = re.compile(r"[\u3040-\u30ff\u3400-\u9fff\uac00-\ud7af\U00020000-\U0003134f]")
 # Timed Thai words can abut. Never cut after a leading vowel, and only
 # start the next word on a consonant or leading vowel.
@@ -96,6 +96,21 @@ def _inside_number(text: str, i: int) -> bool:
     # A timed token can end on either side of a decimal or time separator.
     if text[i - 1].isdigit() and text[i].isdigit():
         return True
+    j, k = i - 1, i
+    while j and (text[j].isspace() or text[j] in "\u061c\u200e\u200f"):
+        j -= 1
+    while k + 1 < len(text) and text[k] in "\u061c\u200e\u200f":
+        k += 1
+    left, right = text[j], text[k]
+    if left.isdigit() and right.isdigit() and any(c in "\u00a0\u202f" for c in text[j + 1:k]):
+        return True
+    signs = "+-−＋－"
+    currency_left = unicodedata.category(left) == "Sc"
+    currency_right = unicodedata.category(right) == "Sc"
+    if ((right.isdigit() and (left in signs or currency_left))
+            or (left.isdigit() and (right in "%％٪‰‱°℃℉" or currency_right))
+            or (left in signs and currency_right) or (currency_left and right in signs)):
+        return True
     point = i - 1 if text[i - 1] in _NUMBER_SEPARATORS else i
     return (0 < point < len(text) - 1 and text[point] in _NUMBER_SEPARATORS
             and text[point - 1].isdigit() and text[point + 1].isdigit())
@@ -137,7 +152,7 @@ def _ascii_cuts(text: str) -> list[list[int]]:
         i = match.end()
         if i > first and i < len(text) and text[i] not in _CLOSING:
             p = match[1]
-            if p and _inside_number(text, i):
+            if _inside_number(text, i):
                 continue
             groups[3 if not p else 0 if p in _SENTENCE else 1].append(i)
     return groups
