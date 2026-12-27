@@ -291,3 +291,10 @@ def test_merged_cues_on_short_recording(word):
     assert not cr.find_suspect_spans(rows[-2:], 78)[1:]  # only the leading gap
     rows[5]["text"] = "語" * 20
     assert not cr.find_suspect_spans(rows, 78)[0].first == 5
+
+
+@pytest.mark.parametrize("words", ["We heard the end of the sentence.", "امروز می‌روم به خانه و فردا برمی‌گردم"])
+def test_rereading_only_two_copies_of_old_text_is_not_a_gain(words):
+    old = [seg(0, 24, words)]
+    assert not cr.accept(old, [seg(0, 12, words), seg(12, 24, words.upper())])[0]
+    assert cr.accept(old, [seg(0, 12, words), seg(12, 24, words + " more")])[0]

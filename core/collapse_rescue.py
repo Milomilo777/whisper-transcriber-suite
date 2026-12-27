@@ -237,7 +237,9 @@ def accept(old: list[dict[str, Any]], new: list[dict[str, Any]], *, kind: str = 
     of heard speech: a few words over a long noisy stretch are more likely invented than lost.
     """
     old_units, new_units = _units(old), _units(new)
-    if is_loop(new):
+    original = repeat_tokens(" ".join(str(s.get("text") or "") for s in old))
+    if is_loop(new) or (original and repeat_tokens(
+            " ".join(str(s.get("text") or "") for s in new)) == original * 2):
         return False, "the second reading repeats itself"
     if new_units < MIN_GAINED_UNITS or new_units < 2 * max(1, old_units):
         return False, f"the second reading found only {new_units} words"

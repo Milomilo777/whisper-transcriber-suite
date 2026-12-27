@@ -38,6 +38,7 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 
 ### Fixed
 
+- Reading a passage again no longer replaces it with two copies of the same words.
 - Short selections with only a few captions can now recover speech hidden inside a long, unusually sparse caption.
 - Stereo transcription keeps quiet, spaced sounds in the centre and recovers more speech from reversed microphones with hiss or uneven levels.
 - Compare transcripts keeps all three choices visible when the window narrows.
