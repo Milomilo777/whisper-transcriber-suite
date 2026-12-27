@@ -149,7 +149,10 @@ def _model_tarball() -> bytes:
     noise = random.Random(7).randbytes(20000)  # does not compress: a real transfer
     buf = io.BytesIO()
     with tarfile.open(fileobj=buf, mode="w:bz2") as tar:
-        for name, data in (("model.onnx", noise), ("voices.bin", b"v" * 3000)):
+        for name, data in (("model.onnx", noise), ("voices.bin", b"v" * 3000),
+                           ("tokens.txt", b"a"), ("espeak-ng-data/phontab", b"t"),
+                           ("espeak-ng-data/phonindex", b"i"), ("espeak-ng-data/phondata", b"d"),
+                           ("espeak-ng-data/intonations", b"n")):
             info = tarfile.TarInfo(f"{k.MODEL_NAME}/{name}")
             info.size = len(data)
             tar.addfile(info, io.BytesIO(data))

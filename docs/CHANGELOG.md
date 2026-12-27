@@ -36,6 +36,7 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 
 ### Fixed
 
+- Text to Voice lets you reinstall Kokoro when its tokens or essential eSpeak files are missing or empty.
 - Downloading the whisper.cpp model again checks its checksum and replaces damaged copies after verification.
 - API uploads keep the full recording when audio bytes resemble a multipart boundary.
 - After noise reduction, short recordings that collapse into repeated lines can recover speech from the original audio.
