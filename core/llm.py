@@ -1126,7 +1126,9 @@ class RemoteLLMRunner:
                 raise _EmptyAnswerLimit(_empty_answer_message(more))
         if require_complete:
             # Some compatible servers leave the reason out or use a word of their own for a full answer.
-            known = finish in ("length", "content_filter", "tool_calls", "function_call")
+            if finish == "max_tokens":
+                finish = "length"
+            known = finish in ("error", "length", "content_filter", "tool_calls", "function_call")
             _check_finish(finish if known else "stop", content)
         return content
 

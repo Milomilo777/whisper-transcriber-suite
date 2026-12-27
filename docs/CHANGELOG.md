@@ -37,6 +37,8 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 
 ### Fixed
 
+- Remote translations marked as errors or cut short at the token limit no longer pass as complete.
+
 - Offline AI now reports malformed streamed text instead of silently skipping words.
 
 - After a restart, **Last result** and **Recent files** put the last transcription to finish first.

@@ -21,3 +21,15 @@ def test_stream_choice():
     assert read({"delta": {"content": "نمی‌روم"}}) == "نمی‌روم"
     with pytest.raises(LocalLLMError):
         read({"content": "not "})
+
+
+@pytest.mark.parametrize("reason", ["error", "max_tokens"])
+def test_failed_translation(reason):
+    from core.llm import RemoteLLMRunner, RemoteLLMConfig
+
+    runner = RemoteLLMRunner(RemoteLLMConfig("http://localhost", "local"))
+    runner._chat_once = Mock(return_value=("中文", None))
+    assert runner._chat([], require_complete=True) == "中文"
+    runner._chat_once.return_value = ("partial", reason)
+    with pytest.raises(ValueError):
+        runner._chat([], require_complete=True)
