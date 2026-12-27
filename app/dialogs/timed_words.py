@@ -154,7 +154,12 @@ def render(rows: list[dict], *, srt: bool = False) -> bytes:
             value = word.get("probability")
             score = str(value) if type(value) in (int, float) and 0 <= value <= 1 else ""
             cell = word["word"].replace("\\", "\\\\").replace("\t", "\\t").replace("\r", "\\r").replace("\n", "\\n")
-            lines.append(f"{i}\t{j}\t{a}\t{b}\t'{cell}\t{score}")
+            # A spreadsheet shows the guard as part of the word, so only a word it would calculate gets one.
+            if cell.startswith(("=", "+", "-", "@")):
+                cell = "'" + cell
+            elif cell.startswith('"'):
+                cell = '"' + cell.replace('"', '""') + '"'
+            lines.append(f"{i}\t{j}\t{a}\t{b}\t{cell}\t{score}")
     if srt:
         return subrip.write(subtitles).encode()
     return ("\n".join(lines) + "\n").encode()

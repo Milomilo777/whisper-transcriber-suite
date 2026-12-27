@@ -30,7 +30,7 @@ def test_whisper_gives_some_words_no_length():
         "in", "the middle", "of it"]
     assert "00:00:17,250 --> 00:00:17,600" in text and "00:00:17,600 --> 00:00:17,920" in text
     table = tw.render([row]).decode().splitlines()
-    assert len(table) == 6 and table[2].split("\t")[2:5] == ["17250", "17250", "'the"]
+    assert len(table) == 6 and table[2].split("\t")[2:5] == ["17250", "17250", "the"]
 
 
 def test_an_instant_word_joins_the_nearer_side():
@@ -46,7 +46,7 @@ def test_a_word_that_sticks_out_of_a_trimmed_cue_does_not_refuse_the_file():
     row.update(start=319.04, end=321)
     text = tw.render([row], srt=True).decode()
     assert "00:05:19,040 --> 00:05:19,300\nthe\n" in text and "00:05:20,000 --> 00:05:21,000\ncombines" in text
-    assert "\t318880\t319300\t'the" in tw.render([row]).decode()  # The table keeps what was measured.
+    assert "\t318880\t319300\tthe" in tw.render([row]).decode()  # The table keeps what was measured.
     for broken in ("x", None, float("nan"), -1):
         row["words"][1] = dict(row["words"][1], start=broken)
         with pytest.raises(ValueError):

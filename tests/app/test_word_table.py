@@ -9,10 +9,15 @@ def row(text):
     return dict(start=0, end=1, text=text, words=[dict(start=0, end=1, word=text)])
 
 
-@pytest.mark.parametrize("text", ["=1", "'1", "001", "+2", "-2", "@x", '"x"', "می‌گوید", "中文", "ไทย", "نعم", "đúng"])
-def test_cell(text):
+@pytest.mark.parametrize("text", ["However,", "'1", "001", "می‌گوید", "中文", "ไทย", "نعم", "đúng"])
+def test_a_word_is_written_as_it_is(text):
     cells = tw.render([row(text)]).decode().splitlines()[1].split("\t")
-    assert cells == ["1", "1", "0", "1000", "'" + text, ""]
+    assert cells == ["1", "1", "0", "1000", text, ""]
+
+
+@pytest.mark.parametrize("text, cell", [("=1", "'=1"), ("+2", "'+2"), ("-2", "'-2"), ("@x", "'@x"), ('"x"', '"""x"""')])
+def test_a_spreadsheet_calculates_no_word(text, cell):
+    assert tw.render([row(text)]).decode().splitlines()[1].split("\t")[4] == cell
 
 
 @pytest.mark.parametrize("score", [True, None, float("nan"), -1, 2, "0.7", 0, 1, 0.5])
@@ -21,7 +26,7 @@ def test_score(score):
     r["words"][0]["probability"] = score
     line = tw.render([r]).decode().splitlines()[1]
     expected = str(score) if type(score) in (int, float) and 0 <= score <= 1 else ""
-    assert line.endswith("'a\\\\b\\tc\\nd\t" + expected)
+    assert line.endswith("\ta\\\\b\\tc\\nd\t" + expected)
 
 
 def test_incomplete():
