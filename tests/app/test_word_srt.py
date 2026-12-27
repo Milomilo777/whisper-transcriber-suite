@@ -41,6 +41,18 @@ def test_an_instant_word_joins_the_nearer_side():
     assert "\n你好\n" in tw.render([row], srt=True).decode()
 
 
+def test_a_word_that_sticks_out_of_a_trimmed_cue_does_not_refuse_the_file():
+    row = spoken("the internet combines", (318.88, 319.3), (319.3, 320), (320, 321.2))
+    row.update(start=319.04, end=321)
+    text = tw.render([row], srt=True).decode()
+    assert "00:05:19,040 --> 00:05:19,300\nthe\n" in text and "00:05:20,000 --> 00:05:21,000\ncombines" in text
+    assert "\t318880\t319300\t'the" in tw.render([row]).decode()  # The table keeps what was measured.
+    for broken in ("x", None, float("nan"), -1):
+        row["words"][1] = dict(row["words"][1], start=broken)
+        with pytest.raises(ValueError):
+            tw.render([row])
+
+
 def test_the_lack_of_word_times_is_said_before_a_name_is_asked(monkeypatch):
     said = []
     monkeypatch.setattr(tw, "notify", lambda _w, text, kind: said.append((text, kind)))

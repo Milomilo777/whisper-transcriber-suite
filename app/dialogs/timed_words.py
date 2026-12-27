@@ -1,6 +1,7 @@
 """Timed word commands for the transcript viewer."""
 from __future__ import annotations
 
+import math
 import os
 from decimal import Decimal
 from functools import partial
@@ -91,6 +92,24 @@ def add_moves(viewer: Any, menu: Any, index: int) -> None:
         menu.add_command(label=label, command=partial(apply, start, result, label))
 
 
+def _within(rows: list[dict]) -> list[dict]:
+    """Copies whose words stay inside their cue. A trimmed cue can leave a word sticking out a little."""
+    result = []
+    for row in rows:
+        words = row.get("words") if isinstance(row, dict) else None
+        if not isinstance(words, list) or not all(isinstance(w, dict) for w in words):
+            raise ValueError
+        for clock in (row, *words):
+            times: list[Any] = [clock.get("start"), clock.get("end")]
+            if not all(type(t) in (int, float) and math.isfinite(t) for t in times) or not 0 <= times[0] <= times[1]:
+                raise ValueError
+        low, high = row["start"], row["end"]
+        result.append(dict(row, words=[
+            dict(w, start=min(max(w["start"], low), high), end=min(max(w["end"], low), high)) for w in words]))
+    validate(result)
+    return result
+
+
 def _one_word_cues(row: dict) -> list[dict]:
     """Show an unreadably short word, often an instant one, with the nearer word beside it."""
     spaced = {id(word) for word, _token, space in karaoke_tokens(row) or () if space}
@@ -118,14 +137,14 @@ def _one_word_cues(row: dict) -> list[dict]:
 
 
 def render(rows: list[dict], *, srt: bool = False) -> bytes:
-    validate(rows)
+    inside = _within(rows)
     subtitles = []
     lines = ["cue\tword_index\tstart_ms\tend_ms\tword\tprobability"]
     for i, row in enumerate(rows, 1):
-        if row["end"] > MAX_SECONDS:
+        if max(row["end"], row["words"][-1]["end"]) > MAX_SECONDS:
             raise ValueError
         if srt:
-            for cue in _one_word_cues(row):
+            for cue in _one_word_cues(inside[i - 1]):
                 a, b = (time_ticks(cue[k], 1000) for k in ("start", "end"))
                 subtitles.append(dict(start=a / 1000, end=b / 1000, text=cue["text"]))
             continue
@@ -148,7 +167,7 @@ def export(viewer: Any, *, srt: bool = False) -> None:
     stem = os.path.splitext(viewer.json_path)[0]
     rows = viewer.segments
     try:
-        validate(rows)
+        _within(rows)
     except (ValueError, OverflowError):
         notify(viewer, _("Complete word times are needed."), "warning")
         return
