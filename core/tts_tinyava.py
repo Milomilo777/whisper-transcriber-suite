@@ -287,6 +287,13 @@ def english_number(n: int) -> str:
 
 _LATIN = re.compile("[A-Za-z]")
 
+# A split archive suffix like .001 needs a file cue; .001 alone is a decimal.
+_LEADING_DECIMAL = re.compile(
+    r"(?P<extension>\.(?:7z|3gp|3g2)\b(?:[ \t]+\.[0-9]{3}\b)?"
+    r"|\b(?:suffix|extension|archive)[ \t]+\.[0-9]{3}\b"
+    r"|(?<!\S)\.[0-9]{3}[ \t]+(?:files?|archives?|extensions?|suffix)\b)"
+    r"|(?<![\w.])[.٫](?=[0-9]+(?![0-9]|\.\w))", re.IGNORECASE)
+
 
 def numbers(text: str, voice_key: str = DEFAULT_VOICE) -> str:
     """Expand before splitting so even a date across a piece boundary survives.
@@ -297,7 +304,7 @@ def numbers(text: str, voice_key: str = DEFAULT_VOICE) -> str:
     """
     text = text.translate(DIGITS)
     # Normalize before matching currency and signs. Keep dotted names and ellipses intact.
-    text = re.sub(r"(?<![\w.])(?!\.(?i:7z|3gp)\b)[.٫](?=[0-9]+(?![0-9]|\.\w))", "0.", text)
+    text = _LEADING_DECIMAL.sub(lambda m: m["extension"] or "0.", text)
     text = re.sub(r"(?<![\w.])([0-9]{1,3}(?:\.[0-9]{3})+),([0-9]+)(?![0-9]|\.\w)",
                   lambda m: m[1].replace(".", "") + "." + m[2], text)
     # The C of "25°C" and the letters of "10am" say nothing about the language.

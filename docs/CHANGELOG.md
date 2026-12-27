@@ -37,6 +37,8 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 
 ### Fixed
 
+- TinyAVA keeps .3g2 and split archive suffixes distinct from decimals.
+
 - TinyAVA reads concentrations such as 1.5M NaCl without saying million.
 
 - Long Thai captions can split at timed words even without spaces.
