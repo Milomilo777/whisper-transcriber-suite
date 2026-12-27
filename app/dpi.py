@@ -299,6 +299,11 @@ def _linux_text_factor(widget: Any) -> float:
     return min(round(factor, 2), 4.0) if factor >= 1.15 else 1.0
 
 
+def text_px(widget: Any, pixels: int) -> int:
+    """``pixels`` (designed at 96 dpi) for a width that holds text, also where Linux enlarges only the text."""
+    return int(round(pixels * max(scale_factor(widget), _linux_text_factor(widget))))
+
+
 def scaled_size(
     widget: Any, width: int, height: int, *, menu: int = 0,
     area: tuple[int, int, int, int, bool] | None = None,

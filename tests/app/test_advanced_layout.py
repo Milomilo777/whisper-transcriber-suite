@@ -182,6 +182,19 @@ def test_the_window_opens_at_a_sensible_size_and_can_shrink(make_dialog, monkeyp
     assert placed[-1].startswith("4000x3040+") and dialog.minsize() == (3600, 1920)
 
 
+@pytest.mark.parametrize("factor", [1.0, 2.0])
+def test_the_list_beside_the_page_grows_with_enlarged_text(make_dialog, monkeypatch, factor) -> None:  # noqa: F811
+    from app import dpi
+
+    # At 200 % "App behaviour" and "Downloads" were broken inside the word.
+    monkeypatch.setattr(dpi, "_linux_text_factor", lambda _w: factor)
+    dialog = make_dialog()
+    factor = max(factor, dpi.scale_factor(dialog))
+    assert int(str(dialog._nav_frame.cget("width"))) == round(132 * factor)
+    links = [w for w in dialog._nav_links if "wraplength" in w.keys() and str(w.cget("wraplength")) not in ("", "0")]
+    assert links and {int(str(w.cget("wraplength"))) for w in links} == {round(122 * factor)}
+
+
 def test_restore_defaults_says_that_nothing_is_saved_yet(make_dialog, monkeypatch) -> None:  # noqa: F811
     from app.dialogs import advanced as adv
 

@@ -62,7 +62,7 @@ from app.domain.cookies import (
 )
 from app import i18n, rtl_layout
 from app.domain.log_line import for_details, for_person
-from app.dpi import centred_position, place_over, px, scaled, scaled_size, work_area
+from app.dpi import centred_position, place_over, px, scaled, scaled_size, text_px, work_area
 from app.widgets.grab import take_grab_over
 from app.i18n import N_, _, ngettext, pgettext, plain, translate
 from app.model_text import localize_model_label
@@ -759,7 +759,7 @@ class AdvancedDialog(tk.Toplevel):
         # picked engine's own setup section is shown).
         # Mirrored, the container's margin is on the far side and Tk draws shaped Persian
         # text a few pixels wider than it measures: keep a margin at the window's edge.
-        nav = ttk.Frame(content_container, width=px(132),
+        nav = ttk.Frame(content_container, width=text_px(self, 132),
                         padding=(0, 0, px(6), 0) if rtl_layout.active() else 0)
         nav.pack(side="left", fill="y", padx=(0, 6))
         nav.pack_propagate(False)
@@ -942,7 +942,7 @@ class AdvancedDialog(tk.Toplevel):
             link = ttk.Label(
                 nav, text=translate(label),
                 foreground=tokens.themed(tokens.TEXT_MUTED) if muted else tokens.themed(tokens.LINK),
-                wraplength=px(122), **rtl_layout.text_kw(nav, justify="left"),
+                wraplength=text_px(self, 122), **rtl_layout.text_kw(nav, justify="left"),
             )
             link.pack(**rtl_layout.pack_kw(link, anchor="w", pady=2, fill="x"))
             make_link(link, lambda f=frame: self._show(f))

@@ -116,6 +116,7 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 - On Linux, the names in the file and folder dialogs are readable on the dark theme.
 - On Linux in Turkish, files that were already finished are no longer offered again after a restart as interrupted.
 - On Linux, windows open large enough for their text where the desktop doubles only the text, as Ubuntu 22.04 does at 200 %. Headings, tabs and buttons were cut until the window was maximised.
+- On Linux at 200 %, the list of sections in **Advanced settings** no longer breaks words in the middle.
 - On Linux, when Live hears only silence and the package between ALSA and the sound server is missing, it names that package.
 - Speaker labels work after `platform/linux/install.sh`: it fetches their two models, and a time range no longer needs FFmpeg 5 or newer (Ubuntu 22.04 has 4.4).
 - Wide panels no longer push the text out of the transcript viewer.
