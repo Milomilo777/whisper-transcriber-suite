@@ -39,3 +39,15 @@ def test_stamp(tmp_path):
         assert scan([str(tmp_path)], history=db).done == {str(media)}
         media.write_bytes(b"new")
         assert not scan([str(tmp_path)], history=db).done
+
+
+@pytest.mark.parametrize("flat", [False, True])
+def test_siblings(tmp_path, flat):
+    media = tmp_path / "中文.wav"
+    media.touch()
+    media.with_suffix(".json").write_text('[{"start":0,"end":1,"text":"ไทย"}]', encoding="utf8")
+    def found():
+        return scan([], files=[str(media)]) if flat else scan([str(tmp_path)])
+    assert found().done == {str(media)}
+    media.with_suffix(".MP3").touch()
+    assert not found().done

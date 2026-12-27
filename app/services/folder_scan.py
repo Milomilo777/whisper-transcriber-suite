@@ -6,6 +6,7 @@ import logging
 import os
 import re
 import stat
+from collections import Counter
 from collections.abc import Callable, Iterable, Mapping
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -13,7 +14,7 @@ from typing import Any
 
 from core.burn_subs import SUBBED_STEM_RE
 from core.history import HistoryDB
-from core.media_types import VIDEO_EXTENSIONS
+from core.media_types import MEDIA_EXTENSIONS, VIDEO_EXTENSIONS
 from core.paths import render_filename_template, too_long_for_windows
 from core.translate_task import TRANSLATED_LANGUAGE, translated_base
 from core.watcher import is_media_file, watch_skip_reason
@@ -242,14 +243,14 @@ def readable_transcript(path: str) -> bool:
 
 
 def _has_transcript(path: str, outputs: _Outputs, claimed: set[str],
-                    aliases: dict[Path, set[Path]], config: Mapping[str, Any]) -> bool:
+                    aliases: dict[Path, set[Path]], config: Mapping[str, Any], unique: Callable[[], bool]) -> bool:
     for key in _history_keys(path, aliases):
         if any(_matches_take(path, stamp) and readable_transcript(p) for p, stamp in outputs.get(key, ())):
             return True
 
     def unclaimed_json(candidate: str) -> bool:
         return (not any(key in claimed for key in _history_keys(candidate, aliases))
-                and _transcript(candidate, os.path.dirname(path)))
+                and _transcript(candidate, os.path.dirname(path)) and unique())
 
     base = os.path.splitext(path)[0]
     template = str(config.get("output_filename_template") or "{base}.{ext}")
@@ -298,7 +299,32 @@ def scan(
     outputs: _Outputs | None = None
     claimed: set[str] = set()
 
-    def accept(path: str, depth: int) -> bool:
+    # Direct drops need siblings outside the selection. Cache one directory
+    # at a time and charge enumeration to the same budget as recursive scans.
+    last_folder = ""
+    siblings: Counter[str] = Counter()
+
+    def only_take(path: str) -> bool:
+        nonlocal last_folder, remaining
+        folder = os.path.dirname(path) or "."
+        if folder != last_folder:
+            last_folder = folder
+            siblings.clear()
+            try:
+                with os.scandir(folder) as entries:
+                    for entry in entries:
+                        if not remaining or cancelled():
+                            siblings.clear()
+                            return False
+                        remaining -= 1
+                        stem, ext = os.path.splitext(entry.name)
+                        if ext.lower() in MEDIA_EXTENSIONS:
+                            siblings[os.path.normcase(stem)] += 1
+            except OSError:
+                siblings.clear()
+        return siblings[os.path.normcase(Path(path).stem)] == 1
+
+    def accept(path: str, depth: int, unique: bool | None = None) -> bool:
         nonlocal outputs, claimed
         key = _key(path)
         if key in seen:
@@ -312,7 +338,8 @@ def scan(
                 result.history_failed = True
         # Finished rows remain visible and can be included in a new batch.
         # Only unfinished recordings consume the default addition limit.
-        if not result.history_failed and _has_transcript(path, outputs, claimed, aliases, config or {}):
+        if not result.history_failed and _has_transcript(path, outputs, claimed, aliases, config or {},
+                                                         lambda: only_take(path) if unique is None else unique):
             result.done.add(path)
         elif len(seen) - len(result.done) >= MAX_FILES:
             result.capped = True
@@ -376,7 +403,7 @@ def scan(
         except OSError:
             failed(folder)
             continue
-        stems = {os.path.normcase(os.path.splitext(p)[0]) for p in media}
+        stems = Counter(os.path.normcase(os.path.splitext(p)[0]) for p in media)
         for path in sorted(media, key=_natural):
             if cancelled():
                 return result
@@ -388,7 +415,7 @@ def scan(
             match = SUBBED_STEM_RE.search(stem)
             if match and ext.lower() in VIDEO_EXTENSIONS and os.path.normcase(stem[:match.start()]) in stems:
                 continue
-            if not accept(path, depth):
+            if not accept(path, depth, remaining > 0 and stems[os.path.normcase(stem)] == 1):
                 stack.clear()
                 break
         else:

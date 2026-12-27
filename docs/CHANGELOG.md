@@ -37,6 +37,7 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 
 ### Fixed
 
+- Add a folder no longer skips two recordings that share one unclaimed JSON transcript.
 - Add a folder keeps replacement recordings selected when History identifies the earlier file.
 - An empty transcript no longer marks a missing playlist download as saved.
 - Playlist entries stay selected when only a clip was transcribed and the download is gone.
