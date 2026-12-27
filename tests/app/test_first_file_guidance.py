@@ -539,4 +539,4 @@ def test_download_error_shows_one_step_and_redacts_the_details(monkeypatch) -> N
 
 def test_network_help_explains_manual_copy():
     text = model_download_next_step(ERROR_KIND_NETWORK)
-    assert "complete model folder" in text and "mirror" in text
+    assert "another network" in text and "complete model folder" in text

@@ -1781,53 +1781,6 @@ def _packet_check(path: str, seconds: float | None) -> int:
     return 2 if sound and sound + 2.1 < seconds else 0
 
 
-# yt-dlp runs as a separate executable. Its normal progress output lacks
-# response validators. Scope this hook to the HTTP file downloader in that
-# child, and emit only hashes, never request headers, URLs or cookies.
-_RESPONSE_HOOK = """
-import hashlib
-import json
-import os
-from yt_dlp.downloader.http import HttpFD
-
-_download = HttpFD.real_download
-
-def _capture(fd, filename, info, *args, **kwargs):
-    if not info.get("direct"):
-        return _download(fd, filename, info, *args, **kwargs)
-    original = fd.ydl.urlopen
-    expected = json.loads(os.environ["WTS_CAPTURE_RESPONSE"])
-
-    def open_media(request):
-        response = original(request)
-        if response.status in (200, 206):
-            version = {name: hashlib.sha256(value.encode()).hexdigest()
-                       for name in ("ETag", "Last-Modified", "Content-Length")
-                       if (value := response.headers.get(name))}
-            if response.status == 206:
-                version.pop("Content-Length", None)  # Only the suffix length.
-                if any(k in expected and expected[k] != v for k, v in version.items()):
-                    response.close()
-                    raise OSError("The remote file changed during resume.")
-            else:
-                expected.clear()
-                print("wts-response:" + json.dumps(version), flush=True)
-            expected.update(version)
-        return response
-
-    fd.ydl.urlopen = open_media
-    try:
-        return _download(fd, filename, info, *args, **kwargs)
-    finally:
-        fd.ydl.urlopen = original
-
-if os.environ.get("WTS_CAPTURE_RESPONSE"):
-    HttpFD.real_download = _capture
-else:
-    print("wts-response-ready", flush=True)
-"""
-
-
 def _remote_version(url: str, direct: bool) -> dict[str, str]:
     """Probe the media itself, never an extractor page or a changing playlist."""
     if not direct or not url.lower().startswith(("http://", "https://")):
@@ -5255,8 +5208,7 @@ class DownloadService:
             return None
         items = download_guard.parse_plan(out or "", command)
         if len(items) == 1 and re.search(r"(?m)^wts-source:True:https?$", out or ""):
-            items = [download_guard.PlannedItem(items[0].source, items[0].final, direct_http=True,
-                                                 response_hook="wts-response-ready" in (out or "").splitlines())]
+            items = [download_guard.PlannedItem(items[0].source, items[0].final, direct_http=True)]
         # Every dispatched UI run has a generation, even if its queue slot
         # changed hands while the plan was being read.
         if len(items) > 1 and (run_generation is not None or app.__dict__.get("download_current") is task):
@@ -5279,14 +5231,7 @@ class DownloadService:
         number = 0
         key = _job_key(task)
         token = id(task)
-        probe = bool(items and not reserve)
-        if probe and items and items[0].response_hook:
-            # A fresh download needs no probe. Compare a previous transfer
-            # before allowing yt-dlp to append to its partial.
-            with _CLAIMS_LOCK:
-                probe = any(rec["key"] == key and not rec.get("reserved")
-                            for rec in _load_claims().values())
-        version = _remote_version(task.url, items[0].direct_http) if probe and items else {}
+        version = _remote_version(task.url, items[0].direct_http) if items and not reserve else {}
         if response is not None:
             response.update(version)
         with _CLAIMS_LOCK:
@@ -5485,16 +5430,6 @@ class DownloadService:
         self, env: dict[str, str] | None, task: "VideoDownloadTask", command: list[str], generation: int | None,
         retry_size: str | None = None,
     ) -> tuple[int, str, str, str | None, bool]:
-        with tempfile.TemporaryDirectory(prefix="wts-http-", ignore_cleanup_errors=True) as root:
-            plugin = Path(root) / "wts" / "yt_dlp_plugins" / "extractor" / "wts_response.py"
-            plugin.parent.mkdir(parents=True)
-            plugin.write_text(_RESPONSE_HOOK, encoding="utf-8")
-            return self._transfer_with_hook(env, task, command, generation, retry_size, root)
-
-    def _transfer_with_hook(
-        self, env: dict[str, str] | None, task: "VideoDownloadTask", command: list[str], generation: int | None,
-        retry_size: str | None, root: str,
-    ) -> tuple[int, str, str, str | None, bool]:
         app = self.app
         folder = str(getattr(task, "folder", "") or "")
         created = getattr(task, "created_paths", None)
@@ -5514,10 +5449,7 @@ class DownloadService:
                 raise DownloadRefused(_taken_message(source))
         original_command = list(command)
         audio = download_guard.command_audio_format(command) is not None
-        probe_command = list(command)
-        index = command.index("--") if "--" in command else len(command)
-        probe_command[index:index] = ["--plugin-dirs", root]
-        items = self._plan_pass(task, probe_command, generation)
+        items = self._plan_pass(task, command, generation)
         if _stop_requested(task, generation):
             return 1, "", "", None, False
         preferred = getattr(task, "name_number", 0)
@@ -5574,10 +5506,6 @@ class DownloadService:
         segmented = live = False
         index = command.index("--") if "--" in command else len(command)
         command[index:index] = ["--no-quiet", "--no-simulate", "--print=before_dl:wts-stream:%(protocol)s:%(is_live)s"]
-        capture = bool(items and plan and plan[0].response_hook)
-        if capture:
-            command[index:index] = ["--plugin-dirs", root]
-            env = {**(os.environ if env is None else env), "WTS_CAPTURE_RESPONSE": json.dumps(response)}
         done_prefix = "wts-audio-done:"
         if audio:
             index = command.index("--") if "--" in command else len(command)
@@ -5621,23 +5549,6 @@ class DownloadService:
         transferred = None
         for line in proc.stdout:  # type: ignore[union-attr]
             line = line.rstrip()
-            if capture and items and line.startswith("wts-response:"):
-                try:
-                    actual = json.loads(line.partition(":")[2])
-                except ValueError:
-                    continue
-                if isinstance(actual, dict) and all(
-                    name in ("ETag", "Last-Modified", "Content-Length")
-                    and isinstance(value, str) and re.fullmatch("[0-9a-f]{64}", value)
-                    for name, value in actual.items()
-                ):
-                    stem = download_guard.stem_key(items[0])
-                    with _CLAIMS_LOCK:
-                        claims = _load_claims()
-                        if stem in claims and _RUN_CLAIMS.get(stem) == id(task):
-                            claims[stem]["version"] = actual
-                            _save_claims(claims)
-                continue
             if line.startswith("wts-stream:"):
                 segmented = any(tag in line for tag in ("m3u8", "dash"))
                 live = line.endswith(":True")

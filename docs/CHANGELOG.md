@@ -76,18 +76,10 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 - When an older WhisperProject window is still transcribing, recovery waits until you close it and start the new app again.
 - First-time upgrades from WhisperProject bring over saved voice names and matching transcription progress.
 - Settings saved by an editor in the code page of an Arabic, Greek or Cyrillic Windows keep the right letters in corrections.
-- macOS download workers also use Keychain trust when they inherit the bundled CA file.
-
-- Direct media downloads with compatible yt-dlp versions save response validators without spending an extra request on a fresh link.
-
-- Model download help explains that the mirror may redirect back and how to copy a complete faster-whisper model.
-
+- When a model cannot be downloaded, the help says how to copy it from another computer.
 - Downloads reject HTML sign-in pages before saving them as partial models or add-ons.
-
 - Add-on downloads pick up proxy changes without restarting the app.
-
 - Model and add-on downloads use Keychain trust on macOS and the system CA bundle for Requests on Linux.
-
 - Compare transcripts keeps all three choices visible when the window narrows.
 - Design a voice keeps the Whisper checkbox visible at the minimum window width.
 - The queue and log show the original recording name when transcribing prepared audio or resuming a job.
