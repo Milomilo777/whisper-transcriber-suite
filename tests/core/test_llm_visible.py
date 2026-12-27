@@ -95,3 +95,25 @@ def test_formatted_drafts(reply):
 def test_quoted_close():
     text = 'He said "use </think> here"'
     assert fake("remote", text).summarise("x") == text
+
+@pytest.mark.parametrize("kind", ["server", "remote", "legacy"])
+@pytest.mark.parametrize("mark", ["\ufeff", "\u200f", "\u061c", "\u2067"])
+def test_direction_mark_cannot_hide_reasoning(kind, mark):
+    runner = fake(kind, mark + "<think>private</think>می‌روم")
+    with pytest.raises(ValueError):
+        runner.translate("hello")
+    with pytest.raises(ValueError) as error:
+        fake(kind, mark + "<think>private", "length").translate("hello")
+    assert not isinstance(error.value, llm.TranslationCutoff)
+    text = mark + "می‌روم"
+    assert fake(kind, text).translate("hello") == text
+
+
+@pytest.mark.parametrize("source,answer", [
+    ("\ufeff<think>literal</think>", "<think>literal</think>answer"),
+    ("hello", "```\ncode\n\u200f```\n<think>private</think>"),
+    ("hello", "\u00ad<think>private</think>"),
+])
+def test_invisible_reasoning_boundaries(source, answer):
+    with pytest.raises(ValueError):
+        fake("server", answer).translate(source)

@@ -549,6 +549,8 @@ def _answer_text(content: object) -> str:
 _TOKEN_LIMITS = ("length", "max_tokens")
 
 
+# Ignore invisible formatting only when checking markers, never in returned text.
+_FORMAT_MARKS = re.compile(r"[\u00ad\u061c\u200b-\u200f\u202a-\u202e\u2060-\u206f\ufeff]")
 _REASONING_TAG = re.compile(r"</?think(?:ing)?(?=[\s/>]|$)|</?th(?:i(?:n(?:k(?:i(?:n)?)?)?)?)?\Z", re.I | re.ASCII)
 _OPEN_REASONING = re.compile(r"<(think(?:ing)?)(?:\s[^<>]*)?>", re.I | re.ASCII)
 _CLOSE_REASONING = re.compile(r"</(think(?:ing)?)\s*>", re.I | re.ASCII)
@@ -557,7 +559,7 @@ _CLOSE_REASONING = re.compile(r"</(think(?:ing)?)\s*>", re.I | re.ASCII)
 def _visible_answer(content: str, source: str) -> str:
     """Consume only leading envelopes. Never put an ambiguous reply into a recoverable error."""
     invalid = "The AI provider did not return a completed answer."
-    ambiguous = _REASONING_TAG.match(source.lstrip())
+    ambiguous = _REASONING_TAG.match(_FORMAT_MARKS.sub("", source).lstrip())
     pos = 0
     while _REASONING_TAG.match(content, pos):
         opening = _OPEN_REASONING.match(content, pos)
@@ -581,7 +583,7 @@ def _visible_answer(content: str, source: str) -> str:
 def _check_visible_lines(answer: str) -> None:
     fence = ""
     for line in answer.splitlines():
-        line = line.lstrip()
+        line = _FORMAT_MARKS.sub("", line).lstrip()
         if fence:
             if line.startswith(fence):
                 fence = ""
