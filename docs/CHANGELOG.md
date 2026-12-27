@@ -36,6 +36,7 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 
 ### Fixed
 
+- Switching to a missing model and back no longer makes waiting transcriptions fail. They wait until the selected model is available.
 - Overlapping hardware checks no longer make the app overlook an available GPU.
 
 - Search stays available while the index removes transcripts from a disconnected library.

@@ -429,3 +429,67 @@ def test_resume_refusal_on_display(monkeypatch, tmp_path, language):
         assert queue_failure_line([row]) == row.error_reason
     finally:
         i18n.set_language(previous)
+
+
+@pytest.mark.parametrize("legacy", [False, True])
+def test_missing_picker_model_waits_then_returns_to_installed_folder(monkeypatch, tmp_path, legacy):
+    app = desktop(monkeypatch, "base")
+    folder = tmp_path / "مدل‌من"
+    folder.mkdir()
+    (folder / "model.bin").write_bytes(b"installed")
+    app.app_config.update(hub_folder=str(tmp_path), model_path=str(folder))
+    if legacy:
+        app.app_config.pop("model")
+    app.model_setup_running = False
+    app._model_bytes_present = lambda: ui.App._model_bytes_present(app)
+    app._needs_model_download = lambda: ui.App._needs_model_download(app)
+    jobs = [TranscriptionTask(str(tmp_path / name)) for name in ("درس‌یک.wav", "二.wav", "one.wav")]
+    ui.App._commit_checked_batch(app, jobs, ui._model_selection(app))
+    service = _svc(app)
+    ui.App._on_model_selected(app)
+    assert app._needs_model_download()
+    app.log.reset_mock()
+    for _ in range(3):
+        service.dispatch_waiting()
+    assert not app.workers and all(t.status == "waiting" for t in jobs)
+    app.log.assert_called_once()
+    app.transcribe_model_var.set("Tiny")
+    ui.App._on_model_selected(app)
+    assert app.app_config["model_path"] == str(folder)
+    assert not app._needs_model_download()
+    service.dispatch_waiting()
+    assert app.workers
+    assert all(t.queue_selection == task_settings.model_selection(app.app_config) for t in jobs)
+    app.workers[0]["ready"] = True
+    service._dispatch_command_async = Mock()
+    service.dispatch_waiting()
+    assert jobs[0].status == "running"
+
+
+def test_retired_loader_cannot_spend_new_selection_retries(monkeypatch):
+    app = desktop(monkeypatch)
+    app.model_setup_running = False
+    app.queue = [TranscriptionTask("one.wav")]
+    service = _svc(app)
+    for _ in range(2):
+        service.start_worker()
+        w = app.workers[-1]
+        waiter = Mock()
+        service._add_load_waiter(w["id"], waiter, None)
+        service._stop_target(w, w["process"])
+        app.worker_events.put({"event": "startup_error", "_token": w["token"]})
+        service.poll()
+        waiter.set.assert_called_once()
+        assert not getattr(app, "_model_setup_scheduled", False)
+    assert app.queue[0].status == "waiting"
+
+
+def test_missing_model_cannot_spawn_beside_sample(monkeypatch):
+    app = desktop(monkeypatch)
+    app._needs_model_download = lambda: True
+    app.queue = [TranscriptionTask("中文.wav")]
+    service = _svc(app)
+    service.start_worker()
+    app.workers[0]["sample_model"] = "tiny"
+    service.dispatch_waiting()
+    assert len(app.workers) == 1

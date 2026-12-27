@@ -4885,8 +4885,23 @@ class App(tk.Tk):
             slug_to_label = {s: lbl for lbl, s in label_to_slug.items()}
             mvar.set(slug_to_label.get(old_slug, mvar.get()))
             return
+        # A legacy installation may live outside the standard hub layout.
+        # Remember its override across picker changes while files are waiting.
+        from core.hub import model_weights_present
+
+        paths = self.__dict__.setdefault("_queue_model_paths", {})
+        if any(t.status == "waiting" for t in _inst_attr(self, "queue", ())):
+            hub = self.app_config.get("hub_folder")
+            old = self.app_config.get("model")
+            old_name = old.get("name") if isinstance(old, dict) else None
+            old_name = old_name or (catalog_resolve_entry(self.app_config, old_slug) or {}).get("name")
+            paths[hub, old_slug, str(old_name)] = self.app_config.get("model_path")
+        else:
+            paths.clear()
+        path = paths.get((self.app_config.get("hub_folder"), new_slug, str(entry.get("name"))))
         try:
-            _save_selection(self.app_config, whisper_model=new_slug, model=entry, model_path="",
+            _save_selection(self.app_config, whisper_model=new_slug, model=entry,
+                            model_path=path if path and model_weights_present(path) else "",
                             model_choice=choice)
         except Exception as e:  # noqa: BLE001
             logger.exception("Failed to save model selection")
