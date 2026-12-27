@@ -12486,8 +12486,11 @@ class App(tk.Tk):
             return
         choices = batch_choices(self)
         # A batch queues independently and cannot supersede a pending single pick.
+        local_count = sum(1 for item in map(str.strip, items)
+                          if item and not item.startswith(("http://", "https://")))
+        batch = local_count > 1
         pick = _inst_attr(self, "_pending_pick")
-        if len(items) == 1:
+        if local_count == 1:
             pick = self._pending_pick = object()
         field = _inst_attr(self, "fv")
         initial = field.get() if field is not None else None
@@ -12502,7 +12505,7 @@ class App(tk.Tk):
                 if not mac_native.ready_for_documents(self):
                     self.after(mac_native.DRAIN_POLL_MS, lambda: deliver(result))
                     return
-                App._accept_paths(self, result, empty_payload, choices, current)
+                App._accept_paths(self, result, empty_payload, choices, current, batch=batch)
 
             self._run_input_check(lambda: App._collect_paths(items, True, expand=False), deliver)
             return
@@ -12513,7 +12516,7 @@ class App(tk.Tk):
                 if backend != _model_selection(self)[0]:
                     self.log(for_person(_("Could not check the files or folders."), problem=True))
                     return
-                App._accept_paths(self, result, empty_payload, choices, current)
+                App._accept_paths(self, result, empty_payload, choices, current, batch=batch)
 
             self._run_input_check(lambda: App._collect_paths(items, False, expand=False), checked)
             return
@@ -12581,7 +12584,7 @@ class App(tk.Tk):
         return _OpenedPaths(paths, urls, [], unsupported, unreadable, too_long, messages)
 
     def _accept_paths(self, result: _OpenedPaths, empty_payload: bool, choices: BatchChoices | None = None,
-                      current: Callable[[], bool] = lambda: True) -> None:
+                      current: Callable[[], bool] = lambda: True, *, batch: bool = False) -> None:
         paths, urls, folders, unsupported, unreadable, too_long, messages = result
         for message in messages:
             self.log(message)
@@ -12613,7 +12616,8 @@ class App(tk.Tk):
             else:
                 add_folder(self, folders, dropped=True, files=paths)
         elif paths:
-            if len(paths) == 1:
+            # A rejected member must not turn a batch into a competing field update.
+            if len(paths) == 1 and not batch:
                 if current():
                     _pick_dropped_file(self, paths[0])
             else:

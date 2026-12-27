@@ -38,6 +38,7 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 
 ### Fixed
 
+- If only one file in a dropped batch is available, it still joins the queue. Dropping a link keeps a pending file selection.
 - Online-only recordings and iCloud placeholders now ask you to download the file and try again.
 - A file name that cannot be saved no longer prevents other queued files from returning after restart.
 - Files that fail when a downloaded model loads no longer reappear as waiting after a restart.
