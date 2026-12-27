@@ -648,3 +648,22 @@ def test_save_offers_sibling_in_separate_viewer(viewer, monkeypatch):
     assert watch.store.idle.wait(5) and not sibling.path.exists()
     assert json.loads(Path(copy.json_path).read_bytes())[1]["text"] == "می‌مانم"
     assert json.loads(Path(viewer.json_path).read_bytes())[0]["text"] == "ใหม่"
+
+
+def test_save_without_writable_draft_folder(viewer, monkeypatch):
+    store = viewer._recovery.store
+    mkdir = Path.mkdir
+
+    def denied(path, *args, **kwargs):
+        if path == store.folder:
+            raise PermissionError
+        return mkdir(path, *args, **kwargs)
+
+    monkeypatch.setattr(Path, "mkdir", denied)
+    monkeypatch.setattr(tv, "show_error", Mock())
+    viewer._commit_cue_text(0, "می‌روم")
+    store.submit(viewer.segments, None)
+    assert store.idle.wait(5) and store.failed
+    viewer._save_changes()
+    assert not viewer._dirty
+    assert json.loads(Path(viewer.json_path).read_bytes())[0]["text"] == "می‌روم"
