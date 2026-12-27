@@ -413,3 +413,22 @@ def test_a_word_across_a_removed_silence_is_put_right_in_older_records():
     assert [w.word for w in result.words] == [" So", " he"] and result.words[1] == cue.words[1]
     assert timestamps.get_original_time(result.words[0].start) == pytest.approx(1020.)
     assert cue.words[0].start == .5
+
+
+@pytest.mark.parametrize("padding,expected_start", [(400, 15.), (0, 12.92)])
+def test_batched_cue_spanning_two_islands_stops_at_last_decoded_island(padding, expected_start):
+    rate = 16000
+    chunks = [dict(start=a * rate, end=b * rate) for a, b in [(1, 13), (15, 17), (90, 92)]]
+    cue = _vad_cue(11.92, 14.7)
+    cue._decode_window_end = 17.
+    result, = _decode_vad_cue(cue, chunks, padding)
+    assert (result.start, result.end) == pytest.approx((expected_start, 17.))
+
+
+def test_batch_cut_before_touching_chunk_still_limits_a_long_overshoot():
+    chunks = [dict(start=round(a * 16000), end=round(b * 16000))
+              for a, b in [(1, 13), (15, 17), (17, 18.1), (90, 92)]]
+    cue = _vad_cue(11.92, 15.2)
+    cue._decode_window_end = 17.
+    result, = _decode_vad_cue(cue, chunks, 400)
+    assert (result.start, result.end) == pytest.approx((15., 17.))

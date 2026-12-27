@@ -257,21 +257,23 @@ def _clamp_cue_bounds(segments: Iterable[Any], chunks: list[dict[str, int]],
             index = bisect_right(boundaries, end_sample) - 1
             # Use the batched window's source bound when a raw cue end
             # overshoots the last VAD cut that window decoded.
-            overshoots_decode_cut = (
-                decode_end is not None and start_index < len(chunks) - 1
-                and round(decode_end * rate) == chunks[start_index]["end"]
-                and end_sample >= boundaries[start_index]
-            )
-            if overshoots_decode_cut:
-                index = start_index
+            # A batch can contain several speech chunks. Its last cut
+            # need not be the end of the chunk where this cue began.
+            overshoots_decode_cut = False
+            if decode_end is not None and index >= start_index:
+                cut = round(decode_end * rate)
+                last = bisect_left(chunks, cut, lo=start_index, key=lambda chunk: chunk["end"])
+                if last <= index and chunks[last]["end"] == cut:
+                    index = last
+                    overshoots_decode_cut = True
             if (0 <= index < len(chunks) - 1
                     and (overshoots_decode_cut or end_sample - boundaries[index] <= tolerance)
                     and (not restores_exact_ends or int(end_sample) != boundaries[index])
-                    and chunks[index + 1]["start"] > chunks[index]["end"]):
+                    and (overshoots_decode_cut or chunks[index + 1]["start"] > chunks[index]["end"])):
                 # An end within the next chunk's leading padding belongs to
                 # the preceding clip. Leave exact ends alone on wheels that
                 # already restore them to the preceding chunk.
-                preceding_end = (boundaries[index] - 1) / rate
+                preceding_end = (boundaries[index] - (0 if exact and overshoots_decode_cut else 1)) / rate
                 if (start_sample < boundaries[index] - 1 and projected(start, start_index)
                         < projected(preceding_end, index)):
                     end = preceding_end
@@ -361,8 +363,7 @@ def _install_cue_bound_guard() -> None:
         pad_ms = _CUE_PAD_MS.get()
         if pad_ms is not None and (pad_ms or exact) and len(speech_chunks) > 1:
             timestamps = map_type(speech_chunks, sampling_rate)
-            if pad_ms:
-                segments = _clamp_cue_bounds(segments, speech_chunks, timestamps, pad_ms, exact=exact)
+            segments = _clamp_cue_bounds(segments, speech_chunks, timestamps, pad_ms, exact=exact)
             if exact:
                 return _restore_samples(segments, timestamps)
         return original(segments, speech_chunks, sampling_rate)

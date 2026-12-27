@@ -6558,6 +6558,7 @@ def resume_transcription(
         return True
     with _runtime_overrides_scope(task) as runtime_cfg, ExitStack() as media:
         progress = JobProgress(progress_cb, diarization=bool(config.get("diarization_enabled", False)))
+        resume_callback = progress_cb
         progress_cb = progress.transcription
         # A checkpoint is keyed to the whole file with no clip marker, and
         # clipped runs never write one. Resuming a clipped task from a
@@ -6842,7 +6843,7 @@ def resume_transcription(
         prior_segments = list(data.get("segments") or [])
         if backend == "tinyasr":
             log(f"Resume: continuing from {last_end_time:.2f}s", log_cb)
-            _transcribe_via_alt_backend(backend, task, progress_cb, log_cb, language_cb,
+            _transcribe_via_alt_backend(backend, task, resume_callback, log_cb, language_cb,
                                         prior=prior_segments, prepared_audio=full_audio, checkpoint=data)
             return True
         # A mixed-language run continues as one, also when the task was rebuilt

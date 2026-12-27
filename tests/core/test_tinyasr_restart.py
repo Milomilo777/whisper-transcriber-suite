@@ -66,3 +66,23 @@ def test_tinyasr_reuses_verified_sound(endpoint_case, monkeypatch, raw):
     assert decode.call_args.kwargs["prior"] == prior
     assert resumed.vocal_render == original.vocal_render
     assert separate.call_count == (1 if raw else 2)
+
+@pytest.mark.parametrize("diarization", [False, True])
+def test_tinyasr_resume_finishes_progress_after_save(endpoint_case, monkeypatch, diarization):
+    tr.config.update(transcribe_backend="tinyasr", diarization_enabled=diarization)
+    original = output_task(endpoint_case)
+    original.language = "fa"
+    prior = [{"start": 0., "end": 1., "text": "می‌شود"}]
+    tr._write_periodic_checkpoint(original, prior, 1., "fa", 0., None, periodic=True)
+    resumed = output_task(endpoint_case)
+    resumed.resume, resumed.language = True, "fa"
+    resumed.resume_from_checkpoint = original.published_checkpoint_id
+
+    def decode(path, **kwargs):
+        kwargs["progress_cb"](100)
+        return kwargs["prior"] + [dict(start=1., end=2., text="سلام")], SimpleNamespace(language="fa", probability=1.)
+
+    monkeypatch.setattr(tr, "_get_alt_backend", lambda *_: SimpleNamespace(device="cpu", transcribe_to_segments=decode))
+    events = []
+    assert tr.resume_transcription(resumed, progress_cb=lambda p: events.append((p, bool(resumed.output_paths))))
+    assert events == [(85 if diarization else 99, False), (100, True)]
