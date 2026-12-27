@@ -38,6 +38,7 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 
 ### Fixed
 
+- Gemini text marked as reasoning no longer appears in the transcript.
 - Gemini transcription reports damaged text instead of silently skipping it. Earlier completed chunks are kept.
 - When the AI cuts a chapter title short, the chapter uses its opening words instead.
 - Cancelling local subtitle translation during a token count prevents the next question. A late answer no longer fills the cancelled cue.

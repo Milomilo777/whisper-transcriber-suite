@@ -494,3 +494,14 @@ def test_cloud_requests_send_the_app_user_agent(monkeypatch):
 def test_invalid_parts_are_not_silence_or_a_complete_chunk(parts):
     with pytest.raises(RuntimeError, match="malformed"):
         cs.extract_text_from_response({"candidates": [{"content": {"parts": parts}, "finishReason": "STOP"}]})
+
+
+def test_thought_is_not_transcript_text():
+    parts = [{"text": "Try translating this", "thought": True}, {"text": "می‌روم"}]
+    assert cs.extract_text_from_response({"candidates": [{"content": {"parts": parts}}]}) == "می‌روم"
+
+
+def test_invalid_thought_marker_is_not_speech():
+    with pytest.raises(RuntimeError, match="malformed"):
+        cs.extract_text_from_response({"candidates": [{"content": {"parts": [
+            {"thought": "true", "text": "reasoning"}, {"text": "答复"}]}}]})

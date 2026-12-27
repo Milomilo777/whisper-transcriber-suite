@@ -309,7 +309,9 @@ def extract_text_from_response(resp: dict[str, Any]) -> str:
     for part in parts or []:
         if not isinstance(part, dict) or ("text" in part and not isinstance(part["text"], str)):
             raise RuntimeError("Gemini response candidate was malformed.")
-        if "text" in part:
+        if "thought" in part and not isinstance(part["thought"], bool):
+            raise RuntimeError("Gemini response candidate was malformed.")
+        if "text" in part and not part.get("thought"):
             texts.append(part["text"])
     text = "".join(texts).strip()
     # A bad finishReason must abort the chunk REGARDLESS of whether any text
