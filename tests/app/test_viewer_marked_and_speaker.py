@@ -196,3 +196,42 @@ def test_stale_speaker_prompt_cannot_change_new_revision(viewer, monkeypatch, wh
     monkeypatch.setattr(tv, "ask_text", prompt)
     item["command"]()
     assert not viewer._dirty and viewer.segments[1]["speaker"] == "A"
+
+
+def test_line_speaker_word_labels_survive_undo_reopen_and_rename(viewer, monkeypatch):
+    before = viewer.segments
+    cue = before[1]
+    cue["text"] = "one two three"
+    cue["words"] = [
+        {"word": "one", "start": 1, "end": 1.3, "speaker": " A ", "probability": 0.9},
+        {"word": "two", "start": 1.3, "end": 1.6},
+        {"word": "three", "start": 1.6, "end": 2, "speaker": "A"},
+    ]
+    answers = iter(["می‌نا", "王"])
+    monkeypatch.setattr(tv, "ask_text", lambda *a, **kw: next(answers))
+    viewer._change_line_speaker(before, 1, cue, "A")
+    changed = viewer.segments[1]
+    assert changed["speaker"] == "می‌نا"
+    assert changed["words"] == [{**cue["words"][0], "speaker": "می‌نا"},
+                                cue["words"][1], {**cue["words"][2], "speaker": "می‌نا"}]
+    viewer._restore_edit(False)
+    assert viewer.segments is before
+    assert [w.get("speaker") for w in cue["words"]] == [" A ", None, "A"]
+    viewer._restore_edit(True)
+    viewer.segments = json.loads(json_writer.write(viewer.segments, preserve_metadata=True))
+    viewer._rename_speaker("می‌نا")
+    assert [s["speaker"] for s in viewer.segments] == ["A", "王", "B"]
+    assert [w.get("speaker") for w in viewer.segments[1]["words"]] == ["王", None, "王"]
+
+
+def test_line_speaker_rejects_mixed_words_even_when_called_directly(viewer, monkeypatch):
+    before = viewer.segments
+    cue = before[1]
+    cue["words"] = [{"word": "a", "speaker": "A"}, {"word": "b", "speaker": "منى"}]
+    monkeypatch.setattr(tv, "ask_text", lambda *a, **kw: "منى")
+    viewer._change_line_speaker(before, 1, cue, "A")
+    assert viewer.segments is before and not viewer._dirty
+    assert cue["speaker"] == "A"
+    assert [w["speaker"] for w in cue["words"]] == ["A", "منى"]
+    tv.notify.assert_called_once_with(viewer, "The words and the line have different speakers. Nothing was renamed.",
+                                      "warning")
