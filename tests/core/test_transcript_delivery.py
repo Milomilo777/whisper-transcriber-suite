@@ -97,3 +97,12 @@ def test_published_digest(tmp_path, monkeypatch, replace, legacy):
     monkeypatch.setattr(finish_hooks, "deliver_async", finish_hooks.deliver)
     _finish(task, {"obsidian_vault_dir": str(tmp_path)}, [])
     assert (tmp_path / "clip.md").exists() == (not replace)
+
+
+@pytest.mark.parametrize("prefix", ["می‌روم 中文", "  "])
+def test_inq_opening(prefix):
+    rows = convert._parse_inqscribe(prefix + "[00:05]Next", "talk.inqscr")
+    assert rows[-1]["text"] == "Next"
+    assert rows[:-1] == ([dict(start=0, end=5, text=prefix)] if prefix.strip() else [])
+    assert convert._parse_inqscribe("Intro [00:00]Next", "talk") == [dict(start=0, end=5, text="Intro Next")]
+    assert convert._parse_inqscribe("Intro [00:10]", "talk") == [dict(start=0, end=10, text="Intro")]

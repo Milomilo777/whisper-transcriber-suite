@@ -855,6 +855,7 @@ def _parse_inqscribe(text: str, path: str) -> list[dict]:
         )
 
     segments: list[dict] = []
+    opening = _unescape_inqscribe(" ".join(text[:matches[0].start()].split()))
     for i, m in enumerate(matches):
         h, mm, ss, frac = m.groups()
         # Right-pad the fractional part to centiseconds (InqScribe's own
@@ -864,6 +865,11 @@ def _parse_inqscribe(text: str, path: str) -> list[dict]:
         body_start = m.end()
         body_end = matches[i + 1].start() if i + 1 < len(matches) else len(text)
         body = _unescape_inqscribe(" ".join(text[body_start:body_end].split()))
+        if i == 0 and opening:
+            if start > 0:
+                segments.append({"start": 0.0, "end": start, "text": opening})
+            else:
+                body = f"{opening} {body}".strip()
         if not body:
             continue
         segments.append({"start": start, "text": body})
@@ -871,10 +877,8 @@ def _parse_inqscribe(text: str, path: str) -> list[dict]:
     # Resolve end times: next segment's start, last gets +5s (matches the
     # otr_to_srt convention for an open-ended final cue).
     for i, seg in enumerate(segments):
-        if i + 1 < len(segments):
-            seg["end"] = segments[i + 1]["start"]
-        else:
-            seg["end"] = seg["start"] + 5.0
+        if "end" not in seg:
+            seg["end"] = segments[i + 1]["start"] if i + 1 < len(segments) else seg["start"] + 5.0
     return segments
 
 

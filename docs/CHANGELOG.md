@@ -37,6 +37,7 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 
 ### Fixed
 
+- InqScribe conversion keeps the introduction before the first timestamp.
 - Obsidian notes and finish webhooks skip transcript files replaced before delivery.
 - If an oTranscribe import or export destination changes while saving, the conversion gets a separate filename.
 - Whisper now checks gaps of 5 to 15 seconds between lines for sustained speech it may have missed.
