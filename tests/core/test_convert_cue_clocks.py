@@ -42,3 +42,29 @@ def test_localized_clock_fields_only(start, end):
         cues = convert._parse_cue_format(text, "a.srt")
     assert cues[0] == {"start": 1.5, "end": 3.875, "text": body}
     assert skipped.count == 0
+
+
+def test_compact_payload_is_not_a_counter():
+    text = ("00:00:00 --> 00:00:01\nRoom 1\n00:00:02 --> 00:00:03\n"
+            "Room 2\n10:30 --> 11:00\nB")
+    cues = convert._parse_cue_format(text, "a.srt")
+    assert [cue["text"] for cue in cues] == ["Room 1", "Room 2 10:30 --> 11:00 B"]
+
+
+def test_schedule_after_internal_blank():
+    text = ("1\n00:00:01 --> 00:00:02\nA\n\nMeeting\n10:30 --> 11:00\nRoom B\n"
+            "2\n00:03 --> 00:04\nNext")
+    cues = convert._parse_cue_format(text, "a.srt")
+    assert [cue["text"] for cue in cues] == ["A Meeting 10:30 --> 11:00 Room B", "Next"]
+
+
+def test_spoken_year_is_not_a_counter():
+    text = ("1\n00:00:00 --> 00:00:01\n2025\n00:00:02 --> 00:00:03\n"
+            "2026\n10:30 --> 11:00\nB")
+    cues = convert._parse_cue_format(text, "a.srt")
+    assert [cue["text"] for cue in cues] == ["2025", "2026 10:30 --> 11:00 B"]
+
+
+def test_separated_counter_can_skip_numbers():
+    text = "1\n00:01 --> 00:02\nA\n\n3\n00:03 --> 00:04\nC"
+    assert [c["text"] for c in convert._parse_cue_format(text, "a.srt")] == ["A", "C"]
