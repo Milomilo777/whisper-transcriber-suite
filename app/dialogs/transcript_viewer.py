@@ -297,6 +297,21 @@ def _seg_words(seg: dict[str, Any]) -> list[Any]:
     return words if isinstance(words, list) else []
 
 
+def _with_speaker(seg: dict[str, Any], current: str, new: str) -> dict[str, Any] | None:
+    """Copy matching labels together, leaving mixed speakers and undo history intact."""
+    changed = {**seg, "speaker": new}
+    words = _seg_words(seg)
+    for i, word in enumerate(words):
+        if not isinstance(word, dict) or word.get("speaker") in (None, ""):
+            continue
+        if _seg_text(word, "speaker").strip() != current:
+            return None
+        if changed["words"] is words:
+            changed["words"] = words.copy()
+        changed["words"][i] = {**word, "speaker": new}
+    return changed
+
+
 # One viewer per transcript file, keyed by its resolved path: two
 # viewers on one JSON would each save their own copy, the last one winning.
 _OPEN_VIEWERS: dict[str, "TranscriptViewer"] = {}
@@ -4527,8 +4542,13 @@ class TranscriptViewer(tk.Toplevel):
         new = new.strip()
         if not new or new == current:
             return
+        changed = _with_speaker(cue, current, new)
+        if changed is None:
+            notify(self, _("The words and the line have different speakers. Nothing was renamed."),
+                   "warning")
+            return
         segments = revision.copy()
-        segments[idx] = {**cue, "speaker": new}
+        segments[idx] = changed
         self._apply_edit(segments, title)
 
     def _rename_speaker(self, current: str) -> None:
@@ -4553,18 +4573,11 @@ class TranscriptViewer(tk.Toplevel):
         segments = self.segments.copy()
         for index, seg in enumerate(self.segments):
             if _seg_text(seg, "speaker").strip() == current:
-                changed = {**seg, "speaker": new_clean}
-                words = _seg_words(seg)
-                for i, word in enumerate(words):
-                    if not isinstance(word, dict) or word.get("speaker") in (None, ""):
-                        continue
-                    if _seg_text(word, "speaker").strip() != current:
-                        notify(self, _("The words and the line have different speakers. Nothing was renamed."),
-                               "warning")
-                        return
-                    if changed["words"] is words:
-                        changed["words"] = words.copy()
-                    changed["words"][i] = {**word, "speaker": new_clean}
+                changed = _with_speaker(seg, current, new_clean)
+                if changed is None:
+                    notify(self, _("The words and the line have different speakers. Nothing was renamed."),
+                           "warning")
+                    return
                 segments[index] = changed
                 renamed += 1
         if renamed:

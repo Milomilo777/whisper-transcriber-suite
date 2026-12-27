@@ -37,6 +37,7 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 
 ### Fixed
 
+- A single-line speaker correction now updates matching word labels so later renames still work.
 - Open file warns when a different recording has replaced the finished download.
 - Add a folder no longer skips two recordings that share one unclaimed JSON transcript.
 - Add a folder keeps replacement recordings selected when History identifies the earlier file.
