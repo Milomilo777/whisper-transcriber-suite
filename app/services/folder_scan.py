@@ -467,9 +467,9 @@ def scan(
             if cancelled():
                 return result
             part = _YTDLP_PART_RE.search(path)
-            # Only empty placeholders are safe to ignore by name. A matching
-            # video cannot prove who created a nonempty recording.
-            if part and media[path] == 0 and os.path.normcase(path[:part.start()]) in merged:
+            # A format id such as ".f140" beside its merged video is the downloader's mark.
+            # ".temp" is also a name a person gives, so a nonempty one is offered.
+            if part and (media[path] == 0 or part[0][1:2].lower() == "f") and os.path.normcase(path[:part.start()]) in merged:
                 continue
             if watch_skip_reason(path):
                 continue
