@@ -79,3 +79,14 @@ def test_chapter_outage(monkeypatch):
     bounds = [chapters.ChapterBoundary(start=0, end=10, segment_start=0, segment_end=0)] * 3
     assert chapters.title_chapters_with_llm(rows, bounds, runner=runner) == chapters.title_chapters_with_llm(rows, bounds)
     assert len(calls) == 4
+
+
+def test_cancel_during_backoff(monkeypatch):
+    import threading
+
+    cancel = threading.Event()
+    runner, calls = provider(monkeypatch, {1}, 503, b"private")
+    monkeypatch.setattr(llm.time, "sleep", lambda seconds: cancel.set())
+    assert llm.translate_segments(runner, [{"text": "x"}] * 3, cancel_event=cancel) == [""] * 3
+    assert len(calls) == 1
+    assert runner.translate("x") == "ok"
