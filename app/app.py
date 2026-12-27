@@ -8581,8 +8581,11 @@ class App(tk.Tk):
             download_rate_limit_kib=getattr(task, "download_rate_limit_kib", 0),
             make_subbed_video=getattr(task, "make_subbed_video", False),
         )
-        if task.caption_only:
-            # The caption file the failed run fetched is used again, not written a second time.
+        if task.status == "error":
+            # Reuse only outputs that still pass the subtitle phase's stamp and content checks.
+            copy.subtitle_receipts = dict(getattr(task, "subtitle_receipts", {}))
+        if task.caption_only or task.status == "error":
+            # Only live install snapshots can follow the media to a numbered name.
             copy.subtitle_files = dict(getattr(task, "subtitle_files", {}))
         copy.video_key = getattr(task, "video_key", None)
         copy.from_playlist = getattr(task, "from_playlist", False)

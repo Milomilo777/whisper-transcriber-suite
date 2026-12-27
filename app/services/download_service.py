@@ -5403,6 +5403,9 @@ class DownloadService:
                     if not _unchanged_file(path, snapshot):
                         continue
                     entry = by_name.get(os.path.basename(path))
+                    # A retry may have replaced a receipt after an edit with the same size and time.
+                    if receipts and not entry:
+                        continue
                     if entry and _verified_output(task.folder, entry[2]) != path:
                         continue
                     digest = entry[2][2] if entry else ""
