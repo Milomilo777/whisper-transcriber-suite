@@ -2852,7 +2852,7 @@ class TranscriptViewer(tk.Toplevel):
                 "estimated_word": _("Estimated word time"), "gap_too_small": _("Short gap"),
             }
             self._qc_filter.configure(values=[_("All findings"), *[
-                display(_("{type} ({count})", type=labels.get(k, k), count=n)) for k, n in counts.items()]])
+                one_row(display(_("{type} ({count})", type=labels.get(k, k), count=n))) for k, n in counts.items()]])
             self._qc_filter.current(self._qc_codes.index(self._qc_code))
             self._qc_filter.pack(before=self._qc_tree.master, fill="x")
         else:
