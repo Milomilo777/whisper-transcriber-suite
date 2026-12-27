@@ -13,6 +13,8 @@ import time
 from queue import Empty
 from unittest.mock import MagicMock
 
+import pytest
+
 from app.services.transcription_service import TranscriptionService
 from core import stats as core_stats
 
@@ -216,3 +218,27 @@ def test_cancel_then_error_then_exit_posts_one_row(monkeypatch):
 
     assert task.status == "cancelled"
     assert len(rows) == 1 and rows[0]["status"] == "cancelled"
+
+
+@pytest.mark.parametrize("status, run, expected", [
+    ("paused", "current", "finished"), ("paused", "old", "error"),
+    ("cancelled", "current", "finished"), ("cancelled", "old", "cancelled"),
+    ("running", "current", "finished"), ("cancelled", "partial", "cancelled"),
+])
+def test_exit_after_export_during_control(monkeypatch, tmp_path, status, run, expected):
+    task = _Task(file_path=str(tmp_path / "test.mp3"), output_formats=["txt"],
+                 status=status, cancelled=status == "cancelled", run_id="current")
+    app, svc, worker, rows = _rig(monkeypatch, task)
+    if run == "partial":
+        task.output_formats.append("srt")
+        run = task.run_id
+    output = tmp_path / "test.txt"
+    output.write_text("می‌روم 中文", encoding="utf-8")
+    app.worker_events.put({
+        "event": "worker_exit", "return_code": 77, "_pid": 1234,
+        "_worker_id": 1, "_token": "test-token", "_publication": (run, [str(output)]),
+    })
+    svc._poll_once()
+    assert task.status == expected
+    assert app.history.finish_transcription.call_args.kwargs["status"] == expected
+    assert worker["task"] is None
