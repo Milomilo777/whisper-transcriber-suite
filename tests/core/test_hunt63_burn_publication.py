@@ -8,6 +8,7 @@ from core import burn_subs
 def test_picker_target_replaced_just_before_rename_is_restored(tmp_path, monkeypatch):
     import os
 
+    monkeypatch.setattr("core.paths.keeps_file_identity", lambda _: False)
     path = tmp_path / "film.mp4"
     path.write_bytes(b"approved")
     target = burn_subs.manual_target(str(path))
@@ -19,6 +20,7 @@ def test_picker_target_replaced_just_before_rename_is_restored(tmp_path, monkeyp
         if source == str(path):
             other = tmp_path / "other.mp4"
             other.write_bytes(b"restored")
+            os.utime(other, ns=(path.stat().st_atime_ns, path.stat().st_mtime_ns))
             other.replace(path)
         return rename(source, destination)
 
@@ -152,3 +154,54 @@ def test_exclusive_copy_failure_keeps_complete_burn_and_journal(tmp_path, monkey
     assert list((tmp_path / "journal").glob("*.json"))
     assert str(staged) not in burn_subs.sweep_stale_burns()
     assert staged.read_bytes() == b"new"
+
+
+def test_replacement_before_digest(tmp_path, monkeypatch):
+    import os
+
+    monkeypatch.setattr("core.paths.keeps_file_identity", lambda _: False)
+    path = tmp_path / "می‌روم.mp4"
+    path.write_bytes(b"approved")
+    target = burn_subs.manual_target(str(path))
+    staged = tmp_path / "staged.mp4"
+    staged.write_bytes(b"new encode")
+
+    def replace_first(name, mode):
+        if name == str(path):
+            other = tmp_path / "other.mp4"
+            other.write_bytes(b"restored")
+            os.utime(other, ns=(path.stat().st_atime_ns, path.stat().st_mtime_ns))
+            other.replace(path)
+        return open(name, mode)
+
+    monkeypatch.setattr(burn_subs, "open", replace_first, raising=False)
+    result = burn_subs._publish_burn(str(staged), str(path), False, manual_target=target)
+    assert path.read_bytes() == b"restored"
+    assert Path(result).read_bytes() == b"new encode"
+
+
+def test_rewrite_during_encode(tmp_path, monkeypatch):
+    import os
+
+    monkeypatch.setattr("core.paths.keeps_file_identity", lambda _: False)
+    path = tmp_path / "film.mp4"
+    path.write_bytes(b"approved")
+    target = burn_subs.manual_target(str(path))
+    video = tmp_path / "video.mp4"
+    video.write_bytes(b"source")
+    srt = tmp_path / "film.srt"
+    srt.write_text("1\n00:00:00,000 --> 00:00:01,000\n中文\n", encoding="utf-8")
+    monkeypatch.setattr(burn_subs, "_journal_dir", lambda: str(tmp_path / "journal"))
+    monkeypatch.setattr(burn_subs, "probe_media", lambda _: burn_subs.MediaInfo(1, True, "aac"))
+    monkeypatch.setattr(burn_subs, "bundled_binary", lambda name: name)
+
+    def encode(cmd, **kw):
+        stamp = path.stat()
+        path.write_bytes(b"restored")
+        os.utime(path, ns=(stamp.st_atime_ns, stamp.st_mtime_ns))
+        Path(cmd[-1]).write_bytes(b"new")
+
+    monkeypatch.setattr(burn_subs, "_run_ffmpeg", encode)
+    result = burn_subs.burn(str(video), str(srt), str(path), manual_target=target)
+    assert path.read_bytes() == b"restored"
+    assert Path(result).read_bytes() == b"new"
