@@ -1172,6 +1172,7 @@
     "Skip": "Omiteți",
     "Skip for now": "Omiteți deocamdată",
     "Skip this version": "Omiteți această versiune",
+    "Skipped {count}. First at {location}.": "Intrări omise: {count}. Prima este la {location}.",
     "Slovak": "Slovacă",
     "Slovenian": "Slovenă",
     "Somali": "Somaleză",
@@ -1847,6 +1848,7 @@
       "{count} de caractere"
     ],
     "{count} jobs running: {percent}% done in all": "{count} sarcini în curs de rulare: {percent}% finalizat în total",
+    "{count} skipped (no JSON)": "Transcrieri omise: {count} (fără fișier JSON)",
     "{description}\n\nApprox. download size: ~{size} GB": "{description}\n\nDimensiune aproximativă a descărcării: ~{size} GB",
     "{done} of audio done, measuring speed...": "Durată audio procesată: {done}. Se măsoară viteza...",
     "{done} of {n} pieces are kept: press Generate with the same text and voice to continue.": [

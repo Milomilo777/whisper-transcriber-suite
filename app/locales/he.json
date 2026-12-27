@@ -1172,6 +1172,7 @@
     "Skip": "דלג",
     "Skip for now": "דלג בינתיים",
     "Skip this version": "דלג על גרסה זו",
+    "Skipped {count}. First at {location}.": "מספר הרשומות שדולגו: {count}. הראשונה ב־{location}.",
     "Slovak": "סלובקית",
     "Slovenian": "סלובנית",
     "Somali": "סומלית",
@@ -1847,6 +1848,7 @@
       "{count} תווים"
     ],
     "{count} jobs running: {percent}% done in all": "{count} משימות פועלות: {percent}% הושלמו בסך הכול",
+    "{count} skipped (no JSON)": "דילוג על {count} (אין קובץ JSON)",
     "{description}\n\nApprox. download size: ~{size} GB": "{description}\n\nגודל הורדה משוער: ~{size} GB",
     "{done} of audio done, measuring speed...": "{done} מתוך ההקלטה כבר עובד, מהירות העיבוד נמדדת...",
     "{done} of {n} pieces are kept: press Generate with the same text and voice to continue.": [

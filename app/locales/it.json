@@ -1155,6 +1155,7 @@
     "Skip": "Salta",
     "Skip for now": "Salta per ora",
     "Skip this version": "Salta questa versione",
+    "Skipped {count}. First at {location}.": "Voci saltate: {count}. La prima si trova in {location}.",
     "Slovak": "Slovacco",
     "Slovenian": "Sloveno",
     "Somali": "Somalo",
@@ -1812,6 +1813,7 @@
       "{count} caratteri"
     ],
     "{count} jobs running: {percent}% done in all": "{count} attività in corso: {percent}% completato in totale",
+    "{count} skipped (no JSON)": "Trascrizioni saltate: {count} (senza JSON)",
     "{description}\n\nApprox. download size: ~{size} GB": "{description}\n\nDimensione approssimativa del download: ~{size} GB",
     "{done} of audio done, measuring speed...": "{done} di audio completato, misurazione della velocità...",
     "{done} of {n} pieces are kept: press Generate with the same text and voice to continue.": [

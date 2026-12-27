@@ -1155,6 +1155,7 @@
     "Skip": "Παράλειψη",
     "Skip for now": "Παράλειψη προς το παρόν",
     "Skip this version": "Παράλειψη αυτής της έκδοσης",
+    "Skipped {count}. First at {location}.": "Παραλείψεις: {count}. Η πρώτη στη θέση {location}.",
     "Slovak": "Σλοβακικά",
     "Slovenian": "Σλοβενικά",
     "Somali": "Σομαλικά",
@@ -1812,6 +1813,7 @@
       "{count} χαρακτήρες"
     ],
     "{count} jobs running: {percent}% done in all": "Εργασίες σε εξέλιξη: {count}. Συνολική πρόοδος: {percent}%",
+    "{count} skipped (no JSON)": "Παραλείψεις: {count} (δεν υπάρχει αρχείο JSON)",
     "{description}\n\nApprox. download size: ~{size} GB": "{description}\n\nΚατά προσέγγιση μέγεθος λήψης: ~{size} GB",
     "{done} of audio done, measuring speed...": "Έτοιμος ήχος: {done} — μέτρηση ταχύτητας…",
     "{done} of {n} pieces are kept: press Generate with the same text and voice to continue.": [

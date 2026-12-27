@@ -1155,6 +1155,7 @@
     "Skip": "Omitir",
     "Skip for now": "Omitir por ahora",
     "Skip this version": "Omitir esta versión",
+    "Skipped {count}. First at {location}.": "Entradas omitidas: {count}. La primera está en {location}.",
     "Slovak": "Eslovaco",
     "Slovenian": "Esloveno",
     "Somali": "Somalí",
@@ -1812,6 +1813,7 @@
       "{count} caracteres"
     ],
     "{count} jobs running: {percent}% done in all": "{count} tareas en ejecución: {percent}% completado en total",
+    "{count} skipped (no JSON)": "Transcripciones omitidas: {count} (sin JSON)",
     "{description}\n\nApprox. download size: ~{size} GB": "{description}\n\nTamaño aproximado de la descarga: ~{size} GB",
     "{done} of audio done, measuring speed...": "{done} de audio completado, midiendo velocidad...",
     "{done} of {n} pieces are kept: press Generate with the same text and voice to continue.": [

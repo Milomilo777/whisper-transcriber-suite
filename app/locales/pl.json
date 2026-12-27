@@ -1172,6 +1172,7 @@
     "Skip": "Pomiń",
     "Skip for now": "Pomiń na razie",
     "Skip this version": "Pomiń tę wersję",
+    "Skipped {count}. First at {location}.": "Pominięto: {count}. Pierwszy pominięty wpis: {location}.",
     "Slovak": "Słowacki",
     "Slovenian": "Słoweński",
     "Somali": "Somalijski",
@@ -1847,6 +1848,7 @@
       "{count} znaków"
     ],
     "{count} jobs running: {percent}% done in all": "Uruchomione zadania: {count} — łącznie ukończono {percent}%",
+    "{count} skipped (no JSON)": "Pominięto: {count} (brak pliku JSON)",
     "{description}\n\nApprox. download size: ~{size} GB": "{description}\n\nPrzybliżony rozmiar pobierania: ~{size} GB",
     "{done} of audio done, measuring speed...": "Przetworzono {done} dźwięku, pomiar prędkości...",
     "{done} of {n} pieces are kept: press Generate with the same text and voice to continue.": [

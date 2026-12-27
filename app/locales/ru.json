@@ -1172,6 +1172,7 @@
     "Skip": "Пропустить",
     "Skip for now": "Пропустить пока",
     "Skip this version": "Пропустить эту версию",
+    "Skipped {count}. First at {location}.": "Пропущено записей: {count}. Первая — в {location}.",
     "Slovak": "Словацкий",
     "Slovenian": "Словенский",
     "Somali": "Сомалийский",
@@ -1847,6 +1848,7 @@
       "{count} символов"
     ],
     "{count} jobs running: {percent}% done in all": "Выполняется задач: {count}. Общий прогресс: {percent}%",
+    "{count} skipped (no JSON)": "Пропущено: {count} (нет файла JSON)",
     "{description}\n\nApprox. download size: ~{size} GB": "{description}\n\nПримерный объём загрузки: ~{size} ГБ",
     "{done} of audio done, measuring speed...": "Обработано {done} аудио, измерение скорости...",
     "{done} of {n} pieces are kept: press Generate with the same text and voice to continue.": [

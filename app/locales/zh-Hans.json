@@ -1138,6 +1138,7 @@
     "Skip": "跳过",
     "Skip for now": "暂时跳过",
     "Skip this version": "跳过此版本",
+    "Skipped {count}. First at {location}.": "已跳过 {count} 项。第一项位于 {location}。",
     "Slovak": "斯洛伐克语",
     "Slovenian": "斯洛文尼亚语",
     "Somali": "索马里语",
@@ -1777,6 +1778,7 @@
       "{count} 个字符"
     ],
     "{count} jobs running: {percent}% done in all": "{count} 个任务正在运行：总共完成 {percent}%",
+    "{count} skipped (no JSON)": "已跳过 {count} 项（无 JSON 文件）",
     "{description}\n\nApprox. download size: ~{size} GB": "{description}\n\n下载大小：约 {size} GB",
     "{done} of audio done, measuring speed...": "已完成 {done} 音频，正在测算速度...",
     "{done} of {n} pieces are kept: press Generate with the same text and voice to continue.": [

@@ -1345,6 +1345,7 @@
   "Skip silent parts": "Skip silent parts",
   "Skip this version": "Skip this version",
   "Skipped files and folders": "Skipped files and folders",
+  "Skipped {count}. First at {location}.": "Skipped {count}. First at {location}.",
   "Slovak": "Slovak",
   "Slovenian": "Slovenian",
   "Slow connection or busy server. Still trying…": "Slow connection or busy server. Still trying…",
@@ -2104,6 +2105,7 @@
    "{count} characters"
   ],
   "{count} jobs running: {percent}% done in all": "{count} jobs running: {percent}% done in all",
+  "{count} skipped (no JSON)": "{count} skipped (no JSON)",
   "{description}\n\nApprox. download size: ~{size} GB": "{description}\n\nApprox. download size: ~{size} GB",
   "{done} of audio done, measuring speed...": "{done} of audio done, measuring speed...",
   "{done} of {n} pieces are kept: press Generate with the same text and voice to continue.": [

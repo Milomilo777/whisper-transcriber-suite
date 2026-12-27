@@ -1155,6 +1155,7 @@
     "Skip": "Spring over",
     "Skip for now": "Spring over indtil videre",
     "Skip this version": "Spring denne version over",
+    "Skipped {count}. First at {location}.": "Sprang {count} over. Første ved {location}.",
     "Slovak": "Slovakisk",
     "Slovenian": "Slovensk",
     "Somali": "Somalisk",
@@ -1812,6 +1813,7 @@
       "{count} tegn"
     ],
     "{count} jobs running: {percent}% done in all": "{count} job kører: i alt {percent} % gennemført",
+    "{count} skipped (no JSON)": "Sprang {count} over (ingen JSON-fil)",
     "{description}\n\nApprox. download size: ~{size} GB": "{description}\n\nCa. downloadstørrelse: ~{size} GB",
     "{done} of audio done, measuring speed...": "{done} lyd færdig, måler hastighed...",
     "{done} of {n} pieces are kept: press Generate with the same text and voice to continue.": [

@@ -1155,6 +1155,7 @@
     "Skip": "Ohita",
     "Skip for now": "Ohita nyt",
     "Skip this version": "Ohita tämä versio",
+    "Skipped {count}. First at {location}.": "Ohitettu {count}. Ensimmäinen kohdassa {location}.",
     "Slovak": "Slovakki",
     "Slovenian": "Sloveeni",
     "Somali": "Somali",
@@ -1812,6 +1813,7 @@
       "{count} merkkiä"
     ],
     "{count} jobs running: {percent}% done in all": "{count} työtä käynnissä: yhteensä {percent}% valmiina",
+    "{count} skipped (no JSON)": "Ohitettu {count} (JSON-tiedosto puuttuu)",
     "{description}\n\nApprox. download size: ~{size} GB": "{description}\n\nLatauksen koko noin: ~{size} Gt",
     "{done} of audio done, measuring speed...": "{done} ääntä käsitelty, mitataan nopeutta...",
     "{done} of {n} pieces are kept: press Generate with the same text and voice to continue.": [

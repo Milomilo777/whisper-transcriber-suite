@@ -1138,6 +1138,7 @@
     "Skip": "ข้าม",
     "Skip for now": "ข้ามไปก่อน",
     "Skip this version": "ข้ามเวอร์ชันนี้",
+    "Skipped {count}. First at {location}.": "ข้าม {count} รายการ รายการแรกอยู่ที่ {location}",
     "Slovak": "สโลวัก",
     "Slovenian": "สโลวีเนีย",
     "Somali": "โซมาลี",
@@ -1777,6 +1778,7 @@
       "{count} ตัวอักษร"
     ],
     "{count} jobs running: {percent}% done in all": "กำลังทำงาน {count} งาน: เสร็จสิ้นแล้ว {percent}% จากทั้งหมด",
+    "{count} skipped (no JSON)": "ข้าม {count} รายการ (ไม่มีไฟล์ JSON)",
     "{description}\n\nApprox. download size: ~{size} GB": "{description}\n\nขนาดดาวน์โหลดโดยประมาณ: ~{size} GB",
     "{done} of audio done, measuring speed...": "ประมวลผลเสียงไปแล้ว {done}, กำลังวัดความเร็ว...",
     "{done} of {n} pieces are kept: press Generate with the same text and voice to continue.": [

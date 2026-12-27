@@ -1155,6 +1155,7 @@
     "Skip": "Hoppa över",
     "Skip for now": "Hoppa över tills vidare",
     "Skip this version": "Hoppa över den här versionen",
+    "Skipped {count}. First at {location}.": "Hoppade över {count}. Den första finns vid {location}.",
     "Slovak": "Slovakiska",
     "Slovenian": "Slovenska",
     "Somali": "Somaliska",
@@ -1812,6 +1813,7 @@
       "{count} tecken"
     ],
     "{count} jobs running: {percent}% done in all": "{count} jobb körs: {percent}% klart totalt",
+    "{count} skipped (no JSON)": "Hoppade över {count} (ingen JSON-fil)",
     "{description}\n\nApprox. download size: ~{size} GB": "{description}\n\nUngefärlig nedladdningsstorlek: ~{size} GB",
     "{done} of audio done, measuring speed...": "{done} ljud klart, mäter hastighet...",
     "{done} of {n} pieces are kept: press Generate with the same text and voice to continue.": [

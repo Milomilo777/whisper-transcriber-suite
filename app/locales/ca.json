@@ -1155,6 +1155,7 @@
     "Skip": "Omet",
     "Skip for now": "Omet per ara",
     "Skip this version": "Omet aquesta versió",
+    "Skipped {count}. First at {location}.": "Entrades omeses: {count}. La primera és a {location}.",
     "Slovak": "Eslovac",
     "Slovenian": "Eslovè",
     "Somali": "Somali",
@@ -1812,6 +1813,7 @@
       "{count} caràcters"
     ],
     "{count} jobs running: {percent}% done in all": "{count} tasques en execució: {percent}% completat en total",
+    "{count} skipped (no JSON)": "Transcripcions omeses: {count} (sense JSON)",
     "{description}\n\nApprox. download size: ~{size} GB": "{description}\n\nMida aproximada de la baixada: ~{size} GB",
     "{done} of audio done, measuring speed...": "{done} d'àudio completat, mesurant la velocitat...",
     "{done} of {n} pieces are kept: press Generate with the same text and voice to continue.": [

@@ -1155,6 +1155,7 @@
     "Skip": "Overslaan",
     "Skip for now": "Nu overslaan",
     "Skip this version": "Deze versie overslaan",
+    "Skipped {count}. First at {location}.": "{count} overgeslagen. De eerste staat op {location}.",
     "Slovak": "Slowaaks",
     "Slovenian": "Sloveens",
     "Somali": "Somalisch",
@@ -1812,6 +1813,7 @@
       "{count} tekens"
     ],
     "{count} jobs running: {percent}% done in all": "{count} taken actief: in totaal {percent}% voltooid",
+    "{count} skipped (no JSON)": "{count} overgeslagen (geen JSON-bestand)",
     "{description}\n\nApprox. download size: ~{size} GB": "{description}\n\nGeschatte downloadgrootte: ~{size} GB",
     "{done} of audio done, measuring speed...": "{done} audio voltooid, snelheid meten...",
     "{done} of {n} pieces are kept: press Generate with the same text and voice to continue.": [

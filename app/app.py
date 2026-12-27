@@ -3625,7 +3625,8 @@ class App(tk.Tk):
             return
 
         try:
-            out_path = _convert.convert_file(in_path, fmt)
+            with _convert.track_skipped_entries() as skipped:
+                out_path = _convert.convert_file(in_path, fmt)
         except _convert.ConvertError as e:
             messagebox.showerror(_("Convert transcript"), str(e), parent=self)
             return
@@ -3639,10 +3640,16 @@ class App(tk.Tk):
 
         self.log(for_person(_("Saved {name}", name=os.path.basename(out_path)),
                             detail=f"Converted {os.path.basename(in_path)} -> {out_path}"))
+        message = (
+            _("Wrote:\n{path}\n\nReveal it in Finder?", path=out_path) if shortcuts.is_mac()
+            else _("Wrote:\n{path}\n\nOpen its folder?", path=out_path)
+        )
+        if skipped.count:
+            warning = _("Skipped {count}. First at {location}.", count=skipped.count, location=skipped.first)
+            message = f"{warning}\n\n{message}"
         if messagebox.askyesno(
             _("Convert transcript"),
-            _("Wrote:\n{path}\n\nReveal it in Finder?", path=out_path) if shortcuts.is_mac()
-            else _("Wrote:\n{path}\n\nOpen its folder?", path=out_path),
+            message,
             parent=self,
         ):
             try:

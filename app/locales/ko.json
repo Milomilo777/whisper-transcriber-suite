@@ -1138,6 +1138,7 @@
     "Skip": "건너뛰기",
     "Skip for now": "지금은 건너뛰기",
     "Skip this version": "이 버전 건너뛰기",
+    "Skipped {count}. First at {location}.": "{count}개를 건너뛰었습니다. 첫 번째 위치는 {location}입니다.",
     "Slovak": "슬로바키아어",
     "Slovenian": "슬로베니아어",
     "Somali": "소말리어",
@@ -1777,6 +1778,7 @@
       "{count}자"
     ],
     "{count} jobs running: {percent}% done in all": "{count}개 작업 실행 중: 전체 {percent}% 완료",
+    "{count} skipped (no JSON)": "{count}개 건너뜀(JSON 파일 없음)",
     "{description}\n\nApprox. download size: ~{size} GB": "{description}\n\n예상 다운로드 크기: ~{size} GB",
     "{done} of audio done, measuring speed...": "{done} 분량의 오디오 완료, 속도 측정 중...",
     "{done} of {n} pieces are kept: press Generate with the same text and voice to continue.": [

@@ -1155,6 +1155,7 @@
     "Skip": "छोड़ें",
     "Skip for now": "अभी के लिए छोड़ें",
     "Skip this version": "यह वर्शन छोड़ें",
+    "Skipped {count}. First at {location}.": "छोड़ी गई प्रविष्टियों की संख्या: {count}। पहली {location} पर है।",
     "Slovak": "स्लोवाक",
     "Slovenian": "स्लोवेनियाई",
     "Somali": "सोमाली",
@@ -1812,6 +1813,7 @@
       "{count} वर्ण"
     ],
     "{count} jobs running: {percent}% done in all": "{count} कार्य चल रहे हैं: कुल मिलाकर {percent}% पूर्ण",
+    "{count} skipped (no JSON)": "छोड़ी गई फ़ाइलों की संख्या: {count} (JSON फ़ाइल नहीं है)",
     "{description}\n\nApprox. download size: ~{size} GB": "{description}\n\nलगभग डाउनलोड आकार: ~{size} GB",
     "{done} of audio done, measuring speed...": "{done} का ऑडियो प्रोसेस हो चुका है, गति मापी जा रही है...",
     "{done} of {n} pieces are kept: press Generate with the same text and voice to continue.": [

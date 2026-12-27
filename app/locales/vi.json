@@ -1138,6 +1138,7 @@
     "Skip": "Bỏ qua",
     "Skip for now": "Tạm bỏ qua",
     "Skip this version": "Bỏ qua phiên bản này",
+    "Skipped {count}. First at {location}.": "Đã bỏ qua {count} mục. Mục đầu tiên ở {location}.",
     "Slovak": "Tiếng Slovak",
     "Slovenian": "Tiếng Slovenia",
     "Somali": "Tiếng Somali",
@@ -1777,6 +1778,7 @@
       "{count} ký tự"
     ],
     "{count} jobs running: {percent}% done in all": "{count} tác vụ đang chạy: tổng cộng đã hoàn thành {percent}%",
+    "{count} skipped (no JSON)": "Đã bỏ qua {count} mục (không có tệp JSON)",
     "{description}\n\nApprox. download size: ~{size} GB": "{description}\n\nDung lượng tải xuống ước tính: ~{size} GB",
     "{done} of audio done, measuring speed...": "Đã xong {done} âm thanh, đang đo tốc độ...",
     "{done} of {n} pieces are kept: press Generate with the same text and voice to continue.": [
