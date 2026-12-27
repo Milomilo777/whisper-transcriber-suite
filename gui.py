@@ -859,6 +859,12 @@ def _tkinter_ready() -> bool:
     so without this message a click on the icon does nothing at all."""
     try:
         import tkinter  # noqa: F401
+        import os
+        if sys.platform == "linux" and not os.environ.get("DISPLAY"):
+            from app.i18n import _
+            print(_("Cannot open a window without DISPLAY. Start from a desktop session "
+                    "or use the transcribe command."), file=sys.stderr)
+            return False
         return True
     except ImportError as exc:
         text = f"Whisper Transcriber Suite cannot open its window: {exc}.\n"

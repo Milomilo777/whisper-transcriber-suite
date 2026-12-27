@@ -38,6 +38,7 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 
 ### Fixed
 
+- Linux explains how to start transcription without a graphical display.
 - Model loading, resume and chapter counts follow the interface language in the status bar.
 - Saving the hardware choice already in use no longer asks to interrupt transcription.
 - Linux file managers can offer the app under Open With for common audio and video files.
