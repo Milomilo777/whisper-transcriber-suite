@@ -36,6 +36,8 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 
 ### Fixed
 
+- Voice cloning and other optional installs retry setup when only an empty package folder remains.
+
 - Retrying a pinned Whisper download repairs truncated weights and reuses a complete partial download.
 
 - PDF exports and subtitled videos now warn when installed fonts cannot display some characters. The file is still saved.

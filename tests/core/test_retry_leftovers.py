@@ -28,3 +28,14 @@ def test_pinned_rescue(folder):
     part.write_bytes(data)
     assert md.ModelDownloader(hosts=["http://127.0.0.1:1"]).download("Systran/faster-whisper-tiny", folder, pin)
     assert final.read_bytes() == data and md.model_complete(folder, pin)
+
+
+@pytest.mark.parametrize("feature", ["voice_clone", "alignment"])
+def test_namespace(folder, monkeypatch, feature):
+    pkg = folder / optional_deps.FEATURES[feature][0]
+    pkg.mkdir()
+    monkeypatch.setattr(optional_deps, "activate", lambda: None)
+    monkeypatch.setattr("sys.path", [str(folder)])
+    assert not optional_deps.is_available(feature)
+    (pkg / "__init__.py").touch()
+    assert optional_deps.is_available(feature)

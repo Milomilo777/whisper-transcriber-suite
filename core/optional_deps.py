@@ -757,6 +757,14 @@ def packages_for(feature: str) -> list[str]:
     return list(FEATURES.get(feature, ("", []))[1])
 
 
+def module_present(module: str) -> bool:
+    """An empty package folder has search locations but no implementation."""
+    spec = importlib.util.find_spec(module)
+    return spec is not None and not (
+        getattr(spec, "submodule_search_locations", None) is not None and spec.origin is None
+    )
+
+
 def is_available(feature: str) -> bool:
     """Check the import or the native cuBLAS wheel without loading it."""
     activate()
@@ -767,16 +775,19 @@ def is_available(feature: str) -> bool:
         if feature == "cuda_runtime":
             # The native loader looks here even if another wheel already
             # owns the imported nvidia package. Loading the DLL is its job.
+            library = "bin/cublas64_12.dll" if sys.platform == "win32" else "lib/libcublas.so.12"
             if not distribution.is_store_build():
-                library = "bin/cublas64_12.dll" if sys.platform == "win32" else "lib/libcublas.so.12"
                 if (Path(extras_dir()) / "nvidia" / "cublas" / library).is_file():
                     return True
             # find_spec("nvidia.cublas") imports nvidia, pinning a partial
             # namespace before pip can install a regular package there.
             parent = importlib.util.find_spec("nvidia")
             paths = parent.submodule_search_locations if parent else None
-            return bool(paths and importlib.machinery.PathFinder.find_spec("cublas", paths))
-        return importlib.util.find_spec(module) is not None
+            spec = importlib.machinery.PathFinder.find_spec("cublas", paths) if paths else None
+            return bool(spec and (spec.origin or any(
+                (Path(folder) / library).is_file() for folder in spec.submodule_search_locations or ()
+            )))
+        return module_present(module)
     except Exception:  # noqa: BLE001 — find_spec can raise on broken installs
         return False
 
