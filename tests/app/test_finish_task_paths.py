@@ -555,3 +555,11 @@ def test_language_check_moved_recording(tmp_path):
                                        f"[WinError 2] File not found: {task.file_path!r}"))
     TranscriptionService(app).poll()
     assert task.error_reason.startswith("File not found:")
+
+
+def test_language_check_lost_model(tmp_path):
+    path = tmp_path / "录音.wav"
+    path.touch()
+    assert not ts._missing_recording(TranscriptionTask(str(path)), {
+        "failure_site": "worker.language", "observed_code": "file_not_found",
+    })

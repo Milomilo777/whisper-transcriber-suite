@@ -248,6 +248,8 @@ def failure_reason(file_path: str, message: object) -> str:
     text = _short_message(message)
     if _worker_memory_note(text):
         return OUT_OF_MEMORY_NOTE
+    if message == _("File not found: check the path, or click Browse files..."):
+        return str(message)
     disk = rf"\[(?:Errno (?:{errno.ENOSPC}|{errno.EDQUOT})|WinError (?:112|39))\]"
     if re.match(r"(?:All output writers failed; last error: \w+: |Some output writers failed: \w+: )?" + disk, text):
         detail, kept, path = str(message).rpartition(" Recovery data: ")
@@ -432,6 +434,17 @@ def keep_unused_resume(task: Any) -> None:
         task.resume_legacy_digest = getattr(task, "resume_offer_token", "")
         if task.status == "cancelled":
             _restore_resume_draft(task)
+
+
+def _missing_recording(task: Any, event: Mapping[str, Any]) -> bool:
+    if _resume_source_missing(task):
+        return True
+    if event.get("observed_code") != "file_not_found":
+        return False
+    site = event.get("failure_site")
+    # Language detection can lose either the recording or the model.
+    return site in ("worker.prepare", "worker.decode") or (
+        site == "worker.language" and not os.path.isfile(task.file_path))
 
 
 def _resume_source_missing(task: Any) -> bool:
@@ -3248,11 +3261,7 @@ class TranscriptionService:
                             failed = worker["task"]
                             message = event.get("message", "Worker error")
                             if not event.get("recovery_only"):
-                                if (_resume_source_missing(failed) or
-                                        event.get("observed_code") == "file_not_found" and (
-                                            event.get("failure_site") in ("worker.prepare", "worker.decode")
-                                            or event.get("failure_site") == "worker.language"
-                                            and not os.path.isfile(failed.file_path))):
+                                if _missing_recording(failed, event):
                                     message = _("File not found: check the path, or click Browse files...")
                                 elif event.get("observed_code") == "audio_input_changed":
                                     message = "The selected file changed. Choose it again."
