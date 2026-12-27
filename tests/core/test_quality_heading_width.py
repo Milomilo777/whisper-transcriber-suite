@@ -15,10 +15,14 @@ class Widget:
     def __init__(self, *args, **kwargs):
         self.columns = {}; self.headings = {}
         self.bindings = {}
+        self.commands = []
 
     def pack(self, **kwargs): pass
     def grid(self, **kwargs): pass
-    def add_command(self, **kwargs): pass
+    def add_command(self, **kwargs): self.commands.append(kwargs)
+    def index(self, key):
+        assert key == 'end'
+        return len(self.commands) - 1 if self.commands else None
     def bind(self, event, callback, add=None): self.bindings[event] = (callback, add)
     def configure(self, **kwargs): pass
     def columnconfigure(self, *args, **kwargs): pass
