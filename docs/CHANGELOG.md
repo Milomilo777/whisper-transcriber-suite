@@ -323,6 +323,7 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 - The local server continues with the next job after an error it cannot format, or when a notification fails.
 - An upload to the local server that is interrupted keeps its progress.
 - An empty `WHISPER_TELEMETRY_URL` switches usage statistics off for that start.
+- The window stays responsive while **Clone my voice** finishes saving a recording on a slow drive.
 
 ## [2.7.0] - 2026-12-24
 

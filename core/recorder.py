@@ -920,11 +920,14 @@ class Recorder:
             self._stop_event.set()
             self._loopback_guard.release()
 
-    def stop(self, *, timeout: float = 5.0, interrupted: bool = False) -> str:
+    def stop(self, *, timeout: float = 5.0, interrupted: bool = False,
+             defer_reference: bool = False) -> str:
         """Stop the recording loop and finalize the WAV.
 
         Pass interrupted on app exit when a reference sample will never
         reach the clip list, even if its WAV closes successfully.
+        With defer_reference, the caller must finish_reference after the UI
+        accepts the take or release_interrupted_reference if it closes.
 
         Returns the recording path, including a partial WAV when capture
         is still alive; last_error then reports the unfinished stop. Joins the recording
@@ -983,12 +986,16 @@ class Recorder:
         try:
             return self._finish_output()
         finally:
-            if self._reference_lease is not None:
-                if self.last_error or interrupted:
-                    self._reference_lease.release()
-                else:
-                    self._reference_lease.finish()
-                self._reference_lease = None
+            if not defer_reference or interrupted or self.last_error:
+                self.finish_reference(interrupted=interrupted)
+
+    def finish_reference(self, *, interrupted: bool = False) -> None:
+        if self._reference_lease is not None:
+            if self.last_error or interrupted:
+                self._reference_lease.release()
+            else:
+                self._reference_lease.finish()
+            self._reference_lease = None
 
     def release_interrupted_reference(self) -> None:
         """Finish a timed-out Stop without repeating the native device work."""

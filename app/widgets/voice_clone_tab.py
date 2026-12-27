@@ -976,7 +976,10 @@ def _tick_recording(app: Any, seconds_left: int) -> None:
     _show_capture_gap(app, recorder)
     if seconds_left <= 0:
         app.vc_recording_after_id = None
-        _finish_recording(app)
+        if getattr(recorder, "recover_reference", False):
+            _stop_reference(app, recorder)
+        else:
+            _finish_recording(app)
         return
     app.vc_recording_after_id = app.after(
         1000, lambda: _tick_recording(app, seconds_left - 1)
@@ -1006,9 +1009,57 @@ def _poll_recording_stop(app: Any, recorder: Any) -> None:
     app.vc_recording_after_id = after_id
 
 
-def _finish_recording(app: Any) -> None:
+def _stop_reference(app: Any, recorder: Any) -> None:
+    """Wait for the device and final disk sync off Tk. Keep the recovery
+    marker until the window accepts the result, even if Quit wins the race.
+    """
+    from concurrent.futures import Future
+    from core._threads import safe_thread
+
+    result: Future[str] = Future()
+    finish = getattr(recorder, "finish_reference", None)
+    app.vc_recording_stop = result
+    app.vc_recording_stopping = True
+
+    def worker() -> None:
+        try:
+            path = recorder.stop(defer_reference=True) if finish else recorder.stop()
+        except Exception as error:
+            result.set_exception(error)
+        else:
+            result.set_result(path)
+
+    def check() -> None:
+        if app.vc_recorder is not recorder or app.vc_recording_stop is not result:
+            return
+        if not result.done():
+            app.vc_recording_after_id = app.after(50, check)
+            return
+        app.vc_recording_after_id = app.vc_recording_stop = None
+        _finish_recording(app, result)
+        if finish is None or recorder.is_running():
+            return  # The timeout poll still owns the file.
+        if result.exception() is not None or recorder.last_error:
+            recorder.release_interrupted_reference()
+            return
+        try:
+            safe_thread(finish, name="voice-reference-marker")
+        except RuntimeError:
+            recorder.release_interrupted_reference()
+
+    try:
+        safe_thread(worker, name="voice-reference-stop")
+    except RuntimeError as error:
+        recorder.request_stop()
+        result.set_exception(error)
+    if not result.done() and not (app.vc_busy or app.vc_confirm_open):
+        app.vc_status_var.set(_("Stopping..."))
+    check()
+
+
+def _finish_recording(app: Any, result: Any = None) -> None:
     recorder = app.vc_recorder
-    if recorder is None or getattr(app, "vc_recording_stopping", False):
+    if recorder is None or (result is None and getattr(app, "vc_recording_stopping", False)):
         return
     app.vc_recording_stopping = True
 
@@ -1019,7 +1070,7 @@ def _finish_recording(app: Any) -> None:
         show_error(app, _("Recording failed"), kept or _("Recording failed"), detail=str(error))
 
     try:
-        path = recorder.stop()
+        path = result.result() if result is not None else recorder.stop()
     except Exception as e:  # noqa: BLE001
         pending = recorder.is_running()
         if pending:
@@ -2420,6 +2471,11 @@ def stop_voice_clone_worker(app: Any) -> None:
     app.vc_worker = None
     recorder = getattr(app, "vc_recorder", None)
     if recorder is not None:
+        result = getattr(app, "vc_recording_stop", None)
+        if result is not None:
+            app.vc_recording_stop = None
+            result.add_done_callback(lambda _: recorder.release_interrupted_reference())
+            return
         if not getattr(app, "vc_recording_stopping", False):
             app.vc_recording_stopping = True
             try:
