@@ -36,6 +36,7 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 
 ### Fixed
 
+- Converting a long filename again shortens the generated name as needed to fit its number.
 - When converting JSON with a mix of timed and untimed lines, closing notes now follow the preceding caption.
 - Short subtitles keep words such as “información” together when speech timing splits them into pieces.
 - After noise reduction, short recordings that collapse into repeated lines can recover speech from the original audio.

@@ -75,7 +75,7 @@ from xml.etree import ElementTree as ET
 
 from . import distribution, writers as _writers
 from .integrations import otranscribe as _otr
-from .paths import settled_stat, windows_io_path
+from .paths import name_excess, settled_stat, shorten_stem, windows_io_path
 from .writers.base import coerce_seconds
 from .writers.base import normalize_text as _normalize_text
 
@@ -1789,12 +1789,18 @@ def _publish_staged_output(
     """
     moved = kept = False
     root, ext = os.path.splitext(path)
+
+    def numbered(number: int) -> str:
+        excess = name_excess(f"{root} ({number}){ext}")
+        stem = os.path.splitext(shorten_stem(path, excess))[0]
+        return f"{stem} ({number}){ext}"
+
     target, number, collisions = path, 0, 0
     try:
         while True:
             if os.path.lexists(target):
                 number += 1
-                target = f"{root} ({number}){ext}"
+                target = numbered(number)
                 continue
             try:
                 if require_atomic:
@@ -1816,7 +1822,7 @@ def _publish_staged_output(
                 if collisions >= 16:
                     raise ConvertError("Conversion output kept changing; try a different output folder.")
                 number += 1
-                target = f"{root} ({number}){ext}"
+                target = numbered(number)
             except PermissionError:
                 kept = _IS_WINDOWS  # The file is finished; only its move was refused.
                 raise
