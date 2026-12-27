@@ -163,7 +163,7 @@ def is_transcribable(path: str) -> bool:
     """
     if is_media_file(path):
         return True
-    key = _file_key(path)
+    key = _probe_key(path)
     if key is None:
         return False
     with _probe_lock:
@@ -182,7 +182,7 @@ def cached_transcribable(path: str) -> bool | None:
     """Cached readiness for this file version, or None when ffprobe is needed."""
     if is_media_file(path):
         return True
-    key = _file_key(path)
+    key = _probe_key(path)
     if key is None:
         return False
     with _probe_lock:
@@ -190,7 +190,8 @@ def cached_transcribable(path: str) -> bool | None:
 
 
 # Readiness per file version, including the decision to accept after a failed probe.
-_probe_cache: dict[tuple[str, int, int], bool] = {}
+_FileKey = tuple[str, int, int, int, int, int]
+_probe_cache: dict[_FileKey, bool] = {}
 _probe_lock = threading.Lock()
 _PROBE_CACHE_MAX = 64
 
@@ -211,6 +212,17 @@ def _ffprobe_has_audio(path: str) -> bool | None:
         logger.info("ffprobe could not check %s (%s); accepting it", path, e)
         return None
     return r.returncode == 0 and b"audio" in (r.stdout or b"")
+
+
+def _probe_key(path: str) -> _FileKey | None:
+    try:
+        st = os.stat(path)
+    except OSError:
+        return None
+    if not stat.S_ISREG(st.st_mode):
+        return None
+    # Change time (creation time on Windows) helps on volumes without file IDs.
+    return (path, st.st_size, st.st_mtime_ns, st.st_dev, st.st_ino, st.st_ctime_ns)
 
 
 UNKNOWN_DURATION = object()  # cached_media_duration: not probed yet
