@@ -175,7 +175,8 @@ def test_overlap_does_not_discard_word_clocks():
     assert result.skipped == 1 and result.segments[0] is row
 
 
-@pytest.mark.parametrize("price", ["14.75", "14,75", "۱۴٫۷۵", "١٤,٧٥", "۱۴.۷۵", "١٤،٧٥"])
+@pytest.mark.parametrize("price", ["12\u202f345", "۱۲\xa0۳۴۵", "١٢\u202f٣٤٥", "− ۵", "$ 5", "5 ٪", "5 °C", "5 ℃",
+                                   "$ -5", "− $ 5", "۱۲\u202f\u200f۳۴۵", "14.75", "14,75", "۱۴٫۷۵", "١٤,٧٥", "۱۴.۷۵", "١٤،٧٥"])
 def test_price_is_one_number(price):
     from core.subtitle_split import _cuts
     row = dict(text="word " * 9 + price + " more" * 9, start=0, end=10)
@@ -197,3 +198,18 @@ def test_timed_word_edges(word):
 
     text = word + " 中文"
     assert _cuts(text, dict.fromkeys(range(1, len(text))))[3] == [len(word) + 1, len(word) + 2]
+
+
+def test_cut_limits():
+    from core import subtitle_split as ss
+    assert ss._ascii_cuts(" a b.") == [[], [], [], [3]] and ss._cuts("你我", {1: (), 2: ()})[3] == [1]
+    assert not list(ss._candidates([[1]], 1, 5, False))
+    line = ss._width("go", "en")
+    for size, end in [(2 * line, 7), (line, 8), (line + 1, 7)]:
+        row = dict(start=0, end=end, text="x" * size)
+        assert not split_long_cues([row, dict(row, start=0)], "en").skipped
+    assert split_long_cues([dict(row, end=10), dict(row, text="b")], "en").skipped == 1
+    row = dict(start=0, end=9, text="a " * 50)
+    assert split_long_cues([row, dict(row, start=9, end=18)], preserve_timing=True).changed == 2
+    row = dict(start=0, end=10, text="x" * (line + 1))
+    assert not split_long_cues([row, dict(row, start=7, end=11, text="b")]).skipped

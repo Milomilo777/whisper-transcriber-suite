@@ -42,6 +42,7 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 - A second reading that repeats the same phrase across two subtitles no longer replaces the original sentence.
 - Saved corrections leave digits inside larger amounts alone, including numbers grouped with nonbreaking spaces.
 - Joining two corrected subtitles in the viewer keeps both original lines in JSON even when they were identical.
+- Short subtitles keep grouped prices and signed amounts on one screen.
 - Replacing a watched folder twice in quick succession no longer queues recordings already in the replacement.
 - The queue and History show a completed transcript as finished if you pressed Pause or Cancel just before the worker exited without reporting completion.
 - Compare transcripts keeps all three choices visible when the window narrows.
