@@ -137,3 +137,19 @@ def test_the_box_of_windows_is_there_before_any_waiting_message_is_handled(root,
     finally:
         user32.UnhookWindowsHookEx(hook)
     assert visible == [True]
+
+
+def test_mac_translated_question(root, monkeypatch):
+    monkeypatch.setattr(sys, "platform", "darwin")
+    monkeypatch.setattr(messagebox.Message, "command", "tk_messageBox")
+    i18n.set_language("de")
+    platform.translate_message_buttons(root)
+    assert messagebox.Message.command == "::tk::MessageBox"
+    assert root.tk.call("namespace", "eval", "::tk", ("mc", "&No")) == "&Nein"
+    root.after(150, lambda: root.tk.call(".__tk__messagebox.no", "invoke"))
+    timeout = root.after(3000, lambda: root.tk.setvar("::tk::Priv(button)", "yes"))
+    assert not messagebox.askyesno("Test", "Weiter?", parent=root, default="no")
+    root.after_cancel(timeout)
+    i18n.set_language("en")
+    platform.translate_message_buttons(root)
+    assert messagebox.Message.command == "tk_messageBox"

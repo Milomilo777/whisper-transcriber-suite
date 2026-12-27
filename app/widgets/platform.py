@@ -53,8 +53,8 @@ def open_with_default_app(path: str) -> None:
 
 def translate_message_buttons(root: tk.Misc) -> None:
     """Give message boxes the buttons of the interface language. Tk's own box (Linux) knows a few
-    languages and follows the desktop's, the box of Windows follows Windows. On macOS Tk has English
-    ones that cannot be changed."""
+    languages and follows the desktop's, the box of Windows follows Windows. On macOS use Tk's script
+    dialog for translations."""
     if i18n.current_language() == i18n.SOURCE_LANGUAGE:
         texts = {"OK": "&OK", "Cancel": "&Cancel", "Yes": "&Yes", "No": "&No"}  # with their keys
     else:
@@ -63,14 +63,22 @@ def translate_message_buttons(root: tk.Misc) -> None:
         texts = {name: i18n.plain(text) for name, text in texts.items()}
         messagebox.Message.show = lambda box, **options: _show_native(box, options, texts)  # type: ignore
         filedialog.Open.show = lambda box, **options: _show_native(box, options)  # type: ignore
-    elif sys.platform != "darwin":
+    else:
+        if sys.platform == "darwin":
+            messagebox.Message.command = "tk_messageBox"
+            if i18n.current_language() == i18n.SOURCE_LANGUAGE:
+                return
         try:
             root.tk.call("package", "require", "msgcat")
             locale = root.tk.call("::msgcat::mclocale")
             for name, text in texts.items():
                 root.tk.call("namespace", "inscope", "::tk", "::msgcat::mcset", locale, "&" + name, text)
+            if sys.platform == "darwin" and root.tk.getboolean(root.tk.call("auto_load", "::tk::MessageBox")):
+                messagebox.Message.command = "::tk::MessageBox"
         except tk.TclError:  # Tk works without msgcat too, with English buttons
             logger.warning("Message boxes keep the buttons of Tk", exc_info=True)
+        if sys.platform == "darwin":
+            return
         # GNOME opens such a box a few pixels lower than Tk asks, and the last line of the question is cut.
         root.tk.call("bind", "Dialog", "<Map>", "wm minsize %W [winfo reqwidth %W] [winfo reqheight %W]")
 
