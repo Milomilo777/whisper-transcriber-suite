@@ -144,13 +144,12 @@ def refine_word_timestamps_in_place(
                 coarse_result,
                 language=language or coarse_result.language or "en",
             )
-    except Exception as e:  # noqa: BLE001
-        # stable-ts sometimes raises on a clip that's harder to align
-        # than expected (very fast speech, music backdrop). Treat as
-        # a soft failure — the caller falls back to the original
-        # word timestamps.
-        logger.exception("stable-ts align raised: %s", e)
-        return False
+    except FileNotFoundError as exc:
+        # Windows CreateProcess omits the executable name. The post-pipeline
+        # reports the exception and keeps the original word timestamps.
+        if not exc.filename and getattr(exc, "winerror", None) == 2:
+            raise FileNotFoundError(f"ffmpeg: {exc}") from exc
+        raise
 
     # stable-ts returns None when alignment fails internally (e.g.
     # tokenizer mismatch). Without this guard, the next attribute

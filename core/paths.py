@@ -538,6 +538,16 @@ def bundled_binary(name: str) -> str:
     return candidate
 
 
+def prepend_worker_tools() -> None:
+    # stable-ts and Whisper launch bare tools. Resolve every bundled
+    # executable first so POSIX bundles also recover lost execute bits.
+    tools = [bundled_binary(name) for name in ("ffmpeg", "ffprobe", "yt-dlp", "deno")]
+    folder = next((os.path.dirname(tool) for tool in tools if os.path.isabs(tool)), "")
+    if folder:
+        path = os.environ.get("PATH", "")
+        os.environ["PATH"] = folder + (os.pathsep + path if path else "")
+
+
 def clear_bundled_quarantine() -> None:
     """macOS app: drop ``com.apple.quarantine`` from the bundled bin/ tools.
 

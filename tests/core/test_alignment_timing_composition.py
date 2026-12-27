@@ -183,3 +183,31 @@ def test_review_long_late_failure_preserves_every_original_clock(monkeypatch, tm
     tr._run_post_pipeline(task,rows,"en",lambda _:None)
     tr._enforce_audio_end(task,rows)
     assert rows == before
+
+
+@pytest.mark.parametrize("error, expected", [
+    (FileNotFoundError("system error"), "ffmpeg: system error"),
+    (FileNotFoundError(2, "missing", "vocab.json"), "vocab.json"),
+    (RuntimeError("alignment unavailable"), "alignment unavailable"),
+])
+def test_alignment_launch_error_reaches_console(monkeypatch, tmp_path, error, expected):
+    install_aligner(monkeypatch, None)
+
+    def fail(*args, **kwargs):
+        if isinstance(error, FileNotFoundError) and not error.filename:
+            error.winerror = 2
+        raise error
+
+    monkeypatch.setattr(sys.modules["stable_whisper"], "load_model", lambda _: NS(align=fail))
+    monkeypatch.setattr(tr, "config", {"alignment": "stable_ts", "hallucination_detect_enabled": False})
+    audio = tmp_path / "fixture.wav"
+    audio.touch()
+    task = NS(file_path=str(audio), cancelled=False, whisper_task="transcribe", _audio_end=10.0)
+    messages = []
+    segments = original_segments()
+    tr._run_post_pipeline(task, segments, "en", messages.append)
+    assert segments == original_segments()
+    assert any(expected in line for line in messages)
+    if isinstance(error, FileNotFoundError) and error.filename:
+        assert not any("ffmpeg" in line for line in messages)
+    assert not any("no refined words" in line for line in messages)

@@ -15,6 +15,7 @@ def test_voice_worker_prefers_cached_voice_stack_without_changing_host(tmp_path,
     base = tmp_path / "base"
     cache = tmp_path / "cache"
     base.mkdir()
+    (base / ("ffmpeg.exe" if os.name == "nt" else "ffmpeg")).touch()
     cache.mkdir()
     cached_runtime = set(cache_packages) == {"torch", "omnivoice"}
     host_version = "host-legacy" if cached_runtime else "host-compatible"
@@ -35,10 +36,13 @@ def test_voice_worker_prefers_cached_voice_stack_without_changing_host(tmp_path,
         (scipy / "linalg/__init__.py").write_text(
             "import builtins, sys\nassert sys.platform != 'win32' or not getattr(builtins, '_stdin_started', False), "
             "'Native import happened after the stdin reader started'\n", encoding="utf-8")
+        (scipy / "stats.py").write_text((scipy / "linalg/__init__.py").read_text())
     expected = "cache-compatible" if cached_runtime else "host-compatible"
     script = r'''
 import builtins, json, sys, threading, types
-from core import optional_deps, voice_clone_worker
+from core import optional_deps, voice_clone_worker, paths
+import os
+paths.bin_dir = lambda: base
 base, cache, expected = sys.argv[1:]
 sys.path.insert(0, base)
 optional_deps.extras_dir = lambda: cache
@@ -58,6 +62,9 @@ fake = types.ModuleType("core.voice_clone")
 def load_model(device):
     import torch
     import scipy.linalg
+    if expected == "cache-compatible":
+        import scipy.stats
+    assert os.environ["PATH"].split(os.pathsep)[0] == base
     if torch.__version__ != expected:
         raise RuntimeError("Host runtime overrode the feature runtime: " + torch.__version__)
     return object()

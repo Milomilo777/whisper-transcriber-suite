@@ -89,6 +89,9 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 - Broken Unicode in a saved setting no longer prevents startup. The app keeps a copy and defaults the damaged setting.
 - A damaged saved window position now falls back to the default and keeps a copy of the settings file.
 - Files opened at launch now wait for Quick start and use the model you choose.
+- On Windows, Clone Your Voice no longer hangs while loading the shared speech libraries for its first request.
+- Word timing refinement now finds the bundled ffmpeg even without a system installation. If alignment fails, the console reports the error and the original timings are kept.
+- Installing Clone Your Voice keeps offline Persian transcription working. Reinstalling either feature repairs an incompatible Transformers version.
 - Moving waiting jobs up or down or choosing Do next now survives a restart.
 - A waiting job rejected before it starts no longer returns after removal and restart.
 - Add a folder no longer skips a replacement recording because its predecessor has a transcript.

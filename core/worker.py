@@ -1238,6 +1238,8 @@ def main() -> int:
 
     threading.excepthook = thread_failed
     try:
+        from .paths import prepend_worker_tools
+        prepend_worker_tools()
         _utf8_stdio()
         _install_log_filters()
         # Third-party downloads obey the existing offline switch.
