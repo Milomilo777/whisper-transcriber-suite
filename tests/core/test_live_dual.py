@@ -627,3 +627,24 @@ def test_dual_requests_both_stops_before_cancel(meeting):
         device.request_stop = lambda: seen.append(session.startup_cancel.is_set())
     session.stop_capture()
     assert seen == [False, False]
+
+
+def test_computer_silence_hint_clears_on_sound(meeting):
+    from types import SimpleNamespace
+    from app.widgets import live_tab
+
+    s, devices, now, _ = meeting
+    s.start()
+    shown = []
+    app = SimpleNamespace(live_session=s, live_status_var=SimpleNamespace(set=shown.append))
+    for now[0] in (6., 9.):
+        devices["mic"].feed(b"AB" * 1024)
+        devices["loopback"].feed(bytes(2048))
+        live_tab._check_health(app)
+    assert shown == ["Computer: No speech detected"]
+    assert not s.source_warning
+    devices["loopback"].feed(b"AB" * 1024)
+    live_tab._check_health(app)
+    assert shown[-1] == "Listening…"
+    s.stop()
+    assert not s.incomplete_reason
