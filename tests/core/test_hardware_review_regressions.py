@@ -101,6 +101,69 @@ def test_isolated_timeout_is_inconclusive_and_cpu_opt_in(monkeypatch):
  assert [tier.device for tier in tiers]==['cpu'] and status.inconclusive
  assert hw.isolated_cuda_status().inconclusive
 
+
+@pytest.mark.parametrize("first_operation", ["cuda", "snapshot"])
+def test_overlapping_cuda_check_shares_the_running_verdict(monkeypatch, first_operation):
+    from concurrent.futures import ThreadPoolExecutor
+    from core import hardware_probe as probe
+
+    entered, release, checking = threading.Event(), threading.Event(), threading.Event()
+    calls = []
+
+    def run(command, result, timeout, **kwargs):
+        calls.append(command[-2])
+        entered.set()
+        assert release.wait(HANG_TIMEOUT)
+        return {"cuda": {"usable": True, "gpu_present": True}, "tiers": []}
+
+    def check():
+        checking.set()
+        return hw.isolated_cuda_status()
+
+    monkeypatch.setattr(probe, "_run_command", run)
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        first = pool.submit(probe.query, first_operation)
+        try:
+            assert entered.wait(HANG_TIMEOUT)
+            second = pool.submit(check)
+            assert checking.wait(HANG_TIMEOUT)
+            with pytest.raises(TimeoutError):
+                second.result(timeout=0.35)
+        finally:
+            release.set()
+        assert first.result(timeout=HANG_TIMEOUT)["cuda"]["usable"]
+        assert second.result(timeout=HANG_TIMEOUT).usable
+    assert calls == [first_operation]
+    # A recheck after the probe finishes must see fresh hardware.
+    assert hw.isolated_cuda_status().usable
+    assert calls == [first_operation, "cuda"]
+
+
+def test_device_probe_waits_for_unrelated_diagnostics(monkeypatch):
+    from concurrent.futures import ThreadPoolExecutor
+    from core import hardware_probe as probe
+    from tests.timing import ObservedLock
+
+    lock = ObservedLock(threading.Lock())
+    monkeypatch.setattr(probe, "_PROBE_LOCK", lock)
+    calls = []
+
+    def run(command, result, timeout, **kwargs):
+        calls.append(command[-2])
+        return {"device": "cuda"}
+
+    monkeypatch.setattr(probe, "_run_command", run)
+    with ThreadPoolExecutor(max_workers=1) as pool:
+        with lock:
+            device = pool.submit(probe.query, "device", request={"device": "auto"})
+            device.add_done_callback(lambda _: lock.blocked.set())
+            assert lock.blocked.wait(HANG_TIMEOUT)
+            assert not device.done()
+            assert not calls
+        assert device.result(timeout=HANG_TIMEOUT) == {"device": "cuda"}
+    assert calls == ["device"]
+
+
 def test_saved_cpu_precision_is_normalized_before_loading(monkeypatch):
  monkeypatch.setattr(hw,'device_choice_from_hardware_file',lambda:('cpu','float16'))
  assert hw.detect_device_for({'device':'auto'})==('cpu','int8')

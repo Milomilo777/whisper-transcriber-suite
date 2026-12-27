@@ -2,6 +2,8 @@
 from __future__ import annotations
 
 import argparse
+from concurrent.futures import Future
+from copy import deepcopy
 import json
 import os
 from pathlib import Path
@@ -15,6 +17,8 @@ from .paths import PROFILE_ENV
 
 _PROBE_LOCK = threading.Lock()
 _ENGINE_PROBE_LOCK = threading.Lock()
+_PENDING_LOCK = threading.Lock()
+_PENDING: dict[str, Future[dict[str, Any]]] = {}
 _UNREAPED_PROCESS: subprocess.Popen[Any] | None = None
 _UNREAPED_ENGINE_PROCESS: subprocess.Popen[Any] | None = None
 PROBE_TIMEOUT_S = 25.0
@@ -115,14 +119,42 @@ def query(
 ) -> dict[str, Any]:
     if operation not in ("cuda", "snapshot", "diagnostics", "engine", "device"):
         raise ValueError("Unknown hardware probe operation")
+    if operation in ("engine", "device") or request is not None or current is not None:
+        return _run_probe(operation, timeout, request, current)
+
+    # A snapshot also answers CUDA checks. Share only overlapping requests
+    # so a later recheck always sees changes to the hardware or drivers.
+    with _PENDING_LOCK:
+        pending = _PENDING.get(operation)
+        if pending is None and operation == "cuda":
+            pending = _PENDING.get("snapshot")
+        leader = pending is None
+        if pending is None:
+            pending = _PENDING[operation] = Future()
+    if not leader:
+        answer = pending.result()
+        return deepcopy({"cuda": answer["cuda"]} if operation == "cuda" else answer)
+    try:
+        result = _run_probe(operation, timeout, request, current)
+        pending.set_result(deepcopy(result))
+        return result
+    except BaseException as error:
+        pending.set_exception(error)
+        raise
+    finally:
+        with _PENDING_LOCK:
+            del _PENDING[operation]
+
+
+def _run_probe(
+    operation: str, timeout: float, request: dict[str, Any] | None, current: Callable[[], bool] | None,
+) -> dict[str, Any]:
     engine = operation == "engine"
     lock = _ENGINE_PROBE_LOCK if engine else _PROBE_LOCK
-    # Only background threads queue engine work. Skip superseded selections
-    # before starting a child so a burst cannot crowd out the latest probe.
-    if not lock.acquire(blocking=engine):
-        raise RuntimeError("A hardware probe is already running")
+    # UI callers run on background threads. Queue unrelated checks instead
+    # of treating contention as a failed probe or a CPU-only machine.
     global _UNREAPED_ENGINE_PROCESS, _UNREAPED_PROCESS
-    try:
+    with lock:
         if current is not None and not current():
             raise RuntimeError("The engine selection changed")
         previous = _UNREAPED_ENGINE_PROCESS if engine else _UNREAPED_PROCESS
@@ -138,8 +170,6 @@ def query(
             if request is not None:
                 result.with_name("request.json").write_text(json.dumps(request), encoding="utf-8")
             return _run_command(_command(operation, result), result, timeout, engine=engine)
-    finally:
-        lock.release()
 
 
 NATIVE_COMPONENT_MODULES = (

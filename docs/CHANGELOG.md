@@ -36,6 +36,8 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 
 ### Fixed
 
+- Overlapping hardware checks no longer make the app overlook an available GPU.
+
 - Search stays available while the index removes transcripts from a disconnected library.
 
 - Large corrections lists no longer prevent transcription from starting.
