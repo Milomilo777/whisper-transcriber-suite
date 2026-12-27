@@ -516,6 +516,17 @@ def _log_missing_stdio(command: str) -> str | None:
     return path
 
 
+class _CommandParser(argparse.ArgumentParser):
+    def error(self, message: str):
+        if self.epilog:
+            if message.endswith(": file"):
+                message += "\n" + self.epilog
+            elif message.partition(":")[0].endswith("--formats/-f"):
+                from app.i18n import N_, translate
+                message += "\n" + translate(N_("See transcribe --help for available formats."))
+        super().error(message)
+
+
 def _build_argparser() -> argparse.ArgumentParser:
     from core.writers import supported_formats
     from core.distribution import is_store_build
@@ -531,11 +542,33 @@ def _build_argparser() -> argparse.ArgumentParser:
             "(Windows and Linux)."
         ),
     )
-    sub = p.add_subparsers(dest="command")
+    sub = p.add_subparsers(dest="command", parser_class=_CommandParser)
     if not store:
         sub.add_parser("mcp", help="Run the MCP stdio server for AI assistants (no UI)")
 
-    tr = sub.add_parser("transcribe", help="Transcribe a file and exit (no UI)")
+    import os
+    from pathlib import Path
+
+    program = "python gui.py"
+    if getattr(sys, "frozen", False):
+        program = p.prog
+        if sys.platform == "darwin":
+            program = '"Whisper Transcriber Suite"'
+        elif sys.platform == "linux" and os.environ.get("APPIMAGE"):
+            from core import __version__
+            program = f"./WhisperTranscriberSuite-v{__version__}-linux-x86_64.AppImage"
+        elif sys.platform == "win32" and Path(sys.executable).stem == "WhisperTranscriberSuite-v1.0.3-Portable":
+            program = "WhisperTranscriberSuite-v1.0.3-Portable.exe"
+    elif sys.platform == "linux" and not Path("gui.py").is_file() and (
+        Path.home() / ".local/bin/whisper-transcriber-suite"
+    ).is_file():
+        program = "whisper-transcriber-suite"
+    example = f'{program} transcribe "My interview.wav"'
+    tr = sub.add_parser(
+        "transcribe", help="Transcribe a file and exit (no UI)",
+        formatter_class=argparse.RawDescriptionHelpFormatter,
+        epilog=f"{example}\n{example} -l fa -f srt txt",
+    )
     tr.add_argument("file", help="audio/video file to transcribe")
     tr.add_argument("--audio-track", type=_audio_track_number,
                     help="zero-based audio track number (default: the file's default track)")

@@ -95,7 +95,8 @@ def combine(breadcrumb: dict[str, str], stderr: dict[str, str],
         return stderr
     result = dict(stderr)
     for key, value in breadcrumb.items():
-        if key != "run_id" and result.get(key) in (None, "none", "other"):
+        if key != "run_id" and (result.get(key) in (None, "none", "other") or
+                                (key == "observed_code" and result.get(key) == "worker_native_abort")):
             result[key] = value
     if breadcrumb and result.get("observed_code") in (None, "none"):
         result["observed_code"] = "worker_exit_without_report"

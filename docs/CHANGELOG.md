@@ -19,6 +19,8 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 - See the total length of selected playlist videos and how many have no length listed.
 - In **Correct by ear**, repeat a line or move five seconds with Alt+J and Alt+L (Command+Option+J and Command+Option+L on Mac). Both skips are also on the right-click menu.
 - Put a `.wts-skip` file in a folder to skip it and its subfolders when adding or dropping folders. You can still add individual files.
+- `transcribe --help` and missing file errors show two example commands. Invalid formats point to help.
+
 - Choose TinyASR for offline Persian transcription with a 39 MB download and word times.
 - Advanced settings shows which spelling hints the selected engine will ignore.
 - **Read along** shows the draft as a recording is transcribed. You can copy text before the job finishes.
@@ -52,6 +54,7 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 - AI answers omit leading reasoning blocks. Incomplete or mismatched blocks are rejected before saving.
 
 - Subtitle translation and chapter naming stop retrying after a persistent outage or exhausted credit. Finished translations are kept.
+- Unexpected transcription stops now show Windows error codes or Unix signals and suggest a fix when the cause is clear.
 
 - Install CTranslate2 4.9.4 on every platform. Version 4.9.5 left more speech without text in a long recording.
 - In the Microsoft Store edition, usage statistics are now on from the start, as in the direct edition. They send job and system details and a random install id, never recordings, transcripts or file names. Switch them off with **Help → Usage statistics**; a saved "off" stays off after the update. Store edition 2.6.0 saved "off" with its other settings, so updated installs usually stay off.
