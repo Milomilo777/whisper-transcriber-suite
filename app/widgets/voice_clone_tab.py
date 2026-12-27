@@ -34,6 +34,8 @@ import re
 import tempfile
 import threading
 import time
+import uuid
+import wave
 import tkinter as tk
 from dataclasses import dataclass
 from pathlib import Path
@@ -309,6 +311,7 @@ def build_voice_clone_tab(app: Any, parent: Any) -> None:
     bar.grid(row=0, column=1, sticky="ns", padx=(0, 8), pady=(8, 4))
     app.vc_text.configure(yscrollcommand=bar.set)
     app.vc_text.bind("<<Modified>>", lambda _e: _on_text_modified(app))
+    app.vc_text.bind("<<Selection>>", lambda _e: _sync_preview(app))
 
     opts = ttk.Frame(txt)
     opts.grid(row=1, column=0, columnspan=2, sticky="ew", padx=8, pady=(0, 8))
@@ -520,8 +523,9 @@ def _choice_changed(app: Any) -> None:
     _sync_engine(app)
 
 
-def _sync_engine(app: Any) -> None:
+def _sync_engine(app: Any, *, match_voice: bool = True) -> None:
     """Show only the controls the selected model/mode uses."""
+    _sync_preview(app)
     engine = app.vc_engine_value_var.get()
     if engine == "omnivoice":
         app.vc_lang_cell.pack(**rtl_layout.pack_kw(
@@ -544,7 +548,8 @@ def _sync_engine(app: Any) -> None:
             app.vc_voice_var.set(_voice_label(voice))
             app.vc_voice_engine = engine
             app.vc_voice_chosen = bool(saved)
-        _match_voice(app)
+        if match_voice:
+            _match_voice(app)
         app.vc_omni_frame.grid_remove()
         app.vc_kokoro_frame.grid(row=1, column=0, sticky="ew")
         if engine == "tinyava":
@@ -1161,6 +1166,8 @@ def _remove_sample(app: Any) -> None:
 
 def _set_busy(app: Any, busy: bool) -> None:
     app.vc_busy = busy
+    if busy:
+        app.vc_play_request = None
     _sync_generate_state(app)
     app.vc_preview_btn.configure(state="disabled" if busy else "normal")
     app.vc_cancel_btn.configure(state="normal" if busy else "disabled")
@@ -1186,9 +1193,51 @@ def _set_progress(app: Any, fraction: float) -> None:
     app.post_to_main(lambda: app.vc_progress.configure(value=max(0.0, min(1.0, fraction)) * 100))
 
 
+def _sync_preview(app: Any) -> tuple[str, bool]:
+    """Refresh the button and tell a click whether it still means the same thing."""
+    engine = app.vc_engine_value_var.get()
+    box = app.vc_text
+    bounds = tuple(map(str, box.tag_ranges("sel"))) if engine != "omnivoice" else ()
+    text = ""
+    if len(bounds) == 2:
+        first, last = bounds
+        start = box.search(r"\S", first, stopindex=last, regexp=True)
+        if start:
+            # One character of lookahead for a word or cluster crossing the limit.
+            end = f"{start}+81c"
+            text = box.get(start, last if box.compare(last, "<", end) else end).strip()
+    label = _("▶ Preview selection") if text else _("▶ Preview")
+    state = (engine, bounds if text else (), text)
+    current = (getattr(app, "vc_preview_state", None) == state
+               and app.vc_preview_btn.cget("text") == label)
+    app.vc_preview_state = state
+    app.vc_preview_btn.configure(text=label)
+    return text, current and len(bounds) <= 2
+
+
 def _preview(app: Any) -> None:
-    """Speak a short sample in the selected ready-made voice."""
+    """Speak the selected passage or the ready-made voice's usual sample."""
+    from core import tts_job
+
+    if app.vc_busy or app.vc_confirm_open:
+        return
+    text, current = _sync_preview(app)
+    engine = app.vc_engine_value_var.get()
+    if not current or engine == "omnivoice":
+        return
     voice = _selected_voice(app)
+    if text:
+        text = tts_job.split_text(text, 80)[0].strip()
+        if _kokoro_refused(app, text):
+            return
+        # A short number can expand past TinyAva's single-pass budget.
+        text = tts_job.split_for_engine(engine, text, voice.key)[0].strip()
+        if not tts_job.has_speech(text):
+            show_error(app, _("No text"), _("Type the text you want spoken."))
+            return
+        app.vc_plan = None
+        _generate_preset(app, text, play_when_done=True, selection=True)
+        return
     app.vc_plan = None  # a preview is not a job: no plan, no speed measurement
     _generate_preset(app, _PREVIEW_TEXT.get(voice.language, _PREVIEW_TEXT["US English"]),
                      play_when_done=True)
@@ -1952,7 +2001,23 @@ def _kept(plan: "_JobPlan | None") -> "tuple[int, int] | None":
     return len(plan.job.done), len(plan.job.spoken())
 
 
-def _generate_preset(app: Any, text: str, play_when_done: bool = False) -> None:
+def _cap_preview(path: str) -> None:
+    from core import synthetic_audio
+
+    with wave.open(path) as src:
+        limit = 8 * src.getframerate()
+        if src.getnframes() <= limit:
+            return
+        params = src.getparams()
+        pcm = src.readframes(limit)
+    with wave.open(path, "wb") as dest:
+        dest.setparams(params)
+        dest.writeframes(pcm)
+    synthetic_audio.tag_wav(path)
+
+
+def _generate_preset(app: Any, text: str, play_when_done: bool = False,
+                     *, selection: bool = False) -> None:
     from core import synthetic_audio, voice_clone
 
     plan = app.vc_plan
@@ -1968,6 +2033,8 @@ def _generate_preset(app: Any, text: str, play_when_done: bool = False) -> None:
 
     def worker() -> None:
         try:
+            if selection and not _make_plan(engine, text, speed, None).disk.ok:
+                raise OSError(_("Not enough free disk space for this text."))
             if not model.is_downloaded():
                 def dl(done: int, total: int) -> None:
                     frac = done / total if total else 0.0
@@ -1978,7 +2045,7 @@ def _generate_preset(app: Any, text: str, play_when_done: bool = False) -> None:
                                 done=f"{done / 1e6:.0f}", total=f"{total / 1e6:.0f}"))
                     app.post_to_main(lambda: app.vc_status_var.set(status))
                 model.download(progress_cb=dl, cancel_event=cancel_event)
-                app.post_to_main(lambda: _sync_engine(app))
+                app.post_to_main(lambda: _sync_engine(app, match_voice=not selection))
                 if cancel_event.is_set():
                     _post_result(app, lambda: _generate_cancelled(app, _kept(plan)))
                     return
@@ -2004,10 +2071,24 @@ def _generate_preset(app: Any, text: str, play_when_done: bool = False) -> None:
             app.post_to_main(lambda: app.vc_status_var.set(status))
             _set_progress(app, 0.0)
             out = os.path.join(voice_clone.session_work_dir(),
-                               "preview.wav" if play_when_done else "output.wav")
+                               f"preview-{uuid.uuid4().hex}.wav" if play_when_done else "output.wav")
             result = model.generate(
                 text, voice.key, out, speed=speed,
                 progress_cb=lambda f: _set_progress(app, f), cancel_event=cancel_event)
+            if selection:
+                _cap_preview(out)
+                digest = synthetic_audio.sha256_file(out)
+
+                def audition() -> None:
+                    if cancel_event.is_set():
+                        _generate_cancelled(app)
+                        return
+                    _finish(app)
+                    app.vc_status_var.set(_("Idle."))
+                    _play(app, (out, digest))
+
+                _post_result(app, audition)
+                return
             payload = {"output_path": result.output_path,
                        "output_sha256": synthetic_audio.sha256_file(result.output_path),
                        "elapsed_seconds": result.elapsed_seconds,
@@ -2355,14 +2436,15 @@ def _cancel_generate(app: Any) -> None:
     threading.Thread(target=worker_stop, name="voice-clone-stop", daemon=True).start()
 
 
-def _play(app: Any) -> None:
+def _play(app: Any, preview: tuple[str, str] | None = None) -> None:
     from core import synthetic_audio
     from core._threads import safe_thread
 
-    path = app.vc_last_output
+    path = preview[0] if preview else app.vc_last_output
     if not path or not os.path.isfile(path):
         return
-    expected = getattr(app, "vc_last_output_sha256", None)
+    expected = preview[1] if preview else getattr(app, "vc_last_output_sha256", None)
+    request = app.vc_play_request = object()
 
     def done(error: BaseException | None) -> None:
         if error is not None:
@@ -2383,7 +2465,9 @@ def _play(app: Any) -> None:
             return
 
         def play_checked() -> None:
-            if app.vc_last_output != path or app.vc_last_output_sha256 != expected:
+            if app.vc_play_request is not request:
+                return
+            if not preview and (app.vc_last_output != path or app.vc_last_output_sha256 != expected):
                 return
             try:
                 now = os.stat(path)
