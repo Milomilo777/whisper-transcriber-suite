@@ -36,6 +36,7 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 
 ### Fixed
 
+- Burning an empty subtitle file now explains that the transcript is empty before encoding starts.
 - Converting a long filename again shortens the generated name as needed to fit its number.
 - When converting JSON with a mix of timed and untimed lines, closing notes now follow the preceding caption.
 - Short subtitles keep words such as “información” together when speech timing splits them into pieces.
