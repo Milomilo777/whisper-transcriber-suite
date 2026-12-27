@@ -751,23 +751,29 @@ def test_stable_watched_files_keep_arrival_order_during_load(tmp_path):
     assert [t.file_path for t in app.queue] == paths
 
 
-@pytest.mark.parametrize("name, attrs", [(".录音.wav.icloud", 0), ("درس‌یک.wav", 0x1000),
-                                         ("cloud.wav", 0x400000), ("cloud.wav", 0x40000)])
-def test_cloud_placeholder(tmp_path, monkeypatch, name, attrs):
+@pytest.mark.parametrize("attrs", [0x1000, 0x400000, 0x40000])
+def test_windows_may_fetch_an_online_only_recording(tmp_path, monkeypatch, attrs):
     import os
-    from app.widgets.tabs import file_ready_state
-    path = tmp_path / name
+    path = tmp_path / "درس‌یک.wav"
     path.touch()
     original = os.stat
 
     def metadata(p, *args, **kwargs):
         result = original(p, *args, **kwargs)
         if str(p) == str(path):
-            return types.SimpleNamespace(st_mode=result.st_mode, st_size=0, st_mtime_ns=0,
+            return types.SimpleNamespace(st_mode=result.st_mode, st_size=9, st_mtime_ns=0,
                                          st_file_attributes=attrs, st_mtime=0)
         return result
 
     monkeypatch.setattr(os, "stat", metadata)
+    assert not app_mod._cloud_placeholder(str(path))
+
+
+@pytest.mark.parametrize("name", [".录音.wav.icloud", "درس‌یک.wav.icloud"])
+def test_cloud_placeholder(tmp_path, monkeypatch, name):
+    from app.widgets.tabs import file_ready_state
+    path = tmp_path / name
+    path.touch()
     monkeypatch.setattr(w, "is_transcribable", lambda p: p.endswith(".wav"))
     messages = []
     monkeypatch.setattr(app_mod, "show_error", lambda parent, title, text: messages.append(text))

@@ -1218,14 +1218,8 @@ def _point_on_a_monitor(x: int, y: int) -> bool:
 
 
 def _cloud_placeholder(path: str) -> bool:
-    """Check metadata before probing audio, which can trigger a cloud download."""
-    if path.lower().endswith(".icloud") and "." in os.path.basename(path)[:-7].lstrip("."):
-        return True
-    try:
-        # Windows OFFLINE, RECALL_ON_OPEN and RECALL_ON_DATA_ACCESS.
-        return bool(getattr(os.stat(path), "st_file_attributes", 0) & (0x1000 | 0x40000 | 0x400000))
-    except OSError:
-        return False
+    """The stand-in macOS leaves for a recording that is only in iCloud. Windows fetches online-only files itself."""
+    return path.lower().endswith(".icloud") and "." in os.path.basename(path)[:-7].lstrip(".")
 
 
 def _cloud_advice() -> str:
