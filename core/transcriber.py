@@ -444,6 +444,11 @@ def _load_selected_whisper_model(
 ) -> Any:
     """Retain AUTO preflight fallback intent when loading its CPU selection."""
     global _REQUESTED_DEVICE, _DEVICE_DOWNGRADED, _DEVICE_FALLBACK_REASON
+    from .model_download import damaged_weights, weights_match
+
+    folder = Path(model_path)
+    if (folder / "model.bin").is_file() and not weights_match(folder):
+        raise RuntimeError(damaged_weights(folder))
     selection = None
     if req_device == "cpu" and str(config.get("device") or "auto").strip().lower() == "auto":
         from .hardware import resolve_device_for

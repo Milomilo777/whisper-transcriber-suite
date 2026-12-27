@@ -1209,7 +1209,10 @@ def _huggingface_failure(
         raise DownloadCancelled("Model download cancelled")
     if not ok:
         return "the download did not finish"
-    if not model_weights_present(model_path) or _hf_download_unfinished(model_path, hf_repo):
+    from core import model_download
+
+    if (not model_weights_present(model_path) or not model_download.weights_match(model_path)
+            or _hf_download_unfinished(model_path, hf_repo)):
         # huggingface_hub returns without an error when the Hub cannot be
         # reached but some files are already on disk.
         return (
@@ -1322,7 +1325,11 @@ def _ensure_model(
     from core import model_download
 
     manifest_entry = model_download.load_manifest().get(hf_repo or "")
-    weights_present = model_weights_present(model_path) and model_download.weights_match(model_path, manifest_entry)
+    weights_present = model_weights_present(model_path)
+    if weights_present and not model_download.weights_match(model_path, manifest_entry):
+        if offline.is_offline():
+            raise RuntimeError(model_download.damaged_weights(model_path))
+        weights_present = False
     unfinished = weights_present and _hf_download_unfinished(model_path, hf_repo)
     if weights_present and (not unfinished or offline.is_offline()):
         if status_cb:
@@ -1363,7 +1370,8 @@ def _ensure_model(
             raise
         reason = _describe_download_error(exc, model_path, "the model hosts")
     if reason is not None:
-        if weights_present and model_weights_present(model_path):
+        if (weights_present and model_weights_present(model_path)
+                and model_download.weights_match(model_path)):
             # An installed model with a leftover blob from an older cut-off
             # download: the resume failed, but the model itself is there.
             if status_cb:

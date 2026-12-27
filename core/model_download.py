@@ -22,6 +22,7 @@ import urllib.parse
 import urllib.request
 from concurrent.futures import Future, wait
 from dataclasses import dataclass, replace
+from functools import lru_cache
 from pathlib import Path
 from typing import Any, Callable, Iterator
 
@@ -135,13 +136,61 @@ def load_manifest(path: Path | None = None) -> dict[str, ManifestEntry]:
     return result
 
 
-def weights_match(folder: Path, entry: ManifestEntry | None) -> bool:
-    if entry is None or not entry.pinned or "model.bin" not in entry.files:
-        return True
+@lru_cache(maxsize=128)
+def _weights_complete(path: Path, size: int, mtime_ns: int, inode: int) -> bool:
+    # Adapted from CTranslate2 (https://github.com/OpenNMT/CTranslate2/blob/master/src/models/model.cc) — binary table layout.
+    # Scan only on download/load paths. Tk installation hints stay on hub.model_weights_present.
+    with path.open("rb", buffering=512) as stream:
+        def number(width: int = 4) -> int:
+            data = stream.read(width)
+            if len(data) != width:
+                raise EOFError
+            return int.from_bytes(data, "little")
+
+        def skip(length: int) -> None:
+            if stream.seek(length, os.SEEK_CUR) > size:
+                raise EOFError
+
+        try:
+            version = number()
+            if not 1 <= version <= 6:
+                return True  # An unfamiliar layout is not evidence of truncation.
+            if version >= 2:
+                skip(number(2))  # spec
+                number()  # revision
+            for _ in range(number()):
+                skip(number(2))  # variable name
+                skip(4 * number(1))  # dimensions
+                kind = number(1)
+                skip(number() * (kind if version < 4 else 1))
+            if version >= 3:
+                for _ in range(2 * number()):  # alias and target
+                    skip(number(2))
+            return True
+        except EOFError:
+            return False
+
+
+def damaged_weights(folder: Path) -> str:
+    return (f"The model in {folder} is damaged (model.bin cannot be read). Download the model "
+            "again (start a transcription, or pick the model in Advanced settings).")
+
+
+def weights_match(folder: Path, entry: ManifestEntry | None = None) -> bool:
+    return _intact((folder / "model.bin").absolute())
+
+
+def _intact(path: Path, *, strict: bool = False) -> bool:
     try:
-        return (folder / "model.bin").stat().st_size == entry.files["model.bin"].size
-    except OSError:
+        info = path.stat()
+        return _weights_complete(path, info.st_size, info.st_mtime_ns, info.st_ino)
+    except FileNotFoundError:
         return False
+    except OSError:
+        if strict:
+            raise
+        # A sharing violation cannot prove truncation. Leave the original in place.
+        return True
 
 
 def model_complete(folder: Path, entry: ManifestEntry) -> bool:
@@ -161,7 +210,7 @@ def _damaged(path: Path, name: str) -> bool:
 
 def _installed_file(path: Path, entry: ManifestEntry | None = None) -> bool:
     return (path.is_file() and not _damaged(path, path.name)
-            and (path.name != "model.bin" or weights_match(path.parent, entry)))
+            and (path.name != "model.bin" or entry is None or _intact(path.absolute(), strict=True)))
 
 
 def _retire_damaged(path: Path) -> None:
@@ -991,7 +1040,7 @@ class ModelDownloader:
 
                     backup = folder / ("model.bin." + uuid.uuid4().hex + ".bak")
                     final.rename(backup)
-                    if backup.stat().st_size == info.size:
+                    if _intact(backup):
                         _publish_model_file(backup, final)
                         continue
                 else:
