@@ -35,3 +35,15 @@ def test_refuse():
     a[0]["words"][0].update(start=5,end=5.00001)
     with pytest.raises(ValueError):
         sync.Fit(.96, -2).apply(a)
+
+def test_short_evidence_with_distant_label():
+    a = rows()[:60]
+    b = rows(.96,-2)[:60]
+    a[0]["words"][0]["end"] = 1300
+    b[0]["words"][0]["end"] = 1300
+    assert sync.fit(sync.snapshot(a), sync.snapshot(b)) is None
+
+
+def test_cancel():
+    clocks = sync.snapshot(rows())
+    assert sync.fit(clocks, clocks, cancelled=lambda: True) is None

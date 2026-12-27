@@ -6,6 +6,8 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 
 ### Added
 
+- Speech sync ignores standalone music and sound labels when measuring timing, then moves every cue together.
+
 - Preview and correct gradual subtitle drift between common film and broadcast speeds.
 
 - In Subtitle Quality, match cue times to speech in a local recording. Listen at three points before applying the shift.

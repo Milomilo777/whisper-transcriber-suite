@@ -5,7 +5,7 @@ import os
 from pathlib import Path
 import subprocess
 import threading
-from typing import BinaryIO, Callable
+from typing import IO, Callable
 
 from core import media_audio, subtitle_sync
 from core.paths import bundled_binary
@@ -22,7 +22,7 @@ def stamp(path: str) -> tuple[int, int, int, int]:
     return st.st_dev, st.st_ino, st.st_size, st.st_mtime_ns
 
 
-def blocks(stream: BinaryIO, duration: float, cancel: threading.Event,
+def blocks(stream: IO[bytes], duration: float, cancel: threading.Event,
            detect: Callable) -> list[tuple[float, float]]:
     import numpy as np
 
@@ -115,7 +115,14 @@ def match(rows: list[dict], spans: list[tuple[float, float]], duration: float = 
         return None
     reference = subtitle_sync.Clocks(kept, kept[0][0], kept[-1][1])
     current = subtitle_sync.snapshot(rows)
-    result = subtitle_sync.fit(current, reference, True, cancelled)
+    dialogue = tuple(span for row, span in zip(rows, current.spans)
+                     if not subtitle_sync.sound_label(row.get("text") or ""))
+    result = subtitle_sync.fit(current._replace(spans=dialogue), reference, True, cancelled)
+    if result and len(dialogue) != len(rows):
+        full = subtitle_sync.fit(current, reference, True, cancelled)
+        if full and any(abs((full.ratio-result.ratio)*t + full.delay-result.delay) > .200000001
+                        for t in (0., max(end for _, end in current.spans))):
+            return None
     if result is None or current.latest * result.ratio + result.delay > duration:
         return None
     return result

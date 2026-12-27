@@ -2493,7 +2493,10 @@ class TranscriptViewer(tk.Toplevel):
                     copies = [{"text": row.get("text")} for row in original]
                     oversized = segment_ops.History._undo_bytes(original, copies) > _UNDO_BUDGET
                 if not oversized and result.ratio != 1:
-                    updated = result.apply(original)
+                    try:
+                        updated = result.apply(original)
+                    except ValueError:
+                        return
                     drift = result
                 delay = result.delay
             except ValueError:

@@ -189,8 +189,15 @@ def fit(current: Clocks, reference: Clocks, recording: bool = False,
         cancelled: Callable[[], bool] = lambda: False) -> Fit | None:
     import numpy as np
 
-    length = current.latest - current.earliest
-    if min(length, reference.latest - reference.earliest) < 600:
+    def evidence(track: Clocks) -> float:
+        if not track.spans:
+            return 0.
+        return max(b for _, b in track.spans) - min(a for a, _ in track.spans)
+
+    if cancelled():
+        return None
+    length = evidence(current)
+    if min(length, evidence(reference)) < 600:
         delay = estimate(current, reference, recording=recording)
         return None if delay is None else Fit(1., delay)
     b = _mask(reference)
@@ -199,19 +206,24 @@ def fit(current: Clocks, reference: Clocks, recording: bool = False,
     rates = (24000 / 1001, 24., 25.)
     ratios = [1.] + [x/y for x in rates for y in rates if x != y]
     scores = []
+
+    def scale(ratio: float) -> Clocks:
+        return Clocks(tuple((x*ratio, y*ratio) for x, y in current.spans),
+                      current.earliest*ratio, current.latest*ratio)
+
     for ratio in ratios:
         if cancelled():
             return None
-        scaled = Clocks(tuple((x*ratio, y*ratio) for x, y in current.spans),
-                        current.earliest*ratio, current.latest*ratio)
+        scaled = scale(ratio)
         a = _mask(scaled)
         if a is None:
             return None
-        hits = _correlate(a, b)[len(a)-6001:len(a)+6000]
-        scores.append((float(2*hits.max() / (a.sum()+b.sum())), ratio, scaled))
+        hits = _correlate(a, b)[len(a)-6001:len(a)+6000].copy()
+        scores.append((float(2*hits.max() / (a.sum()+b.sum())), ratio))
     constant = scores[0][0]
     scores.sort(reverse=True)
-    score, ratio, winner = scores[0]
+    score, ratio = scores[0]
+    winner = scale(ratio)
     if score - scores[1][0] < .03 or cancelled():
         return None
     if ratio != 1:
@@ -225,3 +237,16 @@ def fit(current: Clocks, reference: Clocks, recording: bool = False,
     if delay is None or not _consistent(_mask(winner), b, delay):
         return None
     return Fit(ratio, delay)
+
+
+def sound_label(text: str) -> bool:
+    """Only unambiguous, single-line sound cues on a scoring copy."""
+    from core.convert import _strip_cue_tags
+
+    bare = _strip_cue_tags(text, vtt=False)
+    if text.splitlines() != [text] or bare.splitlines() != [bare]:
+        return False
+    value = bare.strip().casefold()
+    if value.startswith("[") and value.endswith("]"):
+        return value[1:-1].strip() in {"music", "applause", "laughter", "silence"}
+    return bool(value) and all(c in "♪♫♬♩" or c.isspace() for c in value)
