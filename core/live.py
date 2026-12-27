@@ -46,6 +46,7 @@ import time
 import wave
 from collections import deque
 from dataclasses import dataclass, field, replace
+from fractions import Fraction
 from pathlib import Path
 from typing import Any, Callable, Optional
 
@@ -547,6 +548,30 @@ class _PendingChunk:
         return stamp == (st.st_mtime_ns, st.st_size, hashlib.sha256(expected.getbuffer()).digest())
 
 
+_AudioItem = tuple[int, bytes, float, int] | None
+
+
+class _AudioQueue(queue.Queue[_AudioItem]):
+    """Queue calls both hooks under its mutex, including eviction and discard."""
+
+    _seconds = Fraction()
+
+    def _put(self, item: _AudioItem) -> None:
+        super()._put(item)
+        if item is not None:
+            self._seconds += Fraction(len(item[1]), SAMPLE_WIDTH_BYTES * item[3])
+
+    def _get(self) -> _AudioItem:
+        item = super()._get()
+        if item is not None:
+            self._seconds -= Fraction(len(item[1]), SAMPLE_WIDTH_BYTES * item[3])
+        return item
+
+    def seconds(self) -> float:
+        with self.mutex:
+            return float(self._seconds)
+
+
 @dataclass
 class LiveSession:
     """One live transcription run: capture -> chunk -> transcribe -> events.
@@ -604,7 +629,7 @@ class LiveSession:
     recording_path: str = ""
 
     _segmenter: Segmenter = field(init=False, repr=False)
-    _chunks: "queue.Queue[tuple[int, bytes, float, int] | None]" = field(
+    _chunks: _AudioQueue = field(
         init=False, repr=False
     )
     _recorder: Optional[_rec.Recorder] = field(default=None, repr=False)
@@ -686,7 +711,7 @@ class LiveSession:
         self._quiet = QuietSound(self.config)
         if self.mode == "mic":
             self._segmenter._quiet = self._quiet
-        self._chunks = queue.Queue(maxsize=max(1, self.max_pending_chunks))
+        self._chunks = _AudioQueue(maxsize=max(1, self.max_pending_chunks))
 
     # ---------- lifecycle -------------------------------------------
 
@@ -887,6 +912,10 @@ class LiveSession:
                     self._queued = max(0, self._queued - 1)
         self._put_sentinel()
         return dropped
+
+    def waiting_seconds(self) -> float:
+        """Queued speech only, excluding the chunk already being decoded."""
+        return self._chunks.seconds()
 
     def pending_chunks(self) -> int:
         """Chunks not yet transcribed, including the one in progress."""

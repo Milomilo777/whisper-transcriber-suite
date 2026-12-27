@@ -20,6 +20,7 @@ from __future__ import annotations
 
 import importlib
 import logging
+import math
 import os
 import queue
 import stat
@@ -1092,6 +1093,7 @@ def build_live_tab(app: Any, parent: Any) -> None:
           "dB at the top right. When nothing moves, nothing is being "
           "captured."),
     ).grid(row=0, column=1, padx=(8, 0))
+    app.live_wait_label = ttk.Label(lvl, wraplength=scaled(lvl, 520))
     app.live_gap_label = ttk.Label(
         lvl, text=_("Some audio may be missing from this recording."),
         foreground=tokens.themed(tokens.WARNING_TEXT), wraplength=scaled(lvl, 520),
@@ -1957,6 +1959,7 @@ def _stop(app: Any) -> None:
     # whole backlog here to a fixed 10 s join timeout. The button turns
     # into "Discard rest" for anyone who does not want to wait.
     app._live_draining = True
+    _show_waiting_audio(app, time.monotonic())
     if getattr(app, "live_mark_btn", None) is not None:
         app.live_mark_btn.configure(state="disabled")
     app._live_stop_at = time.monotonic()
@@ -2398,6 +2401,7 @@ def _stopped(app: Any, kept: str = "") -> None:
     app.live_session = None
     app.live_transcriber = None
     app._live_draining = False
+    _show_waiting_audio(app, time.monotonic())
     _log_pending_marks(app)
     if getattr(app, "live_mark_btn", None) is not None:
         app.live_mark_btn.configure(state="disabled")
@@ -2565,6 +2569,7 @@ def _poll(app: Any) -> None:
     try:
         _poll_once(app)
         _check_health(app)
+        _show_waiting_audio(app, time.monotonic())
     except Exception:  # noqa: BLE001
         logger.exception("Live poll failed")
     finally:
@@ -2606,6 +2611,32 @@ def _missing_bridge(session: Any) -> str:
     if not command:
         return ""
     return " " + _("To use the microphone, install this package and try again:") + " " + command
+
+
+def _show_waiting_audio(app: Any, now: float) -> None:
+    label = getattr(app, "live_wait_label", None)
+    if label is None:
+        return
+    read = getattr(app.live_session, "waiting_seconds", None)
+    if read is None or getattr(app, "_live_draining", False):
+        app._live_wait_next = 0.
+        try:
+            if label.winfo_manager():
+                label.grid_remove()
+        except tk.TclError:
+            # A closing tab must never interrupt Stop.
+            logger.debug("Live wait label already gone", exc_info=True)
+        return
+    if now < getattr(app, "_live_wait_next", 0.):
+        return
+    app._live_wait_next = now + 1.
+    seconds = read()
+    if seconds < 1:
+        label.grid_remove()
+        return
+    label.configure(text=_("{seconds} s of audio waiting", seconds=math.ceil(seconds)))
+    if not label.winfo_manager():
+        label.grid(**rtl_layout.grid_kw(label.master, row=2, column=0, sticky="w", padx=8))
 
 
 def _show_capture_gap(app: Any, session: Any) -> None:

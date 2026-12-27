@@ -130,6 +130,10 @@ def test_late_gap_fits_expanded_short_tab(app, root, rtl, request, monkeypatch):
     live_tab._show_capture_gap(app, types.SimpleNamespace(
         fallback_mic_name="صدای‌من USB" if rtl else "USB Audio 01", gap_detected=True))
     root.update_idletasks()
+    app.live_session = types.SimpleNamespace(waiting_seconds=lambda: 2.)
+    live_tab._show_waiting_audio(app, 0.)
+    root.update_idletasks()
+    assert int(app.live_wait_label.grid_info()["column"]) == int(rtl)
     info = app.live_gap_label.grid_info()
     assert int(info["column"]) == int(rtl)
     assert info["sticky"] == ("e" if rtl else "w")
@@ -618,7 +622,8 @@ def _drain_posted(app, root, until, timeout=HANG_TIMEOUT):
         time.sleep(0.01)
 
 
-def test_first_stop_drains_backlog_second_stop_discards(built, root):
+@pytest.mark.parametrize("destroy_label", [False, True])
+def test_first_stop_drains_backlog_second_stop_discards(built, root, monkeypatch, destroy_label):
     """First Stop: mic off, backlog keeps transcribing, button offers
     "Discard rest". Second press: backlog dropped, worker stopped."""
     finished = threading.Event()
@@ -641,7 +646,16 @@ def test_first_stop_drains_backlog_second_stop_discards(built, root):
     built.live_session, built.live_transcriber = session, transcriber
     live_tab._set_running(built, True)
 
+    session.waiting_seconds = lambda: 3.
+    monkeypatch.setattr(live_tab, "_check_health", lambda app: None)
+    monkeypatch.setattr(live_tab, "_schedule_poll", lambda app: None)
+    live_tab._poll(built)
+    assert built.live_wait_label.grid_info()
+    if destroy_label:
+        built.live_wait_label.destroy()
     live_tab._stop(built)
+    if not destroy_label:
+        assert not built.live_wait_label.grid_info()
     _drain_posted(built, root, lambda: "capture" in calls)
     assert built._live_draining is True
     assert built.live_stop_btn.cget("text") == "Discard rest"
@@ -2119,3 +2133,19 @@ def test_mac_refusal_after_silence_notice(built, root, monkeypatch):
     live_tab._check_health(built)
     root.update()
     assert not notices and built._live_stop_reason
+
+
+def test_waiting_audio_poll(built):
+    read = Mock(side_effect=[.999, 1., 1.001, 0., 4.])
+    built.live_session = types.SimpleNamespace(waiting_seconds=read)
+    built.live_status_var.set("Warning")
+    label = built.live_wait_label
+    for now, expected in [(0, ""), (.99, ""), (1, "1"), (2, "2"), (3, ""), (4, "4")]:
+        live_tab._show_waiting_audio(built, now)
+        assert bool(label.grid_info()) == bool(expected)
+        if expected:
+            assert label.cget("text") == f"{expected} s of audio waiting"
+    built._live_draining = True
+    live_tab._show_waiting_audio(built, 4.1)
+    assert not label.grid_info()
+    assert built.live_status_var.get() == "Warning"
