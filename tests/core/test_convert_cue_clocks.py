@@ -27,3 +27,18 @@ def test_vtt_only_empty_line_ends_cue(space):
     text = f"WEBVTT\n\n00:01 --> 00:03\nمی‌روم\n{space}\n你好\n\nNOTE hidden\n"
     cues = convert._parse_cue_format(text, "a.vtt", vtt=True, keep_lines=True)
     assert [cue["text"] for cue in cues] == ["می‌روم\n你好"]
+
+
+@pytest.mark.parametrize("start,end", [
+    ("۰۰:۰۰:۰۱،۵", "٠٠:٠٠:٠٣،٨٧٥"),
+    ("00：00：01，500", "00：00：03．875"),
+    ("00:00:01．500", "00:00:03，875"),
+    ("00:00:01,500", "00:00:03،875"),
+])
+def test_localized_clock_fields_only(start, end):
+    body = "می‌روم ۱۲،۳ 你好：４，５．٦"
+    text = f"{start} --> {end}\n{body}\n\n00:05 --> 00:07\nEND"
+    with convert.track_skipped_entries() as skipped:
+        cues = convert._parse_cue_format(text, "a.srt")
+    assert cues[0] == {"start": 1.5, "end": 3.875, "text": body}
+    assert skipped.count == 0
