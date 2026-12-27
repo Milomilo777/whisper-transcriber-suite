@@ -72,6 +72,7 @@ from app.widgets.platform import (
 )
 from app.widgets.tooltip import bind_tooltip, help_icon, readable_symbols
 from app.widgets.wheel import WheelSteps
+from app.widgets.wrap_row import WrapRow
 from core import burn_subs, clip_export, corrections, distribution, paths as core_paths, segment_ops, subtitle_edit, subtitle_qc
 from core.config import save_config
 from core.media_types import MEDIA_EXTENSIONS
@@ -5894,14 +5895,14 @@ class TranscriptComparison(tk.Toplevel):
             script_fonts.use_text_font(text)
             self.texts.append(text)
 
-        footer = ttk.Frame(self, padding=(10, 0, 10, 10))
-        footer.grid(row=2, column=0, sticky="ew")
+        footer = WrapRow(self, gap=10)
+        footer.grid(row=2, column=0, sticky="ew", padx=10, pady=(0, 10))
         self.preferred = preferred
         self.preference = tk.StringVar(self, preferred or "")
         for label, path in ((_("Keep both"), ""), (_("Prefer original"), paths[0]),
                             (_("Prefer new"), paths[1])):
-            ttk.Radiobutton(footer, text=label, variable=self.preference, value=path,
-                            command=self._save_preference).pack(side="left", padx=(0, 10))
+            footer.add(ttk.Radiobutton(footer, text=label, variable=self.preference, value=path,
+                                       command=self._save_preference))
         self.rows.bind("<<TreeviewSelect>>", self._show_block)
         if blocks:
             self.rows.selection_set("0")

@@ -151,3 +151,35 @@ def test_rerun_refuses_moved_original_even_if_playback_finds_a_neighbor(tmp_path
         assert errors
     finally:
         root.destroy()
+
+
+@pytest.mark.parametrize("language", ["en", "fa"])
+def test_compare_choices_fit_after_resize(tmp_path, monkeypatch, language):
+    from app import i18n, rtl_layout
+    from tests.app.tk_pump import pump
+
+    monkeypatch.setattr(i18n, "_STATE", i18n._STATE)
+    assert i18n.set_language(language) == language
+    monkeypatch.setenv(rtl_layout.ENV_OVERRIDE, "1" if language == "fa" else "0")
+    root = tk.Tk()
+    try:
+        with HistoryDB(tmp_path / "history.db") as history:
+            dialog = tv.TranscriptComparison(root, ("a.json", "b.json"), history, None,
+                                             [], ([], []), 0, ([], []))
+            rtl_layout.mirror_tree(dialog)
+            choices = [w for frame in dialog.winfo_children() for w in frame.winfo_children()
+                       if isinstance(w, ttk.Radiobutton)]
+            assert len(choices) == 3
+            clipped = []
+            for width in (329, 260, 960):
+                dialog.geometry(f"{width}x500+0+0")
+                pump(root)
+                for button in choices:
+                    x = button.winfo_rootx() - dialog.winfo_rootx()
+                    if (not button.winfo_ismapped() or button.winfo_width() < button.winfo_reqwidth()
+                            or not 0 <= x <= dialog.winfo_width() - button.winfo_width()):
+                        clipped.append((width, button.cget("text")))
+            assert not clipped
+            assert len({w.winfo_y() for w in choices}) == 1
+    finally:
+        root.destroy()
