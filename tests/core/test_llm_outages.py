@@ -45,14 +45,22 @@ def test_transient(monkeypatch, body):
 
 @pytest.mark.parametrize("code", [503, None, 402])
 def test_outage_scope(monkeypatch, code, caplog):
-    runner, calls = provider(monkeypatch, range(2, 6 if code != 402 else 3), code, b"private")
+    runner, calls = provider(monkeypatch, range(2, 10 if code != 402 else 3), code, b"private")
     failed, progress = [], []
     result = llm.translate_segments(runner, [{"text": "سلام"}] * 1000, failed=failed,
                                     progress_cb=lambda i, n: progress.append(i))
-    assert len(calls) == (2 if code == 402 else 5)
+    assert len(calls) == (2 if code == 402 else 9)
     assert result == ["ok"] + [""] * 999 and failed == list(range(1, 1000))
     assert progress == list(range(1, 1001)) and "private" not in caplog.text
     assert runner.translate("سلام") == "ok"
+
+
+@pytest.mark.parametrize("code", [503, None])
+def test_one_line_that_always_fails_does_not_end_the_pass(monkeypatch, code):
+    runner, calls = provider(monkeypatch, {*range(2, 6), *range(7, 11)}, code, b"private")
+    failed = []
+    assert llm.translate_segments(runner, [{"text": "x"}] * 5, failed=failed) == ["ok", "", "ok", "", "ok"]
+    assert failed == [1, 3] and len(calls) == 11
 
 
 def test_single_bad_input(monkeypatch):

@@ -998,6 +998,10 @@ class RemoteLLMProviderStop(RemoteLLMError):
     """Stop the current pass only. The next job starts with a fresh attempt."""
 
 
+class RemoteLLMOutage(RemoteLLMProviderStop):
+    """No usable reply after every retry. One long line can cause a timeout of its own."""
+
+
 def _quota_exhausted(raw: bytes) -> bool:
     if len(raw) > 2000:  # A bounded read may have cut off trailing data.
         return False
@@ -1321,7 +1325,7 @@ class RemoteLLMRunner:
                     if e.rate_limited:
                         raise RemoteLLMRateLimitError(str(e)) from e  # no progress after the retries
                     if e.outage:
-                        raise RemoteLLMProviderStop(str(e)) from None
+                        raise RemoteLLMOutage(str(e)) from None
                     raise
                 delay = e.retry_after or _RETRY_DELAYS_S[attempt]
                 # One wait budget for every status: a server-given wait (Retry-After) counts
@@ -1334,7 +1338,7 @@ class RemoteLLMRunner:
                     if e.rate_limited:
                         raise RemoteLLMRateLimitError(str(e)) from e
                     if e.outage:
-                        raise RemoteLLMProviderStop(str(e)) from None
+                        raise RemoteLLMOutage(str(e)) from None
                     raise
                 waited[0] += delay
                 logger.info("remote LLM: %s; retrying in %.0f s", e, delay)
@@ -1607,7 +1611,7 @@ def _translate_segments(
     """
     out = _CueTranslations()
     total = len(segments)
-    stopped = False
+    stopped = outage = False
     for i, seg in enumerate(segments):
         if cancel_event is not None and cancel_event.is_set():
             out.append("")
@@ -1633,7 +1637,9 @@ def _translate_segments(
                         out.shortened_count += 1
                         translated = ""
                     out.append(translated)
+                    outage = False
                 except (TranslationCutoff, _EmptyAnswerLimit):
+                    outage = False
                     out.shortened_count += 1
                     out.append("")
                 except Exception as e:  # noqa: BLE001
@@ -1644,7 +1650,11 @@ def _translate_segments(
                     if refused:
                         out.offline_count = 1
                     out.key_refused = isinstance(e, RemoteLLMAuthError)
-                    if refused or unavailable or out.key_refused or isinstance(e, RemoteLLMProviderStop):
+                    # Give up on an outage only when the next line meets it too.
+                    first_outage = isinstance(e, RemoteLLMOutage) and not outage
+                    outage = isinstance(e, RemoteLLMOutage)
+                    if (refused or unavailable or out.key_refused
+                            or isinstance(e, RemoteLLMProviderStop) and not first_outage):
                         stopped = True
                         logger.warning(
                             "translate_segments: stopping at segment %d: %s", i, e)
