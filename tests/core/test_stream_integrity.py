@@ -24,11 +24,21 @@ def test_fixed_timeline(manifest):
     assert ds._playlist_seconds(manifest) == 12
 
 
+def timed(packets):
+    """Add the start time that ffprobe prints, counted from the durations of each track."""
+    at, lines = {}, []
+    for line in packets.splitlines():
+        kind, track, duration = line.split(b",")
+        lines.append(b"%s,%s,%.6f,%s\n" % (kind, track, at.get(track, 0.), duration))
+        at[track] = at.get(track, 0.) + (0. if duration == b"N/A" else float(duration))
+    return b"".join(lines)
+
+
 @pytest.mark.parametrize("count,expected", [(0, -1), (120, 0), (109, 1)])
 def test_packet_check(monkeypatch, count, expected):
     def probe(command, **kwargs):
         assert kwargs["timeout"] <= 20 and "-show_entries" in command
-        kwargs["stdout"].write(b"audio,0,0.100000\n" * count + (b"audio,0,1.100000\n" if count == 109 else b""))
+        kwargs["stdout"].write(timed(b"audio,0,0.100000\n" * count + (b"audio,0,1.100000\n" if count == 109 else b"")))
         return ds.subprocess.CompletedProcess(command, 0)
     monkeypatch.setattr(ds.subprocess, "run", probe)
     assert ds._packet_check("درس‌اول.mp4", 12) == expected
@@ -36,13 +46,15 @@ def test_packet_check(monkeypatch, count, expected):
 
 @pytest.mark.parametrize("packet,expected", [
     (b"audio,0,0.064\n" * 170 + b"audio,0,1.216\n" + b"video,1,0.100\n" * 112 + b"video,1,0.800\n", 1),
+    (b"audio,0,0.100\n" * 50 + b"audio,0,2.100\n" + b"audio,0,0.100\n" * 49 + b"video,1,0.100\n" * 120, 1),
+    (b"audio,0,0.100\n" * 100 + b"video,1,0.100\n" * 120, 0),
     (b"video,0,1.000\n" * 12, 0),
     (b"audio,1,N/A\n", 0),
     (b"subtitle,1,12.0\n", -1),
 ])
 def test_packet_controls(monkeypatch, packet, expected):
     def probe(command, **kwargs):
-        kwargs["stdout"].write(packet)
+        kwargs["stdout"].write(timed(packet))
         return ds.subprocess.CompletedProcess(command, 0)
     monkeypatch.setattr(ds.subprocess, "run", probe)
     assert ds._packet_check("中文.mp4", 12) == expected

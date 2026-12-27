@@ -16,7 +16,7 @@ from core.history import HistoryDB
 from core.media_types import VIDEO_EXTENSIONS
 from core.paths import render_filename_template, too_long_for_windows
 from core.translate_task import TRANSLATED_LANGUAGE, translated_base
-from core.watcher import is_media_file, watch_skip_reason
+from core.watcher import _YTDLP_PART_RE, is_media_file, watch_skip_reason
 from core.writers import BINARY_WRITERS, WRITERS, extension_for
 
 _TRANSCRIPT_TYPES = {extension_for(key) for key in (*WRITERS, *BINARY_WRITERS)}
@@ -360,9 +360,14 @@ def scan(
             failed(folder)
             continue
         stems = {os.path.normcase(os.path.splitext(p)[0]) for p in media}
+        merged = {os.path.normcase(os.path.splitext(p)[0]) for p in media
+                  if os.path.splitext(p)[1].lower() in VIDEO_EXTENSIONS}
         for path in sorted(media, key=_natural):
             if cancelled():
                 return result
+            part = _YTDLP_PART_RE.search(path)
+            if part and os.path.normcase(path[:part.start()]) in merged:
+                continue
             if watch_skip_reason(path):
                 continue
             # A subtitled copy from an earlier run repeats the video beside it.

@@ -1160,7 +1160,7 @@ class HistoryDB:
                 "ORDER BY COALESCE(CASE WHEN json_valid(run_options) "
                 "THEN json_extract(run_options, '$.waiting_order') END, id), id"
             )
-            return [_row_to_dict(row, ("run_options",)) for row in rows]
+            return self._resume_rows(rows)
 
     def record_waiting_batch(self, jobs: Iterable[tuple[str, str, str, dict[str, Any]]], *,
                              waiting_model: str = "", sample: bool = False) -> list[int]:
@@ -1214,7 +1214,7 @@ class HistoryDB:
             stat = os.stat(file_path, follow_symlinks=False)
             stamp = json.dumps([saved_device(stat.st_dev), stat.st_ino, stat.st_size, stat.st_mtime_ns])
         except (OSError, ValueError):
-            stamp = None
+            stamp = "[]"  # NULL belongs to recordings dispatched before source stamps.
         with self._txn() as conn:
             self._register_writer(conn)
             if waiting_id:

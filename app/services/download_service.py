@@ -1700,31 +1700,49 @@ def _packet_check(path: str, seconds: float) -> int:
 
     audio: dict[bytes, float] = {}
     video: dict[bytes, float] = {}
+    frames: dict[bytes, int] = {}
+    longest: dict[bytes, float] = {}
+    ends: dict[bytes, float] = {}
+    holes: dict[bytes, float] = {}
     try:
         with tempfile.TemporaryFile() as packets:
             result = subprocess.run(
                 [bundled_binary("ffprobe"), "-v", "error", "-protocol_whitelist", "file",
-                 "-show_entries", "packet=codec_type,stream_index,duration_time", "-of", "csv=p=0", path],
+                 "-show_entries", "packet=codec_type,stream_index,pts_time,duration_time", "-of", "csv=p=0", path],
                 stdin=subprocess.DEVNULL, stdout=packets, stderr=subprocess.DEVNULL, timeout=15,
                 **new_session_kwargs(),
             )
             packets.seek(0)
             for line in packets:
                 fields = line.split(b",")
-                if len(fields) < 3 or fields[0] not in (b"audio", b"video"):
+                if len(fields) < 4 or fields[0] not in (b"audio", b"video"):
                     continue
-                if not seconds or fields[2].strip() == b"N/A":
+                if not seconds or fields[3].strip() == b"N/A":
                     return 0
-                duration = float(fields[2])
+                duration = float(fields[3])
                 # A muxer may extend the preceding packet across an entire lost segment.
                 key = fields[1]
                 if fields[0] == b"audio":
-                    audio[key] = audio.get(key, 0.) + min(duration, .25)
+                    duration = min(duration, .25)
+                    audio[key] = audio.get(key, 0.) + duration
+                    if fields[2] != b"N/A":
+                        start = float(fields[2])
+                        holes[key] = max(holes.get(key, 0.), start - ends.get(key, start))
+                        ends[key] = start + duration
                 else:
                     video[key] = video.get(key, 0.) + duration
+                    frames[key] = frames.get(key, 0) + 1
+                    longest[key] = max(longest.get(key, 0.), duration)
     except (subprocess.TimeoutExpired, OSError, ValueError):
         return 0
+    # A regular video track can continue after the audio ends. Do not
+    # let one stretched frame cover a missing segment in both tracks.
     coverage = audio or video
+    # Sound lost between two pieces of sound is a gap even under a whole picture.
+    lost = bool(audio) and max(audio.values()) + .6 < seconds and holes.get(max(audio, key=audio.__getitem__), 0.) > .6
+    if audio and not lost:
+        for key, total in video.items():
+            coverage[key] = total - longest[key] + total / frames[key]
     if result.returncode or not coverage:
         return -1
     return int(max(coverage.values()) + .6 < seconds)

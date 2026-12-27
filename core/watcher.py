@@ -565,6 +565,7 @@ class FolderWatcher:
         seen: list[_Contents] = []
         here: _Contents | None = None  # None until this visit's first listing
         before: dict[str, tuple[int, int]] = {}
+        samples: dict[str, tuple[int, str]] = {}
         changed: dict[str, float] = {}
         last_scan = time.monotonic()
         waiting: set[str] = set()  # new in it; the event gets one round to come first
@@ -629,6 +630,36 @@ class FolderWatcher:
             if found is None:
                 continue
             names = {name for name, _size, _mtime in found}
+            # Keep a baseline for polling shares: at most 1 MB of a large file,
+            # because a share can hold terabytes. Never reread an unchanged file.
+            from .media_audio import content_sample
+
+            rewritten = set()
+            if here is None:
+                samples.clear()
+            for gone in samples.keys() - versions.keys():
+                del samples[gone]
+            for name, _size, stamp in found:
+                if os.path.splitext(name)[1].lower() not in _MEDIA_EXTENSIONS:
+                    continue
+                previous = samples.get(name)
+                if previous and previous[0] == stamp and before.get(name) == versions[name]:
+                    continue
+                if stopped.is_set():
+                    return
+                sample = ""
+                path = os.path.join(self.folder, name)
+                try:
+                    info = os.lstat(path)
+                    # Skip reparse points, offline files and cloud recall.
+                    if (stat.S_ISREG(info.st_mode) and info.st_mtime_ns == stamp
+                            and not getattr(info, "st_file_attributes", 0) & 0x441400):
+                        sample = content_sample(path)
+                except OSError:
+                    pass
+                if previous and before.get(name) == versions[name] and (not sample or previous[1] != sample):
+                    rewritten.add(name)
+                samples[name] = stamp, sample
             if here is None:
                 changed.clear()
                 key = _volume_key(now)
@@ -655,7 +686,8 @@ class FolderWatcher:
                 here.key = key
                 waiting = set()
             else:
-                for gone in before.keys() - versions.keys():
+                # A rewrite also retires the queue's (size, identity) key.
+                for gone in (before.keys() - versions.keys()) | rewritten:
                     once.forget(gone)
                     if self.on_vacant is not None:
                         self.on_vacant(os.path.join(self.folder, gone))
@@ -669,7 +701,7 @@ class FolderWatcher:
                 # A paused copy may already have passed the app's stability
                 # checks. Coalesce rapid scans and let the app check again.
                 for name in names & before.keys():
-                    if versions[name] != before[name]:
+                    if versions[name] != before[name] or name in rewritten:
                         changed.pop(name, None)
                         if name not in due and once.first(name, "listing", versions[name]):
                             changed[name] = last_scan

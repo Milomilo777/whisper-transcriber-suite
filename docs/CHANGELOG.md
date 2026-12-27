@@ -48,6 +48,12 @@ A stray click no longer silences speech when the two stereo channels have opposi
 - On Linux, a delayed microphone poll at Stop keeps the queued end of a sentence.
 - Microphone recordings trim later audio when a device responds slowly to Stop and warn if the cutoff is uncertain.
 
+- A complete streaming video with a silent ending no longer triggers a missing part warning.
+- Playlists still count older transcripts as complete after you move the downloaded recording.
+- Add Folder skips separate download streams kept beside the merged video.
+- Interrupted jobs from 2.7.0 can resume after an unchanged large recording gets a new modification time.
+- One damaged history entry no longer hides other jobs waiting for a model after restart.
+- Watched folders now pick up recordings rewritten in place at the same size.
 - Whisper now checks gaps of 5 to 15 seconds between lines for sustained speech it may have missed.
 - Speech recovery now spends its time on likely missing words and warns you which stretches it could not reread.
 - ASS export avoids showing a caption for an extra frame at exact 23.976 fps cuts when the cue can still fit.

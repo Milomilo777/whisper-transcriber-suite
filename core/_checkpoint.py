@@ -532,7 +532,13 @@ def _only_times_moved(data: dict[str, Any], st: os.stat_result, path: str, candi
     if candidate:
         return True
     read = _resume_read.get()
-    return read is not None and read(path, st, False) == sample
+    from .media_audio import content_sample
+
+    current = read(path, st, False) if read else ""
+    # Older releases stored only a size-prefixed sample in this field.
+    return bool(current) and (current == sample or (
+        not data.get("source_full_digest") and content_sample(path) == sample
+    ))
 
 
 def _same_source_file(data: dict[str, Any], st: os.stat_result, path: str, candidate: bool) -> bool:
@@ -952,7 +958,7 @@ def write_checkpoint(
         **({"owner_run_id": owner} if (owner := _checkpoint_owner(owner_run_id)) else {}),
         **({"requested_language": requested_language,
             "source_file_stamp": _source_file_stamp(st)} if receipt and st is not None else {}),
-        **({"source_sample": source_sample} if receipt and source_sample else {}),
+        **({"source_sample": source_sample, "source_full_digest": True} if receipt and source_sample else {}),
         "schema_version": SCHEMA_VERSION,
         "source_path": abs_path,
         "source_size": size,
