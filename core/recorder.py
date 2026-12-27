@@ -481,6 +481,7 @@ class _Listener(threading.Thread):
         self._pending = 0
         self.input_bytes = 0
         self.aborting = False
+        self.abort_error: Exception | None = None
         self._heard = heard  # called each time sound came
         self._clock = _SoundClock(rate)
         self._pieces: queue.SimpleQueue[tuple[bytes, bool] | Exception | None] = queue.SimpleQueue()
@@ -509,7 +510,9 @@ class _Listener(threading.Thread):
                     raise RuntimeError(_NO_MORE_SOUND)
                 self._stopped.wait(_LOOK_WAIT_S)
         except Exception as error:  # noqa: BLE001 - next_block() raises it after the sound before it
-            if not self.aborting:
+            if self.aborting:
+                self.abort_error = error
+            else:
                 self._pieces.put(error)
         self._pieces.put(None)
 
@@ -821,7 +824,11 @@ class Recorder:
     def _detach_input(self) -> None:
         with self._mic_guard, self._abort_guard:
             self._direct_input = self._stream = None
-            self._listener = None
+            listener, self._listener = self._listener, None
+            # Both the listener and abort() have ended. A failed abort
+            # cannot explain a read error that raced it.
+            if listener is not None and not listener.aborting and listener.abort_error is not None:
+                raise listener.abort_error
 
     def request_stop(self) -> None:
         """Freeze the readable input count before Stop, even during a slow WAV write."""
@@ -1011,6 +1018,10 @@ class Recorder:
                 self._read_aborted = True
             abort()
         except Exception:  # noqa: BLE001
+            if listener is not None:
+                listener.aborting = False
+            else:
+                self._read_aborted = False
             logger.exception("Aborting the audio stream failed")
 
     def input_seconds(self) -> float:
@@ -1194,10 +1205,10 @@ class Recorder:
                 wf = self._open_wave(actual_rate)
                 listening.callback(self._detach_input)
                 if sys.platform.startswith("linux") and hasattr(type(stream), "read_available"):
-                    self._stream = stream
                     source = _Listener(stream, actual_rate, self._stop_event, self._capture_tick,
                                        lambda: self._stopped_at)
                     self._listener = source
+                    self._stream = stream
                     listening.callback(source.close)
                 else:
                     self._direct_input = stream
