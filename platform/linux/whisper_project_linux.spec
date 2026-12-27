@@ -40,7 +40,7 @@ for dist in ("sherpa-onnx-core", "tokenizers", "numpy", "reportlab"):
 
 a = Analysis(
     [str(root / "gui.py")], pathex=[str(root)], binaries=binaries, datas=datas,
-    hiddenimports=hidden, runtime_hooks=[str(here / "rthook_children.py"), str(here / "rthook_portaudio.py")],
+    hiddenimports=hidden, runtime_hooks=[str(root / "platform/rthook_pyz.py"), str(here / "rthook_children.py"), str(here / "rthook_portaudio.py")],
     # Nothing here uses ImageMath, and its native half can crash on a crafted
     # image (GHSA-rr9w-vmjp-9cg9, no fixed Pillow release yet): never pack it.
     # GNU Readline is GPL and only serves an interactive Python prompt.

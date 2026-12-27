@@ -32,6 +32,7 @@ from dataclasses import dataclass
 from itertools import count
 from pathlib import Path
 from typing import Any, Callable, Iterable, Iterator
+import zlib
 
 from .backends.faster_whisper_be import (
     BatchedInferencePipeline, WhisperModel, corrupt_repetition, segment_decode_end, window_seconds)
@@ -1557,6 +1558,22 @@ def _guarded_segment_to_dict(
     return payload
 
 
+class _MacBundleError(RuntimeError):
+    pass
+
+
+def _check_mac_import(error: BaseException | None = None, *, needs_binary: bool = False) -> None:
+    # A broken bundle is not a recoverable failure of an optional enhancement.
+    if sys.platform == "darwin" and getattr(sys, "frozen", False):
+        changed = getattr(sys, "_wts_bundle_changed", None)
+        if (getattr(sys, "_wts_archive_failed", False)
+                or ((needs_binary or error is not None) and changed and changed())
+                or isinstance(error, (ImportError, zlib.error, SystemExit, _MacBundleError))):
+            raise _MacBundleError("The app was moved or updated. Reopen it to continue.") from error
+    if isinstance(error, SystemExit):
+        raise error
+
+
 def _rescue_collapsed(
     task: Any,
     segments_data: list[dict[str, Any]],
@@ -1572,8 +1589,8 @@ def _rescue_collapsed(
 ) -> list[dict[str, Any]]:
     """Read collapsed windows and long gaps of a finished transcript again (ADR 0017).
 
-    Returns the (possibly) updated segments; the input list is never changed in place. Never
-    raises: any failure keeps the transcript as Whisper wrote it and is logged.
+    Keep the first reading on ordinary retry failures. A broken Mac bundle
+    raises so the caller checkpoints the original segments without publishing them.
     """
     from . import collapse_rescue as cr
 
@@ -1592,6 +1609,7 @@ def _rescue_collapsed(
     model = lm_slot.model if lm_slot is not None else MODEL
     if not suspects or model is None:
         return segments_data
+    _check_mac_import(needs_binary=True)  # The second reading starts a fresh ffmpeg.
     log(f"Checking {len(suspects)} stretch(es) where speech may have been skipped...", log_cb)
     try:
         from faster_whisper.vad import VadOptions, get_speech_timestamps
@@ -1636,6 +1654,7 @@ def _rescue_collapsed(
             path = _audio_input(task) if original else audio_path
             offset = 0.0 if original else origin
             check()
+            _check_mac_import(needs_binary=True)
             audio = _decode_window(media_audio.cut_source(path), start - offset, end - offset)
             check()
             return audio
@@ -1653,7 +1672,8 @@ def _rescue_collapsed(
                     and not cr.enough_speech(speech, short_gap=short_gap)):
                 try:
                     dry = detect(start, end, True)
-                except Exception:
+                except (Exception, SystemExit) as e:
+                    _check_mac_import(e)
                     logger.warning("Could not check the original recording", exc_info=True)
                     return speech
                 if cr.enough_speech(dry, short_gap=short_gap):
@@ -1665,7 +1685,8 @@ def _rescue_collapsed(
             original = any(a <= start < b for a, b in original_gaps)
             try:
                 audio = read_window(start, end, original)
-            except Exception as error:
+            except (Exception, SystemExit) as error:
+                _check_mac_import(error)
                 if not original:
                     raise
                 raise cr.OriginalUnavailable from error
@@ -1681,10 +1702,12 @@ def _rescue_collapsed(
 
         result, report = cr.rescue(segments_data, duration, speech_in, transcribe_piece, spans=suspects,
                                    cancelled=lambda: bool(task.cancelled), before_piece=before_piece, origin=origin)
-    except Exception as e:  # noqa: BLE001 - a second reading must never cost the first one
+    except (Exception, SystemExit) as e:  # noqa: BLE001 - a second reading must never cost the first one
+        _check_mac_import(e)
         logger.exception("collapsed-window rescue failed")
         log(f"Could not read a suspect stretch again ({e}); the transcript stays as it was.", log_cb)
         return segments_data
+    _check_mac_import()
     for line in report.lines():
         log(line, log_cb)
     if report.rescued or report.kept:
@@ -2639,6 +2662,7 @@ def _publish_task_outputs(
     task: TranscriptionTask, base: str, segments_data: list[dict[str, Any]], audio_path: str,
     formats: list[str] | None = None, *, log_cb: Callable[[str], None] | None = None, **kwargs: Any,
 ) -> list[str]:
+    _check_mac_import()
     _guard_publication(task, segments_data, kwargs.get("lang", ""), kwargs.get("chapters"))
     if getattr(task, "publication_stamp", None):
         kwargs["publication_stamp"] = task.publication_stamp
@@ -3726,7 +3750,7 @@ def _release_asr_for_diarization() -> None:
     gc.collect()
 
 
-def _tidy_for_corrections(segments: list[dict]) -> list[dict]:
+def _tidy_for_corrections(segments: list[dict], deferred: list[BaseException] | None = None) -> list[dict]:
     """Keep a matched phrase together until post-processing corrects its timed words."""
     def protected(text: str, offset: int) -> bool:
         return any(start < offset < end for start, end, _ in _corrections.find_edits(text, rules))
@@ -3735,7 +3759,11 @@ def _tidy_for_corrections(segments: list[dict]) -> list[dict]:
         rules, _ = _corrections.parse(config.get("corrections"))
         if rules:
             return tidy_decoded_times(segments, protected=protected)
-    except Exception:  # Optional corrections must never prevent the completed checkpoint.
+    except (Exception, SystemExit) as e:  # Optional corrections must never prevent the completed checkpoint.
+        if deferred is not None and sys.platform == "darwin" and getattr(sys, "frozen", False):
+            deferred.append(e)
+        elif isinstance(e, SystemExit):
+            raise
         logger.warning("Could not check corrections before dividing cues")
     return tidy_decoded_times(segments)
 
@@ -3757,7 +3785,8 @@ def _apply_corrections(
         if count:
             log(f"Your corrections changed {count} place(s) in the transcript.", log_cb)
         return corrected if count else segments
-    except Exception as e:  # noqa: BLE001 - save first; a correction is an extra
+    except (Exception, SystemExit) as e:  # noqa: BLE001 - save first; a correction is an extra
+        _check_mac_import(e)
         log(f"WARN: The corrections list was not applied ({type(e).__name__}).", log_cb)
         return segments
 
@@ -3783,6 +3812,7 @@ def _run_post_pipeline(
     requested = None
     check_input = getattr(task, "_check_post_audio", None) or audio_input_guard(_audio_input(task))
     if config.get("diarization_enabled", False) and not task.cancelled:
+        _check_mac_import(needs_binary=True)
         try:
             from . import diarization as _diar
 
@@ -3819,7 +3849,8 @@ def _run_post_pipeline(
             else:
                 task.speaker_labels_failed = True
                 log(f"Diarisation skipped: {_diar.availability_reason()}", log_cb)
-        except Exception as e:  # noqa: BLE001
+        except (Exception, SystemExit) as e:  # noqa: BLE001
+            _check_mac_import(e)
             task.speaker_labels_failed = True
             labelled = any(s.get("speaker") for s in segments_data)
             detail = "" if labelled else "; the transcript is saved without speaker labels"
@@ -3840,6 +3871,7 @@ def _run_post_pipeline(
         # minutes of CPU for a result nobody writes.
         log("Word alignment skipped: the task was cancelled.", log_cb)
     elif config.get("alignment", "none") == "stable_ts":
+        _check_mac_import(needs_binary=True)
         try:
             from . import alignment as _align
             if _align.is_available():
@@ -3887,7 +3919,8 @@ def _run_post_pipeline(
                     "Install stable-ts to enable.",
                     log_cb,
                 )
-        except Exception as e:  # noqa: BLE001
+        except (Exception, SystemExit) as e:  # noqa: BLE001
+            _check_mac_import(e)
             log(f"WARN: Alignment failed (continuing without refinement): {e}", log_cb)
 
     # Rescue, mixed-language and resume paths can introduce cues after the
@@ -3909,7 +3942,8 @@ def _run_post_pipeline(
                     "as suspect — open the transcript viewer to review.",
                     log_cb,
                 )
-        except Exception as e:  # noqa: BLE001
+        except (Exception, SystemExit) as e:  # noqa: BLE001
+            _check_mac_import(e)
             log(f"Hallucination detector failed (continuing): {e}", log_cb)
 
     # Live's clocks refer to the full recording. Never re-stat the input or
@@ -3924,14 +3958,16 @@ def _run_post_pipeline(
             count = live_sidecar.apply(source, segments_data, getattr(task, "live_labels", {}))
             if count is not None:
                 speaker_count = count
-        except Exception:
+        except (Exception, SystemExit) as e:
+            _check_mac_import(e)
             log("WARN: Could not add speaker labels from Live.", log_cb)
         if marks := getattr(task, "live_marks", None):
             try:
                 from .live_sidecar import apply_marks
 
                 apply_marks(marks, segments_data)
-            except Exception:
+            except (Exception, SystemExit) as e:
+                _check_mac_import(e)
                 log("WARN: Live marks were not applied.", log_cb)
 
     # After every check of the recognised text and before the chapter titles, which
@@ -3950,6 +3986,8 @@ def _run_post_pipeline(
             from contextlib import nullcontext
 
             from . import chapters as _chap
+            if config.get("ai_enabled", False):
+                _check_mac_import(needs_binary=True)
             runner = _maybe_get_llm_runner()
             # LLM chapter-title generation is a silent, GIL-holding C call
             # (llama-cpp). Unlike Demucs / alignment / whisper.cpp it emitted
@@ -3977,7 +4015,8 @@ def _run_post_pipeline(
                     f"Detected {len(chapter_list)} chapter(s) in the transcript.",
                     log_cb,
                 )
-        except Exception as e:  # noqa: BLE001
+        except (Exception, SystemExit) as e:  # noqa: BLE001
+            _check_mac_import(e)
             log(f"WARN: Auto-chapter detection failed (continuing): {e}", log_cb)
 
     task.has_speaker_labels = any(s.get("speaker") for s in segments_data)
@@ -4027,7 +4066,8 @@ def _maybe_get_llm_runner() -> Any | None:
             if _task_settings.url_has_credentials(disk_url):
                 cfg["llm_remote_base_url"] = disk_url
         return _llm.build_runner_from_config(cfg)
-    except Exception:  # noqa: BLE001
+    except (Exception, SystemExit) as e:  # noqa: BLE001
+        _check_mac_import(e)
         return None
 
 
@@ -5464,7 +5504,8 @@ def transcribe(
         if _handle_cancelled():
             return
         _finish_speed(task, meter)
-        segments_data = _tidy_for_corrections(segments_data)
+        deferred: list[BaseException] = []
+        segments_data = _tidy_for_corrections(segments_data, deferred)
 
         # Save first: the post steps (diarisation, alignment) run native code
         # that can crash the process, so persist the finished transcript as a
@@ -5479,6 +5520,8 @@ def transcribe(
             )
         transcript_complete = bool(segments_data)
         _keep_finished_text(task, segments_data, lang_code, log_cb)
+        if deferred:
+            _check_mac_import(deferred[0])
 
         _clue_phase(task, "worker.postprocess")
         # Speaker diarization (opt-in) + word-level alignment (opt-in).
@@ -6942,7 +6985,8 @@ def resume_transcription(
             return True
         _finish_speed(task, meter, resumed=True)
 
-        final_segments = _tidy_for_corrections(prior_segments + new_segments_data)
+        deferred: list[BaseException] = []
+        final_segments = _tidy_for_corrections(prior_segments + new_segments_data, deferred)
         # A cancel in the post steps saves these: a copy, because the steps correct the text of the other.
         prior_segments, new_segments_data = [], list(final_segments)
 
@@ -6954,6 +6998,8 @@ def resume_transcription(
                 cp_language, cp_lang_prob, log_cb, transcription_completed=True,
             )
             _keep_finished_text(task, final_segments, cp_language, log_cb)
+        if deferred:
+            _check_mac_import(deferred[0])
 
         detected_lang = cp_language or str(getattr(info, "language", "") or "")
         del runner, new_segments_iter, info

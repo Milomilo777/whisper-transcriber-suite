@@ -38,6 +38,8 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 
 ### Fixed
 
+- Moving or replacing the running Mac app no longer cuts a second reading short and reports incomplete text as finished.
+
 - Last result skips empty Word and JSON transcripts. Add a folder recognizes Word transcripts even when history has no word count.
 - Add a folder and Last result recognize subtitles saved in older encodings.
 - Watched folders start without sampling every existing recording. On polling-only shares, the first same-size edit of an existing file can look like a timestamp change.

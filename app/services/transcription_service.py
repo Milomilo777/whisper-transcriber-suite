@@ -1547,7 +1547,15 @@ class TranscriptionService:
                     self.retire_worker(w)
                 break
 
+    def _hold_moved_app(self) -> bool:
+        if not self._app_moved and self._mac_executable is not None and _executable_stamp() != self._mac_executable:
+            self._app_moved = True
+            self.app.log(for_person(_("The app was moved or updated. Reopen it to continue."), problem=True))
+        return self._app_moved
+
     def start_worker(self, worker: dict[str, Any] | None = None, temporary: bool = False, *, sample_model: str = "") -> None:
+        if self._hold_moved_app():
+            return
         app = self.app
         if worker is not None:
             process = worker.get("process")
@@ -3847,11 +3855,7 @@ class TranscriptionService:
                     self.retire_worker(worker)
             self._history_insert_failures.clear()
             return
-        if self._app_moved:
-            return
-        if self._mac_executable is not None and _executable_stamp() != self._mac_executable:
-            self._app_moved = True
-            app.log(for_person(_("The app was moved or updated. Reopen it to continue."), problem=True))
+        if self._hold_moved_app():
             return
         # Drop counters for tasks that left the waiting set (dispatched,
         # cancelled, removed); a stale id must not shorten a later task's

@@ -689,7 +689,8 @@ a = Analysis(
     ],
     hookspath=[],
     # Diverts multiprocessing's resource-tracker helper re-launch (see file).
-    runtime_hooks=[os.path.join(SPECPATH, 'rthook_mp_helpers.py')],
+    runtime_hooks=[os.path.join(_REPO_ROOT, 'platform', 'rthook_pyz.py'),
+                   os.path.join(SPECPATH, 'rthook_mp_helpers.py')],
     excludes=[],
     noarchive=False,
 )
