@@ -4030,10 +4030,17 @@ class TranscriptViewer(tk.Toplevel):
         if not source or self._clip_cancel is not None:
             return
         cancel = self._clip_cancel = threading.Event()
+        recording = getattr(self, "_export_source", None)
+        errors: list[OSError] = []
         formats: list[str] = []
         percent = [0.0]
 
         def probe() -> None:  # reads the whole of most videos
+            try:
+                share_page.verify_source(recording, source)
+            except OSError as exc:
+                errors.append(exc)
+                return
             try:
                 formats.extend(clip_export.formats_for(
                     source, cancel_check=lambda: cancel.is_set() or self._closing,
@@ -4043,7 +4050,8 @@ class TranscriptViewer(tk.Toplevel):
 
         self._show_clip_progress(cancel, percent)
         self._run_file_job(probe, "viewer-clip-probe",
-                           lambda: self._choose_clip_file(source, start, end, formats or ["mp3"]))
+                           lambda: self._clip_done(errors[0]) if errors else
+                           self._choose_clip_file(source, start, end, formats or ["mp3"], recording))
 
     def _show_clip_progress(self, cancel: threading.Event, percent: list[float]) -> None:
         """Keep the row with the bar and the Cancel button up to date while *cancel* is in use."""
@@ -4055,7 +4063,8 @@ class TranscriptViewer(tk.Toplevel):
         self._clip_row.grid()
         show()
 
-    def _choose_clip_file(self, source: str, start: float, end: float, formats: list[str]) -> None:
+    def _choose_clip_file(self, source: str, start: float, end: float, formats: list[str],
+                          recording: Any = None) -> None:
         if self._closing:
             return
         self._clip_row.grid_remove()
@@ -4084,6 +4093,7 @@ class TranscriptViewer(tk.Toplevel):
             try:
                 outcome.append(clip_export.export_clip(
                     source, path, start, end, audio_track=self._chosen_audio_track(),
+                    verify_source=lambda: share_page.verify_source(recording, source),
                     progress_cb=lambda value: percent.__setitem__(0, value), cancel_check=cancel.is_set))
             except Exception as exc:  # noqa: BLE001 - shown to the user below
                 outcome.append(exc)

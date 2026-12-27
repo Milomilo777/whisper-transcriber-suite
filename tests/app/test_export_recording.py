@@ -113,3 +113,47 @@ def test_repair_source(recording, monkeypatch):
     path.write_bytes(b"take2")
     with pytest.raises(OSError):
         share_page.verify_source(save.call_args.kwargs.get("recording"), str(path))
+
+
+@pytest.mark.parametrize("when", ["probe", "before", "during", "touch"])
+def test_clip_source(recording, monkeypatch, when):
+    path, task = recording
+    out = path.with_suffix(".mp3")
+    calls, results = [], []
+
+    @contextmanager
+    def stage(*args):
+        calls.append(True)
+        if when == "during":
+            path.write_bytes(b"take2")
+        yield "unused", lambda: None
+
+    def run(work, name, done, *args):
+        work()
+        done()
+
+    viewer = SimpleNamespace(_export_source=task, _closing=False, _clip_cancel=None, _clip_row=Mock(),
+                             json_path=str(path), _chosen_audio_track=lambda: None, _show_clip_progress=Mock(),
+                             _run_file_job=run, _clip_done=results.append)
+    monkeypatch.setattr("tkinter.StringVar", Mock())
+    monkeypatch.setattr("tkinter.filedialog.asksaveasfilename", lambda **kw: str(out))
+    monkeypatch.setattr(clip_export, "staged_encoding", stage)
+    monkeypatch.setattr(burn_subs, "_publish_burn", lambda *a, **kw: str(out))
+    viewer.media_path = str(path)
+    viewer._choose_clip_file = lambda *args: TranscriptViewer._choose_clip_file(viewer, *args)
+
+    def probe(*args, **kwargs):
+        assert when != "probe"
+        viewer._export_source = None
+        path.write_bytes(b"take2" if when == "before" else b"take1")
+        return ["mp3"]
+
+    monkeypatch.setattr(clip_export, "formats_for", probe)
+    if when == "probe":
+        path.write_bytes(b"take2")
+    TranscriptViewer._save_clip(viewer, 0, 1)
+    assert calls == ([] if when in ("probe", "before") else [True])
+    if when == "touch":
+        assert results == [str(out)]
+    else:
+        assert isinstance(results[0], OSError) and "changed" in str(results[0])

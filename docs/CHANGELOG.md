@@ -36,6 +36,7 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 
 ### Fixed
 
+- Save as clip now stops if the recording changes after you open the transcript.
 - Saving a page with sound now checks that the recording still matches the open transcript. You can still save without sound.
 - Moving waiting jobs up or down or choosing Do next now survives a restart.
 - A waiting job rejected before it starts no longer returns after removal and restart.
