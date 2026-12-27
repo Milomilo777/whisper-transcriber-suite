@@ -1566,9 +1566,11 @@ def _check_mac_import(error: BaseException | None = None, *, needs_binary: bool 
     # A broken bundle is not a recoverable failure of an optional enhancement.
     if sys.platform == "darwin" and getattr(sys, "frozen", False):
         changed = getattr(sys, "_wts_bundle_changed", None)
+        # An ImportError in an unchanged bundle is only a missing optional part.
         if (getattr(sys, "_wts_archive_failed", False)
                 or ((needs_binary or error is not None) and changed and changed())
-                or isinstance(error, (ImportError, zlib.error, SystemExit, _MacBundleError))):
+                or (isinstance(error, ImportError) and changed is None)
+                or isinstance(error, (zlib.error, SystemExit, _MacBundleError))):
             raise _MacBundleError("The app was moved or updated. Reopen it to continue.") from error
     if isinstance(error, SystemExit):
         raise error

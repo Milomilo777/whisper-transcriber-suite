@@ -154,6 +154,23 @@ def test_optional_import(monkeypatch, platform, frozen, error, stop):
         assert tr._apply_corrections([], None) == []
 
 
+def test_missing_optional_part_of_an_unmoved_app_is_no_move(monkeypatch):
+    from core import transcriber as tr
+
+    def fail(*args):
+        raise ImportError("not installed")
+
+    monkeypatch.setattr(tr._corrections, "parse", fail)
+    for moved in (False, True):
+        monkeypatch.setattr(tr, "sys", SimpleNamespace(
+            platform="darwin", frozen=True, _wts_bundle_changed=lambda: moved))
+        if moved:
+            with pytest.raises(RuntimeError, match="Reopen"):
+                tr._apply_corrections([], None)
+        else:
+            assert tr._apply_corrections([], None) == []
+
+
 def test_damaged_pyz_blocks_publication(monkeypatch):
     from core import transcriber as tr
     monkeypatch.setattr(tr, "sys", SimpleNamespace(platform="darwin", frozen=True, _wts_archive_failed=True))
