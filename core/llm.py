@@ -535,7 +535,7 @@ def _single_choice(data: dict[str, Any]) -> dict[str, Any]:
     choices = data["choices"]
     if (not isinstance(choices, list) or len(choices) != 1 or not isinstance(choices[0], dict)
             or data.get("error") or choices[0].get("error")
-            or type(choices[0].get("index", 0)) is not int or choices[0].get("index", 0) != 0):
+            or choices[0].get("index") not in (None, 0) or choices[0].get("index") is False):
         raise ValueError("The AI provider did not return a completed answer.")
     return choices[0]
 
