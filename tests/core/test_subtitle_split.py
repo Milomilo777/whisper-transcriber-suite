@@ -213,3 +213,85 @@ def test_cut_limits():
     assert split_long_cues([row, dict(row, start=9, end=18)], preserve_timing=True).changed == 2
     row = dict(start=0, end=10, text="x" * (line + 1))
     assert not split_long_cues([row, dict(row, start=7, end=11, text="b")]).skipped
+
+
+def timed_phrase(text):
+    import re
+    words = [dict(word=m[0], start=8*m.start()/len(text), end=8*m.end()/len(text))
+             for m in re.finditer(r"\S+", text)]
+    return dict(text=text, start=0, end=8, words=words)
+
+
+@pytest.mark.parametrize("tag,number,expected", [
+    ("DE_at", "2.", "2."), ("da", "123.", "123."), ("en", "2.", "September"),
+    ("de", "2026.", "September"), ("de", "A2.", "September"),
+])
+def test_timed_ordinal(tag, number, expected):
+    from core.subtitle_split import subtitle_cues
+    row = timed_phrase(f"Wir treffen uns am Dienstag am {number} September am alten Bahnhof.")
+    row["language"] = tag
+    for parts in (split_long_cues([row], "en").segments, subtitle_cues([row], "en")):
+        assert parts[1]["text"].startswith(expected)
+        assert parts[1]["start"] == parts[1]["words"][0]["start"]
+    if tag == "da":
+        row["words"][6]["end"] -= .31
+        assert split_long_cues([row], "da").segments[1]["text"].startswith("September")
+
+
+@pytest.mark.parametrize("lang,word,prefer", [
+    ("EN-us", "BUT", True), ("fa_IR", "اما", True), ("fa", "و", True),
+    ("fa", "اما‌نه", False), ("fa", "اما،", False), ("en", "butter", False),
+    ("ar", "و", False),
+])
+def test_timed_conjunction(lang, word, prefer):
+    row = timed_phrase(f"We were nearly home when {word} the storm finally reached the coast.")
+    parts = split_long_cues([row], lang).segments
+    assert parts[1]["text"].startswith(word) == prefer
+    assert "".join(p["text"] for p in parts) == row["text"]
+    assert split_long_cues(parts, lang).segments == parts
+    row.pop("words")
+    assert split_long_cues([row], lang).segments == split_long_cues([row]).segments
+
+@pytest.mark.parametrize("sep,lang", [("ab. cd", "en"), ("ab.cd", "en"), ("こんにちは。元気", "ja")])
+def test_timed_repeated_cuts(sep, lang):
+    left, right = sep.replace(" ", "").split("。" if lang == "ja" else ".")
+    left += sep[len(left):len(sep)-len(right)]
+    tokens = [left, right] * 32
+    words = [dict(word=w.strip(), start=i, end=i+1) for i, w in enumerate(tokens)]
+    row = dict(text=sep*32, start=0, end=64, words=words)
+    parts = split_long_cues([row], lang).segments
+    assert len(parts) > 2
+    assert "".join(p["text"] for p in parts) == row["text"]
+    assert [w for p in parts for w in p["words"]] == words
+    for part in parts[1:]:
+        assert part["text"].startswith(right)
+        assert part["start"] == part["words"][0]["start"]
+
+
+@pytest.mark.parametrize("width,seconds,expected", [(20, .833, "but"), (19, 1, "later"), (20, .82, "later")])
+def test_timed_conjunction_minimum(width, seconds, expected):
+    tokens = ["x"*width, "but", "later " + "y"*20]
+    middle = .83 if seconds < .833 else 4
+    words = [dict(word=w, start=a, end=b) for w, a, b in zip(tokens, [0, seconds, middle], [seconds, middle, 8])]
+    row = dict(text=" ".join(tokens), words=words, start=0, end=8)
+    assert split_long_cues([row], "en").segments[1]["text"].startswith(expected)
+
+
+def test_invisible_newline_does_not_qualify_short_side():
+    row = timed_phrase("abcdefghij\nklmnopqrs but later " + "y"*20)
+    assert split_long_cues([row], "en").segments[1]["text"].startswith("later")
+
+
+@pytest.mark.parametrize("onset,expected", [(4.36, "am"), (4.361, "September")])
+def test_ordinal_pause(onset, expected):
+    tokens = ["Unsere Reise beginnt,", "am", "2.", "September", "in der alten Stadt."]
+    clocks = [(0, 2), (2, 3), (3, 3.11), (onset, 6), (6, 8)]
+    words = [dict(word=w, start=a, end=b) for w, (a, b) in zip(tokens, clocks)]
+    row = dict(text=" ".join(tokens), words=words, start=0, end=8)
+    assert split_long_cues([row], "de").segments[1]["text"].startswith(expected)
+
+
+@pytest.mark.parametrize("separator", ["\u00a0", "\t", "\n"])
+def test_conjunction_needs_ordinary_space(separator):
+    row = timed_phrase("x"*20 + separator + "but later " + "y"*20)
+    assert split_long_cues([row], "en").segments[1]["text"].startswith("later")

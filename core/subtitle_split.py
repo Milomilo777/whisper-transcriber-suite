@@ -14,6 +14,11 @@ _SENTENCE = ".!?…。！？؟।"
 _CLAUSE = ",;:،؛、，；："
 _CLOSING = _SENTENCE + _CLAUSE + ")]}»”’」』】）ぁぃぅぇぉっゃゅょァィゥェォッャュョー"
 _JOIN = "\u200c\u200d"
+_ORDINAL_LANGS = set("bs cs da de et fi hr hu is lv nn no pl sk sl sr tr".split())
+_ORDINAL = re.compile(r"(?<!\S)\d{1,3}\.")
+_CONJUNCTIONS = {"en": {"and", "but", "because"}, "fa": {"و", "اما", "چون", "اگر"}}
+_SHORT_WORD = re.compile(r"\S{1,7}(?!\S)")
+_CLOCK_EPSILON = 1e-9  # Independently rounded word times can straddle an inclusive cutoff.
 _NUMBER_SEPARATORS = ".,:،٫٬，．：'’＇"
 _CJK = re.compile(r"[\u3040-\u30ff\u3400-\u9fff\uac00-\ud7af\U00020000-\U0003134f]")
 # Timed Thai words can abut. Never cut after a leading vowel, and only
@@ -195,8 +200,15 @@ def _display_break(groups: list[list[int]], lo: int, hi: int, line: int, prefix:
     return best[1] if best else None
 
 
+def _base_language(row: dict, language: str | None) -> str:
+    tag = row.get("language")
+    if not isinstance(tag, str) or not tag.strip():
+        tag = language or ""
+    return tag.strip().lower().replace("_", "-").partition("-")[0]
+
+
 def _divide(row: dict, start: float, end: float, limit: int, line: int,
-            auto: qc.QcLimits | None = None) -> tuple[list[dict], bool]:
+            auto: qc.QcLimits | None = None, *, language: str = "") -> tuple[list[dict], bool]:
     """Bisect long ranges near the middle, preferring punctuation and pauses.
 
     All offsets and estimated clocks refer to the original cue. Keeping only
@@ -212,13 +224,15 @@ def _divide(row: dict, start: float, end: float, limit: int, line: int,
     # Count once per word, not once per possible cut in a long recording.
     starts = {0: 0}
     ends = {}
-    if auto and edges:
+    conjunctions = _CONJUNCTIONS.get(language)
+    if (auto or conjunctions) and edges:
         last = 0
         for pos in [*edges, len(text)]:
             # A separator disappears at a line or cue boundary.
             token = text[last:pos]
             ends[pos] = starts[last] + _visible(token)
-            starts[pos] = ends[pos] + len(token) - len(token.rstrip())
+            separator = token[len(token.rstrip()):]
+            starts[pos] = ends[pos] + len(separator) - separator.count("\n") - separator.count("\r")
             last = pos
     pending = [(0, len(text), start, end)]
     pieces: list[dict] = []
@@ -242,8 +256,20 @@ def _divide(row: dict, start: float, end: float, limit: int, line: int,
                 if not (a < left <= right < b and round(a * 1000) < round(left * 1000)
                         and round(right * 1000) < round(b * 1000)):
                     continue
+                if (edges and rank == 0 and language in _ORDINAL_LANGS
+                        and right - left <= 1.25 + _CLOCK_EPSILON and text[i].isalpha()):
+                    dot_end = i
+                    while text[dot_end - 1].isspace():
+                        dot_end -= 1
+                    if _ORDINAL.search(text, max(0, dot_end - 4), dot_end):
+                        rank = 3
                 if rank == 3 and right - left >= .3:
                     rank = 2
+                elif (edges and rank == 3 and conjunctions and text[i - 1] == " "
+                      and min(left - a, b - right) >= .833 - _CLOCK_EPSILON
+                      and min(ends[i] - starts[lo], ends[hi] - starts[i]) >= 20
+                      and (word := _SHORT_WORD.match(text, i)) and word[0].casefold() in conjunctions):
+                    rank = 2.5
                 balance = abs(2 * i - lo - hi) / (hi - lo)
                 # Discourage a tiny fragment even at a sentence boundary.
                 cost = rank + 8 * balance**2 + 5 * (min(left - a, b - right) < .833)
@@ -334,7 +360,7 @@ def subtitle_cues(segments: list[dict], language: str | None) -> list[dict]:
             if b <= a and round(start * 1000) - a < 100:
                 out.append(row)
                 continue
-        parts, _ = _divide(row, start, end, limit, line, limits)
+        parts, _ = _divide(row, start, end, limit, line, limits, language=_base_language(row, language))
         out.extend(parts)
     return out
 
@@ -372,7 +398,7 @@ def split_long_cues(segments: list[dict], language: str | None = None, *,
             skipped += 1
             out.append(row)
             continue
-        parts, approximate = _divide(row, start, end, limit, line)
+        parts, approximate = _divide(row, start, end, limit, line, language=_base_language(row, language))
         if len(parts) > 1:
             changed += 1
             estimated += int(approximate)
