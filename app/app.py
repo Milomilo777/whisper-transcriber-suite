@@ -8742,7 +8742,8 @@ class App(tk.Tk):
         self.transcription_service.send_control(t, "resume")
         self.refresh()
 
-    def _dismiss_waiting_resume(self, task: TranscriptionTask, retries: int = 2) -> None:
+    def _dismiss_waiting_resume(self, task: TranscriptionTask, retries: int = 2, *,
+                                waiting_only: bool = False) -> None:
         ids = getattr(task, "resume_interrupted_ids", ())
         waiting_id = getattr(task, "waiting_history_id", 0)
         failed_id = getattr(task, "pending_failed_resume_id", 0)
@@ -8751,6 +8752,8 @@ class App(tk.Tk):
                 if waiting_id:
                     self.history.cancel_waiting_transcription(waiting_id)
                     task.waiting_history_id = 0
+                if waiting_only:
+                    return
                 if ids:
                     self.history.dismiss_interrupted_transcriptions(ids)
                     task.resume_interrupted_ids = ()
@@ -8762,7 +8765,8 @@ class App(tk.Tk):
             except Exception:
                 logger.warning("Could not dismiss cancelled resume", exc_info=True)
                 if retries and not _inst_attr(self, "_closing", False):
-                    self.after(1000, lambda: App._dismiss_waiting_resume(self, task, retries - 1))
+                    self.after(1000, lambda: App._dismiss_waiting_resume(
+                        self, task, retries - 1, waiting_only=waiting_only))
 
     def cancel(self, t: TranscriptionTask) -> None:
         # Terminal-status guard (mirrors pause()/resume()): a right-click menu
@@ -8772,8 +8776,8 @@ class App(tk.Tk):
             return
         # A run that never started has saved nothing: the row it replaced comes back, with its
         # Resume. A waiting Resume keeps its own.
-        if not (t.status == "waiting" and not getattr(t, "resume", False) and bring_back_replaced(self, t)):
-            App._dismiss_waiting_resume(self, t)
+        restored = t.status == "waiting" and not getattr(t, "resume", False) and bring_back_replaced(self, t)
+        App._dismiss_waiting_resume(self, t, waiting_only=restored)
         t.cancelled = True
         t.status = "cancelled"
         # Freeze the Elapsed column at the cancel moment so the user
@@ -8844,9 +8848,10 @@ class App(tk.Tk):
                 f"started running; cancel it instead."
             ))
             return
+        if t.status in ("error", "cancelled") and getattr(t, "waiting_history_id", 0):
+            App._dismiss_waiting_resume(self, t, waiting_only=True)
         if t.status == "waiting":
-            if not bring_back_replaced(self, t):  # the row that can still be resumed takes its place
-                App._dismiss_waiting_resume(self, t)
+            App._dismiss_waiting_resume(self, t, waiting_only=bring_back_replaced(self, t))
             # Never started, so no worker reports it: release the Download row that waits on
             # it, as cancel() does, or that row stays "transcribing" for good (review, 2026-10-21).
             t.cancelled = True  # the person took it off: not a failure to report
@@ -9182,6 +9187,8 @@ class App(tk.Tk):
         self.queue[:] = [t for t in previous if t.status not in ("finished", "cancelled", "error")]
         for task in previous:
             if task.status in ("finished", "cancelled", "error"):
+                if getattr(task, "waiting_history_id", 0):
+                    App._dismiss_waiting_resume(self, task, waiting_only=True)
                 App._dismiss_repaired_audio(self, task)
         self.refresh()
 

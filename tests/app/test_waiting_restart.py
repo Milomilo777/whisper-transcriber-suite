@@ -110,3 +110,30 @@ def test_move_restart(queue, tmp_path, direction):
     ui.App.move_waiting(queue, direction, queue.queue[0 if direction == 1 else -1])
     expected = [t.file_path for t in queue.queue]
     assert [t.file_path for t in recover(queue)] == expected
+
+def test_remove_replacement(queue, tmp_path):
+    old = next(jobs(tmp_path))
+    old.status = "error"
+    retry = TranscriptionTask(old.file_path)
+    retry.replaced_task = old
+    queue._release_waiting_download = Mock()
+    ui._queue_approved(queue, retry)
+    ui.App.remove_task(queue, retry)
+    assert queue.queue == [old]
+    assert queue.history.list_transcriptions()[0]["status"] == "cancelled"
+
+
+@pytest.mark.parametrize("clear", [False, True])
+def test_remove_load_error(queue, tmp_path, clear):
+    task = next(jobs(tmp_path))
+    task.waiting_history_id, = queue.history.record_waiting_batch(
+        [(task.file_path, "", "transcribe", {})], waiting_model="tiny")
+    task.status = "error"
+    task.resume_interrupted_ids = (99,)
+    queue.queue.append(task)
+    if clear:
+        ui.App.clear_completed(queue)
+    else:
+        ui.App.remove_task(queue, task)
+    assert not queue.history.model_waits()
+    assert task.resume_interrupted_ids == (99,)
