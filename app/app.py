@@ -3051,6 +3051,14 @@ class App(tk.Tk):
             media = task_repair_path(task)
             if not media and any(s.get("audio_track") is not None for s in segments):
                 media = file_path
+        options: dict[str, Any] = {}
+        if media == file_path and getattr(task, "source_identity", None):
+            options["recording"] = copy.copy(task)
+        elif media and media != file_path and getattr(task, "repair_identity", None):
+            recording = options["recording"] = TranscriptionTask(media)
+            recording.source_identity = task.repair_identity
+            recording.source_digest = getattr(task, "repair_digest", "")
+            recording.source_sample = getattr(task, "repair_sample", "")
         share_page.save_shareable_page(
             self,
             segments=segments,
@@ -3059,6 +3067,7 @@ class App(tk.Tk):
             chapters=share_page.load_chapters(json_path),
             language=language,
             **({"original_media": file_path} if media != file_path else {}),
+            **options,
         )
 
     @staticmethod

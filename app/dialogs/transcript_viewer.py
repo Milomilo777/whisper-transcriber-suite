@@ -1400,6 +1400,7 @@ class TranscriptViewer(tk.Toplevel):
             self._refresh_media_label()
             if self.media_path is None:
                 self._disable_embedded_playback()
+        self._export_source = share_page.export_source(self.media_path)
         self._populate_listbox()
         if prepared is not None:
             self.chapters = prepared.chapters
@@ -2172,6 +2173,7 @@ class TranscriptViewer(tk.Toplevel):
         if target == self.media_path:
             return
         self.media_path = target
+        self._export_source = share_page.export_source(target)
         self._refresh_media_label()
         if target is None:
             self._disable_embedded_playback()
@@ -4147,11 +4149,13 @@ class TranscriptViewer(tk.Toplevel):
 
     def _save_shareable_page(self) -> None:
         """Export what the list shows now (unsaved edits included) as a web page."""
+        recording = getattr(self, "_export_source", None)
         share_page.save_shareable_page(
             self,
             segments=self.segments,
             media_path=self.media_path,
             json_path=self.json_path,
+            **({"recording": recording} if recording else {}),
             chapters=getattr(self, "chapters", None),
             language=_language_code(self.language) or None,
         )
@@ -6801,6 +6805,7 @@ def open_viewer(
                 if existing.media_path is None:
                     existing.media_path = _managed_repair_path(playback_path)
                     if existing.media_path:
+                        existing._export_source = share_page.export_source(existing.media_path)
                         existing._refresh_media_label()
                         existing._init_vlc_player()
             rescan = previous_source != getattr(existing, "media_path", None)

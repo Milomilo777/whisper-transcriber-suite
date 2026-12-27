@@ -23,6 +23,7 @@ from app.widgets.notice import notify
 from app.widgets.platform import open_async, pack_dialog_buttons
 from core import page_audio
 from core.paths import same_file
+from core.task import TranscriptionTask, source_unchanged
 from core.writers import html_transcript
 
 #: Button label and window title; shown with translate(BUTTON_TEXT).
@@ -30,6 +31,46 @@ BUTTON_TEXT = N_("Save shareable page")
 
 ACTION_SAVE = "save"
 ACTION_SAVE_OPEN = "open"
+
+
+def export_source(path: str | None) -> TranscriptionTask | None:
+    """Bind a viewer to the recording it opened. Sample slow files away from Tk."""
+    if not path:
+        return None
+    from pathlib import Path
+    from core.media_audio import repair_identity, start_recording_samples
+
+    task = TranscriptionTask(path)
+    try:
+        task.source_identity = repair_identity(Path(path))
+    except OSError:
+        # An unreadable selection must not silently become a different file later.
+        task.source_identity = (-1, 0, 0)
+    else:
+        start_recording_samples([task])
+    return task
+
+
+def verify_source(task: TranscriptionTask | None, path: str) -> None:
+    if task is None or getattr(task, "source_identity", None) is None:
+        return
+    from pathlib import Path
+    from core.media_audio import content_sample, repair_identity, selected_digest
+
+    # A large copy can have a new file ID and time. Require both observations:
+    # the distributed sample alone can miss an edit seen by the digest.
+    source = Path(path)
+    now = repair_identity(source)
+    if (getattr(task, "source_sample", "")
+            and getattr(task, "source_digest", "")):
+        if getattr(task, "live_marks", None) and task.source_identity != now:
+            raise OSError(_("The selected file changed. Choose it again."))
+        if (selected_digest(source, now) == task.source_digest
+                and selected_digest(source, now, content_sample) == task.source_sample):
+            return
+    elif source_unchanged(task, path):
+        return
+    raise OSError(_("The selected file changed. Choose it again."))
 
 
 def load_transcript(json_path: str) -> list[dict[str, Any]]:
@@ -302,6 +343,7 @@ def save_shareable_page(
     chapters: list[dict[str, Any]] | None = None,
     language: str | None = None,
     original_media: str | None = None,
+    recording: TranscriptionTask | None = None,
 ) -> str | None:
     """Ask, pick the file name, write the page; the saved path or None."""
     media = media_path if media_path and os.path.isfile(media_path) else None
@@ -309,6 +351,8 @@ def save_shareable_page(
         messagebox.showinfo(translate(BUTTON_TEXT), _("This transcript has no text to put on a page."),
                             parent=master)  # type: ignore[arg-type]
         return None
+    if recording is None:
+        recording = export_source(media)
     answer = ask_options(master, media_path=media, segments=segments)
     if answer is None:
         return None
@@ -344,6 +388,8 @@ def save_shareable_page(
         return None
 
     def save(**options: Any) -> str:
+        if options.get("audio") == "embedded":
+            options["verify_source"] = lambda: verify_source(recording, media or "")
         return html_transcript.write_page(
             segments, media or "", out_path=path, chapters=chapters, language=language,
             footer=footer, title=os.path.splitext(os.path.basename(path))[0],
