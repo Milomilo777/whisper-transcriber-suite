@@ -756,7 +756,10 @@ class LiveSession:
 
     def mark(self) -> None:
         """Record the reaction-adjusted instant without waiting for disk on the UI thread."""
-        moment = max(0., self.elapsed() - 1.5)
+        position = self.elapsed()
+        if self.mode == "mic" and (clock := getattr(self._recorder, "input_seconds", None)):
+            position = max(position, clock())
+        moment = max(0., position - 1.5)
         with self._mark_lock:
             if self._stopping.is_set():
                 return

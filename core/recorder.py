@@ -478,6 +478,7 @@ class _Listener(threading.Thread):
         self._stopped_at = stopped_at
         self._rate = rate
         self._pending = 0
+        self.input_bytes = 0
         self._heard = heard  # called each time sound came
         self._clock = _SoundClock(rate)
         self._pieces: queue.SimpleQueue[tuple[bytes, bool] | Exception | None] = queue.SimpleQueue()
@@ -535,6 +536,7 @@ class _Listener(threading.Thread):
             piece, overflow = self._stream.read(min(available - taken, _READ_FRAMES))
             if not piece:
                 raise RuntimeError(_NO_MORE_SOUND)
+            self.input_bytes += len(piece)
             self._pieces.put((bytes(piece), bool(overflow)))
             taken += len(piece) // size
         if not taken:
@@ -638,6 +640,7 @@ class Recorder:
     _abort_guard: threading.Lock = field(default_factory=threading.Lock, init=False, repr=False)
     _mic_guard: threading.Lock = field(default_factory=threading.Lock, init=False, repr=False)
     _direct_input: Any = field(default=None, init=False, repr=False)
+    _listener: _Listener | None = field(default=None, init=False, repr=False)
     _mic_tail: int = field(default=0, init=False, repr=False)
     _loopback_guard: threading.Lock = field(default_factory=threading.Lock, init=False, repr=False)
     _loopback_stream: Any = field(default=None, init=False, repr=False)
@@ -811,6 +814,7 @@ class Recorder:
     def _detach_input(self) -> None:
         with self._mic_guard, self._abort_guard:
             self._direct_input = self._stream = None
+            self._listener = None
 
     def request_stop(self) -> None:
         """Freeze the readable input count before Stop, even during a slow WAV write."""
@@ -996,6 +1000,13 @@ class Recorder:
         except Exception:  # noqa: BLE001
             logger.exception("Aborting the audio stream failed")
 
+    def input_seconds(self) -> float:
+        """Include Linux input queued behind a slow WAV write."""
+        listener = self._listener
+        if listener is None:
+            return 0.
+        return listener.input_bytes / (listener._rate * CHANNELS * SAMPLE_WIDTH_BYTES)
+
     def duration_seconds(self) -> float:
         end = self._stopped_at or time.time()
         return max(0.0, end - self._started_at)
@@ -1173,6 +1184,7 @@ class Recorder:
                     self._stream = stream
                     source = _Listener(stream, actual_rate, self._stop_event, self._capture_tick,
                                        lambda: self._stopped_at)
+                    self._listener = source
                     listening.callback(source.close)
                 else:
                     self._direct_input = stream
