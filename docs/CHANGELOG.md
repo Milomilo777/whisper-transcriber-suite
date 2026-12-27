@@ -38,6 +38,7 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 
 ### Fixed
 
+- SRT now inserts an invisible word joiner in labels such as `<music>` so players do not hide them. Standard styling tags stay unchanged.
 - Compare transcripts keeps all three choices visible when the window narrows.
 - Design a voice keeps the Whisper checkbox visible at the minimum window width.
 - The queue and log show the original recording name when transcribing prepared audio or resuming a job.

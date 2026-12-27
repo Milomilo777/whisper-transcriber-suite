@@ -738,6 +738,8 @@ def _parse_cue_format(
         if vtt and keep_lines:
             speaker, body = _vtt_voices(body)
         body = _strip_cue_tags(body, vtt=vtt)
+        if not vtt:
+            body = re.sub(r"<\u2060(?=/?[a-z][^<>\n]*>)", "<", body, flags=re.IGNORECASE)
         body = _cue_lines(body, keep_lines=keep_lines)
         if vtt:
             body = _decode_vtt_entities(body).strip()
