@@ -6,6 +6,8 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 
 ### Added
 
+- Preview and correct gradual subtitle drift between common film and broadcast speeds.
+
 - In Subtitle Quality, match cue times to speech in a local recording. Listen at three points before applying the shift.
 
 - Use **Give fast cues more time** in Subtitle Quality to extend cue ends by up to 0.2 seconds in one undoable edit.

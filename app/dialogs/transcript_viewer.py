@@ -2474,21 +2474,28 @@ class TranscriptViewer(tk.Toplevel):
         if menu:
             menu.entryconfigure(self._timing_index, label=_("Cancel"))
         delay: float | None = None
+        drift: subtitle_sync.Fit | None = None
+        updated: list[dict] | None = None
         invalid = oversized = False
 
         def work() -> None:
-            nonlocal delay, invalid, oversized
+            nonlocal delay, invalid, oversized, drift, updated
             try:
                 clocks = subtitle_sync.snapshot(original)
             except ValueError:
                 return
             try:
-                offset = subtitle_sync.match_file(clocks, path)
-                if offset:
+                result = subtitle_sync.fit(clocks, subtitle_sync._read_file(path), cancelled=cancel.is_set)
+                if result is None:
+                    return
+                if result.delay or result.ratio != 1:
                     # shift copies every row and word list but shares immutable text.
                     copies = [{"text": row.get("text")} for row in original]
                     oversized = segment_ops.History._undo_bytes(original, copies) > _UNDO_BUDGET
-                delay = offset
+                if not oversized and result.ratio != 1:
+                    updated = result.apply(original)
+                    drift = result
+                delay = result.delay
             except ValueError:
                 invalid = True
 
@@ -2506,6 +2513,11 @@ class TranscriptViewer(tk.Toplevel):
                 notify(self, _("Choose a smaller, valid SRT or VTT file."), "warning")
             elif delay is None:
                 notify(self, _("No reliable timing match. Nothing changed."), "warning")
+            elif drift is not None and updated is not None:
+                from app.dialogs.viewer_sync import description
+                if (messagebox.askyesno(_("Correct timing drift?"), description(drift, original), parent=self)
+                        and not self._closing and self.segments is original and not cancel.is_set()):
+                    self._apply_edit(updated, title)
             elif not delay:
                 notify(self, _("Timing already matches."), "info")
             elif messagebox.askyesno(

@@ -108,11 +108,14 @@ def scan(path: str, track: int | None, cancel: threading.Event) -> tuple[list[tu
                 proc.kill()
 
 
-def match(rows: list[dict], spans: list[tuple[float, float]], duration: float = 14400) -> float | None:
+def match(rows: list[dict], spans: list[tuple[float, float]], duration: float = 14400,
+          cancelled: Callable[[], bool] = lambda: False) -> subtitle_sync.Fit | None:
     kept = tuple((a, b) for a, b in spans if b - a >= .5)
     if not kept:
         return None
     reference = subtitle_sync.Clocks(kept, kept[0][0], kept[-1][1])
     current = subtitle_sync.snapshot(rows)
-    delay = subtitle_sync.estimate(current, reference, recording=True)
-    return delay if delay is not None and current.latest + delay <= duration else None
+    result = subtitle_sync.fit(current, reference, True, cancelled)
+    if result is None or current.latest * result.ratio + result.delay > duration:
+        return None
+    return result

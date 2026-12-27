@@ -17,7 +17,7 @@ def cues():
 def test_recording():
     rows = cues()
     spans = [(r["start"]+2, r["end"]+2) for r in rows]
-    assert speech.match(rows, spans) == 2
+    assert speech.match(rows, spans) == sync.Fit(1, 2)
     assert speech.match(rows, []) is None
     assert speech.match(rows, spans[:22]) is None
     assert speech.match(rows, [(i, i+.49) for i in range(200)]) is None

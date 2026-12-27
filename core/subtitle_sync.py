@@ -1,7 +1,8 @@
-"""Estimate a single safe subtitle offset from occupied time alone."""
+"""Estimate safe subtitle timing from occupied time alone."""
 from __future__ import annotations
 
 from pathlib import Path
+from collections.abc import Callable
 from typing import NamedTuple
 
 
@@ -112,6 +113,10 @@ def estimate(current: Clocks, reference: Clocks, *, recording: bool = False) -> 
 
 
 def match_file(current: Clocks, path: str) -> float | None:
+    return estimate(current, _read_file(path))
+
+
+def _read_file(path: str) -> Clocks:
     from core.convert import _parse_bytes, track_skipped_entries
     from core.history import _on_windows_share
 
@@ -134,4 +139,89 @@ def match_file(current: Clocks, path: str) -> float | None:
         segments = _parse_bytes(raw, path)
     if skipped.count:
         raise ValueError
-    return estimate(current, snapshot(segments))
+    return snapshot(segments)
+
+
+class Fit(NamedTuple):
+    ratio: float
+    delay: float
+
+    def description(self, end: float) -> tuple[str, str, str]:
+        return f"{self.ratio:.7f}", f"{self.delay:+.3f}", f"{(self.ratio-1)*end+self.delay:+.3f}"
+
+    def apply(self, rows: list[dict]) -> list[dict]:
+        from core.segment_ops import linear_sync, shift
+
+        if self.ratio == 1:
+            return shift(rows, self.delay)
+        end = max(row["end"] for row in rows)
+        result = linear_sync(rows, (0, self.delay), (end, self.ratio * end + self.delay))
+        for row in result:
+            for item in (row, *row.get("words", [])):
+                a, b = _interval(item)
+                if round(a * 1000) >= round(b * 1000):
+                    raise ValueError
+        return result
+
+
+def _consistent(a, b, delay: float) -> bool:
+    import numpy as np
+
+    bounds = np.linspace(b.argmax(), len(b), 6, dtype=int)
+    for lo, hi in zip(bounds, bounds[1:]):
+        left = max(0, lo - 6000)
+        x, y = a[left:hi + 6000], b[lo:hi]
+        if not len(x) or y.sum() < 300:
+            return False
+        corr = _correlate(x, y)
+        origin = len(x) - 1 + left - lo
+        first = max(0, origin - 6000)
+        local = corr[first:origin + 6001]
+        if not len(local) or local.max() < 300:
+            return False
+        peaks = np.flatnonzero(local == local.max()) + first - origin
+        if np.max(np.abs(peaks - delay * 100)) > 20.000001:
+            return False
+    return True
+
+
+def fit(current: Clocks, reference: Clocks, recording: bool = False,
+        cancelled: Callable[[], bool] = lambda: False) -> Fit | None:
+    import numpy as np
+
+    length = current.latest - current.earliest
+    if min(length, reference.latest - reference.earliest) < 600:
+        delay = estimate(current, reference, recording=recording)
+        return None if delay is None else Fit(1., delay)
+    b = _mask(reference)
+    if b is None:
+        return None
+    rates = (24000 / 1001, 24., 25.)
+    ratios = [1.] + [x/y for x in rates for y in rates if x != y]
+    scores = []
+    for ratio in ratios:
+        if cancelled():
+            return None
+        scaled = Clocks(tuple((x*ratio, y*ratio) for x, y in current.spans),
+                        current.earliest*ratio, current.latest*ratio)
+        a = _mask(scaled)
+        if a is None:
+            return None
+        hits = _correlate(a, b)[len(a)-6001:len(a)+6000]
+        scores.append((float(2*hits.max() / (a.sum()+b.sum())), ratio, scaled))
+    constant = scores[0][0]
+    scores.sort(reverse=True)
+    score, ratio, winner = scores[0]
+    if score - scores[1][0] < .03 or cancelled():
+        return None
+    if ratio != 1:
+        if abs(ratio-1)*length < .5:
+            return None
+        if score - constant < .04:
+            fixed = estimate(current, reference, recording=recording)
+            if fixed is not None and _consistent(_mask(current), b, fixed):
+                return None
+    delay = estimate(winner, reference, recording=recording)
+    if delay is None or not _consistent(_mask(winner), b, delay):
+        return None
+    return Fit(ratio, delay)

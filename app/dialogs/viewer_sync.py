@@ -13,6 +13,14 @@ from core import recording_speech as speech, segment_ops, subtitle_sync
 _busy = threading.Lock()
 
 
+def description(result: subtitle_sync.Fit, rows: list[dict]) -> str:
+    if result.ratio == 1:
+        return _("Preview shift of {seconds} s", seconds=f"{result.delay:+.3f}")
+    ratio, start, end = result.description(max(row["end"] for row in rows))
+    return _("Speed factor {ratio}. Shift at start {start} s, at end {end} s.",
+             ratio=ratio, start=start, end=end)
+
+
 def listen(viewer: Any, t: float, current: Callable[[], bool]) -> None:
     if not current() or (viewer._ear and not viewer._ear.leave(t)) or not current():
         return
@@ -57,7 +65,8 @@ def run(viewer: Any, budget: int) -> None:
     menu = viewer._qc_bulk
     menu.entryconfigure(viewer._speech_index, label=_("Cancel"))
     stamp = None
-    delay = None
+    result: subtitle_sync.Fit | None = None
+    updated = None
     oversized = False
 
     def current() -> bool:
@@ -71,7 +80,7 @@ def run(viewer: Any, budget: int) -> None:
             return False
 
     def work() -> None:
-        nonlocal stamp, delay, oversized
+        nonlocal stamp, result, oversized, updated
         try:
             stamp = speech.stamp(path)
             subtitle_sync.snapshot(original)
@@ -79,7 +88,9 @@ def run(viewer: Any, budget: int) -> None:
             if not oversized and not cancel.is_set():
                 spans, duration = speech.scan(path, track, cancel)
                 if not cancel.is_set():
-                    delay = speech.match(original, spans, duration)
+                    result = speech.match(original, spans, duration, cancel.is_set)
+                    if result and result.ratio != 1:
+                        updated = result.apply(original)
         except Exception:
             # A failed probe, unavailable detector or incomplete decode has no usable result.
             return
@@ -92,19 +103,19 @@ def run(viewer: Any, budget: int) -> None:
                 return
             if oversized:
                 notify(viewer, _("This edit is too large to undo."), "warning")
-            elif delay is None:
+            elif result is None or (result.ratio != 1 and updated is None):
                 notify(viewer, _("Speech timing is inconclusive."), "warning")
             elif current():
-                if not delay:
+                if result == (1, 0):
                     notify(viewer, _("Timing already matches."), "info")
                     return
-                starts = sorted(row["start"] + delay for row in original)
+                starts = sorted(row["start"] * result.ratio + result.delay for row in original)
 
                 def apply() -> None:
-                    if current() and delay is not None:
-                        viewer._apply_edit(segment_ops.shift(original, delay), title)
+                    if current() and result is not None:
+                        viewer._apply_edit(updated or result.apply(original), title)
 
-                preview(viewer, _("Preview shift of {seconds} s", seconds=f"{delay:+.3f}"),
+                preview(viewer, description(result, original),
                         [starts[0], starts[len(starts)//2], starts[-1]], apply, current)
         finally:
             _busy.release()
