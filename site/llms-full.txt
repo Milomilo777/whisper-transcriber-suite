@@ -486,18 +486,18 @@ the page decodes and transcribes the file on your device.
 | | |
 |---|---|
 | **What it does** | Pick or drop a file, press Transcribe, then save TXT, SRT or VTT, or copy the text. |
-| **Models** | TinyASR (default, about 35 MB, WebAssembly SIMD), Whisper **Small** (250 MB download, works in every current browser) or **Large v3 Turbo** (730 MB, needs WebGPU: current Chrome or Edge on a computer). The model stays in the browser for the next file; **Remove downloaded models** deletes it. |
-| **How it runs** | TinyASR in a WebAssembly worker or Whisper via [Transformers.js](https://github.com/huggingface/transformers.js) in a Web Worker: Small on ONNX Runtime WebAssembly with 8-bit weights, Large on WebGPU with 4-bit weights. |
+| **Models** | **TinyASR** (the default, about 35 MB download for one language or a small group), Whisper **Small** (250 MB download, works in every current browser) or Whisper **Large v3 Turbo** (the better of the two Whisper models, 730 MB, needs WebGPU: current Chrome or Edge on a computer). The model stays in the browser for the next file; **Remove downloaded models** deletes it. |
+| **How it runs** | [TinyASR](https://github.com/dkaraush/tinyasr) (by dkaraush, GPL-3.0-or-later) in WebAssembly; Whisper with [Transformers.js](https://github.com/huggingface/transformers.js) in a Web Worker: Small on ONNX Runtime WebAssembly with 8-bit weights, Large on WebGPU with 4-bit weights. |
 | **Length** | Up to 10 minutes per file (5 minutes on a phone). One file at a time. |
 | **Files** | Most audio files (MP3, WAV, M4A, OGG) and MP4 or WebM videos with sound; what a browser can open varies. |
 | **Languages** | You pick one of 16 (English, Arabic, Chinese, French, German, Hindi, Indonesian, Italian, Japanese, Korean, Persian, Portuguese, Russian, Spanish, Turkish, Vietnamese); the page starts from your browser's language. |
 | **Speed** | About as long as the audio, or longer on a phone. The page asks the browser to keep the screen awake while it works. |
 | **Browsers** | Current Chrome, Edge, Firefox and Safari. |
-| **Network** | TinyASR downloads from raw.githubusercontent.com, or Whisper from Hugging Face (cached if possible), plus the Transformers.js library and the ONNX Runtime files from jsDelivr. The page sends no audio. |
+| **Network** | Only the model downloads, once (then the browser caches it): TinyASR from its author's GitHub repository, Whisper from Hugging Face, plus the Transformers.js library and the ONNX Runtime files from jsDelivr. The page's own script sends nothing. |
 
 The browser version is a sample of what the desktop app does. It has no speaker labels, no queue, no Word or
-PDF output and no video links, and its small models make many more mistakes, above all in Persian, Arabic,
-Hindi, Korean, Turkish and Vietnamese. For long files, better accuracy and every feature on this page, use the
+PDF output and no video links, and its small models make more mistakes; Whisper Small makes many more, above
+all in Persian, Arabic, Hindi, Korean, Turkish and Vietnamese. For long files, better accuracy and every feature on this page, use the
 desktop app.
 
 ## Who it is for

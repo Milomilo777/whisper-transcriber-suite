@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// This file alone is under the GNU GPL (https://www.gnu.org/licenses/gpl-3.0.txt), because it runs together with
+// TinyASR, which is under the same licence. TinyASR's source: https://github.com/dkaraush/tinyasr
 // Independent binding to the recorded-file API in dkaraush/tinyasr, include/tinyasr.h.
 // One file per worker. Only these public, revision-pinned GETs can leave the worker.
 import { languages, supportsSimd, transcript } from './tiny.js?v=20261227a';
@@ -30,9 +33,14 @@ async function verified(file) {
     response = await cache.match(url);
   } catch { /* Storage is optional. */ }
   const cached = Boolean(response);
+  // A slow line may take long; only a minute without any data ends the download.
+  const stalled = new AbortController();
+  let timer;
+  const alive = () => { clearTimeout(timer); timer = setTimeout(() => stalled.abort(), 60000); };
   if (!cached) {
+    alive();
     response = await fetch(url, { credentials: 'omit', redirect: 'error', cache: 'no-store',
-      referrerPolicy: 'no-referrer', signal: AbortSignal.timeout(300000) });
+      referrerPolicy: 'no-referrer', signal: stalled.signal });
   }
   try {
     if (!response.ok || !response.body) throw Error();
@@ -42,6 +50,7 @@ async function verified(file) {
     for (;;) {
       const { value, done } = await reader.read();
       if (done) break;
+      if (!cached) alive();
       if (offset + value.length > size) {
         await reader.cancel();
         throw Error();
@@ -64,6 +73,8 @@ async function verified(file) {
   } catch (error) {
     if (cached) await cache.delete(url);
     throw error;
+  } finally {
+    clearTimeout(timer);
   }
 }
 
