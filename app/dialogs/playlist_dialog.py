@@ -11,7 +11,7 @@ import tkinter as tk
 from tkinter import filedialog, messagebox, ttk
 from typing import TYPE_CHECKING
 
-from app import rtl_layout
+from app import i18n, rtl_layout
 from app.dpi import place_over, px, scaled_size
 from app.i18n import _, ngettext, pgettext
 from app.services.download_service import _warn_folder
@@ -36,15 +36,19 @@ def _selected_length(entries: list[Entry], selected: set[int]) -> str:
     known = [d for i in selected if (d := entries[i].duration) and 0 < d < math.inf]
     if not known:
         return _("Length unknown")
-    # Add whole seconds separately so even very long playlists cannot overflow.
-    seconds = sum(int(d) for d in known) + int(math.fsum(d % 1 for d in known))
+    try:
+        seconds = int(math.fsum(known))
+    except OverflowError:
+        seconds = sum(int(d) for d in known) + int(math.fsum(d % 1 for d in known))
     hours, rest = divmod(seconds, 3600)
     clock = f"{hours}:{rest // 60:02d}:{rest % 60:02d}" if seconds else _("<1 s")
+    if seconds and i18n.rtl_marks():
+        clock = i18n.LRE + clock + i18n.PDF
     label = _("Selected length {time}", time=clock)
     missing = len(selected) - len(known)
     if missing:
         label += " · " + ngettext("{n} unknown length", "{n} unknown lengths", missing)
-    return label
+    return i18n.display(label)
 
 
 class PlaylistDialog(tk.Toplevel):

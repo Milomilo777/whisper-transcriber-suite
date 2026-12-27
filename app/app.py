@@ -8315,24 +8315,32 @@ class App(tk.Tk):
                           command=lambda ts=active: self._bulk_apply(ts, self.cancel_download))
         failed = {id(t): (t, getattr(t, "_run_generation", 0)) for t in terminal if t.status == "error"}
         if failed:
-            from app.services.download_service import _is_smtv_task, _same_media
+            from app.services.download_service import _is_smtv_task, _same_media, _speech_choice
             from core import download_guard
 
             def eligible(task: VideoDownloadTask) -> bool:
                 if (task.status != "error" or getattr(task, "_run_generation", 0) != failed[id(task)][1]
                         or offline.is_offline() or _inst_attr(self, "_closing", False)
-                        or not any(t is task for t in self.download_queue)
-                        or not any(t is task for t in self._selected_downloads())):
+                        or not any(t is task for t in self.download_queue)):
                     return False
                 distribution.require_link_download(task.url if task.format_info and _is_smtv_task(task) else "")
                 return not any(t.status not in ("finished", "error", "cancelled")
                                and download_guard.norm(t.folder) == download_guard.norm(task.folder)
                                and t.caption_only == task.caption_only
+                               and t.make_subbed_video == task.make_subbed_video
+                               and t.subtitles_enabled == task.subtitles_enabled
+                               and bool(t.auto_transcribe) == bool(task.auto_transcribe)
+                               and (not task.auto_transcribe or _speech_choice(task) == _speech_choice(t))
+                               and t.subtitle_lang == task.subtitle_lang and t.caption_kind == task.caption_kind
+                               and t.caption_langs == task.caption_langs and t.audio_language == task.audio_language
+                               and t.format_info.get("caption_formats") == task.format_info.get("caption_formats")
                                and _same_media(task, t) for t in self.download_queue)
 
             def submit(task: VideoDownloadTask) -> None:
                 if eligible(task):
-                    self._rerun_download(task, check=lambda: eligible(task))
+                    selected = any(t is task for t in self._selected_downloads())
+                    self._rerun_download(task, check=lambda: eligible(task) and (
+                        not selected or any(t is task for t in self._selected_downloads())))
 
             dispatched = False
 
@@ -8341,8 +8349,11 @@ class App(tk.Tk):
                 if dispatched:
                     return
                 dispatched = True
-                m.entryconfigure(index, state="disabled")
-                self._bulk_apply([t for t, generation in failed.values()], submit)
+                if index is not None:
+                    m.entryconfigure(index, state="disabled")
+                # Starting the first row or using a saved file can move the tree selection.
+                selected = {id(t) for t in self._selected_downloads()}
+                self._bulk_apply([t for key, (t, _) in failed.items() if key in selected], submit)
 
             m.add_command(label=_("Retry failed downloads ({count})", count=len(failed)), command=retry)
             index = m.index("end")
@@ -10224,12 +10235,13 @@ class App(tk.Tk):
             reason = getattr(task, "transcript_error", "")
             elapsed = self.fmt_time(task)
             linked = bool(getattr(task, "transcription_task", None))
-            signature = (language, task.status, prog, elapsed, task.title, task.url, task.format_label,
+            seconds = service.wait_seconds(task) if isinstance(service, DownloadService) else 0
+            signature = (language, task.status, prog, elapsed, task.title, task.url, task.format_label, seconds,
                          task.subtitle_lang, task.detected_language, reason, linked,
                          getattr(task, "subtitle_note", ""), getattr(task, "missing_parts", 0))
             if not rebuild and self._download_cells.get(rows[index][0]) == signature:
                 continue
-            status = download_status_label(task.status)
+            status = _("Waiting {seconds} s", seconds=seconds) if seconds else download_status_label(task.status)
             if task.status == "transcribing" and not linked:
                 status = download_status_label("waiting")
                 prog = 0

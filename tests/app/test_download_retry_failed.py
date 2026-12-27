@@ -7,7 +7,7 @@ from app import app as ui
 from app.domain.tasks import VideoDownloadTask
 
 
-@pytest.mark.parametrize("gate", ["mixed", "all", "offline", "removed", "stale", "duplicate", "reject", "edition", "deselect", "changed"])
+@pytest.mark.parametrize("gate", ["mixed", "all", "offline", "removed", "stale", "duplicate", "reject", "edition", "deselect", "changed", "languages", "translate"])
 def test_failed_selection(monkeypatch, tmp_path, gate):
     menu = Mock()
     monkeypatch.setattr(ui, "_context_menu", lambda app: menu)
@@ -38,9 +38,21 @@ def test_failed_selection(monkeypatch, tmp_path, gate):
         app.download_queue.remove(a)
     if gate == "stale":
         a._run_generation = 2
+    if gate == "translate":
+        b.url = a.url
+        a.auto_transcribe = b.auto_transcribe = True
+        b.transcribe_language = a.transcribe_language
+        b.translate_to_english = True
+    if gate == "languages":
+        b.url = a.url
+        a.caption_only = b.caption_only = True
+        a.subtitle_lang, b.subtitle_lang = "fa", "en"
     if gate == "duplicate":
         rest[1].url = a.url
         rest[1].folder += "/."
+    if gate == "all":
+        app.download_service.process_queue.side_effect = selection.clear
+
     def offer(task):
         retry()
         if task is a and gate == "deselect":
@@ -53,7 +65,7 @@ def test_failed_selection(monkeypatch, tmp_path, gate):
     retry()
     retry()
     added = [t for t in app.download_queue if t not in rows]
-    expected = [] if gate in ("offline", "edition") else [a, b] if gate in ("mixed", "all") else [b]
+    expected = [] if gate in ("offline", "edition") else [a, b] if gate in ("mixed", "all", "languages", "translate") else [b]
     assert [t.url for t in added] == [t.url for t in expected]
     assert partial.read_bytes() == b"keep"
     if a in expected:

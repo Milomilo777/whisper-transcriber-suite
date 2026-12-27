@@ -9,6 +9,22 @@ from app.dialogs.playlist_dialog import PlaylistDialog
 from core.playlist import Entry
 
 
+def test_floor_once():
+    from app.dialogs.playlist_dialog import _selected_length
+
+    items = [Entry("youtube", "1", "1", "中文", d) for d in (2.8, 1.2)]
+    assert "0:00:04" in _selected_length(items, {0, 1})
+
+
+def test_rtl_clock(monkeypatch):
+    from app import i18n
+    from app.dialogs.playlist_dialog import _selected_length
+
+    monkeypatch.setattr(i18n, "rtl_marks", lambda: True)
+    items = [Entry("youtube", "1", "1", "درس‌اول", 3601)]
+    assert i18n.LRE + "1:00:01" + i18n.PDF in _selected_length(items, {0})
+
+
 @pytest.mark.parametrize("partial", [False, True])
 def test_picker_filters_without_losing_selection(tmp_path, partial):
     app = tk.Tk()

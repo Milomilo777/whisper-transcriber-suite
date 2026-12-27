@@ -6,6 +6,7 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 
 ### Added
 
+- See a countdown when the downloader deliberately waits before a transfer.
 - Retry only the failed downloads in a selection from the right-click menu.
 - See the total length of selected playlist videos and how many have no length listed.
 - Choose TinyASR for offline Persian transcription with a 39 MB download and word times.
