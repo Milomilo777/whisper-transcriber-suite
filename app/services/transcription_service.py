@@ -1173,7 +1173,7 @@ class TranscriptionService:
 
     def worker_limit(self) -> int:
         """How many jobs may run at once: the user's own ``parallel_workers``, or for 0
-        (automatic) one on a CPU and two once a ready worker reports a GPU. Two jobs on a CPU
+        (automatic) one on a CPU and up to two on a GPU. Two jobs on a CPU
         each load the model and share the cores, so both crawl (deep review, 2026-10-21);
         until a worker has said which device it got, one is started."""
         configured = int(getattr(self.app, "parallel_workers", 0) or 0)
@@ -1183,8 +1183,10 @@ class TranscriptionService:
         backend = str((getattr(self.app, "app_config", None) or {}).get("transcribe_backend") or "")
         if backend.strip().lower() in CLOUD_BACKENDS:
             return 2
-        gpu = any(str(w.get("device") or "").lower() == "cuda" for w in self.ready_workers())
-        return 2 if gpu else 1
+        gpu = [w for w in self.ready_workers() if str(w.get("device") or "").lower() == "cuda"]
+        # A second loaded copy has already consumed the headroom that
+        # admitted it. Its own hint is for when it is the only GPU worker.
+        return 2 if gpu and (len(gpu) > 1 or not gpu[0].get("single_gpu_worker")) else 1
 
     def update_model_state(self) -> None:
         ready = self.ready_workers()
@@ -3049,6 +3051,7 @@ class TranscriptionService:
                     )
                     worker["downgraded"] = bool(event.get("downgraded", False))
                     worker["fallback_reason"] = str(event.get("fallback_reason") or "")
+                    worker["single_gpu_worker"] = event.get("single_gpu_worker") is True
                     # If this is the worker an ensure_worker_ready() call is
                     # awaiting, unblock it (headless Event) and close its modal
                     # FIRST: the badge refresh below can open the one-time CPU
@@ -3181,6 +3184,7 @@ class TranscriptionService:
                     self._handle_worker_warning(worker, event)
                 elif event_type == "gpu_restored":
                     worker.update(device="cuda", compute_type=event.get("compute_type"),
+                                  single_gpu_worker=event.get("single_gpu_worker") is True,
                                   downgraded=False, fallback_reason="")
                     self._refresh_device_badge(warn=False)
                 elif event_type == "progress":

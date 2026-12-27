@@ -977,3 +977,19 @@ def test_invalid_language_resume(decode, monkeypatch, confidence):
     monkeypatch.setattr(tr, "MODEL", engine)
     assert tr.resume_transcription(task)
     assert engine.calls[0][1].get("language") == ("fa" if confidence in (.3, .7) else None)
+
+
+@pytest.mark.parametrize("asked,position", [(False, 10.), (True, 6.)])
+def test_private_alignment_does_not_rewind_an_oom_retry(decode, monkeypatch, asked, position):
+    audio, written, slices = decode
+    monkeypatch.setitem(tr.config, "word_timestamps", asked)
+    first = segment(1., 6., "first")
+    first.words = [SimpleNamespace(word="first", start=1., end=6.)]
+    first._decode_window_start, first._decode_window_end = 0., 10.
+    engine = Engine([[first, RuntimeError(OOM)], [segment(0., 3., "tail")]])
+    monkeypatch.setattr(tr, "MODEL", engine)
+    monkeypatch.setattr(tr, "PIPELINE", engine)
+    task = TranscriptionTask(audio)
+    task.output_formats = ["srt", "json"]
+    tr.transcribe(task)
+    assert slices[0][1] == written[0][0]["end"] == written[0][1]["start"] == position

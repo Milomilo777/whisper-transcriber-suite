@@ -35,7 +35,7 @@ from __future__ import annotations
 import logging
 import math
 import os
-from bisect import bisect_left
+from bisect import bisect_left, bisect_right
 from contextlib import contextmanager
 from contextvars import ContextVar
 from dataclasses import dataclass
@@ -69,6 +69,11 @@ def _add_source_ends(chunks: list[dict], metadata: list[dict], rate: int) -> lis
             # start after a silence gap or after a different decoder window.
             source_end = chunks[index]["end"] - (cumulative_ends[index] - end)
             window = dict(window, _wts_source_end=source_end / rate)
+            # At a cut, the next window starts after the removed silence.
+            start = round(window["offset"] * rate)
+            first = bisect_right(cumulative_ends, start)
+            if 0 <= start < end:
+                window["_wts_source_start"] = (chunks[first]["end"] - cumulative_ends[first] + start) / rate
         result.append(window)
     return result
 

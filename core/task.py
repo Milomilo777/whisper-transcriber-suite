@@ -11,6 +11,8 @@ RESUME_REFUSED = ("The saved checkpoint could not be resumed with these settings
 
 
 class TranscriptionTask:
+    _gpu_batch_limit: int | None = None
+
     def __init__(self, file_path: str) -> None:
         self.file_path: str = file_path
         self.queue_file_id: tuple[int, int] | None = None
