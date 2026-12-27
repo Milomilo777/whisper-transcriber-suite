@@ -167,6 +167,7 @@
         "core.diarization_worker",
         "core.distribution",
         "core.download_guard",
+        "core.embedded_subtitles",
         "core.failure_clue",
         "core.finish_hooks",
         "core.gpu_temperature",

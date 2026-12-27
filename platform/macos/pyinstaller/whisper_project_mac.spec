@@ -582,6 +582,7 @@ a = Analysis(
         'core.clip_export',
         'core.config',
         'core.distribution',
+        'core.embedded_subtitles',
         'core.presets',
         'core.completeness',
         'core.collapse_rescue',

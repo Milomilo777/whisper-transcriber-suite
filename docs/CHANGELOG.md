@@ -6,6 +6,8 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 
 ### Added
 
+- Save an existing subtitle track as SRT before transcribing a video.
+
 - Export timed captions as Audacity labels in **Convert transcript**.
 
 - Choose TinyASR for offline Persian transcription with a 39 MB download and word times.

@@ -6339,7 +6339,11 @@ class App(tk.Tk):
             return
         if self._apply_task_options(task) is False:
             return
-        self._check_task_destinations([task], lambda: self._enqueue_checked_file(task))
+        def submit() -> None:
+            self._check_task_destinations([task], lambda: self._enqueue_checked_file(task))
+
+        from app.dialogs.media_audio import offer_subtitles
+        offer_subtitles(self, task, submit, lambda: _clean_pasted_path(self.fv.get()) == text)
 
     def _enqueue_checked_file(self, task: TranscriptionTask) -> None:
         from app.dialogs.media_audio import choose_queued_audio
