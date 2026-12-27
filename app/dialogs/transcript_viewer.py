@@ -891,7 +891,7 @@ def _parse_hms_ms(text: str) -> float | None:
 
 
 _SUSPECT_REASONS = {
-    "hint-echo": N_("Possible spelling hint echo. Listen here."),
+    "hint-echo": N_("Your spelling hints may be repeated here. Listen."),
     "repetition": N_("Repeated words"),
     "repeated-line": N_("Repeated line"),
     "bag-of-hallucinations": N_("Often misheard phrase"),

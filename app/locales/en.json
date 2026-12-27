@@ -2107,6 +2107,7 @@
   "Your first transcript is ready.": "Your first transcript is ready.",
   "Your message, app version and operating system will be sent to the project. Do not include private information.": "Your message, app version and operating system will be sent to the project. Do not include private information.",
   "Your recordings and transcripts stay on this computer.": "Your recordings and transcripts stay on this computer.",
+  "Your spelling hints may be repeated here. Listen.": "Your spelling hints may be repeated here. Listen.",
   "Your transcript was saved, but these files were still being rebuilt when the app had to close, so they still hold the old text:\n\n{files}\n\nCheck these files against the saved JSON transcript before using them.": "Your transcript was saved, but these files were still being rebuilt when the app had to close, so they still hold the old text:\n\n{files}\n\nCheck these files against the saved JSON transcript before using them.",
   "Your transcription jobs": "Your transcription jobs",
   "Your transcripts are saved. The other files next to them are being updated with the same text; the app closes as soon as they are done.": "Your transcripts are saved. The other files next to them are being updated with the same text; the app closes as soon as they are done.",
