@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import sys
+from time import monotonic
 import tkinter as tk
 from tkinter import messagebox, ttk
 from typing import Any
@@ -10,7 +11,8 @@ from app import rtl_layout, shortcuts
 from app.i18n import _
 from app.theme import script_fonts
 from app.widgets.notice import notify
-from app.widgets.reading_text import EditView
+from app.widgets.platform import bind_context_menu
+from app.widgets.reading_text import EditView, select_all
 from app.widgets.tooltip import bind_tooltip
 
 
@@ -53,6 +55,8 @@ def bounds(lines: list[dict[str, Any]], index: int) -> tuple[float, float] | Non
 
 
 class Ear(ttk.Frame):
+    generation = 0
+    observed = False
     timer: str | None = None
     committing = False
     asking = False
@@ -81,10 +85,35 @@ class Ear(ttk.Frame):
             button = ttk.Button(buttons, text=name, width=-1, command=command)
             button.pack(side="right", padx=2)
             bind_tooltip(button, help_text)
+        self.repeat = tk.BooleanVar(self, False)
+        ttk.Checkbutton(self, text=_("Repeat this line"), variable=self.repeat,
+                        command=lambda: self.box.focus_set()).pack(anchor="w")
         self.box = box = tk.Text(self, height=3, width=1, wrap="word", undo=True)
         script_fonts.use_text_font(box)
         box.pack(fill="x")
         self.view = EditView(box)
+        menu = tk.Menu(box, tearoff=False)
+        for label, action in ((_("Cut"), "<<Cut>>"), (_("Copy"), "<<Copy>>"), (_("Paste"), "<<Paste>>")):
+            menu.add_command(label=label, command=lambda a=action: box.event_generate(a))
+        menu.add_command(label=_("Select all"), command=lambda: select_all(box))
+        menu.add_separator()
+        mac = sys.platform == "darwin"
+        for key, delta, label in (("j", -5, _("Back 5 seconds")), ("l", 5, _("Forward 5 seconds"))):
+            sequence = f"<Command-Option-{key}>" if mac else f"<Alt-{key}>"
+            if not any(box.tk.call("bind", tag, sequence) for tag in box.bindtags()):
+                box.bind(sequence, lambda e, d=delta: self.skip(d, e))
+            menu.add_command(label=label, accelerator=("⌘⌥" if mac else "Alt+") + key.upper(),
+                             command=lambda d=delta: self.skip(d))
+
+        def popup(event: tk.Event) -> str:
+            box.focus_set()
+            try:
+                menu.tk_popup(event.x_root, event.y_root)
+            finally:
+                menu.grab_release()
+            return "break"
+
+        bind_context_menu(box, popup)
         footer = ttk.Frame(self)
         footer.pack(fill="x")
         self.counter = ttk.Label(footer)
@@ -283,13 +312,43 @@ class Ear(ttk.Frame):
             self.show(target)
         return "break"
 
-    def stop(self) -> None:
+    def cancel_timer(self) -> None:
+        self.generation += 1
         if self.timer:
             self.after_cancel(self.timer)
             self.timer = None
+
+    def stop(self) -> None:
+        self.cancel_timer()
         v = self.viewer
         if v.vlc_player and v.vlc_player.is_playing():
             v._toggle_play()
+
+    def watch(self) -> None:
+        self.cancel_timer()
+        self.player = self.viewer.vlc_player
+        self.observed = False
+        self.last_ms = None
+        self.deadline = monotonic() + 1
+        self.schedule()
+
+    def schedule(self) -> None:
+        generation = self.generation
+        self.timer = self.after(40, lambda: self.check() if generation == self.generation else None)
+
+    def skip(self, seconds: int, event: tk.Event | None = None) -> str | None:
+        # Shift, Control (including Windows AltGr), or X11's level-three shift.
+        if self.preedit or composing(self.box) or (event and int(event.state) & 0x85):
+            return None
+        v = self.viewer
+        span = bounds(v.segments, self.index) if self.current() else None
+        if span and v.vlc_player and not v._vlc_bind_pending:
+            target = min(span[1], max(span[0], v._playhead_ms() / 1000 + seconds))
+            if v._seek_to(target) is False:
+                self.stop()
+            elif self.timer and target != span[1]:
+                self.watch()
+        return "break"
 
     def replay(self) -> str:
         v = self.viewer
@@ -297,9 +356,9 @@ class Ear(ttk.Frame):
         self.stop()
         span = bounds(v.segments, self.index) if self.current() else None
         if span and v.vlc_player and not v._vlc_bind_pending:
-            v._seek_to(span[0])
-            v._toggle_play()
-            self.timer = self.after(40, self.check)
+            if v._seek_to(span[0]) is not False:
+                v._toggle_play()
+                self.watch()
         return "break"
 
     def toggle(self) -> str:
@@ -310,7 +369,7 @@ class Ear(ttk.Frame):
                 self.stop()
             elif v._player_state() == "Paused":
                 v._toggle_play()
-                self.timer = self.after(40, self.check)
+                self.watch()
             else:
                 self.replay()
         return "break"
@@ -318,13 +377,41 @@ class Ear(ttk.Frame):
     def check(self) -> None:
         self.timer = None
         v = self.viewer
-        if not v.vlc_player or v._closing or not self.current():
+        if not v.vlc_player or v.vlc_player is not self.player or v._closing:
             return
-        span = bounds(v.segments, self.index)
-        if span and v._playhead_ms() >= round(span[1]*1000):
+        span = bounds(v.segments, self.index) if self.current() else None
+        state = v._player_state()
+        # Preparing audio and selecting a stream happen before the clock runs.
+        selecting = state == "Paused" and getattr(v, "_audio_track_pending", False)
+        if span and not self.observed and (state in ("Opening", "Buffering") or selecting):
+            self.deadline = monotonic() + 1
+            self.schedule()
+            return
+        if state in ("Paused", "Ended", "Error"):
+            return
+        now = monotonic()
+        if not span or now >= self.deadline:
             self.stop()
-        elif v._player_state() not in ("Ended", "Error"):
-            self.timer = self.after(40, self.check)
+            return
+        # A pending seek and the interpolated display clock are not playback evidence.
+        ms = self.player.get_time()
+        if self.player.is_playing() and state in ("", "Playing") and ms is not None:
+            if round(span[0]*1000) <= ms < round(span[1]*1000):
+                self.observed = True
+                if ms != self.last_ms:
+                    self.deadline = now + 1
+                    self.last_ms = ms
+            elif ms >= round(span[1]*1000):
+                if not self.repeat.get():
+                    self.stop()
+                    return
+                if self.observed:
+                    if v._seek_to(span[0]) is False:
+                        self.stop()
+                    else:
+                        self.watch()
+                    return
+        self.schedule()
 
     def close(self) -> str:
         if self.has_changes() and not messagebox.askyesno(
@@ -347,6 +434,7 @@ class Ear(ttk.Frame):
         self.destroy()
 
     def destroy(self) -> None:
+        self.cancel_timer()
         self.viewer._cue_drafts.discard(self)
         self.viewer._ear = None
         super().destroy()

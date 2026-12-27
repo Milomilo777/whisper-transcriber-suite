@@ -1694,9 +1694,13 @@ class TranscriptViewer(tk.Toplevel):
         quality_tab = ttk.Frame(self._right_notebook, padding=6)
         self._right_notebook.add(quality_tab, text=_("Subtitle Quality"))
         from app.dialogs.translate_subtitles import open_translation
+
+        def seek_translation(seconds: float) -> None:
+            self._seek_to(seconds)
+
         ttk.Button(
             ai_tab if ai_tab is not None else quality_tab, text=_("Translate subtitles…"),
-            command=lambda: open_translation(self, self.json_path, self.segments, self._seek_to),
+            command=lambda: open_translation(self, self.json_path, self.segments, seek_translation),
         ).pack(anchor="w", pady=(0, 4))
         self._build_quality_panel(quality_tab)
         # Right-to-left interface: first tab at the right (the tabs are never picked by index).
@@ -5378,20 +5382,21 @@ class TranscriptViewer(tk.Toplevel):
             play_transcript_audio(self)
             self.play_btn.configure(text=readable_symbols(self, _("⏸ Pause")))
 
-    def _seek_to(self, seconds: float) -> None:
+    def _seek_to(self, seconds: float) -> bool:
         if self.vlc_player is None:
-            return
+            return False
         target = max(0, int(seconds * 1000))
         try:
             if sound := self.__dict__.get("_sound"):
                 sound.seek(target)
             elif self._player_state() in ("", "Playing", "Paused"):
                 self._pending_seek_ms = None
-                self.vlc_player.set_time(target)
+                return self.vlc_player.set_time(target) != -1
             else:
                 self._pending_seek_ms = target  # see _load_at_start_time
         except Exception:  # noqa: BLE001
-            pass
+            return False
+        return True
 
     # -- transport bar: skip + drag-to-seek ------------------------------
 

@@ -17,6 +17,7 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 - See a countdown when the downloader deliberately waits before a transfer.
 - Retry only the failed downloads in a selection from the right-click menu.
 - See the total length of selected playlist videos and how many have no length listed.
+- In **Correct by ear**, repeat a line or move five seconds with Alt+J and Alt+L (Command+Option+J and Command+Option+L on Mac). Both skips are also on the right-click menu.
 - Choose TinyASR for offline Persian transcription with a 39 MB download and word times.
 - Advanced settings shows which spelling hints the selected engine will ignore.
 - **Read along** shows the draft as a recording is transcribed. You can copy text before the job finishes.

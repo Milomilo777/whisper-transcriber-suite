@@ -1,5 +1,6 @@
 import json
 import os
+import sys
 from pathlib import Path
 from threading import current_thread, main_thread
 import time
@@ -667,3 +668,139 @@ def test_save_without_writable_draft_folder(viewer, monkeypatch):
     viewer._save_changes()
     assert not viewer._dirty
     assert json.loads(Path(viewer.json_path).read_bytes())[0]["text"] == "می‌روم"
+
+
+@pytest.fixture
+def replay(viewer, monkeypatch):
+    from app.dialogs import viewer_ear
+    viewer._correct_by_ear(1, "می‌شنوم")
+    ear = viewer._ear
+    player = viewer.vlc_player = Mock()
+    player.is_playing.return_value = False
+    player.get_time.return_value = 0
+    monkeypatch.setattr(viewer, "_toggle_play", Mock(side_effect=lambda: setattr(
+        player.is_playing, "return_value", not player.is_playing())))
+    pending = {}
+    monkeypatch.setattr(ear, "after", lambda ms, fn: pending.setdefault(fn, fn))
+    monkeypatch.setattr(ear, "after_cancel", pending.pop)
+    clock = Mock(return_value=0)
+    monkeypatch.setattr(viewer_ear, "monotonic", clock)
+
+    def tick(ms):
+        player.get_time.return_value = ms
+        assert len(pending) == 1
+        pending.popitem()[1]()
+
+    assert not ear.repeat.get()
+    ear.repeat.set(True)
+    viewer._toggle_play.assert_not_called()
+    return ear, player, tick, clock
+
+
+def test_repeat_cycles(replay):
+    ear, player, tick, clock = replay
+    ear.replay()
+    for _ in range(2):
+        tick(2150)  # old position cannot acknowledge a seek
+        tick(900)
+        tick(2150)
+    assert [c.args for c in player.set_time.call_args_list] == [(850,)] * 3
+    clock.return_value = 1.01
+    tick(2150)
+    assert not player.is_playing() and ear.timer is None
+    assert player.set_time.call_count == 3
+
+
+@pytest.mark.parametrize("stop", ["pause", "replace", "close", "error", "lost", "disabled", "invalid"])
+def test_repeat_stops(viewer, replay, monkeypatch, stop):
+    ear, player, tick, clock = replay
+    ear.replay()
+    tick(900)
+    old = ear.timer
+    if stop == "pause":
+        ear.toggle()
+        monkeypatch.setattr(viewer, "_player_state", lambda: "Paused")
+        ear.toggle()
+        resumed = ear.timer
+        old()
+        assert resumed is not None and ear.timer is resumed
+        ear.toggle()
+    elif stop == "close":
+        ear.finish()
+        old()
+    else:
+        if stop == "replace":
+            viewer.segments[1] = dict(ear.anchor)
+        elif stop == "lost":
+            viewer.vlc_player = None
+        elif stop == "disabled":
+            ear.repeat.set(False)
+        elif stop == "invalid":
+            ear.anchor["end"] = 0
+        else:
+            monkeypatch.setattr(viewer, "_player_state", lambda: "Error")
+        tick(2150)
+    assert ear.timer is None and player.set_time.call_count == 1
+
+
+def test_seek_in_draft(viewer, replay):
+    ear, player, tick, clock = replay
+    box = ear.box
+    box.focus_force()
+    viewer.update()
+    box.tag_add("sel", "1.1", "1.3")
+    before = ear.draft(), box.index("insert"), box.tag_ranges("sel")
+    mod = "Command-Option" if sys.platform == "darwin" else "Alt"
+    box.event_generate("<<StartComposition>>")
+    box.event_generate(f"<{mod}-j>")
+    box.event_generate("<<EndComposition>>")
+    box.event_generate("<Control-Alt-l>")
+    player.set_time.assert_not_called()
+    box.event_generate(f"<{mod}-j>")
+    box.event_generate(f"<{mod}-l>")
+    assert [c.args for c in player.set_time.call_args_list] == [(850,), (2150,)]
+    assert before == (ear.draft(), box.index("insert"), box.tag_ranges("sel"))
+    assert viewer.focus_get() == box and not player.is_playing()
+    assert not viewer.tree.bind(f"<{mod}-j>")
+
+
+def test_forward_at_end_repeats_only_after_playback(replay):
+    ear, player, tick, clock = replay
+    ear.replay()
+    tick(900)
+    ear.skip(5)
+    tick(2150)
+    assert [c.args for c in player.set_time.call_args_list] == [(850,), (2150,), (850,)]
+    tick(900)
+    player.set_time.side_effect = OSError
+    tick(2150)
+    assert not player.is_playing() and ear.timer is None
+
+
+def test_frozen_in_range(replay):
+    ear, player, tick, clock = replay
+    ear.replay()
+    tick(900)
+    clock.return_value = .8
+    tick(900)
+    clock.return_value = 1.1
+    tick(900)
+    assert not player.is_playing() and ear.timer is None
+
+
+@pytest.mark.parametrize("state", ["Opening", "Buffering", "Paused"])
+def test_preparation_is_not_manual_pause(viewer, replay, monkeypatch, state):
+    ear, player, tick, clock = replay
+    monkeypatch.setattr(viewer, "_audio_track_pending", state == "Paused", raising=False)
+    ear.replay()
+    monkeypatch.setattr(viewer, "_player_state", lambda: state)
+    player.is_playing.return_value = False
+    clock.return_value = 1.4
+    tick(850)
+    assert ear.timer and player.set_time.call_count == 1
+    viewer._audio_track_pending = False
+    player.is_playing.return_value = True
+    monkeypatch.setattr(viewer, "_player_state", lambda: "Playing")
+    tick(900)
+    tick(2150)
+    assert player.set_time.call_count == 2
