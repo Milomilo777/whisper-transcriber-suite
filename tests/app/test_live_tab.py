@@ -2052,3 +2052,38 @@ def test_the_tab_opens_while_the_sound_system_does_not_answer(app, root, monkeyp
     assert app.live_status_var.get() == "Idle." and app.live_start_btn.instate(["!disabled"])
     assert app.live_device_map == {"3: USB Mic": 3}
     assert live_tab._SOURCE_MODES[app.live_source_var.get()] == app.app_config["live_source"]
+
+
+def test_live_catalog_uses_translated_labels_without_changing_selection(app):
+    from app import i18n
+    from app.model_text import localize_model_label
+    from core.model_manager import catalog_models
+
+    previous = i18n.current_language()
+    try:
+        i18n.set_language("de")
+        choices = live_tab._live_model_choices(app)
+        assert len(dict(choices)) == len(choices)
+        tiny = dict(catalog_models(app.app_config))["tiny"]
+        label = localize_model_label(app.app_config, "tiny", tiny)
+        assert (label, "tiny") in choices
+        app.live_model_var = types.SimpleNamespace(get=lambda: label)
+        assert live_tab._selected_live_value(app) == "tiny"
+    finally:
+        i18n.set_language(previous)
+
+
+def test_live_custom_model_names_keep_distinct_suffixes(app, monkeypatch):
+    from app import i18n
+    from core import model_manager
+
+    previous = i18n.current_language()
+    try:
+        i18n.set_language("de")
+        rows = [("lab-a", "Lab — A"), ("lab-b", "Lab — B")]
+        monkeypatch.setattr(model_manager, "catalog_models", lambda config: rows)
+        choices = dict(live_tab._live_model_choices(app))
+        for slug, name in rows:
+            assert choices[name] == slug
+    finally:
+        i18n.set_language(previous)

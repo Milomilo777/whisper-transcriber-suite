@@ -40,7 +40,7 @@ from app.dialogs.mac_permission import show_mic_notice
 from app.domain.log_line import font_warning, for_details, for_person
 from app.dpi import scaled
 from app.i18n import N_, _, display, ngettext, pgettext, plain, translate
-from app.model_text import localize_size_text
+from app.model_text import localize_model_label, localize_size_text
 from app.theme import script_fonts, tokens
 from app.widgets.caption_window import CaptionWindow
 from app.widgets.disclosure import Disclosure
@@ -150,9 +150,16 @@ def _live_model_choices(app: Any) -> list[tuple[str, str]]:
     """
     out = [(translate(_MODEL_AUTO), "auto"), (translate(_MODEL_MAIN), "main")]
     try:
-        from core.model_manager import catalog_models
+        from core.model_manager import MODEL_REGISTRY, catalog_models
 
-        out += [(label, slug) for slug, label in catalog_models(app.app_config)]
+        for slug, label in catalog_models(app.app_config):
+            # Custom names can differ only after the dash. Keep them intact.
+            if slug in MODEL_REGISTRY:
+                localized = localize_model_label(app.app_config, slug, label)
+                name, separator, details = localized.partition(" · ")
+                if separator:
+                    label = _("{model} · {details}", model=name, details=display(details))
+            out.append((label, slug))
     except Exception:  # noqa: BLE001
         logger.debug("Could not list models for the Live tab", exc_info=True)
     return out
@@ -214,8 +221,12 @@ def _rebuild_model_menu(app: Any) -> None:
         kwargs: dict[str, Any] = {}
         shown = label
         if _is_catalog_slug(value):
-            # The catalog label is English (core) and may already say "English-only".
-            english_only = bool(is_english_only(app.app_config, value)) and "English-only" not in label
+            # Localized built-in labels already include the model language.
+            from app.i18n import current_language
+            from core.model_manager import MODEL_REGISTRY
+
+            english_only = (current_language() == "en" or value not in MODEL_REGISTRY) and (
+                bool(is_english_only(app.app_config, value)) and "English-only" not in label)
             downloaded = _slug_downloaded(app, value)
             if downloaded:
                 kwargs["font"] = bold
