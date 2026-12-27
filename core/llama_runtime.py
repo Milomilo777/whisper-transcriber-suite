@@ -18,6 +18,7 @@ Tk-free; safe to import from the worker, the server and the UI.
 """
 from __future__ import annotations
 
+import errno
 import logging
 import os
 import platform
@@ -160,10 +161,15 @@ def runtime_dir() -> Path:
     return runtime_root() / LLAMA_CPP_TAG
 
 
+def _has_server(folder: Path) -> bool:
+    exe = folder / server_exe_name()
+    return exe.is_file() and exe.stat().st_size > 0
+
+
 def installed_server() -> Path | None:
     """``llama-server`` of the installed pinned runtime, or None."""
     exe = runtime_dir() / server_exe_name()
-    return exe if exe.is_file() else None
+    return exe if _has_server(exe.parent) else None
 
 
 # ---------------------------------------------------------------- extraction
@@ -293,9 +299,9 @@ def _move_into_place(src: Path, final: Path, trash: Path) -> None:
     freshly written DLL. A ``final`` that another window completed meanwhile
     wins: ``src`` is then simply left for the caller's clean-up.
     """
-    if final.exists() and not (final / server_exe_name()).is_file():
+    if final.exists() and not _has_server(final):
         verified_download.replace_with_retry(final, trash)
-    if (final / server_exe_name()).is_file():
+    if _has_server(final):
         return
     verified_download.replace_with_retry(src, final)
 
@@ -359,7 +365,7 @@ def _install_locked(
         verified_download.raise_if_cancelled(cancel_event, _WHAT)
         top = _single_root(staging / "x")
         exe = top / server_exe_name()
-        if not exe.is_file():
+        if not _has_server(top):
             raise RuntimeError(
                 f"The llama.cpp download has no {server_exe_name()} program; it was not installed."
             )
@@ -575,6 +581,10 @@ def child_env() -> dict[str, str]:
     return env
 
 
+class InvalidProgram(RuntimeError):
+    """The operating system rejected the installed binary format."""
+
+
 def server_version(exe: Path) -> str:
     """``llama-server --version``'s version line; RuntimeError when it cannot start.
 
@@ -587,9 +597,16 @@ def server_version(exe: Path) -> str:
     }
     if sys.platform == "win32":
         kwargs["creationflags"] = getattr(subprocess, "CREATE_NO_WINDOW", 0)
+    saved = verified_download.partial_fingerprint(exe)
     try:
         res = subprocess.run([str(exe), "--version"], **kwargs)  # type: ignore[call-overload]
     except (OSError, subprocess.SubprocessError) as e:
+        if (isinstance(e, OSError) and (e.errno == errno.ENOEXEC or getattr(e, "winerror", None) == 193)
+                and saved and exe == runtime_dir() / server_exe_name()):
+            with verified_download.exclusive_lock(runtime_root() / ".install.lock", str(e)):
+                if verified_download.partial_fingerprint(exe) == saved:
+                    exe.rename(exe.with_suffix(".invalid"))
+            raise InvalidProgram(f"Could not start llama-server: {e}") from e
         raise RuntimeError(f"Could not start llama-server: {e}") from e
     if sys.platform == "win32" and (res.returncode & 0xFFFFFFFF) in LOADER_FAILURES:
         raise RuntimeError(vc_runtime_message([]))

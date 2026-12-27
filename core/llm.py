@@ -273,7 +273,11 @@ def install_local_ai(
     else:
         exe = None if llama_runtime.unsupported_reason() else llama_runtime.installed_server()
     if exe is not None:
-        llama_runtime.server_version(exe)  # it must start here before a gigabyte is downloaded
+        try:
+            llama_runtime.server_version(exe)  # check before downloading a gigabyte
+        except llama_runtime.InvalidProgram:
+            exe = llama_runtime.install_runtime(progress_cb=report, cancel_event=cancel_event)
+            llama_runtime.server_version(exe)
     verified_download.download_verified(
         plan.model.url, plan.model.path, size=plan.model.size, sha256=plan.model.sha256,
         what="downloading the AI model", progress_cb=report, cancel_event=cancel_event,

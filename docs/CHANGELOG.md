@@ -60,6 +60,16 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 - LRC exports use a fullwidth opening bracket for lyrics starting with a clock so players do not repeat them.
 - ELAN conversion keeps participant names and uses named tiers as fallback speakers in structured output.
 - ASS captions with missing or equal end times stay visible for up to one second, until the next line starts.
+- Resuming a language model download checks free space for just the remaining pinned bytes.
+
+- Parakeet and language models check their configuration and saved file sizes before reusing a managed download.
+
+- Offline AI setup replaces an empty server program or one the system rejects as invalid.
+
+- Voice cloning and other optional installs retry setup when only an empty package folder remains.
+
+- Retrying a pinned Whisper download repairs truncated weights and reuses a complete partial download.
+
 - PDF exports and subtitled videos now warn when installed fonts cannot display some characters. The file is still saved.
 - On Linux, video links can now download when the temporary folder blocks program execution.
 - If access to the data or settings cache folder is denied, the app names the folder and can start without the cached settings.

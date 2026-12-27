@@ -10,6 +10,7 @@ the Hugging Face cache, where the engine loads them from.
 """
 from __future__ import annotations
 
+import json
 import logging
 import threading
 from pathlib import Path
@@ -93,6 +94,11 @@ def _refusal(row: lm.LanguageModel, cfg: dict[str, Any]) -> str:
         folder = lm.whisper_model_folder(cfg, row)
         if not folder:
             return f"{row.name} is not in this app version's model list."
+        from . import model_download
+
+        pin = model_download.load_manifest().get(row.hf_repo)
+        if pin is not None:
+            needed = sum(info.size for info in pin.files.values()) - model_download.downloaded_bytes(Path(folder), pin)
         targets = [(Path(folder).parent, needed)]
     else:
         from . import optional_deps
@@ -135,10 +141,35 @@ def _hf_cache_root() -> Path:
 
 
 def _has_weights(folder: Path) -> bool:
-    return (folder / "config.json").is_file() and any(
-        path.is_file() and path.stat().st_size > 0
-        for pattern in ("*.safetensors", "*.bin") for path in folder.glob(pattern)
-    )
+    try:
+        config = json.loads((folder / "config.json").read_text(encoding="utf-8"))
+        return isinstance(config, dict) and any(
+            path.is_file() and path.stat().st_size > 0
+            for pattern in ("*.safetensors", "*.bin") for path in folder.glob(pattern)
+        )
+    except (OSError, ValueError, RecursionError):
+        return False
+
+
+def _snapshot_sizes(folder: Path) -> dict[str, int]:
+    return {p.name: p.stat().st_size for p in folder.iterdir()
+            if p.is_file() and not p.name.startswith(".")}
+
+
+def _ready(folder: Path) -> bool:
+    try:
+        marker = (folder / ".wts-ready").read_text(encoding="utf-8")
+        if not _has_weights(folder):
+            return False
+        sizes = _snapshot_sizes(folder)
+        if not marker:  # Older installs only touched the marker.
+            return any(size > 8 for name, size in sizes.items() if name.endswith((".safetensors", ".bin")))
+        recorded = json.loads(marker)
+        return (isinstance(recorded, dict) and "config.json" in recorded
+                and any(name.endswith((".safetensors", ".bin")) for name in recorded)
+                and all(sizes.get(name) == size for name, size in recorded.items()))
+    except (OSError, ValueError, RecursionError):
+        return False
 
 
 def _managed_folder(repo: str, root: Path) -> Path:
@@ -153,7 +184,7 @@ def transformer_snapshot(repo: str, root: Path | None) -> Path | None:
 
     if root is not None:
         folder = _managed_folder(repo, root)
-        if ((folder / ".wts-ready").is_file() and _has_weights(folder)
+        if (_ready(folder)
                 and not _hf_download_unfinished(folder)):
             return folder
     file = try_to_load_from_cache(repo, "config.json")
@@ -212,12 +243,19 @@ def transformer_source(model_id: str) -> str:
         if snapshot is not None:
             return str(snapshot)
         marker = folder / ".wts-ready"
-        marker.unlink(missing_ok=True)
         offline.require_online(f"downloading {repo}")
-        snapshot_download(repo, local_dir=str(folder), ignore_patterns=_SKIP_FILES)
+        # A stale Hub metadata file can otherwise make a damaged local file a cache hit.
+        pending = folder / ".wts-ready.pending"
+        if marker.exists():
+            marker.replace(pending)
+        if pending.exists():
+            snapshot_download(repo, local_dir=str(folder), ignore_patterns=_SKIP_FILES, force_download=True)
+        else:
+            snapshot_download(repo, local_dir=str(folder), ignore_patterns=_SKIP_FILES)
         if not _has_weights(folder) or _hf_download_unfinished(folder):
             raise RuntimeError("the files are not complete after the download")
-        marker.touch()
+        pending.write_text(json.dumps(_snapshot_sizes(folder)), encoding="utf-8")
+        pending.replace(marker)
     return str(folder)
 
 

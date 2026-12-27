@@ -1107,12 +1107,7 @@ def _deps_available() -> bool:
         from .. import optional_deps
 
         optional_deps.activate()
-        import importlib.util
-
-        return all(
-            importlib.util.find_spec(name) is not None
-            for name in _REQUIRED_MODULES
-        )
+        return all(optional_deps.module_present(name) for name in _REQUIRED_MODULES)
     except Exception:  # noqa: BLE001
         return False
 
