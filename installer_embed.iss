@@ -422,6 +422,53 @@ begin
     Log('Previous product retained; profile migration runs on first launch.');
 end;
 
+// Overwriting the uninstall log leaves four 2.7.0 libraries untracked.
+// Retire only unmodified copies, and never a file in the new payload.
+var
+  RegisteredUpgrade: Boolean;
+
+procedure RemoveOldLibrary(Folder, FileName, ExpectedHash: String);
+var
+  Path: String;
+  Attributes: Cardinal;
+begin
+  Path := AddBackslash(Folder) + FileName;
+  Attributes := ShortcutFileAttributes(Path);
+  // Missing, directory or reparse point.
+  if (Attributes and (FILE_ATTRIBUTE_DIRECTORY or $400)) <> 0 then Exit;
+  try
+    if CompareText(GetSHA256OfFile(Path), ExpectedHash) <> 0 then Exit;
+    if not DeleteFile(Path) then Log('Could not remove obsolete library: ' + Path);
+  except
+    Log('Retained unreadable library: ' + Path);
+  end;
+end;
+
+#define BundledDll(Name) FileExists(AddBackslash(SourcePath) + "embed_build\Lib\site-packages\" + Name)
+procedure CleanupOldLibraries();
+var
+  Folder: String;
+begin
+  Folder := ExpandConstant('{app}\Lib\site-packages');
+  if not PlainShortcutFolder(Folder) then Exit;
+#if !BundledDll("ggml-1e032c08db5e0e15c29ea04244293a33.dll")
+  RemoveOldLibrary(Folder, 'ggml-1e032c08db5e0e15c29ea04244293a33.dll',
+    '3974600f37997d535a78c3503d9eec1f6110cf52024857617d293f7d8945e7f9');
+#endif
+#if !BundledDll("ggml-base-0e272b71f72b021714eb3387b9be91c6.dll")
+  RemoveOldLibrary(Folder, 'ggml-base-0e272b71f72b021714eb3387b9be91c6.dll',
+    '697809bfe3c7681dc845940b44c0cc39c9c10da6d16a66df1af1603cf52a7203');
+#endif
+#if !BundledDll("ggml-cpu-9a43108c31d9a3a1442cbc954beab8c4.dll")
+  RemoveOldLibrary(Folder, 'ggml-cpu-9a43108c31d9a3a1442cbc954beab8c4.dll',
+    'e911ae323d8dc5a5bae7f38039d73efb923dc37b41a599cec1bcac3a3d70d81a');
+#endif
+#if !BundledDll("whisper-deb191d593e4e34d60fc6bb1108139b2.dll")
+  RemoveOldLibrary(Folder, 'whisper-deb191d593e4e34d60fc6bb1108139b2.dll',
+    '509f9f1a66773de73e5ce40348549f6cb5585c8e334d0a38c6a4f4815378c1ed');
+#endif
+end;
+
 // --------------------------------------------------------------------
 //  Hub-folder uninstall prompt — identical logic to installer.iss.
 //  See that file for full commentary; this script keeps a copy so
@@ -445,8 +492,15 @@ const
 
 procedure CurStepChanged(CurStep: TSetupStep);
 var
-  MarkerPath: string;
+  MarkerPath, OldFolder: string;
 begin
+  // Snapshot the old path before Setup writes the new registration.
+  if CurStep = ssInstall then
+    RegisteredUpgrade := UpgradingInPlace and
+      RegQueryStringValue(HKLM, UninstallKeyPath(ThisAppId()), 'Inno Setup: App Path', OldFolder) and
+      (CompareText(OldFolder, ExpandConstant('{app}')) = 0);
+  if (CurStep = ssDone) and RegisteredUpgrade then
+    CleanupOldLibraries();
   FinishShortcutUpgrade(CurStep);
   if CurStep <> ssPostInstall then
     Exit;
