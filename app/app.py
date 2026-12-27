@@ -617,6 +617,8 @@ def _keep_unloaded(app: App, tasks: list[TranscriptionTask]) -> None:
         task.waiting_model = ""
         if failure:
             mark_load_failed(task, failure)
+            if task.waiting_history_id:
+                App._dismiss_waiting_resume(app, task, waiting_only=True)
         else:
             task.status, task.cancelled, task.end_time = "cancelled", True, time.time()
             keep_unused_resume(task)
