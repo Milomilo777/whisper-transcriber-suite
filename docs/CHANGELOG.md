@@ -321,8 +321,8 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 - **Live** keeps speech audible when the microphone and computer capture the same sound with opposite polarity.
 - **Last result** now includes even a one-character transcript and skips blank files and empty subtitle headers.
 - When a saved JSON file is missing, **Open transcript** shows its path and offers to browse for it.
-Computer audio keeps quiet centered speech over a wide stereo background without switching channels mid-recording.
-A stray click no longer silences speech when the two stereo channels have opposite polarity.
+- Computer audio keeps quiet centered speech over a wide stereo background without switching channels mid-recording.
+- A stray click no longer silences speech when the two stereo channels have opposite polarity.
 - Selecting a short range of quiet stereo audio no longer decodes the full recording to check for cancellation.
 - Live ignores a brief click at Stop while still transcribing short final words.
 - Draining intact microphone audio after a slow disk write no longer causes a false gap warning.
@@ -505,15 +505,12 @@ A stray click no longer silences speech when the two stereo channels have opposi
 - If History cannot save a finished transcription, the app retries and checks the saved export before offering to resume it.
 - When the transcription engine dies while the model loads, for example for lack of memory, the app says so instead of "Cancelled", and the chosen files stay in the Queue to be run again.
 - In the Linux AppImage the buttons of questions, such as Yes and No, now follow the language of the app.
-- Model downloads now flag slow connections, respect server retry times and explain missing or damaged downloads. A local download can resume with room for just the remaining bytes and the safety margin.
 - Before the first words appear, Transcribe and Queue show what the engine is doing and the elapsed time.
 - The Transcribe tab only offers language models whose software is available or can be installed.
 - The Linux installer chooses an installed Python 3.11–3.14 when the default is unsupported and explains how to install one if needed.
-- When the transcription engine dies while the model loads, for example for lack of memory, the app says so instead of "Cancelled", and the chosen files stay in the Queue to be run again.
 - If an installed model runs out of memory while loading, the files stay in the Queue and you can try a smaller model without downloading the same one again.
 - When there is too little memory to start FFprobe, FFmpeg or a new thread, the Queue explains how to free memory and offers a smaller model when available.
 - **Retry with a smaller model** now suggests the largest suitable smaller model already installed before asking you to download one.
-- In the Linux AppImage the buttons of questions, such as Yes and No, now follow the language of the app.
 - Model downloads now survive computer sleep, flag slow connections, respect server retry times and explain missing or damaged downloads. A local download can resume with room for just the remaining bytes and the safety margin.
 - Switching between general multilingual Whisper models on the Transcribe tab now lets waiting files continue. If Resume fails, the Queue keeps your progress, shows the reason in your language when settings conflict and offers applicable fixes. You can still open **Read along** and copy or save the text already transcribed.
 - A notice now tells you when a transcription stops progressing. Cancelling an unresponsive local worker frees the queue after about a minute.

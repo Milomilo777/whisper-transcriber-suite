@@ -1446,7 +1446,7 @@ also lost to the original on this set. These small samples do not establish a ge
 
 ## 0030 — Keep the optional TinyASR recognizer separate
 
-**Status:** Design accepted, release integration deferred pending verification.
+**Status:** Accepted, implemented as an optional download.
 **Date:** 2026-12-27
 
 **Context:** [TinyASR by Dmytro Karaush](https://github.com/dkaraush/tinyasr/tree/39021c5372df3d311c9968583c60331e03ab097b)

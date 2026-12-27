@@ -82,12 +82,18 @@ core/
 ├── job_progress.py         one monotonic progress counter (transcription 0-85 %, speaker detection 85-99 %)
 ├── vocal_split.py          built-in voice/music separation (UVR MDX-NET through onnxruntime) in its own process; separator.py caches the result and prefers an installed Demucs
 ├── speaker_cluster.py      window embeddings, capped spectral clustering and turn votes for unknown speaker counts; diarization.py retains legacy labels on failure
-├── backends/               ASR engines (faster-whisper, Apple-silicon MLX, whisper.cpp, NVIDIA, cloud)
+├── backends/               ASR engines (faster-whisper, Apple-silicon MLX, whisper.cpp, NVIDIA, TinyASR in its own Deno process, cloud)
 ├── writers/                one module per output format
 ├── model_manager.py, hub.py   model catalog, Hub download, model folders
 ├── storage.py              managed model and add-on locations, verified moves and temporary media
 ├── recording_recovery.py   capture leases, interrupted session discovery and WAV copies
 ├── keep_awake.py           platform-specific idle sleep requests during active work
+├── subtitle_sync.py, recording_speech.py   move subtitle times to another file or to the speech found in the recording
+├── subtitle_lint.py, subtitle_hold.py, subtitle_split.py   subtitle checks, longer display times, lossless splitting
+├── embedded_subtitles.py, soft_subs.py   read the text tracks of a video; add one to a new MP4 without re-encoding
+├── live_share.py, live_sidecar.py, live_mix.py   Live captions for phones on the local network, speaker times, mixed recording
+├── output_receipt.py       proof of a complete export, kept across restarts
+├── reread.py               one short local reading of a passage for the transcript viewer
 ├── history.py              SQLite history of downloads and transcriptions
 ├── transcript_qa.py        grounding core for questions about a transcript (retrieval, evidence ids)
 ├── llm.py                  AI tools for a transcript: local (llama-server or llama-cpp-python) and remote runners, pinned local models
@@ -133,7 +139,7 @@ tests/                      hermetic suite; tests/smoke/ needs real resources
 2. `App.loop` runs every 500 ms and calls `TranscriptionService.dispatch_waiting`. It spawns temporary workers while `parallel_workers` allows, inserts the history row (after 60 failed attempts, or at once for a file name SQLite cannot store, the task runs without a row and the log says so), stamps the current output formats and settings onto the task, and writes `transcribe_command(task)` to an idle worker's stdin from a daemon thread.
 3. The worker (`core/worker.py`) calls `core.transcriber.transcribe`, which emits `progress` events and `log` lines, keeps a resume checkpoint, and writes the selected formats through `core/writers/`. While a set of outputs is written, each name is reserved by a hidden `.wts-<key>.claim` file beside the media. It holds a one-way mark of the computer, the writer's process number and start time, and the name of the unfinished private file, and the writer keeps it open. A later run removes a reservation, with that private file, only when it was made on the same computer, the process is gone and nothing holds the file (`core.convert.reclaim_output_name`). Reservations of other computers or older versions stay, and the run takes the next free name.
 4. The worker emits `done` with the files it wrote. `TranscriptionService.poll` routes the event to `finish_task`, which writes the history row **before** it reports success to the UI, updates the linked download row, and retires the worker if it was a temporary one and no task is waiting (`retire_worker`). The worker started by `ensure_worker_ready` stays alive for the next job.
-5. A worker that stops sending events (heartbeats included) for `LIVENESS_TIMEOUT_S` is declared wedged and restarted (`restart_worker`); a worker process that died without its `worker_exit` is detected by `_expire_dead_workers`. A worker that still sends heartbeats but does not end a cancelled file in time (four times its longest step, 5 to 60 minutes) is stopped by `_expire_unfinished_cancels`.
+5. A worker that stops sending events (heartbeats included) for `LIVENESS_TIMEOUT_S` is declared wedged and restarted (`restart_worker`); a worker process that died without its `worker_exit` is detected by `_expire_dead_workers`. A worker that still sends heartbeats but does not end a cancelled file in time (60 s without progress, except for paid cloud requests and the final writing; at the latest four times its longest step, 5 to 60 minutes) is stopped by `_expire_unfinished_cancels`.
 
 **Where a resume starts.** The saved position is where Whisper timed the end of the last line, often a little before
 the last word is over. A decode from exactly there hears a stray syllable and can write a sentence nobody said. The

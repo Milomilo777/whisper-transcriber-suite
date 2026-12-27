@@ -39,6 +39,7 @@ A short reading order for new contributors, then every document in this folder b
 - [SERVER.md](SERVER.md) — optional local-network / web server mode (`gui.py serve`)
 - [LIVE.md](LIVE.md) — the Live tab: microphone / system-audio transcription as it happens
 - [SUBTITLED_VIDEO.md](SUBTITLED_VIDEO.md) — "Make subtitled video": a link to `<title>-subbed.mp4` in one queued job (download, transcribe, burn)
+- [EXPORTS.md](EXPORTS.md) — word exports, Audacity labels, switchable subtitles, and fitting subtitle times to the recording
 - [SPEED_METER.md](SPEED_METER.md) — the Queue tab's speed and time left: how they are measured
 - [DENOISE.md](DENOISE.md) — optional adaptive audio denoise pre-process (ffmpeg-only, measures before it filters)
 - [WORK_OFFLINE.md](WORK_OFFLINE.md) — Work offline: the status line, the Network log, Verify offline now, and how to check the app yourself
