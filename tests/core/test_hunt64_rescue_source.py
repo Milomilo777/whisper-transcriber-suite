@@ -101,3 +101,50 @@ def test_rescue_does_not_splice_a_replacement_into_first_pass(
         assert "Goodbye" in text
         assert not other.exists()
     assert "second recording" not in text
+
+
+@pytest.mark.parametrize("filtered, duration, marked, speech, retry", [
+    (True, 25, 9, True, True), (False, 25, 9, True, False),
+    (True, 14, 9, True, False), (True, 25, 5, True, False),
+    (True, 25, 9, False, False),
+])
+@pytest.mark.parametrize("resumed", [False, True])
+def test_filtered_loop_uses_original(endpoint_case, monkeypatch, filtered, duration, marked, speech, retry, resumed):
+    task = output_task(endpoint_case)
+    original = [dict(start=i+.82, end=i+1.82, text="۲.", suspect_reason="repeated-line" if 0 < i <= marked else "")
+                for i in range(10)]
+    paths = []
+    vad = SimpleNamespace(VadOptions=lambda **kw: object(),
+                          get_speech_timestamps=lambda *a: [{"start": 0, "end": 14*16000}] if speech else [])
+    monkeypatch.setitem(sys.modules, "faster_whisper.vad", vad)
+    monkeypatch.setattr(tr._vad_window, "windowed_vad", lambda seconds: nullcontext())
+    monkeypatch.setattr(tr.media_audio, "cut_source", lambda path: path)
+    monkeypatch.setattr(nvidia_asr, "_decode_window", lambda path, *a: paths.append(path) or b"audio")
+    monkeypatch.setattr(tr, "MODEL", object())
+    reading = " ".join(f"word{i}" for i in range(24))
+    runner = SimpleNamespace(transcribe=lambda *a, **kw: (iter([Segment(0, 14, reading)]), None))
+    monkeypatch.setattr(tr, "_whisper_runner", lambda *a, **kw: runner)
+    prepared = "filtered.wav" if filtered else task.file_path
+    if resumed:
+        monkeypatch.setitem(tr.config, "denoise_enabled", filtered)
+        monkeypatch.setattr(tr, "_maybe_denoise", lambda *a, **kw: (prepared, ""))
+        monkeypatch.setattr(tr, "audio_input_guard", lambda *a, **kw: lambda: None)
+        monkeypatch.setattr(tr, "_rescue_collapsed", real_rescue)
+        result = tr._rescue_resumed(task, original, {}, False, "fa", duration, None, lambda: None, task.file_path)
+    else:
+        result = real_rescue(task, original, prepared, {}, False, "fa", duration, None, original_audio=task.file_path)
+    assert [s["text"] for s in result] == ([reading] if retry else ["۲."] * 10)
+    assert paths == [task.file_path] * (2 if retry else 1 if not speech else 0)
+
+
+def test_filtered_loop_protects_unrelated_speech():
+    from core import collapse_rescue as cr
+
+    rows = [dict(text="2.", end=i+1, suspect_reason="repeated-line" if i not in (0, 6) else "")
+            for i in range(10)]
+    for row in rows[6:]:
+        row["text"] = "3."
+    assert cr.filtered_loop(rows, 25)
+    assert not cr.filtered_loop(rows, 121)
+    rows[0]["text"] = "Do not sign"
+    assert not cr.filtered_loop(rows, 25)

@@ -1542,6 +1542,7 @@ def _rescue_collapsed(
     log_cb: Callable[[str], None] | None,
     before_piece: Callable[[], None] = lambda: None,
     check_input: Callable[[], None] = lambda: None,
+    original_audio: str = "",
 ) -> list[dict[str, Any]]:
     """Read collapsed windows and long gaps of a finished transcript again (ADR 0017).
 
@@ -1550,7 +1551,11 @@ def _rescue_collapsed(
     """
     from . import collapse_rescue as cr
 
-    suspects = cr.find_suspect_spans(segments_data, duration)
+    if original_audio and original_audio != audio_path and cr.filtered_loop(segments_data, duration):
+        audio_path = original_audio
+        suspects = [cr.Span(0, duration, 0, len(segments_data), "collapsed")]
+    else:
+        suspects = cr.find_suspect_spans(segments_data, duration)
     lm_slot = getattr(_LM_RUNNER, "slot", None)  # a web job on a Whisper language model (ADR 0018)
     model = lm_slot.model if lm_slot is not None else MODEL
     if not suspects or model is None:
@@ -1612,7 +1617,7 @@ def _rescue_collapsed(
             _enforce_audio_end(task, raw, audio_end=min(end, audio_end or end), log_cb=log_cb)
             return raw
 
-        result, report = cr.rescue(segments_data, duration, speech_in, transcribe_piece,
+        result, report = cr.rescue(segments_data, duration, speech_in, transcribe_piece, spans=suspects,
                                    cancelled=lambda: bool(task.cancelled), before_piece=before_piece)
     except Exception as e:  # noqa: BLE001 - a second reading must never cost the first one
         logger.exception("collapsed-window rescue failed")
@@ -1685,7 +1690,9 @@ def _rescue_resumed(
     """Check the whole transcript of a resumed run: the run that was stopped never got to it."""
     from . import collapse_rescue
 
-    if not collapse_rescue.find_suspect_spans(segments_data, duration):
+    original_audio = audio_path
+    if not (collapse_rescue.find_suspect_spans(segments_data, duration)
+            or (config.get("denoise_enabled") and collapse_rescue.filtered_loop(segments_data, duration))):
         return segments_data
     check_source = task._check_post_audio or audio_input_guard(_audio_input(task), require_stamp=True)
     audio_path, _ = _maybe_denoise(audio_path, duration=duration, log_cb=log_cb)
@@ -1698,7 +1705,8 @@ def _rescue_resumed(
         check_prepared()
 
     rescued = _rescue_collapsed(task, segments_data, audio_path, transcribe_kwargs, want_words, language,
-                                duration, log_cb, before_piece=before_piece, check_input=check_input)
+                                duration, log_cb, before_piece=before_piece, check_input=check_input,
+                                original_audio=original_audio)
     _enforce_audio_end(task, rescued, log_cb=log_cb)
     return rescued
 
@@ -5229,11 +5237,16 @@ def transcribe(
             # ADR 0017: read collapsed windows and long silent-looking gaps again, whole-file
             # runs only, while the decoded input (a denoised temp file) still exists.
             if clip is None and segments_data and not task.cancelled:
+                def check_rescue_input() -> None:
+                    check_decode_input()
+                    _check_processed_source(task, source_before_processing)
+
                 rescued_segments = _rescue_collapsed(
                     task, segments_data, audio_path, transcribe_kwargs, want_words,
                     detected_lang_so_far, float(getattr(info, "duration", 0.0) or 0.0), log_cb,
                     before_piece=lambda: _wait_while_paused(task, meter),
-                    check_input=check_decode_input,
+                    check_input=check_rescue_input,
+                    original_audio=_before_denoise,
                 )
                 _enforce_audio_end(task, rescued_segments, log_cb=log_cb)
                 decode_cursor = _position_after_rescue(segments_data, rescued_segments, decode_cursor)
