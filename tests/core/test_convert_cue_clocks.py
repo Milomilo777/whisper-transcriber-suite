@@ -68,3 +68,10 @@ def test_spoken_year_is_not_a_counter():
 def test_separated_counter_can_skip_numbers():
     text = "1\n00:01 --> 00:02\nA\n\n3\n00:03 --> 00:04\nC"
     assert [c["text"] for c in convert._parse_cue_format(text, "a.srt")] == ["A", "C"]
+
+
+@pytest.mark.parametrize("after", ["\nmore", "", "\n00:04 --> 00:05\nNext"])
+def test_spoken_note_after_spaces(after):
+    text = "WEBVTT\n\n00:01 --> 00:03\nHello\n   \nNOTE سلام‌دنیا" + after
+    cues = convert._parse_cue_format(text, "a.vtt", vtt=True)
+    assert cues[0]["text"] == "Hello NOTE سلام‌دنیا" + (" more" if after == "\nmore" else "")

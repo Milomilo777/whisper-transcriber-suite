@@ -609,16 +609,22 @@ def _vtt_block_follows(lines: list[str], at: int) -> bool:
     Only an empty line separates WebVTT blocks, but some editors leave spaces on it.
     """
     following: list[str] = []
+    separated = False
     for line in lines[at:]:
         if line == "" or len(following) == 2:
             break
         if line.strip():
             following.append(line)
+        elif following:
+            separated = True
     if not following:
         return False
     first = following[0].lstrip()
-    return (first == "NOTE" or first.startswith(("NOTE ", "NOTE\t"))
-            or any(_timing(line) for line in following))
+    if first == "NOTE" or first.startswith(("NOTE ", "NOTE\t")):
+        # Only infer a standalone comment between two padded separators
+        # when the second leads to a cue. Otherwise NOTE is dialogue.
+        return separated and len(following) == 2 and bool(_timing(following[1]))
+    return any(_timing(line) for line in following)
 
 
 def _parse_cue_format(
