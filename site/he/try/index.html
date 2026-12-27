@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Whisper ברשת – תמלול חינם בלי להעלות קבצים</title>
-<meta name="description" content="תמללו שמע או וידאו עם Whisper בדפדפן ללא העלאה או הרשמה. שמרו בפורמט TXT, SRT או VTT. עד 10 דקות במחשב או 5 בטלפון.">
+<meta name="description" content="תמללו שמע או וידאו עם TinyASR או Whisper בדפדפן ללא העלאה או הרשמה. שמרו בפורמט TXT, SRT או VTT. עד 10 דקות במחשב או 5 בטלפון.">
 <meta name="author" content="translation-robot">
 <meta name="theme-color" content="#f5f7fb">
 <meta name="color-scheme" content="light">
@@ -58,7 +58,7 @@
 
 <meta property="og:type" content="website">
 <meta property="og:title" content="Whisper ברשת – תמלול חינם בלי להעלות קבצים">
-<meta property="og:description" content="תמללו שמע או וידאו עם Whisper בדפדפן ללא העלאה או הרשמה. שמרו בפורמט TXT, SRT או VTT. עד 10 דקות במחשב או 5 בטלפון.">
+<meta property="og:description" content="תמללו שמע או וידאו עם TinyASR או Whisper בדפדפן ללא העלאה או הרשמה. שמרו בפורמט TXT, SRT או VTT. עד 10 דקות במחשב או 5 בטלפון.">
 <meta property="og:url" content="https://whisper-transcriber-suite.com/he/try/">
 <meta property="og:image" content="https://whisper-transcriber-suite.com/assets/social-card-2026-09b.png">
 <meta property="og:image:width" content="1200">
@@ -68,7 +68,7 @@
 <meta property="og:locale" content="he_IL">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Whisper ברשת – תמלול חינם בלי להעלות קבצים">
-<meta name="twitter:description" content="תמללו שמע או וידאו עם Whisper בדפדפן ללא העלאה או הרשמה. שמרו בפורמט TXT, SRT או VTT. עד 10 דקות במחשב או 5 בטלפון.">
+<meta name="twitter:description" content="תמללו שמע או וידאו עם TinyASR או Whisper בדפדפן ללא העלאה או הרשמה. שמרו בפורמט TXT, SRT או VTT. עד 10 דקות במחשב או 5 בטלפון.">
 <meta name="twitter:image" content="https://whisper-transcriber-suite.com/assets/social-card-2026-09b.png">
 
 <link rel="icon" href="/assets/logo.svg" type="image/svg+xml">
@@ -151,17 +151,17 @@
       "url": "https://whisper-transcriber-suite.com/he/try/",
       "applicationCategory": "MultimediaApplication",
       "operatingSystem": "Any (a current web browser)",
-      "browserRequirements": "Requires WebAssembly; the Large model requires WebGPU",
-      "description": "תמללו שמע או וידאו עם Whisper בדפדפן ללא העלאה או הרשמה. שמרו בפורמט TXT, SRT או VTT. עד 10 דקות במחשב או 5 בטלפון.",
+      "browserRequirements": "WebAssembly · TinyASR (SIMD + gzip) · Whisper Large v3 Turbo (WebGPU)",
+      "description": "תמללו שמע או וידאו עם TinyASR או Whisper בדפדפן ללא העלאה או הרשמה. שמרו בפורמט TXT, SRT או VTT. עד 10 דקות במחשב או 5 בטלפון.",
       "featureList": [
         "תמלל קובץ MP3, WAV, M4A, OGG או MP4 של עד 10 דקות (5 בטלפון)",
-        "Whisper Small (250 MB) או Large v3 Turbo (730 MB, WebGPU) פועל בלשונית הדפדפן",
+        "TinyASR (ברירת מחדל, ≈35 מ״ב) · Whisper Small (250 מ״ב, WebAssembly) · Large v3 Turbo (730 מ״ב, WebGPU)",
         "הורד TXT, SRT או VTT",
         "ללא העלאה: האודיו אף פעם לא עוזב את המכשיר שלך",
         "ללא הרשמה וללא עלות"
       ],
       "inLanguage": "he",
-      "dateModified": "2026-12-17",
+      "dateModified": "2026-12-27",
       "isAccessibleForFree": true,
       "offers": {
         "@type": "Offer",
@@ -205,7 +205,7 @@
           "name": "אפשר להשתמש ב־Whisper ברשת בלי חשבון?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "כן. ההדגמה החינמית מפעילה את מודל Whisper של OpenAI במכשיר שלכם. בחרו אחת מ־16 שפות דיבור."
+            "text": "כן. ההדגמה החינמית מפעילה את TinyASR או את מודל Whisper של OpenAI במכשיר שלכם. בחרו אחת מ־16 שפות דיבור."
           }
         },
         {
@@ -213,7 +213,7 @@
           "name": "האם האודיו שלי מועלה?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "לא. הדפדפן מוריד את המודל מ־Hugging Face ואת סביבת ההרצה מ־jsDelivr. השמע נשאר במכשיר שלכם."
+            "text": "לא. השמע נשאר במכשיר שלכם. הורדות — TinyASR (GitHub) · Whisper (Hugging Face + jsDelivr)."
           }
         },
         {
@@ -229,7 +229,7 @@
           "name": "באיזה מודל לבחור?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "התחילו עם Small (כ־250 MB, ‏WebAssembly). המודל Large v3 Turbo (כ־730 MB) דורש WebGPU."
+            "text": "TinyASR (ברירת מחדל, ≈35 מ״ב) · Whisper Small (250 מ״ב, WebAssembly) · Large v3 Turbo (730 מ״ב, WebGPU)"
           }
         },
         {
@@ -339,7 +339,7 @@
   <div class="guide-wrap">
     <nav class="crumbs" aria-label="פירורי לחם"><a href="/he/">דף הבית</a> › נסה בדפדפן</nav>
     <article>
-      <h1>תמלול שמע בחינם ברשת עם Whisper</h1>
+      <h1>תמלול שמע בחינם ברשת עם TinyASR או Whisper</h1>
       <p class="guide-lede">בחרו קובץ ואת השפה המדוברת. השמע נשאר בכרטיסייה הזאת. שמרו טקסט או כתוביות בלי להירשם.</p>
       <p class="guide-sub">קובץ אחד בכל פעם. עד 10 דקות במחשב או 5 בטלפון. <a href="/he/#download">קובץ ארוך יותר?</a></p>
 
@@ -359,8 +359,9 @@
         <section class="try-step" aria-labelledby="try-model-title">
           <h2 id="try-model-title">2. בחר את מודל הדיבור והשפה</h2>
           <div class="try-row">
-            <label><input type="radio" name="model" value="small" checked> קטן (Small) · WebAssembly · 250 MB</label>
-            <label><input type="radio" name="model" value="large"> גדול (Large) · WebGPU · 730 MB</label>
+            <label><input type="radio" name="model" value="tinyasr" checked> TinyASR · ≈35 מ״ב</label>
+            <label><input type="radio" name="model" value="small"> Whisper Small · WebAssembly · 250 מ״ב</label>
+            <label><input type="radio" name="model" value="large"> Whisper Large v3 Turbo · WebGPU · 730 מ״ב</label>
           </div>
           <p class="try-note" data-large-note hidden>לדפדפן זה אין WebGPU, לו מודל ה-Large זקוק. בחר Small.</p>
           <div class="try-row">
@@ -385,9 +386,10 @@
               </select>
             </label>
           </div>
-          <p class="try-warn" data-lang-note hidden></p>
-          <p class="try-note" data-model-info>הדפדפן שלך מוריד את המודל מ־Hugging Face ושומר אותו במטמון אם יש מספיק מקום.</p>
-          <p class="try-note">סביבת ההרצה בדפדפן מגיעה מ־jsDelivr.</p>
+          <p class="try-warn" data-fallback hidden>TinyASR אינו זמין כאן. בחרו ב־Whisper Small (250 מ״ב).</p>
+          <p class="try-note" data-lang-note aria-live="polite" hidden></p>
+          <p class="try-note" data-model-info></p>
+          <p class="try-note" translate="no" dir="ltr"><a href="https://github.com/dkaraush/tinyasr#readme">TinyASR · dkaraush · GPL-3.0-or-later</a> · Whisper · Hugging Face + jsDelivr</p>
           <p class="try-note"><button class="btn btn-ghost" type="button" data-remove-models>הסר מודלים שהורדו</button> <span data-remove-note aria-live="polite" hidden></span></p>
           <p class="try-warn" data-net-warn hidden>נראה שאתה משתמש בנתונים סלולריים או במצב חיסכון בנתונים. הורדת המודל גדולה; Wi-Fi עדיף.</p>
         </section>
@@ -430,10 +432,10 @@
 
       <h2>שאלות</h2>
       <div class="faq-list">
-        <article class="qa"><h3>אפשר להשתמש ב־Whisper ברשת בלי חשבון?</h3><div class="faq-a"><p>כן. ההדגמה החינמית מפעילה את מודל Whisper של OpenAI במכשיר שלכם. בחרו אחת מ־16 שפות דיבור.</p></div></article>
-        <article class="qa"><h3>האם האודיו שלי מועלה?</h3><div class="faq-a"><p>לא. הדפדפן מוריד את המודל מ־Hugging Face ואת סביבת ההרצה מ־jsDelivr. השמע נשאר במכשיר שלכם.</p></div></article>
+        <article class="qa"><h3>אפשר להשתמש ב־Whisper ברשת בלי חשבון?</h3><div class="faq-a"><p>כן. ההדגמה החינמית מפעילה את TinyASR או את מודל Whisper של OpenAI במכשיר שלכם. בחרו אחת מ־16 שפות דיבור.</p></div></article>
+        <article class="qa"><h3>האם האודיו שלי מועלה?</h3><div class="faq-a"><p>לא. השמע נשאר במכשיר שלכם. הורדות — TinyASR (GitHub) · Whisper (Hugging Face + jsDelivr).</p></div></article>
         <article class="qa"><h3>מה אפשר לשמור?</h3><div class="faq-a"><p>העתיקו את הטקסט או הורידו קובץ TXT, SRT או VTT. לסימון דוברים או לעיבוד קבוצת קבצים השתמשו ביישום למחשב.</p></div></article>
-        <article class="qa"><h3>באיזה מודל לבחור?</h3><div class="faq-a"><p>התחילו עם Small (כ־250 MB, ‏WebAssembly). המודל Large v3 Turbo (כ־730 MB) דורש WebGPU.</p></div></article>
+        <article class="qa"><h3>באיזה מודל לבחור?</h3><div class="faq-a"><p>TinyASR (ברירת מחדל, ≈35 מ״ב) · Whisper Small (250 מ״ב, WebAssembly) · Large v3 Turbo (730 מ״ב, WebGPU)</p></div></article>
         <article class="qa"><h3>אילו קבצים עובדים?</h3><div class="faq-a"><p>אפשר לנסות MP3, WAV, M4A, OGG, MP4 או WebM. התמיכה משתנה מדפדפן לדפדפן. עד 10 דקות במחשב או 5 בטלפון.</p></div></article>
         <article class="qa"><h3>האם המודל נשמר, והאם אוכל למחוק אותו?</h3><div class="faq-a"><p>הדפדפן עשוי לשמור את המודל במטמון. אפשר לבחור באפשרות <strong>הסר מודלים שהורדו</strong> בשלב 2 או לנקות את נתוני האתר.</p></div></article>
       </div>
@@ -457,29 +459,36 @@
 
 <script type="application/json" id="i18n-strings">
 {
-  "This page was in the background for {time}. A phone may pause a page in the background; the transcription goes on now. Keep this page open until it finishes.": "דף זה היה ברקע במשך {time}. טלפון עשוי להשהות דף ברקע; התמלול ממשיך כעת. השאר דף זה פתוח עד שיסיים.",
-  "Small makes many mistakes in {language}. Pick Large for a much better result, or use the free desktop app.": "Small עושה טעויות רבות ב-{language}. בחר Large לתוצאה טובה בהרבה, או השתמש באפליקציית שולחן העבודה החינמית.",
-  "Model files removed from this browser: {n}.": "קובצי מודל הוסרו מדפדפן זה: {n}.",
-  "Could not remove all model files. Try again.": "לא ניתן היה להסיר את כל קובצי המודל. נסו שוב.",
-  "No downloaded model was found in this browser.": "לא נמצא מודל שהורד בדפדפן זה.",
-  "This file is {length} long. The limit here is {max} minutes.": "אורך הקובץ הוא {length}. המגבלה כאן היא {max} דקות.",
-  "Limit of {max} min per file.": "עד {max} דקות לקובץ.",
-  "Transcribing in this browser… {time} so far (it can take about as long as the audio, or longer on a phone).": "מתמלל בדפדפן זה… {time} עד כה (זה יכול לקחת בערך כמו האודיו, או יותר בטלפון).",
-  "No speech was found in this file.": "לא נמצא דיבור בקובץ זה.",
-  "This browser has no WebGPU, which the Large model needs. Pick Small.": "לדפדפן זה אין WebGPU, לו מודל ה-Large זקוק. בחר Small.",
-  "It did not work in this browser: {error}. The desktop app handles this file.": "זה לא עבד בדפדפן זה: {error}. אפליקציית שולחן העבודה מטפלת בקובץ זה.",
   "The screen stays on while this runs. Keep this page open until it finishes.": "המסך נשאר דולק בזמן שזה פועל. השאר דף זה פתוח עד שיסיים.",
   "Keep this page open and the screen on until it finishes: a phone pauses pages in the background.": "השאר דף זה פתוח והמסך דולק עד שיסיים: טלפון משהה דפים ברקע.",
+  "This page was in the background for {time}. A phone may pause a page in the background; the transcription goes on now. Keep this page open until it finishes.": "דף זה היה ברקע במשך {time}. טלפון עשוי להשהות דף ברקע; התמלול ממשיך כעת. השאר דף זה פתוח עד שיסיים.",
+  "Our test": "הבדיקה שלנו",
+  "Author’s test": "בדיקת המפתח",
+  "About {n} errors per 100 characters": "כ־{n} שגיאות לכל 100 תווים",
+  "About {n} errors per 100 words": "כ־{n} שגיאות לכל 100 מילים",
+  "Read speech": "הקראה בקול",
+  "About 20 per 100 in media speech.": "כ־20 לכל 100 מילים בתקשורת.",
+  "Small makes many mistakes in {language}. Pick Large for a much better result, or use the free desktop app.": "Small עושה טעויות רבות ב-{language}. בחר Large לתוצאה טובה בהרבה, או השתמש באפליקציית שולחן העבודה החינמית.",
+  "Could not remove all model files. Try again.": "לא ניתן היה להסיר את כל קובצי המודל. נסו שוב.",
+  "Model files removed from this browser: {n}.": "קובצי מודל הוסרו מדפדפן זה: {n}.",
+  "No downloaded model was found in this browser.": "לא נמצא מודל שהורד בדפדפן זה.",
+  "This file is {length} long. The limit here is {max} minutes.": "אורך הקובץ הוא {length}. המגבלה כאן היא {max} דקות.",
+  "Preparing the speech model…": "מכין את מודל הדיבור…",
+  "Transcribing in this browser… {time} so far (it can take about as long as the audio, or longer on a phone).": "מתמלל בדפדפן זה… {time} עד כה (זה יכול לקחת בערך כמו האודיו, או יותר בטלפון).",
+  "No speech was found in this file.": "לא נמצא דיבור בקובץ זה.",
+  "TinyASR failed. Check your connection or try Whisper Small.": "הפעלת TinyASR נכשלה. בדקו את החיבור או נסו את Whisper Small.",
+  "This browser has no WebGPU, which the Large model needs. Pick Small.": "לדפדפן זה אין WebGPU, לו מודל ה-Large זקוק. בחר Small.",
+  "It did not work in this browser: {error}. The desktop app handles this file.": "זה לא עבד בדפדפן זה: {error}. אפליקציית שולחן העבודה מטפלת בקובץ זה.",
+  "the worker stopped": "התהליך נעצר",
   "Reading the file…": "קורא את הקובץ…",
   "This browser cannot read the sound of this file. Try an MP3, WAV or M4A, or the desktop app.": "דפדפן זה אינו יכול לקרוא את הצליל של קובץ זה. נסה MP3, WAV או M4A, או את אפליקציית שולחן העבודה.",
-  "the worker stopped": "התהליך נעצר",
-  "Preparing the speech model…": "מכין את מודל הדיבור…",
   "This browser may have cached the model.": "ייתכן שהדפדפן הזה שמר את המודל במטמון.",
   "Download size for this model from Hugging Face: {size}.": "גודל ההורדה של המודל הזה מ־Hugging Face הוא {size}.",
-  "This browser cannot run the speech model. Try a current Chrome, Edge, Firefox or Safari, or the free desktop app.": "דפדפן זה אינו יכול להריץ את מודל הדיבור. נסה Chrome, Edge, Firefox או Safari נוכחיים, או את אפליקציית שולחן העבודה החינמית."
+  "This browser cannot run the speech model. Try a current Chrome, Edge, Firefox or Safari, or the free desktop app.": "דפדפן זה אינו יכול להריץ את מודל הדיבור. נסה Chrome, Edge, Firefox או Safari נוכחיים, או את אפליקציית שולחן העבודה החינמית.",
+  "Limit of {max} min per file.": "עד {max} דקות לקובץ."
 }
 </script>
 <script src="/js/lang.js?v=20261020a" defer></script>
-<script type="module" src="/try/try.js?v=20261217a"></script>
+<script type="module" src="/try/try.js?v=20261227a"></script>
 </body>
 </html>

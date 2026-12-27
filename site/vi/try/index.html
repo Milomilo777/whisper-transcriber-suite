@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Whisper trực tuyến – Chép lời miễn phí không cần tải lên</title>
-<meta name="description" content="Chép lời âm thanh hoặc video bằng Whisper trong trình duyệt mà không cần tải tệp lên hay đăng ký. Lưu dạng TXT, SRT hoặc VTT. Tối đa 10 phút trên máy tính hoặc 5 phút trên điện thoại.">
+<meta name="description" content="Chép lời âm thanh hoặc video bằng TinyASR hoặc Whisper trong trình duyệt mà không cần tải tệp lên hay đăng ký. Lưu dạng TXT, SRT hoặc VTT. Tối đa 10 phút trên máy tính hoặc 5 phút trên điện thoại.">
 <meta name="author" content="translation-robot">
 <meta name="theme-color" content="#f5f7fb">
 <meta name="color-scheme" content="light">
@@ -58,7 +58,7 @@
 
 <meta property="og:type" content="website">
 <meta property="og:title" content="Whisper trực tuyến – Chép lời miễn phí không cần tải lên">
-<meta property="og:description" content="Chép lời âm thanh hoặc video bằng Whisper trong trình duyệt mà không cần tải tệp lên hay đăng ký. Lưu dạng TXT, SRT hoặc VTT. Tối đa 10 phút trên máy tính hoặc 5 phút trên điện thoại.">
+<meta property="og:description" content="Chép lời âm thanh hoặc video bằng TinyASR hoặc Whisper trong trình duyệt mà không cần tải tệp lên hay đăng ký. Lưu dạng TXT, SRT hoặc VTT. Tối đa 10 phút trên máy tính hoặc 5 phút trên điện thoại.">
 <meta property="og:url" content="https://whisper-transcriber-suite.com/vi/try/">
 <meta property="og:image" content="https://whisper-transcriber-suite.com/assets/social-card-2026-09b.png">
 <meta property="og:image:width" content="1200">
@@ -68,7 +68,7 @@
 <meta property="og:locale" content="vi_VN">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Whisper trực tuyến – Chép lời miễn phí không cần tải lên">
-<meta name="twitter:description" content="Chép lời âm thanh hoặc video bằng Whisper trong trình duyệt mà không cần tải tệp lên hay đăng ký. Lưu dạng TXT, SRT hoặc VTT. Tối đa 10 phút trên máy tính hoặc 5 phút trên điện thoại.">
+<meta name="twitter:description" content="Chép lời âm thanh hoặc video bằng TinyASR hoặc Whisper trong trình duyệt mà không cần tải tệp lên hay đăng ký. Lưu dạng TXT, SRT hoặc VTT. Tối đa 10 phút trên máy tính hoặc 5 phút trên điện thoại.">
 <meta name="twitter:image" content="https://whisper-transcriber-suite.com/assets/social-card-2026-09b.png">
 
 <link rel="icon" href="/assets/logo.svg" type="image/svg+xml">
@@ -153,17 +153,17 @@
       "url": "https://whisper-transcriber-suite.com/vi/try/",
       "applicationCategory": "MultimediaApplication",
       "operatingSystem": "Any (a current web browser)",
-      "browserRequirements": "Requires WebAssembly; the Large model requires WebGPU",
-      "description": "Chép lời âm thanh hoặc video bằng Whisper trong trình duyệt mà không cần tải tệp lên hay đăng ký. Lưu dạng TXT, SRT hoặc VTT. Tối đa 10 phút trên máy tính hoặc 5 phút trên điện thoại.",
+      "browserRequirements": "WebAssembly · TinyASR (SIMD + gzip) · Whisper Large v3 Turbo (WebGPU)",
+      "description": "Chép lời âm thanh hoặc video bằng TinyASR hoặc Whisper trong trình duyệt mà không cần tải tệp lên hay đăng ký. Lưu dạng TXT, SRT hoặc VTT. Tối đa 10 phút trên máy tính hoặc 5 phút trên điện thoại.",
       "featureList": [
         "Phiên âm tệp MP3, WAV, M4A, OGG hoặc MP4 dài tối đa 10 phút (5 phút trên điện thoại)",
-        "Whisper Small (250 MB) hoặc Large v3 Turbo (730 MB, WebGPU) chạy ngay trong thẻ trình duyệt",
+        "TinyASR (mặc định, ≈35 MB) · Whisper Small (250 MB, WebAssembly) · Large v3 Turbo (730 MB, WebGPU)",
         "Tải xuống TXT, SRT hoặc VTT",
         "Không cần tải lên: âm thanh không bao giờ rời khỏi thiết bị của bạn",
         "Không cần đăng ký và không mất phí"
       ],
       "inLanguage": "vi",
-      "dateModified": "2026-12-17",
+      "dateModified": "2026-12-27",
       "isAccessibleForFree": true,
       "offers": {
         "@type": "Offer",
@@ -207,7 +207,7 @@
           "name": "Tôi có thể dùng Whisper trực tuyến mà không cần tài khoản không?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Có. Bản dùng thử miễn phí này chạy mô hình Whisper của OpenAI trên thiết bị của bạn. Chọn một trong 16 ngôn ngữ nói."
+            "text": "Có. Bản dùng thử miễn phí này chạy TinyASR hoặc mô hình Whisper của OpenAI trên thiết bị của bạn. Chọn một trong 16 ngôn ngữ nói."
           }
         },
         {
@@ -215,7 +215,7 @@
           "name": "Âm thanh của tôi có bị tải lên không?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Không. Trình duyệt tải mô hình từ Hugging Face và môi trường chạy từ jsDelivr. Âm thanh vẫn ở trên thiết bị của bạn."
+            "text": "Không. Âm thanh vẫn ở trên thiết bị của bạn. Nguồn tải xuống — TinyASR (GitHub) · Whisper (Hugging Face + jsDelivr)."
           }
         },
         {
@@ -231,7 +231,7 @@
           "name": "Nên chọn mô hình nào?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Bắt đầu với Small (khoảng 250 MB, WebAssembly). Large v3 Turbo (khoảng 730 MB) cần WebGPU."
+            "text": "TinyASR (mặc định, ≈35 MB) · Whisper Small (250 MB, WebAssembly) · Large v3 Turbo (730 MB, WebGPU)"
           }
         },
         {
@@ -341,7 +341,7 @@
   <div class="guide-wrap">
     <nav class="crumbs" aria-label="Breadcrumb"><a href="/vi/">Trang chủ</a> › Dùng thử trên trình duyệt</nav>
     <article>
-      <h1>Chuyển âm thanh thành văn bản trực tuyến miễn phí với Whisper</h1>
+      <h1>Chuyển âm thanh thành văn bản trực tuyến miễn phí với TinyASR hoặc Whisper</h1>
       <p class="guide-lede">Chọn tệp và ngôn ngữ được nói. Âm thanh vẫn ở trong thẻ này. Lưu văn bản hoặc phụ đề mà không cần đăng ký.</p>
       <p class="guide-sub">Mỗi lần một tệp. Tối đa 10 phút trên máy tính hoặc 5 phút trên điện thoại. <a href="/vi/#download">Tệp dài hơn?</a></p>
 
@@ -361,8 +361,9 @@
         <section class="try-step" aria-labelledby="try-model-title">
           <h2 id="try-model-title">2. Chọn mô hình giọng nói và ngôn ngữ</h2>
           <div class="try-row">
-            <label><input type="radio" name="model" value="small" checked> Nhỏ (Small) · WebAssembly · 250 MB</label>
-            <label><input type="radio" name="model" value="large"> Lớn (Large) · WebGPU · 730 MB</label>
+            <label><input type="radio" name="model" value="tinyasr" checked> TinyASR · ≈35 MB</label>
+            <label><input type="radio" name="model" value="small"> Whisper Small · WebAssembly · 250 MB</label>
+            <label><input type="radio" name="model" value="large"> Whisper Large v3 Turbo · WebGPU · 730 MB</label>
           </div>
           <p class="try-note" data-large-note hidden>Trình duyệt này không có WebGPU, một tính năng cần thiết để chạy bản Large. Vui lòng chọn bản Small.</p>
           <div class="try-row">
@@ -387,9 +388,10 @@
               </select>
             </label>
           </div>
-          <p class="try-warn" data-lang-note hidden></p>
-          <p class="try-note" data-model-info>Trình duyệt tải mô hình từ Hugging Face và lưu vào bộ nhớ đệm nếu còn đủ chỗ.</p>
-          <p class="try-note">Môi trường chạy trong trình duyệt do jsDelivr cung cấp.</p>
+          <p class="try-warn" data-fallback hidden>Không dùng được TinyASR tại đây. Hãy chọn Whisper Small (250 MB).</p>
+          <p class="try-note" data-lang-note aria-live="polite" hidden></p>
+          <p class="try-note" data-model-info></p>
+          <p class="try-note" translate="no" dir="ltr"><a href="https://github.com/dkaraush/tinyasr#readme">TinyASR · dkaraush · GPL-3.0-or-later</a> · Whisper · Hugging Face + jsDelivr</p>
           <p class="try-note"><button class="btn btn-ghost" type="button" data-remove-models>Xóa các mô hình đã tải xuống</button> <span data-remove-note aria-live="polite" hidden></span></p>
           <p class="try-warn" data-net-warn hidden>Có vẻ như bạn đang dùng mạng dữ liệu di động hoặc đang ở chế độ tiết kiệm dữ liệu. Bản tải xuống mô hình có kích thước lớn; sẽ tốt hơn nếu dùng Wi-Fi.</p>
         </section>
@@ -432,10 +434,10 @@
 
       <h2>Câu hỏi</h2>
       <div class="faq-list">
-        <article class="qa"><h3>Tôi có thể dùng Whisper trực tuyến mà không cần tài khoản không?</h3><div class="faq-a"><p>Có. Bản dùng thử miễn phí này chạy mô hình Whisper của OpenAI trên thiết bị của bạn. Chọn một trong 16 ngôn ngữ nói.</p></div></article>
-        <article class="qa"><h3>Âm thanh của tôi có bị tải lên không?</h3><div class="faq-a"><p>Không. Trình duyệt tải mô hình từ Hugging Face và môi trường chạy từ jsDelivr. Âm thanh vẫn ở trên thiết bị của bạn.</p></div></article>
+        <article class="qa"><h3>Tôi có thể dùng Whisper trực tuyến mà không cần tài khoản không?</h3><div class="faq-a"><p>Có. Bản dùng thử miễn phí này chạy TinyASR hoặc mô hình Whisper của OpenAI trên thiết bị của bạn. Chọn một trong 16 ngôn ngữ nói.</p></div></article>
+        <article class="qa"><h3>Âm thanh của tôi có bị tải lên không?</h3><div class="faq-a"><p>Không. Âm thanh vẫn ở trên thiết bị của bạn. Nguồn tải xuống — TinyASR (GitHub) · Whisper (Hugging Face + jsDelivr).</p></div></article>
         <article class="qa"><h3>Tôi có thể lưu những gì?</h3><div class="faq-a"><p>Sao chép văn bản hoặc tải TXT, SRT hay VTT xuống. Để gắn nhãn người nói hoặc xử lý hàng loạt, hãy dùng ứng dụng máy tính.</p></div></article>
-        <article class="qa"><h3>Nên chọn mô hình nào?</h3><div class="faq-a"><p>Bắt đầu với Small (khoảng 250 MB, WebAssembly). Large v3 Turbo (khoảng 730 MB) cần WebGPU.</p></div></article>
+        <article class="qa"><h3>Nên chọn mô hình nào?</h3><div class="faq-a"><p>TinyASR (mặc định, ≈35 MB) · Whisper Small (250 MB, WebAssembly) · Large v3 Turbo (730 MB, WebGPU)</p></div></article>
         <article class="qa"><h3>Những loại tệp nào được hỗ trợ?</h3><div class="faq-a"><p>Hãy thử MP3, WAV, M4A, OGG, MP4 hoặc WebM. Định dạng được hỗ trợ tùy thuộc vào trình duyệt. Tối đa 10 phút trên máy tính hoặc 5 phút trên điện thoại.</p></div></article>
         <article class="qa"><h3>Mô hình có được giữ lại không và tôi có thể xóa không?</h3><div class="faq-a"><p>Trình duyệt có thể lưu mô hình vào bộ nhớ đệm. Chọn <strong>Xóa các mô hình đã tải xuống</strong> ở bước 2 hoặc xóa dữ liệu trang web.</p></div></article>
       </div>
@@ -459,29 +461,36 @@
 
 <script type="application/json" id="i18n-strings">
 {
-  "This page was in the background for {time}. A phone may pause a page in the background; the transcription goes on now. Keep this page open until it finishes.": "Trang này đã chạy trong nền được {time}. Điện thoại có thể sẽ tạm dừng tải một trang chạy trong nền; quá trình phiên âm hiện vẫn tiếp diễn. Vui lòng giữ trang này luôn mở cho đến khi hoàn tất.",
-  "Small makes many mistakes in {language}. Pick Large for a much better result, or use the free desktop app.": "Bản Small thường mắc nhiều lỗi đối với {language}. Hãy chọn bản Large để có kết quả tốt hơn nhiều hoặc sử dụng ứng dụng dành cho máy tính hoàn toàn miễn phí.",
-  "Model files removed from this browser: {n}.": "Đã xóa các tệp mô hình khỏi trình duyệt này: {n}.",
-  "Could not remove all model files. Try again.": "Không thể xóa tất cả các tệp mô hình. Hãy thử lại.",
-  "No downloaded model was found in this browser.": "Không tìm thấy mô hình đã tải xuống nào trong trình duyệt này.",
-  "This file is {length} long. The limit here is {max} minutes.": "Tệp này dài {length}. Giới hạn ở đây là {max} phút.",
-  "Limit of {max} min per file.": "Tối đa {max} phút mỗi tệp.",
-  "Transcribing in this browser… {time} so far (it can take about as long as the audio, or longer on a phone).": "Đang phiên âm trong trình duyệt này… cho đến hiện tại là {time} (có thể sẽ mất khoảng thời gian bằng độ dài của tệp âm thanh hoặc lâu hơn một chút nếu phiên âm trên điện thoại).",
-  "No speech was found in this file.": "Không tìm thấy giọng nói nào trong tệp này.",
-  "This browser has no WebGPU, which the Large model needs. Pick Small.": "Trình duyệt này không có WebGPU, một tính năng cần thiết để chạy bản Large. Vui lòng chọn bản Small.",
-  "It did not work in this browser: {error}. The desktop app handles this file.": "Lỗi chạy trong trình duyệt này: {error}. Ứng dụng dành cho máy tính sẽ xử lý được tệp này.",
   "The screen stays on while this runs. Keep this page open until it finishes.": "Màn hình sẽ luôn bật trong khi chạy. Vui lòng giữ trang này luôn mở cho đến khi hoàn tất.",
   "Keep this page open and the screen on until it finishes: a phone pauses pages in the background.": "Giữ trang này luôn mở và màn hình luôn bật cho đến khi hoàn tất: điện thoại sẽ tạm dừng tải các trang trong nền.",
+  "This page was in the background for {time}. A phone may pause a page in the background; the transcription goes on now. Keep this page open until it finishes.": "Trang này đã chạy trong nền được {time}. Điện thoại có thể sẽ tạm dừng tải một trang chạy trong nền; quá trình phiên âm hiện vẫn tiếp diễn. Vui lòng giữ trang này luôn mở cho đến khi hoàn tất.",
+  "Our test": "Thử nghiệm của chúng tôi",
+  "Author’s test": "Thử nghiệm của tác giả",
+  "About {n} errors per 100 characters": "Khoảng {n} lỗi trên 100 ký tự",
+  "About {n} errors per 100 words": "Khoảng {n} lỗi trên 100 từ",
+  "Read speech": "Văn bản đọc thành tiếng",
+  "About 20 per 100 in media speech.": "Khoảng 20 lỗi trên 100 từ trong lời nói trên các phương tiện truyền thông.",
+  "Small makes many mistakes in {language}. Pick Large for a much better result, or use the free desktop app.": "Bản Small thường mắc nhiều lỗi đối với {language}. Hãy chọn bản Large để có kết quả tốt hơn nhiều hoặc sử dụng ứng dụng dành cho máy tính hoàn toàn miễn phí.",
+  "Could not remove all model files. Try again.": "Không thể xóa tất cả các tệp mô hình. Hãy thử lại.",
+  "Model files removed from this browser: {n}.": "Đã xóa các tệp mô hình khỏi trình duyệt này: {n}.",
+  "No downloaded model was found in this browser.": "Không tìm thấy mô hình đã tải xuống nào trong trình duyệt này.",
+  "This file is {length} long. The limit here is {max} minutes.": "Tệp này dài {length}. Giới hạn ở đây là {max} phút.",
+  "Preparing the speech model…": "Đang chuẩn bị mô hình giọng nói…",
+  "Transcribing in this browser… {time} so far (it can take about as long as the audio, or longer on a phone).": "Đang phiên âm trong trình duyệt này… cho đến hiện tại là {time} (có thể sẽ mất khoảng thời gian bằng độ dài của tệp âm thanh hoặc lâu hơn một chút nếu phiên âm trên điện thoại).",
+  "No speech was found in this file.": "Không tìm thấy giọng nói nào trong tệp này.",
+  "TinyASR failed. Check your connection or try Whisper Small.": "TinyASR gặp lỗi. Hãy kiểm tra kết nối hoặc thử Whisper Small.",
+  "This browser has no WebGPU, which the Large model needs. Pick Small.": "Trình duyệt này không có WebGPU, một tính năng cần thiết để chạy bản Large. Vui lòng chọn bản Small.",
+  "It did not work in this browser: {error}. The desktop app handles this file.": "Lỗi chạy trong trình duyệt này: {error}. Ứng dụng dành cho máy tính sẽ xử lý được tệp này.",
+  "the worker stopped": "tiến trình nền đã dừng",
   "Reading the file…": "Đang đọc tệp…",
   "This browser cannot read the sound of this file. Try an MP3, WAV or M4A, or the desktop app.": "Trình duyệt này không thể đọc được âm thanh của tệp này. Hãy thử sử dụng tệp MP3, WAV hay M4A, hoặc thử dùng ứng dụng dành cho máy tính.",
-  "the worker stopped": "tiến trình nền đã dừng",
-  "Preparing the speech model…": "Đang chuẩn bị mô hình giọng nói…",
   "This browser may have cached the model.": "Trình duyệt này có thể đã lưu mô hình vào bộ nhớ đệm.",
   "Download size for this model from Hugging Face: {size}.": "Dung lượng tải xuống của mô hình này từ Hugging Face là {size}.",
-  "This browser cannot run the speech model. Try a current Chrome, Edge, Firefox or Safari, or the free desktop app.": "Trình duyệt này không thể chạy mô hình giọng nói. Vui lòng dùng thử phiên bản Chrome, Edge, Firefox hoặc Safari hiện tại hoặc tải ứng dụng miễn phí dành cho máy tính."
+  "This browser cannot run the speech model. Try a current Chrome, Edge, Firefox or Safari, or the free desktop app.": "Trình duyệt này không thể chạy mô hình giọng nói. Vui lòng dùng thử phiên bản Chrome, Edge, Firefox hoặc Safari hiện tại hoặc tải ứng dụng miễn phí dành cho máy tính.",
+  "Limit of {max} min per file.": "Tối đa {max} phút mỗi tệp."
 }
 </script>
 <script src="/js/lang.js?v=20261020a" defer></script>
-<script type="module" src="/try/try.js?v=20261217a"></script>
+<script type="module" src="/try/try.js?v=20261227a"></script>
 </body>
 </html>

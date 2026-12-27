@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Whisper online – Δωρεάν μεταγραφή χωρίς μεταφόρτωση</title>
-<meta name="description" content="Μεταγράψτε ήχο ή βίντεο με το Whisper στο πρόγραμμα περιήγησης χωρίς μεταφόρτωση ή εγγραφή. Αποθηκεύστε σε TXT, SRT ή VTT. Έως 10 λεπτά στον υπολογιστή ή 5 στο κινητό.">
+<meta name="description" content="Μεταγράψτε ήχο ή βίντεο με το TinyASR ή Whisper στο πρόγραμμα περιήγησης χωρίς μεταφόρτωση ή εγγραφή. Αποθηκεύστε σε TXT, SRT ή VTT. Έως 10 λεπτά στον υπολογιστή ή 5 στο κινητό.">
 <meta name="author" content="translation-robot">
 <meta name="theme-color" content="#f5f7fb">
 <meta name="color-scheme" content="light">
@@ -58,7 +58,7 @@
 
 <meta property="og:type" content="website">
 <meta property="og:title" content="Whisper online – Δωρεάν μεταγραφή χωρίς μεταφόρτωση">
-<meta property="og:description" content="Μεταγράψτε ήχο ή βίντεο με το Whisper στο πρόγραμμα περιήγησης χωρίς μεταφόρτωση ή εγγραφή. Αποθηκεύστε σε TXT, SRT ή VTT. Έως 10 λεπτά στον υπολογιστή ή 5 στο κινητό.">
+<meta property="og:description" content="Μεταγράψτε ήχο ή βίντεο με το TinyASR ή Whisper στο πρόγραμμα περιήγησης χωρίς μεταφόρτωση ή εγγραφή. Αποθηκεύστε σε TXT, SRT ή VTT. Έως 10 λεπτά στον υπολογιστή ή 5 στο κινητό.">
 <meta property="og:url" content="https://whisper-transcriber-suite.com/el/try/">
 <meta property="og:image" content="https://whisper-transcriber-suite.com/assets/social-card-2026-09b.png">
 <meta property="og:image:width" content="1200">
@@ -68,7 +68,7 @@
 <meta property="og:locale" content="el_GR">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Whisper online – Δωρεάν μεταγραφή χωρίς μεταφόρτωση">
-<meta name="twitter:description" content="Μεταγράψτε ήχο ή βίντεο με το Whisper στο πρόγραμμα περιήγησης χωρίς μεταφόρτωση ή εγγραφή. Αποθηκεύστε σε TXT, SRT ή VTT. Έως 10 λεπτά στον υπολογιστή ή 5 στο κινητό.">
+<meta name="twitter:description" content="Μεταγράψτε ήχο ή βίντεο με το TinyASR ή Whisper στο πρόγραμμα περιήγησης χωρίς μεταφόρτωση ή εγγραφή. Αποθηκεύστε σε TXT, SRT ή VTT. Έως 10 λεπτά στον υπολογιστή ή 5 στο κινητό.">
 <meta name="twitter:image" content="https://whisper-transcriber-suite.com/assets/social-card-2026-09b.png">
 
 <link rel="icon" href="/assets/logo.svg" type="image/svg+xml">
@@ -151,17 +151,17 @@
       "url": "https://whisper-transcriber-suite.com/el/try/",
       "applicationCategory": "MultimediaApplication",
       "operatingSystem": "Any (a current web browser)",
-      "browserRequirements": "Requires WebAssembly; the Large model requires WebGPU",
-      "description": "Μεταγράψτε ήχο ή βίντεο με το Whisper στο πρόγραμμα περιήγησης χωρίς μεταφόρτωση ή εγγραφή. Αποθηκεύστε σε TXT, SRT ή VTT. Έως 10 λεπτά στον υπολογιστή ή 5 στο κινητό.",
+      "browserRequirements": "WebAssembly · TinyASR (SIMD + gzip) · Whisper Large v3 Turbo (WebGPU)",
+      "description": "Μεταγράψτε ήχο ή βίντεο με το TinyASR ή Whisper στο πρόγραμμα περιήγησης χωρίς μεταφόρτωση ή εγγραφή. Αποθηκεύστε σε TXT, SRT ή VTT. Έως 10 λεπτά στον υπολογιστή ή 5 στο κινητό.",
       "featureList": [
         "Μεταγράψτε ένα αρχείο MP3, WAV, M4A, OGG ή MP4 έως 10 λεπτά (5 σε τηλέφωνο)",
-        "Το Whisper Small (250 MB) ή Large v3 Turbo (730 MB, WebGPU) εκτελείται στην καρτέλα του προγράμματος περιήγησης",
+        "TinyASR (προεπιλογή, ≈35 MB) · Whisper Small (250 MB, WebAssembly) · Large v3 Turbo (730 MB, WebGPU)",
         "Λήψη TXT, SRT ή VTT",
         "Χωρίς μεταφόρτωση: ο ήχος δεν εγκαταλείπει ποτέ τη συσκευή σας",
         "Χωρίς εγγραφή και χωρίς κόστος"
       ],
       "inLanguage": "el",
-      "dateModified": "2026-12-17",
+      "dateModified": "2026-12-27",
       "isAccessibleForFree": true,
       "offers": {
         "@type": "Offer",
@@ -205,7 +205,7 @@
           "name": "Μπορώ να χρησιμοποιήσω το Whisper online χωρίς λογαριασμό;",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Ναι. Η δωρεάν επίδειξη εκτελεί το μοντέλο Whisper της OpenAI στη συσκευή σας. Επιλέξτε μία από τις 16 γλώσσες ομιλίας."
+            "text": "Ναι. Η δωρεάν επίδειξη εκτελεί το TinyASR ή το μοντέλο Whisper της OpenAI στη συσκευή σας. Επιλέξτε μία από τις 16 γλώσσες ομιλίας."
           }
         },
         {
@@ -213,7 +213,7 @@
           "name": "Ο ήχος μου μεταφορτώνεται;",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Όχι. Το πρόγραμμα περιήγησης κατεβάζει το μοντέλο από το Hugging Face και το περιβάλλον εκτέλεσης από το jsDelivr. Ο ήχος μένει στη συσκευή σας."
+            "text": "Όχι. Ο ήχος παραμένει στη συσκευή σας. Λήψεις — TinyASR (GitHub) · Whisper (Hugging Face + jsDelivr)."
           }
         },
         {
@@ -229,7 +229,7 @@
           "name": "Ποιο μοντέλο να επιλέξω;",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Ξεκινήστε με το Small (περίπου 250 MB, WebAssembly). Το Large v3 Turbo (περίπου 730 MB) απαιτεί WebGPU."
+            "text": "TinyASR (προεπιλογή, ≈35 MB) · Whisper Small (250 MB, WebAssembly) · Large v3 Turbo (730 MB, WebGPU)"
           }
         },
         {
@@ -339,7 +339,7 @@
   <div class="guide-wrap">
     <nav class="crumbs" aria-label="Ίχνη πλοήγησης"><a href="/el/">Αρχική</a> › Δοκιμάστε στο πρόγραμμα περιήγησης</nav>
     <article>
-      <h1>Μεταγράψτε ήχο δωρεάν online με το Whisper</h1>
+      <h1>Μεταγράψτε ήχο δωρεάν online με το TinyASR ή Whisper</h1>
       <p class="guide-lede">Επιλέξτε αρχείο και γλώσσα ομιλίας. Ο ήχος παραμένει σε αυτή την καρτέλα. Αποθηκεύστε κείμενο ή υπότιτλους χωρίς εγγραφή.</p>
       <p class="guide-sub">Ένα αρχείο κάθε φορά. Έως 10 λεπτά στον υπολογιστή ή 5 στο κινητό. <a href="/el/#download">Μεγαλύτερο αρχείο;</a></p>
 
@@ -359,8 +359,9 @@
         <section class="try-step" aria-labelledby="try-model-title">
           <h2 id="try-model-title">2. Επιλέξτε το μοντέλο ομιλίας και τη γλώσσα</h2>
           <div class="try-row">
-            <label><input type="radio" name="model" value="small" checked> Μικρό (Small) · WebAssembly · 250 MB</label>
-            <label><input type="radio" name="model" value="large"> Μεγάλο (Large) · WebGPU · 730 MB</label>
+            <label><input type="radio" name="model" value="tinyasr" checked> TinyASR · ≈35 MB</label>
+            <label><input type="radio" name="model" value="small"> Whisper Small · WebAssembly · 250 MB</label>
+            <label><input type="radio" name="model" value="large"> Whisper Large v3 Turbo · WebGPU · 730 MB</label>
           </div>
           <p class="try-note" data-large-note hidden>Αυτό το πρόγραμμα περιήγησης δεν διαθέτει WebGPU, το οποίο χρειάζεται το μοντέλο Large. Επιλέξτε Small.</p>
           <div class="try-row">
@@ -385,9 +386,10 @@
               </select>
             </label>
           </div>
-          <p class="try-warn" data-lang-note hidden></p>
-          <p class="try-note" data-model-info>Το πρόγραμμα περιήγησης κατεβάζει το μοντέλο από το Hugging Face και το αποθηκεύει στην κρυφή μνήμη αν υπάρχει χώρος.</p>
-          <p class="try-note">Το περιβάλλον εκτέλεσης του προγράμματος περιήγησης παρέχεται από το jsDelivr.</p>
+          <p class="try-warn" data-fallback hidden>Το TinyASR δεν είναι διαθέσιμο εδώ. Επιλέξτε Whisper Small (250 MB).</p>
+          <p class="try-note" data-lang-note aria-live="polite" hidden></p>
+          <p class="try-note" data-model-info></p>
+          <p class="try-note" translate="no" dir="ltr"><a href="https://github.com/dkaraush/tinyasr#readme">TinyASR · dkaraush · GPL-3.0-or-later</a> · Whisper · Hugging Face + jsDelivr</p>
           <p class="try-note"><button class="btn btn-ghost" type="button" data-remove-models>Κατάργηση ληφθέντων μοντέλων</button> <span data-remove-note aria-live="polite" hidden></span></p>
           <p class="try-warn" data-net-warn hidden>Φαίνεται να χρησιμοποιείτε δεδομένα κινητής τηλεφωνίας ή λειτουργία εξοικονόμησης δεδομένων. Το αρχείο λήψης του μοντέλου είναι μεγάλο. Το Wi-Fi είναι καλύτερο.</p>
         </section>
@@ -430,10 +432,10 @@
 
       <h2>Ερωτήσεις</h2>
       <div class="faq-list">
-        <article class="qa"><h3>Μπορώ να χρησιμοποιήσω το Whisper online χωρίς λογαριασμό;</h3><div class="faq-a"><p>Ναι. Η δωρεάν επίδειξη εκτελεί το μοντέλο Whisper της OpenAI στη συσκευή σας. Επιλέξτε μία από τις 16 γλώσσες ομιλίας.</p></div></article>
-        <article class="qa"><h3>Ο ήχος μου μεταφορτώνεται;</h3><div class="faq-a"><p>Όχι. Το πρόγραμμα περιήγησης κατεβάζει το μοντέλο από το Hugging Face και το περιβάλλον εκτέλεσης από το jsDelivr. Ο ήχος μένει στη συσκευή σας.</p></div></article>
+        <article class="qa"><h3>Μπορώ να χρησιμοποιήσω το Whisper online χωρίς λογαριασμό;</h3><div class="faq-a"><p>Ναι. Η δωρεάν επίδειξη εκτελεί το TinyASR ή το μοντέλο Whisper της OpenAI στη συσκευή σας. Επιλέξτε μία από τις 16 γλώσσες ομιλίας.</p></div></article>
+        <article class="qa"><h3>Ο ήχος μου μεταφορτώνεται;</h3><div class="faq-a"><p>Όχι. Ο ήχος παραμένει στη συσκευή σας. Λήψεις — TinyASR (GitHub) · Whisper (Hugging Face + jsDelivr).</p></div></article>
         <article class="qa"><h3>Τι μπορώ να αποθηκεύσω;</h3><div class="faq-a"><p>Αντιγράψτε το κείμενο ή κατεβάστε TXT, SRT ή VTT. Για επισήμανση ομιλητών ή μαζική επεξεργασία χρησιμοποιήστε την εφαρμογή υπολογιστή.</p></div></article>
-        <article class="qa"><h3>Ποιο μοντέλο να επιλέξω;</h3><div class="faq-a"><p>Ξεκινήστε με το Small (περίπου 250 MB, WebAssembly). Το Large v3 Turbo (περίπου 730 MB) απαιτεί WebGPU.</p></div></article>
+        <article class="qa"><h3>Ποιο μοντέλο να επιλέξω;</h3><div class="faq-a"><p>TinyASR (προεπιλογή, ≈35 MB) · Whisper Small (250 MB, WebAssembly) · Large v3 Turbo (730 MB, WebGPU)</p></div></article>
         <article class="qa"><h3>Ποια αρχεία λειτουργούν;</h3><div class="faq-a"><p>Δοκιμάστε MP3, WAV, M4A, OGG, MP4 ή WebM. Η υποστήριξη εξαρτάται από το πρόγραμμα περιήγησης. Έως 10 λεπτά σε υπολογιστή ή 5 σε κινητό.</p></div></article>
         <article class="qa"><h3>Το μοντέλο διατηρείται; Μπορώ να το διαγράψω;</h3><div class="faq-a"><p>Το πρόγραμμα περιήγησης μπορεί να αποθηκεύσει το μοντέλο στην κρυφή μνήμη. Επιλέξτε <strong>Κατάργηση ληφθέντων μοντέλων</strong> στο βήμα 2 ή διαγράψτε τα δεδομένα του ιστοτόπου.</p></div></article>
       </div>
@@ -457,29 +459,36 @@
 
 <script type="application/json" id="i18n-strings">
 {
-  "This page was in the background for {time}. A phone may pause a page in the background; the transcription goes on now. Keep this page open until it finishes.": "Αυτή η σελίδα ήταν στο παρασκήνιο για {time}. Ένα τηλέφωνο μπορεί να θέσει σε παύση μια σελίδα στο παρασκήνιο. Η μεταγραφή συνεχίζεται τώρα. Κρατήστε αυτήν τη σελίδα ανοιχτή μέχρι να ολοκληρωθεί.",
-  "Small makes many mistakes in {language}. Pick Large for a much better result, or use the free desktop app.": "Το Small κάνει πολλά λάθη στη γλώσσα: {language}. Επιλέξτε Large για πολύ καλύτερο αποτέλεσμα ή χρησιμοποιήστε τη δωρεάν εφαρμογή υπολογιστή.",
-  "Model files removed from this browser: {n}.": "Αρχεία μοντέλου καταργήθηκαν από αυτό το πρόγραμμα περιήγησης: {n}.",
-  "Could not remove all model files. Try again.": "Δεν ήταν δυνατή η διαγραφή όλων των αρχείων του μοντέλου. Δοκιμάστε ξανά.",
-  "No downloaded model was found in this browser.": "Δεν βρέθηκε ληφθέν μοντέλο σε αυτό το πρόγραμμα περιήγησης.",
-  "This file is {length} long. The limit here is {max} minutes.": "Το αρχείο διαρκεί {length}. Το όριο εδώ είναι {max} λεπτά.",
-  "Limit of {max} min per file.": "Έως {max} λεπτά ανά αρχείο.",
-  "Transcribing in this browser… {time} so far (it can take about as long as the audio, or longer on a phone).": "Μεταγραφή σε αυτό το πρόγραμμα περιήγησης… {time} μέχρι στιγμής (μπορεί να διαρκέσει περίπου όσο ο ήχος, ή περισσότερο σε ένα τηλέφωνο).",
-  "No speech was found in this file.": "Δεν βρέθηκε ομιλία σε αυτό το αρχείο.",
-  "This browser has no WebGPU, which the Large model needs. Pick Small.": "Αυτό το πρόγραμμα περιήγησης δεν διαθέτει WebGPU, το οποίο χρειάζεται το μοντέλο Large. Επιλέξτε Small.",
-  "It did not work in this browser: {error}. The desktop app handles this file.": "Δεν λειτούργησε σε αυτό το πρόγραμμα περιήγησης: {error}. Η εφαρμογή υπολογιστή χειρίζεται αυτό το αρχείο.",
   "The screen stays on while this runs. Keep this page open until it finishes.": "Η οθόνη παραμένει ενεργοποιημένη ενώ αυτό εκτελείται. Κρατήστε αυτήν τη σελίδα ανοιχτή μέχρι να ολοκληρωθεί.",
   "Keep this page open and the screen on until it finishes: a phone pauses pages in the background.": "Κρατήστε αυτήν τη σελίδα ανοιχτή και την οθόνη ενεργοποιημένη μέχρι να ολοκληρωθεί: ένα τηλέφωνο θέτει σε παύση τις σελίδες στο παρασκήνιο.",
+  "This page was in the background for {time}. A phone may pause a page in the background; the transcription goes on now. Keep this page open until it finishes.": "Αυτή η σελίδα ήταν στο παρασκήνιο για {time}. Ένα τηλέφωνο μπορεί να θέσει σε παύση μια σελίδα στο παρασκήνιο. Η μεταγραφή συνεχίζεται τώρα. Κρατήστε αυτήν τη σελίδα ανοιχτή μέχρι να ολοκληρωθεί.",
+  "Our test": "Δική μας δοκιμή",
+  "Author’s test": "Δοκιμή του δημιουργού",
+  "About {n} errors per 100 characters": "Περίπου {n} λάθη ανά 100 χαρακτήρες",
+  "About {n} errors per 100 words": "Περίπου {n} λάθη ανά 100 λέξεις",
+  "Read speech": "Ανάγνωση κειμένου",
+  "About 20 per 100 in media speech.": "Περίπου 20 ανά 100 λέξεις στα μέσα ενημέρωσης.",
+  "Small makes many mistakes in {language}. Pick Large for a much better result, or use the free desktop app.": "Το Small κάνει πολλά λάθη στη γλώσσα: {language}. Επιλέξτε Large για πολύ καλύτερο αποτέλεσμα ή χρησιμοποιήστε τη δωρεάν εφαρμογή υπολογιστή.",
+  "Could not remove all model files. Try again.": "Δεν ήταν δυνατή η διαγραφή όλων των αρχείων του μοντέλου. Δοκιμάστε ξανά.",
+  "Model files removed from this browser: {n}.": "Αρχεία μοντέλου καταργήθηκαν από αυτό το πρόγραμμα περιήγησης: {n}.",
+  "No downloaded model was found in this browser.": "Δεν βρέθηκε ληφθέν μοντέλο σε αυτό το πρόγραμμα περιήγησης.",
+  "This file is {length} long. The limit here is {max} minutes.": "Το αρχείο διαρκεί {length}. Το όριο εδώ είναι {max} λεπτά.",
+  "Preparing the speech model…": "Προετοιμασία του μοντέλου ομιλίας…",
+  "Transcribing in this browser… {time} so far (it can take about as long as the audio, or longer on a phone).": "Μεταγραφή σε αυτό το πρόγραμμα περιήγησης… {time} μέχρι στιγμής (μπορεί να διαρκέσει περίπου όσο ο ήχος, ή περισσότερο σε ένα τηλέφωνο).",
+  "No speech was found in this file.": "Δεν βρέθηκε ομιλία σε αυτό το αρχείο.",
+  "TinyASR failed. Check your connection or try Whisper Small.": "Το TinyASR απέτυχε. Ελέγξτε τη σύνδεση ή δοκιμάστε το Whisper Small.",
+  "This browser has no WebGPU, which the Large model needs. Pick Small.": "Αυτό το πρόγραμμα περιήγησης δεν διαθέτει WebGPU, το οποίο χρειάζεται το μοντέλο Large. Επιλέξτε Small.",
+  "It did not work in this browser: {error}. The desktop app handles this file.": "Δεν λειτούργησε σε αυτό το πρόγραμμα περιήγησης: {error}. Η εφαρμογή υπολογιστή χειρίζεται αυτό το αρχείο.",
+  "the worker stopped": "η διεργασία σταμάτησε",
   "Reading the file…": "Ανάγνωση του αρχείου…",
   "This browser cannot read the sound of this file. Try an MP3, WAV or M4A, or the desktop app.": "Αυτό το πρόγραμμα περιήγησης δεν μπορεί να διαβάσει τον ήχο αυτού του αρχείου. Δοκιμάστε ένα MP3, WAV ή M4A, ή την εφαρμογή υπολογιστή.",
-  "the worker stopped": "η διεργασία σταμάτησε",
-  "Preparing the speech model…": "Προετοιμασία του μοντέλου ομιλίας…",
   "This browser may have cached the model.": "Το πρόγραμμα περιήγησης ενδέχεται να έχει αποθηκεύσει το μοντέλο στην κρυφή μνήμη.",
   "Download size for this model from Hugging Face: {size}.": "Μέγεθος λήψης αυτού του μοντέλου από το Hugging Face: {size}.",
-  "This browser cannot run the speech model. Try a current Chrome, Edge, Firefox or Safari, or the free desktop app.": "Αυτό το πρόγραμμα περιήγησης δεν μπορεί να εκτελέσει το μοντέλο ομιλίας. Δοκιμάστε ένα τρέχον Chrome, Edge, Firefox ή Safari, ή τη δωρεάν εφαρμογή υπολογιστή."
+  "This browser cannot run the speech model. Try a current Chrome, Edge, Firefox or Safari, or the free desktop app.": "Αυτό το πρόγραμμα περιήγησης δεν μπορεί να εκτελέσει το μοντέλο ομιλίας. Δοκιμάστε ένα τρέχον Chrome, Edge, Firefox ή Safari, ή τη δωρεάν εφαρμογή υπολογιστή.",
+  "Limit of {max} min per file.": "Έως {max} λεπτά ανά αρχείο."
 }
 </script>
 <script src="/js/lang.js?v=20261020a" defer></script>
-<script type="module" src="/try/try.js?v=20261217a"></script>
+<script type="module" src="/try/try.js?v=20261227a"></script>
 </body>
 </html>

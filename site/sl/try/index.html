@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Whisper na spletu – Brezplačen prepis brez pošiljanja datotek</title>
-<meta name="description" content="Prepišite zvok ali video z modelom Whisper v brskalniku brez pošiljanja datoteke in registracije. Shranite kot TXT, SRT ali VTT. Do 10 minut v računalniku ali 5 na telefonu.">
+<meta name="description" content="Prepišite zvok ali video z modelom TinyASR ali Whisper v brskalniku brez pošiljanja datoteke in registracije. Shranite kot TXT, SRT ali VTT. Do 10 minut v računalniku ali 5 na telefonu.">
 <meta name="author" content="translation-robot">
 <meta name="theme-color" content="#f5f7fb">
 <meta name="color-scheme" content="light">
@@ -58,7 +58,7 @@
 
 <meta property="og:type" content="website">
 <meta property="og:title" content="Whisper na spletu – Brezplačen prepis brez pošiljanja datotek">
-<meta property="og:description" content="Prepišite zvok ali video z modelom Whisper v brskalniku brez pošiljanja datoteke in registracije. Shranite kot TXT, SRT ali VTT. Do 10 minut v računalniku ali 5 na telefonu.">
+<meta property="og:description" content="Prepišite zvok ali video z modelom TinyASR ali Whisper v brskalniku brez pošiljanja datoteke in registracije. Shranite kot TXT, SRT ali VTT. Do 10 minut v računalniku ali 5 na telefonu.">
 <meta property="og:url" content="https://whisper-transcriber-suite.com/sl/try/">
 <meta property="og:image" content="https://whisper-transcriber-suite.com/assets/social-card-2026-09b.png">
 <meta property="og:image:width" content="1200">
@@ -68,7 +68,7 @@
 <meta property="og:locale" content="sl_SI">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Whisper na spletu – Brezplačen prepis brez pošiljanja datotek">
-<meta name="twitter:description" content="Prepišite zvok ali video z modelom Whisper v brskalniku brez pošiljanja datoteke in registracije. Shranite kot TXT, SRT ali VTT. Do 10 minut v računalniku ali 5 na telefonu.">
+<meta name="twitter:description" content="Prepišite zvok ali video z modelom TinyASR ali Whisper v brskalniku brez pošiljanja datoteke in registracije. Shranite kot TXT, SRT ali VTT. Do 10 minut v računalniku ali 5 na telefonu.">
 <meta name="twitter:image" content="https://whisper-transcriber-suite.com/assets/social-card-2026-09b.png">
 
 <link rel="icon" href="/assets/logo.svg" type="image/svg+xml">
@@ -153,17 +153,17 @@
       "url": "https://whisper-transcriber-suite.com/sl/try/",
       "applicationCategory": "MultimediaApplication",
       "operatingSystem": "Any (a current web browser)",
-      "browserRequirements": "Requires WebAssembly; the Large model requires WebGPU",
-      "description": "Prepišite zvok ali video z modelom Whisper v brskalniku brez pošiljanja datoteke in registracije. Shranite kot TXT, SRT ali VTT. Do 10 minut v računalniku ali 5 na telefonu.",
+      "browserRequirements": "WebAssembly · TinyASR (SIMD + gzip) · Whisper Large v3 Turbo (WebGPU)",
+      "description": "Prepišite zvok ali video z modelom TinyASR ali Whisper v brskalniku brez pošiljanja datoteke in registracije. Shranite kot TXT, SRT ali VTT. Do 10 minut v računalniku ali 5 na telefonu.",
       "featureList": [
         "Prepiši datoteko MP3, WAV, M4A, OGG ali MP4 do 10 minut (5 na telefonu)",
-        "Whisper Small (250 MB) ali Large v3 Turbo (730 MB, WebGPU) se izvaja v zavihku brskalnika",
+        "TinyASR (privzeto, ≈35 MB) · Whisper Small (250 MB, WebAssembly) · Large v3 Turbo (730 MB, WebGPU)",
         "Prenesi TXT, SRT ali VTT",
         "Brez nalaganja: zvok nikoli ne zapusti vaše naprave",
         "Brez registracije in brezplačno"
       ],
       "inLanguage": "sl",
-      "dateModified": "2026-12-17",
+      "dateModified": "2026-12-27",
       "isAccessibleForFree": true,
       "offers": {
         "@type": "Offer",
@@ -207,7 +207,7 @@
           "name": "Ali lahko uporabljam Whisper na spletu brez računa?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Da. Ta brezplačna predstavitev zažene model Whisper podjetja OpenAI v vaši napravi. Izberite enega od 16 jezikov govora."
+            "text": "Da. Ta brezplačna predstavitev zažene TinyASR ali model Whisper podjetja OpenAI v vaši napravi. Izberite enega od 16 jezikov govora."
           }
         },
         {
@@ -215,7 +215,7 @@
           "name": "Ali se moj zvok pošlje v strežnik?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Ne. Brskalnik prenese model s storitve Hugging Face in izvajalno okolje s storitve jsDelivr. Zvok ostane v vaši napravi."
+            "text": "Ne. Zvok ostane v vaši napravi. Prenosi — TinyASR (GitHub) · Whisper (Hugging Face + jsDelivr)."
           }
         },
         {
@@ -231,7 +231,7 @@
           "name": "Kateri model naj izberem?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Začnite z modelom Small (približno 250 MB, WebAssembly). Large v3 Turbo (približno 730 MB) zahteva WebGPU."
+            "text": "TinyASR (privzeto, ≈35 MB) · Whisper Small (250 MB, WebAssembly) · Large v3 Turbo (730 MB, WebGPU)"
           }
         },
         {
@@ -341,7 +341,7 @@
   <div class="guide-wrap">
     <nav class="crumbs" aria-label="Drobtinice"><a href="/sl/">Domov</a> › Poskusite v brskalniku</nav>
     <article>
-      <h1>Brezplačno prepišite zvok na spletu z modelom Whisper</h1>
+      <h1>Brezplačno prepišite zvok na spletu z modelom TinyASR ali Whisper</h1>
       <p class="guide-lede">Izberite datoteko in jezik govora. Zvok ostane v tem zavihku. Besedilo ali podnapise shranite brez registracije.</p>
       <p class="guide-sub">Po eno datoteko. Do 10 minut v računalniku ali 5 na telefonu. <a href="/sl/#download">Daljši posnetek?</a></p>
 
@@ -361,8 +361,9 @@
         <section class="try-step" aria-labelledby="try-model-title">
           <h2 id="try-model-title">2. Izberite govorni model in jezik</h2>
           <div class="try-row">
-            <label><input type="radio" name="model" value="small" checked> Mali (Small) · WebAssembly · 250 MB</label>
-            <label><input type="radio" name="model" value="large"> Veliki (Large) · WebGPU · 730 MB</label>
+            <label><input type="radio" name="model" value="tinyasr" checked> TinyASR · ≈35 MB</label>
+            <label><input type="radio" name="model" value="small"> Whisper Small · WebAssembly · 250 MB</label>
+            <label><input type="radio" name="model" value="large"> Whisper Large v3 Turbo · WebGPU · 730 MB</label>
           </div>
           <p class="try-note" data-large-note hidden>Ta brskalnik nima WebGPU, ki ga potrebuje model Large. Izberite Small.</p>
           <div class="try-row">
@@ -387,9 +388,10 @@
               </select>
             </label>
           </div>
-          <p class="try-warn" data-lang-note hidden></p>
-          <p class="try-note" data-model-info>Brskalnik prenese model s spletnega mesta Hugging Face in ga shrani v predpomnilnik, če je dovolj prostora.</p>
-          <p class="try-note">Izvajalno okolje za brskalnik zagotavlja jsDelivr.</p>
+          <p class="try-warn" data-fallback hidden>TinyASR tukaj ni na voljo. Izberite Whisper Small (250 MB).</p>
+          <p class="try-note" data-lang-note aria-live="polite" hidden></p>
+          <p class="try-note" data-model-info></p>
+          <p class="try-note" translate="no" dir="ltr"><a href="https://github.com/dkaraush/tinyasr#readme">TinyASR · dkaraush · GPL-3.0-or-later</a> · Whisper · Hugging Face + jsDelivr</p>
           <p class="try-note"><button class="btn btn-ghost" type="button" data-remove-models>Odstrani prenesene modele</button> <span data-remove-note aria-live="polite" hidden></span></p>
           <p class="try-warn" data-net-warn hidden>Zdi se, da uporabljate mobilne podatke ali način varčevanja s podatki. Prenos modela je velik; Wi-Fi je boljši.</p>
         </section>
@@ -432,10 +434,10 @@
 
       <h2>Vprašanja</h2>
       <div class="faq-list">
-        <article class="qa"><h3>Ali lahko uporabljam Whisper na spletu brez računa?</h3><div class="faq-a"><p>Da. Ta brezplačna predstavitev zažene model Whisper podjetja OpenAI v vaši napravi. Izberite enega od 16 jezikov govora.</p></div></article>
-        <article class="qa"><h3>Ali se moj zvok pošlje v strežnik?</h3><div class="faq-a"><p>Ne. Brskalnik prenese model s storitve Hugging Face in izvajalno okolje s storitve jsDelivr. Zvok ostane v vaši napravi.</p></div></article>
+        <article class="qa"><h3>Ali lahko uporabljam Whisper na spletu brez računa?</h3><div class="faq-a"><p>Da. Ta brezplačna predstavitev zažene TinyASR ali model Whisper podjetja OpenAI v vaši napravi. Izberite enega od 16 jezikov govora.</p></div></article>
+        <article class="qa"><h3>Ali se moj zvok pošlje v strežnik?</h3><div class="faq-a"><p>Ne. Zvok ostane v vaši napravi. Prenosi — TinyASR (GitHub) · Whisper (Hugging Face + jsDelivr).</p></div></article>
         <article class="qa"><h3>Kaj lahko shranim?</h3><div class="faq-a"><p>Kopirajte besedilo ali prenesite TXT, SRT ali VTT. Za označevanje govorcev ali paketno obdelavo uporabite namizno aplikacijo.</p></div></article>
-        <article class="qa"><h3>Kateri model naj izberem?</h3><div class="faq-a"><p>Začnite z modelom Small (približno 250 MB, WebAssembly). Large v3 Turbo (približno 730 MB) zahteva WebGPU.</p></div></article>
+        <article class="qa"><h3>Kateri model naj izberem?</h3><div class="faq-a"><p>TinyASR (privzeto, ≈35 MB) · Whisper Small (250 MB, WebAssembly) · Large v3 Turbo (730 MB, WebGPU)</p></div></article>
         <article class="qa"><h3>Katere datoteke delujejo?</h3><div class="faq-a"><p>Poskusite MP3, WAV, M4A, OGG, MP4 ali WebM. Podpora je odvisna od brskalnika. Do 10 minut v računalniku ali 5 na telefonu.</p></div></article>
         <article class="qa"><h3>Ali se model ohrani in ali ga lahko izbrišem?</h3><div class="faq-a"><p>Brskalnik lahko model shrani v predpomnilnik. V 2. koraku izberite <strong>Odstrani prenesene modele</strong> ali počistite podatke spletnega mesta.</p></div></article>
       </div>
@@ -459,29 +461,36 @@
 
 <script type="application/json" id="i18n-strings">
 {
-  "This page was in the background for {time}. A phone may pause a page in the background; the transcription goes on now. Keep this page open until it finishes.": "Ta stran je bila v ozadju {time}. Telefon lahko zaustavi stran v ozadju; transkripcija se zdaj nadaljuje. Pustite to stran odprto, dokler ne konča.",
-  "Small makes many mistakes in {language}. Pick Large for a much better result, or use the free desktop app.": "Small dela veliko napak v jeziku: {language}. Izberite Large za veliko boljši rezultat ali uporabite brezplačno namizno aplikacijo.",
-  "Model files removed from this browser: {n}.": "Datoteke modela odstranjene iz tega brskalnika: {n}.",
-  "Could not remove all model files. Try again.": "Vseh datotek modela ni bilo mogoče odstraniti. Poskusite znova.",
-  "No downloaded model was found in this browser.": "V tem brskalniku ni bil najden noben prenesen model.",
-  "This file is {length} long. The limit here is {max} minutes.": "Datoteka traja {length}. Omejitev tukaj je {max} minut.",
-  "Limit of {max} min per file.": "Do {max} min na datoteko.",
-  "Transcribing in this browser… {time} so far (it can take about as long as the audio, or longer on a phone).": "Prepisovanje v tem brskalniku… {time} do zdaj (lahko traja približno tako dolgo kot zvok, ali dlje na telefonu).",
-  "No speech was found in this file.": "V tej datoteki ni bil najden govor.",
-  "This browser has no WebGPU, which the Large model needs. Pick Small.": "Ta brskalnik nima WebGPU, ki ga potrebuje model Large. Izberite Small.",
-  "It did not work in this browser: {error}. The desktop app handles this file.": "V tem brskalniku ni delovalo: {error}. Namizna aplikacija obravnava to datoteko.",
   "The screen stays on while this runs. Keep this page open until it finishes.": "Zaslon ostane vklopljen med izvajanjem tega. Pustite to stran odprto, dokler ne konča.",
   "Keep this page open and the screen on until it finishes: a phone pauses pages in the background.": "Pustite to stran odprto in zaslon vklopljen, dokler ne konča: telefon zaustavi strani v ozadju.",
+  "This page was in the background for {time}. A phone may pause a page in the background; the transcription goes on now. Keep this page open until it finishes.": "Ta stran je bila v ozadju {time}. Telefon lahko zaustavi stran v ozadju; transkripcija se zdaj nadaljuje. Pustite to stran odprto, dokler ne konča.",
+  "Our test": "Naš preizkus",
+  "Author’s test": "Avtorjev preizkus",
+  "About {n} errors per 100 characters": "Približno {n} napak na 100 znakov",
+  "About {n} errors per 100 words": "Približno {n} napak na 100 besed",
+  "Read speech": "Glasno branje",
+  "About 20 per 100 in media speech.": "V medijih približno 20 na 100 besed.",
+  "Small makes many mistakes in {language}. Pick Large for a much better result, or use the free desktop app.": "Small dela veliko napak v jeziku: {language}. Izberite Large za veliko boljši rezultat ali uporabite brezplačno namizno aplikacijo.",
+  "Could not remove all model files. Try again.": "Vseh datotek modela ni bilo mogoče odstraniti. Poskusite znova.",
+  "Model files removed from this browser: {n}.": "Datoteke modela odstranjene iz tega brskalnika: {n}.",
+  "No downloaded model was found in this browser.": "V tem brskalniku ni bil najden noben prenesen model.",
+  "This file is {length} long. The limit here is {max} minutes.": "Datoteka traja {length}. Omejitev tukaj je {max} minut.",
+  "Preparing the speech model…": "Priprava govornega modela…",
+  "Transcribing in this browser… {time} so far (it can take about as long as the audio, or longer on a phone).": "Prepisovanje v tem brskalniku… {time} do zdaj (lahko traja približno tako dolgo kot zvok, ali dlje na telefonu).",
+  "No speech was found in this file.": "V tej datoteki ni bil najden govor.",
+  "TinyASR failed. Check your connection or try Whisper Small.": "TinyASR ni deloval. Preverite povezavo ali poskusite z modelom Whisper Small.",
+  "This browser has no WebGPU, which the Large model needs. Pick Small.": "Ta brskalnik nima WebGPU, ki ga potrebuje model Large. Izberite Small.",
+  "It did not work in this browser: {error}. The desktop app handles this file.": "V tem brskalniku ni delovalo: {error}. Namizna aplikacija obravnava to datoteko.",
+  "the worker stopped": "proces v ozadju se je ustavil",
   "Reading the file…": "Branje datoteke…",
   "This browser cannot read the sound of this file. Try an MP3, WAV or M4A, or the desktop app.": "Ta brskalnik ne more prebrati zvoka te datoteke. Poskusite z MP3, WAV ali M4A ali pa z namizno aplikacijo.",
-  "the worker stopped": "proces v ozadju se je ustavil",
-  "Preparing the speech model…": "Priprava govornega modela…",
   "This browser may have cached the model.": "Ta brskalnik je morda shranil model v predpomnilnik.",
   "Download size for this model from Hugging Face: {size}.": "Velikost modela za prenos s spletnega mesta Hugging Face: {size}.",
-  "This browser cannot run the speech model. Try a current Chrome, Edge, Firefox or Safari, or the free desktop app.": "Ta brskalnik ne more izvajati govornega modela. Poskusite s trenutnim Chromom, Edgeom, Firefoxom ali Safarijem ali z brezplačno namizno aplikacijo."
+  "This browser cannot run the speech model. Try a current Chrome, Edge, Firefox or Safari, or the free desktop app.": "Ta brskalnik ne more izvajati govornega modela. Poskusite s trenutnim Chromom, Edgeom, Firefoxom ali Safarijem ali z brezplačno namizno aplikacijo.",
+  "Limit of {max} min per file.": "Do {max} min na datoteko."
 }
 </script>
 <script src="/js/lang.js?v=20261020a" defer></script>
-<script type="module" src="/try/try.js?v=20261217a"></script>
+<script type="module" src="/try/try.js?v=20261227a"></script>
 </body>
 </html>

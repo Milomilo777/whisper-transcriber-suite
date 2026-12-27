@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Whisper tiešsaistē – bezmaksas transkripcija bez augšupielādes</title>
-<meta name="description" content="Pārvērtiet audio vai video tekstā ar Whisper pārlūkā bez augšupielādes un reģistrācijas. Saglabājiet TXT, SRT vai VTT formātā. Līdz 10 minūtēm datorā vai 5 tālrunī.">
+<meta name="description" content="Pārvērtiet audio vai video tekstā ar TinyASR vai Whisper pārlūkā bez augšupielādes un reģistrācijas. Saglabājiet TXT, SRT vai VTT formātā. Līdz 10 minūtēm datorā vai 5 tālrunī.">
 <meta name="author" content="translation-robot">
 <meta name="theme-color" content="#f5f7fb">
 <meta name="color-scheme" content="light">
@@ -58,7 +58,7 @@
 
 <meta property="og:type" content="website">
 <meta property="og:title" content="Whisper tiešsaistē – bezmaksas transkripcija bez augšupielādes">
-<meta property="og:description" content="Pārvērtiet audio vai video tekstā ar Whisper pārlūkā bez augšupielādes un reģistrācijas. Saglabājiet TXT, SRT vai VTT formātā. Līdz 10 minūtēm datorā vai 5 tālrunī.">
+<meta property="og:description" content="Pārvērtiet audio vai video tekstā ar TinyASR vai Whisper pārlūkā bez augšupielādes un reģistrācijas. Saglabājiet TXT, SRT vai VTT formātā. Līdz 10 minūtēm datorā vai 5 tālrunī.">
 <meta property="og:url" content="https://whisper-transcriber-suite.com/lv/try/">
 <meta property="og:image" content="https://whisper-transcriber-suite.com/assets/social-card-2026-09b.png">
 <meta property="og:image:width" content="1200">
@@ -68,7 +68,7 @@
 <meta property="og:locale" content="lv_LV">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Whisper tiešsaistē – bezmaksas transkripcija bez augšupielādes">
-<meta name="twitter:description" content="Pārvērtiet audio vai video tekstā ar Whisper pārlūkā bez augšupielādes un reģistrācijas. Saglabājiet TXT, SRT vai VTT formātā. Līdz 10 minūtēm datorā vai 5 tālrunī.">
+<meta name="twitter:description" content="Pārvērtiet audio vai video tekstā ar TinyASR vai Whisper pārlūkā bez augšupielādes un reģistrācijas. Saglabājiet TXT, SRT vai VTT formātā. Līdz 10 minūtēm datorā vai 5 tālrunī.">
 <meta name="twitter:image" content="https://whisper-transcriber-suite.com/assets/social-card-2026-09b.png">
 
 <link rel="icon" href="/assets/logo.svg" type="image/svg+xml">
@@ -153,17 +153,17 @@
       "url": "https://whisper-transcriber-suite.com/lv/try/",
       "applicationCategory": "MultimediaApplication",
       "operatingSystem": "Any (a current web browser)",
-      "browserRequirements": "Requires WebAssembly; the Large model requires WebGPU",
-      "description": "Pārvērtiet audio vai video tekstā ar Whisper pārlūkā bez augšupielādes un reģistrācijas. Saglabājiet TXT, SRT vai VTT formātā. Līdz 10 minūtēm datorā vai 5 tālrunī.",
+      "browserRequirements": "WebAssembly · TinyASR (SIMD + gzip) · Whisper Large v3 Turbo (WebGPU)",
+      "description": "Pārvērtiet audio vai video tekstā ar TinyASR vai Whisper pārlūkā bez augšupielādes un reģistrācijas. Saglabājiet TXT, SRT vai VTT formātā. Līdz 10 minūtēm datorā vai 5 tālrunī.",
       "featureList": [
         "Transkribējiet MP3, WAV, M4A, OGG vai MP4 failu, kura garums ir līdz 10 minūtēm (5 tālrunī)",
-        "Whisper Small (250 MB) vai Large v3 Turbo (730 MB, WebGPU) darbojas pārlūkprogrammas cilnē",
+        "TinyASR (noklusējums, ≈35 MB) · Whisper Small (250 MB, WebAssembly) · Large v3 Turbo (730 MB, WebGPU)",
         "Lejupielādēt TXT, SRT vai VTT",
         "Bez augšupielādes: audio nekad nepamet jūsu ierīci",
         "Bez reģistrēšanās un bez maksas"
       ],
       "inLanguage": "lv",
-      "dateModified": "2026-12-17",
+      "dateModified": "2026-12-27",
       "isAccessibleForFree": true,
       "offers": {
         "@type": "Offer",
@@ -207,7 +207,7 @@
           "name": "Vai varu lietot Whisper tiešsaistē bez konta?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Jā. Šī bezmaksas demonstrācija darbina OpenAI modeli Whisper jūsu ierīcē. Izvēlieties vienu no 16 ieraksta valodām."
+            "text": "Jā. Šī bezmaksas demonstrācija darbina TinyASR vai OpenAI modeli Whisper jūsu ierīcē. Izvēlieties vienu no 16 ieraksta valodām."
           }
         },
         {
@@ -215,7 +215,7 @@
           "name": "Vai mans audio tiek augšupielādēts?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Nē. Pārlūks lejupielādē modeli no Hugging Face un izpildvidi no jsDelivr. Audio paliek jūsu ierīcē."
+            "text": "Nē. Audio paliek jūsu ierīcē. Lejupielādes — TinyASR (GitHub) · Whisper (Hugging Face + jsDelivr)."
           }
         },
         {
@@ -231,7 +231,7 @@
           "name": "Kuru modeli izvēlēties?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Sāciet ar Small (ap 250 MB, WebAssembly). Modelim Large v3 Turbo (ap 730 MB) nepieciešams WebGPU."
+            "text": "TinyASR (noklusējums, ≈35 MB) · Whisper Small (250 MB, WebAssembly) · Large v3 Turbo (730 MB, WebGPU)"
           }
         },
         {
@@ -341,7 +341,7 @@
   <div class="guide-wrap">
     <nav class="crumbs" aria-label="Atpakaļceļš"><a href="/lv/">Sākums</a> › Izmēģiniet pārlūkprogrammā</nav>
     <article>
-      <h1>Pārvērtiet audio tekstā bez maksas tiešsaistē ar Whisper</h1>
+      <h1>Pārvērtiet audio tekstā bez maksas tiešsaistē ar TinyASR vai Whisper</h1>
       <p class="guide-lede">Izvēlieties failu un ieraksta valodu. Audio paliek šajā cilnē. Saglabājiet tekstu vai subtitrus bez reģistrācijas.</p>
       <p class="guide-sub">Pa vienam failam. Līdz 10 minūtēm datorā vai 5 tālrunī. <a href="/lv/#download">Garāks ieraksts?</a></p>
 
@@ -361,8 +361,9 @@
         <section class="try-step" aria-labelledby="try-model-title">
           <h2 id="try-model-title">2. Izvēlieties runas modeli un valodu</h2>
           <div class="try-row">
-            <label><input type="radio" name="model" value="small" checked> Mazais (Small) · WebAssembly · 250 MB</label>
-            <label><input type="radio" name="model" value="large"> Lielais (Large) · WebGPU · 730 MB</label>
+            <label><input type="radio" name="model" value="tinyasr" checked> TinyASR · ≈35 MB</label>
+            <label><input type="radio" name="model" value="small"> Whisper Small · WebAssembly · 250 MB</label>
+            <label><input type="radio" name="model" value="large"> Whisper Large v3 Turbo · WebGPU · 730 MB</label>
           </div>
           <p class="try-note" data-large-note hidden>Šai pārlūkprogrammai nav WebGPU, kas ir nepieciešams Large modelim. Izvēlieties Small.</p>
           <div class="try-row">
@@ -387,9 +388,10 @@
               </select>
             </label>
           </div>
-          <p class="try-warn" data-lang-note hidden></p>
-          <p class="try-note" data-model-info>Pārlūkprogramma lejupielādē modeli no Hugging Face un saglabā to kešatmiņā, ja pietiek vietas.</p>
-          <p class="try-note">Pārlūka izpildvide no jsDelivr.</p>
+          <p class="try-warn" data-fallback hidden>TinyASR šeit nav pieejams. Izvēlieties Whisper Small (250 MB).</p>
+          <p class="try-note" data-lang-note aria-live="polite" hidden></p>
+          <p class="try-note" data-model-info></p>
+          <p class="try-note" translate="no" dir="ltr"><a href="https://github.com/dkaraush/tinyasr#readme">TinyASR · dkaraush · GPL-3.0-or-later</a> · Whisper · Hugging Face + jsDelivr</p>
           <p class="try-note"><button class="btn btn-ghost" type="button" data-remove-models>Noņemt lejupielādētos modeļus</button> <span data-remove-note aria-live="polite" hidden></span></p>
           <p class="try-warn" data-net-warn hidden>Šķiet, ka izmantojat mobilos datus vai datu taupīšanas režīmu. Modeļa lejupielāde ir liela; labāk izmantot Wi-Fi.</p>
         </section>
@@ -432,10 +434,10 @@
 
       <h2>Jautājumi</h2>
       <div class="faq-list">
-        <article class="qa"><h3>Vai varu lietot Whisper tiešsaistē bez konta?</h3><div class="faq-a"><p>Jā. Šī bezmaksas demonstrācija darbina OpenAI modeli Whisper jūsu ierīcē. Izvēlieties vienu no 16 ieraksta valodām.</p></div></article>
-        <article class="qa"><h3>Vai mans audio tiek augšupielādēts?</h3><div class="faq-a"><p>Nē. Pārlūks lejupielādē modeli no Hugging Face un izpildvidi no jsDelivr. Audio paliek jūsu ierīcē.</p></div></article>
+        <article class="qa"><h3>Vai varu lietot Whisper tiešsaistē bez konta?</h3><div class="faq-a"><p>Jā. Šī bezmaksas demonstrācija darbina TinyASR vai OpenAI modeli Whisper jūsu ierīcē. Izvēlieties vienu no 16 ieraksta valodām.</p></div></article>
+        <article class="qa"><h3>Vai mans audio tiek augšupielādēts?</h3><div class="faq-a"><p>Nē. Audio paliek jūsu ierīcē. Lejupielādes — TinyASR (GitHub) · Whisper (Hugging Face + jsDelivr).</p></div></article>
         <article class="qa"><h3>Ko varu saglabāt?</h3><div class="faq-a"><p>Kopējiet tekstu vai lejupielādējiet TXT, SRT vai VTT failu. Runātāju marķēšanai vai pakešapstrādei izmantojiet datora lietotni.</p></div></article>
-        <article class="qa"><h3>Kuru modeli izvēlēties?</h3><div class="faq-a"><p>Sāciet ar Small (ap 250 MB, WebAssembly). Modelim Large v3 Turbo (ap 730 MB) nepieciešams WebGPU.</p></div></article>
+        <article class="qa"><h3>Kuru modeli izvēlēties?</h3><div class="faq-a"><p>TinyASR (noklusējums, ≈35 MB) · Whisper Small (250 MB, WebAssembly) · Large v3 Turbo (730 MB, WebGPU)</p></div></article>
         <article class="qa"><h3>Kuri faili darbojas?</h3><div class="faq-a"><p>Izmēģiniet MP3, WAV, M4A, OGG, MP4 vai WebM. Atbalstītie formāti ir atkarīgi no pārlūkprogrammas. Līdz 10 minūtēm datorā vai 5 minūtēm tālrunī.</p></div></article>
         <article class="qa"><h3>Vai modelis tiek saglabāts, un vai es varu to izdzēst?</h3><div class="faq-a"><p>Pārlūkprogramma var saglabāt modeli kešatmiņā. 2. darbībā izvēlieties <strong>Noņemt lejupielādētos modeļus</strong> vai notīriet vietnes datus.</p></div></article>
       </div>
@@ -459,29 +461,36 @@
 
 <script type="application/json" id="i18n-strings">
 {
-  "This page was in the background for {time}. A phone may pause a page in the background; the transcription goes on now. Keep this page open until it finishes.": "Šī lapa bija fonā {time}. Tālrunis var apturēt lapu fonā; tagad transkripcija turpinās. Turiet šo lapu atvērtu, līdz tā pabeidz darbu.",
-  "Small makes many mistakes in {language}. Pick Large for a much better result, or use the free desktop app.": "Small pieļauj daudz kļūdu {language} valodā. Izvēlieties Large, lai iegūtu daudz labāku rezultātu, vai izmantojiet bezmaksas darbvirsmas lietotni.",
-  "Model files removed from this browser: {n}.": "Modeļa faili noņemti no šīs pārlūkprogrammas: {n}.",
-  "Could not remove all model files. Try again.": "Neizdevās noņemt visus modeļa failus. Mēģiniet vēlreiz.",
-  "No downloaded model was found in this browser.": "Šajā pārlūkprogrammā netika atrasts neviens lejupielādēts modelis.",
-  "This file is {length} long. The limit here is {max} minutes.": "Faila ilgums ir {length}. Šeit ierobežojums ir {max} minūtes.",
-  "Limit of {max} min per file.": "Līdz {max} min vienam failam.",
-  "Transcribing in this browser… {time} so far (it can take about as long as the audio, or longer on a phone).": "Transkribē šajā pārlūkprogrammā… {time} līdz šim (tas var aizņemt aptuveni tikpat daudz laika, cik audio, vai ilgāk tālrunī).",
-  "No speech was found in this file.": "Šajā failā netika atrasta runa.",
-  "This browser has no WebGPU, which the Large model needs. Pick Small.": "Šai pārlūkprogrammai nav WebGPU, kas ir nepieciešams Large modelim. Izvēlieties Small.",
-  "It did not work in this browser: {error}. The desktop app handles this file.": "Tas nedarbojās šajā pārlūkprogrammā: {error}. Darbvirsmas lietotne var apstrādāt šo failu.",
   "The screen stays on while this runs. Keep this page open until it finishes.": "Ekrāns paliek ieslēgts, kamēr notiek apstrāde. Turiet šo lapu atvērtu, līdz tā pabeidz darbu.",
   "Keep this page open and the screen on until it finishes: a phone pauses pages in the background.": "Turiet šo lapu atvērtu un ekrānu ieslēgtu, līdz tā pabeidz darbu: tālrunis aptur lapas fonā.",
+  "This page was in the background for {time}. A phone may pause a page in the background; the transcription goes on now. Keep this page open until it finishes.": "Šī lapa bija fonā {time}. Tālrunis var apturēt lapu fonā; tagad transkripcija turpinās. Turiet šo lapu atvērtu, līdz tā pabeidz darbu.",
+  "Our test": "Mūsu tests",
+  "Author’s test": "Autora tests",
+  "About {n} errors per 100 characters": "Apmēram {n} kļūdas uz 100 rakstzīmēm",
+  "About {n} errors per 100 words": "Apmēram {n} kļūdas uz 100 vārdiem",
+  "Read speech": "Lasījums balsī",
+  "About 20 per 100 in media speech.": "Plašsaziņas līdzekļos ap 20 kļūdu uz 100 vārdiem.",
+  "Small makes many mistakes in {language}. Pick Large for a much better result, or use the free desktop app.": "Small pieļauj daudz kļūdu {language} valodā. Izvēlieties Large, lai iegūtu daudz labāku rezultātu, vai izmantojiet bezmaksas darbvirsmas lietotni.",
+  "Could not remove all model files. Try again.": "Neizdevās noņemt visus modeļa failus. Mēģiniet vēlreiz.",
+  "Model files removed from this browser: {n}.": "Modeļa faili noņemti no šīs pārlūkprogrammas: {n}.",
+  "No downloaded model was found in this browser.": "Šajā pārlūkprogrammā netika atrasts neviens lejupielādēts modelis.",
+  "This file is {length} long. The limit here is {max} minutes.": "Faila ilgums ir {length}. Šeit ierobežojums ir {max} minūtes.",
+  "Preparing the speech model…": "Sagatavo runas modeli…",
+  "Transcribing in this browser… {time} so far (it can take about as long as the audio, or longer on a phone).": "Transkribē šajā pārlūkprogrammā… {time} līdz šim (tas var aizņemt aptuveni tikpat daudz laika, cik audio, vai ilgāk tālrunī).",
+  "No speech was found in this file.": "Šajā failā netika atrasta runa.",
+  "TinyASR failed. Check your connection or try Whisper Small.": "TinyASR nedarbojās. Pārbaudiet savienojumu vai izmēģiniet Whisper Small.",
+  "This browser has no WebGPU, which the Large model needs. Pick Small.": "Šai pārlūkprogrammai nav WebGPU, kas ir nepieciešams Large modelim. Izvēlieties Small.",
+  "It did not work in this browser: {error}. The desktop app handles this file.": "Tas nedarbojās šajā pārlūkprogrammā: {error}. Darbvirsmas lietotne var apstrādāt šo failu.",
+  "the worker stopped": "fona process apstājās",
   "Reading the file…": "Lasa failu…",
   "This browser cannot read the sound of this file. Try an MP3, WAV or M4A, or the desktop app.": "Šī pārlūkprogramma nevar nolasīt šī faila skaņu. Izmēģiniet MP3, WAV vai M4A, vai darbvirsmas lietotni.",
-  "the worker stopped": "fona process apstājās",
-  "Preparing the speech model…": "Sagatavo runas modeli…",
   "This browser may have cached the model.": "Iespējams, šī pārlūkprogramma ir saglabājusi modeli kešatmiņā.",
   "Download size for this model from Hugging Face: {size}.": "Šī modeļa lejupielādes lielums no Hugging Face: {size}.",
-  "This browser cannot run the speech model. Try a current Chrome, Edge, Firefox or Safari, or the free desktop app.": "Šī pārlūkprogramma nevar palaist runas modeli. Izmēģiniet jaunāko Chrome, Edge, Firefox vai Safari versiju, vai bezmaksas darbvirsmas lietotni."
+  "This browser cannot run the speech model. Try a current Chrome, Edge, Firefox or Safari, or the free desktop app.": "Šī pārlūkprogramma nevar palaist runas modeli. Izmēģiniet jaunāko Chrome, Edge, Firefox vai Safari versiju, vai bezmaksas darbvirsmas lietotni.",
+  "Limit of {max} min per file.": "Līdz {max} min vienam failam."
 }
 </script>
 <script src="/js/lang.js?v=20261020a" defer></script>
-<script type="module" src="/try/try.js?v=20261217a"></script>
+<script type="module" src="/try/try.js?v=20261227a"></script>
 </body>
 </html>

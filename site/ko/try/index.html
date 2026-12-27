@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Whisper 온라인 – 업로드 없이 무료 음성 텍스트 변환</title>
-<meta name="description" content="Whisper로 브라우저에서 오디오나 동영상을 텍스트로 변환하세요. 업로드나 가입 없이 TXT, SRT 또는 VTT로 저장하세요. 컴퓨터에서는 최대 10분, 휴대전화에서는 최대 5분입니다.">
+<meta name="description" content="TinyASR 또는 Whisper로 브라우저에서 오디오나 동영상을 텍스트로 변환하세요. 업로드나 가입 없이 TXT, SRT 또는 VTT로 저장하세요. 컴퓨터에서는 최대 10분, 휴대전화에서는 최대 5분입니다.">
 <meta name="author" content="translation-robot">
 <meta name="theme-color" content="#f5f7fb">
 <meta name="color-scheme" content="light">
@@ -58,7 +58,7 @@
 
 <meta property="og:type" content="website">
 <meta property="og:title" content="Whisper 온라인 – 업로드 없이 무료 음성 텍스트 변환">
-<meta property="og:description" content="Whisper로 브라우저에서 오디오나 동영상을 텍스트로 변환하세요. 업로드나 가입 없이 TXT, SRT 또는 VTT로 저장하세요. 컴퓨터에서는 최대 10분, 휴대전화에서는 최대 5분입니다.">
+<meta property="og:description" content="TinyASR 또는 Whisper로 브라우저에서 오디오나 동영상을 텍스트로 변환하세요. 업로드나 가입 없이 TXT, SRT 또는 VTT로 저장하세요. 컴퓨터에서는 최대 10분, 휴대전화에서는 최대 5분입니다.">
 <meta property="og:url" content="https://whisper-transcriber-suite.com/ko/try/">
 <meta property="og:image" content="https://whisper-transcriber-suite.com/assets/social-card-2026-09b.png">
 <meta property="og:image:width" content="1200">
@@ -68,7 +68,7 @@
 <meta property="og:locale" content="ko_KR">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Whisper 온라인 – 업로드 없이 무료 음성 텍스트 변환">
-<meta name="twitter:description" content="Whisper로 브라우저에서 오디오나 동영상을 텍스트로 변환하세요. 업로드나 가입 없이 TXT, SRT 또는 VTT로 저장하세요. 컴퓨터에서는 최대 10분, 휴대전화에서는 최대 5분입니다.">
+<meta name="twitter:description" content="TinyASR 또는 Whisper로 브라우저에서 오디오나 동영상을 텍스트로 변환하세요. 업로드나 가입 없이 TXT, SRT 또는 VTT로 저장하세요. 컴퓨터에서는 최대 10분, 휴대전화에서는 최대 5분입니다.">
 <meta name="twitter:image" content="https://whisper-transcriber-suite.com/assets/social-card-2026-09b.png">
 
 <link rel="icon" href="/assets/logo.svg" type="image/svg+xml">
@@ -151,17 +151,17 @@
       "url": "https://whisper-transcriber-suite.com/ko/try/",
       "applicationCategory": "MultimediaApplication",
       "operatingSystem": "Any (a current web browser)",
-      "browserRequirements": "Requires WebAssembly; the Large model requires WebGPU",
-      "description": "Whisper로 브라우저에서 오디오나 동영상을 텍스트로 변환하세요. 업로드나 가입 없이 TXT, SRT 또는 VTT로 저장하세요. 컴퓨터에서는 최대 10분, 휴대전화에서는 최대 5분입니다.",
+      "browserRequirements": "WebAssembly · TinyASR (SIMD + gzip) · Whisper Large v3 Turbo (WebGPU)",
+      "description": "TinyASR 또는 Whisper로 브라우저에서 오디오나 동영상을 텍스트로 변환하세요. 업로드나 가입 없이 TXT, SRT 또는 VTT로 저장하세요. 컴퓨터에서는 최대 10분, 휴대전화에서는 최대 5분입니다.",
       "featureList": [
         "최대 10분(휴대폰에서는 5분) 길이의 MP3, WAV, M4A, OGG 또는 MP4 파일을 전사합니다",
-        "Whisper Small (250 MB) 또는 Large v3 Turbo (730 MB, WebGPU)가 브라우저 탭에서 실행됩니다",
+        "TinyASR (기본값, ≈35 MB) · Whisper Small (250 MB, WebAssembly) · Large v3 Turbo (730 MB, WebGPU)",
         "TXT, SRT 또는 VTT 다운로드",
         "업로드 없음: 오디오가 기기 외부로 절대 나가지 않습니다",
         "가입 및 비용 없음"
       ],
       "inLanguage": "ko",
-      "dateModified": "2026-12-17",
+      "dateModified": "2026-12-27",
       "isAccessibleForFree": true,
       "offers": {
         "@type": "Offer",
@@ -205,7 +205,7 @@
           "name": "계정 없이 온라인에서 Whisper를 사용할 수 있나요?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "네. 이 무료 데모는 기기에서 OpenAI의 Whisper 모델을 실행합니다. 음성 언어는 16개 중에서 선택하세요."
+            "text": "네. 이 무료 데모는 기기에서 TinyASR 또는 OpenAI의 Whisper 모델을 실행합니다. 음성 언어는 16개 중에서 선택하세요."
           }
         },
         {
@@ -213,7 +213,7 @@
           "name": "내 오디오가 업로드되나요?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "아니요. 브라우저가 Hugging Face에서 모델을, jsDelivr에서 실행 환경을 다운로드합니다. 오디오는 기기에 남습니다."
+            "text": "아니요. 오디오는 기기에만 남습니다. 다운로드 출처 — TinyASR (GitHub) · Whisper (Hugging Face + jsDelivr)."
           }
         },
         {
@@ -229,7 +229,7 @@
           "name": "어떤 모델을 선택해야 하나요?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Small(약 250 MB, WebAssembly)부터 시작하세요. Large v3 Turbo(약 730 MB)에는 WebGPU가 필요합니다."
+            "text": "TinyASR (기본값, ≈35 MB) · Whisper Small (250 MB, WebAssembly) · Large v3 Turbo (730 MB, WebGPU)"
           }
         },
         {
@@ -339,7 +339,7 @@
   <div class="guide-wrap">
     <nav class="crumbs" aria-label="탐색 경로"><a href="/ko/">홈</a> › 브라우저에서 시도해 보세요</nav>
     <article>
-      <h1>Whisper로 온라인에서 음성을 무료로 텍스트로 변환하기</h1>
+      <h1>TinyASR 또는 Whisper로 온라인에서 음성을 무료로 텍스트로 변환하기</h1>
       <p class="guide-lede">파일과 녹음에 사용된 언어를 선택하세요. 오디오는 이 탭에만 남습니다. 가입 없이 텍스트나 자막을 저장하세요.</p>
       <p class="guide-sub">한 번에 파일 하나씩 처리합니다. 컴퓨터에서는 최대 10분, 휴대전화에서는 최대 5분입니다. <a href="/ko/#download">더 긴 파일인가요?</a></p>
 
@@ -359,8 +359,9 @@
         <section class="try-step" aria-labelledby="try-model-title">
           <h2 id="try-model-title">2. 음성 모델 및 언어 선택</h2>
           <div class="try-row">
-            <label><input type="radio" name="model" value="small" checked> 소형 (Small) · WebAssembly · 250 MB</label>
-            <label><input type="radio" name="model" value="large"> 대형 (Large) · WebGPU · 730 MB</label>
+            <label><input type="radio" name="model" value="tinyasr" checked> TinyASR · ≈35 MB</label>
+            <label><input type="radio" name="model" value="small"> Whisper Small · WebAssembly · 250 MB</label>
+            <label><input type="radio" name="model" value="large"> Whisper Large v3 Turbo · WebGPU · 730 MB</label>
           </div>
           <p class="try-note" data-large-note hidden>이 브라우저에는 Large에 필요한 WebGPU가 없습니다. Small을 선택하세요.</p>
           <div class="try-row">
@@ -385,9 +386,10 @@
               </select>
             </label>
           </div>
-          <p class="try-warn" data-lang-note hidden></p>
-          <p class="try-note" data-model-info>브라우저가 Hugging Face에서 모델을 다운로드하고 공간이 충분하면 캐시에 저장합니다.</p>
-          <p class="try-note">브라우저 실행 환경은 jsDelivr에서 받습니다.</p>
+          <p class="try-warn" data-fallback hidden>여기서는 TinyASR을 사용할 수 없습니다. Whisper Small(250 MB)을 선택하세요.</p>
+          <p class="try-note" data-lang-note aria-live="polite" hidden></p>
+          <p class="try-note" data-model-info></p>
+          <p class="try-note" translate="no" dir="ltr"><a href="https://github.com/dkaraush/tinyasr#readme">TinyASR · dkaraush · GPL-3.0-or-later</a> · Whisper · Hugging Face + jsDelivr</p>
           <p class="try-note"><button class="btn btn-ghost" type="button" data-remove-models>다운로드한 모델 제거</button> <span data-remove-note aria-live="polite" hidden></span></p>
           <p class="try-warn" data-net-warn hidden>모바일 데이터나 데이터 절약 모드를 사용 중인 것 같습니다. 모델 다운로드 크기가 큽니다. Wi-Fi를 사용하는 것이 좋습니다.</p>
         </section>
@@ -430,10 +432,10 @@
 
       <h2>질문</h2>
       <div class="faq-list">
-        <article class="qa"><h3>계정 없이 온라인에서 Whisper를 사용할 수 있나요?</h3><div class="faq-a"><p>네. 이 무료 데모는 기기에서 OpenAI의 Whisper 모델을 실행합니다. 음성 언어는 16개 중에서 선택하세요.</p></div></article>
-        <article class="qa"><h3>내 오디오가 업로드되나요?</h3><div class="faq-a"><p>아니요. 브라우저가 Hugging Face에서 모델을, jsDelivr에서 실행 환경을 다운로드합니다. 오디오는 기기에 남습니다.</p></div></article>
+        <article class="qa"><h3>계정 없이 온라인에서 Whisper를 사용할 수 있나요?</h3><div class="faq-a"><p>네. 이 무료 데모는 기기에서 TinyASR 또는 OpenAI의 Whisper 모델을 실행합니다. 음성 언어는 16개 중에서 선택하세요.</p></div></article>
+        <article class="qa"><h3>내 오디오가 업로드되나요?</h3><div class="faq-a"><p>아니요. 오디오는 기기에만 남습니다. 다운로드 출처 — TinyASR (GitHub) · Whisper (Hugging Face + jsDelivr).</p></div></article>
         <article class="qa"><h3>무엇을 저장할 수 있나요?</h3><div class="faq-a"><p>텍스트를 복사하거나 TXT, SRT 또는 VTT 파일을 다운로드하세요. 화자 표시나 일괄 처리에는 데스크톱 앱을 사용하세요.</p></div></article>
-        <article class="qa"><h3>어떤 모델을 선택해야 하나요?</h3><div class="faq-a"><p>Small(약 250 MB, WebAssembly)부터 시작하세요. Large v3 Turbo(약 730 MB)에는 WebGPU가 필요합니다.</p></div></article>
+        <article class="qa"><h3>어떤 모델을 선택해야 하나요?</h3><div class="faq-a"><p>TinyASR (기본값, ≈35 MB) · Whisper Small (250 MB, WebAssembly) · Large v3 Turbo (730 MB, WebGPU)</p></div></article>
         <article class="qa"><h3>어떤 파일이 작동하나요?</h3><div class="faq-a"><p>MP3, WAV, M4A, OGG, MP4 또는 WebM을 사용해 보세요. 지원 형식은 브라우저에 따라 다릅니다. 컴퓨터에서는 최대 10분, 휴대폰에서는 최대 5분입니다.</p></div></article>
         <article class="qa"><h3>모델은 유지되나요, 그리고 삭제할 수 있나요?</h3><div class="faq-a"><p>브라우저가 모델을 캐시에 저장할 수 있습니다. 2단계에서 <strong>다운로드한 모델 제거</strong>를 선택하거나 사이트 데이터를 지우세요.</p></div></article>
       </div>
@@ -457,29 +459,36 @@
 
 <script type="application/json" id="i18n-strings">
 {
-  "This page was in the background for {time}. A phone may pause a page in the background; the transcription goes on now. Keep this page open until it finishes.": "이 페이지가 {time} 동안 백그라운드에 있었습니다. 휴대폰은 백그라운드에 있는 페이지를 일시 중지할 수 있습니다. 이제 전사가 계속 진행됩니다. 완료될 때까지 이 페이지를 계속 열어 두세요.",
-  "Small makes many mistakes in {language}. Pick Large for a much better result, or use the free desktop app.": "Small은 {language}에서 실수를 많이 합니다. 훨씬 더 나은 결과를 얻으려면 Large를 선택하거나 무료 데스크톱 앱을 사용하세요.",
-  "Model files removed from this browser: {n}.": "이 브라우저에서 모델 파일이 제거되었습니다: {n}개.",
-  "Could not remove all model files. Try again.": "모델 파일을 모두 삭제하지 못했습니다. 다시 시도하세요.",
-  "No downloaded model was found in this browser.": "이 브라우저에서 다운로드한 모델을 찾을 수 없습니다.",
-  "This file is {length} long. The limit here is {max} minutes.": "파일 길이는 {length}입니다. 여기서는 최대 {max}분까지 가능합니다.",
-  "Limit of {max} min per file.": "파일당 최대 {max}분입니다.",
-  "Transcribing in this browser… {time} so far (it can take about as long as the audio, or longer on a phone).": "이 브라우저에서 전사 중… 지금까지 {time} 경과(오디오 길이만큼 걸릴 수 있으며 휴대폰에서는 더 오래 걸릴 수 있습니다).",
-  "No speech was found in this file.": "이 파일에서 음성을 찾을 수 없습니다.",
-  "This browser has no WebGPU, which the Large model needs. Pick Small.": "이 브라우저에는 Large에 필요한 WebGPU가 없습니다. Small을 선택하세요.",
-  "It did not work in this browser: {error}. The desktop app handles this file.": "이 브라우저에서 작동하지 않았습니다: {error}. 데스크톱 앱은 이 파일을 처리할 수 있습니다.",
   "The screen stays on while this runs. Keep this page open until it finishes.": "이 작업이 실행되는 동안 화면이 켜진 상태로 유지됩니다. 완료될 때까지 이 페이지를 계속 열어 두세요.",
   "Keep this page open and the screen on until it finishes: a phone pauses pages in the background.": "완료될 때까지 이 페이지를 열어두고 화면을 켜두세요: 휴대폰은 백그라운드에 있는 페이지를 일시 중지합니다.",
+  "This page was in the background for {time}. A phone may pause a page in the background; the transcription goes on now. Keep this page open until it finishes.": "이 페이지가 {time} 동안 백그라운드에 있었습니다. 휴대폰은 백그라운드에 있는 페이지를 일시 중지할 수 있습니다. 이제 전사가 계속 진행됩니다. 완료될 때까지 이 페이지를 계속 열어 두세요.",
+  "Our test": "자체 테스트",
+  "Author’s test": "개발자 테스트",
+  "About {n} errors per 100 characters": "100자당 오류 약 {n}개",
+  "About {n} errors per 100 words": "100단어당 오류 약 {n}개",
+  "Read speech": "낭독 음성",
+  "About 20 per 100 in media speech.": "방송 등에서는 100단어당 약 20개입니다.",
+  "Small makes many mistakes in {language}. Pick Large for a much better result, or use the free desktop app.": "Small은 {language}에서 실수를 많이 합니다. 훨씬 더 나은 결과를 얻으려면 Large를 선택하거나 무료 데스크톱 앱을 사용하세요.",
+  "Could not remove all model files. Try again.": "모델 파일을 모두 삭제하지 못했습니다. 다시 시도하세요.",
+  "Model files removed from this browser: {n}.": "이 브라우저에서 모델 파일이 제거되었습니다: {n}개.",
+  "No downloaded model was found in this browser.": "이 브라우저에서 다운로드한 모델을 찾을 수 없습니다.",
+  "This file is {length} long. The limit here is {max} minutes.": "파일 길이는 {length}입니다. 여기서는 최대 {max}분까지 가능합니다.",
+  "Preparing the speech model…": "음성 모델 준비 중…",
+  "Transcribing in this browser… {time} so far (it can take about as long as the audio, or longer on a phone).": "이 브라우저에서 전사 중… 지금까지 {time} 경과(오디오 길이만큼 걸릴 수 있으며 휴대폰에서는 더 오래 걸릴 수 있습니다).",
+  "No speech was found in this file.": "이 파일에서 음성을 찾을 수 없습니다.",
+  "TinyASR failed. Check your connection or try Whisper Small.": "TinyASR 실행에 실패했습니다. 연결을 확인하거나 Whisper Small을 사용해 보세요.",
+  "This browser has no WebGPU, which the Large model needs. Pick Small.": "이 브라우저에는 Large에 필요한 WebGPU가 없습니다. Small을 선택하세요.",
+  "It did not work in this browser: {error}. The desktop app handles this file.": "이 브라우저에서 작동하지 않았습니다: {error}. 데스크톱 앱은 이 파일을 처리할 수 있습니다.",
+  "the worker stopped": "작업이 중지되었습니다",
   "Reading the file…": "파일 읽는 중…",
   "This browser cannot read the sound of this file. Try an MP3, WAV or M4A, or the desktop app.": "이 브라우저는 이 파일의 소리를 읽을 수 없습니다. MP3, WAV 또는 M4A를 시도하거나 데스크톱 앱을 사용해 보세요.",
-  "the worker stopped": "작업이 중지되었습니다",
-  "Preparing the speech model…": "음성 모델 준비 중…",
   "This browser may have cached the model.": "이 브라우저의 캐시에 모델이 저장되어 있을 수 있습니다.",
   "Download size for this model from Hugging Face: {size}.": "Hugging Face에서 이 모델을 다운로드할 때의 용량은 {size}입니다.",
-  "This browser cannot run the speech model. Try a current Chrome, Edge, Firefox or Safari, or the free desktop app.": "이 브라우저는 음성 모델을 실행할 수 없습니다. 최신 Chrome, Edge, Firefox 또는 Safari를 시도하거나 무료 데스크톱 앱을 사용해 보세요."
+  "This browser cannot run the speech model. Try a current Chrome, Edge, Firefox or Safari, or the free desktop app.": "이 브라우저는 음성 모델을 실행할 수 없습니다. 최신 Chrome, Edge, Firefox 또는 Safari를 시도하거나 무료 데스크톱 앱을 사용해 보세요.",
+  "Limit of {max} min per file.": "파일당 최대 {max}분입니다."
 }
 </script>
 <script src="/js/lang.js?v=20261020a" defer></script>
-<script type="module" src="/try/try.js?v=20261217a"></script>
+<script type="module" src="/try/try.js?v=20261227a"></script>
 </body>
 </html>

@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Whisper en línia – Transcripció gratuïta sense pujar fitxers</title>
-<meta name="description" content="Transcriu àudio o vídeo amb Whisper al navegador sense pujar fitxers ni registrar-te. Desa el resultat en TXT, SRT o VTT. Fins a 10 minuts a l’ordinador o 5 al mòbil.">
+<meta name="description" content="Transcriu àudio o vídeo amb TinyASR o Whisper al navegador sense pujar fitxers ni registrar-te. Desa el resultat en TXT, SRT o VTT. Fins a 10 minuts a l’ordinador o 5 al mòbil.">
 <meta name="author" content="translation-robot">
 <meta name="theme-color" content="#f5f7fb">
 <meta name="color-scheme" content="light">
@@ -58,7 +58,7 @@
 
 <meta property="og:type" content="website">
 <meta property="og:title" content="Whisper en línia – Transcripció gratuïta sense pujar fitxers">
-<meta property="og:description" content="Transcriu àudio o vídeo amb Whisper al navegador sense pujar fitxers ni registrar-te. Desa el resultat en TXT, SRT o VTT. Fins a 10 minuts a l’ordinador o 5 al mòbil.">
+<meta property="og:description" content="Transcriu àudio o vídeo amb TinyASR o Whisper al navegador sense pujar fitxers ni registrar-te. Desa el resultat en TXT, SRT o VTT. Fins a 10 minuts a l’ordinador o 5 al mòbil.">
 <meta property="og:url" content="https://whisper-transcriber-suite.com/ca/try/">
 <meta property="og:image" content="https://whisper-transcriber-suite.com/assets/social-card-2026-09b.png">
 <meta property="og:image:width" content="1200">
@@ -68,7 +68,7 @@
 <meta property="og:locale" content="ca_ES">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Whisper en línia – Transcripció gratuïta sense pujar fitxers">
-<meta name="twitter:description" content="Transcriu àudio o vídeo amb Whisper al navegador sense pujar fitxers ni registrar-te. Desa el resultat en TXT, SRT o VTT. Fins a 10 minuts a l’ordinador o 5 al mòbil.">
+<meta name="twitter:description" content="Transcriu àudio o vídeo amb TinyASR o Whisper al navegador sense pujar fitxers ni registrar-te. Desa el resultat en TXT, SRT o VTT. Fins a 10 minuts a l’ordinador o 5 al mòbil.">
 <meta name="twitter:image" content="https://whisper-transcriber-suite.com/assets/social-card-2026-09b.png">
 
 <link rel="icon" href="/assets/logo.svg" type="image/svg+xml">
@@ -153,17 +153,17 @@
       "url": "https://whisper-transcriber-suite.com/ca/try/",
       "applicationCategory": "MultimediaApplication",
       "operatingSystem": "Any (a current web browser)",
-      "browserRequirements": "Requires WebAssembly; the Large model requires WebGPU",
-      "description": "Transcriu àudio o vídeo amb Whisper al navegador sense pujar fitxers ni registrar-te. Desa el resultat en TXT, SRT o VTT. Fins a 10 minuts a l’ordinador o 5 al mòbil.",
+      "browserRequirements": "WebAssembly · TinyASR (SIMD + gzip) · Whisper Large v3 Turbo (WebGPU)",
+      "description": "Transcriu àudio o vídeo amb TinyASR o Whisper al navegador sense pujar fitxers ni registrar-te. Desa el resultat en TXT, SRT o VTT. Fins a 10 minuts a l’ordinador o 5 al mòbil.",
       "featureList": [
         "Transcriu un arxiu MP3, WAV, M4A, OGG o MP4 de fins a 10 minuts (5 en un telèfon)",
-        "Whisper Small (250 MB) o Large v3 Turbo (730 MB, WebGPU) s'executa a la pestanya del navegador",
+        "TinyASR (per defecte, ≈35 MB) · Whisper Small (250 MB, WebAssembly) · Large v3 Turbo (730 MB, WebGPU)",
         "Baixa TXT, SRT o VTT",
         "Sense pujada: l'àudio mai surt del teu dispositiu",
         "Sense registre i sense cost"
       ],
       "inLanguage": "ca",
-      "dateModified": "2026-12-17",
+      "dateModified": "2026-12-27",
       "isAccessibleForFree": true,
       "offers": {
         "@type": "Offer",
@@ -207,7 +207,7 @@
           "name": "Puc fer servir Whisper en línia sense compte?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Sí. Aquesta demostració gratuïta executa el model Whisper d’OpenAI al teu dispositiu. Tria un dels 16 idiomes de l’àudio."
+            "text": "Sí. Aquesta demostració gratuïta executa TinyASR o el model Whisper d’OpenAI al teu dispositiu. Tria un dels 16 idiomes de l’àudio."
           }
         },
         {
@@ -215,7 +215,7 @@
           "name": "Es puja el meu àudio?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "No. El navegador baixa el model de Hugging Face i l’entorn d’execució de jsDelivr. L’àudio es queda al teu dispositiu."
+            "text": "No. L’àudio es queda al dispositiu. Descàrregues — TinyASR (GitHub) · Whisper (Hugging Face + jsDelivr)."
           }
         },
         {
@@ -231,7 +231,7 @@
           "name": "Quin model trio?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Comença amb Small (uns 250 MB, WebAssembly). Large v3 Turbo (uns 730 MB) requereix WebGPU."
+            "text": "TinyASR (per defecte, ≈35 MB) · Whisper Small (250 MB, WebAssembly) · Large v3 Turbo (730 MB, WebGPU)"
           }
         },
         {
@@ -341,7 +341,7 @@
   <div class="guide-wrap">
     <nav class="crumbs" aria-label="Fils d&#39;Ariadna"><a href="/ca/">Inici</a> › Prova-ho al navegador</nav>
     <article>
-      <h1>Transcriu àudio gratis en línia amb Whisper</h1>
+      <h1>Transcriu àudio gratis en línia amb TinyASR o Whisper</h1>
       <p class="guide-lede">Tria un fitxer i l’idioma de la gravació. L’àudio es queda en aquesta pestanya. Desa el text o els subtítols sense registrar-te.</p>
       <p class="guide-sub">Un fitxer cada vegada. Fins a 10 minuts a l’ordinador o 5 al mòbil. <a href="/ca/#download">Un fitxer més llarg?</a></p>
 
@@ -361,8 +361,9 @@
         <section class="try-step" aria-labelledby="try-model-title">
           <h2 id="try-model-title">2. Tria el model de veu i l'idioma</h2>
           <div class="try-row">
-            <label><input type="radio" name="model" value="small" checked> Petit (Small) · WebAssembly · 250 MB</label>
-            <label><input type="radio" name="model" value="large"> Gran (Large) · WebGPU · 730 MB</label>
+            <label><input type="radio" name="model" value="tinyasr" checked> TinyASR · ≈35 MB</label>
+            <label><input type="radio" name="model" value="small"> Whisper Small · WebAssembly · 250 MB</label>
+            <label><input type="radio" name="model" value="large"> Whisper Large v3 Turbo · WebGPU · 730 MB</label>
           </div>
           <p class="try-note" data-large-note hidden>Aquest navegador no té WebGPU, que necessita el model Large. Tria Small.</p>
           <div class="try-row">
@@ -387,9 +388,10 @@
               </select>
             </label>
           </div>
-          <p class="try-warn" data-lang-note hidden></p>
-          <p class="try-note" data-model-info>El navegador baixa el model de Hugging Face i el desa a la memòria cau si hi ha prou espai.</p>
-          <p class="try-note">Entorn d’execució del navegador de jsDelivr.</p>
+          <p class="try-warn" data-fallback hidden>TinyASR no està disponible aquí. Tria Whisper Small (250 MB).</p>
+          <p class="try-note" data-lang-note aria-live="polite" hidden></p>
+          <p class="try-note" data-model-info></p>
+          <p class="try-note" translate="no" dir="ltr"><a href="https://github.com/dkaraush/tinyasr#readme">TinyASR · dkaraush · GPL-3.0-or-later</a> · Whisper · Hugging Face + jsDelivr</p>
           <p class="try-note"><button class="btn btn-ghost" type="button" data-remove-models>Suprimeix els models baixats</button> <span data-remove-note aria-live="polite" hidden></span></p>
           <p class="try-warn" data-net-warn hidden>Sembla que utilitzes dades mòbils o un mode d'estalvi de dades. La descàrrega del model és gran; amb Wi-Fi és millor.</p>
         </section>
@@ -432,10 +434,10 @@
 
       <h2>Preguntes</h2>
       <div class="faq-list">
-        <article class="qa"><h3>Puc fer servir Whisper en línia sense compte?</h3><div class="faq-a"><p>Sí. Aquesta demostració gratuïta executa el model Whisper d’OpenAI al teu dispositiu. Tria un dels 16 idiomes de l’àudio.</p></div></article>
-        <article class="qa"><h3>Es puja el meu àudio?</h3><div class="faq-a"><p>No. El navegador baixa el model de Hugging Face i l’entorn d’execució de jsDelivr. L’àudio es queda al teu dispositiu.</p></div></article>
+        <article class="qa"><h3>Puc fer servir Whisper en línia sense compte?</h3><div class="faq-a"><p>Sí. Aquesta demostració gratuïta executa TinyASR o el model Whisper d’OpenAI al teu dispositiu. Tria un dels 16 idiomes de l’àudio.</p></div></article>
+        <article class="qa"><h3>Es puja el meu àudio?</h3><div class="faq-a"><p>No. L’àudio es queda al dispositiu. Descàrregues — TinyASR (GitHub) · Whisper (Hugging Face + jsDelivr).</p></div></article>
         <article class="qa"><h3>Què puc desar?</h3><div class="faq-a"><p>Copia el text o baixa un fitxer TXT, SRT o VTT. Per identificar els parlants o processar fitxers per lots, fes servir l’aplicació d’escriptori.</p></div></article>
-        <article class="qa"><h3>Quin model trio?</h3><div class="faq-a"><p>Comença amb Small (uns 250 MB, WebAssembly). Large v3 Turbo (uns 730 MB) requereix WebGPU.</p></div></article>
+        <article class="qa"><h3>Quin model trio?</h3><div class="faq-a"><p>TinyASR (per defecte, ≈35 MB) · Whisper Small (250 MB, WebAssembly) · Large v3 Turbo (730 MB, WebGPU)</p></div></article>
         <article class="qa"><h3>Quins arxius funcionen?</h3><div class="faq-a"><p>Prova amb MP3, WAV, M4A, OGG, MP4 o WebM. La compatibilitat depèn del navegador. Fins a 10 minuts a l’ordinador o 5 al mòbil.</p></div></article>
         <article class="qa"><h3>Es manté el model, i puc esborrar-lo?</h3><div class="faq-a"><p>El navegador pot desar el model a la memòria cau. Tria <strong>Suprimeix els models baixats</strong> al pas 2 o esborra les dades del lloc web.</p></div></article>
       </div>
@@ -459,29 +461,36 @@
 
 <script type="application/json" id="i18n-strings">
 {
-  "This page was in the background for {time}. A phone may pause a page in the background; the transcription goes on now. Keep this page open until it finishes.": "Aquesta pàgina ha estat en segon pla durant {time}. Un telèfon pot pausar una pàgina en segon pla; la transcripció continua ara. Mantingues aquesta pàgina oberta fins que acabi.",
-  "Small makes many mistakes in {language}. Pick Large for a much better result, or use the free desktop app.": "Small comet molts errors en {language}. Tria Large per a un resultat molt millor, o utilitza l'aplicació d'escriptori gratuïta.",
-  "Model files removed from this browser: {n}.": "Arxius del model suprimits d'aquest navegador: {n}.",
-  "Could not remove all model files. Try again.": "No s'han pogut eliminar tots els fitxers del model. Torna-ho a provar.",
-  "No downloaded model was found in this browser.": "No s'ha trobat cap model descarregat en aquest navegador.",
-  "This file is {length} long. The limit here is {max} minutes.": "El fitxer dura {length}. Aquí el límit és de {max} minuts.",
-  "Limit of {max} min per file.": "Límit de {max} min per fitxer.",
-  "Transcribing in this browser… {time} so far (it can take about as long as the audio, or longer on a phone).": "S'està transcrivint en aquest navegador… {time} de moment (pot trigar gairebé tant com l'àudio, o més en un telèfon).",
-  "No speech was found in this file.": "No s'ha trobat cap veu en aquest arxiu.",
-  "This browser has no WebGPU, which the Large model needs. Pick Small.": "Aquest navegador no té WebGPU, que necessita el model Large. Tria Small.",
-  "It did not work in this browser: {error}. The desktop app handles this file.": "No ha funcionat en aquest navegador: {error}. L'aplicació d'escriptori pot gestionar aquest arxiu.",
   "The screen stays on while this runs. Keep this page open until it finishes.": "La pantalla es manté encesa mentre s'executa. Mantingues aquesta pàgina oberta fins que acabi.",
   "Keep this page open and the screen on until it finishes: a phone pauses pages in the background.": "Mantingues aquesta pàgina oberta i la pantalla encesa fins que acabi: un telèfon pausa les pàgines en segon pla.",
+  "This page was in the background for {time}. A phone may pause a page in the background; the transcription goes on now. Keep this page open until it finishes.": "Aquesta pàgina ha estat en segon pla durant {time}. Un telèfon pot pausar una pàgina en segon pla; la transcripció continua ara. Mantingues aquesta pàgina oberta fins que acabi.",
+  "Our test": "Prova nostra",
+  "Author’s test": "Prova de l’autor",
+  "About {n} errors per 100 characters": "Uns {n} errors per cada 100 caràcters",
+  "About {n} errors per 100 words": "Uns {n} errors per cada 100 paraules",
+  "Read speech": "Lectura en veu alta",
+  "About 20 per 100 in media speech.": "Uns 20 de cada 100 als mitjans.",
+  "Small makes many mistakes in {language}. Pick Large for a much better result, or use the free desktop app.": "Small comet molts errors en {language}. Tria Large per a un resultat molt millor, o utilitza l'aplicació d'escriptori gratuïta.",
+  "Could not remove all model files. Try again.": "No s'han pogut eliminar tots els fitxers del model. Torna-ho a provar.",
+  "Model files removed from this browser: {n}.": "Arxius del model suprimits d'aquest navegador: {n}.",
+  "No downloaded model was found in this browser.": "No s'ha trobat cap model descarregat en aquest navegador.",
+  "This file is {length} long. The limit here is {max} minutes.": "El fitxer dura {length}. Aquí el límit és de {max} minuts.",
+  "Preparing the speech model…": "S'està preparant el model de veu…",
+  "Transcribing in this browser… {time} so far (it can take about as long as the audio, or longer on a phone).": "S'està transcrivint en aquest navegador… {time} de moment (pot trigar gairebé tant com l'àudio, o més en un telèfon).",
+  "No speech was found in this file.": "No s'ha trobat cap veu en aquest arxiu.",
+  "TinyASR failed. Check your connection or try Whisper Small.": "TinyASR ha fallat. Comprova la connexió o prova Whisper Small.",
+  "This browser has no WebGPU, which the Large model needs. Pick Small.": "Aquest navegador no té WebGPU, que necessita el model Large. Tria Small.",
+  "It did not work in this browser: {error}. The desktop app handles this file.": "No ha funcionat en aquest navegador: {error}. L'aplicació d'escriptori pot gestionar aquest arxiu.",
+  "the worker stopped": "el procés en segon pla s'ha aturat",
   "Reading the file…": "Llegint l'arxiu…",
   "This browser cannot read the sound of this file. Try an MP3, WAV or M4A, or the desktop app.": "Aquest navegador no pot llegir el so d'aquest arxiu. Prova un MP3, WAV o M4A, o l'aplicació d'escriptori.",
-  "the worker stopped": "el procés en segon pla s'ha aturat",
-  "Preparing the speech model…": "S'està preparant el model de veu…",
   "This browser may have cached the model.": "És possible que aquest navegador hagi desat el model a la memòria cau.",
   "Download size for this model from Hugging Face: {size}.": "Mida de la baixada d’aquest model de Hugging Face: {size}.",
-  "This browser cannot run the speech model. Try a current Chrome, Edge, Firefox or Safari, or the free desktop app.": "Aquest navegador no pot executar el model de veu. Prova una versió actual de Chrome, Edge, Firefox o Safari, o l'aplicació d'escriptori gratuïta."
+  "This browser cannot run the speech model. Try a current Chrome, Edge, Firefox or Safari, or the free desktop app.": "Aquest navegador no pot executar el model de veu. Prova una versió actual de Chrome, Edge, Firefox o Safari, o l'aplicació d'escriptori gratuïta.",
+  "Limit of {max} min per file.": "Límit de {max} min per fitxer."
 }
 </script>
 <script src="/js/lang.js?v=20261020a" defer></script>
-<script type="module" src="/try/try.js?v=20261217a"></script>
+<script type="module" src="/try/try.js?v=20261227a"></script>
 </body>
 </html>

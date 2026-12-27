@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Whisperオンライン – アップロード不要の無料文字起こし</title>
-<meta name="description" content="Whisperで音声や動画をブラウザ上で文字起こし。アップロードも登録も不要。TXT、SRT、VTT形式で保存できます。パソコンでは最大10分、スマートフォンでは最大5分です。">
+<meta name="description" content="TinyASRまたはWhisperで音声や動画をブラウザ上で文字起こし。アップロードも登録も不要。TXT、SRT、VTT形式で保存できます。パソコンでは最大10分、スマートフォンでは最大5分です。">
 <meta name="author" content="translation-robot">
 <meta name="theme-color" content="#f5f7fb">
 <meta name="color-scheme" content="light">
@@ -58,7 +58,7 @@
 
 <meta property="og:type" content="website">
 <meta property="og:title" content="Whisperオンライン – アップロード不要の無料文字起こし">
-<meta property="og:description" content="Whisperで音声や動画をブラウザ上で文字起こし。アップロードも登録も不要。TXT、SRT、VTT形式で保存できます。パソコンでは最大10分、スマートフォンでは最大5分です。">
+<meta property="og:description" content="TinyASRまたはWhisperで音声や動画をブラウザ上で文字起こし。アップロードも登録も不要。TXT、SRT、VTT形式で保存できます。パソコンでは最大10分、スマートフォンでは最大5分です。">
 <meta property="og:url" content="https://whisper-transcriber-suite.com/ja/try/">
 <meta property="og:image" content="https://whisper-transcriber-suite.com/assets/social-card-2026-09b.png">
 <meta property="og:image:width" content="1200">
@@ -68,7 +68,7 @@
 <meta property="og:locale" content="ja_JP">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Whisperオンライン – アップロード不要の無料文字起こし">
-<meta name="twitter:description" content="Whisperで音声や動画をブラウザ上で文字起こし。アップロードも登録も不要。TXT、SRT、VTT形式で保存できます。パソコンでは最大10分、スマートフォンでは最大5分です。">
+<meta name="twitter:description" content="TinyASRまたはWhisperで音声や動画をブラウザ上で文字起こし。アップロードも登録も不要。TXT、SRT、VTT形式で保存できます。パソコンでは最大10分、スマートフォンでは最大5分です。">
 <meta name="twitter:image" content="https://whisper-transcriber-suite.com/assets/social-card-2026-09b.png">
 
 <link rel="icon" href="/assets/logo.svg" type="image/svg+xml">
@@ -151,17 +151,17 @@
       "url": "https://whisper-transcriber-suite.com/ja/try/",
       "applicationCategory": "MultimediaApplication",
       "operatingSystem": "Any (a current web browser)",
-      "browserRequirements": "Requires WebAssembly; the Large model requires WebGPU",
-      "description": "Whisperで音声や動画をブラウザ上で文字起こし。アップロードも登録も不要。TXT、SRT、VTT形式で保存できます。パソコンでは最大10分、スマートフォンでは最大5分です。",
+      "browserRequirements": "WebAssembly · TinyASR (SIMD + gzip) · Whisper Large v3 Turbo (WebGPU)",
+      "description": "TinyASRまたはWhisperで音声や動画をブラウザ上で文字起こし。アップロードも登録も不要。TXT、SRT、VTT形式で保存できます。パソコンでは最大10分、スマートフォンでは最大5分です。",
       "featureList": [
         "最大10分（スマートフォンでは5分）のMP3、WAV、M4A、OGG、またはMP4ファイルの文字起こし",
-        "Whisper Small（250 MB）またはLarge v3 Turbo（730 MB、WebGPU）がブラウザのタブ内で実行されます",
+        "TinyASR (既定, ≈35 MB) · Whisper Small (250 MB, WebAssembly) · Large v3 Turbo (730 MB, WebGPU)",
         "TXT、SRT、またはVTTをダウンロード",
         "アップロード不要：音声がデバイスの外部に送信されることはありません",
         "登録不要、完全無料"
       ],
       "inLanguage": "ja",
-      "dateModified": "2026-12-17",
+      "dateModified": "2026-12-27",
       "isAccessibleForFree": true,
       "offers": {
         "@type": "Offer",
@@ -205,7 +205,7 @@
           "name": "アカウントなしでWhisperをオンラインで使えますか？",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "はい。この無料デモではOpenAIのWhisperモデルがお使いの端末で動作します。音声の言語は16言語から選べます。"
+            "text": "はい。この無料デモではTinyASRまたはOpenAIのWhisperモデルがお使いの端末で動作します。音声の言語は16言語から選べます。"
           }
         },
         {
@@ -213,7 +213,7 @@
           "name": "音声はアップロードされますか？",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "いいえ。ブラウザがHugging Faceからモデルを、jsDelivrから実行環境をダウンロードします。音声は端末内に留まります。"
+            "text": "いいえ。音声は端末に残ります。 ダウンロード元 — TinyASR (GitHub) · Whisper (Hugging Face + jsDelivr)."
           }
         },
         {
@@ -229,7 +229,7 @@
           "name": "どのモデルを選べばよいですか？",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "まずはSmall（約250 MB、WebAssembly）をお試しください。Large v3 Turbo（約730 MB）にはWebGPUが必要です。"
+            "text": "TinyASR (既定, ≈35 MB) · Whisper Small (250 MB, WebAssembly) · Large v3 Turbo (730 MB, WebGPU)"
           }
         },
         {
@@ -339,7 +339,7 @@
   <div class="guide-wrap">
     <nav class="crumbs" aria-label="パンくずリスト"><a href="/ja/">ホーム</a> › ブラウザで試す</nav>
     <article>
-      <h1>Whisperで音声をオンラインで無料文字起こし</h1>
+      <h1>TinyASRまたはWhisperで音声をオンラインで無料文字起こし</h1>
       <p class="guide-lede">ファイルと録音の言語を選びます。音声はこのタブ内に留まります。登録せずにテキストや字幕を保存できます。</p>
       <p class="guide-sub">ファイルは一度にひとつずつ選べます。パソコンでは最大10分、スマートフォンでは最大5分です。<a href="/ja/#download">もっと長いファイルですか？</a></p>
 
@@ -359,8 +359,9 @@
         <section class="try-step" aria-labelledby="try-model-title">
           <h2 id="try-model-title">2. 音声モデルと言語を選択</h2>
           <div class="try-row">
-            <label><input type="radio" name="model" value="small" checked> 小型 (Small) · WebAssembly · 250 MB</label>
-            <label><input type="radio" name="model" value="large"> 大型 (Large) · WebGPU · 730 MB</label>
+            <label><input type="radio" name="model" value="tinyasr" checked> TinyASR · ≈35 MB</label>
+            <label><input type="radio" name="model" value="small"> Whisper Small · WebAssembly · 250 MB</label>
+            <label><input type="radio" name="model" value="large"> Whisper Large v3 Turbo · WebGPU · 730 MB</label>
           </div>
           <p class="try-note" data-large-note hidden>このブラウザはLargeモデルに必要なWebGPUに対応していません。Smallを選択してください。</p>
           <div class="try-row">
@@ -385,9 +386,10 @@
               </select>
             </label>
           </div>
-          <p class="try-warn" data-lang-note hidden></p>
-          <p class="try-note" data-model-info>ブラウザは Hugging Face からモデルをダウンロードし、空き容量があればキャッシュに保存します。</p>
-          <p class="try-note">ブラウザの実行環境はjsDelivrから取得します。</p>
+          <p class="try-warn" data-fallback hidden>ここではTinyASRを使用できません。Whisper Small（250 MB）を選んでください。</p>
+          <p class="try-note" data-lang-note aria-live="polite" hidden></p>
+          <p class="try-note" data-model-info></p>
+          <p class="try-note" translate="no" dir="ltr"><a href="https://github.com/dkaraush/tinyasr#readme">TinyASR · dkaraush · GPL-3.0-or-later</a> · Whisper · Hugging Face + jsDelivr</p>
           <p class="try-note"><button class="btn btn-ghost" type="button" data-remove-models>ダウンロードしたモデルを削除</button> <span data-remove-note aria-live="polite" hidden></span></p>
           <p class="try-warn" data-net-warn hidden>モバイルデータ通信またはデータセーバーモードを使用しているようです。モデルのダウンロードには大きなデータ通信が必要なため、Wi-Fi環境をおすすめします。</p>
         </section>
@@ -430,10 +432,10 @@
 
       <h2>よくある質問</h2>
       <div class="faq-list">
-        <article class="qa"><h3>アカウントなしでWhisperをオンラインで使えますか？</h3><div class="faq-a"><p>はい。この無料デモではOpenAIのWhisperモデルがお使いの端末で動作します。音声の言語は16言語から選べます。</p></div></article>
-        <article class="qa"><h3>音声はアップロードされますか？</h3><div class="faq-a"><p>いいえ。ブラウザがHugging Faceからモデルを、jsDelivrから実行環境をダウンロードします。音声は端末内に留まります。</p></div></article>
+        <article class="qa"><h3>アカウントなしでWhisperをオンラインで使えますか？</h3><div class="faq-a"><p>はい。この無料デモではTinyASRまたはOpenAIのWhisperモデルがお使いの端末で動作します。音声の言語は16言語から選べます。</p></div></article>
+        <article class="qa"><h3>音声はアップロードされますか？</h3><div class="faq-a"><p>いいえ。音声は端末に残ります。 ダウンロード元 — TinyASR (GitHub) · Whisper (Hugging Face + jsDelivr).</p></div></article>
         <article class="qa"><h3>何を保存できますか？</h3><div class="faq-a"><p>テキストのコピーやTXT、SRT、VTTのダウンロードができます。話者の区別や一括処理にはデスクトップアプリをご利用ください。</p></div></article>
-        <article class="qa"><h3>どのモデルを選べばよいですか？</h3><div class="faq-a"><p>まずはSmall（約250 MB、WebAssembly）をお試しください。Large v3 Turbo（約730 MB）にはWebGPUが必要です。</p></div></article>
+        <article class="qa"><h3>どのモデルを選べばよいですか？</h3><div class="faq-a"><p>TinyASR (既定, ≈35 MB) · Whisper Small (250 MB, WebAssembly) · Large v3 Turbo (730 MB, WebGPU)</p></div></article>
         <article class="qa"><h3>どのファイルが使えますか？</h3><div class="faq-a"><p>MP3、WAV、M4A、OGG、MP4、WebM をお試しください。対応形式はブラウザによって異なります。パソコンでは最長 10 分、スマートフォンでは最長 5 分です。</p></div></article>
         <article class="qa"><h3>モデルは保存されますか？削除はできますか？</h3><div class="faq-a"><p>ブラウザがモデルをキャッシュすることがあります。手順 2 で<strong>ダウンロードしたモデルを削除</strong>を選ぶか、サイトデータを消去してください。</p></div></article>
       </div>
@@ -457,29 +459,36 @@
 
 <script type="application/json" id="i18n-strings">
 {
-  "This page was in the background for {time}. A phone may pause a page in the background; the transcription goes on now. Keep this page open until it finishes.": "このページは {time} 間バックグラウンドにありました。スマートフォンではバックグラウンドのページを一時停止する場合があります。文字起こしは現在進行中です。完了するまでこのページを開いたままにしてください。",
-  "Small makes many mistakes in {language}. Pick Large for a much better result, or use the free desktop app.": "Smallは {language} で多くの間違いをします。より良い結果を得るにはLargeを選択するか、無料のデスクトップアプリを使用してください。",
-  "Model files removed from this browser: {n}.": "このブラウザから削除されたモデルファイル：{n} 個。",
-  "Could not remove all model files. Try again.": "一部のモデルファイルを削除できませんでした。もう一度お試しください。",
-  "No downloaded model was found in this browser.": "このブラウザにはダウンロードされたモデルが見つかりませんでした。",
-  "This file is {length} long. The limit here is {max} minutes.": "このファイルの長さは{length}です。ここでの上限は{max}分です。",
-  "Limit of {max} min per file.": "ファイルごとに最大{max}分です。",
-  "Transcribing in this browser… {time} so far (it can take about as long as the audio, or longer on a phone).": "このブラウザで文字起こし中… 現在 {time} 経過（音声と同じくらい、スマートフォンの場合はそれ以上の時間がかかることがあります）。",
-  "No speech was found in this file.": "このファイルには音声が見つかりませんでした。",
-  "This browser has no WebGPU, which the Large model needs. Pick Small.": "このブラウザはLargeモデルに必要なWebGPUに対応していません。Smallを選択してください。",
-  "It did not work in this browser: {error}. The desktop app handles this file.": "このブラウザではエラーが発生しました：{error}。デスクトップアプリならこのファイルを処理できます。",
   "The screen stays on while this runs. Keep this page open until it finishes.": "実行中、画面はオンのままになります。完了するまでこのページを開いたままにしてください。",
   "Keep this page open and the screen on until it finishes: a phone pauses pages in the background.": "完了するまでこのページを開いたままにし、画面をオンにしておいてください：スマートフォンはバックグラウンドのページを一時停止します。",
+  "This page was in the background for {time}. A phone may pause a page in the background; the transcription goes on now. Keep this page open until it finishes.": "このページは {time} 間バックグラウンドにありました。スマートフォンではバックグラウンドのページを一時停止する場合があります。文字起こしは現在進行中です。完了するまでこのページを開いたままにしてください。",
+  "Our test": "当サイトのテスト",
+  "Author’s test": "開発者のテスト",
+  "About {n} errors per 100 characters": "100文字あたり約{n}件の誤り",
+  "About {n} errors per 100 words": "100語あたり約{n}件の誤り",
+  "Read speech": "読み上げ音声",
+  "About 20 per 100 in media speech.": "メディアの発話では100語あたり約20件です。",
+  "Small makes many mistakes in {language}. Pick Large for a much better result, or use the free desktop app.": "Smallは {language} で多くの間違いをします。より良い結果を得るにはLargeを選択するか、無料のデスクトップアプリを使用してください。",
+  "Could not remove all model files. Try again.": "一部のモデルファイルを削除できませんでした。もう一度お試しください。",
+  "Model files removed from this browser: {n}.": "このブラウザから削除されたモデルファイル：{n} 個。",
+  "No downloaded model was found in this browser.": "このブラウザにはダウンロードされたモデルが見つかりませんでした。",
+  "This file is {length} long. The limit here is {max} minutes.": "このファイルの長さは{length}です。ここでの上限は{max}分です。",
+  "Preparing the speech model…": "音声モデルを準備しています…",
+  "Transcribing in this browser… {time} so far (it can take about as long as the audio, or longer on a phone).": "このブラウザで文字起こし中… 現在 {time} 経過（音声と同じくらい、スマートフォンの場合はそれ以上の時間がかかることがあります）。",
+  "No speech was found in this file.": "このファイルには音声が見つかりませんでした。",
+  "TinyASR failed. Check your connection or try Whisper Small.": "TinyASRを実行できませんでした。接続を確認するか、Whisper Smallをお試しください。",
+  "This browser has no WebGPU, which the Large model needs. Pick Small.": "このブラウザはLargeモデルに必要なWebGPUに対応していません。Smallを選択してください。",
+  "It did not work in this browser: {error}. The desktop app handles this file.": "このブラウザではエラーが発生しました：{error}。デスクトップアプリならこのファイルを処理できます。",
+  "the worker stopped": "バックグラウンドプロセスが停止しました",
   "Reading the file…": "ファイルを読み込んでいます…",
   "This browser cannot read the sound of this file. Try an MP3, WAV or M4A, or the desktop app.": "このブラウザはこのファイルの音声を読み込むことができません。MP3、WAV、M4A、またはデスクトップアプリをお試しください。",
-  "the worker stopped": "バックグラウンドプロセスが停止しました",
-  "Preparing the speech model…": "音声モデルを準備しています…",
   "This browser may have cached the model.": "このブラウザにモデルがキャッシュされている可能性があります。",
   "Download size for this model from Hugging Face: {size}.": "このモデルを Hugging Face からダウンロードする際のサイズは {size} です。",
-  "This browser cannot run the speech model. Try a current Chrome, Edge, Firefox or Safari, or the free desktop app.": "このブラウザでは音声モデルを実行できません。最新のChrome、Edge、Firefox、Safari、または無料のデスクトップアプリをお試しください。"
+  "This browser cannot run the speech model. Try a current Chrome, Edge, Firefox or Safari, or the free desktop app.": "このブラウザでは音声モデルを実行できません。最新のChrome、Edge、Firefox、Safari、または無料のデスクトップアプリをお試しください。",
+  "Limit of {max} min per file.": "ファイルごとに最大{max}分です。"
 }
 </script>
 <script src="/js/lang.js?v=20261020a" defer></script>
-<script type="module" src="/try/try.js?v=20261217a"></script>
+<script type="module" src="/try/try.js?v=20261227a"></script>
 </body>
 </html>

@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Whisper online – Libreng transkripsiyon nang walang upload</title>
-<meta name="description" content="I-transcribe ang audio o video gamit ang Whisper sa browser. Walang upload o pagpaparehistro. I-save bilang TXT, SRT o VTT. Hanggang 10 minuto sa computer o 5 sa telepono.">
+<meta name="description" content="I-transcribe ang audio o video gamit ang TinyASR o Whisper sa browser. Walang upload o pagpaparehistro. I-save bilang TXT, SRT o VTT. Hanggang 10 minuto sa computer o 5 sa telepono.">
 <meta name="author" content="translation-robot">
 <meta name="theme-color" content="#f5f7fb">
 <meta name="color-scheme" content="light">
@@ -58,7 +58,7 @@
 
 <meta property="og:type" content="website">
 <meta property="og:title" content="Whisper online – Libreng transkripsiyon nang walang upload">
-<meta property="og:description" content="I-transcribe ang audio o video gamit ang Whisper sa browser. Walang upload o pagpaparehistro. I-save bilang TXT, SRT o VTT. Hanggang 10 minuto sa computer o 5 sa telepono.">
+<meta property="og:description" content="I-transcribe ang audio o video gamit ang TinyASR o Whisper sa browser. Walang upload o pagpaparehistro. I-save bilang TXT, SRT o VTT. Hanggang 10 minuto sa computer o 5 sa telepono.">
 <meta property="og:url" content="https://whisper-transcriber-suite.com/fil/try/">
 <meta property="og:image" content="https://whisper-transcriber-suite.com/assets/social-card-2026-09b.png">
 <meta property="og:image:width" content="1200">
@@ -68,7 +68,7 @@
 <meta property="og:locale" content="fil_PH">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Whisper online – Libreng transkripsiyon nang walang upload">
-<meta name="twitter:description" content="I-transcribe ang audio o video gamit ang Whisper sa browser. Walang upload o pagpaparehistro. I-save bilang TXT, SRT o VTT. Hanggang 10 minuto sa computer o 5 sa telepono.">
+<meta name="twitter:description" content="I-transcribe ang audio o video gamit ang TinyASR o Whisper sa browser. Walang upload o pagpaparehistro. I-save bilang TXT, SRT o VTT. Hanggang 10 minuto sa computer o 5 sa telepono.">
 <meta name="twitter:image" content="https://whisper-transcriber-suite.com/assets/social-card-2026-09b.png">
 
 <link rel="icon" href="/assets/logo.svg" type="image/svg+xml">
@@ -153,17 +153,17 @@
       "url": "https://whisper-transcriber-suite.com/fil/try/",
       "applicationCategory": "MultimediaApplication",
       "operatingSystem": "Any (a current web browser)",
-      "browserRequirements": "Requires WebAssembly; the Large model requires WebGPU",
-      "description": "I-transcribe ang audio o video gamit ang Whisper sa browser. Walang upload o pagpaparehistro. I-save bilang TXT, SRT o VTT. Hanggang 10 minuto sa computer o 5 sa telepono.",
+      "browserRequirements": "WebAssembly · TinyASR (SIMD + gzip) · Whisper Large v3 Turbo (WebGPU)",
+      "description": "I-transcribe ang audio o video gamit ang TinyASR o Whisper sa browser. Walang upload o pagpaparehistro. I-save bilang TXT, SRT o VTT. Hanggang 10 minuto sa computer o 5 sa telepono.",
       "featureList": [
         "I-transcribe ang isang MP3, WAV, M4A, OGG o MP4 file na hanggang 10 minuto (5 sa isang telepono)",
-        "Gumagana ang Whisper Small (250 MB) o Large v3 Turbo (730 MB, WebGPU) sa tab ng browser",
+        "TinyASR (default, ≈35 MB) · Whisper Small (250 MB, WebAssembly) · Large v3 Turbo (730 MB, WebGPU)",
         "I-download ang TXT, SRT o VTT",
         "Walang upload: hindi kailanman umaalis ang audio sa iyong device",
         "Walang pag-sign up at walang bayad"
       ],
       "inLanguage": "fil",
-      "dateModified": "2026-12-17",
+      "dateModified": "2026-12-27",
       "isAccessibleForFree": true,
       "offers": {
         "@type": "Offer",
@@ -207,7 +207,7 @@
           "name": "Magagamit ko ba ang Whisper online nang walang account?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Oo. Sa libreng demo na ito, tumatakbo ang modelong Whisper ng OpenAI sa device mo. Pumili sa 16 na wikang sinasalita."
+            "text": "Oo. Sa libreng demo na ito, tumatakbo ang TinyASR o ang modelong Whisper ng OpenAI sa device mo. Pumili sa 16 na wikang sinasalita."
           }
         },
         {
@@ -215,7 +215,7 @@
           "name": "Ina-upload ba ang aking audio?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Hindi. Dina-download ng browser ang modelo mula sa Hugging Face at ang runtime mula sa jsDelivr. Mananatili ang audio sa device mo."
+            "text": "Hindi. Nananatili sa device mo ang audio. Mga download — TinyASR (GitHub) · Whisper (Hugging Face + jsDelivr)."
           }
         },
         {
@@ -231,7 +231,7 @@
           "name": "Aling modelo ang pipiliin ko?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Magsimula sa Small (mga 250 MB, WebAssembly). Kailangan ng Large v3 Turbo (mga 730 MB) ang WebGPU."
+            "text": "TinyASR (default, ≈35 MB) · Whisper Small (250 MB, WebAssembly) · Large v3 Turbo (730 MB, WebGPU)"
           }
         },
         {
@@ -341,7 +341,7 @@
   <div class="guide-wrap">
     <nav class="crumbs" aria-label="Breadcrumb"><a href="/fil/">Home</a> › Subukan sa browser</nav>
     <article>
-      <h1>Gawing teksto ang audio nang libre online gamit ang Whisper</h1>
+      <h1>Gawing teksto ang audio nang libre online gamit ang TinyASR o Whisper</h1>
       <p class="guide-lede">Pumili ng file at wikang ginagamit sa recording. Mananatili sa tab na ito ang audio. I-save ang teksto o subtitle nang hindi nagrerehistro.</p>
       <p class="guide-sub">Isang file lang sa bawat pagkakataon. Hanggang 10 minuto sa computer o 5 sa telepono. <a href="/fil/#download">Mas mahabang file?</a></p>
 
@@ -361,8 +361,9 @@
         <section class="try-step" aria-labelledby="try-model-title">
           <h2 id="try-model-title">2. Piliin ang speech model at wika</h2>
           <div class="try-row">
-            <label><input type="radio" name="model" value="small" checked> Maliit (Small) · WebAssembly · 250 MB</label>
-            <label><input type="radio" name="model" value="large"> Malaki (Large) · WebGPU · 730 MB</label>
+            <label><input type="radio" name="model" value="tinyasr" checked> TinyASR · ≈35 MB</label>
+            <label><input type="radio" name="model" value="small"> Whisper Small · WebAssembly · 250 MB</label>
+            <label><input type="radio" name="model" value="large"> Whisper Large v3 Turbo · WebGPU · 730 MB</label>
           </div>
           <p class="try-note" data-large-note hidden>Ang browser na ito ay walang WebGPU, na kailangan ng model na Large. Piliin ang Small.</p>
           <div class="try-row">
@@ -387,9 +388,10 @@
               </select>
             </label>
           </div>
-          <p class="try-warn" data-lang-note hidden></p>
-          <p class="try-note" data-model-info>Dina-download ng browser mo ang modelo mula sa Hugging Face at inilalagay ito sa cache kung may sapat na espasyo.</p>
-          <p class="try-note">Runtime ng browser mula sa jsDelivr.</p>
+          <p class="try-warn" data-fallback hidden>Hindi magagamit dito ang TinyASR. Piliin ang Whisper Small (250 MB).</p>
+          <p class="try-note" data-lang-note aria-live="polite" hidden></p>
+          <p class="try-note" data-model-info></p>
+          <p class="try-note" translate="no" dir="ltr"><a href="https://github.com/dkaraush/tinyasr#readme">TinyASR · dkaraush · GPL-3.0-or-later</a> · Whisper · Hugging Face + jsDelivr</p>
           <p class="try-note"><button class="btn btn-ghost" type="button" data-remove-models>Alisin ang mga na-download na model</button> <span data-remove-note aria-live="polite" hidden></span></p>
           <p class="try-warn" data-net-warn hidden>Mukhang nasa mobile data o nasa data-saver mode ka. Malaki ang download ng model; mas mahusay ang Wi-Fi.</p>
         </section>
@@ -432,10 +434,10 @@
 
       <h2>Mga tanong</h2>
       <div class="faq-list">
-        <article class="qa"><h3>Magagamit ko ba ang Whisper online nang walang account?</h3><div class="faq-a"><p>Oo. Sa libreng demo na ito, tumatakbo ang modelong Whisper ng OpenAI sa device mo. Pumili sa 16 na wikang sinasalita.</p></div></article>
-        <article class="qa"><h3>Ina-upload ba ang aking audio?</h3><div class="faq-a"><p>Hindi. Dina-download ng browser ang modelo mula sa Hugging Face at ang runtime mula sa jsDelivr. Mananatili ang audio sa device mo.</p></div></article>
+        <article class="qa"><h3>Magagamit ko ba ang Whisper online nang walang account?</h3><div class="faq-a"><p>Oo. Sa libreng demo na ito, tumatakbo ang TinyASR o ang modelong Whisper ng OpenAI sa device mo. Pumili sa 16 na wikang sinasalita.</p></div></article>
+        <article class="qa"><h3>Ina-upload ba ang aking audio?</h3><div class="faq-a"><p>Hindi. Nananatili sa device mo ang audio. Mga download — TinyASR (GitHub) · Whisper (Hugging Face + jsDelivr).</p></div></article>
         <article class="qa"><h3>Ano ang puwede kong i-save?</h3><div class="faq-a"><p>Kopyahin ang teksto o mag-download ng TXT, SRT o VTT. Gamitin ang desktop app para markahan ang mga nagsasalita o magproseso ng maraming file nang sabay-sabay.</p></div></article>
-        <article class="qa"><h3>Aling modelo ang pipiliin ko?</h3><div class="faq-a"><p>Magsimula sa Small (mga 250 MB, WebAssembly). Kailangan ng Large v3 Turbo (mga 730 MB) ang WebGPU.</p></div></article>
+        <article class="qa"><h3>Aling modelo ang pipiliin ko?</h3><div class="faq-a"><p>TinyASR (default, ≈35 MB) · Whisper Small (250 MB, WebAssembly) · Large v3 Turbo (730 MB, WebGPU)</p></div></article>
         <article class="qa"><h3>Aling mga file ang gumagana?</h3><div class="faq-a"><p>Subukan ang MP3, WAV, M4A, OGG, MP4 o WebM. Depende sa browser ang mga format na puwede. Hanggang 10 minuto sa computer o 5 sa telepono.</p></div></article>
         <article class="qa"><h3>Pinapanatili ba ang model, at maaari ko ba itong tanggalin?</h3><div class="faq-a"><p>Puwedeng i-cache ng browser ang modelo. Piliin ang <strong>Alisin ang mga na-download na model</strong> sa hakbang 2 o burahin ang data ng site.</p></div></article>
       </div>
@@ -459,29 +461,36 @@
 
 <script type="application/json" id="i18n-strings">
 {
-  "This page was in the background for {time}. A phone may pause a page in the background; the transcription goes on now. Keep this page open until it finishes.": "Ang page na ito ay nasa background nang {time}. Maaaring i-pause ng isang telepono ang isang page sa background; nagpapatuloy ang transcription ngayon. Panatilihing nakabukas ang page na ito hanggang sa matapos ito.",
-  "Small makes many mistakes in {language}. Pick Large for a much better result, or use the free desktop app.": "Maraming ginagawang pagkakamali ang Small sa {language}. Piliin ang Large para sa mas mahusay na resulta, o gamitin ang libreng desktop app.",
-  "Model files removed from this browser: {n}.": "Inalis ang mga model file sa browser na ito: {n}.",
-  "Could not remove all model files. Try again.": "Hindi naalis ang lahat ng file ng model. Subukang muli.",
-  "No downloaded model was found in this browser.": "Walang nakitang na-download na model sa browser na ito.",
-  "This file is {length} long. The limit here is {max} minutes.": "Ang haba ng file ay {length}. Ang limitasyon dito ay {max} minuto.",
-  "Limit of {max} min per file.": "Hanggang {max} minuto bawat file.",
-  "Transcribing in this browser… {time} so far (it can take about as long as the audio, or longer on a phone).": "Tina-transcribe sa browser na ito… {time} hanggang ngayon (maaari itong tumagal nang halos kasintagal ng audio, o mas matagal sa isang telepono).",
-  "No speech was found in this file.": "Walang nakitang pananalita sa file na ito.",
-  "This browser has no WebGPU, which the Large model needs. Pick Small.": "Ang browser na ito ay walang WebGPU, na kailangan ng model na Large. Piliin ang Small.",
-  "It did not work in this browser: {error}. The desktop app handles this file.": "Hindi ito gumana sa browser na ito: {error}. Pinangangasiwaan ng desktop app ang file na ito.",
   "The screen stays on while this runs. Keep this page open until it finishes.": "Nananatiling nakabukas ang screen habang tumatakbo ito. Panatilihing nakabukas ang page na ito hanggang sa matapos ito.",
   "Keep this page open and the screen on until it finishes: a phone pauses pages in the background.": "Panatilihing nakabukas ang page na ito at ang screen hanggang sa matapos ito: pina-pause ng isang telepono ang mga page sa background.",
+  "This page was in the background for {time}. A phone may pause a page in the background; the transcription goes on now. Keep this page open until it finishes.": "Ang page na ito ay nasa background nang {time}. Maaaring i-pause ng isang telepono ang isang page sa background; nagpapatuloy ang transcription ngayon. Panatilihing nakabukas ang page na ito hanggang sa matapos ito.",
+  "Our test": "Pagsubok namin",
+  "Author’s test": "Pagsubok ng gumawa",
+  "About {n} errors per 100 characters": "Mga {n} mali sa bawat 100 karakter",
+  "About {n} errors per 100 words": "Mga {n} mali sa bawat 100 salita",
+  "Read speech": "Pagbasa nang malakas",
+  "About 20 per 100 in media speech.": "Mga 20 sa bawat 100 salita sa media.",
+  "Small makes many mistakes in {language}. Pick Large for a much better result, or use the free desktop app.": "Maraming ginagawang pagkakamali ang Small sa {language}. Piliin ang Large para sa mas mahusay na resulta, o gamitin ang libreng desktop app.",
+  "Could not remove all model files. Try again.": "Hindi naalis ang lahat ng file ng model. Subukang muli.",
+  "Model files removed from this browser: {n}.": "Inalis ang mga model file sa browser na ito: {n}.",
+  "No downloaded model was found in this browser.": "Walang nakitang na-download na model sa browser na ito.",
+  "This file is {length} long. The limit here is {max} minutes.": "Ang haba ng file ay {length}. Ang limitasyon dito ay {max} minuto.",
+  "Preparing the speech model…": "Inihahanda ang speech model…",
+  "Transcribing in this browser… {time} so far (it can take about as long as the audio, or longer on a phone).": "Tina-transcribe sa browser na ito… {time} hanggang ngayon (maaari itong tumagal nang halos kasintagal ng audio, o mas matagal sa isang telepono).",
+  "No speech was found in this file.": "Walang nakitang pananalita sa file na ito.",
+  "TinyASR failed. Check your connection or try Whisper Small.": "Hindi gumana ang TinyASR. Tingnan ang koneksyon o subukan ang Whisper Small.",
+  "This browser has no WebGPU, which the Large model needs. Pick Small.": "Ang browser na ito ay walang WebGPU, na kailangan ng model na Large. Piliin ang Small.",
+  "It did not work in this browser: {error}. The desktop app handles this file.": "Hindi ito gumana sa browser na ito: {error}. Pinangangasiwaan ng desktop app ang file na ito.",
+  "the worker stopped": "huminto ang proseso sa background",
   "Reading the file…": "Binabasa ang file…",
   "This browser cannot read the sound of this file. Try an MP3, WAV or M4A, or the desktop app.": "Hindi mabasa ng browser na ito ang tunog ng file na ito. Subukan ang isang MP3, WAV o M4A, o ang desktop app.",
-  "the worker stopped": "huminto ang proseso sa background",
-  "Preparing the speech model…": "Inihahanda ang speech model…",
   "This browser may have cached the model.": "Posibleng nasa cache na ng browser na ito ang modelo.",
   "Download size for this model from Hugging Face: {size}.": "Laki ng ida-download na modelo mula sa Hugging Face: {size}.",
-  "This browser cannot run the speech model. Try a current Chrome, Edge, Firefox or Safari, or the free desktop app.": "Hindi mapatakbo ng browser na ito ang speech model. Subukan ang kasalukuyang Chrome, Edge, Firefox o Safari, o ang libreng desktop app."
+  "This browser cannot run the speech model. Try a current Chrome, Edge, Firefox or Safari, or the free desktop app.": "Hindi mapatakbo ng browser na ito ang speech model. Subukan ang kasalukuyang Chrome, Edge, Firefox o Safari, o ang libreng desktop app.",
+  "Limit of {max} min per file.": "Hanggang {max} minuto bawat file."
 }
 </script>
 <script src="/js/lang.js?v=20261020a" defer></script>
-<script type="module" src="/try/try.js?v=20261217a"></script>
+<script type="module" src="/try/try.js?v=20261227a"></script>
 </body>
 </html>

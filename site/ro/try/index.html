@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Whisper online – Transcriere gratuită fără a trimite fișiere</title>
-<meta name="description" content="Transcrie fișiere audio sau video cu Whisper în browser, fără a le încărca și fără înscriere. Salvează în TXT, SRT sau VTT. Până la 10 minute pe computer sau 5 pe telefon.">
+<meta name="description" content="Transcrie fișiere audio sau video cu TinyASR sau Whisper în browser, fără a le încărca și fără înscriere. Salvează în TXT, SRT sau VTT. Până la 10 minute pe computer sau 5 pe telefon.">
 <meta name="author" content="translation-robot">
 <meta name="theme-color" content="#f5f7fb">
 <meta name="color-scheme" content="light">
@@ -58,7 +58,7 @@
 
 <meta property="og:type" content="website">
 <meta property="og:title" content="Whisper online – Transcriere gratuită fără a trimite fișiere">
-<meta property="og:description" content="Transcrie fișiere audio sau video cu Whisper în browser, fără a le încărca și fără înscriere. Salvează în TXT, SRT sau VTT. Până la 10 minute pe computer sau 5 pe telefon.">
+<meta property="og:description" content="Transcrie fișiere audio sau video cu TinyASR sau Whisper în browser, fără a le încărca și fără înscriere. Salvează în TXT, SRT sau VTT. Până la 10 minute pe computer sau 5 pe telefon.">
 <meta property="og:url" content="https://whisper-transcriber-suite.com/ro/try/">
 <meta property="og:image" content="https://whisper-transcriber-suite.com/assets/social-card-2026-09b.png">
 <meta property="og:image:width" content="1200">
@@ -68,7 +68,7 @@
 <meta property="og:locale" content="ro_RO">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Whisper online – Transcriere gratuită fără a trimite fișiere">
-<meta name="twitter:description" content="Transcrie fișiere audio sau video cu Whisper în browser, fără a le încărca și fără înscriere. Salvează în TXT, SRT sau VTT. Până la 10 minute pe computer sau 5 pe telefon.">
+<meta name="twitter:description" content="Transcrie fișiere audio sau video cu TinyASR sau Whisper în browser, fără a le încărca și fără înscriere. Salvează în TXT, SRT sau VTT. Până la 10 minute pe computer sau 5 pe telefon.">
 <meta name="twitter:image" content="https://whisper-transcriber-suite.com/assets/social-card-2026-09b.png">
 
 <link rel="icon" href="/assets/logo.svg" type="image/svg+xml">
@@ -153,17 +153,17 @@
       "url": "https://whisper-transcriber-suite.com/ro/try/",
       "applicationCategory": "MultimediaApplication",
       "operatingSystem": "Any (a current web browser)",
-      "browserRequirements": "Requires WebAssembly; the Large model requires WebGPU",
-      "description": "Transcrie fișiere audio sau video cu Whisper în browser, fără a le încărca și fără înscriere. Salvează în TXT, SRT sau VTT. Până la 10 minute pe computer sau 5 pe telefon.",
+      "browserRequirements": "WebAssembly · TinyASR (SIMD + gzip) · Whisper Large v3 Turbo (WebGPU)",
+      "description": "Transcrie fișiere audio sau video cu TinyASR sau Whisper în browser, fără a le încărca și fără înscriere. Salvează în TXT, SRT sau VTT. Până la 10 minute pe computer sau 5 pe telefon.",
       "featureList": [
         "Transcrieți un fișier MP3, WAV, M4A, OGG sau MP4 de până la 10 minute (5 pe telefon)",
-        "Whisper Small (250 MB) sau Large v3 Turbo (730 MB, WebGPU) rulează în fila de browser",
+        "TinyASR (implicit, ≈35 MB) · Whisper Small (250 MB, WebAssembly) · Large v3 Turbo (730 MB, WebGPU)",
         "Descărcați TXT, SRT sau VTT",
         "Fără încărcare: conținutul audio nu părăsește niciodată dispozitivul",
         "Fără înregistrare și fără costuri"
       ],
       "inLanguage": "ro",
-      "dateModified": "2026-12-17",
+      "dateModified": "2026-12-27",
       "isAccessibleForFree": true,
       "offers": {
         "@type": "Offer",
@@ -207,7 +207,7 @@
           "name": "Pot folosi Whisper online fără cont?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Da. Această demonstrație gratuită rulează modelul Whisper de la OpenAI pe dispozitivul tău. Alege una dintre cele 16 limbi vorbite."
+            "text": "Da. Această demonstrație gratuită rulează TinyASR sau modelul Whisper de la OpenAI pe dispozitivul tău. Alege una dintre cele 16 limbi vorbite."
           }
         },
         {
@@ -215,7 +215,7 @@
           "name": "Conținutul meu audio este încărcat?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Nu. Browserul descarcă modelul de la Hugging Face și mediul de execuție de la jsDelivr. Sunetul rămâne pe dispozitivul tău."
+            "text": "Nu. Sunetul rămâne pe dispozitivul tău. Descărcări — TinyASR (GitHub) · Whisper (Hugging Face + jsDelivr)."
           }
         },
         {
@@ -231,7 +231,7 @@
           "name": "Ce model să aleg?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Începe cu Small (circa 250 MB, WebAssembly). Large v3 Turbo (circa 730 MB) necesită WebGPU."
+            "text": "TinyASR (implicit, ≈35 MB) · Whisper Small (250 MB, WebAssembly) · Large v3 Turbo (730 MB, WebGPU)"
           }
         },
         {
@@ -341,7 +341,7 @@
   <div class="guide-wrap">
     <nav class="crumbs" aria-label="Traseu de navigare"><a href="/ro/">Acasă</a> › Încercați în browser</nav>
     <article>
-      <h1>Transcrie audio gratuit online cu Whisper</h1>
+      <h1>Transcrie audio gratuit online cu TinyASR sau Whisper</h1>
       <p class="guide-lede">Alege un fișier și limba vorbită. Sunetul rămâne în această filă. Salvează textul sau subtitrările fără înscriere.</p>
       <p class="guide-sub">Câte un fișier pe rând. Până la 10 minute pe computer sau 5 pe telefon. <a href="/ro/#download">Fișier mai lung?</a></p>
 
@@ -361,8 +361,9 @@
         <section class="try-step" aria-labelledby="try-model-title">
           <h2 id="try-model-title">2. Alegeți modelul de vorbire și limba</h2>
           <div class="try-row">
-            <label><input type="radio" name="model" value="small" checked> Mic (Small) · WebAssembly · 250 MB</label>
-            <label><input type="radio" name="model" value="large"> Mare (Large) · WebGPU · 730 MB</label>
+            <label><input type="radio" name="model" value="tinyasr" checked> TinyASR · ≈35 MB</label>
+            <label><input type="radio" name="model" value="small"> Whisper Small · WebAssembly · 250 MB</label>
+            <label><input type="radio" name="model" value="large"> Whisper Large v3 Turbo · WebGPU · 730 MB</label>
           </div>
           <p class="try-note" data-large-note hidden>Acest browser nu are WebGPU, de care are nevoie modelul Large. Alegeți Small.</p>
           <div class="try-row">
@@ -387,9 +388,10 @@
               </select>
             </label>
           </div>
-          <p class="try-warn" data-lang-note hidden></p>
-          <p class="try-note" data-model-info>Browserul descarcă modelul de pe Hugging Face și îl salvează în memoria cache dacă există suficient spațiu.</p>
-          <p class="try-note">Mediul de execuție pentru browser provine de la jsDelivr.</p>
+          <p class="try-warn" data-fallback hidden>TinyASR nu este disponibil aici. Alege Whisper Small (250 MB).</p>
+          <p class="try-note" data-lang-note aria-live="polite" hidden></p>
+          <p class="try-note" data-model-info></p>
+          <p class="try-note" translate="no" dir="ltr"><a href="https://github.com/dkaraush/tinyasr#readme">TinyASR · dkaraush · GPL-3.0-or-later</a> · Whisper · Hugging Face + jsDelivr</p>
           <p class="try-note"><button class="btn btn-ghost" type="button" data-remove-models>Eliminați modelele descărcate</button> <span data-remove-note aria-live="polite" hidden></span></p>
           <p class="try-warn" data-net-warn hidden>Se pare că sunteți pe date mobile sau în modul de economisire a datelor. Descărcarea modelului este mare; Wi-Fi este mai bun.</p>
         </section>
@@ -432,10 +434,10 @@
 
       <h2>Întrebări</h2>
       <div class="faq-list">
-        <article class="qa"><h3>Pot folosi Whisper online fără cont?</h3><div class="faq-a"><p>Da. Această demonstrație gratuită rulează modelul Whisper de la OpenAI pe dispozitivul tău. Alege una dintre cele 16 limbi vorbite.</p></div></article>
-        <article class="qa"><h3>Conținutul meu audio este încărcat?</h3><div class="faq-a"><p>Nu. Browserul descarcă modelul de la Hugging Face și mediul de execuție de la jsDelivr. Sunetul rămâne pe dispozitivul tău.</p></div></article>
+        <article class="qa"><h3>Pot folosi Whisper online fără cont?</h3><div class="faq-a"><p>Da. Această demonstrație gratuită rulează TinyASR sau modelul Whisper de la OpenAI pe dispozitivul tău. Alege una dintre cele 16 limbi vorbite.</p></div></article>
+        <article class="qa"><h3>Conținutul meu audio este încărcat?</h3><div class="faq-a"><p>Nu. Sunetul rămâne pe dispozitivul tău. Descărcări — TinyASR (GitHub) · Whisper (Hugging Face + jsDelivr).</p></div></article>
         <article class="qa"><h3>Ce pot salva?</h3><div class="faq-a"><p>Copiază textul sau descarcă un fișier TXT, SRT sau VTT. Pentru marcarea vorbitorilor sau procesarea în loturi folosește aplicația desktop.</p></div></article>
-        <article class="qa"><h3>Ce model să aleg?</h3><div class="faq-a"><p>Începe cu Small (circa 250 MB, WebAssembly). Large v3 Turbo (circa 730 MB) necesită WebGPU.</p></div></article>
+        <article class="qa"><h3>Ce model să aleg?</h3><div class="faq-a"><p>TinyASR (implicit, ≈35 MB) · Whisper Small (250 MB, WebAssembly) · Large v3 Turbo (730 MB, WebGPU)</p></div></article>
         <article class="qa"><h3>Ce fișiere funcționează?</h3><div class="faq-a"><p>Încearcă MP3, WAV, M4A, OGG, MP4 sau WebM. Formatele acceptate depind de browser. Până la 10 minute pe computer sau 5 pe telefon.</p></div></article>
         <article class="qa"><h3>Modelul este păstrat și îl pot șterge?</h3><div class="faq-a"><p>Browserul poate salva modelul în memoria cache. Alege <strong>Eliminați modelele descărcate</strong> la pasul 2 sau șterge datele site-ului.</p></div></article>
       </div>
@@ -459,29 +461,36 @@
 
 <script type="application/json" id="i18n-strings">
 {
-  "This page was in the background for {time}. A phone may pause a page in the background; the transcription goes on now. Keep this page open until it finishes.": "Această pagină a fost în fundal timp de {time}. Un telefon poate întrerupe o pagină în fundal; transcrierea continuă acum. Mențineți această pagină deschisă până când se termină.",
-  "Small makes many mistakes in {language}. Pick Large for a much better result, or use the free desktop app.": "Small face multe greșeli în {language}. Alegeți Large pentru un rezultat mult mai bun sau folosiți aplicația desktop gratuită.",
-  "Model files removed from this browser: {n}.": "Fișiere de model eliminate din acest browser: {n}.",
-  "Could not remove all model files. Try again.": "Nu s-au putut elimina toate fișierele modelului. Încercați din nou.",
-  "No downloaded model was found in this browser.": "Niciun model descărcat nu a fost găsit în acest browser.",
-  "This file is {length} long. The limit here is {max} minutes.": "Fișierul durează {length}. Limita aici este de {max} minute.",
-  "Limit of {max} min per file.": "Maximum {max} min pe fișier.",
-  "Transcribing in this browser… {time} so far (it can take about as long as the audio, or longer on a phone).": "Se transcrie în acest browser... {time} până acum (poate dura aproximativ la fel de mult ca și conținutul audio sau mai mult pe un telefon).",
-  "No speech was found in this file.": "Nu a fost găsită nicio vorbire în acest fișier.",
-  "This browser has no WebGPU, which the Large model needs. Pick Small.": "Acest browser nu are WebGPU, de care are nevoie modelul Large. Alegeți Small.",
-  "It did not work in this browser: {error}. The desktop app handles this file.": "Nu a funcționat în acest browser: {error}. Aplicația desktop gestionează acest fișier.",
   "The screen stays on while this runs. Keep this page open until it finishes.": "Ecranul rămâne pornit în timp ce rulează. Mențineți această pagină deschisă până când se termină.",
   "Keep this page open and the screen on until it finishes: a phone pauses pages in the background.": "Mențineți această pagină deschisă și ecranul pornit până când se termină: un telefon întrerupe paginile în fundal.",
+  "This page was in the background for {time}. A phone may pause a page in the background; the transcription goes on now. Keep this page open until it finishes.": "Această pagină a fost în fundal timp de {time}. Un telefon poate întrerupe o pagină în fundal; transcrierea continuă acum. Mențineți această pagină deschisă până când se termină.",
+  "Our test": "Testul nostru",
+  "Author’s test": "Testul autorului",
+  "About {n} errors per 100 characters": "Aproximativ {n} erori la 100 de caractere",
+  "About {n} errors per 100 words": "Aproximativ {n} erori la 100 de cuvinte",
+  "Read speech": "Citire cu voce tare",
+  "About 20 per 100 in media speech.": "În mass-media, aproximativ 20 la 100 de cuvinte.",
+  "Small makes many mistakes in {language}. Pick Large for a much better result, or use the free desktop app.": "Small face multe greșeli în {language}. Alegeți Large pentru un rezultat mult mai bun sau folosiți aplicația desktop gratuită.",
+  "Could not remove all model files. Try again.": "Nu s-au putut elimina toate fișierele modelului. Încercați din nou.",
+  "Model files removed from this browser: {n}.": "Fișiere de model eliminate din acest browser: {n}.",
+  "No downloaded model was found in this browser.": "Niciun model descărcat nu a fost găsit în acest browser.",
+  "This file is {length} long. The limit here is {max} minutes.": "Fișierul durează {length}. Limita aici este de {max} minute.",
+  "Preparing the speech model…": "Se pregătește modelul de vorbire...",
+  "Transcribing in this browser… {time} so far (it can take about as long as the audio, or longer on a phone).": "Se transcrie în acest browser... {time} până acum (poate dura aproximativ la fel de mult ca și conținutul audio sau mai mult pe un telefon).",
+  "No speech was found in this file.": "Nu a fost găsită nicio vorbire în acest fișier.",
+  "TinyASR failed. Check your connection or try Whisper Small.": "TinyASR nu a funcționat. Verifică conexiunea sau încearcă Whisper Small.",
+  "This browser has no WebGPU, which the Large model needs. Pick Small.": "Acest browser nu are WebGPU, de care are nevoie modelul Large. Alegeți Small.",
+  "It did not work in this browser: {error}. The desktop app handles this file.": "Nu a funcționat în acest browser: {error}. Aplicația desktop gestionează acest fișier.",
+  "the worker stopped": "procesul s-a oprit",
   "Reading the file…": "Se citește fișierul...",
   "This browser cannot read the sound of this file. Try an MP3, WAV or M4A, or the desktop app.": "Acest browser nu poate citi sunetul acestui fișier. Încercați un MP3, WAV sau M4A sau aplicația desktop.",
-  "the worker stopped": "procesul s-a oprit",
-  "Preparing the speech model…": "Se pregătește modelul de vorbire...",
   "This browser may have cached the model.": "Este posibil ca acest browser să fi salvat modelul în memoria cache.",
   "Download size for this model from Hugging Face: {size}.": "Dimensiunea modelului de descărcat de pe Hugging Face: {size}.",
-  "This browser cannot run the speech model. Try a current Chrome, Edge, Firefox or Safari, or the free desktop app.": "Acest browser nu poate rula modelul de vorbire. Încercați un Chrome, Edge, Firefox sau Safari actual sau aplicația desktop gratuită."
+  "This browser cannot run the speech model. Try a current Chrome, Edge, Firefox or Safari, or the free desktop app.": "Acest browser nu poate rula modelul de vorbire. Încercați un Chrome, Edge, Firefox sau Safari actual sau aplicația desktop gratuită.",
+  "Limit of {max} min per file.": "Maximum {max} min pe fișier."
 }
 </script>
 <script src="/js/lang.js?v=20261020a" defer></script>
-<script type="module" src="/try/try.js?v=20261217a"></script>
+<script type="module" src="/try/try.js?v=20261227a"></script>
 </body>
 </html>

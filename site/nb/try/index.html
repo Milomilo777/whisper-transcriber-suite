@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Whisper på nett – Gratis transkribering uten opplasting</title>
-<meta name="description" content="Transkriber lyd eller video med Whisper i nettleseren. Ingen opplasting eller registrering. Lagre som TXT, SRT eller VTT. Opptil 10 minutter på en datamaskin eller 5 på en telefon.">
+<meta name="description" content="Transkriber lyd eller video med TinyASR eller Whisper i nettleseren. Ingen opplasting eller registrering. Lagre som TXT, SRT eller VTT. Opptil 10 minutter på en datamaskin eller 5 på en telefon.">
 <meta name="author" content="translation-robot">
 <meta name="theme-color" content="#f5f7fb">
 <meta name="color-scheme" content="light">
@@ -58,7 +58,7 @@
 
 <meta property="og:type" content="website">
 <meta property="og:title" content="Whisper på nett – Gratis transkribering uten opplasting">
-<meta property="og:description" content="Transkriber lyd eller video med Whisper i nettleseren. Ingen opplasting eller registrering. Lagre som TXT, SRT eller VTT. Opptil 10 minutter på en datamaskin eller 5 på en telefon.">
+<meta property="og:description" content="Transkriber lyd eller video med TinyASR eller Whisper i nettleseren. Ingen opplasting eller registrering. Lagre som TXT, SRT eller VTT. Opptil 10 minutter på en datamaskin eller 5 på en telefon.">
 <meta property="og:url" content="https://whisper-transcriber-suite.com/nb/try/">
 <meta property="og:image" content="https://whisper-transcriber-suite.com/assets/social-card-2026-09b.png">
 <meta property="og:image:width" content="1200">
@@ -68,7 +68,7 @@
 <meta property="og:locale" content="nb_NO">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Whisper på nett – Gratis transkribering uten opplasting">
-<meta name="twitter:description" content="Transkriber lyd eller video med Whisper i nettleseren. Ingen opplasting eller registrering. Lagre som TXT, SRT eller VTT. Opptil 10 minutter på en datamaskin eller 5 på en telefon.">
+<meta name="twitter:description" content="Transkriber lyd eller video med TinyASR eller Whisper i nettleseren. Ingen opplasting eller registrering. Lagre som TXT, SRT eller VTT. Opptil 10 minutter på en datamaskin eller 5 på en telefon.">
 <meta name="twitter:image" content="https://whisper-transcriber-suite.com/assets/social-card-2026-09b.png">
 
 <link rel="icon" href="/assets/logo.svg" type="image/svg+xml">
@@ -153,17 +153,17 @@
       "url": "https://whisper-transcriber-suite.com/nb/try/",
       "applicationCategory": "MultimediaApplication",
       "operatingSystem": "Any (a current web browser)",
-      "browserRequirements": "Requires WebAssembly; the Large model requires WebGPU",
-      "description": "Transkriber lyd eller video med Whisper i nettleseren. Ingen opplasting eller registrering. Lagre som TXT, SRT eller VTT. Opptil 10 minutter på en datamaskin eller 5 på en telefon.",
+      "browserRequirements": "WebAssembly · TinyASR (SIMD + gzip) · Whisper Large v3 Turbo (WebGPU)",
+      "description": "Transkriber lyd eller video med TinyASR eller Whisper i nettleseren. Ingen opplasting eller registrering. Lagre som TXT, SRT eller VTT. Opptil 10 minutter på en datamaskin eller 5 på en telefon.",
       "featureList": [
         "Transkriber en MP3-, WAV-, M4A-, OGG- eller MP4-fil på opptil 10 minutter (5 på en telefon)",
-        "Whisper Small (250 MB) eller Large v3 Turbo (730 MB, WebGPU) kjører i nettleserfanen",
+        "TinyASR (standardvalg, ≈35 MB) · Whisper Small (250 MB, WebAssembly) · Large v3 Turbo (730 MB, WebGPU)",
         "Last ned TXT, SRT eller VTT",
         "Ingen opplasting: lyden forlater aldri enheten din",
         "Ingen registrering og ingen kostnad"
       ],
       "inLanguage": "nb",
-      "dateModified": "2026-12-17",
+      "dateModified": "2026-12-27",
       "isAccessibleForFree": true,
       "offers": {
         "@type": "Offer",
@@ -207,7 +207,7 @@
           "name": "Kan jeg bruke Whisper på nett uten konto?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Ja. Denne gratis demoen kjører Whisper-modellen fra OpenAI på enheten din. Velg mellom 16 talespråk."
+            "text": "Ja. Denne gratis demoen kjører TinyASR eller Whisper-modellen fra OpenAI på enheten din. Velg mellom 16 talespråk."
           }
         },
         {
@@ -215,7 +215,7 @@
           "name": "Blir lyden min lastet opp?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Nei. Nettleseren laster ned modellen fra Hugging Face og kjøremiljøet fra jsDelivr. Lyden blir på enheten din."
+            "text": "Nei. Lyden blir på enheten din. Nedlastinger — TinyASR (GitHub) · Whisper (Hugging Face + jsDelivr)."
           }
         },
         {
@@ -231,7 +231,7 @@
           "name": "Hvilken modell bør jeg velge?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Start med Small (ca. 250 MB, WebAssembly). Large v3 Turbo (ca. 730 MB) krever WebGPU."
+            "text": "TinyASR (standardvalg, ≈35 MB) · Whisper Small (250 MB, WebAssembly) · Large v3 Turbo (730 MB, WebGPU)"
           }
         },
         {
@@ -341,7 +341,7 @@
   <div class="guide-wrap">
     <nav class="crumbs" aria-label="Brødsmulesti"><a href="/nb/">Hjem</a> › Prøv i nettleseren</nav>
     <article>
-      <h1>Transkriber lyd gratis på nett med Whisper</h1>
+      <h1>Transkriber lyd gratis på nett med TinyASR eller Whisper</h1>
       <p class="guide-lede">Velg en fil og språket som snakkes. Lyden blir i denne fanen. Lagre tekst eller undertekster uten å registrere deg.</p>
       <p class="guide-sub">Én fil om gangen. Opptil 10 minutter på en datamaskin eller 5 på en telefon. <a href="/nb/#download">Lengre fil?</a></p>
 
@@ -361,8 +361,9 @@
         <section class="try-step" aria-labelledby="try-model-title">
           <h2 id="try-model-title">2. Velg talemodell og språk</h2>
           <div class="try-row">
-            <label><input type="radio" name="model" value="small" checked> Liten (Small) · WebAssembly · 250 MB</label>
-            <label><input type="radio" name="model" value="large"> Stor (Large) · WebGPU · 730 MB</label>
+            <label><input type="radio" name="model" value="tinyasr" checked> TinyASR · ≈35 MB</label>
+            <label><input type="radio" name="model" value="small"> Whisper Small · WebAssembly · 250 MB</label>
+            <label><input type="radio" name="model" value="large"> Whisper Large v3 Turbo · WebGPU · 730 MB</label>
           </div>
           <p class="try-note" data-large-note hidden>Denne nettleseren har ikke WebGPU, som Large-modellen trenger. Velg Small.</p>
           <div class="try-row">
@@ -387,9 +388,10 @@
               </select>
             </label>
           </div>
-          <p class="try-warn" data-lang-note hidden></p>
-          <p class="try-note" data-model-info>Nettleseren laster ned modellen fra Hugging Face og lagrer den i hurtigbufferen hvis det er plass.</p>
-          <p class="try-note">Kjøremiljø for nettleseren fra jsDelivr.</p>
+          <p class="try-warn" data-fallback hidden>TinyASR er ikke tilgjengelig her. Velg Whisper Small (250 MB).</p>
+          <p class="try-note" data-lang-note aria-live="polite" hidden></p>
+          <p class="try-note" data-model-info></p>
+          <p class="try-note" translate="no" dir="ltr"><a href="https://github.com/dkaraush/tinyasr#readme">TinyASR · dkaraush · GPL-3.0-or-later</a> · Whisper · Hugging Face + jsDelivr</p>
           <p class="try-note"><button class="btn btn-ghost" type="button" data-remove-models>Fjern nedlastede modeller</button> <span data-remove-note aria-live="polite" hidden></span></p>
           <p class="try-warn" data-net-warn hidden>Du ser ut til å være på mobildata eller i datasparingsmodus. Modellnedlastingen er stor; Wi-Fi er bedre.</p>
         </section>
@@ -432,10 +434,10 @@
 
       <h2>Spørsmål</h2>
       <div class="faq-list">
-        <article class="qa"><h3>Kan jeg bruke Whisper på nett uten konto?</h3><div class="faq-a"><p>Ja. Denne gratis demoen kjører Whisper-modellen fra OpenAI på enheten din. Velg mellom 16 talespråk.</p></div></article>
-        <article class="qa"><h3>Blir lyden min lastet opp?</h3><div class="faq-a"><p>Nei. Nettleseren laster ned modellen fra Hugging Face og kjøremiljøet fra jsDelivr. Lyden blir på enheten din.</p></div></article>
+        <article class="qa"><h3>Kan jeg bruke Whisper på nett uten konto?</h3><div class="faq-a"><p>Ja. Denne gratis demoen kjører TinyASR eller Whisper-modellen fra OpenAI på enheten din. Velg mellom 16 talespråk.</p></div></article>
+        <article class="qa"><h3>Blir lyden min lastet opp?</h3><div class="faq-a"><p>Nei. Lyden blir på enheten din. Nedlastinger — TinyASR (GitHub) · Whisper (Hugging Face + jsDelivr).</p></div></article>
         <article class="qa"><h3>Hva kan jeg lagre?</h3><div class="faq-a"><p>Kopier teksten eller last ned TXT, SRT eller VTT. Bruk skrivebordsappen til å merke talere eller behandle flere filer samtidig.</p></div></article>
-        <article class="qa"><h3>Hvilken modell bør jeg velge?</h3><div class="faq-a"><p>Start med Small (ca. 250 MB, WebAssembly). Large v3 Turbo (ca. 730 MB) krever WebGPU.</p></div></article>
+        <article class="qa"><h3>Hvilken modell bør jeg velge?</h3><div class="faq-a"><p>TinyASR (standardvalg, ≈35 MB) · Whisper Small (250 MB, WebAssembly) · Large v3 Turbo (730 MB, WebGPU)</p></div></article>
         <article class="qa"><h3>Hvilke filer fungerer?</h3><div class="faq-a"><p>Prøv MP3, WAV, M4A, OGG, MP4 eller WebM. Støtten varierer fra nettleser til nettleser. Opptil 10 minutter på datamaskin eller 5 på mobil.</p></div></article>
         <article class="qa"><h3>Beholdes modellen, og kan jeg slette den?</h3><div class="faq-a"><p>Nettleseren kan lagre modellen i hurtigbufferen. Velg <strong>Fjern nedlastede modeller</strong> i trinn 2 eller slett nettstedsdata.</p></div></article>
       </div>
@@ -459,29 +461,36 @@
 
 <script type="application/json" id="i18n-strings">
 {
-  "This page was in the background for {time}. A phone may pause a page in the background; the transcription goes on now. Keep this page open until it finishes.": "Denne siden var i bakgrunnen i {time}. En telefon kan sette en side i bakgrunnen på pause; transkripsjonen fortsetter nå. Hold denne siden åpen til den er ferdig.",
-  "Small makes many mistakes in {language}. Pick Large for a much better result, or use the free desktop app.": "Small gjør mange feil på {language}. Velg Large for et mye bedre resultat, eller bruk den gratis skrivebordsappen.",
-  "Model files removed from this browser: {n}.": "Modellfiler fjernet fra denne nettleseren: {n}.",
-  "Could not remove all model files. Try again.": "Kunne ikke fjerne alle modellfilene. Prøv igjen.",
-  "No downloaded model was found in this browser.": "Ingen nedlastet modell ble funnet i denne nettleseren.",
-  "This file is {length} long. The limit here is {max} minutes.": "Filen varer i {length}. Grensen her er {max} minutter.",
-  "Limit of {max} min per file.": "Maks {max} min per fil.",
-  "Transcribing in this browser… {time} so far (it can take about as long as the audio, or longer on a phone).": "Transkriberer i denne nettleseren… {time} så langt (det kan ta omtrent like lang tid som lyden, eller lengre på en telefon).",
-  "No speech was found in this file.": "Ingen tale ble funnet i denne filen.",
-  "This browser has no WebGPU, which the Large model needs. Pick Small.": "Denne nettleseren har ikke WebGPU, som Large-modellen trenger. Velg Small.",
-  "It did not work in this browser: {error}. The desktop app handles this file.": "Det fungerte ikke i denne nettleseren: {error}. Skrivebordsappen håndterer denne filen.",
   "The screen stays on while this runs. Keep this page open until it finishes.": "Skjermen forblir på mens dette kjører. Hold denne siden åpen til den er ferdig.",
   "Keep this page open and the screen on until it finishes: a phone pauses pages in the background.": "Hold denne siden åpen og skjermen på til den er ferdig: en telefon setter sider i bakgrunnen på pause.",
+  "This page was in the background for {time}. A phone may pause a page in the background; the transcription goes on now. Keep this page open until it finishes.": "Denne siden var i bakgrunnen i {time}. En telefon kan sette en side i bakgrunnen på pause; transkripsjonen fortsetter nå. Hold denne siden åpen til den er ferdig.",
+  "Our test": "Vår test",
+  "Author’s test": "Utviklerens test",
+  "About {n} errors per 100 characters": "Omtrent {n} feil per 100 tegn",
+  "About {n} errors per 100 words": "Omtrent {n} feil per 100 ord",
+  "Read speech": "Høytlesing",
+  "About 20 per 100 in media speech.": "I mediene omtrent 20 per 100 ord.",
+  "Small makes many mistakes in {language}. Pick Large for a much better result, or use the free desktop app.": "Small gjør mange feil på {language}. Velg Large for et mye bedre resultat, eller bruk den gratis skrivebordsappen.",
+  "Could not remove all model files. Try again.": "Kunne ikke fjerne alle modellfilene. Prøv igjen.",
+  "Model files removed from this browser: {n}.": "Modellfiler fjernet fra denne nettleseren: {n}.",
+  "No downloaded model was found in this browser.": "Ingen nedlastet modell ble funnet i denne nettleseren.",
+  "This file is {length} long. The limit here is {max} minutes.": "Filen varer i {length}. Grensen her er {max} minutter.",
+  "Preparing the speech model…": "Forbereder talemodellen…",
+  "Transcribing in this browser… {time} so far (it can take about as long as the audio, or longer on a phone).": "Transkriberer i denne nettleseren… {time} så langt (det kan ta omtrent like lang tid som lyden, eller lengre på en telefon).",
+  "No speech was found in this file.": "Ingen tale ble funnet i denne filen.",
+  "TinyASR failed. Check your connection or try Whisper Small.": "TinyASR virket ikke. Sjekk tilkoblingen eller prøv Whisper Small.",
+  "This browser has no WebGPU, which the Large model needs. Pick Small.": "Denne nettleseren har ikke WebGPU, som Large-modellen trenger. Velg Small.",
+  "It did not work in this browser: {error}. The desktop app handles this file.": "Det fungerte ikke i denne nettleseren: {error}. Skrivebordsappen håndterer denne filen.",
+  "the worker stopped": "prosessen stoppet",
   "Reading the file…": "Leser filen…",
   "This browser cannot read the sound of this file. Try an MP3, WAV or M4A, or the desktop app.": "Denne nettleseren kan ikke lese lyden i denne filen. Prøv en MP3, WAV eller M4A, eller skrivebordsappen.",
-  "the worker stopped": "prosessen stoppet",
-  "Preparing the speech model…": "Forbereder talemodellen…",
   "This browser may have cached the model.": "Nettleseren kan ha lagret modellen i hurtigbufferen.",
   "Download size for this model from Hugging Face: {size}.": "Nedlastingsstørrelse for denne modellen fra Hugging Face: {size}.",
-  "This browser cannot run the speech model. Try a current Chrome, Edge, Firefox or Safari, or the free desktop app.": "Denne nettleseren kan ikke kjøre talemodellen. Prøv en nyere Chrome, Edge, Firefox eller Safari, eller den gratis skrivebordsappen."
+  "This browser cannot run the speech model. Try a current Chrome, Edge, Firefox or Safari, or the free desktop app.": "Denne nettleseren kan ikke kjøre talemodellen. Prøv en nyere Chrome, Edge, Firefox eller Safari, eller den gratis skrivebordsappen.",
+  "Limit of {max} min per file.": "Maks {max} min per fil."
 }
 </script>
 <script src="/js/lang.js?v=20261020a" defer></script>
-<script type="module" src="/try/try.js?v=20261217a"></script>
+<script type="module" src="/try/try.js?v=20261227a"></script>
 </body>
 </html>
