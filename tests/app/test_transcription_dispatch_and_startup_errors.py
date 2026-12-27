@@ -207,11 +207,12 @@ def test_rapid_rerun_only_salvages_its_own_output(monkeypatch, tmp_path, new_out
                _active_dup_in_queue=lambda _: False)
     app.app_config["output_formats"] = ["srt"]
     svc = app.transcription_service = TranscriptionService(app)
-    monkeypatch.setattr(service_module.threading, "Thread", lambda **kw:
-                        SimpleNamespace(start=kw["target"]))
-
-    App._rerun_task(app, original)
-    svc.dispatch_waiting()
+    # Only the dispatch runs inline: the output check below starts and joins a real thread.
+    with monkeypatch.context() as inline:
+        inline.setattr(service_module.threading, "Thread", lambda **kw:
+                       SimpleNamespace(start=kw["target"]))
+        App._rerun_task(app, original)
+        svc.dispatch_waiting()
 
     rerun = app.queue[-1]
     assert rerun is not original and rerun.status == "running"

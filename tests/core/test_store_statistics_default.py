@@ -9,6 +9,8 @@ from unittest.mock import Mock
 import pytest
 
 from core import config, distribution, offline, stats
+# Its engine list is built once, on import: not first inside a test that plays the Store edition.
+from core.backends import availability  # noqa: F401
 
 ROW = {"model": "tiny", "language": "en", "status": "finished"}
 
