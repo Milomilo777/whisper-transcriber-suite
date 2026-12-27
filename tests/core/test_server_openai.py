@@ -5,6 +5,7 @@ the server binds an ephemeral loopback port. Nothing leaves the machine.
 """
 from __future__ import annotations
 
+from concurrent.futures import ThreadPoolExecutor
 import http.client
 import json
 import os
@@ -13,6 +14,10 @@ import time
 
 from core.server.httpd import (
     JobHTTPServer,
+    JobRequestHandler,
+    _MULTIPART_HEADER_WINDOW,
+    extract_upload,
+    scan_multipart_file,
     OPENAI_RESPONSE_FORMATS,
     build_openai_verbose_json,
     openai_error_payload,
@@ -85,7 +90,7 @@ def _multipart_body(boundary, fields, filename="clip.mp4",
         f'filename="{filename}"\r\n'.encode())
     parts.append(b"Content-Type: audio/mpeg\r\n\r\n")
     parts.append(file_bytes + b"\r\n")
-    for name, value in fields.items():
+    for name, value in (fields.items() if isinstance(fields, dict) else fields):
         parts.append(f"--{boundary}\r\n".encode())
         parts.append(
             f'Content-Disposition: form-data; name="{name}"\r\n\r\n'.encode())
@@ -339,3 +344,89 @@ def test_openai_job_appears_in_job_list(tmp_path):
                 break
             time.sleep(0.05)
         assert jobs and jobs[0]["status"] == "finished"
+
+
+_SELECTOR = "timestamp_granularities[]"
+_VERBOSE = [("model", "whisper-1"), ("response_format", "verbose_json")]
+
+
+def test_timestamp_selection(tmp_path):
+    with _RunningServer(tmp_path) as srv:
+        def request(values):
+            status, _, body = _post_transcription(srv, _VERBOSE + [(_SELECTOR, v) for v in values])
+            assert status == 200
+            return json.loads(body)
+
+        baseline = request([])
+        assert {"segments", "words"} <= baseline.keys()
+        cases = [["word"], ["segment"], ["word", "word"], ["segment", "word"]]
+        with ThreadPoolExecutor(2) as pool:
+            for values, result in zip(cases, pool.map(request, cases)):
+                assert result == {k: v for k, v in baseline.items()
+                                  if k not in ("words", "segments") or k[:-1] in values}
+
+
+def _assert_uploads_removed(tmp_path):
+    # The client can receive an error before the handler's finally block runs.
+    deadline = time.monotonic() + HANG_TIMEOUT
+    while list(tmp_path.glob("upload-*.part")) and time.monotonic() < deadline:
+        time.sleep(0.01)
+    assert not list(tmp_path.glob("upload-*.part"))
+
+
+def test_timestamp_invalid(tmp_path, monkeypatch):
+    monkeypatch.setattr("core.storage.temp_dir", lambda: str(tmp_path))
+    with _RunningServer(tmp_path) as srv:
+        for value in ("", "word,segment", "کلمه", "word "):
+            status, _, body = _post_transcription(
+                srv, _VERBOSE + [(_SELECTOR, value), (_SELECTOR, "word")])
+            assert status == 400
+            assert json.loads(body)["error"]["param"] == _SELECTOR
+        assert not srv.manager.list()
+        _assert_uploads_removed(tmp_path)
+        assert _post_transcription(srv, [("model", "x"), (_SELECTOR, "")])[0] == 200
+
+        def fail(*args):
+            raise OSError("write failed")
+
+        monkeypatch.setattr(JobRequestHandler, "_copy_range", fail)
+        assert _post_transcription(srv, _VERBOSE + [(_SELECTOR, "word")])[0] == 500
+        assert len(srv.manager.list()) == 1
+        _assert_uploads_removed(tmp_path)
+
+
+def test_timestamp_split(tmp_path):
+    boundary = "split"
+    body = (b'--split\r\nContent-Disposition: form-data; name="timestamp_granularities[]"\r\n\r\nword\r\n'
+            + _multipart_body(boundary, _VERBOSE + [(_SELECTOR, "segment")],
+                              file_bytes=b"x" * (_MULTIPART_HEADER_WINDOW + 1)))
+    for fields in (extract_upload(body, boundary)[2], scan_multipart_file(body, boundary).fields):
+        assert fields.timestamps == {"word", "segment"}
+    with _RunningServer(tmp_path) as srv:
+        conn = http.client.HTTPConnection("127.0.0.1", srv.port, timeout=10)
+        try:
+            conn.request("POST", "/v1/audio/transcriptions", body, {
+                "Content-Type": "multipart/form-data; boundary=split"})
+            result = json.loads(conn.getresponse().read())
+            assert result["words"] and result["segments"]
+            invalid = body.replace(b"\r\nword\r\n", b"\r\nbad\r\n")
+            conn.request("POST", "/v1/audio/transcriptions", invalid, {
+                "Content-Type": "multipart/form-data; boundary=split"})
+            response = conn.getresponse()
+            assert response.status == 400 and json.loads(response.read())["error"]["param"] == _SELECTOR
+        finally:
+            conn.close()
+
+
+def test_timestamp_missing_words():
+    for text in ("Hello", "می‌روم", "中文"):
+        result = build_openai_verbose_json([{"text": text}], timestamps={"word"})
+        assert result["text"] == text and result["words"] == [] and "segments" not in result
+
+
+def test_timestamp_after_large_file_before_long_prompt(tmp_path):
+    fields = [(_SELECTOR, "bad"), ("prompt", "x" * 71680), (_SELECTOR, "word")] + _VERBOSE
+    with _RunningServer(tmp_path) as srv:
+        status, _, body = _post_transcription(srv, fields, file_bytes=b"x" * (2 << 20))
+        assert status == 400 and json.loads(body)["error"]["param"] == _SELECTOR
+        assert not srv.manager.list()
