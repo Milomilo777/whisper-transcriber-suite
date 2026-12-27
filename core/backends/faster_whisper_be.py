@@ -45,7 +45,7 @@ logger = logging.getLogger(__name__)
 # upstream restores VAD gaps afterwards. Keep the exact duration local to this
 # forward call without mutating the shared model or upstream rounded frames.
 _batch_alignment: ContextVar[Any] = ContextVar("batch_alignment", default=None)
-_batch_window_ends: ContextVar[deque[float | None] | None] = ContextVar(
+_batch_window_ends: ContextVar[deque[tuple[float | None, float | None]] | None] = ContextVar(
     "batch_window_ends", default=None,
 )
 
@@ -130,7 +130,9 @@ if _BatchedInferencePipeline is not None:
                     if end is None and pieces:
                         # Explicit clips bypass collect_chunks.
                         end = pieces[-1]["end"] / self.model.feature_extractor.sampling_rate
-                    bounds.extend([end] * len(group))
+                    start = (chunk.get("_wts_source_start") if len(group) == 1
+                             and getattr(options, "without_timestamps", False) else None)
+                    bounds.extend([(start, end)] * len(group))
             return groups
 
         def _batched_segments_generator(
@@ -138,7 +140,7 @@ if _BatchedInferencePipeline is not None:
         ):
             # Associate bounds in yield order because nearby chunks can share a
             # rounded seek. Scope the queue to each next() for interleaved decodes.
-            bounds: deque[float | None] = deque()
+            bounds: deque[tuple[float | None, float | None]] = deque()
             segments = super()._batched_segments_generator(
                 features, tokenizer, chunks_metadata, batch_size, options, log_progress,
             )
@@ -151,9 +153,11 @@ if _BatchedInferencePipeline is not None:
                         return
                     finally:
                         _batch_window_ends.reset(token)
-                    end = bounds.popleft() if bounds else None
+                    start, end = bounds.popleft() if bounds else (None, None)
                     if end is not None and hasattr(segment, "__dict__"):
                         setattr(segment, "_decode_window_end", end)
+                        if start is not None:
+                            setattr(segment, "_decode_window_start", start)
                     yield segment
             finally:
                 segments.close()
@@ -174,6 +178,15 @@ def _chunk_window(chunk):
             or start < 0 or duration <= 0 or end <= start):
         return None
     return start, end
+
+
+def unaligned_window(seg: Any) -> tuple[float, float] | None:
+    """The clock before private alignment, at the VAD map's precision."""
+    start = getattr(seg, "_decode_window_start", None)
+    end = getattr(seg, "_decode_window_end", None)
+    if start is not None and end is not None and round(start, 2) < round(end, 2):
+        return round(start, 2), round(end, 2)
+    return None
 
 
 def segment_decode_end(seg: Any, cue_end: float, offset: float = 0.0) -> float:
@@ -492,9 +505,14 @@ class WhisperDecode:
                                     raise RuntimeError("CUDA failed while transcribing")
                                 self.warn("Hallucination detector flagged 1 segment(s) "
                                           "as suspect — open the transcript viewer to review.")
-                            cursor = max(cursor, segment_decode_end(
-                                seg, float(getattr(seg, "end", 0.0) or 0.0),
-                            ))
+                            # On a retry, resume where the checkpoint ends,
+                            # even when the last aligned word finished earlier.
+                            end = float(getattr(seg, "end", 0.0) or 0.0)
+                            if not kwargs.get("word_timestamps") and getattr(seg, "words", None):
+                                window = unaligned_window(seg)
+                                if window:
+                                    end = window[1]
+                            cursor = max(cursor, segment_decode_end(seg, end))
                             self._after_oom = False
                             yield seg
                         return

@@ -38,6 +38,7 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 
 ### Fixed
 
+- GPU transcription now uses word timing to split long Whisper subtitle blocks even when word times are turned off. Turning word times off still keeps them out of JSON, VTT and ASS files.
 - Automatic scheduling runs one full-size Whisper Large job at a time when two could exhaust GPU memory and force transcription onto the CPU.
 - A scanner holding a timing recovery file open no longer stops transcription at the end of the recording.
 - Short subtitles can use the original file name in another folder without overwriting an existing file.

@@ -35,7 +35,7 @@ from typing import Any, Callable, Iterable, Iterator
 import zlib
 
 from .backends.faster_whisper_be import (
-    BatchedInferencePipeline, WhisperModel, corrupt_repetition, segment_decode_end, window_seconds)
+    BatchedInferencePipeline, WhisperModel, corrupt_repetition, segment_decode_end, unaligned_window, window_seconds)
 
 from . import _checkpoint, distribution
 from ._errors import OPEN_KEPT_TEXT, is_memory_os_error, load_error_text
@@ -498,6 +498,10 @@ def _whisper_runner(
     pair = None if live_chunk or language_check else mixed_language_pair(task)
 
     memory_checked = False
+    formats = getattr(task, "output_formats", None) or config.get("output_formats") or ["srt", "json"]
+    subtitle_alignment = (batched and not effective_word_timestamps(config)
+                          and isinstance(formats, (list, tuple))
+                          and any(f in formats for f in ("srt", "vtt", "ass")))
     reported: set[str] = set()
 
     def hint_log(message: str) -> None:
@@ -530,6 +534,9 @@ def _whisper_runner(
                     beam_size=int(options.get("beam_size", 5)))
                 memory_checked = True
             runner = pipeline
+        if subtitle_alignment:
+            # WhisperDecode reuses these options on a CPU retry.
+            options["word_timestamps"] = pipeline is not None and not without_segmentation
         if (options.get("initial_prompt") or options.get("hotwords")) and hasattr(model, "get_prompt"):
             view = copy.copy(model)
             view._hint_log = hint_log
@@ -1190,6 +1197,11 @@ def _remember_audio_end(
     task._audio_end = end
 
 
+def _recovery_rows(segments: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    return [{k: v for k, v in row.items() if k != "_subtitle_words"}
+            if isinstance(row, dict) and "_subtitle_words" in row else row for row in segments]
+
+
 def _keep_timing_recovery(source: str, segments: list[dict[str, Any]], reason: str) -> str:
     """Publish a new, durable raw record; never replace a checkpoint/output."""
     import json
@@ -1200,7 +1212,7 @@ def _keep_timing_recovery(source: str, segments: list[dict[str, Any]], reason: s
     final = str(Path(name).with_suffix(".timing-recovery.json"))
     try:
         with os.fdopen(descriptor, "w", encoding="utf-8") as handle:
-            json.dump({"source_path": source, "segments": segments, "reason": reason},
+            json.dump({"source_path": source, "segments": _recovery_rows(segments), "reason": reason},
                       handle, ensure_ascii=True)
             _checkpoint._flush_to_disk(handle)
             saved = os.fstat(handle.fileno())
@@ -1563,10 +1575,18 @@ def _segments_for_writer(
 
 
 def _guarded_segment_to_dict(
-    seg: Any, want_words: bool, stats: _loop_guard.LoopGuardStats
+    seg: Any, want_words: bool, stats: _loop_guard.LoopGuardStats, *, batched: bool = False,
 ) -> dict[str, Any]:
     """:func:`_segment_to_dict` plus the loop guard's review mark, if any."""
-    payload = _segment_to_dict(seg, want_words)
+    private = batched and not want_words and bool(getattr(seg, "words", None))
+    payload = _segment_to_dict(seg, want_words or private)
+    if private:
+        payload["_subtitle_words"] = payload.pop("words")
+        # Alignment shrinks a window to its first and last words. Keep
+        # the original VAD bounds for gap rescue, checkpoints and JSON.
+        window = unaligned_window(seg)
+        if window:
+            payload["start"], payload["end"] = window
     reason = _loop_guard.take_mark(stats, seg)
     if reason:
         payload["suspect"] = True
@@ -2443,9 +2463,34 @@ def _same_finished_text(path: str, source: str, segments: list[dict[str, Any]], 
     try:
         saved = json.loads(Path(path).read_bytes())
         return (isinstance(saved, dict) and saved.get("source_path") == source
-                and saved.get("language") == language and saved.get("segments") == segments)
+                and saved.get("language") == language and saved.get("segments") == _recovery_rows(segments))
     except (OSError, ValueError, RecursionError):
         return False
+
+
+def _display_cues(rows: list[dict], language: str) -> list[dict]:
+    """Only subtitle layout sees private clocks. Never enable karaoke with them."""
+    from .subtitle_split import _word_edges
+
+    display = []
+    for row in rows:
+        if not isinstance(row, dict):
+            continue
+        words = row.get("_subtitle_words")
+        if isinstance(words, list) and words and not row.get("words") and "recognized_text" not in row:
+            try:
+                lo, hi = row["start"], row["end"]
+                bounded = [dict(w, start=max(lo, min(hi, w["start"])), end=max(lo, min(hi, w["end"])))
+                           for w in words]
+                if (_word_edges(dict(row, words=bounded), row["text"], lo, hi) is not None
+                        and bounded[0]["start"] < bounded[-1]["end"]):
+                    row = dict(row, words=bounded, start=bounded[0]["start"], end=bounded[-1]["end"])
+            except (KeyError, TypeError, ValueError):
+                pass  # An old checkpoint without usable alignment still has a complete cue.
+        display.append(row)
+    cues = subtitle_cues(display, language)
+    return [{k: v for k, v in cue.items() if k not in ("words", "_subtitle_words")}
+            if "_subtitle_words" in cue else cue for cue in cues]
 
 
 def _save_partial_subtitles(
@@ -2480,7 +2525,7 @@ def _save_partial_subtitles(
             kept = _keep_timing_recovery(task.file_path, segments, str(error))
             raise _TimingBoundsError(f"{error} Recovery data: {kept}") from error
         final_lines = bounded if corrected else _apply_corrections(bounded, log_cb)
-        text = get_writer("srt")(subtitle_cues(final_lines, language), task.file_path)
+        text = get_writer("srt")(_display_cues(final_lines, language), task.file_path)
         import hashlib
         from .convert import _publish_new_output
         _check_publication(task.file_path, getattr(task, "publication_stamp", None))
@@ -2821,7 +2866,7 @@ def _keep_output_recovery(
     folder = _checkpoint.user_data_dir() / "transcript-recovery"
     folder.mkdir(parents=True, exist_ok=True, mode=0o700)
     target = folder / f"output-{uuid.uuid4().hex}.output-recovery.json"
-    payload = json.dumps({"source_path": source, "segments": segments,
+    payload = json.dumps({"source_path": source, "segments": _recovery_rows(segments),
                           "language": language, "chapters": chapters or [], "reason": reason,
                           **({"run": run} if run else {})},
                          ensure_ascii=True).encode("utf-8")
@@ -3222,7 +3267,7 @@ def _write_outputs_impl(
                 try:
                     format_segments = _segments_for_writer(segments_data, audio_end, fmt_name, source=audio_path)
                     if fmt_name in {"srt", "vtt", "ass"}:
-                        format_segments = subtitle_cues(format_segments, lang)
+                        format_segments = _display_cues(format_segments, lang)
                 except _TimingBoundsError as error:
                     if timing_recovery is None:
                         timing_recovery = _keep_timing_recovery(audio_path, segments_data, str(error))
@@ -4860,6 +4905,9 @@ def _shift_segments(segments: Any, offset: float) -> Any:
             window_end = getattr(s, "_decode_window_end", None)
             if window_end is not None:
                 shifted._decode_window_end = window_end + offset
+            window_start = getattr(s, "_decode_window_start", None)
+            if window_start is not None:
+                shifted._decode_window_start = window_start + offset
             yield shifted
         except Exception:  # noqa: BLE001 — non-NamedTuple fallback
             try:
@@ -5501,14 +5549,14 @@ def transcribe(
                     if progress_cb:
                         progress_cb(percent)
                     continue
-                decoded = _guarded_segment_to_dict(seg, want_words, _guard_stats)
+                decoded = _guarded_segment_to_dict(seg, want_words, _guard_stats, batched=use_batched)
                 bounded = [decoded]
                 # Publish to the resumable prefix only after validation. The
                 # raw recovery keeps the rejected cue; the exception handler
                 # must checkpoint only the already accepted text and cursor.
                 _enforce_decoded_audio_end(
                     task, bounded, recovery=lambda: segments_data + [decoded], remaining=segments,
-                    convert=lambda raw: _guarded_segment_to_dict(raw, want_words, _guard_stats),
+                    convert=lambda raw: _guarded_segment_to_dict(raw, want_words, _guard_stats, batched=use_batched),
                     runner=runner, log_cb=log_cb,
                 )
                 if bounded:
@@ -6961,11 +7009,17 @@ def resume_transcription(
                 return True
 
             def _resume_segment(raw: Any) -> dict[str, Any]:
-                d = _guarded_segment_to_dict(raw, want_words, guard_stats)
+                d = _guarded_segment_to_dict(raw, want_words, guard_stats, batched=use_batched)
+                # The seam may have removed words from the first window.
+                # Never expand it back over the saved transcript.
+                if "_subtitle_words" in d and d["start"] < saved_position:
+                    d["start"] = max(saved_position, float(raw.start))
+                    d["end"] = max(d["start"], d["end"])
                 d["start"] = float(d.get("start", 0.0)) + tail_start
                 d["end"] = float(d.get("end", 0.0)) + tail_start
-                if want_words and isinstance(d.get("words"), list):
-                    for w in d["words"]:
+                words = d.get("words" if want_words else "_subtitle_words")
+                if isinstance(words, list):
+                    for w in words:
                         try:
                             w["start"] = float(w.get("start", 0.0)) + tail_start
                             w["end"] = float(w.get("end", 0.0)) + tail_start
