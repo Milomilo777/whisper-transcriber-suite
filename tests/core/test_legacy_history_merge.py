@@ -308,3 +308,47 @@ def test_integer_declaration_without_rowid_alias_cannot_crash_import(tmp_path, c
         import_legacy_history(source, destination, "legacy-source")
     assert source.read_bytes() == original
     assert len(records(destination, "downloads")) == 1
+
+
+def test_live_pre_rebrand_job_is_not_offered(dirs, monkeypatch):
+    from contextlib import closing
+    new, old = dirs
+    source = old["data"] / "history.db"
+    destination = new["data"] / "history.db"
+    from core import _checkpoint as cp
+    monkeypatch.setattr(cp, "user_data_dir", lambda: old["data"])
+    media = str(Path("tests/fixtures/sample.wav").resolve())
+    cp.write_checkpoint(media, backend="tiny", model_name="tiny", language="fa",
+                        language_probability=1, cfg_fingerprint="x", last_end_time=1,
+                        segments=[{"text": "中文", "start": 0, "end": 1}], checkpoint_time=1)
+    monkeypatch.setattr(cp, "user_data_dir", lambda: new["data"])
+    with closing(sqlite3.connect(source)) as db:
+        db.execute("PRAGMA journal_mode=WAL")
+        db.execute("CREATE TABLE transcriptions(id INTEGER PRIMARY KEY, file_path TEXT, status TEXT)")
+        db.execute("INSERT INTO transcriptions VALUES(1,'گفت‌وگو.wav','running')")
+        db.commit()
+        cfg.migrate_legacy_app_data()
+        with HistoryDB(destination) as current:
+            current.mark_interrupted_on_launch()
+            assert not current.list_interrupted_transcriptions()
+        assert not cp.has_checkpoint(media)
+        db.execute("UPDATE transcriptions SET status='finished'")
+        db.commit()
+    monkeypatch.setattr(cfg, "_legacy_migration_done", False)
+    cfg.migrate_legacy_app_data()
+    assert [r["status"] for r in records(destination, "transcriptions")] == ["finished"]
+
+
+@pytest.mark.skipif(sys.platform != "linux", reason="Linux lock inventory")
+def test_crashed_legacy_wal_is_not_a_live_writer(dirs):
+    new, old = dirs
+    source = old["data"] / "history.db"
+    with sqlite3.connect(source) as db:
+        db.execute("CREATE TABLE transcriptions(id INTEGER PRIMARY KEY, file_path TEXT, status TEXT)")
+        db.execute("INSERT INTO transcriptions VALUES(1,'中文.wav','running')")
+    db.close()
+    Path(str(source) + "-shm").touch()
+    cfg.migrate_legacy_app_data()
+    with HistoryDB(new["data"] / "history.db") as current:
+        current.mark_interrupted_on_launch()
+        assert len(current.list_interrupted_transcriptions()) == 1

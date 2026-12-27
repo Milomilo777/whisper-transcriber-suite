@@ -983,11 +983,42 @@ def _legacy_database_intent(
         ):
             raise ValueError("Invalid legacy database migration receipt; not importing")
         return marker, intent
-    if new_config.exists() or not source.is_file():
+    if new_config.exists() or not (source.is_dir() if database == "partials" else source.is_file()):
         return None
     intent = {"version": 1, "source": source_key, "complete": False}
     _write_disk_dict(str(marker), intent)
     return marker, intent
+
+
+def _import_partials(source: Path, destination: Path) -> None:
+    from ._checkpoint import media_identity_problem, source_key
+
+    for path in source.glob("*.json"):
+        target = destination / path.name
+        if len(path.stem) != 40 or path.is_symlink() or not path.is_file() or target.exists():
+            continue
+        try:
+            raw = path.read_bytes()
+            data = json.loads(raw)
+            if (not isinstance(data, dict) or not isinstance(data.get("source_path"), str)
+                    or source_key(data["source_path"]) != path.stem
+                    or not isinstance(data.get("segments"), list) or media_identity_problem(data)):
+                continue
+        except (ValueError, RecursionError, OverflowError):
+            continue
+        destination.mkdir(parents=True, exist_ok=True)
+        # Publish exactly the bytes validated above, even if the old
+        # application replaces the checkpoint during migration.
+        with tempfile.TemporaryDirectory(dir=destination) as folder:
+            staged = Path(folder) / path.name
+            with staged.open("wb") as stream:
+                stream.write(raw)
+                stream.flush()
+                os.fsync(stream.fileno())
+            try:
+                publish_new_file(staged, target)
+            except FileExistsError:
+                continue
 
 
 def migrate_legacy_app_data() -> None:
@@ -1024,6 +1055,8 @@ def migrate_legacy_app_data() -> None:
             history_intent = _legacy_database_intent(legacy, new_config)
             search_intent = _legacy_database_intent(legacy, new_config, "search.db")
             hardware_intent = _legacy_database_intent(legacy, new_config, "hardware.json")
+            extra = {name: _legacy_database_intent(legacy, new_config, name)
+                     for name in ("voices.db", "partials")}
             if not new_config.exists() and legacy_config.is_file():
                 try:
                     new_config.parent.mkdir(parents=True, exist_ok=True)
@@ -1062,6 +1095,20 @@ def migrate_legacy_app_data() -> None:
                     import_legacy_history(legacy["data"] / "history.db",
                                           user_data_dir() / "history.db", intent["source"])
                     _write_disk_dict(str(marker), {**intent, "complete": True})
+            for name, pending in extra.items():
+                if pending is None or pending[1]["complete"]:
+                    continue
+                marker, intent = pending
+                try:
+                    if name == "partials":
+                        _import_partials(legacy["data"] / name, user_data_dir() / name)
+                    else:
+                        from .search import copy_legacy_index
+
+                        copy_legacy_index(legacy["data"] / name, user_data_dir() / name)
+                    _write_disk_dict(str(marker), {**intent, "complete": True})
+                except (OSError, ValueError, sqlite3.Error) as error:
+                    logger.warning("Could not migrate pre-rebrand %s: %s", name, error)
     except (OSError, ValueError, sqlite3.Error) as error:
         logger.warning("Could not finish pre-rebrand data migration: %s", error)
 
@@ -1651,6 +1698,12 @@ def _parse_config_bytes(raw: bytes) -> dict[str, Any] | None:
             data = json.loads(text, parse_constant=_reject_nonfinite)
         except (ValueError, RecursionError):
             return None
+        if encoding == "cp1252" and isinstance(data, dict):
+            # An ANSI editor may have used any Windows code page. Never
+            # apply guessed replacement text or let a save make it permanent.
+            rules = data.get("corrections")
+            if isinstance(rules, str) and not rules.isascii():
+                raise OSError("Save settings as UTF-8 before using non-ASCII corrections")
         return data if isinstance(data, dict) else None
     return None
 
@@ -1680,7 +1733,11 @@ def _read_config_file_keyed(
                 return "unreadable", None, None
             time.sleep(0.05)
     key = (st.st_ino, st.st_size, st.st_mtime_ns)
-    data = _parse_config_bytes(raw)
+    try:
+        data = _parse_config_bytes(raw)
+    except OSError as error:
+        logger.warning("Cannot safely decode %s: %s", path, error)
+        return "unreadable", None, key
     return ("ok", data, key) if data is not None else ("corrupt", None, key)
 
 
@@ -1870,6 +1927,8 @@ def _write_disk_dict(
                 _legacy_database_intent(legacy, Path(path))
                 _legacy_database_intent(legacy, Path(path), "search.db")
                 _legacy_database_intent(legacy, Path(path), "hardware.json")
+                _legacy_database_intent(legacy, Path(path), "voices.db")
+                _legacy_database_intent(legacy, Path(path), "partials")
         except (OSError, ValueError) as error:
             raise ConfigSaveError(
                 getattr(error, "errno", 0) or 0,

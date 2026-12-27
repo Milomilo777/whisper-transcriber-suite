@@ -229,3 +229,29 @@ def test_the_window_comes_to_the_front_and_opens_the_files(monkeypatch, state, d
     App.show_again(fake, ["a.mp3"])  # type: ignore[arg-type]
     # deiconify would give a maximised window its small size back.
     assert calls == [*(["deiconify"] if deiconified else []), "lift", "focus_force", ["a.mp3"]]
+
+
+def test_full_profile_hands_over_only_its_own_files(tmp_path, monkeypatch):
+    import errno
+    profile = tmp_path / "full"
+    monkeypatch.setattr(second_start, "user_data_dir", lambda: profile)
+    monkeypatch.setattr("platformdirs.user_cache_dir", lambda *_: tmp_path / "cache")
+    monkeypatch.setattr(second_start, "answers", True)
+    replace = os.replace
+
+    def full(src, dst):
+        if os.path.dirname(dst) == str(profile):
+            raise OSError(errno.ENOSPC, "full")
+        replace(src, dst)
+
+    monkeypatch.setattr(os, "replace", full)
+    shown = []
+    stop = second_start.listen(shown.append, lambda call: call(), lambda: False)
+    try:
+        assert second_start.hand_over(["می‌روم.wav"])
+        assert second_start.hand_over([])
+        monkeypatch.setattr(second_start, "user_data_dir", lambda: tmp_path / "other")
+        assert not second_start.hand_over([])
+    finally:
+        stop()
+    assert not list(tmp_path.rglob("running-*"))

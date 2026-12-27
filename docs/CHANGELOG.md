@@ -65,6 +65,11 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 - A failed model load clears its loading message without replacing another job’s status.
 - Exit responds sooner when another app window is writing download History.
 - Long transcriptions with word times now save shorter, wrapped SRT, WebVTT and ASS subtitles. Text paragraphs and JSON segments stay together.
+- The player now removes unchanged decoded audio copies on drives that report no file change time.
+- Starting again with a full profile drive finds the open window when the system user cache still has room.
+- When an older WhisperProject window is still transcribing, recovery waits until you close it and start the new app again.
+- First-time upgrades from WhisperProject bring over saved voice names and matching transcription progress.
+- Settings with ambiguous Windows character encoding stay untouched so that corrections cannot silently insert the wrong letters. Save the file as UTF-8 to use those rules.
 - Compare transcripts keeps all three choices visible when the window narrows.
 - Design a voice keeps the Whisper checkbox visible at the minimum window width.
 - The queue and log show the original recording name when transcribing prepared audio or resuming a job.
