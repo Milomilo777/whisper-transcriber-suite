@@ -23,7 +23,12 @@ def test_loopback_holds_one_choice(tmp_path, monkeypatch, fallback, inverted):
     click = np.zeros_like(side)
     click[0] = 32000
     blocks.insert(0, (click, click))
-    expected = np.concatenate([left if inverted else (left + right) // 2 for left, right in blocks])
+    # The live recorder switches after two 10 ms windows and fades over 5 ms.
+    expected = np.concatenate([(left + right) // 2 for left, right in blocks])
+    start = 1024 + 160 if inverted else 2048 + 160
+    target = np.concatenate([left for left, _ in blocks])
+    weight = np.minimum(80, np.arange(1, len(target) - start + 1))
+    expected[start:] += (target[start:] - expected[start:]) * weight // 80
 
     def read(count, **kwargs):
         data = np.column_stack(blocks.pop(0)).astype("<i2")
@@ -102,11 +107,17 @@ def test_one_second_range(tmp_path, recording):
     cut = transcriber._slice_audio_from(source, 20, tmp_path, 21)
     np.testing.assert_array_equal(_read(cut), voice[320000:336000])
     assert sum(frames) <= 32000
-    assert speech_collect.known_channel(source) == inverted
+    assert speech_collect.known_channel(source) is None
+    key = speech_collect._channel_key(source, span=(20, 21))
+    assert speech_collect.known_channel(source, key) == inverted
+    frames.clear()
+    repeat = transcriber._slice_audio_from(source, 20, tmp_path, 21)
+    np.testing.assert_array_equal(_read(repeat), _read(cut))
+    assert not frames
     frames.clear()
     next_cut = transcriber._slice_audio_from(source, 21, tmp_path, 22)
     np.testing.assert_array_equal(_read(next_cut), voice[336000:352000])
-    assert not frames
+    assert 0 < sum(frames) <= 32000
 
 
 @needs_ffmpeg
@@ -157,3 +168,73 @@ def test_noisy_inverted_cable_keeps_the_voice(tmp_path):
         wav.writeframes(pair.astype("<i2").tobytes())
     heard = np.asarray(speech_collect.decode_audio(path))
     assert np.sqrt(np.square(heard).mean()) > 0.02
+
+
+@pytest.mark.parametrize("centre", ["noise", "speech", "periodic", "loud"])
+def test_independent_noise_only(tmp_path, centre):
+    rng = np.random.default_rng(17)
+    t = np.arange(16000)
+    side = (4500 * np.sin(t * .17)).astype(int)
+    mix = {"noise": rng.integers(-100, 101, len(t)),
+           "speech": (90 * np.sin(t * np.pi / 4)).astype(int),
+           "periodic": np.tile([50, 50, -50, -50], 4000),
+           "loud": rng.integers(-300, 301, len(t))}[centre]
+    pair = np.column_stack([side + mix, -side + mix]).astype("<i2")
+    path = str(tmp_path / "錄音.wav")
+    with wave.open(path, "wb") as wav:
+        wav.setparams((2, 2, 16000, 0, "NONE", ""))
+        wav.writeframes(pair.tobytes())
+    want = side + mix if centre == "noise" else mix
+    np.testing.assert_array_equal(speech_collect.decode_audio(path) * 32768, want)
+    live = recorder._StereoChoice(16000).mix(pair.tobytes())
+    heard = np.frombuffer(live, "<i2")[480:]
+    if centre == "noise":
+        assert np.std(heard) > 2800
+    else:
+        np.testing.assert_array_equal(heard, want[480:])
+
+
+@needs_ffmpeg
+@pytest.mark.parametrize("order", [(0, 1), (1, 0)])
+@pytest.mark.parametrize("name", ["گفت‌وگو", "錄音"])
+def test_cut_choice_is_local(tmp_path, order, name):
+    import av
+
+    source = str(tmp_path / (name + ".wav"))
+    pair = np.repeat([[1200, -1200], [0, 1200]], 16000, axis=0).astype("<i2")
+    with wave.open(source, "wb") as wav:
+        wav.setparams((2, 2, 16000, 0, "NONE", ""))
+        wav.writeframes(pair.tobytes())
+    for start in order:
+        cut = transcriber._slice_audio_from(source, start, tmp_path, start + 1)
+        want = 1200 if start == 0 else 600
+        np.testing.assert_array_equal(speech_collect.decode_audio(cut) * 32768, want)
+        np.testing.assert_array_equal(np.concatenate(list(speech_collect.speech_blocks(av, cut, 16000))), want)
+        resume = transcriber._slice_audio_from(cut, .5, tmp_path)
+        np.testing.assert_array_equal(_read(resume), want)
+        assert speech_collect.known_channel(source) is None
+    wide = transcriber._slice_audio_from(source, 0, tmp_path, 2)
+    np.testing.assert_array_equal(_read(wide), pair.mean(axis=1))
+    tail = transcriber._slice_audio_from(source, .25, tmp_path)
+    np.testing.assert_array_equal(_read(tail), pair[4000:].mean(axis=1))
+    assert speech_collect.known_channel(source) is None
+    np.testing.assert_array_equal(speech_collect.decode_audio(source) * 32768, pair.mean(axis=1))
+    speech_collect.forget()
+    assert not speech_collect.use_first_channel(source, lambda: None)
+    np.testing.assert_array_equal(_read(transcriber._slice_audio_from(source, 0, tmp_path, 1)), 1200)
+
+
+def test_gain_with_hiss_and_short_centre_reads():
+    side = np.rint(8000 * np.sin(np.arange(16000) * np.pi / 40)).astype(int)
+    noise = np.random.default_rng(3).integers(-4, 5, len(side))
+    pair = np.column_stack([side, np.rint(-.996 * side) + noise]).astype("<i2")
+    assert np.std(np.frombuffer(recorder._StereoChoice(16000).mix(pair.tobytes()), "<i2")) > 5000
+    choice = recorder._StereoChoice(16000)
+    for c in [20, 20, -20, -20] * 100:
+        frame = np.array([8000 + c, -8000 + c], "<i2")
+        assert np.frombuffer(choice.mix(frame.tobytes()), "<i2")[0] == c
+    choice = recorder._StereoChoice(16000)
+    chunk = np.tile([1000, -990], 161).astype("<i2").tobytes()
+    for _ in range(4):
+        out = choice.mix(chunk)
+    assert np.frombuffer(out, "<i2")[-1] == 1000

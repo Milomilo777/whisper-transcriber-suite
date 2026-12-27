@@ -48,6 +48,8 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 - A damaged Arabic-decimal timestamp no longer joins the previous subtitle.
 - WebVTT files with long runs of space-only lines import faster.
 - WebVTT import keeps spoken NOTE lines after spaces inside a cue.
+- Fixed silent transcripts when successive time ranges need different stereo channels.
+- Restored speech lost when opposite stereo channels cancel out and leave only microphone hiss.
 - Re-run checks that a finished or cancelled recording was not replaced while waiting in the queue.
 - Download Audio reports missing sound when a WAV arrives much shorter than its own header says.
 - Add a folder keeps recordings selected when an unclaimed JSON transcript predates them.
