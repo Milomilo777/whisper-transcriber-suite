@@ -86,6 +86,14 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 - Dropped and watched folders now include recordings with names such as lecture.f12.wav and lecture.temp.wav.
 - Convert reports how many entries it skipped and where the first one occurs, while keeping readable entries.
 - Convert keeps linked ELAN annotations, including translations, at the times of their parent annotations.
+- Declining startup recovery no longer discards progress already accepted in a newer Resume prompt.
+- A recording completed from a second launch while recovery is open is no longer offered or transcribed again.
+- Numbers other than 0 and 1 in settings now disable statistics and automatic update checks.
+- Paused downloads can be restored while offline without asking to go online.
+- After a display is disconnected, the main window and its setup prompt return to the desktop on Linux and macOS.
+- Broken Unicode in a saved setting no longer prevents startup. The app keeps a copy and defaults the damaged setting.
+- A damaged saved window position now falls back to the default and keeps a copy of the settings file.
+- Files opened at launch now wait for Quick start and use the model you choose.
 - Moving waiting jobs up or down or choosing Do next now survives a restart.
 - A waiting job rejected before it starts no longer returns after removal and restart.
 - Add a folder no longer skips a replacement recording because its predecessor has a transcript.

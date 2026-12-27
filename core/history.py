@@ -1749,6 +1749,27 @@ class HistoryDB:
         Include whether a later run finished with matching recorded options
         so the caller can check for any remaining checkpoint before offering it.
         """
+        # A waiting job without explicit settings inherits them at dispatch.
+        # Compare the recorded choices, including any explicit snapshot and source stamp.
+        # Sampling can finish after the queue row was saved. A bare source stamp
+        # must still match all three numbers, and a recorded digest stays binding.
+        source = "$.checkpoint_dispatch.source_identity"
+        completed = (
+            "CASE WHEN json_valid(original.run_options) THEN CASE WHEN "
+            "json_extract(original.run_options, '$.queued_only')=1 AND "
+            f"json_type(original.run_options, '{source}')='array' AND "
+            f"json_type(finished.run_options, '{source}.source_identity')='array' AND "
+            f"json_type(finished.run_options, '{source}.repair_identity') IS NULL "
+            f"THEN json_replace(finished.run_options, '{source}', "
+            f"json_extract(finished.run_options, '{source}.source_identity')) "
+            "ELSE finished.run_options END ELSE finished.run_options END"
+        )
+        settings_path = (
+            "CASE WHEN json_valid(original.run_options) THEN CASE WHEN "
+            "json_extract(original.run_options, '$.queued_only')=1 AND "
+            "json_extract(original.run_options, '$.checkpoint_dispatch.settings')='{}' "
+            "THEN '$.checkpoint_dispatch.settings' ELSE '$.queued_only' END ELSE '$.queued_only' END"
+        )
         with self._write_lock:
             self._retry_pending_schema()
             cur = self._conn.execute(
@@ -1767,13 +1788,14 @@ class HistoryDB:
                 # Each attempt has its own checkpoint owner, even for identical options, and only
                 # the run a download started names that download.
                 " AND CASE WHEN json_valid(finished.run_options)"
-                " THEN json_remove(finished.run_options, '$.checkpoint_dispatch.owner',"
+                f" THEN json_remove({completed}, {settings_path}, '$.checkpoint_dispatch.owner',"
                 " '$.checkpoint_dispatch.download_id', '$.checkpoint_dispatch.missing_parts',"
                 " '$.checkpoint_dispatch.selected', '$.checkpoint_dispatch.offer',"
                 " '$.checkpoint_dispatch.retry_checkpoint_id', '$.checkpoint_dispatch.retry_checkpoint_owner')"
                 " ELSE COALESCE(finished.run_options, '') END"
                 " = CASE WHEN json_valid(original.run_options)"
-                " THEN json_remove(original.run_options, '$.checkpoint_dispatch.owner',"
+                f" THEN json_remove(original.run_options, {settings_path}, '$.queued_only', '$.waiting_order',"
+                " '$.checkpoint_dispatch.owner',"
                 " '$.checkpoint_dispatch.download_id', '$.checkpoint_dispatch.missing_parts',"
                 " '$.checkpoint_dispatch.selected', '$.checkpoint_dispatch.offer',"
                 " '$.checkpoint_dispatch.retry_checkpoint_id', '$.checkpoint_dispatch.retry_checkpoint_owner')"

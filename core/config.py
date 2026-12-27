@@ -2058,7 +2058,7 @@ def _read_for_write(path: str) -> dict[str, Any] | None:
     """
     status, data, _ = _recover_locked(path)
     if status == "ok" and data is not None:
-        return data
+        return _usable_settings(data, writing=True)
     if status == "missing":
         return None
     if status == "corrupt":
@@ -2213,6 +2213,46 @@ def _read_local_config() -> dict[str, Any]:
     """
     data, closed = _read_local_config_state()
     _READ_STATE.closed = closed
+    return _usable_settings(data)
+
+
+def _usable_settings(data: dict[str, Any], *, writing: bool = False) -> dict[str, Any]:
+    """Apply the same fallback on load and when merging a later unrelated edit."""
+    damaged: set[str] = set()
+    geom = data.get("window_geometry", "")
+    if not isinstance(geom, str) or (geom and not re.fullmatch(
+        r"maximised(?:\+-?[0-9]{1,9}\+-?[0-9]{1,9})?|"
+        r"[0-9]{1,5}x[0-9]{1,5}(?:(?:[+-]|\+-)[0-9]{1,9}(?:[+-]|\+-)[0-9]{1,9})?", geom
+    )):
+        damaged.add("window_geometry")
+    for key, value in data.items():
+        try:
+            json.dumps({key: value}, ensure_ascii=False).encode("utf-8")
+        except UnicodeEncodeError:
+            damaged.add(key)
+    if damaged:
+        # Preserve the original separately from the rotating save backup.
+        try:
+            path = config_path()
+            raw = Path(path).read_bytes()
+            if _parse_config_bytes(raw) != data:
+                raise OSError("Settings changed during recovery")
+            backup = Path(path + ".damaged-" + hashlib.sha256(raw).hexdigest()[:16])
+            if not backup.exists():
+                _copy_legacy_settings(path, backup, replace=False)
+            if backup.read_bytes() != raw:
+                raise OSError("Incomplete settings backup")
+        except OSError as exc:
+            if writing:
+                raise ConfigSaveError(0, "Could not preserve damaged settings") from exc
+            logger.warning("Could not copy damaged settings")
+        data = {k: v for k, v in data.items() if k not in damaged}
+        # A missing switch or URL could enable a default network request.
+        for key in damaged:
+            if key in _PRIVACY_CLOSED:
+                data[key] = _PRIVACY_CLOSED[key]
+            elif key == "config_url":
+                data[key] = ""
     return data
 
 
@@ -2276,6 +2316,13 @@ def read_local_config_for_switches() -> dict[str, Any] | None:
     if status == "corrupt" or _privacy_evidence_lost():
         return dict(_PRIVACY_CLOSED)
     return {}
+
+
+def _privacy_flag(value: Any, closed: bool) -> bool:
+    # Only 0 and 1 represent a choice for statistics and update checks.
+    if not closed and isinstance(value, (int, float)) and value not in (0, 1):
+        return False
+    return offline.coerce_flag(value, closed)
 
 
 def idle_sleep_prevention_enabled(config: Mapping[str, Any]) -> bool:
@@ -2404,7 +2451,7 @@ def load_config(*, fetch_online: bool = True, cached_only: bool = False) -> dict
             merged[key] = closed
             baseline[key] = closed
         elif key in merged:
-            merged[key] = offline.coerce_flag(merged[key], closed)
+            merged[key] = _privacy_flag(merged[key], closed)
             # Legacy spellings are not an edit by this window. Normalize
             # the winning value under the write lock instead.
             baseline[key] = merged[key]
@@ -2992,16 +3039,16 @@ def save_config(config: dict[str, Any]) -> None:
                 # Without a baseline a caller can only tighten privacy.
                 saved = on_disk or {}
                 for key, closed in _PRIVACY_CLOSED.items():
-                    value = offline.coerce_flag(snapshot.get(key), closed)
+                    value = _privacy_flag(snapshot.get(key), closed)
                     if baseline is None:
                         edited = key in snapshot and value == closed
                     else:
-                        edited = key in baseline and value != offline.coerce_flag(baseline[key], closed)
-                    to_persist[key] = value if edited else offline.coerce_flag(saved.get(key), closed)
+                        edited = key in baseline and value != _privacy_flag(baseline[key], closed)
+                    to_persist[key] = value if edited else _privacy_flag(saved.get(key), closed)
             else:
                 for key, closed in _PRIVACY_CLOSED.items():
                     if key in to_persist:
-                        to_persist[key] = offline.coerce_flag(to_persist[key], closed)
+                        to_persist[key] = _privacy_flag(to_persist[key], closed)
             default_consent = distribution.telemetry_default()
             if (
                 not damaged and "telemetry_opt_in" in to_persist
@@ -3015,7 +3062,7 @@ def save_config(config: dict[str, Any]) -> None:
                 del to_persist["telemetry_opt_in"]
             old_disabled_id = (
                 on_disk is not None
-                and not offline.coerce_flag(on_disk.get("telemetry_opt_in", not damaged and default_consent), False)
+                and not _privacy_flag(on_disk.get("telemetry_opt_in", not damaged and default_consent), False)
                 and to_persist.get("install_id") == on_disk.get("install_id")
             )
             if ("install_id" in to_persist

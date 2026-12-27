@@ -11716,7 +11716,14 @@ class App(tk.Tk):
                 if not unique:
                     return
             if not accepted:
-                _restore_check(self, dismiss, show_copies)
+                # The startup dialog runs a nested event loop. A newer Resume
+                # may already be waiting for a worker when this offer is declined.
+                claimed = {
+                    (_checkpoint.source_key(t.file_path), t.resume_from_checkpoint or t.resume_offer_token)
+                    for t in _inst_attr(self, "queue", [])
+                    if t.status not in ("finished", "cancelled", "error") and getattr(t, "resume", False)
+                }
+                _restore_check(self, lambda: dismiss(claimed), show_copies)
                 return
             # Keep this loader across both worker startup and late-arrival checks.
             approved_loader = current_loader()
@@ -11733,7 +11740,7 @@ class App(tk.Tk):
 
             output_receipt.discard(output_receipt.receipt_of(row))
 
-        def dismiss() -> list[str]:
+        def dismiss(claimed: set[tuple[str, str]]) -> list[str]:
             copies: list[str] = []
             # User declined — clear the interrupted flag on the rows we
             # offered so this prompt doesn't reappear on every launch.
@@ -11761,7 +11768,7 @@ class App(tk.Tk):
                     if not _checkpoint.has_checkpoint(r["file_path"]):
                         continue
                     offered_token = offered_tokens.get(r["id"])
-                    if not offered_token:
+                    if not offered_token or (_checkpoint.source_key(r["file_path"]), offered_token) in claimed:
                         continue
                     receipt = _interrupted_checkpoint(r)
                     if receipt is not None and receipt != offered_token:
@@ -11782,19 +11789,33 @@ class App(tk.Tk):
                 self.log(for_person(_("Recovery copy: {path}", path=kept),
                                     detail=f"Resume declined: partial transcript kept at {kept}"))
 
+        def finished_jobs() -> set[int]:
+            return {id(t) for t in self.queue if t.status == "finished"}
+
         def prepare() -> None:
             # Only the UI reads the live queues. The worker verifies immutable paths.
+            finished = finished_jobs()
             paths = {t.file_path for t in self.queue if t.status not in ("finished", "cancelled", "error")}
             downloads = {row.history_id: row.saved_path for row in _inst_attr(self, "download_queue", []) or []
                          if getattr(row, "saved_path", None)}
-            _restore_check(self, lambda: verify(paths, downloads), publish)
+            _restore_check(self, lambda: verify(paths, downloads), lambda result: publish(result, finished))
 
         def verify(paths: set[str], downloads: dict[int, str]) -> _CheckedResume | None:
             paths.update(r["file_path"] for r in unique)
             sources = {path: (_resume_source_name(path), _resume_source_id(path)) for path in paths}
             checked: list[tuple[TranscriptionTask, str]] = []
+            # A second start can complete the waiting job during the question.
+            covered = set()
+            if any(waiting_order(r) for r in unique):
+                try:
+                    covered = {r["id"] for r in history.list_interrupted_transcriptions()
+                               if r.get("has_matching_finished_run")}
+                except Exception:
+                    logger.warning("Could not recheck completed jobs", exc_info=True)
             for r in unique:
                 forget_receipt(r)
+                if waiting_order(r) and r["id"] in covered and r.get("_verified_selection") == "":
+                    continue
                 # A failed job was offered specifically because it had
                 # saved work. The checkpoint may have gone while we waited
                 # for model readiness.
@@ -11858,7 +11879,7 @@ class App(tk.Tk):
                 checked.append((task, path if path and _same_file(path, task.file_path) else ""))
             return (sources, checked) if still_solo() else None
 
-        def publish(result: _CheckedResume | None) -> None:
+        def publish(result: _CheckedResume | None, finished: set[int]) -> None:
             if result is None:
                 self._accepted_crash_resume = False
                 return
@@ -11869,8 +11890,8 @@ class App(tk.Tk):
                 return
             sources, checked = result
             active = [t for t in self.queue if t.status not in ("finished", "cancelled", "error")]
-            if any(t.file_path not in sources for t in active):
-                # Another batch arrived during verification. Include its aliases.
+            if finished_jobs() - finished or any(t.file_path not in sources for t in active):
+                # Another batch arrived or completed during verification.
                 warnings.clear()
                 prepare()
                 return
@@ -12196,6 +12217,12 @@ class App(tk.Tk):
         folder's media files) are queued, a URL goes to the Download tab,
         and anything unusable is reported in the log.
         """
+        if not _inst_attr(self, "_start_ran", True) or _inst_attr(self, "_quick_start_open"):
+            # Capture the selected model and language only after Quick start settles.
+            if not self._closing:
+                self.after(mac_native.DRAIN_POLL_MS, lambda: self.open_paths(
+                    items, empty_payload=empty_payload, require_media=require_media))
+            return
         choices = batch_choices(self)
         pick = self._pending_pick = object()
         field = _inst_attr(self, "fv")
@@ -12402,6 +12429,18 @@ class App(tk.Tk):
             except tk.TclError:
                 pass
             return
+        def visible(x: int, y: int) -> bool:
+            if sys.platform == "win32":
+                return _point_on_a_monitor(x, y)
+            try:
+                width, height = self.winfo_vrootwidth(), self.winfo_vrootheight()
+                if width > 0 and height > 0:
+                    return (0 <= x - self.winfo_vrootx() < width
+                            and 0 <= y - self.winfo_vrooty() < height)
+            except (AttributeError, tk.TclError):
+                pass
+            return True
+
         # "960x640..." was the old fixed default, not a size the user chose;
         # the tabs have outgrown it (labels were truncated, lists cut off),
         # so treat it like "no saved size" and fit the screen instead.
@@ -12410,7 +12449,7 @@ class App(tk.Tk):
             and not saved_geom.startswith("960x640")
             # Saved on a monitor that is gone (a laptop undocked): the window
             # would open where nobody can see or reach it.
-            and _saved_geometry_visible(saved_geom, _point_on_a_monitor)
+            and _saved_geometry_visible(saved_geom, visible)
         ):
             try:
                 self.geometry(saved_geom)
