@@ -32,6 +32,8 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 
 ### Changed
 
+- Generated chapter titles drop enclosing quotes, keep apostrophes in names and fall back to the transcript for invalid replies.
+
 - Install CTranslate2 4.9.4 on every platform. Version 4.9.5 left more speech without text in a long recording.
 - In the Microsoft Store edition, usage statistics are now on from the start, as in the direct edition. They send job and system details and a random install id, never recordings, transcripts or file names. Switch them off with **Help → Usage statistics**; a saved "off" stays off after the update. Store edition 2.6.0 saved "off" with its other settings, so updated installs usually stay off.
 - The Microsoft Store edition also has the tab with online videos and the Download tab for them.
