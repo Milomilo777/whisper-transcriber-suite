@@ -139,3 +139,18 @@ def test_online_retry_opens_picker_without_url_edit(monkeypatch):
     app.open_playlist_dialog.assert_called_once()
     app.format_service._handle_event("formats", LIST, COURSE)
     app.open_playlist_dialog.assert_called_once()
+
+
+def test_replacement_transcript(tmp_path):
+    media = tmp_path / "درس‌اول.wav"
+    text = tmp_path / "中文.txt"
+    media.write_bytes(b"first")
+    text.write_text("second")
+    with HistoryDB(tmp_path / "history.db") as db:
+        row = db.insert_download(videos(1)[0].url)
+        db.finish_download(row, "finished", [str(media)], media_info={"stamp": _media_stamp(str(media))})
+        media.write_bytes(b"second")
+        tr = db.insert_transcription(str(media))
+        db.finish_transcription(tr, "finished", [str(text)], run_options={"task": "transcribe"})
+    with HistoryDB(tmp_path / "history.db") as db:
+        assert not downloaded(db, videos(1))

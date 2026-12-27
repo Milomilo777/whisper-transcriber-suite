@@ -36,6 +36,8 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 
 ### Fixed
 
+- A transcript made from a replacement recording no longer hides the original from playlist selection.
+
 - Downloads, captions and server jobs keep literal percent signs in folder names.
 
 - PDF exports and subtitled videos now warn when installed fonts cannot display some characters. The file is still saved.
