@@ -38,6 +38,7 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 ### Fixed
 
 - After a restart, **Last result** and **Recent files** put the last transcription to finish first.
+- **Live** keeps speech audible when the microphone and computer capture the same sound with opposite polarity.
 - **Last result** now includes even a one-character transcript and skips blank files and empty subtitle headers.
 - When a saved JSON file is missing, **Open transcript** shows its path and offers to browse for it.
 - Whisper now checks gaps of 5 to 15 seconds between lines for sustained speech it may have missed.
