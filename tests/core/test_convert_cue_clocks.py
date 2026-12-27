@@ -132,6 +132,13 @@ def test_counter_gap():
         "line 1", "line 3", "line 4", "line 5"]
 
 
+def test_counters_out_of_order():
+    text = "".join(f"{n}\n00:00:0{t},000 --> 00:00:0{t},500\nline {n}\n" for t, n in ((4, 52), (1, 16), (2, 3100)))
+    assert [r["text"] for r in convert._parse_cue_format(text, "a.srt")] == ["line 52", "line 16", "line 3100"]
+    spoken = text.replace("16\n00", "x\n00").replace("3100\n00", "9\n00")  # not every cue is counted
+    assert [r["text"] for r in convert._parse_cue_format(spoken, "a.srt")][1] == "line 16 9"
+
+
 def test_spoken_years_before_full_clocks():
     text = ("1\n00:00:00,000 --> 00:00:01,000\nمی‌روم\n۲۰۲۵\n"
             "00:00:02,000 --> 00:00:03,000\n中文\n۲۰۲۶\n00:00:04,000 --> 00:00:05,000\nEnd")

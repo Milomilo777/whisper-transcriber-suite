@@ -527,6 +527,10 @@ class _SrtCounters:
         self._lines = lines
         self._identifiers = _has_srt_identifiers(lines)
         self._forms: set[str] = set()
+        # With a number before every cue, one out of order is still a number of a cue.
+        leads = [_cue_counter(lines[k - 1]) if k else None
+                 for k, line in enumerate(lines) if "-->" in line and _timing(line)]
+        self._all_counted = len({lead and lead[0] for lead in leads}) == 1 and leads[0] is not None
         self._isolated = -1
         self._text_to = -1  # last known payload line before a possible counter
 
@@ -558,6 +562,8 @@ class _SrtCounters:
         counter = _cue_counter(line)
         if not counter or counter[0] not in self._forms:
             return False
+        if self._all_counted and not 1000 <= counter[1] < 3000:
+            return True
         # Two adjacent numbers alone can be a pair of spoken years.
         for step in (1, 2):
             following = self._next_arrow(following + 1)
