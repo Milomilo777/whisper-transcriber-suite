@@ -87,7 +87,7 @@ def test_completed_checkpoint_with_contained_word_tail_needs_no_redecode(endpoin
     assert tr.resume_transcription(task)
     path = next(Path(p) for p in task.output_paths if p.endswith('.json'))
     saved = json.loads(path.read_text(encoding='utf-8'))
-    assert saved[0]['words'] == [dict(rows[0]['words'][0], probability=0.0)]
+    assert saved[0]['words'] == [rows[0]['words'][0]]  # an unknown confidence stays unknown
     assert 'last' == saved[0]['text']
     assert len(task.output_paths) == 3
     records = list(tr._checkpoint.partials_dir().glob('*.timing-recovery.json'))
