@@ -424,7 +424,7 @@ def url_stays_local(url: str) -> bool:
         return False
 
 
-def open_url(req: Any, timeout: float) -> Any:
+def open_url(req: Any, timeout: float, *, handler: Any = None) -> Any:
     """``urllib.request.urlopen`` that reaches this computer directly.
 
     ``HTTP_PROXY`` without a ``NO_PROXY`` also covers 127.0.0.1: a request
@@ -434,8 +434,11 @@ def open_url(req: Any, timeout: float) -> Any:
     import urllib.request
 
     stdlib = getattr(urllib.request.urlopen, "__module__", "") == "urllib.request"
-    if stdlib and url_stays_local(req.full_url):
-        opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+    if stdlib and (handler is not None or url_stays_local(req.full_url)):
+        handlers = [handler] if handler is not None else []
+        if url_stays_local(req.full_url):
+            handlers.append(urllib.request.ProxyHandler({}))
+        opener = urllib.request.build_opener(*handlers)
         return opener.open(req, timeout=timeout)
     return urllib.request.urlopen(req, timeout=timeout)
 

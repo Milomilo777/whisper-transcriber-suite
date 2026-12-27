@@ -954,7 +954,7 @@ class LocalLLMServer:
         # server is still reading the prompt and has not answered yet.
         return ChatStream(conn, sock, self._lost_message, on_complete=self._answered)
 
-    def count_tokens(self, text: str) -> int:
+    def count_tokens(self, text: str, *, cancelled: Callable[[], bool] | None = None) -> int:
         """How many tokens ``text`` is for the loaded model (its own tokenizer)."""
         self.ensure_running()
         port, key = self._port, self._key
@@ -966,8 +966,10 @@ class LocalLLMServer:
                 "Content-Type": "application/json",
                 "Authorization": f"Bearer {key}",
             })
-            resp = conn.getresponse()
-            body = resp.read(_MAX_REPLY_BYTES)
+            sock = conn.sock
+            with watch_cancel(cancelled, lambda: interrupt_socket(sock) if sock else None):
+                resp = conn.getresponse()
+                body = resp.read(_MAX_REPLY_BYTES)
             if resp.status != 200:
                 raise LocalLLMError(
                     f"The offline AI engine refused the text (HTTP {resp.status}): "
@@ -1019,6 +1021,44 @@ def shared_server(options: ServerOptions) -> LocalLLMServer:
         return _shared
 
 
+@contextlib.contextmanager
+def watch_cancel(cancelled: Callable[[], bool] | None, abort: Callable[[], None]) -> Iterator[None]:
+    """Interrupt a pending read even if traffic keeps resetting the socket timeout."""
+    if cancelled is None:
+        yield
+        return
+    done = threading.Event()
+
+    def watch() -> None:
+        while not done.wait(0.1):
+            if cancelled and cancelled():
+                abort()
+
+    watcher = threading.Thread(target=watch, daemon=True)
+    watcher.start()
+    try:
+        yield
+    finally:
+        done.set()
+        watcher.join()
+
+
+def interrupt_socket(sock: socket.socket) -> None:
+    try:
+        sock.shutdown(socket.SHUT_RDWR)
+    except OSError:
+        pass
+    if sys.platform == "win32":
+        # Windows does not wake a read blocked in another thread on
+        # shutdown (measured on Python 3.14); closing the handle does.
+        try:
+            fd = sock.detach()
+            if fd >= 0:
+                socket.close(fd)
+        except OSError:
+            pass
+
+
 class ChatStream:
     """The text pieces of one streamed answer. ``cancel()`` works from any thread."""
 
@@ -1053,19 +1093,7 @@ class ChatStream:
         returns at once, and the reading side closes the connection.
         """
         self._cancelled.set()
-        try:
-            self._sock.shutdown(socket.SHUT_RDWR)
-        except OSError:
-            pass
-        if sys.platform == "win32":
-            # Windows does not wake a read blocked in another thread on
-            # shutdown (measured on Python 3.14); closing the handle does.
-            try:
-                fd = self._sock.detach()
-                if fd >= 0:
-                    socket.close(fd)
-            except OSError:
-                pass
+        interrupt_socket(self._sock)
 
     def close(self) -> None:
         for closer in ((self._resp.close if self._resp is not None else None), self._conn.close, self._sock.close):

@@ -722,6 +722,7 @@ class LocalServerRunner:
         self.options = options
         self.last_trimmed = False
         self._server = server
+        self.batch_cancelled: Callable[[], bool] | None = None
         self._in_batch = False
         self._start_error: LLMUnavailable | None = None
 
@@ -737,6 +738,7 @@ class LocalServerRunner:
 
     def end_batch(self) -> None:
         """The end of a long loop (chapter titles, a bilingual subtitle): give the memory back."""
+        self.batch_cancelled = None
         self._in_batch, self._start_error = False, None
         self._get_server().stop_unless_used(self)
 
@@ -761,6 +763,8 @@ class LocalServerRunner:
 
     def _count(self, text: str) -> int:
         self.load()
+        if self.batch_cancelled is not None:
+            return self._get_server().count_tokens(text, cancelled=self.batch_cancelled)
         return self._get_server().count_tokens(text)
 
     def _chat(
@@ -779,7 +783,10 @@ class LocalServerRunner:
         server = self._get_server()
         with server.used_by(self), server.open_chat(
                 fitted, max_tokens=max_tokens, temperature=temperature, options=options) as stream:
-            content = "".join(stream).strip()
+            from .local_llm_server import watch_cancel
+
+            with watch_cancel(self.batch_cancelled, lambda: stream.cancel()):
+                content = "".join(stream).strip()
         if require_complete:
             _check_finish(stream.finish_reason, content)
         return content
@@ -1001,14 +1008,14 @@ def _retry_after_raw(headers: Any) -> float:
 
 
 @contextlib.contextmanager
-def rate_limit_batch(runner: Any) -> Iterator[RemoteLLMRunner | None]:
+def rate_limit_batch(runner: Any) -> Iterator[RemoteLLMRunner | LocalServerRunner | None]:
     """For a loop of many calls: the runner may wait out ONE explicit Retry-After in total,
     then the next one raises RemoteLLMRateLimitError so the loop can stop."""
     begin = getattr(runner, "begin_batch", None)
     if callable(begin):
         begin()
     try:
-        yield runner if isinstance(runner, RemoteLLMRunner) else None
+        yield runner if isinstance(runner, (RemoteLLMRunner, LocalServerRunner)) else None
     finally:
         end = getattr(runner, "end_batch", None)
         if callable(end):
@@ -1032,6 +1039,31 @@ class RemoteLLMConfig:
     #: trimmed to fit. 0 = automatic: off, except for api.groq.com (see
     #: effective_token_budget).
     max_input_tokens: int = 0
+
+
+class _BatchHandler(urllib.request.HTTPSHandler, urllib.request.HTTPHandler):
+    """Keep the socket reachable after http.client hands it to the response."""
+
+    sock: Any = None
+
+    def do_open(self, http_class: Any, req: Any, **kwargs: Any) -> Any:
+        def connection(*args: Any, **kw: Any) -> Any:
+            conn = http_class(*args, **kw)
+
+            def response(sock: Any, **opts: Any) -> http.client.HTTPResponse:
+                self.sock = sock
+                return http.client.HTTPResponse(sock, **opts)
+
+            conn.response_class = response
+            return conn
+
+        return super().do_open(connection, req, **kwargs)
+
+    def cancel(self) -> None:
+        from .local_llm_server import interrupt_socket
+
+        if self.sock is not None:
+            interrupt_socket(self.sock)
 
 
 class RemoteLLMRunner:
@@ -1169,6 +1201,8 @@ class RemoteLLMRunner:
                 )
             try:
                 raw = self._post_once(url, req)
+                if self.batch_cancelled is not None and self.batch_cancelled():
+                    return "", ""
                 break
             except _RetryableLLMError as e:
                 if attempt >= len(_RETRY_DELAYS_S):
@@ -1212,8 +1246,15 @@ class RemoteLLMRunner:
 
     def _post_once(self, url: str, req: urllib.request.Request) -> bytes:
         """One HTTP attempt: the body, or a (maybe retryable) RemoteLLMError."""
+        from .local_llm_server import watch_cancel
+
+        handler = _BatchHandler() if self.batch_cancelled is not None else None
+
+        def watch():
+            return watch_cancel(self.batch_cancelled, handler.cancel) if handler else contextlib.nullcontext()
+
         try:
-            with offline.open_url(req, self.cfg.timeout) as resp:
+            with watch(), offline.open_url(req, self.cfg.timeout, handler=handler) as resp:
                 raw = resp.read(_MAX_RESPONSE_BYTES + 1)
         except urllib.error.HTTPError as e:
             try:
@@ -1221,7 +1262,8 @@ class RemoteLLMRunner:
                     raise RemoteLLMAuthError("AI provider refused the API key (HTTP 401).") from e
                 body = ""
                 try:
-                    body = e.read().decode("utf-8", errors="replace")[:500]
+                    with watch():
+                        body = e.read(2000).decode("utf-8", errors="replace")[:500]
                 except Exception:  # noqa: BLE001
                     pass
                 message = f"{url} returned HTTP {e.code}: {body or e.reason}"

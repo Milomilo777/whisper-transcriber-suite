@@ -36,6 +36,7 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 
 ### Fixed
 
+- Cancel interrupts pending AI subtitle and chapter requests even when the server keeps sending small updates.
 - A refused AI provider key (HTTP 401) stops further requests, preserves completed translations and identifies the key failure.
 - Tiny-ava now reads leading decimals, amounts like 1.000,5, decimal millions and fractions without dropping their magnitude.
 - AI replies containing objects or other non-text answers now raise an error instead of inserting them as text.

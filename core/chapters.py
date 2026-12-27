@@ -251,7 +251,7 @@ def _title_chapters_with_llm(
         except Exception as e:  # noqa: BLE001
             logger.debug("LLM titling failed: %s", e)
         titles.append(heuristic_title(segments, boundary))
-    return titles
+    return [] if cancelled is not None and cancelled() else titles
 
 
 def _slice_text(segments: list[dict[str, Any]], boundary: ChapterBoundary) -> str:
