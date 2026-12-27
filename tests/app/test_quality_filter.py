@@ -23,3 +23,17 @@ def test_visible_ids_and_bulk(monkeypatch):
     v._render_quality(v._quality_key())
     assert v._qc_code is None
     v._qc_filter.pack_forget.assert_called()
+
+
+def test_restored_selection_expires():
+    v = tv.TranscriptViewer.__new__(tv.TranscriptViewer)
+    v._qc_issues = [tv.subtitle_qc.QcIssue(0, "empty_text", "warning", "", None, None)]
+    v._qc_code = None
+    v._qc_save_index = 5
+    for name in ("tree", "filter", "detail_var", "preview_var", "apply_break_btn", "bulk"):
+        setattr(v, "_qc_" + name, Mock())
+    v._qc_tree.get_children.return_value = ()
+    v._render_quality((0, "empty_text"))
+    assert v._qc_restored == "0"
+    v._qc_tree.after_idle.call_args.args[0]()
+    assert v._qc_restored is None

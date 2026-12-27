@@ -30,3 +30,13 @@ def test_visible_report(tmp_path, monkeypatch):
     v._save_quality()
     tv.notify.assert_called_once()
     tv.show_error.assert_called_once()
+    v._qc_tree.get_children.return_value = ("1",)
+    ask.side_effect = None
+    ask.return_value = str(tmp_path / "disk.txt")
+    monkeypatch.setattr(tv.viewer_exports, "write_atomically", Mock(side_effect=OSError("disk full")))
+    v._save_quality()
+    assert tv.show_error.call_count == 2
+    tv.notify.assert_called_once()
+    ask.side_effect = lambda **kw: setattr(v, "segments", []) or str(path)
+    v._save_quality()
+    assert tv.show_error.call_count == 2

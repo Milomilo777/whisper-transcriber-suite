@@ -6,6 +6,7 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 
 ### Added
 
+- Subtitle Quality flags unusually long edge words and missing durations at the end of a cue.
 - Save visible Quality findings as a text report without including the transcript.
 - Preview 83 ms subtitle gaps and shorten selected cues without moving timed words.
 - Filter Subtitle Quality by finding and apply line breaks only to visible suggestions.

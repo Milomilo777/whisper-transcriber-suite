@@ -788,6 +788,10 @@ def _quality_message(issue: subtitle_qc.QcIssue) -> str:
     value, limit = issue.value, issue.limit
     if issue.code == "cross_cue_loop":
         return _("A phrase repeats across several cues. Check the audio.")
+    if issue.code == "collapsed_tail":
+        return _("Check the last word times.")
+    if issue.code == "stretched_word":
+        return _("Check this unusually long word.")
     if issue.code == "instant_words":
         return _("Most words in this cue have no duration.")
     if issue.code == "bad_timing":
@@ -2389,7 +2393,7 @@ class TranscriptViewer(tk.Toplevel):
         profile.bind("<<ComboboxSelected>>", lambda _event: self._refresh_quality())
         self._qc_code: str | None = None
         self._qc_filter = ttk.Combobox(parent, state="readonly", width=1)
-        self._qc_filter.bind("<<ComboboxSelected>>", self._filter_quality)
+        self._qc_filter.bind("<<ComboboxSelected>>", lambda event: self._filter_quality(event))
         self._qc_summary_var = tk.StringVar()
         ttk.Label(parent, textvariable=self._qc_summary_var, wraplength=px(340)).pack(
             fill="x", pady=(6, 0))
@@ -2467,12 +2471,14 @@ class TranscriptViewer(tk.Toplevel):
         bulk.add_command(label=_("Split long subtitles"), command=lambda: short_subtitles.run(
             self, self._qc_profiles.get(self._qc_language_var.get()) or _language_code(self.language),
         ))
-        bulk.add_command(label=_("Preview 83 ms gaps…"), command=self._preview_gaps)
-        bulk.add_command(label=_("Give fast cues more time…"), command=self._extend_fast_cues)
+        bulk.add_command(label=_("Preview 83 ms gaps…"), command=lambda: self._preview_gaps())
+        bulk.add_command(label=_("Give fast cues more time…"), command=lambda: self._extend_fast_cues())
         bulk.add_command(label=_("Match timing to another subtitle file…"), command=lambda: self._match_timing())
         self._timing_index = bulk.index("end")
-        bulk.add_command(label=_("Save visible findings…"), command=self._save_quality, state="disabled")
-        self._qc_save_index = bulk.index("end")
+        bulk.add_command(label=_("Save visible findings…"), command=lambda: self._save_quality(), state="disabled")
+        save_index = bulk.index("end")
+        assert save_index is not None
+        self._qc_save_index = save_index
         more.configure(menu=bulk)
         more.pack(side="left", padx=(6, 0))
         self._qc_tree.bind("<<TreeviewSelect>>", self._on_qc_select)
@@ -2695,6 +2701,7 @@ class TranscriptViewer(tk.Toplevel):
                 "non_positive_duration": _("Invalid duration"), "overlap": _("Overlap"),
                 "out_of_order": _("Out of order"), "repeated": _("Repeated text"),
                 "empty_text": _("Empty text"), "instant_words": _("Words without duration"),
+                "collapsed_tail": _("Last word times"), "stretched_word": _("Long word"),
                 "cross_cue_loop": _("Repeated phrase"),
             }
             self._qc_filter.configure(values=[_("All findings"), *[
@@ -2703,6 +2710,7 @@ class TranscriptViewer(tk.Toplevel):
             self._qc_filter.pack(before=self._qc_tree.master, fill="x")
         else:
             self._qc_filter.pack_forget()
+        self._qc_restored: str | None = None
         self._qc_tree.delete(*self._qc_tree.get_children())
         self._qc_detail_var.set("")
         self._qc_preview_var.set("")
@@ -2718,8 +2726,10 @@ class TranscriptViewer(tk.Toplevel):
                 issue.index + 1, _("Error") if issue.severity == "error" else _("Warning"),
                 _quality_message(issue)))
             if selected == (issue.index, issue.code):
+                self._qc_restored = str(row)
                 self._qc_tree.selection_set(str(row))
                 self._qc_tree.see(str(row))
+                self._qc_tree.after_idle(lambda: setattr(self, "_qc_restored", None))
 
     def _on_qc_select(self, _event: tk.Event | None) -> None:
         selected = self._qc_tree.selection()
@@ -2734,9 +2744,10 @@ class TranscriptViewer(tk.Toplevel):
         idx = issue.index
         if not 0 <= idx < len(self.segments):
             return
-        if self._ear and not self._ear.follow(idx):
+        restored = selected[0] == self.__dict__.get("_qc_restored")
+        if not restored and self._ear and not self._ear.follow(idx):
             return
-        self._show_cue_list()
+
         start = _cue_seek_seconds(self.segments[idx])
         self._qc_detail_var.set(_("Cue {cue} at {time}: {message}",
                                   cue=idx + 1, time=(_fmt_hms_ms(start) if start is not None else
@@ -2749,14 +2760,19 @@ class TranscriptViewer(tk.Toplevel):
             _("Suggested break:\n{preview}", preview="\n".join(suggestion)) if suggestion else ""
         )
         self._qc_apply_break_btn.state(["!disabled"] if suggestion else ["disabled"])
+        if restored:
+            return
+        self._qc_restored = None
+        self._show_cue_list()
         item = str(idx)
         if not self.tree.exists(item):
             _show_all_lines(self)
+        self._reselected = item
         self.tree.selection_set(item)
         self.tree.focus(item)
         self.tree.see(item)
         if start is not None:
-            self._seek_to(start)
+            self._seek_to(issue.seek if issue.seek is not None else start)
         self._set_active_segment(idx)
 
     def _qc_suggestion_for_cue(self, idx: int) -> tuple[str, ...] | None:
