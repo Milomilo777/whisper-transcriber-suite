@@ -103,6 +103,8 @@ The merge itself is pure and testable: `core.config.merge_config_sources(hardcod
 
 ## Where things live (Phase 1.2)
 
+[Where copies can remain](WORK_OFFLINE.md#where-copies-can-remain) · [Before sharing an interview](WORK_OFFLINE.md#before-sharing-an-interview)
+
 | Purpose | Path (Windows) | Helper |
 |---|---|---|
 | `config.json` | `%LOCALAPPDATA%\WhisperTranscriberSuite\config.json` | `core.config.config_path()` |

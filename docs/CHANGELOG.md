@@ -26,6 +26,8 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 
 - Export timed captions as Audacity labels in **Convert transcript**.
 
+- Report unexpected speech or a failed download with [two short forms](TESTING.md#recognition-report) that need no recordings or links.
+- [Check where interview copies remain](WORK_OFFLINE.md#where-copies-can-remain) after clearing a list or leaving Live.
 - Choose TinyASR for offline Persian transcription with a 39 MB download and word times.
 - Advanced settings shows which spelling hints the selected engine will ignore.
 - **Read along** shows the draft as a recording is transcribed. You can copy text before the job finishes.

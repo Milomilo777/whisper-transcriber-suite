@@ -3,6 +3,38 @@
 A short guide for working on this repo: how to run the tests, what the
 test files are, and how to run the app.
 
+## Recognition report
+
+Keep the original and the first result. Use fresh, differently named copies in a separate
+folder for each run. With a local multilingual Faster-Whisper model, try a short silent WAV
+made by generating silence in an audio editor. Also try ordinary speech. Work offline.
+
+1. Repeat your original settings. Note the first wrong time, any music or silence, and
+   whether words repeat or captions appear before speech.
+2. Change only **Language** from automatic to the spoken language (English for this
+   silence example). If already set, keep it.
+3. Keep that language. In Advanced, change only **Enable VAD (skip silent segments)**.
+   Compare all results and restore your settings.
+
+[Report unexpected speech](https://github.com/Milomilo777/whisper-transcriber-suite/issues/new?template=recognition.yml)
+with times and observations alone. Keep text and audio private.
+
+## Download report
+
+Note whether lookup, download, captions or conversion failed. Use the site name alone.
+Leave unknown versions blank. Remove names, paths, links, cookies and account details
+from one short error or omit it. [Report a failed download](https://github.com/Milomilo777/whisper-transcriber-suite/issues/new?template=download.yml).
+
+Both forms open on GitHub. You decide whether to submit a public issue.
+
+## Missing optional engines
+
+Run `python -m pytest tests/core/test_optional_engine_isolation.py` with sherpa-onnx
+installed. A control imports the real speaker package and stand-ins for MLX and Torch.
+Three fresh processes each hide one package before loading the desktop modules, parsing
+transcription help and converting the same subtitle. Each has a 120-second deadline.
+No display, model or network access is needed.
+
 ## Run all checks (the everyday gate)
 
 The Windows installer workflow also runs a real historical upgrade gate at the
