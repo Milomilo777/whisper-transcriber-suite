@@ -2318,6 +2318,13 @@ def read_local_config_for_switches() -> dict[str, Any] | None:
     return {}
 
 
+def _privacy_flag(value: Any, closed: bool) -> bool:
+    # Only 0 and 1 represent a choice for statistics and update checks.
+    if not closed and isinstance(value, (int, float)) and value not in (0, 1):
+        return False
+    return offline.coerce_flag(value, closed)
+
+
 def idle_sleep_prevention_enabled(config: Mapping[str, Any]) -> bool:
     """Default on for old profiles. Skip the request for an invalid explicit value."""
     return offline.coerce_flag(config.get("prevent_idle_sleep", True), False)
@@ -2444,7 +2451,7 @@ def load_config(*, fetch_online: bool = True, cached_only: bool = False) -> dict
             merged[key] = closed
             baseline[key] = closed
         elif key in merged:
-            merged[key] = offline.coerce_flag(merged[key], closed)
+            merged[key] = _privacy_flag(merged[key], closed)
             # Legacy spellings are not an edit by this window. Normalize
             # the winning value under the write lock instead.
             baseline[key] = merged[key]
@@ -3032,16 +3039,16 @@ def save_config(config: dict[str, Any]) -> None:
                 # Without a baseline a caller can only tighten privacy.
                 saved = on_disk or {}
                 for key, closed in _PRIVACY_CLOSED.items():
-                    value = offline.coerce_flag(snapshot.get(key), closed)
+                    value = _privacy_flag(snapshot.get(key), closed)
                     if baseline is None:
                         edited = key in snapshot and value == closed
                     else:
-                        edited = key in baseline and value != offline.coerce_flag(baseline[key], closed)
-                    to_persist[key] = value if edited else offline.coerce_flag(saved.get(key), closed)
+                        edited = key in baseline and value != _privacy_flag(baseline[key], closed)
+                    to_persist[key] = value if edited else _privacy_flag(saved.get(key), closed)
             else:
                 for key, closed in _PRIVACY_CLOSED.items():
                     if key in to_persist:
-                        to_persist[key] = offline.coerce_flag(to_persist[key], closed)
+                        to_persist[key] = _privacy_flag(to_persist[key], closed)
             default_consent = distribution.telemetry_default()
             if (
                 not damaged and "telemetry_opt_in" in to_persist
@@ -3055,7 +3062,7 @@ def save_config(config: dict[str, Any]) -> None:
                 del to_persist["telemetry_opt_in"]
             old_disabled_id = (
                 on_disk is not None
-                and not offline.coerce_flag(on_disk.get("telemetry_opt_in", not damaged and default_consent), False)
+                and not _privacy_flag(on_disk.get("telemetry_opt_in", not damaged and default_consent), False)
                 and to_persist.get("install_id") == on_disk.get("install_id")
             )
             if ("install_id" in to_persist

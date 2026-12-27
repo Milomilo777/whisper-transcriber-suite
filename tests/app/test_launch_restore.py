@@ -82,6 +82,18 @@ def test_restore_offline(tmp_path, paused):
         assert [t.status for t in app.download_queue] == (["paused"] if paused else [])
 
 
+@pytest.mark.parametrize("value", [2, -1, 0.5, 1, 0])
+def test_numeric_consent(tmp_path, monkeypatch, value):
+    profile(tmp_path, monkeypatch, telemetry_opt_in=value, update_check_enabled=value)
+    cfg = config.load_config(fetch_online=False)
+    expected = value == 1
+    assert cfg["telemetry_opt_in"] is expected and cfg["update_check_enabled"] is expected
+    cfg["batch_size"] = 5
+    config.save_config(cfg)
+    again = config.load_config(fetch_online=False)
+    assert again["telemetry_opt_in"] is expected and again["update_check_enabled"] is expected
+
+
 def test_bad_text_does_not_open_switches(tmp_path, monkeypatch):
     profile(tmp_path, monkeypatch, telemetry_opt_in="\ud800", update_check_enabled="\ud800",
             config_url="https://example.org/\ud800", theme="dark")
