@@ -36,6 +36,8 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 
 ### Fixed
 
+- Playlist entries with missing parts stay selected and show how many parts are missing.
+
 - A transcript made from a replacement recording no longer hides the original from playlist selection.
 
 - Downloads, captions and server jobs keep literal percent signs in folder names.

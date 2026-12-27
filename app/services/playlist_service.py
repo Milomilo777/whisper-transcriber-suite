@@ -57,7 +57,8 @@ def _survives(paths: object, stamp: object = None) -> bool:
     )
 
 
-def downloaded(history: HistoryDB, entries: list[Entry]) -> set[VideoKey]:
+def downloaded(history: HistoryDB, entries: list[Entry],
+               missing: dict[VideoKey, int] | None = None) -> set[VideoKey]:
     by_url = {e.url: (e.site, e.id) for e in entries}
     wanted = set(by_url.values())
     done: set[VideoKey] = set()
@@ -88,6 +89,11 @@ def downloaded(history: HistoryDB, entries: list[Entry]) -> set[VideoKey]:
                 named_legacy.add(path)
             if info.get("section_start") is not None or info.get("section_end") is not None:
                 key = None
+            count = info.get("missing_parts")
+            if type(count) is int and count > 0:
+                if missing is not None and key in wanted and key is not None and _survives(paths, info.get("stamp")):
+                    missing[key] = count
+                key = None  # A transcript of the partial cannot restore missing speech.
             if path in latest:
                 changed.add(path)
             stamps[path] = saved_stamp(info.get("stamp"))

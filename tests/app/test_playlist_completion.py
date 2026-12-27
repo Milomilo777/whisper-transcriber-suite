@@ -154,3 +154,22 @@ def test_replacement_transcript(tmp_path):
         db.finish_transcription(tr, "finished", [str(text)], run_options={"task": "transcribe"})
     with HistoryDB(tmp_path / "history.db") as db:
         assert not downloaded(db, videos(1))
+
+
+def test_incomplete_playlist(tmp_path):
+    media = tmp_path / "درس‌اول.wav"
+    text = tmp_path / "ไทย.txt"
+    media.write_bytes(b"part")
+    text.write_text("part")
+    with HistoryDB(tmp_path / "history.db") as db:
+        row = db.insert_download(videos(1)[0].url)
+        info = {"stamp": _media_stamp(str(media)), "missing_parts": 2}
+        db.finish_download(row, "finished", [str(media)], media_info=info)
+        tr = db.insert_transcription(str(media))
+        db.finish_transcription(tr, "finished", [str(text)])
+        assert not downloaded(db, videos(1))
+        missing = {}
+        assert not downloaded(db, videos(1), missing)
+        assert missing == {("youtube", "0"): 2}
+        media.unlink()
+        assert not downloaded(db, videos(1))

@@ -145,9 +145,10 @@ class PlaylistDialog(tk.Toplevel):
 
         def worker() -> Callable[[], None]:
             done: set[VideoKey] = set()
+            missing: dict[VideoKey, int] = {}
             if initial and self.app.history is not None:
                 try:
-                    done = downloaded(self.app.history, self.entries)
+                    done = downloaded(self.app.history, self.entries, missing)
                 except Exception:
                     logger.exception("Playlist history unavailable")
             try:
@@ -164,6 +165,7 @@ class PlaylistDialog(tk.Toplevel):
                     self._space()
                 if initial:
                     self.done = done
+                    self.missing = missing
                     self.selected = initial_selection(self.entries, done)
                     self.ready = True
                     self.render()
@@ -175,6 +177,8 @@ class PlaylistDialog(tk.Toplevel):
     def render(self) -> None:
         if not self.ready:
             return
+        from app.widgets.tabs import missing_parts_text
+
         query = self.search.get().strip().casefold()
         tree = self.tree
         tree.delete(*tree.get_children())
@@ -184,7 +188,8 @@ class PlaylistDialog(tk.Toplevel):
             tree.insert("", "end", iid=str(i), values=(
                 "☑" if i in self.selected else "☐", ltr_base(e.title),
                 clock_length(e.duration) if e.duration else "", e.section,
-                _("Already downloaded") if (e.site, e.id) in self.done else "",
+                _("Already downloaded") if (e.site, e.id) in self.done else
+                missing_parts_text(count) if (count := self.missing.get((e.site, e.id))) else "",
             ), tags=script_fonts.tree_row_tags(tree, e.title))
         self._update_count()
 
