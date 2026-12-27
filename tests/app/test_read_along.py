@@ -1,3 +1,4 @@
+import _tkinter
 import time
 import tkinter as tk
 import pytest
@@ -5,6 +6,7 @@ import pytest
 from app.domain.draft_text import accept, plain_text
 from app.widgets.read_along import open_draft
 from core.task import TranscriptionTask
+from tests.timing import HANG_TIMEOUT
 
 
 def test_index_is_authoritative_even_for_overlapping_times():
@@ -27,21 +29,29 @@ def test_open_ten_thousand_and_replace_tail():
         job = TranscriptionTask("lecture.wav")
         job.status = "running"
         accept(job, 0, [[i, i+1, f"lecture {i}"] for i in range(10000)])
-        start = time.perf_counter()
         win = open_draft(root, job)
         assert open_draft(root, job) is win
-        assert win.box.count < 10000
-        tick = time.perf_counter()
-        worst = 0
-        while win.box.count < 10000 and tick - start < 30:
-            root.update()
-            time.sleep(.002)
-            now = time.perf_counter()
-            worst = max(worst, now - tick)
-            tick = now
-        print("10k seconds, longest update", tick-start, worst)
+        assert win.box.count <= 150
+        idle = tk.BooleanVar(root)
+        deadline = time.monotonic() + HANG_TIMEOUT
+        while win.box.count < 10000:
+            assert time.monotonic() < deadline, win.box.count
+            before = win.box.count
+            # Measure one dispatch, excluding the time between calls. The
+            # next slice must let Tk paint idle work before inserting more.
+            start = time.perf_counter()
+            handled = root.tk.dooneevent(_tkinter.DONT_WAIT)
+            assert time.perf_counter() - start < 1
+            if not handled:
+                time.sleep(.002)
+            if win.box.count != before:
+                if before:
+                    assert idle.get()
+                assert win.box.count - before <= 150
+                if win.box.count < 10000:
+                    idle.set(False)
+                    root.after_idle(idle.set, True)
         assert win.box.count == 10000
-        assert worst < 1
         win.copy_all()
         assert root.clipboard_get().splitlines()[-1] == "lecture 9999"
         accept(job, 0, [[150, 152, "سلام‌جهان"]])
