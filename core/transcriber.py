@@ -1621,7 +1621,7 @@ def _rescue_collapsed(
         audio_path = original_audio
         suspects = [cr.Span(0, duration, 0, len(segments_data), "collapsed")]
     else:
-        suspects = cr.find_suspect_spans(segments_data, duration, origin)
+        suspects = cr.find_suspect_spans(segments_data, duration, origin, getattr(task, "_audio_end", None))
     lm_slot = getattr(_LM_RUNNER, "slot", None)  # a web job on a Whisper language model (ADR 0018)
     model = lm_slot.model if lm_slot is not None else MODEL
     if not suspects or model is None:
@@ -1663,7 +1663,7 @@ def _rescue_collapsed(
         # Selection and reading happen in different orders. Remember which
         # gaps passed VAD only on the original, including its selected track.
         stem = getattr(task, "vocal_render", "") not in ("", "raw")
-        gaps = {(s.start, s.end) for s in suspects if s.kind == "gap"} if stem else set()
+        gaps = {(s.start, s.end): s.first == len(segments_data) for s in suspects if s.kind == "gap"} if stem else {}
         original_gaps: list[tuple[float, float]] = []
 
         def read_window(start: float, end: float, original: bool = False) -> Any:
@@ -1685,15 +1685,16 @@ def _rescue_collapsed(
         def speech_in(start: float, end: float) -> list[tuple[float, float]]:
             speech = detect(start, end)
             short_gap = end - start < cr.MIN_GAP_S
+            tail = gaps.get((start, end), False)
             if ((start, end) in gaps and not task.cancelled and task._check_post_audio
-                    and not cr.enough_speech(speech, short_gap=short_gap)):
+                    and not cr.enough_speech(speech, short_gap=short_gap, tail=tail)):
                 try:
                     dry = detect(start, end, True)
                 except (Exception, SystemExit) as e:
                     _check_mac_import(e)
                     logger.warning("Could not check the original recording", exc_info=True)
                     return speech
-                if cr.enough_speech(dry, short_gap=short_gap):
+                if cr.enough_speech(dry, short_gap=short_gap, tail=tail):
                     original_gaps.append((start, end))
                     return dry
             return speech
@@ -1792,19 +1793,23 @@ def _rescue_resumed(
     log_cb: Callable[[str], None] | None,
     before_piece: Callable[[], None],
     audio_path: str,
+    prepared: tuple[str, Callable[[], None]] | None = None,
 ) -> list[dict[str, Any]]:
     """Check the whole transcript of a resumed run: the run that was stopped never got to it."""
     from . import collapse_rescue
 
     original_audio = audio_path
-    if not (collapse_rescue.find_suspect_spans(segments_data, duration)
+    if not (collapse_rescue.find_suspect_spans(segments_data, duration, 0.0, task._audio_end)
             or (config.get("denoise_enabled") and collapse_rescue.filtered_loop(segments_data, duration))):
         return segments_data
     check_source = task._check_post_audio or audio_input_guard(_audio_input(task), require_stamp=True)
-    audio_path, _ = _maybe_denoise(audio_path, duration=duration, log_cb=log_cb)
+    if prepared is None:
+        audio_path, _ = _maybe_denoise(audio_path, duration=duration, log_cb=log_cb)
+        check_prepared = audio_input_guard(audio_path, require_stamp=True)
+    else:
+        audio_path, check_prepared = prepared
     if task.cancelled:
         return segments_data
-    check_prepared = audio_input_guard(audio_path, require_stamp=True)
 
     def check_input() -> None:
         check_source()
@@ -6068,7 +6073,7 @@ def _maybe_denoise(
     not be verified as safe, so this is safe to call unconditionally.
 
     ``transient=True`` is for an input that is itself a temp file (a
-    pre-sliced clip / resume tail): caching a render keyed to a path
+    pre-sliced clip): caching a render keyed to a path
     that will not exist next run is pure waste, so the render is written
     beside the slice and handed back as the second element for the
     caller to delete.
@@ -6754,14 +6759,23 @@ def resume_transcription(
         # syllable, from which the model invents a sentence. resume_seam drops the repeated text.
         tail_start, repeated = _resume_seam.overlap(prior_segments, last_end_time)
 
-        # Slice the source audio from there to the end. Startup sweeps
-        # abandoned slices from both the default and selected scratch folders.
+        # Use the same recording and filter history as an uninterrupted run.
+        # Even with identical settings, measuring only the tail can pick a
+        # different strength. The cache owns the full render.
         _clue_phase(task, "worker.prepare")
+        try:
+            full_duration = get_duration(full_audio)
+        except Exception:  # noqa: BLE001
+            full_duration = 0.0
+        _report_audio_length(task, max(0.0, full_duration - tail_start))
+        prepared, _ = _maybe_denoise(full_audio, duration=full_duration, log_cb=log_cb)
+        if _stopped_early(task, log_cb, prepared):
+            return True
+        check_render = audio_input_guard(prepared, require_stamp=True)
+
         slice_dir = _checkpoint.scratch_dir()
         try:
-            slice_path = _slice_audio_from(
-                full_audio, tail_start, slice_dir
-            )
+            transcribe_slice = _slice_audio_from(prepared, tail_start, slice_dir)
         except RuntimeError as e:
             if str(e) == "can't start new thread":
                 raise
@@ -6775,34 +6789,13 @@ def resume_transcription(
             # overwrite the partial as it progresses anyway.
             return False
         if input_changed():
-            _remove_quietly(slice_path)
+            _remove_quietly(transcribe_slice)
             return False
 
         task._telemetry_input_origin = "slice" if full_audio == _audio_input(task) else "vocals"
-
-        # Denoise the tail exactly like the first half was denoised, or
-        # the two halves of one transcript come from differently
-        # conditioned audio. The checkpoint fingerprint covers the
-        # denoise settings, so a mid-job settings change invalidates the
-        # partial instead of producing a mismatched merge.
-        #
-        # NOTE: kept in its own variable — rebinding ``slice_path`` would
-        # make the cleanup below unlink the denoised copy and leak the
-        # original slice.
-        try:
-            _tail_dur = max(0.0, get_duration(_audio_input(task)) - tail_start)
-        except Exception:  # noqa: BLE001
-            _tail_dur = 0.0
-        _report_audio_length(task, _tail_dur)
-        transcribe_slice, denoise_tmp = _maybe_denoise(
-            slice_path,
-            duration=_tail_dur,
-            transient=True,
-            log_cb=log_cb,
-        )
-        if _stopped_early(task, log_cb, transcribe_slice, slice_path, denoise_tmp):
+        if _stopped_early(task, log_cb, transcribe_slice, transcribe_slice):
             return True
-        _note_input_origin(task, slice_path, transcribe_slice, "denoised")
+        _note_input_origin(task, full_audio, prepared, "denoised")
 
         start = time.time()
         log(f"Resume: transcribing tail slice {task.file_path}", log_cb)
@@ -6871,6 +6864,7 @@ def resume_transcription(
             if task.cancelled:
                 return True  # the saved checkpoint is still the entire prefix
             _check_processed_source(task, observed_source)
+            check_render()
             check_decode_input()
             with _vad_window.windowed_vad(_vad_window_seconds()):
                 new_segments_iter, info = runner.transcribe(
@@ -7040,6 +7034,7 @@ def resume_transcription(
             if merged and not task.cancelled:
                 rescued = _rescue_resumed(
                     task, merged, transcribe_kwargs, want_words, pinned, total_dur, log_cb, audio_path=full_audio,
+                    prepared=(prepared, check_render),
                     before_piece=lambda: _wait_while_paused(task, meter),
                 )
                 if rescued != merged:
@@ -7064,12 +7059,9 @@ def resume_transcription(
             raise
         finally:
             draft.close()
-            # Always clean the slice file — the resume either
-            # succeeded (final outputs written) or fell back, in both
-            # cases the slice is disposable. Same for any denoised copy
-            # of it (empty string when denoise was off / reverted).
+            # Only the slices belong to this run.
             _close_iterator_quietly(new_segments_iter)
-            for _tmp in (slice_path, denoise_tmp, *guard_tmp):
+            for _tmp in (transcribe_slice, *guard_tmp):
                 if not _tmp:
                     continue
                 try:

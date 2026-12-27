@@ -72,6 +72,8 @@ def problem_line(message: str) -> str | None:
         )
     if text == "Some PDF characters could not be drawn.":
         text = font_warning()
+    if skipped := re.fullmatch(r"([\d:]+-[\d:]+) may be missing speech \(.+\); check it by ear", text):
+        text = _("{times} may be missing words.", times=skipped[1])
     return display(prefix.group("name") + ": " + text) if prefix else text
 
 

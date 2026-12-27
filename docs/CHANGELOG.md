@@ -80,6 +80,9 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 - Downloads reject HTML sign-in pages before saving them as partial models or add-ons.
 - Add-on downloads pick up proxy changes without restarting the app.
 - Model and add-on downloads use Keychain trust on macOS and the system CA bundle for Requests on Linux.
+- Resume now uses the same noise removal strength as the start of the recording.
+- Whisper checks for skipped speech in the last five seconds or more and warns if it cannot recover the words.
+- Whisper retries endings with pauses or faint singing and flags words that may still be missing.
 - Compare transcripts keeps all three choices visible when the window narrows.
 - Design a voice keeps the Whisper checkbox visible at the minimum window width.
 - The queue and log show the original recording name when transcribing prepared audio or resuming a job.
