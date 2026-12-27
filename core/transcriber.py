@@ -2399,7 +2399,7 @@ def _write_periodic_checkpoint(
         task.checkpoint_guard = ("", b"")
         # A source without a file ID is saved with only the run owner.
         # Never offer a generated receipt that the writer did not persist.
-        resumable = segments_data and (transcription_completed or backend in ("", "faster_whisper"))
+        resumable = segments_data and (transcription_completed or backend in _checkpoint.PARTIAL_BACKENDS)
         task.resume_checkpoint_id = (
             resume_id if resumable and _checkpoint.has_resume_checkpoint(task.file_path, resume_id) else ""
         )
@@ -5584,6 +5584,7 @@ def _transcribe_via_alt_backend(
     language_cb: Callable[[str, float], None] | None,
     backend: Any = None,
     prior: list[dict[str, Any]] | None = None,
+    prepared_audio: str | None = None,
 ) -> None:
     """Drive a non-default backend through the same writers + diarisation.
 
@@ -5599,19 +5600,18 @@ def _transcribe_via_alt_backend(
         backend = _get_alt_backend(backend_name, log_cb)
     _remember_task_device(task, backend)
 
-    # Demucs vocal separation — mirror the default faster-whisper path
-    # (transcribe() lines 1761-1771). Without this, an alt-backend run
-    # with demucs_enabled=true silently transcribes the raw mix while
-    # the config fingerprint records demucs as enabled, producing the
-    # same conditioning-mismatch class as F4's resume bug.
     _clue_phase(task, "worker.prepare")
     source_before_processing = _source_before_processing(task)
-    audio_path = _audio_input(task)
-    task.vocal_render = ""
-    if config.get("demucs_enabled", False):
-        audio_path = _vocal_input(task, log_cb)
-        if _stopped_early(task, log_cb, audio_path):
-            return
+    if prepared_audio is not None:
+        # Resume has already verified the stem or the original raw fallback.
+        audio_path = prepared_audio
+    else:
+        audio_path = _audio_input(task)
+        task.vocal_render = ""
+        if config.get("demucs_enabled", False):
+            audio_path = _vocal_input(task, log_cb)
+            if _stopped_early(task, log_cb, audio_path):
+                return
     _note_input_origin(task, _audio_input(task), audio_path, "vocals")
 
     duration = _prepare_transcription_audio(audio_path, log_cb)
@@ -6318,8 +6318,8 @@ def resume_transcription(
     required instead. Caller (the worker) handles the False case by
     falling back to a fresh ``transcribe(task)``.
 
-    Partial decoding supports only the default ``faster_whisper`` backend;
-    other backends need their own slicer. A completed transcript can resume
+    Partial decoding requires a backend that can continue a saved prefix.
+    A completed transcript can resume
     post-processing and output writing without another decoder call.
     """
     task.resume_checkpoint_id = ""
@@ -6374,9 +6374,7 @@ def resume_transcription(
 
         task.checkpoint_guard = _checkpoint.checkpoint_guard(data)
         backend, model_name = _current_backend_and_model()
-        # Resume currently supports only the faster_whisper path; alt
-        # backends would need a per-backend slicer. Fall back to a
-        # full re-run rather than guess. Do NOT delete the checkpoint:
+        # An unsupported decoder needs a fresh run. Do NOT delete the checkpoint:
         # it may be a valid faster_whisper partial (a cancelled
         # whole-file run) that this refusal never consumed — the same
         # F1/F3 rule as the clip refusal above. The fallback fresh run
@@ -6433,7 +6431,7 @@ def resume_transcription(
         # A COMPLETED checkpoint needs no slicer: only the post steps are
         # redone, so every backend may use it (a cloud engine would
         # otherwise bill the whole file a second time).
-        if backend and backend not in ("faster_whisper", "tinyasr") and data.get("transcription_completed") is not True:
+        if backend not in _checkpoint.PARTIAL_BACKENDS and data.get("transcription_completed") is not True:
             log(
                 f"WARN: Resume: backend={backend!r} does not support resume; "
                 "falling back to full re-run.",
@@ -6620,7 +6618,8 @@ def resume_transcription(
         prior_segments = list(data.get("segments") or [])
         if backend == "tinyasr":
             log(f"Resume: continuing from {last_end_time:.2f}s", log_cb)
-            _transcribe_via_alt_backend(backend, task, progress_cb, log_cb, language_cb, prior=prior_segments)
+            _transcribe_via_alt_backend(backend, task, progress_cb, log_cb, language_cb,
+                                        prior=prior_segments, prepared_audio=full_audio)
             return True
         # A mixed-language run continues as one, also when the task was rebuilt
         # from history after a crash (the history row has no field for it).

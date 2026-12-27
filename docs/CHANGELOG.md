@@ -53,6 +53,11 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 - Copying or searching PDF text preserves supplementary characters such as emoji and musical symbols when the font supports them.
 - TSV now quotes text fields beginning with a double quote so spreadsheets keep later rows separate. Other fields keep their original layout.
 - SRT now inserts an invisible word joiner in labels such as `<music>` so players do not hide them. Standard styling tags stay unchanged.
+- Cloud transcription stops when a short passage changes between chunks. A timestamp change alone still lets the job continue.
+- Opening a finished draft no longer causes a linked filename to show the wrong transcript later.
+- Last result and Skip done recognize SRT and VTT files saved as UTF-16 or UTF-32 with a byte order mark.
+- Resume is available when a TinyASR worker stops unexpectedly after saving progress.
+- Resuming TinyASR keeps the same audio even if voice separation is now available.
 - Compare transcripts keeps all three choices visible when the window narrows.
 - Design a voice keeps the Whisper checkbox visible at the minimum window width.
 - The queue and log show the original recording name when transcribing prepared audio or resuming a job.

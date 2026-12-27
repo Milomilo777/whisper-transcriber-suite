@@ -156,6 +156,26 @@ _DRIVE_WAIT_S = 0.5
 _DRIVE_TRIES = 8
 
 
+def change_time(path: Path, entry: os.stat_result) -> int:
+    """On Windows st_ctime can be the creation time even after an in-place edit."""
+    if sys.platform != "win32":
+        return entry.st_ctime_ns
+    import ctypes
+    from ctypes import wintypes
+    import msvcrt
+
+    query = ctypes.WinDLL("kernel32", use_last_error=True).GetFileInformationByHandleEx
+    query.argtypes = [wintypes.HANDLE, ctypes.c_int, ctypes.c_void_p, wintypes.DWORD]
+    # FileBasicInfo: four 64-bit times followed by attributes and padding.
+    info = (ctypes.c_int64 * 5)()
+    with path.open("rb") as stream:
+        if not os.path.samestat(entry, os.fstat(stream.fileno())):
+            return 0
+        if not query(msvcrt.get_osfhandle(stream.fileno()), 0, info, ctypes.sizeof(info)):
+            return 0
+    return info[3]
+
+
 def input_stamp(info: os.stat_result) -> InputStamp:
     return info.st_dev, info.st_ino, info.st_size, info.st_mtime_ns, info.st_ctime_ns
 

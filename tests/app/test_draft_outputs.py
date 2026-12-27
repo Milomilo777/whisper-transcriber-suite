@@ -104,6 +104,25 @@ def test_no_late_viewer(finished, stale):
     opened.assert_not_called()
 
 
+def test_draft_alias_closed_during_delivery(finished, monkeypatch):
+    app, job, path, opened, _ = finished
+    alias = path.with_name("中文.json")
+    alias.hardlink_to(path)
+    key = viewer._viewer_path(str(alias))
+    old = SimpleNamespace(winfo_exists=lambda: True)
+    monkeypatch.setattr(viewer, "_OPEN_VIEWERS", {key: old})
+    prepared = viewer.prepare_transcript(str(path), job)
+    old._disk_stamp = prepared.stamp
+    assert viewer.open_viewer(app, str(path), prepared=prepared, activate=False) is old
+    viewer._OPEN_VIEWERS.clear()
+    alias.unlink()
+    alias.write_text('["中文"]', encoding="utf-8")
+    viewer._OPEN_VIEWERS[key] = SimpleNamespace(winfo_exists=lambda: True, _disk_stamp=None)
+    monkeypatch.setattr(viewer, "notify", Mock())
+    assert viewer.open_viewer(app, str(path), prepared=prepared, activate=False) is opened.return_value
+    assert prepared.key == viewer._viewer_path(str(path))
+
+
 def test_reopening_a_draft_does_not_move_an_active_ear_edit(finished, monkeypatch):
     app, job, path, _, _drain = finished
     prepared = viewer.prepare_transcript(str(path), job)

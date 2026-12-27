@@ -14,7 +14,7 @@ import wave
 from core import media_audio
 from core._checkpoint import scratch_dir
 from core.distribution import launch_allowed
-from core.paths import same_file, truncated_wave
+from core.paths import change_time as _change_time, same_file, truncated_wave
 from core.sound_player import SoundPlayer
 
 logger = logging.getLogger(__name__)
@@ -131,26 +131,6 @@ def direct_duration(source: str, ordinal: int, cancel: Event) -> int:
         except (ValueError, OSError, IndexError):
             pass
     return 0
-
-
-def _change_time(path: Path, entry: os.stat_result) -> int:
-    """On Windows st_ctime can be the creation time even after an in-place edit."""
-    if sys.platform != "win32":
-        return entry.st_ctime_ns
-    import ctypes
-    from ctypes import wintypes
-    import msvcrt
-
-    query = ctypes.WinDLL("kernel32", use_last_error=True).GetFileInformationByHandleEx
-    query.argtypes = [wintypes.HANDLE, ctypes.c_int, ctypes.c_void_p, wintypes.DWORD]
-    # FileBasicInfo: four 64-bit times followed by attributes and padding.
-    info = (ctypes.c_int64 * 5)()
-    with path.open("rb") as stream:
-        if not os.path.samestat(entry, os.fstat(stream.fileno())):
-            return 0
-        if not query(msvcrt.get_osfhandle(stream.fileno()), 0, info, ctypes.sizeof(info)):
-            return 0
-    return info[3]
 
 
 def _copy_cleanup(path: Path) -> Callable[[], None]:

@@ -1138,7 +1138,7 @@ def load_owned_checkpoint(source_path: str, run_id: str) -> dict[str, Any] | Non
     in the file's first bytes decides. A checkpoint of any other run (an earlier
     attempt, a relocated or concurrent job) or one without an owner is never returned.
     The resume gate mirrors what the worker itself reports after a write (saved
-    segments; faster-whisper, or a finished transcript) plus the media identity the
+    segments from a supported decoder or a finished transcript) plus the media identity the
     resume checks. Read-only: nothing is kept aside, replaced or deleted.
     """
     owner = _checkpoint_owner(run_id)
@@ -1193,13 +1193,15 @@ def load_legacy_progress(source_path: str, digest: str) -> dict[str, Any] | None
     return _resumable_progress(data)
 
 
+# An empty engine name means a legacy Faster-Whisper run.
+PARTIAL_BACKENDS = ("", "faster_whisper", "tinyasr")
+
+
 def _resumable_progress(data: dict[str, Any], *, candidate: bool = False) -> dict[str, Any] | None:
     segments = data.get("segments")
     if not isinstance(segments, list) or not segments:
         return None
-    if data.get("transcription_completed") is not True and str(data.get("backend") or "") not in (
-        "", "faster_whisper",
-    ):
+    if data.get("transcription_completed") is not True and str(data.get("backend") or "") not in PARTIAL_BACKENDS:
         return None
     if media_identity_problem(data, candidate=candidate):
         return None

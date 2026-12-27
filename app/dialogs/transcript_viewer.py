@@ -457,6 +457,7 @@ class PreparedTranscript:
     raw: bytes
     stamp: viewer_exports.FileStamp | None
     key: str
+    alias: tuple[str, int] | None
     chapters: list[dict[str, Any]]
     linked: bool
     media: str | None
@@ -472,7 +473,13 @@ def prepare_transcript(path: str, task: Any) -> PreparedTranscript:
     linked = stamp is not None and getattr(task, "transcript_stamp", None) == [path, stamp[2].hex()]
     media = task.file_path if linked and os.path.isfile(task.file_path) else None
     repair = task_repair_path(task) if linked else None
-    return PreparedTranscript(raw, stamp, _viewer_key(path, tuple(_OPEN_VIEWERS)),
+    # Only the viewer observed under a verified alias may be reused. Register
+    # a new window under the requested file even if that alias has closed.
+    viewers = {key: id(viewer) for key, viewer in _OPEN_VIEWERS.copy().items()}
+    key = _viewer_path(path)
+    match = _viewer_key(path, viewers)
+    alias = (match, viewers[match]) if match != key and match in viewers else None
+    return PreparedTranscript(raw, stamp, key, alias,
                               load_chapters(path) if linked else [], linked, media, repair)
 
 
@@ -6842,6 +6849,12 @@ def open_viewer(
         allow_media_guess = False
     key = prepared.key if prepared is not None else _viewer_key(json_path)
     existing = _OPEN_VIEWERS.get(key)
+    if existing is None and prepared is not None and prepared.alias is not None:
+        alias, observed = prepared.alias
+        candidate = _OPEN_VIEWERS.get(alias)
+        if (candidate is not None and id(candidate) == observed and prepared.stamp is not None
+                and candidate._disk_stamp == prepared.stamp):
+            key, existing = alias, candidate
     if existing is not None:
         try:
             alive = bool(existing.winfo_exists())
