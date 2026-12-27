@@ -161,9 +161,9 @@ _CUE = re.compile(
 _LEADING_INVISIBLE = "".join(chr(c) for c in (0xFEFF, 0x200B, 0x200E, 0x200F))
 
 
-# Inside dialogue, require a whole pair of fractional, three-field clocks.
+# Inside dialogue, require a whole pair of fractional clocks, with or without hours.
 # Accept damage markers only opposite an intact clock, never arbitrary words.
-_FULL_CLOCK = r"\d+[:：]\d{2}[:：]\d{2}" + _DECIMAL + r"\d+"
+_FULL_CLOCK = r"(?:\d+[:：])?\d{2}[:：]\d{2}" + _DECIMAL + r"\d+"
 _DAMAGED_CLOCK = _FULL_CLOCK.replace(r"\d", r"[\dxX?]")
 _BROKEN_PAIR = re.compile(
     rf"(?:{_FULL_CLOCK}\s*-->\s*{_DAMAGED_CLOCK}|{_DAMAGED_CLOCK}\s*-->\s*{_FULL_CLOCK})"
@@ -179,7 +179,7 @@ def _timing(line: str) -> re.Match[str] | None:
     cleaned = line.lstrip().lstrip(_LEADING_INVISIBLE)
     match = _CUE.match(cleaned)
     # A damaged end can still have a readable prefix before the bad digit.
-    if (match and match[1] and match.end() < len(cleaned)
+    if (match and (match[1] or match[4]) and match.end() < len(cleaned)
             and re.match(_DECIMAL + r"?[xX?]", cleaned[match.end():match.end() + 2])):
         return None
     return match

@@ -117,6 +117,15 @@ def test_compact_counters(first, second):
     assert [r["text"] for r in rows] == ["می‌روم", "中文 2026", "End"]
 
 
+@pytest.mark.parametrize("end", ["00:03.0XX", "۰۰:۰۳٫X۰۰"])
+def test_short_fraction_damage(end):
+    text = f"00:00.000 --> 00:01.500\nمی‌روم\n00:02.000 --> {end}\nBad\n00:04.000 --> 00:05.500\n中文"
+    with convert.track_skipped_entries() as skipped:
+        rows = convert._parse_cue_format(text, "a.srt")
+    assert skipped.count == 1
+    assert [r["text"] for r in rows] == ["می‌روم", "中文"]
+
+
 def test_counter_gap():
     text = "".join(f"{n}\n00:00:0{n},000 --> 00:00:0{n},500\nline {n}\n" for n in (1, 3, 4, 5))
     assert [r["text"] for r in convert._parse_cue_format(text, "a.srt")] == [

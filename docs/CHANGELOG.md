@@ -38,6 +38,7 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 
 ### Fixed
 
+- Conversion reports damaged fractional subtitle times even when the clocks omit hours.
 - Converting compact SRT files keeps spoken years and recognizes consecutive cue numbers in other scripts.
 - Bilingual SRT files keep labels such as `<music>` visible in both languages.
 - Resumed direct downloads still check the saved file size when the server omits it on retry.
