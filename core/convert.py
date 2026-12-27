@@ -649,7 +649,8 @@ def _parse_cue_format(
                 # Without a separator, require a matching next cue number.
                 if not vtt and following[1] is None and following[5] is None:
                     if body_lines and counters.next_number(timing_at, body_lines[-1]):
-                        body_lines.pop()
+                        if len(body_lines) > 1:
+                            body_lines.pop()
                         break
                 else:
                     if numbered and len(body_lines) > 1 and _is_ascii_digits(body_lines[-1]):
