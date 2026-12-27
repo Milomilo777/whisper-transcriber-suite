@@ -1178,8 +1178,11 @@ def parse_to_segments(path: str, *, keep_lines: bool = False, tier_names: bool =
             raw = fb.read()
     except OSError as e:
         raise ConvertError(f"Could not read {path}: {e}") from e
-    text = _decode_text(raw, path)
+    return _parse_bytes(raw, path, keep_lines=keep_lines, tier_names=tier_names)
 
+
+def _parse_bytes(raw: bytes, path: str, *, keep_lines: bool = False, tier_names: bool = True) -> list[dict]:
+    text = _decode_text(raw, path)
     fmt = _detect_format(path, text)
     if fmt == "json":
         return _parse_json(text, path)

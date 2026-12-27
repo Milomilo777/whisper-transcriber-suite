@@ -50,3 +50,50 @@ def test_moved_target(tmp_path):
     path.rename(tmp_path / "old.otr")
     convert._replace_atomically(str(path), b"second", approved=approved)
     assert path.read_bytes() == b"second"
+
+
+@pytest.mark.parametrize("when", ["before", "during", "never"])
+def test_finished_version(tmp_path, monkeypatch, when):
+    path = tmp_path / "中文.json"
+    path.write_text('[{"start":0,"end":2,"text":"First"}]')
+    job = finish_hooks.FinishedJob("1", "Talk", "a.wav", "finished", output_paths=[str(path)])
+    read = finish_hooks._read_segments
+
+    def replace():
+        other = tmp_path / "other"
+        other.write_text('[{"start":0,"end":2,"text":"Other"}]')
+        other.replace(path)
+
+    def changed(p, *args):
+        replace()
+        return read(p, *args)
+
+    if when == "before":
+        replace()
+        monkeypatch.setattr(finish_hooks, "_read_segments", lambda *a: pytest.fail("read a replacement"))
+    elif when == "during":
+        monkeypatch.setattr(finish_hooks, "_read_segments", changed)
+    finish_hooks.deliver(dict(obsidian_vault_dir=str(tmp_path)), job)
+    note = tmp_path / "Talk.md"
+    if when == "never":
+        assert "First" in note.read_text(encoding="utf8")
+    else:
+        assert not note.exists()
+
+@pytest.mark.parametrize("replace", [True, False])
+@pytest.mark.parametrize("legacy", [True, False])
+def test_published_digest(tmp_path, monkeypatch, replace, legacy):
+    from tests.app.test_finish_hooks_service import _finish, _task
+
+    source = tmp_path / "talk.json"
+    source.write_bytes(b'[{"start":0,"end":2,"text":"First"}]')
+    proof = ["run", {str(source): hashlib.sha256(source.read_bytes()).hexdigest()}]
+    task = _task(output_paths=[str(source)], run_id="run", _export_proof=proof)
+    if legacy:
+        task._export_proof = None
+        task.transcript_stamp = [str(source), proof[1][str(source)]]
+    if replace:
+        source.write_bytes(b'[{"start":0,"end":2,"text":"Other"}]')
+    monkeypatch.setattr(finish_hooks, "deliver_async", finish_hooks.deliver)
+    _finish(task, {"obsidian_vault_dir": str(tmp_path)}, [])
+    assert (tmp_path / "clip.md").exists() == (not replace)

@@ -352,6 +352,10 @@ def otr_to_segments(otr_path: str) -> list[dict]:
     """
     with open(otr_path, "rb") as f:
         payload = json.load(f)
+    return _otr_segments(payload, otr_path)
+
+
+def _otr_segments(payload: object, otr_path: str) -> list[dict]:
     if not isinstance(payload, dict):
         raise ValueError(f"{otr_path} is not a JSON object")
     text_html = payload.get("text") or ""

@@ -37,6 +37,7 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 
 ### Fixed
 
+- Obsidian notes and finish webhooks skip transcript files replaced before delivery.
 - If an oTranscribe import or export destination changes while saving, the conversion gets a separate filename.
 - Whisper now checks gaps of 5 to 15 seconds between lines for sustained speech it may have missed.
 - Speech recovery now spends its time on likely missing words and warns you which stretches it could not reread.
