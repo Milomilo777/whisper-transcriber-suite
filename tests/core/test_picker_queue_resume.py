@@ -493,3 +493,10 @@ def test_missing_model_cannot_spawn_beside_sample(monkeypatch):
     app.workers[0]["sample_model"] = "tiny"
     service.dispatch_waiting()
     assert len(app.workers) == 1
+
+
+def test_resume_names_the_way_back(monkeypatch, tmp_path):
+    app, row = stopped(monkeypatch, tmp_path / "درس‌یک.wav")
+    row.partial_model = "faster-whisper-small"
+    ui.App.resume_task(app, row)
+    assert "Choose faster-whisper-small to resume" in app.log.call_args.args[0].person

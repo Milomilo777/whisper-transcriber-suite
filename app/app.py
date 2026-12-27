@@ -8196,11 +8196,11 @@ class App(tk.Tk):
             if (saved and current and saved != current
                     and (t.status == "cancelled" or (t.status == "error" and getattr(t, "resume", False)))
                     and _model_selection(self)[0] == "faster_whisper"):
-                notice = f"{_('Resume')} — {_('Model:')} {saved} ≠ {current}. {_('Re-run')}"
+                notice = _("Choose {model} to resume, or choose Re-run to start again.", model=saved)
                 if t.status == "cancelled":
                     t.error_reason = RESUME_REFUSED
                 self.log(for_person(about_file(t.file_path, notice), problem=True, path=t.file_path,
-                                    detail=f"{notice}. {translate(RESUME_REFUSED)}"))
+                                    detail=f"{notice} {_('Model:')} {current}. {translate(RESUME_REFUSED)}"))
             else:
                 compatible.append(t)
         if not compatible:
