@@ -6,6 +6,7 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 
 ### Added
 
+- For interviews recorded with one microphone per channel, preview left and right labels from a 16-bit stereo WAV. Lines stay blank if neither channel clearly dominates.
 - Choose **Identify speakers** on a transcript line to preview speaker labels without transcribing again. Your edits stay intact.
 
 - Use **Give fast cues more time** in Subtitle Quality to extend cue ends by up to 0.2 seconds in one undoable edit.

@@ -160,3 +160,30 @@ def test_reject(case, reason, monkeypatch):
     sp.messagebox.askyesno.side_effect = race
     sp.start(v, old)
     v._apply_edit.assert_not_called()
+
+@pytest.mark.parametrize("mode", ["apply", "changed", "delay", "decline"])
+def test_stereo_pass(case, mode, monkeypatch):
+    sp, v, source = case
+    from tests.app.test_stereo_labels import record
+
+    record(source, [(1000, 0)] * 1000 + [(0, -1000)] * 1000 + [(0, 0)] * 4000)
+    db = v.master.history
+    db.finish_transcription(db.insert_transcription(str(source)), "finished", [v.json_path])
+    monkeypatch.setattr(media_audio, "probe_audio_tracks", lambda p, **kw: [SimpleNamespace(channels=2)])
+    monkeypatch.setattr(media_audio, "audio_delay", lambda p, **kw: int(mode == "delay"))
+    monkeypatch.setattr(diarization, "is_available", lambda: False)
+
+    def answer(title, text, **kw):
+        assert "Left channel" in text and "Right channel" in text
+        if mode == "changed":
+            source.write_bytes(b"replaced")
+        return mode != "decline"
+
+    sp.messagebox.askyesno.side_effect = answer
+    old = v.segments
+    sp.start(v, old, stereo=True)
+    diarization.diarize.assert_not_called()
+    if mode == "apply":
+        assert [c.get("speaker") for c in v.segments] == ["Left channel", "Right channel"] + [None] * 4
+        v._undo_edit()
+    assert v.segments is old
