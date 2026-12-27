@@ -145,3 +145,17 @@ def test_unknown_score(score):
     saved = json.loads(json_writer.write([dict(start=0, end=2, text="中文", words=[word])]))
     assert saved[0]["words"][0].get("probability", "absent") == (
         score if score in (0.0, 0.87) else "absent")
+
+
+@pytest.mark.parametrize("suffix", ["", ".{ext}", ".JSON"])
+def test_template_suffix(tmp_path, suffix):
+    paths = _write_outputs(str(tmp_path / "talk"), [dict(start=0, end=2, text="中文")],
+                           "talk.wav", ["json"], template="{base}.{lang}" + suffix, lang="fa")
+    assert Path(paths[0]).name == ("talk.fa.JSON" if suffix == ".JSON" else "talk.fa.json")
+    assert finish_hooks.load_segments(paths)[0]["text"] == "中文"
+
+
+def test_template_folder(tmp_path):
+    paths = _write_outputs(str(tmp_path / "talk"), [dict(start=0, end=2, text="中文")],
+                           "talk.wav", ["json"], template="{base}/{ext}/transcript")
+    assert Path(paths[0]).name == "transcript.json"

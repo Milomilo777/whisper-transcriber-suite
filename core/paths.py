@@ -693,6 +693,10 @@ def render_filename_template(
         # legacy layout so a corrupt config never blocks a write.
         return legacy
 
+    leaf = os.path.basename(template).replace("{{", "")
+    if "{ext}" not in leaf and not rendered.lower().endswith("." + ext.lower()):
+        rendered = rendered + "." + ext
+
     # Path-traversal guard. ``base`` always has a directory prefix
     # (the source media's folder); a rendered path that resolves
     # outside that root means the template tried to escape via

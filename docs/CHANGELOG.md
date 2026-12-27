@@ -37,6 +37,7 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 
 ### Fixed
 
+- Filename templates without an extension now get the correct file extension for each format.
 - Converting JSON no longer marks unscored words as low confidence.
 - Burning subtitles stops if every timed caption falls outside the video.
 - oTranscribe exports recognize Arabic commas and full-width clocks and warn about skipped cues.
