@@ -41,6 +41,7 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 - A scanner holding a timing recovery file open no longer stops transcription at the end of the recording.
 - Short subtitles can use the original file name in another folder without overwriting an existing file.
 - Resuming a transcript keeps minus signs, currency symbols and other marks at the start of the new speech.
+- A sign timed exactly at the resume point stays with the next amount, even across two subtitles.
 - A second reading that repeats the same phrase across two subtitles no longer replaces the original sentence.
 - Saved corrections leave digits inside larger amounts alone, including numbers grouped with nonbreaking spaces.
 - Joining two corrected subtitles in the viewer keeps both original lines in JSON even when they were identical.

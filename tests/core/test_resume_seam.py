@@ -654,3 +654,51 @@ def test_seam_clock():
     got = _join([line], "go", 1.2)[0]
     assert got.text.strip() == "− ۵" and got.words[0].start == 1.2
     assert _text(_join([_segment("30 %. more", 0, 3, _words("30 %. more", step=1))], "30%.", 1)) == "more"
+
+
+@pytest.mark.parametrize("prefix,amount", [(" −", " 5"), (" ؜−", " ٥"), (" ＄", "５"), (" €", " ۵")])
+def test_zero_length_sign_at_resume_cursor(prefix, amount):
+    words = _words("price") + [SimpleNamespace(word=prefix, start=1., end=1.),
+                               SimpleNamespace(word=amount, start=1., end=2.)]
+    line = _segment("price" + prefix + amount, 0., 2., words)
+    rest, = _join([line], "price", 1.)
+    assert rest.text == prefix + amount
+    assert rest.words == words[1:]
+
+
+@pytest.mark.parametrize("saved,mark,at", [("30 €", " €", 1.), ("price", " −", .8), ("price", ".", 1.)])
+def test_resume_does_not_move_an_old_mark_to_a_new_number(saved, mark, at):
+    words = _words(saved.split()[0]) + [SimpleNamespace(word=mark, start=at, end=at),
+                                      SimpleNamespace(word=" 5", start=1., end=2.)]
+    line = _segment("".join(w.word for w in words), 0., 2., words)
+    rest, = _join([line], saved, 1.)
+    assert rest.text == " 5"
+    assert rest.words == words[-1:]
+
+
+@pytest.mark.parametrize("split", [True, False])
+@pytest.mark.parametrize("saved,sign,number,keep", [
+    ("price", " −", " five", True), ("قیمت", " ﷼", "۵", True),
+    ("30 €.", " €", " 5", False), ("价格", " ＄", "５", True)])
+def test_zero_duration_prefix_across_resume_lines(saved, sign, number, keep, split):
+    at = 5.8
+    prior = _words(saved.split()[0])
+    mark = SimpleNamespace(word=sign, start=at, end=at)
+    amount = SimpleNamespace(word=number, start=at, end=7.)
+    groups = [[*prior, mark], [amount]] if split else [[*prior, mark, amount]]
+    lines = [_segment("".join(w.word for w in group), group[0].start, group[-1].end, group)
+             for group in groups]
+    rest, = _join(lines, saved, 10.8 - 5.)
+    assert rest.text == (sign if keep else "") + number
+    assert "".join(w.word for w in rest.words) == rest.text
+    assert all(rest.start <= w.start <= w.end <= rest.end for w in rest.words)
+
+
+@pytest.mark.parametrize("previous,mark,expected", [
+    ("30 €.", " €.", " 5"), ("30€", " €", " € 5"), ("price", None, " 5")])
+def test_resume_distinguishes_old_and_new_currency(previous, mark, expected):
+    words = _words(previous.split()[0]) + [SimpleNamespace(word=mark, start=1., end=1.),
+                                          SimpleNamespace(word=" 5", start=1., end=2.)]
+    line = _segment("".join(w.word or "" for w in words), 0., 2., words)
+    rest, = _join([line], previous, 1.)
+    assert rest.text == expected

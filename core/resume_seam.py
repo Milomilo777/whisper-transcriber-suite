@@ -360,16 +360,40 @@ def new_lines(
                 and not heard[skip - 1][0].rstrip().rstrip(_STOPS).endswith(mark)):
             skip += 1
     # A word or a line that only this reading has, but that belongs to the time of the saved lines.
+    matched = skip
     while skip < len(heard) and _is_over(heard[skip], cursor):
         skip += 1
+    # A sign at the cut may have zero duration and may even end the
+    # preceding line. Only recover unmatched prefixes, never saved units.
+    prefix: list[Any] = []
+    saved_tail = saved_text.rstrip().rstrip(_STOPS).rstrip()
+    heard_tail = heard[matched - 1][0].rstrip().rstrip(_STOPS).rstrip() if matched else ""
     for segment, group in zip(held, pieces):
+        words = getattr(segment, "words", None)
+        if skip and words and group:
+            for word, (text, _, start, end) in zip(words[matched:skip], group[matched:skip]):
+                mark = text.strip().strip("\u061c\u200e\u200f")
+                if (start == end and abs(start - cursor) < 1e-8 and mark
+                        and all(unicodedata.category(ch) in ("Pd", "Sc", "Sm") for ch in mark)
+                        and (not saved_tail.endswith(mark) or heard_tail.endswith(mark))):
+                    prefix.append(word)
+                else:
+                    prefix.clear()
+        elif skip:
+            prefix.clear()
         if skip and skip >= len(group):
             skip -= len(group)
+            matched = max(0, matched - len(group))
             continue
         rest = _rest(segment, skip, group, cursor) if group else segment
         skip = 0
         if rest is not None:
+            if prefix and words and rest.start <= cursor + _LATE_S:
+                signs = [_changed(w, start=rest.start, end=rest.start) for w in prefix]
+                rest = _changed(rest, text="".join(w.word for w in signs) + rest.text,
+                                words=signs + list(rest.words))
             yield rest
+        prefix.clear()
     if failure is not None:
         raise failure
     yield from source
