@@ -735,8 +735,13 @@ class LiveSession:
             # Serialize the final flush with any late frame from a device
             # whose stop timed out. Close admission before releasing the lock.
             with self._lock:
-                tail = self._segmenter.flush()
-                if tail:
+                tail = self._segmenter.flush(min_seconds=0.)
+                # A click can open the gate for one block. Require sound
+                # in several 20 ms slices before rescuing a short tail.
+                step = 2 * max(1, round(.02 * self.config.sample_rate))
+                if tail and (len(tail) >= _MIN_TAIL_S * self.config.bytes_per_second()
+                             or sum(block_rms(tail[i:i + step]) > self._segmenter.gate
+                                    for i in range(0, len(tail), step)) >= 3):
                     self._submit(tail)
                 self._capture_done.set()
         except BaseException:
@@ -1380,6 +1385,9 @@ class LiveSession:
 
     def _consume_one(self, item: tuple[int, bytes, float, int]) -> None:
         seq, pcm, start_s, rate = item
+        # Pad only the decoder input. Captions still end at the last real sample.
+        captured = len(pcm)
+        pcm = pcm.ljust(2 * round(rate * _MIN_TAIL_S), b"\0")
         if self._discard.is_set():
             self._discarded_chunks += 1
             return
@@ -1449,7 +1457,7 @@ class LiveSession:
                 logger.warning("The corrections list was not applied (%s)", type(e).__name__)
         if not text:
             return
-        self._publish_text(result, text, language, start_s, len(pcm))
+        self._publish_text(result, text, language, start_s, captured)
 
     def _publish_text(self, result: Any, text: str, language: str, start_s: float,
                       size: int, speaker: str = "", *, journaled: int = 0) -> None:
