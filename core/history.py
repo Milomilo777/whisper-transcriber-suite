@@ -1160,7 +1160,7 @@ class HistoryDB:
                 "ORDER BY COALESCE(CASE WHEN json_valid(run_options) "
                 "THEN json_extract(run_options, '$.waiting_order') END, id), id"
             )
-            return [_row_to_dict(row, ("run_options",)) for row in rows]
+            return self._resume_rows(rows)
 
     def record_waiting_batch(self, jobs: Iterable[tuple[str, str, str, dict[str, Any]]], *,
                              waiting_model: str = "", sample: bool = False) -> list[int]:
