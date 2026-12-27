@@ -1000,7 +1000,7 @@ def corrected_words(seg: dict, text: str) -> list[dict] | None:
     old = seg.get("text")
     if (not isinstance(old, str) or seg.get("unspaced_break")
             or "translation" in seg or "recognized_text" in seg
-            or not valid_word_times(seg, positive=True)):
+            or not valid_word_times(seg)):
         return None
     words = seg["words"]
     before, after = old.split(), text.split()

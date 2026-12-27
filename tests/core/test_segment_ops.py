@@ -5,7 +5,7 @@ import pytest
 from hypothesis import given, settings, strategies as st
 from copy import deepcopy
 
-from core.segment_ops import SegmentOpError, compare_time_blocks, shift, linear_sync
+from core.segment_ops import SegmentOpError, compare_time_blocks, corrected_words, shift, linear_sync
 
 
 def test_segment_op_error():
@@ -824,3 +824,16 @@ def test_insertions_and_splits_stay_in_one_span():
     assert [(r.original, r.result) for r in rows] == [("a", "a"), ("b", "x\ny"), ("c", "c")]
     rows = compare_time_blocks(_chain("abc"), _chain("axybc"))
     assert [(r.original, r.result) for r in rows][1] == ("", "x\ny")
+
+
+def test_a_correction_keeps_the_word_times_beside_an_instant_word():
+    """Whisper gives some words no length; the correction moves no clock."""
+    words = [dict(word=w, start=a, end=b) for w, a, b in
+             (("in", 1.0, 1.2), ("the", 1.2, 1.2), ("midle", 1.2, 1.9), ("of", 1.9, 2.2))]
+    row = dict(start=1.0, end=2.2, text="in the midle of", words=words)
+    kept = corrected_words(row, "in the middle of")
+    assert kept is not None
+    assert [(w["word"], w["start"], w["end"]) for w in kept] == [
+        ("in", 1.0, 1.2), ("the", 1.2, 1.2), ("middle", 1.2, 1.9), ("of", 1.9, 2.2)]
+    row["words"][1]["end"] = 1.1  # A clock that runs back is still refused.
+    assert corrected_words(row, "in the middle of") is None
