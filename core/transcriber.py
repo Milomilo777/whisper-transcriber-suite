@@ -6767,6 +6767,7 @@ def resume_transcription(
             if task.cancelled:
                 return True  # the saved checkpoint is still the entire prefix
             _check_processed_source(task, observed_source)
+            check_render()
             check_decode_input()
             with _vad_window.windowed_vad(_vad_window_seconds()):
                 new_segments_iter, info = runner.transcribe(

@@ -532,3 +532,20 @@ def test_resume_gap_uses_the_same_noise_render(run, monkeypatch, tmp_path):
     assert run.resume(rescue)
     assert calls == [run.task.file_path]
     assert run.seen == [(str(cached), run.task.file_path)]
+
+
+def test_resume_rejects_noise_render_swapped_during_slice(run, monkeypatch, tmp_path):
+    cached = tmp_path / "filtered.wav"
+    cached.write_bytes(b"full render")
+    cut = tr._slice_audio_from
+
+    def replace(path, start, directory):
+        cached.write_bytes(b"another recording")
+        return cut(path, start, directory)
+
+    monkeypatch.setattr(tr, "_maybe_denoise", lambda *a, **kw: (str(cached), ""))
+    monkeypatch.setattr(tr, "_slice_audio_from", replace)
+    monkeypatch.setattr(tr.MODEL, "transcribe", lambda *a, **kw: pytest.fail("read changed render"))
+    with pytest.raises(AudioInputChanged):
+        run.resume(lambda *a, **kw: pytest.fail("ran rescue"))
+    assert not run.case.writes and not (tmp_path / "tail.wav").exists()
