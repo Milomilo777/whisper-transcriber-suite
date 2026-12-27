@@ -161,3 +161,11 @@ def test_download_starts_during_load(watch, tmp_path):
     assert advance(620) == []
     marker.unlink()
     assert advance(45) == [str(path)]
+
+
+def test_finished_pair(watch):
+    ui, add, advance, clock = watch
+    paths = [str(add(f"گفت‌وگو.f{i}.wav")) for i in (12, 13)]
+    assert advance(700) == []
+    assert advance(2900) == paths
+    assert not ui._watched_downloads

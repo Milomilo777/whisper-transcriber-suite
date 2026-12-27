@@ -37,6 +37,8 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 
 ### Fixed
 
+- Watched recordings with matching download-style names no longer wait forever for each other.
+
 - Clip and page exports ask you to choose a changed recording again when samples alone match.
 
 - Corrections in a second viewer can be recovered even if the first saved before autosave.

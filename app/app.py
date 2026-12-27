@@ -11589,9 +11589,16 @@ class App(tk.Tk):
                 pending.discard(norm)
                 raise
 
+        siblings: dict[str, tuple[int, int, int]] = {}
+        last_activity = time.monotonic()
+
         def _download_busy() -> bool:
-            return any(task.status == "running" and _path_key(task.folder) == _path_key(os.path.dirname(path))
-                       for task in vars(self).get("download_queue", ())) or has_download_sibling(path)
+            nonlocal last_activity
+            if any(task.status == "running" and _path_key(task.folder) == _path_key(os.path.dirname(path))
+                   for task in vars(self).get("download_queue", ())) or has_download_sibling(path, siblings):
+                last_activity = time.monotonic()
+                return True
+            return bool(siblings) and time.monotonic() - last_activity < 900
 
         _schedule(first, 0, 30000 if possible_download else _WATCH_CHECK_MS)
 
