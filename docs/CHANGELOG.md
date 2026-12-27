@@ -38,6 +38,7 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 
 ### Fixed
 
+- First-time upgrades from WhisperProject bring over saved voice names and matching transcription progress.
 - Settings with ambiguous Windows character encoding stay untouched so that corrections cannot silently insert the wrong letters. Save the file as UTF-8 to use those rules.
 - Compare transcripts keeps all three choices visible when the window narrows.
 - Design a voice keeps the Whisper checkbox visible at the minimum window width.

@@ -983,11 +983,42 @@ def _legacy_database_intent(
         ):
             raise ValueError("Invalid legacy database migration receipt; not importing")
         return marker, intent
-    if new_config.exists() or not source.is_file():
+    if new_config.exists() or not (source.is_dir() if database == "partials" else source.is_file()):
         return None
     intent = {"version": 1, "source": source_key, "complete": False}
     _write_disk_dict(str(marker), intent)
     return marker, intent
+
+
+def _import_partials(source: Path, destination: Path) -> None:
+    from ._checkpoint import media_identity_problem, source_key
+
+    for path in source.glob("*.json"):
+        target = destination / path.name
+        if len(path.stem) != 40 or path.is_symlink() or not path.is_file() or target.exists():
+            continue
+        try:
+            raw = path.read_bytes()
+            data = json.loads(raw)
+            if (not isinstance(data, dict) or not isinstance(data.get("source_path"), str)
+                    or source_key(data["source_path"]) != path.stem
+                    or not isinstance(data.get("segments"), list) or media_identity_problem(data)):
+                continue
+        except (ValueError, RecursionError, OverflowError):
+            continue
+        destination.mkdir(parents=True, exist_ok=True)
+        # Publish exactly the bytes validated above, even if the old
+        # application replaces the checkpoint during migration.
+        with tempfile.TemporaryDirectory(dir=destination) as folder:
+            staged = Path(folder) / path.name
+            with staged.open("wb") as stream:
+                stream.write(raw)
+                stream.flush()
+                os.fsync(stream.fileno())
+            try:
+                publish_new_file(staged, target)
+            except FileExistsError:
+                continue
 
 
 def migrate_legacy_app_data() -> None:
@@ -1024,6 +1055,8 @@ def migrate_legacy_app_data() -> None:
             history_intent = _legacy_database_intent(legacy, new_config)
             search_intent = _legacy_database_intent(legacy, new_config, "search.db")
             hardware_intent = _legacy_database_intent(legacy, new_config, "hardware.json")
+            extra = {name: _legacy_database_intent(legacy, new_config, name)
+                     for name in ("voices.db", "partials")}
             if not new_config.exists() and legacy_config.is_file():
                 try:
                     new_config.parent.mkdir(parents=True, exist_ok=True)
@@ -1062,6 +1095,20 @@ def migrate_legacy_app_data() -> None:
                     import_legacy_history(legacy["data"] / "history.db",
                                           user_data_dir() / "history.db", intent["source"])
                     _write_disk_dict(str(marker), {**intent, "complete": True})
+            for name, pending in extra.items():
+                if pending is None or pending[1]["complete"]:
+                    continue
+                marker, intent = pending
+                try:
+                    if name == "partials":
+                        _import_partials(legacy["data"] / name, user_data_dir() / name)
+                    else:
+                        from .search import copy_legacy_index
+
+                        copy_legacy_index(legacy["data"] / name, user_data_dir() / name)
+                    _write_disk_dict(str(marker), {**intent, "complete": True})
+                except (OSError, ValueError, sqlite3.Error) as error:
+                    logger.warning("Could not migrate pre-rebrand %s: %s", name, error)
     except (OSError, ValueError, sqlite3.Error) as error:
         logger.warning("Could not finish pre-rebrand data migration: %s", error)
 
@@ -1880,6 +1927,8 @@ def _write_disk_dict(
                 _legacy_database_intent(legacy, Path(path))
                 _legacy_database_intent(legacy, Path(path), "search.db")
                 _legacy_database_intent(legacy, Path(path), "hardware.json")
+                _legacy_database_intent(legacy, Path(path), "voices.db")
+                _legacy_database_intent(legacy, Path(path), "partials")
         except (OSError, ValueError) as error:
             raise ConfigSaveError(
                 getattr(error, "errno", 0) or 0,

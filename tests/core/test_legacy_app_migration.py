@@ -101,3 +101,31 @@ def test_no_legacy_profile_is_a_noop(dirs, monkeypatch):
     monkeypatch.setattr(cfg, "_legacy_app_dirs", lambda: None)
     cfg.load_config(fetch_online=False)
     assert not (new["config"] / "config.json").exists()
+
+
+def test_pre_rebrand_voices_and_progress(dirs, monkeypatch):
+    from core import _checkpoint as cp, voiceprint
+    from contextlib import closing
+
+    new, old = dirs
+    with closing(voiceprint._open_db(old["data"] / "voices.db")) as db:
+        voiceprint.enrol_with_vector("می‌روم", [0.5, 0.25], conn=db)
+    media = str(Path("tests/fixtures/sample.wav").resolve())
+    monkeypatch.setattr(cp, "user_data_dir", lambda: old["data"])
+    cp.write_checkpoint(media, backend="tiny", model_name="tiny", language="fa",
+                        language_probability=1, cfg_fingerprint="x", last_end_time=1,
+                        segments=[{"text": "中文", "start": 0, "end": 1}], checkpoint_time=1)
+    original = cp.checkpoint_path(media)
+    data = original.read_bytes()
+    original.with_name("a" * 40 + ".json").write_bytes(data)
+    monkeypatch.setattr(cp, "user_data_dir", lambda: new["data"])
+    cfg.migrate_legacy_app_data()
+    target = cp.checkpoint_path(media)
+    assert target.read_bytes() == original.read_bytes() == data
+    assert not target.with_name("a" * 40 + ".json").exists()
+    with closing(voiceprint._open_db(new["data"] / "voices.db")) as db:
+        assert voiceprint.list_voices(conn=db)[0].name == "می‌روم"
+    target.unlink()
+    monkeypatch.setattr(cfg, "_legacy_migration_done", False)
+    cfg.migrate_legacy_app_data()
+    assert not target.exists()
