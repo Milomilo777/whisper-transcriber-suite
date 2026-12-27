@@ -768,13 +768,20 @@ class Recorder:
                 raise RecorderUnavailable(mic_availability_reason())
             try:
                 import sounddevice as sd  # type: ignore[import-not-found]
+                attempted_scan = False
                 try:
                     wanted = _sound_server_input(sd) if self.device_index is None else self.device_index
+                    # A newly installed ALSA bridge leaves a valid raw card in the old list.
+                    if (wanted is None and sys.platform.startswith("linux") and not self.recover_reference
+                            and not self.startup_cancel.is_set()):
+                        attempted_scan = True
+                        if _rescan_if_idle(sd):
+                            wanted = _sound_server_input(sd)
                     info = cast("dict[str, Any]", sd.query_devices(wanted, kind="input"))
                 except Exception:
                     # Only retry a missing default, never use an old explicit
                     # number after refreshing or retry a failed stream open.
-                    if (self.device_index is not None or self.recover_reference
+                    if (attempted_scan or self.device_index is not None or self.recover_reference
                             or self.startup_cancel.is_set() or not _rescan_if_idle(sd)):
                         raise
                     wanted = _sound_server_input(sd)
