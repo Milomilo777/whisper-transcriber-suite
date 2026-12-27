@@ -122,3 +122,16 @@ def test_otr_clock(integration, monkeypatch, comma):
     body = json.loads(source.with_suffix(".otr").read_text(encoding="utf8"))["text"]
     assert ("中文" in body) == (comma not in ("bad", "missing"))
     assert bool(warnings) == (comma in ("bad", "missing"))
+
+
+@pytest.mark.parametrize("duration", [4, 5, 0])
+def test_burn_overlap(tmp_path, monkeypatch, duration):
+    video = tmp_path / "in.mp4"
+    video.touch()
+    sub = tmp_path / "字幕.srt"
+    sub.write_text("1\n00:00:01,000 --> 00:00:02,000\n\n2\n00:00:04,000 --> 00:00:06,000\nمی‌روم\n", encoding="utf8")
+    monkeypatch.setattr(burn_subs, "probe_media", lambda *a, **kw: burn_subs.MediaInfo(duration, True, "aac"))
+    monkeypatch.setattr(burn_subs, "bundled_binary", lambda name: name)
+    monkeypatch.setattr(burn_subs, "_run_ffmpeg", lambda *a, **kw: pytest.fail("encode"))
+    with pytest.raises(ValueError if duration == 4 else pytest.fail.Exception):
+        burn_subs.burn(str(video), str(sub), str(tmp_path / "out.mp4"))
