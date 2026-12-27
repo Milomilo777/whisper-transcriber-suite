@@ -4541,7 +4541,20 @@ def _language_audited_runner(
     transcribe = view.transcribe
 
     def audited_transcribe(*args: Any, **kwargs: Any) -> Any:
-        segments, info = transcribe(*args, **kwargs)
+        vad = kwargs.get("vad_parameters") or {}
+        # Decoder frame rounding can cross a removed silence. Only cut
+        # where the cue guard has enough padding to restore both edges.
+        if (mixed and kwargs.get("vad_filter") and not kwargs.get("clip_timestamps")
+                and isinstance(vad, dict) and vad.get("speech_pad_ms", 400) >= 20):
+            with _speech_collect.mixed_cuts() as cuts:
+                segments, info = transcribe(*args, **kwargs)
+            # Sequential faster-whisper reads these options lazily. Adjacent
+            # clips meet on the VAD speech clock, consuming every frame once.
+            options = getattr(info, "transcription_options", None)
+            if cuts and not batched and options is not None and getattr(options, "clip_timestamps", None) == "0":
+                options.clip_timestamps = [0.0] + [point for cut in cuts for point in (cut, cut)]
+        else:
+            segments, info = transcribe(*args, **kwargs)
 
         def annotated() -> Any:
             warned: set[Any] = set()

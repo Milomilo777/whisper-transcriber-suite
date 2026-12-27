@@ -253,3 +253,71 @@ def test_invalid_language_audit():
     runner = t._language_audited_runner(shared, forced="zh", log_cb=logs.append)
     assert list(runner.transcribe(["fa"], language="zh")[0])
     assert not logs
+
+
+@pytest.mark.parametrize("batched", [False, True])
+def test_mixed_pause_preserves_both_decisions(batched):
+    import numpy as np
+    import faster_whisper.transcribe as fw
+    from core import speech_collect
+
+    assert speech_collect.install()
+    samples = np.arange(256000, dtype=np.float32)
+    runs = [dict(start=0, end=32000), dict(start=48000, end=112000),
+            dict(start=128000, end=224000), dict(start=240000, end=256000)]
+    shared = Pipeline() if batched else Sequential()
+
+    def transcribe(audio, **kwargs):
+        options = SimpleNamespace(clip_timestamps="0")
+        signals, groups = fw.collect_chunks(samples, runs, **({"max_duration": 15} if batched else {}))
+        np.testing.assert_array_equal(np.concatenate(signals),
+                                      np.concatenate([samples[c["start"]:c["end"]] for c in runs]))
+
+        def segments():
+            if batched:
+                starts = [g["offset"] for g in groups]
+                assert sum(g["duration"] for g in groups) == 13
+            else:
+                starts = [float(x) for x in options.clip_timestamps[::2]]
+            for start in starts:
+                yield SimpleNamespace(start=start, end=start+6, text="می‌روم" if not start else "hello")
+
+        return segments(), SimpleNamespace(transcription_options=options)
+
+    shared.transcribe = transcribe
+    job = t._two_language_runner(shared, ("fa", "en"))
+    partial, _ = job.transcribe(None, multilingual=True, vad_filter=True)
+    next(partial)
+    partial.close()
+    for _ in range(2):
+        result, _ = job.transcribe(None, multilingual=True, vad_filter=True)
+        assert [(s.start, s.text) for s in result] == [(0, "می‌روم"), (6, "hello")]
+        assert len(list(shared.transcribe(None, language="fa", vad_filter=True)[0])) == 1
+        assert speech_collect.install()
+    zero_pad = job.transcribe(None, multilingual=True, vad_filter=True, vad_parameters={"speech_pad_ms": 0})
+    assert len(list(zero_pad[0])) == 1
+    assert len(list(job.transcribe(None, multilingual=True, vad_filter=False)[0])) == 1
+    assert len(list(job.transcribe(None, vad_filter=True, clip_timestamps="0,12")[0])) == 1
+    runs[2] = dict(start=112000, end=208000)  # No gap between the two long stretches.
+    assert len(list(job.transcribe(None, multilingual=True, vad_filter=True)[0])) == 1
+
+
+def test_mixed_cuts_keep_source_bounds_and_restore_a_rounded_start():
+    import numpy as np
+    import faster_whisper.transcribe as fw
+    from core import speech_collect, vad_window
+
+    assert speech_collect.install()
+    runs = [dict(start=0, end=98304), dict(start=262144, end=360448)]
+    with speech_collect.batch_source_bounds(), speech_collect.mixed_cuts() as cuts, vad_window.clamp_vad_cue_bounds(400):
+        _, groups = fw.collect_chunks(np.zeros(360448, dtype=np.float32), runs, max_duration=15)
+        assert [g["_wts_source_end"] for g in groups] == [6.144, 22.528]
+        fw.collect_chunks(np.zeros(360448, dtype=np.float32), runs)
+        # A short cue starting on the near side can span the entire silence.
+        start = round(cuts[0] * 100) / 100
+        short = SimpleNamespace(start=start, end=start + .4, words=None)
+        assert next(fw.restore_speech_timestamps(iter([short]), runs, 16000)).start == 16.39
+        # A longer cue rounded down by the decoder still gets its usual guard.
+        cue = SimpleNamespace(start=6.14, end=10., words=None)
+        restored = fw.restore_speech_timestamps(iter([cue]), runs, 16000)
+    assert next(restored).start == 16.38

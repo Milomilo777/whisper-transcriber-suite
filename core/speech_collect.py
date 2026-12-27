@@ -708,9 +708,66 @@ def gather_speech(audio: Any, chunks: list[dict], sampling_rate: int = 16000) ->
     return [np.concatenate(pieces)], [metadata]
 
 
+# collect_chunks runs eagerly, before the per-window language decisions.
+_mixed_cuts: ContextVar[list[float] | None] = ContextVar(
+    "wts_mixed_cuts", default=None,
+)
+
+
+@contextmanager
+def mixed_cuts() -> Iterator[list[float]]:
+    """Keep substantial speech runs separate only for this mixed-language call."""
+    cuts: list[float] = []
+    token = _mixed_cuts.set(cuts)
+    try:
+        yield cuts
+    finally:
+        _mixed_cuts.reset(token)
+
+
+def _mixed_groups(chunks: list[dict], sampling_rate: int) -> list[tuple[int, int, int]]:
+    """Return chunk ranges and their cumulative speech ends in samples."""
+    # A gap still present after speech padding is a possible change of
+    # language. Keep at least three seconds on each side for detection.
+    groups: list[tuple[int, int, int]] = []
+    first = total = since_cut = 0
+    for i, chunk in enumerate(chunks):
+        if (since_cut >= 3 * sampling_rate
+                and chunk["start"] - chunks[i - 1]["end"] >= 0.4 * sampling_rate):
+            groups.append((first, i, total))
+            first, since_cut = i, 0
+        length = chunk["end"] - chunk["start"]
+        since_cut += length
+        total += length
+    if groups and since_cut < 3 * sampling_rate:
+        first = groups.pop()[0]
+    return [*groups, (first, len(chunks), total)] if groups else []
+
+
 def _make_collect(original: Callable[..., Any]) -> Callable[..., Any]:
     def collect_chunks(audio: Any, chunks: list[dict], sampling_rate: int = 16000,
                        max_duration: float = float("inf"), *args: Any, **kwargs: Any) -> Any:
+        cuts = _mixed_cuts.get()
+        if cuts is not None and not args and not kwargs and len(chunks) > 1:
+            groups = _mixed_groups(chunks, sampling_rate)
+            if groups and math.isfinite(max_duration):
+                # Batched decoding decides once per packed chunk. Keep the
+                # offsets on the speech clock used to restore source times.
+                signals, metadata = [], []
+                offset = 0
+                for left, right, end in groups:
+                    batch, rows = original(audio, chunks[left:right], sampling_rate, max_duration)
+                    signals.extend(batch)
+                    for row in rows:
+                        row["offset"] = (offset + round(row["offset"] * sampling_rate)) / sampling_rate
+                    metadata.extend(rows)
+                    offset = end
+                if _batch_source_bounds.get():
+                    metadata = _add_source_ends(chunks, metadata, sampling_rate)
+                return signals, metadata
+            # Sequential Whisper seeks in 10 ms frames. Round up inside
+            # the padding so even a short next cue starts after the gap.
+            cuts.extend(math.ceil(end * 100 / sampling_rate) / 100 for _, _, end in groups[:-1])
         if args or kwargs or not chunks or not (
                 isinstance(max_duration, float) and math.isinf(max_duration)
                 and max_duration > 0):
