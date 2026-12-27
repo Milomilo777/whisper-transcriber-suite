@@ -582,15 +582,16 @@ class FolderWatcher:
         failures = 0  # of the observer in a row
         attached = next_try = time.monotonic()
         wait = 0.0
-        renumbered = 0  # looks in a row that found another number, the folder never away
         while not stopped.wait(wait):
             wait = _FOLDER_CHECK_SECONDS
             once.next_round()
             now = _folder_identity(self.folder)
-            if now is not None and identity is not None:
-                renumbered = renumbered + 1 if now != identity else 0 if renumbered < 2 else renumbered
-                if renumbered >= 2:
-                    now = identity  # this file system numbers folders anew at each look
+            if now is not None and identity is not None and now != identity:
+                # Check numbering within this poll. Consecutive polls may
+                # each have found a different, stable replacement.
+                check = _folder_identity(self.folder)
+                if check != now:
+                    now = identity if check is not None else None
             with self._lock:
                 if stopped.is_set():
                     return

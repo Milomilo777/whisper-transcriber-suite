@@ -121,3 +121,33 @@ def test_unreadable_second_poll_retries_and_preserves_reconnect(monkeypatch):
     folder._follow_folder(Mock(side_effect=OSError), lambda _: reports.append(stopped.index),
                           identity, stopped, watcher._Once())
     assert reports == [3]
+
+
+def test_consecutive_replacements_skip_each_inventory(tmp_path):
+    from unittest.mock import Mock
+
+    root = tmp_path / "in"
+    root.mkdir()
+    reports, notices = [], []
+
+    def polls():
+        yield False
+        for name in ("می‌روم", "中文", "third"):
+            root.rename(tmp_path / name)
+            root.mkdir()
+            (root / f"{name}.wav").write_bytes(name.encode())
+            yield False
+        yield False
+        (root / "fresh.wav").touch()
+        yield False
+        yield False
+        yield True
+
+    stopped = Mock()
+    stopped.is_set.return_value = False
+    stopped.wait.side_effect = polls()
+    folder = watcher.FolderWatcher(str(root), reports.append, on_replaced=notices.append)
+    folder._follow_folder(Mock(side_effect=OSError), reports.append, watcher._folder_identity(str(root)),
+                          stopped, watcher._Once())
+    assert reports == [str(root / "fresh.wav")]
+    assert notices == [1, 1, 1]
