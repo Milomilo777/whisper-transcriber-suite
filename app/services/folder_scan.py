@@ -43,6 +43,7 @@ class ScanResult:
     unavailable: list[str] = field(default_factory=list)
     capped: bool = False
     history_failed: bool = False
+    marked: int = 0
 
     def selected(self, include_subfolders: bool = True, skip_done: bool = True) -> list[str]:
         return [p for p in self.files if (include_subfolders or p not in self.nested)
@@ -60,6 +61,14 @@ def _natural(path: str) -> list[str | int]:
 
 def _unavailable(info: os.stat_result) -> bool:
     return stat.S_ISLNK(info.st_mode) or bool(getattr(info, "st_file_attributes", 0) & (_REPARSE | _RECALL))
+
+
+def _marked(folder: str) -> bool:
+    try:
+        info = os.lstat(os.path.join(folder, ".wts-skip"))
+    except FileNotFoundError:
+        return False
+    return stat.S_ISREG(info.st_mode) and not getattr(info, "st_file_attributes", 0) & _REPARSE
 
 
 def is_local_file(path: str) -> bool:
@@ -375,6 +384,8 @@ def scan(
             last_folder = folder
             siblings.clear()
             try:
+                if _marked(folder):
+                    return False
                 with os.scandir(folder) as entries:
                     for entry in entries:
                         if not sibling_budget or cancelled():
@@ -435,6 +446,13 @@ def scan(
         children: list[str] = []
         try:
             if _unavailable(os.lstat(folder)):
+                result.unavailable.append(folder)
+                continue
+            try:
+                if _marked(folder):
+                    result.marked += 1
+                    continue
+            except OSError:
                 result.unavailable.append(folder)
                 continue
             with os.scandir(folder) as entries:

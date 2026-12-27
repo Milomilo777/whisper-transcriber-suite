@@ -437,3 +437,89 @@ def test_history_online_only_output_does_not_hide_source(tmp_path, monkeypatch):
 
     monkeypatch.setattr(os, "lstat", metadata)
     assert fs.scan([str(tmp_path)], history=history).selected() == [str(source)]
+
+
+def test_marked_tree_pruned_before_enumeration(tmp_path, monkeypatch):
+    root = tmp_path / "درس‌ها"
+    private = root / "شخصی"
+    populate(tmp_path, ".wts-skip")
+    populate(root, "درس.wav", "شخصی/.wts-skip", "شخصی/中文/.wts-skip",
+             *(f"شخصی/中文/{i}.wav" for i in range(101)))
+    picked = str(private / "中文/0.wav")
+    (private / "中文/0.json").write_text('[{"text":"spoken","start":0,"end":1}]')
+    with monkeypatch.context() as patch:
+        scandir = os.scandir
+
+        def guarded(path):
+            assert Path(path) == root
+            return scandir(path)
+
+        patch.setattr(os, "scandir", guarded)
+        result = fs.scan([str(root)], files=[picked])
+        assert set(result.selected()) == {picked, str(root / "درس.wav")}
+        assert result.marked == 1
+        assert not fs.scan([str(private)]).files
+    (private / ".wts-skip").unlink()
+    (private / "中文/.wts-skip").unlink()
+    assert len(fs.scan([str(root)]).files) == 102
+
+
+@pytest.mark.parametrize("error", [PermissionError, OSError])
+def test_marker_error_skips_only_affected_folder(tmp_path, monkeypatch, error):
+    populate(tmp_path, "ไทย/a.wav", "ไทย2/b.wav")
+    blocked = tmp_path / "ไทย"
+    original = os.lstat
+
+    def inspect(path, *args, **kwargs):
+        if path == str(blocked / ".wts-skip"):
+            raise error()
+        return original(path, *args, **kwargs)
+
+    monkeypatch.setattr(os, "lstat", inspect)
+    result = fs.scan([str(tmp_path)])
+    assert result.files == [str(tmp_path / "ไทย2/b.wav")]
+    assert result.unavailable == [str(blocked)] and not result.marked
+
+
+def test_directory_is_not_a_marker(tmp_path):
+    populate(tmp_path, ".wts-skip/a.wav", "b.wav")
+    assert fs.scan([str(tmp_path)]).files == [str(tmp_path / "b.wav")]
+
+
+@pytest.mark.parametrize("mode, attr", [(stat.S_IFREG, 0x400), (stat.S_IFLNK, 0)])
+def test_link_is_not_a_marker(tmp_path, monkeypatch, mode, attr):
+    populate(tmp_path, "a.wav", ".wts-skip")
+    original = os.lstat
+
+    def metadata(path, *args, **kwargs):
+        if path == str(tmp_path / ".wts-skip"):
+            return SimpleNamespace(st_mode=mode, st_file_attributes=attr)
+        return original(path, *args, **kwargs)
+
+    monkeypatch.setattr(os, "lstat", metadata)
+    assert fs.scan([str(tmp_path)]).files == [str(tmp_path / "a.wav")]
+
+
+@pytest.mark.parametrize("count", [0, 1, 2])
+def test_marked_drop_review(tmp_path, folder_app, monkeypatch, count):
+    from app.dialogs import add_folder as dialog
+
+    populate(tmp_path, "秘密/.wts-skip", "秘密/a.wav", *(f"{i}.wav" for i in range(count)))
+    monkeypatch.setattr(dialog, "media_duration", lambda path: None)
+    dialog.add_folder(folder_app, [str(tmp_path)], dropped=True)
+    window, = folder_app.winfo_children()
+    assert "Skipped 1 marked folder" in window.warning["text"]
+    assert ".wts-skip" in window.warning["text"]
+    assert window.add.instate(["disabled"]) == (count == 0)
+    window.cancel.invoke()
+    assert not folder_app.queued
+
+
+def test_unavailable_folder_review(tmp_path, folder_app, monkeypatch):
+    from app.dialogs import add_folder as dialog
+
+    result = fs.ScanResult(unavailable=[str(tmp_path)])
+    monkeypatch.setattr(dialog, "scan", lambda *a, **kw: result)
+    dialog.add_folder(folder_app, [str(tmp_path)], dropped=True)
+    window, = folder_app.winfo_children()
+    assert "could not be checked" in window.warning["text"]
