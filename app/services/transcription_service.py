@@ -1002,6 +1002,7 @@ class TranscriptionService:
         # queue does not respawn a failing worker in a tight loop.
         self._spawn_hold_until: float = 0.0
         self._failed_starts = 0  # rounds in a row, with no healthy worker beside them
+        self._missing_model_notice = False
         self._round_tokens: set[object] = set()  # workers still loading at the last counted failure
         # Show at most one pre-load advisory per batch, even with multiple workers.
         self._low_memory_warned_batch: bool = False
@@ -2939,6 +2940,12 @@ class TranscriptionService:
                     self._release_pending_load(worker, success=True)
                     self.update_model_state()
                 elif event_type == "startup_error":
+                    # A loader stopped by the picker may have read the next
+                    # selection before seeing shutdown. Its exit still drains.
+                    if (worker.get("task") is None and worker.get("process") is not None
+                            and worker.get("shutdown_process") is worker["process"]):
+                        self._release_pending_load(worker, success=False)
+                        continue
                     self._clear_stall(worker)
                     worker["ready"] = False
                     memory_failure = _memory_clue(event)
@@ -3792,6 +3799,7 @@ class TranscriptionService:
         self._retire_stale_idle_workers()
         waiting = [t for t in app.queue if t.status == "waiting"]
         if not waiting:
+            self._missing_model_notice = False
             for worker in self.idle_workers():
                 if worker.get("sample_model"):
                     self.retire_worker(worker)
@@ -3825,8 +3833,18 @@ class TranscriptionService:
         if not waiting:
             return
         needed = len(waiting) - idle_count
+        # A picker change can invalidate the presence check made at enqueue.
+        # Do not spend the startup retry budget on an absent model.
+        if (not sample_model and needed > 0 and active_count < limit
+                and getattr(app, "_needs_model_download", lambda: False)() is True):
+            if not self._missing_model_notice:
+                app.log(for_person(_("Model is required"), detail="Waiting for the selected Whisper model."))
+                self._missing_model_notice = True
+            needed = 0
+        else:
+            self._missing_model_notice = False
         import time as _t
-        for _ in range(max(0, needed)):
+        for _slot in range(max(0, needed)):
             if active_count >= limit:
                 break
             if active_count > 0 and _t.monotonic() < self._spawn_hold_until:

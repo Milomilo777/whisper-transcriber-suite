@@ -41,6 +41,9 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 - The job log now tells you when whisper.cpp or NVIDIA ASR leaves speech without per-word timestamps.
 - Speaker counts in filenames and the log now include only speakers labelled in the transcript.
 - More exact word times now keeps refined times when sentences are split or joined during alignment.
+- Switching to a missing model and back no longer makes waiting transcriptions fail. They wait until the selected model is available.
+- Overlapping hardware checks no longer make the app overlook an available GPU.
+
 - Search stays available while the index removes transcripts from a disconnected library.
 - Large corrections lists no longer prevent transcription from starting.
 - Very large queues can be closed and dismissed without the crash recovery prompt returning.
