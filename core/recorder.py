@@ -470,10 +470,14 @@ class _Listener(threading.Thread):
     that dies in the microseconds between the two questions: then read() could still begin to recover.
     """
 
-    def __init__(self, stream: Any, rate: int, stopped: threading.Event, heard: Callable[[], None]) -> None:
+    def __init__(self, stream: Any, rate: int, stopped: threading.Event, heard: Callable[[], None],
+                 stopped_at: Callable[[], float] = lambda: 0.) -> None:
         super().__init__(name="recorder-listen", daemon=True)
         self._stream = stream
         self._stopped = stopped
+        self._stopped_at = stopped_at
+        self._rate = rate
+        self._pending = 0
         self._heard = heard  # called each time sound came
         self._clock = _SoundClock(rate)
         self._pieces: queue.SimpleQueue[tuple[bytes, bool] | Exception | None] = queue.SimpleQueue()
@@ -491,13 +495,12 @@ class _Listener(threading.Thread):
         try:
             looks = 0
             while True:
-                ending = self._ending.is_set() or self._stopped.is_set()  # what is there now is still taken
                 if self._take():
                     looks = 0
-                    if not ending:
+                    if not self._final:
                         continue
                 looks += 1
-                if ending:
+                if self._final:
                     break
                 if looks > _LOOKS:
                     raise RuntimeError(_NO_MORE_SOUND)
@@ -518,6 +521,16 @@ class _Listener(threading.Thread):
             available = 0  # the next read() reports the lost sound
         if available < 0:
             raise RuntimeError(_NO_MORE_SOUND)
+        self._final = self._ending.is_set() or self._stopped.is_set()
+        if self._final:
+            # A native read can return long after Stop. Keep the known
+            # backlog and at most one block of uncertain arrivals.
+            clicked = self._stopped_at()
+            if clicked and (time.time() - clicked) * self._rate > _READ_FRAMES:
+                available = min(available, self._pending + _READ_FRAMES)
+        else:
+            self._pending = max(0, available - _READ_FRAMES)
+            available = min(available, _READ_FRAMES)
         while taken < available:
             piece, overflow = self._stream.read(min(available - taken, _READ_FRAMES))
             if not piece:
@@ -1158,7 +1171,8 @@ class Recorder:
                 listening.callback(self._detach_input)
                 if sys.platform.startswith("linux") and hasattr(type(stream), "read_available"):
                     self._stream = stream
-                    source = _Listener(stream, actual_rate, self._stop_event, self._capture_tick)
+                    source = _Listener(stream, actual_rate, self._stop_event, self._capture_tick,
+                                       lambda: self._stopped_at)
                     listening.callback(source.close)
                 else:
                     self._direct_input = stream

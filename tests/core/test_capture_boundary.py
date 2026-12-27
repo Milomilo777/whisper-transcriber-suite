@@ -19,7 +19,8 @@ def test_direct_tail(monkeypatch, tmp_path, queued):
             return self.available
 
         def read(self, n):
-            assert n <= 1024
+            self.reads += 1
+            assert 0 < n <= 1024
             return b"AB" * n, False
 
     mic = Input(0)
@@ -37,6 +38,7 @@ def test_direct_tail(monkeypatch, tmp_path, queued):
     take._mic_loop()
     with wave.open(take.stop()) as wav:
         assert wav.readframes(9999) == heard == b"AB" * (1024 + max(0, queued))
+    assert mic.reads == 1 + (max(0, queued) + 1023) // 1024
     assert take.gap_detected == (queued < 0)
 
 
@@ -71,11 +73,12 @@ def test_stop_during_write_does_not_abort_tail(monkeypatch, tmp_path):
         assert wav.getnframes() == 2048
 
 
-def test_listener_freezes_last_batch():
+@pytest.mark.parametrize("initial", [1024, 2048])
+def test_listener_freezes_last_batch(initial):
     stop = threading.Event()
 
     class Input:
-        counts = iter([1024, 2050, 33, 0, 0])
+        counts = iter([initial, 2050, 33, 0, 0])
 
         @property
         def read_available(self):
@@ -174,3 +177,39 @@ def test_tail_integrity(monkeypatch, tmp_path, fault):
     with wave.open(take.stop()) as wav:
         assert wav.readframes(3000) == heard == b"AB" * 1024 + b"CD" * (1024 if fault == "dual" else 0)
     assert take.gap_detected == (fault != "dual")
+
+
+def test_linux_read_delayed_after_click(monkeypatch, tmp_path):
+    class Input(_Stream):
+        @property
+        def read_available(self):
+            return [1024, 3200, 0, 0, 0, 0][self.reads]
+
+        def read(self, n):
+            self.reads += 1
+            take.request_stop()
+            take._stopped_at -= .2
+            return b"AB" * n, False
+
+    take = _recorder(monkeypatch, tmp_path, Input(0))
+    take._mic_loop()
+    with wave.open(take.stop()) as wav:
+        assert 1024 <= wav.getnframes() <= 2048
+
+
+def test_delayed_linux_poll_at_stop(monkeypatch, tmp_path):
+    class Input(_Stream):
+        @property
+        def read_available(self):
+            take.request_stop()
+            take._stopped_at -= .2
+            return max(0, 3200 - self.reads * 1024)
+
+        def read(self, n):
+            self.reads += 1
+            return b"AB" * n, False
+
+    take = _recorder(monkeypatch, tmp_path, Input(0))
+    take._mic_loop()
+    with wave.open(take.stop()) as wav:
+        assert wav.getnframes() <= 1024
