@@ -38,6 +38,8 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 
 ### Fixed
 
+- Model download help explains that the mirror may redirect back and how to copy a complete faster-whisper model.
+
 - Downloads reject HTML sign-in pages before saving them as partial models or add-ons.
 
 - Add-on downloads pick up proxy changes without restarting the app.

@@ -173,7 +173,7 @@ def model_download_next_step(error_kind: str, detail: str = "") -> str:
             return _("Wait a moment, then try the model download again.")
         if "pinned checksum" in detail.lower():
             return _("The download failed verification. Try another network or host.")
-        return _("Turn off Work offline if enabled, then check your connection or try another network.")
+        return _("Turn off Work offline and try another network. The mirror may redirect to the same host. For faster-whisper, copy the complete model folder from another installation into your Model folder in Advanced settings.")
     if error_kind == ERROR_KIND_DISK_FULL:
         return _("Free up disk space or choose another Model folder in Advanced settings.")
     if error_kind == ERROR_KIND_NOT_WRITABLE:
