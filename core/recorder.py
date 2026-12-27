@@ -457,6 +457,16 @@ class _CaptureWave:
             self._file.close()
 
 
+def _before_stop(available: int, rate: int, clicked: float) -> tuple[int, bool]:
+    """Estimate the FIFO prefix at Stop. A delayed count has no frame timestamps."""
+    elapsed = time.time() - clicked if clicked else 0.
+    if 0 <= elapsed < .002:  # prompt snapshot, within scheduling jitter
+        return available, False
+    if elapsed < 0:
+        return 0, True
+    return max(0, available - round(elapsed * rate)), True
+
+
 class _Listener(threading.Thread):
     """Takes the sound of *stream* on Linux as it comes, whatever the program is doing.
 
@@ -834,7 +844,9 @@ class Recorder:
         try:
             available = stream.read_available
             if 0 <= available <= 4 * int(stream.samplerate):
-                self._mic_tail = available
+                self._mic_tail, uncertain = _before_stop(available, int(stream.samplerate), self._stopped_at)
+                if uncertain:
+                    self._capture_stalled = True
             else:
                 self._capture_stalled = True
         except Exception:
@@ -1123,6 +1135,23 @@ class Recorder:
                 self._stream = stream
                 try:
                     data, lost = stream.read(size)
+                    if not tail and self._stop_event.is_set() and self._stopped_at:
+                        # The read straddled Stop. Count unread frames as well
+                        # so a delayed return does not trim a queued block.
+                        rate = int(getattr(stream, "samplerate", self.sample_rate))
+                        try:
+                            queued = stream.read_available
+                        except Exception:
+                            self._capture_stalled = True
+                            queued = 0
+                        if lost or not 0 <= queued <= 4 * rate:
+                            self._capture_stalled = True
+                            return None
+                        keep, uncertain = _before_stop(len(data) // 2 + queued, rate, self._stopped_at)
+                        self._mic_tail = max(0, keep - len(data) // 2)
+                        if uncertain:
+                            self._capture_stalled = True
+                        return (data[:2 * keep], lost) if keep else None
                     if tail and (lost or len(data) != size * CHANNELS * SAMPLE_WIDTH_BYTES):
                         # An overwritten FIFO can now contain post-Stop audio.
                         self._capture_stalled = True

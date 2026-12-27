@@ -1,0 +1,53 @@
+"""Separate buffered input from arrivals during a delayed query."""
+
+
+import pytest
+
+from core import recorder as rec
+
+
+@pytest.mark.parametrize("delay,queued,late", [(0, 2305, 0), (.36, 0, 5120), (.08, 5120, 1280)])
+def test_direct_snapshot(monkeypatch, delay, queued, late):
+    take = rec.Recorder("unused")
+    take._stopped_at = 100.
+    monkeypatch.setattr(rec.time, "time", lambda: 100. + delay)
+    take._mic_guard.acquire()
+    stream = type("Input", (), dict(read_available=queued + late, samplerate=16000))
+    take._freeze_input(stream)
+    assert take._mic_tail == queued
+    assert take.gap_detected == bool(delay)
+
+
+def test_read_across_stop(monkeypatch):
+    take = rec.Recorder("unused")
+    monkeypatch.setattr(rec.time, "time", lambda: 100.02)
+
+    class Input:
+        samplerate = 16000
+        read_available = 120
+
+        def read(self, n):
+            take._stopped_at = 100.
+            take._stop_event.set()
+            return bytes(n * 2), False
+
+    assert take._next_block(Input()) == (bytes(824 * 2), False)
+    assert take.gap_detected
+
+
+@pytest.mark.parametrize("delay", [-1., .02])
+def test_unavailable_count(monkeypatch, delay):
+    take = rec.Recorder("unused")
+    monkeypatch.setattr(rec.time, "time", lambda: 100. + delay)
+
+    class Input:
+        samplerate = 16000
+
+        def read(self, n):
+            take._stopped_at = 100.
+            take._stop_event.set()
+            return bytes(n * 2), False
+
+    data = take._next_block(Input())
+    assert data == (None if delay < 0 else (bytes(704 * 2), False))
+    assert take.gap_detected
