@@ -4162,11 +4162,13 @@ class TranscriptViewer(tk.Toplevel):
     def _save_shareable_page(self) -> None:
         """Export what the list shows now (unsaved edits included) as a web page."""
         recording = getattr(self, "_export_source", None)
+        original = getattr(self, "_comparison_media_path", None)
         share_page.save_shareable_page(
             self,
             segments=self.segments,
             media_path=self.media_path,
             json_path=self.json_path,
+            **({"original_media": original} if original and original != self.media_path else {}),
             **({"recording": recording} if recording else {}),
             chapters=getattr(self, "chapters", None),
             language=_language_code(self.language) or None,
