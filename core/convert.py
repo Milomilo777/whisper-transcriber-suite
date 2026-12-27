@@ -598,8 +598,8 @@ def _parse_cue_format(
         i += 1
         while i < n and lines[i] != "":
             if not lines[i].strip():
-                if body_lines:
-                    break  # a whitespace-only separator after the text
+                if body_lines and not vtt:
+                    break  # SRT whitespace separator
                 i += 1  # YouTube's " " before the text
                 continue
             following = _timing(lines[i])

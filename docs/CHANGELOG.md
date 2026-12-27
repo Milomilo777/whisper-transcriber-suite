@@ -36,6 +36,8 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 
 ### Fixed
 
+- WebVTT conversion keeps dialogue after lines containing only spaces, tabs or nonbreaking spaces.
+
 - SRT conversion keeps schedules such as 10:30 --> 11:00 in the dialogue.
 
 - Search stays available while the index removes transcripts from a disconnected library.
