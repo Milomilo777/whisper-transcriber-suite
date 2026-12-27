@@ -436,7 +436,7 @@ def tk_states(root: Any, mp: pytest.MonkeyPatch, tmp_path: Path) -> States:
             posted.pop(0)()
 
     count = {"n": 5}
-    mp.setattr(core_search, "reindex_all_history", lambda: count["n"])
+    mp.setattr(core_search, "reindex_all_history", lambda *, stats: count["n"])
     search = sd.SearchDialog(root)
     states["search_indexing"] = _texts(search)
     run_posted()
@@ -446,7 +446,7 @@ def tk_states(root: Any, mp: pytest.MonkeyPatch, tmp_path: Path) -> States:
     run_posted()
     states["search_indexed_1"] = _texts(search)
 
-    def broken_index() -> int:
+    def broken_index(*, stats) -> int:
         raise RuntimeError("«index broken»")
 
     mp.setattr(core_search, "reindex_all_history", broken_index)

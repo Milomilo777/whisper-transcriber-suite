@@ -1518,7 +1518,7 @@ class HistoryDB:
         while True:
             with self._write_lock:
                 rows = self._conn.execute(
-                    "SELECT id, output_paths FROM transcriptions "
+                    "SELECT id, status, output_paths FROM transcriptions "
                     + ("WHERE id < ? " if before is not None else "")
                     + "ORDER BY id DESC LIMIT 512",
                     (before,) if before is not None else (),
