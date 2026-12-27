@@ -894,7 +894,14 @@ class _HttpsOnlyRedirects(urllib.request.HTTPRedirectHandler):
         return redirected
 
 
-_opener = urllib.request.build_opener(_HttpsOnlyRedirects, _DownloadHTTPHandler, _DownloadHTTPSHandler)
+class _DownloadOpener:
+    def open(self, req: urllib.request.Request, timeout: float) -> Any:
+        # ProxyHandler snapshots system and environment settings at construction.
+        opener = urllib.request.build_opener(_HttpsOnlyRedirects, _DownloadHTTPHandler, _DownloadHTTPSHandler)
+        return opener.open(req, timeout=timeout)
+
+
+_opener = _DownloadOpener()
 
 
 def urlopen_https_only(req, timeout: float):  # noqa: ANN001
@@ -1094,6 +1101,8 @@ def _fetch(
         offline.require_online(what)
         check_cancel()
         with context, _opener.open(req, timeout=timeout) as r:
+            if r.headers.get("Content-Type", "").partition(";")[0].strip().lower() == "text/html":
+                raise DownloadError(f"Could not download {what}: received an HTML page instead of file data.")
             start = _resume_offset(r, offset)
             if offset and not start:
                 _check_free_space(part.parent, size)

@@ -103,6 +103,8 @@ class Server:
                     self.send_header("Content-Length", "0")
                     self.end_headers()
                     return
+                if action.get("type"):
+                    self.send_header("Content-Type", action["type"])
                 body = body[start:]
                 if status == 206:
                     self.send_header("Content-Range", action.get(

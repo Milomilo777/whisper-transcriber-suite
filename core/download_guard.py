@@ -66,6 +66,7 @@ class PlannedItem:
     source: str
     final: str
     direct_http: bool = False
+    response_hook: bool = False
 
 
 def norm(path: str) -> str:

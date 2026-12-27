@@ -802,6 +802,8 @@ class ModelDownloader:
         try:
             with self._open(url, headers, cancel) as response:
                 self.http_status = status = response.status
+                if response.headers.get("Content-Type", "").partition(";")[0].strip().lower() == "text/html":
+                    raise _HostUnavailable("received an HTML page instead of model data")
                 if status == 206:
                     match = _RANGE.fullmatch(response.headers.get("Content-Range", ""))
                     if not match or tuple(map(int, match.groups())) != (offset, info.size - 1, info.size):

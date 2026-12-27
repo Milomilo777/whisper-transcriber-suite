@@ -535,3 +535,8 @@ def test_download_error_shows_one_step_and_redacts_the_details(monkeypatch) -> N
     assert "https://example.org/model?<redacted>" in kwargs["detail"]
     assert "token=fixture" not in kwargs["detail"]
     dialog.destroy.assert_called_once_with()
+
+
+def test_network_help_explains_manual_copy():
+    text = model_download_next_step(ERROR_KIND_NETWORK)
+    assert "complete model folder" in text and "mirror" in text
