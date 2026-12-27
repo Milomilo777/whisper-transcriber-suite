@@ -387,9 +387,9 @@ def _punctuation_space(text: str) -> bool:
         for match in _SPACE_BEFORE.finditer(line):
             following = _NEXT_CHAR.search(line, match.end())
             tail = following[0] if following else ""
-            if match[2] == "." and tail.startswith((".", "…")):
+            if match[2] == "." and (tail in (".", "…") or line[match.end():match.end() + 1].isalnum()):
                 continue
-            if match[1].isdigit() and tail[:1].isdigit():
+            if match[1].isdigit() and tail.isdigit():
                 continue
             return True
     return False
@@ -412,7 +412,7 @@ def _mismatched_quotes(text: str, row: dict, language: str | None) -> bool:
     if re.search(r"(?<![A-Za-z])'|'(?![A-Za-z])", body):
         return False
     if line[0] == "'" and re.match(
-        r"(?:tis|twas|twere|twill|twould|em|cause|cos|cuz|bout|round|til|till|fore|cept|gainst|neath|n)\b",
+        r"(?:scuse|tis|twas|twere|twill|twould|em|cause|cos|cuz|bout|round|til|till|fore|cept|gainst|neath|n)\b",
         body, re.I,
     ):
         return False
@@ -441,10 +441,12 @@ def check_segments(segments: list[dict], limits: QcLimits | None = None, languag
         elif not isinstance(text, str):
             text = str(text)
         prefix_length = visible_length(speaker_prefix(seg)) if text.strip() else 0
-        if _mismatched_quotes(text, seg, language):
+        raw = seg.get("_qc_markup")
+        plain = raw if isinstance(raw, str) else text
+        if _mismatched_quotes(plain, seg, language):
             issues.append(QcIssue(i, "mismatched_quotes", "warning",
                                   "Check the opening and closing quotation marks.", None, None))
-        if _punctuation_space(text):
+        if _punctuation_space(plain):
             issues.append(QcIssue(i, "punctuation_space", "warning",
                                   "Check the space before punctuation.", None, None))
 

@@ -664,7 +664,7 @@ def _vtt_block_follows(lines: list[str], at: int, timing_at: int) -> bool:
 
 
 def _parse_cue_format(
-    text: str, path: str, *, vtt: bool = False, keep_lines: bool = False,
+    text: str, path: str, *, vtt: bool = False, keep_lines: bool = False, lint: bool = False,
 ) -> list[dict]:
     """Parse SRT or WebVTT cues.
 
@@ -700,6 +700,16 @@ def _parse_cue_format(
                 continue
         m = _timing(lines[i])
         if not m:
+            if lint and lines[i].strip():
+                # Only cue identifiers and WebVTT metadata may be skipped.
+                if vtt and (lines[i] in ("STYLE", "REGION") or
+                            (i == 0 and re.match(r"WEBVTT(?:[ \t]|$)", lines[i]))):
+                    i += 1
+                    while i < n and lines[i].strip() and "-->" not in lines[i]:
+                        i += 1
+                    continue
+                if "-->" in lines[i] or i + 1 >= n or not _timing(lines[i + 1]):
+                    raise ConvertError("Invalid subtitle block.")
             if "-->" in lines[i]:
                 skipped += 1
                 _skip(f"{os.path.basename(path)}:{i + 1}")
@@ -751,7 +761,7 @@ def _parse_cue_format(
                     break
             body_lines.append(lines[i])
             i += 1
-        if not vtt and i < n and not lines[i].strip():
+        if not lint and not vtt and i < n and not lines[i].strip():
             more, i = counters.text_after_blank(i, timing_at)
             body_lines += more
         # A payload line holding only invisible marks (RLM / ZWSP / a
@@ -764,18 +774,23 @@ def _parse_cue_format(
         if visible:
             body_lines = visible
         body, speaker = "\n".join(body_lines), ""
+        markup = body if lint and ("<" in body or "{" in body) else ""
         if vtt and keep_lines:
             speaker, body = _vtt_voices(body)
         body = _strip_cue_tags(body, vtt=vtt)
         if not vtt:
             body = re.sub(r"<\u2060(?=/?[a-z][^<>\n]*>)", "<", body, flags=re.IGNORECASE)
-        body = _cue_lines(body, keep_lines=keep_lines)
+        # Lint needs the spaces as written, including nonbreaking spaces.
+        if not lint:
+            body = _cue_lines(body, keep_lines=keep_lines)
         if vtt:
             body = _decode_vtt_entities(body).strip()
             if keep_lines:  # "&#10;" is a break too, and "&nbsp;" alone an empty line
                 body = _shown_lines(body.split("\n"))
         if body:
             segments.append({"start": start, "end": end, "text": body})
+            if markup:
+                segments[-1]["_qc_markup"] = markup
             if speaker:
                 segments[-1]["speaker"] = speaker
     if skipped:

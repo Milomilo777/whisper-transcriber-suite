@@ -824,7 +824,7 @@ def test_mismatched_quotes(text):
 @pytest.mark.parametrize("text,lang", [
     ("'Hello'", "en"), ("'Ciao\"", "it"), ("'Hello\"", None), ("'t is\"", "nl"),
     ("'Hello سلام\"", "en"), ("'Hello\nthere\"", "en"), ("'Hello\"\n", "en"),
-    ("'Tis time\"", "en"), ("'cause I can\"", "en"), ("\"goin'", "en"),
+    ("'Scuse me!\"", "en"), ("'Tis time\"", "en"), ("'cause I can\"", "en"), ("\"goin'", "en"),
     ("\"the girls'", "en"), ("\"James'", "en"), ("'rock ’n’ roll\"", "en"),
     ("'about 5' 6\"", "en"), ("'about 6\"", "en"), ("'— Hello\"", "en"),
     ("'<i>Hello</i>\"", "en"), ("'Hi - Bye\"", "en"), ("'Hello 'Sam'\"", "en"),

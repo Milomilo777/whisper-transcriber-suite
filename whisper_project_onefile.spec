@@ -194,6 +194,7 @@ a = Analysis(
         'grpc',
         'grpc._cython.cygrpc',
         'core.subtitle_hold',
+        'core.subtitle_lint',
         'core.subtitle_qc',
         'core.subtitle_split',
         'core.subtitle_sync',

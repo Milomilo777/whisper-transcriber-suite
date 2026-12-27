@@ -98,7 +98,8 @@ def _matches_source(line: Line, latin: bool) -> bool:
     return count * 10 >= len(letters) * 9
 
 
-def _read(path: Path, raw: bytes) -> list[dict]:
+def _read(path: Path, raw: bytes, *, lint_info: dict | None = None) -> list[dict]:
+    lint = lint_info is not None
     ext = path.suffix.lower()
     if ext == ".json":
         data = json.loads(convert._decode_text(raw, str(path)))
@@ -116,6 +117,13 @@ def _read(path: Path, raw: bytes) -> list[dict]:
                     raise InvalidRow(i)
             except (KeyError, TypeError, ValueError, OverflowError) as error:
                 raise InvalidRow(i) from error
+        if lint_info is not None:
+            if isinstance(data, dict):
+                lint_info["language"] = data.get("language")
+            for row in rows:
+                row.pop("_qc_markup", None)
+                row["start"], row["end"] = float(row["start"]), float(row["end"])
+            return rows
         return [dict(row, start=float(row["start"]), end=float(row["end"]), text=row["text"].strip())
                 for row in rows]
     if ext not in {".srt", ".vtt"}:
@@ -124,7 +132,9 @@ def _read(path: Path, raw: bytes) -> list[dict]:
     # invalidate the promise that all the original times will survive.
     text = convert._decode_text(raw, str(path))
     vtt = ext == ".vtt"
-    rows = convert._parse_cue_format(text, str(path), vtt=vtt, keep_lines=True)
+    if lint and vtt and not re.match(r"WEBVTT(?:[ \t\r\n]|$)", text):
+        raise ValueError("Missing WebVTT header.")
+    rows = convert._parse_cue_format(text, str(path), vtt=vtt, keep_lines=True, lint=lint)
     timings: list[tuple[float, str]] = []
     note = False
     block_start = True
@@ -142,6 +152,12 @@ def _read(path: Path, raw: bytes) -> list[dict]:
             match = convert._timing(line)
             if not match:
                 raise ValueError("Check for missing text or invalid subtitle times.")
+            if lint:
+                suffix = match.string[match.end():].rstrip()
+                settings = r"(?:\s+[\w-]+:\S+)+" if vtt else r"(?:\s+[XY][12]:\d+)+"
+                if (any(int(match[k]) >= 60 for k in (2, 3, 6, 7)) or
+                        (suffix and not re.fullmatch(settings, suffix))):
+                    raise ValueError("Invalid subtitle clock.")
             start = convert._clock_to_seconds(match[1], match[2], match[3], match[4])
             timings.append((start, previous_number))
             numbered = numbered or bool(previous_number)
@@ -167,7 +183,8 @@ def _read(path: Path, raw: bytes) -> list[dict]:
                 and original[i - 1]["text"].split("\n")[-1] == number):
             number = ""
         original[i]["cue_number"] = number
-    return rows
+    # Report cue positions and timing errors in physical file order.
+    return [original[i] for i in range(len(rows))] if lint else rows
 
 
 @dataclass

@@ -6,6 +6,8 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 
 ### Added
 
+- Run `python gui.py lint FILE...` to check SRT, VTT and transcript JSON files offline. Add `--json` for one result per file.
+
 - Subtitle Quality flags mismatched straight quotation marks in English.
 
 - Subtitle Quality flags extra spaces before commas, periods and Arabic question marks.
