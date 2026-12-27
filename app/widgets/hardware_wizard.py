@@ -698,6 +698,12 @@ class HardwareWizard(tk.Toplevel):
             return
         if not workers:
             return
+        index = getattr(self, "_selected_idx", -1)
+        if 0 <= index < len(self._tiers):
+            tier = self._tiers[index]
+            if all(w.get("device") == tier.device and w.get("compute_type") == tier.compute_type
+                   for w in workers):
+                return
         # Same "a transcription is running -- stop it?" prompt as an engine
         # or model switch (App._confirm_backend_switch); no prompt when idle.
         # kind "hardware" = app.app.BACKEND_SWITCH_HARDWARE (the prompt's text lives there).
