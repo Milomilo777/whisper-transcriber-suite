@@ -1014,6 +1014,7 @@ class ModelDownloader:
                   cancel: threading.Event | None) -> bool:
         self._prepared_parts.clear()
         missing = []
+        cut_off: list[Path] = []
         needed = 0
         for name, info in entry.files.items():
             final = folder / name
@@ -1043,6 +1044,7 @@ class ModelDownloader:
                     if _intact(backup):
                         _publish_model_file(backup, final)
                         continue
+                    cut_off.append(backup)
                 else:
                     _retire_damaged(final)
             verified.sweep_fresh_parts(part, lock_name=_DOWNLOAD_LOCK_NAME)
@@ -1060,6 +1062,9 @@ class ModelDownloader:
         for name, info in missing:
             _check_cancel(cancel)
             self._download_file(repo, folder / name, info, hosts, entry.commit, cancel)
+        for backup in cut_off:  # gigabytes that can never load, replaced by the whole file
+            with contextlib.suppress(OSError):
+                backup.unlink()
         _check_cancel(cancel)
         return True
 

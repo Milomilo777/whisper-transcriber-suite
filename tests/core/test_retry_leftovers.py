@@ -42,6 +42,7 @@ def test_pinned_rescue(folder, bad, monkeypatch):
     assert part.read_bytes() == data and final.read_bytes() == bad
     assert md.ModelDownloader(hosts=["http://127.0.0.1:1"]).download("Systran/faster-whisper-tiny", folder, pin)
     assert final.read_bytes() == data and md.model_complete(folder, pin)
+    assert not list(folder.glob('*.bak'))  # the cut-off weights do not keep their gigabytes
 
 
 @pytest.mark.parametrize("feature", ["voice_clone", "alignment"])
