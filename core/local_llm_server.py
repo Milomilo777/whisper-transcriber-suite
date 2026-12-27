@@ -1167,8 +1167,15 @@ class ChatStream:
                     raise LocalLLMError(f"The offline AI engine reported an error: {chunk['error']}")
                 if isinstance(chunk.get("timings"), dict):
                     self.timings = chunk["timings"]
-                for choice in chunk.get("choices", []):
-                    if (not isinstance(choice, dict) or "content" in choice
+                choices = chunk.get("choices", [])
+                if len(choices) > 1:
+                    raise LocalLLMError("Invalid offline AI response choice.")
+                for choice in choices:
+                    # We request one answer. No later choice can complete a cut one.
+                    if (not isinstance(choice, dict) or self.finish_reason is not None
+                            or type(choice.get("index", 0)) is not int
+                            or choice.get("index", 0) != 0 or choice.get("error")
+                            or "content" in choice or "message" in choice
                             or not isinstance(choice.get("delta", {}), dict)):
                         raise LocalLLMError("Invalid offline AI response choice.")
                     if choice.get("finish_reason"):

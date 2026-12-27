@@ -67,6 +67,7 @@ class Line:
     original: str
     prefix: str
     translation: str = ""
+    number: str = ""
 
 
 def _read(path: Path, raw: bytes) -> list[dict]:
@@ -96,9 +97,12 @@ def _read(path: Path, raw: bytes) -> list[dict]:
     text = convert._decode_text(raw, str(path))
     vtt = ext == ".vtt"
     rows = convert._parse_cue_format(text, str(path), vtt=vtt, keep_lines=True)
-    timing_count = 0
+    timings: list[tuple[float, str]] = []
     note = False
     block_start = True
+    previous_number = ""
+    numbered = False
+    payload_seen = False
     for line in text.replace("\r\n", "\n").replace("\r", "\n").split("\n"):
         if not line.strip():
             note = False
@@ -107,10 +111,34 @@ def _read(path: Path, raw: bytes) -> list[dict]:
         if not note and "-->" in line and (
             block_start or convert._timing(line) or re.search(r"(?:^\s*\d+:|-->\s*\d+:)", line)
         ):
-            timing_count += 1
+            match = convert._timing(line)
+            if not match:
+                raise ValueError("Check for missing text or invalid subtitle times.")
+            start = convert._clock_to_seconds(match[1], match[2], match[3], match[4])
+            timings.append((start, previous_number))
+            numbered = numbered or bool(previous_number)
+            payload_seen = False
+            previous_number = ""
+        else:
+            # In compact numbered files a number after dialogue can head
+            # the next cue. A number alone as the payload stays dialogue.
+            counter = block_start or (numbered and payload_seen)
+            previous_number = line.strip() if counter and convert._is_ascii_digits(line) else ""
+            payload_seen = bool(line.strip()) and bool(timings)
         block_start = not line.strip()
-    if timing_count != len(rows):
+    if len(timings) != len(rows):
         raise ValueError("Check for missing text or invalid subtitle times.")
+    # Convert sorts stably by start time, including simultaneous cues.
+    order = sorted(range(len(rows)), key=lambda i: timings[i][0])
+    original = dict(zip(order, rows))
+    for i, (start, number) in enumerate(timings):
+        if original[i]["start"] != start:
+            raise ValueError("Check for missing text or invalid subtitle times.")
+        # Convert can retain an isolated year after a blank as dialogue.
+        if (number and i and not vtt and not original[i - 1].get("cue_number")
+                and original[i - 1]["text"].split("\n")[-1] == number):
+            number = ""
+        original[i]["cue_number"] = number
     return rows
 
 
@@ -136,6 +164,10 @@ class Draft:
         rows = _read(source, raw) if segments is None else segments
         lines = [Line(float(s["start"]), float(s["end"]), str(s["text"]), speaker_prefix(s))
                  for s in rows]
+        # Numbers belong to the opened file, not the shared translation database.
+        if segments is None and source.suffix.lower() in (".srt", ".vtt"):
+            for line, row in zip(lines, rows):
+                line.number = row.get("cue_number", "")
         if not lines or any(not normalize_subtitle_text(line.original) or
                             not 0 <= line.start <= line.end <= 1e12 for line in lines):
             raise ValueError("Check the subtitle text and times.")
@@ -433,10 +465,18 @@ class Draft:
         escape = escape_vtt_text if vtt else escape_cue_separator
         # Do not call prepare_cues here. It repairs short/overlapping cues.
         parts = ["WEBVTT\n\n"] if vtt else []
+        reserved = {s.number.lstrip("0") for s in self.lines if s.number}
+        next_number = 1
         for i, line in enumerate(self.lines, 1):
             text = normalize_subtitle_text(line.prefix + (line.translation or line.original))
-            if not vtt:
-                parts.append(f"{i}\n")
+            if line.number:
+                parts.append(f"{line.number}\n")
+            elif not vtt:
+                next_number = max(next_number, i)
+                while str(next_number) in reserved:
+                    next_number += 1
+                parts.append(f"{next_number}\n")
+                next_number += 1
             parts.append(f"{clock(line.start)} --> {clock(line.end)}\n{escape(text)}\n\n")
         payload = "".join(parts).encode("utf8")
         # Hold the writer lock through publication so no other keep can supersede this check.

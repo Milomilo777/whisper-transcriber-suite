@@ -37,7 +37,10 @@ import unicodedata
 from dataclasses import dataclass
 from typing import Any, Callable
 
-from core.llm import RemoteLLMAuthError, RemoteLLMRateLimitError, rate_limit_batch
+from core.llm import (
+    LLMRunner, LocalServerRunner, RemoteLLMAuthError, RemoteLLMRateLimitError,
+    RemoteLLMRunner, rate_limit_batch,
+)
 from core.text_metrics import count_words
 
 logger = logging.getLogger(__name__)
@@ -234,10 +237,12 @@ def _title_chapters_with_llm(
         if cancelled is not None and cancelled():
             return []
         try:
+            built_in = isinstance(runner, (LLMRunner, LocalServerRunner, RemoteLLMRunner))
             raw = runner.ask(
                 text,
                 "Write a 4-7 word headline that summarises this "
                 "chapter. Respond with only the headline, no quotes.",
+                **({"require_complete": True} if built_in else {}),
             )
             raw = (raw or "").strip().strip('"').strip("'")
             if raw and len(raw) <= 120:

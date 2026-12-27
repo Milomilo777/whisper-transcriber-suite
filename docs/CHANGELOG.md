@@ -46,6 +46,14 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 - A slow disk after you stop recording computer audio no longer causes a false missing-audio warning.
 - Live keeps the last samples of computer audio when you change to a device with a different sample rate.
 - On Linux, a microphone disconnect no longer cuts off the last part of a recorded block.
+- Translated SRT and WebVTT files keep their original cue numbers, including gaps and leading zeros.
+- Gemini text marked as reasoning no longer appears in the transcript.
+- Gemini transcription reports damaged text instead of silently skipping it. Earlier completed chunks are kept.
+- When the AI cuts a chapter title short, the chapter uses its opening words instead.
+- Cancelling local subtitle translation during a token count prevents the next question. A late answer no longer fills the cancelled cue.
+- Offline AI no longer combines different replies or accepts a cut translation followed by a second ending.
+- Bilingual subtitles leave a gap for a cancelled or malformed AI reply and keep the next translation with its own cue.
+- An empty AI answer at the token limit gets the same single retry when the service reports max_tokens.
 - A scanner holding a timing recovery file open no longer stops transcription at the end of the recording.
 - Short subtitles can use the original file name in another folder without overwriting an existing file.
 - Resuming a transcript keeps minus signs, currency symbols and other marks at the start of the new speech.

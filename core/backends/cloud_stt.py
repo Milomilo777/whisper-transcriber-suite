@@ -303,10 +303,16 @@ def extract_text_from_response(resp: dict[str, Any]) -> str:
     content = first.get("content")
     parts = content.get("parts") if isinstance(content, dict) else None
     texts: list[str] = []
-    if isinstance(parts, list):
-        for part in parts:
-            if isinstance(part, dict) and isinstance(part.get("text"), str):
-                texts.append(part["text"])
+    if ((content is not None and not isinstance(content, dict))
+            or (parts is not None and not isinstance(parts, list))):
+        raise RuntimeError("Gemini response candidate was malformed.")
+    for part in parts or []:
+        if not isinstance(part, dict) or ("text" in part and not isinstance(part["text"], str)):
+            raise RuntimeError("Gemini response candidate was malformed.")
+        if "thought" in part and not isinstance(part["thought"], bool):
+            raise RuntimeError("Gemini response candidate was malformed.")
+        if "text" in part and not part.get("thought"):
+            texts.append(part["text"])
     text = "".join(texts).strip()
     # A bad finishReason must abort the chunk REGARDLESS of whether any text
     # came back. The dangerous case is PARTIAL text with finishReason

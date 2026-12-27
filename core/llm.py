@@ -531,14 +531,26 @@ class TranslationCutoff(ValueError):
         self.partial = partial
 
 
+def _single_choice(data: dict[str, Any]) -> dict[str, Any]:
+    choices = data["choices"]
+    if (not isinstance(choices, list) or len(choices) != 1 or not isinstance(choices[0], dict)
+            or data.get("error") or choices[0].get("error")
+            or type(choices[0].get("index", 0)) is not int or choices[0].get("index", 0) != 0):
+        raise ValueError("The AI provider did not return a completed answer.")
+    return choices[0]
+
+
 def _answer_text(content: object) -> str:
     if not isinstance(content, str):
         raise ValueError("Expected text in the AI response content.")
     return content.strip()
 
 
+_TOKEN_LIMITS = ("length", "max_tokens")
+
+
 def _check_finish(reason: object, content: str) -> None:
-    if reason == "length":
+    if reason in _TOKEN_LIMITS:
         raise TranslationCutoff(content)
     if reason != "stop":
         raise ValueError("The AI provider did not return a completed answer.")
@@ -557,6 +569,10 @@ class LLMRunner:
         self.last_trimmed = False
         self._llama: Any = None
         self._lock = threading.Lock()
+        self.batch_cancelled: Callable[[], bool] | None = None
+
+    def end_batch(self) -> None:
+        self.batch_cancelled = None
 
     def is_loaded(self) -> bool:
         return self._llama is not None
@@ -603,13 +619,15 @@ class LLMRunner:
                 messages, max_tokens, self.cfg.n_ctx, _token_counter(self._llama)
             )
             self.last_trimmed = fitted != messages
+            if self.batch_cancelled is not None and self.batch_cancelled():
+                return ""
             out = self._llama.create_chat_completion(
                 messages=fitted,
                 max_tokens=max_tokens,
                 temperature=temperature,
             )
         try:
-            choice = out["choices"][0]
+            choice = _single_choice(out)
             content = _answer_text(choice["message"]["content"])
             if require_complete:
                 _check_finish(choice.get("finish_reason"), content)
@@ -639,10 +657,10 @@ class LLMRunner:
         )
         return _parse_action_items(raw)
 
-    def ask(self, transcript_text: str, question: str) -> str:
+    def ask(self, transcript_text: str, question: str, *, require_complete: bool = False) -> str:
         return self._chat(
             [{"role": "user", "content": _ask_prompt(transcript_text, question)}],
-            max_tokens=400,
+            max_tokens=400, require_complete=require_complete,
         )
 
     def translate(
@@ -763,8 +781,12 @@ class LocalServerRunner:
 
     def _count(self, text: str) -> int:
         self.load()
-        if self.batch_cancelled is not None:
-            return self._get_server().count_tokens(text, cancelled=self.batch_cancelled)
+        cancelled = self.batch_cancelled
+        if cancelled is not None:
+            count = self._get_server().count_tokens(text, cancelled=cancelled)
+            if cancelled():
+                raise InterruptedError
+            return count
         return self._get_server().count_tokens(text)
 
     def _chat(
@@ -819,7 +841,7 @@ class LocalServerRunner:
             raise ActionItemsFormatError("\n\n".join(replies)) from e
         return list(dict.fromkeys(items))
 
-    def ask(self, transcript_text: str, question: str) -> str:
+    def ask(self, transcript_text: str, question: str, *, require_complete: bool = False) -> str:
         self.last_trimmed = False
         text = transcript_text
         if self._count(text) > _PART_TOKENS:
@@ -830,7 +852,8 @@ class LocalServerRunner:
             if chosen:
                 self.last_trimmed = len(chosen) < len(segments)
                 text = "\n".join(segments[i]["text"] for i in chosen)
-        return self._chat([{"role": "user", "content": _ask_prompt(text, question)}], max_tokens=400)
+        return self._chat([{"role": "user", "content": _ask_prompt(text, question)}],
+                          max_tokens=400, require_complete=require_complete)
 
     def translate(self, text: str, *, target_language: str = "English") -> str:
         parts = _split_text(text, self._count, _PART_TOKENS)
@@ -1008,14 +1031,14 @@ def _retry_after_raw(headers: Any) -> float:
 
 
 @contextlib.contextmanager
-def rate_limit_batch(runner: Any) -> Iterator[RemoteLLMRunner | LocalServerRunner | None]:
+def rate_limit_batch(runner: Any) -> Iterator[RemoteLLMRunner | LocalServerRunner | LLMRunner | None]:
     """For a loop of many calls: the runner may wait out ONE explicit Retry-After in total,
     then the next one raises RemoteLLMRateLimitError so the loop can stop."""
     begin = getattr(runner, "begin_batch", None)
     if callable(begin):
         begin()
     try:
-        yield runner if isinstance(runner, (RemoteLLMRunner, LocalServerRunner)) else None
+        yield runner if isinstance(runner, (RemoteLLMRunner, LocalServerRunner, LLMRunner)) else None
     finally:
         end = getattr(runner, "end_batch", None)
         if callable(end):
@@ -1115,21 +1138,20 @@ class RemoteLLMRunner:
         waited = [0.0]
         sent, room = self._fit(messages, max_tokens)
         content, finish = self._chat_once(sent, max_tokens=room, temperature=temperature, waited=waited)
-        if not content and finish == "length":
+        if not content and finish in _TOKEN_LIMITS:
             # Hidden reasoning used the entire answer budget. Retry once if there is room.
             sent, more = self._fit(messages, max(room * 2, room + _EMPTY_ANSWER_EXTRA_TOKENS))
             if more <= room:
                 raise _EmptyAnswerLimit(_empty_answer_message(room, budget_full=True))
             logger.info("remote LLM: empty answer at the %d-token limit; asking again with %d", room, more)
             content, finish = self._chat_once(sent, max_tokens=more, temperature=temperature, waited=waited)
-            if not content and finish == "length":
+            if not content and finish in _TOKEN_LIMITS:
                 raise _EmptyAnswerLimit(_empty_answer_message(more))
         if require_complete:
             # Some compatible servers leave the reason out or use a word of their own for a full answer.
-            if finish == "max_tokens":
-                finish = "length"
-            known = finish in ("error", "length", "content_filter", "tool_calls", "function_call")
-            _check_finish(finish if known else "stop", content)
+            if finish in _TOKEN_LIMITS or finish in (
+                    "error", "cancelled", "canceled", "content_filter", "tool_calls", "function_call"):
+                _check_finish(finish, content)
         return content
 
     def _fit(self, messages: list[dict[str, str]], max_tokens: int) -> tuple[list[dict[str, str]], int]:
@@ -1238,9 +1260,12 @@ class RemoteLLMRunner:
                         delay -= step
         try:
             data = json.loads(raw.decode("utf-8"))
-            choice = data["choices"][0]
+            choice = _single_choice(data)
+            reason = choice.get("finish_reason")
+            if reason is not None and not isinstance(reason, str):
+                raise ValueError("The AI provider did not return a completed answer.")
             content = _answer_text(choice["message"]["content"])
-            finish = str(choice.get("finish_reason") or "")
+            finish = (reason or "").strip().lower()
         except (ValueError, KeyError, IndexError, TypeError,
                 AttributeError, UnicodeDecodeError) as e:
             raise RemoteLLMError(
@@ -1330,10 +1355,10 @@ class RemoteLLMRunner:
         )
         return _parse_action_items(raw)
 
-    def ask(self, transcript_text: str, question: str) -> str:
+    def ask(self, transcript_text: str, question: str, *, require_complete: bool = False) -> str:
         return self._chat(
             [{"role": "user", "content": _ask_prompt(transcript_text, question)}],
-            max_tokens=400,
+            max_tokens=400, require_complete=require_complete,
         )
 
     def translate(self, text: str, *, target_language: str = "English") -> str:
@@ -1504,7 +1529,11 @@ def _translate_segments(
             else:
                 try:
                     translated = runner.translate(text, target_language=target_language)
-                    if getattr(runner, "last_trimmed", False) is True:
+                    # A local inference can finish while cancellation is in flight.
+                    if (isinstance(runner, (LLMRunner, LocalServerRunner))
+                            and cancel_event is not None and cancel_event.is_set()):
+                        translated = ""
+                    elif getattr(runner, "last_trimmed", False) is True:
                         # A fluent reply to a partial source can reverse its meaning.
                         out.shortened_count += 1
                         translated = ""
