@@ -241,7 +241,27 @@ def _output_fields(written: Any, run_id: str = "") -> dict[str, Any]:
     return fields
 
 
-def _emit_done(task: "TranscriptionTask", file_path: str, task_id: str) -> None:
+def _pdf_handoff(task: "TranscriptionTask", task_id: str) -> int:
+    """Send the published cues in logical order, before PDF glyph shaping."""
+    rows = getattr(task.output_paths, "pdf_segments", None)
+    if not rows or task.cancelled:
+        return 0
+    from .writers.base import coerce_seconds, normalize_text, unwrapped_text
+
+    data = json.dumps([
+        dict(start=coerce_seconds(s.get("start")), speaker=normalize_text(s.get("speaker")),
+             text=normalize_text(unwrapped_text(s)))
+        for s in rows if isinstance(s, dict) and normalize_text(s.get("text"))
+    ])
+    # Even double-escaped ASCII fits the parent's 1 MiB line limit.
+    size = 256 * 1024
+    for offset in range(0, len(data), size):
+        emit("pdf_cues", task_id=task_id, run_id=task.run_id,
+             index=offset // size, data=data[offset:offset + size])
+    return (len(data) + size - 1) // size
+
+
+def _emit_done(task: "TranscriptionTask", file_path: str, task_id: str, *, pdf_handoff: bool = False) -> None:
     """Send the ``done`` event that ends a task (also a cancelled one)."""
     from .failure_clue import context_clue, outcome_clue
 
@@ -255,11 +275,17 @@ def _emit_done(task: "TranscriptionTask", file_path: str, task_id: str) -> None:
     except Exception:  # noqa: BLE001 - output delivery must not depend on telemetry
         facts = {}
     _report_gpu_fallback()  # a task too short for a progress tick still tells the caller
+    outputs = _output_fields(getattr(task, "output_paths", None), getattr(task, "run_id", ""))
+    if pdf_handoff:
+        try:
+            outputs["pdf_parts"] = _pdf_handoff(task, task_id)
+        except Exception:  # Optional text must never prevent completion.
+            logger.warning("Could not send PDF cues for finish hooks")
     emit(
         "done",
         file_path=file_path,
         task_id=task_id,
-        **_output_fields(getattr(task, "output_paths", None), getattr(task, "run_id", "")),
+        **outputs,
         # Added fields (protocol is add-only): transcript stats
         # computed from the in-memory segments, so the parent
         # never needs a machine-readable output file to know
@@ -685,7 +711,7 @@ def _clear_parked_controls() -> None:
         _parked_order.clear()
 
 
-_TRANSITIONS = frozenset({"ready", "done", "live_result", "error", "startup_error", "live_error"})
+_TRANSITIONS = frozenset({"ready", "done", "pdf_cues", "live_result", "error", "startup_error", "live_error"})
 
 
 def emit(event: str, **payload: Any) -> None:
@@ -1692,7 +1718,7 @@ def _main() -> int:
             # A task not stopped by the failure has finished: deliver it; the loop then reports the failure.
             if task.cancelled and _report_background_failure(task, file_path=file_path, task_id=task_id):
                 return 1
-            _emit_done(task, file_path, task_id)
+            _emit_done(task, file_path, task_id, pdf_handoff=command.get("pdf_handoff") is True)
         except BaseException as e:
             if _report_background_failure(task, file_path=file_path, task_id=task_id):
                 return 1
