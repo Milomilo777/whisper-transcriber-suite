@@ -172,7 +172,7 @@ def _karaoke_payload(seg: dict, *, fill_end: bool = False) -> str:
     return "".join(parts)
 
 
-def write(segments: list[dict], audio_path: str = "") -> str:
+def write(segments: list[dict], audio_path: str = "", *, video_fps: float | None = None) -> str:
     """Render ``segments`` as a complete ASS script."""
     out: list[str] = [_SCRIPT_INFO, "\n", _STYLES, "\n", _EVENTS_HEADER]
     cues = [seg for seg in segments or [] if isinstance(seg, dict)]
@@ -192,7 +192,8 @@ def write(segments: list[dict], audio_path: str = "") -> str:
         # Keep exact 24000/1001 frame cuts exclusive in libass. Never
         # snap nearby timestamps or inferred start-only durations.
         frame = round(end * 24000 / 1001)
-        if not start_only and end == frame * 1001 / 24000 and frame * 1001 // 240 > start_cs:
+        if (video_fps == 24000 / 1001 and not start_only
+                and end == frame * 1001 / 24000 and frame * 1001 // 240 > start_cs):
             end_cs = frame * 1001 // 240
         healed = end_cs <= start_cs
         if healed:

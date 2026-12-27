@@ -266,8 +266,11 @@ def _parse_json(text: str, path: str) -> list[dict]:
     segments: list[dict] = []
     # Leave wholly untimed text imports alone. In mixed files, give notes
     # the same one-second duration as start-only subtitles.
-    first_timed = next((row for row in data if isinstance(row, dict)
-                        and row.get("start") is not None and row.get("text")), None)
+    pending: list[dict] = []
+    deferred: list[dict] = []
+    cursor = tail = 0.0
+    timed = any(isinstance(row, dict) and row.get("start") is not None
+                and row.get("text") is not None and str(row["text"]).strip() for row in data)
     for index, entry in enumerate(data):
         if not isinstance(entry, dict):
             _skip(f"{prefix}[{index}]")
@@ -281,13 +284,24 @@ def _parse_json(text: str, path: str) -> list[dict]:
         if not body:
             _skip(f"{prefix}[{index}]")
             continue
-        if first_timed and entry.get("start") is None and entry.get("end") is None:
-            _skip(f"{prefix}[{index}]")
-            previous = segments[-1] if segments else first_timed
-            left, right = _cue_bounds(previous["start"], previous.get("end"))
-            start = right if right > left else left + 1
-            end = start + 1
         seg: dict[str, Any] = {"start": start, "end": end, "text": body}
+        if entry.get("start") is None and entry.get("end") is None:
+            if timed:
+                _skip(f"{prefix}[{index}]")
+                pending.append(seg)
+        else:
+            if pending:
+                # Keep out-of-order imports in source order. Contiguous
+                # speech leaves no room, so defer those notes until the end.
+                if start == cursor:
+                    deferred.extend(pending)
+                else:
+                    step = min(1.0, (start - cursor) / len(pending)) if start > cursor else 1.0
+                    for j, note in enumerate(pending):
+                        note["start"], note["end"] = cursor + j * step, cursor + (j + 1) * step
+                pending.clear()
+            cursor = end if end > start else start + 1
+            tail = max(tail, cursor)
         if segments and "hangul_continuation" in entry:
             from .segment_ops import valid_hangul_continuation
 
@@ -324,6 +338,12 @@ def _parse_json(text: str, path: str) -> list[dict]:
         segments.append(seg)
         if "split_boundary" in entry:
             _copy_split_boundary(entry, segments, len(segments) - 1)
+    # A start-only cue has no explicit end. Keep its relative fallback.
+    if deferred and any(row.get("end") is not None for row in data if isinstance(row, dict)):
+        cursor = tail + len(deferred)
+    for notes, base in ((deferred, tail), (pending, cursor)):
+        for j, note in enumerate(notes):
+            note["start"], note["end"] = base + j, base + j + 1
     return segments
 
 
@@ -518,7 +538,8 @@ class _SrtCounters:
         lines, end = self._lines, self._next_arrow(i)
         while end < len(lines) and lines[end - 1].strip():
             match = _timing(lines[end])
-            if not match or match[1] or match[5] or self.next_number(timing_at, lines[end - 1]):
+            if (not match or match[1] or match[5] or (match[4] and match[8])
+                    or self.next_number(timing_at, lines[end - 1])):
                 break
             if not lines[end - 2].strip() and self._is_counter(end - 1, end, timing_at):
                 break
@@ -647,10 +668,14 @@ def _parse_cue_format(
             following = _timing(lines[i])
             if following:
                 # A schedule in SRT dialogue looks like a pair of MM:SS clocks.
-                # Without a separator, require a matching next cue number.
+                # A fractional pair or matching number marks a cue instead.
                 if not vtt and following[1] is None and following[5] is None:
                     if body_lines and counters.next_number(timing_at, body_lines[-1]):
-                        body_lines.pop()
+                        if len(body_lines) > 1:
+                            body_lines.pop()
+                        break
+                    if following[4] and following[8]:
+                        counters._text_to = i - 1
                         break
                 else:
                     if numbered and len(body_lines) > 1 and _is_ascii_digits(body_lines[-1]):

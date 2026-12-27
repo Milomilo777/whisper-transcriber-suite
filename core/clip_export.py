@@ -225,6 +225,8 @@ def staged_encoding(
             if entry.publication is not None:
                 entry.publication.set()
         if staged:
+            with burn_subs._encoding_lock:
+                burn_subs._encoding.pop(burn_subs._output_key(staged), None)
             burn_subs._remove_leftovers("", staged, "", patience=2.0)
         burn_subs._journal_remove_if_clean(entry)
         if decoded is not None:

@@ -60,6 +60,17 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 
 - Offline AI now reports malformed streamed text instead of silently skipping words.
 
+- Opening a subtitle draft skips busy neighboring drafts until the next open.
+
+- Restoring subtitle timings no longer overwrites translations of an identical file.
+- TinyAVA keeps .3g2 and split archive suffixes distinct from decimals.
+- TinyAVA reads concentrations such as 1.5M NaCl without saying million.
+- Long Thai captions can split at timed words even without spaces.
+- Opening and interior JSON notes use available gaps without moving timed speech.
+- Repeated clip and embedded page exports release their temporary file records.
+- GPU setup advice recognizes more missing cuDNN and cuBLAS library messages.
+- Adjacent unnumbered SRT cues with fractional minute and second clocks keep their own times.
+- Compact SRT files keep a lone spoken number before a short clock.
 - After a restart, **Last result** and **Recent files** put the last transcription to finish first.
 - **Save As** shows the missing file path and points to **Generate speech** if the result was moved.
 - **tiny-ava** reads prices such as €12,50 and 12,50 € as one amount.
@@ -109,7 +120,7 @@ A stray click no longer silences speech when the two stereo channels have opposi
 
 - Whisper now checks gaps of 5 to 15 seconds between lines for sustained speech it may have missed.
 - Speech recovery now spends its time on likely missing words and warns you which stretches it could not reread.
-- ASS export avoids showing a caption for an extra frame at exact 23.976 fps cuts when the cue can still fit.
+- ASS export rounds to the nearest centisecond when the video frame rate is unknown.
 - Burning an empty subtitle file now explains that the transcript is empty before encoding starts.
 - Converting a long filename again shortens the generated name as needed to fit its number.
 - When converting JSON with a mix of timed and untimed lines, closing notes now follow the preceding caption.
