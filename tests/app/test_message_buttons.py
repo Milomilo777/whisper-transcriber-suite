@@ -65,6 +65,7 @@ def test_tks_own_box_keeps_the_height_its_text_needs(root, monkeypatch) -> None:
 def test_the_box_of_windows_speaks_the_language_of_the_app(root, ask, expected, press, answer) -> None:
     import ctypes
     from ctypes import wintypes
+    from uuid import uuid4
 
     user32 = ctypes.WinDLL("user32")
     user32.FindWindowW.restype = wintypes.HWND
@@ -75,26 +76,42 @@ def test_the_box_of_windows_speaks_the_language_of_the_app(root, ask, expected, 
     user32.PostMessageW.argtypes = (wintypes.HWND, wintypes.UINT, wintypes.WPARAM, wintypes.LPARAM)
     i18n.set_language("de")
     platform.translate_message_buttons(root)
-    title = f"message box {ask}"
+    # FindWindow searches the whole desktop, including parallel tests.
+    title = f"message box {ask} {uuid4()}"
+    user32.IsWindowEnabled.argtypes = (wintypes.HWND,)
     seen: dict[int, str] = {}
 
+    timed_out = False
+
     def look(left: int) -> None:
+        nonlocal timer, timed_out
         box = user32.FindWindowW("#32770", title)
-        if not box:
-            assert left, "no message box"
-            root.after(50, look, left - 1)
+        if not left:
+            timed_out = True
+            if box:
+                user32.PostMessageW(box, 0x0010, 0, 0)  # WM_CLOSE
+            return
+        timer = root.after(50, look, left - 1)
+        if not box or not user32.IsWindowEnabled(box):
+            return
+        if not all(user32.GetDlgItem(box, number) for number in expected):
             return
         for number in expected:
             text = ctypes.create_unicode_buffer(40)
             user32.GetDlgItemTextW(box, number, text, 40)
-            seen[number] = text.value
+            seen.setdefault(number, text.value)
         if isinstance(press, str):
             user32.PostMessageW(user32.GetDlgItem(box, next(iter(expected))), 0x0102, ord(press), 0)  # WM_CHAR
         else:
             user32.PostMessageW(box, 0x0111, press, user32.GetDlgItem(box, press))  # WM_COMMAND
 
-    root.after(100, look, int(HANG_TIMEOUT * 20))
-    assert getattr(messagebox, ask)(title, "text", parent=root) == answer
+    # Posting the command does not mean the modal loop accepted it.
+    timer = root.after(100, look, int(HANG_TIMEOUT * 20))
+    try:
+        assert getattr(messagebox, ask)(title, "text", parent=root) == answer
+    finally:
+        root.after_cancel(timer)
+    assert not timed_out, "message box did not accept the button press"
     assert seen == expected
 
 
