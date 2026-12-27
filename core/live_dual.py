@@ -384,7 +384,7 @@ class DualSession(live.LiveSession):
             # join must not leave the other recorder listening after Stop.
             if any(track.device for track in self._tracks):
                 for track in self._tracks:
-                    if track.mode == "loopback" and track.device is not None:
+                    if track.device is not None:
                         request = getattr(track.device, "request_stop", None)
                         if request is not None:
                             request()

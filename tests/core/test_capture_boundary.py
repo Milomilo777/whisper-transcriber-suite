@@ -144,3 +144,33 @@ def test_abort_cannot_block_stop(tmp_path, caplog):
     finally:
         release.set()
         take._thread.join(2)
+
+
+@pytest.mark.parametrize("fault", ["overflow", "error", "short", "dual"])
+def test_tail_integrity(monkeypatch, tmp_path, fault):
+    class Input(_Stream):
+        read_available = 1024
+        samplerate = 16000
+
+        def read(self, n):
+            self.reads += 1
+            if self.reads == 1:
+                return b"AB" * n, False
+            if fault == "error":
+                raise OSError("tail failed")
+            return b"CD" * (0 if fault == "short" else n), fault == "overflow"
+
+    take = _recorder(monkeypatch, tmp_path, Input(0), "win32")
+    heard = bytearray()
+
+    def tap(block, rate):
+        heard.extend(block)
+        take.request_stop()
+        if fault == "dual":
+            take.startup_cancel.set()
+
+    take.on_frames = tap
+    take._mic_loop()
+    with wave.open(take.stop()) as wav:
+        assert wav.readframes(3000) == heard == b"AB" * 1024 + b"CD" * (1024 if fault == "dual" else 0)
+    assert take.gap_detected == (fault != "dual")

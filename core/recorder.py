@@ -1045,21 +1045,32 @@ class Recorder:
         if not isinstance(stream, _Listener):
             with self._mic_guard:
                 size = _READ_FRAMES
-                if self._stop_event.is_set():
+                tail = self._stop_event.is_set()
+                if tail:
                     size = min(size, self._mic_tail)
                     if not size:
                         return None
                     self._mic_tail -= size
                 self._stream = stream
                 try:
-                    return stream.read(size)
+                    data, lost = stream.read(size)
+                    if tail and (lost or len(data) != size * CHANNELS * SAMPLE_WIDTH_BYTES):
+                        # An overwritten FIFO can now contain post-Stop audio.
+                        self._capture_stalled = True
+                        return None
+                    return data, lost
+                except Exception:
+                    if tail:
+                        self._capture_stalled = True
+                    raise
                 finally:
                     self._stream = None
         while True:
             found = stream.next_block()
             if found is not None or stream.ended:  # after Stop it ends with the last sound before Stop
                 return found
-            if self.startup_cancel.is_set() or self.sample_seconds_left <= 0:
+            if ((self.startup_cancel.is_set() and not self._stop_event.is_set())
+                    or self.sample_seconds_left <= 0):
                 return stream.rest()
 
     def _mic_loop(self) -> None:
@@ -1154,7 +1165,7 @@ class Recorder:
                 remaining = (None if self.max_mic_seconds is None
                              else int(actual_rate * self.max_mic_seconds) * CHANNELS * SAMPLE_WIDTH_BYTES)
                 self._capture_tick()
-                while not self.startup_cancel.is_set():
+                while self._stop_event.is_set() or not self.startup_cancel.is_set():
                     if remaining == 0 or self.sample_seconds_left <= 0:
                         break
                     reading = True

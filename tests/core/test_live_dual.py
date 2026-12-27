@@ -617,3 +617,13 @@ def test_initial_burst(tmp_path, delay):
     with path.open("rb") as audio:
         spans = live_mix._clock(audio, tmp_path / "live-mic.clock")
     assert spans[0].start == pytest.approx(0., abs=.01)
+
+
+def test_dual_requests_both_stops_before_cancel(meeting):
+    session, devices, *_ = meeting
+    session.start()
+    seen = []
+    for device in devices.values():
+        device.request_stop = lambda: seen.append(session.startup_cancel.is_set())
+    session.stop_capture()
+    assert seen == [False, False]
