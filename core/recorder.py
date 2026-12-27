@@ -1338,7 +1338,9 @@ class Recorder:
                         # Silent outputs may deliver no loopback packets. Poll
                         # the nonblocking availability API so Stop can close the
                         # stream on this thread without waiting for new playback.
-                        while not stopped() or self._loopback_tail:
+                        # Check the tail under the guard below. Dual startup
+                        # cancellation can precede snapshot publication.
+                        while True:
                             # Even silent speakers produce regular polls.
                             self._capture_tick()
                             now = time.monotonic()

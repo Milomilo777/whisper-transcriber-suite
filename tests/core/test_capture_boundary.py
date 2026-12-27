@@ -213,3 +213,26 @@ def test_delayed_linux_poll_at_stop(monkeypatch, tmp_path):
     take._mic_loop()
     with wave.open(take.stop()) as wav:
         assert wav.getnframes() <= 1024
+
+
+def test_delayed_playback_snapshot(monkeypatch, tmp_path):
+    from tests.core.test_loopback_idle_stop import Loopback, install
+
+    class Input(Loopback):
+        def get_read_available(self):
+            if len(self.available) == 2:
+                self.release.wait(.1)
+            return super().get_read_available()
+
+    stream = Input()
+    stream.available = [240, 120, 120]
+    install(monkeypatch, stream)
+    take = rec.Recorder(str(tmp_path / "play.wav"), mode="loopback")
+
+    def tap(*_):
+        take.request_stop()
+        take.startup_cancel.set()
+
+    take.on_frames = tap
+    take._loopback_loop()
+    assert stream.requested_frames == [240, 120]
