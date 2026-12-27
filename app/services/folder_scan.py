@@ -300,12 +300,13 @@ def scan(
     claimed: set[str] = set()
 
     # Direct drops need siblings outside the selection. Cache one directory
-    # at a time and charge enumeration to the same budget as recursive scans.
+    # at a time without consuming the budget for explicitly chosen folders.
+    sibling_budget = _MAX_ENTRIES
     last_folder = ""
     siblings: Counter[str] = Counter()
 
     def only_take(path: str) -> bool:
-        nonlocal last_folder, remaining
+        nonlocal last_folder, sibling_budget
         folder = os.path.dirname(path) or "."
         if folder != last_folder:
             last_folder = folder
@@ -313,10 +314,10 @@ def scan(
             try:
                 with os.scandir(folder) as entries:
                     for entry in entries:
-                        if not remaining or cancelled():
+                        if not sibling_budget or cancelled():
                             siblings.clear()
                             return False
-                        remaining -= 1
+                        sibling_budget -= 1
                         stem, ext = os.path.splitext(entry.name)
                         if ext.lower() in MEDIA_EXTENSIONS:
                             siblings[os.path.normcase(stem)] += 1
