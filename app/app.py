@@ -472,22 +472,39 @@ def _sample_sources(tasks: list[TranscriptionTask]) -> None:
         start_recording_samples(unseen)
 
 
+def _remember_waiting(app: App, batch: list[TranscriptionTask]) -> None:
+    history = _inst_attr(app, "history")
+    if isinstance(history, HistoryDB):
+        try:
+            ids = history.record_waiting_batch(
+                (t.file_path, t.language or "", t.whisper_task, task_run_options(t, dispatched=True))
+                for t in batch
+            )
+            for queued, row_id in zip(batch, ids):
+                queued.waiting_history_id = queued.history_id = row_id
+        except (sqlite3.Error, UnicodeEncodeError) as exc:
+            app.log(for_person(_("The waiting files are not remembered after a restart."), problem=True,
+                               detail=f"Waiting files cannot be recovered after a restart: {exc}"))
+
+
 def _queue_approved(app: App, task: TranscriptionTask, *, checked_download: str | None = None,
-                    sample: bool = True) -> None:
+                    sample: bool = True, persist: bool = True) -> None:
     """Remember the loader approved before a waiting task can change hands.
     With ``sample=False`` the caller ends its loop with :func:`_sample_sources`."""
     task.queue_selection = task_settings.model_selection(_inst_attr(app, "app_config", {}) or {})
     if sample:
         _sample_sources([task])
-    app.queue.append(task)
     bar = _inst_attr(app, "status_bar")
     if bar is not None:
         bar.clear()  # what the line said was about something earlier
+    if persist and not task.waiting_history_id and not task.resume_interrupted_ids:
+        _remember_waiting(app, [task])
+    app.queue.append(task)
     _attach_download_row(app, task, checked_download=checked_download)
 
 
 def _drop_replaced_row(app: App, old: TranscriptionTask, new: TranscriptionTask | None = None) -> None:
-    """Take a failed or cancelled job off the list once its new run is in it: the same file
+    """Take a failed or cancelled job off the list when queuing its new run: the same file
     stood there twice. Only the row: its files, its history entry and its checkpoint stay."""
     if getattr(old, "status", "") not in ("error", "cancelled") or old not in app.queue:
         return
@@ -7333,22 +7350,10 @@ class App(tk.Tk):
             active_keys.add(identity)
             active_paths.add(name)
             task.follows_model_picker = True
-            _queue_approved(self, task)
+            _queue_approved(self, task, persist=False)
             count += 1
         if count and not self._closing:
-            history = _inst_attr(self, "history")
-            if isinstance(history, HistoryDB):
-                batch = self.queue[-count:]
-                try:
-                    ids = history.record_waiting_batch(
-                        (t.file_path, t.language or "", t.whisper_task, task_run_options(t, dispatched=True))
-                        for t in batch
-                    )
-                    for queued, row_id in zip(batch, ids):
-                        queued.waiting_history_id = queued.history_id = row_id
-                except (sqlite3.Error, UnicodeEncodeError) as exc:
-                    self.log(for_person(_("The waiting files are not remembered after a restart."), problem=True,
-                                        detail=f"Waiting files cannot be recovered after a restart: {exc}"))
+            _remember_waiting(self, self.queue[-count:])
             self.pb["value"] = 0
             self.nb.select(self.t2)
             self.log(f"Enqueued {count} files")
@@ -7956,8 +7961,8 @@ class App(tk.Tk):
             nt.clip_start = getattr(t, "clip_start", None)
             nt.clip_end = getattr(t, "clip_end", None)
             nt.whisper_task = getattr(t, "whisper_task", "transcribe")
-            _queue_approved(self, nt, sample=False)
             _drop_replaced_row(self, t, nt)
+            _queue_approved(self, nt, sample=False)
         _sample_sources(self.queue)
         self.refresh()
 
@@ -8033,8 +8038,8 @@ class App(tk.Tk):
             if not nt.resume_from_checkpoint:
                 nt.resume_offer_token = getattr(t, "resume_legacy_digest", "")
             nt.cancelled = False
-            _queue_approved(self, nt, sample=False)
             _drop_replaced_row(self, t, nt)
+            _queue_approved(self, nt, sample=False)
         _sample_sources(self.queue)
         self.refresh()
 
@@ -9112,8 +9117,8 @@ class App(tk.Tk):
                 or self.app_config.get("whisper_model") != plan.smaller_model):
             return
         retry = prepare_smaller_model_retry_task(failed, plan)
-        _queue_approved(self, retry)
         _drop_replaced_row(self, failed, retry)
+        _queue_approved(self, retry)
         self.refresh()
 
     def _repair_selected_task(self) -> None:
@@ -9161,8 +9166,8 @@ class App(tk.Tk):
             else:
                 self.log(for_details(f"Live marks left out of the repair of {failed.file_path}: "
                                      "the original timing could not be verified."))
-        _queue_approved(self, retry)
         _drop_replaced_row(self, failed, retry)
+        _queue_approved(self, retry)
         self.refresh()
 
     def clear_completed(self) -> None:
@@ -11798,7 +11803,7 @@ class App(tk.Tk):
                             path=task.file_path,
                             detail="An interrupted job needs an explicit restart to use a cloud engine."))
                         continue
-                _queue_approved(self, task, checked_download=download, sample=False)
+                _queue_approved(self, task, checked_download=download, sample=False, persist=False)
                 remember(name, identity, span)
                 enqueued += 1
             _sample_sources(self.queue)
