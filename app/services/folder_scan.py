@@ -82,7 +82,7 @@ def source_key(path: str) -> tuple[int, int] | str:
     return _key(path)
 
 
-def _transcript(path: str, folder: str) -> bool:
+def _transcript(path: str, folder: str, source: str | None = None) -> bool:
     try:
         # A filename template can introduce directories below the recording.
         # Apply the same link policy here as during recursive discovery.
@@ -95,6 +95,9 @@ def _transcript(path: str, folder: str) -> bool:
         if not is_local_file(path):
             return False
         with open(path, encoding="utf-8-sig") as stream:
+            # Copies and sync can reset creation times. Compare last writes only.
+            if source and os.fstat(stream.fileno()).st_mtime_ns < os.stat(source).st_mtime_ns:
+                return False
             # The writer emits a top-level array. Check the entire file one
             # cue at a time, so long lectures need no large in-memory copy.
             chunk = 65536
@@ -250,7 +253,7 @@ def _has_transcript(path: str, outputs: _Outputs, claimed: set[str],
 
     def unclaimed_json(candidate: str) -> bool:
         return (not any(key in claimed for key in _history_keys(candidate, aliases))
-                and _transcript(candidate, os.path.dirname(path)) and unique())
+                and _transcript(candidate, os.path.dirname(path), path) and unique())
 
     base = os.path.splitext(path)[0]
     template = str(config.get("output_filename_template") or "{base}.{ext}")
