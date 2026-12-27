@@ -164,6 +164,17 @@ def main(argv: list[str]) -> int:
         return fail(f"bin/ffmpeg.exe lacks the {', '.join(missing)} filter (built without libass)")
     ok(f"bin/ffmpeg.exe has the {', '.join(BURN_FILTERS)} filter")
 
+    try:
+        captions = subprocess.run(
+            [sys.executable, "-I", "-B", str(Path(__file__).with_name("smoke_caption_exports.py")), install],
+            capture_output=True, text=True, timeout=240,
+            creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+    except subprocess.TimeoutExpired:
+        return fail("caption exports timed out")
+    if captions.returncode:
+        return fail(captions.stdout.strip()[:120] or "caption exports failed")
+    ok("switchable and burned captions")
+
     from core import diarization
     reason = diarization.availability_reason()
     if reason:

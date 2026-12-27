@@ -20,6 +20,11 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 - In **Correct by ear**, repeat a line or move five seconds with Alt+J and Alt+L (Command+Option+J and Command+Option+L on Mac). Both skips are also on the right-click menu.
 - Put a `.wts-skip` file in a folder to skip it and its subfolders when adding or dropping folders. You can still add individual files.
 - `transcribe --help` and missing file errors show two example commands. Invalid formats point to help.
+- Save an MP4 copy with switchable subtitles without re-encoding H.264 video.
+
+- Save an existing subtitle track as SRT before transcribing a video.
+
+- Export timed captions as Audacity labels in **Convert transcript**.
 
 - Choose TinyASR for offline Persian transcription with a 39 MB download and word times.
 - Advanced settings shows which spelling hints the selected engine will ignore.

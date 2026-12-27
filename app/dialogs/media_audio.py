@@ -283,3 +283,116 @@ def offer_repaired_audio(
     if copy is not None and not accepted:
         _discard_copy(copy)
     return copy if accepted else None
+
+
+def offer_subtitles(app: Any, task: TranscriptionTask, submit: Any, current: Any) -> None:
+    from tkinter import messagebox
+    from core import embedded_subtitles as sub
+    from core._threads import safe_thread
+    from core.media_audio import repair_identity
+
+    path = Path(task.file_path)
+    old = vars(app).get("_subtitle_probe")
+    if old is not None:
+        old.set()
+    identity = task.source_identity
+    if ("tk" not in vars(app) or path.suffix.lower() not in sub.FORMATS or task.clip_start is not None
+            or task.clip_end is not None or not identity or str(path).startswith(("//", "\\\\"))):
+        submit()
+        return
+    stop = Event()
+    app._subtitle_probe = stop
+
+    def valid() -> bool:
+        try:
+            return not app._closing and current() and repair_identity(path) == identity
+        except OSError:
+            return False
+
+    def finish(options: list[sub.Track]) -> None:
+        if stop.is_set():
+            return
+        stop.set()
+        if not valid():
+            return
+        if not options:
+            submit()
+            return
+        dlg = tk.Toplevel(app)
+        dlg.transient(app)
+        dlg.title(_("This video has subtitles."))
+        frame = ttk.Frame(dlg, padding=16)
+        frame.pack()
+        labels = [_("Track {number} · {language} · {codec}", number=t.index,
+                    language=t.language or _("Unknown language"), codec=t.codec) for t in options]
+        selector = ttk.Combobox(frame, values=labels, width=42, state="readonly")
+        selector.current(0)
+        selector.pack(fill="x")
+        note = ttk.Label(frame, text=_("SRT keeps text and timing only."))
+        note.pack(pady=10)
+        cancel = Event()
+        dlg.bind("<Destroy>", lambda e: cancel.set() if e.widget is dlg else None)
+
+        def close() -> None:
+            cancel.set()
+            dlg.destroy()
+
+        def proceed() -> None:
+            if str(transcribe["state"]) == "disabled":
+                return
+            close()
+            if valid():
+                submit()
+
+        def done(result: str) -> None:
+            if cancel.is_set():
+                return
+            if result:
+                close()
+                messagebox.showinfo(_("Save subtitles"), result, parent=app)
+                return
+            note.configure(text=_("Could not read this subtitle track."))
+            save.configure(state="normal")
+            transcribe.configure(state="normal")
+            selector.configure(state="readonly")
+
+        def extract() -> None:
+            index = selector.current()
+            if index < 0 or not valid():
+                close()
+                return
+            for widget in (transcribe, save, selector):
+                widget.configure(state="disabled")
+
+            def worker() -> None:
+                try:
+                    result = sub.save(path, identity, options[index], cancel)
+                except Exception:
+                    result = ""
+                app.post_to_main(lambda: done(result))
+
+            safe_thread(worker, name="save-subtitles", daemon=False)
+
+        transcribe = ttk.Button(frame, text=_("Transcribe"), command=proceed, default="active")
+        transcribe.pack(side="left")
+        save = ttk.Button(frame, text=_("Save subtitles"), command=extract)
+        save.pack(side="left", padx=8)
+        ttk.Button(frame, text=_("Cancel"), command=close).pack(side="left")
+        dlg.protocol("WM_DELETE_WINDOW", close)
+        dlg.bind("<Escape>", lambda e: close())
+        transcribe.bind("<Return>", lambda e: proceed())
+        place_over(dlg, app)
+        dlg.grab_set()
+        transcribe.focus_set()
+
+    def inspect() -> None:
+        try:
+            streams = sub.probe(path, stop)["streams"]
+            options = sub.tracks(streams) if any(s["codec_type"] == "video" and not
+                s.get("disposition", {}).get("attached_pic") for s in streams) else []
+        except Exception:
+            options = []
+        app.post_to_main(lambda: finish(options))
+
+    app.after(1500, lambda: finish([]))
+    safe_thread(inspect, name="check-subtitles")

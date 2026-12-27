@@ -2923,7 +2923,7 @@ class App(tk.Tk):
         menu.add_separator()
         menu.add_command(label=_("Clear list"), command=self._clear_recent)
 
-    def _burn_subs_for(self, task: TranscriptionTask) -> None:
+    def _burn_subs_for(self, task: TranscriptionTask, *, switchable: bool = False) -> None:
         """Burn the task's SRT into a new MP4.
 
         Uses the SRT the task really wrote (``task.output_paths``), so a
@@ -2947,11 +2947,14 @@ class App(tk.Tk):
             )
             messagebox.showwarning(_("No SRT found"), message, parent=self)
             return
-        # Suggest "<base>-subbed.mp4" so the source is never clobbered.
-        suggested = save_suggestion(os.path.basename(base), "-subbed.mp4")
+        title = _("Save video with switchable subtitles…") if switchable else _("Save burned-in video as...")
+        if switchable and (not getattr(task, "output_paths", None) or not messagebox.askokcancel(
+                title, _("Save a new MP4 copy. Subtitle styling will be removed."), parent=self)):
+            return
+        suggested = save_suggestion(os.path.basename(base), "-captions.mp4" if switchable else "-subbed.mp4")
         out_path = filedialog.asksaveasfilename(
             parent=self,
-            title=_("Save burned-in video as..."),
+            title=title,
             initialdir=os.path.dirname(os.path.abspath(task.file_path)),
             initialfile=suggested,
             defaultextension=".mp4",
@@ -2960,9 +2963,15 @@ class App(tk.Tk):
         if not out_path:
             return
 
-        target = burn_subs.manual_target(out_path)
+        if switchable and (os.path.lexists(out_path) or not out_path.lower().endswith(".mp4")):
+            messagebox.showwarning(title, _("Choose a new MP4 file name."), parent=self)
+            return
+        target = None if switchable else burn_subs.manual_target(out_path)
         from app.dialogs import transcript_viewer as viewer
         from core._threads import safe_thread
+
+        cancel_copy = threading.Event()
+        progress: tk.Toplevel | None = None
 
         def prepare() -> None:
             try:
@@ -2985,6 +2994,18 @@ class App(tk.Tk):
                     return
                 self.log(for_person(about_file(out_path, pgettext("task status", "adding subtitles")),
                                     detail=f"Burning subtitles into {os.path.basename(out_path)}..."))
+                nonlocal progress
+                if switchable:
+                    progress = tk.Toplevel(self)
+                    progress.title(title)
+                    progress.transient(self)
+                    ttk.Label(progress, text=os.path.basename(out_path)).pack(padx=16, pady=8)
+                    ttk.Button(progress, text=_("Cancel"), command=cancel_copy.set).pack(pady=8)
+                    progress.protocol("WM_DELETE_WINDOW", cancel_copy.set)
+                    progress.bind("<Escape>", lambda e: cancel_copy.set())
+                    progress.bind("<Destroy>", lambda e: cancel_copy.set())
+                    safe_thread(lambda: worker(raw, state == "stale"), name="copy-subtitles", daemon=False)
+                    return
                 safe_thread(lambda: worker(raw, state == "stale"), name="burn-subs")
 
             self.post_to_main(approve)
@@ -3000,6 +3021,14 @@ class App(tk.Tk):
                     self.post_to_main(lambda: self._burn_subs_failed(_("The selected file changed. Choose it again.")))
                     return
                 verify_video()
+                if switchable:
+                    from core import soft_subs
+                    final = soft_subs.save(Path(recording.file_path), Path(srt_path), Path(out_path),
+                                           approved_srt, verify=verify_video, cancel=cancel_copy)
+                    def saved() -> None:
+                        messagebox.showinfo(title, final, parent=self)
+                    self.post_to_main(saved)
+                    return
                 final_out = burn_subs.burn(
                     recording.file_path, srt_path, out_path, audio_track=audio_track, manual_target=target,
                     verify_video=verify_video, approved_srt=approved_srt,
@@ -3019,9 +3048,21 @@ class App(tk.Tk):
                     "burn_subs.burn failed: file=%s out=%s",
                     task.file_path, out_path,
                 )
+                if switchable:
+                    if cancel_copy.is_set():
+                        return
+                    def failed() -> None:
+                        messagebox.showerror(
+                            title, _("Could not save this copy. You can burn subtitles instead."), parent=self)
+                    self.post_to_main(failed)
+                    return
                 msg = (_("Cannot open the selected audio track in {name}.", name=os.path.basename(task.file_path))
                        if isinstance(e, burn_subs.AudioTrackError) else str(e))
                 self.post_to_main(lambda: self._burn_subs_failed(msg))
+
+            finally:
+                if progress is not None:
+                    self.post_to_main(progress.destroy)
 
         safe_thread(prepare, name="read-burn-subtitles")
 
@@ -3769,6 +3810,8 @@ class App(tk.Tk):
         ordered = [f for f in self._COMMON_CONVERT_FORMATS if f in all_targets]
         ordered += sorted(f for f in all_targets if f not in ordered)
         labels = {f: f"{f} (.{_convert.output_extension_for(f)})" for f in ordered}
+        if "audacity" in labels:
+            labels["audacity"] = _("Audacity labels (.aud)")
         label_to_fmt = {v: k for k, v in labels.items()}
         choices = [labels[f] for f in ordered]
 
@@ -3792,8 +3835,13 @@ class App(tk.Tk):
         fmt_var = tk.StringVar(value=labels[default])
         ttk.Combobox(
             body, textvariable=fmt_var, state="readonly",
-            values=choices, width=22,
+            values=choices, width=max(26, max(map(len, choices))),
         ).pack(anchor="w", pady=(4, 12))
+        hint = ttk.Label(body)
+        hint.pack(anchor="w")
+        fmt_var.trace_add("write", lambda *_args: hint.configure(
+            text=_("Import this text file as labels in Audacity.")
+            if label_to_fmt.get(fmt_var.get()) == "audacity" else ""))
 
         def _ok() -> None:
             result["fmt"] = label_to_fmt.get(fmt_var.get(), fmt_var.get())
@@ -6332,7 +6380,11 @@ class App(tk.Tk):
             return
         if self._apply_task_options(task) is False:
             return
-        self._check_task_destinations([task], lambda: self._enqueue_checked_file(task))
+        def submit() -> None:
+            self._check_task_destinations([task], lambda: self._enqueue_checked_file(task))
+
+        from app.dialogs.media_audio import offer_subtitles
+        offer_subtitles(self, task, submit, lambda: _clean_pasted_path(self.fv.get()) == text)
 
     def _enqueue_checked_file(self, task: TranscriptionTask) -> None:
         from app.dialogs.media_audio import choose_queued_audio
@@ -7910,6 +7962,10 @@ class App(tk.Tk):
                         label=_("Burn subtitles into video..."),
                         command=lambda: self._burn_subs_for(task),
                     )
+                    if (task.file_path.lower().endswith(".mp4") and not missing
+                            and getattr(task, "output_paths", None) and task_srt_output(task)):
+                        m.add_command(label=_("Save video with switchable subtitles…"),
+                                      command=lambda: self._burn_subs_for(task, switchable=True))
                 m.add_separator()
             if states["resume"]:
                 m.add_command(label=_("Resume"), command=lambda: self.resume_task(task))

@@ -118,7 +118,7 @@ _SMTV_DOCX = "smtv_docx"
 
 def convert_targets() -> tuple[str, ...]:
     """Targets available to the conversion dialog in this edition."""
-    return tuple(distribution.filter_output_formats([*OUTPUT_FORMATS, _SMTV_DOCX]))
+    return tuple(distribution.filter_output_formats([*OUTPUT_FORMATS, _SMTV_DOCX, "audacity"]))
 
 
 CONVERT_TARGETS: tuple[str, ...] = convert_targets()
@@ -127,7 +127,7 @@ CONVERT_TARGETS: tuple[str, ...] = convert_targets()
 # the transcriber's own table (core.writers.FORMAT_EXTENSIONS), so a converted
 # file gets the same extension a transcription writes (elan -> .eaf,
 # inqscribe -> .inqscr, express_scribe -> .txt, smtv_docx -> .docx).
-_EXT_OVERRIDES: dict[str, str] = dict(_writers.FORMAT_EXTENSIONS)
+_EXT_OVERRIDES: dict[str, str] = dict(_writers.FORMAT_EXTENSIONS, audacity="aud")
 
 
 def output_extension_for(fmt: str) -> str:
@@ -263,7 +263,7 @@ def _skip(location: str) -> None:
             entries.first = location
 
 
-def _parse_json(text: str, path: str) -> list[dict]:
+def _parse_json(text: str, path: str, *, regions: bool = False) -> list[dict]:
     """Parse this app's JSON output — a list of segment dicts.
 
     Each entry must be an object; ``start``/``end`` coerce to float (missing
@@ -296,6 +296,12 @@ def _parse_json(text: str, path: str) -> list[dict]:
         if not isinstance(entry, dict):
             _skip(f"{prefix}[{index}]")
             continue
+        if regions:
+            try:
+                if not 0 <= float(entry["start"]) < float(entry["end"]) < float("inf"):
+                    raise ValueError
+            except (KeyError, TypeError, ValueError, OverflowError) as exc:
+                raise ConvertError("Invalid label timing.") from exc
         start, end = _cue_bounds(entry.get("start"), entry.get("end"))
         # A hand-edited JSON can put a non-string (e.g. a number) in
         # "text"; ``(value or "").strip()`` raised AttributeError (not a
@@ -1264,7 +1270,8 @@ def _decode_text(raw: bytes, path: str) -> str:
     return text
 
 
-def parse_to_segments(path: str, *, keep_lines: bool = False, tier_names: bool = True) -> list[dict]:
+def parse_to_segments(path: str, *, keep_lines: bool = False, tier_names: bool = True,
+                     regions: bool = False) -> list[dict]:
     """Parse a transcript file into the universal segment list.
 
     Auto-detects the format by extension then content. Returns a list of
@@ -1293,14 +1300,15 @@ def parse_to_segments(path: str, *, keep_lines: bool = False, tier_names: bool =
             raw = fb.read()
     except OSError as e:
         raise ConvertError(f"Could not read {path}: {e}") from e
-    return _parse_bytes(raw, path, keep_lines=keep_lines, tier_names=tier_names)
+    return _parse_bytes(raw, path, keep_lines=keep_lines, tier_names=tier_names, regions=regions)
 
 
-def _parse_bytes(raw: bytes, path: str, *, keep_lines: bool = False, tier_names: bool = True) -> list[dict]:
+def _parse_bytes(raw: bytes, path: str, *, keep_lines: bool = False, tier_names: bool = True,
+                     regions: bool = False) -> list[dict]:
     text = _decode_text(raw, path)
     fmt = _detect_format(path, text)
     if fmt == "json":
-        return _parse_json(text, path)
+        return _parse_json(text, path, regions=regions)
     if fmt in ("srt", "vtt"):
         is_vtt = fmt == "vtt" or text.lstrip().upper().startswith("WEBVTT")
         return _parse_cue_format(text, path, vtt=is_vtt, keep_lines=keep_lines)
@@ -1447,7 +1455,13 @@ def convert_file(
 
     if segments is None:
         # Plain text historically omits structural tier labels.
-        segments = parse_to_segments(in_path, keep_lines=True, tier_names=fmt != "txt")
+        if fmt == "audacity":
+            with track_skipped_entries() as skipped:
+                segments = parse_to_segments(in_path, keep_lines=True, regions=True)
+            if skipped.count:
+                raise ConvertError("Invalid label timing.")
+        else:
+            segments = parse_to_segments(in_path, keep_lines=True, tier_names=fmt != "txt")
     if not segments:
         # Emitting nothing would replace an existing target with an empty
         # shell (an existing .vtt became the 7-byte "WEBVTT\n") and report
@@ -1467,7 +1481,23 @@ def convert_file(
     if parent:
         os.makedirs(parent, exist_ok=True)
 
-    if fmt == _SMTV_DOCX:
+    if fmt == "audacity":
+        def field(value: object) -> str:
+            return " ".join(str(value or "").replace("\t", " ").splitlines()).strip()
+
+        labels = []
+        for row in segments:
+            try:
+                start, end = (float(row[key]) for key in ("start", "end"))
+                if not 0 <= start < end < float("inf") or round(start, 3) >= round(end, 3):
+                    raise ValueError
+            except (KeyError, TypeError, ValueError, OverflowError) as exc:
+                raise ConvertError("Invalid label timing.") from exc
+            speaker = field(row.get("speaker"))
+            prefix = f"[[{speaker}]] " if speaker else ""
+            labels.append(f"{start:.3f}\t{end:.3f}\t{prefix}{field(row.get('text'))}\n")
+        payload = "".join(labels).encode("utf-8")
+    elif fmt == _SMTV_DOCX:
         # No language metadata survives a generic transcript file, so this
         # is filled the same way the writer treats "no language detected"
         # (neutral cue labels; see core.writers.smtv_docx_writer). work_title

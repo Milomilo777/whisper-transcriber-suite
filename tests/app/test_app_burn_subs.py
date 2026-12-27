@@ -247,3 +247,33 @@ def test_burn_reads_off_main(tmp_path, monkeypatch, changed):
     assert not errors
     work.pop()()
     assert burned == ["می‌روم".encode()]
+
+
+def test_switchable_cancel(tmp_path, monkeypatch):
+    from unittest.mock import Mock
+    from core import soft_subs
+    video = tmp_path / "a.mp4"
+    video.touch()
+    srt = tmp_path / "a.srt"
+    srt.write_text("1\n00:00:00,000 --> 00:00:01,000\nA\n")
+    app = SimpleNamespace(log=lambda msg: None, post_to_main=lambda fn: fn())
+    task = SimpleNamespace(file_path=str(video), output_paths=[str(srt)])
+    window = Mock()
+    callbacks = {}
+    window.bind.side_effect = lambda name, fn: callbacks.update({name: fn})
+    monkeypatch.setattr(appmod.tk, "Toplevel", lambda parent: window)
+    monkeypatch.setattr(appmod.ttk, "Button", Mock())
+    monkeypatch.setattr(appmod.ttk, "Label", Mock())
+    monkeypatch.setattr(appmod.messagebox, "askokcancel", lambda *a, **kw: True)
+    monkeypatch.setattr(appmod.filedialog, "asksaveasfilename", lambda **kw: str(tmp_path / "b.mp4"))
+    monkeypatch.setattr(threads, "safe_thread", lambda fn, **kw: fn())
+
+    def cancel(*args, **kwargs):
+        callbacks["<Escape>"](None)
+        assert kwargs["cancel"].is_set()
+        raise InterruptedError
+
+    monkeypatch.setattr(soft_subs, "save", cancel)
+    monkeypatch.setattr(appmod.messagebox, "showerror", lambda *a, **kw: pytest.fail("unexpected error"))
+    appmod.App._burn_subs_for(app, task, switchable=True)
+    window.destroy.assert_called_once()
