@@ -152,9 +152,13 @@ _clocks: dict[str, tuple[bool, bool]] = {}
 _first_channel: dict[tuple[str, int, int, int, int], bool] = {}
 
 
-def _channel_key(path: str, ordinal: int = 0) -> tuple[str, int, int, int, int]:
-    # A retry may replace a recording at the same path.
-    info = os.stat(path)
+def _channel_key(path: str, ordinal: int = 0) -> tuple[str, int, int, int, int] | None:
+    # A retry may replace a recording at the same path. A share that cannot
+    # describe the file only costs the memory of the choice, not the job.
+    try:
+        info = os.stat(path)
+    except OSError:
+        return None
     return os.path.abspath(path), ordinal, info.st_ino, info.st_size, info.st_mtime_ns
 
 
@@ -215,8 +219,8 @@ def _read_packet_clock(
             mpeg = container.format.name in _MPEG_STREAMS
             begin = None if container.start_time is None else container.start_time / av.time_base
             codec = container.streams.audio[0].codec_context
-            if codec.channels == 1:
-                _first_channel[_channel_key(path)] = False
+            if codec.channels == 1 and (key := _channel_key(path)):
+                _first_channel[key] = False
             frame = (codec.frame_size or 0) / (codec.sample_rate or 1)
             # MP4 stores the distance to the next packet as the length of a packet.
             by_frame = frame > 0 and "mp4" in container.format.name
@@ -520,10 +524,11 @@ def decode_audio(input_file: Any, sampling_rate: int = 16000) -> Any:
         at += len(block)
     if isinstance(input_file, str) and length:
         key = _channel_key(input_file)
-        first = _first_channel.get(key)
+        first = _first_channel.get(key) if key else None
         if first or (first is None and max(whole.max(), -whole.min()) < _FAINT):
             first = _use_one_channel(av, input_file, sampling_rate, whole[:length], bool(first))
-        _first_channel[key] = bool(first)
+        if key:
+            _first_channel[key] = bool(first)
     decoded: Any = whole[:length].view(_buffer_type())
     decoded.spare = whole
     return decoded
@@ -562,7 +567,7 @@ def use_first_channel(path: str, check: Callable[[], None], ordinal: int = 0,
     import numpy as np
 
     key = _channel_key(path, ordinal)
-    if not strict and key in _first_channel:
+    if not strict and key and key in _first_channel:
         return _first_channel[key]
 
     def blocks(first: bool) -> Iterator[Any]:
@@ -584,7 +589,7 @@ def use_first_channel(path: str, check: Callable[[], None], ordinal: int = 0,
             if strict and mixed and math.isclose(one, 100 * mixed, rel_tol=0.001):
                 raise RuntimeError("the channels nearly cancel each other out")
             first = _cancelled_mix(one, mixed)
-    if not strict:
+    if not strict and key:
         _first_channel[key] = first
     return first
 
