@@ -123,7 +123,7 @@ def export(viewer: Any, *, srt: bool = False) -> None:
     path = filedialog.asksaveasfilename(
         parent=viewer, title=_("Export"), initialdir=os.path.dirname(stem),
         initialfile=save_suggestion(os.path.basename(stem), ".words" + ext),
-        defaultextension=ext, confirmoverwrite=False,
+        defaultextension=ext, filetypes=[(ext[1:].upper(), "*" + ext)], confirmoverwrite=False,
     )
     if not path or viewer._closing or viewer.segments is not rows:
         return

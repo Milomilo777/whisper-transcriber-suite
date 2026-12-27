@@ -37,3 +37,27 @@ def test_restored_selection_expires():
     assert v._qc_restored == "0"
     v._qc_tree.after_idle.call_args.args[0]()
     assert v._qc_restored is None
+
+def test_count_uses_one_embedding(monkeypatch):
+    from app import i18n
+    import sys
+
+    monkeypatch.setattr(i18n, "_STATE", i18n._STATE)
+    monkeypatch.setattr(i18n, "RTL_PLATFORMS", (sys.platform,))
+    monkeypatch.setattr(i18n.rtl_shaping, "applies", lambda: False)
+    v = tv.TranscriptViewer.__new__(tv.TranscriptViewer)
+    v._qc_issues = [tv.subtitle_qc.QcIssue(i, code, "warning", "", 45, 42)
+                    for i, code in enumerate(("line_too_long", "reading_speed"))]
+    v._qc_code = None
+    v._qc_save_index = 5
+    for name in ("tree", "filter", "detail_var", "preview_var", "apply_break_btn", "bulk"):
+        setattr(v, "_qc_" + name, Mock())
+    v._qc_tree.get_children.return_value = ()
+    for code in ("en", "fa", "ar", "he"):
+        i18n.set_language(code)
+        v._render_quality()
+        label = v._qc_filter.configure.call_args.kwargs["values"][1]
+        assert label.count(i18n.RLE) == label.count(i18n.PDF) == int(code != "en")
+        assert i18n.plain(label) == i18n.plain(i18n._("{type} ({count})", type=i18n._("Long line"), count=1))
+        if code != "en":
+            assert label.startswith(i18n.RLE) and label.endswith(i18n.PDF)

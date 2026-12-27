@@ -64,7 +64,7 @@ from app import i18n, rtl_layout
 from app.domain.log_line import for_details, for_person
 from app.dpi import centred_position, place_over, px, scaled, scaled_size, text_px, work_area
 from app.widgets.grab import take_grab_over
-from app.i18n import N_, _, ngettext, pgettext, plain, translate
+from app.i18n import N_, _, ngettext, pgettext, plain, rtl_marks, translate
 from app.model_text import localize_model_label
 from app.offline_text import refusal_text, shown_error
 from app.theme import bidi_display, fonts, script_fonts, tokens
@@ -330,6 +330,12 @@ def _llm_provider_value(label: str) -> str:
 
 def _model_choice_label(base: str, downloaded: bool) -> str:
     """A Whisper-model picker label: the catalog label plus its on-disk status."""
+    if sys.platform == "win32" and rtl_marks():
+        # Keep both brackets in one run even when Tk splits a long model name.
+        status = (_("[OK - downloaded]   {model}", model="") if downloaded
+                  else _("[needs download]   {model}", model=""))
+        # The displayed strings also key the picker. Preserve custom names verbatim.
+        return status.rstrip() + "   " + base
     if sys.platform == "darwin":  # Aqua clips the end of long entries.
         if downloaded:
             return _("[OK - downloaded]   {model}", model=base)
@@ -1279,6 +1285,9 @@ class AdvancedDialog(tk.Toplevel):
         text = "" if st.ready or waits else format_engine_status(st, action_hint="")
         # The shared status says "... in Advanced settings" (right on the
         # Transcribe tab); inside this dialog point at the setup line.
+        if text and st.value == "tinyasr" and st.detail:
+            detail = shown_error(st.detail)
+            text = i18n.with_mark("⚠", st.detail if detail == st.detail else detail)
         text = text.replace(" in Advanced settings", " (open its setup line below)")
         try:
             var.set(text)

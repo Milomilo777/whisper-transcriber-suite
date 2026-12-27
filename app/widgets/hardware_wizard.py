@@ -159,7 +159,7 @@ class HardwareWizard(tk.Toplevel):
         self.tree.heading("pick", text="")
         self.tree.heading("label", text=pgettext("hardware table", "Tier"))
         self.tree.heading("note", text=pgettext("hardware table", "Status"))
-        self.tree.column("pick", width=px(40), anchor="center")
+        self.tree.column("pick", width=px(40), anchor="center", stretch=False)
         self.tree.column("label", width=px(480), anchor="w")
         self.tree.column("note", width=px(140), anchor="w")
         self.tree.tag_configure("supported", foreground=tokens.themed(tokens.SUCCESS_STRONG))
