@@ -64,7 +64,7 @@ def test_readable_text_is_not_refused(text):
 
 
 def test_reading_changed_so_the_version_did():
-    assert ava.VERSION.endswith("-frontend4")
+    assert ava.VERSION.endswith("-frontend5")
 
 
 @pytest.mark.parametrize(("source", "spoken"), [

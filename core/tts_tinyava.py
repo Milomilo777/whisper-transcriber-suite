@@ -29,7 +29,7 @@ DEFAULT_VOICE = "mana"
 APPROX_DOWNLOAD_MB = 46
 _REVISION = "3640815e1b1b428421b48f4a4b760e678f27dd39"
 _ASSETS = "188fd27c7df8a3672f06ccc172885916256b87e6"
-VERSION = f"{_REVISION}-{_ASSETS}-frontend4"
+VERSION = f"{_REVISION}-{_ASSETS}-frontend5"
 _HF = f"https://huggingface.co/mehdi-hf/tiny-ava/resolve/{_REVISION}"
 _GH = f"https://raw.githubusercontent.com/mallahyari/tiny-ava/{_ASSETS}"
 FILES = {
@@ -244,14 +244,15 @@ _NUMERIC = re.compile(
     r"|(?<![^\s(\[\u00ab\"\u201c])#(?=[0-9])|№(?:[ \t]?(?=[0-9]))"
     r"|&|@|(?<![0-9])(?<![0-9] )[%٪](?![0-9]))"
     r"|(?P<date>[0-9]+/[0-9]+/[0-9]+|(?<![0-9])[0-9]{4}-[0-9]{2}-[0-9]{2}(?![0-9]))"
+    r"|(?P<ratio>(?<![\w/.])[0-9]+/[0-9]+(?![\w/]|\.\w))"
     r"|(?P<clock>[0-9]{1,2}:[0-9]{2})(?:[ \t]?(?P<clock_half>" + _HALF + r"))?"
     r"|(?:(?P<cur>" + _CUR + r")[ \t]?(?P<negative>[-\u2212])?|(?<![0-9])(?<![0-9] )(?P<prefix>[%٪]))?"
     r"(?P<whole>[0-9]{1,3}(?:[,٬][0-9]{3})+|[0-9]+)"
     r"(?:[.٫](?P<fraction>[0-9]+))?(?P<percent>[ \t]*[%٪])?"
     r"(?P<degree>[ \t]?°(?:[ \t]?[CF](?![^\W\d_]))?)?"
-    # "m" and "B" count only beside money: "room 5B" and "4K" are names.
+    # Allow uppercase M after a decimal too: "room 5B" and "4K" are names.
     r"(?:[ \t]?(?P<half>" + _HALF + r")|(?P<times>x(?![^\W\d_]|[0-9]))|(?P<ordinal>(?:st|nd|rd|th)(?![^\W\d_]))"
-    r"|(?P<scale>(?(cur)(?:bn|[kKmMbB])|k)(?![^\W\d_]|[0-9])))?"
+    r"|(?P<scale>(?(cur)(?:bn|[kKmMbB])|(?(fraction)(?:k|M(?!\.\w))|k))(?![^\W\d_]|[0-9])))?"
     r"(?P<magnitude>[ \t]" + _NUMBER_WORDS + r"(?!\w))?"
     r"(?(cur)|(?P<after>[ \t]?" + _CUR + r"(?![ \t]?[-\u2212]?[0-9]))?)"
 )
@@ -293,6 +294,10 @@ def numbers(text: str, voice_key: str = DEFAULT_VOICE) -> str:
     letters is English when a number has a suffix ("7am", "1st"), else in the language of the voice.
     """
     text = text.translate(DIGITS)
+    # Normalize before matching currency and signs. Keep dotted names and ellipses intact.
+    text = re.sub(r"(?<![\w.])(?!\.(?i:7z|3gp)\b)[.٫](?=[0-9]+(?![0-9]|\.\w))", "0.", text)
+    text = re.sub(r"(?<![\w.])([0-9]{1,3}(?:\.[0-9]{3})+),([0-9]+)(?![0-9]|\.\w)",
+                  lambda m: m[1].replace(".", "") + "." + m[2], text)
     # The C of "25°C" and the letters of "10am" say nothing about the language.
     skip = {m.start(1) for m in _UNIT_LETTER.finditer(text)}
     suffixes = {i for m in _NUMERIC.finditer(text) for name in _SUFFIXES for i in range(*m.span(name))}
@@ -322,6 +327,8 @@ def numbers(text: str, voice_key: str = DEFAULT_VOICE) -> str:
 
 
 def _persian_amount(m: re.Match[str]) -> str:
+    if m["ratio"]:
+        return " روی ".join(map(_digits, m[0].split("/")))
     if m["date"]:
         return "، ".join(map(_digits, re.split("[/-]", m[0])))
     if m["clock"]:
@@ -364,6 +371,8 @@ def _english_amount(m: re.Match[str]) -> str:
         stop = value.endswith(".") and re.match(r"\s*$|\s+[A-Z]", m.string[m.end():])
         return (" ayem" if value[0] in "aA" else " peeem") + ("." if stop else "")
 
+    if m["ratio"]:
+        return " over ".join(map(say, m[0].split("/")))
     if m["date"]:
         return ", ".join(map(say, re.split("[/-]", m[0])))
     if m["clock"]:

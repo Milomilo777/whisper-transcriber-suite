@@ -37,7 +37,7 @@ import unicodedata
 from dataclasses import dataclass
 from typing import Any, Callable
 
-from core.llm import RemoteLLMRateLimitError, rate_limit_batch
+from core.llm import RemoteLLMAuthError, RemoteLLMRateLimitError, rate_limit_batch
 from core.text_metrics import count_words
 
 logger = logging.getLogger(__name__)
@@ -243,7 +243,7 @@ def _title_chapters_with_llm(
             if raw and len(raw) <= 120:
                 titles.append(raw)
                 continue
-        except RemoteLLMRateLimitError as e:
+        except (RemoteLLMAuthError, RemoteLLMRateLimitError) as e:
             # A spent limit would fail every remaining chapter the same way: keep the plain
             # titles for the rest instead of trying (and waiting) once per chapter.
             logger.warning("LLM titling stopped, using plain titles: %s", e)
@@ -251,7 +251,7 @@ def _title_chapters_with_llm(
         except Exception as e:  # noqa: BLE001
             logger.debug("LLM titling failed: %s", e)
         titles.append(heuristic_title(segments, boundary))
-    return titles
+    return [] if cancelled is not None and cancelled() else titles
 
 
 def _slice_text(segments: list[dict[str, Any]], boundary: ChapterBoundary) -> str:

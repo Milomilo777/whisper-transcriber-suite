@@ -420,3 +420,12 @@ def test_stale_bilingual_completion_cannot_unlock_a_new_different_ai_action(job,
     before = len(errors)
     stale()
     assert fake._ai_busy and len(errors) == before
+
+
+def test_refused_key_survives_delivery(job):
+    fake, source, callbacks, shown, errors = job
+    translations = llm._CueTranslations([""])
+    translations.key_refused = True
+    fake._finish_bilingual_translate(fake.segments, translations, "French", None)
+    assert "401" in shown[-1] and "key" in shown[-1].lower()
+    assert "Run it again" not in shown[-1]

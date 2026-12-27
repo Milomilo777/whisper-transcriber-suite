@@ -3504,7 +3504,9 @@ class TranscriptViewer(tk.Toplevel):
             if translations.offline_count:
                 notices.append(f"{translations.offline_count} — " + _("Offline mode is on"))
             other = missing - translations.shortened_count - translations.offline_count
-            if other > 0:
+            if translations.key_refused:
+                notices.append(_("FAILED — Key check failed: {error}", error="HTTP 401"))
+            elif other > 0:
                 notices.append(ngettext(
                     "{n} segment(s) could not be translated "
                     "(the AI provider kept refusing or timed out) and are left "

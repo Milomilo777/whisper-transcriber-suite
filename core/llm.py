@@ -531,6 +531,19 @@ class TranslationCutoff(ValueError):
         self.partial = partial
 
 
+def _answer_text(content: object) -> str:
+    if not isinstance(content, str):
+        raise ValueError("Expected text in the AI response content.")
+    return content.strip()
+
+
+def _check_finish(reason: object, content: str) -> None:
+    if reason == "length":
+        raise TranslationCutoff(content)
+    if reason != "stop":
+        raise ValueError("The AI provider did not return a completed answer.")
+
+
 class LLMRunner:
     """Wraps a single llama_cpp.Llama instance.
 
@@ -597,9 +610,9 @@ class LLMRunner:
             )
         try:
             choice = out["choices"][0]
-            content = str(choice["message"]["content"] or "").strip()
-            if require_complete and choice.get("finish_reason") == "length":
-                raise TranslationCutoff(content)
+            content = _answer_text(choice["message"]["content"])
+            if require_complete:
+                _check_finish(choice.get("finish_reason"), content)
             return content
         except (KeyError, IndexError, TypeError):
             return ""
@@ -709,6 +722,7 @@ class LocalServerRunner:
         self.options = options
         self.last_trimmed = False
         self._server = server
+        self.batch_cancelled: Callable[[], bool] | None = None
         self._in_batch = False
         self._start_error: LLMUnavailable | None = None
 
@@ -724,6 +738,7 @@ class LocalServerRunner:
 
     def end_batch(self) -> None:
         """The end of a long loop (chapter titles, a bilingual subtitle): give the memory back."""
+        self.batch_cancelled = None
         self._in_batch, self._start_error = False, None
         self._get_server().stop_unless_used(self)
 
@@ -748,6 +763,8 @@ class LocalServerRunner:
 
     def _count(self, text: str) -> int:
         self.load()
+        if self.batch_cancelled is not None:
+            return self._get_server().count_tokens(text, cancelled=self.batch_cancelled)
         return self._get_server().count_tokens(text)
 
     def _chat(
@@ -766,9 +783,12 @@ class LocalServerRunner:
         server = self._get_server()
         with server.used_by(self), server.open_chat(
                 fitted, max_tokens=max_tokens, temperature=temperature, options=options) as stream:
-            content = "".join(stream).strip()
-        if require_complete and stream.finish_reason == "length":
-            raise TranslationCutoff(content)
+            from .local_llm_server import watch_cancel
+
+            with watch_cancel(self.batch_cancelled, lambda: stream.cancel()):
+                content = "".join(stream).strip()
+        if require_complete:
+            _check_finish(stream.finish_reason, content)
         return content
 
     def summarise(self, transcript_text: str, *, max_bullets: int = 8) -> str:
@@ -880,6 +900,10 @@ class RemoteLLMError(RuntimeError):
     """Raised when a remote OpenAI-compatible endpoint call fails."""
 
 
+class RemoteLLMAuthError(RemoteLLMError):
+    """The provider refused authentication for this batch."""
+
+
 class _EmptyAnswerLimit(RemoteLLMError):
     """The model exhausted its answer budget before producing visible text."""
 
@@ -984,14 +1008,14 @@ def _retry_after_raw(headers: Any) -> float:
 
 
 @contextlib.contextmanager
-def rate_limit_batch(runner: Any) -> Iterator[RemoteLLMRunner | None]:
+def rate_limit_batch(runner: Any) -> Iterator[RemoteLLMRunner | LocalServerRunner | None]:
     """For a loop of many calls: the runner may wait out ONE explicit Retry-After in total,
     then the next one raises RemoteLLMRateLimitError so the loop can stop."""
     begin = getattr(runner, "begin_batch", None)
     if callable(begin):
         begin()
     try:
-        yield runner if isinstance(runner, RemoteLLMRunner) else None
+        yield runner if isinstance(runner, (RemoteLLMRunner, LocalServerRunner)) else None
     finally:
         end = getattr(runner, "end_batch", None)
         if callable(end):
@@ -1015,6 +1039,31 @@ class RemoteLLMConfig:
     #: trimmed to fit. 0 = automatic: off, except for api.groq.com (see
     #: effective_token_budget).
     max_input_tokens: int = 0
+
+
+class _BatchHandler(urllib.request.HTTPSHandler, urllib.request.HTTPHandler):
+    """Keep the socket reachable after http.client hands it to the response."""
+
+    sock: Any = None
+
+    def do_open(self, http_class: Any, req: Any, **kwargs: Any) -> Any:
+        def connection(*args: Any, **kw: Any) -> Any:
+            conn = http_class(*args, **kw)
+
+            def response(sock: Any, **opts: Any) -> http.client.HTTPResponse:
+                self.sock = sock
+                return http.client.HTTPResponse(sock, **opts)
+
+            conn.response_class = response
+            return conn
+
+        return super().do_open(connection, req, **kwargs)
+
+    def cancel(self) -> None:
+        from .local_llm_server import interrupt_socket
+
+        if self.sock is not None:
+            interrupt_socket(self.sock)
 
 
 class RemoteLLMRunner:
@@ -1075,8 +1124,8 @@ class RemoteLLMRunner:
             content, finish = self._chat_once(sent, max_tokens=more, temperature=temperature, waited=waited)
             if not content and finish == "length":
                 raise _EmptyAnswerLimit(_empty_answer_message(more))
-        if require_complete and finish == "length":
-            raise TranslationCutoff(content)
+        if require_complete:
+            _check_finish(finish, content)
         return content
 
     def _fit(self, messages: list[dict[str, str]], max_tokens: int) -> tuple[list[dict[str, str]], int]:
@@ -1152,6 +1201,8 @@ class RemoteLLMRunner:
                 )
             try:
                 raw = self._post_once(url, req)
+                if self.batch_cancelled is not None and self.batch_cancelled():
+                    return "", ""
                 break
             except _RetryableLLMError as e:
                 if attempt >= len(_RETRY_DELAYS_S):
@@ -1184,9 +1235,9 @@ class RemoteLLMRunner:
         try:
             data = json.loads(raw.decode("utf-8"))
             choice = data["choices"][0]
-            content = str(choice["message"]["content"] or "").strip()
+            content = _answer_text(choice["message"]["content"])
             finish = str(choice.get("finish_reason") or "")
-        except (json.JSONDecodeError, KeyError, IndexError, TypeError,
+        except (ValueError, KeyError, IndexError, TypeError,
                 AttributeError, UnicodeDecodeError) as e:
             raise RemoteLLMError(
                 f"{url} returned an unexpected response shape: {e}"
@@ -1195,14 +1246,24 @@ class RemoteLLMRunner:
 
     def _post_once(self, url: str, req: urllib.request.Request) -> bytes:
         """One HTTP attempt: the body, or a (maybe retryable) RemoteLLMError."""
+        from .local_llm_server import watch_cancel
+
+        handler = _BatchHandler() if self.batch_cancelled is not None else None
+
+        def watch():
+            return watch_cancel(self.batch_cancelled, handler.cancel) if handler else contextlib.nullcontext()
+
         try:
-            with offline.open_url(req, self.cfg.timeout) as resp:
+            with watch(), offline.open_url(req, self.cfg.timeout, handler=handler) as resp:
                 raw = resp.read(_MAX_RESPONSE_BYTES + 1)
         except urllib.error.HTTPError as e:
             try:
+                if e.code == 401:
+                    raise RemoteLLMAuthError("AI provider refused the API key (HTTP 401).") from e
                 body = ""
                 try:
-                    body = e.read().decode("utf-8", errors="replace")[:500]
+                    with watch():
+                        body = e.read(2000).decode("utf-8", errors="replace")[:500]
                 except Exception:  # noqa: BLE001
                     pass
                 message = f"{url} returned HTTP {e.code}: {body or e.reason}"
@@ -1389,6 +1450,7 @@ class _CueTranslations(list[str]):
 
     shortened_count = 0
     offline_count = 0
+    key_refused = False
 
 
 def _translate_segments(
@@ -1453,7 +1515,8 @@ def _translate_segments(
                         raise
                     if refused:
                         out.offline_count = 1
-                    if refused or unavailable or isinstance(e, RemoteLLMRateLimitError):
+                    out.key_refused = isinstance(e, RemoteLLMAuthError)
+                    if refused or unavailable or out.key_refused or isinstance(e, RemoteLLMRateLimitError):
                         stopped = True
                         logger.warning(
                             "translate_segments: stopping at segment %d: %s", i, e)

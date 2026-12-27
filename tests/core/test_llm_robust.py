@@ -32,7 +32,7 @@ def _own_sleeps(monkeypatch) -> list[float]:
     return sleeps
 
 
-_BODY = json.dumps({"choices": [{"message": {"content": "ok"}}]}).encode()
+_BODY = json.dumps({"choices": [{"finish_reason": "stop", "message": {"content": "ok"}}]}).encode()
 
 
 class _Resp:

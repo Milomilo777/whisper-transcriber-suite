@@ -93,6 +93,7 @@ class SavedBilingual(list[str]):
                  language: str, target: str, media_path: str = "") -> None:
         super().__init__(translations)
         self.shortened_count: int = getattr(translations, "shortened_count", 0)
+        self.key_refused: bool = getattr(translations, "key_refused", False)
         self.offline_count: int = getattr(translations, "offline_count", 0)
         self.segments = copy.deepcopy(segments)
         self.source_json = os.path.abspath(source_json)

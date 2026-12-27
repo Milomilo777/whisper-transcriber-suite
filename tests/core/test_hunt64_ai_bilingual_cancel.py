@@ -39,7 +39,7 @@ def test_cancel_after_empty_reply_prevents_budget_retry_and_does_not_poison_next
         if len(calls) == 1:
             cancel.set()
             return b'{"choices":[{"message":{"content":""},"finish_reason":"length"}]}'
-        return b'{"choices":[{"message":{"content":"New pass"}}]}'
+        return b'{"choices":[{"finish_reason":"stop","message":{"content":"New pass"}}]}'
 
     monkeypatch.setattr(llm.offline, "is_offline", lambda: False)
     monkeypatch.setattr(runner, "_post_once", respond)
@@ -57,7 +57,7 @@ def test_offline_during_retry_wait_preserves_the_prefix(monkeypatch):
     def respond(url, request):
         calls.append(url)
         if len(calls) == 1:
-            return b'{"choices":[{"message":{"content":"First"}}]}'
+            return b'{"choices":[{"finish_reason":"stop","message":{"content":"First"}}]}'
         raise llm._RetryableLLMError("retry")
 
     monkeypatch.setattr(llm.offline, "is_offline", switched.is_set)

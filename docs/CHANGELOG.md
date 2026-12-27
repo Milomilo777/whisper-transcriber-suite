@@ -52,6 +52,11 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 - Burn subtitles now stops if the finished job’s video has been replaced.
 - Save as clip now stops if the recording changes after you open the transcript.
 - Saving a page with sound now checks that the recording still matches the open transcript. You can still save without sound.
+- Cancel interrupts pending AI subtitle and chapter requests even when the server keeps sending small updates.
+- A refused AI provider key (HTTP 401) stops further requests, preserves completed translations and identifies the key failure.
+- Tiny-ava now reads leading decimals, amounts like 1.000,5, decimal millions and fractions without dropping their magnitude.
+- AI replies containing objects or other non-text answers now raise an error instead of inserting them as text.
+- Bilingual subtitles leave filtered or incomplete AI translations blank and report them as missing.
 - Moving waiting jobs up or down or choosing Do next now survives a restart.
 - A waiting job rejected before it starts no longer returns after removal and restart.
 - Add a folder no longer skips a replacement recording because its predecessor has a transcript.
