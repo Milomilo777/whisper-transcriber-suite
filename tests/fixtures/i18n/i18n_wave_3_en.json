@@ -79,15 +79,19 @@
    "ⓘ"
   ],
   [
+   ".!transcriptviewer.!frame.!frame.!button",
+   "How to edit"
+  ],
+  [
    ".!transcriptviewer.!frame.!frame.!label2",
    "Search:"
   ],
   [
-   ".!transcriptviewer.!frame.!frame.!button",
+   ".!transcriptviewer.!frame.!frame.!button2",
    "Clear"
   ],
   [
-   ".!transcriptviewer.!frame.!frame.!button2",
+   ".!transcriptviewer.!frame.!frame.!button3",
    "Next flagged line"
   ],
   [
@@ -200,30 +204,38 @@
   ],
   [
    ".!transcriptviewer.!frame.!panedwindow.!frame.!frame.!menubutton.!menu#4",
-   "WebVTT — .vtt"
+   "Export one word per subtitle…"
   ],
   [
    ".!transcriptviewer.!frame.!panedwindow.!frame.!frame.!menubutton.!menu#5",
-   "Plain text (.txt)"
+   "Export timed words (.tsv)"
   ],
   [
    ".!transcriptviewer.!frame.!panedwindow.!frame.!frame.!menubutton.!menu#6",
-   "Markdown (.md)"
+   "WebVTT — .vtt"
+  ],
+  [
+   ".!transcriptviewer.!frame.!panedwindow.!frame.!frame.!menubutton.!menu#7",
+   "Plain text (.txt)"
   ],
   [
    ".!transcriptviewer.!frame.!panedwindow.!frame.!frame.!menubutton.!menu#8",
+   "Markdown (.md)"
+  ],
+  [
+   ".!transcriptviewer.!frame.!panedwindow.!frame.!frame.!menubutton.!menu#10",
    "Copy all marked lines with times"
   ],
   [
-   ".!transcriptviewer.!frame.!panedwindow.!frame.!frame.!menubutton.!menu#9",
+   ".!transcriptviewer.!frame.!panedwindow.!frame.!frame.!menubutton.!menu#11",
    "Copy full transcript"
   ],
   [
-   ".!transcriptviewer.!frame.!panedwindow.!frame.!frame.!menubutton.!menu#11",
+   ".!transcriptviewer.!frame.!panedwindow.!frame.!frame.!menubutton.!menu#13",
    "Open in Subtitle Edit"
   ],
   [
-   ".!transcriptviewer.!frame.!panedwindow.!frame.!frame.!menubutton.!menu#12",
+   ".!transcriptviewer.!frame.!panedwindow.!frame.!frame.!menubutton.!menu#14",
    "Open folder"
   ],
   [
@@ -428,11 +440,35 @@
   ],
   [
    ".!transcriptviewer.!frame.!panedwindow.!frame2.!notebook.!frame4.!frame3.!menubutton.!menu#0",
-   "Apply all line breaks"
+   "Apply all line breaks (0)"
   ],
   [
    ".!transcriptviewer.!frame.!panedwindow.!frame2.!notebook.!frame4.!frame3.!menubutton.!menu#1",
    "Split long subtitles"
+  ],
+  [
+   ".!transcriptviewer.!frame.!panedwindow.!frame2.!notebook.!frame4.!frame3.!menubutton.!menu#2",
+   "Add short gaps between subtitles…"
+  ],
+  [
+   ".!transcriptviewer.!frame.!panedwindow.!frame2.!notebook.!frame4.!frame3.!menubutton.!menu#3",
+   "Give fast cues more time…"
+  ],
+  [
+   ".!transcriptviewer.!frame.!panedwindow.!frame2.!notebook.!frame4.!frame3.!menubutton.!menu#4",
+   "Match timing to another subtitle file…"
+  ],
+  [
+   ".!transcriptviewer.!frame.!panedwindow.!frame2.!notebook.!frame4.!frame3.!menubutton.!menu#5",
+   "Repair word timing…"
+  ],
+  [
+   ".!transcriptviewer.!frame.!panedwindow.!frame2.!notebook.!frame4.!frame3.!menubutton.!menu#6",
+   "Sync to recorded speech…"
+  ],
+  [
+   ".!transcriptviewer.!frame.!panedwindow.!frame2.!notebook.!frame4.!frame3.!menubutton.!menu#7",
+   "Save visible findings…"
   ],
   [
    ".!transcriptviewer.!frame.!panedwindow.!frame.!treeview:heading:time",
@@ -771,6 +807,10 @@
    "End (HH:MM:SS.mmm)"
   ],
   [
+   ".!transcriptviewer.!edittimestampdialog.!frame.!label3",
+   "Up or Down adjusts by 0.1 s. Hold Shift for 1 s."
+  ],
+  [
    ".!transcriptviewer.!edittimestampdialog.!frame.!frame.!button",
    "Save"
   ],
@@ -859,15 +899,19 @@
    "ⓘ"
   ],
   [
+   ".!transcriptviewer2.!frame.!frame.!button",
+   "How to edit"
+  ],
+  [
    ".!transcriptviewer2.!frame.!frame.!label2",
    "Search:"
   ],
   [
-   ".!transcriptviewer2.!frame.!frame.!button",
+   ".!transcriptviewer2.!frame.!frame.!button2",
    "Clear"
   ],
   [
-   ".!transcriptviewer2.!frame.!frame.!button2",
+   ".!transcriptviewer2.!frame.!frame.!button3",
    "Next flagged line"
   ],
   [
@@ -935,6 +979,10 @@
    "Transcribe this part again…"
   ],
   [
+   ".!transcriptviewer2.!frame.!frame2.!menubutton.!menu#14",
+   "Identify speakers…"
+  ],
+  [
    ".!transcriptviewer2.!frame.!frame2.!label",
    "ⓘ"
   ],
@@ -980,30 +1028,38 @@
   ],
   [
    ".!transcriptviewer2.!frame.!panedwindow.!frame.!frame.!menubutton.!menu#4",
-   "WebVTT — .vtt"
+   "Export one word per subtitle…"
   ],
   [
    ".!transcriptviewer2.!frame.!panedwindow.!frame.!frame.!menubutton.!menu#5",
-   "Plain text (.txt)"
+   "Export timed words (.tsv)"
   ],
   [
    ".!transcriptviewer2.!frame.!panedwindow.!frame.!frame.!menubutton.!menu#6",
-   "Markdown (.md)"
+   "WebVTT — .vtt"
+  ],
+  [
+   ".!transcriptviewer2.!frame.!panedwindow.!frame.!frame.!menubutton.!menu#7",
+   "Plain text (.txt)"
   ],
   [
    ".!transcriptviewer2.!frame.!panedwindow.!frame.!frame.!menubutton.!menu#8",
+   "Markdown (.md)"
+  ],
+  [
+   ".!transcriptviewer2.!frame.!panedwindow.!frame.!frame.!menubutton.!menu#10",
    "Copy all marked lines with times"
   ],
   [
-   ".!transcriptviewer2.!frame.!panedwindow.!frame.!frame.!menubutton.!menu#9",
+   ".!transcriptviewer2.!frame.!panedwindow.!frame.!frame.!menubutton.!menu#11",
    "Copy full transcript"
   ],
   [
-   ".!transcriptviewer2.!frame.!panedwindow.!frame.!frame.!menubutton.!menu#11",
+   ".!transcriptviewer2.!frame.!panedwindow.!frame.!frame.!menubutton.!menu#13",
    "Open in Subtitle Edit"
   ],
   [
-   ".!transcriptviewer2.!frame.!panedwindow.!frame.!frame.!menubutton.!menu#12",
+   ".!transcriptviewer2.!frame.!panedwindow.!frame.!frame.!menubutton.!menu#14",
    "Open folder"
   ],
   [
@@ -1208,11 +1264,35 @@
   ],
   [
    ".!transcriptviewer2.!frame.!panedwindow.!frame2.!notebook.!frame4.!frame3.!menubutton.!menu#0",
-   "Apply all line breaks"
+   "Apply all line breaks (0)"
   ],
   [
    ".!transcriptviewer2.!frame.!panedwindow.!frame2.!notebook.!frame4.!frame3.!menubutton.!menu#1",
    "Split long subtitles"
+  ],
+  [
+   ".!transcriptviewer2.!frame.!panedwindow.!frame2.!notebook.!frame4.!frame3.!menubutton.!menu#2",
+   "Add short gaps between subtitles…"
+  ],
+  [
+   ".!transcriptviewer2.!frame.!panedwindow.!frame2.!notebook.!frame4.!frame3.!menubutton.!menu#3",
+   "Give fast cues more time…"
+  ],
+  [
+   ".!transcriptviewer2.!frame.!panedwindow.!frame2.!notebook.!frame4.!frame3.!menubutton.!menu#4",
+   "Match timing to another subtitle file…"
+  ],
+  [
+   ".!transcriptviewer2.!frame.!panedwindow.!frame2.!notebook.!frame4.!frame3.!menubutton.!menu#5",
+   "Repair word timing…"
+  ],
+  [
+   ".!transcriptviewer2.!frame.!panedwindow.!frame2.!notebook.!frame4.!frame3.!menubutton.!menu#6",
+   "Sync to recorded speech…"
+  ],
+  [
+   ".!transcriptviewer2.!frame.!panedwindow.!frame2.!notebook.!frame4.!frame3.!menubutton.!menu#7",
+   "Save visible findings…"
   ],
   [
    ".!transcriptviewer2.!frame.!panedwindow.!frame.!treeview:heading:time",
@@ -1395,12 +1475,20 @@
    "Translate all 3 segment(s) to German, one at a time? This can take a while, especially with the local model."
   ],
   [
+   "messagebox.askyesno#0",
+   "Bilingual subtitle saved"
+  ],
+  [
+   "messagebox.askyesno#1",
+   "Wrote 3/3 translated segment(s) → demo.bilingual.german (1).srt\n\nAlso save an ASS file with the original above and the translation below?"
+  ],
+  [
    "messagebox.showinfo#0",
    "Bilingual subtitle saved"
   ],
   [
    "messagebox.showinfo#1",
-   "Wrote 3/3 translated segment(s) → demo.bilingual.german (1).srt"
+   "Wrote 3/3 translated segment(s) → demo.bilingual.german (1).ass"
   ],
   [
    "messagebox.showinfo#0",

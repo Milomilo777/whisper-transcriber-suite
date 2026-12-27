@@ -666,6 +666,7 @@ def test_viewer_texts_are_translated_in_the_pseudo_locale(
     complete = (tmp_path / "ai" / "demo.bilingual.german (1).srt").read_text(encoding="utf-8")
     assert "eins" in earlier and "zwei" not in earlier
     assert "zwei" in complete
+    assert "zwei" in (tmp_path / "ai" / "demo.bilingual.german (1).ass").read_text(encoding="utf-8")
     saved = json.loads((tmp_path / "main" / "demo.json").read_text(encoding="utf-8"))
     assert [s.get("speaker") for s in saved] == ["Narrator", "Speaker 01", None]
     assert [s["text"] for s in saved] == ["Hello world", "Second segment", "Third with no speaker"]
@@ -673,7 +674,8 @@ def test_viewer_texts_are_translated_in_the_pseudo_locale(
 
 # Every file capture_viewer leaves behind, the same in every interface language.
 WRITTEN_FILES = [
-    "ai/demo.bilingual.german (1).srt", "ai/demo.bilingual.german.srt",
+    "ai/demo.bilingual.german (1).ass", "ai/demo.bilingual.german (1).srt",
+    "ai/demo.bilingual.german.srt",
     "ai/demo.json", "dict/demo.json",
     "main/demo.json", "main/demo.srt",
     "media/demo.chapters.json", "media/demo.json", "media/demo.mp4", "numbers/demo.json",

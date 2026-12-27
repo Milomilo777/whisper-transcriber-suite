@@ -177,6 +177,7 @@
    "txt (.txt)",
    "json (.json)",
    "ass (.ass)",
+   "Audacity labels (.aud)",
    "elan (.eaf)",
    "express_scribe (.txt)",
    "inqscribe (.inqscr)",
@@ -190,6 +191,7 @@
   ],
   "download_menu_bulk": [
    "Cancel selected (2)",
+   "Retry failed downloads (1)",
    "Re-run selected (3)",
    "Remove selected (3)"
   ],
