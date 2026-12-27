@@ -1212,6 +1212,14 @@ def main() -> int:
 
     threading.excepthook = thread_failed
     try:
+        # stable-ts and Whisper launch bare tools. Resolve every bundled
+        # executable first so POSIX bundles also recover lost execute bits.
+        from .paths import bundled_binary
+        tools = [bundled_binary(name) for name in ("ffmpeg", "ffprobe", "yt-dlp", "deno")]
+        folder = next((os.path.dirname(tool) for tool in tools if os.path.isabs(tool)), "")
+        if folder:
+            path = os.environ.get("PATH", "")
+            os.environ["PATH"] = folder + (os.pathsep + path if path else "")
         _utf8_stdio()
         _install_log_filters()
         # Third-party downloads obey the existing offline switch.

@@ -65,3 +65,41 @@ runpy.run_module("core.worker", run_name="__main__")
     )
     assert result.returncode == 0, result.stderr
     assert result.stderr.count(b"OMP_NUM_THREADS") == 1
+
+
+@pytest.mark.parametrize("bundled", ["ffmpeg", "ffprobe", "yt-dlp", "deno", None])
+def test_worker_tool_path_reaches_helpers_and_children(monkeypatch, tmp_path, bundled):
+    import shutil
+    from core import paths, worker, offline
+
+    names = ("ffmpeg", "ffprobe", "yt-dlp", "deno")
+    folder = tmp_path / "فارسی‌ تست 中文" / "bin"
+    fallback = tmp_path / "system"
+    for root in (fallback, folder):
+        root.mkdir(parents=True)
+        for name in names:
+            if root == folder and name != bundled:
+                continue
+            tool = root / (name + ".exe" if os.name == "nt" else name)
+            tool.touch()
+            if root == fallback:
+                tool.chmod(0o755)
+    monkeypatch.setattr(paths, "bin_dir", lambda: str(folder))
+    monkeypatch.setenv("PATH", str(fallback))
+    for attr in ("_utf8_stdio", "_install_log_filters", "_begin_session", "_end_session", "_report_background_failure"):
+        monkeypatch.setattr(worker, attr, lambda: None)
+    monkeypatch.setattr(offline, "install_network_guard", lambda: None)
+    expected = os.pathsep.join(map(str, (folder, fallback))) if bundled else str(fallback)
+    seen = []
+
+    def run():
+        seen.append(os.environ["PATH"])
+        seen.extend(os.path.dirname(shutil.which(name) or "") for name in names)
+        seen.append(subprocess.check_output(
+            [sys.executable, "-c", "import os; print(ascii(os.environ['PATH']))"],
+            creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0), text=True, timeout=20).strip())
+        return 0
+
+    monkeypatch.setattr(worker, "_main", run)
+    assert worker.main() == 0
+    assert seen == [expected, *(str(folder if n == bundled else fallback) for n in names), ascii(expected)]

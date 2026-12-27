@@ -36,6 +36,7 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 
 ### Fixed
 
+- Word timing refinement now finds the bundled ffmpeg even without a system installation. If alignment fails, the console reports the error and the original timings are kept.
 - Installing Clone Your Voice keeps offline Persian transcription working. Reinstalling either feature repairs an incompatible Transformers version.
 - Moving waiting jobs up or down or choosing Do next now survives a restart.
 - A waiting job rejected before it starts no longer returns after removal and restart.
