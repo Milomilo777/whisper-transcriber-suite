@@ -225,11 +225,14 @@ class Editor(tk.Toplevel):
         ttk.Button(bar, text=_("Next untranslated line"), command=lambda: self.find("")).pack(side="left")
         footer = ttk.Frame(body)
         footer.pack(side="bottom", fill="x", pady=(8, 0))
+        # Leave the whole row for translated warnings, even with long action labels.
+        status = ttk.Label(footer, textvariable=self.status, width=1)
+        status.pack(fill="x")
+        status.bind("<Configure>", lambda event: status.configure(wraplength=max(1, event.width - 4)))
         ttk.Button(footer, text=_("Save"), command=self.save).pack(side="right")
         keep = _("Keep and continue ({shortcut})", shortcut=shortcuts.accel_text("Return"))
         ttk.Button(footer, text=keep, command=self.advance,
                    style="Accent.TButton").pack(side="right", padx=8)
-        ttk.Label(footer, textvariable=self.status, width=1).pack(side="left", fill="x", expand=True)
         fields = ttk.Frame(body)
         fields.pack(side="bottom", fill="x", pady=(8, 0))
         self.original = ReadingText(fields, width=1, height=3, wrap="word", takefocus=False)

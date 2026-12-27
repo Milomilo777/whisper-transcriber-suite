@@ -278,3 +278,23 @@ def test_copy_marks_follow_kept_edits(editor, tmp_path):
     wait(dialog)
     assert "Check the translation" not in dialog.status.get()
     assert not any(dialog.tree.set(str(i), "time").startswith("⚠") for i in range(2))
+
+
+def test_source_warning_fits_above_actions_when_resized(editor):
+    warning = "Diese Zeile entspricht dem Original. Prüfen Sie die Übersetzung. " * 2
+    editor.status.set("1 / 6\n" + warning + "\nToo long to read in time")
+    body = editor.tree.master
+    label = next(widget for row in body.winfo_children() for widget in row.winfo_children()
+                 if isinstance(widget, ttk.Label) and str(widget.cget("textvariable")) == str(editor.status))
+    for width in (570, 900):
+        editor.geometry(f"{width}x560")
+        editor.update()
+        probe = ttk.Label(editor, text=editor.status.get(), wraplength=label.winfo_width() - 2)
+        assert label.winfo_height() >= probe.winfo_reqheight()
+        if width == 570:
+            assert probe.winfo_reqheight() > 3 * font.nametofont("TkDefaultFont").metrics("linespace")
+        for button in label.master.winfo_children():
+            if isinstance(button, ttk.Button):
+                assert button.winfo_ismapped()
+                assert button.winfo_y() >= label.winfo_y() + label.winfo_height()
+        probe.destroy()
