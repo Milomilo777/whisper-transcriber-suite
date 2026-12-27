@@ -66,3 +66,26 @@ def test_moving_a_single_retimed_draft_twice(tmp_path):
     assert Draft.open(moved, "fa", folder=tmp_path).lines[0].translation == "new"
     again = moved.rename(tmp_path / "再见.srt")
     assert Draft.open(again, "fa", folder=tmp_path).lines[0].translation == "new"
+
+
+def test_offline_owner_and_moved_private_file(tmp_path):
+    a, b = tmp_path / "a.srt", tmp_path / "b.srt"
+    raw = "00:00:00,000 --> 00:00:09,000\nbank\n"
+    for path in (a, b):
+        path.write_text(raw, "utf8")
+
+    def read(path):
+        return Draft.open(path, "fa", folder=tmp_path)
+
+    read(a).keep(0, "original", 0)
+    read(b)
+    b.write_text(raw.replace("00,000", "02,000"), "utf8")
+    read(b).keep(0, "private", 0)
+    offline = a.rename(tmp_path / "offline")
+    b.write_text(raw, "utf8")
+    assert read(b).lines[0].translation == "private"
+    offline.rename(a)
+    assert read(a).lines[0].translation == "original"
+    moved = b.rename(tmp_path / "ไทย.srt")
+    assert read(moved).lines[0].translation == "private"
+    assert read(a).lines[0].translation == "original"

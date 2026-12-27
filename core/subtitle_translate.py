@@ -295,8 +295,8 @@ class Draft:
             # Identical files share a draft until an edit from a different cut
             # belongs to just one path. Preserve the other file's text and
             # invalidate open windows that still point at the shared draft.
-            others = db.execute("SELECT path FROM sources WHERE path<>?", (source,))
-            if any(self.fingerprint is None or Path(path).exists() for path, in others):
+            if (".local-" not in self.database.name
+                    and db.execute("SELECT 1 FROM sources WHERE path<>?", (source,)).fetchone()):
                 for i, text in changes.items():
                     self.lines[i].translation = text
                 self.revision += 1
@@ -317,7 +317,23 @@ class Draft:
     def _private_path(self, source: str) -> Path:
         tag = hashlib.sha256(os.fsencode(source)).hexdigest()[:24]
         key, suffix = self.database.name.split(".", 1)
-        return self.database.with_name(f"{key}.local-{tag}.{suffix}")
+        # Keep the path across editor replacements. A single-link file ID
+        # also follows a rename without probing other (possibly offline) paths.
+        prefix = f"{key}.local-{tag}"
+        existing = next(self.database.parent.glob(f"{prefix}.*.{suffix}"), None)
+        if existing is not None:
+            return existing
+        identity = "path"
+        if self.fingerprint is not None:
+            with suppress(OSError):
+                info = self.source.stat()
+                if info.st_ino and info.st_nlink == 1:
+                    birth = getattr(info, "st_birthtime_ns", 0)
+                    identity = f"{info.st_dev:x}-{info.st_ino:x}-{birth:x}"
+                    moved = next(self.database.parent.glob(f"{key}.local-*.{identity}.{suffix}"), None)
+                    if moved is not None:
+                        return moved
+        return self.database.with_name(f"{prefix}.{identity}.{suffix}")
 
     def _load(self, *, seed_edits: dict[int, int] | None = None) -> None:
         lines = self.lines
