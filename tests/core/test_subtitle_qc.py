@@ -762,6 +762,9 @@ def test_instant_words():
     seg["text"] += " 五"
     assert not hits()  # exactly half
     words[-1]["end"] = 4
+    words[0]["end"] = 2
+    words[2]["end"] = 2
+    assert not hits()
     for bad in (None, -1, math.nan, 2, True):
         words[0]["end"] = bad
         assert not hits()
@@ -782,3 +785,15 @@ def test_cross_cue_loop():
             assert not hits([rows[0], dict(rows[1], **change)])
         assert not hits([rows[0], dict(start=1, end=1.1, text="!"), rows[1]])
     assert hits([dict(start=i, end=i+1, text="ha " * 1000) for i in range(100)]) == [0]
+
+
+def test_loop_order():
+    rows = [dict(start=i, end=i+1, text="yes " * 6) for i in range(2)]
+    issues = subtitle_qc.check_segments(rows)
+    assert [i.index for i in issues] == sorted(i.index for i in issues)
+    assert {"cross_cue_loop", "repeated"} <= {i.code for i in issues}
+
+
+def test_loop_overlap_limit():
+    rows = [dict(start=0, end=1.1, text="yes "*6), dict(start=.9, end=2, text="yes "*6)]
+    assert any(i.code == "cross_cue_loop" for i in subtitle_qc.check_segments(rows))

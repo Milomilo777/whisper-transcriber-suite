@@ -73,7 +73,7 @@ from app.widgets.platform import (
 from app.widgets.tooltip import bind_tooltip, help_icon, readable_symbols
 from app.widgets.wheel import WheelSteps
 from app.widgets.wrap_row import WrapRow
-from core import burn_subs, clip_export, corrections, distribution, paths as core_paths, segment_ops, subtitle_edit, subtitle_qc
+from core import burn_subs, clip_export, corrections, distribution, paths as core_paths, segment_ops, subtitle_edit, subtitle_hold, subtitle_qc
 from core.config import save_config
 from core.media_types import MEDIA_EXTENSIONS
 from core.paths import path_key
@@ -2417,9 +2417,35 @@ class TranscriptViewer(tk.Toplevel):
         bulk.add_command(label=_("Split long subtitles"), command=lambda: short_subtitles.run(
             self, self._qc_profiles.get(self._qc_language_var.get()) or _language_code(self.language),
         ))
+        bulk.add_command(label=_("Give fast cues more time…"), command=self._extend_fast_cues)
         more.configure(menu=bulk)
         more.pack(side="left", padx=(6, 0))
         self._qc_tree.bind("<<TreeviewSelect>>", self._on_qc_select)
+
+    def _extend_fast_cues(self) -> None:
+        revision = self.segments
+        profile = self._qc_language_var.get()
+        language = self._qc_profiles.get(profile) or _language_code(self.language)
+        limits = subtitle_qc.limits_for_language(language)
+        length = self._length_ms() if self.vlc_player else 0
+        changes = subtitle_hold.extensions(revision, limits, length / 1000 if length > 0 else None)
+        if not changes:
+            notify(self, _("No cues have room to extend."))
+            return
+        title = _("Give fast cues more time…")
+        if not messagebox.askyesno(title, _("Extend {count} cues by up to 0.2 seconds?",
+                                             count=len(changes)), parent=self):
+            return
+        if revision is not self.segments or profile != self._qc_language_var.get():
+            return
+        current_length = self._length_ms() if self.vlc_player else 0
+        if current_length > 0 and max(changes.values()) > current_length / 1000:
+            return
+        updated = revision.copy()
+        for index, end in changes.items():
+            updated[index] = dict(revision[index], end=end)
+        if self._apply_edit(updated, title):
+            self._refresh_quality()
 
     def _ensure_quality(self) -> None:
         if self.__dict__.get("_qc_pending"):
@@ -2434,6 +2460,7 @@ class TranscriptViewer(tk.Toplevel):
         # Match the editor's defensive text display, without changing the original data.
         cues = [{"start": seg.get("start"), "end": seg.get("end"),
                  "text": _seg_text(seg, subtitle=True), "words": seg.get("words"),
+                 "unspaced_break": seg.get("unspaced_break"),
                  "speaker": seg.get("speaker"), "language": seg.get("language")}
                 for seg in self.segments]
         snapshot = (language, cues)

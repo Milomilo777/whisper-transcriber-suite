@@ -10,6 +10,7 @@ import unicodedata
 from collections import deque
 from collections.abc import Sequence
 from dataclasses import dataclass
+from decimal import Decimal
 from typing import Any
 
 from core.completeness import INVISIBLE_CONTROLS
@@ -266,7 +267,7 @@ def _loop_starts(segments: list[dict]) -> list[int]:
             continue
         identity = (cue.get("speaker"), cue.get("language"))
         if (previous is None or previous[2] != identity or start < previous[0]
-                or not previous[1] - .2 <= start <= previous[1] + 2):
+                or not Decimal("-0.2") <= Decimal(str(start)) - Decimal(str(previous[1])) <= 2):
             history.clear()
             matches = [0] * 5
         previous = None
@@ -325,7 +326,8 @@ def check_segments(segments: list[dict], limits: QcLimits | None = None, languag
             ))
             # skip other timing checks
         else:
-            duration = end - start
+            # Decimal cue boundaries must survive subtraction at large offsets.
+            duration = float(Decimal(str(end)) - Decimal(str(start)))
             if duration <= 0:
                 issues.append(QcIssue(
                     index=i, code='non_positive_duration', severity='error',
@@ -338,7 +340,7 @@ def check_segments(segments: list[dict], limits: QcLimits | None = None, languag
                                           "Most words in this cue have no duration.", None, None))
                 vis_len = prefix_length + visible_length(text)
                 cps = vis_len / duration
-                if cps > limits.max_cps:
+                if cps > limits.max_cps and not math.isclose(cps, limits.max_cps, rel_tol=1e-14):
                     issues.append(QcIssue(
                         index=i, code='reading_speed', severity='warning',
                         message=f'Reading speed {cps:.1f} characters per second (limit {limits.max_cps}).',
@@ -434,11 +436,11 @@ def check_segments(segments: list[dict], limits: QcLimits | None = None, languag
 
         prev_norm_text = norm_text
 
-    # Sort by index, then code
-    issues.sort(key=lambda iss: (iss.index, iss.code))
     for index in _loop_starts(segments):
         issues.append(QcIssue(index, "cross_cue_loop", "warning",
                               "A phrase repeats across several cues. Check the audio.", None, None))
+    # Sort by index, then code
+    issues.sort(key=lambda iss: (iss.index, iss.code))
     return issues
 
 

@@ -186,6 +186,7 @@ a = Analysis(
         'google.oauth2.service_account',
         'grpc',
         'grpc._cython.cygrpc',
+        'core.subtitle_hold',
         'core.subtitle_qc',
         'core.subtitle_split',
         'core.subtitle_translate',
