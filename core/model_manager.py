@@ -1322,7 +1322,7 @@ def _ensure_model(
     from core import model_download
 
     manifest_entry = model_download.load_manifest().get(hf_repo or "")
-    weights_present = model_weights_present(model_path)
+    weights_present = model_weights_present(model_path) and model_download.weights_match(model_path, manifest_entry)
     unfinished = weights_present and _hf_download_unfinished(model_path, hf_repo)
     if weights_present and (not unfinished or offline.is_offline()):
         if status_cb:

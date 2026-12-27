@@ -21,7 +21,7 @@ import urllib.error
 import urllib.parse
 import urllib.request
 from concurrent.futures import Future, wait
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import Any, Callable, Iterator
 
@@ -54,6 +54,7 @@ class ManifestEntry:
     commit: str
     files: dict[str, FileInfo]
     hosts: tuple[str, ...] = ()
+    pinned: bool = False
 
 
 def _host(value: str) -> str:
@@ -119,7 +120,7 @@ def load_manifest(path: Path | None = None) -> dict[str, ManifestEntry]:
         try:
             if not re.fullmatch(r"[\w.-]+/[\w.-]+", repo, re.ASCII):
                 raise ValueError("invalid model repository")
-            result[repo] = parse_entry(value)
+            result[repo] = replace(parse_entry(value), pinned=True)
         except ValueError as exc:
             logger.warning("Invalid model manifest entry (%s); using the legacy downloader", exc)
     if path is None:
@@ -130,8 +131,17 @@ def load_manifest(path: Path | None = None) -> dict[str, ManifestEntry]:
         for row in language_models.pinned_models():
             if row.files:  # published after this version, validated by core.language_model_feed
                 result.setdefault(row.hf_repo, ManifestEntry(
-                    row.revision, {name: FileInfo(size, digest) for name, size, digest in row.files}))
+                    row.revision, {name: FileInfo(size, digest) for name, size, digest in row.files}, pinned=True))
     return result
+
+
+def weights_match(folder: Path, entry: ManifestEntry | None) -> bool:
+    if entry is None or not entry.pinned or "model.bin" not in entry.files:
+        return True
+    try:
+        return (folder / "model.bin").stat().st_size == entry.files["model.bin"].size
+    except OSError:
+        return False
 
 
 def model_complete(folder: Path, entry: ManifestEntry) -> bool:
@@ -139,7 +149,7 @@ def model_complete(folder: Path, entry: ManifestEntry) -> bool:
     if any((folder / (name + ".part")).exists() for name in entry.files):
         return False
     if "model.bin" in entry.files:
-        return mm.model_weights_present(folder)
+        return mm.model_weights_present(folder) and weights_match(folder, entry)
     return all(_installed_file(folder / name) for name in entry.files)
 
 
@@ -149,8 +159,9 @@ def _damaged(path: Path, name: str) -> bool:
     return path.stat().st_size == 0
 
 
-def _installed_file(path: Path) -> bool:
-    return path.is_file() and not _damaged(path, path.name)
+def _installed_file(path: Path, entry: ManifestEntry | None = None) -> bool:
+    return (path.is_file() and not _damaged(path, path.name)
+            and (path.name != "model.bin" or weights_match(path.parent, entry)))
 
 
 def _retire_damaged(path: Path) -> None:
@@ -173,15 +184,14 @@ def downloaded_bytes(folder: Path, entry: ManifestEntry) -> int:
     for name, info in entry.files.items():
         final = folder / name
         try:
-            if _installed_file(final):
-                # Existing finals are reused even if they are an older revision.
+            if _installed_file(final, entry):
                 total += info.size
                 continue
             part = verified.part_path(final)
             partial = verified.part_stat(_FRESH_PARTS.get(part.absolute(), part))
             if partial is None:
                 # A concurrent promotion can move the part after the first check.
-                if _installed_file(final):
+                if _installed_file(final, entry):
                     total += info.size
             elif partial.st_size <= info.size:
                 total += partial.st_size
@@ -914,6 +924,11 @@ class ModelDownloader:
         """Return False on cancellation; retain saved prefixes, discard rejected bytes."""
         try:
             _check_cancel(cancel_event)
+            if not entry.pinned:
+                known = load_manifest().get(repo)
+                if (known and known.pinned and known.commit == entry.commit
+                        and known.files.get("model.bin") == entry.files.get("model.bin")):
+                    entry = replace(entry, pinned=True)
             if model_complete(folder, entry):
                 return True
             offline.require_online(f"downloading the model {repo}")
@@ -958,19 +973,29 @@ class ModelDownloader:
             if final.exists():
                 if not final.is_file():
                     raise mm.ModelDestinationNotWritable(folder)
-                if _installed_file(final):
+                if _installed_file(final, entry):
                     # A restore can win publication after the transfer. Only
                     # retire a complete pinned download, never an unknown prefix.
                     saved = verified.partial_fingerprint(part)
                     if (saved is not None and saved[2] == info.size
                             and verified.is_verified(part, info.size, info.sha256,
                                                      check_cancel=lambda: _check_cancel(cancel))
-                            and _installed_file(final)
+                            and _installed_file(final, entry)
                             and verified.partial_fingerprint(part) == saved):
                         with verified.retire_part(part, saved):
                             pass
                     continue
-                _retire_damaged(final)
+                if _installed_file(final):
+                    # Preserve a possible older revision. Never overwrite a concurrent restore.
+                    import uuid
+
+                    backup = folder / ("model.bin." + uuid.uuid4().hex + ".bak")
+                    final.rename(backup)
+                    if backup.stat().st_size == info.size:
+                        _publish_model_file(backup, final)
+                        continue
+                else:
+                    _retire_damaged(final)
             verified.sweep_fresh_parts(part, lock_name=_DOWNLOAD_LOCK_NAME)
             part_info = verified.part_stat(part, recover=True)
             have = part_info.st_size if part_info is not None else 0

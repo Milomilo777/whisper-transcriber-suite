@@ -573,7 +573,8 @@ def installed_here(row: LanguageModel, cfg: dict[str, Any] | None = None) -> boo
 
             folder = whisper_model_folder(cfg, row)
             # model.bin can be complete while a tokenizer file of the same download is not.
-            return model_weights_present(folder or None) and not _hf_download_unfinished(Path(folder))
+            return (model_weights_present(folder or None) and not _hf_download_unfinished(Path(folder))
+                    and not _hf_download_unfinished(Path(folder), row.hf_repo))
         except Exception:  # noqa: BLE001 - a probe must never break a request
             return False
     try:
