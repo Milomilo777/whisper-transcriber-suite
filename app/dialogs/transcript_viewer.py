@@ -3556,6 +3556,7 @@ class TranscriptViewer(tk.Toplevel):
                 ))
             # Display only cues, but keep other array entries in their original
             # slots so that saving a correction cannot silently delete them.
+            self._opened_bytes = raw
             self._disk_stamp = disk_stamp
             self._non_cues = {i: item for i, item in enumerate(payload) if not isinstance(item, dict)}
             self.segments = segments
@@ -4699,6 +4700,7 @@ class TranscriptViewer(tk.Toplevel):
         self._saved_segments = self.segments
         self._disk_stamp = written_stamp
         if watch := self.__dict__.get("_recovery"):
+            self._opened_bytes = payload_s.encode("utf-8")
             watch.close()
             self._recovery = viewer_recovery.Watch(self)
         if old_text := viewer_exports.not_rebuilt_notice(self.json_path):

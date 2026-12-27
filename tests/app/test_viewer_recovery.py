@@ -249,3 +249,14 @@ def test_late_sibling_needs_verified_base(source):
     base, = store.folder.glob("*.base")
     base.write_bytes(b"[{}, {}]")
     assert reopen().read() is None
+
+
+def test_late_autosave(source):
+    original = json.loads(source.read_bytes())
+    a, b = [vr.Recovery(str(source), file_stamp(str(source)), original) for _ in range(2)]
+    # The other viewer saves before the first draft exists.
+    source.write_bytes(b"[]")
+    b.submit([original[1], {"text": "می‌روم"}], (1, "می‌مانم"))
+    assert b.idle.wait(5)
+    reopened = vr.Recovery(str(source), file_stamp(str(source)))
+    assert reopened.read() == ([original[1], {"text": "می‌روم"}], (1, "می‌مانم"))

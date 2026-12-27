@@ -72,10 +72,12 @@ def _retire(path: Path, info: os.stat_result, digest: bytes) -> None:
 class Recovery:
     """Serialize immutable revisions in order, coalescing pending changes."""
 
-    def __init__(self, source: str, stamp: FileStamp, original: Cues | None = None) -> None:
+    def __init__(self, source: str, stamp: FileStamp, original: Cues | None = None,
+                 raw: bytes | None = None) -> None:
         self.source = os.path.abspath(source)
         self.key = _key(self.source, stamp[2])
         self.original = original or []
+        self.opened = raw if raw is not None or original is None else Path(source).read_bytes()
         self.base: bytes | None = None
         self.prefix = _key(self.source, b"") + "-"
         self.folder = user_data_dir() / "viewer-drafts"
@@ -93,15 +95,18 @@ class Recovery:
 
     def preserve(self) -> None:
         """Keep the exact index base for other windows before replacing the file."""
-        if not self.accepted and not any(p != self.path for p in self.folder.glob(self.key + "-*.draft")):
+        raw = self.opened
+        if raw is None:
             return
-        raw = Path(self.source).read_bytes()
         if _key(self.source, hashlib.sha256(raw).digest()) != self.key:
             return
         self.folder.mkdir(parents=True, exist_ok=True)
         path = self.folder / (self.prefix + self.key + ".base")
         if not path.exists():
-            write_atomically(str(path), raw, create_only=True)
+            try:
+                write_atomically(str(path), raw, create_only=True)
+            except FileExistsError:
+                pass  # Another viewer published first. Verify its bytes below.
         if _regular(path).st_size != len(raw) or path.read_bytes() != raw:
             raise OSError("Could not verify the recovery base")
 
@@ -243,6 +248,8 @@ class Recovery:
                 old_path, active = self.path, self._active
                 if cues is not None:
                     self.folder.mkdir(parents=True, exist_ok=True)
+                    if active is None:
+                        self.preserve()
                     # Immutable rows can still refer to their exact saved version
                     # after splits, joins and undo. Serialize only changed rows.
                     indices = {id(row): i for i, row in enumerate(self.original)}
@@ -281,7 +288,8 @@ class Watch:
 
     def __init__(self, viewer: Any) -> None:
         self.viewer = viewer
-        self.store = Recovery(viewer.json_path, viewer._disk_stamp, viewer.segments)
+        self.store = Recovery(viewer.json_path, viewer._disk_stamp, viewer.segments,
+                              getattr(viewer, "_opened_bytes", None))
         self.copy_path = Path(self.store.source).with_name(f"recovered-{uuid4().hex[:12]}.json")
         self.original = viewer.segments
         self.stamp = viewer._disk_stamp
