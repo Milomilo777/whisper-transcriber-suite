@@ -6,6 +6,14 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 
 ### Added
 
+- Preview the line count and regroup selected timed dialogue without transcribing it again.
+
+- Export a separate SRT with one subtitle per timed word.
+
+- Export timed words and confidence scores as a searchable TSV file.
+
+- Move the first or last timed word to the adjacent line in one undoable edit.
+
 - Open **How to edit** in the transcript viewer for quick steps and keyboard shortcuts.
 
 - Change the speaker from the selected line to the end of the turn in one undoable edit.

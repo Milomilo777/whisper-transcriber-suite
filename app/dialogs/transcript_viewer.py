@@ -53,7 +53,7 @@ from typing import TYPE_CHECKING, Any, Callable, Collection, Literal, NamedTuple
 from app.dialogs import share_page, viewer_ear, viewer_exports, viewer_fixes, viewer_recovery, viewer_sound
 from app.dialogs.ask_text import ask_text
 from app.dialogs.media_audio import play_transcript_audio
-from app.dialogs import short_subtitles
+from app.dialogs import short_subtitles, timed_words
 from app import mac_native, rtl_layout, rtl_shaping, shortcuts
 from app.i18n import (
     N_, NBSP, SHAPED_PLATFORMS, _, display, embed_rtl, lazy, longest_row, ngettext, one_row, pgettext, plain,
@@ -1849,6 +1849,8 @@ class TranscriptViewer(tk.Toplevel):
         menu.add_command(label=_("SubRip — .srt"), command=lambda: self._export_document("srt"))
         menu.add_command(label=_("Short subtitles for video (.srt)"),
                          command=lambda: short_subtitles.run(self, _language_code(self.language), export=True))
+        menu.add_command(label=_("Export one word per subtitle…"), command=lambda: timed_words.export(self, srt=True))
+        menu.add_command(label=_("Export timed words (.tsv)"), command=lambda: timed_words.export(self))
         menu.add_command(label=_("WebVTT — .vtt"), command=lambda: self._export_document("vtt"))
         menu.add_command(label=_("Plain text (.txt)"), command=lambda: self._export_paragraphs("txt"))
         menu.add_command(label=_("Markdown (.md)"), command=lambda: self._export_paragraphs("md"))
@@ -4479,6 +4481,11 @@ class TranscriptViewer(tk.Toplevel):
         menu.add_command(label=_("Edit timestamp..."), state=state,
                          command=lambda: self._open_edit_timestamp(idx))
         menu.add_command(label=_("Split subtitle…"), command=lambda: self._open_split_cue(idx), state=state)
+        if idx >= 0:
+            timed_words.add_moves(self, menu, idx)
+        elif 2 <= len(lines) <= 100 and max(lines) - min(lines) + 1 == len(lines) and all(c.get("words") for c in cues):
+            menu.add_command(label=_("Regroup selected lines…"), command=lambda revision=self.segments:
+                             timed_words.preview(self, revision, sorted(lines), _language_code(self.language)))
         menu.add_command(label=_("Join with next"), command=lambda: self._join_next(idx),
                          state="normal" if idx >= 0 and self._can_join_next(idx) else "disabled")
         menu.add_command(
