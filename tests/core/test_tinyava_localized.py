@@ -9,6 +9,7 @@ from core import tts_tinyava as ava
     ("Pay $1 000", "Pay $1000"),
     ("مبلغ ۲ ۰۰۰ €", "مبلغ €2000"),
     ("Pay 1 000 000,25 €", "Pay €1000000.25"),
+    ("Pay €− 1 234", "Pay €−1234"),
     ("Pay € −1 234.50", "Pay €−1234.50"),
 ])
 def test_grouped_price(source, canonical):
@@ -60,3 +61,13 @@ def test_math_minus(source, expected):
 @pytest.mark.parametrize("source", ["5-2", "F-16", "- 4", "5–2", "X−Y", "−2", "الف−ب"])
 def test_other_dashes(source):
     assert ava.price_version(source) == ava.VERSION
+
+
+@pytest.mark.parametrize("tail", ["500mg", "500 mg", "۵۰۰ گرم", "500.2mg", "500%", "123-456", "123:45", "۵۰۰گرم"])
+def test_price_then_separate_value(tail):
+    assert ava.price_version("Pay $1 " + tail) == ava.VERSION
+    assert ava.numbers("Pay $1 " + tail).startswith("Pay one dollar ")
+
+
+def test_previous_price_key():
+    assert ava.price_version("مبلغ €۱۲,۵۰") == ava.VERSION + "-cents"

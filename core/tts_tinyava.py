@@ -235,10 +235,16 @@ _COMMA_PRICE = re.compile(
 )
 
 
+_UNIT = (
+    r"(?:[%٪°]|(?:mg|kg|g|µg|μg|ml|mL|L|l|mm|cm|m|km|Hz|kHz|W|kW|V|ms|s|"
+    r"درجه|گرم|کیلوگرم|متر|لیتر|درصد|میلی‌گرم)\b)"
+)
+
 # Require a currency cue so phone numbers and separate values stay separate.
 _GROUPED = r"[1-9][0-9]{0,2}(?:[ \xa0\u202f][0-9]{3}){1,3}(?:[.,٫][0-9]+)?"
 _SPACE_PRICE = re.compile(
-    _CUR + _PRICE_SPACE + r"[-\u2212]?" + _GROUPED + r"(?![0-9]|[ \xa0\u202f][0-9])"
+    _CUR + _PRICE_SPACE + r"[-\u2212]?" + _GROUPED + r"(?![\w%٪°]|[.,٫:/–\- \xa0\u202f][0-9])"
+    r"(?![ \t\xa0\u202f]" + _UNIT + r")"
     r"|(?<![0-9.,٫])(?<![0-9][ \xa0\u202f])" + _GROUPED + _PRICE_SPACE + _CUR + r"(?![ \t]?[-\u2212]?[0-9])"
 )
 
@@ -246,8 +252,7 @@ _SPACE_PRICE = re.compile(
 # Only short fractions with an explicit unit. Never start inside a list or version.
 _COMMA_MEASURE = re.compile(
     r"(?<![\w.,٫])([0-9]+),([0-9]{1,2})([ \t\xa0\u202f]?)"
-    r"(?=[%٪°]|(?:mg|kg|g|µg|μg|ml|mL|L|l|mm|cm|m|km|Hz|kHz|W|kW|V|ms|s|"
-    r"درجه|گرم|کیلوگرم|متر|لیتر|درصد|میلی‌گرم)\b)"
+    r"(?=" + _UNIT + r")"
 )
 
 
@@ -259,8 +264,8 @@ _MATH_MINUS = re.compile(
 
 
 def _localized(text: str) -> str:
-    text = _SPACE_PRICE.sub(lambda m: "".join(m[0].split()), text)
     text = _MATH_MINUS.sub(lambda m: (" −" if m["binary"] is not None else "−") + (m[2] or ""), text)
+    text = _SPACE_PRICE.sub(lambda m: "".join(m[0].split()), text)
     return _COMMA_MEASURE.sub(lambda m: m[1] + "." + m[2] + (" " if m[3] else ""), text)
 
 
