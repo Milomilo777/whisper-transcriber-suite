@@ -1,5 +1,6 @@
 """A public report must be possible with only non-identifying observations."""
 from pathlib import Path
+import re
 
 import pytest
 import yaml
@@ -25,7 +26,15 @@ def test_public_report(kind, example):
     assert HELP + kind + "-report" in notice
     assert f"## {kind.title()} report\n" in (ROOT / "docs/TESTING.md").read_text("utf-8")
     assert len(fields) == len(example) and {f["id"] for f in fields} == set(example)
+    labels = {f["id"]: f["attributes"]["label"].lower() for f in fields}
+    if kind == "download":
+        assert "site name only" in labels["site"] and "leave out links" in labels["site"]
+        assert "short error" in labels["error"] and "private details removed" in labels["error"]
+    assert "recordings, transcripts and full logs private" in notice
+    assert "links, paths, passwords, cookies and account details" in notice
     for field in fields:
+        assert not re.search(r"\b(urls?|transcripts?|recordings?|attachments?|logs?|passwords?|paths?|cookies?)\b",
+                             labels[field["id"]])
         assert field["type"] == "input" and field["attributes"]["label"]
         assert not field.get("validations", {}).get("required", False)
         assert example[field["id"]]

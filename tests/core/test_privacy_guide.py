@@ -16,7 +16,8 @@ def test_cleanup_links():
         assert f"](#{anchor})" in offline
         assert "## " + anchor.replace("-", " ") + "\n" in offline.lower()
     assert "](CONFIG.md#network-use)" in offline and "## Network use\n" in config
-    for name in ("history.db", "partials", "viewer-drafts", "live-journal", "server_jobs",
+    for name in ("history.db", "search.db", "transcript-recovery", "live-transcripts",
+                 "translation-drafts", "ai-results", "translation-recovery", "partials", "viewer-drafts", "live-journal", "server_jobs",
                  "server_outputs", "app.log", "recent_files_dismissed"):
         assert name in offline
 
@@ -35,7 +36,9 @@ def test_recent_clear_survivors(tmp_path, monkeypatch, name):
     files = {p: p.read_bytes() for p in (source, output)}
     task = SimpleNamespace(file_path=str(source), status="finished")
     db = HistoryDB(tmp_path / "history.db")
-    db.insert_transcription(str(source))
+    task.history_id = db.insert_transcription(str(source))
+    task.output_paths = [str(output)]
+    assert db.finish_transcription(task.history_id, task.status, task.output_paths)
     window = SimpleNamespace(queue=[task], history=db, refresh=lambda: None,
                              app_config=dict(telemetry_opt_in=False, update_check_enabled=False))
     saved = {}
