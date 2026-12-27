@@ -36,6 +36,8 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 
 ### Fixed
 
+- Selected time ranges now recover skipped speech within the range and keep timestamps on the original recording.
+
 - A forced language such as Cantonese now gives an error when the selected multilingual Whisper model lacks its language token.
 
 - The web page now warns when voice separation failed and the original recording was used.

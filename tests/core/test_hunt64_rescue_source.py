@@ -101,3 +101,42 @@ def test_rescue_does_not_splice_a_replacement_into_first_pass(
         assert "Goodbye" in text
         assert not other.exists()
     assert "second recording" not in text
+
+
+def test_slice_rescue_reads_local_audio_and_keeps_source_clock(endpoint_case, monkeypatch):
+    source = endpoint_case.audio
+    with wave.open(str(source), "wb") as stream:
+        stream.setparams((1, 2, 16000, 0, "NONE", "not compressed"))
+        stream.writeframes(b"\1\0" * (60 * 16000))
+    windows, checkpoints = [], []
+
+    def decode(path, start, end):
+        windows.append((start, end))
+        return b"audio"
+
+    class Runner:
+        retry_enabled = True
+
+        def transcribe(self, audio, **kwargs):
+            info = SimpleNamespace(language="fa", language_probability=1.0, duration=60.0)
+            if isinstance(audio, str):
+                return iter([Segment(0, 3, "start")]), info
+            self.before_retry()
+            return iter([Segment(1, 9, "من می‌روم به خانه و برمی‌گردم", [Word(1, 2, "من")])]), info
+
+    vad = SimpleNamespace(VadOptions=lambda **kw: object(),
+                          get_speech_timestamps=lambda a, o: [{"start": 0, "end": 160000}])
+    monkeypatch.setitem(sys.modules, "faster_whisper.vad", vad)
+    monkeypatch.setattr(nvidia_asr, "_decode_window", decode)
+    monkeypatch.setattr(tr, "_prepare_transcription_audio", lambda *args: 60.0)
+    monkeypatch.setattr(tr, "_write_periodic_checkpoint", lambda *a, **kw: checkpoints.append(a))
+    monkeypatch.setattr(tr, "_rescue_collapsed", real_rescue)
+    monkeypatch.setattr(tr, "_whisper_runner", lambda *a, **kw: Runner())
+    monkeypatch.setattr(tr, "MODEL", Runner())
+    task = output_task(endpoint_case)
+    task.clip_start, task.clip_end = 20, 44
+    tr.transcribe(task)
+    assert windows == [(3, 24), (3, 13)]
+    assert not checkpoints
+    last = endpoint_case.writes[-1][-1]
+    assert (last["start"], last["end"], last["words"][0]["start"]) == (24, 32, 24)

@@ -1555,7 +1555,13 @@ def _rescue_collapsed(
     """
     from . import collapse_rescue as cr
 
-    suspects = cr.find_suspect_spans(segments_data, duration)
+    # Keep cues, words and warnings on the source clock. Only the audio
+    # reader seeks relative to the slice. Budget by its measured length.
+    origin = float(getattr(task, "clip_start", None) or 0.0)
+    clipped = _clip_timestamps_arg(task) is not None
+    if clipped and task._audio_end is not None:
+        duration = max(0.0, task._audio_end - origin)
+    suspects = cr.find_suspect_spans(segments_data, duration, origin)
     lm_slot = getattr(_LM_RUNNER, "slot", None)  # a web job on a Whisper language model (ADR 0018)
     model = lm_slot.model if lm_slot is not None else MODEL
     if not suspects or model is None:
@@ -1571,7 +1577,7 @@ def _rescue_collapsed(
         del model
 
         def save_before_retry() -> None:
-            if segments_data:
+            if segments_data and not clipped:
                 _write_periodic_checkpoint(
                     task, segments_data, float(segments_data[-1]["end"]), language,
                     float(getattr(task, "language_probability", 0.0) or 0.0), log_cb,
@@ -1595,7 +1601,7 @@ def _rescue_collapsed(
 
         def read_window(start: float, end: float) -> Any:
             check_input()
-            audio = _decode_window(media_audio.cut_source(audio_path), start, end)
+            audio = _decode_window(media_audio.cut_source(audio_path), start - origin, end - origin)
             check_input()
             return audio
 
@@ -1618,7 +1624,7 @@ def _rescue_collapsed(
             return raw
 
         result, report = cr.rescue(segments_data, duration, speech_in, transcribe_piece,
-                                   cancelled=lambda: bool(task.cancelled), before_piece=before_piece)
+                                   cancelled=lambda: bool(task.cancelled), before_piece=before_piece, origin=origin)
     except Exception as e:  # noqa: BLE001 - a second reading must never cost the first one
         logger.exception("collapsed-window rescue failed")
         log(f"Could not read a suspect stretch again ({e}); the transcript stays as it was.", log_cb)
@@ -5234,9 +5240,8 @@ def transcribe(
                     last_checkpoint_time = time.monotonic()
                     segments_since_checkpoint = 0
             draft.flush()
-            # ADR 0017: read collapsed windows and long silent-looking gaps again, whole-file
-            # runs only, while the decoded input (a denoised temp file) still exists.
-            if clip is None and segments_data and not task.cancelled:
+            # ADR 0017: read suspect spans while the slice or denoised input still exists.
+            if segments_data and not task.cancelled:
                 rescued_segments = _rescue_collapsed(
                     task, segments_data, audio_path, transcribe_kwargs, want_words,
                     detected_lang_so_far, float(getattr(info, "duration", 0.0) or 0.0), log_cb,

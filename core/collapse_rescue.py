@@ -104,7 +104,7 @@ def _units(segments: Iterable[dict[str, Any]]) -> int:
     return total
 
 
-def find_suspect_spans(segments: list[dict[str, Any]], duration: float) -> list[Span]:
+def find_suspect_spans(segments: list[dict[str, Any]], duration: float, origin: float = 0.0) -> list[Span]:
     """The collapsed segments and long gaps of a finished transcript, in time order.
 
     ``segments`` are the transcript's dicts (``start``/``end``/``text``), sorted by start; a segment
@@ -123,7 +123,7 @@ def find_suspect_spans(segments: list[dict[str, Any]], duration: float) -> list[
                 rates[count_cjk(text) > units / 2].append(units / (end - start))
     baselines = {script: median(values) for script, values in rates.items() if len(values) >= 5}
     spans: list[Span] = []
-    previous_end = 0.0
+    previous_end = origin
     for i, seg in enumerate(segments):
         start = coerce_seconds(seg.get("start"), float("nan"))
         end = coerce_seconds(seg.get("end"), float("nan"))
@@ -139,8 +139,8 @@ def find_suspect_spans(segments: list[dict[str, Any]], duration: float) -> list[
         if partial or (length >= MIN_COLLAPSED_S and units < length * MAX_UNITS_PER_S):
             spans.append(Span(start, end, i, i + 1, "collapsed"))
         previous_end = max(previous_end, end)
-    if duration > 0 and duration - previous_end >= MIN_GAP_S:
-        spans.append(Span(previous_end, duration, len(segments), len(segments), "gap"))
+    if duration > 0 and origin + duration - previous_end >= MIN_GAP_S:
+        spans.append(Span(previous_end, origin + duration, len(segments), len(segments), "gap"))
     return spans
 
 
@@ -220,6 +220,7 @@ def rescue(
     transcribe_piece: Callable[[float, float], list[dict[str, Any]]],
     cancelled: Callable[[], bool] = lambda: False,
     before_piece: Callable[[], None] = lambda: None,
+    origin: float = 0.0,
 ) -> tuple[list[dict[str, Any]], Report]:
     """Read the suspect stretches again; returns the new segment list and a report.
 
@@ -229,7 +230,7 @@ def rescue(
     before each piece is read (the caller waits there while the job is paused).
     """
     report = Report()
-    spans = find_suspect_spans(segments, duration)
+    spans = find_suspect_spans(segments, duration, origin)
     report.found = len(spans)
     budget = max(MAX_RESCUED_FRACTION * duration, MIN_BUDGET_S) if duration > 0 else float("inf")
     used = 0.0
