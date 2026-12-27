@@ -194,6 +194,20 @@ class WhisperModel(_WhisperModel):
     publishing segments. Tokens remain authoritative; word times are optional.
     """
 
+    def get_prompt(self, tokenizer, previous_tokens, without_timestamps=False, prefix=None, hotwords=None):
+        # Upstream caps these independently. Reserve the generation half of
+        # the context even when a later window supplies a full history.
+        budget = self.max_length // 2 - 1
+        names = len(tokenizer.encode(" " + hotwords.strip())) if hotwords and not prefix else 0
+        room = max(0, budget - names)
+        warn = getattr(self, "_hint_log", logger.warning)
+        if names > budget:
+            warn(f"Hotwords: {names} → {budget} tokens")
+        if len(previous_tokens) > room:
+            warn(f"Initial prompt / previous text: {len(previous_tokens)} → {room} tokens")
+            previous_tokens = previous_tokens[-room:] if room else []
+        return super().get_prompt(tokenizer, previous_tokens, without_timestamps, prefix, hotwords)
+
     def transcribe(self, audio, **kwargs):
         def decode(audio: Any, **options: Any) -> Any:
             view = self

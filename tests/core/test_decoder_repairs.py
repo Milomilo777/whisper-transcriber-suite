@@ -75,3 +75,39 @@ def test_extreme_run(char):
     assert "suspect" not in rows[0] and rows[1]["suspect_reason"] == "repetition"
     assert rows[-1]["text"] == "8,4195" + char * 100
     assert annotate_segments([dict(text="!" * 100)]) == 0
+
+
+@pytest.mark.parametrize("names,context", [(300, 300), (2, 300), (223, 1), (2, 221), (300, 0), (0, 300)])
+def test_prompt_budget(names, context):
+    from types import SimpleNamespace
+    from core.backends.faster_whisper_be import WhisperModel
+
+    model = object.__new__(WhisperModel)
+    model.max_length = 448
+    messages = []
+    model._hint_log = messages.append
+    tok = SimpleNamespace(encode=lambda text: [9] * len(text.strip()), sot_prev=1,
+                          sot_sequence=[2, 3, 4], no_timestamps=5)
+    previous = list(range(10, 10 + context))
+    result = model.get_prompt(tok, previous, without_timestamps=True, hotwords="名" * names)
+    room = max(0, 223 - names)
+    assert result == [1] + [9] * min(names, 223) + (previous[-room:] if room else []) + [2, 3, 4, 5]
+    assert any("Hotwords" in msg for msg in messages) == (names > 223)
+    assert any("Initial prompt" in msg for msg in messages) == (context > room)
+    assert all("名" not in msg for msg in messages)
+
+
+def test_prompt_warning_is_local_to_job(monkeypatch):
+    from types import SimpleNamespace
+    from core import transcriber as tr
+
+    model = object.__new__(tr.WhisperModel)
+    model.max_length = 448
+    monkeypatch.setattr(tr, "MODEL", model)
+    messages = []
+    decoder = tr._whisper_runner(tr.TranscriptionTask("talk.wav"), log_cb=messages.append)
+    view = decoder._runner({"initial_prompt": "abc", "hotwords": "名"})
+    tok = SimpleNamespace(encode=lambda text: [9] * 224, sot_prev=1, sot_sequence=[2])
+    for _ in range(2):
+        view.get_prompt(tok, [1], hotwords="名")
+    assert len(messages) == 2 and not hasattr(model, "_hint_log")

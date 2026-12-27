@@ -495,6 +495,13 @@ def _whisper_runner(
     pair = None if live_chunk or language_check else mixed_language_pair(task)
 
     memory_checked = False
+    reported: set[str] = set()
+
+    def hint_log(message: str) -> None:
+        field = message.partition(":")[0]
+        if field not in reported:
+            reported.add(field)
+            log(message, log_cb)
 
     def current(options: dict[str, Any]) -> Any:
         nonlocal memory_checked
@@ -519,6 +526,14 @@ def _whisper_runner(
                     beam_size=int(options.get("beam_size", 5)))
                 memory_checked = True
             runner = pipeline
+        if (options.get("initial_prompt") or options.get("hotwords")) and hasattr(model, "get_prompt"):
+            view = copy.copy(model)
+            view._hint_log = hint_log
+            if runner is model:
+                runner = view
+            else:
+                runner = copy.copy(runner)
+                runner.model = view
         if pair:
             return _two_language_runner(runner, pair)
         forced = _normalize_language(getattr(task, "language", None))
