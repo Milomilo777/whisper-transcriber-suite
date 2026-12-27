@@ -273,7 +273,15 @@ def readable_transcript(path: str) -> bool:
             head = stream.read(65536)
             if ext not in {"txt", "srt", "vtt", "tsv"}:
                 return bool(head.strip())
+            import codecs
             if ext in ("srt", "vtt"):
+                # Check controls after decoding. A bounded read can split a surrogate pair.
+                for encoding, marks in (("utf-32", (codecs.BOM_UTF32_LE, codecs.BOM_UTF32_BE)),
+                                        ("utf-16", (codecs.BOM_UTF16_LE, codecs.BOM_UTF16_BE))):
+                    if head.startswith(marks):
+                        decoder = codecs.getincrementaldecoder(encoding)()
+                        head = decoder.decode(head, final=len(head) < 65536).encode("utf-8")
+                        break
                 if re.search(rb"[\x00-\x08\x0b\x0c\x0e-\x1f]", head):
                     return False
                 if ext == "vtt" or b"-->" in head:
@@ -284,7 +292,6 @@ def readable_transcript(path: str) -> bool:
                     lines = head.decode("utf-8-sig", "replace").splitlines()
                     return any(_timing(start) and cue.strip()
                                for start, cue in zip(lines, lines[1:]))
-            import codecs
             text = codecs.getincrementaldecoder("utf-8-sig")().decode(head, final=len(head) < 65536)
             if "\x00" in text:
                 return False

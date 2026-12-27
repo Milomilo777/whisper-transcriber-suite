@@ -186,6 +186,26 @@ def test_legacy_cue(tmp_path, ext, body, valid):
     assert not readable_transcript(str(out))
 
 
+@pytest.mark.parametrize("encoding", ["utf-16", "utf-32"])
+@pytest.mark.parametrize("ext", ["srt", "vtt"])
+def test_unicode_subtitle_after_restart(tmp_path, encoding, ext):
+    from app.domain.last_result import newest_result
+
+    source = tmp_path / "می‌روم.wav"
+    source.touch()
+    out = source.with_suffix("." + ext)
+    cue = ("WEBVTT\n\n" if ext == "vtt" else "1\n") + "00:00:00.000 --> 00:00:01.000\n"
+    out.write_text(cue + "می‌روم 中文", encoding=encoding)
+    with HistoryDB(tmp_path / "history.db") as db:
+        finish(db, source, out)
+    with HistoryDB(tmp_path / "history.db") as db:
+        assert newest_result(db.list_transcriptions())
+        assert scan([str(tmp_path)], history=db).done == {str(source)}
+        out.write_text(cue + "中文\0", encoding=encoding)
+        assert not newest_result(db.list_transcriptions())
+        assert not scan([str(tmp_path)], history=db).done
+
+
 def test_handwritten_clock(tmp_path):
     from app.services.folder_scan import readable_transcript
 
