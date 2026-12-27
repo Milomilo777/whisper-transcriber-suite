@@ -453,7 +453,22 @@ def _source_file_stamp(st: os.stat_result) -> list[int]:
     return [saved_device(st.st_dev), st.st_ino, st.st_mtime_ns]
 
 
-_resume_read: ContextVar[Callable[[str, os.stat_result], str] | None] = ContextVar("resume_read", default=None)
+_resume_read: ContextVar[Callable[[str, os.stat_result, bool], str] | None] = ContextVar("resume_read", default=None)
+
+
+def _digest_open(path: str, flags: int) -> int:
+    if os.name != "nt":
+        return os.open(path, flags)
+    import msvcrt
+    from _winapi import CloseHandle, CreateFile, FILE_GENERIC_READ
+
+    # Share read, write and delete so an optional read cannot block a rename.
+    handle = CreateFile(path, FILE_GENERIC_READ, 7, 0, 3, 0, 0)
+    try:
+        return msvcrt.open_osfhandle(handle, os.O_RDONLY | os.O_BINARY)
+    except BaseException:
+        CloseHandle(handle)
+        raise
 
 
 def source_digest(path: str, st: os.stat_result, cancelled: Callable[[], bool] = lambda: False) -> str:
@@ -461,7 +476,7 @@ def source_digest(path: str, st: os.stat_result, cancelled: Callable[[], bool] =
     from .paths import input_stamp
 
     try:
-        with open(path, "rb") as stream:
+        with open(path, "rb", opener=_digest_open) as stream:
             digest = hashlib.sha256(st.st_size.to_bytes(8, "big"))
             while not cancelled():
                 block = stream.read(1024 * 1024)
@@ -482,8 +497,10 @@ def resume_reads(cancelled: Callable[[], bool]) -> Iterator[None]:
 
     cache = {}
 
-    def read(path: str, st: os.stat_result) -> str:
-        key = path, input_stamp(st)
+    def read(path: str, st: os.stat_result, cached_only: bool) -> str:
+        key = os.path.normcase(os.path.abspath(path)), input_stamp(st)
+        if cached_only:
+            return cache.get(key, "")
         if key not in cache:
             cache[key] = source_digest(path, st, cancelled)
         return cache[key]
@@ -495,9 +512,14 @@ def resume_reads(cancelled: Callable[[], bool]) -> Iterator[None]:
         _resume_read.reset(token)
 
 
+def cached_digest(path: str, st: os.stat_result) -> str:
+    read = _resume_read.get()
+    return read(path, st, True) if read else ""
+
+
 def checkpoint_digest(path: str, st: os.stat_result, cancelled: Callable[[], bool]) -> str:
     read = _resume_read.get()
-    return read(path, st) if read else source_digest(path, st, cancelled)
+    return read(path, st, False) if read else source_digest(path, st, cancelled)
 
 
 def _only_times_moved(data: dict[str, Any], st: os.stat_result, path: str) -> bool:

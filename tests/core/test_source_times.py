@@ -79,6 +79,8 @@ def _started(task):
     restore_input_identities(worker, transcribe_command(task), strict=True)
     assert source_unchanged(worker, refresh=True)
     tr._note_run_identity(worker)
+    if worker.checkpoint_reader:
+        worker.checkpoint_reader.join(3)
     return worker, tr._source_before_processing(worker), paths.audio_input_guard(task.file_path, require_stamp=True)
 
 
@@ -265,6 +267,8 @@ def test_resume_checks_between_sample_blocks(tmp_path, monkeypatch):
     path.write_bytes(b"a" * LARGE)
     task = TranscriptionTask(str(path))
     monkeypatch.setattr(tr, "config", {})
+    tr._note_run_identity(task)
+    task.checkpoint_reader.join(3)
     tr._write_periodic_checkpoint(task, [{"start": 0., "end": 1., "text": "private"}], 1., "en", 1., None)
     data = _checkpoint.load_checkpoint(str(path))
     touch(path)
@@ -280,6 +284,8 @@ def test_cancel_verifying_selected_progress(tmp_path, monkeypatch):
     path = tmp_path / "check.wav"
     path.write_bytes(b"x" * LARGE)
     task = TranscriptionTask(str(path))
+    tr._note_run_identity(task)
+    task.checkpoint_reader.join(3)
     tr._write_periodic_checkpoint(task, [{"start": 0., "end": 1., "text": "saved"}], 1., "en", 1., None)
     task.resume_from_checkpoint = _checkpoint.load_checkpoint(str(path))["resume_id"]
     touch(path)
@@ -314,3 +320,93 @@ def test_resume_reads_once_per_stamp(tmp_path, monkeypatch):
         assert _checkpoint.checkpoint_digest(str(path), path.stat(), lambda: False)
         assert len(reads) == 2
     assert not original(str(path), st)
+
+def test_background_proof(tmp_path, monkeypatch):
+    import threading
+
+    path = tmp_path / "می‌روم 中文.mp3"
+    path.write_bytes(b"x" * LARGE)
+    task = TranscriptionTask(str(path))
+    started, release, done = threading.Event(), threading.Event(), threading.Event()
+    original = _checkpoint.source_digest
+
+    def slow(path, st, cancelled):
+        started.set()
+        release.wait(2)
+        done.set()
+        return original(path, st, cancelled)
+
+    monkeypatch.setattr(_checkpoint, "source_digest", slow)
+    tr._note_run_identity(task)
+    assert started.wait(1) and not done.is_set()
+    write = lambda: tr._write_periodic_checkpoint(task, [{"start": 0., "end": 1., "text": "saved"}], 1., "en", 1., None)
+    write()
+    early = _checkpoint.load_checkpoint(str(path))
+    assert "source_sample" not in early
+    release.set()
+    task.checkpoint_reader.join(3)
+    write()
+    assert _checkpoint.load_checkpoint(str(path))["source_sample"] == original(str(path), path.stat())
+    touch(path)
+    assert not _checkpoint.matching_resume_source(early, str(path))
+
+@pytest.mark.parametrize("action", ["cancel", "finish", "touch", "error"])
+def test_discard_background_proof(tmp_path, monkeypatch, action):
+    path = tmp_path / "中文.mp3"
+    path.write_bytes(b"a" * LARGE)
+    task = TranscriptionTask(str(path))
+    import threading
+    release = threading.Event()
+    observed = []
+
+    def read(name, st, stopped):
+        release.wait(3)
+        observed.append(stopped())
+        if action == "error":
+            raise OSError()
+        return "stale"
+
+    monkeypatch.setattr(_checkpoint, "source_digest", read)
+    tr._note_run_identity(task)
+    reader = task.checkpoint_reader
+    if action == "cancel":
+        task.cancelled = True
+    if action == "finish":
+        task.checkpoint_reader = None
+    if action == "touch":
+        touch(path)
+    release.set()
+    reader.join(3)
+    assert observed == [action in ("cancel", "finish")]
+    assert not task.checkpoint_digest
+
+
+def test_reuse_full_read(tmp_path, monkeypatch):
+    path = tmp_path / "test.mp3"
+    for size in (100, LARGE):
+        path.write_bytes(b"x" * size)
+        task = TranscriptionTask(str(path))
+        with _checkpoint.resume_reads(lambda: False):
+            expected = _checkpoint.checkpoint_digest(str(path), path.stat(), lambda: False) if size == LARGE else media_audio.content_sample(path)
+            with monkeypatch.context() as patch:
+                patch.setattr(_checkpoint, "source_digest", lambda *a: pytest.fail("duplicate read"))
+                tr._note_run_identity(task)
+                assert task.checkpoint_reader is None and task.checkpoint_digest == expected
+
+def test_reuse_alias_and_small_resume(tmp_path, monkeypatch):
+    path = tmp_path / "小.mp3"
+    path.write_bytes(b"x")
+    task = TranscriptionTask(str(path))
+    with _checkpoint.resume_reads(lambda: False):
+        expected = _checkpoint.checkpoint_digest(os.path.join(tmp_path, ".", path.name), path.stat(), lambda: False)
+        monkeypatch.setattr(tr, "input_sample", lambda _: pytest.fail("second read"))
+        tr._note_run_identity(task)
+        assert expected == task.run_source_sample == task.checkpoint_digest
+
+
+def test_no_reader_for_completed_progress(tmp_path):
+    path = tmp_path / "done.mp3"
+    path.write_bytes(b"a" * LARGE)
+    task = TranscriptionTask(str(path))
+    tr._note_run_identity(task, completed=True)
+    assert task.checkpoint_reader is None

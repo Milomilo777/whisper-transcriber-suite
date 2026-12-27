@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import os
+import threading
 import uuid
 from typing import Any, Callable
 
@@ -142,6 +143,7 @@ class TranscriptionTask:
         self.checkpoint_source_stat: os.stat_result | None = None
         self.run_source_sample: str = ""
         self.checkpoint_digest: str = ""
+        self.checkpoint_reader: threading.Thread | None = None
         self.run_source_head: str = ""
         # Set by the app when this task was auto-spawned from a finished
         # download. Holds the originating VideoDownloadTask so the
