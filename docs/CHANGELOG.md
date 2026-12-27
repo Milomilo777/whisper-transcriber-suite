@@ -114,6 +114,8 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 
 ### Fixed
 
+- Voice cloning can retry after the worker starts but its response reader fails to launch.
+
 - Cancelling or quitting while a voice model starts no longer leaves a new worker running.
 
 - Text to Voice controls remain usable if the system cannot start a background task.

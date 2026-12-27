@@ -2387,7 +2387,12 @@ def _ensure_worker(app: Any) -> None:
     if cancel is not None and cancel.is_set():
         return
     app.vc_worker = worker
-    worker.start()
+    try:
+        worker.start()
+    except RuntimeError:
+        # The process can exist even if its reader thread failed to start.
+        worker.stop()
+        raise
     if app.vc_worker is not worker or (cancel is not None and cancel.is_set()):
         worker.stop()
 

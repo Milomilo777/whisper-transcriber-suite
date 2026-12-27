@@ -143,3 +143,13 @@ def test_measure_launch_failure_keeps_confirm_usable(monkeypatch, voice):
     tab._measure_speed(voice)
     assert not voice.vc_measuring and voice.vc_cancel_event is None
     tab._show_confirm.assert_called_once_with(voice)
+
+
+def test_reader_launch_failure_stops_partial_worker(monkeypatch, voice):
+    worker = Mock()
+    worker.start.side_effect = RuntimeError("no reader")
+    monkeypatch.setattr(voice_clone_service, "VoiceCloneWorker", Mock(return_value=worker))
+    voice.vc_cancel_event = None
+    with pytest.raises(RuntimeError, match="no reader"):
+        tab._ensure_worker(voice)
+    worker.stop.assert_called_once()
