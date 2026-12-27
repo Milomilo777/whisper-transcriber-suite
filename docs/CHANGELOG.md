@@ -37,6 +37,8 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 
 ### Fixed
 
+- The web API returns HTTP 400 and names an oversized numeric field instead of dropping the connection.
+
 - Open file warns when a different recording has replaced the finished download.
 - Add a folder no longer skips two recordings that share one unclaimed JSON transcript.
 - Add a folder keeps replacement recordings selected when History identifies the earlier file.

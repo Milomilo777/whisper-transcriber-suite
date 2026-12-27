@@ -2917,6 +2917,14 @@ class JobRequestHandler(BaseHTTPRequestHandler):
         if problem:
             self._send_error_json(HTTPStatus.BAD_REQUEST, problem)
             return
+        for key in ("clip_start", "clip_end", *(k for k, _ in _OPTION_SPEC)):
+            value = data.get(key)
+            if isinstance(value, int):
+                try:
+                    float(value)
+                except OverflowError:
+                    self._send_error_json(HTTPStatus.BAD_REQUEST, f"{key} is too large")
+                    return
         options, clip_start, clip_end = self._options_from(data.get)
         try:
             job_id = manager.submit_url(
