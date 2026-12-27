@@ -158,6 +158,29 @@ The command writes the outputs next to the input file and exits with code 0 on s
 when the transcription failed. Run `python gui.py transcribe --help` for the
 list of formats.
 
+## Check subtitle files offline
+
+```console
+python gui.py lint "Captions/*.srt" final.vtt transcript.json --json
+```
+
+Use local SRT, WebVTT or transcript JSON files. Quote patterns to let the command
+expand them in filename order. Existing names take priority, including names
+with brackets. Patterns match only the last component. The command checks
+each path once, in argument order, with a limit of 4,096 files and 16 MiB per file.
+
+The report numbers files and cues from 1 in input order. With `--json` each
+line contains an `input` number and an `issues` list. Each finding has a
+`cue`, `code` and `severity`. An unreadable, empty or rejected file produces
+`input_error` without a cue. Reports omit paths and dialogue.
+
+The exit code is 0 for clean files, 1 for findings or 2 for any input error.
+Checks allow two lines, 42 characters per line, 20 characters per second
+and 0.833–7 seconds per cue. A transcript language code for Chinese,
+Cantonese, Japanese or Korean sets limits of 16 characters and 9 per second.
+Delivery checks require an 83 ms gap. The viewer allows adjacent cues
+because transcription can produce them.
+
 ## Quick start with curl
 
 Start a server with a token, then run these from any machine that can reach it

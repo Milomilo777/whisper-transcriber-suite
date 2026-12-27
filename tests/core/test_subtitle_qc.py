@@ -797,3 +797,39 @@ def test_loop_order():
 def test_loop_overlap_limit():
     rows = [dict(start=0, end=1.1, text="yes "*6), dict(start=.9, end=2, text="yes "*6)]
     assert any(i.code == "cross_cue_loop" for i in subtitle_qc.check_segments(rows))
+
+@pytest.mark.parametrize("text", ["می‌روم ، بله .", "أين ؟", "๑ ,", "Hello  , there", "Việt ."])
+def test_punctuation_space(text):
+    row = dict(start=0, end=2, text=text)
+    hits = [i for i in subtitle_qc.check_segments([row]) if i.code == "punctuation_space"]
+    assert len(hits) == 1 and hits[0].suggestion is None and row["text"] == text
+
+
+@pytest.mark.parametrize("text", [
+    "hey\u00a0,", "hey\n,", "oui\u202f!", "oui ! ? : ;", "سلام\u200c ،", "hey\u2009.",
+    "hey\u200f ,", "你好 ，", "word ...", "word . . .", "word .…", "۱۲ , ۳۴۵", "๕ .๕",
+    "a     ,", "<i>Hello ,</i>", "{\\an8}Hello ,", "www.example.org .", "https://example.org ,",
+])
+def test_protected_punctuation(text):
+    assert not any(i.code == "punctuation_space" for i in
+                   subtitle_qc.check_segments([dict(start=0, end=2, text=text)]))
+
+@pytest.mark.parametrize("text", ["'Hello\"", "\"Hello'", "\"Don't go!'", "'I'm ready.\""])
+def test_mismatched_quotes(text):
+    row = dict(start=0, end=2, text=text)
+    hits = [i for i in subtitle_qc.check_segments([row], language="en-GB") if i.code == "mismatched_quotes"]
+    assert len(hits) == 1 and hits[0].suggestion is None and row["text"] == text
+
+
+@pytest.mark.parametrize("text,lang", [
+    ("'Hello'", "en"), ("'Ciao\"", "it"), ("'Hello\"", None), ("'t is\"", "nl"),
+    ("'Hello سلام\"", "en"), ("'Hello\nthere\"", "en"), ("'Hello\"\n", "en"),
+    ("'Scuse me!\"", "en"), ("'Tis time\"", "en"), ("'cause I can\"", "en"), ("\"goin'", "en"),
+    ("\"the girls'", "en"), ("\"James'", "en"), ("'rock ’n’ roll\"", "en"),
+    ("'about 5' 6\"", "en"), ("'about 6\"", "en"), ("'— Hello\"", "en"),
+    ("'<i>Hello</i>\"", "en"), ("'Hi - Bye\"", "en"), ("'Hello 'Sam'\"", "en"),
+])
+def test_no_quote_advice(text, lang):
+    row = dict(start=0, end=2, text=text, language=lang)
+    issues = subtitle_qc.check_segments([row], language="en" if lang else None)
+    assert not any(i.code == "mismatched_quotes" for i in issues)

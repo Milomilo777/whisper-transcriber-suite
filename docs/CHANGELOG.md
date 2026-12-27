@@ -14,6 +14,11 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 
 - Move the first or last timed word to the adjacent line in one undoable edit.
 - When adding one local video, you can translate a matching SRT or WebVTT file in the same folder.
+- Run `python gui.py lint FILE...` to check SRT, VTT and transcript JSON files offline. Add `--json` for one result per file.
+
+- Subtitle Quality flags mismatched straight quotation marks in English.
+
+- Subtitle Quality flags extra spaces before commas, periods and Arabic question marks.
 
 - Open **How to edit** in the transcript viewer for quick steps and keyboard shortcuts.
 

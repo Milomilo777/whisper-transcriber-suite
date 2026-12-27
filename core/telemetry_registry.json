@@ -258,6 +258,7 @@
         "core.store_seed",
         "core.subtitle_edit",
         "core.subtitle_hold",
+        "core.subtitle_lint",
         "core.subtitle_qc",
         "core.subtitle_split",
         "core.subtitle_sync",

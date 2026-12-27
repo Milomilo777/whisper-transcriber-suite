@@ -765,6 +765,10 @@ def main() -> int:
     if not launch_allowed(sys.argv[1:]):
         return 2
 
+    if sys.argv[1:2] == ["lint"]:
+        from core.subtitle_lint import main as lint_main
+        return lint_main(sys.argv[2:])
+
     if sys.argv[1:] == ["--sound-player"]:
         from core.sound_player import main as sound_main
         return sound_main()
