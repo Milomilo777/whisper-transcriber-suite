@@ -6,6 +6,7 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 
 ### Added
 
+- Match subtitle timing to a local SRT or VTT file under **Quality > More**. Preview the shift before applying it and undo it in one step.
 - Choose TinyASR for offline Persian transcription with a 39 MB download and word times.
 - **Read along** shows the draft as a recording is transcribed. You can copy text before the job finishes.
 - **Add a folder** lets you include subfolders and skip recordings that already have transcripts.
