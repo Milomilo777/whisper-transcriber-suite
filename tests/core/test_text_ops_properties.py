@@ -17,7 +17,7 @@ import unicodedata
 import pytest
 
 pytest.importorskip("hypothesis")
-from hypothesis import assume, given, settings, strategies as st
+from hypothesis import assume, example, given, settings, strategies as st
 
 from core import convert
 from core.segment_ops import (
@@ -820,6 +820,7 @@ def _hms_ms(h: str, m: str, s: str, ms: str) -> int:
 
 @_FAST_SETTINGS
 @given(segments=_cue_segments(text_strategy=_VTT_CUE_TEXT))
+@example(segments=[dict(start=0, end=1, text="<Voice> می‌خواهم 中文 <i>yes</i>")])
 def test_srt_write_block_structure_round_trips_any_cue_text(
     segments: list[dict],
 ) -> None:
@@ -859,6 +860,11 @@ def test_srt_write_block_structure_round_trips_any_cue_text(
         assert _hms_ms(g[4], g[5], g[6], g[7]) == exp_end_ms
         got = lines[base + 2:base + 2 + len(payload)]
         assert all("-->" not in line and line for line in got)
-        assert got == payload
+        # Unknown labels need a word joiner in players. Check the exact wire
+        # spelling and independently verify that no other text changed.
+        assert got == srt.escape_literal_tags(exp_text).split("\n")
+        assert [line.replace("<\u2060", "<") for line in got] == [
+            line.replace("<\u2060", "<") for line in payload
+        ]
         assert lines[base + 2 + len(payload)] == ""
         base += 3 + len(payload)
