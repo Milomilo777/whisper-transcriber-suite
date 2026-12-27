@@ -90,12 +90,13 @@ def is_download_intermediate(path: str) -> bool:
     return bool(_YTDLP_PART_RE.search(os.path.basename(path)))
 
 
-def has_download_sibling(path: str) -> bool:
+def has_download_sibling(path: str, stable: dict[str, tuple[int, int, int]] | None = None) -> bool:
     """Check for another stream, merge output or partial of the same title."""
     folder, name = os.path.split(path)
     match = _YTDLP_PART_RE.search(name)
     if not match:
         return False
+    observed = {}
     name = os.path.normcase(name)
     stem = name[:match.start()]
     try:
@@ -108,9 +109,16 @@ def has_download_sibling(path: str) -> bool:
                 target = re.sub(r"\.(?:part(?:-Frag\d+)?|ytdl)$", "", tail, flags=re.I)
                 if (_YTDLP_PART_RE.fullmatch(target) or
                         (target != tail and target.count(".") <= 1)) and entry.is_file():
-                    return True
+                    if target != tail or stable is None:
+                        return True
+                    info = entry.stat()
+                    observed[other] = (info.st_size, info.st_mtime_ns, info.st_ino)
     except OSError:
         return True  # Retry when the folder can be read again.
+    if stable is not None and observed != stable:
+        stable.clear()
+        stable.update(observed)
+        return bool(observed)
     return False
 
 

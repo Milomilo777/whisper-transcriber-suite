@@ -93,6 +93,19 @@ A stray click no longer silences speech when the two stereo channels have opposi
 - Replace now shows the next match before editing if the previous line was hidden, changed or deselected.
 
 - Saving a shareable page from repaired audio can no longer overwrite the original recording.
+- Saving corrections avoids two extra transcript reads when another viewer has a draft.
+
+- Bulk Re-run stays responsive while History is busy and saves the waiting files together.
+
+- A watched file arriving during model startup gets its own full wait.
+
+- Confirming Save after moving the transcript works with another draft open.
+
+- Watched recordings with matching download-style names no longer wait forever for each other.
+
+- Clip and page exports ask you to choose a changed recording again when samples alone match.
+
+- Corrections in a second viewer can be recovered even if the first saved before autosave.
 
 - Whisper now checks gaps of 5 to 15 seconds between lines for sustained speech it may have missed.
 - Speech recovery now spends its time on likely missing words and warns you which stretches it could not reread.

@@ -473,7 +473,7 @@ def _sample_sources(tasks: list[TranscriptionTask]) -> None:
         start_recording_samples(unseen)
 
 
-def _remember_waiting(app: App, batch: list[TranscriptionTask]) -> None:
+def _remember_waiting(app: App, batch: list[TranscriptionTask], log: Callable[[str], None] | None = None) -> None:
     history = _inst_attr(app, "history")
     if isinstance(history, HistoryDB):
         try:
@@ -484,7 +484,7 @@ def _remember_waiting(app: App, batch: list[TranscriptionTask]) -> None:
             for queued, row_id in zip(batch, ids):
                 queued.waiting_history_id = queued.history_id = row_id
         except (sqlite3.Error, UnicodeEncodeError) as exc:
-            app.log(for_person(_("The waiting files are not remembered after a restart."), problem=True,
+            (log or app.log)(for_person(_("The waiting files are not remembered after a restart."), problem=True,
                                detail=f"Waiting files cannot be recovered after a restart: {exc}"))
 
 
@@ -737,11 +737,16 @@ def _restore_check(
         check(work, done)
 
 
+def _including_reruns(app: App) -> list[TranscriptionTask]:
+    saving = _inst_attr(app, "_saving_reruns", {})
+    return [*app.queue, *saving.values()] if saving else app.queue
+
+
 def _index_new_arrivals(
     app: App, retry: Callable[[], None], incoming: tuple[TranscriptionTask, ...] = (),
 ) -> bool:
     """A restore and a checked batch can land in either order. Stat late rows off Tk."""
-    late = [t for t in app.queue if t.status in ("waiting", "running", "paused")
+    late = [t for t in _including_reruns(app) if t.status in ("waiting", "running", "paused")
             and getattr(t, "folder_source_key", None) is None]
     late.extend(t for t in incoming if t.folder_source_key is None)
     if not late:
@@ -3911,7 +3916,7 @@ class App(tk.Tk):
             t for t in self.download_queue if t.status not in ("finished", "cancelled", "error")
         ]
         from core import burn_subs
-        if (active or active_downloads or _inst_attr(self, "_loading_adds")
+        if (active or active_downloads or _inst_attr(self, "_saving_reruns") or _inst_attr(self, "_loading_adds")
                 or _inst_attr(self, "_watch_load") or self.__dict__.get("vc_busy")
                 or App.active_server_jobs(self) or burn_subs.has_active_burns()):
             self._exit_prompt_open = True
@@ -6498,7 +6503,7 @@ class App(tk.Tk):
         """True when a waiting, running or paused job already does ``task``: the same
         file, time range, audio track and task (transcribe or translate)."""
         key = job_choices(task)
-        for existing in self.queue:
+        for existing in _including_reruns(self):
             if getattr(existing, "status", "") not in ("waiting", "running", "paused"):
                 continue
             fid = getattr(task, "queue_file_id", None)
@@ -7420,10 +7425,10 @@ class App(tk.Tk):
         # A thousand paths would otherwise mean half a million same-file
         # comparisons on the event thread, each statting both files.
         active_keys = {(getattr(t, "folder_source_key", None), job_choices(t))
-                       for t in self.queue if t.status in ("waiting", "running", "paused")}
+                       for t in _including_reruns(self) if t.status in ("waiting", "running", "paused")}
         # Another addition may have completed during the scan or model load.
         active_paths = {(os.path.normcase(os.path.abspath(t.file_path)), job_choices(t))
-                        for t in self.queue if t.status in ("waiting", "running", "paused")}
+                        for t in _including_reruns(self) if t.status in ("waiting", "running", "paused")}
         for task in selected:
             key = getattr(task, "folder_source_key", None)
             identity = (key, job_choices(task))
@@ -7679,6 +7684,7 @@ class App(tk.Tk):
         *,
         on_timeout: Callable[[], None] | None = None,
         loading_label: str = "",
+        deadline: float | None = None,
     ) -> None:
         """Run ``on_ready`` on the Tk main thread once a transcription
         worker is loaded, without blocking the event loop.
@@ -7702,7 +7708,7 @@ class App(tk.Tk):
             if loading_label:
                 self.log(f"Loading Whisper model — {loading_label}")
         started = time.monotonic()
-        hard_deadline = started + HEADLESS_LOAD_CAP_S
+        hard_deadline = deadline if deadline is not None else started + HEADLESS_LOAD_CAP_S
 
         def _await_ready() -> None:
             if svc.ready_workers():
@@ -7935,7 +7941,7 @@ class App(tk.Tk):
         a same-path task is still pending; a finished/cancelled/error row
         does not block a fresh re-run.
         """
-        for existing in self.queue:
+        for existing in _including_reruns(self):
             try:
                 # Status first: a finished row costs no filesystem calls (this
                 # runs on the Tk thread, once per queue row, per candidate).
@@ -8014,6 +8020,9 @@ class App(tk.Tk):
             return
         if not _model_still_ready(self, selection):
             return
+        pending = vars(self).setdefault("_saving_reruns", {})
+        accepted: list[tuple[Any, TranscriptionTask]] = []
+        approved = task_settings.model_selection(_inst_attr(self, "app_config", {}) or {})
         for t in tasks:
             if App._active_dup_in_queue(self, t.file_path, rerun=t):
                 self.log(for_person(
@@ -8046,10 +8055,40 @@ class App(tk.Tk):
             nt.clip_start = getattr(t, "clip_start", None)
             nt.clip_end = getattr(t, "clip_end", None)
             nt.whisper_task = getattr(t, "whisper_task", "transcribe")
-            _drop_replaced_row(self, t, nt)
-            _queue_approved(self, nt, sample=False)
-        _sample_sources(self.queue)
-        self.refresh()
+            pending[id(t)] = nt
+            accepted.append((t, nt))
+
+        batch = [new for old, new in accepted if not (
+            old in self.queue and old.status in ("error", "cancelled")
+            and (getattr(old, "waiting_history_id", 0) or getattr(old, "resume_interrupted_ids", ()))
+        )]
+        warnings: list[str] = []
+        writer = threading.Thread(target=_remember_waiting, args=(self, batch, warnings.append),
+                                  name="remember-reruns", daemon=False)
+
+        def publish() -> None:
+            if writer.is_alive():
+                self.after(30, publish)
+                return
+            for message in warnings:
+                self.log(message)
+            for old, new in accepted:
+                del pending[id(old)]
+                _drop_replaced_row(self, old, new)
+                _queue_approved(self, new, sample=False, persist=False)
+                new.queue_selection = approved
+            _sample_sources(self.queue)
+            self.refresh()
+
+        if batch and isinstance(_inst_attr(self, "history"), HistoryDB):
+            try:
+                writer.start()
+            except RuntimeError:
+                for old, new in accepted:
+                    del pending[id(old)]
+                self.log(for_person(_("Could not check the files or folders."), problem=True))
+                return
+        publish()
 
     def _bulk_resume(self, tasks: list[Any]) -> None:
         from core.task import RESUME_REFUSED
@@ -8080,7 +8119,7 @@ class App(tk.Tk):
         for t in compatible:
             if t.status == "error" and not self._task_has_checkpoint(t):
                 continue
-            if self._active_dup_in_queue(t.file_path) and not _only_other_kind_active(self.queue, t):
+            if self._active_dup_in_queue(t.file_path) and not _only_other_kind_active(_including_reruns(self), t):
                 self.log(for_person(
                     _("Already in the queue: {name}", name=os.path.basename(t.file_path)),
                     detail=f"Resume skipped: {os.path.basename(t.file_path)} is already in the queue."))
@@ -8928,6 +8967,8 @@ class App(tk.Tk):
         self.refresh_download_queue()
 
     def remove_task(self, t: TranscriptionTask) -> None:
+        if id(t) in _inst_attr(self, "_saving_reruns", {}):
+            return
         # Status guard (mirrors cancel()/pause()/resume()): the right-click
         # menus pick their entries from the status at popup time and tk_popup
         # keeps the poll loop — dispatch included — running while the menu is
@@ -9196,7 +9237,7 @@ class App(tk.Tk):
         if plan is None:
             return
         title = _("Retry with a smaller model")
-        if any(task.status in ("waiting", "running", "paused") for task in self.queue):
+        if any(task.status in ("waiting", "running", "paused") for task in _including_reruns(self)):
             show_error(self, title, _("Wait for the queue to finish before switching models."))
             return
         confirmed = messagebox.askyesno(
@@ -9207,7 +9248,7 @@ class App(tk.Tk):
             default="no",
         )
         if (not confirmed or getattr(self, "_closing", False) or failed not in self.queue
-                or any(task.status in ("waiting", "running", "paused") for task in self.queue)
+                or any(task.status in ("waiting", "running", "paused") for task in _including_reruns(self))
                 or plan_smaller_model_retry(failed, self.app_config) != plan):
             return
         if not self._switch_transcribe_model(plan.smaller_model):
@@ -9217,7 +9258,7 @@ class App(tk.Tk):
                 failed.failed_model = plan.model_name  # the next offer is smaller still
             return
         if (getattr(self, "_closing", False) or failed not in self.queue
-                or any(task.status in ("waiting", "running", "paused") for task in self.queue)
+                or any(task.status in ("waiting", "running", "paused") for task in _including_reruns(self))
                 or plan_smaller_model_retry(failed, self.app_config) != plan
                 or self.app_config.get("whisper_model") != plan.smaller_model):
             return
@@ -9236,12 +9277,12 @@ class App(tk.Tk):
         failed = tasks[0]
         if (failed.status != "error" or not failed.can_repair_audio
                 or self._active_dup_in_queue(failed.file_path)
-                and not _only_other_kind_active(self.queue, failed)):
+                and not _only_other_kind_active(_including_reruns(self), failed)):
             return
         repaired = offer_repaired_audio(self, failed, partials_dir())
         if repaired is None or not repaired.unchanged():
             return
-        if self._active_dup_in_queue(failed.file_path) and not _only_other_kind_active(self.queue, failed):
+        if self._active_dup_in_queue(failed.file_path) and not _only_other_kind_active(_including_reruns(self), failed):
             _discard_copy(repaired)
             return
         # A previous retry can already own a saved marks receipt. Copy the
@@ -9277,9 +9318,11 @@ class App(tk.Tk):
 
     def clear_completed(self) -> None:
         previous = list(self.queue)
-        self.queue[:] = [t for t in previous if t.status not in ("finished", "cancelled", "error")]
+        saving = _inst_attr(self, "_saving_reruns", {})
+        ended = ("finished", "cancelled", "error")
+        self.queue[:] = [t for t in previous if t.status not in ended or id(t) in saving]
         for task in previous:
-            if task.status in ("finished", "cancelled", "error"):
+            if task.status in ended and id(task) not in saving:
                 if getattr(task, "waiting_history_id", 0):
                     App._dismiss_waiting_resume(self, task, waiting_only=True)
                 App._dismiss_repaired_audio(self, task)
@@ -11583,8 +11626,18 @@ class App(tk.Tk):
             def settle(success: bool) -> None:
                 batch = callbacks[:]
                 callbacks.clear()
-                for _, enqueue, timeout in batch:
-                    (enqueue if success else timeout)()
+                now = time.monotonic()
+                loading = (not success and pending is self._watched_pending and batch
+                           and now >= batch[0][0] + HEADLESS_LOAD_CAP_S
+                           and self.transcription_service.model_load_pending())
+                for arrived, enqueue, timeout in batch:
+                    if loading and now < arrived + HEADLESS_LOAD_CAP_S:
+                        callbacks.append((arrived, enqueue, timeout))
+                    else:
+                        (enqueue if success else timeout)()
+                if loading and callbacks:
+                    self._when_worker_ready(lambda: settle(True), on_timeout=lambda: settle(False),
+                                            deadline=callbacks[0][0] + HEADLESS_LOAD_CAP_S)
 
             try:
                 self._when_worker_ready(
@@ -11600,9 +11653,16 @@ class App(tk.Tk):
                 pending.discard(norm)
                 raise
 
+        siblings: dict[str, tuple[int, int, int]] = {}
+        last_activity = time.monotonic()
+
         def _download_busy() -> bool:
-            return any(task.status == "running" and _path_key(task.folder) == _path_key(os.path.dirname(path))
-                       for task in vars(self).get("download_queue", ())) or has_download_sibling(path)
+            nonlocal last_activity
+            if any(task.status == "running" and _path_key(task.folder) == _path_key(os.path.dirname(path))
+                   for task in vars(self).get("download_queue", ())) or has_download_sibling(path, siblings):
+                last_activity = time.monotonic()
+                return True
+            return bool(siblings) and time.monotonic() - last_activity < 900
 
         _schedule(first, 0, 30000 if possible_download else _WATCH_CHECK_MS)
 

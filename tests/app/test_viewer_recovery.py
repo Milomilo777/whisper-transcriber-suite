@@ -249,3 +249,75 @@ def test_late_sibling_needs_verified_base(source):
     base, = store.folder.glob("*.base")
     base.write_bytes(b"[{}, {}]")
     assert reopen().read() is None
+
+
+def test_late_autosave(source):
+    original = json.loads(source.read_bytes())
+    a, b = [vr.Recovery(str(source), file_stamp(str(source)), original) for _ in range(2)]
+    # The other viewer saves before the first draft exists.
+    source.write_bytes(b"[]")
+    b.submit([original[1], {"text": "می‌روم"}], (1, "می‌مانم"))
+    assert b.idle.wait(5)
+    reopened = vr.Recovery(str(source), file_stamp(str(source)))
+    assert reopened.read() == ([original[1], {"text": "می‌روم"}], (1, "می‌مانم"))
+
+
+@pytest.mark.parametrize("moved", [True, False])
+def test_recreate_with_sibling(source, monkeypatch, moved):
+    from app.dialogs import transcript_viewer as tv
+
+    raw = source.read_bytes()
+    stamp = file_stamp(str(source))
+    original = json.loads(raw)
+    store, sibling = [vr.Recovery(str(source), stamp, original) for _ in range(2)]
+    sibling.submit(original, (0, "می‌روم"))
+    assert sibling.idle.wait(5)
+    if moved:
+        source.rename(source.with_suffix(".moved"))
+    viewer = SimpleNamespace(
+        json_path=str(source), media_path=None, _disk_stamp=stamp, _dirty=True,
+        segments=[{"start": 0, "end": 1, "text": "中文"}], _confirm_legacy_exports=False,
+        _recovery=SimpleNamespace(store=store, close=lambda: None),
+        _mark_unsaved=lambda: None, _queue_exports=lambda paths: None,
+    )
+    monkeypatch.setattr(tv.messagebox, "askyesno", lambda *a, **kw: True)
+    monkeypatch.setattr(tv, "notify", lambda *a, **kw: None)
+    monkeypatch.setattr(tv, "show_error", lambda *a, **kw: pytest.fail("save failed"))
+    monkeypatch.setattr(vr, "Watch", lambda v: None)
+    monkeypatch.setattr(store, "preserve", lambda: pytest.fail("full recovery read on Save"))
+    tv.TranscriptViewer._save_changes(viewer)
+    assert not viewer._dirty and json.loads(source.read_bytes())[0]["text"] == "中文"
+    assert vr.Recovery(str(source), file_stamp(str(source))).read() == (original, (0, "می‌روم"))
+
+
+def test_expire_discarded_base(source):
+    store = vr.Recovery(str(source), file_stamp(str(source)), json.loads(source.read_bytes()))
+    store.submit(store.original, (0, "中文"))
+    assert store.idle.wait(5)
+    store.submit(None, None)
+    assert store.idle.wait(5)
+    base, = store.folder.glob("*.base")
+    age(base)
+    store.read()
+    store.prune()
+    assert not base.exists()
+
+
+def test_first_draft_during_expiry(source, monkeypatch):
+    store = vr.Recovery(str(source), file_stamp(str(source)), json.loads(source.read_bytes()))
+    store.preserve()
+    base, = store.folder.glob("*.base")
+    age(base)
+    read = Path.read_bytes
+
+    def racing_read(path):
+        data = read(path)
+        if path == base:
+            monkeypatch.setattr(Path, "read_bytes", read)
+            store.submit(store.original, (0, "می‌روم"))
+            assert store.idle.wait(5)
+        return data
+
+    monkeypatch.setattr(Path, "read_bytes", racing_read)
+    store.read()
+    assert store.path.exists() and base.exists()

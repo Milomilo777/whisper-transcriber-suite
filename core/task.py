@@ -17,6 +17,7 @@ class TranscriptionTask:
         self.live_marks: list[float] = []
         self.source_identity: tuple[int, int, int] | None = None
         self.source_digest: str = ""
+        self.export_digest: str | None = None
         # What a change is compared with: the content when only times moved, the beginning when it grew.
         self.source_sample: str = ""
         self.source_head: str = ""
