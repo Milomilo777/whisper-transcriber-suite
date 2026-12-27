@@ -2342,6 +2342,9 @@ class TranscriptViewer(tk.Toplevel):
                                values=list(self._qc_profiles), state="readonly")
         profile.pack(side="left", fill="x", expand=True, padx=(4, 0))
         profile.bind("<<ComboboxSelected>>", lambda _event: self._refresh_quality())
+        self._qc_code: str | None = None
+        self._qc_filter = ttk.Combobox(parent, state="readonly", width=1)
+        self._qc_filter.bind("<<ComboboxSelected>>", self._filter_quality)
         self._qc_summary_var = tk.StringVar()
         ttk.Label(parent, textvariable=self._qc_summary_var, wraplength=px(340)).pack(
             fill="x", pady=(6, 0))
@@ -2541,9 +2544,9 @@ class TranscriptViewer(tk.Toplevel):
             language=language or _("Unknown language (general)"), cps=limits.max_cps,
             chars=limits.max_line_chars, lines=limits.max_lines, minimum=limits.min_duration,
             maximum=limits.max_duration, gap=limits.min_gap))
+        selected = self._quality_key()
         self._qc_issues = sorted(subtitle_qc.check_segments(cues, limits=limits),
                                  key=lambda issue: issue.severity != "error")
-        self._qc_tree.delete(*self._qc_tree.get_children())
         errors = sum(issue.severity == "error" for issue in self._qc_issues)
         if not cues:
             summary = _("No cues to check.")
@@ -2552,15 +2555,61 @@ class TranscriptViewer(tk.Toplevel):
         else:
             summary = f"{_('Error')}: {errors} · {_('Warning')}: {len(self._qc_issues) - errors}"
         self._qc_summary_var.set(summary)
+        self._render_quality(selected)
+
+    def _quality_key(self) -> tuple[int, str] | None:
+        selection = self._qc_tree.selection()
+        if selection:
+            issue = self._qc_issues[int(selection[0])]
+            return issue.index, issue.code
+        return None
+
+    def _filter_quality(self, event: tk.Event) -> None:
+        self._qc_code = self._qc_codes[self._qc_filter.current()]
+        self._render_quality(self._quality_key())
+
+    def _visible_quality(self) -> list[subtitle_qc.QcIssue]:
+        code = self.__dict__.get("_qc_code")
+        return [i for i in self._qc_issues if not code or i.code == code]
+
+    def _render_quality(self, selected: tuple[int, str] | None = None) -> None:
+        from collections import Counter
+        counts = Counter(i.code for i in self._qc_issues)
+        self._qc_codes: list[str | None] = [None, *counts]
+        if self._qc_code not in counts:
+            self._qc_code = None
+        if len(counts) > 1:
+            labels = {
+                "reading_speed": _("Reading speed"), "too_short": _("Too short"),
+                "too_long": _("Too long"), "line_too_long": _("Long line"),
+                "too_many_lines": _("Too many lines"), "bad_timing": _("Invalid timing"),
+                "non_positive_duration": _("Invalid duration"), "overlap": _("Overlap"),
+                "out_of_order": _("Out of order"), "repeated": _("Repeated text"),
+                "empty_text": _("Empty text"), "instant_words": _("Words without duration"),
+                "cross_cue_loop": _("Repeated phrase"),
+            }
+            self._qc_filter.configure(values=[_("All findings"), *[
+                display(_("{type} ({count})", type=labels.get(k, k), count=n)) for k, n in counts.items()]])
+            self._qc_filter.current(self._qc_codes.index(self._qc_code))
+            self._qc_filter.pack(before=self._qc_tree.master, fill="x")
+        else:
+            self._qc_filter.pack_forget()
+        self._qc_tree.delete(*self._qc_tree.get_children())
         self._qc_detail_var.set("")
         self._qc_preview_var.set("")
         self._qc_apply_break_btn.state(["disabled"])
-        has_suggestions = any(issue.suggestion for issue in self._qc_issues)
-        self._qc_bulk.entryconfigure(0, state="normal" if has_suggestions else "disabled")
+        count = len({i.index for i in self._visible_quality() if i.suggestion})
+        self._qc_bulk.entryconfigure(0, state="normal" if count else "disabled",
+                                     label=f"{_('Apply all line breaks')} ({count})")
         for row, issue in enumerate(self._qc_issues):
+            if self._qc_code and issue.code != self._qc_code:
+                continue
             self._qc_tree.insert("", "end", iid=str(row), values=(
                 issue.index + 1, _("Error") if issue.severity == "error" else _("Warning"),
                 _quality_message(issue)))
+            if selected == (issue.index, issue.code):
+                self._qc_tree.selection_set(str(row))
+                self._qc_tree.see(str(row))
 
     def _on_qc_select(self, _event: tk.Event | None) -> None:
         selected = self._qc_tree.selection()
@@ -2642,7 +2691,8 @@ class TranscriptViewer(tk.Toplevel):
     def _apply_all_line_breaks(self) -> None:
         if getattr(self, "_closing", False):
             return
-        issues = getattr(self, "_qc_issues", ())
+        self._ensure_quality()
+        issues = self._visible_quality()
         segments, applied = subtitle_qc.apply_line_breaks(self.segments, issues)
         if not applied:
             return
