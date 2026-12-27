@@ -1,6 +1,7 @@
 """Separate crash copies for transcript edits. Never write to the original."""
 from __future__ import annotations
 
+from contextlib import nullcontext
 import hashlib
 import json
 import logging
@@ -14,7 +15,7 @@ from tkinter import messagebox
 from typing import Any
 from uuid import uuid4
 
-from app.dialogs.viewer_exports import FileStamp, file_stamp, write_atomically
+from app.dialogs.viewer_exports import FileStamp, file_stamp, transcript_locks, write_atomically
 from app.i18n import _
 from app.widgets.notice import notify
 from core.config import user_data_dir
@@ -94,7 +95,7 @@ class Recovery:
         self.declined = False
 
     def preserve(self) -> None:
-        """Keep the exact index base for other windows before replacing the file."""
+        """Verify the index base before publishing the first draft on the writer thread."""
         raw = self.opened
         if raw is None:
             return
@@ -152,11 +153,13 @@ class Recovery:
             return found
         for path in self.folder.glob(self.prefix + "*.base"):
             key = path.stem[len(self.prefix):]
-            if key == self.key or not re.fullmatch("[0-9a-f]{64}", key):
+            if not re.fullmatch("[0-9a-f]{64}", key):
                 continue
             try:
                 info = _regular(path)
                 pending = any(self.folder.glob(key + "-*.draft"))
+                if pending and key == self.key:
+                    continue
                 if not pending and (info.st_mtime >= time.time() - _KEEP_SECONDS
                                     or any(self.folder.glob(key + "-*.declined"))):
                     continue
@@ -165,7 +168,9 @@ class Recovery:
                 if _key(self.source, digest) != key:
                     continue
                 if not pending:
-                    _retire(path, info, digest)
+                    with transcript_locks(str(path)):
+                        if not any(self.folder.glob(key + "-*.draft")):
+                            _retire(path, info, digest)
                     continue
                 original = [x for x in json.loads(raw.decode("utf-8-sig")) if isinstance(x, dict)]
                 if found := self._read_key(key, original):
@@ -248,15 +253,17 @@ class Recovery:
                 old_path, active = self.path, self._active
                 if cues is not None:
                     self.folder.mkdir(parents=True, exist_ok=True)
-                    if active is None:
-                        self.preserve()
                     # Immutable rows can still refer to their exact saved version
                     # after splits, joins and undo. Serialize only changed rows.
                     indices = {id(row): i for i, row in enumerate(self.original)}
                     lines = [indices.get(id(row), row) for row in cues]
                     data = json.dumps({"source": self.key, "path": self.source, "pid": os.getpid(),
                                        "lines": lines, "typing": draft})
-                    self.path, info, digest = self._publish(data.encode("ascii"), "draft")
+                    base = self.folder / (self.prefix + self.key + ".base")
+                    with transcript_locks(str(base)) if active is None else nullcontext():
+                        if active is None:
+                            self.preserve()
+                        self.path, info, digest = self._publish(data.encode("ascii"), "draft")
                     self._active = info, digest
                 if active:
                     _retire(old_path, *active)

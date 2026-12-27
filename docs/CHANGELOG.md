@@ -37,6 +37,8 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 
 ### Fixed
 
+- Saving corrections avoids two extra transcript reads when another viewer has a draft.
+
 - Bulk Re-run stays responsive while History is busy and saves the waiting files together.
 
 - A watched file arriving during model startup gets its own full wait.
