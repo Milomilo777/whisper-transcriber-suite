@@ -617,6 +617,27 @@ class _SoundClock:
         return missing
 
 
+class _DirectClock:
+    """Allow startup latency, 0.5% clock drift and a burst of buffered reads."""
+
+    def __init__(self, rate: int) -> None:
+        self.rate = rate
+        self.last: float | None = None
+        self.debt = self.late = 0.
+
+    def heard(self, frames: int, now: float) -> bool:
+        elapsed = now - self.last if self.last is not None else 0.
+        self.last = now
+        duration = frames / self.rate
+        self.debt = max(0., self.debt + elapsed - duration * 1.005)
+        # Count delivered time, so a single long wait cannot confirm loss.
+        self.late = self.late + duration if self.debt > .5 else 0.
+        return self.late >= 1.
+
+    def missing_at_stop(self) -> bool:
+        return self.late >= .25
+
+
 @dataclass
 class Recorder:
     """Owns a single recording session.
@@ -1212,6 +1233,7 @@ class Recorder:
                     listening.callback(source.close)
                 else:
                     self._direct_input = stream
+                clock = _DirectClock(actual_rate)
                 remaining = (None if self.max_mic_seconds is None
                              else int(actual_rate * self.max_mic_seconds) * CHANNELS * SAMPLE_WIDTH_BYTES)
                 self._capture_tick()
@@ -1226,6 +1248,8 @@ class Recorder:
                     reading = False
                     if source is stream:
                         self._capture_tick()
+                    if source is stream and clock.heard(len(data) // 2, monotonic()):
+                        self._capture_stalled = True
                     if overflow:
                         # PortAudio dropped samples between reads: the
                         # block sequence continues but the missing audio
@@ -1252,6 +1276,8 @@ class Recorder:
                         self.reference_silent = False
                     wrote_any_frames = True
                     self._emit_frames(block, actual_rate)
+                if clock.missing_at_stop():
+                    self._capture_stalled = True
         except Exception as e:  # noqa: BLE001
             if opening:
                 return e
