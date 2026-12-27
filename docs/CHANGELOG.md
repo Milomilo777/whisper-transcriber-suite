@@ -38,6 +38,7 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 
 ### Fixed
 
+- On macOS, hover over the model picker in Advanced settings to read the full selected name.
 - On macOS, returning to the video tab redraws the list without scrolling.
 - Compare transcripts keeps all three choices visible when the window narrows.
 - Design a voice keeps the Whisper checkbox visible at the minimum window width.

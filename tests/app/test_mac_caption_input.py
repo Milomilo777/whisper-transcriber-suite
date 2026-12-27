@@ -59,3 +59,15 @@ def test_mac_status_survives_a_narrow_picker(monkeypatch, ready):
     label = advanced._model_choice_label(base, ready)
     assert ("downloaded" if ready else "needs download") in label[:24]
     assert base in label
+
+
+def test_mac_full_model_on_hover(monkeypatch):
+    monkeypatch.setattr(advanced.sys, "platform", "darwin")
+    catalog = advanced.catalog_models({})
+    label = advanced._model_choice_label(max((name for _, name in catalog), key=len), False)
+    assert len(label) > 40
+    combo = SimpleNamespace(cget=lambda key: "readonly", get=lambda: label)
+    dialog = SimpleNamespace(_model_combo=combo)
+    assert advanced.AdvancedDialog._model_picker_disabled_reason(dialog) == label
+    monkeypatch.setattr(advanced.sys, "platform", "linux")
+    assert not advanced.AdvancedDialog._model_picker_disabled_reason(dialog)

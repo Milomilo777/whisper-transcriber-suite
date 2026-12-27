@@ -1327,13 +1327,13 @@ class AdvancedDialog(tk.Toplevel):
             logger.debug("Could not sync model picker state", exc_info=True)
 
     def _model_picker_disabled_reason(self) -> str:
-        """Hover text while the model picker is greyed out; "" when active."""
+        """Explain a disabled picker or show the full selected Aqua label."""
         combo = getattr(self, "_model_combo", None)
         if combo is None:
             return ""
         try:
             if str(combo.cget("state")) != "disabled":
-                return ""
+                return combo.get() if sys.platform == "darwin" else ""
         except Exception:  # noqa: BLE001
             return ""
         value = self._selected_backend()
