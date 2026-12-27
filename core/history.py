@@ -1135,7 +1135,9 @@ class HistoryDB:
         """Undispatched jobs awaiting explicit approval to continue a model download."""
         with self._write_lock:
             rows = self._conn.execute(
-                "SELECT * FROM transcriptions WHERE status IN ('model_wait','sample_wait') ORDER BY id"
+                "SELECT * FROM transcriptions WHERE status IN ('model_wait','sample_wait') "
+                "ORDER BY COALESCE(CASE WHEN json_valid(run_options) "
+                "THEN json_extract(run_options, '$.waiting_order') END, id), id"
             )
             return [_row_to_dict(row, ("run_options",)) for row in rows]
 

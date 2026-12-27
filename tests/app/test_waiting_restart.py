@@ -123,6 +123,16 @@ def test_remove_replacement(queue, tmp_path):
     assert queue.history.list_transcriptions()[0]["status"] == "cancelled"
 
 
+def test_model_wait_order(queue, tmp_path):
+    tasks = list(jobs(tmp_path))
+    ids = queue.history.record_waiting_batch([(t.file_path, "", "transcribe", {}) for t in tasks],
+                                             waiting_model="tiny")
+    for task, row in zip(tasks, ids):
+        task.waiting_history_id = task.history_id = row
+    queue.queue.extend(tasks)
+    ui.App.move_waiting(queue, 0, tasks[-1])
+    assert [r["id"] for r in queue.history.model_waits()] == [ids[2], ids[0], ids[1]]
+
 @pytest.mark.parametrize("clear", [False, True])
 def test_remove_load_error(queue, tmp_path, clear):
     task = next(jobs(tmp_path))
