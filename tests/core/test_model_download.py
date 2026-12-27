@@ -532,13 +532,13 @@ def test_attack_two_downloads_one_model_are_exclusive(tmp_path):
 
 def test_attack_finished_model_and_user_files_never_deleted(tmp_path):
     final = tmp_path / "model.bin"
-    final.write_bytes(b"user's older finished model")
+    final.write_bytes(b"\x07\0\0\0user's older finished model")
     keep = tmp_path / "keep.txt"
     keep.write_bytes(b"user data")
     with Server() as server:
         assert downloader(server.url).download(REPO, tmp_path, entry())
         assert server.gets == server.heads == []
-    assert final.read_bytes() == b"user's older finished model"
+    assert final.read_bytes() == b"\x07\0\0\0user's older finished model"
     assert keep.read_bytes() == b"user data"
 
 
@@ -701,14 +701,14 @@ def test_error_unwraps_local_entry_and_names_only_hosts(tmp_path):
 
 
 def test_existing_weights_are_not_rejected_by_new_pins(tmp_path, monkeypatch):
-    (tmp_path / "model.bin").write_bytes(b"x" * len(PAYLOAD))
+    (tmp_path / "model.bin").write_bytes(b"\x07\0\0\0" + b"x" * (len(PAYLOAD) - 4))
     monkeypatch.setattr(md, "load_manifest", lambda: {REPO: entry()})
     with Server() as server:
         monkeypatch.setattr(md, "DEFAULT_HOSTS", (server.url,))
         assert Path(mm.ensure_model({"model": {"name": "fixture", "hf_repo": REPO},
                                      "model_path": str(tmp_path)})) == tmp_path
         assert server.heads == server.gets == []
-    assert (tmp_path / "model.bin").read_bytes() == b"x" * len(PAYLOAD)
+    assert (tmp_path / "model.bin").read_bytes() == b"\x07\0\0\0" + b"x" * (len(PAYLOAD) - 4)
 
 
 @pytest.mark.parametrize("drip", [0, 0.03])
@@ -905,8 +905,8 @@ def test_pinned_installed_folder_with_leftover_is_unfinished(tmp_path, monkeypat
 def test_older_installed_model_survives_missing_file_fetch_failure(
     tmp_path, monkeypatch, offline_mode, weight_variant,
 ):
-    data = b"pinned weights"
-    weights = data[::-1] if weight_variant == "same-size" else b"working older model"
+    data = b"\x07\0\0\0pinned weights"
+    weights = data[:4] + data[:3:-1] if weight_variant == "same-size" else b"\x07\0\0\0working older model"
     pinned = entry(data, **{"config.json": b"{}", "tokenizer.json": b"tokenizer"})
     (tmp_path / "model.bin").write_bytes(weights)
     (tmp_path / "config.json").write_bytes(b"different old config")
@@ -933,7 +933,7 @@ def test_older_installed_model_survives_missing_file_fetch_failure(
 
 @pytest.mark.parametrize("failure", [mm.InsufficientDiskSpace("full"), PermissionError("denied")])
 def test_installed_model_survives_resume_storage_failure(tmp_path, monkeypatch, failure):
-    (tmp_path / "model.bin").write_bytes(b"working old weights")
+    (tmp_path / "model.bin").write_bytes(b"\x07\0\0\0working old weights")
     (tmp_path / "config.json.part").write_bytes(b"partial")
     pinned = entry(**{"config.json": b"{}"})
     monkeypatch.setattr(md, "load_manifest", lambda: {REPO: pinned})
@@ -948,7 +948,7 @@ def test_installed_model_survives_resume_storage_failure(tmp_path, monkeypatch, 
         config = {"model": {"name": "fixture", "hf_repo": REPO}, "model_path": str(tmp_path)}
         assert Path(mm.ensure_model(config, status_cb=statuses.append)) == tmp_path
         assert server.heads == server.gets == []
-    assert (tmp_path / "model.bin").read_bytes() == b"working old weights"
+    assert (tmp_path / "model.bin").read_bytes() == b"\x07\0\0\0working old weights"
     assert "using the installed model" in statuses[-1]
 
 
@@ -1367,7 +1367,7 @@ def test_pinned_cleanup_honors_cancel_after_publishing_model(tmp_path, monkeypat
 @pytest.mark.parametrize("cancelled", [False, True])
 def test_r3_older_install_missing_new_file_needs_no_network(tmp_path, monkeypatch, cancelled):
     weights = tmp_path / "model.bin"
-    weights.write_bytes(b"older working weights")
+    weights.write_bytes(b"\x07\0\0\0older working weights")
     snapshot = (weights.read_bytes(), weights.stat().st_mtime_ns)
     pinned = entry(**{"tokenizer.json": b"new tokenizer"})
     monkeypatch.setattr(md, "load_manifest", lambda: {REPO: pinned})

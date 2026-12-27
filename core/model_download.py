@@ -1,6 +1,7 @@
 """Sequential, pinned model downloads. Only verified bytes acquire a final name."""
 from __future__ import annotations
 
+import codecs
 import contextlib
 import email.utils
 import hashlib
@@ -141,6 +142,16 @@ def _weights_complete(path: Path, size: int, mtime_ns: int, inode: int) -> bool:
     return _scan_weights(path, size)
 
 
+def _text_weights(prefix: bytes) -> bool:
+    # A text response can look like a very large version number. The
+    # bounded sample may end in the middle of a UTF-8 character.
+    try:
+        sample = codecs.getincrementaldecoder("utf-8")().decode(prefix)
+    except UnicodeDecodeError:
+        return False
+    return all(c >= " " or c in "\t\r\n" for c in sample)
+
+
 def _scan_weights(path: Path, size: int) -> bool:
     # Adapted from CTranslate2 (https://github.com/OpenNMT/CTranslate2/blob/master/src/models/model.cc) — binary table layout.
     # Scan only on download/load paths. Tk installation hints stay on hub.model_weights_present.
@@ -160,7 +171,8 @@ def _scan_weights(path: Path, size: int) -> bool:
             if version == 0:
                 return False
             if version > 6:
-                return True  # An unfamiliar layout is not evidence of truncation.
+                stream.seek(0)
+                return not _text_weights(stream.read(512))
             if version >= 2:
                 skip(number(2))  # spec
                 number()  # revision
@@ -1070,7 +1082,10 @@ class ModelDownloader:
                     if _intact(backup):
                         _publish_model_file(backup, final)
                         continue
-                    cut_off.append(backup)
+                    # Text may be an unrelated document. Keep its backup.
+                    with backup.open("rb") as stream:
+                        if backup.stat().st_size < 4 or not _text_weights(stream.read(512)):
+                            cut_off.append(backup)
                 else:
                     _retire_damaged(final)
             verified.sweep_fresh_parts(part, lock_name=_DOWNLOAD_LOCK_NAME)

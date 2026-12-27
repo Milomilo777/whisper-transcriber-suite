@@ -94,7 +94,7 @@ def test_decoded_audio_that_does_not_fit_is_a_memory_failure(monkeypatch, tmp_pa
 def test_false_return_startup_keeps_model_exception_clue(monkeypatch, capsys, tmp_path):
     model = tmp_path / "model"
     model.mkdir()
-    (model / "model.bin").write_bytes(b"weights")
+    (model / "model.bin").write_bytes(b"\x07\0\0\0weights")
     monkeypatch.setattr(tr, "config", {"transcribe_backend": "faster_whisper", "model_path": str(model)})
     monkeypatch.setattr(tr, "device", "cpu")
     monkeypatch.setattr(tr, "compute_type", "int8")
@@ -151,7 +151,7 @@ def test_startup_clue_failure_cannot_break_error_event(monkeypatch, capsys):
 
 
 def test_model_loader_survives_clue_capture_failure(monkeypatch, tmp_path):
-    (tmp_path / "model.bin").write_bytes(b"weights")
+    (tmp_path / "model.bin").write_bytes(b"\x07\0\0\0weights")
     monkeypatch.setattr(tr, "config", {"model_path": str(tmp_path)})
     monkeypatch.setattr(tr, "device", "cpu")
     monkeypatch.setattr(tr, "WhisperModel", _model_that_raises(RuntimeError("std::bad_alloc")))

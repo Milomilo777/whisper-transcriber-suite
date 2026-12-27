@@ -49,7 +49,7 @@ def _installed_with_partial(model_path: Path, *, partial_offset: int = 60) -> Pa
     """Set the partial's time relative to the installed weights, independent of disk speed."""
     blob = _partial_hf_folder(model_path)
     weights = model_path / "model.bin"
-    weights.write_bytes(b"weights")
+    weights.write_bytes(b"\x07\0\0\0weights")
     # A strictly older partial would be a leftover from a finished download.
     installed = 1_700_000_000
     interrupted = installed + partial_offset
@@ -74,7 +74,7 @@ def fake_hf(monkeypatch):
         if state["raise"] is not None:
             raise state["raise"]
         out.mkdir(parents=True, exist_ok=True)
-        (out / "model.bin").write_bytes(b"weights")
+        (out / "model.bin").write_bytes(b"\x07\0\0\0weights")
         # huggingface_hub renames each finished blob into place.
         for blob in out.rglob("*.incomplete"):
             blob.unlink()
@@ -219,7 +219,7 @@ def test_failed_resume_keeps_and_uses_the_installed_model(tmp_path, fake_hf):
     assert Path(result) == model_path
     assert fake_hf["seen_blobs"] == [[blob.name]]
     assert blob.read_bytes() == b"0" * 4096
-    assert (model_path / "model.bin").read_bytes() == b"weights"
+    assert (model_path / "model.bin").read_bytes() == b"\x07\0\0\0weights"
     assert any("using the installed model" in m for m in statuses)
 
 
@@ -397,13 +397,13 @@ def test_installed_model_is_used_without_any_network_call(tmp_path, fake_hf):
     but an empty ``md5`` wiped a fresh model (M1). Neither path exists now."""
     model_path = tmp_path / "cache" / "models--Systran--faster-whisper-large-v3"
     model_path.mkdir(parents=True)
-    (model_path / "model.bin").write_bytes(b"weights")
+    (model_path / "model.bin").write_bytes(b"\x07\0\0\0weights")
     cfg = _config(model_path, LARGE_ENTRY, retired_mirror=True)
     cfg["model"]["md5"] = ""
     statuses: list[str] = []
     result = mm.ensure_model(cfg, status_cb=statuses.append)
     assert Path(result) == model_path
-    assert (model_path / "model.bin").read_bytes() == b"weights"
+    assert (model_path / "model.bin").read_bytes() == b"\x07\0\0\0weights"
     assert fake_hf["calls"] == []
     assert len(responses.calls) == 0
     assert statuses == ["Model already installed"]
@@ -427,7 +427,7 @@ def test_offline_installed_model_is_used(tmp_path, monkeypatch):
     monkeypatch.setattr(offline, "is_offline", lambda *a, **k: True)
     model_path = tmp_path / "cache" / "models--Systran--faster-whisper-large-v3"
     model_path.mkdir(parents=True)
-    (model_path / "model.bin").write_bytes(b"weights")
+    (model_path / "model.bin").write_bytes(b"\x07\0\0\0weights")
     assert Path(mm.ensure_model(_config(model_path, LARGE_ENTRY))) == model_path
 
 
@@ -444,10 +444,10 @@ def test_partial_folder_downloads_again(tmp_path, fake_hf):
 def test_installed_hf_model_is_not_downloaded_again(tmp_path, fake_hf):
     model_path = tmp_path / "cache" / "models--Systran--faster-whisper-large-v3"
     (model_path / ".cache" / "huggingface" / "download").mkdir(parents=True)
-    (model_path / "model.bin").write_bytes(b"hf-weights")
+    (model_path / "model.bin").write_bytes(b"\x07\0\0\0hf-weights")
     assert Path(mm.ensure_model(_config(model_path, LARGE_ENTRY))) == model_path
     assert fake_hf["calls"] == []
-    assert (model_path / "model.bin").read_bytes() == b"hf-weights"
+    assert (model_path / "model.bin").read_bytes() == b"\x07\0\0\0hf-weights"
 
 
 # --- S02-12: free disk space before the download ----------------------------
@@ -556,7 +556,7 @@ def test_hub_download_reports_progress(tmp_path, monkeypatch):
         for i in range(4):
             (out / f"part{i}").write_bytes(b"x" * 1000)
             time.sleep(0.15)
-        (out / "model.bin").write_bytes(b"weights")
+        (out / "model.bin").write_bytes(b"\x07\0\0\0weights")
         return str(out)
 
     fake = types.ModuleType("faster_whisper.utils")

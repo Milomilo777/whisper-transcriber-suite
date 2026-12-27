@@ -18,7 +18,7 @@ def test_pinned_rescue(folder, bad, monkeypatch):
     import hashlib
 
     pin = md.load_manifest()["Systran/faster-whisper-tiny"]
-    data = b"complete"
+    data = b"\x07\0\0\0complete"
     pin.files.clear()
     pin.files["model.bin"] = md.FileInfo(len(data), hashlib.sha256(data).hexdigest())
     final = folder / "model.bin"

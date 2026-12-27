@@ -14,7 +14,7 @@ from tests.core.test_model_download import Server, downloader, entry
 
 @pytest.fixture(params=["verified", "manifest"])
 def target(request, tmp_path, monkeypatch):
-    data = b"complete verified model data\n" * 1024
+    data = b"\x07\0\0\0complete verified model data\n" * 1024
     monkeypatch.setattr(vd.offline, "require_online", lambda *args: None)
     with ExitStack() as stack:
         if request.param == "verified":

@@ -37,6 +37,7 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 
 ### Fixed
 
+- Model downloads no longer report success for an HTML error page or other text saved as model.bin.
 - Web API replies and job status now warn when an invalid clip end leaves the rest of the recording included.
 - Saving or deleting a preset keeps other presets intact, including thresholds written as whole numbers.
 - Saving settings in one window no longer undoes changes another window saved after opening an older profile.

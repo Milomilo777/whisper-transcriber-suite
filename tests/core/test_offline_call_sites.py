@@ -131,7 +131,7 @@ def test_installed_model_with_a_retired_mirror_url_is_used_offline(offline_on, t
     config = _model_config(tmp_path, mirror=True)
     Path(config["model_path"]).mkdir(parents=True)
     # An installed model has its weights (a bare folder is a killed download).
-    (Path(config["model_path"]) / "model.bin").write_bytes(b"weights")
+    (Path(config["model_path"]) / "model.bin").write_bytes(b"\x07\0\0\0weights")
     assert mm.ensure_model(config) == config["model_path"]
 
 
@@ -143,7 +143,7 @@ def test_installed_model_is_used_online_without_a_network_check(tmp_path, monkey
     monkeypatch.setattr(mm, "_download_via_huggingface", _boom)
     config = _model_config(tmp_path, mirror=True)
     Path(config["model_path"]).mkdir(parents=True)
-    (Path(config["model_path"]) / "model.bin").write_bytes(b"weights")
+    (Path(config["model_path"]) / "model.bin").write_bytes(b"\x07\0\0\0weights")
     assert mm.ensure_model(config) == config["model_path"]
 
 

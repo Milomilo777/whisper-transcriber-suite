@@ -10,7 +10,7 @@ from tests.core.test_model_download import REPO, Server, downloader, entry
 
 def test_restored_finished_model_is_not_replaced(tmp_path, monkeypatch):
     final = tmp_path / "model.bin"
-    restored = b"locally converted weights"
+    restored = b"\x07\0\0\0locally converted weights"
     with Server() as server:
         local = downloader(server.url)
         transfer = local._verified_transfer
@@ -49,7 +49,7 @@ def test_retry_reclaims_only_verified_download_beside_restored_weights(tmp_path)
     from tests.core.test_model_download import PAYLOAD
 
     final = tmp_path / "model.bin"
-    final.write_bytes(b"restored weights")
+    final.write_bytes(b"\x07\0\0\0restored weights")
     part = md.verified.part_path(final)
     local = downloader("https://example.invalid")
     part.write_bytes(b"x" * len(PAYLOAD))
@@ -57,7 +57,7 @@ def test_retry_reclaims_only_verified_download_beside_restored_weights(tmp_path)
     assert part.read_bytes() == b"x" * len(PAYLOAD)
     part.write_bytes(PAYLOAD)
     assert local.download(REPO, tmp_path, entry())
-    assert final.read_bytes() == b"restored weights"
+    assert final.read_bytes() == b"\x07\0\0\0restored weights"
     assert md.model_complete(tmp_path, entry())
     assert not part.exists()
 
@@ -66,7 +66,7 @@ def test_retry_keeps_partial_replaced_during_verification(tmp_path, monkeypatch)
     from tests.core.test_model_download import PAYLOAD
 
     final = tmp_path / "model.bin"
-    final.write_bytes(b"restored weights")
+    final.write_bytes(b"\x07\0\0\0restored weights")
     part = md.verified.part_path(final)
     part.write_bytes(PAYLOAD)
     verify = md.verified.is_verified

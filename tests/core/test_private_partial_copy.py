@@ -408,7 +408,7 @@ def test_model_setup_tracks_private_fallback_and_preserves_prefix_until_verified
 ):
     import threading
 
-    data = b"pinned model bytes\n" * 1024
+    data = b"\x07\0\0\0pinned model bytes\n" * 1024
     pins = entry(data)
     dest = tmp_path / "model.bin"
     part = vd.part_path(dest)
