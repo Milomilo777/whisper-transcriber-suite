@@ -312,6 +312,9 @@ class WhisperModel(_WhisperModel):
         # the context even when a later window supplies a full history.
         budget = self.max_length // 2 - 1
         names = len(tokenizer.encode(" " + hotwords.strip())) if hotwords and not prefix else 0
+        capture = getattr(self, "_hint_capture", None)
+        if capture is not None:
+            capture.observe(hotwords if 0 < names <= budget and not prefix else None)
         room = max(0, budget - names)
         warn = getattr(self, "_hint_log", logger.warning)
         if names > budget:
@@ -487,6 +490,7 @@ class WhisperDecode:
         self._recover = recover
         self._window_s = window_s
         self._temperature = temperature
+        self.hint_capture: Any = None
         self.before_retry: Callable[[], None] = lambda: None
         self.before_pull: Callable[[], bool] | None = None
         self.retry_enabled = True
@@ -508,6 +512,8 @@ class WhisperDecode:
         return "retry" if retry else kind
 
     def _retry(self, options: dict[str, Any], failure: str) -> None:
+        if self.hint_capture is not None:
+            self.hint_capture.clear()
         self.before_retry()
         if failure == "retry":
             time.sleep(0.5)

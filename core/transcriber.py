@@ -541,6 +541,7 @@ def _whisper_runner(
             view = copy.copy(model)
             view._hint_log = hint_log
             if runner is model:
+                view._hint_capture = decoder.hint_capture
                 runner = view
             else:
                 runner = copy.copy(runner)
@@ -5370,6 +5371,13 @@ def transcribe(
         if use_batched:
             transcribe_kwargs["batch_size"] = int(config.get("batch_size", 16))
         pair = mixed_language_pair(task)
+        capture = None
+        if (not use_batched and not pair and want_words and transcribe_kwargs.get("hotwords")
+                and not _DEVICE_DOWNGRADED and not getattr(task, "resume_from_checkpoint", "")
+                and transcribe_kwargs.get("task") != "translate" and config.get("hallucination_detect_enabled", True)):
+            from .hallucination import HintCapture
+            capture = runner.hint_capture = HintCapture()
+            media.callback(capture.clear)
         if pair:
             log(f"Mixed-language audio: each stretch is transcribed as {pair[0]} or {pair[1]}", log_cb)
         # NOTE: a time range is NOT passed as clip_timestamps (that makes
@@ -5626,6 +5634,10 @@ def transcribe(
                         progress_cb(percent)
                     continue
                 decoded = _guarded_segment_to_dict(seg, want_words, _guard_stats, batched=use_batched)
+                if capture:
+                    if getattr(seg, "temperature", 0):
+                        capture.clear()
+                    capture.consider(decoded, getattr(seg, "words", None))
                 bounded = [decoded]
                 # Publish to the resumable prefix only after validation. The
                 # raw recovery keeps the rejected cue; the exception handler
@@ -5684,6 +5696,8 @@ def transcribe(
                 _enforce_audio_end(task, rescued_segments, log_cb=log_cb)
                 decode_cursor = _position_after_rescue(segments_data, rescued_segments, decode_cursor)
                 if rescued_segments is not segments_data:
+                    if capture:
+                        capture.clear()
                     draft.restart(whole=True)
                     draft.replay(rescued_segments)
                 segments_data = rescued_segments
@@ -5752,6 +5766,8 @@ def transcribe(
         recognised = list(segments_data)
         _review_script(task, segments_data, log_cb, "faster_whisper")
         speaker_count = _run_post_pipeline(task, segments_data, detected_lang, log_cb, progress.diarization)
+        if capture and not _DEVICE_DOWNGRADED and not _guard_stats.restarts:
+            capture.mark(segments_data)
 
         if _handle_cancelled():
             return

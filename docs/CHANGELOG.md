@@ -6,6 +6,8 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 
 ### Added
 
+- The transcript viewer flags possible repeats of spelling hints for review and keeps the full line.
+
 - Preview the line count and regroup selected timed dialogue without transcribing it again.
 
 - Export a separate SRT with one subtitle per timed word.
