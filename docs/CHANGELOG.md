@@ -38,6 +38,7 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 ### Fixed
 
 - After a restart, **Last result** and **Recent files** put the last transcription to finish first.
+- **Save As** shows the missing file path and points to **Generate speech** if the result was moved.
 - **tiny-ava** reads prices such as €12,50 and 12,50 € as one amount.
 - **Live** keeps speech audible when the microphone and computer capture the same sound with opposite polarity.
 - **Last result** now includes even a one-character transcript and skips blank files and empty subtitle headers.
