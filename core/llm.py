@@ -537,8 +537,11 @@ def _answer_text(content: object) -> str:
     return content.strip()
 
 
+_TOKEN_LIMITS = ("length", "max_tokens")
+
+
 def _check_finish(reason: object, content: str) -> None:
-    if reason == "length":
+    if reason in _TOKEN_LIMITS:
         raise TranslationCutoff(content)
     if reason != "stop":
         raise ValueError("The AI provider did not return a completed answer.")
@@ -1115,14 +1118,14 @@ class RemoteLLMRunner:
         waited = [0.0]
         sent, room = self._fit(messages, max_tokens)
         content, finish = self._chat_once(sent, max_tokens=room, temperature=temperature, waited=waited)
-        if not content and finish == "length":
+        if not content and finish in _TOKEN_LIMITS:
             # Hidden reasoning used the entire answer budget. Retry once if there is room.
             sent, more = self._fit(messages, max(room * 2, room + _EMPTY_ANSWER_EXTRA_TOKENS))
             if more <= room:
                 raise _EmptyAnswerLimit(_empty_answer_message(room, budget_full=True))
             logger.info("remote LLM: empty answer at the %d-token limit; asking again with %d", room, more)
             content, finish = self._chat_once(sent, max_tokens=more, temperature=temperature, waited=waited)
-            if not content and finish == "length":
+            if not content and finish in _TOKEN_LIMITS:
                 raise _EmptyAnswerLimit(_empty_answer_message(more))
         if require_complete:
             # Some compatible servers leave the reason out or use a word of their own for a full answer.
