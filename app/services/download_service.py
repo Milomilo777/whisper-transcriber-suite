@@ -3095,7 +3095,9 @@ class DownloadService:
                 continue
             tasks[task.history_id] = task
             allowed.append(row)
-        if not allowed or not _may_go_online(self.app, "Downloading this link"):
+        # A mixed batch still follows the single decision for the whole restore.
+        if not allowed or (any(not task.paused for task in tasks.values())
+                           and not _may_go_online(self.app, "Downloading this link")):
             return
         if _app_attr(self.app, "_closing", False):
             return

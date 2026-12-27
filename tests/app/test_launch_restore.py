@@ -64,12 +64,49 @@ def test_undock(monkeypatch, platform):
     host.geometry.assert_called_once_with("1050x720+-1200+142")
 
 
+@pytest.mark.parametrize("paused", [True, False])
+def test_restore_offline(tmp_path, paused):
+    from tests.app.test_download_restart import add, request, window, HistoryDB
+
+    with HistoryDB(tmp_path / "history.db") as db:
+        old = window(db)
+        task = request(tmp_path)
+        if paused:
+            task.status, task.paused = "paused", True
+        add(old, task)
+        db.mark_interrupted_on_launch()
+        app = window(db)
+        app.ensure_online.return_value = False
+        app.download_service.restore_queue(db.interrupted_downloads(), True)
+        assert app.ensure_online.call_count == int(not paused)
+        assert [t.status for t in app.download_queue] == (["paused"] if paused else [])
+
+
 def test_bad_text_does_not_open_switches(tmp_path, monkeypatch):
     profile(tmp_path, monkeypatch, telemetry_opt_in="\ud800", update_check_enabled="\ud800",
             config_url="https://example.org/\ud800", theme="dark")
     cfg = config.load_config(fetch_online=False)
     assert not cfg["telemetry_opt_in"] and not cfg["update_check_enabled"] and not cfg["config_url"]
     assert cfg["theme"] == "dark"
+
+
+def test_mixed_offline(tmp_path):
+    from tests.app.test_download_restart import add, request, window, HistoryDB
+
+    with HistoryDB(tmp_path / "history.db") as db:
+        old = window(db)
+        paused = request(tmp_path)
+        paused.status, paused.paused = "paused", True
+        add(old, paused)
+        waiting = request(tmp_path)
+        waiting.url += "2"
+        add(old, waiting)
+        db.mark_interrupted_on_launch()
+        app = window(db)
+        app.ensure_online.return_value = False
+        app.download_service.restore_queue(db.interrupted_downloads(), True)
+        app.ensure_online.assert_called_once()
+        assert not app.download_queue
 
 
 @pytest.mark.parametrize("extra", [{}, {"\ud800": 1}], ids=["value", "key"])

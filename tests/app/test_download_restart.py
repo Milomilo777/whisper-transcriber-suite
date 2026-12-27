@@ -231,6 +231,12 @@ def test_live_pause_claimed_while_asking(tmp_path, during):
         paused = request(tmp_path)
         paused.status, paused.paused = "paused", True
         add(old, paused)
+        if during == "online":
+            # Only runnable downloads need the online question.
+            waiting = request(tmp_path)
+            waiting.url += "2"
+            add(old, waiting)
+            db.mark_interrupted_on_launch()
         rows = db.interrupted_downloads()
         app = window(db)
         if during == "answer":
@@ -238,11 +244,12 @@ def test_live_pause_claimed_while_asking(tmp_path, during):
             app.download_service.restore_queue(rows, False)
         else:
             def accept(*args):
-                app.download_queue.append(paused)
+                app.download_queue.extend([paused, waiting])
                 return True
 
             app.ensure_online.side_effect = accept
             app.download_service.restore_queue(rows, True)
+            assert app.download_queue.pop() is waiting
         assert app.download_queue == [paused]
         assert db.interrupted_downloads() == rows
 

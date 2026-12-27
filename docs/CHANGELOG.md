@@ -36,6 +36,7 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 
 ### Fixed
 
+- Paused downloads can be restored while offline without asking to go online.
 - After a display is disconnected, the main window and its setup prompt return to the desktop on Linux and macOS.
 - Broken Unicode in a saved setting no longer prevents startup. The app keeps a copy and defaults the damaged setting.
 - A damaged saved window position now falls back to the default and keeps a copy of the settings file.
