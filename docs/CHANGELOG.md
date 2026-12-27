@@ -37,6 +37,8 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 
 ### Fixed
 
+- Tiny-ava now says the mathematical minus sign in subtraction and spaced negative values.
+
 - Tiny-ava reads decimal commas in measurements and percentages, including 1,25 mg and 1,25%.
 
 - Tiny-ava reads prices such as €1 234,56 as a single amount.

@@ -39,3 +39,24 @@ def test_non_measure(source):
     assert ava.price_version(source) == ava.VERSION
     assert "point" not in ava.numbers(source).split(",")[-1]
     assert "ممیز" not in ava.numbers(source)
+
+
+@pytest.mark.parametrize("source, expected", [
+    ("Calculate 5−2", "Calculate five minus two"),
+    ("Calculate 5 − 2", "Calculate five minus two"),
+    ("Set − 0.5°C", "Set minus zero point five degrees Celsius"),
+    ("می‌شود ۵−۲", "می‌شود پنج منفی دو"),
+    ("عدد − ۲", "عدد منفی دو"),
+    ("Read 5−.5", "Read five minus zero point five"),
+    ("Pay €− 2", "Pay minus two euros"),
+    ("Pay − € 2", "Pay minus two euros"),
+    ("Pay − €2", "Pay minus two euros"),
+])
+def test_math_minus(source, expected):
+    assert ava.numbers(source) == expected
+    assert ava.price_version(source) != ava.VERSION
+
+
+@pytest.mark.parametrize("source", ["5-2", "F-16", "- 4", "5–2", "X−Y", "−2", "الف−ب"])
+def test_other_dashes(source):
+    assert ava.price_version(source) == ava.VERSION

@@ -251,8 +251,16 @@ _COMMA_MEASURE = re.compile(
 )
 
 
+# Put mathematical minus in the existing unary sign context. Leave hyphens alone.
+_MATH_MINUS = re.compile(
+    r"(?:(?P<binary>(?<=[0-9]))|(?<![^\s(\[{«“\"=:])|(?<=" + _CUR + r"))"
+    r"−[ \t\xa0\u202f]*(?:(" + _CUR + r")" + _PRICE_SPACE + r")?(?=[.٫]?[0-9])"
+)
+
+
 def _localized(text: str) -> str:
     text = _SPACE_PRICE.sub(lambda m: "".join(m[0].split()), text)
+    text = _MATH_MINUS.sub(lambda m: (" −" if m["binary"] is not None else "−") + (m[2] or ""), text)
     return _COMMA_MEASURE.sub(lambda m: m[1] + "." + m[2] + (" " if m[3] else ""), text)
 
 
