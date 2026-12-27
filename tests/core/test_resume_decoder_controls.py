@@ -189,3 +189,71 @@ def test_cancel_after_the_first_new_cue_preserves_it(endpoint_case, monkeypatch,
     checkpoint = _checkpoint.load_checkpoint(task.file_path)
     assert [row["text"] for row in checkpoint["segments"]] == [saved[0]["text"], "new 0"]
     assert not endpoint_case.writes
+
+
+@pytest.mark.parametrize("action", ["pause", "cancel", "continue", "restart"])
+def test_control_inside_repeat_buffer(endpoint_case, monkeypatch, action):
+    task = output_task(endpoint_case)
+    monkeypatch.setitem(transcriber.config, "loop_guard_repeats", 3)
+    pulls, waits, starts = [], [], []
+    trigger = 8 if action == "restart" else 2
+
+    def read():
+        for i in range(8):
+            pulls.append((task.paused, task.cancelled))
+            if len(pulls) == trigger:
+                task.paused = action in ("pause", "restart")
+                task.cancelled = action == "cancel"
+            yield Segment(i / 4, (i + 1) / 4, "می‌روم")
+
+    def decode(path, **kwargs):
+        starts.append(task.paused)
+        return (read() if len(starts) == 1 else iter([Segment(0, 1, "end")])), SimpleNamespace(
+            language="fa", language_probability=.9, duration=endpoint_case.duration, duration_after_vad=2.)
+
+    def acknowledge(paused):
+        if paused:
+            waits.append(len(pulls))
+            task.paused = False
+
+    monkeypatch.setattr(transcriber, "set_job_paused", acknowledge)
+    monkeypatch.setattr(transcriber, "MODEL", SimpleNamespace(transcribe=decode))
+    transcriber.transcribe(task)
+    assert pulls == [(False, False)] * (2 if action == "cancel" else 8)
+    assert starts == ([False] if action == "cancel" else [False, False])
+    assert waits == ([trigger] if action in ("pause", "restart") else [])
+    if action == "cancel":
+        assert _checkpoint.load_checkpoint(task.file_path)["last_end_time"] == .25
+        assert not endpoint_case.writes
+    else:
+        assert [s["text"] for s in endpoint_case.writes[-1]] == ["می‌روم", "end"]
+
+
+@pytest.mark.parametrize("action", ["pause", "cancel"])
+def test_control_during_resume_fallback_slice(endpoint_case, monkeypatch, action):
+    task = output_task(endpoint_case)
+    saved = [dict(start=0., end=1., text="earlier words from another sentence")]
+    transcriber._write_periodic_checkpoint(task, saved, 1., "en", .9, None)
+    calls = []
+
+    def cut(path, start, directory):
+        target = endpoint_case.audio.with_name(f"cut-{len(calls)}.wav")
+        target.write_bytes(Path(path).read_bytes())
+        if calls:
+            task.cancelled = action == "cancel"
+            task.paused = action == "pause"
+        return str(target)
+
+    def decode(path, **kwargs):
+        calls.append((task.paused, task.cancelled))
+        return iter([Segment(0., 1., "不同" if len(calls) == 1 else "new")]), SimpleNamespace(
+            language="en", language_probability=.9, duration=endpoint_case.duration)
+
+    monkeypatch.setattr(transcriber, "set_job_paused", lambda paused: setattr(task, "paused", False))
+    monkeypatch.setattr(transcriber, "_slice_audio_from", cut)
+    monkeypatch.setattr(transcriber, "MODEL", SimpleNamespace(transcribe=decode))
+    assert transcriber.resume_transcription(task)
+    assert calls == [(False, False)] * (1 if action == "cancel" else 2)
+    assert bool(endpoint_case.writes) == (action == "pause")
+    if action == "cancel":
+        assert _checkpoint.load_checkpoint(task.file_path)["segments"] == saved

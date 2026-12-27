@@ -973,6 +973,9 @@ def _loop_guard_restart(
         check_input()
         sliced = _slice_audio_from(audio_path, rel, _checkpoint.scratch_dir())
         temp_files.append(sliced)
+        before_pull = getattr(runner, "before_pull", None)
+        if before_pull is not None and not before_pull():
+            return iter(())
         check_input()
         kwargs = dict(transcribe_kwargs)
         if not keep_prompt:
@@ -1024,6 +1027,14 @@ def _wait_while_paused(task: Any, meter: "_speed_meter.SpeedMeter", draft: CueSt
             time.sleep(0.2)
     finally:
         meter.resume()
+
+
+def _may_decode(task: Any, meter: "_speed_meter.SpeedMeter", draft: CueStream) -> bool:
+    # The loop guard and resume overlap can consume several cues before
+    # the outer progress loop sees one, or start another decode entirely.
+    if task.paused:
+        _wait_while_paused(task, meter, draft)
+    return not task.cancelled
 
 
 def _publish_speed(task: Any, meter: "_speed_meter.SpeedMeter") -> None:
@@ -5440,6 +5451,8 @@ def transcribe(
         # never uses that prompt, so it only drops repeats.
         _guard_stats = _loop_guard.LoopGuardStats()
         _guard_tmp: list[str] = []
+        may_decode = functools.partial(_may_decode, task, meter, draft)
+        runner.before_pull = may_decode
         segments = _loop_guard.guard_repeats(
             segments,
             limit=_loop_guard.repeat_limit(config),
@@ -5453,7 +5466,7 @@ def transcribe(
             on_event=lambda m: log(m, log_cb),
             stats=_guard_stats,
             ticks=True,
-            cancelled=lambda: bool(task.cancelled),
+            cancelled=lambda: not may_decode(),
             passthrough=lambda: not runner.retry_enabled or getattr(runner, "_timing_tail_seen", False),
         )
 
@@ -6860,14 +6873,8 @@ def resume_transcription(
                         task, merged, decode_cursor, cp_language, cp_lang_prob, log_cb,
                     )
 
-            def _may_decode() -> bool:
-                # Matching the overlap and filtering loops can buffer several
-                # cues before the outer progress loop sees its first one.
-                if task.paused:
-                    _wait_while_paused(task, meter, draft)
-                return not task.cancelled
-
-            runner.before_pull = _may_decode
+            may_decode = functools.partial(_may_decode, task, meter, draft)
+            runner.before_pull = may_decode
             runner.before_retry = _save_before_retry
 
             _clue_phase(task, "worker.language")
@@ -6910,7 +6917,7 @@ def resume_transcription(
             saved_position = last_end_time - tail_start
 
             def _without_overlap() -> Iterable[Any]:
-                if task.cancelled:
+                if not may_decode():
                     return ()
                 log("Resume: the saved lines were not recognised in the repeated seconds; "
                     "decoding from the saved position.", log_cb)
@@ -6923,7 +6930,7 @@ def resume_transcription(
                 on_event=lambda m: log(m, log_cb),
                 stats=guard_stats,
                 ticks=True,
-                cancelled=lambda: bool(task.cancelled),
+                cancelled=lambda: not may_decode(),
                 passthrough=lambda: not runner.retry_enabled or getattr(runner, "_timing_tail_seen", False),
                 previous_text=(
                     str(prior_segments[-1].get("text", "") or "")
