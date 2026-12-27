@@ -38,6 +38,7 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 
 ### Fixed
 
+- Watched folders pick up a recording that replaces a subtitled video immediately after saving.
 - Upgrading with a recording drive disconnected now recovers saved progress after reconnecting and restarting.
 - Conversion reports damaged fractional subtitle times even when the clocks omit hours.
 - Converting compact SRT files keeps spoken years and recognizes consecutive cue numbers in other scripts.

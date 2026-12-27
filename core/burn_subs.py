@@ -399,12 +399,19 @@ def release_reserved_path(path: str) -> None:
         logger.warning("Could not remove the empty placeholder %s", path)
 
 
-def _publish_reserved(staged: str, path: str) -> None:
-    """Publish without replacing even a file that arrived after the unlink."""
+def _install_video(staged: str, path: str) -> os.stat_result:
+    """Track the actual installation, including a copy on drives without links."""
     from .convert import _install_new_output
 
+    ownership: dict[str, os.stat_result] = {}
+    _install_new_output(staged, path, ownership=ownership)
+    return ownership[path]
+
+
+def _publish_reserved(staged: str, path: str) -> os.stat_result:
+    """Publish without replacing even a file that arrived after the unlink."""
     _release_empty(path)
-    _install_new_output(staged, path)
+    return _install_video(staged, path)
 
 
 class ManualTarget(NamedTuple):
@@ -441,14 +448,13 @@ def _snapshot_target(path: str, target: ManualTarget) -> ManualTarget:
     return ManualTarget(None)  # Save beside an unreadable or changed video.
 
 
-def _publish_manual(staged: str, path: str, target: ManualTarget) -> None:
+def _publish_manual(staged: str, path: str, target: ManualTarget) -> os.stat_result:
     """Never unlink a new arrival, even between checking and installing."""
     from .convert import _install_new_output
 
     approved = target.approved
     if approved is None:
-        _install_new_output(staged, path)
-        return
+        return _install_video(staged, path)
 
     def matches(info: os.stat_result) -> bool:
         return (_file_id(info) == _file_id(approved) and info.st_size == approved.st_size)
@@ -456,8 +462,7 @@ def _publish_manual(staged: str, path: str, target: ManualTarget) -> None:
     try:
         current = os.stat(path, follow_symlinks=False)
     except FileNotFoundError:
-        _install_new_output(staged, path)
-        return
+        return _install_video(staged, path)
     if not matches(current):
         raise FileExistsError(path)
     # Check the actual file moved aside as well. A second encoder or sync
@@ -476,7 +481,7 @@ def _publish_manual(staged: str, path: str, target: ManualTarget) -> None:
                 with open(held, "rb") as stream:
                     if hashlib.file_digest(stream, "sha256").digest() != expected.digest:
                         raise FileExistsError(path)
-            _install_new_output(staged, path)
+            installed = _install_video(staged, path)
         except BaseException:
             if not _install_new_output(held, path):
                 os.unlink(held)
@@ -485,6 +490,7 @@ def _publish_manual(staged: str, path: str, target: ManualTarget) -> None:
             os.unlink(held)
         except OSError:
             logger.warning("Previous video kept at %s", held)
+        return installed
     finally:
         try:
             os.rmdir(folder)
@@ -499,6 +505,8 @@ def _publish_burn(
     staged: str, path: str, automatic: bool, manual_target: ManualTarget | None = None,
 ) -> str:
     """Only an explicit save may overwrite. Keep the staged encode across retries."""
+    from .convert import _settled
+
     candidate = path
     for attempt in range(17):
         if attempt:
@@ -513,15 +521,16 @@ def _publish_burn(
             while True:
                 try:
                     if exclusive:
-                        _publish_reserved(staged, candidate)
+                        installed = _publish_reserved(staged, candidate)
                     elif manual_target is not None:
-                        _publish_manual(staged, candidate, manual_target)
+                        installed = _publish_manual(staged, candidate, manual_target)
                     else:
+                        encoded = os.lstat(staged)
                         os.replace(staged, candidate)
+                        installed = _settled(candidate, encoded)
                     published = True
-                    stamp = _output_stamp(candidate)
-                    if stamp is not None:
-                        _published[key] = stamp
+                    # A sync may have replaced the file before the next stat.
+                    _published[key] = _file_id(installed), installed.st_size
                     return candidate
                 except FileExistsError:
                     if (not exclusive and manual_target is None) or attempt == 16:
