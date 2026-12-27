@@ -145,6 +145,7 @@ class SearchHit:
     start_seconds: float = 0.0
     end_seconds: float = 0.0
     passage: bool = False
+    passage_lines: tuple[str, ...] = ()
 
 
 # ---------------------------------------------------------------- index schema
@@ -1263,6 +1264,7 @@ def _passages(conn: sqlite3.Connection, query: str, limit: int) -> list[SearchHi
         hits.append(SearchHit(
             json_path=path, segment_index=int(first["segment_index"]),
             text=" ".join(lines), score=-negative,
+            passage_lines=tuple(rows[j]["text"] for j in range(i, end + 1)),
             start_seconds=_finite_seconds(first["start_seconds"], 0.0),
             end_seconds=_finite_seconds(rows[end]["end_seconds"], 0.0), passage=True,
         ))

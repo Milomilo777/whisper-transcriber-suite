@@ -76,7 +76,7 @@ from core import burn_subs, clip_export, corrections, distribution, paths as cor
 from core.config import save_config
 from core.media_types import MEDIA_EXTENSIONS
 from core.paths import path_key
-from core.search import find_folded_span, folded_contains
+from core.search import SearchHit, find_folded_span, folded_contains
 from core.writers import extension_for, supported_formats
 from core.writers.base import MAX_SECONDS, coerce_seconds, karaoke_tokens_with_breaks, unwrapped_text, words_match_text
 
@@ -6727,6 +6727,27 @@ def _is_json_file(path: str) -> bool:
     return True
 
 
+def _locate_hit(viewer: TranscriptViewer, hit: SearchHit) -> tuple[float | None, int | None]:
+    """Use the actual open revision, including unsaved edits and repeated OCR cues."""
+    cues = viewer.segments
+    lines = hit.passage_lines or (hit.text,)
+
+    def matches(i: int) -> bool:
+        return 0 <= i <= len(cues) - len(lines) and all(
+            _seg_text(cues[i + offset]).strip() == line for offset, line in enumerate(lines)
+        )
+
+    index = hit.segment_index
+    if matches(index) and _seg_float(cues[index], "start") == hit.start_seconds:
+        return hit.start_seconds, index
+    candidates = (i for i in range(len(cues)) if matches(i))
+    first = next(candidates, None)
+    if first is not None and next(candidates, None) is None:
+        return _seg_float(cues[first], "start"), first
+    notify(viewer, _("Transcript changed on disk"), "warning")
+    return None, None
+
+
 def open_viewer(
     master: "tk.Tk | tk.Toplevel",
     json_path: Optional[str] = None,
@@ -6737,6 +6758,7 @@ def open_viewer(
     playback_path: str | None = None,
     allow_media_guess: bool = True,
     initial_segment_index: int | None = None,
+    search_hit: SearchHit | None = None,
     output_paths: list[str] | None = None,
     activate: bool = True,
     prepared: PreparedTranscript | None = None,
@@ -6815,6 +6837,8 @@ def open_viewer(
                 if existing._disk_stamp != prepared.stamp:
                     notify(existing, _("The saved transcript changed. Close this window and reopen the transcript."), "warning")
                 return existing
+            if search_hit is not None:
+                initial_seek_seconds, initial_segment_index = _locate_hit(existing, search_hit)
             if (initial_seek_seconds is not None and (ear := existing.__dict__.get("_ear"))
                     and not ear.leave(initial_seek_seconds)):
                 return existing
@@ -6856,13 +6880,19 @@ def open_viewer(
         _OPEN_VIEWERS.pop(key, None)
     viewer = TranscriptViewer(
         master, json_path, media_path=media_path,
-        initial_seek_seconds=initial_seek_seconds, language=language, playback_path=playback_path,
+        initial_seek_seconds=None if search_hit else initial_seek_seconds,
+        language=language, playback_path=playback_path,
         allow_media_guess=allow_media_guess,
         initial_segment_index=initial_segment_index,
         output_paths=output_paths,
         confirm_legacy_exports=manual_selection and output_paths is None,
         **({"prepared": prepared} if prepared is not None else {}),
     )
+    if search_hit is not None:
+        seconds, index = _locate_hit(viewer, search_hit)
+        if seconds is not None:
+            viewer._seek_to(seconds)
+            viewer._select_segment_near(seconds, index)
     if activate and isinstance(master, tk.Misc):
         _focus_on_open(viewer, viewer)
     return viewer

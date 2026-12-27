@@ -37,6 +37,8 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 
 ### Fixed
 
+- Opening a search result follows a moved passage or warns if it can no longer be identified.
+
 - Replace now shows the next match before editing if the previous line was hidden, changed or deselected.
 
 - Saving a shareable page from repaired audio can no longer overwrite the original recording.
