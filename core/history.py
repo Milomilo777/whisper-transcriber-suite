@@ -1622,6 +1622,52 @@ class HistoryDB:
             ).fetchone()
             return row[0] if row and isinstance(row[0], str) and row[0] else None
 
+    def original_recording(self, media_path: str, transcript_path: str) -> int | None:
+        """Return the latest output's run ID only for its intact, unclipped source."""
+        from .paths import saved_stamp
+
+        with self._write_lock:
+            rows = self._conn.execute(
+                "SELECT id, file_path, status, task, source_stamp, run_options, output_paths FROM transcriptions "
+                "WHERE output_paths IS NOT NULL ORDER BY COALESCE(finished_at, started_at, 0) DESC, "
+                "started_at DESC, id DESC"
+            )
+        # Do not resolve links on unrelated network shares while scanning history.
+        def key(path: str) -> str:
+            name = os.path.normcase(os.path.normpath(path))
+            return name.lower() if sys.platform == "darwin" else name
+
+        target = key(transcript_path)
+        while True:
+            with self._write_lock:
+                page = rows.fetchmany(128)
+            if not page:
+                return None
+            for row in page:
+                outputs = _row_to_dict(row, ("output_paths",))["output_paths"]
+                if isinstance(outputs, list) and any(isinstance(p, str) and key(p) == target for p in outputs):
+                    break
+            else:
+                continue
+            break
+        if row["status"] != "finished" or row["task"] != "transcribe" or row["file_path"] != media_path:
+            return None
+        run = _row_to_dict(row, ("source_stamp", "run_options"))
+        options = run["run_options"]
+        if options in ("", None):
+            options = {}
+        if not isinstance(options, dict) or any(k in options for k in ("clip_start", "clip_end", "repair_name")):
+            return None
+        dispatch = options.get("checkpoint_dispatch", {})
+        if not isinstance(dispatch, dict) or dispatch.get("missing_parts") or options.get("audio_track") not in (None, 0):
+            return None
+        st = os.stat(media_path)
+        if st.st_ino and saved_stamp(run["source_stamp"]) == [
+            saved_device(st.st_dev), st.st_ino, st.st_size, st.st_mtime_ns,
+        ]:
+            return row["id"]
+        return None
+
     def audio_track_for_transcript(self, media_path: str, transcript_path: str) -> int | None:
         """Look up the track for this output, including JSON with no cues."""
         from .media_audio import audio_ordinal

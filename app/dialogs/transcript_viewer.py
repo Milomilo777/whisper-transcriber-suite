@@ -4500,6 +4500,8 @@ class TranscriptViewer(tk.Toplevel):
             state="normal" if lines and self.media_path else "disabled",
             command=lambda revision=self.segments: viewer_reread.show(self, revision, lines),
         )
+        from app.dialogs import viewer_speakers
+        viewer_speakers.add_commands(self, menu)
 
     def _on_mark_key(self, event: tk.Event) -> str | None:
         # On Windows the key code finds the M key in every keyboard language.
@@ -6141,6 +6143,8 @@ class TranscriptViewer(tk.Toplevel):
         if self._speech_cancel is not None:
             self._speech_cancel.set()
         self._closing = True
+        if cancel := self.__dict__.get("_speaker_cancel"):
+            cancel.set()
         dismiss_pickers(self)
         if self._vlc_bind_id is not None:
             try:
@@ -6289,6 +6293,8 @@ class TranscriptViewer(tk.Toplevel):
 
     def destroy(self) -> None:
         # Also reached when the main window goes away with the viewer open.
+        if cancel := self.__dict__.get("_speaker_cancel"):
+            cancel.set()
         self._close_sound()
         if self._recovery:
             self._recovery.close()
@@ -7274,6 +7280,8 @@ def finish_exports_before_exit(
     files among them are in :func:`unfinished_files`.
     """
     deadline = time.monotonic() + timeout
+    from app.dialogs import viewer_speakers
+    viewer_speakers.stop_for_exit(timeout)
     while True:
         # Read again each time: a new document that a Save overtook is rebuilt afterwards. With
         # an event loop a job counts until its result was told (and that rebuild was started).

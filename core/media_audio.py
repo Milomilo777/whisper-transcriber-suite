@@ -712,3 +712,83 @@ def repair_audio(
     finally:
         if not keep:
             target.unlink(missing_ok=True)
+
+
+def _pcm_stereo(stream: BinaryIO) -> bool:
+    """Check exact bit depth. wave rounds the format's bit count up to whole bytes."""
+    header = stream.read(12)
+    if header[:4] != b"RIFF" or header[8:] != b"WAVE":
+        return False
+    for _ in range(256):
+        chunk = stream.read(8)
+        if len(chunk) != 8:
+            return False
+        size = int.from_bytes(chunk[4:], "little")
+        if chunk[:4] == b"fmt ":
+            fmt = stream.read(16)
+            stream.seek(0)
+            return (size >= 16 and fmt[:4] == b"\x01\x00\x02\x00"
+                    and fmt[12:] == b"\x04\x00\x10\x00")
+        stream.seek(size + size % 2, 1)
+    return False
+
+
+def channel_sides(source: str, cues: list[dict], cancelled: Callable[[], bool]) -> list[int | None]:
+    """Return the dominant microphone per cue, or no result for an invalid recording."""
+    import numpy as np
+
+    try:
+        with open(source, "rb") as stream, wave.open(stream, "rb") as audio:
+            offset = stream.tell()
+            stream.seek(0)
+            if not _pcm_stereo(stream):
+                return []
+            stream.seek(offset)
+            rate, frames = audio.getframerate(), audio.getnframes()
+            if rate <= 0:
+                return []
+
+            def frame(t: float) -> int:
+                nearest = round(t * rate)
+                return nearest if t == nearest / rate else math.ceil(t * rate)
+
+            bounds = []
+            last = 0
+            for cue in cues:
+                a, b = cue["start"], cue["end"]
+                if not last <= a < b <= frames / rate:
+                    return []
+                # Frame n belongs to [a, b) precisely when a <= n/rate < b.
+                start, end = frame(a), frame(b)
+                if start >= end or end > frames:
+                    return []
+                bounds.append((start, end))
+                last = b
+            labels: list[int | None] = []
+            left = right = pos = 0
+            while pos < frames:
+                if cancelled():
+                    return []
+                count = min(65536, frames - pos)
+                data = audio.readframes(count)
+                if len(data) != count * 4:
+                    return []
+                # Widen before abs so that full negative peaks count as 32768.
+                samples = np.abs(np.frombuffer(data, dtype="<i2").astype(np.int32).reshape(-1, 2))
+                while len(labels) < len(bounds):
+                    start, end = bounds[len(labels)]
+                    if start >= pos + count:
+                        break
+                    sums = samples[max(start - pos, 0):end - pos].sum(axis=0, dtype=np.int64)
+                    left += int(sums[0])
+                    right += int(sums[1])
+                    if end > pos + count:
+                        break
+                    peak = max(left, right)
+                    clear = peak * 200 >= 32768 * (end - start) and peak >= 4 * min(left, right)
+                    labels.append(int(right > left) if clear else None)
+                    left = right = 0
+                pos += count
+            return labels
+    except (OSError, EOFError, wave.Error, TypeError, KeyError, ValueError, OverflowError):
+        return []

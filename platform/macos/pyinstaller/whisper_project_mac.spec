@@ -437,6 +437,7 @@ a = Analysis(
         'app.dialogs.viewer_recovery',
         'app.dialogs.viewer_reread',
         'app.dialogs.viewer_sound',
+        'app.dialogs.viewer_speakers',
         'app.dialogs.viewer_sync',
         'app.dialogs.model_advisor',
         'app.dialogs.quick_start',
