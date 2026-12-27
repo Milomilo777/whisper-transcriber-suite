@@ -168,3 +168,29 @@ def test_other_viewer_yields_playback(viewer, monkeypatch, compare):
         tv.play_transcript_audio(other)
         assert other.vlc_player.is_playing()
     assert viewer.vlc_player.state is State.Paused
+
+
+@pytest.mark.parametrize("state", [State.Opening, State.Buffering, State.Ended])
+def test_handoff_never_restarts_a_player(viewer, monkeypatch, state):
+    player = viewer.vlc_player
+    player.state = state
+    player.play = Mock()
+    player.set_pause = Mock()
+    if state == State.Ended:
+        player.is_playing = Mock(side_effect=[True, False, False])
+    monkeypatch.setitem(tv._OPEN_VIEWERS, "first", viewer)
+    tv.play_transcript_audio(SimpleNamespace(vlc_player=Mock(), _load_at_start_time=Mock()))
+    player.play.assert_not_called()
+    if state != State.Ended:
+        player.set_pause.assert_called_once_with(1)
+
+
+def test_ear_pause_while_vlc_opens(viewer):
+    from app.dialogs.viewer_ear import Ear
+    viewer.vlc_player.state = State.Opening
+    viewer.vlc_player.set_pause = Mock()
+    ear = SimpleNamespace(viewer=viewer, current=lambda: True, box=Mock(), replay=Mock(), cancel_timer=Mock())
+    ear.stop = lambda: Ear.stop(ear)
+    Ear.toggle(ear)
+    ear.replay.assert_not_called()
+    viewer.vlc_player.set_pause.assert_called_once_with(1)

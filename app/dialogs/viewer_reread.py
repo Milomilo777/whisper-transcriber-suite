@@ -15,7 +15,7 @@ from typing import Any, Callable
 
 from app import dpi, rtl_shaping
 from app.dialogs import viewer_sound
-from app.dialogs.media_audio import pause_other_viewers, playback_requested
+from app.dialogs.media_audio import pause_other_viewers, pause_transcript_audio, playback_requested
 from app.domain.languages import WHISPER_LANGUAGES, subtitle_language_label
 from app.domain.speed_text import duration_text
 from app.i18n import _, ngettext, reading_order
@@ -540,7 +540,7 @@ class Compare(tk.Toplevel):
             return
         pause_other_viewers(v)
         if v.vlc_player and playback_requested(v):
-            v._toggle_play()
+            pause_transcript_audio(v)
         if self.sound is None:
             self.sound = viewer_sound.Playback()
             source = self.source

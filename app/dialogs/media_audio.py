@@ -27,9 +27,21 @@ logger = logging.getLogger(__name__)
 
 
 def playback_requested(viewer: Any) -> bool:
-    return viewer.vlc_player.is_playing() or (
-        getattr(viewer, "_audio_track_pending", False) and not getattr(viewer, "_audio_track_paused", False)
-    )
+    if viewer.vlc_player.is_playing():
+        return True
+    if getattr(viewer, "_audio_track_pending", False):
+        return not getattr(viewer, "_audio_track_paused", False)
+    return getattr(viewer, "_player_state", lambda: "")() in ("Opening", "Buffering")
+
+
+def pause_transcript_audio(viewer: Any) -> None:
+    if getattr(viewer, "_audio_track_pending", False):
+        viewer._audio_track_paused = True
+    elif not getattr(viewer, "_sound", None) and hasattr(viewer.vlc_player, "set_pause"):
+        viewer.vlc_player.set_pause(1)
+    elif viewer.vlc_player.is_playing():
+        viewer.vlc_player.pause()
+    viewer.play_btn.configure(text=_("▶ Play"))
 
 
 def pause_other_viewers(viewer: Any) -> None:
@@ -41,7 +53,7 @@ def pause_other_viewers(viewer: Any) -> None:
         if reader := other.__dict__.get("_reread"):
             reader.pause()
         if other.vlc_player and playback_requested(other):
-            other._toggle_play()
+            pause_transcript_audio(other)
 
 
 def play_transcript_audio(viewer: Any) -> None:

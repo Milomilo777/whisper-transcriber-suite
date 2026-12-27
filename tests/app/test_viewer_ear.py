@@ -855,7 +855,7 @@ def test_compare_and_main_take_turns(monkeypatch, pending):
     monkeypatch.setattr(tv, "readable_symbols", lambda v, text: text)
     player, sound = Mock(), Mock()
     player.is_playing.return_value = not pending
-    player.pause.side_effect = lambda: setattr(player.is_playing, "return_value", False)
+    player.set_pause.side_effect = lambda value: setattr(player.is_playing, "return_value", False)
     sound.is_playing.return_value = False
     sound.play.side_effect = lambda: setattr(sound.is_playing, "return_value", True)
     v = SimpleNamespace(vlc_player=player, _vlc_bind_pending=False, _audio_track_pending=pending,
