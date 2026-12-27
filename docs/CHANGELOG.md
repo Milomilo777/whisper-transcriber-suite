@@ -86,7 +86,7 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 - Copy all marked lines with their times, even when a search hides some of them.
 - **Transcribe this part again…** lets you try another model on up to five minutes of speech. Compare the two versions before changing the transcript.
 - Translate subtitles by hand beside the original. Resume your draft after moving the file and reuse unchanged lines after an edit.
-- Long subtitles split automatically when you make a subtitled video. You can also save an SRT with shorter lines or split lines in the viewer with Undo.
+- Long subtitles split automatically when you make a subtitled video. A line is also split when no word ends where its two display lines must break. You can also save an SRT with shorter lines or split lines in the viewer with Undo.
 - Include the whole soundtrack in a shareable transcript page. Anyone with the file can listen offline.
 - After **Live** stops, save the recording and transcribe it again with the model on **Transcribe**. A two-source recording can keep the microphone and computer labels.
 - Save a single-source Live transcript as Word, PDF, SRT or JSON.

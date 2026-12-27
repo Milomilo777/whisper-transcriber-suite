@@ -238,6 +238,15 @@ def _divide(row: dict, start: float, end: float, limit: int, line: int,
             starts[pos] = ends[pos] + len(separator) - separator.count("\n") - separator.count("\r")
             last = pos
 
+    def two_lines(lo: int, hi: int) -> bool:
+        part = {"text": text[lo:hi]}
+        if edges:
+            first = edges[lo][0] if lo else 0
+            stop = edges[hi][0] if hi < len(text) else len(row["words"])
+            part["words"] = row["words"][first:stop]
+        lines = qc.suggest_line_break(text[lo:hi], line, prefix_length=prefix, language=language, segment=part)
+        return bool(lines and _safe(lines[0][-1], lines[1][0]))
+
     def fits(lo: int, hi: int, duration: float) -> bool:
         size = ends[hi] - starts[lo] if edges else _visible(text[lo:hi])
         if size + prefix > duration * limits.max_cps:
@@ -246,13 +255,7 @@ def _divide(row: dict, start: float, end: float, limit: int, line: int,
             return True
         if auto:
             return _display_break(text, groups, lo, hi, line, prefix, starts, ends, titles) is not None
-        part = {"text": text[lo:hi]}
-        if edges:
-            first = edges[lo][0] if lo else 0
-            stop = edges[hi][0] if hi < len(text) else len(row["words"])
-            part["words"] = row["words"][first:stop]
-        lines = qc.suggest_line_break(text[lo:hi], line, prefix_length=prefix, language=language, segment=part)
-        return bool(lines and _safe(lines[0][-1], lines[1][0]))
+        return two_lines(lo, hi)
 
     pending = [(0, len(text), start, end)]
     pieces: list[dict] = []
@@ -262,6 +265,9 @@ def _divide(row: dict, start: float, end: float, limit: int, line: int,
         width = _visible(chunk)
         divide = width > limit or (b - a > 7 and width > line)
         wrap = None
+        if not auto and not divide and edges and line < width + prefix and len(chunk.splitlines()) == 1:
+            # Two lines can hold the length, yet no word ends where the line must.
+            divide = not two_lines(lo, hi)
         if auto:
             if line < width + prefix:
                 wrap = _display_break(text, groups, lo, hi, line, prefix, starts, ends, titles)
@@ -416,7 +422,9 @@ def split_long_cues(segments: list[dict], language: str | None = None, *,
         line = _width(text, language)
         limit = 2 * line - qc.visible_length(speaker_prefix(row))
         width = _visible(text)
-        if width <= limit and (end - start <= 7 or width <= line):
+        if width <= limit and (end - start <= 7 or width <= line) and (
+                width <= limit - line or not row.get("words") or len(text.splitlines()) > 1
+                or _wrap(row, language) is not row):
             out.append(row)
             continue
         if index + 1 < len(segments):

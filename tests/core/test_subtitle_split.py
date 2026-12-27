@@ -295,3 +295,21 @@ def test_ordinal_pause(onset, expected):
 def test_conjunction_needs_ordinary_space(separator):
     row = timed_phrase("x"*20 + separator + "but later " + "y"*20)
     assert split_long_cues([row], "en").segments[1]["text"].startswith("later")
+
+
+def test_a_cue_without_a_fitting_line_break_is_split():
+    """84 letters fit two lines of 42, but no word ends where the first line must."""
+    text = "All nouns alongside the world say, for you, always begin with a capital letter, even"
+    names = text.split()
+    words = [dict(word=w, start=round(i * .36, 2), end=round((i + 1) * .36, 2)) for i, w in enumerate(names)]
+    row = dict(text=text, start=0, end=words[-1]["end"], words=words)
+    result = split_long_cues([row], "en")
+    assert result.changed == 1 and not result.estimated
+    assert "".join(part["text"] for part in result.segments) == text
+    assert [w for part in result.segments for w in part["words"]] == words
+    assert all(len(line) <= 42 for part in result.wrapped() for line in part["text"].splitlines())
+    # Without word times nothing is guessed, and a cue that wraps stays whole.
+    plain = dict(text=text, start=0, end=5.4)
+    assert split_long_cues([plain], "en").segments == [plain]
+    short = dict(row, text=" ".join(names[:12]), words=words[:12], end=words[11]["end"])
+    assert split_long_cues([short], "en").segments == [short]
