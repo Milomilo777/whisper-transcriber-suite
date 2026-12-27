@@ -54,3 +54,13 @@ def test_spaced_lyric():
 
     assert "[ verse] 中文" in write([dict(start=0, text="[ verse] 中文")])
     assert "［ 1:02] سلام" in write([dict(start=0, text="[ 1:02] سلام")])
+
+
+@pytest.mark.parametrize("start,end", [("NaN", "500"), ("0", "inf")])
+def test_invalid_tsv(start, end):
+    from core import convert
+
+    with convert.track_skipped_entries() as track:
+        rows = convert._parse_tsv(f"0\t500\tسلام\n{start}\t{end}\t中文", "a.tsv")
+    assert track.count == 1
+    assert [r["text"] for r in rows] == ["سلام"]

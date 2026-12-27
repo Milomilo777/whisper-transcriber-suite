@@ -56,6 +56,7 @@ import functools
 import hashlib
 import json
 import logging
+import math
 import os
 import re
 import shutil
@@ -712,6 +713,8 @@ def _parse_tsv(text: str, path: str) -> list[dict]:
         try:
             start = float(start_raw) / 1000.0
             end = float(end_raw) / 1000.0
+            if not math.isfinite(start) or not math.isfinite(end):
+                raise ValueError
         except (TypeError, ValueError, OverflowError):
             if (start_raw.lower(), end_raw.lower(), body.lower()) != ("start", "end", "text"):
                 _skip(f"{os.path.basename(path)}:{number}")

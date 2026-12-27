@@ -37,6 +37,8 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 
 ### Fixed
 
+- TSV imports report skipped rows with NaN or infinite timestamps.
+
 - LRC lyrics starting with a spaced clock such as [ 1:02] no longer repeat.
 
 - Burning an SRT containing only timestamps now stops before encoding.
