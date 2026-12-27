@@ -893,6 +893,10 @@ class RemoteLLMError(RuntimeError):
     """Raised when a remote OpenAI-compatible endpoint call fails."""
 
 
+class RemoteLLMAuthError(RemoteLLMError):
+    """The provider refused authentication for this batch."""
+
+
 class _EmptyAnswerLimit(RemoteLLMError):
     """The model exhausted its answer budget before producing visible text."""
 
@@ -1213,6 +1217,8 @@ class RemoteLLMRunner:
                 raw = resp.read(_MAX_RESPONSE_BYTES + 1)
         except urllib.error.HTTPError as e:
             try:
+                if e.code == 401:
+                    raise RemoteLLMAuthError("AI provider refused the API key (HTTP 401).") from e
                 body = ""
                 try:
                     body = e.read().decode("utf-8", errors="replace")[:500]
@@ -1402,6 +1408,7 @@ class _CueTranslations(list[str]):
 
     shortened_count = 0
     offline_count = 0
+    key_refused = False
 
 
 def _translate_segments(
@@ -1466,7 +1473,8 @@ def _translate_segments(
                         raise
                     if refused:
                         out.offline_count = 1
-                    if refused or unavailable or isinstance(e, RemoteLLMRateLimitError):
+                    out.key_refused = isinstance(e, RemoteLLMAuthError)
+                    if refused or unavailable or out.key_refused or isinstance(e, RemoteLLMRateLimitError):
                         stopped = True
                         logger.warning(
                             "translate_segments: stopping at segment %d: %s", i, e)

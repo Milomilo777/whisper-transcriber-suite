@@ -52,3 +52,24 @@ def test_invalid_stream_piece(value, monkeypatch):
     monkeypatch.setattr(stream, "_response", lambda: body)
     with pytest.raises(server.LocalLLMError, match="content"):
         list(stream)
+
+
+@pytest.mark.parametrize("code", [401, 400])
+def test_refused_key_stops_calls_only_for_auth(monkeypatch, code):
+    from .test_llm_robust import _script, _Resp, _http_error, _runner
+    calls = _script(monkeypatch, [_Resp(), lambda r: _http_error(r, code), _Resp()])
+    failed = []
+    result = llm.translate_segments(_runner(), [{"text": t} for t in ("می‌روم", "你好", "Hi")], failed=failed)
+    assert len(calls) == (2 if code == 401 else 3)
+    assert result == ["ok", "", "" if code == 401 else "ok"]
+    assert failed == ([1, 2] if code == 401 else [1])
+    assert result.key_refused == (code == 401)
+
+
+def test_chapter_auth_failure_uses_plain_titles(monkeypatch):
+    from .test_llm_robust import _script, _http_error, _runner
+    from core import chapters
+    calls = _script(monkeypatch, [lambda r: _http_error(r, 401)])
+    rows = [{"start": i * 60, "end": i * 60 + 20, "text": "Hello"} for i in range(3)]
+    assert len(chapters.build_chapters(rows, runner=_runner(), min_chapter_seconds=5)) == 3
+    assert len(calls) == 1
