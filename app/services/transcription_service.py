@@ -428,6 +428,9 @@ def bring_back_replaced(app: Any, task: Any, *, beside: bool = False) -> bool:
     old, task.replaced_task = getattr(task, "replaced_task", None), None
     if old is None or task not in app.queue or old in app.queue:
         return False
+    # A borrowed waiting row belongs to the predecessor again.
+    if getattr(old, "waiting_history_id", 0) and old.waiting_history_id == task.waiting_history_id:
+        task.waiting_history_id = task.history_id = 0
     place = app.queue.index(task)
     app.queue[place:place if beside else place + 1] = [old]
     return True
@@ -461,6 +464,12 @@ def _end_unstarted(app: Any, task: Any) -> None:
     _restore_resume_draft(task)
     if not getattr(task, "resume", False):
         bring_back_replaced(app, task, beside=True)
+    if (row_id := getattr(task, "waiting_history_id", 0)) and app.history is not None:
+        try:
+            app.history.cancel_waiting_transcription(row_id)
+            task.waiting_history_id = task.history_id = 0
+        except Exception:
+            logger.warning("Could not retire rejected waiting job", exc_info=True)
     if getattr(task, "source_download", None) is not None:
         app._release_waiting_download(task)
 
