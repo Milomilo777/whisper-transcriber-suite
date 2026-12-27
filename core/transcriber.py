@@ -1910,6 +1910,9 @@ def _current_backend_and_model() -> tuple[str, str]:
             str(getattr(lm_slot, "backend", "") or backend),
             str(getattr(lm_slot, "model_id", "") or ""),
         )
+    if backend == "tinyasr":
+        from .backends.tinyasr import PIN
+        return backend, "fa-" + PIN
     model_info = config.get("model") or {}
     model_name = ""
     if isinstance(model_info, dict):
@@ -5535,6 +5538,7 @@ def _transcribe_via_alt_backend(
     log_cb: Callable[[str], None] | None,
     language_cb: Callable[[str, float], None] | None,
     backend: Any = None,
+    prior: list[dict[str, Any]] | None = None,
 ) -> None:
     """Drive a non-default backend through the same writers + diarisation.
 
@@ -5689,8 +5693,14 @@ def _transcribe_via_alt_backend(
         raise
     try:
         try:
+            extra: dict[str, Any] = {}
+            if backend_name == "tinyasr" and not is_clipped:
+                extra["prior"] = prior
+                extra["checkpoint"] = lambda rows: _write_periodic_checkpoint(
+                    task, rows, rows[-1]["end"], "fa", 0.0, log_cb, periodic=True)
             segments_data, lang_info = backend.transcribe_to_segments(
                 transcribe_path,
+                **extra,
                 language=_normalize_language(getattr(task, "language", None)),
                 want_words=want_words,
                 vad_parameters=vad_params,
@@ -5738,7 +5748,7 @@ def _transcribe_via_alt_backend(
             except OSError:
                 pass
 
-    if backend_name in ("whisper_cpp", "nvidia_asr"):
+    if backend_name in ("whisper_cpp", "nvidia_asr", "tinyasr"):
         from app.i18n import _
 
         missing_words = want_words and any(
@@ -5747,7 +5757,7 @@ def _transcribe_via_alt_backend(
         unavailable = [_("Per-word timestamps")] if missing_words else []
         if str(config.get("hotwords") or "").strip():
             unavailable.append(_("Names and unusual words"))
-        if backend_name == "nvidia_asr" and str(config.get("initial_prompt") or "").strip():
+        if backend_name in ("nvidia_asr", "tinyasr") and str(config.get("initial_prompt") or "").strip():
             unavailable.append(_("Initial prompt"))
         if unavailable:
             log(backend_name + " — " + _("Unavailable: {reason}", reason=", ".join(unavailable)), log_cb)
@@ -6378,7 +6388,7 @@ def resume_transcription(
         # A COMPLETED checkpoint needs no slicer: only the post steps are
         # redone, so every backend may use it (a cloud engine would
         # otherwise bill the whole file a second time).
-        if backend and backend != "faster_whisper" and data.get("transcription_completed") is not True:
+        if backend and backend not in ("faster_whisper", "tinyasr") and data.get("transcription_completed") is not True:
             log(
                 f"WARN: Resume: backend={backend!r} does not support resume; "
                 "falling back to full re-run.",
@@ -6563,6 +6573,10 @@ def resume_transcription(
         last_end_time = recovered
         decode_cursor = last_end_time
         prior_segments = list(data.get("segments") or [])
+        if backend == "tinyasr":
+            log(f"Resume: continuing from {last_end_time:.2f}s", log_cb)
+            _transcribe_via_alt_backend(backend, task, progress_cb, log_cb, language_cb, prior=prior_segments)
+            return True
         # A mixed-language run continues as one, also when the task was rebuilt
         # from history after a crash (the history row has no field for it).
         cp_pair = data.get("languages")
