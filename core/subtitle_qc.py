@@ -7,12 +7,13 @@ from __future__ import annotations
 import math
 import re
 import unicodedata
+from collections import deque
 from collections.abc import Sequence
 from dataclasses import dataclass
 from typing import Any
 
 from core.completeness import INVISIBLE_CONTROLS
-from core.loop_guard import is_number_punctuation
+from core.loop_guard import is_number_punctuation, repeat_words
 from core.writers.base import coerce_seconds, karaoke_tokens, normalize_text, speaker_prefix
 
 
@@ -248,6 +249,51 @@ def _instant_majority(seg: dict) -> bool:
     return total >= 3 and 2 * instant > total
 
 
+def _loop_starts(segments: list[dict]) -> list[int]:
+    """Track matching suffixes for four periods, including partial cycles."""
+    history: deque[tuple[str, int]] = deque(maxlen=4)
+    matches = [0] * 5
+    first = [0] * 5
+    previous = None
+    position = 0
+    hits: list[tuple[int, int, int, int]] = []
+    for i, cue in enumerate(segments):
+        start = coerce_seconds(cue.get("start"), math.nan)
+        end = coerce_seconds(cue.get("end"), math.nan)
+        text = cue.get("text")
+        if not (0 <= start < end < math.inf and isinstance(text, str)):
+            previous = None
+            continue
+        identity = (cue.get("speaker"), cue.get("language"))
+        if (previous is None or previous[2] != identity or start < previous[0]
+                or not previous[1] - .2 <= start <= previous[1] + 2):
+            history.clear()
+            matches = [0] * 5
+        previous = None
+        for token in repeat_words(text):
+            if not any(c.isalnum() for c in token):
+                continue
+            previous = (start, end, identity)
+            position += 1
+            for p in range(1, len(history) + 1):
+                if token != history[-p][0]:
+                    matches[p] = 0
+                    continue
+                if not matches[p]:
+                    first[p] = history[-p][1]
+                matches[p] += 1
+                if matches[p] < 11 * p or first[p] == i:
+                    continue
+                left = position - matches[p] - p + 1
+                # Later discovery of a longer period can join earlier hits.
+                origin = (left, p, first[p])
+                while hits and hits[-1][3] >= origin[0]:
+                    origin = min(origin, hits.pop()[:3])
+                hits.append((*origin, position))
+            history.append((token, i))
+    return [hit[2] for hit in hits]
+
+
 def check_segments(segments: list[dict], limits: QcLimits | None = None, language: str | None = None) -> list[QcIssue]:
     """Checks segments for quality issues.
 
@@ -390,6 +436,9 @@ def check_segments(segments: list[dict], limits: QcLimits | None = None, languag
 
     # Sort by index, then code
     issues.sort(key=lambda iss: (iss.index, iss.code))
+    for index in _loop_starts(segments):
+        issues.append(QcIssue(index, "cross_cue_loop", "warning",
+                              "A phrase repeats across several cues. Check the audio.", None, None))
     return issues
 
 

@@ -765,3 +765,20 @@ def test_instant_words():
     for bad in (None, -1, math.nan, 2, True):
         words[0]["end"] = bad
         assert not hits()
+
+
+def test_cross_cue_loop():
+    import json
+    def hits(rows):
+        return [x.index for x in subtitle_qc.check_segments(rows) if x.code == "cross_cue_loop"]
+    for phrase in ("نَعَم", "1 2", "ภาษาไทย 2 yes", "a b c d"):
+        tokens = phrase.split() * 12
+        rows = [dict(start=0, end=1, text=" ".join(tokens[:5])),
+                dict(start=1, end=2, text=" ".join(tokens[5:]))]
+        assert hits(rows) == hits(json.loads(json.dumps(rows))) == [0]
+        for change in (dict(language="fa"), dict(speaker="B"), dict(start=.79),
+                       dict(start=3.01, end=4), dict(text=" ".join(tokens[5:-1])),
+                       dict(text="other " + rows[1]["text"])):
+            assert not hits([rows[0], dict(rows[1], **change)])
+        assert not hits([rows[0], dict(start=1, end=1.1, text="!"), rows[1]])
+    assert hits([dict(start=i, end=i+1, text="ha " * 1000) for i in range(100)]) == [0]

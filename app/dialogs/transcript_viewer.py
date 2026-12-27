@@ -740,6 +740,8 @@ def _show_all_lines(viewer: Any) -> None:
 def _quality_message(issue: subtitle_qc.QcIssue) -> str:
     """Translate the viewer's findings without changing exported diagnostics."""
     value, limit = issue.value, issue.limit
+    if issue.code == "cross_cue_loop":
+        return _("A phrase repeats across several cues. Check the audio.")
     if issue.code == "instant_words":
         return _("Most words in this cue have no duration.")
     if issue.code == "bad_timing":
@@ -2432,7 +2434,7 @@ class TranscriptViewer(tk.Toplevel):
         # Match the editor's defensive text display, without changing the original data.
         cues = [{"start": seg.get("start"), "end": seg.get("end"),
                  "text": _seg_text(seg, subtitle=True), "words": seg.get("words"),
-                 "speaker": seg.get("speaker")}
+                 "speaker": seg.get("speaker"), "language": seg.get("language")}
                 for seg in self.segments]
         snapshot = (language, cues)
         if snapshot == self._qc_snapshot:

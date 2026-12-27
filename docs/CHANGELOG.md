@@ -6,6 +6,8 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 
 ### Added
 
+- Subtitle Quality points to the start of a phrase that repeats across cues.
+
 - Fix a single word in the transcript editor without losing aligned word times.
 
 - Subtitle Quality warns when most words in a cue have no duration.

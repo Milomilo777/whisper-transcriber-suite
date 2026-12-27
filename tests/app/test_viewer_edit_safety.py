@@ -837,3 +837,16 @@ def test_spelling_history(root, tmp_path, notices):
     viewer = _open(root, str(path))
     assert viewer.segments[0]["words"][1]["word"] == "Name"
     _close(viewer)
+
+
+def test_loop_language_snapshot(root, tmp_path):
+    path = tmp_path / "repeat.json"
+    rows = [dict(start=i, end=i+1, text="yes " * 6, language="en") for i in range(2)]
+    path.write_text(json.dumps({"segments": rows}), encoding="utf8")
+    viewer = _open(root, str(path))
+    viewer._refresh_quality()
+    assert any(i.code == "cross_cue_loop" for i in viewer._qc_issues)
+    viewer.segments[1]["language"] = "vi"
+    viewer._refresh_quality()
+    assert not any(i.code == "cross_cue_loop" for i in viewer._qc_issues)
+    _close(viewer)
