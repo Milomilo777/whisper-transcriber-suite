@@ -149,7 +149,8 @@ _READ_ERRORS_MAX = 100
 _COVER = 0x400  # FFmpeg's AV_DISPOSITION_ATTACHED_PIC
 _decodings: dict[str, Decoding] = {}
 _clocks: dict[str, tuple[bool, bool]] = {}
-_first_channel: dict[tuple[str, int, int, int, int], bool] = {}
+ChannelKey = tuple[str, int, int, int, int]
+_first_channel: dict[ChannelKey, bool] = {}
 
 
 def _channel_key(path: str, ordinal: int = 0) -> tuple[str, int, int, int, int] | None:
@@ -261,7 +262,7 @@ def _read_packet_clock(
 
 def write_decoded(
     path: str, target: str, *, ordinal: int = 0, limit: float = math.inf,
-    check: Callable[[], None] = _go_on, stereo: bool = False,
+    check: Callable[[], None] = _go_on, stereo: bool = False, original: ChannelKey | None = None,
 ) -> None:
     """A 16 kHz WAV of one track, mono for speech and stereo for playback.
 
@@ -278,7 +279,8 @@ def write_decoded(
         out.setparams((channels, 2, 16000, 0, "NONE", ""))
         result = Decoding()
         written = 0
-        first = not stereo and ordinal < len(container.streams.audio) and use_first_channel(path, check, ordinal)
+        first = (not stereo and ordinal < len(container.streams.audio)
+                 and use_first_channel(path, check, ordinal, original=original))
         for sound in _sound(av, container, 16000, result, ordinal, check, stereo=stereo, keep_pair=first):
             written += channels * 2 * (sound if isinstance(sound, int) else sound.samples)
             if written > limit:
@@ -625,12 +627,23 @@ def _blocks(av: Any, path: str, rate: int, ordinal: int, check: Callable[[], Non
                 yield sound.to_ndarray().reshape(-1)[::len(sound.layout.channels)]
 
 
-def use_first_channel(path: str, check: Callable[[], None], ordinal: int = 0,
-                      rate: int = 16000) -> bool:
-    """Decide once per recording."""
+def known_channel(path: str) -> bool | None:
+    """None means stereo whose polarity has not yet been checked."""
     import av
 
-    key = _channel_key(path, ordinal)
+    key = _channel_key(path)
+    if key and key in _first_channel:
+        return _first_channel[key]
+    with av.open(path, mode="r", metadata_errors="ignore") as container:
+        return None if container.streams.audio[0].codec_context.channels == 2 else False
+
+
+def use_first_channel(path: str, check: Callable[[], None], ordinal: int = 0,
+                      rate: int = 16000, *, original: ChannelKey | None = None) -> bool:
+    """Decide once per recording. A bounded stereo cut can supply the evidence."""
+    import av
+
+    key = original or _channel_key(path, ordinal)
     if key and key in _first_channel:
         return _first_channel[key]
 

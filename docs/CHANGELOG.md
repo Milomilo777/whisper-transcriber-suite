@@ -39,6 +39,7 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 
 Computer audio keeps quiet centered speech over a wide stereo background without switching channels mid-recording.
 A stray click no longer silences speech when the two stereo channels have opposite polarity.
+- Selecting a short range of quiet stereo audio no longer decodes the full recording to check for cancellation.
 - Live ignores a brief click at Stop while still transcribing short final words.
 - Draining intact microphone audio after a slow disk write no longer causes a false gap warning.
 - On Linux, a delayed microphone poll at Stop keeps the queued end of a sentence.

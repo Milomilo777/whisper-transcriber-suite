@@ -94,3 +94,53 @@ def test_quiet_centre_survives_loud_sides(tmp_path):
         wav.setparams((2, 2, 16000, 0, "NONE", ""))
         wav.writeframes(np.column_stack([centre + side, centre - side]).astype("<i2").tobytes())
     np.testing.assert_array_equal(speech_collect.decode_audio(source), centre / 32768)
+
+
+@needs_ffmpeg
+def test_one_second_range(tmp_path, recording):
+    source, voice, inverted, frames = recording
+    cut = transcriber._slice_audio_from(source, 20, tmp_path, 21)
+    np.testing.assert_array_equal(_read(cut), voice[320000:336000])
+    assert sum(frames) <= 32000
+    assert speech_collect.known_channel(source) == inverted
+    frames.clear()
+    next_cut = transcriber._slice_audio_from(source, 21, tmp_path, 22)
+    np.testing.assert_array_equal(_read(next_cut), voice[336000:352000])
+    assert not frames
+
+
+@needs_ffmpeg
+def test_silence_cannot_choose_for_later_speech(tmp_path):
+    source = str(tmp_path / "delayed.wav")
+    pair = np.zeros((32000, 2), dtype="<i2")
+    pair[16000:] = [500, -500]
+    with wave.open(source, "wb") as wav:
+        wav.setparams((2, 2, 16000, 0, "NONE", ""))
+        wav.writeframes(pair.tobytes())
+    assert not _read(transcriber._slice_audio_from(source, 0, tmp_path, 1)).any()
+    assert speech_collect.known_channel(source) is None
+    voice = transcriber._slice_audio_from(source, 1, tmp_path, 2)
+    np.testing.assert_array_equal(_read(voice), pair[16000:, 0])
+
+
+@needs_ffmpeg
+def test_replacement_during_cut(tmp_path, monkeypatch):
+    import subprocess
+    source = str(tmp_path / "source.wav")
+
+    def save(sign):
+        with wave.open(source, "wb") as wav:
+            wav.setparams((2, 2, 16000, 0, "NONE", ""))
+            wav.writeframes(np.tile([500, sign * 500], 32000 + sign).astype("<i2").tobytes())
+
+    save(-1)
+    run = subprocess.run
+
+    def replace(*args, **kwargs):
+        result = run(*args, **kwargs)
+        save(1)
+        return result
+
+    monkeypatch.setattr(subprocess, "run", replace)
+    transcriber._slice_audio_from(source, 0, tmp_path, 1)
+    assert not speech_collect.use_first_channel(source, lambda: None)
