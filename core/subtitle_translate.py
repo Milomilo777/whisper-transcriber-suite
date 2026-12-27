@@ -295,7 +295,8 @@ class Draft:
             # Identical files share a draft until an edit from a different cut
             # belongs to just one path. Preserve the other file's text and
             # invalidate open windows that still point at the shared draft.
-            if db.execute("SELECT 1 FROM sources WHERE path<>?", (source,)).fetchone():
+            others = db.execute("SELECT path FROM sources WHERE path<>?", (source,))
+            if any(self.fingerprint is None or Path(path).exists() for path, in others):
                 for i, text in changes.items():
                     self.lines[i].translation = text
                 self.revision += 1

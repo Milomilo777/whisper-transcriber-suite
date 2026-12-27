@@ -51,3 +51,18 @@ def test_busy_sibling_defers_sync_until_next_open(tmp_path, existing, monkeypatc
         assert time.monotonic() - before < 1
         assert current.lines[0].translation == ("old" if existing else "")
     assert draft(0).lines[0].translation == "سلام"
+
+
+def test_moving_a_single_retimed_draft_twice(tmp_path):
+    source = tmp_path / "A.srt"
+    raw = "00:00:00,000 --> 00:00:09,000\nbank\n"
+    source.write_text(raw, "utf8")
+    Draft.open(source, "fa", folder=tmp_path).keep(0, "old", 0)
+    moved = source.rename(tmp_path / "B.srt")
+    Draft.open(moved, "fa", folder=tmp_path)
+    moved.write_text(raw.replace("00,000", "02,000"), "utf8")
+    Draft.open(moved, "fa", folder=tmp_path).keep(0, "new", 0)
+    moved.write_text(raw, "utf8")
+    assert Draft.open(moved, "fa", folder=tmp_path).lines[0].translation == "new"
+    again = moved.rename(tmp_path / "再见.srt")
+    assert Draft.open(again, "fa", folder=tmp_path).lines[0].translation == "new"
