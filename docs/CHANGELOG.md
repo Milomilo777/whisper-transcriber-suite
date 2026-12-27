@@ -39,6 +39,7 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 
 - **Make subtitled video** uses the approved subtitles even if another editor replaces the file before encoding.
 - Importing an oTranscribe file keeps timestamps that have extra HTML classes.
+- Converting compact SRT or WebVTT files now reports skipped cues with damaged timestamps instead of adding them to the preceding dialogue.
 - After a restart, **Last result** and **Recent files** put the last transcription to finish first.
 - **Last result** now includes even a one-character transcript and skips blank files and empty subtitle headers.
 - When a saved JSON file is missing, **Open transcript** shows its path and offers to browse for it.

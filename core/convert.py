@@ -159,8 +159,28 @@ _CUE = re.compile(
 _LEADING_INVISIBLE = "".join(chr(c) for c in (0xFEFF, 0x200B, 0x200E, 0x200F))
 
 
+# Inside dialogue, require a whole pair of fractional, three-field clocks.
+# Accept damage markers only opposite an intact clock, never arbitrary words.
+_FULL_CLOCK = r"\d+[:：]\d{2}[:：]\d{2}[,.،，．]\d+"
+_DAMAGED_CLOCK = _FULL_CLOCK.replace(r"\d", r"[\dxX?]")
+_BROKEN_PAIR = re.compile(
+    rf"(?:{_FULL_CLOCK}\s*-->\s*{_DAMAGED_CLOCK}|{_DAMAGED_CLOCK}\s*-->\s*{_FULL_CLOCK})"
+)
+
+
+def _broken_pair(line: str) -> bool:
+    return bool("-->" in line and re.search(r"[xX?]", line) and
+                _BROKEN_PAIR.fullmatch(line.strip().lstrip(_LEADING_INVISIBLE)))
+
+
 def _timing(line: str) -> re.Match[str] | None:
-    return _CUE.match(line.lstrip().lstrip(_LEADING_INVISIBLE))
+    cleaned = line.lstrip().lstrip(_LEADING_INVISIBLE)
+    match = _CUE.match(cleaned)
+    # A damaged end can still have a readable prefix before the bad digit.
+    if (match and match[1] and match.end() < len(cleaned)
+            and re.match(r"[,.،，．]?[xX?]", cleaned[match.end():match.end() + 2])):
+        return None
+    return match
 
 
 def _is_ascii_digits(line: str) -> bool:
@@ -644,6 +664,10 @@ def _parse_cue_format(
                 i += 1  # YouTube's " " before the text
                 continue
             following = _timing(lines[i])
+            if not following and _broken_pair(lines[i]):
+                if not vtt and len(body_lines) > 1 and counters.next_number(timing_at, body_lines[-1]):
+                    body_lines.pop()
+                break  # Let the outer loop report and skip the damaged cue.
             if following:
                 # A schedule in SRT dialogue looks like a pair of MM:SS clocks.
                 # Without a separator, require a matching next cue number.
