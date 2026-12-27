@@ -35,12 +35,14 @@ def playback_requested(viewer: Any) -> bool:
 
 
 def pause_transcript_audio(viewer: Any) -> None:
-    if getattr(viewer, "_audio_track_pending", False):
+    selecting = getattr(viewer, "_audio_track_pending", False)
+    if selecting:
         viewer._audio_track_paused = True
-    elif not getattr(viewer, "_sound", None) and hasattr(viewer.vlc_player, "set_pause"):
-        viewer.vlc_player.set_pause(1)
-    elif viewer.vlc_player.is_playing():
-        viewer.vlc_player.pause()
+    if not selecting or viewer.vlc_player.is_playing():
+        if hasattr(viewer.vlc_player, "set_pause"):
+            viewer.vlc_player.set_pause(1)
+        else:
+            viewer.vlc_player.pause()
     viewer.play_btn.configure(text=_("▶ Play"))
 
 

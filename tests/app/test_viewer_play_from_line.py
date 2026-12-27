@@ -194,3 +194,12 @@ def test_ear_pause_while_vlc_opens(viewer):
     Ear.toggle(ear)
     ear.replay.assert_not_called()
     viewer.vlc_player.set_pause.assert_called_once_with(1)
+
+
+def test_pause_when_vlc_is_already_audible_during_selection(viewer):
+    viewer._audio_track_pending = True
+    viewer.vlc_player.state = State.Playing
+    viewer.vlc_player.set_pause = Mock()
+    viewer._toggle_play()
+    assert viewer._audio_track_paused
+    viewer.vlc_player.set_pause.assert_called_once_with(1)
