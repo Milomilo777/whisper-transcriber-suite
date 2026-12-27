@@ -5906,6 +5906,8 @@ class DownloadService:
         if (status == "finished" and len(output_paths) == 1 and not getattr(task, "caption_only", False)
                 and not getattr(task, "make_subbed_video", False)):
             media_info = _media_info(task, output_paths[0])
+        if status == "finished" and (missing := getattr(task, "missing_parts", 0)):
+            media_info = {**(media_info or {}), "missing_parts": missing}
         if status == "finished" and (key := getattr(task, "video_key", None)):
             media_info = {**(media_info or {}), "video_key": key}
         last: Exception | None = None

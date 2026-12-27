@@ -36,6 +36,7 @@ class PlaylistDialog(tk.Toplevel):
         self.entries = entries[:MAX_SHOWN]
         self.selected: set[int] = set()
         self.done: set[VideoKey] = set()
+        self.missing: dict[VideoKey, int] = {}
         self.ready = self.busy = False
         self.title(elide_middle(title, 90) if title else _("Choose videos"))
         self.transient(app)

@@ -707,3 +707,16 @@ def test_literal_caption_stage(env, monkeypatch):
 
     monkeypatch.setattr(service, "_collect_subtitles", collect)
     service._run_subtitle_process(_video(folder), "fa")
+
+
+def test_missing_caption_history(env):
+    from core.history import HistoryDB
+    service, folder, _ = env
+    task = _video(folder)
+    task.caption_only = True
+    task.missing_parts = 2
+    with HistoryDB(folder / "history.db") as db:
+        service.app.history = db
+        task.history_id = db.insert_download(task.url)
+        assert service._finish_history(task, "finished", [str(folder / "中文.srt")])
+        assert db.playlist_history()[0]["media_info"]["missing_parts"] == 2
