@@ -3680,11 +3680,8 @@ def _run_post_pipeline(
                 task.speaker_labels_missing = (
                     has_speech and not any(s.get("speaker") for s in segments_data)
                 )
-                if clip is not None:
-                    # A turn without a matching cue is absent from the transcript.
-                    speakers = sorted({str(s["speaker"]) for s in segments_data if s.get("speaker")})
-                else:
-                    speakers = sorted({s.speaker for s in diar_segments})
+                # A turn without a matching cue is absent from the transcript.
+                speakers = sorted({str(s["speaker"]) for s in segments_data if s.get("speaker")})
                 speaker_count = len(speakers)
                 log(f"Diarisation: {len(speakers)} speaker(s) — {', '.join(speakers)}",
                     log_cb)

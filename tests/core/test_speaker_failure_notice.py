@@ -190,3 +190,15 @@ def test_diarization_disabled_keeps_the_flag_off(transcriber, monkeypatch):
     transcriber._run_post_pipeline(task, [], "en", None)
 
     assert task.speaker_labels_failed is False
+
+
+@pytest.mark.parametrize("labels", [["00"], ["00", "01"], []])
+def test_count_assigned_speakers(transcriber, monkeypatch, labels):
+    _stub_config(monkeypatch, transcriber)
+    turns = [_t.SimpleNamespace(speaker=s) for s in ("00", "01")]
+    _stub_diarization(monkeypatch, lambda *a, **k: turns)
+    messages = []
+    cues = [dict(text="می‌روم", speaker=s) for s in labels * 2]
+    task = transcriber.TranscriptionTask("talk.wav")
+    assert transcriber._run_post_pipeline(task, cues, "fa", messages.append) == len(labels)
+    assert f"Diarisation: {len(labels)} speaker(s) — {', '.join(labels)}" in messages
