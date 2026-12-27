@@ -192,3 +192,17 @@ def test_handwritten_clock(tmp_path):
     out = tmp_path / "中文.srt"
     out.write_text("1\n۰۰:۰۰:۰۰ --> ۰۰:۰۰:۰۱\nمی‌روم", encoding="utf-8")
     assert readable_transcript(str(out))
+
+
+def test_word_history_without_count(tmp_path):
+    from core.writers.docx_writer import write_bytes
+
+    source = tmp_path / "درس‌اول.wav"
+    source.touch()
+    out = source.with_suffix(".docx")
+    with HistoryDB(tmp_path / "history.db") as db:
+        out.write_bytes(write_bytes([], str(source)))
+        finish(db, source, out)
+        assert not scan([str(tmp_path)], history=db).done
+        out.write_bytes(write_bytes([dict(start=0, end=1, text="字")], str(source)))
+        assert scan([str(tmp_path)], history=db).done == {str(source)}

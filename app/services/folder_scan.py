@@ -128,7 +128,8 @@ def _transcript(path: str, folder: str, source: str | None = None) -> bool:
                             return False
                         buf = (buf + more).lstrip()
                 if not (isinstance(cue, dict) and isinstance(cue.get("text"), str)
-                        and all(type(cue.get(t)) in (int, float) for t in ("start", "end"))):
+                        and ((source is None and "start" not in cue and "end" not in cue)
+                             or all(type(cue.get(t)) in (int, float) for t in ("start", "end")))):
                     return False
                 has_text |= bool(cue["text"].strip())
                 buf = buf[end:].lstrip()
@@ -212,7 +213,7 @@ def _history_keys(path: str, aliases: dict[Path, set[Path]]) -> Iterable[str]:
 
 def speech_output(path: str, words: object) -> bool:
     # Formatted documents can contain headers even without speech.
-    return (os.path.splitext(path)[1].lower() in {".txt", ".json", ".srt", ".vtt", ".tsv"}
+    return (os.path.splitext(path)[1].lower() in {".txt", ".json", ".srt", ".vtt", ".tsv", ".docx"}
             or (isinstance(words, int) and words > 0))
 
 

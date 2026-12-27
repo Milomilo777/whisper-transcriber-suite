@@ -82,3 +82,20 @@ def test_content_crossing_read_boundary(tmp_path):
     assert newest_result([_row(tmp_path, "long", kind="txt", text=" " * 4096 + "字")])
     assert newest_result([_row(tmp_path, "long", kind="json", text="[" + " " * 8192 + "]")]) is None
     assert newest_result([_row(tmp_path, "long", kind="md", text="# " + "字" * 4096 + "\n\nHi")])
+
+
+def test_empty_rows_and_word_headers(tmp_path):
+    from core.writers.docx_writer import write_bytes
+
+    older = _row(tmp_path, "中文")
+    for kind, blank, spoken in [
+        ("json", b'[{"text":" "}]', '[{"text":"می‌روم"}]'.encode()),
+        ("docx", write_bytes([], "talk.wav"),
+         write_bytes([dict(start=0, end=1, text="字")], "talk.wav")),
+    ]:
+        row = _row(tmp_path, "latest", kind=kind, text=None)
+        path = tmp_path / ("latest." + kind)
+        path.write_bytes(blank)
+        assert newest_result([row, older])[1] == older["output_paths"]
+        path.write_bytes(spoken)
+        assert newest_result([row, older])[1] == row["output_paths"]

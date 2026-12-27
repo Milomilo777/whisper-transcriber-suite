@@ -17,16 +17,13 @@ from core.task import TranscriptionTask, apply_run_options
 def _has_content(path: str) -> bool:
     """Ignore whitespace and the wrappers left by text writers with no cues."""
     ext = os.path.splitext(path)[1].lower()
-    if ext in (".srt", ".vtt"):
+    if ext in (".srt", ".vtt", ".docx", ".json"):
         from app.services.folder_scan import readable_transcript
 
         return readable_transcript(path)
     try:
         with open(path, encoding="utf-8-sig", errors="replace") as stream:
             chunks = iter(lambda: stream.read(4096), "")
-            if ext == ".json":
-                chars = (c for chunk in chunks for c in chunk if not c.isspace())
-                return next(chars, "[") != "[" or next(chars, "]") != "]"
             if ext in (".ass", ".eaf"):
                 marker = "Dialogue:" if ext == ".ass" else "<ANNOTATION_VALUE"
                 tail = ""
