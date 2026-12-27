@@ -8,6 +8,7 @@ from urllib.parse import parse_qs, urlsplit
 
 from app.services.download_service import _saved_media_stamp
 from core.history import HistoryDB
+from core.paths import saved_stamp
 from core.playlist import Entry
 
 MAX_SELECTED = 200
@@ -56,7 +57,8 @@ def _survives(paths: object, stamp: object = None) -> bool:
     )
 
 
-def downloaded(history: HistoryDB, entries: list[Entry]) -> set[VideoKey]:
+def downloaded(history: HistoryDB, entries: list[Entry],
+               missing: dict[VideoKey, int] | None = None) -> set[VideoKey]:
     by_url = {e.url: (e.site, e.id) for e in entries}
     wanted = set(by_url.values())
     done: set[VideoKey] = set()
@@ -64,6 +66,7 @@ def downloaded(history: HistoryDB, entries: list[Entry]) -> set[VideoKey]:
     # belong to the last recording there when transcription began. Several
     # completions in one clock tick leave the association uncertain.
     latest: dict[str, VideoKey | None] = {}
+    stamps: dict[str, object] = {}
     for _, group in groupby(history.playlist_history(), key=lambda row: row["at_time"]):
         rows = list(group)
         seen: set[str] = set()
@@ -86,8 +89,14 @@ def downloaded(history: HistoryDB, entries: list[Entry]) -> set[VideoKey]:
                 named_legacy.add(path)
             if info.get("section_start") is not None or info.get("section_end") is not None:
                 key = None
+            count = info.get("missing_parts")
+            if type(count) is int and count > 0:
+                if missing is not None and key in wanted and key is not None and _survives(paths, info.get("stamp")):
+                    missing[key] = count
+                key = None  # A transcript of the partial cannot restore missing speech.
             if path in latest:
                 changed.add(path)
+            stamps[path] = saved_stamp(info.get("stamp"))
             latest[path] = None if path in seen else key
             seen.add(path)
             if key is not None and key in wanted and key not in done and _survives(paths, info.get("stamp")):
@@ -102,7 +111,8 @@ def downloaded(history: HistoryDB, entries: list[Entry]) -> set[VideoKey]:
                 path = os.path.normcase(row["file_path"])
                 # A replacement and transcript in the same second can be
                 # in either order. The next second has an unambiguous owner.
-                if path in changed:
+                if path in changed or (stamps.get(path) is not None
+                                       and stamps[path] != saved_stamp(row.get("source_stamp"))):
                     continue
                 key = latest.get(path)
                 if key is not None and key in wanted and key not in done and _survives(row["output_paths"]):

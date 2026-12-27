@@ -739,3 +739,14 @@ def test_a_mac_keeps_the_best_streams_for_mkv(monkeypatch):
     monkeypatch.setattr("sys.platform", "darwin")
     cmd = build_download_command(_task(output="mkv"), yt_dlp_path="ytdlp", bin_path="bin")
     assert "vcodec" not in cmd[cmd.index("-f") + 1]
+
+
+@pytest.mark.parametrize("folder", ["درس‌اول/100%%", "中文/%(id)s", "ไทย/plain"])
+def test_literal_template_folder(folder):
+    import os
+    task = _task(folder=folder)
+    for cmd in (build_download_command(task, yt_dlp_path="y", bin_path=""),
+                build_subtitle_command(task, "fa", yt_dlp_path="y", bin_path="")):
+        template = cmd[cmd.index("-o") + 1]
+        assert os.path.dirname(template) == folder.replace("%", "%%")
+        assert os.path.basename(template).startswith("%(title)")

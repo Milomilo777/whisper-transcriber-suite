@@ -29,7 +29,7 @@ from urllib.request import pathname2url
 
 from .config import user_data_dir
 from .paths import (
-    is_other_form, names_alias_unicode_forms, path_key, same_existing_file, same_file, unique_other_form_key,
+    saved_device, is_other_form, names_alias_unicode_forms, path_key, same_existing_file, same_file, unique_other_form_key,
 )
 
 logger = logging.getLogger(__name__)
@@ -596,6 +596,9 @@ class HistoryDB:
                         "ALTER TABLE transcriptions "
                         "ADD COLUMN run_options TEXT DEFAULT ''"
                     )
+            if "source_stamp" not in cols:
+                with self._conn:
+                    self._conn.execute("ALTER TABLE transcriptions ADD COLUMN source_stamp TEXT")
             # The transfer owns its reuse evidence and outstanding request.
             # Deleting the row clears both. Only pre-migration rows have NULL
             # evidence, which permits a less certain, user-confirmed match.
@@ -1109,14 +1112,14 @@ class HistoryDB:
         with self._write_lock:
             rows = self._conn.execute(
                 """SELECT url, output_paths, media_info, COALESCE(finished_at, started_at) AS at_time,
-                          NULL AS file_path
+                          NULL AS file_path, NULL AS source_stamp
                    FROM downloads WHERE status='finished'
                    UNION ALL
-                   SELECT NULL, output_paths, NULL, started_at, file_path
+                   SELECT NULL, output_paths, NULL, started_at, file_path, source_stamp
                    FROM transcriptions WHERE status='finished'
                    ORDER BY at_time"""
             ).fetchall()
-        return [_row_to_dict(row, ("output_paths", "media_info")) for row in rows]
+        return [_row_to_dict(row, ("output_paths", "media_info", "source_stamp")) for row in rows]
 
     def matching_downloads(self, url: str, *, video_key: tuple[str, str] | None = None) -> list[dict[str, Any]]:
         """Candidates only. The caller checks format, clip bounds and file identity."""
@@ -1205,22 +1208,29 @@ class HistoryDB:
                              run_options: dict[str, Any] | None = None,
                              resume_interrupted_ids: Iterable[int] = (), waiting_id: int = 0) -> int:
         started_at = started_at if started_at is not None else int(time.time())
+        # Capture the input before dispatch. The same path can point to another
+        # recording by the time the transcript is saved.
+        try:
+            stat = os.stat(file_path, follow_symlinks=False)
+            stamp = json.dumps([saved_device(stat.st_dev), stat.st_ino, stat.st_size, stat.st_mtime_ns])
+        except (OSError, ValueError):
+            stamp = None
         with self._txn() as conn:
             self._register_writer(conn)
             if waiting_id:
                 changed = conn.execute(
                     "UPDATE transcriptions SET status='running', model=?, started_at=?, language=?, task=?,"
-                    " run_options=?, error='' WHERE id=? AND file_path=? AND status IN ('waiting','interrupted','model_wait','sample_wait')"
+                    " source_stamp=?, run_options=?, error='' WHERE id=? AND file_path=? AND status IN ('waiting','interrupted','model_wait','sample_wait')"
                     " AND json_extract(run_options, '$.queued_only')=1",
-                    (model, started_at, language, task, json.dumps(run_options or {}), waiting_id, file_path),
+                    (model, started_at, language, task, stamp, json.dumps(run_options or {}), waiting_id, file_path),
                 ).rowcount
                 if changed != 1:
                     raise sqlite3.OperationalError("The waiting transcription is no longer available")
                 self._record_dispatch(conn, waiting_id)
                 return waiting_id
             cur = _insert_job(
-                conn, "transcriptions", "file_path, model, status, started_at, language, task, run_options",
-                (file_path, model, "running", started_at, language, task or "transcribe",
+                conn, "transcriptions", "file_path, model, status, started_at, language, task, source_stamp, run_options",
+                (file_path, model, "running", started_at, language, task or "transcribe", stamp,
                  json.dumps(run_options) if run_options else ""),
             )
             row_id = int(cur.lastrowid or 0)

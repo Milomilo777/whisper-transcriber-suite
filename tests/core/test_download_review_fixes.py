@@ -86,6 +86,8 @@ def test_media_and_subtitle_commands_ask_yt_dlp_for_utf8():
 def test_server_download_asks_yt_dlp_for_utf8(monkeypatch, tmp_path):
     from core import server
 
+    tmp_path = tmp_path / "100%% %(id)s"
+    tmp_path.mkdir()
     seen: dict = {}
 
     class _Popen:
@@ -104,6 +106,7 @@ def test_server_download_asks_yt_dlp_for_utf8(monkeypatch, tmp_path):
     monkeypatch.setattr(server.subprocess, "Popen", _Popen)
     monkeypatch.setattr("core.js_runtime.yt_dlp_js_args", lambda _p=None: [])
     out = server._download_url("https://example.com/v", str(tmp_path))
+    assert os.path.dirname(seen["cmd"][seen["cmd"].index("-o") + 1]) == str(tmp_path).replace("%", "%%")
     assert _encoding_value(seen["cmd"]) == "utf-8"
     assert seen["kwargs"]["encoding"] == "utf-8"
     assert os.path.basename(out) == "\u0633\u0644\u0627\u0645.mp4"

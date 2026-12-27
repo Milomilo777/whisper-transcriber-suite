@@ -301,7 +301,7 @@ def _download_url(url: str, dest_dir: str,
             f"downloaded ({exc.strerror or 'network error'})") from exc
     # Short title: the job folder plus this name plus the output suffixes
     # must stay inside Windows' path limit.
-    out_template = os.path.join(dest_dir, "%(title).80s.%(ext)s")
+    out_template = os.path.join(dest_dir.replace("%", "%%"), "%(title).80s.%(ext)s")
     # Registered as a running download: an update of the user-writable
     # yt-dlp copy waits for it, and this waits for a running update.
     with yt_dlp_update.download_running(), \

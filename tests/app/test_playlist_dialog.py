@@ -3,15 +3,26 @@ import time
 import tkinter as tk
 from unittest.mock import Mock
 
+import pytest
+
 from app.dialogs.playlist_dialog import PlaylistDialog
 from core.playlist import Entry
 
 
-def test_picker_filters_without_losing_selection(tmp_path):
+@pytest.mark.parametrize("partial", [False, True])
+def test_picker_filters_without_losing_selection(tmp_path, partial):
     app = tk.Tk()
     app.withdraw()
     try:
+        from core.history import HistoryDB
+        from app.widgets.tabs import missing_parts_text
         app.history = None
+        if partial:
+            app.history = HistoryDB(tmp_path / "history.db")
+            media = tmp_path / "درس‌اول.mp4"
+            media.write_bytes(b"partial")
+            row = app.history.insert_download("https://example.org/0")
+            app.history.finish_download(row, "finished", [str(media)], media_info={"missing_parts": 2})
         app.app_config = {}
         app.download_folder_var = tk.StringVar(value=str(tmp_path))
         app.output_format_var = tk.StringVar(value="mp4")
@@ -30,6 +41,10 @@ def test_picker_filters_without_losing_selection(tmp_path):
         assert len(dialog.tree.get_children()) == 500
         assert not dialog.selected and dialog.mode.get() == "Audio" and dialog.auto.get()
         assert not dialog.captions.get()
+        assert dialog.tree.set("0", "saved") == (missing_parts_text(2) if partial else "")
+        assert not dialog.tree.set("1", "saved")
+        if app.history is not None:
+            app.history.close()
         dialog.search.set("Shorts")
         assert len(dialog.tree.get_children()) == 250
         dialog.select_all()

@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import contextlib
 import hashlib
+import http.client
 import json
 import logging
 import math
@@ -659,7 +660,7 @@ def build_subtitle_command(
     ))
     title = title_template(task.folder, clip_tag) + clip_tag
     stem = f"{title} ({number})" if number > 0 else title
-    output = os.path.join(task.folder, stem + ".%(ext)s")
+    output = os.path.join(task.folder.replace("%", "%%"), stem + ".%(ext)s")
     manual_only = getattr(task, "captions_first", False)
     sub_langs = subtitle_lang_args(lang) if manual_only else subtitle_lang_patterns(lang)
     command = [yt_dlp_path, *_YT_DLP_OWN_SETTINGS]
@@ -915,7 +916,7 @@ def build_download_command(
     )
     clip_tag = _section_name_suffix(sections_arg)
     output = os.path.join(
-        task.folder, title_template(task.folder, clip_tag) + clip_tag + ".%(ext)s"
+        task.folder.replace("%", "%%"), title_template(task.folder, clip_tag) + clip_tag + ".%(ext)s"
     )
     command = [yt_dlp_path, *_YT_DLP_OWN_SETTINGS]
     rate = validate_download_rate_limit(getattr(task, "download_rate_limit_kib", 0))
@@ -1641,6 +1642,27 @@ def _scratch_files(task: Any, path: str, command: list[str]) -> list[str]:
     if m and "--merge-output-format" in command and m.group(2) in getattr(task, "stream_format_ids", ()):
         targets.append(f"{m.group(1)}.{command[command.index('--merge-output-format') + 1]}")
     return [scratch for target in targets for scratch in download_guard.scratch_paths(target)]
+
+
+def _remote_version(url: str, direct: bool) -> dict[str, str]:
+    """Probe the media itself, never an extractor page or a changing playlist."""
+    if not direct or not url.lower().startswith(("http://", "https://")):
+        return {}
+    from urllib.parse import quote
+
+    offline.require_online("downloading this link")
+    try:
+        # Some media hosts reject HEAD. Close without consuming the body.
+        encoded = quote(url, safe=":/?#[]@!$&'()*+,;=%")
+        request = urllib.request.Request(encoded, headers={"Accept-Encoding": "identity"})
+        with urllib.request.urlopen(request, timeout=5) as response:
+            if response.status != 200 or response.headers.get("Content-Type", "").lower().startswith("text/"):
+                return {}
+            return {name: hashlib.sha256(value.encode()).hexdigest()
+                    for name in ("ETag", "Last-Modified", "Content-Length")
+                    if (value := response.headers.get(name))}
+    except (OSError, ValueError, http.client.HTTPException):
+        return {}
 
 
 def _resume_paths(
@@ -4304,7 +4326,7 @@ class DownloadService:
         index = command.index("-o") + 1
         parent = _caption_stage_parent(os.path.abspath(task.folder))
         with tempfile.TemporaryDirectory(dir=parent, prefix=".subs-", ignore_cleanup_errors=True) as stage:
-            command[index] = os.path.join(stage, os.path.basename(command[index]))
+            command[index] = os.path.join(stage.replace("%", "%%"), os.path.basename(command[index]))
             files, warning, rc, error = self._collect_subtitles(task, command, run_generation)
             published: list[str] = []
             installed: list[str] = []
@@ -5046,6 +5068,8 @@ class DownloadService:
                 return self._plan_pass(task, stripped, run_generation, _retry_without_cookies=True)
             return None
         items = download_guard.parse_plan(out or "", command)
+        if len(items) == 1 and re.search(r"(?m)^wts-source:True:https?$", out or ""):
+            items = [download_guard.PlannedItem(items[0].source, items[0].final, direct_http=True)]
         # Every dispatched UI run has a generation, even if its queue slot
         # changed hands while the plan was being read.
         if len(items) > 1 and (run_generation is not None or app.__dict__.get("download_current") is task):
@@ -5068,6 +5092,7 @@ class DownloadService:
         number = 0
         key = _job_key(task)
         token = id(task)
+        version = _remote_version(task.url, items[0].direct_http) if items and not reserve else {}
         with _CLAIMS_LOCK:
             claims = _load_claims()
             # Names this job owns: claimed by an earlier run of it, or by the same download
@@ -5081,6 +5106,17 @@ class DownloadService:
                 s for s, rec in claims.items()
                 if rec["key"] == key and _claim_usable(s, rec, task, app)
             }
+            # Leave the old partial alone. Normal collision handling selects a
+            # new number, including when resuming a previously numbered file.
+            for stem in tuple(owned):
+                prior_version = claims.get(stem, {}).get("version")
+                if isinstance(prior_version, dict) and any(
+                    name in prior_version and prior_version[name] != value for name, value in version.items()
+                ):
+                    owned.remove(stem)
+                    # Keep a non-resumable reservation. Deleting the claim
+                    # would let Re-run adopt the old task's created paths.
+                    claims[stem].update(reserved=True, task="")
             resume_stamps = _resume_paths(task, created, claims, owned)
             resume_paths = set(resume_stamps)
             if not items and resume_paths:
@@ -5150,6 +5186,9 @@ class DownloadService:
                         continue  # Keep genuine resume records through the caption pass.
                     prior = claims.pop(k, None)  # Newest claims survive the trim.
                     claims[k] = _new_claim(key, task, reserve)
+                    previous = prior.get("version") if prior and k in owned else None
+                    if version or isinstance(previous, dict):
+                        claims[k]["version"] = {**(previous if isinstance(previous, dict) else {}), **version}
                     if prior and prior["key"] == key and isinstance(prior.get("identities"), dict):
                         # Going offline or failing to spawn leaves these
                         # files untouched. Keep their proof through launch.
@@ -5906,6 +5945,8 @@ class DownloadService:
         if (status == "finished" and len(output_paths) == 1 and not getattr(task, "caption_only", False)
                 and not getattr(task, "make_subbed_video", False)):
             media_info = _media_info(task, output_paths[0])
+        if status == "finished" and (missing := getattr(task, "missing_parts", 0)):
+            media_info = {**(media_info or {}), "missing_parts": missing}
         if status == "finished" and (key := getattr(task, "video_key", None)):
             media_info = {**(media_info or {}), "video_key": key}
         last: Exception | None = None

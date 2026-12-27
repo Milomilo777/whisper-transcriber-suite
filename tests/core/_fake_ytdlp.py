@@ -121,6 +121,8 @@ def main(argv: list[str]) -> int:
         if os.environ.get("FAKE_YTDLP_PLAN_FAIL"):
             print("ERROR: plan pass failed", file=sys.stderr)
             return 1
+        if os.environ.get("FAKE_YTDLP_DIRECT") and "wts-source:%(direct)s:%(protocol)s" in argv:
+            print("wts-source:True:https")
         for t in titles:
             print("wts-plan:" + _fill(template, t, src_ext), flush=True)
         return 0
