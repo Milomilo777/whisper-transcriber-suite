@@ -107,3 +107,24 @@ def test_last_spoken_line_between_spaces(word, lead):
     text = f"WEBVTT\n\n{lead}00:01 --> 00:03\nHello\n   \n{word}\n   \n00:04 --> 00:05\nNext"
     cues = convert._parse_cue_format(text, "a.vtt", vtt=True)
     assert [c["text"] for c in cues] == ["Hello " + word, "Next"]
+
+
+@pytest.mark.parametrize("first,second", [("1", "2"), ("۱.", "۲.")])
+def test_compact_counters(first, second):
+    text = (f"{first}\n00:00:00,000 --> 00:00:01,500\nمی‌روم\n{second}\n"
+            "00:00:02,000 --> 00:00:03,500\n中文\n2026\n00:00:04,000 --> 00:00:05,500\nEnd")
+    rows = convert._parse_cue_format(text, "a.srt")
+    assert [r["text"] for r in rows] == ["می‌روم", "中文 2026", "End"]
+
+
+def test_counter_gap():
+    text = "".join(f"{n}\n00:00:0{n},000 --> 00:00:0{n},500\nline {n}\n" for n in (1, 3, 4, 5))
+    assert [r["text"] for r in convert._parse_cue_format(text, "a.srt")] == [
+        "line 1", "line 3", "line 4", "line 5"]
+
+
+def test_spoken_years_before_full_clocks():
+    text = ("1\n00:00:00,000 --> 00:00:01,000\nمی‌روم\n۲۰۲۵\n"
+            "00:00:02,000 --> 00:00:03,000\n中文\n۲۰۲۶\n00:00:04,000 --> 00:00:05,000\nEnd")
+    assert [r["text"] for r in convert._parse_cue_format(text, "a.srt")] == [
+        "می‌روم ۲۰۲۵", "中文 ۲۰۲۶", "End"]
