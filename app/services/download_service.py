@@ -1644,6 +1644,92 @@ def _scratch_files(task: Any, path: str, command: list[str]) -> list[str]:
     return [scratch for target in targets for scratch in download_guard.scratch_paths(target)]
 
 
+def _playlist_seconds(text: str) -> float:
+    """Only a complete, uniform VOD timeline can establish missing coverage."""
+    if text.startswith("#EXTM3U"):
+        lines = text.splitlines()
+        if "#EXT-X-ENDLIST" not in lines or any(
+            line.startswith("#") and not line.startswith(("#EXTM3U", "#EXTINF:", "#EXT-X-VERSION:",
+                "#EXT-X-TARGETDURATION:", "#EXT-X-MEDIA-SEQUENCE:", "#EXT-X-PLAYLIST-TYPE:VOD",
+                "#EXT-X-INDEPENDENT-SEGMENTS", "#EXT-X-ENDLIST", "#EXT-X-MAP:", "#EXT-X-KEY:"))
+            for line in lines
+        ):
+            return 0
+        lengths = [line[8:].partition(",")[0] for line in lines if line.startswith("#EXTINF:")]
+        if lengths and len(set(lengths)) == 1 and re.fullmatch(r"\d+(?:\.\d+)?", lengths[0]):
+            return float(lengths[0]) * len(lengths)
+    elif "<MPD" in text and "<!" not in text:
+        import xml.etree.ElementTree as ET
+        try:
+            root = ET.fromstring(text)
+        except ET.ParseError:
+            return 0
+        templates = root.findall(".//{*}SegmentTemplate")
+        if (root.get("type", "static") == "static" and len(root.findall("{*}Period")) == 1
+                and templates and all(t.get("duration") for t in templates)
+                and not any(x.tag.endswith(("SegmentTimeline", "EventStream")) for x in root.iter())):
+            match = re.fullmatch(r"PT(?:(\d+)H)?(?:(\d+)M)?([\d]+(?:\.\d+)?)S",
+                                 root.get("mediaPresentationDuration", ""))
+            if match:
+                return sum(float(v or 0) * scale for v, scale in zip(match.groups(), (3600, 60, 1)))
+    return 0
+
+
+def _stream_seconds(url: str) -> float:
+    if not url.lower().startswith(("http://", "https://")) or not re.search(r"(?i)\.(m3u8|mpd)(?:[?#]|$)", url):
+        return 0
+    try:
+        offline.require_online("downloading this link")
+        deadline = time.monotonic() + 5
+        with urllib.request.urlopen(url, timeout=4) as response:
+            data = bytearray()
+            while len(data) <= 1024 * 1024 and (chunk := response.read1(65536)):
+                if time.monotonic() > deadline:
+                    return 0
+                data.extend(chunk)
+            if len(data) <= 1024 * 1024:
+                return _playlist_seconds(data.decode("utf-8-sig"))
+    except (OSError, ValueError, http.client.HTTPException):
+        pass
+    return 0
+
+
+def _packet_check(path: str, seconds: float) -> int:
+    """No media (-1), inconclusive/intact (0), or a coverage gap (1)."""
+    from core.paths import bundled_binary
+
+    audio: dict[bytes, float] = {}
+    video: dict[bytes, float] = {}
+    try:
+        with tempfile.TemporaryFile() as packets:
+            result = subprocess.run(
+                [bundled_binary("ffprobe"), "-v", "error", "-protocol_whitelist", "file",
+                 "-show_entries", "packet=codec_type,stream_index,duration_time", "-of", "csv=p=0", path],
+                stdin=subprocess.DEVNULL, stdout=packets, stderr=subprocess.DEVNULL, timeout=15,
+                **new_session_kwargs(),
+            )
+            packets.seek(0)
+            for line in packets:
+                fields = line.split(b",")
+                if len(fields) < 3 or fields[0] not in (b"audio", b"video"):
+                    continue
+                if not seconds or fields[2].strip() == b"N/A":
+                    return 0
+                duration = float(fields[2])
+                # A muxer may extend the preceding packet across an entire lost segment.
+                key = fields[1]
+                if fields[0] == b"audio":
+                    audio[key] = audio.get(key, 0.) + min(duration, .25)
+                else:
+                    video[key] = video.get(key, 0.) + duration
+    except (subprocess.TimeoutExpired, OSError, ValueError):
+        return 0
+    coverage = audio or video
+    if result.returncode or not coverage:
+        return -1
+    return int(max(coverage.values()) + .6 < seconds)
+
+
 def _remote_version(url: str, direct: bool) -> dict[str, str]:
     """Probe the media itself, never an extractor page or a changing playlist."""
     if not direct or not url.lower().startswith(("http://", "https://")):
@@ -5081,7 +5167,7 @@ class DownloadService:
     def _claim_names(
         self, task: "VideoDownloadTask", command: list[str],
         items: "list[download_guard.PlannedItem] | None", created: list[str], preferred: int = 0,
-        reserve: bool = False,
+        reserve: bool = False, *, response: dict[str, str] | None = None,
     ) -> "tuple[list[str], list[download_guard.PlannedItem] | None, dict[str, list[int]], int]":
         """Choose the names a run writes (the plain title, or the first free 'Title (N)') and
         claim them for *task*.
@@ -5095,6 +5181,8 @@ class DownloadService:
         key = _job_key(task)
         token = id(task)
         version = _remote_version(task.url, items[0].direct_http) if items and not reserve else {}
+        if response is not None:
+            response.update(version)
         with _CLAIMS_LOCK:
             claims = _load_claims()
             # Names this job owns: claimed by an earlier run of it, or by the same download
@@ -5288,7 +5376,8 @@ class DownloadService:
             return self._transfer_media(env, task, command, generation)
 
     def _transfer_media(
-        self, env: dict[str, str] | None, task: "VideoDownloadTask", command: list[str], generation: int | None
+        self, env: dict[str, str] | None, task: "VideoDownloadTask", command: list[str], generation: int | None,
+        retry_size: str | None = None,
     ) -> tuple[int, str, str, str | None, bool]:
         app = self.app
         folder = str(getattr(task, "folder", "") or "")
@@ -5307,6 +5396,7 @@ class DownloadService:
                 source not in snapshots or not _unchanged_file(source, snapshots[source])
             ):
                 raise DownloadRefused(_taken_message(source))
+        original_command = list(command)
         audio = download_guard.command_audio_format(command) is not None
         items = self._plan_pass(task, command, generation)
         if _stop_requested(task, generation):
@@ -5314,7 +5404,10 @@ class DownloadService:
         preferred = getattr(task, "name_number", 0)
         preferred = preferred if isinstance(preferred, int) else 0
         plan = items
-        command, items, resume_stamps, number = self._claim_names(task, command, items, created, preferred)
+        response: dict[str, str] = {}
+        command, items, resume_stamps, number = self._claim_names(
+            task, command, items, created, preferred, response=response,
+        )
         resumed_paths = set(resume_stamps)
         if plan and items and number != preferred:
             self._renumber_subtitles(task, plan, preferred, number)
@@ -5359,6 +5452,9 @@ class DownloadService:
             return 1, "", "", None, False
         # Only the real transfer prints this marker. The plan must remain
         # a simulation and progress/destination messages must remain enabled.
+        segmented = live = False
+        index = command.index("--") if "--" in command else len(command)
+        command[index:index] = ["--no-quiet", "--no-simulate", "--print=before_dl:wts-stream:%(protocol)s:%(is_live)s"]
         done_prefix = "wts-audio-done:"
         if audio:
             index = command.index("--") if "--" in command else len(command)
@@ -5394,8 +5490,17 @@ class DownloadService:
         # task.process while this loop is still draining, and
         # task.process.wait() would then block on (and mis-report) the new
         # download instead of this one.
+        source_path = items[0].source if items and plan and plan[0].direct_http else ""
+        partial = resume_stamps.get(download_guard.norm(source_path + ".part")) if source_path else None
+        size_hash = retry_size if retry_size is not None else response.get("Content-Length")
+        wrong_range = False
+        transferred = None
         for line in proc.stdout:  # type: ignore[union-attr]
             line = line.rstrip()
+            if line.startswith("wts-stream:"):
+                segmented = any(tag in line for tag in ("m3u8", "dash"))
+                live = line.endswith(":True")
+                continue
             if audio and line.startswith(done_prefix):
                 # A later item can fail before it announces any destination.
                 # Once this item is complete it can never be a partial again.
@@ -5403,6 +5508,13 @@ class DownloadService:
                 last_source = None
                 continue
             parsed = parse_progress_line(line)
+            if partial and line.startswith("[download] Resuming download at byte "):
+                wrong_range |= line.split()[-1] != str(partial[2])
+            if partial and line == "[download] Unable to resume":
+                # yt-dlp can write the rejected 206 body as a complete file.
+                wrong_range = True
+            if parsed and parsed.get("status") == "finished":
+                transferred = parsed.get("downloaded_bytes")
             if parsed and "percent" in parsed:
                 app.download_events.put(_RunEvent("progress", task, float(parsed["percent"]), generation))
             elif line:
@@ -5502,6 +5614,39 @@ class DownloadService:
             if current is not None and current != expected:
                 _drop_path(created, path)
                 refused = refused or path
+        if segmented and saved_path and not stopped and refused is None:
+            check_timeline = not live and "--download-sections" not in command and "--sponsorblock-remove" not in command
+            check = _packet_check(saved_path, _stream_seconds(task.url) if check_timeline else 0)
+            stopped = _stop_requested(task, generation)
+            if check < 0 and not stopped:
+                _forget_claims(task, release_names=False)
+                created.clear()
+                reason = _("{name} could not be read as audio or video.", name=os.path.basename(saved_path))
+                return 1, reason, "", None, False
+            if check > 0 and not stopped and not getattr(task, "missing_pieces", None):
+                _note_missing(task, saved_path, "coverage")
+        # Check raw bytes before extraction/remux changes the file size.
+        if refused is None and (partial or retry_size is not None) and not _stop_requested(task, generation):
+            owned = _media_snapshot(source_path)
+            if owned and not pairs and (transferred is not None or retry_size is not None or wrong_range):
+                transferred = owned.st_size
+            mismatch = size_hash and transferred is not None and (
+                hashlib.sha256(str(transferred).encode()).hexdigest() != size_hash
+            )
+            if wrong_range or mismatch:
+                _forget_claims(task, release_names=False)
+                created.clear()
+                if retry_size is not None:
+                    return 1, "Incomplete download", "", None, False
+                # Only retire the exact renamed partial. Other outputs stay
+                # untouched and the new plan will choose a free name.
+                if (not stopped and owned and partial and download_guard.norm(source_path + ".part") in verified
+                        and partial[1] and _stamp_fields(owned)[:2] == partial[:2]
+                        and owned.st_size == transferred and not pairs):
+                    _remove_job_file(app, task, source_path, "incomplete download", owned=owned)
+                fresh = original_command
+                fresh[fresh.index("-c")] = "--no-continue"
+                return self._transfer_media(env, task, fresh, generation, size_hash or "")
         if refused is None:
             # Never stamp a restored source as ours on failure, or adopt it
             # as a completed file when the converter exits successfully.
