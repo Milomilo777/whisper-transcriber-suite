@@ -215,6 +215,39 @@ def _normalize_text_for_repeated(text: str) -> str:
     return "".join(res)
 
 
+def valid_word_times(seg: dict, *, positive: bool = False) -> bool:
+    """Require a complete, aligned clock before trusting word durations."""
+    def valid(value: Any) -> bool:
+        return (type(value) in (int, float) and 0 <= value < math.inf)
+
+    words = seg.get("words")
+    previous, stop = seg.get("start", math.nan), seg.get("end", math.nan)
+    if not (valid(previous) and valid(stop) and previous < stop and isinstance(words, list)):
+        return False
+    for word in words:
+        if not isinstance(word, dict) or not isinstance(word.get("word"), str) or not word["word"].strip():
+            return False
+        start, end = word.get("start", math.nan), word.get("end", math.nan)
+        if not (valid(start) and valid(end) and previous <= start <= end <= stop):
+            return False
+        if positive and start == end:
+            return False
+        previous = end
+    return bool(karaoke_tokens(seg))
+
+
+def _instant_majority(seg: dict) -> bool:
+    if not valid_word_times(seg):
+        return False
+    # Adapted from stable-ts (https://github.com/jianfch/stable-ts) — zero-duration ratio.
+    total = instant = 0
+    for word in seg["words"]:
+        if any(c.isalnum() for c in word["word"]):
+            total += 1
+            instant += word["start"] == word["end"]
+    return total >= 3 and 2 * instant > total
+
+
 def check_segments(segments: list[dict], limits: QcLimits | None = None, language: str | None = None) -> list[QcIssue]:
     """Checks segments for quality issues.
 
@@ -254,6 +287,9 @@ def check_segments(segments: list[dict], limits: QcLimits | None = None, languag
                     value=duration, limit=0.0
                 ))
             else:
+                if _instant_majority(seg):
+                    issues.append(QcIssue(i, "instant_words", "warning",
+                                          "Most words in this cue have no duration.", None, None))
                 vis_len = prefix_length + visible_length(text)
                 cps = vis_len / duration
                 if cps > limits.max_cps:

@@ -740,6 +740,8 @@ def _show_all_lines(viewer: Any) -> None:
 def _quality_message(issue: subtitle_qc.QcIssue) -> str:
     """Translate the viewer's findings without changing exported diagnostics."""
     value, limit = issue.value, issue.limit
+    if issue.code == "instant_words":
+        return _("Most words in this cue have no duration.")
     if issue.code == "bad_timing":
         return _("Segment timing is missing, negative, or invalid.")
     if issue.code == "out_of_order":

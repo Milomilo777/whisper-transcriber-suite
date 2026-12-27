@@ -748,3 +748,20 @@ def test_single_and_batch_breaks_refuse_stale_suggestion():
     with pytest.raises(ValueError):
         subtitle_qc.apply_line_break(revised, 0, suggestion)
     assert subtitle_qc.apply_line_breaks(revised, issues) == (revised, 0)
+
+
+def test_instant_words():
+    words = [dict(word=w, start=i, end=i) for i, w in enumerate(["می‌روم", "三", "4", "!"])]
+    words[2]["end"] += .001
+    seg = dict(start=0, end=5, text="می‌روم 三 4 !", words=words)
+    def hits():
+        return [x.index for x in subtitle_qc.check_segments([seg]) if x.code == "instant_words"]
+    assert hits() == [0]
+    words.append(dict(word="五", start=4, end=5))
+    assert not hits()  # stale
+    seg["text"] += " 五"
+    assert not hits()  # exactly half
+    words[-1]["end"] = 4
+    for bad in (None, -1, math.nan, 2, True):
+        words[0]["end"] = bad
+        assert not hits()

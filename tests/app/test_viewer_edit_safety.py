@@ -783,3 +783,16 @@ def test_passage_checks_every_line_and_time(notices):
     hit.start_seconds = 3.
     assert tv._locate_hit(viewer, hit) == (None, None)
     assert notices[-1][1] == "warning"
+
+
+def test_quality_word_reload(root, tmp_path):
+    path = tmp_path / "words.json"
+    rows = _segments()
+    rows[1]["words"] = [dict(word=w, start=2, end=2) for w in rows[1]["text"].split()]
+    path.write_text(json.dumps({"segments": rows}), encoding="utf8")
+    for _ in range(2):
+        viewer = _open(root, str(path))
+        viewer._refresh_quality()
+        issue, = [i for i in viewer._qc_issues if i.code == "instant_words"]
+        assert issue.index == 1 and tv._quality_message(issue)
+        _close(viewer)
