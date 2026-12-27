@@ -1448,7 +1448,11 @@ def _main() -> int:
         sentinel on stdin-close tells the main loop to exit.
         """
         try:
-            for raw, oversize in read_capped_lines(sys.stdin, MAX_COMMAND_BYTES):
+            records = read_capped_lines(sys.stdin, MAX_COMMAND_BYTES)
+            pending = None
+            while record := pending or next(records, None):
+                pending = None
+                raw, oversize = record
                 if oversize:
                     # The cap was enforced WHILE reading: ``raw`` here is the
                     # truncated prefix (<= cap + one chunk), not the full
@@ -1478,6 +1482,25 @@ def _main() -> int:
                 if not isinstance(command, dict):
                     emit("error", message="worker command must be a JSON object")
                     continue
+                if command.get("action") == "transcribe" and "correction_chunks" in command:
+                    try:
+                        parts: list[str] = []
+                        count = command.pop("correction_chunks")
+                        if type(count) is not int or count < 1:
+                            raise ValueError
+                        for _ in range(count):
+                            piece, too_long = next(records)
+                            part = None if too_long else json.loads(piece)
+                            if isinstance(part, dict):
+                                pending = (piece, False)  # Preserve the next command.
+                            if not isinstance(part, str):
+                                raise ValueError
+                            parts.append(part)
+                        command["settings"]["corrections"] = "".join(parts)
+                        parts.clear()
+                    except (StopIteration, ValueError, TypeError, KeyError):
+                        emit("error", task_id=command.get("task_id"), message="Invalid worker command: corrections")
+                        continue
                 if command.get("action") in ("cancel", "pause", "resume"):
                     # task_id is add-only/optional: an id-bearing control is
                     # matched (or parked) by id; an id-less one keeps the

@@ -10444,6 +10444,7 @@ class App(tk.Tk):
 
         try:
             watcher = FolderWatcher(folder, _on_new_file, on_lost=_on_lost, on_replaced=_on_replaced)
+            watcher.on_vacant = lambda path: paths.put_nowait((path,))
             watcher.start()
         except Exception as e:  # noqa: BLE001
             self.log(for_person(_("Could not open: {folder}", folder=folder),
@@ -10478,6 +10479,11 @@ class App(tk.Tk):
             except Empty:
                 break
             try:
+                if isinstance(path, tuple):  # Vacancy, ordered with arrivals.
+                    key = os.path.normcase(os.path.abspath(path[0]))
+                    if self._watched_taken.pop(key, None) is not None and self._active_dup_in_queue(path[0]):
+                        self._watched_taken[key] = (-1, -1)  # Retry after the running job.
+                    continue
                 self._enqueue_watched_file(path)
             except Exception:  # noqa: BLE001
                 logger.exception("Watched-folder enqueue failed for %r", path)

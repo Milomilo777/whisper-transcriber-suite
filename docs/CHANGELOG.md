@@ -36,6 +36,16 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 
 ### Fixed
 
+- Search stays available while the index removes transcripts from a disconnected library.
+
+- Large corrections lists no longer prevent transcription from starting.
+
+- Very large queues can be closed and dismissed without the crash recovery prompt returning.
+
+- Watching a growing file no longer uses more memory with each change.
+
+- Watched folders pick up a replacement recording after its name disappears, even with the same timestamp.
+
 - Moving waiting jobs up or down or choosing Do next now survives a restart.
 - A waiting job rejected before it starts no longer returns after removal and restart.
 - Add a folder no longer skips a replacement recording because its predecessor has a transcript.

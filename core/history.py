@@ -1889,12 +1889,11 @@ class HistoryDB:
         ids = [int(i) for i in row_ids if int(i or 0) > 0]
         if not ids:
             return 0
-        placeholders = ",".join("?" for _ in ids)
         with self._txn() as conn:
-            n = conn.execute(
+            n = conn.executemany(
                 "UPDATE transcriptions SET status='interrupted', error=? "
-                f"WHERE status IN ('running','waiting') AND id IN ({placeholders})",
-                [EXIT_REASON, *ids],
+                "WHERE status IN ('running','waiting') AND id=?",
+                ((EXIT_REASON, i) for i in ids),
             ).rowcount
         return int(n)
 
@@ -1973,12 +1972,11 @@ class HistoryDB:
         ids = [int(i) for i in row_ids]
         if not ids:
             return 0
-        placeholders = ",".join("?" for _ in ids)
         with self._txn() as conn:
-            n = conn.execute(
+            n = conn.executemany(
                 "UPDATE transcriptions SET status='cancelled' "
-                f"WHERE status='interrupted' AND id IN ({placeholders})",
-                ids,
+                "WHERE status='interrupted' AND id=?",
+                ((i,) for i in ids),
             ).rowcount
         return int(n)
 

@@ -805,3 +805,52 @@ def test_resume_says_it_kept_the_original_settings(env, monkeypatch):
     fresh.task_settings = {"vad_enabled": False}
     tr.transcribe(fresh, None, logs.append)
     assert not any(line in m for m in logs)
+
+
+def test_large_corrections_cross_worker_pipe(env, monkeypatch):
+    from app.services import transcription_service as service
+
+    rules = "می‌روم = می‌آیم 中文 😀\n" * 30000
+    seen = []
+    monkeypatch.setattr(worker, "transcribe", lambda task, *a, **kw: seen.append(task.task_settings["corrections"]))
+    monkeypatch.setattr(worker, "load_existing_model", lambda cb: True)
+    commands = [_command(env.tmp, f"{i}.wav", {"corrections": value}, str(i))
+                for i, value in enumerate([rules, "a = b"])]
+    encode = service._dispatch_lines
+    assert encode(commands[1]) == json.dumps(commands[1]) + "\n"
+    payload = "".join(map(encode, commands)) + '{"action":"shutdown"}\n'
+    assert commands[0]["settings"]["corrections"] == rules
+    monkeypatch.setattr(sys, "stdin", io.StringIO(payload))
+    assert worker.main() == 0
+    assert seen == [rules, "a = b"]
+
+
+def test_short_correction_stream_keeps_next_job(env, monkeypatch):
+    seen = []
+    monkeypatch.setattr(worker, "transcribe", lambda task, *a, **kw: seen.append(task.task_settings["corrections"]))
+    bad = _command(env.tmp, "bad.wav", {"corrections": ""}, "bad")
+    good = _command(env.tmp, "good.wav", {"corrections": "a = b"}, "good")
+    events = _run_worker(monkeypatch, [dict(bad, correction_chunks=-1), dict(bad, correction_chunks=1),
+                                      good, {"action": "shutdown"}])
+    assert seen == ["a = b"]
+    assert len(_errors(events)) == 2
+
+
+@pytest.mark.parametrize("preflight", [False, True])
+def test_large_corrections_dispatch_paths(monkeypatch, preflight):
+    import queue
+    from app.services.transcription_service import TranscriptionService
+
+    task = TranscriptionTask("lecture.wav")
+    task.checked_output_template = "name" if preflight else None
+    svc, target, _ = _service_with({}, [task], monkeypatch)
+    messages = queue.Queue()
+    monkeypatch.setattr(svc, "_snapshot_previous_outputs", lambda task: {})
+    monkeypatch.setattr(svc, "_ordered_stdin_write", lambda w, n, msg: messages.put(msg))
+    rules = "中文 = ไทย\n" * 40000
+    command = {"action": "transcribe", "settings": {"corrections": rules}, "output_formats": ["srt"]}
+    TranscriptionService._dispatch_command_async(svc, target, task, command)
+    lines = messages.get(timeout=5).splitlines()
+    assert max(map(len, lines)) < 1 << 20
+    assert json.loads(lines[0])["correction_chunks"] == len(lines) - 1
+    assert "".join(map(json.loads, lines[1:])) == rules
