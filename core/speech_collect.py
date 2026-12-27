@@ -538,6 +538,15 @@ def decode_audio(input_file: Any, sampling_rate: int = 16000) -> Any:
 _FAINT = 0.01
 
 
+def cancelling_pair(left: float, right: float, mixed: float, active: int) -> bool:
+    """A near-silent mix of opposite copies, not simply a quiet centre over loud sides."""
+    # The sum's energy minus the energy due to a gain difference
+    # measures disagreement after matching gain. Allow one PCM step RMS.
+    residual = 4 * mixed - (math.sqrt(left) - math.sqrt(right)) ** 2
+    return (mixed <= 64 ** 2 * active and residual <= active
+            and _cancelled_mix(min(left, right), mixed))
+
+
 def speech_blocks(av: Any, path: str, rate: int) -> Iterator[Any]:
     """Stream the speech decoder's mono PCM, including silence and reversed microphone wiring.
 

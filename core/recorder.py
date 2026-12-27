@@ -1447,6 +1447,7 @@ class Recorder:
                         else:
                             logger.info("Loopback recording goes on with %s", info.get("name"))
                         converter = RateConverter(actual_rate, rate)
+                        stereo = _StereoChoice()
                         polled_at = probed_at = time.monotonic()
                         # Silent outputs may deliver no loopback packets. Poll
                         # the nonblocking availability API so Stop can close the
@@ -1510,7 +1511,7 @@ class Recorder:
                             if data and drained_at - polled_at > .1:
                                 self._capture_stalled = True
                             polled_at = drained_at
-                            mono = _downmix_to_mono_int16(data, channels)
+                            mono = _downmix_to_mono_int16(data, channels, stereo)
                             if not mono:
                                 if not available and self.on_idle is not None and last_packet_at is not None:
                                     try:
@@ -1620,7 +1621,33 @@ def _surround_weights(channels: int) -> list[float]:
     return [_FRONT, _FRONT, _CENTRE, *[_SURROUND] * (channels - 3)]
 
 
-def _downmix_to_mono_int16(data: bytes, channels: int) -> bytes:
+@dataclass
+class _StereoChoice:
+    """Hold the same side (or the mix) until the output device changes."""
+    side: int | None = None
+
+    def observe(self, data: bytes) -> None:
+        from .speech_collect import cancelling_pair
+
+        # One decision on the first active block. A shared click or
+        # silence before the microphone opens tells us no polarity.
+        samples = array.array("h", data[:len(data) // 4 * 4])
+        left = right = total = active = loud = 0
+        for x, y in zip(samples[::2], samples[1::2]):
+            if abs(x + y) >= 656:
+                loud += 1
+            elif x or y:
+                active += 1
+                left += x * x
+                right += y * y
+                total += (x + y) ** 2
+        if loud >= 16:
+            self.side = -1
+        elif active >= 16:
+            self.side = int(right > left) if cancelling_pair(left, right, total / 4, active) else -1
+
+
+def _downmix_to_mono_int16(data: bytes, channels: int, stereo: _StereoChoice | None = None) -> bytes:
     """Mix ``channels`` int16 samples per frame to mono: stereo is averaged, surround weighted.
 
     Inputs from WASAPI loopback are typically stereo; the rest of the
@@ -1630,6 +1657,12 @@ def _downmix_to_mono_int16(data: bytes, channels: int) -> bytes:
     """
     if channels <= 1:
         return data
+    if channels == 2:
+        choice = stereo or _StereoChoice()
+        if choice.side is None and data:
+            choice.observe(data)
+        if choice.side in (0, 1):
+            return array.array("h", data[:len(data) // 4 * 4])[choice.side::2].tobytes()
     try:
         import numpy as np  # type: ignore[import-not-found]
         arr = np.frombuffer(data, dtype=np.int16)
@@ -1643,15 +1676,7 @@ def _downmix_to_mono_int16(data: bytes, channels: int) -> bytes:
             over = np.maximum(size - _KNEE, 0) / (1 - _KNEE)
             size = np.minimum(size, _KNEE) + (1 - _KNEE) * over / (1 + over)
             return (np.copysign(size, mixed) * 32768).astype(np.int16).tobytes()
-        # Opposite polarity can erase both tracks. Compare block energy
-        # before truncation and keep the stronger side when the mix collapses.
-        wide = frames.astype(np.float64)
-        left, right = (wide * wide).sum(axis=0)
-        mixed = wide.mean(axis=1)
-        if 100 * (mixed * mixed).sum() < min(left, right):
-            return frames[:, int(right > left)].tobytes()
-        mono = mixed.astype(np.int16)
-        return mono.tobytes()
+        return frames.mean(axis=1).astype(np.int16).tobytes()
     except Exception as e:  # noqa: BLE001
         # No numpy, numpy present-but-broken (missing MKL/DLL raises
         # OSError, not ImportError), or a corrupt/unexpected block this
@@ -1671,10 +1696,6 @@ def _downmix_to_mono_int16(data: bytes, channels: int) -> bytes:
                 int(_limited(sum(s * w for s, w in zip(samples[i:i + channels], weights)) / 32768) * 32768)
                 for i in range(0, len(samples), channels)
             )).tobytes()
-        left = sum(x * x for x in samples[::2])
-        right = sum(x * x for x in samples[1::2])
-        if 25 * sum((x + y) ** 2 for x, y in zip(samples[::2], samples[1::2])) < min(left, right):
-            return samples[int(right > left)::2].tobytes()
         return array.array("h", (
             int(sum(samples[i:i + channels]) / channels)
             for i in range(0, len(samples), channels)
