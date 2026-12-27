@@ -395,6 +395,30 @@ def _punctuation_space(text: str) -> bool:
     return False
 
 
+def _mismatched_quotes(text: str, row: dict, language: str | None) -> bool:
+    line = text.strip(" ")
+    if len(line) < 3 or line[0] + line[-1] not in ("'\"", "\"'"):
+        return False
+    tag = row.get("language")
+    if not isinstance(tag, str) or not tag.strip():
+        tag = language or ""
+    if not re.fullmatch(r"en(?:[-_][a-z0-9]{2,8})*", tag.strip(), re.I):
+        return False
+    body = line[1:-1]
+    # Only plain English words, including contractions. Leave dialogue,
+    # measurements, quoted phrases and mixed scripts to the editor.
+    if not re.fullmatch(r"[A-Za-z][A-Za-z ,.!?;:']*", body):
+        return False
+    if re.search(r"(?<![A-Za-z])'|'(?![A-Za-z])", body):
+        return False
+    if line[0] == "'" and re.match(
+        r"(?:tis|twas|twere|twill|twould|em|cause|cos|cuz|bout|round|til|till|fore|cept|gainst|neath|n)\b",
+        body, re.I,
+    ):
+        return False
+    return not (line[-1] == "'" and body.lower().endswith(("in", "s")))
+
+
 def check_segments(segments: list[dict], limits: QcLimits | None = None, language: str | None = None) -> list[QcIssue]:
     """Checks segments for quality issues.
 
@@ -417,6 +441,9 @@ def check_segments(segments: list[dict], limits: QcLimits | None = None, languag
         elif not isinstance(text, str):
             text = str(text)
         prefix_length = visible_length(speaker_prefix(seg)) if text.strip() else 0
+        if _mismatched_quotes(text, seg, language):
+            issues.append(QcIssue(i, "mismatched_quotes", "warning",
+                                  "Check the opening and closing quotation marks.", None, None))
         if _punctuation_space(text):
             issues.append(QcIssue(i, "punctuation_space", "warning",
                                   "Check the space before punctuation.", None, None))

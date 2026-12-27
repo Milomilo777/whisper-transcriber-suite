@@ -789,6 +789,8 @@ def _quality_message(issue: subtitle_qc.QcIssue) -> str:
     value, limit = issue.value, issue.limit
     if issue.code == "punctuation_space":
         return _("Check the space before punctuation.")
+    if issue.code == "mismatched_quotes":
+        return _("Check the opening and closing quotation marks.")
     if issue.code == "cross_cue_loop":
         return _("A phrase repeats across several cues. Check the audio.")
     if issue.code == "estimated_word":
@@ -2779,7 +2781,8 @@ class TranscriptViewer(tk.Toplevel):
                  "unspaced_break": seg.get("unspaced_break"),
                  "speaker": seg.get("speaker"), "language": seg.get("language")}
                 for seg in self.segments]
-        snapshot = (language, cues)
+        transcript_language = _language_code(self.language)
+        snapshot = (language, cues, transcript_language)
         if snapshot == self._qc_snapshot:
             return  # search filtering does not rerun checks or erase the selection
         self._qc_snapshot = snapshot
@@ -2792,8 +2795,9 @@ class TranscriptViewer(tk.Toplevel):
             chars=limits.max_line_chars, lines=limits.max_lines, minimum=limits.min_duration,
             maximum=limits.max_duration, gap=limits.min_gap))
         selected = self._quality_key()
-        self._qc_issues = sorted(subtitle_qc.check_segments(cues, limits=limits),
-                                 key=lambda issue: issue.severity != "error")
+        self._qc_issues = sorted(subtitle_qc.check_segments(
+            cues, limits=limits, language=transcript_language),
+            key=lambda issue: issue.severity != "error")
         errors = sum(issue.severity == "error" for issue in self._qc_issues)
         if not cues:
             summary = _("No cues to check.")
@@ -2835,6 +2839,7 @@ class TranscriptViewer(tk.Toplevel):
                 "empty_text": _("Empty text"), "instant_words": _("Words without duration"),
                 "collapsed_tail": _("Last word times"), "stretched_word": _("Long word"),
                 "punctuation_space": _("Space before punctuation"),
+                "mismatched_quotes": _("Mismatched quotation marks"),
                 "cross_cue_loop": _("Repeated phrase"),
                 "estimated_word": _("Estimated word time"), "gap_too_small": _("Short gap"),
             }

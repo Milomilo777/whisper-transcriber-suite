@@ -6,6 +6,8 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 
 ### Added
 
+- Subtitle Quality flags mismatched straight quotation marks in English.
+
 - Subtitle Quality flags extra spaces before commas, periods and Arabic question marks.
 
 - Open **How to edit** in the transcript viewer for quick steps and keyboard shortcuts.
