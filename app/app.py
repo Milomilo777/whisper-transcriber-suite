@@ -4636,6 +4636,7 @@ class App(tk.Tk):
             self._refresh_network_log_window()
         self._refresh_engine_status()
         self._sync_model_picker_for_engine()
+        self._refresh_language_model_hint()
 
     def _refresh_engine_status(self) -> None:
         """Update the Transcribe-tab engine readiness line for the current pick.
@@ -5393,7 +5394,16 @@ class App(tk.Tk):
                 continue
             kind, model = actions[slot]
             language = self._language_label(model.language)
-            if kind == "offer":
+            if model == lm.TINY_PERSIAN:
+                from .dialogs.advanced import tinyasr_offer, tinyasr_source
+
+                if kind == "offer":
+                    var.set(display(tinyasr_offer() + "\n" + tinyasr_source()))
+                    button.configure(text=_("Use it"))
+                else:
+                    var.set(display("TinyASR · " + _("Persian")))
+                    button.configure(text=self._switch_back_text())
+            elif kind == "offer":
                 var.set(_("A better model for {language} is available: {name} (about {size} GB).",
                           language=language, name=model.name, size=f"{model.size_gb:.1f}"))
                 button.configure(text=_("Use it"))
@@ -5449,7 +5459,7 @@ class App(tk.Tk):
                 self.log(settings_not_saved(e, f"Could not save the dismissed offer: {e}"))
         self._refresh_language_model_hint()
 
-    def _on_language_model_button(self, slot: int = 0) -> None:
+    def _on_language_model_button(self, slot: int = 0, *, prepared: bool = False) -> None:
         """"Use it" / "Back to Whisper" on the language-model line: confirm, rewrite the engine and
         model keys, restart the worker, and re-sync the pickers."""
         from core import language_models as lm
@@ -5460,7 +5470,16 @@ class App(tk.Tk):
             return
         kind, model = actions[slot]
         language = self._language_label(model.language)
-        if kind == "offer":
+        if kind == "offer" and model == lm.TINY_PERSIAN and not prepared:
+            from .dialogs.advanced import tinyasr_files
+
+            def select_download() -> None:
+                if actions == _inst_attr(self, "_language_model_actions"):
+                    self._on_language_model_button(slot, prepared=True)
+
+            tinyasr_files(self, select_download)
+            return
+        if kind == "offer" and model != lm.TINY_PERSIAN:
             # Only the first paragraph, the question: the figures, their address and the licence are
             # English expert text and stand in README.md (the table of language models).
             text = _(

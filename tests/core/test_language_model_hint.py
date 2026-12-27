@@ -402,3 +402,37 @@ def test_the_model_in_use_says_what_it_still_downloads(App, monkeypatch, model_t
     text = a.language_model_hint_var.get()
     assert "writes Persian only" in text
     assert (f"Needs a one-time download ({size})." in text) if size else "download" not in text
+
+
+def test_offer_tinyasr_after_explicit_persian(App, monkeypatch):
+    import app.app as app_mod
+    from app.dialogs import advanced
+
+    saved, pending = [], []
+    monkeypatch.setattr(app_mod, "save_config", lambda cfg: saved.append(dict(cfg)))
+    monkeypatch.setattr(advanced, "tinyasr_files", lambda app, callback: pending.append(callback))
+    a = _bare_app(App, "Persian")
+    row, hint, button = _Row(), _Var(), _Button()
+    a.language_model_alternative = row, hint, button
+    a._refresh_language_model_hint()
+    assert row.shown and "TinyASR" in hint.get() and "GPL-3.0-or-later" in hint.get()
+    assert "Dmytro Karaush" in hint.get() and lm.TINY_PERSIAN.source in hint.get()
+    assert "39 MB" in hint.get() and button.text == "Use it"
+    assert "Nemotron" in a.language_model_hint_var.get()
+    a._on_language_model_button(1)
+    assert not saved
+    a.transcribe_lang_var.set("English")
+    a._refresh_language_model_hint()
+    pending.pop()()
+    assert not saved and not row.shown
+    a.transcribe_lang_var.set("Persian")
+    a._refresh_language_model_hint()
+    a._on_language_model_button(1)
+    pending.pop()()
+    assert saved[-1]["transcribe_backend"] == "tinyasr"
+    assert "nvidia_asr_model_id" not in saved[-1]
+    assert lm.active(a.app_config) is lm.TINY_PERSIAN
+    assert button.text == "Back to Whisper"
+    a._on_language_model_button(1)
+    assert saved[-1]["transcribe_backend"] == "faster_whisper"
+    assert saved[-1]["whisper_model"] == "large-v3"

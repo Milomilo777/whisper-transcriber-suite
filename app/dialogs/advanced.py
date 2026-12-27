@@ -94,6 +94,36 @@ def _start_model_job(worker: Callable[[], None], name: str) -> None:
         _model_jobs.add(job)
 
 
+def tinyasr_offer() -> str:
+    return _("TinyASR for Persian is very small and fast, but makes more mistakes than the largest model.")
+
+
+def tinyasr_source() -> str:
+    from core.language_models import TINY_PERSIAN
+
+    return f"TinyASR · Dmytro Karaush · {TINY_PERSIAN.licence} · 39 MB\n{TINY_PERSIAN.source}"
+
+
+def tinyasr_files(app: "App", refresh: Callable[[], None], *, remove: bool = False) -> None:
+    from core.backends import tinyasr
+
+    def work() -> None:
+        try:
+            if remove:
+                tinyasr.remove()
+            else:
+                tinyasr.install()
+                app.log_threadsafe(_("Downloaded: {name}", name="TinyASR"))
+        except Exception as exc:
+            app.log_threadsafe(_("Unavailable: {reason}", reason=str(exc)))
+            return
+        app.post_to_main(refresh)
+
+    if not remove:
+        app.log(_("Downloading…"))
+    _start_model_job(work, "tinyasr-files")
+
+
 if TYPE_CHECKING:
     from app.app import App
 
@@ -885,6 +915,11 @@ class AdvancedDialog(tk.Toplevel):
         )
         self._build_gcloud_frame(gcloud_holder).pack(fill="x")
         nvidia = self._build_nvidia_frame(body)
+        tiny = ttk.LabelFrame(body, text="TinyASR", padding=12)
+        ttk.Label(tiny, text=tinyasr_offer(), wraplength=560).pack(anchor="w")
+        ttk.Label(tiny, text=tinyasr_source(), wraplength=560).pack(anchor="w")
+        ttk.Button(tiny, text=_("Download"), command=lambda: self._tinyasr_files(False)).pack(side="left")
+        ttk.Button(tiny, text=_("Remove"), command=lambda: self._tinyasr_files(True)).pack(side="left", padx=8)
         noise = self._build_noise_section(body)
         watch = self._build_watch_section(body)
         prompt = self._build_prompt_section(body)
@@ -896,6 +931,7 @@ class AdvancedDialog(tk.Toplevel):
             "cloud_stt": gemini,
             "google_cloud_stt": gcloud,
             "nvidia_asr": nvidia,
+            "tinyasr": tiny,
         }
         # "Jump to" links in on-screen order; hidden sections are skipped.
         # The labels are English keys (_NAV_GROUP_CAPTIONS looks them up);
@@ -3497,6 +3533,20 @@ class AdvancedDialog(tk.Toplevel):
 
         model = _llm.installed_model()
         return _("Downloaded: {name}", name=model.label) if model is not None else ""
+
+    def _tinyasr_files(self, remove: bool) -> None:
+        from tkinter import messagebox
+
+        if remove and not messagebox.askyesno(_("Remove"), "TinyASR · 39 MB", default="no", parent=self):
+            return
+
+        def refresh() -> None:
+            self.app._refresh_engine_selector()
+            if self.winfo_exists():
+                self._engine_deep_statuses.pop("tinyasr", None)
+                self._probe_selected_engine()
+
+        tinyasr_files(self.app, refresh, remove=remove)
 
     def _download_whisper_cpp_model(self) -> None:
         """Kick off the whisper.cpp model download in a daemon thread.
