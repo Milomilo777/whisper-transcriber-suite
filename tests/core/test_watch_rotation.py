@@ -151,3 +151,26 @@ def test_consecutive_replacements_skip_each_inventory(tmp_path):
                           stopped, watcher._Once())
     assert reports == [str(root / "fresh.wav")]
     assert notices == [1, 1, 1]
+
+
+def test_a_share_that_renumbers_between_looks_still_reports_new_files(tmp_path, monkeypatch):
+    from unittest.mock import Mock
+
+    reports, look = [], [0]
+
+    def polls():
+        for index in range(9):
+            look[0] += 1
+            if index == 7:
+                (tmp_path / "fresh.wav").touch()
+            yield False
+        yield True
+
+    stopped = Mock()
+    stopped.is_set.return_value = False
+    stopped.wait.side_effect = polls()
+    # Two looks within one round agree, the next round finds another number.
+    monkeypatch.setattr(watcher, "_folder_identity", lambda _: (1, look[0]))
+    folder = watcher.FolderWatcher(str(tmp_path), reports.append)
+    folder._follow_folder(Mock(side_effect=OSError), reports.append, (1, 0), stopped, watcher._Once())
+    assert reports == [str(tmp_path / "fresh.wav")]

@@ -582,11 +582,18 @@ class FolderWatcher:
         failures = 0  # of the observer in a row
         attached = next_try = time.monotonic()
         wait = 0.0
+        renumbered = 0  # looks in a row that found another number, the folder never away
         while not stopped.wait(wait):
             wait = _FOLDER_CHECK_SECONDS
             once.next_round()
             now = _folder_identity(self.folder)
-            if now is not None and identity is not None and now != identity:
+            if now is not None and identity is not None:
+                renumbered = renumbered + 1 if now != identity else 0 if renumbered < 5 else renumbered
+            if renumbered >= 5 and now is not None:
+                # Nobody replaces a folder at five looks in a row. The share numbers it anew and
+                # answers the second look below from its memory.
+                now = identity
+            elif now is not None and identity is not None and now != identity:
                 # Check numbering within this poll. Consecutive polls may
                 # each have found a different, stable replacement.
                 check = _folder_identity(self.folder)
