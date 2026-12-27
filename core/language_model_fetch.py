@@ -156,7 +156,14 @@ def _snapshot_sizes(folder: Path) -> dict[str, int]:
             if p.is_file() and not p.name.startswith(".")}
 
 
-def _complete_shard(path: Path, size: int) -> bool:
+_ELEMENT_BYTES = {
+    "BOOL": 1, "U8": 1, "I8": 1, "F8_E4M3": 1, "F8_E5M2": 1,
+    "F16": 2, "BF16": 2, "I16": 2, "U16": 2,
+    "F32": 4, "I32": 4, "U32": 4, "F64": 8, "I64": 8, "U64": 8,
+}
+
+
+def _complete_shard(path: Path, size: int, required: set[str] | None = None) -> bool:
     with path.open("rb") as stream:
         length = int.from_bytes(stream.read(8), "little")
         if length > min(size - 8, 100_000_000):
@@ -164,16 +171,40 @@ def _complete_shard(path: Path, size: int) -> bool:
         header = json.loads(stream.read(length))
     if not isinstance(header, dict):
         return False
-    end = 0
+    if required and ("__metadata__" in required or not required.issubset(header)):
+        return False
+    spans = []
     for name, tensor in header.items():
         if name == "__metadata__":
             continue
-        offsets = tensor.get("data_offsets") if isinstance(tensor, dict) else None
+        if not isinstance(tensor, dict):
+            return False
+        offsets = tensor.get("data_offsets")
         if (not isinstance(offsets, list) or len(offsets) != 2
                 or not all(isinstance(n, int) for n in offsets)
                 or not 0 <= offsets[0] <= offsets[1]):
             return False
-        end = max(end, offsets[1])
+        dtype = tensor.get("dtype")
+        if isinstance(dtype, str) and (width := _ELEMENT_BYTES.get(dtype)):
+            shape = tensor.get("shape")
+            if not isinstance(shape, list) or any(type(d) is not int or d < 0 for d in shape):
+                return False
+            extent = offsets[1] - offsets[0]
+            if 0 in shape:
+                width = 0
+            else:
+                for dimension in shape:
+                    width *= dimension
+                    if width > extent:
+                        return False
+            if width != extent:
+                return False
+        spans.append((offsets[0], offsets[1]))
+    end = 0
+    for start, stop in sorted(spans):
+        if start != end:
+            return False
+        end = stop
     return end > 0 and 8 + length + end == size
 
 
@@ -196,7 +227,11 @@ def _ready(folder: Path) -> bool:
                 available = set(shards)
                 if not all(isinstance(name, str) and name in available for name in mapping.values()):
                     return False
-                shards = list(set(mapping.values()))
+                required: dict[str, set[str]] = {}
+                for key, name in mapping.items():
+                    required.setdefault(name, set()).add(key)
+                return all(_complete_shard(folder / name, sizes[name], keys)
+                           for name, keys in required.items())
             if shards:
                 return all(_complete_shard(folder / name, sizes[name]) for name in shards)
             return any(size > 8 for name, size in sizes.items() if name.endswith(".bin"))

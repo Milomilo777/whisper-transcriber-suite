@@ -157,3 +157,45 @@ def test_indexed_model_ignores_unlisted_shards(tmp_path):
     assert _ready(tmp_path)
     index.write_text(json.dumps({"weight_map": {"w": "missing.safetensors"}}))
     assert not _ready(tmp_path)
+
+
+@pytest.mark.parametrize("dtype,shape,n,valid", [
+    ("F32", [2], 4, False), ("BF16", [2, 3], 12, True), ("I64", [], 4, False),
+    ("F16", [2, 3], 6, False), ("F32", [-1, -1], 4, False), ("future", [2], 3, True),
+])
+def test_legacy_extent(tmp_path, dtype, shape, n, valid):
+    from core.language_model_fetch import _ready
+
+    (tmp_path / ".wts-ready").touch()
+    (tmp_path / "config.json").write_text("{}")
+    header = json.dumps({"می‌روم": dict(dtype=dtype, shape=shape, data_offsets=[0, n])}).encode()
+    (tmp_path / "model.safetensors").write_bytes(len(header).to_bytes(8, "little") + header + bytes(n))
+    assert _ready(tmp_path) is valid
+
+
+def test_legacy_index_names(tmp_path):
+    from core.language_model_fetch import _ready
+
+    (tmp_path / ".wts-ready").touch()
+    (tmp_path / "config.json").write_text("{}")
+    mapping = {"字": "a.safetensors", "文": "b.safetensors"}
+    index = tmp_path / "model.safetensors.index.json"
+    for key, name in mapping.items():
+        header = json.dumps({key: dict(dtype="F32", shape=[1], data_offsets=[0, 4])}).encode()
+        (tmp_path / name).write_bytes(len(header).to_bytes(8, "little") + header + bytes(4))
+    index.write_text(json.dumps(dict(weight_map=mapping)))
+    assert _ready(tmp_path)
+    index.write_text(json.dumps(dict(weight_map={**mapping, "missing": "a.safetensors"})))
+    assert not _ready(tmp_path)
+    index.write_text(json.dumps(dict(weight_map=dict(zip(mapping, reversed(mapping.values()))))))
+    assert not _ready(tmp_path)
+
+
+def test_overlapping_legacy_weights(tmp_path):
+    from core.language_model_fetch import _ready
+
+    (tmp_path / ".wts-ready").touch()
+    (tmp_path / "config.json").write_text("{}")
+    header = json.dumps({k: dict(dtype="F32", shape=[1], data_offsets=[0, 4]) for k in "xy"}).encode()
+    (tmp_path / "model.safetensors").write_bytes(len(header).to_bytes(8, "little") + header + bytes(4))
+    assert not _ready(tmp_path)

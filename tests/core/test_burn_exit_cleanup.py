@@ -519,6 +519,8 @@ def test_manual_burn_stopped_by_exit_is_not_reported_as_a_failure(tmp_path, monk
 
     app_module.App._burn_subs_for(fake, task)  # type: ignore[arg-type]
 
+    assert len(posted) == 1
+    posted.pop()()  # Approve the prepared subtitle.
     assert posted == [] and shown == []
 
 

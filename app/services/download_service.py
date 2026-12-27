@@ -1718,8 +1718,8 @@ def _short_wav(path: str) -> bool:
     return False
 
 
-def _packet_check(path: str, seconds: float) -> int:
-    """No media (-1), inconclusive/intact (0), or a coverage gap (1)."""
+def _packet_check(path: str, seconds: float | None) -> int:
+    """No media (-1), inconclusive/intact (0), coverage gap (1), or unusually short audio (2)."""
     from core.paths import bundled_binary
 
     audio: dict[bytes, float] = {}
@@ -1741,7 +1741,7 @@ def _packet_check(path: str, seconds: float) -> int:
                 fields = line.split(b",")
                 if len(fields) < 4 or fields[0] not in (b"audio", b"video"):
                     continue
-                if not seconds or fields[3].strip() == b"N/A":
+                if seconds == 0 or fields[3].strip() == b"N/A":
                     return 0
                 duration = float(fields[3])
                 # A muxer may extend the preceding packet across an entire lost segment.
@@ -1761,15 +1761,24 @@ def _packet_check(path: str, seconds: float) -> int:
         return 0
     # A regular video track can continue after the audio ends. Do not
     # let one stretched frame cover a missing segment in both tracks.
+    sound = max(audio.values(), default=0.)
     coverage = audio or video
     # Sound lost between two pieces of sound is a gap even under a whole picture.
-    lost = bool(audio) and max(audio.values()) + .6 < seconds and holes.get(max(audio, key=audio.__getitem__), 0.) > .6
+    lost = (seconds is not None and bool(audio) and sound + .6 < seconds
+            and holes.get(max(audio, key=audio.__getitem__), 0.) > .6)
     if audio and not lost:
         for key, total in video.items():
             coverage[key] = total - longest[key] + total / frames[key]
     if result.returncode or not coverage:
-        return -1
-    return int(max(coverage.values()) + .6 < seconds)
+        return 0 if seconds is None else -1
+    if seconds is None:
+        # No reliable playlist. Compare with regular video only, never infer damage.
+        seconds = max(coverage.values())
+    if max(coverage.values()) + .6 < seconds:
+        return 1
+    # A presentation timeline cannot prove that a quiet outro lost audio.
+    # Allow a short tail and packet rounding before raising an advisory.
+    return 2 if sound and sound + 2.1 < seconds else 0
 
 
 def _remote_version(url: str, direct: bool) -> dict[str, str]:
@@ -5660,7 +5669,8 @@ class DownloadService:
                 refused = refused or path
         if segmented and saved_path and not stopped and refused is None:
             check_timeline = not live and "--download-sections" not in command and "--sponsorblock-remove" not in command
-            check = _packet_check(saved_path, _stream_seconds(task.url) if check_timeline else 0)
+            timeline = (_stream_seconds(task.url) or None) if check_timeline else 0
+            check = _packet_check(saved_path, timeline)
             stopped = _stop_requested(task, generation)
             if check < 0 and not stopped:
                 _forget_claims(task, release_names=False)
@@ -5668,7 +5678,11 @@ class DownloadService:
                 reason = _("{name} could not be read as audio or video.", name=os.path.basename(saved_path))
                 return 1, reason, "", None, False
             if check > 0 and not stopped and not getattr(task, "missing_pieces", None):
-                _note_missing(task, saved_path, "coverage")
+                if check == 2:
+                    notice = about_file(saved_path, _("Some audio may be missing from this recording."))
+                    app.download_events.put(("log", task, for_person(notice, problem=True)))
+                else:
+                    _note_missing(task, saved_path, "coverage")
         # Check raw bytes before extraction/remux changes the file size.
         if refused is None and (partial or retry_size is not None) and not _stop_requested(task, generation):
             owned = _media_snapshot(source_path)

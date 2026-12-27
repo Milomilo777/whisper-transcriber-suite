@@ -50,6 +50,9 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 - WebVTT import keeps spoken NOTE lines after spaces inside a cue.
 - Fixed silent transcripts when successive time ranges need different stereo channels.
 - Restored speech lost when opposite stereo channels cancel out and leave only microphone hiss.
+- Older language model downloads with missing or incomplete weights are no longer shown as ready.
+- Reading large subtitle files before burning them into a video no longer holds up the window.
+- Segmented downloads now warn when the audio ends well before the video, without counting a possible silent ending as a missing part.
 - Re-run checks that a finished or cancelled recording was not replaced while waiting in the queue.
 - Download Audio reports missing sound when a WAV arrives much shorter than its own header says.
 - Add a folder keeps recordings selected when an unclaimed JSON transcript predates them.
