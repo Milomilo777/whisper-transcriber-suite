@@ -37,6 +37,7 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 
 ### Fixed
 
+- Speech recovery now spends its time on likely missing words and warns you which stretches it could not reread.
 - ASS export avoids showing a caption for an extra frame at exact 23.976 fps cuts when the cue can still fit.
 - Burning an empty subtitle file now explains that the transcript is empty before encoding starts.
 - Converting a long filename again shortens the generated name as needed to fit its number.

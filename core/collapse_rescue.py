@@ -262,10 +262,11 @@ def rescue(
     report.found = len(spans)
     budget = max(MAX_RESCUED_FRACTION * duration, MIN_BUDGET_S) if duration > 0 else float("inf")
     used = 0.0
-    # A collapsed segment is stronger evidence than an untranscribed gap.
+    # Check collapsed segments first, then rank confirmed speech for rereading.
     # Keep speech checks bounded while preventing early silence from consuming
     # every opportunity to recover a later collapsed window.
     chosen: list[tuple[Span, list[tuple[float, float]]]] = []
+    candidates: list[tuple[Span, list[tuple[float, float]]]] = []
     checked = 0
     priority = sorted(spans, key=lambda span: (
         (False, span.start) if span.kind == "collapsed" else (True, span.start - span.end), span.first))
@@ -274,7 +275,7 @@ def rescue(
             break
         length = span.end - span.start
         # Checked before any audio is decoded: a long gap is not read into memory.
-        if length > MAX_SPAN_S or used + length > budget:
+        if length > MAX_SPAN_S:
             if span.kind == "collapsed":
                 report.kept.append((span.start, span.end, "too long to read again here"))
             continue
@@ -288,6 +289,18 @@ def rescue(
             if span.kind == "gap" and heard >= MIN_NAMED_SPEECH_S:
                 report.kept.append((span.start, span.end, f"about {heard:.0f} s of a voice was heard there"))
             continue  # otherwise music, silence or noise: nothing was lost
+        candidates.append((span, speech))
+
+    # Prefer stretches with the most voice per second and the fewest words already present.
+    def priority_score(item: tuple[Span, list[tuple[float, float]]]) -> float:
+        span, speech = item
+        return (sum(b - a for a, b in speech) - _units(segments[span.first:span.last])) / (span.end - span.start)
+
+    for span, speech in sorted(candidates, key=priority_score, reverse=True):
+        length = sum(b - a for a, b in group_pieces(speech))
+        if used + length > budget:
+            report.kept.append((span.start, span.end, "too long for the remaining rescue budget"))
+            continue
         used += length
         chosen.append((span, speech))
     # Priority changes evaluation order, not splice order: old indexes are

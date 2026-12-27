@@ -164,3 +164,32 @@ def test_transcriber_delivers_recovered_tail_and_limit_warnings(monkeypatch, has
         assert any(line.startswith("Read ") for line in messages)
     else:
         assert not paused and len(decoded) == len(checked)
+
+
+@pytest.mark.parametrize("text", ["می‌روم خانه", "回家", "go home"])
+def test_rescue_budget_prefers_missing_voice_and_reports_times(monkeypatch, text):
+    from app.domain.status_line import problem_line
+
+    monkeypatch.setattr(cr, "MIN_BUDGET_S", 0)
+    rows = [segment(0, 20, text), segment(40, 41, text), segment(60, 61, text)]
+    calls = []
+
+    def voice(start, end):
+        calls.append(start)
+        return [(start, start + {0: 18.1, 20: 18, 41: 16}[start])]
+
+    _, report = cr.rescue(rows, 61, voice, reading)
+    assert calls == [0, 20, 41]
+    assert [r[:2] for r in report.rescued] == [(20, 40)]
+    assert [r[:2] for r in report.kept] == [(0, 20), (41, 60)]
+    assert [problem_line(line).split()[0] for line in report.lines() if line.startswith("WARN:")] == [
+        "0:00-0:20", "0:41-1:00"]
+
+
+def test_budget_charges_joined_pieces_and_keeps_looking_for_a_fit(monkeypatch):
+    monkeypatch.setattr(cr, "MIN_BUDGET_S", 0)
+    rows = [segment(20, 21, "one"), segment(49, 50, "two"), segment(79, 80, "three")]
+    runs = {0: [(0, 5), (9, 14)], 21: [(21, 32)], 50: [(50, 60)]}
+    _, report = cr.rescue(rows, 80, lambda a, b: runs[a], reading)
+    assert [r[:2] for r in report.rescued] == [(0, 20), (50, 79)]
+    assert [r[:2] for r in report.kept] == [(21, 49)]
