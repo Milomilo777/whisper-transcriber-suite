@@ -295,7 +295,7 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 | **SiriWave** ([kopiro/siriwave](https://github.com/kopiro/siriwave)) — iOS 9-style curve maths, spawn/despawn behaviour, colours and animation defaults | MIT | `app/widgets/audio_visualizer.py` (Live tab wave display), ported from TypeScript to numpy + Pillow. |
 | **[tiny-ava](https://github.com/mallahyari/tiny-ava/tree/188fd27c7df8a3672f06ccc172885916256b87e6)** by Mehdi Allahyari / OncillaAI | Apache-2.0 | `core/tts_tinyava.py` adapts pronunciation and speech synthesis to Python with number expansion and bounded inputs. |
 
-### MIT license for Whisper Tiny, SiriWave, persian-g2p-tiny, sounddevice, PortAudio, Jeepney and python-audio-separator
+### MIT license for Whisper Tiny, SiriWave, persian-g2p-tiny, sounddevice, PortAudio, Jeepney, truststore and python-audio-separator
 
 ```
 MIT License
@@ -305,6 +305,7 @@ Copyright (c) 2020 Flavio Maria De Stefano (SiriWave)
 Copyright (c) 2015-2025 Matthias Geier (sounddevice)
 Copyright (c) 1999-2011 Ross Bencina and Phil Burk (PortAudio)
 Copyright (c) 2017 Thomas Kluyver (Jeepney)
+Copyright (c) 2022 Seth Michael Larson (truststore)
 Copyright (c) 2023 karaokenerds (python-audio-separator)
 
 Permission is hereby granted, free of charge, to any person obtaining a copy

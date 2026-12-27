@@ -29,3 +29,14 @@ def test_desktop_payload(spec):
                 if isinstance(source, ast.Constant):
                     sources.add(source.value)
     assert {"LICENSE", "THIRD_PARTY_NOTICES.md"} <= sources
+
+
+def test_mac_truststore_notice():
+    root = Path(__file__).resolve().parents[1]
+    notices = (root / "THIRD_PARTY_NOTICES.md").read_text(encoding="utf-8")
+    credit = "Copyright (c) 2022 Seth Michael Larson (truststore)"
+    assert any(block.strip().startswith("MIT License") and credit in block
+               and "Permission is hereby granted" in block
+               and "The above copyright notice and this permission notice" in block
+               and " ".join(block.split()).endswith("DEALINGS IN THE SOFTWARE.")
+               for block in notices.split("```")[1::2])
