@@ -343,3 +343,20 @@ def test_wasapi_warns_when_a_busy_reader_outlasts_its_buffer(tmp_path, monkeypat
         assert wait(lambda: session.gap_detected)
     finally:
         session.stop(timeout=HANG_TIMEOUT)
+
+
+@pytest.mark.parametrize("rate", [16000, 44100, 48000])
+def test_output_change_keeps_last_sample_interval(tmp_path, monkeypatch, rate):
+    speakers = Speakers(monkeypatch, {"usb": (48000, 1), "headset": (rate, 1)}, "usb")
+    session = _session(tmp_path)
+    session.start()
+    try:
+        speakers.wait_open("usb").play(.25)
+        speakers.default = "headset"
+        speakers.wait_open("headset", 2).play(.25)
+    finally:
+        session.stop(timeout=HANG_TIMEOUT)
+    with wave.open(session.finish_recording(), "rb") as audio:
+        assert audio.getframerate() == 48000
+        assert audio.readframes(24001) == (8000).to_bytes(2, "little") * 24000
+    assert session.elapsed() == .5

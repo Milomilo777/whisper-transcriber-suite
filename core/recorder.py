@@ -1462,6 +1462,8 @@ class Recorder:
                         else:
                             logger.info("Loopback recording goes on with %s", info.get("name"))
                         converter = RateConverter(actual_rate, rate)
+                        native_frames = converted_frames = 0
+                        last_sample = b""
                         stereo = _StereoChoice(actual_rate)
                         polled_at = probed_at = time.monotonic()
                         # Silent outputs may deliver no loopback packets. Poll
@@ -1537,13 +1539,24 @@ class Recorder:
                                 continue
                             lost, tries = None, 0
                             last_packet_at = time.monotonic()
+                            native_frames += len(mono) // 2
+                            last_sample = mono[-2:]
                             mono = converter.convert(mono)
+                            converted_frames += len(mono) // 2
                             if mono:
                                 wf.writeframes(mono)
                                 wrote_any_frames = True
                                 self._emit_frames(mono, rate)
                             if drain_budget <= 0 and remaining:
                                 break
+                        # Interpolation waits for a neighbour. At an endpoint
+                        # boundary hold the last sample for its own interval.
+                        missing = round(native_frames * rate / actual_rate) - converted_frames
+                        if missing > 0:
+                            tail = converter.convert(last_sample * 2)[:2 * missing]
+                            wf.writeframes(tail)
+                            wrote_any_frames = True
+                            self._emit_frames(tail, rate)
                     finally:
                         with self._loopback_guard:
                             self._loopback_stream = None
