@@ -503,21 +503,21 @@ class _Listener(threading.Thread):
         self._pieces.put(None)
 
     def _take(self) -> bool:
-        """Read all that is there; False: nothing was."""
+        """Drain one snapshot so continuous input cannot postpone Stop."""
         size = CHANNELS * SAMPLE_WIDTH_BYTES
         taken = 0
-        while True:
-            try:
-                available = self._stream.read_available
-            except Exception as error:
-                if _INPUT_OVERFLOWED not in error.args[1:2]:
-                    raise RuntimeError(_NO_MORE_SOUND) from error
-                available = 0  # the next read() reports the lost sound
-            if available < 0:
+        try:
+            available = self._stream.read_available
+        except Exception as error:
+            if _INPUT_OVERFLOWED not in error.args[1:2]:
+                raise RuntimeError(_NO_MORE_SOUND) from error
+            available = 0  # the next read() reports the lost sound
+        if available < 0:
+            raise RuntimeError(_NO_MORE_SOUND)
+        while taken < available:
+            piece, overflow = self._stream.read(min(available - taken, _READ_FRAMES))
+            if not piece:
                 raise RuntimeError(_NO_MORE_SOUND)
-            if not available:
-                break
-            piece, overflow = self._stream.read(min(available, _READ_FRAMES))
             self._pieces.put((bytes(piece), bool(overflow)))
             taken += len(piece) // size
         if not taken:

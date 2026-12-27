@@ -36,6 +36,8 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 
 ### Fixed
 
+- On Linux, microphone recordings no longer keep collecting new audio after Stop while input is continuous.
+
 - Stopping a microphone recording while the disk is busy keeps the audio queued before Stop in both the WAV and Live transcript.
 
 - PDF exports and subtitled videos now warn when installed fonts cannot display some characters. The file is still saved.

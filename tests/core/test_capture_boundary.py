@@ -69,3 +69,27 @@ def test_stop_during_write_does_not_abort_tail(monkeypatch, tmp_path):
         take._thread.join(2)
     with wave.open(take.stop()) as wav:
         assert wav.getnframes() == 2048
+
+
+def test_listener_freezes_last_batch():
+    stop = threading.Event()
+
+    class Input:
+        counts = iter([1024, 2050, 33, 0, 0])
+
+        @property
+        def read_available(self):
+            return next(self.counts)
+
+        def read(self, n):
+            stop.set()
+            assert n <= 1024
+            return b"AB" * n, False
+
+    listener = rec._Listener(Input(), 16000, stop, lambda: None)
+    listener.join(1)
+    blocks = []
+    while not listener.ended:
+        if block := listener.next_block():
+            blocks.append(block[0])
+    assert list(map(len, blocks)) == [2048, 2048, 2048, 4]
