@@ -12,6 +12,7 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 - Subtitle Quality warns when most words in a cue have no duration.
 - Live shows how many seconds of audio are waiting to be transcribed.
 - Select a name or phrase in Voice and choose **Preview selection** to hear up to eight seconds in a ready-made voice. Your last reading stays available to save.
+- Match subtitle timing to a local SRT or VTT file under **Quality > More**. Preview the shift before applying it and undo it in one step.
 - Choose TinyASR for offline Persian transcription with a 39 MB download and word times.
 - Advanced settings shows which spelling hints the selected engine will ignore.
 - **Read along** shows the draft as a recording is transcribed. You can copy text before the job finishes.

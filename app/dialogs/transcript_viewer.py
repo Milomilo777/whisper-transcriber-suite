@@ -89,6 +89,7 @@ logger = logging.getLogger(__name__)
 
 
 _MEDIA_EXTENSIONS = MEDIA_EXTENSIONS
+_UNDO_BUDGET = 32 * 1024**2
 
 # " (1)" that a re-run adds to every output name (core.transcriber._indexed_path).
 _RERUN_INDEX_RE = re.compile(r" \(\d+\)$")
@@ -1299,6 +1300,7 @@ class TranscriptViewer(tk.Toplevel):
     _timeline: list[tuple[float, int, float]]
     _reselected: str | None = None  # row selected again by _show_edit_revision
     _file_jobs: int = 0  # exports running in a thread (_run_file_job)
+    _timing_cancel: threading.Event | None = None
     _clip_cancel: threading.Event | None = None  # set while a clip is being saved
     _playback_audio_track: int | None = None
     _speed = 1.0
@@ -2418,6 +2420,8 @@ class TranscriptViewer(tk.Toplevel):
             self, self._qc_profiles.get(self._qc_language_var.get()) or _language_code(self.language),
         ))
         bulk.add_command(label=_("Give fast cues more time…"), command=self._extend_fast_cues)
+        bulk.add_command(label=_("Match timing to another subtitle file…"), command=lambda: self._match_timing())
+        self._timing_index = bulk.index("end")
         more.configure(menu=bulk)
         more.pack(side="left", padx=(6, 0))
         self._qc_tree.bind("<<TreeviewSelect>>", self._on_qc_select)
@@ -2447,6 +2451,67 @@ class TranscriptViewer(tk.Toplevel):
             updated[index] = dict(revision[index], end=end)
         if self._apply_edit(updated, title):
             self._refresh_quality()
+
+    def _match_timing(self) -> None:
+        from core import subtitle_sync
+
+        if self._closing:
+            return
+        if self._timing_cancel is not None:
+            self._timing_cancel.set()
+            return
+        original = self.segments
+        title = _("Match timing to another subtitle file…")
+        path = filedialog.askopenfilename(parent=self, title=title, filetypes=[("SRT / VTT", "*.srt *.vtt")])
+        if not path or self._closing or self.segments is not original:
+            return
+        cancel = self._timing_cancel = threading.Event()
+        menu = self.__dict__.get("_qc_bulk")
+        if menu:
+            menu.entryconfigure(self._timing_index, label=_("Cancel"))
+        delay: float | None = None
+        invalid = oversized = False
+
+        def work() -> None:
+            nonlocal delay, invalid, oversized
+            try:
+                clocks = subtitle_sync.snapshot(original)
+            except ValueError:
+                return
+            try:
+                offset = subtitle_sync.match_file(clocks, path)
+                if offset:
+                    # shift copies every row and word list but shares immutable text.
+                    copies = [{"text": row.get("text")} for row in original]
+                    oversized = segment_ops.History._undo_bytes(original, copies) > _UNDO_BUDGET
+                delay = offset
+            except ValueError:
+                invalid = True
+
+        def done() -> None:
+            self._timing_cancel = None
+            if self._closing:
+                return
+            if menu:
+                menu.entryconfigure(self._timing_index, label=title)
+            if cancel.is_set() or self.segments is not original:
+                return
+            if oversized:
+                notify(self, _("This edit is too large to undo."), "warning")
+            elif invalid:
+                notify(self, _("Choose a smaller, valid SRT or VTT file."), "warning")
+            elif delay is None:
+                notify(self, _("No reliable timing match. Nothing changed."), "warning")
+            elif not delay:
+                notify(self, _("Timing already matches."), "info")
+            elif messagebox.askyesno(
+                title, ngettext("Shift {count} cue by {seconds} seconds?", "Shift {count} cues by {seconds} seconds?",
+                                len(original), count=len(original), seconds=f"{delay:+.3f}"),
+                parent=self,
+            ) and not self._closing and self.segments is original:
+                self._apply_edit(segment_ops.shift(original, delay), title)
+
+        self._run_file_job(work, "subtitle-timing", done)
 
     def _ensure_quality(self) -> None:
         if self.__dict__.get("_qc_pending"):
@@ -4443,7 +4508,7 @@ class TranscriptViewer(tk.Toplevel):
         if history is None:
             # Budget revision lists, changed rows and text, sharing untouched cues.
             history = self._edit_history = segment_ops.History(
-                self.segments, capacity=1024, max_bytes=32 * 1024**2,
+                self.segments, capacity=1024, max_bytes=_UNDO_BUDGET,
                 copy_state=lambda state: state,
             )
             if not self._dirty:

@@ -253,6 +253,7 @@
         "core.subtitle_hold",
         "core.subtitle_qc",
         "core.subtitle_split",
+        "core.subtitle_sync",
         "core.subtitle_translate",
         "core.synthetic_audio",
         "core.task",

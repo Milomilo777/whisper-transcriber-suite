@@ -386,6 +386,7 @@ a = Analysis(
         'core.subtitle_hold',
         'core.subtitle_qc',
         'core.subtitle_split',
+        'core.subtitle_sync',
         'core.subtitle_translate',
         'app',
         'app.app',
