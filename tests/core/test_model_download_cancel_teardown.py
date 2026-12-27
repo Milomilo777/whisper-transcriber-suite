@@ -61,7 +61,7 @@ def test_rejected_restart_path_is_not_cleaned_up(tmp_path, monkeypatch):
     actual_is_symlink = Path.is_symlink
     monkeypatch.setattr(Path, "is_symlink", lambda p: p == restart or actual_is_symlink(p))
     downloader = md.ModelDownloader(hosts=[])
-    monkeypatch.setattr(downloader, "_open", lambda *a: contextlib.nullcontext(SimpleNamespace(status=200)))
+    monkeypatch.setattr(downloader, "_open", lambda *a: contextlib.nullcontext(SimpleNamespace(status=200, headers={})))
     info = md.FileInfo(4, hashlib.sha256(b"data").hexdigest())
     with pytest.raises(md.mm.ModelDestinationNotWritable):
         downloader._fetch("https://example.invalid/file", part, info, None)

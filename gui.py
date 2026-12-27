@@ -861,9 +861,9 @@ def _tkinter_ready() -> bool:
         import tkinter  # noqa: F401
         import os
         if sys.platform == "linux" and not os.environ.get("DISPLAY"):
-            from app.i18n import _
-            print(_("Cannot open a window without DISPLAY. Start from a desktop session "
-                    "or use the transcribe command."), file=sys.stderr)
+            from app.i18n import N_, translate
+            print(translate(N_("Cannot open a window without DISPLAY. Start from a desktop session "
+                    "or use the transcribe command.")), file=sys.stderr)
             return False
         return True
     except ImportError as exc:

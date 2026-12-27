@@ -48,6 +48,7 @@ dependencies = [
     # Arabic-script shaping + bidi for PDF output (see requirements.txt).
     "arabic-reshaper>=3.0",
     "python-bidi>=0.6",
+    "truststore>=0.10.0; sys_platform == 'darwin'",
     "watchdog>=3.0",
     "pystray>=0.19",
     "jeepney>=0.9; sys_platform == 'linux'",
