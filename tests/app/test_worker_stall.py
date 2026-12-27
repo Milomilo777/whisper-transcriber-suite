@@ -372,3 +372,18 @@ def test_a_slow_process_table_still_shows_that_the_worker_works(rig):
         if w.get("late_sample"):
             w["late_sample"][1].join()
     notice.notify.assert_not_called()
+
+def test_stall_overrides_waiting_path_and_speed_until_progress(rig):
+    from app.widgets.tabs import transcribe_job, queue_detail_line
+    from app.domain.speed_text import speed_cell_text
+    from core.task import TranscriptionTask
+    _, _, task, tick = rig
+    waiting = TranscriptionTask("می‌روم.wav")
+    task.progress, task.live_speed_x, task.live_eta_s = 33, 2.0, 20.0
+    tick(185, last_stage="language")
+    assert transcribe_job(waiting.file_path, [waiting, task]) == (task, task.stall_text, False)
+    assert speed_cell_text(task) == queue_detail_line([task]) == task.stall_text
+    tick(5, "progress", percent=34)
+    assert transcribe_job(waiting.file_path, [waiting, task])[0] is waiting
+    task.live_speed_x, task.live_eta_s = 2.0, 20.0
+    assert "left" in queue_detail_line([task])
