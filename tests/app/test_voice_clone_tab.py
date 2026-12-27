@@ -1177,3 +1177,20 @@ def test_design_whisper_fits(root, fakes, monkeypatch, language):
     assert whisper.winfo_ismapped()
     assert whisper.winfo_width() >= whisper.winfo_reqwidth()
     assert 0 <= whisper.winfo_x() <= frame.winfo_width() - whisper.winfo_width()
+
+
+def test_voice_language_translated_but_saved_key_stable(root, fakes):
+    from app import i18n
+
+    previous = i18n.current_language()
+    try:
+        i18n.set_language("de")
+        app = _build(root, fakes, {"voice_clone": {"engine": "tinyava", "tinyava_voice": "parisa"},
+                                  "telemetry_opt_in": False, "update_check_enabled": False})
+        assert "Persisch" in app.vc_voice_var.get()
+        assert vct._selected_voice(app).key == "parisa"
+        app.vc_voice_combo.current(2)
+        assert "Englisch" in app.vc_voice_var.get()
+        assert vct._selected_voice(app).key == "maya"
+    finally:
+        i18n.set_language(previous)

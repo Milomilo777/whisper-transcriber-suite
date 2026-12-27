@@ -364,3 +364,18 @@ def test_it_is_shown_complete(make_dialog, monkeypatch) -> None:  # noqa: F811
                         lambda self: (order.append("shown"), shown(self))[1])
     make_dialog()
     assert order == ["hidden", "turned", "shown"]
+
+
+def test_language_search_finds_compound_label_first(make_dialog):
+    from app import i18n
+
+    previous = i18n.current_language()
+    try:
+        i18n.set_language("de")
+        dialog = make_dialog(telemetry_opt_in=False, update_check_enabled=False)
+        dialog._search_text.set("Sprache")
+        assert dialog._search_hits[0] is _by_text(dialog._scroll_body, "Oberflächensprache:")
+        dialog._search_text.set("Oberfläche Sprache")
+        assert dialog._search_hits[0] is _by_text(dialog._scroll_body, "Oberflächensprache:")
+    finally:
+        i18n.set_language(previous)

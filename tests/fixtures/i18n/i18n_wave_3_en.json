@@ -120,7 +120,7 @@
   ],
   [
    ".!transcriptviewer.!frame.!frame2.!menubutton.!menu#5",
-   "Edit cue text…"
+   "Edit text…"
   ],
   [
    ".!transcriptviewer.!frame.!frame2.!menubutton.!menu#6",
@@ -132,7 +132,7 @@
   ],
   [
    ".!transcriptviewer.!frame.!frame2.!menubutton.!menu#8",
-   "Split cue…"
+   "Split subtitle…"
   ],
   [
    ".!transcriptviewer.!frame.!frame2.!menubutton.!menu#9",
@@ -506,7 +506,7 @@
   ],
   [
    "menu#2",
-   "Edit cue text…"
+   "Edit text…"
   ],
   [
    "menu#3",
@@ -518,7 +518,7 @@
   ],
   [
    "menu#5",
-   "Split cue…"
+   "Split subtitle…"
   ],
   [
    "menu#6",
@@ -546,7 +546,7 @@
   ],
   [
    "menu#1",
-   "Edit cue text…"
+   "Edit text…"
   ],
   [
    "menu#2",
@@ -558,7 +558,7 @@
   ],
   [
    "menu#4",
-   "Split cue…"
+   "Split subtitle…"
   ],
   [
    "menu#5",
@@ -900,7 +900,7 @@
   ],
   [
    ".!transcriptviewer2.!frame.!frame2.!menubutton.!menu#5",
-   "Edit cue text…"
+   "Edit text…"
   ],
   [
    ".!transcriptviewer2.!frame.!frame2.!menubutton.!menu#6",
@@ -912,7 +912,7 @@
   ],
   [
    ".!transcriptviewer2.!frame.!frame2.!menubutton.!menu#8",
-   "Split cue…"
+   "Split subtitle…"
   ],
   [
    ".!transcriptviewer2.!frame.!frame2.!menubutton.!menu#9",

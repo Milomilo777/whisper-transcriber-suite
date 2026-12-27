@@ -46,8 +46,8 @@ def viewer():
 
 def test_every_command_acts_on_the_selected_line(viewer):
     menu = viewer._edit_menu
-    for label, method in (("Edit cue text…", "_edit_cue_text"), ("Edit timestamp...", "_open_edit_timestamp"),
-                          ("Split cue…", "_open_split_cue"), ("Join with next", "_join_next")):
+    for label, method in (("Edit text…", "_edit_cue_text"), ("Edit timestamp...", "_open_edit_timestamp"),
+                          ("Split subtitle…", "_open_split_cue"), ("Join with next", "_join_next")):
         menu.run(label)
         getattr(viewer, method).assert_called_once_with(1)
     menu.run("Copy text")

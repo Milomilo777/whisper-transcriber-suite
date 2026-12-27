@@ -1097,7 +1097,11 @@ class AdvancedDialog(tk.Toplevel):
             elif isinstance(child, ttk.Combobox):
                 yield " ".join(plain(str(value)) for value in child.cget("values")), 2, child
             elif isinstance(child, (ttk.Label, ttk.Button, ttk.Checkbutton, ttk.Radiobutton)):
-                yield plain(str(child.cget("text"))), 0, child
+                # The translated label can be a compound (German Oberflächensprache).
+                label = plain(str(child.cget("text")))
+                if child is self._language_label:
+                    label += " " + plain(_("Language"))
+                yield label, 0, child
             yield from self._settings_texts(child)
 
     @staticmethod
@@ -2331,7 +2335,8 @@ class AdvancedDialog(tk.Toplevel):
         """The interface language: "Automatic" or one of the shipped catalogs, by its own name."""
         row = ttk.Frame(parent)
         row.pack(anchor="w", fill="x", padx=8, pady=(8, 4))
-        ttk.Label(row, text=_("Interface language:")).pack(side="left")
+        self._language_label = ttk.Label(row, text=_("Interface language:"))
+        self._language_label.pack(side="left")
         combo = ttk.Combobox(
             row, textvariable=self._ui_language_display, state="readonly", width=40,
             values=[label for label, _value in self._ui_language_choices],

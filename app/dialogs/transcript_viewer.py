@@ -737,6 +737,39 @@ def _show_all_lines(viewer: Any) -> None:
     viewer.search_var.set("")
 
 
+def _quality_message(issue: subtitle_qc.QcIssue) -> str:
+    """Translate the viewer's findings without changing exported diagnostics."""
+    value, limit = issue.value, issue.limit
+    if issue.code == "bad_timing":
+        return _("Segment timing is missing, negative, or invalid.")
+    if issue.code == "out_of_order":
+        return _("Segment starts before the previous segment.")
+    if issue.code == "overlap":
+        return _("Segment overlaps with the previous segment.")
+    if issue.code == "empty_text":
+        return _("Text has no visible characters.")
+    if issue.code == "repeated":
+        return _("Text is identical to the previous segment.")
+    if value is None:
+        return issue.message
+    if issue.code == "non_positive_duration":
+        return _("Duration is non-positive: {seconds}s.", seconds=f"{value:.3f}")
+    if issue.code == "reading_speed":
+        return _("Reading speed {speed} characters per second (limit {limit}).", speed=f"{value:.1f}", limit=limit)
+    if issue.code == "too_short":
+        return _("Duration {seconds}s is too short (minimum {limit}s).", seconds=f"{value:.3f}", limit=limit)
+    if issue.code == "too_long":
+        return _("Duration {seconds}s is too long (maximum {limit}s).", seconds=f"{value:.3f}", limit=limit)
+    if issue.code == "gap_too_small":
+        return _("Gap between segments {seconds}s is too small (minimum {limit}s).", seconds=f"{value:.3f}", limit=limit)
+    if issue.code == "too_many_lines":
+        return _("Segment has {count} lines (limit {limit}).", count=value, limit=limit)
+    if issue.code == "line_too_long":
+        message = _("Line is too long: {count} characters (limit {limit}).", count=value, limit=limit)
+        return display(message + " " + _("(a 2-line break fits)")) if issue.suggestion else message
+    return issue.message
+
+
 def _cue_seek_seconds(seg: dict[str, Any]) -> float | None:
     """Only send valid, signed 64-bit millisecond times to the media player."""
     start = _seg_float(seg, "start", math.nan)
@@ -2430,7 +2463,7 @@ class TranscriptViewer(tk.Toplevel):
         for row, issue in enumerate(self._qc_issues):
             self._qc_tree.insert("", "end", iid=str(row), values=(
                 issue.index + 1, _("Error") if issue.severity == "error" else _("Warning"),
-                issue.message))
+                _quality_message(issue)))
 
     def _on_qc_select(self, _event: tk.Event | None) -> None:
         selected = self._qc_tree.selection()
@@ -2451,7 +2484,7 @@ class TranscriptViewer(tk.Toplevel):
         start = _cue_seek_seconds(self.segments[idx])
         self._qc_detail_var.set(_("Cue {cue} at {time}: {message}",
                                   cue=idx + 1, time=(_fmt_hms_ms(start) if start is not None else
-                                                    _("invalid or out of range")), message=issue.message))
+                                                    _("invalid or out of range")), message=_quality_message(issue)))
         suggestion = issue.suggestion
         if suggestion and (preview := self.__dict__.get("_qc_preview_label")) is not None:
             rtl = begins_rtl(" ".join(suggestion))
@@ -3981,7 +4014,7 @@ class TranscriptViewer(tk.Toplevel):
                 label=_("Rename '{speaker}' (everywhere)...", speaker=speaker),
                 command=lambda s=speaker: self._rename_speaker(s),
             )
-        menu.add_command(label=_("Edit cue text…"), command=lambda: self._edit_cue_text(idx),
+        menu.add_command(label=_("Edit text…"), command=lambda: self._edit_cue_text(idx),
                          state=state)
         menu.add_command(label=_("Correct by ear"), command=self._correct_by_ear,
                          state="normal" if self.media_path and self.filtered_indices else "disabled")
@@ -3993,7 +4026,7 @@ class TranscriptViewer(tk.Toplevel):
             )
         menu.add_command(label=_("Edit timestamp..."), state=state,
                          command=lambda: self._open_edit_timestamp(idx))
-        menu.add_command(label=_("Split cue…"), command=lambda: self._open_split_cue(idx), state=state)
+        menu.add_command(label=_("Split subtitle…"), command=lambda: self._open_split_cue(idx), state=state)
         menu.add_command(label=_("Join with next"), command=lambda: self._join_next(idx),
                          state="normal" if idx >= 0 and self._can_join_next(idx) else "disabled")
         menu.add_command(
@@ -4483,7 +4516,7 @@ class TranscriptViewer(tk.Toplevel):
         if old == text:
             return True
         before = self.segments
-        self._apply_cue_text(index, text, _("Edit cue text"))
+        self._apply_cue_text(index, text, _("Edit text"))
         if self.segments is before:
             return False
         if strip := self.__dict__.get("_fix_strip"):
@@ -4509,7 +4542,7 @@ class TranscriptViewer(tk.Toplevel):
             notify(self, _("Choose a valid boundary in each text."), "warning")
             return
         self._apply_edit([*self.segments[:index], *pieces, *self.segments[index + 1:]],
-                         _("Split cue"))
+                         _("Split subtitle"))
 
     def _can_join_next(self, index: int) -> bool:
         visible = self.__dict__.get("filtered_indices")
@@ -5960,7 +5993,7 @@ class EditCueDialog(simpledialog.Dialog):
         self.viewer = viewer
         self.initial_text = text
         self.result: str | None = None
-        super().__init__(viewer, title=_("Edit cue text"))
+        super().__init__(viewer, title=_("Edit text"))
 
     def body(self, master: tk.Misc) -> tk.Text:
         self.text = tk.Text(master, wrap="word", width=64, height=10, undo=True, maxundo=32)
@@ -6007,7 +6040,7 @@ class SplitCueDialog(simpledialog.Dialog):
         self.cue = cue
         self.result: tuple[int, int | None] | None = None
         self.fields: list[tk.Text] = []
-        super().__init__(viewer, title=_("Split cue…"))
+        super().__init__(viewer, title=_("Split subtitle…"))
 
     def body(self, master: tk.Misc) -> tk.Text:
         ttk.Label(master, text=_("Place the caret at the split in each text.")).pack(anchor="w")
@@ -6038,7 +6071,7 @@ class SplitCueDialog(simpledialog.Dialog):
     def buttonbox(self) -> None:
         buttons = ttk.Frame(self)
         buttons.pack(pady=(0, 8))
-        ttk.Button(buttons, text=_("Split cue"), command=self.ok).pack(side="left", padx=4)
+        ttk.Button(buttons, text=_("Split subtitle"), command=self.ok).pack(side="left", padx=4)
         ttk.Button(buttons, text=_("Cancel"), command=self.cancel).pack(side="left", padx=4)
         self.bind("<Escape>", self.cancel)
 
