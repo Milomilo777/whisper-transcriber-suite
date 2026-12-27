@@ -126,3 +126,33 @@ def test_retry_after_track_edit_refreshes_document_title(tmp_path, monkeypatch):
     service._run_caption_only_task(task)
     assert first.exists()
     assert len(list(tmp_path.glob("*.docx"))) == 2
+
+
+def test_pause_between_caption_exports(tmp_path, monkeypatch):
+    raw = tmp_path / "video.en.vtt"
+    raw.write_text(ROLLING_VTT, encoding="utf-8")
+    _popen_factory(monkeypatch, [f"Writing video subtitles to: {raw}"])
+    task = _task(tmp_path)
+    original = convert.convert_file
+
+    def pause(*args, **kwargs):
+        result = original(*args, **kwargs)
+        task.paused = True
+        return result
+
+    monkeypatch.setattr(convert, "convert_file", pause)
+    _svc(_app(output_formats=["txt", "srt"]))._run_caption_only_task(task)
+    assert raw.with_suffix(".txt").exists()
+    assert not raw.with_suffix(".srt").exists()
+
+
+def test_caption_resume_waits_for_prior_writer(tmp_path, monkeypatch):
+    from app.services import download_service as ds
+
+    task = _task(tmp_path)
+    service = _svc(_app(output_formats=["txt"]))
+    monkeypatch.setattr(ds, "_STOP_WAIT", 0)
+    monkeypatch.setattr(service, "_fetch_subtitles", Mock(return_value=([], False, 1)))
+    with ds._media_lock(task), pytest.raises(ds.DownloadRefused):
+        service._run_caption_only_task(task)
+    service._fetch_subtitles.assert_not_called()

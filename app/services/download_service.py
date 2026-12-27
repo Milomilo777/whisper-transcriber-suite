@@ -4863,6 +4863,23 @@ class DownloadService:
         self, task: VideoDownloadTask, run_generation: int | None = None, *, manual_code: str = "",
         stage_folder: str | None = None, video_duration: float | None = None,
     ) -> None:
+        lock = _media_lock(task)
+        if not lock.acquire(timeout=_STOP_WAIT):
+            raise DownloadRefused(_(
+                "The earlier run of this download is still stopping. Wait a moment and try again."
+            ))
+        try:
+            if not _stop_requested(task, run_generation):
+                self._run_caption_locked(task, run_generation, manual_code, stage_folder, video_duration)
+            elif task.cancelled and not manual_code:
+                self._post_terminal("done", task, "cancelled", run_generation)
+        finally:
+            lock.release()
+
+    def _run_caption_locked(
+        self, task: VideoDownloadTask, run_generation: int | None, manual_code: str,
+        stage_folder: str | None, video_duration: float | None,
+    ) -> None:
         """"Use captions instead" shortcut: fetch only the existing captions
         and convert them to the transcript formats chosen in Advanced
         settings ('output_formats'). Never downloads media and never
@@ -5004,6 +5021,8 @@ class DownloadService:
             wanted_formats,
             key=lambda f: _convert.output_extension_for(f.lower()) != f.lower(),
         ):
+            if _stop_requested(task, run_generation):
+                break
             fmt_lower = fmt.lower()
             if fmt_lower not in convertible:
                 # docx / pdf need extra context convert_file doesn't offer
