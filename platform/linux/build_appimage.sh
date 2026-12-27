@@ -111,6 +111,7 @@ Type=Application
 Name=Whisper Transcriber Suite
 Exec=WhisperTranscriberSuite %F
 Icon=whisper
+MimeType=audio/mpeg;audio/x-wav;audio/flac;audio/ogg;audio/mp4;video/mp4;video/webm;video/x-matroska;video/quicktime;
 StartupWMClass=Whispertranscribersuite
 Categories=AudioVideo;Audio;
 Terminal=false

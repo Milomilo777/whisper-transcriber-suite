@@ -27,7 +27,9 @@ if [ -x "$VENV/bin/python" ]; then
   . "$SCRIPT_DIR/launchers.sh"
   refresh_launcher "$GUI_LAUNCHER"
   refresh_launcher "$CLI_LAUNCHER" transcribe
-  if matches_generated "$DESKTOP_ENTRY" desktop_text legacy; then
+  if matches_generated "$DESKTOP_ENTRY" desktop_text previous; then
+    replace_generated "$DESKTOP_ENTRY" desktop_text previous desktop_text current
+  elif matches_generated "$DESKTOP_ENTRY" desktop_text legacy; then
     replace_generated "$DESKTOP_ENTRY" desktop_text legacy desktop_text current
   fi
   echo "[whisper] dependencies updated. Launch with: whisper-transcriber-suite"

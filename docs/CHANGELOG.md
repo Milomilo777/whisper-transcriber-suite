@@ -38,6 +38,7 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 
 ### Fixed
 
+- Linux file managers can offer the app under Open With for common audio and video files.
 - Linux shows one completion notification for a batch of transcriptions.
 - On macOS, message box buttons follow the interface language when the Tk dialog script is available.
 - On macOS, hover over the model picker in Advanced settings to read the full selected name.
