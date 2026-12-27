@@ -48,3 +48,49 @@ def _read(path):
     with wave.open(path) as wav:
         assert wav.getnchannels() == 1
         return np.frombuffer(wav.readframes(wav.getnframes()), "<i2")
+
+
+@pytest.fixture(params=[True, False])
+def recording(tmp_path, monkeypatch, request):
+    inverted = request.param
+    source = str(tmp_path / "گفت‌وگو.wav")
+    monkeypatch.setattr(_checkpoint, "scratch_dir", lambda: tmp_path)
+    voice = np.tile([80, -80], 8000 * 48).astype("<i2")
+    pair = np.column_stack([voice, -voice if inverted else voice])
+    if inverted:
+        pair[0] = 32767
+    with wave.open(source, "wb") as wav:
+        wav.setparams((2, 2, 16000, 0, "NONE", ""))
+        wav.writeframes(pair.tobytes())
+    original = speech_collect._sound
+    frames = []
+
+    def count(*args, **kwargs):
+        for block in original(*args, **kwargs):
+            if not isinstance(block, int):
+                frames.append(block.samples)
+            yield block
+
+    monkeypatch.setattr(speech_collect, "_sound", count)
+    yield source, voice, inverted, frames
+    media_audio.drop_decoded_copies()
+
+
+def test_single_click_does_not_veto_rescue(recording):
+    source, voice, inverted, frames = recording
+    assert speech_collect.use_first_channel(source, lambda: None) == inverted
+    assert sum(frames) == len(voice)
+    speech_collect.forget()
+    frames.clear()
+    np.testing.assert_array_equal(speech_collect.decode_audio(source)[1:], voice[1:] / 32768)
+    assert sum(frames) == len(voice)
+
+
+def test_quiet_centre_survives_loud_sides(tmp_path):
+    source = str(tmp_path / "wide.wav")
+    side = np.tile([8000, -8000], 8000)
+    centre = np.tile([20, 20, -20, -20], 4000)
+    with wave.open(source, "wb") as wav:
+        wav.setparams((2, 2, 16000, 0, "NONE", ""))
+        wav.writeframes(np.column_stack([centre + side, centre - side]).astype("<i2").tobytes())
+    np.testing.assert_array_equal(speech_collect.decode_audio(source), centre / 32768)
