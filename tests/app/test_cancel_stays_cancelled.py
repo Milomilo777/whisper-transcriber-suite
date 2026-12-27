@@ -254,6 +254,7 @@ def test_cancel_waits_for_ack(monkeypatch):
     app.transcription_service = svc
     app.refresh = MagicMock()
     app.status_var = MagicMock()
+    app.status_bar = MagicMock(message="Cancelling…")
     monkeypatch.setattr(svc, "_send_command_async", MagicMock())
     App.cancel(app, task)
     app.status_var.get.return_value = "Cancelling…"
@@ -264,6 +265,19 @@ def test_cancel_waits_for_ack(monkeypatch):
     svc._poll_once()
     assert task.status == "cancelled" and task.end_time and worker["task"] is None
     assert app.status_var.set.call_args.args[0] != "Cancelling…"
+    # The line under the tabs is another widget; it kept "Cancelling…" until the next job.
+    app.status_bar.say.assert_called_once_with("test.mp3: cancelled at 29%")
+
+
+def test_the_end_of_a_cancel_leaves_a_newer_message(monkeypatch):
+    task = _Task(status="cancelling", cancelled=True)
+    app, svc, _worker, _ = _rig(monkeypatch, task)
+    app.status_bar = MagicMock(message="Saved 2 files")
+    app.worker_events.put({"event": "worker_exit", "_token": "test-token", "_worker_id": 1,
+                           "_pid": 1234, "return_code": 0})
+    svc._poll_once()
+    assert task.status == "cancelled"
+    app.status_bar.say.assert_not_called()
 
 
 def test_cancel_ends_only_an_unshared_loader(monkeypatch):

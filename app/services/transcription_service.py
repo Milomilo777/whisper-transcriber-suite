@@ -4738,13 +4738,17 @@ class TranscriptionService:
                 # Saved and reported: now the optional Obsidian note / webhook.
                 self._run_finish_hooks(task, audio_duration, worker)
         if was_cancelling:
+            from app.widgets.tabs import task_status_label
+
+            ended = task_status_label(task) if task.status != "cancelled" else _(
+                "{name}: cancelled at {percent}%", name=os.path.basename(task.file_path),
+                percent=int(getattr(task, "progress", 0) or 0))
             status = getattr(app, "status_var", None)
             if status is not None and callable(getattr(status, "get", None)) and status.get() == _("Cancelling…"):
-                from app.widgets.tabs import task_status_label
-
-                status.set(task_status_label(task) if task.status != "cancelled" else _(
-                    "{name}: cancelled at {percent}%", name=os.path.basename(task.file_path),
-                    percent=int(getattr(task, "progress", 0) or 0)))
+                status.set(ended)
+            bar = getattr(app, "status_bar", None)  # the line under the tabs has its own text
+            if bar is not None and bar.message == _("Cancelling…"):
+                bar.say(ended)
         # P4-4 — usage stats POST (best-effort, daemon thread, swallows all
         # errors). post_stats_async checks telemetry_opt_in + stats_url.
         # A finished run posts its real counts. A run that ends in a terminal
