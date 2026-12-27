@@ -110,6 +110,88 @@ def test_recording_on_drive_without_file_ids_is_staged_once(tmp_path, monkeypatc
     assert source.read_bytes() == b"other" * 20
 
 
+def test_no_id_snapshot_must_match_original(tmp_path, monkeypatch):
+    source, other = tmp_path / "talk.wav", tmp_path / "other.wav"
+    source.write_bytes(b"first")
+    other.write_bytes(b"other")
+    monkeypatch.setattr(gemini, "input_stamp", lambda st: (1, 0, st.st_size, 0, 0))
+
+    def swapped_during_copy(path, mode):
+        return open(other if Path(path) == source else path, mode)
+
+    monkeypatch.setattr(gemini, "open", swapped_during_copy, raising=False)
+    with pytest.raises(RuntimeError, match="recording changed"):
+        with gemini._cloud_input(str(source), 120, 60, None):
+            pytest.fail("different audio reached the encoder")
+
+
+def test_cloud_rechecks_only_after_changes(tmp_path, monkeypatch):
+    from core import _checkpoint
+    from unittest.mock import Mock
+
+    source = tmp_path / "talk.wav"
+    source.write_bytes(bytes(4 * 1024 * 1024))
+    digest = Mock(wraps=_checkpoint.source_digest)
+    monkeypatch.setattr(_checkpoint, "source_digest", digest)
+    with gemini._cloud_input(str(source), 120, 60, lambda: True) as cancelled:
+        assert cancelled is None
+    digest.reset_mock()
+    with gemini._cloud_input(str(source), 120, 60, None) as audio:
+        for _ in range(3):
+            assert gemini._same_source(audio.path, audio.identity)
+        assert digest.call_count == 1
+
+
+def test_cloud_stop_during_recheck(tmp_path):
+    import os
+
+    source = tmp_path / "lecture.wav"
+    source.write_bytes(b"first")
+    stop = False
+    with gemini._cloud_input(str(source), 120, 60, lambda: stop) as audio:
+        os.utime(source, (1234567890, 1234567890))
+        stop = True
+        assert not gemini._same_source(audio.path, audio.identity)
+
+
+@pytest.mark.parametrize("batch", [False, True])
+def test_stop_during_final_digest(tmp_path, monkeypatch, batch):
+    from core import _checkpoint
+
+    source = tmp_path / "lecture.wav"
+    source.write_bytes(b"first")
+    stop = False
+    digest = _checkpoint.source_digest
+    reads = []
+
+    def read(path, st, cancelled):
+        nonlocal stop
+        reads.append(path)
+        stop = reads.count(str(source)) == 2
+        return digest(path, st, cancelled)
+
+    monkeypatch.setattr(_checkpoint, "source_digest", read)
+    if batch:
+        def encode(*_):
+            import os
+            os.utime(source, (1234567890, 1234567890))
+            chunk = tmp_path / "audio.flac"
+            chunk.touch()
+            return str(chunk)
+
+        engine = cloud_backend(monkeypatch, google, encode, pytest.fail)
+        engine._batch_mode, engine._bucket = True, "fixture"
+        monkeypatch.setattr(google, "storage_available", lambda: True)
+        monkeypatch.setattr(engine, "_upload_to_gcs", lambda *_: pytest.fail("uploaded after Stop"))
+        assert not engine.transcribe_to_segments(str(source), cancelled=lambda: stop)[0]
+        assert not (tmp_path / "audio.flac").exists()
+    else:
+        monkeypatch.setattr(gemini, "input_stamp", lambda st: (1, 0, st.st_size, 0, 0))
+        with gemini._cloud_input(str(source), 120, 60, lambda: stop) as audio:
+            assert audio is None
+    assert stop
+
+
 def test_google_checks_source_before_client_setup(tmp_path, monkeypatch):
     source = tmp_path / "meeting.wav"
     source.write_bytes(b"original")

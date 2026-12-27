@@ -38,6 +38,7 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 
 ### Fixed
 
+- Cloud transcription stops when a short passage changes between chunks. A timestamp change alone still lets the job continue.
 - Opening a finished draft no longer causes a linked filename to show the wrong transcript later.
 - Last result and Skip done recognize SRT and VTT files saved as UTF-16 or UTF-32 with a byte order mark.
 - Resume is available when a TinyASR worker stops unexpectedly after saving progress.

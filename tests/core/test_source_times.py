@@ -159,6 +159,35 @@ def test_a_cloud_engine_goes_on_after_a_new_write_time(source, change, kept):
     assert cloud_stt._same_source(str(source), identity) is kept
 
 
+@pytest.mark.parametrize("during", [False, True])
+def test_cloud_edit_between_sample_blocks(tmp_path, during):
+    source = tmp_path / "می‌روم.wav"
+    source.write_bytes(bytes(44 + 180 * 32000))
+    chunk = tmp_path / "chunk.flac"
+    path = str(source)
+    identity = cloud_stt._source_identity(path)
+    touch(source)
+    assert cloud_stt._encode_checked(lambda *_: "first", path, 0, 90, identity) == "first"
+
+    def change():
+        with source.open("r+b") as stream:
+            stream.seek(44 + 90250 * 32)
+            stream.write(b"x" * 6400)
+        touch(source)
+
+    def encode(*_):
+        assert during
+        change()
+        chunk.touch()
+        return str(chunk)
+
+    if not during:
+        change()
+    with pytest.raises(RuntimeError, match="recording changed"):
+        cloud_stt._encode_checked(encode, path, 90, 180, identity)
+    assert not chunk.exists()
+
+
 def test_a_file_still_being_copied_is_named_when_it_is_added(tmp_path, monkeypatch, run_batch_checks_inline):
     path = tmp_path / "talk.wav"
     path.write_bytes(os.urandom(100_000))
