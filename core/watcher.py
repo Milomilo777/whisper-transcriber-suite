@@ -264,7 +264,13 @@ def watch_skip_reason(path: str) -> str:
     return ""
 
 
-def _listing(folder: str) -> set[tuple[str, int, int]] | None:
+def _version(st: os.stat_result) -> tuple[int, int]:
+    # Windows DirEntry.stat has no inode. Creation time survives a touch.
+    identity = getattr(st, "st_birthtime_ns", st.st_ctime_ns) if os.name == "nt" else st.st_ino
+    return st.st_size, identity
+
+
+def _listing(folder: str, versions: dict[str, tuple[int, int]]) -> set[tuple[str, int, int]] | None:
     """``(name, size, mtime_ns)`` of the files in ``folder``; None when it cannot be listed."""
     found: set[tuple[str, int, int]] = set()
     try:
@@ -274,6 +280,7 @@ def _listing(folder: str) -> set[tuple[str, int, int]] | None:
                     if entry.is_file():
                         st = entry.stat()
                         found.add((entry.name, st.st_size, st.st_mtime_ns))
+                        versions[entry.name] = _version(st)
                 except OSError:
                     continue
     except (OSError, ValueError):
@@ -316,18 +323,23 @@ class _Once:
 
     def __init__(self) -> None:
         self._lock = threading.Lock()
-        self._rounds: list[dict[str, str]] = [{}, {}, {}]
+        self._rounds: list[dict[str, tuple[str, tuple[int, int] | None]]] = [{}, {}, {}]
 
     def next_round(self) -> None:
         with self._lock:
-            self._rounds = [{}, *self._rounds[:2]]
+            # Keep a pending change covered even if scans run faster than
+            # a delayed Windows rename notification.
+            keep = max(2, int(2 / _FOLDER_CHECK_SECONDS) + 1)
+            self._rounds = [{}, *self._rounds[:keep]]
 
-    def first(self, name: str, source: str) -> bool:
+    def first(self, name: str, source: str, version: tuple[int, int] | None = None) -> bool:
         name = unicodedata.normalize("NFC", os.path.normcase(name))
         with self._lock:
-            if any(told.get(name, source) != source for told in self._rounds):
-                return False
-            self._rounds[0][name] = source
+            for told in self._rounds:
+                previous = told.get(name)
+                if previous and previous[0] != source and (version is None or previous[1] == version):
+                    return False
+            self._rounds[0][name] = (source, version)
             return True
 
 
@@ -450,7 +462,11 @@ class FolderWatcher:
                             )
 
             def _event(self, path: bytes | str) -> None:
-                if once.first(os.path.basename(os.fsdecode(path)), "event"):
+                try:
+                    version = _version(os.stat(path))
+                except (OSError, ValueError):
+                    version = None
+                if once.first(os.path.basename(os.fsdecode(path)), "event", version):
                     self._dispatch(path)
 
             def on_created(self, event):  # noqa: N805
@@ -514,7 +530,9 @@ class FolderWatcher:
         missing_at_start = identity is None
         seen: list[_Contents] = []
         here: _Contents | None = None  # None until this visit's first listing
-        before: set[str] = set()  # names of the last listing
+        before: dict[str, tuple[int, int]] = {}
+        changed: dict[str, float] = {}
+        last_scan = time.monotonic()
         waiting: set[str] = set()  # new in it; the event gets one round to come first
         failures = 0  # of the observer in a row
         attached = next_try = time.monotonic()
@@ -572,11 +590,13 @@ class FolderWatcher:
                     if new is not None:
                         self._shut_down(new)
                         return
-            found = _listing(self.folder)
+            versions: dict[str, tuple[int, int]] = {}
+            found = _listing(self.folder, versions)
             if found is None:
                 continue
             names = {name for name, _size, _mtime in found}
             if here is None:
+                changed.clear()
                 key = _volume_key(now)
                 here = (next((c for c in seen if key is not None and c.key == key), None)
                         or next((c for c in reversed(seen) if c.mostly_holds(found)), None))
@@ -601,13 +621,26 @@ class FolderWatcher:
                 waiting = set()
             else:
                 due = waiting & names
-                waiting = here.unknown(found) - before
+                waiting = here.unknown(found) - before.keys()
+                # A paused copy may already have passed the app's stability
+                # checks. Coalesce rapid scans and let the app check again.
+                for name in names & before.keys():
+                    if versions[name] != before[name]:
+                        changed.pop(name, None)
+                        if name not in due and once.first(name, "listing", versions[name]):
+                            changed[name] = last_scan
+            last_scan = time.monotonic()
+            for name, since in list(changed.items()):
+                if name not in names or last_scan - since >= 2:
+                    del changed[name]
+                    if name in names and not stopped.is_set():
+                        report(os.path.join(self.folder, name))
             here.add(found)
-            before = names
+            before = versions
             for name in sorted(due):
                 if stopped.is_set():
                     return
-                if once.first(name, "listing"):
+                if once.first(name, "listing", versions[name]):
                     report(os.path.join(self.folder, name))
 
     def stop(self) -> None:

@@ -55,6 +55,11 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 
 - Stopping a microphone recording while the disk is busy keeps the audio queued before Stop in both the WAV and Live transcript.
 
+- Watched folders transcribe a recording again if it grows or is replaced after queuing. The earlier transcript keeps its name.
+- A damaged transcription entry no longer hides other unfinished recordings or downloads at startup.
+- LRC exports use a fullwidth opening bracket for lyrics starting with a clock so players do not repeat them.
+- ELAN conversion keeps participant names and uses named tiers as fallback speakers in structured output.
+- ASS captions with missing or equal end times stay visible for up to one second, until the next line starts.
 - PDF exports and subtitled videos now warn when installed fonts cannot display some characters. The file is still saved.
 - On Linux, video links can now download when the temporary folder blocks program execution.
 - If access to the data or settings cache folder is denied, the app names the folder and can start without the cached settings.
