@@ -207,6 +207,8 @@ class TranscriptionTask:
         # True when a finished run recognised no speech at all; outputs
         # contain no speech, and the result card and history say so.
         self.no_speech: bool = False
+        self.empty_hint = ""
+        self.joined_unreadable = False
         # Local detection can fail while backend labels survive. The server
         # reports the failure and the desktop reports absent labels.
         self.has_speaker_labels: bool = False

@@ -1864,19 +1864,25 @@ def _rescue_resumed(
 _SILENT_PEAK = 0.001
 
 
-def _remember_empty_reason(task: Any, info: Any) -> None:
-    """Keep why a run may end without words; ``_emit_done`` reports it only when it did."""
-    if getattr(info, "digital_silence", False) is True:
-        task._telemetry_empty_reason = "silent_audio"
-        return
+def _remember_empty_reason(
+    task: Any, info: Any, *, vad_active: bool = False, mixed: bool = False,
+) -> None:
+    """Keep telemetry compatible, but only explain a measured whole-file result."""
+    task.empty_hint = ""
+    digital = getattr(info, "digital_silence", False) is True
     speech = getattr(info, "duration_after_vad", None)
-    if speech is None or speech > 0:
-        task._telemetry_empty_reason = "no_text"
-        return
-    peak = _vad_window.last_peak()
-    task._telemetry_empty_reason = (
-        "silent_audio" if peak is not None and peak < _SILENT_PEAK else "no_speech_detected"
-    )
+    valid = isinstance(speech, (int, float)) and not isinstance(speech, bool) and 0 <= speech < math.inf
+    reason = "no_text"
+    if digital:
+        reason = "silent_audio"
+    elif valid and speech == 0:
+        peak = _vad_window.last_peak()
+        reason = "silent_audio" if peak is not None and peak < _SILENT_PEAK else "no_speech_detected"
+    task._telemetry_empty_reason = reason
+    # Without filtering, faster-whisper reports the full duration as retained.
+    if (not mixed and not getattr(task, "resume", False) and _clip_timestamps_arg(task) is None
+            and (digital or (vad_active and valid))):
+        task.empty_hint = reason
 
 
 def _note_input_origin(task: Any, before: str, after: str, origin: str) -> None:
@@ -5242,6 +5248,7 @@ def transcribe(
     log_cb: Callable[[str], None] | None = None,
     language_cb: Callable[[str, float], None] | None = None,
 ) -> None:
+    task.empty_hint = ""
     task.resume_checkpoint_id = ""
     task.published_checkpoint_id = ""
     # QW-12 / audit B6: prefix every log message with the source
@@ -5462,7 +5469,9 @@ def transcribe(
             # returns the lazy iterator, so the window scope covers it.
             with _vad_window.windowed_vad(_vad_window_seconds()):
                 segments, info = runner.transcribe(audio_path, **transcribe_kwargs)
-            _remember_empty_reason(task, info)
+            _remember_empty_reason(
+                task, info, vad_active=transcribe_kwargs.get("vad_filter") is True, mixed=bool(pair),
+            )
         except BaseException as exc:
             # If the backend fails before returning its lazy segment iterator,
             # the temporary inputs are still ours to clean up immediately.
@@ -5565,6 +5574,7 @@ def transcribe(
 
         def _save_before_retry() -> None:
             _cancel_point(task, None)  # retry owns the checkpoint and may start ffmpeg
+            task.empty_hint = ""  # The first pass no longer describes the whole decode.
             draft.restart()
             if segments_data and clip is None:
                 _write_periodic_checkpoint(
@@ -6534,6 +6544,7 @@ def resume_transcription(
     A completed transcript can resume
     post-processing and output writing without another decoder call.
     """
+    task.empty_hint = ""
     task.resume_checkpoint_id = ""
     task.published_checkpoint_id = ""
     selected = getattr(task, "resume_from_checkpoint", "")

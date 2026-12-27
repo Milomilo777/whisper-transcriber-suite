@@ -55,6 +55,14 @@ logger = logging.getLogger(__name__)
 
 def _apply_done_metadata(task: Any, event: dict[str, Any]) -> None:
     """Optional worker numbers must not prevent either completion path."""
+    hint = event.get("empty_hint")
+    task.empty_hint = ""
+    if (event.get("task_id") and event["task_id"] == getattr(task, "task_id", "")
+            and event.get("no_speech") is True and not event.get("cancelled")
+            and not getattr(task, "cancelled", False) and not getattr(task, "resume", False)
+            and not getattr(task, "missing_parts", 0)
+            and hint in ("silent_audio", "no_speech_detected", "no_text")):
+        task.empty_hint = hint
     task.speaker_labels_failed = bool(event.get("speaker_labels_failed"))
     task.transcript_stamp = event.get("transcript_stamp")
     if event.get("pdf_parts") != len(getattr(task, "_pdf_parts", [])):
@@ -4149,6 +4157,7 @@ class TranscriptionService:
             t.kept_text = ""
             t.output_paths = None
             t.no_speech = False
+            t.empty_hint = ""
             t.failed_model = ""
             t.failed_backend = ""
             try:
