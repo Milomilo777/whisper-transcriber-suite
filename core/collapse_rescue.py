@@ -175,11 +175,27 @@ def find_suspect_spans(segments: list[dict[str, Any]], duration: float, origin: 
     return spans
 
 
-def enough_speech(speech: list[tuple[float, float]], *, short_gap: bool) -> bool:
+def enough_speech(speech: list[tuple[float, float]], *, short_gap: bool, tail: bool = False) -> bool:
     """Use the same voice test on the vocal track and the original recording."""
+    if tail:
+        return _tail_voice(speech)
     if short_gap:
         return any(round((b - a) * SAMPLE_RATE) >= MIN_RUN_S * SAMPLE_RATE for a, b in speech)
     return sum(b - a for a, b in speech) >= MIN_SPEECH_S
+
+
+def _tail_voice(speech: list[tuple[float, float]]) -> bool:
+    """Ignore padding. Singing can leave brief, scattered hits rather than a single long run."""
+    heard = sum(max(0.0, b - a - RUN_PADDING_S) for a, b in speech)
+    if heard >= MIN_NAMED_SPEECH_S:
+        return True
+    # Instrumental music can give isolated hits at VAD window boundaries,
+    # or a cluster at the start. Require both a phrase and distant evidence.
+    if heard < 1 or len(speech) < 4:
+        return False
+    return (speech[-1][0] - speech[0][0] >= 2 * PIECE_MAX_S
+            and any(c - b <= MAX_JOIN_PAUSE_S and b - a + d - c >= 2 * RUN_PADDING_S + 0.5
+                    for (a, b), (c, d) in zip(speech, speech[1:])))
 
 
 def group_pieces(speech: list[tuple[float, float]]) -> list[tuple[float, float]]:
@@ -300,8 +316,9 @@ def rescue(
             continue
         checked += 1
         speech = speech_in(span.start, span.end)
+        tail = span.kind == "gap" and span.first == len(segments) and bool(segments)
         short_gap = span.kind == "gap" and length < MIN_GAP_S
-        if not enough_speech(speech, short_gap=short_gap):
+        if not enough_speech(speech, short_gap=short_gap, tail=tail):
             if short_gap:
                 continue
             heard = sum(max(0.0, b - a - RUN_PADDING_S) for a, b in speech)
@@ -350,6 +367,16 @@ def rescue(
         if ok:
             report.rescued.append((span.start, span.end, _units(old), _units(new)))
             result = splice(result, span, new)
+            if span.kind == "gap" and span.first == len(segments):
+                # A good last cue can still hide a failed earlier piece.
+                cursor = span.start
+                for cue in sorted(new, key=lambda s: s["start"]) + [{"start": span.end, "end": span.end}]:
+                    stop = float(cue["start"])
+                    if stop - cursor >= MIN_INTERIOR_GAP_S and _tail_voice(
+                            [(max(a, cursor), min(b, stop)) for a, b in speech if b > cursor and a < stop]):
+                        report.kept.append((cursor, stop, "the second reading skipped part of the ending"))
+                        break
+                    cursor = max(cursor, float(cue["end"]))
         else:
             report.kept.append((span.start, span.end, why))
     report.rescued.reverse()

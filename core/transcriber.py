@@ -1648,7 +1648,7 @@ def _rescue_collapsed(
         # Selection and reading happen in different orders. Remember which
         # gaps passed VAD only on the original, including its selected track.
         stem = getattr(task, "vocal_render", "") not in ("", "raw")
-        gaps = {(s.start, s.end) for s in suspects if s.kind == "gap"} if stem else set()
+        gaps = {(s.start, s.end): s.first == len(segments_data) for s in suspects if s.kind == "gap"} if stem else {}
         original_gaps: list[tuple[float, float]] = []
 
         def read_window(start: float, end: float, original: bool = False) -> Any:
@@ -1670,15 +1670,16 @@ def _rescue_collapsed(
         def speech_in(start: float, end: float) -> list[tuple[float, float]]:
             speech = detect(start, end)
             short_gap = end - start < cr.MIN_GAP_S
+            tail = gaps.get((start, end), False)
             if ((start, end) in gaps and not task.cancelled and task._check_post_audio
-                    and not cr.enough_speech(speech, short_gap=short_gap)):
+                    and not cr.enough_speech(speech, short_gap=short_gap, tail=tail)):
                 try:
                     dry = detect(start, end, True)
                 except (Exception, SystemExit) as e:
                     _check_mac_import(e)
                     logger.warning("Could not check the original recording", exc_info=True)
                     return speech
-                if cr.enough_speech(dry, short_gap=short_gap):
+                if cr.enough_speech(dry, short_gap=short_gap, tail=tail):
                     original_gaps.append((start, end))
                     return dry
             return speech
