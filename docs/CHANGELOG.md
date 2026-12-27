@@ -48,6 +48,11 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 - Moving a recording during language detection now gives a file selection hint instead of a system error.
 - Resume now says which model to choose to continue a recording.
 - Dropping several files while the first file is being checked keeps the first selection.
+- After a History write failure, restarting recognizes verified exports saved in the recovery folder and avoids offering the job again.
+- Saving a subtitled video keeps a replacement that arrives during the save on a share or FAT volume, even if its size and time match.
+- Copying or searching PDF text preserves supplementary characters such as emoji and musical symbols when the font supports them.
+- TSV now quotes text fields beginning with a double quote so spreadsheets keep later rows separate. Other fields keep their original layout.
+- SRT now inserts an invisible word joiner in labels such as `<music>` so players do not hide them. Standard styling tags stay unchanged.
 - Compare transcripts keeps all three choices visible when the window narrows.
 - Design a voice keeps the Whisper checkbox visible at the minimum window width.
 - The queue and log show the original recording name when transcribing prepared audio or resuming a job.

@@ -7,6 +7,8 @@ viewers like VLC render it cleanly.
 """
 from __future__ import annotations
 
+import re
+
 from .base import (
     escape_cue_separator,
     fmt_srt_time,
@@ -28,7 +30,13 @@ def write(segments: list[dict], audio_path: str = "") -> str:
             return ""
         # The label is hand-editable too: escape it like the payload, or a
         # "-->" in it adds a second separator to the cue.
-        return escape_cue_separator(speaker_prefix(seg)) + text
+        # As in burn_subs.escape_cue_text, interrupt tag syntax with a word joiner.
+        line = escape_cue_separator(speaker_prefix(seg)) + text
+        # Preserve conventional styling and comparisons without a closing tag.
+        return re.sub(
+            r"<(?!/?(?:i|b|u|s|font|span|strong|em|br)(?:\s[^<>]*)?/?>)(?=/?[a-z][^<>\n]*>)",
+            "<\u2060", line, flags=re.IGNORECASE,
+        )
 
     out: list[str] = []
     for i, (start_ms, end_ms, text) in enumerate(

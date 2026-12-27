@@ -15,6 +15,7 @@ an AAC re-encode when it does not (e.g. an Opus track from a downloaded
 """
 from __future__ import annotations
 
+import hashlib
 import json
 import logging
 import os
@@ -410,6 +411,7 @@ class ManualTarget(NamedTuple):
     """The specific file the save dialog asked permission to replace, if any."""
 
     approved: os.stat_result | None
+    digest: bytes | None = None
 
 
 def manual_target(path: str) -> ManualTarget:
@@ -420,6 +422,23 @@ def manual_target(path: str) -> ManualTarget:
     if not stat.S_ISREG(info.st_mode) or is_reserved(path) or not info.st_size:
         return ManualTarget(None)
     return ManualTarget(info)
+
+
+def _snapshot_target(path: str, target: ManualTarget) -> ManualTarget:
+    """On FAT and shares a rename can change IDs and round timestamps."""
+    from .paths import keeps_file_identity
+
+    info = target.approved
+    if info is None or target.digest is not None or keeps_file_identity(path):
+        return target
+    try:
+        with open(path, "rb") as stream:
+            current = os.fstat(stream.fileno())
+            if _file_id(current) == _file_id(info) and current.st_size == info.st_size:
+                return ManualTarget(info, hashlib.file_digest(stream, "sha256").digest())
+    except OSError:
+        pass
+    return ManualTarget(None)  # Save beside an unreadable or changed video.
 
 
 def _publish_manual(staged: str, path: str, target: ManualTarget) -> None:
@@ -443,6 +462,9 @@ def _publish_manual(staged: str, path: str, target: ManualTarget) -> None:
         raise FileExistsError(path)
     # Check the actual file moved aside as well. A second encoder or sync
     # can win the name between stat and rename. Roll back on install errors.
+    expected = _snapshot_target(path, target)
+    if expected.approved is None:
+        raise FileExistsError(path)
     folder = tempfile.mkdtemp(prefix=".previous-", dir=os.path.dirname(os.path.abspath(path)))
     held = os.path.join(folder, os.path.basename(path))
     try:
@@ -450,6 +472,10 @@ def _publish_manual(staged: str, path: str, target: ManualTarget) -> None:
         try:
             if settled_stat(held, current) is None:
                 raise FileExistsError(path)
+            if expected.digest is not None:
+                with open(held, "rb") as stream:
+                    if hashlib.file_digest(stream, "sha256").digest() != expected.digest:
+                        raise FileExistsError(path)
             _install_new_output(staged, path)
         except BaseException:
             if not _install_new_output(held, path):
@@ -1377,6 +1403,8 @@ def burn(
     if _closing.is_set():
         raise BurnCancelled("The app is closing")
     video_path = os.path.abspath(video_path)
+    if manual_target is not None:
+        manual_target = _snapshot_target(out_path, manual_target)
     if manual_target is not None and approved_srt is None:
         with open(srt_path, "rb") as source:
             approved_srt = source.read()
