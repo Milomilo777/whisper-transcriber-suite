@@ -47,6 +47,7 @@ def export_source(path: str | None) -> TranscriptionTask | None:
         # An unreadable selection must not silently become a different file later.
         task.source_identity = (-1, 0, 0)
     else:
+        task.export_digest = ""
         start_recording_samples([task])
     return task
 
@@ -55,12 +56,14 @@ def verify_source(task: TranscriptionTask | None, path: str) -> None:
     if task is None or getattr(task, "source_identity", None) is None:
         return
     from pathlib import Path
-    from core.media_audio import content_sample, repair_identity, selected_digest
+    from core.media_audio import _FULL_DIGEST_LIMIT, content_sample, export_digest, repair_identity, selected_digest
 
-    # A large copy can have a new file ID and time. Require both observations:
-    # the distributed sample alone can miss an edit seen by the digest.
     source = Path(path)
     now = repair_identity(source)
+    if task.source_identity != now and now[0] > _FULL_DIGEST_LIMIT:
+        full = getattr(task, "export_digest", None)
+        if not full or selected_digest(source, now, export_digest) != full:
+            raise OSError(_("The selected file changed. Choose it again."))
     if (getattr(task, "source_sample", "")
             and getattr(task, "source_digest", "")):
         if getattr(task, "live_marks", None) and task.source_identity != now:

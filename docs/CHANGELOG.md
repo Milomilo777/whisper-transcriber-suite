@@ -37,6 +37,8 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 
 ### Fixed
 
+- Clip and page exports ask you to choose a changed recording again when samples alone match.
+
 - Corrections in a second viewer can be recovered even if the first saved before autosave.
 
 - Whisper now checks gaps of 5 to 15 seconds between lines for sustained speech it may have missed.

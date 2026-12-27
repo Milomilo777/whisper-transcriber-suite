@@ -199,3 +199,20 @@ def test_rerun_track(recording):
     for track in (0, 1):
         other.audio_track = track
         assert App._active_dup_in_queue(app, str(path), rerun=other) == (track == 1)
+
+
+def test_edit_between_samples(recording, monkeypatch):
+    from core import media_audio
+
+    path, _ = recording
+    with path.open("wb") as stream:
+        stream.truncate(32 * 1024 * 1024)
+    monkeypatch.setattr(media_audio, "start_recording_samples", media_audio._observe_recordings)
+    task = share_page.export_source(str(path))
+    share_page.verify_source(task, str(path))
+    with path.open("r+b") as stream:
+        stream.seek(1200000)
+        stream.write(b"x")
+    os.utime(path, ns=(0, task.source_identity[1] + 2000000000))
+    with pytest.raises(OSError):
+        share_page.verify_source(task, str(path))

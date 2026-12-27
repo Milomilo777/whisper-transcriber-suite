@@ -459,6 +459,11 @@ def sample_recordings(tasks: list[TranscriptionTask]) -> None:
             task.source_digest = selected_digest(Path(task.file_path), task.source_identity)
 
 
+def export_digest(path: Path) -> str:
+    with path.open("rb") as stream:
+        return hashlib.file_digest(stream, "sha256").hexdigest()
+
+
 def _observe_recordings(tasks: list[TranscriptionTask]) -> None:
     from .paths import input_head
 
@@ -469,6 +474,9 @@ def _observe_recordings(tasks: list[TranscriptionTask]) -> None:
     for task in tasks:
         if task.source_identity and not task.source_sample:
             task.source_sample = selected_digest(Path(task.file_path), task.source_identity, content_sample)
+            # Keep modest viewer copies portable without changing stored job digests.
+            if getattr(task, "export_digest", None) == "" and _FULL_DIGEST_LIMIT < task.source_identity[0] <= 16 * _BLOCK:
+                task.export_digest = selected_digest(Path(task.file_path), task.source_identity, export_digest)
 
 
 def start_recording_samples(tasks: list[TranscriptionTask]) -> None:
