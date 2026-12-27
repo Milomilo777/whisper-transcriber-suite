@@ -38,6 +38,7 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 
 ### Fixed
 
+- If Live cannot start saving a recording, you can find it under Interrupted recordings once capture finishes.
 - A final single sample after a pause no longer makes Live send two separate recordings for transcription.
 - A slow disk after you stop recording computer audio no longer causes a false missing-audio warning.
 - Live keeps the last samples of computer audio when you change to a device with a different sample rate.
