@@ -211,3 +211,14 @@ def test_server_failure_must_not_switch_microphones(monkeypatch, tmp_path, case)
     assert len(frames) == int(case == "read")
     assert rec._uncertain_stream.is_set() == (case == "close")
     assert take.fallback_mic_name is None
+
+
+def test_bridge_installed_between_takes(monkeypatch, tmp_path):
+    sound = _Sound((RAW, 2))
+    assert set(_opened(monkeypatch, tmp_path, sound)) == {0}
+    sound.opened.clear()
+    sound._terminate = lambda: None
+    sound._initialize = lambda: setattr(sound, "devices", _Sound((RAW, 2), ("pipewire", 2)).devices)
+    assert set(_opened(monkeypatch, tmp_path, sound)) == {1}
+    sound.opened.clear()
+    assert set(_opened(monkeypatch, tmp_path, sound, chosen=0)) == {0}

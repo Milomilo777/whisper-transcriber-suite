@@ -91,3 +91,11 @@ def test_desktop_entries_match_the_window_class(tmp_path, monkeypatch):
     build = (ROOT / "platform/linux/build_appimage.sh").read_text(encoding="utf-8")
     image_entry = re.search(r"<<'DESKTOP'\n(.*?)\nDESKTOP\n", build, re.S)
     assert image_entry and line in image_entry.group(1).splitlines()
+
+
+def test_linux_media_handlers():
+    linux = ROOT / "platform/linux"
+    for script in ("launchers.sh", "build_appimage.sh"):
+        text = (linux / script).read_text(encoding="utf-8")
+        assert "MimeType=audio/mpeg;" in text and "video/mp4;" in text
+        assert " %F" in text

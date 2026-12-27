@@ -88,6 +88,17 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 - The transcript editor uses Edit text and Split subtitle in its menus and dialogs.
 - Live shows translated size and language details for built-in models.
 - Ready-made voice choices and progress messages use translated language names.
+- Live stops and offers microphone settings when you decline the macOS microphone prompt.
+- For video files on Linux, the sound-only player explains how to enable video with VLC.
+- Linux checks again for the desktop microphone after you install an ALSA bridge and start another recording.
+- Linux explains how to start transcription without a graphical display.
+- Model loading, resume and chapter counts follow the interface language in the status bar.
+- Saving the hardware choice already in use no longer asks to interrupt transcription.
+- Linux file managers can offer the app under Open With for common audio and video files.
+- Linux shows one completion notification for a batch of transcriptions.
+- On macOS, message box buttons follow the interface language when the Tk dialog script is available.
+- On macOS, hover over the model picker in Advanced settings to read the full selected name.
+- On macOS, a loaded list shows its rows again when you come back to its tab.
 - Compare transcripts keeps all three choices visible when the window narrows.
 - Design a voice keeps the Whisper checkbox visible at the minimum window width.
 - The queue and log show the original recording name when transcribing prepared audio or resuming a job.

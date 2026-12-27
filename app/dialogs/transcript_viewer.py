@@ -5432,7 +5432,11 @@ class TranscriptViewer(tk.Toplevel):
                     else:
                         message = _("Could not play this recording.")
                 else:
+                    from core.media_types import VIDEO_EXTENSIONS
                     message = _("Preparing audio…") if sound.state == "Opening" else _("Sound only")
+                    if (sys.platform.startswith("linux") and sound.state != "Opening"
+                            and os.path.splitext(self.media_path or "")[1].lower() in VIDEO_EXTENSIONS):
+                        message = _("Sound only. For video playback, install VLC from your distribution.")
                 if self._vlc_note is not None and self._vlc_note.cget("text") != message:
                     self._vlc_note.configure(text=message, foreground=tokens.themed(tokens.TEXT_MUTED))
             self._apply_pending_seek()

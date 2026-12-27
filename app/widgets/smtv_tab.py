@@ -24,6 +24,7 @@ from __future__ import annotations
 import io
 import logging
 import math
+import sys
 import threading
 import tkinter as tk
 import webbrowser
@@ -244,9 +245,24 @@ def build_smtv_tab(app: Any, parent: Any) -> None:
     # First load waits until the tab is actually shown: no network traffic
     # at app start for anyone who never opens it, and by then the app's
     # post_to_main bridge (built after the tabs) exists.
+    repaint: str | None = None
+
+    def _cancel_repaint(_event: Any = None) -> None:
+        nonlocal repaint
+        if repaint is not None:
+            parent.after_cancel(repaint)
+            repaint = None
+
     def _first_show(_e: Any = None) -> None:
+        nonlocal repaint
         if state.page == 0 and not state.loading:
             state.new_search()
+        elif sys.platform == "darwin":
+            from app.widgets.tabs import _redraw_embedded_window
+            _cancel_repaint()
+            repaint = parent.after_idle(lambda: _redraw_embedded_window(canvas, window))
+
+    canvas.bind("<Destroy>", _cancel_repaint, add="+")
 
     parent.bind("<Map>", _first_show, add="+")
 

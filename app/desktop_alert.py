@@ -353,10 +353,44 @@ def job_done(app: Any, task: Any, output_count: int) -> None:
         logger.exception("Desktop notification failed")
 
 
+def _linux_pending(app: Any, task: Any) -> bool:
+    return any(t is not task and getattr(t, "status", "") in ("waiting", "running", "paused")
+               for t in getattr(app, "queue", ()))
+
+
+def linux_batch(app: Any, task: Any) -> bool:
+    """Count successful jobs until the last job ends, even if that one fails."""
+    count = vars(app).get("_linux_finished", 0)
+    if not count and not _linux_pending(app, task):
+        return False
+    app._linux_finished = count + 1
+    if count:
+        _finish_linux_batch(app, task)
+    return True
+
+
+def _finish_linux_batch(app: Any, task: Any) -> None:
+    count = vars(app).get("_linux_finished", 0)
+    if count and not _linux_pending(app, task):
+        app._linux_finished = 0
+        if not getattr(app, "_closing", False):
+            from app import rtl_shaping
+            text = ngettext("Queue done: {n} file transcribed", "Queue done: {n} files transcribed", count)
+            try:
+                if getattr(app, "tray", None) is not None:
+                    app.tray.notify(APP_TITLE, text)
+                else:
+                    post_linux(rtl_shaping.to_logical(text), APP_TITLE)
+            except Exception:  # A desktop failure must not interrupt the result card.
+                logger.debug("Linux queue notification failed", exc_info=True)
+
+
 def job_ended(app: Any, task: Any) -> None:
     """A transcription job ended in any way (done, failed, cancelled): when nothing else waits or
     runs the queue is idle, so the finished-jobs count of that queue run starts over. Never raises."""
     try:
+        if sys.platform.startswith("linux"):
+            _finish_linux_batch(app, task)
         if mac_native.is_aqua(app) and not _pending(app, task):
             _batch.update(count=0, last_end=None)
     except Exception:  # noqa: BLE001

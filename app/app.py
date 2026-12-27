@@ -10563,7 +10563,10 @@ class App(tk.Tk):
         # Pillow aren't installed (tray controller is None) or the
         # user disabled tray support. Linux needs no icon for it.
         without_icon = self.tray is None and sys.platform.startswith("linux") and not _inst_attr(self, "_closing")
-        if self.tray is not None or without_icon:
+        batch = False
+        if sys.platform.startswith("linux") and not _inst_attr(self, "_closing"):
+            batch = desktop_alert.linux_batch(self, task)
+        if not batch and (self.tray is not None or without_icon):
             if no_speech:  # not "Wrote 2 output files" over empty files
                 body = _("No speech was found in {name}", name=os.path.basename(task.file_path))
             else:

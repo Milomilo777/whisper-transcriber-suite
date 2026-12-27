@@ -383,3 +383,31 @@ def test_sections_have_a_heading_on_their_own_line_and_the_chips_align_with_it(b
     divider = [w for w in st.explore.master.winfo_children() if isinstance(w, ttk.Separator)]
     assert len(divider) == 1 and int(divider[0].grid_info()["row"]) > int(
         st.books_row.grid_info()["row"])  # a divider closes the chip rows
+
+
+def test_mac_remap_repaints_loaded_rows(built, root, monkeypatch):
+    import sys
+    from app.widgets import tabs
+
+    built.pump()
+    state = built.smtv_state
+    calls = []
+    monkeypatch.setattr(sys, "platform", "darwin")
+    monkeypatch.setattr(tabs, "_redraw_embedded_window", lambda canvas, item: calls.append(canvas))
+    for _ in range(2):
+        state.body.master.event_generate("<Map>")
+        root.update()
+    assert calls == [state.canvas] * 2
+    assert len(built.calls) == 1
+
+
+def test_close_before_mac_repaint(built, root, monkeypatch):
+    import sys
+    from tests.app.test_fit_or_scroll_destroy import _pending_scripts
+
+    built.pump()
+    monkeypatch.setattr(sys, "platform", "darwin")
+    page = built.smtv_state.body.master
+    page.event_generate("<Map>")
+    page.destroy()
+    assert not any("lambda" in s for s in _pending_scripts(root))

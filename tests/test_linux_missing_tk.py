@@ -73,3 +73,20 @@ def test_the_appimage_names_its_missing_system_library_and_the_readme_command(mo
     commands = re.findall(r"^(sudo (?:apt|dnf) install .*(?:alsa-lib|libasound2).*?) +# ", readme, re.M)
     assert len(commands) == 3
     assert all(command in text for command in commands)
+
+
+@pytest.mark.skipif(sys.platform != "linux", reason="Linux display")
+def test_linux_missing_display(monkeypatch, capsys):
+    monkeypatch.delenv("DISPLAY", raising=False)
+    assert not gui._tkinter_ready()
+    assert "DISPLAY" in capsys.readouterr().err
+
+
+@pytest.mark.skipif(sys.platform != "linux", reason="Linux display")
+def test_display_advice_is_translatable(monkeypatch, capsys):
+    from app import i18n
+
+    monkeypatch.delenv("DISPLAY", raising=False)
+    monkeypatch.setattr(i18n, "_", lambda text: "translated " + text)
+    assert not gui._tkinter_ready()
+    assert "translated " in capsys.readouterr().err

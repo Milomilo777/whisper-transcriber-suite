@@ -147,3 +147,14 @@ def test_missing_digest_cannot_retire_a_copy(tmp_path, monkeypatch):
     recording(path)
     sound._copy_cleanup(path)()
     assert path.exists()
+
+
+def test_linux_video_hint(monkeypatch):
+    from app.dialogs import transcript_viewer as viewer
+
+    monkeypatch.setattr(viewer.sys, "platform", "linux")
+    window = Mock(_closing=False, _sound=Mock(state="Playing"), _vlc_note=Mock())
+    for path, video in (("می‌روم.MP4", True), ("speech.wav", False)):
+        window.media_path = path
+        viewer.TranscriptViewer._update_position(window)
+        assert ("VLC" in window._vlc_note.configure.call_args.kwargs["text"]) == video

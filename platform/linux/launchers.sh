@@ -28,10 +28,17 @@ desktop_text() {
 Type=Application
 Name=Whisper Transcriber Suite
 Comment=Offline transcription + subtitle downloader
-Exec="$GUI_LAUNCHER"
+EOF
+  if [ "$1" = current ]; then
+    echo "Exec=\"$GUI_LAUNCHER\" %F"
+    echo "MimeType=audio/mpeg;audio/x-wav;audio/flac;audio/ogg;audio/mp4;video/mp4;video/webm;video/x-matroska;video/quicktime;"
+  else
+    echo "Exec=\"$GUI_LAUNCHER\""
+  fi
+  cat <<EOF
 Icon=$REPO_ROOT/assets/whisper.png
 EOF
-  if [ "$1" = current ]; then echo 'StartupWMClass=Whispertranscribersuite'; fi
+  if [ "$1" != legacy ]; then echo 'StartupWMClass=Whispertranscribersuite'; fi
   cat <<EOF
 Terminal=false
 Categories=AudioVideo;Audio;Utility;

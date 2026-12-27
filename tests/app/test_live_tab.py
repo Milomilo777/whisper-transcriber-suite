@@ -2087,3 +2087,35 @@ def test_live_custom_model_names_keep_distinct_suffixes(app, monkeypatch):
             assert choices[name] == slug
     finally:
         i18n.set_language(previous)
+
+
+def test_mac_refusal_after_start(built, root, monkeypatch):
+    permissions = live_tab.mac_permissions
+    monkeypatch.setattr(permissions, "is_macos", lambda: True)
+    notices = []
+    monkeypatch.setattr(live_tab, "show_mic_notice", lambda app, reason: notices.append(reason))
+    session = _health_session(mode="mic")
+    _listening(built, session)
+    for status in (permissions.AUTHORIZED, permissions.NOT_DETERMINED, permissions.UNKNOWN, permissions.DENIED):
+        if status == permissions.NOT_DETERMINED:
+            built._live_mac_authorized = False  # a fresh permission request
+        monkeypatch.setattr(permissions, "microphone_status", lambda: status)
+        live_tab._check_health(built)
+        root.update()
+        if status != permissions.DENIED:
+            assert not notices and not session.calls
+    assert notices == [permissions.REASON_BLOCKED]
+    assert built._live_draining or "capture" in session.calls
+
+
+def test_mac_refusal_after_silence_notice(built, root, monkeypatch):
+    permissions = live_tab.mac_permissions
+    monkeypatch.setattr(permissions, "is_macos", lambda: True)
+    monkeypatch.setattr(permissions, "microphone_status", lambda: permissions.DENIED)
+    notices = []
+    monkeypatch.setattr(live_tab, "show_mic_notice", lambda *args: notices.append(args))
+    _listening(built, _health_session(mode="mic"))
+    built._live_mac_notice_shown = True
+    live_tab._check_health(built)
+    root.update()
+    assert not notices and built._live_stop_reason
