@@ -36,6 +36,8 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 
 ### Fixed
 
+- Transcribing a two-source Live recording again keeps the combined conversation and bookmarks when the first audio packets arrived together.
+
 - On Linux, microphone recordings no longer keep collecting new audio after Stop while input is continuous.
 
 - Stopping a microphone recording while the disk is busy keeps the audio queued before Stop in both the WAV and Live transcript.

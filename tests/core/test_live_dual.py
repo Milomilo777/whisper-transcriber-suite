@@ -598,3 +598,22 @@ def test_dual_extra_writer_formats(tmp_path, monkeypatch):
             assert "&lt;world&gt;" in markup
         else:
             assert "[00:00:00] Me:" in path.read_text(encoding="utf-8")
+
+
+@pytest.mark.parametrize("delay", [0, .5, 1., 1.5])
+def test_initial_burst(tmp_path, delay):
+    from core import live_dual, live_mix
+
+    path = tmp_path / "speech.wav"
+    packets = [bytes(2048) if i % 50 < 24 else b"AB" * 1024 for i in range(300)]
+    with wave.open(str(path), "wb") as wav:
+        wav.setparams((1, 2, 16000, 0, "NONE", "NONE"))
+        wav.writeframes(b"".join(packets))
+    track = live_dual._Track(str(path), path.stat(), "mic", live.SegmenterConfig())
+    with track.index:
+        for i, packet in enumerate(packets):
+            track.feed(packet, 16000, max((i + 1) * .064, delay + i * .001))
+        track.flush()
+    with path.open("rb") as audio:
+        spans = live_mix._clock(audio, tmp_path / "live-mic.clock")
+    assert spans[0].start == pytest.approx(0., abs=.01)

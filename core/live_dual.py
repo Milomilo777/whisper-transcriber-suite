@@ -160,7 +160,8 @@ class _Track:
                 self._delayed_duration += duration
                 return
             self._drain_delayed()
-        if self.frames and now - self.end - duration > .18:
+        # The first delivery can itself be the head of a queued burst.
+        if now - self.end - duration > .18:
             self._delayed.append((pcm, rate, now))
             self._delayed_duration = duration
             return
