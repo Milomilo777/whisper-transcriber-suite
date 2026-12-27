@@ -2215,7 +2215,7 @@
     "Add speaker labels to {count} line?": [
       "Thêm nhãn người nói vào {count} dòng?"
     ],
-    "All findings": "Tất cả các vấn đề phát hiện được",
+    "All findings": "Tất cả vấn đề",
     "Also save an ASS file with the original above and the translation below?": "Lưu thêm tệp ASS với bản gốc ở trên và bản dịch ở dưới?",
     "An unfinished line is saved.": "Đã lưu một dòng đang sửa dở.",
     "Audacity labels (.aud)": "Nhãn Audacity (.aud)",
@@ -2296,7 +2296,7 @@
     "Retry failed downloads ({count})": "Thử tải lại các mục bị lỗi ({count})",
     "Right channel": "Kênh phải",
     "SRT keeps text and timing only.": "SRT chỉ lưu nội dung và mốc thời gian.",
-    "Save a new MP4 copy. Subtitle styling will be removed.": "Lưu bản sao MP4 mới. Định dạng của phụ đề sẽ bị xóa.",
+    "Save a new MP4 copy. Subtitle styling will be removed.": "Lưu bản sao MP4 mới. Phụ đề sẽ mất kiểu trình bày.",
     "Save subtitles": "Lưu phụ đề",
     "Save video with switchable subtitles…": "Lưu video có thể bật tắt phụ đề…",
     "Save visible findings…": "Lưu các vấn đề đang hiển thị…",
@@ -2309,7 +2309,7 @@
     "Segment timing is missing, negative, or invalid.": "Mốc thời gian của đoạn bị thiếu, có giá trị âm hoặc không hợp lệ.",
     "Selected length {time}": "Thời lượng đã chọn {time}",
     "Shift {count} cue by {seconds} seconds?": [
-      "Dời thời gian của {count} mục phụ đề thêm {seconds} giây?"
+      "Dịch thời gian của {count} mục phụ đề {seconds} giây?"
     ],
     "Short gap": "Khoảng nghỉ ngắn",
     "Skipped links, online-only files or items that could not be checked.": "Đã bỏ qua liên kết, tệp chỉ có trên mạng hoặc mục không kiểm tra được.",
@@ -2362,6 +2362,19 @@
     "{times} may be missing words.": "Có thể thiếu từ ở {times}.",
     "{type} ({count})": "{type} ({count})",
     "▶ Preview selection": "▶ Nghe thử phần đã chọn",
-    "The disk is full.": "Ổ đĩa đã đầy."
+    "The disk is full.": "Ổ đĩa đã đầy.",
+    "Change {before} lines to {after}?": "Đổi từ {before} dòng thành {after} dòng?",
+    "Check the opening and closing quotation marks.": "Kiểm tra dấu nháy mở và dấu nháy đóng.",
+    "Check the space before punctuation.": "Kiểm tra khoảng trắng trước dấu câu.",
+    "Complete word times are needed.": "Cần đủ mốc thời gian cho từng từ.",
+    "Export one word per subtitle…": "Xuất mỗi từ thành một mục phụ đề…",
+    "Export timed words (.tsv)": "Xuất từ kèm mốc thời gian (.tsv)",
+    "Mismatched quotation marks": "Dấu nháy không khớp",
+    "Move first word to previous line": "Chuyển từ đầu sang dòng trước",
+    "Move last word to next line": "Chuyển từ cuối sang dòng sau",
+    "Regroup selected lines…": "Chia lại các dòng đã chọn…",
+    "Select a subtitle file.": "Chọn tệp phụ đề.",
+    "Space before punctuation": "Khoảng trắng trước dấu câu",
+    "Your spelling hints may be repeated here. Listen.": "Tên hoặc từ trong danh sách gợi ý chính tả của bạn có thể bị lặp ở đây. Hãy nghe lại."
   }
 }

@@ -2390,7 +2390,7 @@
     "For several lines, choose the command with the line count.": "Pentru mai multe rânduri, alegeți comanda care indică numărul de rânduri.",
     "Forward 5 seconds": "Înainte 5 secunde",
     "Gap between segments {seconds}s is too small (minimum {limit}s).": "Pauza de {seconds} s dintre segmente este prea scurtă (minimum {limit} s).",
-    "Give fast cues more time…": "Prelungiți replicile greu de citit la timp…",
+    "Give fast cues more time…": "Prelungiți replicile prea rapide…",
     "How to edit": "Cum editați",
     "Identify speakers…": "Identifică vorbitorii…",
     "If Reading view is on, turn it off. Select a line with a speaker.": "Dacă opțiunea „Mod de citire” este activă, dezactivați-o. Selectați un rând cu un vorbitor.",
@@ -2432,7 +2432,7 @@
     "SRT keeps text and timing only.": "SRT păstrează doar textul și timpii.",
     "Save a new MP4 copy. Subtitle styling will be removed.": "Salvați o copie nouă în format MP4. Formatarea subtitrărilor va fi eliminată.",
     "Save subtitles": "Salvați subtitrările",
-    "Save video with switchable subtitles…": "Salvați videoclipul cu subtitrări opționale…",
+    "Save video with switchable subtitles…": "Salvați videoclipul cu subtitrări care pot fi dezactivate…",
     "Save visible findings…": "Salvați constatările afișate…",
     "Save your changes or export a copy.": "Salvați modificările sau exportați o copie.",
     "Saved {count} findings without transcript text.": "Constatări salvate fără textul transcrierii: {count}.",
@@ -2449,7 +2449,7 @@
     ],
     "Short gap": "Pauză scurtă",
     "Skipped links, online-only files or items that could not be checked.": "S-au omis linkurile, fișierele disponibile doar online și elementele care nu au putut fi verificate.",
-    "Skipped {count} to protect timing or reading speed.": "Omise pentru a păstra sincronizarea sau viteza de citire: {count}.",
+    "Skipped {count} to protect timing or reading speed.": "Modificări omise pentru a păstra sincronizarea sau viteza de citire: {count}.",
     "Skipped {n} marked folder": [
       "S-a omis {n} dosar marcat",
       "S-au omis {n} dosare marcate",
@@ -2502,6 +2502,19 @@
     "{times} may be missing words.": "Este posibil să lipsească unele cuvinte la {times}.",
     "{type} ({count})": "{type} ({count})",
     "▶ Preview selection": "▶ Ascultați selecția",
-    "The disk is full.": "Discul este plin."
+    "The disk is full.": "Discul este plin.",
+    "Change {before} lines to {after}?": "Schimbați numărul de rânduri de la {before} la {after}?",
+    "Check the opening and closing quotation marks.": "Verificați ghilimelele de deschidere și de închidere.",
+    "Check the space before punctuation.": "Verificați spațiul dinaintea semnului de punctuație.",
+    "Complete word times are needed.": "Sunt necesari timpii de început și de sfârșit pentru fiecare cuvânt.",
+    "Export one word per subtitle…": "Exportați câte un cuvânt pe replică…",
+    "Export timed words (.tsv)": "Exportați cuvintele cu timpii aferenți (.tsv)",
+    "Mismatched quotation marks": "Ghilimele nepotrivite",
+    "Move first word to previous line": "Mutați primul cuvânt pe rândul anterior",
+    "Move last word to next line": "Mutați ultimul cuvânt pe rândul următor",
+    "Regroup selected lines…": "Regrupați rândurile selectate…",
+    "Select a subtitle file.": "Selectați un fișier de subtitrare.",
+    "Space before punctuation": "Spațiu înaintea semnului de punctuație",
+    "Your spelling hints may be repeated here. Listen.": "Este posibil ca aici să se repete nume sau cuvinte din lista dvs. Ascultați înregistrarea."
   }
 }
