@@ -5081,7 +5081,7 @@ class DownloadService:
     def _claim_names(
         self, task: "VideoDownloadTask", command: list[str],
         items: "list[download_guard.PlannedItem] | None", created: list[str], preferred: int = 0,
-        reserve: bool = False,
+        reserve: bool = False, *, response: dict[str, str] | None = None,
     ) -> "tuple[list[str], list[download_guard.PlannedItem] | None, dict[str, list[int]], int]":
         """Choose the names a run writes (the plain title, or the first free 'Title (N)') and
         claim them for *task*.
@@ -5095,6 +5095,8 @@ class DownloadService:
         key = _job_key(task)
         token = id(task)
         version = _remote_version(task.url, items[0].direct_http) if items and not reserve else {}
+        if response is not None:
+            response.update(version)
         with _CLAIMS_LOCK:
             claims = _load_claims()
             # Names this job owns: claimed by an earlier run of it, or by the same download
@@ -5288,7 +5290,8 @@ class DownloadService:
             return self._transfer_media(env, task, command, generation)
 
     def _transfer_media(
-        self, env: dict[str, str] | None, task: "VideoDownloadTask", command: list[str], generation: int | None
+        self, env: dict[str, str] | None, task: "VideoDownloadTask", command: list[str], generation: int | None,
+        retry_size: str | None = None,
     ) -> tuple[int, str, str, str | None, bool]:
         app = self.app
         folder = str(getattr(task, "folder", "") or "")
@@ -5307,6 +5310,7 @@ class DownloadService:
                 source not in snapshots or not _unchanged_file(source, snapshots[source])
             ):
                 raise DownloadRefused(_taken_message(source))
+        original_command = list(command)
         audio = download_guard.command_audio_format(command) is not None
         items = self._plan_pass(task, command, generation)
         if _stop_requested(task, generation):
@@ -5314,7 +5318,10 @@ class DownloadService:
         preferred = getattr(task, "name_number", 0)
         preferred = preferred if isinstance(preferred, int) else 0
         plan = items
-        command, items, resume_stamps, number = self._claim_names(task, command, items, created, preferred)
+        response: dict[str, str] = {}
+        command, items, resume_stamps, number = self._claim_names(
+            task, command, items, created, preferred, response=response,
+        )
         resumed_paths = set(resume_stamps)
         if plan and items and number != preferred:
             self._renumber_subtitles(task, plan, preferred, number)
@@ -5394,6 +5401,11 @@ class DownloadService:
         # task.process while this loop is still draining, and
         # task.process.wait() would then block on (and mis-report) the new
         # download instead of this one.
+        source_path = items[0].source if items and plan and plan[0].direct_http else ""
+        partial = resume_stamps.get(download_guard.norm(source_path + ".part")) if source_path else None
+        size_hash = retry_size if retry_size is not None else response.get("Content-Length")
+        wrong_range = False
+        transferred = None
         for line in proc.stdout:  # type: ignore[union-attr]
             line = line.rstrip()
             if audio and line.startswith(done_prefix):
@@ -5403,6 +5415,13 @@ class DownloadService:
                 last_source = None
                 continue
             parsed = parse_progress_line(line)
+            if partial and line.startswith("[download] Resuming download at byte "):
+                wrong_range |= line.split()[-1] != str(partial[2])
+            if partial and line == "[download] Unable to resume":
+                # yt-dlp can write the rejected 206 body as a complete file.
+                wrong_range = True
+            if parsed and parsed.get("status") == "finished":
+                transferred = parsed.get("downloaded_bytes")
             if parsed and "percent" in parsed:
                 app.download_events.put(_RunEvent("progress", task, float(parsed["percent"]), generation))
             elif line:
@@ -5502,6 +5521,28 @@ class DownloadService:
             if current is not None and current != expected:
                 _drop_path(created, path)
                 refused = refused or path
+        # Check raw bytes before extraction/remux changes the file size.
+        if refused is None and (partial or retry_size is not None) and not _stop_requested(task, generation):
+            owned = _media_snapshot(source_path)
+            if owned and not pairs and (transferred is not None or retry_size is not None or wrong_range):
+                transferred = owned.st_size
+            mismatch = size_hash and transferred is not None and (
+                hashlib.sha256(str(transferred).encode()).hexdigest() != size_hash
+            )
+            if wrong_range or mismatch:
+                _forget_claims(task, release_names=False)
+                created.clear()
+                if retry_size is not None:
+                    return 1, "Incomplete download", "", None, False
+                # Only retire the exact renamed partial. Other outputs stay
+                # untouched and the new plan will choose a free name.
+                if (not stopped and owned and partial and download_guard.norm(source_path + ".part") in verified
+                        and partial[1] and _stamp_fields(owned)[:2] == partial[:2]
+                        and owned.st_size == transferred and not pairs):
+                    _remove_job_file(app, task, source_path, "incomplete download", owned=owned)
+                fresh = original_command
+                fresh[fresh.index("-c")] = "--no-continue"
+                return self._transfer_media(env, task, fresh, generation, size_hash or "")
         if refused is None:
             # Never stamp a restored source as ours on failure, or adopt it
             # as a completed file when the converter exits successfully.

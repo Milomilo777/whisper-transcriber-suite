@@ -36,6 +36,8 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 
 ### Fixed
 
+- Resumed direct downloads retry from the beginning if the server returns the wrong range or size.
+
 - Search stays available while the index removes transcripts from a disconnected library.
 - Large corrections lists no longer prevent transcription from starting.
 - Very large queues can be closed and dismissed without the crash recovery prompt returning.

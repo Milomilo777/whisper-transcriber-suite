@@ -169,11 +169,15 @@ def main(argv: list[str]) -> int:
             time.sleep(float(os.environ.get("FAKE_YTDLP_SLOW", "0")))
             old = b""
             if os.path.exists(src + ".part"):
+                if offset := os.environ.get("FAKE_YTDLP_OFFSET"):
+                    print(f"[download] Resuming download at byte {offset}")
                 with open(src + ".part", "rb") as fh:
                     old = fh.read() + b"|"
                 os.unlink(src + ".part")
             with open(src, "wb") as fh:
                 fh.write(old + b"video:" + url.encode())
+            if os.environ.get("FAKE_YTDLP_OFFSET"):
+                print('{"status":"finished","downloaded_bytes":%d}' % os.path.getsize(src))
             print("[download] 100% of 1.00MiB", flush=True)
         if audio:
             final = src[: -len(src_ext)] + audio_format
