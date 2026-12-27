@@ -1524,7 +1524,9 @@ class Recorder:
                                 drain_budget -= frames
                             # Quiet playback can send no packets at all. Time the reader,
                             # not the silence, and only warn when audio is actually flowing.
-                            drained_at = time.monotonic()
+                            # A frozen queue can take time to write after Stop.
+                            # Count only delays while capture was still requested.
+                            drained_at = self._stop_tick if self._stop_tick is not None else time.monotonic()
                             if data and drained_at - polled_at > .1:
                                 self._capture_stalled = True
                             polled_at = drained_at
