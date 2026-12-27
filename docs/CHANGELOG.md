@@ -38,6 +38,7 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 
 ### Fixed
 
+- Translated SRT and WebVTT files keep their original cue numbers, including gaps and leading zeros.
 - Gemini text marked as reasoning no longer appears in the transcript.
 - Gemini transcription reports damaged text instead of silently skipping it. Earlier completed chunks are kept.
 - When the AI cuts a chapter title short, the chapter uses its opening words instead.

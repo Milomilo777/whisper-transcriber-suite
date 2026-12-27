@@ -357,3 +357,45 @@ def test_skip_invalid_sibling(source, tmp_path, damage):
             db.execute("UPDATE edits SET id=3 WHERE id=1")
     source.write_bytes(source.read_bytes().replace(b"Hello", b"Hallo"))
     assert Draft.open(source, "fa", folder=tmp_path).empty == 2
+
+
+@pytest.mark.parametrize("ext", ["srt", "vtt"])
+def test_export_keeps_source_cue_numbers_after_resume(tmp_path, ext):
+    source = tmp_path / f"می‌روم.{ext}"
+    header = "WEBVTT\n\n" if ext == "vtt" else ""
+    raw = ("042\n00:00:04,231 --> 00:00:05,001\nGo\n\n"
+           "59\n00:00:06,000 --> 00:00:07,010\nStay\n\n")
+    if ext == "vtt":
+        raw = raw.replace(",", ".")
+    source.write_text(header + raw, encoding="utf8")
+    Draft.open(source, "fa", folder=tmp_path).keep(0, "می‌روم", 1)
+    draft = Draft.open(source, "fa", folder=tmp_path)
+    result = draft.save(use_original=True).read_text("utf8")
+    assert result == header + raw.replace("Go", "می‌روم")
+
+
+@pytest.mark.parametrize("joiner", ["\n\n", "\n"])
+def test_number_follows_time_when_cues_are_sorted(tmp_path, joiner):
+    path = tmp_path / "中文.srt"
+    later = "52\n00:00:04,000 --> 00:00:05,000\n好"
+    earlier = "16\n00:00:01,000 --> 00:00:02,000\nمی‌روم"
+    path.write_text(later + joiner + earlier, encoding="utf8")
+    draft = Draft.open(path, "vi", folder=tmp_path)
+    assert draft.save(use_original=True).read_text("utf8") == earlier + "\n\n" + later + "\n\n"
+
+
+@pytest.mark.parametrize("prefix", ["", "2\n", "0000000000000000002\n"])
+def test_numeric_dialogue_is_not_a_cue_number(tmp_path, prefix):
+    path = tmp_path / "ไทย.srt"
+    path.write_text(prefix + "00:00:01,000 --> 00:00:02,000\n2026\n"
+                    "00:00:02,000 --> 00:00:03,000\nไทย", encoding="utf8")
+    result = Draft.open(path, "vi", folder=tmp_path).save(use_original=True).read_text("utf8")
+    assert "2026\n\n" + ("3" if prefix else "2") + "\n00:00:02" in result
+
+
+def test_year_retained_in_dialogue_is_not_also_a_number(tmp_path):
+    path = tmp_path / "تاریخ.srt"
+    path.write_text("00:00:01,000 --> 00:00:02,000\nسال\n\n2026\n"
+                    "00:00:02,000 --> 00:00:03,000\nامروز", encoding="utf8")
+    result = Draft.open(path, "vi", folder=tmp_path).save(use_original=True).read_text("utf8")
+    assert result.count("2026") == 1 and "\n2\n00:00:02" in result
