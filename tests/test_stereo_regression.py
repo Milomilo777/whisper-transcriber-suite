@@ -222,3 +222,19 @@ def test_cut_choice_is_local(tmp_path, order, name):
     speech_collect.forget()
     assert not speech_collect.use_first_channel(source, lambda: None)
     np.testing.assert_array_equal(_read(transcriber._slice_audio_from(source, 0, tmp_path, 1)), 1200)
+
+
+def test_gain_with_hiss_and_short_centre_reads():
+    side = np.rint(8000 * np.sin(np.arange(16000) * np.pi / 40)).astype(int)
+    noise = np.random.default_rng(3).integers(-4, 5, len(side))
+    pair = np.column_stack([side, np.rint(-.996 * side) + noise]).astype("<i2")
+    assert np.std(np.frombuffer(recorder._StereoChoice(16000).mix(pair.tobytes()), "<i2")) > 5000
+    choice = recorder._StereoChoice(16000)
+    for c in [20, 20, -20, -20] * 100:
+        frame = np.array([8000 + c, -8000 + c], "<i2")
+        assert np.frombuffer(choice.mix(frame.tobytes()), "<i2")[0] == c
+    choice = recorder._StereoChoice(16000)
+    chunk = np.tile([1000, -990], 161).astype("<i2").tobytes()
+    for _ in range(4):
+        out = choice.mix(chunk)
+    assert np.frombuffer(out, "<i2")[-1] == 1000

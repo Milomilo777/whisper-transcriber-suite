@@ -1655,6 +1655,8 @@ class _StereoChoice:
             self.quiet = 0 if active else self.quiet + len(xs)
             if cancelling_pair(left, right, total / 4, active, lag1 / 4, lag2 / 4):
                 self.evidence += active
+            elif 0 < active < 16 and min(left, right) > 25 * total:
+                pass  # A short, nearly cancelling tail cannot confirm or refute the previous window.
             elif active or self.quiet >= self.window:
                 self.evidence = 0
                 if not active:
