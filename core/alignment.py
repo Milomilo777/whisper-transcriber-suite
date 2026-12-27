@@ -25,6 +25,7 @@ from __future__ import annotations
 import logging
 import math
 import os
+import unicodedata
 from typing import Any, Callable
 
 from ._gc_import_guard import gc_disabled_import
@@ -165,6 +166,11 @@ def refine_word_timestamps_in_place(
     # Refinement is optional: retain the complete original alignment if the
     # result drops/reorders segments or omits words. Validate the whole result
     # before mutating any caller-owned list.
+    return (_strict_alignment(segments_data, refined_segments)
+            or _punctuation_alignment(segments_data, refined_segments))
+
+
+def _strict_alignment(segments_data: list[dict], refined_segments: list[Any]) -> bool:
     from .writers.base import words_match_text
 
     # stable-ts may split or join sentences. Consume whole words up to
@@ -216,6 +222,75 @@ def refine_word_timestamps_in_place(
         replacements.append(seg_words)
     if next(stream, None) is not None:
         return False
+    return _apply_words(segments_data, replacements)
+
+
+def _lexeme(token: str) -> str:
+    token = unicodedata.normalize("NFC", token.strip())
+    start, end = 0, len(token)
+    while start < end and unicodedata.category(token[start]).startswith("P"):
+        start += 1
+    while start < end and unicodedata.category(token[end - 1]).startswith("P"):
+        end -= 1
+    return token[start:end]
+
+
+def _punctuation_alignment(rows: list[dict], refined: list[Any]) -> bool:
+    """Retry spelling mismatches only when every original token has one partner."""
+    from .writers.base import words_match_text
+
+    if len(rows) != len(refined):
+        return False
+    seen = set()
+    replacements = []
+    previous_start = previous_end = -1.0
+    changed = False
+    for row, segment in zip(rows, refined):
+        old = row.get("words")
+        new = getattr(segment, "words", None)
+        if not isinstance(old, list) or not new or len(old) != len(new) or not words_match_text(row):
+            return False
+        tokens = [getattr(w, "word", None) for w in new]
+        if not all(isinstance(t, str) for t in tokens):
+            return False
+        if not words_match_text(dict(text=getattr(segment, "text", None),
+                                     words=[dict(word=t) for t in tokens])):
+            return False
+        low, high = row.get("start", math.nan), row.get("end", math.nan)
+        if not all(isinstance(t, (int, float)) and not isinstance(t, bool)
+                   and math.isfinite(t) for t in (low, high)):
+            return False
+        keys = []
+        updated = []
+        for word, aligned, token in zip(old, new, tokens):
+            if not isinstance(word, dict) or not isinstance(word.get("word"), str):
+                return False
+            key = _lexeme(token)
+            if not key or key != _lexeme(word["word"]):
+                return False
+            keys.append(key)
+            changed |= token.strip() != word["word"].strip()
+            start, end = getattr(aligned, "start", math.nan), getattr(aligned, "end", math.nan)
+            if not all(isinstance(t, (int, float)) and not isinstance(t, bool)
+                       and math.isfinite(t) for t in (start, end)):
+                return False
+            if not (0 <= low <= start < end <= high and start > previous_start and end > previous_end):
+                return False
+            previous_start, previous_end = start, end
+            copy = dict(word, start=start, end=end)
+            if (start, end) != (word.get("start"), word.get("end")) or token.strip() != word["word"].strip():
+                copy.pop("probability", None)
+                copy.pop("confidence", None)
+            updated.append(copy)
+        signature = tuple(keys)
+        if signature in seen or len(set(zip([""] + keys, keys, keys[1:] + [""]))) != len(keys):
+            return False
+        seen.add(signature)
+        replacements.append(updated)
+    return changed and _apply_words(rows, replacements)
+
+
+def _apply_words(segments_data: list[dict], replacements: list[list[dict]]) -> bool:
     spliced_any = False
     for segment, seg_words in zip(segments_data, replacements):
         if seg_words:
