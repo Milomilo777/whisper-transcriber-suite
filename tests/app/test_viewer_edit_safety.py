@@ -10,7 +10,9 @@ from __future__ import annotations
 
 import json
 import os
+import sys
 import time
+from types import SimpleNamespace
 from typing import Any
 
 import pytest
@@ -902,6 +904,30 @@ def test_wrapped_word_warning():
     assert any(i.code == "instant_words" for i in tv.subtitle_qc.check_segments(viewer._qc_snapshot[1]))
 
 
+@pytest.mark.parametrize("system, pressed, foreign", [
+    ("win32", 0x40000, (4, 0x20000)), ("darwin", 32 | 64, (4, 8, 16)), ("linux", 0, (4, 8, 64))])
+def test_a_pressed_arrow_key_changes_the_time(root, tmp_path, monkeypatch, system, pressed, foreign):
+    """The system marks every arrow key it reports; event_generate() alone does not."""
+    path = tmp_path / "a.json"
+    path.write_text(json.dumps([dict(start=9.9, end=12, text="a")]), encoding="utf-8")
+    v = _open(root, str(path))
+    d = tv.EditTimestampDialog(v, 0)
+    monkeypatch.setattr(tv.viewer_ear, "composing", lambda _w: False)
+    monkeypatch.setattr(tv.sys, "platform", system)
+
+    def press(key, state):
+        d._adjust(SimpleNamespace(widget=d._start_entry, keysym=key, state=pressed | state))
+        return d.start_var.get()
+
+    assert press("Up", 0) == "00:00:10.000"
+    assert press("Down", 1) == "00:00:09.000"
+    for state in foreign:
+        assert press("Up", state) == "00:00:09.000"
+    monkeypatch.undo()
+    d.destroy()
+    _close(v)
+
+
 def test_timestamp_keys(root, tmp_path, notices):
     from pathlib import Path
     from core.convert import parse_to_segments
@@ -925,6 +951,8 @@ def test_timestamp_keys(root, tmp_path, notices):
     d.update()
     start.focus_force()
     d.update()
+    if sys.platform == "win32" and d.focus_get() is None:
+        pytest.skip("Windows gave the keyboard focus to no window of this process")
     assert d.focus_get() is start and start.bind("<Up>")
     start.selection_range(1, 4)
     for _ in range(100):
@@ -932,7 +960,7 @@ def test_timestamp_keys(root, tmp_path, notices):
     assert start.get() == "00:00:10.000" and start.selection_present()
     d._save()
     assert d.error_var.get() and v.segments is before
-    for state in (4, 0x20000, 0x20004, 64):
+    for state in (4, 0x20000, 0x20004, 16 if sys.platform == "darwin" else 64):
         start.event_generate("<Down>", state=state)
     assert start.get() == "00:00:10.000"
     start.event_generate("<<StartComposition>>")

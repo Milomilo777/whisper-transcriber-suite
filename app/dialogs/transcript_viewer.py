@@ -6744,8 +6744,9 @@ class EditTimestampDialog(tk.Toplevel):
 
     def _adjust(self, event: tk.Event) -> str | None:
         entry: Any = event.widget
-        # Shift, Caps Lock and Num Lock (Mod1 on Windows, Mod2 on X11).
-        allowed = 3 | {"win32": 8, "darwin": 0}.get(sys.platform, 16)
+        # Shift and the locks (Num Lock is Mod1 on Windows, Mod2 on X11), plus what the
+        # system sets on every arrow key: "extended" on Windows, Mod3 and Mod4 on a Mac.
+        allowed = 3 | {"win32": 0x40000 | 8 | 32, "darwin": 32 | 64}.get(sys.platform, 16)
         if int(event.state) & ~allowed or self._composing(entry):
             return None
         seconds = _parse_hms_ms(entry.get())
