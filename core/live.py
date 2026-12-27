@@ -1057,6 +1057,18 @@ class LiveSession:
                     wanted = Path(folder) / name
                     wanted.parent.mkdir(parents=True, exist_ok=True)
                     held = getattr(self, "_take_stamps", {}).get(path)
+                    if audio and held is not None:
+                        # Stop can time out before the last write. Only the owning
+                        # writer can advance the held version of the same file.
+                        device = self._recorder
+                        for track in getattr(self, "_tracks", ()):
+                            if track.path == path:
+                                device = track.device
+                        final = getattr(device, "final_stamp", None)
+                        if final is not None:
+                            if not os.path.samestat(held, final):
+                                raise OSError("Held recording changed")
+                            held = final
                     if held is None:
                         target, info = _recovery.copy_out(Path(path), wanted)
                     else:

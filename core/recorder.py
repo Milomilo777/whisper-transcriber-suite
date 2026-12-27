@@ -448,10 +448,11 @@ class _CaptureWave:
         else:
             self._file.flush()
 
-    def close(self) -> None:
+    def close(self) -> os.stat_result:
         try:
             self._wave.close()
             _flush_to_disk(self._file)
+            return os.fstat(self._file.fileno())
         finally:
             self._file.close()
 
@@ -659,6 +660,7 @@ class Recorder:
     _started_at: float = 0.0
     _stopped_at: float = 0.0
     _wrote_wave: bool = False
+    final_stamp: os.stat_result | None = field(default=None, init=False, repr=False)
     _closing_at: float | None = field(default=None, init=False, repr=False)
     # Live reserves its empty recording before the native device probe.
     reserved_output: os.stat_result | None = field(default=None, kw_only=True, repr=False)
@@ -704,6 +706,7 @@ class Recorder:
             raise RuntimeError("Recorder is already running")
         self._frames.clear()
         self._wrote_wave = False
+        self.final_stamp = None
         self._closing_at = None
         self.reference_silent = self.recover_reference
         self._overflow_blocks = 0
@@ -1260,7 +1263,7 @@ class Recorder:
             if wf is not None:
                 try:
                     self._closing_at = monotonic()
-                    wf.close()
+                    self.final_stamp = wf.close()
                     self._wrote_wave = True
                 except Exception as error:  # noqa: BLE001
                     self.last_error = self.last_error or str(error) or type(error).__name__
@@ -1470,7 +1473,7 @@ class Recorder:
             if wf is not None:
                 try:
                     self._closing_at = monotonic()
-                    wf.close()
+                    self.final_stamp = wf.close()
                     self._wrote_wave = True
                 except Exception as error:  # noqa: BLE001
                     self.last_error = self.last_error or str(error) or type(error).__name__
