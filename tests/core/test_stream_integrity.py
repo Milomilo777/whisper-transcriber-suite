@@ -96,3 +96,36 @@ def test_timeout_is_inconclusive(monkeypatch):
         raise ds.subprocess.TimeoutExpired("ffprobe", 15)
     monkeypatch.setattr(ds.subprocess, "run", timeout)
     assert ds._packet_check("العربية.ts", 12) == 0
+
+
+@pytest.mark.parametrize("audio,expected", [(20, 2), (60, 0), (80, 0)])
+def test_short_soundtrack_advisory(monkeypatch, audio, expected):
+    def probe(command, **kwargs):
+        kwargs["stdout"].write(timed(b"audio,0,0.1\n" * audio + b"video,1,0.1\n" * 80))
+        return ds.subprocess.CompletedProcess(command, 0)
+
+    monkeypatch.setattr(ds.subprocess, "run", probe)
+    assert ds._packet_check("می‌روم.mp4", 8) == expected
+    assert ds._packet_check("影片.mp4", 12) == 1
+
+
+def test_short_soundtrack_does_not_claim_damage(env, monkeypatch):
+    from tests.core.test_downloads_keep_user_files import _events
+
+    svc, folder, _ = env
+    task = _task(folder, mode="Audio and video", output="mp4")
+    monkeypatch.setenv("FAKE_YTDLP_PROTOCOL", "m3u8_native:False")
+    monkeypatch.setattr(ds, "_packet_check", lambda *_: 2)
+    assert _run(svc, task)[0] == 0
+    assert task.missing_parts == 0
+    assert any("Some audio may be missing" in str(e[2]) for e in _events(svc) if e[0] == "log")
+
+
+def test_short_soundtrack_without_playlist(monkeypatch):
+    def probe(command, **kwargs):
+        kwargs["stdout"].write(timed(b"audio,0,0.1\n" * 20 + b"video,1,0.1\n" * 80))
+        return ds.subprocess.CompletedProcess(command, 0)
+
+    monkeypatch.setattr(ds.subprocess, "run", probe)
+    assert ds._packet_check("影片.mp4", 0) == 0  # Live or edited.
+    assert ds._packet_check("影片.mp4", None) == 2
