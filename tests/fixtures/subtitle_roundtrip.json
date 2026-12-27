@@ -1,0 +1,45 @@
+{
+  "source": "site/example/color.mp3, A Color Notation by A. H. Munsell, read by Availle for LibriVox (CC0). See site/example/index.html.",
+  "audio_sha256": "aaeaa921693cd3080d43849c7e8365cee9603a50ec44f544cf42979a9ba28b61",
+  "transcript": "site/example/color.srt (Whisper base.en, VAD off). Original cue times and text, including recognition errors.",
+  "transcript_sha256": "01addacbe321af9625d50200c8a54f3a6dd32ac37a8a7119b626ac9730a559ed",
+  "baseline": "1f41ffd0b, 10 cues, peak 18.182 characters/s",
+  "max_fast": 0,
+  "rows": [
+    {
+      "start": 0.0,
+      "end": 4.96,
+      "text": "Writing from Samoa to Sidney Colvin in London, Stevenson says,"
+    },
+    {
+      "start": 6.5600000000000005,
+      "end": 11.84,
+      "text": "Perhaps in the same way it might amuse you to send us any pattern of wallpaper that might strike"
+    },
+    {
+      "start": 11.84,
+      "end": 17.76,
+      "text": "you as cheap, pretty and suitable for a room in a hot and extremely bright climate."
+    },
+    {
+      "start": 18.88,
+      "end": 22.8,
+      "text": "It should be born in mind that our climate can be extremely dark too."
+    },
+    {
+      "start": 24.0,
+      "end": 29.6,
+      "text": "Our sitting room is to be in varnished wood. The room I have particularly in mind is"
+    },
+    {
+      "start": 29.6,
+      "end": 36.16,
+      "text": "a sort of bed and sitting room, pretty large, lit on three sides, and the colour in favour of"
+    },
+    {
+      "start": 36.16,
+      "end": 43.44,
+      "text": "its proprietor at present is a topazi yellow. But then with what colour to relieve it?"
+    }
+  ]
+}
