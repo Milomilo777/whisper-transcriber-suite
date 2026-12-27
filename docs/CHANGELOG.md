@@ -36,6 +36,8 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 
 ### Fixed
 
+- Resuming a language model download checks free space for just the remaining pinned bytes.
+
 - Parakeet and language models check their configuration and saved file sizes before reusing a managed download.
 
 - Offline AI setup replaces an empty server program or one the system rejects as invalid.

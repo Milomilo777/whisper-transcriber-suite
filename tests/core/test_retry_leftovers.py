@@ -110,3 +110,20 @@ def test_snapshot(folder, monkeypatch):
     assert fetch.transformer_snapshot(repo, folder) == dest
     weights.write_bytes(b"x")
     assert fetch.transformer_snapshot(repo, folder) is None
+
+
+def test_remaining(folder, monkeypatch):
+    from core import hardware, model_manager
+
+    row = fetch.lm.for_language("ru")
+    cfg = {"hub_folder": str(folder)}
+    dest = Path(fetch.lm.whisper_model_folder(cfg, row))
+    dest.mkdir(parents=True)
+    monkeypatch.setattr(hardware, "model_fits_ram", lambda *a: True)
+    sizes = []
+    monkeypatch.setattr(model_manager, "_require_free_space", lambda path, size, what: sizes.append(size))
+    total = sum(f.size for f in md.load_manifest()[row.hf_repo].files.values())
+    assert not fetch._refusal(row, cfg)
+    (dest / "model.bin.part").write_bytes(b"abc")
+    assert not fetch._refusal(row, cfg)
+    assert sizes == [total, total - 3]

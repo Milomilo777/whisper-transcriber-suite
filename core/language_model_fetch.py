@@ -94,6 +94,11 @@ def _refusal(row: lm.LanguageModel, cfg: dict[str, Any]) -> str:
         folder = lm.whisper_model_folder(cfg, row)
         if not folder:
             return f"{row.name} is not in this app version's model list."
+        from . import model_download
+
+        pin = model_download.load_manifest().get(row.hf_repo)
+        if pin is not None:
+            needed = sum(info.size for info in pin.files.values()) - model_download.downloaded_bytes(Path(folder), pin)
         targets = [(Path(folder).parent, needed)]
     else:
         from . import optional_deps
