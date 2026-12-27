@@ -38,6 +38,7 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 
 ### Fixed
 
+- When the AI cuts a chapter title short, the chapter uses its opening words instead.
 - Cancelling local subtitle translation during a token count prevents the next question. A late answer no longer fills the cancelled cue.
 - Offline AI no longer combines different replies or accepts a cut translation followed by a second ending.
 - Bilingual subtitles leave a gap for a cancelled or malformed AI reply and keep the next translation with its own cue.

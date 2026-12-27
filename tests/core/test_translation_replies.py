@@ -103,6 +103,21 @@ def test_cancel_at_token_count_stops_before_open_chat(tmp_path):
     assert not local.prompts and len(counts) == 1
 
 
+@pytest.mark.parametrize("kind", ["embedded", "remote", "server"])
+def test_cut_chapter_title_uses_plain_fallback(kind, tmp_path, monkeypatch):
+    from core import chapters
+    if kind == "embedded":
+        runner = llm.LLMRunner(llm.LLMConfig("unused"))
+        runner._llama = SimpleNamespace(create_chat_completion=lambda **kw: {"choices": [_choice("cut", "length")]})
+    elif kind == "remote":
+        runner, _ = _remote(monkeypatch, iter([_choice("cut", "length")]))
+    else:
+        from .test_local_ai import _runner, _Server
+        runner = _runner(_Server(lambda prompt: "cut", "length"), tmp_path)
+    rows = [{"text": "We are ready.", "start": 0., "end": 10.}]
+    assert chapters.build_chapters(rows, runner=runner) == chapters.build_chapters(rows)
+
+
 @pytest.mark.parametrize("kind", ["embedded", "server", "remote"])
 def test_unrequested_alternatives_are_not_one_answer(kind, monkeypatch):
     choices = [_choice("no"), _choice("yes")]

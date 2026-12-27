@@ -657,10 +657,10 @@ class LLMRunner:
         )
         return _parse_action_items(raw)
 
-    def ask(self, transcript_text: str, question: str) -> str:
+    def ask(self, transcript_text: str, question: str, *, require_complete: bool = False) -> str:
         return self._chat(
             [{"role": "user", "content": _ask_prompt(transcript_text, question)}],
-            max_tokens=400,
+            max_tokens=400, require_complete=require_complete,
         )
 
     def translate(
@@ -841,7 +841,7 @@ class LocalServerRunner:
             raise ActionItemsFormatError("\n\n".join(replies)) from e
         return list(dict.fromkeys(items))
 
-    def ask(self, transcript_text: str, question: str) -> str:
+    def ask(self, transcript_text: str, question: str, *, require_complete: bool = False) -> str:
         self.last_trimmed = False
         text = transcript_text
         if self._count(text) > _PART_TOKENS:
@@ -852,7 +852,8 @@ class LocalServerRunner:
             if chosen:
                 self.last_trimmed = len(chosen) < len(segments)
                 text = "\n".join(segments[i]["text"] for i in chosen)
-        return self._chat([{"role": "user", "content": _ask_prompt(text, question)}], max_tokens=400)
+        return self._chat([{"role": "user", "content": _ask_prompt(text, question)}],
+                          max_tokens=400, require_complete=require_complete)
 
     def translate(self, text: str, *, target_language: str = "English") -> str:
         parts = _split_text(text, self._count, _PART_TOKENS)
@@ -1354,10 +1355,10 @@ class RemoteLLMRunner:
         )
         return _parse_action_items(raw)
 
-    def ask(self, transcript_text: str, question: str) -> str:
+    def ask(self, transcript_text: str, question: str, *, require_complete: bool = False) -> str:
         return self._chat(
             [{"role": "user", "content": _ask_prompt(transcript_text, question)}],
-            max_tokens=400,
+            max_tokens=400, require_complete=require_complete,
         )
 
     def translate(self, text: str, *, target_language: str = "English") -> str:
