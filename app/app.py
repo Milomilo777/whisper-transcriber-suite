@@ -3000,10 +3000,12 @@ class App(tk.Tk):
                     progress.title(title)
                     progress.transient(self)
                     ttk.Label(progress, text=os.path.basename(out_path)).pack(padx=16, pady=8)
-                    ttk.Button(progress, text=_("Cancel"), command=cancel_copy.set).pack(pady=8)
+                    cancel_button = ttk.Button(progress, text=_("Cancel"), command=cancel_copy.set)
+                    cancel_button.pack(pady=8)
                     progress.protocol("WM_DELETE_WINDOW", cancel_copy.set)
                     progress.bind("<Escape>", lambda e: cancel_copy.set())
                     progress.bind("<Destroy>", lambda e: cancel_copy.set())
+                    viewer.focus_cancel(progress, cancel_button)
                     safe_thread(lambda: worker(raw, state == "stale"), name="copy-subtitles", daemon=False)
                     return
                 safe_thread(lambda: worker(raw, state == "stale"), name="burn-subs")

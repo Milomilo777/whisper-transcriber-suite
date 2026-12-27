@@ -1308,6 +1308,14 @@ def _strip_fillers(text: str, pattern: re.Pattern[str]) -> str:
     return re.sub(rf"\s*{hole}\s*", remove_site, cleaned).strip()
 
 
+def focus_cancel(window: tk.Toplevel, cancel: ttk.Button) -> None:
+    """An asynchronous result should only take focus from its own parent."""
+    # Tk's own popups need not have Python widgets for focus_get().
+    prior = window.tk.call("focus")
+    if prior and str(window.tk.call("winfo", "toplevel", prior)) == str(window.master):
+        _focus_on_open(window, cancel)
+
+
 def _focus_on_open(window: tk.Toplevel, target: tk.Misc) -> None:
     """Let Tk map the window first. Never force focus back from another app."""
     from app import desktop_alert

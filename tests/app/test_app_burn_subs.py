@@ -249,6 +249,41 @@ def test_burn_reads_off_main(tmp_path, monkeypatch, changed):
     assert burned == ["می‌روم".encode()]
 
 
+def test_switchable_escape_from_queue(tmp_path, monkeypatch):
+    import tkinter as tk
+    from core import soft_subs
+
+    video = tmp_path / "فیلم.mp4"
+    video.touch()
+    srt = video.with_suffix(".srt")
+    srt.write_text("1\n00:00:00,000 --> 00:00:01,000\nA\n")
+    task = SimpleNamespace(file_path=str(video), output_paths=[str(srt)])
+    root = tk.Tk()
+    results = []
+
+    def copy(*args, cancel, **kwargs):
+        root.update()
+        (root.focus_get() or root).event_generate("<KeyPress-Escape>", state=0x8)
+        results.append(cancel.is_set())
+        raise InterruptedError
+
+    try:
+        root.post_to_main = lambda fn: fn()
+        root.log = lambda msg: None
+        root.update()
+        root.focus_force()
+        root.update()
+        monkeypatch.setattr(appmod.messagebox, "askokcancel", lambda *a, **kw: True)
+        monkeypatch.setattr(appmod.messagebox, "showerror", lambda *a, **kw: pytest.fail("not cancelled"))
+        monkeypatch.setattr(appmod.filedialog, "asksaveasfilename", lambda **kw: str(tmp_path / "b.mp4"))
+        monkeypatch.setattr(threads, "safe_thread", lambda fn, **kw: fn())
+        monkeypatch.setattr(soft_subs, "save", copy)
+        appmod.App._burn_subs_for(root, task, switchable=True)
+        assert results == [True]
+    finally:
+        root.destroy()
+
+
 def test_switchable_cancel(tmp_path, monkeypatch):
     from unittest.mock import Mock
     from core import soft_subs
