@@ -38,6 +38,7 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 
 ### Fixed
 
+- History shows why a waiting file could not start instead of listing it as cancelled.
 - Pausing just as export finishes no longer hides a complete transcript if the worker then reports an error.
 - A waiting job already taken by another worker can no longer start again when History retries run out.
 - If History was busy when a job started, cancelling during export now keeps the final result in History.

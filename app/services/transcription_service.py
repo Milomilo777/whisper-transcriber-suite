@@ -503,7 +503,9 @@ def _end_unstarted(app: Any, task: Any) -> None:
         bring_back_replaced(app, task, beside=True)
     if (row_id := getattr(task, "waiting_history_id", 0)) and app.history is not None:
         try:
-            app.history.cancel_waiting_transcription(row_id)
+            app.history.finish_transcription(
+                row_id, status="error", error=getattr(task, "error_reason", ""), waiting_path=task.file_path,
+            )
             task.waiting_history_id = task.history_id = 0
         except Exception:
             logger.warning("Could not retire rejected waiting job", exc_info=True)
