@@ -2155,7 +2155,7 @@ class TranscriptionService:
         outs = event.get("outputs")
         if event.get("recovery_only") is True:
             return False
-        if not (isinstance(outs, list) and outs) or getattr(failed, "status", None) != "running":
+        if not (isinstance(outs, list) and outs) or getattr(failed, "status", None) not in ("running", "paused"):
             return False
         previous = getattr(failed, "output_paths", None)
         failed.output_paths = [str(p) for p in outs]
