@@ -602,10 +602,19 @@ def _parse_cue_format(
                     break  # a whitespace-only separator after the text
                 i += 1  # YouTube's " " before the text
                 continue
-            if _timing(lines[i]):
-                if numbered and len(body_lines) > 1 and _is_ascii_digits(body_lines[-1]):
-                    body_lines.pop()
-                break
+            following = _timing(lines[i])
+            if following:
+                # A schedule in SRT dialogue looks like a pair of MM:SS clocks.
+                # Without a separator, require a matching next cue number.
+                if not vtt and following[1] is None and following[5] is None:
+                    own = _cue_counter(lines[timing_at - 1]) if timing_at else None
+                    if own and body_lines and _cue_counter(body_lines[-1]) == (own[0], own[1] + 1):
+                        body_lines.pop()
+                        break
+                else:
+                    if numbered and len(body_lines) > 1 and _is_ascii_digits(body_lines[-1]):
+                        body_lines.pop()
+                    break
             body_lines.append(lines[i])
             i += 1
         if not vtt and i < n and not lines[i].strip():

@@ -36,6 +36,8 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 
 ### Fixed
 
+- SRT conversion keeps schedules such as 10:30 --> 11:00 in the dialogue.
+
 - Search stays available while the index removes transcripts from a disconnected library.
 - Large corrections lists no longer prevent transcription from starting.
 - Very large queues can be closed and dismissed without the crash recovery prompt returning.
