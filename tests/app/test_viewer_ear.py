@@ -804,3 +804,38 @@ def test_preparation_is_not_manual_pause(viewer, replay, monkeypatch, state):
     tick(900)
     tick(2150)
     assert player.set_time.call_count == 2
+
+
+@pytest.mark.parametrize("action", ["stop", "toggle", "restart", "continue"])
+def test_ear_stop_during_track_selection(action):
+    from types import SimpleNamespace
+    from app.dialogs.media_audio import play_transcript_audio
+    from app.dialogs.viewer_ear import Ear
+
+    player = Mock()
+    player.get_state.return_value = "Stopped"
+    player.play.side_effect = lambda: setattr(player.get_state, "return_value", "Paused")
+    player.is_playing.return_value = False
+    player.audio_get_track_description.return_value = [(9, "English"), (46, "فارسی")]
+    player.audio_get_track.side_effect = [9, 46]
+    player.audio_set_track.return_value = 0
+    callbacks = []
+    view = SimpleNamespace(vlc_player=player, _closing=False, _playback_audio_track=1,
+                           vlc_mod=SimpleNamespace(State=SimpleNamespace(Paused="Paused")),
+                           _load_at_start_time=Mock(), _player_state=player.get_state,
+                           after=lambda ms, fn: callbacks.append(fn))
+    view._toggle_play = lambda: play_transcript_audio(view)
+    ear = SimpleNamespace(viewer=view, cancel_timer=Mock(), box=Mock(), current=lambda: True,
+                          watch=Mock())
+    ear.stop = lambda: Ear.stop(ear)
+    view._toggle_play()
+    player.audio_set_track.assert_called_once_with(46)
+    if action == "toggle":
+        Ear.toggle(ear)
+    elif action != "continue":
+        ear.stop()
+        if action == "restart":
+            view._toggle_play()
+    callbacks.pop()()
+    assert not view._audio_track_pending
+    assert player.set_pause.call_count == int(action in ("restart", "continue"))
