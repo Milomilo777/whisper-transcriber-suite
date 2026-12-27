@@ -1214,7 +1214,7 @@ class HistoryDB:
             stat = os.stat(file_path, follow_symlinks=False)
             stamp = json.dumps([saved_device(stat.st_dev), stat.st_ino, stat.st_size, stat.st_mtime_ns])
         except (OSError, ValueError):
-            stamp = None
+            stamp = "[]"  # NULL belongs to recordings dispatched before source stamps.
         with self._txn() as conn:
             self._register_writer(conn)
             if waiting_id:

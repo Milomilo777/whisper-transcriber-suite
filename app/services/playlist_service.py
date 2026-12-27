@@ -111,7 +111,7 @@ def downloaded(history: HistoryDB, entries: list[Entry],
                 path = os.path.normcase(row["file_path"])
                 # A replacement and transcript in the same second can be
                 # in either order. The next second has an unambiguous owner.
-                if path in changed or (stamps.get(path) is not None
+                if path in changed or (row.get("source_stamp") is not None and stamps.get(path) is not None
                                        and stamps[path] != saved_stamp(row.get("source_stamp"))):
                     continue
                 key = latest.get(path)

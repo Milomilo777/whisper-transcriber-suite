@@ -37,6 +37,7 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 
 ### Fixed
 
+- Playlists still count older transcripts as complete after you move the downloaded recording.
 - Add Folder skips separate download streams kept beside the merged video.
 - Interrupted jobs from 2.7.0 can resume after an unchanged large recording gets a new modification time.
 - One damaged history entry no longer hides other jobs waiting for a model after restart.
