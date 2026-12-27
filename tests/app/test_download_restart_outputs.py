@@ -84,6 +84,7 @@ def test_same_title_transcript_is_bounded(tmp_path, repeat):
     sub = tmp_path / "عربي.txt"
     entries = videos(2)
     with HistoryDB(tmp_path / "history.db") as db:
+        earlier = repeat in ("surviving", "unknown_after_transcript")
         for i, entry in enumerate(entries):
             path.write_bytes(b"media" * (i+1))
             anonymous_index = 0 if repeat == "unknown_before_legacy" else 1
@@ -95,9 +96,11 @@ def test_same_title_transcript_is_bounded(tmp_path, repeat):
                                media_info=None if unknown or repeat.endswith("legacy") else {
                                    "stamp": ds._media_stamp(str(path))})
             db._conn.execute("UPDATE downloads SET finished_at=started_at WHERE id=?", (row,))
-        earlier = repeat in ("surviving", "unknown_after_transcript")
-        tr = db.insert_transcription(str(path), started_at=20 if earlier else 30 if repeat == "boundary" else 40)
-        db.finish_transcription(tr, "finished", [str(sub)])
+            # Dispatch while the intended recording is actually at this path.
+            if i == (0 if earlier else 1):
+                start = 20 if earlier else 30 if repeat == "boundary" else 40
+                tr = db.insert_transcription(str(path), started_at=start)
+                db.finish_transcription(tr, "finished", [str(sub)])
         sub.write_text("ไทย", encoding="utf8")
         uncertain = repeat in ("ambiguous", "boundary", "later_ambiguous", "unknown", "unknown_tie",
                                "unknown_after_legacy")
