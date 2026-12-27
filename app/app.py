@@ -1216,6 +1216,21 @@ def _point_on_a_monitor(x: int, y: int) -> bool:
         return True
 
 
+def _cloud_placeholder(path: str) -> bool:
+    """Check metadata before probing audio, which can trigger a cloud download."""
+    if path.lower().endswith(".icloud") and "." in os.path.basename(path)[:-7].lstrip("."):
+        return True
+    try:
+        # Windows OFFLINE, RECALL_ON_OPEN and RECALL_ON_DATA_ACCESS.
+        return bool(getattr(os.stat(path), "st_file_attributes", 0) & (0x1000 | 0x40000 | 0x400000))
+    except OSError:
+        return False
+
+
+def _cloud_advice() -> str:
+    return _("Download this file to your computer first, then try again.")
+
+
 def _clean_pasted_path(text: str) -> str:
     """The path inside what a user pasted into the file field.
 
@@ -6296,6 +6311,9 @@ class App(tk.Tk):
         # row (click-through test, 2026-10-21): turn it away here, with the reason.
         from core.watcher import is_transcribable
 
+        if _cloud_placeholder(text):
+            show_error(self, _("Cannot transcribe this file"), _cloud_advice())
+            return
         if not is_transcribable(text):
             name = os.path.basename(text)
             self.log(for_details(f"Not queued: {name} is not an audio or video file."))
@@ -7271,6 +7289,8 @@ class App(tk.Tk):
                 task.checked_output_template = choices.template
             pending.append(task)
 
+        offline: list[str] = []
+
         def collect() -> tuple[list[TranscriptionTask], list[str], list[str], list[str]]:
             from app.services.folder_scan import is_local_file
             from core.media_audio import repair_identity
@@ -7281,7 +7301,9 @@ class App(tk.Tk):
                     unreadable.append(path)
                     continue
                 if path and os.path.isfile(path):
-                    if is_transcribable(path):
+                    if _cloud_placeholder(path):
+                        offline.append(path)
+                    elif is_transcribable(path):
                         try:
                             task.source_identity = repair_identity(Path(path))
                         except OSError:
@@ -7306,6 +7328,8 @@ class App(tk.Tk):
             if folder:
                 for task in result[0]:
                     task.from_folder = True
+            for path in offline:
+                self.log(for_person(about_file(path, _cloud_advice()), problem=True, path=path))
             self._prepare_batch(*result)
 
         self._run_input_check(collect, collected)
@@ -12513,7 +12537,9 @@ class App(tk.Tk):
                 continue
             local = _file_uri_to_path(s) if s.startswith("file://") else s
             if local and os.path.isfile(local):
-                if require_media and not is_transcribable(local):
+                if require_media and _cloud_placeholder(local):
+                    messages.append(for_person(about_file(local, _cloud_advice()), problem=True, path=local))
+                elif require_media and not is_transcribable(local):
                     unsupported.append(s)
                 else:
                     paths.append(local)

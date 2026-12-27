@@ -934,7 +934,7 @@ def file_ready_state(text: str, duration: float | None = None, *, probe: bool = 
     """
     import os
 
-    from app.app import _clean_pasted_path
+    from app.app import _clean_pasted_path, _cloud_advice, _cloud_placeholder
     from core.watcher import cached_transcribable, is_transcribable
 
     path = _clean_pasted_path(text or "")
@@ -946,6 +946,8 @@ def file_ready_state(text: str, duration: float | None = None, *, probe: bool = 
         if too_long_for_windows(path):
             return "missing", path_too_long_text()
         return "missing", _("File not found: check the path, or click Browse files...")
+    if _cloud_placeholder(path):
+        return "missing", _cloud_advice()
     transcribable = is_transcribable(path) if probe else cached_transcribable(path)
     if transcribable is None:
         return "checking", ""
