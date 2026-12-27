@@ -1777,6 +1777,9 @@ _SILENT_PEAK = 0.001
 
 def _remember_empty_reason(task: Any, info: Any) -> None:
     """Keep why a run may end without words; ``_emit_done`` reports it only when it did."""
+    if getattr(info, "digital_silence", False) is True:
+        task._telemetry_empty_reason = "silent_audio"
+        return
     speech = getattr(info, "duration_after_vad", None)
     if speech is None or speech > 0:
         task._telemetry_empty_reason = "no_text"
@@ -3766,7 +3769,7 @@ def _run_post_pipeline(
     task.has_speaker_labels = False
     task.speaker_labels_missing = False
     task.speaker_shortfall = None
-    requested = -1
+    requested = None
     check_input = getattr(task, "_check_post_audio", None) or audio_input_guard(_audio_input(task))
     if config.get("diarization_enabled", False) and not task.cancelled:
         try:
@@ -3801,16 +3804,7 @@ def _run_post_pipeline(
                 )
                 check_input()
                 _diar.assign_speakers_to_segments(segments_data, diar_segments)
-                has_speech = any(str(s.get("text") or "").strip() for s in segments_data)
-                task.speaker_labels_missing = (
-                    has_speech and not any(s.get("speaker") for s in segments_data)
-                )
-                # A turn without a matching cue is absent from the transcript.
-                speakers = sorted({str(s["speaker"]) for s in segments_data if s.get("speaker")})
-                speaker_count = len(speakers)
                 requested = num_speakers
-                log(f"Diarisation: {len(speakers)} speaker(s) — {', '.join(speakers)}",
-                    log_cb)
             else:
                 task.speaker_labels_failed = True
                 log(f"Diarisation skipped: {_diar.availability_reason()}", log_cb)
@@ -3976,12 +3970,17 @@ def _run_post_pipeline(
             log(f"WARN: Auto-chapter detection failed (continuing): {e}", log_cb)
 
     task.has_speaker_labels = any(s.get("speaker") for s in segments_data)
-    if requested > 0:
-        found = len({str(s["speaker"]) for s in segments_data
-                     if s.get("speaker") and str(s.get("text") or "").strip()})
-        if 0 < found < requested:
-            task.speaker_shortfall = (found, requested)
-            log(f"WARN: Diarisation: Speakers: {found}/{requested} — Auto", log_cb)
+    if requested is not None:
+        # Cleanup may remove the only cue bearing a label.
+        speakers = sorted({str(s["speaker"]) for s in segments_data
+                           if s.get("speaker") and str(s.get("text") or "").strip()})
+        speaker_count = len(speakers)
+        task.speaker_labels_missing = not speakers and any(
+            str(s.get("text") or "").strip() for s in segments_data)
+        log(f"Diarisation: {speaker_count} speaker(s) — {', '.join(speakers)}", log_cb)
+        if 0 < speaker_count < requested:
+            task.speaker_shortfall = (speaker_count, requested)
+            log(f"WARN: Diarisation: Speakers: {speaker_count}/{requested} — Auto", log_cb)
     return speaker_count
 
 

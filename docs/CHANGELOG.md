@@ -36,6 +36,7 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 
 ### Fixed
 
+- Exactly silent recordings now produce empty transcripts even with voice activity detection off. Quiet nonzero samples still reach the recognizer.
 - Long hotwords and initial prompts now share the decoder limit. Hotwords take priority and the log shows which hints were shortened.
 - Extreme runs of the same digit or letter are marked for review without changing the text.
 - The transcript viewer marks sustained two- and three-line loops for review while keeping every line.
