@@ -4,6 +4,7 @@ import builtins
 from contextlib import ExitStack, nullcontext
 import logging
 import os
+import sys
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -12,6 +13,7 @@ import pytest
 from core import _checkpoint as cp, media_audio, task_settings
 from core.paths import audio_input_guard, input_head, input_sample, input_stamp
 from core.task import TranscriptionTask
+from core.transcriber import _start_checkpoint_digest
 
 ROOT = Path(__file__).resolve().parents[1]
 SAVED_TEXT = 'IRREPLACEABLE HOURS OF ORIGINAL WORDS'
@@ -45,7 +47,8 @@ def route(tmp_path, monkeypatch):
         cp.delete_checkpoint(str(source))
 
     config = {'transcribe_backend': 'test_offline'}
-    namespace = {'_checkpoint': cp, '_transcriber': SimpleNamespace(config=config), 'command': {},
+    namespace = {'sys': sys, '_start_checkpoint_digest': _start_checkpoint_digest,
+        '_checkpoint': cp, '_transcriber': SimpleNamespace(config=config), 'command': {},
         'config': config, 'logger': logging.getLogger(__name__), 'os': os, 'task_settings': task_settings,
         '_remember_task_device': lambda *a, **k: None, '_clue_phase': lambda *a: None,
         '_with_task_prefix': lambda callback, task: callback,
