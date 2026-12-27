@@ -8,6 +8,12 @@ from core import recorder as rec
 from tests.core.test_recorder_dead_server import _recorder, _Stream
 
 
+def _prompt_stop(monkeypatch):
+    """No time passes between Stop and the count; test_input_cutoff.py covers a late count."""
+    monkeypatch.setattr(rec.time, "time", lambda: 100.)
+    monkeypatch.setattr(rec, "monotonic", lambda: 50.)
+
+
 @pytest.mark.parametrize("queued", [0, 2305, -1])
 def test_direct_tail(monkeypatch, tmp_path, queued):
     class Input(_Stream):
@@ -25,6 +31,7 @@ def test_direct_tail(monkeypatch, tmp_path, queued):
 
     mic = Input(0)
     take = _recorder(monkeypatch, tmp_path, mic, "win32")
+    _prompt_stop(monkeypatch)
     heard = bytearray()
 
     def tap(block, rate):
@@ -53,6 +60,7 @@ def test_stop_during_write_does_not_abort_tail(monkeypatch, tmp_path):
     mic = Input(2)
     take = _recorder(monkeypatch, tmp_path, mic, "win32")
     monkeypatch.setattr(rec, "_ABORT_GRACE_S", .01)
+    _prompt_stop(monkeypatch)
     ready = threading.Event()
     release = threading.Event()
 
@@ -164,6 +172,7 @@ def test_tail_integrity(monkeypatch, tmp_path, fault):
             return b"CD" * (0 if fault == "short" else n), fault == "overflow"
 
     take = _recorder(monkeypatch, tmp_path, Input(0), "win32")
+    _prompt_stop(monkeypatch)
     heard = bytearray()
 
     def tap(block, rate):

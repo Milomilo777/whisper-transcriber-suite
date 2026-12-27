@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import json
+import signal
 import subprocess
 import sys
 import threading
@@ -183,7 +184,9 @@ def test_the_job_says_memory_and_a_smaller_model_is_offered(system, monkeypatch)
 
 def test_a_kill_without_a_sign_does_not_claim_memory(system, monkeypatch):
     task, _after, _logged = _run(monkeypatch, lambda: None)
-    assert task.status == "error" and "exit code -9" in task.error_reason
+    # POSIX names the signal, Windows has only the exit code.
+    said = "(SIGKILL, 9)" if hasattr(signal, "SIGKILL") else "exit code -9"
+    assert task.status == "error" and said in task.error_reason
     assert task.failure_clue["observed_code"] == "killed_by_signal"
     assert not ts.is_memory_failure(task)
 
