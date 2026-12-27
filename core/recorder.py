@@ -618,6 +618,9 @@ class Recorder:
     # multi-hour recording no longer buffers the whole take in RAM (OOM).
     _frames: list[bytes] = field(default_factory=list, repr=False)
     _stop_event: threading.Event = field(default_factory=threading.Event, repr=False)
+    _mic_guard: threading.Lock = field(default_factory=threading.Lock, init=False, repr=False)
+    _direct_input: Any = field(default=None, init=False, repr=False)
+    _mic_tail: int = field(default=0, init=False, repr=False)
     _loopback_guard: threading.Lock = field(default_factory=threading.Lock, init=False, repr=False)
     _loopback_stream: Any = field(default=None, init=False, repr=False)
     _loopback_tail: int = field(default=0, init=False, repr=False)
@@ -679,6 +682,7 @@ class Recorder:
         self.reference_silent = self.recover_reference
         self._overflow_blocks = 0
         self._capture_stalled = False
+        self._mic_tail = 0
         self._loopback_tail = 0
         self._stop_event.clear()
         self.last_error = None
@@ -772,11 +776,42 @@ class Recorder:
         _captures.add(self._thread)
         self._thread.start()
 
+    def _freeze_input(self, stream: Any) -> None:
+        try:
+            available = stream.read_available
+            if 0 <= available <= 4 * int(stream.samplerate):
+                self._mic_tail = available
+            else:
+                self._capture_stalled = True
+        except Exception:
+            self._capture_stalled = True
+        finally:
+            self._mic_guard.release()
+
+    def _detach_input(self) -> None:
+        with self._mic_guard:
+            self._direct_input = None
+
     def request_stop(self) -> None:
-        """Freeze the readable playback count before Stop, even during a slow WAV write."""
+        """Freeze the readable input count before Stop, even during a slow WAV write."""
         if self._stop_event.is_set():
             return
         self._stopped_at = self._stopped_at or time.time()
+        # A read already in flight owns its last block. Between reads,
+        # pin the stream until the snapshot finishes, even if the driver
+        # stalls. Never call the driver on the Stop caller's thread.
+        if self._direct_input is not None and self._mic_guard.acquire(blocking=False):
+            stream = self._direct_input
+            self._stop_event.set()
+            if stream is None:
+                self._mic_guard.release()
+            else:
+                try:
+                    threading.Thread(target=self._freeze_input, args=(stream,), daemon=True).start()
+                except RuntimeError:
+                    self._capture_stalled = True
+                    self._mic_guard.release()
+            return
         if self.mode != "loopback" or self.startup_cancel.is_set():
             self._stop_event.set()
             return
@@ -967,7 +1002,18 @@ class Recorder:
     def _next_block(self, stream: Any) -> tuple[Any, bool] | None:
         """The next block of *stream* and whether sound was lost before it; None: the recording has ended."""
         if not isinstance(stream, _Listener):
-            return stream.read(_READ_FRAMES)
+            with self._mic_guard:
+                size = _READ_FRAMES
+                if self._stop_event.is_set():
+                    size = min(size, self._mic_tail)
+                    if not size:
+                        return None
+                    self._mic_tail -= size
+                self._stream = stream
+                try:
+                    return stream.read(size)
+                finally:
+                    self._stream = None
         while True:
             found = stream.next_block()
             if found is not None or stream.ended:  # after Stop it ends with the last sound before Stop
@@ -1057,16 +1103,17 @@ class Recorder:
                 # Stream straight to disk — never buffer the whole take in
                 # memory (a multi-hour recording would OOM the app).
                 wf = self._open_wave(actual_rate)
-                self._stream = stream
                 if sys.platform.startswith("linux") and hasattr(type(stream), "read_available"):
+                    self._stream = stream
                     source = _Listener(stream, actual_rate, self._stop_event, self._capture_tick)
                     listening.callback(source.close)
+                else:
+                    self._direct_input = stream
+                    listening.callback(self._detach_input)
                 remaining = (None if self.max_mic_seconds is None
                              else int(actual_rate * self.max_mic_seconds) * CHANNELS * SAMPLE_WIDTH_BYTES)
                 self._capture_tick()
                 while not self.startup_cancel.is_set():
-                    if self._stop_event.is_set() and source is stream:
-                        break
                     if remaining == 0 or self.sample_seconds_left <= 0:
                         break
                     reading = True
