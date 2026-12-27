@@ -322,12 +322,7 @@ class Ear(ttk.Frame):
     def stop(self) -> None:
         self.cancel_timer()
         v = self.viewer
-        if getattr(v, "_audio_track_pending", False):
-            # VLC is paused until the requested track becomes available.
-            v._audio_track_paused = True
-        if v.vlc_player and v.vlc_player.is_playing():
-            v._toggle_play()
-        elif v.vlc_player and playback_requested(v):
+        if v.vlc_player and playback_requested(v):
             pause_transcript_audio(v)
 
     def watch(self) -> None:

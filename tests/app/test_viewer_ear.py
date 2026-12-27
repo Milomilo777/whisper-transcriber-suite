@@ -424,7 +424,9 @@ def test_ear_pauses_at_end_without_pending_timer(viewer, monkeypatch):
     viewer.vlc_player.get_time.return_value = 1050
     ear.after_cancel(ear.timer)
     ear.check()
-    assert ear.timer is None and viewer._toggle_play.call_count == 2
+    assert ear.timer is None
+    viewer._toggle_play.assert_called_once_with()
+    viewer.vlc_player.set_pause.assert_called_once_with(1)
 
 
 def test_ear_menu_is_available_from_reading_and_never_duplicated(viewer):
@@ -676,6 +678,7 @@ def replay(viewer, monkeypatch):
     viewer._correct_by_ear(1, "می‌شنوم")
     ear = viewer._ear
     player = viewer.vlc_player = Mock()
+    player.set_pause.side_effect = lambda value: setattr(player.is_playing, "return_value", not value)
     player.is_playing.return_value = False
     player.get_time.return_value = 0
     monkeypatch.setattr(viewer, "_toggle_play", Mock(side_effect=lambda: setattr(
@@ -820,7 +823,7 @@ def test_ear_stop_during_track_selection(action, monkeypatch):
     player.audio_get_track.side_effect = [9, 46]
     player.audio_set_track.return_value = 0
     callbacks = []
-    view = SimpleNamespace(vlc_player=player, _closing=False, _playback_audio_track=1,
+    view = SimpleNamespace(vlc_player=player, _closing=False, _playback_audio_track=1, play_btn=Mock(),
                            vlc_mod=SimpleNamespace(State=SimpleNamespace(Paused="Paused")),
                            _load_at_start_time=Mock(), _player_state=player.get_state,
                            after=lambda ms, fn: callbacks.append(fn))

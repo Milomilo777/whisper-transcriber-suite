@@ -203,3 +203,14 @@ def test_pause_when_vlc_is_already_audible_during_selection(viewer):
     viewer._toggle_play()
     assert viewer._audio_track_paused
     viewer.vlc_player.set_pause.assert_called_once_with(1)
+
+
+def test_ear_stop_at_eof_does_not_restart(viewer):
+    from app.dialogs.viewer_ear import Ear
+    player = viewer.vlc_player
+    player.state = State.Ended
+    player.is_playing = Mock(side_effect=[True, False, False])
+    player.set_pause = Mock()
+    player.play = Mock()
+    Ear.stop(SimpleNamespace(viewer=viewer, cancel_timer=Mock()))
+    player.play.assert_not_called()
