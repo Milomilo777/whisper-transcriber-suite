@@ -286,3 +286,53 @@ def test_metadata_never_blocks_queue(tmp_path, monkeypatch):
         release.set()
         settle(app)
     app._enqueue_checked_file.assert_called_once()
+
+
+@pytest.mark.parametrize("changed", ["no", "append", "replace", "before_button", "no_button", "foreign_stamp"])
+def test_late_writer_stamp(tmp_path, monkeypatch, changed):
+    import sys
+    from core import recorder
+
+    path = tmp_path / "می‌روم" / "live-session.wav"
+    path.parent.mkdir()
+    path.touch()
+    session = live.LiveSession(lambda _: "", str(tmp_path), keep_recording=True)
+    session.recording_path = str(path)
+    device = session._recorder = recorder.Recorder(output_path=str(path), mode="mic")
+    device.reserved_output = path.stat()
+
+    class Mic:
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *args):
+            pass
+
+        def read(self, count):
+            if path.stat().st_size:
+                session._take_stamps = {str(path): path.stat()}
+                device.request_stop()
+            return b"ab" * count, False
+
+    monkeypatch.setitem(sys.modules, "sounddevice", SimpleNamespace(RawInputStream=lambda **kw: Mic()))
+    device._mic_loop()
+    assert path.stat().st_size > session._take_stamps[str(path)].st_size
+    if changed == "no":
+        expected = path.read_bytes()
+        saved, = session.deliver_recording(str(tmp_path / "音声"))
+        assert Path(saved).read_bytes() == expected
+    else:
+        if changed == "foreign_stamp":
+            session._take_stamps[str(path)] = tmp_path.stat()
+        elif changed in ("replace", "before_button", "no_button"):
+            if changed == "no_button":
+                session._take_stamps.clear()
+            path.rename(tmp_path / "old.wav")
+            live.write_wav(str(path), b"xy" * 2048, 16000)
+            if changed == "before_button":
+                session._take_stamps[str(path)] = path.stat()
+        else:
+            with path.open("ab") as stream:
+                stream.write(b"xy")
+        with pytest.raises(OSError, match="Held recording changed"):
+            session.deliver_recording(str(tmp_path / "out"))

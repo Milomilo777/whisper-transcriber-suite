@@ -57,6 +57,10 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 - Tiny-ava now reads leading decimals, amounts like 1.000,5, decimal millions and fractions without dropping their magnitude.
 - AI replies containing objects or other non-text answers now raise an error instead of inserting them as text.
 - Bilingual subtitles leave filtered or incomplete AI translations blank and report them as missing.
+- Closing Live during a slow Keep audio copy leaves the recording available for recovery until the copy is verified.
+- Save recording and transcribe again accepts the completed Live recording after a delayed final write.
+- Live reports a microphone failure even if Stop is pressed before queued audio reaches disk.
+- Live F7 marks follow microphone input even when saving audio falls behind on Linux.
 - Moving waiting jobs up or down or choosing Do next now survives a restart.
 - A waiting job rejected before it starts no longer returns after removal and restart.
 - Add a folder no longer skips a replacement recording because its predecessor has a transcript.

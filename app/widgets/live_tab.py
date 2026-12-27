@@ -2204,6 +2204,8 @@ def _finish_recording(session: Any, keep: bool) -> str:
     """Delete the session's audio unless kept; returns the kept path."""
     try:
         session.keep_recording = keep or getattr(session, "mode", "") == "dual"
+        if session.keep_recording and hasattr(session, "_delivery_requested"):
+            session._delivery_requested = True
         return str(session.finish_recording() or "")
     except Exception:  # noqa: BLE001
         logger.exception("Cleaning up the live recording failed")
@@ -2291,6 +2293,8 @@ def _recording_folder(config: dict[str, Any]) -> str:
 
 def _deliver_recording(app: Any, session: Any, kept: str, *, now: bool = False) -> None:
     """Copy the recording the person keeps out of the cache and say where it is. ``now``: at exit."""
+    if not now and getattr(session, "_delivery_pending", False) and session._deliver_lock.locked():
+        return  # The active copy also handles transcript release.
     note = _incomplete_note(session)
     deliver = getattr(session, "deliver_recording", None)
     if not callable(deliver) or not getattr(session, "keep_recording", False):
@@ -2373,7 +2377,10 @@ def _stopped(app: Any, kept: str = "") -> None:
     if phones is not None:
         phones.stopped()
     if session is not None:
+        unsaved = getattr(session, "unsaved_text", False)
         _hold_session(app, session)
+        if unsaved and not session.unsaved_text:
+            kept = ""  # _release_saved already requested delivery.
     app.live_session = None
     app.live_transcriber = None
     app._live_draining = False
@@ -2386,6 +2393,11 @@ def _stopped(app: Any, kept: str = "") -> None:
         logger.debug("Could not update live controls", exc_info=True)
     _set_running(app, False)
     reason = getattr(app, "_live_stop_reason", "")
+    detail = getattr(session, "last_error", None)
+    if (not reason and getattr(session, "mode", "") == "mic" and detail
+            and not getattr(app, "_closing", False)):
+        reason = _("Some audio may be missing from this recording.")
+        show_error(app, _("Live transcription stopped"), reason, detail=detail)
     app.live_status_var.set(_("Stopped: {reason}", reason=reason) if reason else _("Stopped."))
     app.log("Live transcription stopped.")
     if kept:

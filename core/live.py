@@ -630,6 +630,8 @@ class LiveSession:
     _discarded_chunks: int = 0
     #: Session audio -> its state when it was copied, and the copy (:meth:`deliver_recording`).
     _delivered: dict[str, tuple[os.stat_result, str, os.stat_result]] = field(default_factory=dict, init=False, repr=False)
+    _delivery_requested: bool = field(default=False, init=False)
+    _delivery_pending: bool = field(default=False, init=False)
     _deliver_lock: Any = field(default_factory=threading.Lock, init=False, repr=False)
     #: The window removed finished sentences before they could be saved.
     cleared_unsaved_text: bool = field(default=False, init=False)
@@ -756,7 +758,10 @@ class LiveSession:
 
     def mark(self) -> None:
         """Record the reaction-adjusted instant without waiting for disk on the UI thread."""
-        moment = max(0., self.elapsed() - 1.5)
+        position = self.elapsed()
+        if self.mode == "mic" and (clock := getattr(self._recorder, "input_seconds", None)):
+            position = max(position, clock())
+        moment = max(0., position - 1.5)
         with self._mark_lock:
             if self._stopping.is_set():
                 return
@@ -1054,6 +1059,18 @@ class LiveSession:
                     wanted = Path(folder) / name
                     wanted.parent.mkdir(parents=True, exist_ok=True)
                     held = getattr(self, "_take_stamps", {}).get(path)
+                    if audio:
+                        # Stop can time out before the last write. Only the owning
+                        # writer can advance the held version of the same file.
+                        device = self._recorder
+                        for track in getattr(self, "_tracks", ()):
+                            if track.device is not None and track.path == path:
+                                device = track.device
+                        final = getattr(device, "final_stamp", None)
+                        if final is not None:
+                            if held is not None and not os.path.samestat(held, final):
+                                raise OSError("Held recording changed")
+                            held = final
                     if held is None:
                         target, info = _recovery.copy_out(Path(path), wanted)
                     else:
@@ -1066,6 +1083,9 @@ class LiveSession:
             except BaseException:
                 if marked is not None:
                     marked.release()  # offered again as an interrupted recording
+                with self._artifact_lock:
+                    if self._delivery_pending and self._lease is not None:
+                        self._lease.release()
                 raise
             if marked is not None:
                 marked.finish()
@@ -1110,21 +1130,29 @@ class LiveSession:
 
     def _retire_delivered(self) -> None:
         """Remove the originals of delivered copies once the session is over."""
-        if self._lease is not None or self.unsaved_text or self._threads_alive():
+        if (self._lease is not None and not self._delivery_pending) or self.unsaved_text or self._threads_alive():
             return
         from .convert import _retire_unchanged
 
+        verified = 0
         for path, (info, _copy, _made) in self._delivered.items():
             try:
                 if (not any(_same_file(saved, path) for saved in self._protected)
                         and self._copy_intact(path) and _same_version(info, os.stat(path, follow_symlinks=False))):
                     _recovery.verify_copy(Path(path), Path(_copy), info, _made)
                     if self._copy_intact(path):
+                        verified += 1
                         _retire_unchanged(path, info)
             except FileNotFoundError:
                 continue  # removed before
             except OSError as error:
                 logger.warning("Could not remove %s: %s", path, error)
+        if self._lease is not None:
+            if verified and verified == len(self._delivered):
+                self._lease.finish()
+            else:
+                self._lease.release()
+            self._lease = None
         if self._delivered:
             try:
                 os.rmdir(self.work_dir)
@@ -1204,6 +1232,11 @@ class LiveSession:
             else:
                 self._remove_own(self.recording_path)
         if self._lease is not None:
+            if kept and self.keep_recording and (self._delivery_requested or self._deliver_lock.locked() or self._delivered):
+                # Transcript autosave may finish while the delivery worker is
+                # reading back the copy. Let that worker retire the marker.
+                self._delivery_pending = True
+                return kept
             self._lease.finish()
             self._lease = None
         if not kept:
