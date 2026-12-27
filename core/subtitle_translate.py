@@ -186,7 +186,8 @@ class Draft:
                 continue
             try:
                 modified = path.stat().st_mtime_ns
-                with closing(sqlite3.connect(path.absolute().as_uri() + "?mode=ro", uri=True)) as db:
+                # Never wait on optional siblings while holding our own write lock.
+                with closing(sqlite3.connect(path.absolute().as_uri() + "?mode=ro", uri=True, timeout=0)) as db:
                     same_file = db.execute("SELECT 1 FROM sources WHERE path=?", (source,)).fetchone()
                     if not same_file and ".local-" in path.name:
                         continue
@@ -269,7 +270,7 @@ class Draft:
             if path == self.database:
                 continue
             try:
-                with closing(sqlite3.connect(path.absolute().as_uri() + "?mode=ro", uri=True)) as other:
+                with closing(sqlite3.connect(path.absolute().as_uri() + "?mode=ro", uri=True, timeout=0)) as other:
                     other.execute("BEGIN")
                     if not other.execute("SELECT 1 FROM sources WHERE path=?", (source,)).fetchone():
                         continue

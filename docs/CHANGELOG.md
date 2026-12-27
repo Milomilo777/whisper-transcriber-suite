@@ -37,24 +37,17 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 
 ### Fixed
 
+- Opening a subtitle draft skips busy neighboring drafts until the next open.
+
 - Restoring subtitle timings no longer overwrites translations of an identical file.
-
 - TinyAVA keeps .3g2 and split archive suffixes distinct from decimals.
-
 - TinyAVA reads concentrations such as 1.5M NaCl without saying million.
-
 - Long Thai captions can split at timed words even without spaces.
-
 - Opening and interior JSON notes use available gaps without moving timed speech.
-
 - Repeated clip and embedded page exports release their temporary file records.
-
 - GPU setup advice recognizes more missing cuDNN and cuBLAS library messages.
-
 - Adjacent unnumbered SRT cues with fractional minute and second clocks keep their own times.
-
 - Compact SRT files keep a lone spoken number before a short clock.
-
 - After a restart, **Last result** and **Recent files** put the last transcription to finish first.
 - **Last result** now includes even a one-character transcript and skips blank files and empty subtitle headers.
 - When a saved JSON file is missing, **Open transcript** shows its path and offers to browse for it.
