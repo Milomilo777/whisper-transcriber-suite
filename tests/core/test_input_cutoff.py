@@ -51,3 +51,14 @@ def test_unavailable_count(monkeypatch, delay):
     data = take._next_block(Input())
     assert data == (None if delay < 0 else (bytes(704 * 2), False))
     assert take.gap_detected
+
+
+def test_adjusted_wall_clock(monkeypatch):
+    take = rec.Recorder("unused")
+    monkeypatch.setattr(rec.time, "time", lambda: 100.)
+    monkeypatch.setattr(rec, "monotonic", lambda: 50.)
+    take.request_stop()
+    monkeypatch.setattr(rec, "monotonic", lambda: 50.36)
+    take._mic_guard.acquire()
+    take._freeze_input(type("Input", (), dict(read_available=5120, samplerate=16000)))
+    assert take._mic_tail == 0 and take.gap_detected

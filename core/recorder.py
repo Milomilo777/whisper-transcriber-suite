@@ -695,6 +695,7 @@ class Recorder:
     _live_mme: bool = field(default=False, init=False, repr=False)
     _started_at: float = 0.0
     _stopped_at: float = 0.0
+    _stop_tick: float | None = None
     _wrote_wave: bool = False
     final_stamp: os.stat_result | None = field(default=None, init=False, repr=False)
     _closing_at: float | None = field(default=None, init=False, repr=False)
@@ -754,6 +755,7 @@ class Recorder:
         self.last_error = None
         self._started_at = time.time()
         self._stopped_at = 0.0
+        self._stop_tick = None
         self._mic_deadline = (None if self.max_mic_seconds is None
                               else time.monotonic() + self.max_mic_seconds)
         if self.mode == "mic":
@@ -842,11 +844,17 @@ class Recorder:
         _captures.add(self._thread)
         self._thread.start()
 
+    def _input_cutoff(self) -> float:
+        # Wall time includes suspend. Monotonic time survives clock corrections.
+        if self._stop_tick is None:
+            return self._stopped_at
+        return min(self._stopped_at, time.time() - (monotonic() - self._stop_tick))
+
     def _freeze_input(self, stream: Any) -> None:
         try:
             available = stream.read_available
             if 0 <= available <= 4 * int(stream.samplerate):
-                self._mic_tail, uncertain = _before_stop(available, int(stream.samplerate), self._stopped_at)
+                self._mic_tail, uncertain = _before_stop(available, int(stream.samplerate), self._input_cutoff())
                 if uncertain:
                     self._capture_stalled = True
             else:
@@ -869,6 +877,7 @@ class Recorder:
         """Freeze the readable input count before Stop, even during a slow WAV write."""
         if self._stop_event.is_set():
             return
+        self._stop_tick = monotonic()
         self._stopped_at = self._stopped_at or time.time()
         # A read already in flight owns its last block. Between reads,
         # pin the stream until the snapshot finishes, even if the driver
@@ -1156,7 +1165,7 @@ class Recorder:
                         if lost or not 0 <= queued <= 4 * rate:
                             self._capture_stalled = True
                             return None
-                        keep, uncertain = _before_stop(len(data) // 2 + queued, rate, self._stopped_at)
+                        keep, uncertain = _before_stop(len(data) // 2 + queued, rate, self._input_cutoff())
                         self._mic_tail = max(0, keep - len(data) // 2)
                         if uncertain:
                             self._capture_stalled = True
@@ -1265,7 +1274,7 @@ class Recorder:
                 listening.callback(self._detach_input)
                 if sys.platform.startswith("linux") and hasattr(type(stream), "read_available"):
                     source = _Listener(stream, actual_rate, self._stop_event, self._capture_tick,
-                                       lambda: self._stopped_at)
+                                       self._input_cutoff)
                     self._listener = source
                     self._stream = stream
                     listening.callback(source.close)
