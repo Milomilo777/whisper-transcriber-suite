@@ -543,3 +543,23 @@ def test_copy_lock(tmp_path):
     finally:
         CloseHandle(handle)
     assert "changed" in changed_source_text(task)
+
+
+@pytest.mark.skipif(os.name != "nt", reason="Windows file sharing")
+def test_copy_lock_before_probe(tmp_path, monkeypatch):
+    from _winapi import CloseHandle, CreateFile, FILE_GENERIC_READ
+    from tests.app.test_file_input import _fake_app
+
+    path = tmp_path / "录音.wav"
+    path.write_bytes(b"audio")
+    app = _fake_app()
+    app.fv.set(str(path))
+    errors = []
+    monkeypatch.setattr("app.app.show_error", lambda p, title, body: errors.append(body))
+    app._check_task_destinations = lambda *args: pytest.fail("locked file reached the probe")
+    handle = CreateFile(str(path), FILE_GENERIC_READ, 0, 0, 3, 0, 0)
+    try:
+        App.add(app)
+        assert "try again" in errors[0].lower()
+    finally:
+        CloseHandle(handle)

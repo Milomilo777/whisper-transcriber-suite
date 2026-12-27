@@ -73,6 +73,7 @@ from app.services.transcription_service import (
     TranscriptionService,
     bring_back_replaced,
     changed_source_text,
+    copy_lock_notice,
     drop_download_request,
     failure_reason,
     keep_unused_resume,
@@ -6311,8 +6312,9 @@ class App(tk.Tk):
         # row (click-through test, 2026-10-21): turn it away here, with the reason.
         from core.watcher import is_transcribable
 
-        if _cloud_placeholder(text):
-            show_error(self, _("Cannot transcribe this file"), _cloud_advice())
+        notice = _cloud_advice() if _cloud_placeholder(text) else copy_lock_notice(text)
+        if notice:
+            show_error(self, _("Cannot transcribe this file"), notice)
             return
         if not is_transcribable(text):
             name = os.path.basename(text)
@@ -7289,7 +7291,7 @@ class App(tk.Tk):
                 task.checked_output_template = choices.template
             pending.append(task)
 
-        offline: list[str] = []
+        unavailable: list[tuple[str, str]] = []
 
         def collect() -> tuple[list[TranscriptionTask], list[str], list[str], list[str]]:
             from app.services.folder_scan import is_local_file
@@ -7301,8 +7303,9 @@ class App(tk.Tk):
                     unreadable.append(path)
                     continue
                 if path and os.path.isfile(path):
-                    if _cloud_placeholder(path):
-                        offline.append(path)
+                    notice = _cloud_advice() if _cloud_placeholder(path) else copy_lock_notice(path)
+                    if notice:
+                        unavailable.append((path, notice))
                     elif is_transcribable(path):
                         try:
                             task.source_identity = repair_identity(Path(path))
@@ -7328,8 +7331,8 @@ class App(tk.Tk):
             if folder:
                 for task in result[0]:
                     task.from_folder = True
-            for path in offline:
-                self.log(for_person(about_file(path, _cloud_advice()), problem=True, path=path))
+            for path, notice in unavailable:
+                self.log(for_person(about_file(path, notice), problem=True, path=path))
             self._prepare_batch(*result)
 
         self._run_input_check(collect, collected)

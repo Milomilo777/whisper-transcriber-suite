@@ -284,18 +284,24 @@ def failure_reason(file_path: str, message: object) -> str:
     return _("Transcription failed: {message}", message=shown_error(text)) if text else ""
 
 
-def changed_source_text(task: Any) -> str:
-    """For a chosen recording that is not the same any more, or not there: its drive was unplugged."""
-    if not os.path.isfile(task.file_path):
-        return _("File not found: check the path, or click Browse files...")
+def copy_lock_notice(path: str) -> str:
     if sys.platform == "win32":
         # A copy can reserve its final size and deny readers until the last write.
         from _winapi import CloseHandle, CreateFile, FILE_GENERIC_READ
         try:
-            CloseHandle(CreateFile(task.file_path, FILE_GENERIC_READ, 7, 0, 3, 0, 0))
+            CloseHandle(CreateFile(path, FILE_GENERIC_READ, 7, 0, 3, 0, 0))
         except OSError as exc:
             if getattr(exc, "winerror", None) in (32, 33):
                 return _("This file is in use. Wait for copying to finish and try again.")
+    return ""
+
+
+def changed_source_text(task: Any) -> str:
+    """For a chosen recording that is not the same any more, or not there: its drive was unplugged."""
+    if not os.path.isfile(task.file_path):
+        return _("File not found: check the path, or click Browse files...")
+    if notice := copy_lock_notice(task.file_path):
+        return notice
     return failure_reason(task.file_path, SOURCE_GROWING if source_growing(task) else SOURCE_CHANGED)
 
 
