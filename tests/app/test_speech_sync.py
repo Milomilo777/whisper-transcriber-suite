@@ -14,6 +14,43 @@ def cues():
     return [dict(start=i*6+5, end=i*6+6+rng.random()*4, text="می‌گوید") for i in range(35)]
 
 
+@pytest.mark.parametrize("active", [True, False])
+def test_preview_escape_from_viewer(active):
+    import tkinter as tk
+
+    root = tk.Tk()
+    try:
+        viewer = tk.Toplevel(root)
+        viewer.update()
+        (viewer if active else root).focus_force()
+        viewer.update()
+        applied = Mock()
+        closed = []
+
+        def escape():
+            panel = next(w for w in viewer.winfo_children() if isinstance(w, tk.Toplevel))
+            target = viewer.focus_get()
+            if active:
+                (target or viewer).event_generate("<KeyPress-Escape>", state=0x8)
+                closed.append(not panel.winfo_exists())
+            else:
+                closed.append(target is root and bool(panel.winfo_exists()))
+            if panel.winfo_exists():
+                panel.destroy()
+
+        def mapped(event):
+            if isinstance(event.widget, tk.Toplevel) and event.widget.master is viewer:
+                viewer.after(150, escape)
+
+        root.bind_all("<Map>", mapped, add="+")
+        viewer.after(5000, viewer.destroy)
+        ui.preview(viewer, "می‌روم", [0, 1, 2], applied, lambda: True)
+        assert closed == [True]
+        applied.assert_not_called()
+    finally:
+        root.destroy()
+
+
 def test_recording():
     rows = cues()
     spans = [(r["start"]+2, r["end"]+2) for r in rows]

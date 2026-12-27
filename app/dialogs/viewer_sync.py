@@ -46,8 +46,15 @@ def preview(viewer: Any, title: str, points: list[float], apply: Callable[[], No
         apply()
 
     ttk.Button(dialog, text=_("Apply"), command=accept).pack(side="right", padx=8, pady=8)
-    ttk.Button(dialog, text=_("Cancel"), command=dialog.destroy).pack(side="right", pady=8)
+    cancel = ttk.Button(dialog, text=_("Cancel"), command=dialog.destroy)
+    cancel.pack(side="right", pady=8)
     dialog.bind("<Escape>", lambda event: dialog.destroy())
+    # The background scan can finish after the user has moved to another window.
+    from app.dialogs.transcript_viewer import _focus_on_open
+    # Tk's own popups need not have Python widgets for focus_get().
+    prior = viewer.tk.call("focus")
+    if prior and str(viewer.tk.call("winfo", "toplevel", prior)) == str(viewer):
+        _focus_on_open(dialog, cancel)
     viewer.wait_window(dialog)
 
 
