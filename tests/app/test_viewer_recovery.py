@@ -109,10 +109,11 @@ def test_decline_through_viewer_does_not_prompt_again(source, monkeypatch):
             callbacks.pop()()
         assert watch.store.idle.wait(5)
     assert len(asked) == 1
+    assert asked[0][1] == "Recover the unsaved corrections?"
     assert viewer.segments == json.loads(source.read_bytes())
 
 
-@pytest.mark.parametrize("change", ["missing", "replaced", "unchanged"])
+@pytest.mark.parametrize("change", ["missing", "replaced", "source", "unchanged"])
 def test_recovery_verifies_chosen_draft_across_confirmation(source, monkeypatch, change):
     first = written(source)
     callbacks, asked, applied, typing = [], [], [], []
@@ -131,6 +132,8 @@ def test_recovery_verifies_chosen_draft_across_confirmation(source, monkeypatch,
 
     def ask(*args, **kwargs):
         asked.append(args)
+        if change == "source":
+            source.write_bytes(b"[]")
         if change == "replaced":
             before = first.path.stat()
             record = json.loads(first.path.read_bytes())
@@ -201,6 +204,53 @@ def test_unchanged_words_stay_on_disk_in_the_original(source):
         record["lines"] = [bad]
         first.path.write_text(json.dumps(record), encoding="utf-8")
         assert again.read() is None
+
+
+def test_preview_saved_duplicates_and_previous_base(source, monkeypatch):
+    source = source.with_name("語a" * 55 + ".json")
+    cue = dict(start=1.2341, end=2, text="می‌روم\r\n第二")
+    original = [cue, cue]
+    source.write_bytes(json.dumps(original).encode())
+    store = vr.Recovery(str(source), file_stamp(str(source)), original)
+    store.submit([dict(cue, start=1.2344, text="می‌روم\n第二")], None)
+    assert store.idle.wait(5)
+    store.preserve()
+    source.write_bytes(b"[]")
+    callbacks, prompts = [], []
+    viewer = SimpleNamespace(
+        json_path=str(source), _disk_stamp=file_stamp(str(source)), segments=[],
+        _ear=None, _cue_drafts=set(), _dirty=False, _closing=False,
+        after=lambda delay, cb: callbacks.append(cb) or len(callbacks),
+    )
+    monkeypatch.setattr(vr.messagebox, "askyesno", lambda title, msg, **kw: prompts.append(msg))
+    watch = vr.Watch(viewer)
+    assert watch.ready.wait(5)
+    watch.tick()
+    deadline = time.monotonic() + 5
+    while watch.checking:
+        assert time.monotonic() < deadline
+        time.sleep(.005)
+        callbacks.pop()()
+    assert watch.store.idle.wait(5)
+    assert "Draft only: 0 · Original only: 1" in prompts[0]
+    assert "Original: #2 00:00:01.234" in prompts[0]
+    assert "Recovery copy:" in prompts[0] and source.read_bytes() == b"[]"
+
+
+def test_preview_changes_and_typing():
+    cue = dict(start=0, end=1, text="می‌روم")
+    assert not vr._preview([cue], ([dict(cue, words=[])], None))
+    assert vr._preview([cue], ([cue], (0, "秘密"))) == "\nAn unfinished line is saved."
+    changed = [dict(cue, speaker="أ"), dict(cue, text="میروم"), dict(cue, end=1.001)]
+    preview = vr._preview([cue] * 3, (changed, (0, "秘密")))
+    assert "Draft only: 3 · Original only: 3" in preview
+    assert preview.count("#1 ") == preview.count("#2 ") == 2 and "#3 " not in preview
+    assert "unfinished" in preview and all(x not in preview for x in ("می", "秘密", "أ"))
+    assert not vr._preview(None, (changed, None))
+    for start, end in [(1, 1), (1e300, 2e300)]:
+        assert not vr._preview([cue], ([dict(cue, start=start, end=end)], None))
+    for bad in (None, -1, True, float("inf"), float("nan"), 2, "bad"):
+        assert not vr._preview([cue], ([dict(cue, start=bad)], (0, "編")))
 
 
 def test_siblings_after_save(source):
