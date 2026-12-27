@@ -447,7 +447,7 @@ def test_ass_heals_invalid_display_interval_without_mutating_input(segment):
 def test_exact_frame_end_only():
     frame = 27 * 1001 / 24000
     for end, stamp in [(frame, "1.12"), (frame - 1e-9, "1.13"), (frame + 1e-9, "1.13")]:
-        line = ass.write([dict(start=0.016, end=end, text="last")])
+        line = ass.write([dict(start=0.016, end=end, text="last")], video_fps=24000 / 1001)
         assert f",0:00:00.02,0:00:0{stamp}," in line
 
 def test_frame_floor_preserves_start_and_exact_centiseconds():
