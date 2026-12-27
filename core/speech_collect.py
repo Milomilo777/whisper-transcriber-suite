@@ -405,7 +405,12 @@ def _sound(
             good_seconds += sum(frame.samples / frame.sample_rate for frame in frames)
             good_end = None if packet.pos is None else packet.pos + packet.size
         for frame in frames:
-            if frame.pts is not None and frame.time_base:
+            # Raw AAC packet times are synthesized. Count decoded samples across
+            # rate switches, retaining the damaged-byte estimate above.
+            if container.format.name == "aac":
+                if shape is not None and shape[2] != frame.sample_rate:
+                    result.own_clock = True
+            elif frame.pts is not None and frame.time_base:
                 at = float(frame.pts * frame.time_base)
                 if origin is None:
                     origin = at - result.seconds
