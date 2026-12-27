@@ -1099,6 +1099,7 @@ def _parse_ass(text: str, path: str, *, keep_lines: bool = False) -> list[dict]:
               "marginl", "marginr", "marginv", "effect", "text"]
     segments: list[dict] = []
     in_events = False
+    protected_slashes = "\n; WTS literal slash: U+2060" in (text or "")[:400]
     # Not splitlines(): it also splits at U+2028 and U+0085, inside a Dialogue line.
     for number, raw in enumerate((text or "").replace("\r\n", "\n").replace("\r", "\n").split("\n"), 1):
         line = raw.strip()
@@ -1134,7 +1135,10 @@ def _parse_ass(text: str, path: str, *, keep_lines: bool = False) -> list[dict]:
             continue
         if end is None or end < start:
             end = start
-        body = _cue_lines(_strip_ass_markup(row.get("text", "")), keep_lines=keep_lines)
+        payload = _strip_ass_markup(row.get("text", ""))
+        if protected_slashes:
+            payload = payload.replace("\\\u2060", "\\")
+        body = _cue_lines(payload, keep_lines=keep_lines)
         if not body:
             continue
         seg: dict[str, Any] = {"start": start, "end": end, "text": body}
