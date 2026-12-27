@@ -796,6 +796,17 @@ def _interrupted_checkpoint(row: dict[str, Any], task: TranscriptionTask | None 
     return _checkpoint.resume_checkpoint_id(data.get("resume_id"))
 
 
+def _same_run_saved_again(row: dict[str, Any]) -> bool:
+    """The worker of a killed app lives on for some seconds and saves its own progress once more."""
+    from core import _checkpoint
+
+    options = row.get("run_options")
+    dispatch = options.get("checkpoint_dispatch") if isinstance(options, dict) else None
+    owner = dispatch.get("owner") if isinstance(dispatch, dict) else None
+    data = _checkpoint.recovery_header(row["file_path"]) if owner else None
+    return data is not None and data.get("owner_run_id") == owner
+
+
 def _restore_pending_retry(task: TranscriptionTask, options: Any) -> None:
     """A retry interrupted before its first checkpoint still needs the worker's guard."""
     if not task.retry_output_id or not isinstance(options, dict):
@@ -11407,11 +11418,13 @@ class App(tk.Tk):
             options = row.get("run_options")
             return row["id"] if isinstance(options, dict) and options.get("queued_only") is True else 0
 
-        def warn_missing_selection(row: dict[str, Any]) -> None:
-            if not waiting_order(row):
+        def warn_missing_selection(row: dict[str, Any], *, accepted: bool = False) -> None:
+            waiting = waiting_order(row)
+            if not waiting and not accepted:
                 return
-            dispatch = row["run_options"].get("checkpoint_dispatch")
-            if isinstance(dispatch, dict) and (dispatch.get("selected") or dispatch.get("offer")):
+            dispatch = row["run_options"].get("checkpoint_dispatch") if waiting else None
+            # After a yes, a job that does not start is always named.
+            if not waiting or isinstance(dispatch, dict) and (dispatch.get("selected") or dispatch.get("offer")):
                 path = row["file_path"]
                 self.log(for_person(
                     about_file(path, _("Could not resume the saved part. Add the file again.")),
@@ -11649,6 +11662,7 @@ class App(tk.Tk):
                     if r["status"] == "error":
                         failed_selection = _failed_checkpoint(r)
                         if failed_selection is None:
+                            warnings.append(r)
                             continue
                         selected, task.resume_offer_token = failed_selection
                         has_checkpoint = True
@@ -11656,7 +11670,7 @@ class App(tk.Tk):
                         offered_token = offered_tokens.get(r["id"], "")
                         if not clipped(r) and (
                             offered_token is None or _checkpoint.checkpoint_offer_token(r["file_path"]) != offered_token
-                        ):
+                        ) and not _same_run_saved_again(r):
                             warnings.append(r)
                             continue
                         # Also restores settings for separate runs, even
@@ -11719,7 +11733,7 @@ class App(tk.Tk):
                 prepare()
                 return
             for row in warnings:
-                warn_missing_selection(row)
+                warn_missing_selection(row, accepted=True)
             active_ids: set[tuple[tuple[int, int], tuple[tuple[float, float], str]]] = set()
             active_names: set[tuple[str, tuple[tuple[float, float], str]]] = set()
             unknown_names: set[tuple[str, tuple[tuple[float, float], str]]] = set()
