@@ -358,9 +358,10 @@ def _subtitle_state(path: str, raw: bytes | None = None) -> str:
     return "stale"
 
 
-def can_burn_subtitle(parent: tk.Misc, path: str, raw: bytes | None = None) -> bool:
+def can_burn_subtitle(parent: tk.Misc, path: str, raw: bytes | None = None, *,
+                      state: str | None = None) -> bool:
     """Never send an older subtitle to the encoder without a decision."""
-    state = _subtitle_state(path, raw)
+    state = state or _subtitle_state(path, raw)
     if state == "pending":
         notify(parent, _("Some files were not updated") + "\n" + path, "warning")
         return False

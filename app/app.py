@@ -2942,27 +2942,44 @@ class App(tk.Tk):
             return
 
         target = burn_subs.manual_target(out_path)
-        from app.dialogs.transcript_viewer import can_burn_subtitle
-        # A stale-file prompt can itself outlive a concurrent subtitle edit.
-        try:
-            approved_srt = Path(srt_path).read_bytes()
-            if not can_burn_subtitle(self, srt_path, approved_srt):
+        from app.dialogs import transcript_viewer as viewer
+        from core._threads import safe_thread
+
+        def prepare() -> None:
+            try:
+                raw = Path(srt_path).read_bytes()
+                save = viewer._SUBTITLE_SAVES.get(os.path.abspath(srt_path))
+                state = viewer._subtitle_state(srt_path, raw)
+                # Checking the linked transcript can outlast a subtitle replacement.
+                if state == "current" and Path(srt_path).read_bytes() != raw:
+                    self.post_to_main(lambda: self._burn_subs_failed(_("The selected file changed. Choose it again.")))
+                    return
+            except OSError as exc:
+                self.post_to_main(lambda msg=str(exc): self._burn_subs_failed(msg))
                 return
-            if Path(srt_path).read_bytes() != approved_srt:
-                self._burn_subs_failed(_("The selected file changed. Choose it again."))
-                return
-        except OSError as exc:
-            self._burn_subs_failed(str(exc))
-            return
-        self.log(for_person(about_file(out_path, pgettext("task status", "adding subtitles")),
-                            detail=f"Burning subtitles into {os.path.basename(out_path)}..."))
+
+            def approve() -> None:
+                if save is not viewer._SUBTITLE_SAVES.get(os.path.abspath(srt_path)):
+                    self._burn_subs_failed(_("The selected file changed. Choose it again."))
+                    return
+                if not viewer.can_burn_subtitle(self, srt_path, raw, state=state):
+                    return
+                self.log(for_person(about_file(out_path, pgettext("task status", "adding subtitles")),
+                                    detail=f"Burning subtitles into {os.path.basename(out_path)}..."))
+                safe_thread(lambda: worker(raw, state == "stale"), name="burn-subs")
+
+            self.post_to_main(approve)
+
         audio_track = getattr(task, "audio_track", None)
 
         def verify_video() -> None:
             share_page.verify_source(recording, recording.file_path)
 
-        def worker() -> None:
+        def worker(approved_srt: bytes, prompted: bool) -> None:
             try:
+                if prompted and Path(srt_path).read_bytes() != approved_srt:
+                    self.post_to_main(lambda: self._burn_subs_failed(_("The selected file changed. Choose it again.")))
+                    return
                 verify_video()
                 final_out = burn_subs.burn(
                     recording.file_path, srt_path, out_path, audio_track=audio_track, manual_target=target,
@@ -2987,8 +3004,7 @@ class App(tk.Tk):
                        if isinstance(e, burn_subs.AudioTrackError) else str(e))
                 self.post_to_main(lambda: self._burn_subs_failed(msg))
 
-        from core._threads import safe_thread
-        safe_thread(worker, name="burn-subs")
+        safe_thread(prepare, name="read-burn-subtitles")
 
     def _burn_subs_done(self, out_path: str) -> None:
         from core.burn_subs import EstimatedSubtitles

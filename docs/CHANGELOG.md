@@ -37,6 +37,7 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 
 ### Fixed
 
+- Reading large subtitle files before burning them into a video no longer holds up the window.
 - Segmented downloads now warn when the audio ends well before the video, without counting a possible silent ending as a missing part.
 - Re-run checks that a finished or cancelled recording was not replaced while waiting in the queue.
 - Download Audio reports missing sound when a WAV arrives much shorter than its own header says.
