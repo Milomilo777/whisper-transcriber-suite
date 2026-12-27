@@ -153,7 +153,9 @@ def _weights_complete(path: Path, size: int, mtime_ns: int, inode: int) -> bool:
 
         try:
             version = number()
-            if not 1 <= version <= 6:
+            if version == 0:
+                return False
+            if version > 6:
                 return True  # An unfamiliar layout is not evidence of truncation.
             if version >= 2:
                 skip(number(2))  # spec

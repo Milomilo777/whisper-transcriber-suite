@@ -116,3 +116,13 @@ def test_other_stock_weights(tmp_path, monkeypatch):
     with pytest.raises(RuntimeError, match="damaged"):
         mm._ensure_model({}, {}, tmp_path, None, None, None)
     assert path.read_bytes() == b"tiny"
+
+
+def test_zero_weights(tmp_path):
+    from core.model_download import weights_match
+
+    path = tmp_path / "model.bin"
+    path.write_bytes(b"\x07" + bytes(2047))
+    assert weights_match(tmp_path)
+    path.write_bytes(bytes(2048))
+    assert not weights_match(tmp_path)
