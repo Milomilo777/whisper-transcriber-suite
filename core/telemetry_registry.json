@@ -224,6 +224,7 @@
         "core.reread",
         "core.resume_seam",
         "core.sample_clip",
+        "core.script_review",
         "core.search",
         "core.second_start",
         "core.segment_ops",

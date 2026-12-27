@@ -82,6 +82,7 @@ class TranscriptionTask:
         self.detected_language: str = ""
         self.language_probability: float = 0.0
         self.language: str | None = None
+        self.implicit_language = False
         # Mixed-language audio (experimental): two Whisper codes. Each stretch
         # is then transcribed in whichever of the two it sounds like; None =
         # one language (``language``, or auto-detect).
@@ -265,6 +266,8 @@ def task_run_options(task: TranscriptionTask, *, dispatched: bool = False) -> di
     Only options specific to this file. Empty for a plain run.
     """
     out: dict[str, Any] = {}
+    if getattr(task, "implicit_language", False):
+        out["implicit_language"] = True
     if getattr(task, "preserve_existing_run", False):
         out["preserve_existing_run"] = True
     ordinal = getattr(task, "audio_track", None)
@@ -350,6 +353,7 @@ def apply_run_options(task: TranscriptionTask, options: Any) -> None:
         return
     from .media_audio import audio_ordinal
 
+    task.implicit_language = options.get("implicit_language") is True
     task.audio_track = audio_ordinal(options.get("audio_track"))
     task.preserve_existing_run = options.get("preserve_existing_run") is True
     task.retry_output_id = valid_retry_output_id(options.get("retry_output_id"))
@@ -533,6 +537,7 @@ def relocate_task(old_task: TranscriptionTask, new_path: str) -> TranscriptionTa
     fresh = TranscriptionTask(new_path)
     fresh.audio_track = old_task.audio_track
     fresh.language = old_task.language
+    fresh.implicit_language = getattr(old_task, "implicit_language", False)
     fresh.languages = old_task.languages
     fresh.clip_start = old_task.clip_start
     fresh.clip_end = old_task.clip_end

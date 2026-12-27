@@ -6,6 +6,7 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 
 ### Added
 
+- When you select a language, the log can flag a passage in an unexpected writing system. The transcript stays unchanged.
 - Choose TinyASR for offline Persian transcription with a 39 MB download and word times.
 - **Read along** shows the draft as a recording is transcribed. You can copy text before the job finishes.
 - **Add a folder** lets you include subfolders and skip recordings that already have transcripts.

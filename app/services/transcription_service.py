@@ -907,8 +907,13 @@ def transcribe_command(t: Any) -> dict[str, Any]:
     the worker-side test — which is exactly how past "the value never
     reached the worker" bugs shipped.
     """
+    download = getattr(t, "source_download", None)
+    # A site or track hint can force decoding without an explicit language choice.
+    implicit = (not getattr(download, "transcribe_language", None) if download is not None
+                else bool(getattr(t, "implicit_language", False) or getattr(t, "download_id", 0)))
     return {
         "action": "transcribe",
+        **({"implicit_language": True} if implicit else {}),
         "file_path": t.file_path,
         **input_identities(t),
         "audio_track": getattr(t, "audio_track", None),

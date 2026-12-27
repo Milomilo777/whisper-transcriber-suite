@@ -3920,6 +3920,35 @@ def _save_before_speakers(task: TranscriptionTask, segments: list[dict[str, Any]
         logger.warning("Could not save the transcript before speaker detection", exc_info=True)
 
 
+def _review_script(
+    task: TranscriptionTask, rows: list[dict[str, Any]], log_cb: Callable[[str], None] | None,
+    backend: str, checkpoint: dict[str, Any] | None = None,
+) -> None:
+    """Review only known local, single-language file decodes, before corrections."""
+    try:
+        if (getattr(task, "is_server", False) or task.cancelled or not task.language
+                or task.implicit_language or task.languages or task.whisper_task != "transcribe"
+                or backend not in ("faster_whisper", "whisper_cpp", "mlx_whisper", "nvidia_asr", "tinyasr")):
+            return
+        # Completed checkpoints return before the saved language pair is restored.
+        if checkpoint is not None and (
+            checkpoint.get("languages") or checkpoint.get("requested_language") != task.language
+            or checkpoint.get("whisper_task") != "transcribe" or checkpoint.get("backend") != backend
+        ):
+            return
+        from .script_review import unexpected_script
+
+        start = unexpected_script(task.language, rows)
+        if start is not None and not task.cancelled:
+            from app.i18n import _
+            from .transcript_qa import format_timestamp
+
+            log("WARN: " + _("Check the language near {time}. The writing system differs.",
+                             time=format_timestamp(start)), log_cb)
+    except Exception:
+        logger.warning("Could not review the writing system")
+
+
 def _run_post_pipeline(
     task: TranscriptionTask,
     segments_data: list[dict[str, Any]],
@@ -5711,6 +5740,7 @@ def transcribe(
         gc.collect()
         _guard_publication(task, segments_data, detected_lang)
         recognised = list(segments_data)
+        _review_script(task, segments_data, log_cb, "faster_whisper")
         speaker_count = _run_post_pipeline(task, segments_data, detected_lang, log_cb, progress.diarization)
 
         if _handle_cancelled():
@@ -5764,6 +5794,7 @@ def _transcribe_via_alt_backend(
     backend: Any = None,
     prior: list[dict[str, Any]] | None = None,
     prepared_audio: str | None = None,
+    checkpoint: dict[str, Any] | None = None,
 ) -> None:
     """Drive a non-default backend through the same writers + diarisation.
 
@@ -6052,6 +6083,8 @@ def _transcribe_via_alt_backend(
     detected_lang = str(lang_info.language or "")
     _clue_phase(task, "worker.postprocess")
     _guard_publication(task, segments_data, detected_lang)
+    if prior is None or checkpoint is not None:
+        _review_script(task, segments_data, log_cb, backend_name, checkpoint)
     speaker_count = _run_post_pipeline(task, segments_data, detected_lang, log_cb, progress.diarization)
 
     # Cancellation can arrive while the post-pipeline runs — diarisation on
@@ -6764,6 +6797,7 @@ def resume_transcription(
             if progress_cb:
                 progress_cb(100)
             _clue_phase(task, "worker.postprocess")
+            _review_script(task, done_segments, log_cb, backend, data)
             speaker_count = _run_post_pipeline(
                 task, done_segments, done_language, log_cb, progress.diarization
             )
@@ -6798,7 +6832,7 @@ def resume_transcription(
         if backend == "tinyasr":
             log(f"Resume: continuing from {last_end_time:.2f}s", log_cb)
             _transcribe_via_alt_backend(backend, task, progress_cb, log_cb, language_cb,
-                                        prior=prior_segments, prepared_audio=full_audio)
+                                        prior=prior_segments, prepared_audio=full_audio, checkpoint=data)
             return True
         # A mixed-language run continues as one, also when the task was rebuilt
         # from history after a crash (the history row has no field for it).
@@ -7181,6 +7215,7 @@ def resume_transcription(
         # alignment, chapters all need the whole file). Reuse the
         # existing helper unchanged.
         _clue_phase(task, "worker.postprocess")
+        _review_script(task, final_segments, log_cb, backend, data)
         speaker_count = _run_post_pipeline(
             task, final_segments, detected_lang, log_cb, progress.diarization
         )
