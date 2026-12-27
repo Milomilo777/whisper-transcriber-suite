@@ -2,16 +2,23 @@
 from __future__ import annotations
 
 import json
+import locale
+import os
+import stat
 import subprocess
+import sys
 import tempfile
 import time
+from collections import Counter
+from itertools import islice
 from pathlib import Path
 from threading import Event
 from typing import Any, NamedTuple
 
 from . import convert
+from .language_prior import normalize_whisper_language
 from .media_audio import repair_identity
-from .paths import bundled_binary
+from .paths import bundled_binary, keeps_file_identity
 
 FORMATS = {".mp4": "mov", ".mov": "mov", ".m4v": "mov", ".mkv": "matroska", ".webm": "matroska"}
 
@@ -90,3 +97,133 @@ def save(path: Path, identity: tuple[int, int, int], track: Track, stop: Event) 
     if repair_identity(path) != identity or stop.is_set():
         raise InterruptedError
     return convert.convert_file(str(path), "srt", segments=rows)
+
+
+_TAGS = {v.lower().replace("_", "-") for v in locale.windows_locale.values()}
+_TAGS.update({"zh-hans", "zh-hant", "es-419", "sr-latn", "sr-cyrl"})
+
+
+def _plain(path: Path) -> os.stat_result:
+    info = path.lstat()
+    if stat.S_ISLNK(info.st_mode) or getattr(info, "st_file_attributes", 0) & stat.FILE_ATTRIBUTE_REPARSE_POINT:
+        raise ValueError
+    return info
+
+
+def local_video_or_subtitle(path: Path) -> bool:
+    if str(path).startswith(("//", "\\\\")):
+        return False
+    if os.name == "nt":
+        import ctypes
+        if ctypes.windll.kernel32.GetDriveTypeW(path.absolute().anchor) not in (2, 3):
+            return False
+    for parent in reversed(path.absolute().parents):
+        _plain(parent)
+    info = _plain(path)
+    if not stat.S_ISREG(info.st_mode):
+        return False
+    if sys.platform == "linux":
+        device = f"{os.major(info.st_dev)}:{os.minor(info.st_dev)}".encode()
+        with open("/proc/self/mountinfo", "rb") as mounts:
+            return any(line.split()[2] == device and line.split(b" - ")[1].split()[0] in {
+                b"ext2", b"ext3", b"ext4", b"xfs", b"btrfs", b"tmpfs", b"overlay",
+                b"vfat", b"exfat", b"ntfs3", b"zfs", b"f2fs",
+            } for line in mounts)
+    return True
+
+
+class Subtitle(NamedTuple):
+    path: Path
+    info: os.stat_result
+
+    def current(self) -> bool:
+        try:
+            if not local_video_or_subtitle(self.path):
+                return False
+            now = _plain(self.path)
+            return (os.path.samestat(now, self.info) and now.st_nlink == 1
+                    and now.st_size == self.info.st_size and now.st_mtime_ns == self.info.st_mtime_ns)
+        except (OSError, ValueError):
+            return False
+
+
+def _rank(video: Path, file: Path, target: str | None) -> int | None:
+    title = video.stem
+    stem = file.stem
+    if file.suffix.lower() not in (".srt", ".vtt"):
+        return None
+    if stem[:len(title)] != title:
+        # Ask the volume whether the alternate spelling names this video.
+        alias = video.with_name(stem[:len(title)] + video.suffix)
+        if stem[:len(title)].lower() != title.lower() or not os.path.samestat(_plain(alias), video.stat()):
+            return None
+    tail = stem[len(title):].lower()
+    if not tail:
+        return 2
+    if not tail.startswith("."):
+        return None
+    tag, dot, modifier = tail[1:].partition(".")
+    if dot and modifier not in ("sdh", "cc"):
+        return None
+    if not tag.isascii() or not (tag.isalpha() or tag in _TAGS):
+        return None
+    language = normalize_whisper_language(tag)
+    # Additional codes supported by the subtitle picker in automatic mode.
+    if not target and tag in {"ceb", "co", "eo", "fy", "hmn", "ig", "ga", "ku",
+                              "ky", "ny", "sm", "gd", "st", "xh", "zu"}:
+        return 1
+    if not language or target and language != target:
+        return None
+    return 0 if tag == target else 1
+
+
+def _readable(item: Subtitle) -> bool:
+    if not 0 < item.info.st_size <= 8 * 1024 * 1024 or item.info.st_nlink != 1:
+        return False
+    with item.path.open("rb") as stream:
+        if not os.path.samestat(os.fstat(stream.fileno()), item.info):
+            return False
+        raw = stream.read(item.info.st_size + 1)
+    if len(raw) != item.info.st_size:
+        return False
+    from . import subtitle_qc, subtitle_translate
+
+    rows = subtitle_translate._read(item.path, raw, require_order=True)
+    return bool(rows) and all(0 <= r["start"] < r["end"] <= 1e12
+                              and subtitle_qc.has_visible_text(r["text"]) for r in rows)
+
+
+
+def siblings(video: Path, target: str | None, stop: Event) -> list[Subtitle]:
+    deadline = time.monotonic() + 1
+    target = normalize_whisper_language(target)
+    try:
+        if (stop.is_set() or not local_video_or_subtitle(video)
+                or (sys.platform == "darwin" and not keeps_file_identity(str(video)))
+                or video.stem.lower().split(".")[-1] in ("sample", "forced")):
+            return []
+        names = []
+        with os.scandir(video.parent) as entries:
+            for entry in islice(entries, 2000):
+                if stop.is_set() or time.monotonic() >= deadline:
+                    return []
+                names.append(entry.name)
+        if len(names) == 2000:  # An unseen case variant could make any hit ambiguous.
+            return []
+        counts = Counter(name.lower() for name in names)
+        hits: list[tuple[int, str, Subtitle]] = []
+        for name in names:
+            if stop.is_set() or time.monotonic() >= deadline:
+                return []
+            file = video.with_name(name)
+            try:
+                rank = _rank(video, file, target)
+                if rank is not None and counts[name.lower()] == 1:
+                    item = Subtitle(file, _plain(file))
+                    if stat.S_ISREG(item.info.st_mode) and _readable(item):
+                        hits.append((rank, name.lower(), item))
+            except (OSError, ValueError):
+                continue
+        return [] if stop.is_set() or time.monotonic() >= deadline else [h[2] for h in sorted(hits)]
+    except (OSError, ValueError):
+        return []

@@ -6,6 +6,8 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 
 ### Added
 
+- When adding one local video, you can translate a matching SRT or WebVTT file in the same folder.
+
 - Open **How to edit** in the transcript viewer for quick steps and keyboard shortcuts.
 
 - Change the speaker from the selected line to the end of the turn in one undoable edit.
