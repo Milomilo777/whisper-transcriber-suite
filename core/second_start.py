@@ -9,12 +9,15 @@ macOS does this itself. ``--second-copy`` opens another window on purpose.
 """
 from __future__ import annotations
 
+import errno
+import hashlib
 import hmac
 import json
 import os
 import secrets
 import socket
 import sys
+import tempfile
 import threading
 from collections.abc import Callable
 from pathlib import Path
@@ -38,15 +41,27 @@ def _identity() -> dict[str, str]:
             "display": os.environ.get("DISPLAY", "")}
 
 
+def _fallback() -> Path:
+    # A portable profile can fill its own drive. Use the OS user cache
+    # independently of WTS_PROFILE_DIR, with a separate namespace per profile.
+    import platformdirs
+    from .paths import APP_AUTHOR, APP_NAME
+
+    key = hashlib.sha256(os.fsencode(os.path.normcase(os.path.realpath(user_data_dir())))).hexdigest()
+    return Path(platformdirs.user_cache_dir(APP_NAME, APP_AUTHOR)) / "windows" / key
+
+
 def hand_over(paths: list[str]) -> bool:
     """True when an open window has taken *paths* (or was only shown): this process can end."""
     if sys.platform not in ("win32", "linux"):
         return False
-    try:
-        files = sorted(Path(user_data_dir()).glob("running-*.json"), key=os.path.getmtime, reverse=True)
-    except OSError:
-        return False
-    return any(_ask(file, paths) for file in files)
+    files = []
+    for folder in (Path(user_data_dir()), _fallback()):
+        try:
+            files.extend((file.stat().st_mtime_ns, file) for file in folder.glob("running-*.json"))
+        except OSError:
+            continue
+    return any(_ask(file, paths) for _, file in sorted(files, reverse=True))
 
 
 def _ask(file: Path, paths: list[str]) -> bool:
@@ -86,12 +101,26 @@ def listen(show: Callable[[list[str]], None], post: Callable[[Callable[[], None]
     port = server.getsockname()[1]
     path = os.path.join(user_data_dir(), f"running-{port}.json")
     own = json.dumps({**_identity(), "port": port, "secret": secret, "pid": os.getpid()})
+
+    def publish(target: str) -> None:
+        folder = os.path.dirname(target)
+        os.makedirs(folder, mode=0o700, exist_ok=True)
+        fd, temporary = tempfile.mkstemp(dir=folder)
+        try:
+            with os.fdopen(fd, "w", encoding="utf-8") as file:
+                file.write(own)
+            os.replace(temporary, target)
+        finally:
+            Path(temporary).unlink(missing_ok=True)
+
     try:
-        os.makedirs(os.path.dirname(path), exist_ok=True)
-        temporary = f"{path}.{os.getpid()}.tmp"
-        with open(os.open(temporary, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600), "w", encoding="utf-8") as file:
-            file.write(own)
-        os.replace(temporary, path)
+        try:
+            publish(path)
+        except OSError as error:
+            if error.errno not in (errno.ENOSPC, getattr(errno, "EDQUOT", errno.ENOSPC)):
+                raise
+            path = str(_fallback() / os.path.basename(path))
+            publish(path)
     except OSError:
         server.close()
         return lambda: None
