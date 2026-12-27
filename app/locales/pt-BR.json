@@ -2417,7 +2417,7 @@
     "Use only if each speaker has a separate channel.": "Use apenas se cada locutor tiver um canal separado.",
     "Use the original full recording and its saved transcript.": "Use a gravação original completa e a respectiva transcrição salva.",
     "Use these keys while typing.": "Use estas teclas enquanto digita.",
-    "Waiting {seconds} s": "Aguarde {seconds} s",
+    "Waiting {seconds} s": "Aguardando {seconds} s",
     "Words without duration": "Palavras sem duração",
     "You can also copy the complete model folder from another computer into your Model folder.": "Você também pode copiar a pasta completa do modelo de outro computador para a sua Pasta de modelos.",
     "{model} · {details}": "{model} · {details}",
@@ -2432,6 +2432,19 @@
     "{times} may be missing words.": "Podem faltar palavras no trecho {times}.",
     "{type} ({count})": "{type} ({count})",
     "▶ Preview selection": "▶ Prévia da seleção",
-    "The disk is full.": "O disco está cheio."
+    "The disk is full.": "O disco está cheio.",
+    "Change {before} lines to {after}?": "Reagrupar as linhas? Antes: {before}, depois: {after}.",
+    "Check the opening and closing quotation marks.": "Confira as aspas de abertura e de fechamento.",
+    "Check the space before punctuation.": "Confira o espaço antes dos sinais de pontuação.",
+    "Complete word times are needed.": "É preciso ter os tempos completos de todas as palavras.",
+    "Export one word per subtitle…": "Exportar uma palavra por legenda…",
+    "Export timed words (.tsv)": "Exportar palavras com os respectivos tempos (.tsv)",
+    "Mismatched quotation marks": "Aspas que não correspondem",
+    "Move first word to previous line": "Mover a primeira palavra para a linha anterior",
+    "Move last word to next line": "Mover a última palavra para a próxima linha",
+    "Regroup selected lines…": "Reagrupar linhas selecionadas…",
+    "Select a subtitle file.": "Selecione um arquivo de legendas.",
+    "Space before punctuation": "Espaço antes da pontuação",
+    "Your spelling hints may be repeated here. Listen.": "Nomes ou palavras da sua lista podem ter sido repetidos aqui. Ouça o áudio."
   }
 }

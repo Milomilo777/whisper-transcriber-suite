@@ -2381,7 +2381,7 @@
     ],
     "Short gap": "Intervalle court",
     "Skipped links, online-only files or items that could not be checked.": "Les liens, les fichiers accessibles uniquement en ligne et les éléments impossibles à vérifier ont été ignorés.",
-    "Skipped {count} to protect timing or reading speed.": "Sous-titres ignorés pour préserver le minutage ou la vitesse de lecture : {count}.",
+    "Skipped {count} to protect timing or reading speed.": "Intervalles ignorés pour préserver le minutage ou la vitesse de lecture : {count}.",
     "Skipped {n} marked folder": [
       "{n} dossier marqué a été ignoré",
       "{n} dossiers marqués ont été ignorés"
@@ -2432,6 +2432,19 @@
     "{times} may be missing words.": "{times} : il manque peut-être des mots.",
     "{type} ({count})": "{type} ({count})",
     "▶ Preview selection": "▶ Aperçu de la sélection",
-    "The disk is full.": "Le disque est plein."
+    "The disk is full.": "Le disque est plein.",
+    "Change {before} lines to {after}?": "Regrouper les lignes ? Avant : {before}, après : {after}.",
+    "Check the opening and closing quotation marks.": "Vérifiez les guillemets ouvrants et fermants.",
+    "Check the space before punctuation.": "Vérifiez l’espace avant les signes de ponctuation.",
+    "Complete word times are needed.": "Le minutage complet de chaque mot est nécessaire.",
+    "Export one word per subtitle…": "Exporter un mot par sous-titre…",
+    "Export timed words (.tsv)": "Exporter les mots avec leur minutage (.tsv)",
+    "Mismatched quotation marks": "Guillemets mal appariés",
+    "Move first word to previous line": "Déplacer le premier mot vers la ligne précédente",
+    "Move last word to next line": "Déplacer le dernier mot vers la ligne suivante",
+    "Regroup selected lines…": "Regrouper les lignes sélectionnées…",
+    "Select a subtitle file.": "Sélectionnez un fichier de sous-titres.",
+    "Space before punctuation": "Espace avant la ponctuation",
+    "Your spelling hints may be repeated here. Listen.": "Des noms ou des mots de votre liste sont peut-être répétés ici. Écoutez l’extrait."
   }
 }

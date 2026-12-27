@@ -2448,7 +2448,7 @@
       "Сдвинуть {count} реплик на {seconds} с?"
     ],
     "Short gap": "Короткая пауза",
-    "Skipped links, online-only files or items that could not be checked.": "Пропущены ссылки, файлы, доступные только онлайн, и элементы, которые не удалось проверить.",
+    "Skipped links, online-only files or items that could not be checked.": "Пропущены ссылки, файлы, доступные только онлайн, или элементы, которые не удалось проверить.",
     "Skipped {count} to protect timing or reading speed.": "Чтобы сохранить синхронизацию или скорость чтения, пропущено: {count}.",
     "Skipped {n} marked folder": [
       "Пропущена {n} отмеченная папка",
@@ -2468,7 +2468,7 @@
     "The engine stopped ({signal}, {number}). Try again.": "Движок распознавания речи остановился ({signal}, {number}). Повторите попытку.",
     "The engine stopped while loading ({code}). Try the CPU.": "Движок распознавания речи остановился при загрузке ({code}). Попробуйте использовать CPU.",
     "The recording or transcript changed.": "Запись или расшифровка изменилась.",
-    "This edit is too large to undo.": "Изменений слишком много. Отменить их не получится.",
+    "This edit is too large to undo.": "Изменение слишком велико, чтобы его можно было отменить.",
     "This file is in use. Wait for copying to finish and try again.": "Файл используется. Дождитесь окончания копирования и повторите попытку.",
     "This job is no longer waiting. Check History before trying again.": "Задание больше не ожидает выполнения. Перед повторной попыткой проверьте раздел «История».",
     "This line matches the source. Check the translation.": "Строка совпадает с оригиналом. Проверьте перевод.",
@@ -2502,6 +2502,19 @@
     "{times} may be missing words.": "В отрывке {times} могут быть пропущены слова.",
     "{type} ({count})": "{type} ({count})",
     "▶ Preview selection": "▶ Прослушать выделенное",
-    "The disk is full.": "Диск заполнен."
+    "The disk is full.": "Диск заполнен.",
+    "Change {before} lines to {after}?": "Перегруппировать строки? Было: {before}, станет: {after}.",
+    "Check the opening and closing quotation marks.": "Проверьте открывающие и закрывающие кавычки.",
+    "Check the space before punctuation.": "Проверьте пробел перед знаком препинания.",
+    "Complete word times are needed.": "Нужны полные временные метки для всех слов.",
+    "Export one word per subtitle…": "Экспортировать по одному слову в каждом субтитре…",
+    "Export timed words (.tsv)": "Экспортировать слова с временными метками (.tsv)",
+    "Mismatched quotation marks": "Несогласованные кавычки",
+    "Move first word to previous line": "Перенести первое слово в предыдущую строку",
+    "Move last word to next line": "Перенести последнее слово в следующую строку",
+    "Regroup selected lines…": "Перегруппировать выбранные строки…",
+    "Select a subtitle file.": "Выберите файл субтитров.",
+    "Space before punctuation": "Пробел перед знаком препинания",
+    "Your spelling hints may be repeated here. Listen.": "Возможно, здесь повторяются имена или слова из вашего списка. Прослушайте запись."
   }
 }

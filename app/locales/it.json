@@ -2417,7 +2417,7 @@
     "Use only if each speaker has a separate channel.": "Usa questa opzione solo se ogni parlante ha un canale separato.",
     "Use the original full recording and its saved transcript.": "Usa la registrazione originale completa e la relativa trascrizione salvata.",
     "Use these keys while typing.": "Usa questi tasti mentre scrivi.",
-    "Waiting {seconds} s": "Attendi {seconds} s",
+    "Waiting {seconds} s": "In attesa: {seconds} s",
     "Words without duration": "Parole senza durata",
     "You can also copy the complete model folder from another computer into your Model folder.": "Puoi anche copiare l'intera cartella del modello da un altro computer nella tua Cartella dei modelli.",
     "{model} · {details}": "{model} · {details}",
@@ -2432,6 +2432,19 @@
     "{times} may be missing words.": "Potrebbero mancare parole nel tratto {times}.",
     "{type} ({count})": "{type} ({count})",
     "▶ Preview selection": "▶ Anteprima della selezione",
-    "The disk is full.": "Il disco è pieno."
+    "The disk is full.": "Il disco è pieno.",
+    "Change {before} lines to {after}?": "Raggruppare le righe? Prima: {before}, dopo: {after}.",
+    "Check the opening and closing quotation marks.": "Controlla le virgolette di apertura e di chiusura.",
+    "Check the space before punctuation.": "Controlla lo spazio prima dei segni di punteggiatura.",
+    "Complete word times are needed.": "Servono i tempi completi di tutte le parole.",
+    "Export one word per subtitle…": "Esporta una parola per sottotitolo…",
+    "Export timed words (.tsv)": "Esporta le parole con i relativi tempi (.tsv)",
+    "Mismatched quotation marks": "Virgolette non corrispondenti",
+    "Move first word to previous line": "Sposta la prima parola nella riga precedente",
+    "Move last word to next line": "Sposta l’ultima parola nella riga successiva",
+    "Regroup selected lines…": "Raggruppa le righe selezionate…",
+    "Select a subtitle file.": "Seleziona un file di sottotitoli.",
+    "Space before punctuation": "Spazio prima della punteggiatura",
+    "Your spelling hints may be repeated here. Listen.": "Qui potrebbero ripetersi nomi o parole del tuo elenco. Ascolta l’audio."
   }
 }

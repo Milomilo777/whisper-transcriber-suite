@@ -2381,7 +2381,7 @@
     ],
     "Short gap": "Pausa curta",
     "Skipped links, online-only files or items that could not be checked.": "S’han omès enllaços, fitxers disponibles només en línia o elements que no s’han pogut comprovar.",
-    "Skipped {count} to protect timing or reading speed.": "Subtítols omesos per mantenir la sincronització o la velocitat de lectura: {count}.",
+    "Skipped {count} to protect timing or reading speed.": "Pauses omeses per mantenir la sincronització o la velocitat de lectura: {count}.",
     "Skipped {n} marked folder": [
       "S’ha omès {n} carpeta marcada",
       "S’han omès {n} carpetes marcades"
@@ -2432,6 +2432,19 @@
     "{times} may be missing words.": "Pot ser que faltin paraules a {times}.",
     "{type} ({count})": "{type} ({count})",
     "▶ Preview selection": "▶ Previsualitza la selecció",
-    "The disk is full.": "El disc és ple."
+    "The disk is full.": "El disc és ple.",
+    "Change {before} lines to {after}?": "Voleu reagrupar les línies? Abans: {before}, després: {after}.",
+    "Check the opening and closing quotation marks.": "Comproveu les cometes d’obertura i de tancament.",
+    "Check the space before punctuation.": "Comproveu l’espai abans dels signes de puntuació.",
+    "Complete word times are needed.": "Cal disposar dels temps de totes les paraules.",
+    "Export one word per subtitle…": "Exporta una paraula per subtítol…",
+    "Export timed words (.tsv)": "Exporta les paraules amb els temps corresponents (.tsv)",
+    "Mismatched quotation marks": "Cometes que no coincideixen",
+    "Move first word to previous line": "Mou la primera paraula a la línia anterior",
+    "Move last word to next line": "Mou l’última paraula a la línia següent",
+    "Regroup selected lines…": "Reagrupa les línies seleccionades…",
+    "Select a subtitle file.": "Seleccioneu un fitxer de subtítols.",
+    "Space before punctuation": "Espai abans dels signes de puntuació",
+    "Your spelling hints may be repeated here. Listen.": "Pot ser que aquí es repeteixin noms o paraules de la vostra llista. Escolteu l’àudio."
   }
 }

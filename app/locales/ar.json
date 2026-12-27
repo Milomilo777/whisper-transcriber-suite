@@ -2603,7 +2603,7 @@
     "Last word times": "توقيت الكلمات الأخيرة",
     "Left channel": "القناة اليسرى",
     "Length unknown": "المدة غير معروفة",
-    "Line is too long: {count} characters (limit {limit}).": "السطر طويل جدًا: {count} حرفًا (الحد الأقصى {limit}).",
+    "Line is too long: {count} characters (limit {limit}).": "السطر طويل جدًا. عدد الأحرف: {count} (الحد الأقصى {limit}).",
     "Listen at {time}": "الاستماع عند {time}",
     "Long line": "سطر طويل",
     "Long word": "كلمة طويلة المدة",
@@ -2653,7 +2653,7 @@
     ],
     "Short gap": "فاصل قصير",
     "Skipped links, online-only files or items that could not be checked.": "جرى تخطّي الروابط والملفات المتاحة عبر الإنترنت فقط والعناصر التي تعذّر فحصها.",
-    "Skipped {count} to protect timing or reading speed.": "عدد المقاطع التي جرى تخطّيها للحفاظ على التوقيت أو سرعة القراءة: {count}.",
+    "Skipped {count} to protect timing or reading speed.": "عدد الفواصل التي جرى تخطّيها للحفاظ على التوقيت أو سرعة القراءة: {count}.",
     "Skipped {n} marked folder": [
       "عدد المجلدات المعلّمة التي جرى تخطّيها: {n}",
       "عدد المجلدات المعلّمة التي جرى تخطّيها: {n}",
@@ -2712,6 +2712,19 @@
     "{times} may be missing words.": "قد تنقص بعض الكلمات عند {times}.",
     "{type} ({count})": "{type} ({count})",
     "▶ Preview selection": "▶ معاينة التحديد",
-    "The disk is full.": "القرص ممتلئ."
+    "The disk is full.": "القرص ممتلئ.",
+    "Change {before} lines to {after}?": "هل تريد إعادة تقسيم الأسطر؟ قبل التقسيم: {before}، بعده: {after}.",
+    "Check the opening and closing quotation marks.": "راجع علامتَي الاقتباس في بداية النص ونهايته.",
+    "Check the space before punctuation.": "راجع المسافة قبل علامة الترقيم.",
+    "Complete word times are needed.": "يلزم تحديد وقت بداية كل كلمة ونهايتها.",
+    "Export one word per subtitle…": "تصدير كلمة واحدة لكل مقطع ترجمة…",
+    "Export timed words (.tsv)": "تصدير الكلمات مع توقيتها (.tsv)",
+    "Mismatched quotation marks": "علامتا اقتباس غير متطابقتان",
+    "Move first word to previous line": "نقل أول كلمة إلى السطر السابق",
+    "Move last word to next line": "نقل آخر كلمة إلى السطر التالي",
+    "Regroup selected lines…": "إعادة تقسيم الأسطر المحددة…",
+    "Select a subtitle file.": "اختر ملف ترجمة مصاحبة.",
+    "Space before punctuation": "مسافة قبل علامة الترقيم",
+    "Your spelling hints may be repeated here. Listen.": "قد تتكرر هنا أسماء أو كلمات من قائمتك. استمع إلى المقطع."
   }
 }

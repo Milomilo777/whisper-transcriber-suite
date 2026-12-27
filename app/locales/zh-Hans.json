@@ -2362,6 +2362,19 @@
     "{times} may be missing words.": "{times} 可能有漏词。",
     "{type} ({count})": "{type} ({count})",
     "▶ Preview selection": "▶ 试听所选片段",
-    "The disk is full.": "磁盘已满。"
+    "The disk is full.": "磁盘已满。",
+    "Change {before} lines to {after}?": "要将 {before} 行重新划分为 {after} 行吗？",
+    "Check the opening and closing quotation marks.": "请检查前后引号是否匹配。",
+    "Check the space before punctuation.": "请检查标点符号前的空格。",
+    "Complete word times are needed.": "每个词都需要完整的起止时间。",
+    "Export one word per subtitle…": "按每条字幕一个词导出…",
+    "Export timed words (.tsv)": "导出带时间戳的词表 (.tsv)",
+    "Mismatched quotation marks": "引号不匹配",
+    "Move first word to previous line": "将第一个词移至上一行",
+    "Move last word to next line": "将最后一个词移至下一行",
+    "Regroup selected lines…": "为所选内容重新分行…",
+    "Select a subtitle file.": "请选择字幕文件。",
+    "Space before punctuation": "标点符号前有空格",
+    "Your spelling hints may be repeated here. Listen.": "此处可能重复了你在列表中填写的人名或词语。请试听核对。"
   }
 }

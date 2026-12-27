@@ -2277,8 +2277,8 @@
     "A phrase repeats across several cues. Check the audio.": "Eine Wortfolge wiederholt sich in mehreren Untertiteln. Prüfen Sie den Ton.",
     "Add short gaps between subtitles…": "Kurze Abstände zwischen Untertiteln einfügen…",
     "Add speaker labels to {count} line?": [
-      "Sprecher für {count} Zeile kennzeichnen?",
-      "Sprecher für {count} Zeilen kennzeichnen?"
+      "Sprecherangabe zu {count} Zeile hinzufügen?",
+      "Sprecherangaben zu {count} Zeilen hinzufügen?"
     ],
     "All findings": "Alle Befunde",
     "Also save an ASS file with the original above and the translation below?": "Auch eine ASS-Datei mit dem Original oben und der Übersetzung darunter speichern?",
@@ -2432,6 +2432,19 @@
     "{times} may be missing words.": "{times}: Möglicherweise fehlen Wörter.",
     "{type} ({count})": "{type} ({count})",
     "▶ Preview selection": "▶ Vorschau der Auswahl",
-    "The disk is full.": "Der Datenträger ist voll."
+    "The disk is full.": "Der Datenträger ist voll.",
+    "Change {before} lines to {after}?": "Zeilen neu aufteilen? Vorher: {before}, nachher: {after}.",
+    "Check the opening and closing quotation marks.": "Prüfen Sie die öffnenden und schließenden Anführungszeichen.",
+    "Check the space before punctuation.": "Prüfen Sie das Leerzeichen vor dem Satzzeichen.",
+    "Complete word times are needed.": "Für alle Wörter sind vollständige Zeitangaben erforderlich.",
+    "Export one word per subtitle…": "Untertitel mit je einem Wort exportieren…",
+    "Export timed words (.tsv)": "Wörter mit Zeitstempeln exportieren (.tsv)",
+    "Mismatched quotation marks": "Nicht zusammenpassende Anführungszeichen",
+    "Move first word to previous line": "Erstes Wort in die vorherige Zeile verschieben",
+    "Move last word to next line": "Letztes Wort in die nächste Zeile verschieben",
+    "Regroup selected lines…": "Ausgewählte Zeilen neu aufteilen…",
+    "Select a subtitle file.": "Wählen Sie eine Untertiteldatei aus.",
+    "Space before punctuation": "Leerzeichen vor einem Satzzeichen",
+    "Your spelling hints may be repeated here. Listen.": "Hier könnten sich Namen oder Wörter aus Ihrer Liste wiederholen. Hören Sie sich die Stelle an."
   }
 }

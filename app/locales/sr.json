@@ -2502,6 +2502,19 @@
     "{times} may be missing words.": "У делу {times} можда недостају речи.",
     "{type} ({count})": "{type} ({count})",
     "▶ Preview selection": "▶ Преслушај избор",
-    "The disk is full.": "Диск је пун."
+    "The disk is full.": "Диск је пун.",
+    "Change {before} lines to {after}?": "Прегруписати редове? Пре: {before}, после: {after}.",
+    "Check the opening and closing quotation marks.": "Проверите почетне и завршне наводнике.",
+    "Check the space before punctuation.": "Проверите размак испред знака интерпункције.",
+    "Complete word times are needed.": "Потребне су потпуне временске ознаке свих речи.",
+    "Export one word per subtitle…": "Извези по једну реч у сваком титлу…",
+    "Export timed words (.tsv)": "Извези речи са временским ознакама (.tsv)",
+    "Mismatched quotation marks": "Неусклађени наводници",
+    "Move first word to previous line": "Премести прву реч у претходни ред",
+    "Move last word to next line": "Премести последњу реч у следећи ред",
+    "Regroup selected lines…": "Прегрупиши изабране редове…",
+    "Select a subtitle file.": "Изаберите датотеку титлова.",
+    "Space before punctuation": "Размак испред знака интерпункције",
+    "Your spelling hints may be repeated here. Listen.": "Овде се можда понављају имена или речи са вашег списка. Преслушајте снимак."
   }
 }

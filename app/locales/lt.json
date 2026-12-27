@@ -2448,7 +2448,7 @@
       "Ar pastumti {count} subtitrų {seconds} s?"
     ],
     "Short gap": "Trumpas tarpas",
-    "Skipped links, online-only files or items that could not be checked.": "Praleistos nuorodos, tik internetu pasiekiami failai ir elementai, kurių nepavyko patikrinti.",
+    "Skipped links, online-only files or items that could not be checked.": "Praleistos nuorodos, tik internetu pasiekiami failai arba elementai, kurių nepavyko patikrinti.",
     "Skipped {count} to protect timing or reading speed.": "Kad nepakistų laiko žymos ar skaitymo greitis, praleista: {count}.",
     "Skipped {n} marked folder": [
       "Praleistas {n} pažymėtas aplankas",
@@ -2468,7 +2468,7 @@
     "The engine stopped ({signal}, {number}). Try again.": "Transkribavimo variklis sustojo ({signal}, {number}). Bandykite dar kartą.",
     "The engine stopped while loading ({code}). Try the CPU.": "Transkribavimo variklis sustojo įkėlimo metu ({code}). Pabandykite naudoti CPU.",
     "The recording or transcript changed.": "Įrašas arba transkripcija pasikeitė.",
-    "This edit is too large to undo.": "Šis pakeitimas per didelis, kad jį būtų galima atšaukti.",
+    "This edit is too large to undo.": "Šis pakeitimas per didelis, kad jį būtų galima anuliuoti.",
     "This file is in use. Wait for copying to finish and try again.": "Šis failas naudojamas. Palaukite, kol bus baigta kopijuoti, ir bandykite dar kartą.",
     "This job is no longer waiting. Check History before trying again.": "Ši užduotis jau nebelaukia eilėje. Prieš bandydami dar kartą, patikrinkite skiltį „Istorija“.",
     "This line matches the source. Check the translation.": "Ši eilutė sutampa su originalu. Patikrinkite vertimą.",
@@ -2502,6 +2502,19 @@
     "{times} may be missing words.": "Atkarpoje {times} gali trūkti žodžių.",
     "{type} ({count})": "{type} ({count})",
     "▶ Preview selection": "▶ Perklausyti pasirinktą dalį",
-    "The disk is full.": "Diskas pilnas."
+    "The disk is full.": "Diskas pilnas.",
+    "Change {before} lines to {after}?": "Pergrupuoti eilutes? Prieš: {before}, po: {after}.",
+    "Check the opening and closing quotation marks.": "Patikrinkite atidaromąsias ir uždaromąsias kabutes.",
+    "Check the space before punctuation.": "Patikrinkite tarpą prieš skyrybos ženklą.",
+    "Complete word times are needed.": "Reikia visų žodžių pradžios ir pabaigos laiko žymų.",
+    "Export one word per subtitle…": "Eksportuoti po vieną žodį kiekviename subtitre…",
+    "Export timed words (.tsv)": "Eksportuoti žodžius su laiko žymomis (.tsv)",
+    "Mismatched quotation marks": "Nesutampančios kabutės",
+    "Move first word to previous line": "Perkelti pirmą žodį į ankstesnę eilutę",
+    "Move last word to next line": "Perkelti paskutinį žodį į kitą eilutę",
+    "Regroup selected lines…": "Pergrupuoti pasirinktas eilutes…",
+    "Select a subtitle file.": "Pasirinkite subtitrų failą.",
+    "Space before punctuation": "Tarpas prieš skyrybos ženklą",
+    "Your spelling hints may be repeated here. Listen.": "Čia gali kartotis vardai ar žodžiai iš jūsų sąrašo. Pasiklausykite įrašo."
   }
 }

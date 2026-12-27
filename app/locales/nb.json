@@ -2286,7 +2286,7 @@
     "Audacity labels (.aud)": "Audacity-etiketter (.aud)",
     "Audio is silent. Check the volume.": "Det er helt stille. Sjekk volumet.",
     "Back 5 seconds": "5 sekunder tilbake",
-    "Cannot open a window without DISPLAY. Start from a desktop session or use the transcribe command.": "Kan ikke åpne et vindu uten DISPLAY. Start fra skrivebordet eller bruk kommandoen transcribe.",
+    "Cannot open a window without DISPLAY. Start from a desktop session or use the transcribe command.": "Kan ikke åpne et vindu uten DISPLAY. Start appen i en skrivebordsøkt eller bruk kommandoen transcribe.",
     "Change a speaker from the line menu.": "Bytt taler i menyen for linjen.",
     "Change speaker on {n} consecutive line": [
       "Bytt taler på {n} linje",
@@ -2432,6 +2432,19 @@
     "{times} may be missing words.": "Det kan mangle ord ved {times}.",
     "{type} ({count})": "{type} ({count})",
     "▶ Preview selection": "▶ Lytt til utvalget",
-    "The disk is full.": "Disken er full."
+    "The disk is full.": "Disken er full.",
+    "Change {before} lines to {after}?": "Dele inn linjene på nytt? Før: {before}, etter: {after}.",
+    "Check the opening and closing quotation marks.": "Sjekk anførselstegnene i starten og slutten av sitatet.",
+    "Check the space before punctuation.": "Sjekk mellomrommet før skilletegnet.",
+    "Complete word times are needed.": "Alle ordene må ha fullstendige tidsstempler.",
+    "Export one word per subtitle…": "Eksporter undertekster med ett ord i hver…",
+    "Export timed words (.tsv)": "Eksporter ord med tidsstempler (.tsv)",
+    "Mismatched quotation marks": "Anførselstegn som ikke passer sammen",
+    "Move first word to previous line": "Flytt første ord til forrige linje",
+    "Move last word to next line": "Flytt siste ord til neste linje",
+    "Regroup selected lines…": "Del inn de valgte linjene på nytt…",
+    "Select a subtitle file.": "Velg en undertekstfil.",
+    "Space before punctuation": "Mellomrom før skilletegn",
+    "Your spelling hints may be repeated here. Listen.": "Navn eller ord fra listen din kan ha blitt gjentatt her. Lytt til opptaket."
   }
 }
