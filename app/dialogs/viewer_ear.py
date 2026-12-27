@@ -321,6 +321,9 @@ class Ear(ttk.Frame):
     def stop(self) -> None:
         self.cancel_timer()
         v = self.viewer
+        if getattr(v, "_audio_track_pending", False):
+            # VLC is paused until the requested track becomes available.
+            v._audio_track_paused = True
         if v.vlc_player and v.vlc_player.is_playing():
             v._toggle_play()
 
@@ -365,7 +368,8 @@ class Ear(ttk.Frame):
         v = self.viewer
         self.box.focus_set()
         if self.current() and v.vlc_player:
-            if v.vlc_player.is_playing():
+            if v.vlc_player.is_playing() or (getattr(v, "_audio_track_pending", False)
+                                             and not getattr(v, "_audio_track_paused", False)):
                 self.stop()
             elif v._player_state() == "Paused":
                 v._toggle_play()

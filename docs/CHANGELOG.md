@@ -121,6 +121,16 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 - Invisible direction marks can no longer hide reasoning blocks in AI answers or partial translations.
 
 - Retrying a failed media download now reuses unchanged subtitles and their exports instead of saving numbered duplicates.
+- Voice cloning can retry after the worker starts but its response reader fails to launch.
+
+- Cancelling or quitting while a voice model starts no longer leaves a new worker running.
+
+- Text to Voice controls remain usable if the system cannot start a background task.
+
+- A recorded voice sample stays recoverable if you close the app during validation or the clip cannot be added.
+
+- Live now transcribes the last partial audio block saved when a long recording reaches the WAV size limit.
+
 - GPU transcription now uses word timing to split long Whisper subtitle blocks even when word times are turned off. Turning word times off still keeps them out of JSON, VTT and ASS files.
 - Automatic scheduling runs one full-size Whisper Large job at a time when two could exhaust GPU memory and force transcription onto the CPU.
 - TinyAva reads the currency name when a nonbreaking space separates it from the amount.

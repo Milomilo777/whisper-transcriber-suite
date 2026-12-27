@@ -404,7 +404,9 @@ def _mic_error_message(error: BaseException) -> str:
 class _CaptureWave:
     """Publish each PCM block with a current WAV header, even before Stop."""
 
-    def __init__(self, path: str, rate: int, reserved: os.stat_result | None):
+    def __init__(self, path: str, rate: int, reserved: os.stat_result | None,
+                 on_partial: Callable[[bytes, int], None] | None = None):
+        self._on_partial = on_partial
         # Verify the very handle used for writing before a device probe can
         # leave us pointing at a replacement. Never truncate a reservation.
         self._file = open(path, "r+b") if reserved is not None else open(path, "wb")
@@ -437,6 +439,9 @@ class _CaptureWave:
             if remaining:
                 self._wave.writeframes(block[:remaining])
                 _flush_to_disk(self._file)
+                # The exception skips the normal Live handoff in both capture loops.
+                if self._on_partial is not None:
+                    self._on_partial(block[:remaining], self._wave.getframerate())
             raise OSError("Recording stopped at the WAV size limit")
         # writeframes patches both size fields. Flush even a short first
         # read, then request durable storage every second of captured audio.
@@ -1131,7 +1136,7 @@ class Recorder:
         if self.recover_reference and self._reference_lease is None:
             self._reference_lease = CaptureLease(Path(self.output_path))
         reserved = self._reference_lease.audio_stamp if self._reference_lease else self.reserved_output
-        return _CaptureWave(self.output_path, rate, reserved)
+        return _CaptureWave(self.output_path, rate, reserved, self._emit_frames)
 
     def _capture_tick(self, *, finished: bool = False) -> None:
         # Wall time includes suspend even where monotonic time stops. A

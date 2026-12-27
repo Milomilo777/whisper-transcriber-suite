@@ -34,6 +34,7 @@ def play_transcript_audio(viewer: Any) -> None:
     if ordinal is None:
         player.play()
         return
+    viewer._audio_track_paused = False
     if getattr(viewer, "_audio_track_pending", False):
         return
     if player.get_state() == viewer.vlc_mod.State.Paused:
@@ -56,7 +57,8 @@ def play_transcript_audio(viewer: Any) -> None:
                 target = ids[ordinal]
                 if player.audio_get_track() == target:
                     viewer._audio_track_pending = False
-                    player.set_pause(0)
+                    if not viewer._audio_track_paused:
+                        player.set_pause(0)
                     return
                 if requested != target and player.audio_set_track(target) == 0:
                     requested = target
