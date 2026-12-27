@@ -59,7 +59,7 @@ def run(viewer: Any, budget: int) -> None:
     original, path, track = viewer.segments, viewer.media_path, viewer._chosen_audio_track()
     title = _("Sync to recorded speech…")
     if not path or not _busy.acquire(blocking=False):
-        notify(viewer, _("Speech timing is inconclusive."), "warning")
+        notify(viewer, _("Could not match the timing to the speech. Nothing changed."), "warning")
         return
     cancel = viewer._speech_cancel = threading.Event()
     menu = viewer._qc_bulk
@@ -104,7 +104,7 @@ def run(viewer: Any, budget: int) -> None:
             if oversized:
                 notify(viewer, _("This edit is too large to undo."), "warning")
             elif result is None or (result.ratio != 1 and updated is None):
-                notify(viewer, _("Speech timing is inconclusive."), "warning")
+                notify(viewer, _("Could not match the timing to the speech. Nothing changed."), "warning")
             elif current():
                 if result == (1, 0):
                     notify(viewer, _("Timing already matches."), "info")
