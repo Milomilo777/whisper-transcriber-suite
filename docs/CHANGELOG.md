@@ -36,6 +36,7 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 
 ### Fixed
 
+- Stream downloads reject files without media packets and warn about missing playback on fixed-length playlists.
 - Resumed direct downloads retry from the beginning if the server returns the wrong range or size.
 
 - Search stays available while the index removes transcripts from a disconnected library.

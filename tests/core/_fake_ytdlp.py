@@ -130,6 +130,9 @@ def main(argv: list[str]) -> int:
         if os.environ.get("FAKE_YTDLP_MISSING_ITEM") == t:
             print("ERROR: HTTP 404", flush=True)
             return 1
+        if protocol := os.environ.get("FAKE_YTDLP_PROTOCOL"):
+            if "--print=before_dl:wts-stream:%(protocol)s:%(is_live)s" in argv:
+                print("wts-stream:" + protocol)
         src = _fill(template, t, src_ext)
         merging = os.environ.get("FAKE_YTDLP_MERGE")
         if merging and not os.path.exists(src):
