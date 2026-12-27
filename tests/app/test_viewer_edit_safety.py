@@ -889,7 +889,7 @@ def test_wrapped_word_warning():
     from types import SimpleNamespace
     cue = dict(start=0, end=2, text="你好\n世界朋友", unspaced_break=dict(offset=2, edge="好世"),
                words=[dict(word=w, start=1, end=1) for w in ("你好世", "界", "朋友")])
-    viewer = SimpleNamespace(segments=[cue], _qc_tree=None, _qc_profiles={"a": "zh"},
+    viewer = SimpleNamespace(segments=[cue], language="zh", _qc_tree=None, _qc_profiles={"a": "zh"},
                              _qc_language_var=SimpleNamespace(get=lambda: "a"),
                              _qc_snapshot=None)
     class Captured(Exception):
