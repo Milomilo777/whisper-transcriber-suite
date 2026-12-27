@@ -120,6 +120,7 @@ def test_segment_popup_stays_live_and_reuses_its_menu(monkeypatch):
         _correct_by_ear=Mock(), filtered_indices=[0],
         _clip_cancel=None, _clip_part=lambda _lines: None,
         _qc_suggestion_for_cue=lambda _idx: None,  # 2.6 line-break item: none for this cue
+        _word_preview=lambda: None, _dirty=False,
         _can_join_next=lambda _idx: False,
     )
     viewer._add_line_commands = partial(tv.TranscriptViewer._add_line_commands, viewer)
