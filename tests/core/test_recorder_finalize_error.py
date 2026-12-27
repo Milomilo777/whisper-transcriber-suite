@@ -229,3 +229,30 @@ def test_stop_during_mic_read_does_not_hide_a_later_disk_error(tmp_path, monkeyp
     before_stop = path.read_bytes()
     recorder.stop()
     assert path.read_bytes() == before_stop
+
+
+@pytest.mark.parametrize("limit", [10, 16, 18])
+def test_live_receives_exact_saved_prefix_at_wav_limit(tmp_path, monkeypatch, limit):
+    monkeypatch.setattr(capture, "MAX_PCM_BYTES", limit)
+    path = tmp_path / "take.wav"
+    tapped = []
+    recorder = capture.Recorder(str(path), on_frames=lambda pcm, rate: tapped.append((pcm, rate)))
+    blocks = iter([b"\x01\x02" * 4, b"\x03\x04" * 4])
+
+    def read(size):
+        block = next(blocks)
+        if block[0] == 3:
+            recorder._stop_event.set()
+        return block, False
+
+    stream = types.SimpleNamespace(samplerate=48000, read=read)
+    monkeypatch.setitem(sys.modules, "sounddevice", types.SimpleNamespace(
+        RawInputStream=lambda **kwargs: nullcontext(stream)))
+    recorder._mic_loop()
+    recorder.stop()
+    recorder.stop()
+    assert bool(recorder.last_error) == (limit < 16)
+    expected = (b"\x01\x02" * 4 + b"\x03\x04" * 4)[:limit]
+    with wave.open(str(path), "rb") as saved:
+        assert saved.readframes(10) == expected
+    assert tapped == [(expected[:8], 48000), (expected[8:], 48000)]
