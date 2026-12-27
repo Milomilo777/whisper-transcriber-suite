@@ -540,11 +540,11 @@ class _Listener(threading.Thread):
             raise RuntimeError(_NO_MORE_SOUND)
         self._final = self._ending.is_set() or self._stopped.is_set()
         if self._final:
-            # A native read can return long after Stop. Keep the known
-            # backlog and at most one block of uncertain arrivals.
-            clicked = self._stopped_at()
-            if clicked and (time.time() - clicked) * self._rate > _READ_FRAMES:
-                available = min(available, self._pending + _READ_FRAMES)
+            keep, uncertain = _before_stop(available, self._rate, self._stopped_at())
+            if uncertain:
+                # Previously queued frames predate Stop even if input paused.
+                available = min(available, max(self._pending, keep))
+                self._pieces.put((b"", True))
         else:
             self._pending = max(0, available - _READ_FRAMES)
             available = min(available, _READ_FRAMES)
