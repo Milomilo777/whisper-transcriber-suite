@@ -36,6 +36,8 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 
 ### Fixed
 
+- Offline AI setup replaces an empty server program or one the system rejects as invalid.
+
 - Voice cloning and other optional installs retry setup when only an empty package folder remains.
 
 - Retrying a pinned Whisper download repairs truncated weights and reuses a complete partial download.

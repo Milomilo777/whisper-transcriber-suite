@@ -39,3 +39,43 @@ def test_namespace(folder, monkeypatch, feature):
     assert not optional_deps.is_available(feature)
     (pkg / "__init__.py").touch()
     assert optional_deps.is_available(feature)
+
+
+def test_empty_server(folder, monkeypatch):
+    monkeypatch.setattr(lr, "runtime_root", lambda: folder)
+    lr.runtime_dir().mkdir()
+    exe = lr.runtime_dir() / lr.server_exe_name()
+    exe.touch()
+    assert lr.installed_server() is None
+    src = folder / "new"
+    src.mkdir()
+    (src / exe.name).write_bytes(b"ok")
+    lr._move_into_place(src, exe.parent, folder / "old")
+    assert lr.installed_server() == exe and exe.read_bytes() == b"ok"
+
+
+def test_invalid_program(folder, monkeypatch):
+    import errno
+    from core import llm
+
+    monkeypatch.setattr(lr, "runtime_root", lambda: folder)
+    monkeypatch.setattr(lr, "unsupported_reason", lambda: "")
+    lr.runtime_dir().mkdir()
+    exe = lr.runtime_dir() / lr.server_exe_name()
+    exe.write_bytes(b"bad")
+
+    def probe(*a, **kw):
+        if exe.read_bytes() == b"bad":
+            raise OSError(errno.ENOEXEC, "format")
+        return lr.subprocess.CompletedProcess([], 0, "ok", "")
+
+    def install(**kwargs):
+        assert lr.installed_server() is None
+        exe.write_bytes(b"good")
+        return exe
+
+    monkeypatch.setattr(lr.subprocess, "run", probe)
+    monkeypatch.setattr(lr, "install_runtime", install)
+    monkeypatch.setattr(llm.verified_download, "download_verified", lambda *a, **kw: None)
+    llm.install_local_ai(llm.LocalAIPlan(None, llm.LOCAL_MODELS[0], False))
+    assert exe.read_bytes() == b"good"
