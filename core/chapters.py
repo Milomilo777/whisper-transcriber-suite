@@ -38,7 +38,7 @@ from dataclasses import dataclass
 from typing import Any, Callable
 
 from core.llm import (
-    LLMRunner, LocalServerRunner, RemoteLLMAuthError, RemoteLLMRateLimitError,
+    LLMRunner, LocalServerRunner, RemoteLLMAuthError, RemoteLLMProviderStop,
     RemoteLLMRunner, rate_limit_batch,
 )
 from core.text_metrics import count_words
@@ -248,7 +248,7 @@ def _title_chapters_with_llm(
             if raw and len(raw) <= 120:
                 titles.append(raw)
                 continue
-        except (RemoteLLMAuthError, RemoteLLMRateLimitError) as e:
+        except (RemoteLLMAuthError, RemoteLLMProviderStop) as e:
             # A spent limit would fail every remaining chapter the same way: keep the plain
             # titles for the rest instead of trying (and waiting) once per chapter.
             logger.warning("LLM titling stopped, using plain titles: %s", e)

@@ -931,7 +931,24 @@ class _EmptyAnswerLimit(RemoteLLMError):
     """The model exhausted its answer budget before producing visible text."""
 
 
-class RemoteLLMRateLimitError(RemoteLLMError):
+class RemoteLLMProviderStop(RemoteLLMError):
+    """Stop the current pass only. The next job starts with a fresh attempt."""
+
+
+def _quota_exhausted(raw: bytes) -> bool:
+    if len(raw) >= 2000:  # A bounded read may have cut off trailing data.
+        return False
+    try:
+        data = json.loads(raw.decode("utf-8"))
+    except (ValueError, RecursionError):
+        return False
+    error = data.get("error") if isinstance(data, dict) else None
+    return isinstance(error, dict) and any(
+        error.get(key) in ("insufficient_quota", "seat_budget_exhausted")
+        for key in ("code", "type"))
+
+
+class RemoteLLMRateLimitError(RemoteLLMProviderStop):
     """The provider's rate or daily limit is spent and will not clear within a short wait
     (HTTP 429 with a Retry-After above the retry cap). Loops over many calls stop on it."""
 
@@ -939,7 +956,9 @@ class RemoteLLMRateLimitError(RemoteLLMError):
 class _RetryableLLMError(RemoteLLMError):
     """A failure worth another try (rate limit, server error, timeout)."""
 
-    def __init__(self, message: str, retry_after: float = 0.0, *, rate_limited: bool = False) -> None:
+    def __init__(self, message: str, retry_after: float = 0.0, *, rate_limited: bool = False,
+                 outage: bool = False) -> None:
+        self.outage = outage
         super().__init__(message)
         self.retry_after = retry_after
         self.rate_limited = rate_limited
@@ -1234,6 +1253,8 @@ class RemoteLLMRunner:
                 if attempt >= len(_RETRY_DELAYS_S):
                     if e.rate_limited:
                         raise RemoteLLMRateLimitError(str(e)) from e  # no progress after the retries
+                    if e.outage:
+                        raise RemoteLLMProviderStop(str(e)) from None
                     raise
                 delay = e.retry_after or _RETRY_DELAYS_S[attempt]
                 # One wait budget for every status: a server-given wait (Retry-After) counts
@@ -1245,6 +1266,8 @@ class RemoteLLMRunner:
                 if over_budget:
                     if e.rate_limited:
                         raise RemoteLLMRateLimitError(str(e)) from e
+                    if e.outage:
+                        raise RemoteLLMProviderStop(str(e)) from None
                     raise
                 waited[0] += delay
                 logger.info("remote LLM: %s; retrying in %.0f s", e, delay)
@@ -1290,11 +1313,15 @@ class RemoteLLMRunner:
                 if e.code == 401:
                     raise RemoteLLMAuthError("AI provider refused the API key (HTTP 401).") from e
                 body = ""
+                raw_error = b""
                 try:
                     with watch():
-                        body = e.read(2000).decode("utf-8", errors="replace")[:500]
+                        raw_error = e.read(2000)
+                        body = raw_error.decode("utf-8", errors="replace")[:500]
                 except Exception:  # noqa: BLE001
                     pass
+                if e.code == 402 or (e.code in (400, 403, 429) and _quota_exhausted(raw_error)):
+                    raise RemoteLLMProviderStop(f"AI provider unavailable (HTTP {e.code}).") from None
                 message = f"{url} returned HTTP {e.code}: {body or e.reason}"
                 if e.code == 429:
                     message = (
@@ -1321,7 +1348,8 @@ class RemoteLLMRunner:
                     raise RemoteLLMRateLimitError(message) from e
                 if e.code in _RETRYABLE_STATUS:
                     raise _RetryableLLMError(
-                        message, min(wait, _MAX_RETRY_AFTER_S),
+                        f"AI provider unavailable (HTTP {e.code})." if e.code >= 500 else message,
+                        min(wait, _MAX_RETRY_AFTER_S), outage=e.code >= 500,
                         rate_limited=e.code == 429) from e
                 raise RemoteLLMError(message) from e
             finally:
@@ -1330,12 +1358,12 @@ class RemoteLLMRunner:
             message = f"Could not reach {url}: {e.reason}"
             if isinstance(e.reason, (TimeoutError, ConnectionResetError,
                                      ConnectionAbortedError)):
-                raise _RetryableLLMError(message) from e
+                raise _RetryableLLMError("AI provider unavailable.", outage=True) from e
             raise RemoteLLMError(message) from e
         except (TimeoutError, ConnectionError, http.client.HTTPException) as e:
             # Raised while reading the body: a stalled or cut-short reply.
             raise _RetryableLLMError(
-                f"{url} did not finish its reply ({type(e).__name__})") from e
+                f"AI provider did not finish its reply ({type(e).__name__})", outage=True) from e
         except OSError as e:
             raise RemoteLLMError(f"Could not reach {url}: {e}") from e
         if len(raw) > _MAX_RESPONSE_BYTES:
@@ -1549,7 +1577,7 @@ def _translate_segments(
                     if refused:
                         out.offline_count = 1
                     out.key_refused = isinstance(e, RemoteLLMAuthError)
-                    if refused or unavailable or out.key_refused or isinstance(e, RemoteLLMRateLimitError):
+                    if refused or unavailable or out.key_refused or isinstance(e, RemoteLLMProviderStop):
                         stopped = True
                         logger.warning(
                             "translate_segments: stopping at segment %d: %s", i, e)
