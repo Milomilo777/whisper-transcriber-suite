@@ -237,3 +237,73 @@ def test_resume_rechecks_other_windows_before_acting(tmp_path, monkeypatch, when
         App._maybe_offer_crash_resume(app)
         assert prompt.call_count == int(when != "prompt")
         assert not app.queue and first.list_interrupted_transcriptions()
+
+
+@pytest.mark.parametrize("complete", [True, False])
+@pytest.mark.parametrize("case", ["plain", "model", "sample", "claimed", "locked", "quit", "exit_claimed"])
+def test_worker_outcome_after_history_fallback(tmp_path, complete, case):
+    from app.services import transcription_service as service
+    from tests.core.test_worker_lifecycle_c251b import _svc
+
+    source = tmp_path / "گفت‌وگو.wav"
+    source.touch()
+    t = TranscriptionTask(str(source))
+    with HistoryDB(tmp_path / "jobs.db") as db:
+        row, = db.record_waiting_batch([(str(source), "", "transcribe", {})],
+                                       waiting_model="tiny" if case == "model" else "",
+                                       sample=case == "sample")
+        t.waiting_history_id = t.history_id = row
+        app = _app(history=db, queue=[t], show_last_result=Mock(), note_job_success=Mock(),
+                   note_finished_language=Mock(), app_config={"output_formats": ["txt"]})
+        svc = app.transcription_service = _svc(app)
+        svc.start_worker()
+        worker, = app.workers
+        worker["ready"] = True
+        svc._dispatch_command_async = svc._send_command_async = Mock()
+        svc._history_insert_failures[id(t)] = service._MAX_HISTORY_INSERT_ATTEMPTS - 1
+        db._conn.execute("PRAGMA query_only=ON")
+        svc.dispatch_waiting()
+        db._conn.execute("PRAGMA query_only=OFF")
+        assert t.history_id == 0 and t.status == "running"
+        callbacks = []
+        app.after = lambda ms, cb: callbacks.append(cb) if ms == 1000 else None
+        app._dismiss_waiting_resume = lambda task: App._dismiss_waiting_resume(app, task)
+        if case in ("claimed", "exit_claimed"):
+            db.insert_transcription(str(source), waiting_id=row)
+            if case == "claimed":
+                db.finish_transcription(row, "finished", ["other.txt"])
+        if case == "locked":
+            db._conn.execute("PRAGMA query_only=ON")
+        App.cancel(app, t)
+        if case == "quit":
+            db._conn.execute("PRAGMA query_only=ON")
+        out = source.with_suffix(".txt")
+        out.write_text("سلام", encoding="utf-8")
+        app.worker_events.put(dict(event="done", _worker_id=1, _token=worker["token"],
+                                   task_id=task_correlation_id(t), outputs=[str(out)] if complete else []))
+        expected = "finished" if complete else "cancelled"
+        if case in ("model", "sample", "exit_claimed"):
+            app.worker_events.put(dict(event="worker_exit", _worker_id=1, _token=worker["token"]))
+            assert svc.settle_done_on_exit() == int(complete and case != "exit_claimed")
+            assert not db.model_waits()
+        else:
+            svc.poll()
+            assert t.status == expected
+        db._conn.execute("PRAGMA query_only=OFF")
+        if case == "quit":
+            app._closing = True
+            svc.settle_done_on_exit(wait_s=0)
+        else:
+            for callback in list(callbacks):
+                callback()
+
+    with HistoryDB(tmp_path / "jobs.db") as db:
+        saved, = db.list_transcriptions()
+        if case == "exit_claimed":
+            assert saved["status"] == "running" and not saved["output_paths"]
+            return
+        if case == "claimed":
+            assert saved["status"] == "finished" and saved["output_paths"] == ["other.txt"]
+            return
+        assert saved["status"] == expected
+        assert saved["output_paths"] == ([str(out)] if complete else [])
