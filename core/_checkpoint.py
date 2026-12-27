@@ -522,19 +522,23 @@ def checkpoint_digest(path: str, st: os.stat_result, cancelled: Callable[[], boo
     return read(path, st, False) if read else source_digest(path, st, cancelled)
 
 
-def _only_times_moved(data: dict[str, Any], st: os.stat_result, path: str) -> bool:
+def _only_times_moved(data: dict[str, Any], st: os.stat_result, path: str, candidate: bool) -> bool:
     """The same file with the same content, by the full digest at the run's start, under another write time."""
     saved, sample = saved_stamp(data.get("source_file_stamp")), data.get("source_sample")
     if not (st.st_ino and isinstance(saved, list) and saved[:2] == _source_file_stamp(st)[:2]
             and isinstance(sample, str) and sample):
         return False
-    return checkpoint_digest(path, st, lambda: False) == sample
+    # Discovery may offer a receipt. Only the cancellable worker may verify it.
+    if candidate:
+        return True
+    read = _resume_read.get()
+    return read is not None and read(path, st, False) == sample
 
 
-def _same_source_file(data: dict[str, Any], st: os.stat_result, path: str) -> bool:
+def _same_source_file(data: dict[str, Any], st: os.stat_result, path: str, candidate: bool) -> bool:
     saved = data.get("source_file_stamp")
     now = _source_file_stamp(st)
-    if st.st_ino and saved_stamp(saved) == now or _only_times_moved(data, st, path):
+    if st.st_ino and saved_stamp(saved) == now or _only_times_moved(data, st, path, candidate):
         return True
     # FAT, exFAT and shares can number an unchanged file anew at each mount.
     # The callers compare the size; the exact write time must match as well.
@@ -542,7 +546,7 @@ def _same_source_file(data: dict[str, Any], st: os.stat_result, path: str) -> bo
             and not keeps_file_identity(path))
 
 
-def matching_resume_source(data: dict[str, Any], source_path: str) -> os.stat_result | None:
+def matching_resume_source(data: dict[str, Any], source_path: str, *, candidate: bool = False) -> os.stat_result | None:
     """Return the observed identity if the checkpoint still matches this file."""
     saved = data.get("source_path")
     if not isinstance(saved, str) or not saved or (
@@ -554,7 +558,7 @@ def matching_resume_source(data: dict[str, Any], source_path: str) -> os.stat_re
     except OSError:
         return None
     if (data.get("source_size") != st.st_size
-            or not _same_source_file(data, st, source_path)):
+            or not _same_source_file(data, st, source_path, candidate)):
         return None
     return st
 
@@ -1151,7 +1155,7 @@ def load_owned_checkpoint(source_path: str, run_id: str) -> dict[str, Any] | Non
         or data.get("owner_run_id") != owner
     ):
         return None
-    return _resumable_progress(data)
+    return _resumable_progress(data, candidate=True)
 
 
 def load_selected_checkpoint(source_path: str, receipt: str) -> dict[str, Any] | None:
@@ -1183,7 +1187,7 @@ def load_legacy_progress(source_path: str, digest: str) -> dict[str, Any] | None
     return _resumable_progress(data)
 
 
-def _resumable_progress(data: dict[str, Any]) -> dict[str, Any] | None:
+def _resumable_progress(data: dict[str, Any], *, candidate: bool = False) -> dict[str, Any] | None:
     segments = data.get("segments")
     if not isinstance(segments, list) or not segments:
         return None
@@ -1191,7 +1195,7 @@ def _resumable_progress(data: dict[str, Any]) -> dict[str, Any] | None:
         "", "faster_whisper",
     ):
         return None
-    if media_identity_problem(data):
+    if media_identity_problem(data, candidate=candidate):
         return None
     return data
 
@@ -1280,7 +1284,6 @@ def recovery_header(source_path: str) -> dict[str, Any] | None:
     return header
 
 
-@resume_reads(lambda: False)
 def unfinished_part(
     source_path: str, cfg: dict[str, Any], *, model_name: str, language: str | None = None,
     languages: tuple[str, str] | None = None, whisper_task: str = "transcribe",
@@ -1303,13 +1306,13 @@ def unfinished_part(
         return None
     receipt = resume_checkpoint_id(data.get("resume_id"))
     backend = str(cfg.get("transcribe_backend") or "faster_whisper").strip().lower()
-    if (not receipt or matching_resume_source(data, source_path) is None
+    if (not receipt or matching_resume_source(data, source_path, candidate=True) is None
             or backend != "faster_whisper"
             or data.get("whisper_task") != whisper_task
             or (data.get("requested_language") or "") != (language or "")
             or (data.get("languages") or None) != (list(languages) if languages else None)
             or validate_checkpoint(
-                {**data, "transcription_completed": False}, backend=backend, model_name=model_name,
+                {**data, "transcription_completed": False}, candidate=True, backend=backend, model_name=model_name,
                 cfg_fingerprint=accepted_fingerprints(config_for_resume(data, cfg, whisper_task), whisper_task))):
         return None
     return receipt, audio_ordinal(data.get("audio_track")), str(data.get("owner_run_id") or "")
@@ -1508,7 +1511,7 @@ def _identity_number(value: Any) -> float | None:
     return number if math.isfinite(number) else None
 
 
-def media_identity_problem(data: dict[str, Any]) -> str:
+def media_identity_problem(data: dict[str, Any], *, candidate: bool = False) -> str:
     """"" if the checkpoint is verified to belong to the media now at its path.
 
     Only the identity part of :func:`validate_checkpoint` (schema, source path,
@@ -1563,8 +1566,8 @@ def media_identity_problem(data: dict[str, Any]) -> str:
     # Allow 1 ms slop -- filesystem mtime granularity on some volumes is
     # coarser than Python's float repr suggests.
     if abs(saved_mtime - float(st.st_mtime)) > 0.001:
-        return "" if _only_times_moved(data, st, src) else "source file mtime has changed since checkpoint"
-    if "source_file_stamp" in data and not _same_source_file(data, st, src):
+        return "" if _only_times_moved(data, st, src, candidate) else "source file mtime has changed since checkpoint"
+    if "source_file_stamp" in data and not _same_source_file(data, st, src, candidate):
         return "source file identity has changed since checkpoint"
     return ""
 
@@ -1575,6 +1578,7 @@ def validate_checkpoint(
     backend: str,
     model_name: str,
     cfg_fingerprint: str | tuple[str, ...],
+    candidate: bool = False,
 ) -> str:
     """Return "" if the checkpoint is usable, else a human reason.
 
@@ -1585,7 +1589,7 @@ def validate_checkpoint(
     Caller is responsible for deleting the stale partial when the
     return value is non-empty.
     """
-    problem = media_identity_problem(data)
+    problem = media_identity_problem(data, candidate=candidate)
     if problem:
         return problem
     if data.get("transcription_completed") is True:

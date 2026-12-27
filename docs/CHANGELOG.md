@@ -36,6 +36,7 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 
 ### Fixed
 
+- Startup and adding files no longer scan entire recordings to offer interrupted jobs. The selected recording is verified when you resume.
 - Long recordings can start transcribing while the app checks their contents for future resumes.
 - Converting numbered SRT files now recognizes a single edited counter such as 3. or 3 - between consecutive numbers without dropping later spoken years.
 - Saved phrase corrections now apply across long pauses within a decoded line and keep the original word times for one-to-one replacements.
