@@ -33,3 +33,17 @@ def test_failed_translation(reason):
     runner._chat_once.return_value = ("partial", reason)
     with pytest.raises(ValueError):
         runner._chat([], require_complete=True)
+
+
+def test_empty_timed_burn(tmp_path):
+    from core.burn_subs import _prepare_srt
+
+    source = tmp_path / "می‌روم.srt"
+    def prepare(body):
+        source.write_text("1\n00:00:00,000 --> 00:00:01,000\n" + body, encoding="utf8")
+        _prepare_srt(str(source), str(tmp_path / "out.srt"), [].append)
+
+    prepare("2\n")
+    prepare("ไทย\n")
+    with pytest.raises(ValueError):
+        prepare("\n2\n00:00:02,000 --> 00:00:03,000\n\n")

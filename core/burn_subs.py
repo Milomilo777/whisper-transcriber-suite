@@ -1252,6 +1252,20 @@ def _short_srt(srt_path: str, text: str, report: Callable | None) -> str:
     return rendered
 
 
+def _timing_only_srt(text: str) -> bool:
+    found = False
+    for block in re.split(r"\n[ \t\r]*\n", text.strip()):
+        lines = block.strip().splitlines()
+        if not lines:
+            continue
+        if lines[0].strip().isdigit():
+            lines.pop(0)
+        if len(lines) != 1 or not _SRT_TIMING_LINE.match(lines[0]):
+            return False
+        found = True
+    return found
+
+
 def _prepare_srt(srt_path: str, safe_srt_file: str, report: Callable | None = None) -> str:
     """Copy the SRT for ffmpeg with markup escaped and RTL lines wrapped;
     return its forced font.
@@ -1269,7 +1283,7 @@ def _prepare_srt(srt_path: str, safe_srt_file: str, report: Callable | None = No
         )
         shutil.copyfile(srt_path, safe_srt_file)
         return ""
-    if report is not None and not text.strip():
+    if report is not None and (not text.strip() or _timing_only_srt(text)):
         from app.i18n import _
 
         raise ValueError(_("The transcript is empty."))
