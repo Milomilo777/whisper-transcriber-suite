@@ -95,7 +95,7 @@ def _start_model_job(worker: Callable[[], None], name: str) -> None:
 
 
 def tinyasr_offer() -> str:
-    return _("TinyASR for Persian is very small and fast, but makes more mistakes than the largest model.")
+    return _("TinyASR is small and fast. Use it only for Persian speech.")
 
 
 def tinyasr_source() -> str:
@@ -115,7 +115,13 @@ def tinyasr_files(app: "App", refresh: Callable[[], None], *, remove: bool = Fal
                 tinyasr.install()
                 app.log_threadsafe(_("Downloaded: {name}", name="TinyASR"))
         except Exception as exc:
-            app.log_threadsafe(_("Unavailable: {reason}", reason=str(exc)))
+            if str(exc) == tinyasr._BUSY or offline.is_refusal(exc):
+                message = shown_error(exc)
+            elif remove:
+                message = _("Remove") + " · TinyASR · " + _("Failed.")
+            else:
+                message = _("Could not download the model") + " · TinyASR"
+            app.log_threadsafe(for_person(message, detail=str(exc), problem=True))
             return
         app.post_to_main(refresh)
 

@@ -7,7 +7,13 @@
     "status": "machine"
   },
   "messages": {
-    "TinyASR for Persian is very small and fast, but makes more mistakes than the largest model.": "波斯語版 TinyASR 體積很小、速度快，但比最大的模型更容易出錯。",
+    "TinyASR files are missing or damaged. Download TinyASR again in Advanced settings.": "TinyASR 檔案遺失或損毀。請在進階設定中重新下載。",
+    "TinyASR is in use. Wait for the other job to finish.": "TinyASR 使用中。請等待另一項工作完成。",
+    "TinyASR is small and fast. Use it only for Persian speech.": "TinyASR 輕巧快速，僅適用於波斯語語音。",
+    "TinyASR needs Deno. Install Deno from the Download tab.": "TinyASR 需要 Deno。請在「下載」分頁安裝。",
+    "TinyASR needs Persian. Select Persian or switch to another engine.": "請選擇波斯語或更換引擎。",
+    "TinyASR returned invalid word times. Try another engine.": "TinyASR 傳回的單字時間戳記無效。請試用其他引擎。",
+    "TinyASR stopped. Check Deno and CPU SIMD support or use another engine.": "TinyASR 已停止。請檢查 Deno 和 CPU 對 SIMD 的支援，或更換引擎。",
     "whisper.cpp cannot run on this processor. Use Faster-Whisper.": "此處理器無法執行 whisper.cpp。請使用 Faster-Whisper。",
     "Finding the language": "正在辨識語言",
     "Listening for the first words": "正在聆聽開頭的語句",

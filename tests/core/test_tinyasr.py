@@ -404,3 +404,34 @@ def test_worker_carries_prior_and_checkpoints(engine, monkeypatch, tmp_path):
     with pytest.raises(StepComplete):
         tr._transcribe_via_alt_backend("tinyasr", task, None, None, None, backend=engine_stub, prior=prior)
     save.assert_called_once_with(task, prior, 2., "fa", 0., None, periodic=True)
+
+
+def test_tinyasr_errors(engine):
+    from app import i18n
+    from app.services.transcription_service import failure_reason
+    from core.backends.availability import engine_status
+
+    previous = i18n.current_language()
+    try:
+        i18n.set_language("de")
+        engine.remove()
+        assert "beschädigt" in engine_status("tinyasr", {}).detail
+        for msg in (engine._BUSY, engine._RUNTIME, engine._MISSING,
+                    "TinyASR needs Persian. Select Persian or switch to another engine.",
+                    "TinyASR stopped. Check Deno and CPU SIMD support or use another engine.",
+                    "TinyASR stopped responding. Check the recording and try again.",
+                    "TinyASR returned invalid word times. Try another engine.",
+                    "TinyASR stopped before finishing. Try another engine.",
+                    "Could not decode the audio. Check the file and selected track."):
+            assert msg not in failure_reason("فایل تست.wav", msg)
+        assert "unrelated" in failure_reason("test.wav", "unrelated")
+    finally:
+        i18n.set_language(previous)
+
+
+def test_missing_file_refuses_before_decode(engine):
+    backend = get_backend("tinyasr")
+    assert backend.load()
+    (engine.folder() / "LICENSE").unlink()
+    with pytest.raises(RuntimeError, match="missing"):
+        backend.load()

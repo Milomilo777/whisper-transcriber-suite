@@ -402,7 +402,8 @@ def _tinyasr_status(cfg: Mapping[str, Any]) -> EngineStatus:
     try:
         TinyASR().load()
     except (OSError, RuntimeError) as e:
-        return EngineStatus("tinyasr", False, str(e), blocked=True)
+        from app.offline_text import shown_error
+        return EngineStatus("tinyasr", False, shown_error(e), blocked=True)
     return EngineStatus("tinyasr", True, "")
 
 

@@ -7,7 +7,13 @@
     "status": "machine"
   },
   "messages": {
-    "TinyASR for Persian is very small and fast, but makes more mistakes than the largest model.": "TinyASR voor het Perzisch is erg klein en snel, maar maakt meer fouten dan het grootste model.",
+    "TinyASR files are missing or damaged. Download TinyASR again in Advanced settings.": "TinyASR-bestanden ontbreken of zijn beschadigd. Download ze opnieuw via de geavanceerde instellingen.",
+    "TinyASR is in use. Wait for the other job to finish.": "TinyASR is in gebruik. Wacht tot de andere taak klaar is.",
+    "TinyASR is small and fast. Use it only for Persian speech.": "TinyASR is klein en snel. Gebruik het alleen voor Perzische spraak.",
+    "TinyASR needs Deno. Install Deno from the Download tab.": "TinyASR vereist Deno. Installeer Deno via het tabblad Downloaden.",
+    "TinyASR needs Persian. Select Persian or switch to another engine.": "Kies Perzisch of wissel van spraakengine.",
+    "TinyASR returned invalid word times. Try another engine.": "TinyASR gaf ongeldige tijdstempels voor woorden. Probeer een andere engine.",
+    "TinyASR stopped. Check Deno and CPU SIMD support or use another engine.": "TinyASR is gestopt. Controleer Deno en de SIMD-ondersteuning van de processor of kies een andere engine.",
     "whisper.cpp cannot run on this processor. Use Faster-Whisper.": "whisper.cpp werkt niet op deze processor. Gebruik Faster-Whisper.",
     "Finding the language": "Taal herkennen",
     "Listening for the first words": "Luisteren naar de eerste woorden",

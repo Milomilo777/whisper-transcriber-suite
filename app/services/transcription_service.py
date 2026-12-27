@@ -3048,7 +3048,8 @@ class TranscriptionService:
                                 show_error(
                                     app,
                                     _("Transcription engine failed to start"),
-                                    processor or _("The selected engine ({engine}) could not "
+                                    processor or (shown_error(detail) if engine == "tinyasr" else "") or _(
+                                      "The selected engine ({engine}) could not "
                                       "start. Check its model/key settings in "
                                       "Advanced > Backend, or switch back to the "
                                       "default Faster-Whisper engine.", engine=label),

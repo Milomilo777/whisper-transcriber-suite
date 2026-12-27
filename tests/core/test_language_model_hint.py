@@ -445,3 +445,35 @@ def test_tinyasr_requires_explicit_persian(App):
         a.transcribe_lang_var.set(choice)
         a._refresh_language_model_hint()
         assert (("offer", lm.TINY_PERSIAN) in a._language_model_actions) == (choice == "Persian")
+
+
+def test_tinyasr_offer():
+    from app.dialogs.advanced import tinyasr_offer
+
+    assert "largest" not in tinyasr_offer()
+
+
+def test_tinyasr_download_keeps_diagnostics_out_of_the_hint(monkeypatch):
+    from types import SimpleNamespace
+    from app import i18n
+    from app.dialogs import advanced
+    from core.backends import tinyasr
+
+    lines = []
+    app = SimpleNamespace(log=lines.append, log_threadsafe=lines.append)
+    monkeypatch.setattr(advanced, "_start_model_job", lambda fn, name: fn())
+
+    def fail():
+        raise OSError("download diagnostic")
+
+    monkeypatch.setattr(tinyasr, "install", fail)
+    advanced.tinyasr_files(app, lambda: None)
+    assert i18n.translate("Could not download the model") in getattr(lines[-1], "person", lines[-1])
+    assert "download diagnostic" in str(lines[-1])
+
+    def busy():
+        raise RuntimeError(tinyasr._BUSY)
+
+    monkeypatch.setattr(tinyasr, "remove", busy)
+    advanced.tinyasr_files(app, lambda: None, remove=True)
+    assert lines[-1].person == i18n.translate(tinyasr._BUSY)

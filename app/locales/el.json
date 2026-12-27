@@ -7,7 +7,13 @@
     "status": "machine"
   },
   "messages": {
-    "TinyASR for Persian is very small and fast, but makes more mistakes than the largest model.": "Το TinyASR για περσικά είναι πολύ μικρό και γρήγορο, αλλά κάνει περισσότερα λάθη από το μεγαλύτερο μοντέλο.",
+    "TinyASR files are missing or damaged. Download TinyASR again in Advanced settings.": "Λείπουν αρχεία του TinyASR ή έχουν καταστραφεί. Κατεβάστε τα ξανά από τις ρυθμίσεις για προχωρημένους.",
+    "TinyASR is in use. Wait for the other job to finish.": "Το TinyASR χρησιμοποιείται. Περιμένετε να ολοκληρωθεί η άλλη εργασία.",
+    "TinyASR is small and fast. Use it only for Persian speech.": "Το TinyASR είναι μικρό και γρήγορο. Χρησιμοποιήστε το μόνο για ομιλία στα περσικά.",
+    "TinyASR needs Deno. Install Deno from the Download tab.": "Το TinyASR απαιτεί Deno. Εγκαταστήστε το από την καρτέλα λήψεων.",
+    "TinyASR needs Persian. Select Persian or switch to another engine.": "Επιλέξτε περσικά ή αλλάξτε μηχανή.",
+    "TinyASR returned invalid word times. Try another engine.": "Το TinyASR έδωσε μη έγκυρους χρόνους λέξεων. Δοκιμάστε άλλη μηχανή.",
+    "TinyASR stopped. Check Deno and CPU SIMD support or use another engine.": "Το TinyASR σταμάτησε. Ελέγξτε το Deno και την υποστήριξη SIMD του επεξεργαστή ή αλλάξτε μηχανή.",
     "whisper.cpp cannot run on this processor. Use Faster-Whisper.": "Το whisper.cpp δεν λειτουργεί σε αυτόν τον επεξεργαστή. Χρησιμοποιήστε το Faster-Whisper.",
     "Finding the language": "Ανίχνευση γλώσσας",
     "Listening for the first words": "Αναμονή για τις πρώτες λέξεις",

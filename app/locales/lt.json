@@ -7,7 +7,13 @@
     "status": "machine"
   },
   "messages": {
-    "TinyASR for Persian is very small and fast, but makes more mistakes than the largest model.": "Persų kalbai skirtas „TinyASR“ yra labai mažas ir greitas, bet daro daugiau klaidų nei didžiausias modelis.",
+    "TinyASR files are missing or damaged. Download TinyASR again in Advanced settings.": "Trūksta „TinyASR“ failų arba jie sugadinti. Išplėstinėse nuostatose atsisiųskite juos dar kartą.",
+    "TinyASR is in use. Wait for the other job to finish.": "„TinyASR“ naudojama. Palaukite, kol baigsis kita užduotis.",
+    "TinyASR is small and fast. Use it only for Persian speech.": "„TinyASR“ yra nedidelė ir greita. Naudokite tik persų kalbos įrašams.",
+    "TinyASR needs Deno. Install Deno from the Download tab.": "„TinyASR“ reikia „Deno“. Įdiekite ją atsisiuntimų kortelėje.",
+    "TinyASR needs Persian. Select Persian or switch to another engine.": "Pasirinkite persų kalbą arba kitą atpažinimo modulį.",
+    "TinyASR returned invalid word times. Try another engine.": "„TinyASR“ pateikė netinkamas žodžių laiko žymas. Išbandykite kitą modulį.",
+    "TinyASR stopped. Check Deno and CPU SIMD support or use another engine.": "„TinyASR“ sustojo. Patikrinkite „Deno“ ir ar procesorius palaiko SIMD arba pakeiskite modulį.",
     "whisper.cpp cannot run on this processor. Use Faster-Whisper.": "Šiame procesoriuje „whisper.cpp“ neveikia. Naudokite „Faster-Whisper“.",
     "Finding the language": "Nustatoma kalba",
     "Listening for the first words": "Klausomasi pirmųjų žodžių",
