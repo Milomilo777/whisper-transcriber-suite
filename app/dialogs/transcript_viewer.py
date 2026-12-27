@@ -83,6 +83,7 @@ from core.writers.base import MAX_SECONDS, coerce_seconds, karaoke_tokens_with_b
 
 if TYPE_CHECKING:
     from core.history import HistoryDB
+    from core.writers.bilingual_srt import SavedBilingual
 
 
 logger = logging.getLogger(__name__)
@@ -3806,9 +3807,49 @@ class TranscriptViewer(tk.Toplevel):
                 parent=self,
             )
             return
+        if (translations.format == "srt" and not cancelled
+                and hasattr(self, "_offer_bilingual_ass")
+                and self._offer_bilingual_ass(translations, summary)):
+            return
         messagebox.showinfo(
             _("Bilingual subtitle saved"), summary, parent=self,
         )
+
+    def _offer_bilingual_ass(self, result: "SavedBilingual", summary: str) -> bool:
+        """Offer only a complete, renderable copy of the saved request."""
+        from core.writers import ass, bilingual_srt
+
+        try:
+            ass.validate_bilingual(result.segments, result)
+        except ValueError:
+            return False
+        assert result.saved_path is not None
+        target = os.path.splitext(result.saved_path)[0] + ".ass"
+
+        def save(state: threading.Event) -> None:
+            try:
+                copy_ass = bilingual_srt.SavedBilingual(
+                    result.segments, result, source_json=result.source_json, language=result.language,
+                    target=target, format="ass",
+                )
+                self._pending_bilingual_save = bilingual_srt.retry_save(copy_ass)
+            except Exception as error:
+                TranscriptViewer._post_bilingual_result(
+                    self, state, result.segments, None, result.language, str(error),
+                )
+                return
+            TranscriptViewer._post_bilingual_result(
+                self, state, result.segments, copy_ass, result.language, None,
+            )
+
+        if messagebox.askyesno(
+            _("Bilingual subtitle saved"),
+            summary + "\n\n" + _("Also save an ASS file with the original above and the translation below?"),
+            parent=self, default="no",
+        ):
+            self._set_ai_buttons_busy(True)
+            TranscriptViewer._launch_bilingual_worker(self, save, "bilingual-ass-save")
+        return True
 
     # -- loading ---------------------------------------------------------
 
