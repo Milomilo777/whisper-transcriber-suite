@@ -1443,3 +1443,27 @@ The rule selected two of the four music beds. On the Portuguese broadcast it rai
 Across all eight, the decision lost to whole separation by 0.15 percentage points and to the
 original by 1.50 points. The limits were zero and one point respectively. Whole separation itself
 also lost to the original on this set. These small samples do not establish a general benefit.
+
+## 0030 — Keep the optional TinyASR recognizer separate
+
+**Status:** Design accepted, release integration deferred pending verification.
+**Date:** 2026-12-27
+
+**Context:** [TinyASR by Dmytro Karaush](https://github.com/dkaraush/tinyasr/tree/39021c5372df3d311c9968583c60331e03ab097b)
+covers its code and weights under GPL-3.0-or-later. This application uses BSD-3-Clause.
+
+**Decision:** If enabled, distribute only our original BSD host source and the download metadata. Do not include,
+cache for redistribution or mirror any upstream code, WebAssembly or model. On request the user's computer
+fetches the pinned files directly from the author and keeps the licence with them. The separate Deno process
+takes mono audio over a pipe and returns text, times and progress. No model structures cross that boundary.
+
+**Consequences:** Under [GPLv3 §§0 and 2](https://www.gnu.org/licenses/gpl-3.0.html#section0), private execution
+and conveying copies are different activities. The host calls into WASM and shares its memory, so treat that
+private combination as one program. The [revised BSD licence is compatible](https://www.gnu.org/licenses/license-list.html#ModifiedBSD).
+The [FSF FAQ](https://www.gnu.org/licenses/gpl-faq.html#MereAggregation) considers both the mechanism and
+meaning of communication. Ordinary audio and transcript pipes support separate programs. A permissive
+[wrapper alone](https://www.gnu.org/licenses/gpl-faq.html#GPLWrapper) would not establish separation.
+[Section 5](https://www.gnu.org/licenses/gpl-3.0.html#section5) limits aggregation to independent works.
+Review again before bundling or mirroring anything, sharing engine state or linking the app to the engine.
+Conveying a combined work would require GPL terms for the whole and distribution of binaries would raise
+[corresponding source obligations](https://www.gnu.org/licenses/gpl-3.0.html#section6).
