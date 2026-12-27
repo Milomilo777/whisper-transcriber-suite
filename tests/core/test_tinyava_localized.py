@@ -20,3 +20,22 @@ def test_separate_numbers():
     for text in ("Call 1 234 567", "Code 012 345", "Pay $1 23", "Pay $1 2345", "Pay $1 234 56"):
         assert ava.price_version(text) == ava.VERSION
     assert ava.numbers("Pay $1 234 56") == "Pay one dollar two hundred thirty four fifty six"
+
+
+@pytest.mark.parametrize("source", [
+    "Dose 1,25 mg", "Load 12,5kg", "Use 0,05 mL", "Rate 1,25%", "Rate 1,25 %",
+    "دمای ۱۲,۵ درجه", "نرخ ۲,۵٪", "می‌شود ۱,۲۵ کیلوگرم", "Temp 2,5°C", "وزن ١,٥ گرم",
+])
+def test_decimal_measure(source):
+    assert ava.numbers(source) == ava.numbers(source.replace(",", ".").replace(" ", " "))
+    assert ava.price_version(source) != ava.VERSION
+
+
+@pytest.mark.parametrize("source", [
+    "rooms 12, 25 and 30", "1,25,30", "1,25,30 kg", "v1,25 kg", "1.2,25 mg",
+    "1,250 kg", "1,25 milesaway", "عدد ۱,۲۵ گرمخانه", "1,25 中文", "12, 25 kg",
+])
+def test_non_measure(source):
+    assert ava.price_version(source) == ava.VERSION
+    assert "point" not in ava.numbers(source).split(",")[-1]
+    assert "ممیز" not in ava.numbers(source)

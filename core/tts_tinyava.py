@@ -243,8 +243,17 @@ _SPACE_PRICE = re.compile(
 )
 
 
+# Only short fractions with an explicit unit. Never start inside a list or version.
+_COMMA_MEASURE = re.compile(
+    r"(?<![\w.,٫])([0-9]+),([0-9]{1,2})([ \t\xa0\u202f]?)"
+    r"(?=[%٪°]|(?:mg|kg|g|µg|μg|ml|mL|L|l|mm|cm|m|km|Hz|kHz|W|kW|V|ms|s|"
+    r"درجه|گرم|کیلوگرم|متر|لیتر|درصد|میلی‌گرم)\b)"
+)
+
+
 def _localized(text: str) -> str:
-    return _SPACE_PRICE.sub(lambda m: "".join(m[0].split()), text)
+    text = _SPACE_PRICE.sub(lambda m: "".join(m[0].split()), text)
+    return _COMMA_MEASURE.sub(lambda m: m[1] + "." + m[2] + (" " if m[3] else ""), text)
 
 
 def price_version(text: str) -> str:
