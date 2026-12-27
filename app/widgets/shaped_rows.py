@@ -84,7 +84,8 @@ class ShapedRows:
     def clear(self) -> None:
         self.text = ""
         self.active = False  # it holds a right-to-left letter; else the box is left to Tk
-        self.anchor = self.caret = 0  # the selection is what is between them
+        self._marked = False
+        self._anchor = self.caret = 0  # the selection is what is between them
         self._parts: list[tuple[str, tuple[str, ...], bool]] = []
         self._highlights: list[tuple[str, int, int]] = []
         self._begins: dict[str, int] = {}  # where the text of each tag begins
@@ -138,12 +139,15 @@ class ShapedRows:
         if not self.active:  # until now a change of the width was left to Tk
             self._renew(self._now())
             self.active = rtl_shaping.has_rtl_letter(text)
-            if self.active and (selection := self._box.tag_ranges("sel")):
+            if self.active and (selection := self._box.tag_nextrange("sel", "1.0")):
                 # Until this append Tk indices refer directly to the original text.
                 first = len(self._box.get("1.0", selection[0]))
                 last = min(len(self.text), first + len(self._box.get(selection[0], selection[-1])))
                 backwards = self._box.compare("insert", "==", selection[0])
-                self.anchor, self.caret = (last, first) if backwards else (first, last)
+                self._marked = True
+                self._anchor, self.caret = (last, first) if backwards else (first, last)
+            elif self.active:
+                self._anchor = self.caret = len(self._box.get("1.0", "insert"))
         self._parts.append((text, tags, rtl))
         for tag in tags:
             self._begins.setdefault(tag, len(self.text))
@@ -219,6 +223,7 @@ class ShapedRows:
         top = self.top()
         state = str(box.cget("state"))
         box.configure(state="normal")
+        anchor = self.anchor  # Check for selection loss before removing the tags.
         box.delete("1.0", "end")
         self._empty()
         at = 0
@@ -233,7 +238,7 @@ class ShapedRows:
             box.yview_moveto(1.0)  # see() can leave the last row only partly visible.
         else:
             box.yview(f"{self._line_of(top) + 1}.0")
-        self.draw()
+        self.select(anchor, self.caret)
 
     # -- places -----------------------------------------------------------
 
@@ -303,26 +308,38 @@ class ShapedRows:
 
     # -- the selection ----------------------------------------------------
 
+    @property
+    def anchor(self) -> int:
+        # X11 clears sel when another widget takes PRIMARY. Some logical
+        # ranges (e.g. invisible joiners) never had a visible tag to lose.
+        if self._marked and not self._box.tag_nextrange("sel", "1.0"):
+            self._anchor = self.caret
+            self._marked = False
+        return self._anchor
+
     def selected(self) -> tuple[int, int]:
-        return min(self.anchor, self.caret), max(self.anchor, self.caret)
+        anchor = self.anchor
+        return min(anchor, self.caret), max(anchor, self.caret)
 
     def selected_text(self) -> str:
         first, last = self.selected()
         return self.text[first:last]
 
     def select(self, anchor: int, caret: int) -> None:
-        self.anchor, self.caret = anchor, caret
+        self._anchor, self.caret = anchor, caret
+        self._marked = False
         self.draw()
 
     def draw(self) -> None:
         """Mark what is selected: in a row with two directions this can be several pieces."""
         box = self._box
-        box.tag_remove("sel", "1.0", "end")
         low, high = self.selected()
+        box.tag_remove("sel", "1.0", "end")
         if low == high:
             return
         box.configure(inactiveselectbackground=box.cget("selectbackground"))
         self._tag_range("sel", low, high)
+        self._marked = bool(box.tag_nextrange("sel", "1.0"))
 
     def highlight(self, tag: str, low: int, high: int) -> None:
         """Keep a tag on the same logical text across changes of width and font."""

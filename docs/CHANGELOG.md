@@ -36,6 +36,7 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 
 ### Fixed
 
+- On Linux, copying after clearing a selection or selecting text elsewhere no longer copies an old transcript selection.
 - On Linux, Ctrl+C in Live keeps copying the highlighted words when the first right-to-left line arrives.
 - Moving waiting jobs up or down or choosing Do next now survives a restart.
 - A waiting job rejected before it starts no longer returns after removal and restart.

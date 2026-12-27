@@ -344,6 +344,59 @@ def test_first_rtl_append_keeps_tk_selection(root, backwards):
     assert copied == ["call"]
     assert rows.caret == rows.text.index("call") + (0 if backwards else 4)
     assert box.get("sel.first", "sel.last") == "call"
+    box.tag_remove("sel", "1.0", "end")
+    box.event_generate("<<Copy>>")
+    assert copied == ["call"]
+
+
+@pytest.mark.parametrize("transfer", [False, True])
+def test_lost_shaped_selection_stays_cleared(root, transfer):
+    copied = []
+    box, rows = _box(root, "hello\nمی‌روم\n", copied)
+    box.select_all()
+    box.event_generate("<<Copy>>")
+    assert copied == [rows.text]
+    if transfer:
+        other = tk.Entry(root)
+        other.insert(0, "other")
+        other.selection_range(0, "end")
+        root.update()
+    else:
+        box.tag_remove("sel", "1.0", "end")
+    assert not box.tag_ranges("sel")
+    if not transfer:
+        box.event_generate("<<Copy>>")
+        assert copied == [rows.text]
+    root.geometry("300x300")
+    root.update()
+    rows._lay_out()
+    assert not box.tag_ranges("sel")
+    box.event_generate("<<Copy>>")
+    assert copied == [rows.text]
+    assert rows.anchor == rows.caret
+
+
+
+def test_first_rtl_append_ignores_unselected_clock(root):
+    box, rows = _box(root, "hello\n")
+    box.event_generate("<<SelectAll>>")
+    box.add_text("00:02 ", "00:02 ", "clock")
+    box.add_text(PERSIAN[0], PERSIAN[0], rtl=True)
+    assert rows.selected_text() == "hello\n"
+
+
+def test_redrawing_keeps_the_selection(root):
+    box, rows = _box(root, PERSIAN[0])
+    rows.select(0, 3)
+    rows.draw()
+    assert rows.selected_text() == PERSIAN[0][:3]
+
+
+def test_first_rtl_append_keeps_the_drag_origin(root):
+    box, rows = _box(root, "hello world")
+    box.mark_set("insert", "1.6")
+    box.add_text(PERSIAN[0], PERSIAN[0], rtl=True)
+    assert rows.anchor == rows.caret == 6
 
 
 def test_a_label_shows_the_beginning_of_a_sentence_on_its_first_row(root) -> None:
