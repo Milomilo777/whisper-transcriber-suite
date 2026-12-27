@@ -1675,6 +1675,7 @@ def _main() -> int:
                     task.run_id = run["run_id"]
             except Exception:  # noqa: BLE001 - telemetry must not prevent transcription
                 logger.debug("Could not restore run id", exc_info=True)
+            task.implicit_language = bool(command.get("implicit_language"))
             forced_lang = command.get("language")
             if forced_lang:
                 task.language = forced_lang

@@ -7727,6 +7727,7 @@ class App(tk.Tk):
             spoken = getattr(source_download, "audio_language", None)
             task.language = (getattr(source_download, "transcribe_language", None)
                              or (language if spoken is None else spoken))
+            task.implicit_language = bool(task.language and not getattr(source_download, "transcribe_language", None))
             # Link the originating download row to this transcription so
             # the Download tab shows "transcribing" + live progress, then
             # flips back to "finished" when the transcription ends.
@@ -8216,6 +8217,7 @@ class App(tk.Tk):
                 nt.source_digest = t.source_digest
             if getattr(t, "language", None):
                 nt.language = t.language
+                nt.implicit_language = getattr(t, "implicit_language", False)
             nt.languages = getattr(t, "languages", None)
             # Preserve the time-range slice across re-run (mirrors the Download
             # tab's _rerun_download fix) — without this a clipped row re-runs
@@ -8306,6 +8308,7 @@ class App(tk.Tk):
             nt.live_marks = list(getattr(t, "live_marks", ()) or ())
             if getattr(t, "language", None):
                 nt.language = t.language
+                nt.implicit_language = getattr(t, "implicit_language", False)
             nt.languages = getattr(t, "languages", None)
             nt.clip_start = getattr(t, "clip_start", None)
             nt.clip_end = getattr(t, "clip_end", None)

@@ -417,6 +417,7 @@ a = Analysis(
         'core.js_runtime',
         'core.loop_guard',
         'core.translate_task',
+        'core.script_review',
         'core.transcript_qa',
         'core.task_settings',
         'core.history',
