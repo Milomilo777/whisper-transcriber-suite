@@ -363,7 +363,8 @@ def test_voice_sample_with_gap_is_still_validated(monkeypatch):
 
     events = []
     rec = SimpleNamespace(stop=lambda: "take.wav", is_running=lambda: False, gap_detected=True)
-    app = SimpleNamespace(vc_recorder=rec, vc_gap_label=SimpleNamespace(
+    app = SimpleNamespace(vc_recorder=rec, vc_status_var=SimpleNamespace(set=lambda value: None),
+                          vc_gap_label=SimpleNamespace(
         grid=lambda **kw: events.append("warning")))
     monkeypatch.setattr(tab, "_sync_lock", lambda app: None)
     monkeypatch.setattr(tab, "_validate_and_add_sample", lambda app, path: events.append(path))

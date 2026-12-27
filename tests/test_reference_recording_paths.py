@@ -91,7 +91,7 @@ def flow(tmp_path, monkeypatch):
                  "_poll_recording_stop": forbidden, "_SAMPLE_SECONDS": 10}
     compile_selected(ROOT / "app/widgets/voice_clone_tab.py", namespace, {
         "_record_sample", "_finish_recording", "_remove_sample", "_validate_and_add_sample",
-        "_finish_adding_sample", "_samples_changed_status", "_show_capture_gap",
+        "_finish_adding_sample", "_settle_reference", "_samples_changed_status", "_show_capture_gap",
     })
     from app import mac_permissions
     monkeypatch.setattr(mac_permissions, "microphone_status", lambda: mac_permissions.AUTHORIZED)
