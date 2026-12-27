@@ -117,6 +117,7 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 
 - Pause now holds while VLC selects the requested audio track.
 - Starting playback in another transcript viewer pauses the first viewer.
+- Retrying a failed caption download reuses verified transcript files already saved in the requested formats.
 
 - Fixed batched Whisper subtitles that could stay on screen across a long silence when one cue spanned several speech fragments.
 - Translations now reject reasoning exposed when the app removes surrounding quotation marks.
