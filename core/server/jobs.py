@@ -1337,7 +1337,7 @@ class JobManager:
         self, filename: str, formats: list[str], language: str = "", *,
         options: dict[str, Any] | None = None,
         clip_start: float | None = None,
-        clip_end: float | None = None,
+        clip_end: float | None = None, clip_warning: str = "",
         language2: str = "",
         language_model: tuple[str, str] = ("", ""),
     ) -> tuple[str, str]:
@@ -1354,6 +1354,8 @@ class JobManager:
                                 options=options, clip_start=clip_start,
                                 clip_end=clip_end, language2=language2,
                                 language_model=language_model)
+            if clip_warning:
+                job.add_warning(clip_warning)
             job.media_path = os.path.join(job.work_dir, safe)
             return job.job_id, job.media_path
 
@@ -1430,7 +1432,7 @@ class JobManager:
                    language: str = "", *,
                    options: dict[str, Any] | None = None,
                    clip_start: float | None = None,
-                   clip_end: float | None = None,
+                   clip_end: float | None = None, clip_warning: str = "",
                    language2: str = "",
                    language_model: tuple[str, str] = ("", "")) -> str:
         """Register a URL job; return job_id. Scheme is validated here."""
@@ -1461,6 +1463,8 @@ class JobManager:
                                 options=options, clip_start=clip_start,
                                 clip_end=clip_end, language2=language2,
                                 language_model=language_model)
+            if clip_warning:
+                job.add_warning(clip_warning)
             job.media_path = ""  # filled in after the download
             self._queue.append(job.job_id)
             self._ready.notify()

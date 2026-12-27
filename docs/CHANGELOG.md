@@ -42,6 +42,12 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 - A damaged or empty Word transcript no longer hides a recording in Add a folder.
 - Dropping a replacement recording with an unfamiliar extension checks its audio again.
 - Recording length estimates refresh after a same-size replacement with a preserved timestamp.
+- Model downloads no longer report success for an HTML error page or other text saved as model.bin.
+- Web API replies and job status now warn when an invalid clip end leaves the rest of the recording included.
+- Saving or deleting a preset keeps other presets intact, including thresholds written as whole numbers.
+- Saving settings in one window no longer undoes changes another window saved after opening an older profile.
+- The web API returns HTTP 400 and names an oversized numeric field instead of dropping the connection.
+
 - Open file warns when a different recording has replaced the finished download.
 - Add a folder no longer skips two recordings that share one unclaimed JSON transcript.
 - Add a folder keeps replacement recordings selected when History identifies the earlier file.

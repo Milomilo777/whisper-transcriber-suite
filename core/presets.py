@@ -50,6 +50,11 @@ def capture_settings(config: Mapping[str, Any]) -> dict[str, Any]:
                 result[key] = value
             continue
         default = DEFAULT_CONFIG.get(key)
+        if type(default) is float and type(value) is int:
+            try:
+                value = float(value)
+            except OverflowError:
+                continue
         if type(value) is not type(default):
             continue
         if isinstance(value, float) and not math.isfinite(value):
@@ -85,13 +90,18 @@ class PresetStore:
         self.path = path if path is not None else user_config_dir() / "presets.json"
 
     def load(self) -> dict[str, dict[str, Any]]:
+        return {name: capture_settings(settings)
+                for name, settings in self._read()["presets"].items()}
+
+    def _read(self) -> dict[str, Any]:
+        # Keep the original bundle for writes. Only the public view is filtered.
         try:
             with self.path.open("rb") as stream:
                 # Older Windows saves counted LF but wrote CRLF. Even if
                 # every byte were LF, translation could at most double it.
                 raw = stream.read(2 * MAX_BYTES + 1)
         except FileNotFoundError:
-            return {}
+            return {"version": 1, "presets": {}}
         if len(raw) > MAX_BYTES:
             # The writer uses UTF-8. In UTF-16/32 the same bytes can be
             # part of a character, and JSON punctuation contains NULs.
@@ -101,17 +111,15 @@ class PresetStore:
             data = json.loads(raw)
             if not isinstance(data, dict) or data.get("version") != 1 or not isinstance(data.get("presets"), dict):
                 raise ValueError()
-            result = {}
             for name, settings in data["presets"].items():
                 if not isinstance(name, str) or valid_name(name) != name or not isinstance(settings, dict):
                     raise ValueError()
-                result[name] = capture_settings(settings)
-            return result
+            return data
         except (ValueError, UnicodeError, RecursionError) as exc:
             raise ValueError("The preset file is invalid; it has been left unchanged.") from exc
 
-    def _write(self, presets: dict[str, dict[str, Any]]) -> None:
-        body = json.dumps({"version": 1, "presets": presets}, ensure_ascii=False, indent=2)
+    def _write(self, data: dict[str, Any]) -> None:
+        body = json.dumps(data, ensure_ascii=False, indent=2)
         if len(body.encode("utf-8")) > MAX_BYTES:
             raise ValueError("The preset file is full; delete an unused preset first.")
         # Keep the exact line endings counted above, including on Windows.
@@ -125,20 +133,22 @@ class PresetStore:
         self.path.parent.mkdir(parents=True, exist_ok=True)
         # Reuse the config writer's thread/process lock and atomic replacement discipline.
         with _SAVE_LOCK, _config_file_lock(str(self.path)):
-            presets = self.load()
-            if expected is not None and presets.get(name) != expected:
+            data = self._read()
+            presets = data["presets"]
+            if expected is not None and (name not in presets or capture_settings(presets[name]) != expected):
                 raise PresetChangedError("Preset changed before replacement")
             if name in presets and not replace:
                 raise ValueError("A preset with this name already exists.")
             presets[name] = capture_settings(settings)
-            self._write(presets)
+            self._write(data)
 
     def delete(self, name: str, *, expected: Mapping[str, Any] | None = None) -> None:
         with _SAVE_LOCK, _config_file_lock(str(self.path)):
-            presets = self.load()
-            if expected is not None and presets.get(name) != expected:
+            data = self._read()
+            presets = data["presets"]
+            if expected is not None and (name not in presets or capture_settings(presets[name]) != expected):
                 raise PresetChangedError("Preset changed before deletion")
             if name not in presets:
                 raise ValueError("This preset no longer exists.")
             del presets[name]
-            self._write(presets)
+            self._write(data)

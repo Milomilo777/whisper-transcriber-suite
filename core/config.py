@@ -2642,7 +2642,12 @@ def load_config(*, fetch_online: bool = True, cached_only: bool = False) -> dict
     for key in ("model_path", "download_folder", "hub_folder"):
         if key in result:
             baseline[key] = copy.deepcopy(result[key])
-    return LoadedConfig(result, baseline, stats_source, stats_saved_at)
+    # Repairs are conditional on the raw local value still being current.
+    # Compare user edits separately, against what this window actually saw.
+    loaded = LoadedConfig(result, copy.deepcopy(result), stats_source, stats_saved_at)
+    for (key, *_), _ in _leaf_changes(baseline, result):
+        loaded._repairs[key] = json.dumps(local[key]) if key in local else None
+    return loaded
 
 
 class LoadedConfig(dict[str, Any]):
@@ -2661,6 +2666,7 @@ class LoadedConfig(dict[str, Any]):
         stats_source: str = "default", stats_saved_at: float | int | None = None,
     ) -> None:
         super().__init__(data)
+        self._repairs: dict[str, str | None] = {}
         self._config_baseline: dict[str, Any] | None = baseline
         self._stats_url_source = stats_source
         self._stats_url_saved_at = stats_saved_at
@@ -2670,6 +2676,7 @@ class LoadedConfig(dict[str, Any]):
         """A shallow copy that still remembers the load-time values."""
         result = LoadedConfig(self, copy.deepcopy(self._config_baseline),
                               self._stats_url_source, self._stats_url_saved_at)
+        result._repairs = self._repairs.copy()
         result._stats_url_at_load = self._stats_url_at_load
         return result
 
@@ -2975,6 +2982,12 @@ def save_config(config: dict[str, Any]) -> None:
             if baseline is not None and on_disk is not None:
                 changes = _leaf_changes(baseline, snapshot)
                 changed = {p[0] for p, _ in changes}
+                if isinstance(config, LoadedConfig):
+                    for key, original_value in config._repairs.items():
+                        if key not in changed and original_value == (
+                            json.dumps(on_disk[key]) if key in on_disk else None
+                        ):
+                            changes.append(((key,), snapshot.get(key, _DELETED)))
                 # Two Quick start windows can both have opened before the first
                 # save. Never pair one window's hub with another's cache, or
                 # replay old model locations after a move. Unrelated edits merge.
@@ -3106,6 +3119,7 @@ def save_config(config: dict[str, Any]) -> None:
                         offline.restrict_desktop_override()
                     elif key == "telemetry_opt_in" and config.get("install_id") == snapshot.get("install_id"):
                         config["install_id"] = snapshot["install_id"] = ""
+            config._repairs.clear()
             config._config_baseline = snapshot
 
 

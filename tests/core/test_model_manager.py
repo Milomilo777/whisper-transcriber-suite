@@ -202,7 +202,7 @@ def test_ensure_model_downloads_via_huggingface(tmp_path, monkeypatch):
     def _fake_hf_download(name, target_model_path, status_cb=None, progress_cb=None, cancel_event=None, hf_repo=None):
         calls.append(hf_repo or "")
         Path(target_model_path).mkdir(parents=True)
-        (Path(target_model_path) / "model.bin").write_bytes(b"deepdml-bytes")
+        (Path(target_model_path) / "model.bin").write_bytes(b"\x07\0\0\0deepdml-bytes")
         return True
 
     monkeypatch.setattr(mm, "_download_via_huggingface", _fake_hf_download)
@@ -211,7 +211,7 @@ def test_ensure_model_downloads_via_huggingface(tmp_path, monkeypatch):
     result = mm.ensure_model(config, status_cb=statuses.append)
 
     assert Path(result) == model_path
-    assert (model_path / "model.bin").read_bytes() == b"deepdml-bytes"
+    assert (model_path / "model.bin").read_bytes() == b"\x07\0\0\0deepdml-bytes"
     assert calls == ["deepdml/faster-whisper-large-v3-turbo-ct2"]
     assert any("Model ready" in s for s in statuses)
 
@@ -223,7 +223,7 @@ def test_ensure_model_no_mirror_already_installed_skips_download(tmp_path, monke
     cache_dir = tmp_path / "cache"
     model_path = cache_dir / f"models--Systran--{entry['name']}"
     model_path.mkdir(parents=True)
-    (model_path / "model.bin").write_bytes(b"already-here")
+    (model_path / "model.bin").write_bytes(b"\x07\0\0\0already-here")
 
     config = {
         "model": {"name": entry["name"], "hf_repo": entry["hf_repo"]},
@@ -277,14 +277,14 @@ def test_ensure_model_no_mirror_partial_install_is_not_installed(tmp_path, monke
         # The partial files are handed to the download to resume from.
         assert (target / "config.json").read_bytes() == b"{}"
         target.mkdir(parents=True, exist_ok=True)
-        (target / "model.bin").write_bytes(b"fresh-weights")
+        (target / "model.bin").write_bytes(b"\x07\0\0\0fresh-weights")
         return True
 
     monkeypatch.setattr(mm, "_download_via_huggingface", _fake_hf_download)
 
     result = mm.ensure_model(config)
     assert Path(result) == model_path
-    assert (model_path / "model.bin").read_bytes() == b"fresh-weights"
+    assert (model_path / "model.bin").read_bytes() == b"\x07\0\0\0fresh-weights"
     assert calls == [entry["hf_repo"]]
 
 

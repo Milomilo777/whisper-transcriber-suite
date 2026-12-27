@@ -2470,6 +2470,18 @@ class JobRequestHandler(BaseHTTPRequestHandler):
         else:
             self._create_url_job()
 
+    @staticmethod
+    def _clip_warning(raw_end: Any, end: float | None) -> str:
+        if end is None and raw_end not in (None, ""):
+            return "clip_end was ignored because it must be a finite number greater than zero and clip_start."
+        return ""
+
+    def _send_accepted(self, job_id: str, warning: str) -> None:
+        reply: dict[str, Any] = {"job_id": job_id}
+        if warning:
+            reply["warnings"] = [warning]
+        self._send_json(HTTPStatus.ACCEPTED, reply)
+
     def _options_from(self, getter: Any) -> tuple[dict[str, Any], float | None,
                                                   float | None]:
         """Build (options, clip_start, clip_end) from a raw-field getter.
@@ -2732,9 +2744,10 @@ class JobRequestHandler(BaseHTTPRequestHandler):
                 return
             options, clip_start, clip_end = self._options_from(
                 upload.fields.get)
+            warning = self._clip_warning(upload.fields.get("clip_end"), clip_end)
             try:
                 job_id, media_path = manager.submit_upload_stream(
-                    upload.filename, formats, language, options=options,
+                    upload.filename, formats, language, options=options, clip_warning=warning,
                     clip_start=clip_start, clip_end=clip_end,
                     language2=language2,
                     language_model=job_language_model(language, language2))
@@ -2770,7 +2783,7 @@ class JobRequestHandler(BaseHTTPRequestHandler):
                 manager.discard(job_id)
                 self._send_error_json(HTTPStatus.SERVICE_UNAVAILABLE, str(e))
                 return
-            self._send_json(HTTPStatus.ACCEPTED, {"job_id": job_id})
+            self._send_accepted(job_id, warning)
         finally:
             try:
                 os.unlink(upload.tmp_path)
@@ -2917,10 +2930,19 @@ class JobRequestHandler(BaseHTTPRequestHandler):
         if problem:
             self._send_error_json(HTTPStatus.BAD_REQUEST, problem)
             return
+        for key in ("clip_start", "clip_end", *(k for k, _ in _OPTION_SPEC)):
+            value = data.get(key)
+            if isinstance(value, int):
+                try:
+                    float(value)
+                except OverflowError:
+                    self._send_error_json(HTTPStatus.BAD_REQUEST, f"{key} is too large")
+                    return
         options, clip_start, clip_end = self._options_from(data.get)
+        warning = self._clip_warning(data.get("clip_end"), clip_end)
         try:
             job_id = manager.submit_url(
-                url, formats, language, options=options,
+                url, formats, language, options=options, clip_warning=warning,
                 clip_start=clip_start, clip_end=clip_end,
                 language2=language2,
                 language_model=job_language_model(language, language2))
@@ -2935,7 +2957,7 @@ class JobRequestHandler(BaseHTTPRequestHandler):
             self._send_error_json(*_storage_error(
                 e, HTTPStatus.INTERNAL_SERVER_ERROR, _JOB_STORAGE_FAILED))
             return
-        self._send_json(HTTPStatus.ACCEPTED, {"job_id": job_id})
+        self._send_accepted(job_id, warning)
 
     def _mcp_dispatch(self) -> None:
         """POST /mcp: one JSON-RPC message in, one JSON response out.

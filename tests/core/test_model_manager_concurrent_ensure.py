@@ -49,7 +49,7 @@ def test_concurrent_ensure_of_the_same_model_downloads_it_once(
             second_download_started.set()
         out = Path(output_dir)
         out.mkdir(parents=True, exist_ok=True)
-        (out / "model.bin").write_bytes(b"weights")
+        (out / "model.bin").write_bytes(b"\x07\0\0\0weights")
         return str(out)
 
     fake = types.ModuleType("faster_whisper.utils")
@@ -93,7 +93,7 @@ def test_sequential_ensure_after_a_finished_download_does_not_redownload(
         calls.append(ref)
         out = Path(output_dir)
         out.mkdir(parents=True, exist_ok=True)
-        (out / "model.bin").write_bytes(b"weights")
+        (out / "model.bin").write_bytes(b"\x07\0\0\0weights")
         return str(out)
 
     fake = types.ModuleType("faster_whisper.utils")
