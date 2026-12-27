@@ -12,25 +12,22 @@ from tests.core.test_transcription_endpoint_bounds import (
 
 
 @pytest.mark.usefixtures("tail_only_decoder")
-def test_resume_after_blocked_timing_rename(endpoint_case, monkeypatch):
+def test_resume_after_a_lost_timing_record(endpoint_case, monkeypatch):
     task = output_task(endpoint_case)
     install_model(monkeypatch, [Segment(.1, 1.5, "first", []), Segment(2.6, 3, "padding", [])])
     replace = os.replace
 
     def blocked(src, dst, *args, **kwargs):
         if str(dst).endswith(".timing-recovery.json"):
-            if os.name == "nt":
-                with open(src, "rb"):
-                    return replace(src, dst, *args, **kwargs)
-            raise PermissionError("timing destination busy")
+            # A busy file alone no longer stops the run (test_busy_padding_record); a lost one does.
+            os.unlink(src)
+            raise PermissionError("timing record taken away")
         return replace(src, dst, *args, **kwargs)
 
     with monkeypatch.context() as lock:
         lock.setattr(os, "replace", blocked)
-        with pytest.raises(PermissionError) as failure:
+        with pytest.raises(OSError):
             tr.transcribe(task)
-    if os.name == "nt":
-        assert failure.value.winerror == 32
     assert not task.output_paths
     checkpoint = cp.load_checkpoint(task.file_path)
     assert checkpoint and checkpoint["last_end_time"] == 1.5
