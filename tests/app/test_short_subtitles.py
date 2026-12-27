@@ -105,3 +105,11 @@ def test_background_split_during_cue_dialog(viewer, monkeypatch, split, text):
     short.run(editor, "en")
     pending.pop()()
     assert len(editor.segments) > 3
+
+
+def test_rejected_split_does_not_advertise_undo(viewer, monkeypatch):
+    notices = []
+    monkeypatch.setattr(short, "notify", lambda *a: notices.append(a))
+    viewer._apply_edit = lambda rows, label: False
+    short.run(viewer, "en")
+    assert not notices
