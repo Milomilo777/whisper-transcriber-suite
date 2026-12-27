@@ -38,6 +38,7 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 
 ### Fixed
 
+- Resume is available when a TinyASR worker stops unexpectedly after saving progress.
 - Resuming TinyASR keeps the same audio even if voice separation is now available.
 - Compare transcripts keeps all three choices visible when the window narrows.
 - Design a voice keeps the Whisper checkbox visible at the minimum window width.

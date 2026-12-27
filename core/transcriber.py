@@ -2399,7 +2399,7 @@ def _write_periodic_checkpoint(
         task.checkpoint_guard = ("", b"")
         # A source without a file ID is saved with only the run owner.
         # Never offer a generated receipt that the writer did not persist.
-        resumable = segments_data and (transcription_completed or backend in ("", "faster_whisper"))
+        resumable = segments_data and (transcription_completed or backend in _checkpoint.PARTIAL_BACKENDS)
         task.resume_checkpoint_id = (
             resume_id if resumable and _checkpoint.has_resume_checkpoint(task.file_path, resume_id) else ""
         )
@@ -6318,8 +6318,8 @@ def resume_transcription(
     required instead. Caller (the worker) handles the False case by
     falling back to a fresh ``transcribe(task)``.
 
-    Partial decoding supports only the default ``faster_whisper`` backend;
-    other backends need their own slicer. A completed transcript can resume
+    Partial decoding requires a backend that can continue a saved prefix.
+    A completed transcript can resume
     post-processing and output writing without another decoder call.
     """
     task.resume_checkpoint_id = ""
@@ -6374,9 +6374,7 @@ def resume_transcription(
 
         task.checkpoint_guard = _checkpoint.checkpoint_guard(data)
         backend, model_name = _current_backend_and_model()
-        # Resume currently supports only the faster_whisper path; alt
-        # backends would need a per-backend slicer. Fall back to a
-        # full re-run rather than guess. Do NOT delete the checkpoint:
+        # An unsupported decoder needs a fresh run. Do NOT delete the checkpoint:
         # it may be a valid faster_whisper partial (a cancelled
         # whole-file run) that this refusal never consumed — the same
         # F1/F3 rule as the clip refusal above. The fallback fresh run
@@ -6433,7 +6431,7 @@ def resume_transcription(
         # A COMPLETED checkpoint needs no slicer: only the post steps are
         # redone, so every backend may use it (a cloud engine would
         # otherwise bill the whole file a second time).
-        if backend and backend not in ("faster_whisper", "tinyasr") and data.get("transcription_completed") is not True:
+        if backend not in _checkpoint.PARTIAL_BACKENDS and data.get("transcription_completed") is not True:
             log(
                 f"WARN: Resume: backend={backend!r} does not support resume; "
                 "falling back to full re-run.",
