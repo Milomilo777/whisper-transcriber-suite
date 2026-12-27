@@ -975,6 +975,9 @@ def running_job_line(box_text: str, queue: "list[Any]") -> "tuple[Any, str]":
         return None, ""  # a stand-in without a queue (window tests that stub the App)
     jobs = [t for t in queue
             if getattr(t, "status", "") in ("running", "paused") and getattr(t, "source_download", None) is None]
+    for job in jobs:
+        if job.status == "running" and not getattr(job, "paused", False) and getattr(job, "stall_text", ""):
+            return job, job.stall_text
     if not jobs:
         return None, ""
     path = _clean_pasted_path(box_text or "")
@@ -989,8 +992,6 @@ def running_job_line(box_text: str, queue: "list[Any]") -> "tuple[Any, str]":
     percent = int(getattr(job, "progress", 0) or 0)
     if job.status == "paused" or getattr(job, "paused", False):
         return job, _("Paused: {name} — {percent}%", name=name, percent=percent)
-    if stalled := getattr(job, "stall_text", ""):
-        return job, stalled
     if percent == 0 and (stage := _opening_stage(job)):
         import time
         started = getattr(job, "start_time", None)

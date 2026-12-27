@@ -147,3 +147,67 @@ def test_remove_load_error(queue, tmp_path, clear):
         ui.App.remove_task(queue, task)
     assert not queue.history.model_waits()
     assert task.resume_interrupted_ids == (99,)
+
+
+@pytest.mark.parametrize("quit_now", [False, True])
+@pytest.mark.parametrize("batch", [False, True])
+def test_quit_during_load_preserves_add_order(queue, tmp_path, monkeypatch, quit_now, batch):
+    from tests.app.test_quit_during_job import _exit_fake, _patch_teardown
+    _patch_teardown(monkeypatch)
+    first, second, third = jobs(tmp_path)
+    app = _exit_fake(queue.history, [], [])
+    app.nb, app.t2, app.pb, app.refresh, app.log = Mock(), None, {}, Mock(), Mock()
+    app._same_job_active = ui.App._same_job_active.__get__(app)
+    asked = Mock(return_value=quit_now)
+    monkeypatch.setattr(ui.messagebox, "askyesno", asked)
+    loads = []
+
+    def load():
+        loads.append(1)
+        if len(loads) == 1:
+            ui.App._enqueue_checked_file(app, third)
+            ui.App.on_exit(app)
+        return not app._closing
+
+    app._ensure_transcribe_ready = load
+    if batch:
+        ui.App._enqueue_checked_batch(app, [first, second])
+    else:
+        ui.App._enqueue_checked_file(app, first)
+    asked.assert_called_once()
+    assert loads == [1]
+    expected = [first, second, third] if batch else [first, third]
+    assert app.queue == ([] if quit_now else expected)
+    monkeypatch.setattr(ui.messagebox, "askyesno", lambda *a, **kw: True)
+    queue.history.close()
+    with HistoryDB(tmp_path / "history.db") as reopened:
+        queue.history = reopened
+        assert [t.file_path for t in recover(queue)] == [t.file_path for t in expected]
+
+
+def test_quit_while_watch_loads_keeps_only_stable_files(queue, tmp_path, monkeypatch):
+    from tests.app.test_file_input import _watch_app
+    from tests.app.test_quit_during_job import _exit_fake, _patch_teardown
+    _patch_teardown(monkeypatch)
+    ready = []
+    app, timer = _watch_app(ready)
+    vars(app).update(vars(_exit_fake(queue.history, [], [])))
+    first, changed, last = jobs(tmp_path)
+    for task in (first, changed):
+        ui.App._enqueue_watched_file(app, task.file_path)
+        timer.run_all()
+    with open(changed.file_path, "ab") as stream:
+        stream.write(b"more")
+    asked = Mock(return_value=True)
+    monkeypatch.setattr(ui.messagebox, "askyesno", asked)
+    app._ensure_transcribe_ready = lambda: ui.App.on_exit(app)
+    ui.App._enqueue_checked_file(app, last)
+    asked.assert_called_once()
+    assert not app.queue
+    with HistoryDB(tmp_path / "history.db") as db:
+        queue.history = db
+        restored = recover(queue)
+        assert [t.file_path for t in restored] == [first.file_path, last.file_path]
+        with open(first.file_path, "ab") as stream:
+            stream.write(b"replacement")
+        assert not ui.source_unchanged(restored[0])

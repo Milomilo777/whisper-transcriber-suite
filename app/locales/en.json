@@ -106,6 +106,7 @@
   "Age": "Age",
   "Albanian": "Albanian",
   "All files": "All files",
+  "Allow access in System Settings, Privacy & Security, Files and Folders.": "Allow access in System Settings, Privacy & Security, Files and Folders.",
   "Already downloaded": "Already downloaded",
   "Already downloaded.": "Already downloaded.",
   "Already in the queue: {name}": "Already in the queue: {name}",
@@ -1505,6 +1506,7 @@
   "The app is not allowed to write there. Choose another download folder and try again.": "The app is not allowed to write there. Choose another download folder and try again.",
   "The app stopped because of an unexpected error:\n\n{error}\n\nThe details are in app.log in the app's log folder.": "The app stopped because of an unexpected error:\n\n{error}\n\nThe details are in app.log in the app's log folder.",
   "The app stopped because of an unexpected error:\n\n{error}\n\nThe details are in app.log in {folder}.": "The app stopped because of an unexpected error:\n\n{error}\n\nThe details are in app.log in {folder}.",
+  "The app was moved or updated. Reopen it to continue.": "The app was moved or updated. Reopen it to continue.",
   "The app will keep and mark {n} original line.": [
    "The app will keep and mark {n} original line.",
    "The app will keep and mark {n} original lines."

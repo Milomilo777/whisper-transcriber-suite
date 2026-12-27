@@ -3907,7 +3907,8 @@ class App(tk.Tk):
             t for t in self.download_queue if t.status not in ("finished", "cancelled", "error")
         ]
         from core import burn_subs
-        if (active or active_downloads or self.__dict__.get("vc_busy")
+        if (active or active_downloads or _inst_attr(self, "_loading_adds")
+                or _inst_attr(self, "_watch_load") or self.__dict__.get("vc_busy")
                 or App.active_server_jobs(self) or burn_subs.has_active_burns()):
             self._exit_prompt_open = True
             # Quit on macOS, Exit elsewhere (shortcuts.quit_label), as whole sentences.
@@ -4037,6 +4038,13 @@ class App(tk.Tk):
         # closing flag so watcher events / stability-checks in flight
         # short-circuit before touching destroyed widgets.
         self._closing = True
+        pending = [(when, group) for when, group, _commit in _inst_attr(self, "_loading_adds", ())]
+        for when, enqueue, _timeout in _inst_attr(self, "_watch_load", ()):
+            if watched := enqueue(save_only=True):
+                pending.append((when, [watched]))
+        if pending:
+            pending.sort(key=lambda item: item[0])
+            _remember_waiting(self, [t for _, group in pending for t in group if not self._same_job_active(t)])
         dismiss_pickers(self)
         # No restyle of windows that are about to be destroyed (getattr: the exit tests use stand-ins).
         theme_watch = getattr(self, "_system_theme_watch", None)
@@ -6257,9 +6265,33 @@ class App(tk.Tk):
         # inside it): queue nothing and touch no widget after that.
         if not _model_still_ready(self, selection):
             return
-        if not missing and not self._ensure_transcribe_ready():
-            _keep_unloaded(self, [task])
+
+        def commit() -> None:
+            App._commit_checked_file(self, task, selection, missing)
+
+        if missing:
+            commit()
+        else:
+            App._load_for_add(self, [task], commit)
+
+    def _load_for_add(self, tasks: list[TranscriptionTask], commit: Callable[[], None]) -> None:
+        # wait_window pumps Tk. Join the first load so Quit sees every accepted
+        # file and nested adds cannot commit in reverse order.
+        pending = vars(self).setdefault("_loading_adds", [])
+        pending.append((time.monotonic(), tasks, commit))
+        if len(pending) > 1:
             return
+        try:
+            ready = self._ensure_transcribe_ready()
+        finally:
+            del vars(self)["_loading_adds"]
+        if not ready:
+            _keep_unloaded(self, [t for _, group, _commit in pending for t in group])
+            return
+        for _, _, finish in pending:
+            finish()
+
+    def _commit_checked_file(self, task: TranscriptionTask, selection: tuple[str, str], missing: bool) -> None:
         if not _model_still_ready(self, selection):
             return
         if not source_unchanged(task, quick=True):
@@ -7370,10 +7402,7 @@ class App(tk.Tk):
         if missing:
             App._wait_for_model(self, selected)
             return
-        if not self._ensure_transcribe_ready():
-            _keep_unloaded(self, selected)
-            return
-        App._commit_checked_batch(self, selected, selection)
+        App._load_for_add(self, selected, lambda: App._commit_checked_batch(self, selected, selection))
 
     def _commit_checked_batch(self, selected: list[TranscriptionTask], selection: tuple[str, str]) -> None:
         # A restore or another addition may have landed during a picker or
@@ -10454,6 +10483,7 @@ class App(tk.Tk):
         # Unbounded: a folder that comes back reports all its new files at once.
         paths = self._watched_path_queue = Queue()
         self._watched_pending = set()
+        self._watch_load: list[tuple[float, Callable[..., TranscriptionTask | None], Callable[[], None]]] = []
         self._watched_taken: dict[str, tuple[int, int]] = {}
         self._watched_after_ids = {}
         if not bool(self.app_config.get("watched_folder_enabled", False)):
@@ -11479,14 +11509,16 @@ class App(tk.Tk):
             stable = now
             since = downloads[norm][2] if possible_download else 0.0
 
-            def _do_enqueue() -> None:
+            def _do_enqueue(*, save_only: bool = False) -> TranscriptionTask | None:
                 if pending is not self._watched_pending:
                     return
                 downloads.pop(norm, None)
                 pending.discard(norm)
-                if self._closing or self._active_dup_in_queue(path):
+                if (self._closing and not save_only) or self._active_dup_in_queue(path):
                     return
                 current = _file_signature(path)
+                if save_only and (current != stable or (possible_download and _download_busy())):
+                    return
                 if current is None:
                     self.log(for_person(_("That file is no longer at:\n{path}", path=path), problem=True,
                                         detail=f"Watched: skipped {base} — it was moved or deleted."))
@@ -11506,6 +11538,9 @@ class App(tk.Tk):
                 # A watched file uses one language and the whole recording.
                 task.language = self._selected_transcribe_language()
                 App._apply_translation_option(self, task)
+                if save_only:
+                    task.source_identity = stable
+                    return task
                 _queue_approved(self, task)
                 taken[norm] = version
                 self.refresh()
@@ -11520,13 +11555,27 @@ class App(tk.Tk):
                 pending.discard(norm)
                 self.log(_model_did_not_load(self, path, f"Watched: skipped {base} — the model did not load"))
 
+            # One readiness timer per watch session. Independent timers can
+            # observe the same ready worker in a different order.
+            callbacks = vars(self).setdefault("_watch_load", [])
+            callbacks.append((time.monotonic(), _do_enqueue, _on_timeout))
+            if len(callbacks) > 1:
+                return
+
+            def settle(success: bool) -> None:
+                batch = callbacks[:]
+                callbacks.clear()
+                for _, enqueue, timeout in batch:
+                    (enqueue if success else timeout)()
+
             try:
                 self._when_worker_ready(
-                    _do_enqueue,
-                    on_timeout=_on_timeout,
+                    lambda: settle(True),
+                    on_timeout=lambda: settle(False),
                     loading_label=f"will transcribe {base} when ready.",
                 )
             except Exception:
+                callbacks.clear()
                 # The worker could not start: a later event must not find the
                 # file still marked as waiting.
                 downloads.pop(norm, None)

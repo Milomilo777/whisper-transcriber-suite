@@ -285,6 +285,9 @@ def _require_docx() -> Any:
     return docx
 
 
+_template_bytes: bytes | None = None
+
+
 def template_path() -> str:
     """Absolute path to the bundled SMTV template.
 
@@ -458,7 +461,7 @@ def write_bytes(
     _require_docx()
     import docx  # type: ignore
 
-    document = docx.Document(template_path())
+    document = docx.Document(io.BytesIO(_template_bytes) if _template_bytes else template_path())
 
     lang_label = language_name(language)
     title = sanitize_for_xml((work_title or "").strip())
