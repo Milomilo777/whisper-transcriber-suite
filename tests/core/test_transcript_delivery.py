@@ -159,3 +159,11 @@ def test_template_folder(tmp_path):
     paths = _write_outputs(str(tmp_path / "talk"), [dict(start=0, end=2, text="中文")],
                            "talk.wav", ["json"], template="{base}/{ext}/transcript")
     assert Path(paths[0]).name == "transcript.json"
+
+
+@pytest.mark.parametrize("end", [4, 16])
+def test_word_span(tmp_path, end):
+    docx = pytest.importorskip("docx")
+    path = tmp_path / "talk.docx"
+    path.write_bytes(docx_writer.write_bytes([dict(start=0, end=15, text="A"), dict(start=3, end=end, text="B")]))
+    assert f"00:00:{max(15, end)}" in docx.Document(path).paragraphs[1].text
