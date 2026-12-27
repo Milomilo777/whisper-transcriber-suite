@@ -7676,6 +7676,7 @@ class App(tk.Tk):
         *,
         on_timeout: Callable[[], None] | None = None,
         loading_label: str = "",
+        deadline: float | None = None,
     ) -> None:
         """Run ``on_ready`` on the Tk main thread once a transcription
         worker is loaded, without blocking the event loop.
@@ -7699,7 +7700,7 @@ class App(tk.Tk):
             if loading_label:
                 self.log(f"Loading Whisper model — {loading_label}")
         started = time.monotonic()
-        hard_deadline = started + HEADLESS_LOAD_CAP_S
+        hard_deadline = deadline if deadline is not None else started + HEADLESS_LOAD_CAP_S
 
         def _await_ready() -> None:
             if svc.ready_workers():
@@ -11572,8 +11573,18 @@ class App(tk.Tk):
             def settle(success: bool) -> None:
                 batch = callbacks[:]
                 callbacks.clear()
-                for _, enqueue, timeout in batch:
-                    (enqueue if success else timeout)()
+                now = time.monotonic()
+                loading = (not success and pending is self._watched_pending and batch
+                           and now >= batch[0][0] + HEADLESS_LOAD_CAP_S
+                           and self.transcription_service.model_load_pending())
+                for arrived, enqueue, timeout in batch:
+                    if loading and now < arrived + HEADLESS_LOAD_CAP_S:
+                        callbacks.append((arrived, enqueue, timeout))
+                    else:
+                        (enqueue if success else timeout)()
+                if loading and callbacks:
+                    self._when_worker_ready(lambda: settle(True), on_timeout=lambda: settle(False),
+                                            deadline=callbacks[0][0] + HEADLESS_LOAD_CAP_S)
 
             try:
                 self._when_worker_ready(

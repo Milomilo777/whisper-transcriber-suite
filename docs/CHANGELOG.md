@@ -37,6 +37,8 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 
 ### Fixed
 
+- A watched file arriving during model startup gets its own full wait.
+
 - Confirming Save after moving the transcript works with another draft open.
 
 - Watched recordings with matching download-style names no longer wait forever for each other.

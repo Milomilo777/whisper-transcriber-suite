@@ -169,3 +169,17 @@ def test_finished_pair(watch):
     assert advance(700) == []
     assert advance(2900) == paths
     assert not ui._watched_downloads
+
+
+def test_late_arrival(watch, monkeypatch):
+    ui, add, advance, clock = watch
+    monkeypatch.setattr(app, "HEADLESS_LOAD_CAP_S", 20)
+    ui.transcription_service = SimpleNamespace(ready_workers=lambda: clock.now >= 26000,
+                                               model_load_pending=lambda: True)
+    ui._when_worker_ready = app.App._when_worker_ready.__get__(ui)
+    ui._model_bytes_present = lambda: True
+    add("اول.wav")
+    assert advance(16) == []
+    last = add("次.wav")
+    assert advance(20) == [str(last)]
+    assert not ui._watched_pending
