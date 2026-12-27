@@ -32,7 +32,9 @@ class Widget:
     def yview(self, *args): pass
     def cget(self, key): return ''
     def heading(self, key, **kwargs): self.headings[key] = kwargs['text']
-    def column(self, key, **kwargs): self.columns[key] = kwargs
+    def column(self, key, option=None, **kwargs):
+        if option: return self.columns[key][option]
+        self.columns[key] = kwargs
 
 
 @pytest.mark.parametrize('factor', [1, 2])
