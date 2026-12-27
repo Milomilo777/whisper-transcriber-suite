@@ -119,7 +119,7 @@ def test_filtered_loop_uses_original(endpoint_case, monkeypatch, filtered, durat
     monkeypatch.setitem(sys.modules, "faster_whisper.vad", vad)
     monkeypatch.setattr(tr._vad_window, "windowed_vad", lambda seconds: nullcontext())
     monkeypatch.setattr(tr.media_audio, "cut_source", lambda path: path)
-    monkeypatch.setattr(nvidia_asr, "_decode_window", lambda path, *a: paths.append(path) or b"audio")
+    monkeypatch.setattr(nvidia_asr, "_decode_window", lambda path, *a: paths.append((path, *a)) or b"audio")
     monkeypatch.setattr(tr, "MODEL", object())
     reading = " ".join(f"word{i}" for i in range(24))
     runner = SimpleNamespace(transcribe=lambda *a, **kw: (iter([Segment(0, 14, reading)]), None))
@@ -134,7 +134,10 @@ def test_filtered_loop_uses_original(endpoint_case, monkeypatch, filtered, durat
     else:
         result = real_rescue(task, original, prepared, {}, False, "fa", duration, None, original_audio=task.file_path)
     assert [s["text"] for s in result] == ([reading] if retry else ["۲."] * 10)
-    assert paths == [task.file_path] * (2 if retry else 1 if not speech else 0)
+    expected = [(task.file_path, 0, duration)] if retry or not speech else []
+    if retry:
+        expected.append((task.file_path, 0, 14))
+    assert paths == expected
 
 
 def test_filtered_loop_protects_unrelated_speech():
