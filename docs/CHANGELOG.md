@@ -37,6 +37,7 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 
 ### Fixed
 
+- Older language model downloads with missing or incomplete weights are no longer shown as ready.
 - Reading large subtitle files before burning them into a video no longer holds up the window.
 - Segmented downloads now warn when the audio ends well before the video, without counting a possible silent ending as a missing part.
 - Re-run checks that a finished or cancelled recording was not replaced while waiting in the queue.
