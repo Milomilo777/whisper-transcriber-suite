@@ -16,6 +16,9 @@ _CLOSING = _SENTENCE + _CLAUSE + ")]}»”’」』】）ぁぃぅぇぉっゃ�
 _JOIN = "\u200c\u200d"
 _NUMBER_SEPARATORS = ".,:،٫٬，．："
 _CJK = re.compile(r"[\u3040-\u30ff\u3400-\u9fff\uac00-\ud7af\U00020000-\U0003134f]")
+# Timed Thai words can abut. Never cut after a leading vowel, and only
+# start the next word on a consonant or leading vowel.
+_THAI_EDGE = re.compile(r"[\u0e01-\u0e3a\u0e45-\u0e4e][\u0e01-\u0e2e\u0e40-\u0e44]")
 
 
 @dataclass(frozen=True)
@@ -105,7 +108,8 @@ def _cuts(text: str, edges: dict | None) -> list[list[int]]:
         if i >= len(text) or text[i].isspace():
             continue
         a, b = text[i - 1], text[i]
-        if not (a.isspace() or a in _SENTENCE + _CLAUSE or qc._is_cjk(a) or qc._is_cjk(b)):
+        if not (a.isspace() or a in _SENTENCE + _CLAUSE or qc._is_cjk(a) or qc._is_cjk(b)
+                or edges is not None and _THAI_EDGE.match(text, i - 1)):
             continue
         if _inside_number(text, i):
             continue

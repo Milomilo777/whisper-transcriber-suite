@@ -37,6 +37,8 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 
 ### Fixed
 
+- Long Thai captions can split at timed words even without spaces.
+
 - Opening and interior JSON notes use available gaps without moving timed speech.
 
 - Repeated clip and embedded page exports release their temporary file records.
