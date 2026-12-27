@@ -37,6 +37,7 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 
 ### Fixed
 
+- A damaged Arabic-decimal timestamp no longer joins the previous subtitle.
 - WebVTT files with long runs of space-only lines import faster.
 - WebVTT import keeps spoken NOTE lines after spaces inside a cue.
 - Re-run checks that a finished or cancelled recording was not replaced while waiting in the queue.

@@ -151,9 +151,10 @@ def output_extension_for(fmt: str) -> str:
 # and those cues used to be dropped without a word. A timing line starts
 # with the clock (WebVTT cue settings may follow the end time); fraction
 # digits past milliseconds are ignored.
+_DECIMAL = r"[,.،，．٫]"
 _CUE = re.compile(
-    r"\s*(?:(\d+)[:：])?(\d{1,2})[:：](\d{1,2})(?:[,.،，．٫](\d+))?\s*-->\s*"
-    r"(?:(\d+)[:：])?(\d{1,2})[:：](\d{1,2})(?:[,.،，．٫](\d+))?(?![\d:：])"
+    r"\s*(?:(\d+)[:：])?(\d{1,2})[:：](\d{1,2})(?:" + _DECIMAL + r"(\d+))?\s*-->\s*"
+    r"(?:(\d+)[:：])?(\d{1,2})[:：](\d{1,2})(?:" + _DECIMAL + r"(\d+))?(?![\d:：])"
 )
 # Invisible marks some editors leave in front of a timing line (a BOM in
 # the middle of a concatenated file, zero-width space, LRM / RLM).
@@ -162,7 +163,7 @@ _LEADING_INVISIBLE = "".join(chr(c) for c in (0xFEFF, 0x200B, 0x200E, 0x200F))
 
 # Inside dialogue, require a whole pair of fractional, three-field clocks.
 # Accept damage markers only opposite an intact clock, never arbitrary words.
-_FULL_CLOCK = r"\d+[:：]\d{2}[:：]\d{2}[,.،，．]\d+"
+_FULL_CLOCK = r"\d+[:：]\d{2}[:：]\d{2}" + _DECIMAL + r"\d+"
 _DAMAGED_CLOCK = _FULL_CLOCK.replace(r"\d", r"[\dxX?]")
 _BROKEN_PAIR = re.compile(
     rf"(?:{_FULL_CLOCK}\s*-->\s*{_DAMAGED_CLOCK}|{_DAMAGED_CLOCK}\s*-->\s*{_FULL_CLOCK})"

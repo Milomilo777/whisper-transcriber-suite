@@ -90,3 +90,11 @@ def test_long_whitespace_run(monkeypatch):
     text = "WEBVTT\n\n00:01 --> 00:03\nHello\n" + " \n" * 500 + "你好"
     assert convert._parse_cue_format(text, "a.vtt", vtt=True)[0]["text"] == "Hello 你好"
     assert calls <= 1
+
+
+def test_damaged_arabic_decimal_clock():
+    text = "1\n00:00:00٫000 --> 00:00:01٫500\nمرحبا\n2\n00:00:01٫500 --> 00:00:0X٫000\nWorld"
+    with convert.track_skipped_entries() as skipped:
+        cues = convert._parse_cue_format(text, "a.srt")
+    assert cues == [{"start": 0, "end": 1.5, "text": "مرحبا"}]
+    assert skipped.count == 1
