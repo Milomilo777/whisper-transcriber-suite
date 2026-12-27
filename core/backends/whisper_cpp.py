@@ -175,7 +175,20 @@ def download_default_model(
 
     def already_present(path: Path) -> bool:
         if url == DEFAULT_MODEL_URL:
-            return path.is_file() and path.stat().st_size == DEFAULT_MODEL_SIZE_BYTES
+            if not path.is_file() or path.stat().st_size != DEFAULT_MODEL_SIZE_BYTES:
+                return False
+            digest = hashlib.sha256()
+            checked = 0
+            last_pct = -5
+            with path.open("rb") as existing:
+                while chunk := existing.read(chunk_size):
+                    digest.update(chunk)
+                    checked += len(chunk)
+                    pct = checked * 100 // DEFAULT_MODEL_SIZE_BYTES
+                    if log and (pct >= last_pct + 5 or pct == 100):
+                        log(f"  SHA-256: {pct}%")
+                        last_pct = pct
+            return digest.hexdigest() == DEFAULT_MODEL_SHA256
         return path.is_file() and path.stat().st_size > 100_000_000
 
     if already_present(dest):

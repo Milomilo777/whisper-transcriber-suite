@@ -46,6 +46,9 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 - Computer audio now keeps the stronger stereo channel when opposite polarities cancel in mono.
 - Live captions now include short final words cut off by Stop, without extending their timestamps.
 - Microphone recordings now warn about sustained missing audio even when the driver reports no overflow.
+- Text to Voice lets you reinstall Kokoro when its tokens or essential eSpeak files are missing or empty.
+- Downloading the whisper.cpp model again checks its checksum and replaces damaged copies after verification.
+- API uploads keep the full recording when audio bytes resemble a multipart boundary.
 - After noise reduction, short recordings that collapse into repeated lines can recover speech from the original audio.
 - The log now identifies spelling hints ignored by whisper.cpp and NVIDIA ASR, including initial prompts on NVIDIA ASR.
 - The job log now tells you when whisper.cpp or NVIDIA ASR leaves speech without per-word timestamps.

@@ -611,6 +611,14 @@ class _StreamedUpload(NamedTuple):
     fields: dict[str, str]
 
 
+def _boundary_line(marker: bytes, *, partial: bool = False, tail: bool = False) -> re.Pattern[bytes]:
+    # Only a closing delimiter can end at EOF, never at a partial window edge.
+    closing_end = rb"\r\n" if partial else rb"(?:\r\n|\Z)"
+    prefix = rb"\r\n" if tail else rb"(?:\A|\r\n)"
+    return re.compile(prefix + re.escape(marker)
+                      + rb"(?:(--)[ \t]*" + closing_end + rb"|[ \t]*\r\n)")
+
+
 def scan_multipart_file(data: bytes, boundary: str, *, partial: bool = False) -> _UploadParts:
     """Locate the ``file`` part's byte RANGE + text fields without copying it.
 
@@ -630,35 +638,15 @@ def scan_multipart_file(data: bytes, boundary: str, *, partial: bool = False) ->
         delim_base = b"--" + boundary.encode("latin-1")
     except UnicodeEncodeError:
         delim_base = b"--" + boundary.encode("utf-8", "replace")
-    delim_crlf = b"\r\n" + delim_base
+    line = _boundary_line(delim_base, partial=partial)
     fields: dict[str, str] = {}
     filename = ""
     file_start = -1
     file_end = -1
-    pos = 0
-    n = len(data)
-
-    if data.startswith(delim_base):
-        nxt = 0
-        boundary_len = len(delim_base)
-    else:
-        nxt = data.find(delim_crlf, pos)
-        boundary_len = len(delim_crlf)
-
-    while nxt != -1:
-        seg_start = nxt + boundary_len
-        # RFC 2046 allows transport padding (spaces/tabs) after a delimiter.
-        while data[seg_start:seg_start + 1] in (b" ", b"\t"):
-            seg_start += 1
-        if data[seg_start:seg_start + 2] == b"--":
-            break
-
-        if data[seg_start:seg_start + 2] == b"\r\n":
-            seg_start += 2
-            head_delim = b"\r\n\r\n"
-        else:
-            break
-
+    match = line.search(data)
+    while match and not match[1]:
+        seg_start = match.end()
+        head_delim = b"\r\n\r\n"
         head_end = data.find(head_delim, seg_start)
         if head_end == -1:
             break
@@ -666,12 +654,8 @@ def scan_multipart_file(data: bytes, boundary: str, *, partial: bool = False) ->
         raw_headers = _decode_part_headers(data[seg_start:head_end])
         body_start = head_end + len(head_delim)
 
-        nxt = data.find(delim_crlf, body_start)
-        if nxt == -1:
-            body_end = n
-        else:
-            body_end = nxt
-            boundary_len = len(delim_crlf)
+        match = line.search(data, body_start)
+        body_end = match.start() if match else len(data)
 
         name = _header_param(raw_headers, "name")
         fname = _header_param(raw_headers, "filename")
@@ -679,7 +663,7 @@ def scan_multipart_file(data: bytes, boundary: str, *, partial: bool = False) ->
             filename = fname
             file_start = body_start
             file_end = body_end
-        elif name and (nxt != -1 or not partial):
+        elif name and (match or not partial):
             fields[name] = data[body_start:body_end].decode("utf-8", "replace")
 
     return _UploadParts(filename, file_start, file_end, fields)
@@ -2838,15 +2822,16 @@ class JobRequestHandler(BaseHTTPRequestHandler):
                 # Never read back past the file part's start, so we don't
                 # buffer the payload; otherwise overlap a delimiter that may
                 # straddle the window boundary by reading the trailing window.
-                tail_start = max(file_start, size - tail_len)
+                tail_start = max(file_start, size - tail_len - len(delim_base) - 6)
                 f.seek(tail_start)
                 tail = f.read(size - tail_start)
                 # The file part's body ends at the FIRST delimiter after its
                 # start, NOT the last: any text-field parts sit between that
                 # first delimiter and the closing boundary, and must not be
                 # copied into the media file.
-                idx = tail.find(delim_base)
-                if idx == -1:
+                # A window edge is not a line start. Require the actual CRLF.
+                match = _boundary_line(delim_base, tail=True).search(tail)
+                if match is None:
                     # No delimiter in the tail: only re-resolve the end if it
                     # was still pinned at the window edge (the closing boundary
                     # lay past both windows). An end already found inside the
@@ -2854,15 +2839,7 @@ class JobRequestHandler(BaseHTTPRequestHandler):
                     if file_end >= len(head):
                         file_end = size
                 else:
-                    end = tail_start + idx
-                    # Strip the CRLF that precedes the boundary line. It lies
-                    # before the window when the boundary starts in the first
-                    # two bytes of it (a negative slice would read the wrong
-                    # bytes), so read it from the file itself.
-                    if end - 2 >= file_start:
-                        f.seek(end - 2)
-                        if f.read(2) == b"\r\n":
-                            end -= 2
+                    end = tail_start + match.start()
                     # Only adopt the tail's end when the head scan left file_end
                     # pinned at the window edge; an end already resolved inside
                     # the head window is authoritative and must not move.
@@ -2871,7 +2848,7 @@ class JobRequestHandler(BaseHTTPRequestHandler):
                     # Re-scan the tail from the file part's closing delimiter so
                     # the after-file text fields (formats/language/options) are
                     # recovered. Leading-window fields, if any, take precedence.
-                    tail_parts = scan_multipart_file(tail[idx:], boundary)
+                    tail_parts = scan_multipart_file(tail[match.start() + 2:], boundary)
                     for key, val in tail_parts.fields.items():
                         fields.setdefault(key, val)
             return parts.filename, file_start, file_end, fields

@@ -147,7 +147,9 @@ def model_dir() -> Path:
 
 def _has_model_files(folder: Path) -> bool:
     return all(path.is_file() and path.stat().st_size > 0
-               for path in (folder / _MODEL_FILE, folder / "voices.bin"))
+               for path in (folder / _MODEL_FILE, folder / "voices.bin", folder / "tokens.txt",
+                            folder / "espeak-ng-data/phontab", folder / "espeak-ng-data/phonindex",
+                            folder / "espeak-ng-data/phondata", folder / "espeak-ng-data/intonations"))
 
 
 def is_downloaded() -> bool:

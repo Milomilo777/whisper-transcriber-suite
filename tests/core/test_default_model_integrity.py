@@ -112,3 +112,28 @@ def test_bad_default_response_preserves_a_concurrent_accepted_destination(tmp_pa
     assert provider.download_default_model(dest=dest) == str(dest)
     assert dest.read_bytes() == expected
     assert not any(p.suffix == ".part" for p in tmp_path.iterdir())
+
+
+def test_recheck_existing_model(tmp_path, monkeypatch):
+    dest = tmp_path / "می‌توان.bin"
+    dest.write_bytes(b"xxxx")
+    monkeypatch.setattr(whisper_cpp, "DEFAULT_MODEL_SIZE_BYTES", 4)
+    monkeypatch.setattr(whisper_cpp, "DEFAULT_MODEL_SHA256", hashlib.sha256(b"good").hexdigest())
+    monkeypatch.setattr(whisper_cpp.offline, "require_online", lambda *_: None)
+
+    class Response(io.BytesIO):
+        def getheader(self, name):
+            assert dest.read_bytes() == b"xxxx"
+            return "4"
+
+    replies = iter([b"oops", b"good"])
+    monkeypatch.setattr(whisper_cpp.urllib.request, "urlopen", lambda *a, **kw: Response(next(replies)))
+    with pytest.raises(RuntimeError, match="checksum"):
+        whisper_cpp.download_default_model(dest=dest)
+    assert dest.read_bytes() == b"xxxx"
+    whisper_cpp.download_default_model(dest=dest)
+    assert dest.read_bytes() == b"good"
+    logs = []
+    whisper_cpp.download_default_model(dest=dest, chunk_size=2, log=logs.append)
+    assert any("50%" in line for line in logs)
+    assert any("100%" in line for line in logs)

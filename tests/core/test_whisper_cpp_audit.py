@@ -22,6 +22,10 @@ def test_download_model_already_exists(tmp_path, monkeypatch):
         f.truncate(100_000_001)
     monkeypatch.setattr(wc, "DEFAULT_MODEL_SIZE_BYTES", 100_000_001)
 
+    import hashlib
+    with dest.open("rb") as model:
+        monkeypatch.setattr(wc, "DEFAULT_MODEL_SHA256", hashlib.file_digest(model, "sha256").hexdigest())
+
     logs = []
     def logger(msg): logs.append(msg)
 
