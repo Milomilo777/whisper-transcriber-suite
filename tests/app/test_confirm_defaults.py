@@ -43,6 +43,7 @@ DESTRUCTIVE = {
 
 # "Yes" is the helpful, harmless answer (open, save, download, show, continue).
 HARMLESS = {
+    ("app/dialogs/viewer_speakers.py", "title"),  # speaker labels, one edit with undo
     ("app/dialogs/viewer_recovery.py", "'Unsaved transcript edits'"),  # restore as one edit
     ("app/app.py", "'Convert transcript'"),
     ("app/app.py", "'Open transcript'"),
