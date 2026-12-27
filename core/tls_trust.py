@@ -157,7 +157,10 @@ def configure() -> str:
     ``env``, ``system+certifi``, ``system``, ``certifi`` or ``none`` (nothing usable)."""
     global source
     _forget_missing_paths()
-    if sys.platform == "darwin" and not (os.environ.get(_ENV_FILE) or os.environ.get(_ENV_DIR)):
+    # Workers inherit the app's certifi path, but Python's SSL hooks are
+    # process-local. Keep explicit custom CA settings authoritative.
+    if (sys.platform == "darwin" and not os.environ.get(_ENV_DIR)
+            and os.environ.get(_ENV_FILE) in (None, _certifi_file())):
         # App startup only. Use Security.framework for Keychain trust across
         # urllib, Requests and HTTPX, including new download worker processes.
         try:

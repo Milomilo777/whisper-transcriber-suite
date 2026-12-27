@@ -436,3 +436,13 @@ def test_mac_loads_native_trust(clean_env, bundle, monkeypatch):
     _platform(monkeypatch, "darwin", True, False)
     tls_trust.configure()
     native.inject_into_ssl.assert_called_once_with()
+
+
+def test_mac_worker_inherits_bundle_and_reloads_keychain(clean_env, bundle, monkeypatch):
+    from unittest.mock import Mock
+    native = Mock()
+    monkeypatch.setitem(sys.modules, "truststore", native)
+    _platform(monkeypatch, "darwin", True, False)
+    monkeypatch.setenv("SSL_CERT_FILE", bundle)
+    assert tls_trust.configure() == "env"
+    native.inject_into_ssl.assert_called_once_with()

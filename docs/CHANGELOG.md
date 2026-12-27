@@ -38,6 +38,8 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 
 ### Fixed
 
+- macOS download workers also use Keychain trust when they inherit the bundled CA file.
+
 - Direct media downloads with compatible yt-dlp versions save response validators without spending an extra request on a fresh link.
 
 - Model download help explains that the mirror may redirect back and how to copy a complete faster-whisper model.
