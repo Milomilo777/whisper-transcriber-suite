@@ -1,5 +1,8 @@
 # Testing & running — quick guide
 
+A short guide for working on this repo: how to run the tests, what the
+test files are, and how to run the app.
+
 ## Recognition report
 
 Keep the original and the first result. Use fresh, differently named copies in a separate
@@ -24,8 +27,13 @@ from one short error or omit it. [Report a failed download](https://github.com/M
 
 Both forms open on GitHub. You decide whether to submit a public issue.
 
-A short guide for working on this repo: how to run the tests, what the
-test files are, and how to run the app.
+## Missing optional engines
+
+Run `python -m pytest tests/core/test_optional_engine_isolation.py` with sherpa-onnx
+installed. A control imports the real speaker package and stand-ins for MLX and Torch.
+Three fresh processes each hide one package before loading the desktop modules, parsing
+transcription help and converting the same subtitle. Each has a 120-second deadline.
+No display, model or network access is needed.
 
 ## Run all checks (the everyday gate)
 
