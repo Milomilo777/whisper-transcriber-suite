@@ -922,7 +922,7 @@ def classify_cuda_load_failure(exc_text: str) -> str:
         return "no_device"
     lib_markers = (
         "cannot open", "unable to load", "could not load", "cannot be loaded",
-        "is not found", "no such file", "not installed", "missing",
+        "is not found", "was not found", "could not locate", "no such file", "not installed", "missing",
     )
     if ("cublas" in text or "cudnn" in text) and any(m in text for m in lib_markers):
         return "runtime_libs"
