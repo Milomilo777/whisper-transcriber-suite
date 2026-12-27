@@ -117,3 +117,12 @@ def test_direction_mark_cannot_hide_reasoning(kind, mark):
 def test_invisible_reasoning_boundaries(source, answer):
     with pytest.raises(ValueError):
         fake("server", answer).translate(source)
+
+
+@pytest.mark.parametrize("kind", ["server", "remote", "legacy"])
+def test_unwrapped_translation_checks_exposed_reasoning(kind):
+    with pytest.raises(ValueError):
+        fake(kind, '"<think>private</think>سلام"').translate("hello")
+    assert fake(kind, '"می‌روم"').translate("hello") == "می‌روم"
+    literal = '"<think>literal</think>"'
+    assert fake(kind, literal).translate(literal) == literal

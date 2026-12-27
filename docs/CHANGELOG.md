@@ -114,6 +114,8 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 
 ### Fixed
 
+- Translations now reject reasoning exposed when the app removes surrounding quotation marks.
+
 - Invisible direction marks can no longer hide reasoning blocks in AI answers or partial translations.
 
 - GPU transcription now uses word timing to split long Whisper subtitle blocks even when word times are turned off. Turning word times off still keeps them out of JSON, VTT and ASS files.

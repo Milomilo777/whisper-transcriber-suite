@@ -393,7 +393,9 @@ def _strip_wrapped_quotes(text: str, source: str = "") -> str:
     for open_q, close_q in _WRAPPING_QUOTE_PAIRS:
         # A second opening mark inside means two quoted phrases; "'" is also an apostrophe.
         if t[0] == open_q and t[-1] == close_q and (open_q == "'" or open_q not in t[1:-1]):
-            return t[1:-1].strip()
+            unwrapped = t[1:-1].strip()
+            _check_visible_lines(unwrapped)
+            return unwrapped
     return t
 
 
