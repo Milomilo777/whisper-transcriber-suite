@@ -36,6 +36,7 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 
 ### Fixed
 
+- Add a folder no longer skips a replacement recording because its predecessor has a transcript.
 - Recovery keeps different audio tracks, clips and translations of one recording in the queue.
 - Recovery now includes recordings queued one at a time, including downloads and re-runs.
 - PDF exports and subtitled videos now warn when installed fonts cannot display some characters. The file is still saved.

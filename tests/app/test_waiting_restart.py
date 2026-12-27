@@ -69,3 +69,21 @@ def test_distinct_choices(queue, tmp_path, live):
         queue.queue.append(active)
     ui.App._maybe_offer_crash_resume(queue)
     assert [(t.audio_track, t.clip_start, t.whisper_task) for t in queue.queue] == requests
+
+
+@pytest.mark.parametrize("stamp", ["known", "nested", "unknown"])
+def test_replaced_take(queue, tmp_path, stamp):
+    from app.services.folder_scan import scan
+
+    task = next(jobs(tmp_path))
+    if stamp == "nested":
+        task.source_digest = "a" * 64
+    options = task_run_options(task, dispatched=True) if stamp != "unknown" else {}
+    row = queue.history.insert_transcription(task.file_path, run_options=options)
+    out = tmp_path / "saved.txt"
+    out.write_text("speech")
+    queue.history.finish_transcription(row, "finished", [str(out)])
+    assert task.file_path in scan([str(tmp_path)], history=queue.history).done
+    with open(task.file_path, "ab") as audio:
+        audio.write(b"new")
+    assert (task.file_path in scan([str(tmp_path)], history=queue.history).done) == (stamp == "unknown")

@@ -141,9 +141,23 @@ def _transcript(path: str, folder: str) -> bool:
         return False
 
 
-def _finished_outputs(history: HistoryDB) -> tuple[dict[str, list[str]], set[str]]:
+_Outputs = dict[str, list[tuple[str, tuple[int, ...] | None]]]
+
+
+def _matches_take(path: str, stamp: tuple[int, ...] | None) -> bool:
+    if stamp is None:
+        return True
+    from core.media_audio import repair_identity
+
+    try:
+        return repair_identity(Path(path)) == stamp
+    except OSError:
+        return False
+
+
+def _finished_outputs(history: HistoryDB) -> tuple[_Outputs, set[str]]:
     """One snapshot. Even a clip owns its filename, including a default JSON sidecar."""
-    outputs: dict[str, list[str]] = {}
+    outputs: _Outputs = {}
     claimed: set[str] = set()
     for row in history.list_transcriptions(limit=-1):  # newest first
         source, paths = row["file_path"], row["output_paths"]
@@ -154,6 +168,12 @@ def _finished_outputs(history: HistoryDB) -> tuple[dict[str, list[str]], set[str
             options = {}  # plain runs in older profiles
         whole = (isinstance(options, dict) and options.get("clip_start") in (None, 0)
                  and options.get("clip_end") is None)
+        dispatch = options.get("checkpoint_dispatch") if isinstance(options, dict) else None
+        identity = dispatch.get("source_identity") if isinstance(dispatch, dict) else None
+        if isinstance(identity, dict):
+            identity = identity.get("source_identity")
+        stamp = (tuple(identity) if isinstance(identity, list) and len(identity) == 3
+                 and all(type(v) is int for v in identity) else None)
         for output in paths:
             if not isinstance(output, str) or not output:
                 continue
@@ -166,7 +186,7 @@ def _finished_outputs(history: HistoryDB) -> tuple[dict[str, list[str]], set[str
                 words = row.get("word_count")
                 if whole and (ext in {"txt", "json", "srt", "vtt", "tsv"}
                               or (isinstance(words, int) and words > 0)):
-                    outputs.setdefault(_key(source), []).append(output)
+                    outputs.setdefault(_key(source), []).append((output, stamp))
     return outputs, claimed
 
 
@@ -203,10 +223,10 @@ def _history_transcript(path: str) -> bool:
         return False
 
 
-def _has_transcript(path: str, outputs: dict[str, list[str]], claimed: set[str],
+def _has_transcript(path: str, outputs: _Outputs, claimed: set[str],
                     aliases: dict[Path, set[Path]], config: Mapping[str, Any]) -> bool:
     for key in _history_keys(path, aliases):
-        if any(_history_transcript(p) for p in outputs.get(key, ())):
+        if any(_matches_take(path, stamp) and _history_transcript(p) for p, stamp in outputs.get(key, ())):
             return True
 
     def unclaimed_json(candidate: str) -> bool:
@@ -257,7 +277,7 @@ def scan(
         if _key(root) != _key(chosen):
             aliases.setdefault(Path(root), set()).add(Path(chosen).absolute())
     stack = [(p, 0) for p in reversed(list(roots.values()))]
-    outputs: dict[str, list[str]] | None = None
+    outputs: _Outputs | None = None
     claimed: set[str] = set()
 
     def accept(path: str, depth: int) -> bool:
