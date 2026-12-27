@@ -39,6 +39,7 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 
 - After a restart, **Last result** and **Recent files** put the last transcription to finish first.
 - **Last result** now includes even a one-character transcript and skips blank files and empty subtitle headers.
+- When a saved JSON file is missing, **Open transcript** shows its path and offers to browse for it.
 - Whisper now checks gaps of 5 to 15 seconds between lines for sustained speech it may have missed.
 - Speech recovery now spends its time on likely missing words and warns you which stretches it could not reread.
 - ASS export avoids showing a caption for an extra frame at exact 23.976 fps cuts when the cue can still fit.

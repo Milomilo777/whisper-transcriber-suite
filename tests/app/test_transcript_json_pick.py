@@ -244,3 +244,13 @@ def test_stats_read_the_transcript_json_listed_after_the_sidecar(tmp_path):
     task = _json_plus_chapters(tmp_path)
     service = TranscriptionService(SimpleNamespace(app_config={}))
     assert service._derive_transcript_stats(task) == (3, 2.0)
+
+
+def test_moved_json_names_recorded_file_and_keeps_picker(tmp_path, monkeypatch):
+    ask, opened = _viewer_fake(monkeypatch, True)
+    fake = SimpleNamespace()
+    path = str(tmp_path / "گفت‌وگو (1).json")
+    appmod.App.open_transcript_viewer_for(fake, "talk.wav", path, allow_guess=False, output_paths=[path])
+    message = ask.call_args.args[1]
+    assert path in message and "moved or deleted" in message and "Whisper JSON" not in message
+    opened.assert_called_once_with(fake, None)

@@ -3041,17 +3041,19 @@ class App(tk.Tk):
                 self, guessed, language=language, media_path=file_path, playback_path=playback_path,
             )
         else:
-            # The viewer reads and saves .json files only; a run that wrote
-            # just srt/vtt/... (json not among the formats) has nothing to open.
-            # Say so, and still let the user pick a .json by hand.
-            if messagebox.askyesno(
-                _("Open transcript"),
-                _("No transcript .json was saved for {name}: "
-                  "the viewer opens .json files only. Turn on \"Whisper JSON\" in the "
-                  "output formats to get one next time. "
-                  "Choose a .json file yourself?", name=os.path.basename(file_path)),
-                parent=self,
-            ):
+            if json_path:
+                message = (
+                    _("The transcript file is no longer where it was saved. It may have been moved or deleted.")
+                    + "\n" + json_path + "\n\n" + _("Browse") + "?"
+                )
+            else:
+                message = _(
+                    "No transcript .json was saved for {name}: "
+                    "the viewer opens .json files only. Turn on \"Whisper JSON\" in the "
+                    "output formats to get one next time. "
+                    "Choose a .json file yourself?", name=os.path.basename(file_path),
+                )
+            if messagebox.askyesno(_("Open transcript"), message, parent=self):
                 _open_transcript_viewer(self, None)
 
     def _save_shareable_page_for(
