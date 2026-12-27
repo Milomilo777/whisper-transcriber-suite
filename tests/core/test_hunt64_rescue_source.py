@@ -143,7 +143,8 @@ def test_slice_rescue_reads_local_audio_and_keeps_source_clock(endpoint_case, mo
 
 
 @pytest.mark.parametrize("mode", ["lost", "music", "changed", "intact", "raw", "failed_piece"])
-def test_stem_gap_checks_guarded_original(endpoint_case, monkeypatch, mode):
+@pytest.mark.parametrize("short", [False, True])
+def test_stem_gap_checks_guarded_original(endpoint_case, monkeypatch, mode, short):
     task = output_task(endpoint_case)
     task.vocal_render = "raw" if mode == "raw" else "uvr:digest"
     task._audio_end = 60
@@ -159,7 +160,7 @@ def test_stem_gap_checks_guarded_original(endpoint_case, monkeypatch, mode):
         if start < 30:
             return "opening"
         reads.append("stem" if path == "stem" else "source")
-        if mode == "failed_piece" and len(reads) == 4:
+        if mode == "failed_piece" and len(reads) == (3 if short else 4):
             raise OSError("unavailable")
         return reads[-1]
 
@@ -169,10 +170,10 @@ def test_stem_gap_checks_guarded_original(endpoint_case, monkeypatch, mode):
     def speech(audio, options):
         if audio == "opening":
             return [{"start": 0, "end": 160000}]
-        if mode == "failed_piece" and audio == "source":
+        if not short and mode == "failed_piece" and audio == "source":
             return [{"start": 0, "end": 480000}]
         heard = mode == "intact" or (audio == "source" and mode != "music")
-        return [{"start": 0, "end": 160000}] if heard else []
+        return [{"start": 0, "end": 96000 if short else 160000}] if heard else []
 
     monkeypatch.setitem(sys.modules, "faster_whisper.vad", SimpleNamespace(
         VadOptions=lambda **kw: object(), get_speech_timestamps=speech))
@@ -181,7 +182,12 @@ def test_stem_gap_checks_guarded_original(endpoint_case, monkeypatch, mode):
     monkeypatch.setattr(tr, "_whisper_runner", lambda *a, **kw: SimpleNamespace(transcribe=transcribe))
     monkeypatch.setattr(tr, "MODEL", object())
     rows = [{"start": 0, "end": 30, "text": "opening"}]
-    out = real_rescue(task, rows, "stem", {}, False, "en", 60, None)
+    if short:
+        rows.append({"start": 37, "end": 45, "text": "back again"})
+    out = real_rescue(task, rows, "stem", {}, False, "en", 60 if not short else 45, None)
+    if short:
+        assert out[-1] is rows[-1]
+        out = out[:-1]
     assert out[0]["text"].startswith("opening one")
     if mode in ("lost", "intact"):
         assert len(out) == 2 and out[1]["suspect"]

@@ -193,3 +193,26 @@ def test_budget_charges_joined_pieces_and_keeps_looking_for_a_fit(monkeypatch):
     _, report = cr.rescue(rows, 80, lambda a, b: runs[a], reading)
     assert [r[:2] for r in report.rescued] == [(0, 20), (50, 79)]
     assert [r[:2] for r in report.kept] == [(21, 49)]
+
+
+@pytest.mark.parametrize("gap", [5, 7, 14.99])
+def test_short_interior_gap_needs_sustained_voice(gap):
+    rows = [segment(110, 112, "می‌روم خانه"), segment(112 + gap, 114 + gap, "我回来了")]
+    calls = []
+
+    def voice(start, end):
+        calls.append((start, end))
+        return [(start, start + 4.8)]
+
+    out, report = cr.rescue(rows, 24 + gap, voice, reading, origin=100)
+    assert calls == [(112, 112 + gap)]
+    assert out[0] is rows[0] and out[-1] is rows[1]
+    assert len(out) == 3 and out[1]["suspect"] and len(report.rescued) == 1
+
+
+@pytest.mark.parametrize("gap,runs", [
+    (4.99, [(1, 5.99)]), (7, []), (7, [(1, 5.79)]), (14, [(1, 5), (6, 10), (11, 15)])])
+def test_short_pause_and_fragmented_noise_stay_empty(gap, runs):
+    rows = [segment(0, 1, "hello"), segment(1 + gap, 3 + gap, "again")]
+    out, report = cr.rescue(rows, 3 + gap, lambda a, b: runs, lambda *_: pytest.fail("noise"))
+    assert out == rows and report.lines() == [] and report.found == int(gap >= 5)

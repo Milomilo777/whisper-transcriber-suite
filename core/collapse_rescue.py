@@ -31,12 +31,15 @@ MIN_COLLAPSED_S = 20.0
 MAX_UNITS_PER_S = 0.25
 #: A gap between segments (or before the first / after the last) at least this long is suspect.
 MIN_GAP_S = 15.0
+#: Short interior gaps need four continuous seconds of voice beyond the usual padding.
+MIN_INTERIOR_GAP_S = 5.0
 #: The stretch is read again only when Silero VAD hears at least this much speech in it.
 MIN_SPEECH_S = 8.0
 #: Less speech than that in a gap is too little to read again safely, but from here on it is named in the
 #: log. Counted without the 0.8 s of padding in each speech run: music and noise then give next to nothing.
 MIN_NAMED_SPEECH_S = 2.0
 RUN_PADDING_S = 0.8
+MIN_RUN_S = 4.0 + RUN_PADDING_S
 #: Pieces of the stretch: speech runs up to this long, grouped up to the same length.
 PIECE_MAX_S = 15.0
 #: Pieces shorter than this are joined to a neighbour (very short pieces invite invented text)
@@ -149,7 +152,8 @@ def find_suspect_spans(segments: list[dict[str, Any]], duration: float, origin: 
         end = coerce_seconds(seg.get("end"), float("nan"))
         if not (math.isfinite(start) and math.isfinite(end) and 0.0 <= start <= end):
             continue
-        if start - previous_end >= MIN_GAP_S:
+        minimum = MIN_INTERIOR_GAP_S if previous_end > origin else MIN_GAP_S
+        if start - previous_end >= minimum:
             spans.append(Span(previous_end, start, i, i, "gap"))
         length = end - start
         text = str(seg.get("text") or "")
@@ -164,6 +168,13 @@ def find_suspect_spans(segments: list[dict[str, Any]], duration: float, origin: 
     if duration > 0 and origin + duration - previous_end >= MIN_GAP_S:
         spans.append(Span(previous_end, origin + duration, len(segments), len(segments), "gap"))
     return spans
+
+
+def enough_speech(speech: list[tuple[float, float]], *, short_gap: bool) -> bool:
+    """Use the same voice test on the vocal track and the original recording."""
+    if short_gap:
+        return any(round((b - a) * SAMPLE_RATE) >= MIN_RUN_S * SAMPLE_RATE for a, b in speech)
+    return sum(b - a for a, b in speech) >= MIN_SPEECH_S
 
 
 def group_pieces(speech: list[tuple[float, float]]) -> list[tuple[float, float]]:
@@ -284,7 +295,10 @@ def rescue(
             continue
         checked += 1
         speech = speech_in(span.start, span.end)
-        if sum(b - a for a, b in speech) < MIN_SPEECH_S:
+        short_gap = span.kind == "gap" and length < MIN_GAP_S
+        if not enough_speech(speech, short_gap=short_gap):
+            if short_gap:
+                continue
             heard = sum(max(0.0, b - a - RUN_PADDING_S) for a, b in speech)
             if span.kind == "gap" and heard >= MIN_NAMED_SPEECH_S:
                 report.kept.append((span.start, span.end, f"about {heard:.0f} s of a voice was heard there"))

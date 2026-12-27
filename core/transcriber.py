@@ -1648,14 +1648,15 @@ def _rescue_collapsed(
 
         def speech_in(start: float, end: float) -> list[tuple[float, float]]:
             speech = detect(start, end)
+            short_gap = end - start < cr.MIN_GAP_S
             if ((start, end) in gaps and not task.cancelled and task._check_post_audio
-                    and sum(b - a for a, b in speech) < cr.MIN_SPEECH_S):
+                    and not cr.enough_speech(speech, short_gap=short_gap)):
                 try:
                     dry = detect(start, end, True)
                 except Exception:
                     logger.warning("Could not check the original recording", exc_info=True)
                     return speech
-                if sum(b - a for a, b in dry) >= cr.MIN_SPEECH_S:
+                if cr.enough_speech(dry, short_gap=short_gap):
                     original_gaps.append((start, end))
                     return dry
             return speech
