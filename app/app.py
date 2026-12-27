@@ -2949,7 +2949,7 @@ class App(tk.Tk):
             return
         title = _("Save video with switchable subtitles…") if switchable else _("Save burned-in video as...")
         if switchable and (not getattr(task, "output_paths", None) or not messagebox.askokcancel(
-                title, _("Save a new MP4 copy. Subtitle styling will be removed."), parent=self)):
+                _("Save video with switchable subtitles…"), _("Save a new MP4 copy. Subtitle styling will be removed."), parent=self)):
             return
         suggested = save_suggestion(os.path.basename(base), "-captions.mp4" if switchable else "-subbed.mp4")
         out_path = filedialog.asksaveasfilename(
