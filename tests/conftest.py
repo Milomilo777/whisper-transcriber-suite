@@ -45,6 +45,17 @@ except ImportError:
 
 
 @pytest.fixture(autouse=True)
+def _every_symbol_has_a_glyph(request, monkeypatch):
+    """Expected texts must not depend on the fonts of the computer that runs the tests.
+    tests/app/test_linux_marks.py covers the plain marks for a system without these symbols."""
+    tooltip = sys.modules.get("app.widgets.tooltip")
+    if tooltip is None and request.path.parent.name == "app":
+        from app.widgets import tooltip
+    if tooltip is not None and request.path.name != "test_linux_marks.py":
+        monkeypatch.setattr(tooltip, "_glyph_metrics", lambda _parent, char: (char, 1))
+
+
+@pytest.fixture(autouse=True)
 def _isolate_sleep_requests(monkeypatch):
     """Keep unrelated jobs from changing host power state or using a pip/media Popen fake.
 

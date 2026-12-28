@@ -1,5 +1,6 @@
 """Durability of accepted waiting jobs across a launch sweep."""
 import sqlite3
+import time
 from types import SimpleNamespace
 from unittest.mock import Mock
 
@@ -204,6 +205,7 @@ def test_quit_while_watch_loads_keeps_only_stable_files(queue, tmp_path, monkeyp
     asked = Mock(return_value=True)
     monkeypatch.setattr(ui.messagebox, "askyesno", asked)
     app._ensure_transcribe_ready = lambda: ui.App.on_exit(app)
+    time.sleep(0.05)  # the Windows clock steps by 16 ms: the last file must arrive later than the first
     ui.App._enqueue_checked_file(app, last)
     asked.assert_called_once()
     assert not app.queue

@@ -4,6 +4,7 @@ from __future__ import annotations
 import array
 import base64
 import re
+import shutil
 import subprocess
 import threading
 from contextlib import contextmanager
@@ -17,6 +18,8 @@ from core.writers import html_transcript as ht
 
 
 def ffmpeg(*args):
+    if not shutil.which(bundled_binary("ffmpeg")):
+        pytest.skip("needs FFmpeg")
     return subprocess.run([bundled_binary("ffmpeg"), "-v", "error", *args], check=True,
                           capture_output=True, stdin=subprocess.DEVNULL, **new_session_kwargs()).stdout
 
