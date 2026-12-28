@@ -1,6 +1,7 @@
 """Offline process and model checks for TinyASR."""
 import hashlib
 import json
+import os
 import sys
 from pathlib import Path
 
@@ -543,3 +544,20 @@ def test_cli_checks_the_language_against_the_engine(monkeypatch, tmp_path, capsy
     else:
         with pytest.raises(Reached):
             gui._cli_transcribe(args)
+
+
+def test_deno_leaves_no_copy_of_itself_in_the_profile(tmp_path):
+    """Without Node on PATH, Deno copies itself to DENO_DIR/node_compat_bin unless it is told not to."""
+    import subprocess
+
+    from core.js_runtime import find_deno
+
+    deno = find_deno()
+    if not deno:
+        pytest.skip("Deno is not here")
+    keep = {k: v for k, v in os.environ.items() if k.upper() in ("SYSTEMROOT", "DENO_DISABLE_NODE_SHIM")}
+    done = subprocess.run([deno, "eval", "console.log(1)"], capture_output=True, timeout=60,
+                          env={**keep, "PATH": str(tmp_path), "DENO_DIR": str(tmp_path / "cache"),
+                               "HOME": str(tmp_path), "DENO_NO_UPDATE_CHECK": "1"})
+    assert done.stdout.strip() == b"1"
+    assert not (tmp_path / "cache" / "node_compat_bin").exists()
