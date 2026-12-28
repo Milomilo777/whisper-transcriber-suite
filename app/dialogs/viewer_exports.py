@@ -551,6 +551,31 @@ def _matching_audio_path(
     return None
 
 
+class _DividedPlan(tuple):
+    """A (writer, audio_path) plan of a subtitle that shows long segments in several cues."""
+
+    layout: dict[tuple[float, float], Any]
+
+
+def _matching_layout(fmt: str, raw: bytes, segments: list[dict[str, Any]]) -> dict[tuple[float, float], Any] | None:
+    """How ``raw`` divides ``segments``, when that rebuilds it exactly, else None.
+
+    Transcription divides long subtitles by word times the JSON may not hold.
+    """
+    from core import subtitle_split
+    from core.convert import ConvertError, _parse_bytes
+
+    try:
+        layout = subtitle_split.read_layout(segments, _parse_bytes(raw, f"subtitle.{fmt}", keep_lines=True))
+        if any(layout.values()):
+            rows, _kept = subtitle_split.apply_layout(segments, layout)
+            if signature(fmt, render_bytes(fmt, rows, "")) == signature(fmt, raw):
+                return layout
+    except (ConvertError, ValueError, TypeError, OverflowError):
+        logger.warning("Could not compare the cues of a %s file", fmt, exc_info=True)
+    return None
+
+
 @dataclass
 class ScanResult:
     """Per export path: the stamp it matched with and how to rebuild it."""
@@ -600,6 +625,13 @@ def scan_exports(
             if audio_path is not None:
                 result.synced[path] = stamp
                 result.plan[path] = (fmt, audio_path)
+                break
+            layout = _matching_layout(fmt, raw, segments) if fmt in {"srt", "vtt", "ass"} else None
+            if layout is not None:
+                plan = _DividedPlan((fmt, ""))
+                plan.layout = layout
+                result.synced[path] = stamp
+                result.plan[path] = plan
                 break
         else:
             if errored:
@@ -710,6 +742,13 @@ def _update_one(
         report.stale.append(path)
         return
     try:
+        renewed = None
+        if isinstance(plan, _DividedPlan):
+            from core.subtitle_split import apply_layout
+
+            segments, layout = apply_layout(segments, plan.layout)
+            renewed = _DividedPlan(plan)
+            renewed.layout = layout
         body = render_bytes(fmt, segments, audio_path)
         written_stamp = write_atomically(path, body, expect_stamp=stamp, source=scan.saved_json)
         report.missing_glyphs |= getattr(body, "missing_glyphs", False)
@@ -724,6 +763,8 @@ def _update_one(
         report.failed.append(path)
         return
     scan.synced[path] = written_stamp
+    if renewed is not None:
+        scan.plan[path] = renewed
     if scan.published is not None:
         scan.published[path] = written_stamp
     report.updated.append(path)

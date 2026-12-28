@@ -137,7 +137,7 @@ def test_model(engine, monkeypatch):
     monkeypatch.setattr(engine.downloads,"download_verified",lambda *a,**kw:calls.append((a,kw)))
     engine.install("fa")
     assert calls==[(("https://raw.githubusercontent.com/dkaraush/tinyasr/"+engine.PIN+"/"+name,engine.folder()/Path(name).name),
-                    dict(size=3,sha256=engine.SHARED["LICENSE"][1],what="downloading TinyASR"))
+                    dict(size=3,sha256=engine.SHARED["LICENSE"][1],what="TinyASR"))
                    for name in ("LICENSE", "models/fa.tzf.gz")]
     monkeypatch.setattr(engine,"find_deno",lambda:None)
     with pytest.raises(RuntimeError,match="Deno"):

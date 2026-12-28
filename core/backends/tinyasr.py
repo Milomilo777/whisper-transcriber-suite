@@ -99,7 +99,7 @@ def install(language: str) -> None:
         for key, (size, digest) in files(language).items():
             downloads.download_verified(
                 f"https://raw.githubusercontent.com/dkaraush/tinyasr/{PIN}/{key}",
-                folder() / Path(key).name, size=size, sha256=digest, what="downloading TinyASR",
+                folder() / Path(key).name, size=size, sha256=digest, what="TinyASR",
             )
 
 

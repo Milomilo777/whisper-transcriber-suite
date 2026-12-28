@@ -6,6 +6,7 @@ import re
 import unicodedata
 from bisect import bisect_left, bisect_right
 from dataclasses import dataclass
+from difflib import SequenceMatcher
 
 from core import segment_ops, subtitle_qc as qc
 from core.writers.base import MAX_SECONDS, coerce_seconds, karaoke_tokens, normalize_subtitle_text, speaker_prefix
@@ -449,3 +450,156 @@ def split_long_cues(segments: list[dict], language: str | None = None, *,
             skipped += 1
         out.extend(parts)
     return SplitResult(out, changed, estimated, skipped, language)
+
+
+@dataclass(frozen=True)
+class CueLayout:
+    """How a saved subtitle divides one segment. Positions count the characters that are not spaces."""
+
+    text: str
+    start: float
+    end: float
+    cuts: tuple[tuple[int, float, float], ...]  # position, end of the cue before, start of the next
+    breaks: tuple[int, ...]
+
+
+_LAYOUT_TOLERANCE = .006  # ASS keeps hundredths of a second.
+_LAYOUT_MAX_CHARS = 5000
+
+
+def _layout_key(row: dict) -> tuple[float, float]:
+    return _clock(row.get("start")), _clock(row.get("end"))
+
+
+def _ink(text: str) -> str:
+    return "".join(text.split())
+
+
+def _can_lay_out(row: dict) -> bool:
+    text = row.get("text")
+    return (isinstance(text, str) and bool(text.strip()) and len(text) <= _LAYOUT_MAX_CHARS
+            and "\n" not in text and "\r" not in text
+            and not row.get("translation") and not row.get("unspaced_break"))
+
+
+def _read_segment_layout(row: dict, cues: list[dict], first: int) -> CueLayout | None:
+    start, end = _layout_key(row)
+    target, prefix = _ink(row["text"]), speaker_prefix(row).strip()
+    cuts: list[tuple[int, float, float]] = []
+    breaks: list[int] = []
+    at, previous = 0, None
+    for cue in cues[first:]:
+        a, b, text = _clock(cue.get("start")), _clock(cue.get("end")), str(cue.get("text") or "")
+        if a < start - _LAYOUT_TOLERANCE or b > end + _LAYOUT_TOLERANCE:
+            return None
+        if prefix and not cue.get("speaker"):
+            if not text.startswith(prefix):
+                return None
+            text = text[len(prefix):]
+        if previous is not None:
+            cuts.append((at, _clock(previous.get("end")), a))
+        for i, line in enumerate(text.strip().split("\n")):
+            if i:
+                breaks.append(at)
+            piece = _ink(line)
+            if not piece or not target.startswith(piece, at):
+                return None
+            at += len(piece)
+        previous = cue
+        if at == len(target):
+            return CueLayout(row["text"], _clock(cues[first].get("start")), b, tuple(cuts), tuple(breaks))
+    return None
+
+
+def read_layout(segments: list[dict], cues: list[dict]) -> dict[tuple[float, float], CueLayout | None]:
+    """Find the segments that ``cues`` (a parsed subtitle, by time) show divided or wrapped."""
+    starts = [_clock(cue.get("start")) for cue in cues]
+    found: dict[tuple[float, float], CueLayout | None] = {}
+    for row in segments:
+        key = _layout_key(row)
+        if key in found:
+            found[key] = None  # Two segments with one clock cannot be told apart later.
+            continue
+        layout = None
+        if _can_lay_out(row) and 0 <= key[0] < key[1]:
+            for first in range(bisect_left(starts, key[0] - _LAYOUT_TOLERANCE), bisect_left(starts, key[1])):
+                layout = _read_segment_layout(row, cues, first)
+                if layout is not None:
+                    break
+        found[key] = layout
+    return found
+
+
+def _spaced(text: str) -> list[bool]:
+    """For each character that is not a space: does a space precede it?"""
+    return [i > 0 and text[i - 1].isspace() for i, char in enumerate(text) if not char.isspace()]
+
+
+def _follow_edit(layout: CueLayout, text: str) -> CueLayout:
+    """Move the divisions to the corrected ``text``; drop those whose place is gone."""
+    if text == layout.text:
+        return layout
+    old, new = _ink(layout.text), _ink(text)
+    before, after = _spaced(layout.text), _spaced(text)
+    blocks = SequenceMatcher(None, old, new, autojunk=False).get_matching_blocks()
+
+    def moved(at: int) -> int | None:
+        for a, b, size in blocks:
+            place = b + at - a
+            if size and a <= at <= a + size and 0 < place < len(new) and (after[place] or not before[at]):
+                return place
+        return None
+
+    cuts: list[tuple[int, float, float]] = []
+    for at, left, right in layout.cuts:
+        place = moved(at)
+        if place is not None and (not cuts or place > cuts[-1][0]):
+            cuts.append((place, left, right))
+    taken = {cut[0] for cut in cuts}
+    breaks = {place for at in layout.breaks if (place := moved(at)) is not None and place not in taken}
+    return CueLayout(text, layout.start, layout.end, tuple(cuts), tuple(sorted(breaks)))
+
+
+def _lay_out(row: dict, layout: CueLayout) -> list[dict]:
+    text = layout.text
+    places = [i for i, char in enumerate(text) if not char.isspace()]
+    edges = [0, *(cut[0] for cut in layout.cuts), len(places)]
+    clocks = [layout.start, *(t for cut in layout.cuts for t in cut[1:]), layout.end]
+    words: list[list[dict]] | None = [[] for _ in edges[1:]]
+    at = 0
+    for word, token, _ in karaoke_tokens(row) or ():
+        size = len(_ink(token))
+        n = bisect_right(edges, at) - 1
+        if words is None or n >= len(words) or at + size > edges[n + 1]:
+            words = None  # A word lies across a division: show the text without word times.
+            break
+        words[n].append(word)
+        at += size
+    parts = []
+    for n, (lo, hi) in enumerate(zip(edges, edges[1:])):
+        marks = [lo, *(b for b in layout.breaks if lo < b < hi), hi]
+        lines = [text[places[a]:places[b - 1] + 1] for a, b in zip(marks, marks[1:])]
+        part: dict[str, object] = dict(row, text="\n".join(lines), start=clocks[2 * n], end=clocks[2 * n + 1])
+        part.pop("words", None)
+        if words is not None and words[n]:
+            part["words"] = words[n]
+        parts.append(part)
+    return parts
+
+
+def apply_layout(
+    segments: list[dict], layout: dict[tuple[float, float], CueLayout | None],
+) -> tuple[list[dict], dict[tuple[float, float], CueLayout | None]]:
+    """Divide ``segments`` as the saved subtitle does, corrected words included.
+
+    A segment with a new clock, or one the subtitle showed whole, stays whole. The second
+    value is the layout of the result, for the next correction.
+    """
+    rows: list[dict] = []
+    kept: dict[tuple[float, float], CueLayout | None] = {}
+    for row in segments:
+        key = _layout_key(row)
+        saved = layout.get(key) if key not in kept and _can_lay_out(row) else None
+        kept[key] = saved = _follow_edit(saved, row["text"]) if saved is not None else None
+        rows.extend([row] if saved is None else _lay_out(row, saved))
+    return rows, kept
