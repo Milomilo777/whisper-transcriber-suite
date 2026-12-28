@@ -535,7 +535,11 @@ _NO_HARD_LINKS = frozenset({errno.EPERM, errno.ENOSYS, errno.ENOTSUP, errno.EOPN
 
 
 def _rename_onto_reserved_name(part: Path, final: Path) -> None:
-    """Take the free name with an empty file, which is exclusive everywhere, and rename over it."""
+    """Take the free name with an empty file, which is exclusive everywhere, and rename over it.
+
+    Two copies of this app never replace each other's file. Another program that does not
+    create exclusively can still lose a file it puts there within the moment before the rename.
+    """
     os.close(os.open(final, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o666))
     try:
         if os.lstat(final).st_size:

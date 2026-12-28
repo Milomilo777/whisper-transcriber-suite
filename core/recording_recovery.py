@@ -288,9 +288,12 @@ def _publish_copy(staged: str, target: str) -> Path:
 
 def verify_copy(source: Path, target: Path, expected: os.stat_result, made: os.stat_result) -> None:
     """Compare the complete publication, allowing only the WAV length repairs."""
+    from .paths import keeps_file_identity
+
     with source.open("rb") as original, target.open("rb") as copy:
+        # A share may name the open copy by another ID; its whole content is compared below.
         if (_identity(os.fstat(original.fileno())) != _identity(expected)
-                or _identity(os.fstat(copy.fileno())) != _identity(made)):
+                or (_identity(os.fstat(copy.fileno())) != _identity(made) and keeps_file_identity(str(target)))):
             raise OSError("Recording changed")
         blocks = (_wav_blocks(original, _pcm(original)[1]) if source.suffix == ".wav"
                   else iter(lambda: original.read(1 << 20), b""))

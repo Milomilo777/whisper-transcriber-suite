@@ -1914,7 +1914,7 @@ def _copy_new_output(staged: str, target: str) -> os.stat_result:
                     if private:  # On exFAT a file gets its ID with its first bytes.
                         created = os.fstat(fd)
                 if created is not None:
-                    if settled_stat(path, created) is None:
+                    if not os.path.samestat(os.lstat(path), created) and settled_stat(path, created) is None:
                         raise OSError(errno.EIO, "Temporary output changed during the copy", path)
                     publish_new_file(Path(path), Path(target))
                     private = False

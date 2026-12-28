@@ -127,9 +127,18 @@ def file_stamp(path: str, raw: bytes | None = None) -> FileStamp | None:
                     or before_path.st_mtime_ns != after_path.st_mtime_ns
                     or before_path.st_ctime_ns != after_path.st_ctime_ns):
                 return None
-            if (not os.path.samestat(st, after_path) or st.st_size != after_path.st_size
-                    or st.st_mtime_ns != after_path.st_mtime_ns):
+            if st.st_size != after_path.st_size or st.st_mtime_ns != after_path.st_mtime_ns:
                 return None
+            if not os.path.samestat(st, after_path):
+                from core.paths import keeps_file_identity
+
+                # Some shares name an open Persian or accented file by another ID
+                # than its path. There the path must give the same bytes again.
+                if keeps_file_identity(path):
+                    return None
+                with open(path, "rb") as again:
+                    if hashlib.file_digest(again, "sha256").digest() != digest:
+                        return None
             return (st.st_mtime_ns, st.st_size, digest)
     except OSError:
         return None
@@ -338,19 +347,21 @@ def retire_temporary(path: Path, owned: os.stat_result, *, digest: bytes | None 
     Equal size and rounded times alone cannot authorize deletion, even on a
     volume where a rename sometimes changes the file ID.
     """
-    from core.paths import publish_new_file, settled_stat
+    from core.paths import keeps_file_identity, publish_new_file, settled_stat
 
     if not owned.st_ino:
         return
     folder = Path(tempfile.mkdtemp(prefix=".hold-", dir=path.parent))
     held = folder / "file"
     try:
+        # Ask first: a full disk refuses the probe, and then nothing was moved yet.
+        renumbers = digest is not None and not keeps_file_identity(str(path)) and _move_changes_id(folder)
         path.rename(held)
         current = held.lstat()
         same = (stat.S_ISREG(current.st_mode) and os.path.samestat(owned, current)
                 and current.st_size == owned.st_size and current.st_mtime_ns == owned.st_mtime_ns)
-        if not same and digest is not None:
-            same = settled_stat(str(held), owned) is not None and _move_changes_id(folder)
+        if not same and renumbers:
+            same = settled_stat(str(held), owned) is not None
         if not same or (digest is not None
                         and file_stamp(str(held)) != (current.st_mtime_ns, owned.st_size, digest)):
             # Restore a late arrival without overwriting a newer file at either name.
@@ -452,17 +463,14 @@ def write_atomically(
             except FileExistsError:
                 raise
             except OSError as error:
-                from core.server.mcp_files import _LINK_UNAVAILABLE, confined_open
+                from core.paths import publish_new_file
+                from core.server.mcp_files import _LINK_UNAVAILABLE
 
                 if error.errno not in _LINK_UNAVAILABLE:
                     raise
-                destination = Path(path)
-                parent = destination.parent.resolve(strict=True)
-                with confined_open(parent, parent, destination.name, "xb") as output:
-                    output.write(data)
-                    _checkpoint._flush_to_disk(output)
-                # A no-link filesystem copies the inner staging file to a
-                # newly created destination. Its modification time can differ.
+                publish_new_file(Path(part), Path(path))
+                created = None
+                # A rename may round the write time on such a volume.
                 actual = file_stamp(path)
                 if actual is None or actual[1:] != stamp[1:]:
                     raise ChangedWhileBuilding(path)

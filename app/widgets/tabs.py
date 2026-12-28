@@ -938,12 +938,66 @@ def clock_length(seconds: float) -> str:
     return f"{h}:{m:02d}:{sec:02d}" if h else f"{m}:{sec:02d}"
 
 
-def _touch(path: str) -> None:
-    """Ask for ``path`` once. On a share that went away this can take minutes."""
+def _touch(path: str) -> bool:
+    """Whether ``path`` is there. On a share that went away the answer can take minutes."""
     try:
         Path(path).stat()
     except (OSError, ValueError):
-        pass
+        return False
+    return True
+
+
+# The window waits this long for an ordinary file, so its line is drawn at once.
+_TOUCH_SECONDS = 0.4
+_MAX_TOUCHES = 4
+
+
+class _FileTouch:
+    """Ask for the box file on a thread: a share that went away must not hold the window."""
+
+    def __init__(self) -> None:
+        self._path = ""
+        self._answer: list[bool] = []
+        self._slow = False
+        self._threads: list[threading.Thread] = []
+
+    @property
+    def waiting(self) -> bool:
+        """A late answer is due or has come and was not read yet."""
+        return bool(self._path)
+
+    @property
+    def came(self) -> bool:
+        self._threads = [thread for thread in self._threads if thread.is_alive()]
+        # A question that found every thread stuck is asked again when one is free.
+        return self.waiting and (bool(self._answer) or not self._slow and len(self._threads) < _MAX_TOUCHES)
+
+    def state(self, path: str) -> str:
+        """``ready`` to look at the file now, ``wait``, or ``gone`` after a slow failure."""
+        if path != self._path or (not self._answer and not self._slow):
+            self._path, self._answer, self._slow = path, [], False
+            self._threads = [thread for thread in self._threads if thread.is_alive()]
+            if len(self._threads) >= _MAX_TOUCHES:
+                return "wait"
+            answer = self._answer
+            thread = threading.Thread(target=lambda: answer.append(_touch(path)), daemon=True,
+                                      name="ready-file-touch")
+            try:
+                thread.start()
+            except RuntimeError:
+                logger.warning("Could not start the file check", exc_info=True)
+                return "wait"
+            self._threads.append(thread)
+            thread.join(_TOUCH_SECONDS)
+            self._slow = not answer
+        if not self._answer:
+            return "wait"
+        found, slow = self._answer[0], self._slow
+        self.forget()
+        return "gone" if slow and not found else "ready"
+
+    def forget(self) -> None:
+        self._path, self._answer, self._slow = "", [], False
 
 
 def file_ready_state(text: str, duration: float | None = None, *, probe: bool = True) -> tuple[str, str]:
@@ -1844,7 +1898,7 @@ def build_transcribe_tab(app: "App", parent: ttk.Frame) -> None:
     ready_label.pack(side="left", padx=(12, 0))
 
     pending_probe: threading.Thread | None = None
-    waiting_touch: tuple[str, threading.Thread] | None = None
+    touch = _FileTouch()
 
     def _probe_ready(path: str, *, check_audio: bool) -> None:
         """Run one ffprobe at a time and redraw the current selection on completion."""
@@ -2040,7 +2094,18 @@ def build_transcribe_tab(app: "App", parent: ttk.Frame) -> None:
         box_done = bool(path and source and _same_path(path, source))
         _show(cta_row, not busy)
         # Nobody sees the line of a hidden button: leave the file alone while it is being read.
-        kind, line = ("busy", "") if busy else file_ready_state(box_text, probe=False)
+        if busy:
+            touch.forget()
+            kind, line = "busy", ""
+        else:
+            web = path.startswith(("http://", "https://"))
+            seen = touch.state(path) if path and not web else "ready"
+            if seen == "ready":
+                kind, line = file_ready_state(box_text, probe=False)
+            elif seen == "wait":
+                kind, line = "waiting", ""
+            else:
+                kind, line = "missing", _("File not found: check the path, or click Browse files...")
         if kind == "checking":
             _probe_ready(path, check_audio=True)
         elif kind == "file":
@@ -2063,7 +2128,7 @@ def build_transcribe_tab(app: "App", parent: ttk.Frame) -> None:
         if isinstance(opened, ttk.Button) and opened.winfo_exists():
             # A result of an earlier session (no source) is there to be found, not the next step.
             _set_style(opened, style="TButton" if start or failed_here or not source else "Accent.TButton")
-        browse_first = not start and not busy and not failed_here and not source and kind != "checking"
+        browse_first = not start and not busy and not failed_here and not source and kind not in ("checking", "waiting")
         _set_style(browse_btn, style="Accent.TButton" if browse_first else "TButton")
         if kind in ("missing", "not_media"):
             colour = tokens.themed(tokens.DANGER_TEXT)
@@ -2073,33 +2138,15 @@ def build_transcribe_tab(app: "App", parent: ttk.Frame) -> None:
             colour = tokens.themed(tokens.TEXT_MUTED)
         _set_style(ready_label, foreground=colour)
 
-    def _answers(path: str) -> bool:
-        """Whether the file can be looked at now. A share that went away must not hold the window."""
-        nonlocal waiting_touch
-        if waiting_touch is None or waiting_touch[0] != path:
-            thread = threading.Thread(target=_touch, args=(path,), daemon=True, name="ready-file-touch")
-            thread.start()
-            thread.join(0.15)  # A file that answers at once is drawn at once.
-            waiting_touch = path, thread
-        if waiting_touch[1].is_alive():
-            return False
-        waiting_touch = None
-        return True
-
     def _tick() -> None:
         """Redraw changed jobs and finished probes without repeatedly statting an idle file."""
         nonlocal pending_probe
-        from app.app import _clean_pasted_path
-
         job, line, failed, busy = _job_state()
-        probed = pending_probe is not None and not pending_probe.is_alive()
-        path = "" if busy else _clean_pasted_path(app.fv.get())
-        if (not probed and job_state.get("key") == _job_key(job, failed, busy)
-                or path and not path.startswith(("http://", "https://")) and not _answers(path)):
+        if pending_probe is not None and not pending_probe.is_alive():
+            pending_probe = None
+        elif not touch.came and job_state.get("key") == _job_key(job, failed, busy):
             _draw_job(job, line, failed)  # a step of the job says nothing new about the file
             return
-        if probed:
-            pending_probe = None
         _sync_ready()
 
     app.fv.trace_add("write", _sync_ready)

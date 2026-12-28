@@ -262,8 +262,9 @@ def test_a_share_that_went_away_does_not_hold_the_window(app, tmp_path, monkeypa
     app.queue.append(job)
     app.sync_transcribe_ready()
     back, touched, read = threading.Event(), [], []
+    monkeypatch.setattr(tabs, "_TOUCH_SECONDS", 0.01)
     real = tabs.file_ready_state
-    monkeypatch.setattr(tabs, "_touch", lambda path: (touched.append(path), back.wait(HANG_TIMEOUT)))
+    monkeypatch.setattr(tabs, "_touch", lambda path: touched.append(path) or back.wait(HANG_TIMEOUT))
     monkeypatch.setattr(tabs, "file_ready_state", lambda text, *a, **k: read.append(text) or real(text, *a, **k))
     job.status = "cancelled"
     for _i in range(3):
@@ -275,6 +276,32 @@ def test_a_share_that_went_away_does_not_hold_the_window(app, tmp_path, monkeypa
             thread.join(HANG_TIMEOUT)
     app.sync_transcribe_ready()
     assert read and set(read) == {str(media)}
+
+
+def test_typing_a_path_on_a_dead_share_does_not_hold_the_window(app, tmp_path, monkeypatch) -> None:
+    back, touched, read = threading.Event(), [], []
+    real = tabs.file_ready_state
+    monkeypatch.setattr(tabs, "_TOUCH_SECONDS", 0.01)
+    monkeypatch.setattr(tabs, "_touch", lambda path: touched.append(path) or not back.wait(HANG_TIMEOUT))
+    monkeypatch.setattr(tabs, "file_ready_state", lambda text, *a, **k: read.append(text) or real(text, *a, **k))
+    for number in range(10):
+        app.fv.set(str(tmp_path / f"{number}.mp3"))
+        app.sync_transcribe_ready()
+    assert read == [] and len(touched) == tabs._MAX_TOUCHES
+    assert app.transcribe_ready_var.get() == ""
+    back.set()
+    for thread in threading.enumerate():
+        if thread.name == "ready-file-touch":
+            thread.join(HANG_TIMEOUT)
+    monkeypatch.setattr(tabs, "_touch", lambda path: threading.Event().wait(0.1))  # slow, and not there
+    app.sync_transcribe_ready()
+    for thread in threading.enumerate():
+        if thread.name == "ready-file-touch":
+            thread.join(HANG_TIMEOUT)
+    app.sync_transcribe_ready()
+    assert app.transcribe_ready_var.get().startswith("File not found") and read == []
+    app.fv.set("")
+    assert app.transcribe_ready_var.get() == ""
 
 
 def test_a_stand_in_without_a_queue_list_shows_nothing() -> None:

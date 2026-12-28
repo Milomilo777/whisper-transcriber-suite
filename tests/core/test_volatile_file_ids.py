@@ -161,9 +161,8 @@ def test_a_trusted_volume_really_keeps_the_id(tmp_path):
         assert os.stat(after).st_ino == number
 
 
-@pytest.mark.skipif(os.name != "posix", reason="Windows publishes with a rename")
-@pytest.mark.parametrize("name", ["آب.srt", "é.txt", "plain.txt"])
-def test_a_share_with_two_ids_for_one_name_gets_one_output(tmp_path, entry_ids, monkeypatch, name):
+@pytest.fixture
+def two_ids(entry_ids, monkeypatch):
     """An SMB share on a Mac named an open Persian file by another ID than the same file by path."""
     fstat = os.fstat
 
@@ -173,6 +172,29 @@ def test_a_share_with_two_ids_for_one_name_gets_one_output(tmp_path, entry_ids, 
         return info
 
     monkeypatch.setattr(os, "fstat", second_id)
+
+
+NAMES = pytest.mark.parametrize("name", ["آب.srt", "é.txt", "plain.txt"])
+
+
+@NAMES
+def test_a_viewer_export_and_a_live_save_arrive_whole(tmp_path, two_ids, name):
+    from app.dialogs import viewer_exports
+    from app.widgets import live_tab
+
+    target = tmp_path / name
+    viewer_exports.write_atomically(str(target), b"complete", create_only=True)
+    with pytest.raises(FileExistsError):
+        viewer_exports.write_atomically(str(target), b"another", create_only=True)
+    live = tmp_path / ("live-" + name)
+    assert live_tab._save_text_atomically(str(live), "text") == str(live)
+    assert target.read_bytes() == b"complete" and live.read_bytes() == b"text"
+    assert sorted(os.listdir(tmp_path)) == sorted([name, live.name])
+
+
+@pytest.mark.skipif(os.name != "posix", reason="Windows publishes with a rename")
+@NAMES
+def test_a_share_with_two_ids_for_one_name_gets_one_output(tmp_path, two_ids, name):
     target = tmp_path / name
     owned = {}
     assert convert._publish_new_output(str(target), b"complete", ownership=owned) == str(target)
@@ -228,3 +250,20 @@ def test_a_foreign_file_goes_back_where_links_do_not_exist(tmp_path, entry_ids):
     part.write_bytes(b"stranger")
     viewer_exports.retire_temporary(part, os.lstat(part), digest=viewer_exports.hashlib.sha256(b"complete").digest())
     assert os.listdir(tmp_path) == [part.name] and part.read_bytes() == b"stranger"
+
+
+def test_a_disk_too_full_for_the_probe_leaves_nothing(tmp_path, entry_ids, monkeypatch):
+    """The holding folder fits, its probe does not: nothing may have been moved by then."""
+    from app.dialogs import viewer_exports
+
+    def full(*_args, **_kwargs):
+        raise OSError(errno.ENOSPC, "disk full")
+
+    monkeypatch.setattr(viewer_exports, "_move_changes_id", full)
+    monkeypatch.setattr(paths, "publish_new_file", full)
+    monkeypatch.setattr(os, "link", full)
+    if os.name == "nt":
+        monkeypatch.setattr(os, "rename", full)
+    with pytest.raises(OSError, match="disk full"):
+        viewer_exports.write_atomically(str(tmp_path / "talk.srt"), b"complete", create_only=True)
+    assert os.listdir(tmp_path) == []
