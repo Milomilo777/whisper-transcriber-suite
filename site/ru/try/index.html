@@ -155,7 +155,7 @@
       "description": "Расшифруйте аудио или видео с TinyASR или Whisper в браузере. Без отправки файла и регистрации. TXT, SRT или VTT. До 10 минут на компьютере и 5 на телефоне.",
       "featureList": [
         "Транскрибируйте файл MP3, WAV, M4A, OGG или MP4 до 10 минут (5 на телефоне)",
-        "TinyASR (по умолчанию, ≈35 МБ) · Whisper Small (250 МБ, WebAssembly) · Large v3 Turbo (730 МБ, WebGPU)",
+        "TinyASR (по умолчанию, 33–42 МБ) · Whisper Small (250 МБ, WebAssembly) · Large v3 Turbo (730 МБ, WebGPU)",
         "Скачать TXT, SRT или VTT",
         "Без загрузки: аудио никогда не покидает ваше устройство",
         "Без регистрации и бесплатно"
@@ -205,7 +205,7 @@
           "name": "Можно ли пользоваться Whisper онлайн без регистрации?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Да. В этой бесплатной версии TinyASR или модель Whisper от OpenAI работает на вашем устройстве. Выберите один из 16 языков записи."
+            "text": "Да. В этой бесплатной версии TinyASR или модель Whisper от OpenAI работает на вашем устройстве. Выберите один из 63 языков записи."
           }
         },
         {
@@ -229,7 +229,7 @@
           "name": "Какую модель выбрать?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "TinyASR (по умолчанию, ≈35 МБ) · Whisper Small (250 МБ, WebAssembly) · Large v3 Turbo (730 МБ, WebGPU)"
+            "text": "TinyASR (по умолчанию, 33–42 МБ) · Whisper Small (250 МБ, WebAssembly) · Large v3 Turbo (730 МБ, WebGPU)"
           }
         },
         {
@@ -253,7 +253,7 @@
     {
       "@type": "WebPage",
       "datePublished": "2026-10-26",
-      "dateModified": "2026-12-27",
+      "dateModified": "2026-12-28",
       "name": "Бесплатная транскрибация аудио онлайн, без загрузки (Whisper)",
       "url": "https://whisper-transcriber-suite.com/ru/try/",
       "inLanguage": "ru"
@@ -359,7 +359,7 @@
         <section class="try-step" aria-labelledby="try-model-title">
           <h2 id="try-model-title">2. Выберите речевую модель и язык</h2>
           <div class="try-row">
-            <label><input type="radio" name="model" value="tinyasr" checked> TinyASR · ≈35 МБ</label>
+            <label><input type="radio" name="model" value="tinyasr" checked> TinyASR · 33–42 МБ</label>
             <label><input type="radio" name="model" value="small"> Whisper Small · WebAssembly · 250 МБ</label>
             <label><input type="radio" name="model" value="large"> Whisper Large v3 Turbo · WebGPU · 730 МБ</label>
           </div>
@@ -368,20 +368,67 @@
             <label>Язык, на котором говорят в файле
               <select data-language>
                 <option value="english">Английский</option>
+                <option value="afrikaans" data-i18n-skip>Afrikaans</option>
+                <option value="amharic" data-i18n-skip>Amharic</option>
                 <option value="arabic">Арабский</option>
+                <option value="armenian" data-i18n-skip>Armenian</option>
+                <option value="azerbaijani" data-i18n-skip>Azerbaijani</option>
+                <option value="belarusian" data-i18n-skip>Belarusian</option>
+                <option value="bengali" data-i18n-skip>Bengali</option>
+                <option value="bosnian" data-i18n-skip>Bosnian</option>
+                <option value="bulgarian" data-i18n-skip>Bulgarian</option>
+                <option value="myanmar" data-i18n-skip>Burmese</option>
                 <option value="chinese">Китайский</option>
+                <option value="croatian" data-i18n-skip>Croatian</option>
+                <option value="czech" data-i18n-skip>Czech</option>
+                <option value="danish" data-i18n-skip>Danish</option>
+                <option value="dutch" data-i18n-skip>Dutch</option>
+                <option value="estonian" data-i18n-skip>Estonian</option>
+                <option value="finnish" data-i18n-skip>Finnish</option>
                 <option value="french">Французский</option>
+                <option value="georgian" data-i18n-skip>Georgian</option>
                 <option value="german">Немецкий</option>
+                <option value="greek" data-i18n-skip>Greek</option>
+                <option value="gujarati" data-i18n-skip>Gujarati</option>
+                <option value="hebrew" data-i18n-skip>Hebrew</option>
                 <option value="hindi">Хинди</option>
+                <option value="hungarian" data-i18n-skip>Hungarian</option>
+                <option value="icelandic" data-i18n-skip>Icelandic</option>
                 <option value="indonesian">Индонезийский</option>
                 <option value="italian">Итальянский</option>
                 <option value="japanese">Японский</option>
+                <option value="kannada" data-i18n-skip>Kannada</option>
+                <option value="kazakh" data-i18n-skip>Kazakh</option>
+                <option value="khmer" data-i18n-skip>Khmer</option>
                 <option value="korean">Корейский</option>
+                <option value="kyrgyz" data-i18n-skip>Kyrgyz</option>
+                <option value="lao" data-i18n-skip>Lao</option>
+                <option value="latvian" data-i18n-skip>Latvian</option>
+                <option value="lithuanian" data-i18n-skip>Lithuanian</option>
+                <option value="macedonian" data-i18n-skip>Macedonian</option>
+                <option value="malay" data-i18n-skip>Malay</option>
+                <option value="malayalam" data-i18n-skip>Malayalam</option>
+                <option value="marathi" data-i18n-skip>Marathi</option>
+                <option value="mongolian" data-i18n-skip>Mongolian</option>
+                <option value="norwegian" data-i18n-skip>Norwegian</option>
                 <option value="persian">Персидский</option>
+                <option value="polish" data-i18n-skip>Polish</option>
                 <option value="portuguese">Португальский</option>
+                <option value="punjabi" data-i18n-skip>Punjabi</option>
+                <option value="romanian" data-i18n-skip>Romanian</option>
                 <option value="russian">Русский</option>
+                <option value="serbian" data-i18n-skip>Serbian</option>
+                <option value="slovak" data-i18n-skip>Slovak</option>
+                <option value="slovenian" data-i18n-skip>Slovenian</option>
                 <option value="spanish">Испанский</option>
+                <option value="swedish" data-i18n-skip>Swedish</option>
+                <option value="tajik" data-i18n-skip>Tajik</option>
+                <option value="tamil" data-i18n-skip>Tamil</option>
+                <option value="telugu" data-i18n-skip>Telugu</option>
+                <option value="thai" data-i18n-skip>Thai</option>
                 <option value="turkish">Турецкий</option>
+                <option value="ukrainian" data-i18n-skip>Ukrainian</option>
+                <option value="urdu" data-i18n-skip>Urdu</option>
                 <option value="vietnamese">Вьетнамский</option>
               </select>
             </label>
@@ -432,10 +479,10 @@
 
       <h2>Вопросы</h2>
       <div class="faq-list">
-        <article class="qa"><h3>Можно ли пользоваться Whisper онлайн без регистрации?</h3><div class="faq-a"><p>Да. В этой бесплатной версии TinyASR или модель Whisper от OpenAI работает на вашем устройстве. Выберите один из 16 языков записи.</p></div></article>
+        <article class="qa"><h3>Можно ли пользоваться Whisper онлайн без регистрации?</h3><div class="faq-a"><p>Да. В этой бесплатной версии TinyASR или модель Whisper от OpenAI работает на вашем устройстве. Выберите один из 63 языков записи.</p></div></article>
         <article class="qa"><h3>Аудио отправляется на сервер?</h3><div class="faq-a"><p>Нет. Аудио остаётся на вашем устройстве. Загрузки — TinyASR (GitHub) · Whisper (Hugging Face + jsDelivr).</p></div></article>
         <article class="qa"><h3>Как сохранить результат?</h3><div class="faq-a"><p>Скопируйте текст или скачайте TXT, SRT или VTT. Для разметки по говорящим и пакетной обработки используйте приложение для компьютера.</p></div></article>
-        <article class="qa"><h3>Какую модель выбрать?</h3><div class="faq-a"><p>TinyASR (по умолчанию, ≈35 МБ) · Whisper Small (250 МБ, WebAssembly) · Large v3 Turbo (730 МБ, WebGPU)</p></div></article>
+        <article class="qa"><h3>Какую модель выбрать?</h3><div class="faq-a"><p>TinyASR (по умолчанию, 33–42 МБ) · Whisper Small (250 МБ, WebAssembly) · Large v3 Turbo (730 МБ, WebGPU)</p></div></article>
         <article class="qa"><h3>Какие файлы подходят?</h3><div class="faq-a"><p>Попробуйте MP3, WAV, M4A, OGG, MP4 или WebM. Поддержка форматов зависит от браузера. До 10 минут на компьютере или 5 на телефоне.</p></div></article>
         <article class="qa"><h3>Сохраняется ли модель и могу ли я ее удалить?</h3><div class="faq-a"><p>Браузер может сохранить модель в кеше. На шаге 2 выберите <strong>Удалить скачанные модели</strong> или очистите данные сайта.</p></div></article>
       </div>
@@ -463,11 +510,11 @@
   "Keep this page open and the screen on until it finishes: a phone pauses pages in the background.": "Держите эту страницу открытой и экран включенным, пока она не завершится: телефон приостанавливает страницы в фоне.",
   "This page was in the background for {time}. A phone may pause a page in the background; the transcription goes on now. Keep this page open until it finishes.": "Эта страница была в фоновом режиме {time}. Телефон может приостановить страницу в фоне; транскрибация продолжается сейчас. Держите эту страницу открытой, пока она не завершится.",
   "Our test": "Наш тест",
-  "Author’s test": "Тест разработчика",
   "About {n} errors per 100 characters": "Около {n} ошибок на 100 символов",
   "About {n} errors per 100 words": "Около {n} ошибок на 100 слов",
   "Read speech": "Чтение вслух",
   "About 20 per 100 in media speech.": "В речи из СМИ около 20 на 100 слов.",
+  "Whisper does not support {language}.": "Whisper не поддерживает этот язык: {language}.",
   "Small makes many mistakes in {language}. Pick Large for a much better result, or use the free desktop app.": "Small делает много ошибок, если язык — {language}. Выберите Large для гораздо лучшего результата или используйте бесплатное настольное приложение.",
   "Could not remove all model files. Try again.": "Не удалось удалить все файлы модели. Повторите попытку.",
   "Model files removed from this browser: {n}.": "Удалено файлов модели из этого браузера: {n}.",
@@ -489,6 +536,6 @@
 }
 </script>
 <script src="/js/lang.js?v=20261020a" defer></script>
-<script type="module" src="/try/try.js?v=20261227a"></script>
+<script type="module" src="/try/try.js?v=20261228b"></script>
 </body>
 </html>

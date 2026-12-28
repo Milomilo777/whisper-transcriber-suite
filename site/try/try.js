@@ -2,7 +2,7 @@
 // Privacy rule (tested by the site tests): this file makes no network request; the audio only goes to the worker.
 import { cues, splitLong, toSrt, toVtt } from './try-format.js?v=20261212b';
 
-import { languages, supportsSimd } from './tiny.js?v=20261227a';
+import { characters, languages, supportsSimd } from './tiny.js?v=20261228a';
 
 const card = document.querySelector('[data-try]');
 const fileInput = document.querySelector('[data-file]');
@@ -26,6 +26,7 @@ const langNote = document.querySelector('[data-lang-note]');
 const awakeNote = document.querySelector('[data-awake]');
 const tinyRadio = document.querySelector('input[name="model"][value="tinyasr"]');
 const fallback = document.querySelector('[data-fallback]');
+const smallRadio = document.querySelector('input[name="model"][value="small"]');
 const largeRadio = document.querySelector('input[name="model"][value="large"]');
 const largeNote = document.querySelector('[data-large-note]');
 const removeBtn = document.querySelector('[data-remove-models]');
@@ -59,6 +60,7 @@ let chunks = [];
 let worker = null;
 let awaitingReply = false;
 let busy = false;
+let largeOk = false;
 let removing = false;
 let started = 0;
 let tick = 0;
@@ -133,20 +135,54 @@ function onVisibility() {
   }
 }
 
+// A language no model here can write leaves the checked model disabled.
+function allowRun() {
+  runBtn.disabled = !file || busy || removing || Boolean(document.querySelector('input[name="model"]:checked').disabled);
+}
+
+// Name the languages in the page's language and sort them; the HTML text stays where the browser has no name.
+function nameLanguages() {
+  const locale = document.documentElement.lang || 'en';
+  const options = [...document.querySelectorAll('[data-language] option')];
+  try {
+    // An unknown page language would give names in the browser's own language.
+    if (Intl.DisplayNames.supportedLocalesOf(locale).length) {
+      const names = new Intl.DisplayNames(locale, { type: 'language', fallback: 'none' });
+      for (const option of options) {
+        const name = names.of(languages[option.value][0].split('-')[0]);
+        if (name) option.textContent = name[0].toLocaleUpperCase(locale) + name.slice(1);
+      }
+    }
+  } catch { /* An old browser keeps the names in the HTML. */ }
+  const chosen = langSel.value;
+  options.sort((a, b) => a.textContent.localeCompare(b.textContent, locale)).forEach((option) => langSel.append(option));
+  langSel.value = chosen;
+}
+
 function languageNote() {
   const row = Object.hasOwn(languages, langSel.value) && languages[langSel.value];
-  tinyRadio.disabled = !row || !supportsSimd() || !globalThis.DecompressionStream || !globalThis.crypto?.subtle;
-  show(fallback, tinyRadio.disabled);
-  if (tinyRadio.disabled && tinyRadio.checked) document.querySelector('input[name="model"][value="small"]').checked = true;
-  if (model() === 'tinyasr' && row) {
-    const [code, , n, local] = row;
-    const source = local ? t('Our test') : t('Author’s test');
-    const vars = { n: n.toLocaleString(document.documentElement.lang || 'en') };
-    const rate = ['zh-Hans', 'ja', 'ko'].includes(code)
+  const tinyOk = Boolean(row && supportsSimd() && globalThis.DecompressionStream && globalThis.crypto?.subtle);
+  const whisperOk = !row || row[3] !== null;
+  tinyRadio.disabled = busy || !tinyOk;
+  smallRadio.disabled = busy || !whisperOk;
+  largeRadio.disabled = busy || !whisperOk || !largeOk;
+  if (!tinyOk && whisperOk && tinyRadio.checked) smallRadio.checked = true;
+  if (tinyOk && !whisperOk) tinyRadio.checked = true;
+  show(fallback, !tinyOk && whisperOk);
+  allowRun();
+  const missing = whisperOk ? ''
+    : t('Whisper does not support {language}.', { language: langSel.selectedOptions[0].textContent });
+  if (model() === 'tinyasr' && tinyOk) {
+    const [, , n, turbo] = row;
+    const number = (value) => value.toLocaleString(document.documentElement.lang || 'en');
+    const vars = { n: number(n) };
+    const rate = characters.has(langSel.value)
       ? t('About {n} errors per 100 characters', vars)
       : t('About {n} errors per 100 words', vars);
-    langNote.textContent = rate + ' · ' + t('Read speech') + ' (FLEURS) · ' + source
-      + (code === 'fa' ? '. ' + t('About 20 per 100 in media speech.') : '');
+    langNote.textContent = rate + (whisperOk ? ` (\u2066Whisper Large v3 Turbo: ${number(turbo)}\u2069)` : '')
+      + ' · ' + t('Read speech') + ' (FLEURS) · ' + t('Our test')
+      + (langSel.value === 'persian' ? '. ' + t('About 20 per 100 in media speech.') : '')
+      + (missing && '. ' + missing);
     show(langNote, true);
     return;
   }
@@ -155,7 +191,7 @@ function languageNote() {
   const text = name && model() === 'small'
     ? t('Small makes many mistakes in {language}. Pick Large for a much better result, or use the free desktop app.',
       { language: name })
-    : '';
+    : missing;
   langNote.textContent = text;
   show(langNote, Boolean(text));
 }
@@ -163,13 +199,11 @@ function languageNote() {
 // Large needs WebGPU: without it the option stays visible but cannot be picked, and says why.
 async function checkLarge() {
   largeRadio.disabled = true;
-  if (largeRadio.checked) document.querySelector('input[name="model"][value="small"]').checked = true;
-  let ok = false;
+  if (largeRadio.checked) smallRadio.checked = true;
   try {
-    ok = Boolean(navigator.gpu && await navigator.gpu.requestAdapter());
+    largeOk = Boolean(navigator.gpu && await navigator.gpu.requestAdapter());
   } catch (e) { /* no adapter */ }
-  largeRadio.disabled = busy || !ok;
-  show(largeNote, !ok);
+  show(largeNote, !largeOk);
 }
 
 async function removeModels() {
@@ -197,7 +231,7 @@ async function removeModels() {
     }
   } catch (e) { failed = true; }
   removing = false;
-  runBtn.disabled = !file;
+  allowRun();
   removeNote.textContent = failed ? t('Could not remove all model files. Try again.')
     : n ? t('Model files removed from this browser: {n}.', { n })
     : t('No downloaded model was found in this browser.');
@@ -247,7 +281,7 @@ async function pick(f) {
   file = f;
   duration = Number.isFinite(d) ? d : 0;
   fileInfo.textContent = `${f.name}${duration ? ` (${minutes(duration)})` : ''}`;
-  runBtn.disabled = busy || removing;
+  allowRun();
 }
 
 async function decode(f) {
@@ -285,15 +319,12 @@ function finish() {
   }
   busy = false;
   langSel.disabled = false;
-  document.querySelector('input[name="model"][value="small"]').disabled = false;
-  largeRadio.disabled = !largeNote.hidden;
   languageNote();
   awaitingReply = false;
   fileInput.disabled = false;
   hiddenAt = 0;
   letSleep();
   clearInterval(tick);
-  runBtn.disabled = !file;
   cacheNote();
 }
 
@@ -393,7 +424,7 @@ async function run() {
       worker = null;
     }
     if (!worker) {
-      const path = tiny ? './tiny-worker.js?v=20261227a' : './try-worker.js?v=20261026b';
+      const path = tiny ? './tiny-worker.js?v=20261228b' : './try-worker.js?v=20261026b';
       const current = new Worker(new URL(path, import.meta.url), { type: 'module' });
       current.tiny = tiny;
       worker = current;
@@ -410,7 +441,7 @@ async function cacheNote() {
   removeBtn.disabled = busy || removing;
   if (modelInfo.hasAttribute('data-model-info-static')) return;
   if (model() === 'tinyasr') {
-    modelInfo.textContent = '\u2066TinyASR · GitHub · 34–42 MB\u2069. ' + t('This browser may have cached the model.');
+    modelInfo.textContent = '\u2066TinyASR · GitHub · 33–42 MB\u2069. ' + t('This browser may have cached the model.');
     return;
   }
   modelInfo.textContent = t('Download size for this model from Hugging Face: {size}.',
@@ -434,12 +465,12 @@ function init() {
   if (activeLimit) activeLimit.textContent = t('Limit of {max} min per file.', { max: MAX_SECONDS / 60 });
   // Whisper in the browser does not detect the language: start from the page's language (a translated page),
   // else the browser's own.
-  const pageLang = (document.documentElement.lang || 'en').slice(0, 2).toLowerCase();
-  const want = pageLang !== 'en' ? pageLang : (navigator.language || 'en').slice(0, 2).toLowerCase();
-  const names = { en: 'english', ar: 'arabic', zh: 'chinese', fr: 'french', de: 'german', hi: 'hindi', id: 'indonesian',
-    it: 'italian', ja: 'japanese', ko: 'korean', fa: 'persian', pt: 'portuguese', ru: 'russian', es: 'spanish',
-    tr: 'turkish', vi: 'vietnamese' };
-  if (names[want]) langSel.value = names[want];
+  const base = (tag) => tag.toLowerCase().split('-')[0].replace(/^(nb|nn)$/, 'no');
+  const pageLang = base(document.documentElement.lang || 'en');
+  const want = pageLang !== 'en' ? pageLang : base(navigator.language || 'en');
+  nameLanguages();
+  const known = Object.keys(languages).find((name) => base(languages[name][0]) === want);
+  if (known) langSel.value = known;
   const c = navigator.connection;
   show(netWarn, Boolean(c && (c.saveData || c.type === 'cellular' || /(^|-)2g|3g/.test(c.effectiveType || ''))));
   fileInput.addEventListener('change', () => pick(fileInput.files[0]));

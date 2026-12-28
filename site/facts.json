@@ -102,6 +102,7 @@
   "browser_demo": {
     "default_model": "TinyASR",
     "models": ["TinyASR", "Whisper Small", "Whisper Large v3 Turbo"],
+    "spoken_languages": 63,
     "max_minutes_computer": 10,
     "max_minutes_phone": 5,
     "speaker_labels": false,

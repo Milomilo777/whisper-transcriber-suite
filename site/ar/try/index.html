@@ -155,7 +155,7 @@
       "description": "حوّل الصوت أو الفيديو إلى نص باستخدام TinyASR أو Whisper في المتصفح دون رفع الملف أو التسجيل. احفظ بصيغة TXT أو SRT أو VTT. حتى 10 دقائق على الكمبيوتر أو 5 دقائق على الهاتف.",
       "featureList": [
         "تفريغ ملف MP3 أو WAV أو M4A أو OGG أو MP4 تصل مدته إلى 10 دقائق (5 على الهاتف)",
-        "TinyASR (الافتراضي، ≈35 ميغابايت) · Whisper Small (250 ميغابايت، WebAssembly) · Large v3 Turbo (730 ميغابايت، WebGPU)",
+        "TinyASR (الافتراضي، 33 إلى 42 ميغابايت) · Whisper Small (250 ميغابايت، WebAssembly) · Large v3 Turbo (730 ميغابايت، WebGPU)",
         "تنزيل TXT أو SRT أو VTT",
         "بدون تحميل: لا يغادر الصوت جهازك أبداً",
         "بدون تسجيل وبدون تكلفة"
@@ -205,7 +205,7 @@
           "name": "هل يمكنني استخدام Whisper عبر الإنترنت دون حساب؟",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "نعم. يشغّل هذا العرض المجاني TinyASR أو نموذج Whisper من OpenAI على جهازك. اختر لغة الكلام من بين 16 لغة."
+            "text": "نعم. يشغّل هذا العرض المجاني TinyASR أو نموذج Whisper من OpenAI على جهازك. اختر لغة الكلام من بين 63 لغة."
           }
         },
         {
@@ -229,7 +229,7 @@
           "name": "أي نموذج أختار؟",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "TinyASR (الافتراضي، ≈35 ميغابايت) · Whisper Small (250 ميغابايت، WebAssembly) · Large v3 Turbo (730 ميغابايت، WebGPU)"
+            "text": "TinyASR (الافتراضي، 33 إلى 42 ميغابايت) · Whisper Small (250 ميغابايت، WebAssembly) · Large v3 Turbo (730 ميغابايت، WebGPU)"
           }
         },
         {
@@ -253,7 +253,7 @@
     {
       "@type": "WebPage",
       "datePublished": "2026-10-26",
-      "dateModified": "2026-12-27",
+      "dateModified": "2026-12-28",
       "name": "Whisper عبر الإنترنت – نسخ صوتي مجاني دون رفع الملفات",
       "url": "https://whisper-transcriber-suite.com/ar/try/",
       "inLanguage": "ar"
@@ -359,29 +359,76 @@
         <section class="try-step" aria-labelledby="try-model-title">
           <h2 id="try-model-title">2. اختر نموذج الكلام واللغة</h2>
           <div class="try-row">
-            <label><input type="radio" name="model" value="tinyasr" checked> TinyASR · ≈35 ميغابايت</label>
-            <label><input type="radio" name="model" value="small"> Whisper Small · WebAssembly · 250 ميغابايت</label>
-            <label><input type="radio" name="model" value="large"> Whisper Large v3 Turbo · WebGPU · 730 ميغابايت</label>
+            <label><input type="radio" name="model" value="tinyasr" checked> TinyASR · ‏33 إلى 42 ميغابايت</label>
+            <label><input type="radio" name="model" value="small"> Whisper Small · WebAssembly · ‏250 ميغابايت</label>
+            <label><input type="radio" name="model" value="large"> Whisper Large v3 Turbo · WebGPU · ‏730 ميغابايت</label>
           </div>
           <p class="try-note" data-large-note hidden>لا يحتوي هذا المتصفح على WebGPU، والذي يحتاجه نموذج Large. اختر Small.</p>
           <div class="try-row">
             <label>اللغة المنطوقة في الملف
               <select data-language>
                 <option value="english">الإنجليزية</option>
+                <option value="afrikaans" data-i18n-skip>Afrikaans</option>
+                <option value="amharic" data-i18n-skip>Amharic</option>
                 <option value="arabic">العربية</option>
+                <option value="armenian" data-i18n-skip>Armenian</option>
+                <option value="azerbaijani" data-i18n-skip>Azerbaijani</option>
+                <option value="belarusian" data-i18n-skip>Belarusian</option>
+                <option value="bengali" data-i18n-skip>Bengali</option>
+                <option value="bosnian" data-i18n-skip>Bosnian</option>
+                <option value="bulgarian" data-i18n-skip>Bulgarian</option>
+                <option value="myanmar" data-i18n-skip>Burmese</option>
                 <option value="chinese">الصينية</option>
+                <option value="croatian" data-i18n-skip>Croatian</option>
+                <option value="czech" data-i18n-skip>Czech</option>
+                <option value="danish" data-i18n-skip>Danish</option>
+                <option value="dutch" data-i18n-skip>Dutch</option>
+                <option value="estonian" data-i18n-skip>Estonian</option>
+                <option value="finnish" data-i18n-skip>Finnish</option>
                 <option value="french">الفرنسية</option>
+                <option value="georgian" data-i18n-skip>Georgian</option>
                 <option value="german">الألمانية</option>
+                <option value="greek" data-i18n-skip>Greek</option>
+                <option value="gujarati" data-i18n-skip>Gujarati</option>
+                <option value="hebrew" data-i18n-skip>Hebrew</option>
                 <option value="hindi">الهندية</option>
+                <option value="hungarian" data-i18n-skip>Hungarian</option>
+                <option value="icelandic" data-i18n-skip>Icelandic</option>
                 <option value="indonesian">الإندونيسية</option>
                 <option value="italian">الإيطالية</option>
                 <option value="japanese">اليابانية</option>
+                <option value="kannada" data-i18n-skip>Kannada</option>
+                <option value="kazakh" data-i18n-skip>Kazakh</option>
+                <option value="khmer" data-i18n-skip>Khmer</option>
                 <option value="korean">الكورية</option>
+                <option value="kyrgyz" data-i18n-skip>Kyrgyz</option>
+                <option value="lao" data-i18n-skip>Lao</option>
+                <option value="latvian" data-i18n-skip>Latvian</option>
+                <option value="lithuanian" data-i18n-skip>Lithuanian</option>
+                <option value="macedonian" data-i18n-skip>Macedonian</option>
+                <option value="malay" data-i18n-skip>Malay</option>
+                <option value="malayalam" data-i18n-skip>Malayalam</option>
+                <option value="marathi" data-i18n-skip>Marathi</option>
+                <option value="mongolian" data-i18n-skip>Mongolian</option>
+                <option value="norwegian" data-i18n-skip>Norwegian</option>
                 <option value="persian">الفارسية</option>
+                <option value="polish" data-i18n-skip>Polish</option>
                 <option value="portuguese">البرتغالية</option>
+                <option value="punjabi" data-i18n-skip>Punjabi</option>
+                <option value="romanian" data-i18n-skip>Romanian</option>
                 <option value="russian">الروسية</option>
+                <option value="serbian" data-i18n-skip>Serbian</option>
+                <option value="slovak" data-i18n-skip>Slovak</option>
+                <option value="slovenian" data-i18n-skip>Slovenian</option>
                 <option value="spanish">الإسبانية</option>
+                <option value="swedish" data-i18n-skip>Swedish</option>
+                <option value="tajik" data-i18n-skip>Tajik</option>
+                <option value="tamil" data-i18n-skip>Tamil</option>
+                <option value="telugu" data-i18n-skip>Telugu</option>
+                <option value="thai" data-i18n-skip>Thai</option>
                 <option value="turkish">التركية</option>
+                <option value="ukrainian" data-i18n-skip>Ukrainian</option>
+                <option value="urdu" data-i18n-skip>Urdu</option>
                 <option value="vietnamese">الفيتنامية</option>
               </select>
             </label>
@@ -432,10 +479,10 @@
 
       <h2>أسئلة</h2>
       <div class="faq-list">
-        <article class="qa"><h3>هل يمكنني استخدام Whisper عبر الإنترنت دون حساب؟</h3><div class="faq-a"><p>نعم. يشغّل هذا العرض المجاني TinyASR أو نموذج Whisper من OpenAI على جهازك. اختر لغة الكلام من بين 16 لغة.</p></div></article>
+        <article class="qa"><h3>هل يمكنني استخدام Whisper عبر الإنترنت دون حساب؟</h3><div class="faq-a"><p>نعم. يشغّل هذا العرض المجاني TinyASR أو نموذج Whisper من OpenAI على جهازك. اختر لغة الكلام من بين 63 لغة.</p></div></article>
         <article class="qa"><h3>هل يُرفع الصوت إلى خادم؟</h3><div class="faq-a"><p>لا. يبقى الصوت على جهازك. التنزيلات — TinyASR (GitHub) · Whisper (Hugging Face + jsDelivr).</p></div></article>
         <article class="qa"><h3>ماذا يمكنني أن أحفظ؟</h3><div class="faq-a"><p>انسخ النص أو نزّل ملف TXT أو SRT أو VTT. لتمييز المتحدثين أو معالجة الملفات على دفعات استخدم تطبيق سطح المكتب.</p></div></article>
-        <article class="qa"><h3>أي نموذج أختار؟</h3><div class="faq-a"><p>TinyASR (الافتراضي، ≈35 ميغابايت) · Whisper Small (250 ميغابايت، WebAssembly) · Large v3 Turbo (730 ميغابايت، WebGPU)</p></div></article>
+        <article class="qa"><h3>أي نموذج أختار؟</h3><div class="faq-a"><p>TinyASR (الافتراضي، 33 إلى 42 ميغابايت) · Whisper Small (250 ميغابايت، WebAssembly) · Large v3 Turbo (730 ميغابايت، WebGPU)</p></div></article>
         <article class="qa"><h3>ما هي الملفات التي تعمل؟</h3><div class="faq-a"><p>جرّب MP3 أو WAV أو M4A أو OGG أو MP4 أو WebM. يختلف الدعم حسب المتصفح. الحد الأقصى 10 دقائق على الكمبيوتر أو 5 دقائق على الهاتف.</p></div></article>
         <article class="qa"><h3>هل يتم الاحتفاظ بالنموذج، وهل يمكنني حذفه؟</h3><div class="faq-a"><p>قد يحتفظ المتصفح بالنموذج في ذاكرة التخزين المؤقت. اختر <strong>إزالة النماذج التي تم تنزيلها</strong> في الخطوة 2 أو امسح بيانات الموقع.</p></div></article>
       </div>
@@ -463,11 +510,11 @@
   "Keep this page open and the screen on until it finishes: a phone pauses pages in the background.": "اترك هذه الصفحة مفتوحة والشاشة قيد التشغيل حتى تنتهي: يقوم الهاتف بإيقاف الصفحات مؤقتاً في الخلفية.",
   "This page was in the background for {time}. A phone may pause a page in the background; the transcription goes on now. Keep this page open until it finishes.": "كانت هذه الصفحة في الخلفية لمدة {time}. قد يقوم الهاتف بإيقاف الصفحة مؤقتاً في الخلفية؛ يستمر التفريغ الآن. اترك هذه الصفحة مفتوحة حتى تنتهي.",
   "Our test": "اختبارنا",
-  "Author’s test": "اختبار المطوّر",
   "About {n} errors per 100 characters": "نحو {n} أخطاء لكل 100 حرف",
   "About {n} errors per 100 words": "نحو {n} أخطاء لكل 100 كلمة",
   "Read speech": "نص مقروء",
   "About 20 per 100 in media speech.": "نحو 20 لكل 100 كلمة في الإعلام.",
+  "Whisper does not support {language}.": "لا يدعم Whisper هذه اللغة: {language}.",
   "Small makes many mistakes in {language}. Pick Large for a much better result, or use the free desktop app.": "يرتكب Small العديد من الأخطاء في {language}. اختر Large للحصول على نتيجة أفضل بكثير، أو استخدم تطبيق سطح المكتب المجاني.",
   "Could not remove all model files. Try again.": "تعذّر حذف جميع ملفات النموذج. حاول مرة أخرى.",
   "Model files removed from this browser: {n}.": "تمت إزالة ملفات النموذج من هذا المتصفح: {n}.",
@@ -489,6 +536,6 @@
 }
 </script>
 <script src="/js/lang.js?v=20261020a" defer></script>
-<script type="module" src="/try/try.js?v=20261227a"></script>
+<script type="module" src="/try/try.js?v=20261228b"></script>
 </body>
 </html>

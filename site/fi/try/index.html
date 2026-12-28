@@ -157,7 +157,7 @@
       "description": "Litteroi ääntä tai videota TinyASR:llä tai Whisperillä selaimessa. Tiedostoa ei lähetetä eikä rekisteröitymistä tarvita. Tallenna TXT-, SRT- tai VTT-muodossa. Tietokoneella enintään 10 minuuttia, puhelimella 5 minuuttia.",
       "featureList": [
         "Litteroi MP3-, WAV-, M4A-, OGG- tai MP4-tiedosto, joka on enintään 10 minuuttia pitkä (5 puhelimella)",
-        "TinyASR (oletus, ≈35 Mt) · Whisper Small (250 Mt, WebAssembly) · Large v3 Turbo (730 Mt, WebGPU)",
+        "TinyASR (oletus, 33–42 Mt) · Whisper Small (250 Mt, WebAssembly) · Large v3 Turbo (730 Mt, WebGPU)",
         "Lataa TXT, SRT tai VTT",
         "Ei latausta: ääni ei koskaan poistu laitteeltasi",
         "Ei rekisteröitymistä eikä maksua"
@@ -207,7 +207,7 @@
           "name": "Voinko käyttää Whisperiä verkossa ilman tiliä?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Kyllä. Tämä ilmainen demo suorittaa TinyASR-mallin tai OpenAI:n Whisper-mallin laitteellasi. Valitse yksi 16 puhutusta kielestä."
+            "text": "Kyllä. Tämä ilmainen demo suorittaa TinyASR-mallin tai OpenAI:n Whisper-mallin laitteellasi. Valitse yksi 63 puhutusta kielestä."
           }
         },
         {
@@ -231,7 +231,7 @@
           "name": "Mikä malli kannattaa valita?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "TinyASR (oletus, ≈35 Mt) · Whisper Small (250 Mt, WebAssembly) · Large v3 Turbo (730 Mt, WebGPU)"
+            "text": "TinyASR (oletus, 33–42 Mt) · Whisper Small (250 Mt, WebAssembly) · Large v3 Turbo (730 Mt, WebGPU)"
           }
         },
         {
@@ -255,7 +255,7 @@
     {
       "@type": "WebPage",
       "datePublished": "2026-10-26",
-      "dateModified": "2026-12-27",
+      "dateModified": "2026-12-28",
       "name": "Whisper verkossa – Ilmainen litterointi ilman lähetystä",
       "url": "https://whisper-transcriber-suite.com/fi/try/",
       "inLanguage": "fi"
@@ -361,7 +361,7 @@
         <section class="try-step" aria-labelledby="try-model-title">
           <h2 id="try-model-title">2. Valitse puhemalli ja kieli</h2>
           <div class="try-row">
-            <label><input type="radio" name="model" value="tinyasr" checked> TinyASR · ≈35 Mt</label>
+            <label><input type="radio" name="model" value="tinyasr" checked> TinyASR · 33–42 Mt</label>
             <label><input type="radio" name="model" value="small"> Whisper Small · WebAssembly · 250 Mt</label>
             <label><input type="radio" name="model" value="large"> Whisper Large v3 Turbo · WebGPU · 730 Mt</label>
           </div>
@@ -370,20 +370,67 @@
             <label>Tiedostossa puhuttu kieli
               <select data-language>
                 <option value="english">Englanti</option>
+                <option value="afrikaans" data-i18n-skip>Afrikaans</option>
+                <option value="amharic" data-i18n-skip>Amharic</option>
                 <option value="arabic">Arabia</option>
+                <option value="armenian" data-i18n-skip>Armenian</option>
+                <option value="azerbaijani" data-i18n-skip>Azerbaijani</option>
+                <option value="belarusian" data-i18n-skip>Belarusian</option>
+                <option value="bengali" data-i18n-skip>Bengali</option>
+                <option value="bosnian" data-i18n-skip>Bosnian</option>
+                <option value="bulgarian" data-i18n-skip>Bulgarian</option>
+                <option value="myanmar" data-i18n-skip>Burmese</option>
                 <option value="chinese">Kiina</option>
+                <option value="croatian" data-i18n-skip>Croatian</option>
+                <option value="czech" data-i18n-skip>Czech</option>
+                <option value="danish" data-i18n-skip>Danish</option>
+                <option value="dutch" data-i18n-skip>Dutch</option>
+                <option value="estonian" data-i18n-skip>Estonian</option>
+                <option value="finnish" data-i18n-skip>Finnish</option>
                 <option value="french">Ranska</option>
+                <option value="georgian" data-i18n-skip>Georgian</option>
                 <option value="german">Saksa</option>
+                <option value="greek" data-i18n-skip>Greek</option>
+                <option value="gujarati" data-i18n-skip>Gujarati</option>
+                <option value="hebrew" data-i18n-skip>Hebrew</option>
                 <option value="hindi">Hindi</option>
+                <option value="hungarian" data-i18n-skip>Hungarian</option>
+                <option value="icelandic" data-i18n-skip>Icelandic</option>
                 <option value="indonesian">Indonesia</option>
                 <option value="italian">Italia</option>
                 <option value="japanese">Japani</option>
+                <option value="kannada" data-i18n-skip>Kannada</option>
+                <option value="kazakh" data-i18n-skip>Kazakh</option>
+                <option value="khmer" data-i18n-skip>Khmer</option>
                 <option value="korean">Korea</option>
+                <option value="kyrgyz" data-i18n-skip>Kyrgyz</option>
+                <option value="lao" data-i18n-skip>Lao</option>
+                <option value="latvian" data-i18n-skip>Latvian</option>
+                <option value="lithuanian" data-i18n-skip>Lithuanian</option>
+                <option value="macedonian" data-i18n-skip>Macedonian</option>
+                <option value="malay" data-i18n-skip>Malay</option>
+                <option value="malayalam" data-i18n-skip>Malayalam</option>
+                <option value="marathi" data-i18n-skip>Marathi</option>
+                <option value="mongolian" data-i18n-skip>Mongolian</option>
+                <option value="norwegian" data-i18n-skip>Norwegian</option>
                 <option value="persian">Persia</option>
+                <option value="polish" data-i18n-skip>Polish</option>
                 <option value="portuguese">Portugali</option>
+                <option value="punjabi" data-i18n-skip>Punjabi</option>
+                <option value="romanian" data-i18n-skip>Romanian</option>
                 <option value="russian">Venäjä</option>
+                <option value="serbian" data-i18n-skip>Serbian</option>
+                <option value="slovak" data-i18n-skip>Slovak</option>
+                <option value="slovenian" data-i18n-skip>Slovenian</option>
                 <option value="spanish">Espanja</option>
+                <option value="swedish" data-i18n-skip>Swedish</option>
+                <option value="tajik" data-i18n-skip>Tajik</option>
+                <option value="tamil" data-i18n-skip>Tamil</option>
+                <option value="telugu" data-i18n-skip>Telugu</option>
+                <option value="thai" data-i18n-skip>Thai</option>
                 <option value="turkish">Turkki</option>
+                <option value="ukrainian" data-i18n-skip>Ukrainian</option>
+                <option value="urdu" data-i18n-skip>Urdu</option>
                 <option value="vietnamese">Vietnam</option>
               </select>
             </label>
@@ -434,10 +481,10 @@
 
       <h2>Kysymykset</h2>
       <div class="faq-list">
-        <article class="qa"><h3>Voinko käyttää Whisperiä verkossa ilman tiliä?</h3><div class="faq-a"><p>Kyllä. Tämä ilmainen demo suorittaa TinyASR-mallin tai OpenAI:n Whisper-mallin laitteellasi. Valitse yksi 16 puhutusta kielestä.</p></div></article>
+        <article class="qa"><h3>Voinko käyttää Whisperiä verkossa ilman tiliä?</h3><div class="faq-a"><p>Kyllä. Tämä ilmainen demo suorittaa TinyASR-mallin tai OpenAI:n Whisper-mallin laitteellasi. Valitse yksi 63 puhutusta kielestä.</p></div></article>
         <article class="qa"><h3>Ladataanko ääneni palvelimelle?</h3><div class="faq-a"><p>Ei. Ääni pysyy laitteellasi. Lataukset — TinyASR (GitHub) · Whisper (Hugging Face + jsDelivr).</p></div></article>
         <article class="qa"><h3>Mitä voin tallentaa?</h3><div class="faq-a"><p>Kopioi teksti tai lataa TXT-, SRT- tai VTT-tiedosto. Käytä työpöytäsovellusta puhujien merkitsemiseen tai eräkäsittelyyn.</p></div></article>
-        <article class="qa"><h3>Mikä malli kannattaa valita?</h3><div class="faq-a"><p>TinyASR (oletus, ≈35 Mt) · Whisper Small (250 Mt, WebAssembly) · Large v3 Turbo (730 Mt, WebGPU)</p></div></article>
+        <article class="qa"><h3>Mikä malli kannattaa valita?</h3><div class="faq-a"><p>TinyASR (oletus, 33–42 Mt) · Whisper Small (250 Mt, WebAssembly) · Large v3 Turbo (730 Mt, WebGPU)</p></div></article>
         <article class="qa"><h3>Mitkä tiedostot toimivat?</h3><div class="faq-a"><p>Kokeile muotoja MP3, WAV, M4A, OGG, MP4 tai WebM. Tuki vaihtelee selaimen mukaan. Enintään 10 minuuttia tietokoneella tai 5 puhelimella.</p></div></article>
         <article class="qa"><h3>Säilytetäänkö malli, ja voinko poistaa sen?</h3><div class="faq-a"><p>Selain voi tallentaa mallin välimuistiin. Valitse vaiheessa 2 <strong>Poista ladatut mallit</strong> tai tyhjennä sivuston tiedot.</p></div></article>
       </div>
@@ -465,11 +512,11 @@
   "Keep this page open and the screen on until it finishes: a phone pauses pages in the background.": "Pidä tämä sivu auki ja näyttö päällä, kunnes se on valmis: puhelin keskeyttää sivut taustalla.",
   "This page was in the background for {time}. A phone may pause a page in the background; the transcription goes on now. Keep this page open until it finishes.": "Tämä sivu oli taustalla {time}. Puhelin saattaa keskeyttää sivun taustalla; litterointi jatkuu nyt. Pidä tämä sivu auki, kunnes se on valmis.",
   "Our test": "Oma testimme",
-  "Author’s test": "Kehittäjän testi",
   "About {n} errors per 100 characters": "Noin {n} virhettä 100 merkkiä kohti",
   "About {n} errors per 100 words": "Noin {n} virhettä 100 sanaa kohti",
   "Read speech": "Ääneen luettu teksti",
   "About 20 per 100 in media speech.": "Mediapuheessa noin 20 virhettä 100 sanaa kohti.",
+  "Whisper does not support {language}.": "Whisper ei tue tätä kieltä: {language}.",
   "Small makes many mistakes in {language}. Pick Large for a much better result, or use the free desktop app.": "Small tekee monia virheitä kielessä {language}. Valitse Large saadaksesi paljon paremman tuloksen tai käytä ilmaista työpöytäsovellusta.",
   "Could not remove all model files. Try again.": "Kaikkia mallitiedostoja ei voitu poistaa. Yritä uudelleen.",
   "Model files removed from this browser: {n}.": "Mallitiedostot poistettu tästä selaimesta: {n}.",
@@ -491,6 +538,6 @@
 }
 </script>
 <script src="/js/lang.js?v=20261020a" defer></script>
-<script type="module" src="/try/try.js?v=20261227a"></script>
+<script type="module" src="/try/try.js?v=20261228b"></script>
 </body>
 </html>
