@@ -176,7 +176,7 @@
     "{times} may be missing words.": "Podem faltar palavras em {times}.",
     "{type} ({count})": "{type} ({count})",
     "▶ Preview selection": "▶ Pré-visualizar a seleção",
-    "TinyASR files are missing or damaged. Download TinyASR again in Advanced settings.": "Faltam ficheiros do TinyASR ou estão danificados. Volte a transferi-los nas definições avançadas.",
+    "TinyASR files for this language are missing or damaged. Download them in Advanced settings.": "Os ficheiros do TinyASR para este idioma estão em falta ou danificados. Transfira-os nas definições avançadas.",
     "TinyASR is in use. Wait for the other job to finish.": "O TinyASR está em utilização. Aguarde que a outra tarefa termine.",
     "TinyASR needs Deno. Install Deno from the Download tab.": "O TinyASR requer o Deno. Instale-o no separador de transferências.",
     "TinyASR returned invalid word times. Try another engine.": "O TinyASR devolveu tempos inválidos para as palavras. Experimente outro motor.",

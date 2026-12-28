@@ -7,7 +7,7 @@
     "status": "machine"
   },
   "messages": {
-    "TinyASR files are missing or damaged. Download TinyASR again in Advanced settings.": "Brakuje plików TinyASR lub są uszkodzone. Pobierz je ponownie w ustawieniach zaawansowanych.",
+    "TinyASR files for this language are missing or damaged. Download them in Advanced settings.": "Brakuje plików TinyASR dla tego języka lub są uszkodzone. Pobierz je w ustawieniach zaawansowanych.",
     "TinyASR is in use. Wait for the other job to finish.": "TinyASR jest zajęty. Poczekaj na zakończenie drugiego zadania.",
     "TinyASR needs Deno. Install Deno from the Download tab.": "TinyASR wymaga Deno. Zainstaluj go na karcie pobierania.",
     "TinyASR returned invalid word times. Try another engine.": "TinyASR zwrócił błędne czasy słów. Wypróbuj inny silnik.",

@@ -167,7 +167,7 @@
     "{times} may be missing words.": "Maaaring may kulang na salita sa {times}.",
     "{type} ({count})": "{type} ({count})",
     "▶ Preview selection": "▶ Pakinggan ang napili",
-    "TinyASR files are missing or damaged. Download TinyASR again in Advanced settings.": "May kulang o sirang file ang TinyASR. I-download muli sa mga advanced na setting.",
+    "TinyASR files for this language are missing or damaged. Download them in Advanced settings.": "Kulang o sira ang mga file ng TinyASR para sa wikang ito. I-download ang mga ito sa mga advanced na setting.",
     "TinyASR is in use. Wait for the other job to finish.": "Ginagamit ang TinyASR. Hintaying matapos ang ibang gawain.",
     "TinyASR needs Deno. Install Deno from the Download tab.": "Kailangan ng TinyASR ang Deno. I-install ito sa tab na Download.",
     "TinyASR returned invalid word times. Try another engine.": "Mali ang oras ng mga salita mula sa TinyASR. Subukan ang ibang engine.",

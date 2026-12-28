@@ -4597,6 +4597,9 @@ class App(tk.Tk):
 
     def open_advanced_dialog(self, section: str = "") -> None:
         """``section``: the English name of the "Jump to" entry to open it at."""
+        from core import language_models as lm
+
+        tiny_before = lm.startup_language(self.app_config)
         dlg = AdvancedDialog(self)
         if section:
             dlg.show_section(section)
@@ -4611,11 +4614,23 @@ class App(tk.Tk):
         # the resync below must not touch the destroyed pickers then.
         if getattr(self, "_closing", False):
             return
+        self._pick_tinyasr_language(changed=lm.startup_language(self.app_config) != tiny_before)
         self._refresh_engine_selector()
         self._refresh_model_selector()
         self._sync_telemetry_menu()
         self._sync_offline_menu()
         self._apply_update_setting()
+
+    def _pick_tinyasr_language(self, *, changed: bool = False) -> None:
+        """Put TinyASR's language in the Language box: this engine cannot run on Auto.
+
+        ``changed``: it was just chosen in Advanced settings, so it also replaces another pick."""
+        from core.language_models import startup_language
+
+        language = startup_language(self.app_config)
+        box = _inst_attr(self, "transcribe_lang_var")
+        if box is not None and language != "Auto" and (changed or box.get() == "Auto"):
+            box.set(language)
 
     def open_presets_dialog(self) -> None:
         from app.dialogs.presets import PresetsDialog
@@ -4702,6 +4717,7 @@ class App(tk.Tk):
                 "It will be used on the next transcription."
             )
             self._refresh_network_log_window()
+        self._pick_tinyasr_language()
         self._refresh_engine_status()
         self._sync_model_picker_for_engine()
         self._refresh_language_model_hint()
@@ -5504,7 +5520,16 @@ class App(tk.Tk):
         actions = lm.suggestions(self.app_config, language or _inst_attr(self, "_finished_language"))
         # TinyASR cannot detect the language. Never offer it on Auto, even after Persian.
         if not language:
-            actions = [(kind, row) for kind, row in actions if kind == "leave" or row.engine != lm.ENGINE_TINY]
+            return [(kind, row) for kind, row in actions if kind == "leave" or row.engine != lm.ENGINE_TINY]
+        current = lm.active(self.app_config)
+        picked = lm.TINY_MODELS.get(lm.tiny_language(language))
+        if picked is not None and current is not None and current.engine == lm.ENGINE_TINY:
+            from core.backends import tinyasr
+
+            # The picked language is the one that runs: with its model here there is nothing to offer.
+            if (tinyasr.folder() / f"{lm.TINY_LANGUAGES[picked.language].model}.tzf.gz").is_file():
+                actions = [action for action in actions if action[1].engine != lm.ENGINE_TINY]
+                actions.insert(1, ("leave", picked))
         return actions
 
     def note_finished_language(self, task: Any) -> None:

@@ -12,7 +12,7 @@
     "{type} ({count})": "{type} ({count})",
     "▶ Preview selection": "▶ Esikuuntele valinta",
     "(a 2-line break fits)": "(teksti mahtuu 2 riville)",
-    "TinyASR files are missing or damaged. Download TinyASR again in Advanced settings.": "TinyASR-tiedostoja puuttuu tai ne ovat vioittuneet. Lataa ne uudelleen lisäasetuksista.",
+    "TinyASR files for this language are missing or damaged. Download them in Advanced settings.": "Tämän kielen TinyASR-tiedostot puuttuvat tai ovat vioittuneet. Lataa ne lisäasetuksista.",
     "TinyASR is in use. Wait for the other job to finish.": "TinyASR on käytössä. Odota, että toinen työ valmistuu.",
     "TinyASR needs Deno. Install Deno from the Download tab.": "TinyASR tarvitsee Denon. Asenna se latausvälilehdeltä.",
     "TinyASR returned invalid word times. Try another engine.": "TinyASR antoi virheelliset sanojen aikaleimat. Kokeile toista moottoria.",

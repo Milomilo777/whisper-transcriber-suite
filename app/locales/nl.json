@@ -163,7 +163,7 @@
     "{times} may be missing words.": "Bij {times} ontbreken mogelijk woorden.",
     "{type} ({count})": "{type} ({count})",
     "▶ Preview selection": "▶ Selectie vooraf beluisteren",
-    "TinyASR files are missing or damaged. Download TinyASR again in Advanced settings.": "TinyASR-bestanden ontbreken of zijn beschadigd. Download ze opnieuw via de geavanceerde instellingen.",
+    "TinyASR files for this language are missing or damaged. Download them in Advanced settings.": "De TinyASR-bestanden voor deze taal ontbreken of zijn beschadigd. Download ze via de geavanceerde instellingen.",
     "TinyASR is in use. Wait for the other job to finish.": "TinyASR is in gebruik. Wacht tot de andere taak klaar is.",
     "TinyASR needs Deno. Install Deno from the Download tab.": "TinyASR vereist Deno. Installeer Deno via het tabblad Downloaden.",
     "TinyASR returned invalid word times. Try another engine.": "TinyASR gaf ongeldige tijdstempels voor woorden. Probeer een andere engine.",

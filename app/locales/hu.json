@@ -180,7 +180,7 @@
     "{times} may be missing words.": "Ebben az időszakban szavak hiányozhatnak: {times}.",
     "{type} ({count})": "{type} ({count})",
     "▶ Preview selection": "▶ Kijelölés előnézete",
-    "TinyASR files are missing or damaged. Download TinyASR again in Advanced settings.": "A TinyASR fájljai hiányoznak vagy sérültek. Töltse le őket újra a speciális beállításokban.",
+    "TinyASR files for this language are missing or damaged. Download them in Advanced settings.": "A TinyASR ehhez a nyelvhez tartozó fájljai hiányoznak vagy sérültek. Töltse le őket a speciális beállításokban.",
     "TinyASR is in use. Wait for the other job to finish.": "A TinyASR foglalt. Várja meg a másik feladat végét.",
     "TinyASR needs Deno. Install Deno from the Download tab.": "A TinyASR használatához Deno szükséges. Telepítse a Letöltés lapon.",
     "TinyASR returned invalid word times. Try another engine.": "A TinyASR hibás időbélyegeket adott a szavakhoz. Próbáljon másik motort.",

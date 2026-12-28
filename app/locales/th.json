@@ -7,7 +7,7 @@
     "status": "machine"
   },
   "messages": {
-    "TinyASR files are missing or damaged. Download TinyASR again in Advanced settings.": "ไฟล์ TinyASR หายหรือเสียหาย ดาวน์โหลดอีกครั้งในการตั้งค่าขั้นสูง",
+    "TinyASR files for this language are missing or damaged. Download them in Advanced settings.": "ไฟล์ TinyASR สำหรับภาษานี้หายหรือเสียหาย ดาวน์โหลดได้ในการตั้งค่าขั้นสูง",
     "TinyASR is in use. Wait for the other job to finish.": "กำลังใช้งาน TinyASR อยู่ รอให้งานอื่นเสร็จก่อน",
     "TinyASR needs Deno. Install Deno from the Download tab.": "TinyASR ต้องใช้ Deno ติดตั้งจากแท็บดาวน์โหลด",
     "TinyASR returned invalid word times. Try another engine.": "TinyASR ระบุเวลาของคำไม่ถูกต้อง ลองใช้เครื่องมืออื่น",

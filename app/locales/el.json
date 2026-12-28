@@ -12,7 +12,7 @@
     "{type} ({count})": "{type} ({count})",
     "▶ Preview selection": "▶ Προεπισκόπηση επιλογής",
     "(a 2-line break fits)": "(το κείμενο χωρά σε 2 γραμμές)",
-    "TinyASR files are missing or damaged. Download TinyASR again in Advanced settings.": "Λείπουν αρχεία του TinyASR ή έχουν καταστραφεί. Κατεβάστε τα ξανά από τις ρυθμίσεις για προχωρημένους.",
+    "TinyASR files for this language are missing or damaged. Download them in Advanced settings.": "Τα αρχεία του TinyASR για αυτή τη γλώσσα λείπουν ή έχουν καταστραφεί. Κατεβάστε τα από τις ρυθμίσεις για προχωρημένους.",
     "TinyASR is in use. Wait for the other job to finish.": "Το TinyASR χρησιμοποιείται. Περιμένετε να ολοκληρωθεί η άλλη εργασία.",
     "TinyASR needs Deno. Install Deno from the Download tab.": "Το TinyASR απαιτεί Deno. Εγκαταστήστε το από την καρτέλα λήψεων.",
     "TinyASR returned invalid word times. Try another engine.": "Το TinyASR έδωσε μη έγκυρους χρόνους λέξεων. Δοκιμάστε άλλη μηχανή.",

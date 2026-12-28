@@ -7,7 +7,7 @@
     "status": "machine"
   },
   "messages": {
-    "TinyASR files are missing or damaged. Download TinyASR again in Advanced settings.": "Berkas TinyASR hilang atau rusak. Unduh lagi dari pengaturan lanjutan.",
+    "TinyASR files for this language are missing or damaged. Download them in Advanced settings.": "Berkas TinyASR untuk bahasa ini tidak ada atau rusak. Unduh dari pengaturan lanjutan.",
     "TinyASR is in use. Wait for the other job to finish.": "TinyASR sedang digunakan. Tunggu hingga tugas lain selesai.",
     "TinyASR needs Deno. Install Deno from the Download tab.": "TinyASR memerlukan Deno. Instal dari tab Unduh.",
     "TinyASR returned invalid word times. Try another engine.": "Waktu kata dari TinyASR tidak valid. Coba mesin lain.",

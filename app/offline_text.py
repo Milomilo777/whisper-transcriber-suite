@@ -26,7 +26,7 @@ def refusal_text(english: str = "") -> RefusalText:
 # The worker and CLI keep English diagnostics. Only translate exact known reasons.
 _TINY_ERRORS = (
     N_("TinyASR is in use. Wait for the other job to finish."),
-    N_("TinyASR files are missing or damaged. Download TinyASR again in Advanced settings."),
+    N_("TinyASR files for this language are missing or damaged. Download them in Advanced settings."),
     N_("TinyASR needs Deno. Install Deno from the Download tab."),
     N_("Select a language TinyASR supports, or switch to another engine."),
     N_("TinyASR stopped. Check Deno and CPU SIMD support or use another engine."),

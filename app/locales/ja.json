@@ -148,7 +148,7 @@
     "This line matches the source. Check the translation.": "この行は原文と同じです。翻訳を確認してください。",
     "This video has subtitles.": "この動画には字幕があります。",
     "Timing already matches.": "タイミングはすでに一致しています。",
-    "TinyASR files are missing or damaged. Download TinyASR again in Advanced settings.": "TinyASR のファイルが見つからないか、破損しています。詳細設定から再ダウンロードしてください。",
+    "TinyASR files for this language are missing or damaged. Download them in Advanced settings.": "この言語の TinyASR のファイルが見つからないか、破損しています。詳細設定からダウンロードしてください。",
     "TinyASR is in use. Wait for the other job to finish.": "TinyASR は使用中です。別の処理が終わるまでお待ちください。",
     "TinyASR needs Deno. Install Deno from the Download tab.": "TinyASR には Deno が必要です。ダウンロードタブからインストールしてください。",
     "TinyASR returned invalid word times. Try another engine.": "TinyASR が返した単語の時刻が無効です。別のエンジンをお試しください。",

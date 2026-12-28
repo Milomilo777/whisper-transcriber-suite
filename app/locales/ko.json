@@ -174,7 +174,7 @@
     "{times} may be missing words.": "{times} 구간에 누락된 단어가 있을 수 있습니다.",
     "{type} ({count})": "{type} ({count})",
     "▶ Preview selection": "▶ 선택 영역 미리 듣기",
-    "TinyASR files are missing or damaged. Download TinyASR again in Advanced settings.": "TinyASR 파일이 없거나 손상되었습니다. 고급 설정에서 다시 다운로드하세요.",
+    "TinyASR files for this language are missing or damaged. Download them in Advanced settings.": "이 언어의 TinyASR 파일이 없거나 손상되었습니다. 고급 설정에서 다운로드하세요.",
     "TinyASR is in use. Wait for the other job to finish.": "TinyASR을 사용 중입니다. 다른 작업이 끝날 때까지 기다리세요.",
     "TinyASR needs Deno. Install Deno from the Download tab.": "TinyASR에는 Deno가 필요합니다. 다운로드 탭에서 설치하세요.",
     "TinyASR returned invalid word times. Try another engine.": "TinyASR에서 잘못된 단어 시간을 반환했습니다. 다른 엔진을 사용해 보세요.",

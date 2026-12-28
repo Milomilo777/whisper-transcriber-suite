@@ -7,7 +7,7 @@
     "status": "machine"
   },
   "messages": {
-    "TinyASR files are missing or damaged. Download TinyASR again in Advanced settings.": "TinyASR 文件缺失或损坏。请在高级设置中重新下载。",
+    "TinyASR files for this language are missing or damaged. Download them in Advanced settings.": "此语言的 TinyASR 文件缺失或损坏。请在高级设置中下载。",
     "TinyASR is in use. Wait for the other job to finish.": "TinyASR 正在使用中。请等待另一项任务完成。",
     "TinyASR needs Deno. Install Deno from the Download tab.": "TinyASR 需要 Deno。请在“下载”选项卡中安装。",
     "TinyASR returned invalid word times. Try another engine.": "TinyASR 返回的单词时间戳无效。请尝试其他引擎。",

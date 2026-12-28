@@ -61,7 +61,7 @@ MODELS = {
     "zh": (37248441, "5c381dab6ed388ac485c957835e3fe0d67edaebf00c98163b0666dabab478eea"),
 }
 _BUSY = "TinyASR is in use. Wait for the other job to finish."
-_MISSING = "TinyASR files are missing or damaged. Download TinyASR again in Advanced settings."
+_MISSING = "TinyASR files for this language are missing or damaged. Download them in Advanced settings."
 _RUNTIME = "TinyASR needs Deno. Install Deno from the Download tab."
 _LANGUAGE = "Select a language TinyASR supports, or switch to another engine."
 

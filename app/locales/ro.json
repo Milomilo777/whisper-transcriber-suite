@@ -7,7 +7,7 @@
     "status": "machine"
   },
   "messages": {
-    "TinyASR files are missing or damaged. Download TinyASR again in Advanced settings.": "Fișierele TinyASR lipsesc sau sunt deteriorate. Descarcă-le din nou din setările avansate.",
+    "TinyASR files for this language are missing or damaged. Download them in Advanced settings.": "Fișierele TinyASR pentru această limbă lipsesc sau sunt deteriorate. Descarcă-le din setările avansate.",
     "TinyASR is in use. Wait for the other job to finish.": "TinyASR este în uz. Așteaptă să se termine cealaltă sarcină.",
     "TinyASR needs Deno. Install Deno from the Download tab.": "TinyASR necesită Deno. Instalează-l din fila de descărcări.",
     "TinyASR returned invalid word times. Try another engine.": "TinyASR a returnat marcaje de timp incorecte pentru cuvinte. Încearcă alt motor.",

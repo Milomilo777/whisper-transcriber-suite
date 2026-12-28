@@ -7,7 +7,7 @@
     "status": "machine"
   },
   "messages": {
-    "TinyASR files are missing or damaged. Download TinyASR again in Advanced settings.": "Falten fitxers del TinyASR o estan malmesos. Torneu-los a baixar des de la configuració avançada.",
+    "TinyASR files for this language are missing or damaged. Download them in Advanced settings.": "Falten els fitxers del TinyASR per a aquesta llengua o estan malmesos. Baixeu-los des de la configuració avançada.",
     "TinyASR is in use. Wait for the other job to finish.": "El TinyASR està ocupat. Espereu que acabi l’altra tasca.",
     "TinyASR needs Deno. Install Deno from the Download tab.": "El TinyASR necessita Deno. Instal·leu-lo des de la pestanya de baixades.",
     "TinyASR returned invalid word times. Try another engine.": "El TinyASR ha donat temps de paraula incorrectes. Proveu un altre motor.",

@@ -167,7 +167,7 @@
     "{times} may be missing words.": "На позициите {times} може да липсват думи.",
     "{type} ({count})": "{type} ({count})",
     "▶ Preview selection": "▶ Прослушай избраното",
-    "TinyASR files are missing or damaged. Download TinyASR again in Advanced settings.": "Файлове на TinyASR липсват или са повредени. Изтеглете ги отново от разширените настройки.",
+    "TinyASR files for this language are missing or damaged. Download them in Advanced settings.": "Файловете на TinyASR за този език липсват или са повредени. Изтеглете ги от разширените настройки.",
     "TinyASR is in use. Wait for the other job to finish.": "TinyASR се използва. Изчакайте другата задача да завърши.",
     "TinyASR needs Deno. Install Deno from the Download tab.": "TinyASR изисква Deno. Инсталирайте го от раздела за изтегляне.",
     "TinyASR returned invalid word times. Try another engine.": "TinyASR върна невалидни времена за думите. Опитайте друг механизъм.",

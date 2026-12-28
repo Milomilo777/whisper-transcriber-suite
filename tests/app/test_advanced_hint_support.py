@@ -92,6 +92,6 @@ def test_tinyasr_warning_uses_existing_translation(monkeypatch):
         advanced.AdvancedDialog._set_engine_warning(dialog, status)
         dialog._engine_warning_var.set.assert_called_with("⚠ Unrecognized reason")
     i18n.set_language("en")
-    missing = "TinyASR files are missing or damaged. Download TinyASR again in Advanced settings."
+    missing = "TinyASR files for this language are missing or damaged. Download them in Advanced settings."
     advanced.AdvancedDialog._set_engine_warning(dialog, advanced.EngineStatus("tinyasr", False, missing, True))
     assert "(open its setup line below)" in dialog._engine_warning_var.set.call_args.args[0]

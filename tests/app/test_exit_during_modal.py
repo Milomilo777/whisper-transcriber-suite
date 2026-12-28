@@ -50,6 +50,7 @@ def test_open_advanced_dialog_skips_the_resync_after_teardown(monkeypatch) -> No
     monkeypatch.setattr(app_module, "AdvancedDialog", lambda parent: SimpleNamespace())
     fake = SimpleNamespace(
         _closing=True,
+        app_config={},
         wait_window=lambda _dlg: None,
         _refresh_engine_selector=lambda: calls.append("engine"),
         _refresh_model_selector=lambda: calls.append("model"),

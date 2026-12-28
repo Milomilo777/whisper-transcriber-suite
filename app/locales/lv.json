@@ -157,7 +157,7 @@
     "This line matches the source. Check the translation.": "Šī rinda sakrīt ar oriģinālu. Pārbaudiet tulkojumu.",
     "This video has subtitles.": "Šim video ir subtitri.",
     "Timing already matches.": "Laiki jau sakrīt.",
-    "TinyASR files are missing or damaged. Download TinyASR again in Advanced settings.": "Trūkst TinyASR failu vai tie ir bojāti. Lejupielādējiet tos vēlreiz papildu iestatījumos.",
+    "TinyASR files for this language are missing or damaged. Download them in Advanced settings.": "Trūkst šīs valodas TinyASR failu vai tie ir bojāti. Lejupielādējiet tos papildu iestatījumos.",
     "TinyASR is in use. Wait for the other job to finish.": "TinyASR tiek lietots. Pagaidiet, līdz beidzas otrs uzdevums.",
     "TinyASR needs Deno. Install Deno from the Download tab.": "TinyASR nepieciešams Deno. Instalējiet to lejupielāžu cilnē.",
     "TinyASR returned invalid word times. Try another engine.": "TinyASR atgrieza nederīgas vārdu laika atzīmes. Izmēģiniet citu dzini.",

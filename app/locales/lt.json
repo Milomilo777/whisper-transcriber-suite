@@ -7,7 +7,7 @@
     "status": "machine"
   },
   "messages": {
-    "TinyASR files are missing or damaged. Download TinyASR again in Advanced settings.": "Trūksta „TinyASR“ failų arba jie sugadinti. Išplėstinėse nuostatose atsisiųskite juos dar kartą.",
+    "TinyASR files for this language are missing or damaged. Download them in Advanced settings.": "Trūksta šios kalbos „TinyASR“ failų arba jie sugadinti. Atsisiųskite juos išplėstinėse nuostatose.",
     "TinyASR is in use. Wait for the other job to finish.": "„TinyASR“ naudojama. Palaukite, kol baigsis kita užduotis.",
     "TinyASR needs Deno. Install Deno from the Download tab.": "„TinyASR“ reikia „Deno“. Įdiekite ją atsisiuntimų kortelėje.",
     "TinyASR returned invalid word times. Try another engine.": "„TinyASR“ pateikė netinkamas žodžių laiko žymas. Išbandykite kitą modulį.",

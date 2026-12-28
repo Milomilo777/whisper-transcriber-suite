@@ -186,7 +186,7 @@
     "{times} may be missing words.": "ייתכן שחסרות מילים בזמנים {times}.",
     "{type} ({count})": "{type} ({count})",
     "▶ Preview selection": "▶ תצוגה מקדימה של הבחירה",
-    "TinyASR files are missing or damaged. Download TinyASR again in Advanced settings.": "קובצי TinyASR חסרים או פגומים. יש להוריד אותם שוב בהגדרות המתקדמות.",
+    "TinyASR files for this language are missing or damaged. Download them in Advanced settings.": "קובצי TinyASR לשפה זו חסרים או פגומים. יש להוריד אותם בהגדרות המתקדמות.",
     "TinyASR is in use. Wait for the other job to finish.": "TinyASR בשימוש. יש להמתין לסיום המשימה האחרת.",
     "TinyASR needs Deno. Install Deno from the Download tab.": "לפעולת TinyASR דרוש Deno. יש להתקין אותו בכרטיסיית ההורדות.",
     "TinyASR returned invalid word times. Try another engine.": "TinyASR החזיר זמני מילים שגויים. כדאי לנסות מנוע אחר.",

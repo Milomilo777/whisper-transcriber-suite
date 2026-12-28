@@ -7,7 +7,7 @@
     "status": "machine"
   },
   "messages": {
-    "TinyASR files are missing or damaged. Download TinyASR again in Advanced settings.": "فایل‌های TinyASR ناقص یا خراب‌اند. از تنظیمات پیشرفته دوباره دانلودشان کنید.",
+    "TinyASR files for this language are missing or damaged. Download them in Advanced settings.": "فایل‌های TinyASR برای این زبان موجود نیستند یا خراب‌اند. از تنظیمات پیشرفته دانلودشان کنید.",
     "TinyASR is in use. Wait for the other job to finish.": "TinyASR در حال استفاده است. صبر کنید تا کار قبلی تمام شود.",
     "TinyASR needs Deno. Install Deno from the Download tab.": "TinyASR به Deno نیاز دارد. آن را از زبانهٔ دانلود نصب کنید.",
     "TinyASR returned invalid word times. Try another engine.": "زمان‌بندی واژه‌ها در TinyASR نادرست است. موتور دیگری را امتحان کنید.",

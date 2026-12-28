@@ -520,6 +520,48 @@ def test_tinyasr_in_use_offers_no_language_where_it_is_weaker_or_was_dismissed()
     assert lm.suggestions(cfg, "hi") == [("offer", lm.LANGUAGE_MODELS["hi"]), leave]
 
 
+def test_tinyasr_names_the_picked_language_once_its_model_is_here(App, monkeypatch, tmp_path):
+    from core.backends import tinyasr
+
+    monkeypatch.setattr(tinyasr, "folder", lambda: tmp_path)
+    a = _bare_app(App, "Persian")
+    lm.apply_language_model(a.app_config, lm.TINY_MODELS["de"])
+    assert _tiny_offers(a) == ["fa"]
+    (tmp_path / "fa.tzf.gz").write_bytes(b"")
+    assert _tiny_offers(a) == []
+    assert ("leave", lm.TINY_MODELS["fa"]) in a._language_model_actions
+    assert ("leave", lm.TINY_MODELS["de"]) not in a._language_model_actions
+
+
+@pytest.mark.parametrize(("engine", "picked", "changed", "expected"), [
+    ("tinyasr", "Auto", False, "German"),
+    ("tinyasr", "Persian", False, "Persian"),
+    ("tinyasr", "Persian", True, "German"),
+    ("faster_whisper", "Auto", True, "Auto"),
+    ("faster_whisper", "Persian", True, "Persian"),
+])
+def test_tinyasr_never_stays_on_auto(App, engine, picked, changed, expected):
+    a = _bare_app(App, picked, transcribe_backend=engine, tinyasr_language="de")
+    a._pick_tinyasr_language(changed=changed)
+    assert a.transcribe_lang_var.get() == expected
+
+
+def test_a_tinyasr_language_saved_in_advanced_settings_is_picked(App, monkeypatch):
+    import app.app as app_mod
+
+    a = _bare_app(App, "Auto")
+    a._closing = False
+    order = []
+    for name in ("_refresh_engine_selector", "_refresh_model_selector", "_sync_telemetry_menu",
+                 "_sync_offline_menu", "_apply_update_setting"):
+        monkeypatch.setattr(a, name, lambda: order.append(a.transcribe_lang_var.get()), raising=False)
+    monkeypatch.setattr(app_mod, "AdvancedDialog", lambda _app: None)
+    monkeypatch.setattr(a, "wait_window",
+                        lambda _dlg: a.app_config.update(transcribe_backend="tinyasr", tinyasr_language="de"), raising=False)
+    a.open_advanced_dialog()
+    assert order == ["German"] * 5
+
+
 def test_tinyasr_offer_states_both_rates(monkeypatch):
     from app.dialogs.advanced import tinyasr_labels, tinyasr_offer, tinyasr_source
 

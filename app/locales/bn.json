@@ -7,7 +7,7 @@
     "status": "machine"
   },
   "messages": {
-    "TinyASR files are missing or damaged. Download TinyASR again in Advanced settings.": "TinyASR-এর ফাইল নেই বা নষ্ট হয়েছে। উন্নত সেটিংস থেকে আবার ডাউনলোড করুন।",
+    "TinyASR files for this language are missing or damaged. Download them in Advanced settings.": "এই ভাষার জন্য TinyASR-এর ফাইল নেই বা নষ্ট হয়েছে। উন্নত সেটিংস থেকে ডাউনলোড করুন।",
     "TinyASR is in use. Wait for the other job to finish.": "TinyASR এখন ব্যবহৃত হচ্ছে। অন্য কাজটি শেষ হওয়া পর্যন্ত অপেক্ষা করুন।",
     "TinyASR needs Deno. Install Deno from the Download tab.": "TinyASR চালাতে Deno দরকার। ডাউনলোড ট্যাব থেকে এটি ইনস্টল করুন।",
     "TinyASR returned invalid word times. Try another engine.": "TinyASR শব্দের সময় ভুল দিয়েছে। অন্য ইঞ্জিন দিয়ে চেষ্টা করুন।",

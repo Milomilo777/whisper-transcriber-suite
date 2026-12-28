@@ -1834,7 +1834,7 @@
   "Times are rough estimates for {gpu}, from faster-whisper's published GPU benchmark; a model too large for its memory runs on the {where} and shows that slower time.": "Times are rough estimates for {gpu}, from faster-whisper's published GPU benchmark; a model too large for its memory runs on the {where} and shows that slower time.",
   "Times as H:MM:SS, e.g. 0:00:51 to 0:01:25; 0:00:00 = the whole video.": "Times as H:MM:SS, e.g. 0:00:51 to 0:01:25; 0:00:00 = the whole video.",
   "Timing already matches.": "Timing already matches.",
-  "TinyASR files are missing or damaged. Download TinyASR again in Advanced settings.": "TinyASR files are missing or damaged. Download TinyASR again in Advanced settings.",
+  "TinyASR files for this language are missing or damaged. Download them in Advanced settings.": "TinyASR files for this language are missing or damaged. Download them in Advanced settings.",
   "TinyASR is in use. Wait for the other job to finish.": "TinyASR is in use. Wait for the other job to finish.",
   "TinyASR needs Deno. Install Deno from the Download tab.": "TinyASR needs Deno. Install Deno from the Download tab.",
   "TinyASR returned invalid word times. Try another engine.": "TinyASR returned invalid word times. Try another engine.",

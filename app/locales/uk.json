@@ -173,7 +173,7 @@
     "{times} may be missing words.": "Можливі пропуски слів: {times}.",
     "{type} ({count})": "{type} ({count})",
     "▶ Preview selection": "▶ Прослухати вибране",
-    "TinyASR files are missing or damaged. Download TinyASR again in Advanced settings.": "Файли TinyASR відсутні або пошкоджені. Завантажте їх знову в розширених налаштуваннях.",
+    "TinyASR files for this language are missing or damaged. Download them in Advanced settings.": "Файли TinyASR для цієї мови відсутні або пошкоджені. Завантажте їх у розширених налаштуваннях.",
     "TinyASR is in use. Wait for the other job to finish.": "TinyASR зайнятий. Зачекайте, доки завершиться інше завдання.",
     "TinyASR needs Deno. Install Deno from the Download tab.": "Для TinyASR потрібен Deno. Установіть його на вкладці завантажень.",
     "TinyASR returned invalid word times. Try another engine.": "TinyASR повернув хибні часові позначки слів. Спробуйте інший рушій.",

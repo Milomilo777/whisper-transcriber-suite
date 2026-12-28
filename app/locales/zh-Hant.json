@@ -174,7 +174,7 @@
     "{times} may be missing words.": "{times} 可能有漏字。",
     "{type} ({count})": "{type} ({count})",
     "▶ Preview selection": "▶ 試聽所選內容",
-    "TinyASR files are missing or damaged. Download TinyASR again in Advanced settings.": "TinyASR 檔案遺失或損毀。請在進階設定中重新下載。",
+    "TinyASR files for this language are missing or damaged. Download them in Advanced settings.": "此語言的 TinyASR 檔案遺失或損毀。請在進階設定中下載。",
     "TinyASR is in use. Wait for the other job to finish.": "TinyASR 使用中。請等待另一項工作完成。",
     "TinyASR needs Deno. Install Deno from the Download tab.": "TinyASR 需要 Deno。請在「下載」分頁安裝。",
     "TinyASR returned invalid word times. Try another engine.": "TinyASR 傳回的單字時間戳記無效。請試用其他引擎。",
