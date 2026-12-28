@@ -1725,9 +1725,14 @@ class GoogleCloudSttBackend(Backend):
                 longer = False
                 if duration > 0:
                     duration, longer = paid_length(source.path, duration, cancelled)
-                flac_path = _encode_checked(
-                    _encode_chunk_flac, source.path, 0.0, duration if longer else 0.0, source.identity
-                )
+                try:
+                    flac_path = _encode_checked(
+                        _encode_chunk_flac, source.path, 0.0, duration if longer else 0.0, source.identity
+                    )
+                except RuntimeError:
+                    if cancel_before_submit():
+                        return []
+                    raise
                 try:
                     if log_cb:
                         log_cb("Uploading audio for Google Cloud batch transcription...")

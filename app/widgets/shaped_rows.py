@@ -11,6 +11,7 @@ from __future__ import annotations
 import re
 import tkinter as tk
 from bisect import bisect_right
+from collections.abc import Callable
 from functools import lru_cache
 from tkinter import ttk
 
@@ -70,19 +71,23 @@ class _Line:
 class ShapedRows:
     def __init__(self, box: tk.Text) -> None:
         self._box = box
+        self.reflow: Callable[[], None] | None = None
         self._timer: str | None = None
         self._look = (0, 0)  # the size and the font the rows were made for
         self._at_end = False  # the end was in sight when the rows still fitted the box
         self._widths: dict[str, int] = {}
         # Rows made before: a box filled again after an edit has most of its lines unchanged.
-        self._known: dict[tuple[str, bool], list[rtl_shaping.Row]] = {}
+        self._wrapped = False
+        self._known: dict[tuple[str, bool, int], list[rtl_shaping.Row]] = {}
         self.clear()
 
     def clear(self) -> None:
         self.text = ""
         self.active = False  # it holds a right-to-left letter; else the box is left to Tk
-        self.anchor = self.caret = 0  # the selection is what is between them
+        self._marked = False
+        self._anchor = self.caret = 0  # the selection is what is between them
         self._parts: list[tuple[str, tuple[str, ...], bool]] = []
+        self._highlights: list[tuple[str, int, int]] = []
         self._begins: dict[str, int] = {}  # where the text of each tag begins
         self._empty()
 
@@ -114,12 +119,19 @@ class ShapedRows:
     def _rows(self, line: str, rtl: bool) -> list[rtl_shaping.Row]:
         if self._look[0] <= 1:  # no size yet: <Configure> will come
             return [rtl_shaping.Row(line, range(len(line)), [False] * len(line), 0, len(line))]
-        found = self._known.get((line, rtl))
+        # A separately tagged clock already takes space on the first row.
+        # If Tk wraps a shaped row again, it puts the opening words last.
+        occupied = 0
+        if self._lines[-1].places and rtl_shaping.has_rtl_letter(line):
+            occupied = self._measure(self._box.get("end-1c linestart", "end-1c"))
+        key = line, rtl, occupied
+        found = self._known.get(key)
         if found is None:
             box = self._box
             edge = sum(box.winfo_pixels(box.cget(name)) for name in ("padx", "borderwidth", "highlightthickness"))
             room = self._look[0] - 2 * edge - px(8) - 2
-            found = self._known[line, rtl] = rtl_shaping.rows(line, "R" if rtl else "L", self._measure, room)
+            found = self._known[key] = rtl_shaping.rows(
+                line, "R" if rtl else "L", self._measure, room, occupied=occupied)
         return found
 
     def add(self, text: str, tags: tuple[str, ...], rtl: bool) -> None:
@@ -127,6 +139,15 @@ class ShapedRows:
         if not self.active:  # until now a change of the width was left to Tk
             self._renew(self._now())
             self.active = rtl_shaping.has_rtl_letter(text)
+            if self.active and (selection := self._box.tag_nextrange("sel", "1.0")):
+                # Until this append Tk indices refer directly to the original text.
+                first = len(self._box.get("1.0", selection[0]))
+                last = min(len(self.text), first + len(self._box.get(selection[0], selection[-1])))
+                backwards = self._box.compare("insert", "==", selection[0])
+                self._marked = True
+                self._anchor, self.caret = (last, first) if backwards else (first, last)
+            elif self.active:
+                self._anchor = self.caret = len(self._box.get("1.0", "insert"))
         self._parts.append((text, tags, rtl))
         for tag in tags:
             self._begins.setdefault(tag, len(self.text))
@@ -138,6 +159,7 @@ class ShapedRows:
             self._look = look
             self._widths.clear()
             self._known.clear()
+            self._wrapped = False
 
     def _write(self, text: str, tags: tuple[str, ...], rtl: bool, at: int) -> None:
         drawn: list[str] = []
@@ -147,6 +169,7 @@ class ShapedRows:
                 self._next_line(at, drawn)
             for k, row in enumerate(self._rows(body, rtl) if body else ()):
                 if k:
+                    self._wrapped = True
                     self._next_line(at + row.start, drawn)
                 line = self._lines[-1]
                 line.places += [at + place for place in row.places]
@@ -166,6 +189,9 @@ class ShapedRows:
         """The box was scrolled, or its size or font may have changed."""
         if not self.active:
             return
+        if self.reflow is not None:
+            self.reflow()
+            return
         if self._now() == self._look:
             self._at_end = self._box.yview()[1] >= 0.999
             return
@@ -175,6 +201,18 @@ class ShapedRows:
         else:
             self._timer = self._box.after(_WAIT_MS, self._lay_out)
 
+    def fits(self) -> bool:
+        now = self._now()
+        # A wider draft cannot change a single unbroken row. Keep its
+        # character mapping, including the reader's live selection.
+        if not self._wrapped and 1 < self._look[0] < now[0] and now[1] == self._look[1]:
+            self._look = now
+        return now == self._look
+
+    def top(self) -> int:
+        line = int(self._box.index("@0,0").split(".")[0])
+        return self._starts[min(line, len(self._starts)) - 1]
+
     def _lay_out(self) -> None:
         self._timer = None
         box = self._box
@@ -182,22 +220,25 @@ class ShapedRows:
         if look == self._look:
             return
         self._renew(look)
-        top = self._starts[min(int(box.index("@0,0").split(".")[0]), len(self._starts)) - 1]
+        top = self.top()
         state = str(box.cget("state"))
         box.configure(state="normal")
+        anchor = self.anchor  # Check for selection loss before removing the tags.
         box.delete("1.0", "end")
         self._empty()
         at = 0
         for text, tags, rtl in self._parts:
             self._write(text, tags, rtl, at)
             at += len(text)
+        for highlight in self._highlights:
+            self._tag_range(*highlight)
         box.configure(state=state)  # type: ignore[call-overload]
         if self._at_end:
             box.tk.call(str(box), "sync")  # else the place of the end is a guess until Tk is idle
-            box.see("end-1c")
+            box.yview_moveto(1.0)  # see() can leave the last row only partly visible.
         else:
             box.yview(f"{self._line_of(top) + 1}.0")
-        self.draw()
+        self.select(anchor, self.caret)
 
     # -- places -----------------------------------------------------------
 
@@ -267,30 +308,51 @@ class ShapedRows:
 
     # -- the selection ----------------------------------------------------
 
+    @property
+    def anchor(self) -> int:
+        # X11 clears sel when another widget takes PRIMARY. Some logical
+        # ranges (e.g. invisible joiners) never had a visible tag to lose.
+        if self._marked and not self._box.tag_nextrange("sel", "1.0"):
+            self._anchor = self.caret
+            self._marked = False
+        return self._anchor
+
     def selected(self) -> tuple[int, int]:
-        return min(self.anchor, self.caret), max(self.anchor, self.caret)
+        anchor = self.anchor
+        return min(anchor, self.caret), max(anchor, self.caret)
 
     def selected_text(self) -> str:
         first, last = self.selected()
         return self.text[first:last]
 
     def select(self, anchor: int, caret: int) -> None:
-        self.anchor, self.caret = anchor, caret
+        self._anchor, self.caret = anchor, caret
+        self._marked = False
         self.draw()
 
     def draw(self) -> None:
         """Mark what is selected: in a row with two directions this can be several pieces."""
         box = self._box
-        box.tag_remove("sel", "1.0", "end")
         low, high = self.selected()
+        box.tag_remove("sel", "1.0", "end")
         if low == high:
             return
         box.configure(inactiveselectbackground=box.cget("selectbackground"))
+        self._tag_range("sel", low, high)
+        self._marked = bool(box.tag_nextrange("sel", "1.0"))
+
+    def highlight(self, tag: str, low: int, high: int) -> None:
+        """Keep a tag on the same logical text across changes of width and font."""
+        self._highlights.append((tag, low, high))
+        self._tag_range(tag, low, high)
+
+    def _tag_range(self, tag: str, low: int, high: int) -> None:
+        box = self._box
         first, last = self._line_of(low), self._line_of(high)
         for n in {first, last}:
             line = self._lines[n]
             if n < last and low <= line.start:
-                box.tag_add("sel", f"{n + 1}.0", f"{n + 2}.0")
+                box.tag_add(tag, f"{n + 1}.0", f"{n + 2}.0")
                 continue
             begin = -1
             for column, place in enumerate([*line.places, -1]):
@@ -298,10 +360,10 @@ class ShapedRows:
                 if chosen and begin < 0:
                     begin = column
                 elif not chosen and begin >= 0:
-                    box.tag_add("sel", self._column(n, begin), self._column(n, column))
+                    box.tag_add(tag, self._column(n, begin), self._column(n, column))
                     begin = -1
         if last > first + 1:
-            box.tag_add("sel", f"{first + 2}.0", f"{last + 1}.0")
+            box.tag_add(tag, f"{first + 2}.0", f"{last + 1}.0")
 
     # -- the keys ---------------------------------------------------------
 

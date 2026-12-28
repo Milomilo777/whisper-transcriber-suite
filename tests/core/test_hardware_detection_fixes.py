@@ -205,7 +205,7 @@ def test_saving_does_not_store_a_benchmark_speed(hw_file):
     from app.widgets.hardware_wizard import HardwareWizard
 
     tier = hw._probe_cpu()[0]
-    fake = _wizard_fake(_tiers=[tier], _cuda_status=_CPU_ONLY)
+    fake = _wizard_fake(_tiers=[tier], _cuda_status=_CPU_ONLY, _user_picked=True)
     HardwareWizard._save_and_close(fake)  # type: ignore[arg-type]
     import json
 
@@ -264,12 +264,33 @@ def test_a_deliberate_cpu_choice_is_still_saved(hw_file):
     assert hw_file.exists()
 
 
-def test_the_cpu_pick_is_saved_on_a_pc_without_an_nvidia_gpu(hw_file):
+@pytest.mark.parametrize("reason", [hw.NO_DRIVER_REASON, hw.NO_CARD_REASON, hw.PROCESSOR_ONLY_REASON])
+def test_the_automatic_cpu_pick_is_not_saved_without_a_gpu_either(hw_file, reason):
+    """It pinned the CPU for good: a driver installed later was never used."""
     from app.widgets.hardware_wizard import HardwareWizard
 
-    fake = _wizard_fake(_tiers=[hw._probe_cpu()[0]], _cuda_status=_CPU_ONLY)
+    status = hw.CudaStatus(usable=False, gpu_present=False, reason=reason)
+    fake = _wizard_fake(_tiers=[hw._probe_cpu()[0]], _cuda_status=status)
     HardwareWizard._save_and_close(fake)  # type: ignore[arg-type]
-    assert hw_file.exists()
+    assert not hw_file.exists()
+    assert fake._closed == [True]
+
+
+@pytest.mark.parametrize("reason", [hw.NO_DRIVER_REASON, hw.NO_CARD_REASON, hw.PROCESSOR_ONLY_REASON])
+def test_the_window_repeats_why_no_card_is_used(monkeypatch, reason):
+    """It listed the CPU as ready and said no word about the card or the driver."""
+    from app.widgets import hardware_wizard as hwz
+
+    assert reason in hwz._REASONS_WITHOUT_CARD  # the catalogs hold exactly this sentence
+    monkeypatch.setattr(hwz, "sys", types.SimpleNamespace(platform="linux"))
+    shown: list[str] = []
+    fake = types.SimpleNamespace(
+        _cuda_status=hw.CudaStatus(usable=False, gpu_present=False, reason=reason),
+        cuda_var=types.SimpleNamespace(set=shown.append),
+        install_btn=types.SimpleNamespace(winfo_ismapped=lambda: False),
+    )
+    hwz.HardwareWizard._update_cuda_line(fake)  # type: ignore[arg-type]
+    assert shown == [reason]
 
 
 def test_the_gpu_download_question_is_not_asked_while_offline(monkeypatch):
@@ -413,6 +434,8 @@ def test_installing_cuda_runtime_keeps_nvidia_cudnn_from_an_earlier_install(
             staging = Path(cmd[cmd.index("--target") + 1])
             (staging / "nvidia" / "cublas" / "lib").mkdir(parents=True)
             (staging / "nvidia" / "cublas" / "lib" / "libcublas.so.12").write_bytes(b"y")
+            (staging / "nvidia" / "cublas" / "bin").mkdir()
+            (staging / "nvidia" / "cublas" / "bin" / "cublas64_12.dll").write_bytes(b"y")
             if real_wheels:
                 (staging / "nvidia" / "__init__.py").write_bytes(b"")
                 (staging / "nvidia" / "cublas" / "__init__.py").write_bytes(b"")
@@ -512,3 +535,61 @@ def test_a_reprobe_forgets_the_earlier_click():
         wiz._on_close()
     finally:
         root.destroy()
+
+
+@pytest.mark.parametrize("present,store", [(False, False), (True, False), (True, True)])
+def test_cached_nvidia_package_cannot_hide_native_cublas(tmp_path, monkeypatch, present, store):
+    """Another wheel can own the imported parent while the native loader scans extras."""
+    import importlib.util
+
+    from core import optional_deps as od
+
+    unrelated = tmp_path / "unrelated" / "nvidia"
+    unrelated.mkdir(parents=True)
+    init = unrelated / "__init__.py"
+    init.write_bytes(b"")
+    spec = importlib.util.spec_from_file_location("nvidia", init)
+    assert spec is not None
+    parent = importlib.util.module_from_spec(spec)
+    monkeypatch.setitem(sys.modules, "nvidia", parent)
+    monkeypatch.delitem(sys.modules, "nvidia.cublas", raising=False)
+    monkeypatch.setattr(sys, "path", list(sys.path))
+    extras = tmp_path / "pylibs"
+    lookups = []
+
+    def lookup():
+        lookups.append(True)
+        return str(extras)
+
+    monkeypatch.setattr(od.distribution, "is_store_build", lambda: store)
+    monkeypatch.setattr(od, "extras_dir", lookup)
+    folder = extras / "nvidia" / "cublas"
+    binary = folder / ("bin/cublas64_12.dll" if sys.platform == "win32" else "lib/libcublas.so.12")
+    binary.parent.mkdir(parents=True)
+    (folder / "__init__.py").write_bytes(b"")
+    if present:
+        binary.write_bytes(b"native library fixture")
+    assert od.is_available("cuda_runtime") is (present and not store)
+    if store:
+        assert not lookups
+    assert sys.modules["nvidia"] is parent
+
+
+def test_cuda_probe_does_not_pin_a_partial_namespace(tmp_path, monkeypatch):
+    from core import optional_deps as od
+
+    first = tmp_path / "first"
+    (first / "nvidia" / "cudnn").mkdir(parents=True)
+    monkeypatch.setattr(od, "extras_dir", lambda: str(first))
+    monkeypatch.setattr(sys, "path", [str(first)])
+    monkeypatch.delitem(sys.modules, "nvidia", raising=False)
+    monkeypatch.delitem(sys.modules, "nvidia.cublas", raising=False)
+    assert not od.is_available("cuda_runtime")
+    assert "nvidia" not in sys.modules
+    second = tmp_path / "second"
+    (second / "nvidia" / "cublas").mkdir(parents=True)
+    (second / "nvidia" / "__init__.py").write_bytes(b"")
+    (second / "nvidia" / "cublas" / "__init__.py").write_bytes(b"")
+    sys.path.append(str(second))
+    assert od.is_available("cuda_runtime")
+    assert "nvidia" not in sys.modules

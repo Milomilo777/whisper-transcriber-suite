@@ -407,3 +407,20 @@ def test_the_same_message_again_extends_the_notice(root, monkeypatch):
     assert host._after_id in timers and host.visible
     _wait_until(root, lambda: not host.visible)
     assert not host.visible
+
+
+def test_stalled_file_notice_clears_on_progress(root, no_boxes):
+    from app.services.transcription_service import TranscriptionService
+    from core.task import TranscriptionTask
+
+    service = TranscriptionService(root)
+    task = TranscriptionTask("می‌روم.wav")
+    task.status = "running"
+    worker = dict(task=task, process=object())
+    service._quiet_seconds(worker, task, 100)
+    service._quiet_seconds(worker, task, 280)
+    host = notice_mod.host_for(root)
+    assert host.visible and "می‌روم" in host.current[0]
+    service._observe_work(worker, 281, dict(event="progress", percent=1))
+    service._quiet_seconds(worker, task, 281)
+    assert not host.visible and not host.queued

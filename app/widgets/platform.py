@@ -10,7 +10,7 @@ import threading
 import tkinter as tk
 import unicodedata
 from collections.abc import Callable
-from tkinter import commondialog, messagebox, ttk
+from tkinter import commondialog, filedialog, messagebox, ttk
 from typing import Any
 
 from app import i18n
@@ -53,23 +53,32 @@ def open_with_default_app(path: str) -> None:
 
 def translate_message_buttons(root: tk.Misc) -> None:
     """Give message boxes the buttons of the interface language. Tk's own box (Linux) knows a few
-    languages and follows the desktop's, the box of Windows follows Windows. On macOS Tk has English
-    ones that cannot be changed."""
+    languages and follows the desktop's, the box of Windows follows Windows. On macOS use Tk's script
+    dialog for translations."""
     if i18n.current_language() == i18n.SOURCE_LANGUAGE:
         texts = {"OK": "&OK", "Cancel": "&Cancel", "Yes": "&Yes", "No": "&No"}  # with their keys
     else:
         texts = {"OK": _("OK"), **_with_keys({"Yes": _("Yes"), "No": _("No"), "Cancel": _("Cancel")})}
     if sys.platform == "win32":
         texts = {name: i18n.plain(text) for name, text in texts.items()}
-        messagebox.Message.show = lambda box, **options: _show_with_buttons(box, options, texts)  # type: ignore
-    elif sys.platform != "darwin":
+        messagebox.Message.show = lambda box, **options: _show_native(box, options, texts)  # type: ignore
+        filedialog.Open.show = lambda box, **options: _show_native(box, options)  # type: ignore
+    else:
+        if sys.platform == "darwin":
+            messagebox.Message.command = "tk_messageBox"
+            if i18n.current_language() == i18n.SOURCE_LANGUAGE:
+                return
         try:
             root.tk.call("package", "require", "msgcat")
             locale = root.tk.call("::msgcat::mclocale")
             for name, text in texts.items():
                 root.tk.call("namespace", "inscope", "::tk", "::msgcat::mcset", locale, "&" + name, text)
+            if sys.platform == "darwin" and root.tk.getboolean(root.tk.call("auto_load", "::tk::MessageBox")):
+                messagebox.Message.command = "::tk::MessageBox"
         except tk.TclError:  # Tk works without msgcat too, with English buttons
             logger.warning("Message boxes keep the buttons of Tk", exc_info=True)
+        if sys.platform == "darwin":
+            return
         # GNOME opens such a box a few pixels lower than Tk asks, and the last line of the question is cut.
         root.tk.call("bind", "Dialog", "<Map>", "wm minsize %W [winfo reqwidth %W] [winfo reqheight %W]")
 
@@ -89,8 +98,8 @@ def _with_keys(texts: dict[str, str]) -> dict[str, str]:
     return {name: text[:at[name]] + "&" + text[at[name]:] if name in at else text for name, text in texts.items()}
 
 
-def _show_with_buttons(box: commondialog.Dialog, options: dict[str, Any], texts: dict[str, str]) -> Any:
-    """Show a message box of Windows with *texts*: they are set when Windows activates the window.
+def _show_native(box: commondialog.Dialog, options: dict[str, Any], texts: dict[str, str] | None = None) -> Any:
+    """Paint a native dialog on activation. Only message boxes get translated buttons.
 
     It is shown then too. Windows itself shows it only once no message is waiting, and activating it
     already runs the events of Tk: with a busy computer and a window still being drawn that took
@@ -124,8 +133,9 @@ def _show_with_buttons(box: commondialog.Dialog, options: dict[str, Any], texts:
             user32.GetClassNameW(window, name, 16)
             if name.value == "#32770":
                 done = True
-                for number, button in buttons.items():
-                    user32.SetDlgItemTextW(window, number, texts[button])  # one that is not there: no effect
+                if texts is not None:
+                    for number, button in buttons.items():
+                        user32.SetDlgItemTextW(window, number, texts[button])  # absent button: no effect
                 # Show it (0x40) and nothing else: a message to the window behind it runs events too.
                 user32.SetWindowPos(window, None, 0, 0, 0, 0, 0x657)
                 user32.RedrawWindow(window, None, None, 0x185)  # with its buttons, now and not when idle

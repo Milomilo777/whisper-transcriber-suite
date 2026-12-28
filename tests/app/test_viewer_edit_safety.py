@@ -10,7 +10,9 @@ from __future__ import annotations
 
 import json
 import os
+import sys
 import time
+from types import SimpleNamespace
 from typing import Any
 
 import pytest
@@ -352,6 +354,26 @@ def test_second_open_focuses_the_open_viewer(root, tmp_path) -> None:
     _close(second)
 
 
+@pytest.mark.parametrize("close", [True, False])
+def test_draft_must_not_inherit_an_alias(root, tmp_path, notices, close):
+    a = _write_outputs(tmp_path, ["json"])
+    first = tv.open_viewer(root, a, activate=False)
+    b = tmp_path / "می‌خوانم.json"
+    b.hardlink_to(a)
+    if not close:
+        b.write_text(json.dumps([dict(start=0, end=1, text="می‌خوانم")]), encoding="utf-8")
+    prepared = tv.prepare_transcript(str(b), object())
+    if close:
+        _close(first)
+    second = tv.open_viewer(root, str(b), prepared=prepared, activate=False)
+    assert second is not first and second._registry_key == tv._viewer_path(str(b))
+    if close:
+        os.unlink(a)
+        with open(a, "w", encoding="utf-8") as stream:
+            json.dump([dict(start=0, end=1, text="中文")], stream)
+        assert tv.open_viewer(root, a, activate=False).segments[0]["text"] == "中文"
+
+
 def test_viewer_leaves_the_registry_when_its_parent_goes(tmp_path) -> None:
     json_path = _write_outputs(tmp_path, ["json"])
     try:
@@ -676,3 +698,335 @@ def test_aqua_focus_uses_native_activation(root, monkeypatch):
     monkeypatch.setattr(desktop_alert, "window_has_focus", lambda w: True)
     tv._focus_on_open(window, window)
     assert raised
+
+
+@pytest.mark.parametrize("change", ["selection", "filter", "reading", "edited", "deleted"])
+def test_stale_replace_reveals_before_edit(root, tmp_path, change):
+    viewer, dlg = _dialog(root, tmp_path, ["می‌رود north", "می‌رود 中文"])
+    try:
+        dlg.find_var.set("می‌رود")
+        dlg.replace_var.set("رفت")
+        assert dlg.find_next()
+        if change == "deleted":
+            assert dlg.find_next()
+            viewer._apply_edit(viewer.segments[:1], "delete")
+            dlg.replace_current()
+            assert viewer.segments[0]["text"] == "می‌رود north"
+            assert viewer.tree.selection() == ("0",)
+            return
+        if change == "filter":
+            viewer.search_var.set("中文")
+        elif change == "reading":
+            viewer._reading_enabled.set(True)
+            viewer._toggle_reading()
+        elif change == "edited":
+            viewer._apply_cue_text(0, "می‌رود south", "edit")
+            viewer.tree.selection_set("0")
+        else:
+            viewer.tree.selection_set("1")
+        before = [s["text"] for s in viewer.segments]
+        dlg.replace_current()
+        assert [s["text"] for s in viewer.segments] == before
+        assert viewer.tree.selection() == ("1",)
+        dlg.replace_current()
+        assert [s["text"] for s in viewer.segments] == [before[0], "رفت 中文"]
+    finally:
+        dlg.destroy()
+        _close(viewer)
+
+
+def test_changed_search_result(root, tmp_path, monkeypatch):
+    from types import SimpleNamespace
+    from app.dialogs.search_dialog import SearchDialog
+    from core.search import SearchHit
+
+    path = tmp_path / "中文.json"
+    rows = [dict(text=t, start=i, end=i+1) for i, t in enumerate(["می‌رود", "other"])]
+    path.write_text(json.dumps(rows), encoding="utf8")
+    hits = [SearchHit(str(path), 1, "می‌رود", 1., 1.)]
+    dialog = SimpleNamespace(tree=SimpleNamespace(focus=lambda: "0"), _hits=hits, _master_window=root)
+    warnings = []
+    seeks = []
+    monkeypatch.setattr(tv.TranscriptViewer, "_seek_to", lambda self, seconds: seeks.append(seconds))
+    monkeypatch.setattr(tv, "notify", lambda *a: warnings.append(a))
+    SearchDialog._open_selected(dialog)
+    viewer = tv._OPEN_VIEWERS[tv._viewer_key(str(path))]
+    try:
+        assert viewer.tree.selection() == ("0",)
+        assert seeks == [0.] and not warnings
+        hits[0] = SearchHit(str(path), 0, "other", 1.)
+        SearchDialog._open_selected(dialog)
+        assert viewer.tree.selection() == ("1",)
+        hits[0] = SearchHit(str(path), 0, "gone", 1.)
+        SearchDialog._open_selected(dialog)
+        assert warnings[-1][2] == "warning"
+        assert viewer.tree.selection() == ("1",)
+        assert seeks == [0., 1.]
+        viewer._apply_cue_text(1, "می‌رود", "edit")
+        hits[0] = SearchHit(str(path), 2, "می‌رود", 1., 2.)
+        warnings.clear()
+        SearchDialog._open_selected(dialog)
+        assert warnings[-1][2] == "warning"
+    finally:
+        _close(viewer)
+
+
+def test_passage_checks_every_line_and_time(notices):
+    from types import SimpleNamespace
+    from core.search import SearchHit
+
+    viewer = SimpleNamespace(segments=[dict(text=t, start=i) for i, t in
+                                      enumerate(["中文", "old", "中文", "ใหม่"])])
+    hit = SearchHit("a.json", 0, "中文 ใหม่", 1., passage=True, passage_lines=("中文", "ใหม่"))
+    assert tv._locate_hit(viewer, hit) == (2., 2)
+    hit = SearchHit("a.json", 0, "中文", 1.)
+    assert tv._locate_hit(viewer, hit) == (0., 0)
+    assert not notices
+    hit.start_seconds = 3.
+    assert tv._locate_hit(viewer, hit) == (None, None)
+    assert notices[-1][1] == "warning"
+
+
+def test_quality_word_reload(root, tmp_path, monkeypatch):
+    path = tmp_path / "words.json"
+    rows = _segments()
+    rows[1]["words"] = [dict(word=w, start=2, end=2) for w in rows[1]["text"].split()]
+    path.write_text(json.dumps(rows), encoding="utf8")
+    for _ in range(2):
+        viewer = _open(root, str(path))
+        viewer._refresh_quality()
+        issue, = [i for i in viewer._qc_issues if i.code == "instant_words"]
+        assert issue.index == 1 and tv._quality_message(issue)
+        monkeypatch.setattr(viewer, "_seek_to", lambda *_: None)
+        viewer._qc_tree.selection_set(str(viewer._qc_issues.index(issue)))
+        viewer._on_qc_select(None)
+        assert viewer.tree.selection() == ("1",)
+        _close(viewer)
+
+
+def test_spelling_clock():
+    from types import SimpleNamespace
+    from core.writers.base import karaoke_tokens
+
+    words = [dict(word=" " + w, start=i, end=i+1, probability=.8, confidence=1, tokens=[2])
+             for i, w in enumerate("Lan می‌رود Hà".split())]
+    cue = dict(start=0, end=3, text="Lan می‌رود Hà", words=words)
+    def change(text, **fields):
+        obj = SimpleNamespace(segments=[dict(cue, **fields)], _apply_edit=lambda rows, _: rows[0])
+        return tv.TranscriptViewer._apply_cue_text(obj, 0, text, "edit")
+    for i, text in enumerate(("Lân می‌رود Hà", "Lan می‌آید Hà", "Lan می‌رود Hải")):
+        row = change(text)
+        assert row["words"][i] == dict(word=" " + text.split()[i], start=i, end=i+1)
+        assert row["words"][i-1] is words[i-1] and karaoke_tokens(row)
+        assert words[i]["probability"] == .8
+    for text in ("Lan Hà", "Lan Hà می‌رود", "Lan Lan Hà", "Lan ! Hà",
+                 "Lan می‌رود Hà Mai", "Lan\nمی‌آید Hà", "Lan ภา ษา Hà"):
+        assert "words" not in change(text)
+    for fields in (dict(translation="a"), dict(recognized_text="b"),
+                   dict(words=[dict(words[0], end=2), *words[1:]])):
+        assert "words" not in change("Lân می‌رود Hà", **fields)
+
+
+def test_spelling_history(root, tmp_path, notices):
+    path = tmp_path / "names.json"
+    cue = dict(start=0, end=2, text="My name",
+               words=[dict(word=w, start=i, end=i+1) for i, w in enumerate(["My", "name"])])
+    path.write_text(json.dumps([cue]), encoding="utf8")
+    viewer = _open(root, str(path))
+    _edit_first_segment(viewer, "My Name")
+    viewer._undo_edit()
+    assert viewer.segments[0]["words"] == cue["words"]
+    viewer._redo_edit()
+    viewer._save_changes()
+    viewer._finish_exports()
+    _close(viewer)
+    viewer = _open(root, str(path))
+    from core.writers.vtt import _karaoke_payload
+    assert viewer.segments[0]["words"][1]["word"] == "Name"
+    assert "<00:00:01.000><c>Name</c>" in _karaoke_payload(viewer.segments[0])
+    _close(viewer)
+
+
+def test_loop_language_snapshot(root, tmp_path):
+    path = tmp_path / "repeat.json"
+    rows = [dict(start=i, end=i+1, text="yes " * 6, language="en") for i in range(2)]
+    path.write_text(json.dumps(rows), encoding="utf8")
+    viewer = _open(root, str(path))
+    viewer._refresh_quality()
+    assert any(i.code == "cross_cue_loop" for i in viewer._qc_issues)
+    viewer.segments[1]["language"] = "vi"
+    viewer._refresh_quality()
+    assert not any(i.code == "cross_cue_loop" for i in viewer._qc_issues)
+    _close(viewer)
+
+
+def test_extend_fast_cues(root, tmp_path, monkeypatch, notices):
+    path = tmp_path / "fast.json"
+    rows = [dict(start=0, end=.7, text="hi"), dict(start=2, end=3, text="last")]
+    path.write_text(json.dumps(rows), encoding="utf8")
+    viewer = _open(root, str(path))
+    def stale(*args, **kwargs):
+        viewer.segments = viewer.segments.copy()
+        return True
+    for answer in (lambda *a, **k: False, stale):
+        monkeypatch.setattr(tv.messagebox, "askyesno", answer)
+        viewer._extend_fast_cues()
+        assert viewer.segments == rows
+    monkeypatch.setattr(tv.messagebox, "askyesno", lambda *a, **k: True)
+    viewer._extend_fast_cues()
+    viewer._extend_fast_cues()
+    assert viewer.segments[0]["end"] == .833
+    viewer._undo_edit()
+    assert viewer.segments == rows
+    viewer._redo_edit()
+    viewer._save_changes()
+    viewer._finish_exports()
+    _close(viewer)
+    viewer = _open(root, str(path))
+    assert viewer.segments[0]["end"] == .833
+    _close(viewer)
+
+
+def test_wrapped_word_warning():
+    from types import SimpleNamespace
+    cue = dict(start=0, end=2, text="你好\n世界朋友", unspaced_break=dict(offset=2, edge="好世"),
+               words=[dict(word=w, start=1, end=1) for w in ("你好世", "界", "朋友")])
+    viewer = SimpleNamespace(segments=[cue], language="zh", _qc_tree=None, _qc_profiles={"a": "zh"},
+                             _qc_language_var=SimpleNamespace(get=lambda: "a"),
+                             _qc_snapshot=None)
+    class Captured(Exception):
+        pass
+    def capture(*args, **kwargs):
+        raise Captured()
+    viewer._qc_limits_var = SimpleNamespace(set=capture)
+    with pytest.raises(Captured):
+        tv.TranscriptViewer._refresh_quality(viewer)
+    assert any(i.code == "instant_words" for i in tv.subtitle_qc.check_segments(viewer._qc_snapshot[1]))
+
+
+@pytest.mark.parametrize("system, pressed, foreign", [
+    ("win32", 0x40000, (4, 0x20000)), ("darwin", 32 | 64, (4, 8, 16)), ("linux", 0, (4, 8, 64))])
+def test_a_pressed_arrow_key_changes_the_time(root, tmp_path, monkeypatch, system, pressed, foreign):
+    """The system marks every arrow key it reports; event_generate() alone does not."""
+    path = tmp_path / "a.json"
+    path.write_text(json.dumps([dict(start=9.9, end=12, text="a")]), encoding="utf-8")
+    v = _open(root, str(path))
+    d = tv.EditTimestampDialog(v, 0)
+    monkeypatch.setattr(tv.viewer_ear, "composing", lambda _w: False)
+    monkeypatch.setattr(tv.sys, "platform", system)
+
+    def press(key, state):
+        d._adjust(SimpleNamespace(widget=d._start_entry, keysym=key, state=pressed | state))
+        return d.start_var.get()
+
+    assert press("Up", 0) == "00:00:10.000"
+    assert press("Down", 1) == "00:00:09.000"
+    for state in foreign:
+        assert press("Up", state) == "00:00:09.000"
+    monkeypatch.undo()
+    d.destroy()
+    _close(v)
+
+
+def test_timestamp_keys(root, tmp_path, notices):
+    from pathlib import Path
+    from core.convert import parse_to_segments
+    from core.transcriber import _write_outputs as write
+
+    rows = parse_to_segments(str(Path("site/example/color.srt")))
+    rows[0]["text"] = "می‌خواهم 中文"
+    rows[1]["words"] = [dict(start=6.56, end=7, word="Perhaps")]
+    base = str(tmp_path / "درس")
+    write(base, rows, "", ["json", "srt"])
+    v = _open(root, base + ".json")
+    root.deiconify()
+    root.update()
+    v.deiconify()
+    v.update()
+    before = v.segments
+    d = tv.EditTimestampDialog(v, 0)
+    d.update()
+    start, end = [w for w in d.winfo_children()[0].winfo_children() if isinstance(w, tv.ttk.Entry)]
+    d.deiconify()
+    d.update()
+    start.focus_force()
+    d.update()
+    if sys.platform == "win32" and d.focus_get() is None:
+        pytest.skip("Windows gave the keyboard focus to no window of this process")
+    assert d.focus_get() is start and start.bind("<Up>")
+    start.selection_range(1, 4)
+    for _ in range(100):
+        start.event_generate("<Up>")
+    assert start.get() == "00:00:10.000" and start.selection_present()
+    d._save()
+    assert d.error_var.get() and v.segments is before
+    for state in (4, 0x20000, 0x20004, 16 if sys.platform == "darwin" else 64):
+        start.event_generate("<Down>", state=state)
+    assert start.get() == "00:00:10.000"
+    start.event_generate("<<StartComposition>>")
+    start.event_generate("<Down>")
+    assert start.get() == "00:00:10.000"
+    start.event_generate("<Escape>")
+    assert d.winfo_exists()
+    start.event_generate("<<EndComposition>>")
+    d.start_var.set("bad")
+    start.event_generate("<Down>")
+    assert start.get() == "bad" and "valid time" in d.error_var.get()
+    d.start_var.set("0.05")
+    start.event_generate("<Down>")
+    assert start.get() == "00:00:00.000"
+    end.focus_force()
+    d.update()
+    d.end_var.set("59.950")
+    end.selection_range(0, "end")
+    end.event_generate("<Up>")
+    assert end.index("sel.last") == 12
+    assert end.get() == "00:01:00.050"
+    d.end_var.set("59.950")
+    end.selection_range(3, "end")
+    end.event_generate("<Up>")
+    assert end.index("sel.first") == 9 and end.index("sel.last") == 12
+    end.event_generate("<Shift-Down>")
+    assert end.get() == "00:00:59.050"
+    end.event_generate("<Escape>")
+    assert not d.winfo_exists() and v.segments is before
+    stale = tv.EditTimestampDialog(v, 0)
+    d = tv.EditTimestampDialog(v, 0)
+    d.update()
+    first = next(w for w in d.winfo_children()[0].winfo_children() if isinstance(w, tv.ttk.Entry))
+    first.focus_force()
+    d.update()
+    first.event_generate("<Up>")
+    d._save()
+    assert v.segments[0]["start"] == .1 and v.segments[1] is before[1]
+    edited = v.segments
+    stale._save()
+    assert stale.error_var.get() and v.segments is edited
+    stale.destroy()
+    v._undo_edit()
+    assert v.segments is before
+    v._redo_edit()
+    v._save_changes()
+    v._finish_exports()
+    _close(v)
+    assert parse_to_segments(base + ".srt")[0]["start"] == .1
+    v = _open(root, base + ".json")
+    assert v.segments == edited and v.segments[1:] == before[1:]
+    _close(v)
+
+
+def test_timestamp_numlock(monkeypatch):
+    from types import SimpleNamespace
+    from unittest.mock import MagicMock
+
+    dialog = MagicMock()
+    dialog._composing.return_value = False
+    entry = MagicMock()
+    entry.get.return_value = "59.950"
+    entry.index.return_value = 6
+    event = SimpleNamespace(widget=entry, state=9, keysym="Up")
+    monkeypatch.setattr(tv, "sys", SimpleNamespace(platform="win32"))
+    assert tv.EditTimestampDialog._adjust(dialog, event) == "break"
+    entry.icursor.assert_called_once_with("end")
+    event.state = 0x20000
+    assert tv.EditTimestampDialog._adjust(dialog, event) is None

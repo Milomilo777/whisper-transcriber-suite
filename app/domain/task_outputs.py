@@ -200,6 +200,10 @@ def probe_folder_writable(path: str, prefix: str = ".wts-write-check-") -> None:
     raise OSError(f"Could not create a test file in {path}")
 
 
+class DiskFullDetail(str):
+    """Keep the OS detail and its classification through the asynchronous check."""
+
+
 def check_output_folder_writable(folder: str | os.PathLike[str]) -> tuple[bool, str]:
     """Create a directory if needed and verify an exclusive temp write and removal."""
     try:
@@ -209,6 +213,10 @@ def check_output_folder_writable(folder: str | os.PathLike[str]) -> tuple[bool, 
         os.makedirs(windows_io_path(path), exist_ok=True)
         probe_folder_writable(path)
     except (OSError, ValueError, TypeError) as exc:
+        from core.model_manager import _is_disk_full
+
+        if _is_disk_full(exc):
+            return False, DiskFullDetail(str(exc))
         if isinstance(exc, OSError) and str(exc.filename).startswith("\\\\?\\") and exc.strerror:
             return False, exc.strerror  # The dialog already names the user's folder.
         return False, str(exc)

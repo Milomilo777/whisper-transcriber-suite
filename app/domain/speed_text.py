@@ -88,6 +88,8 @@ def speed_cell_text(task: object) -> str:
     if status == "paused" or (status == "running" and getattr(task, "paused", False)):
         return _("paused")
     if status == "running":
+        if warning := getattr(task, "stall_text", ""):
+            return warning
         if not getattr(task, "speed_live", True):
             return _("shown when done")
         return live_text(

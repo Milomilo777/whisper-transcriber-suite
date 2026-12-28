@@ -85,7 +85,7 @@ def check_completeness(
     speech_regions: list[tuple[float, float]] | None = None,
     *,
     gap_s: float = 30.0,
-    tail_s: float = 20.0,
+    tail_s: float | None = None,
 ) -> Report:
     """Check the completeness of a transcript against its expected duration.
     
@@ -263,7 +263,12 @@ def check_completeness(
     missing_tail = False
     if has_valid_duration:
         assert media_dur_val is not None
-        if media_dur_val - last_segment_end > tail_s:
+        remaining = media_dur_val - last_segment_end
+        # Respect explicit thresholds. Without voice evidence keep the conservative default.
+        check_tail = remaining >= 5.0 if speech_regions is not None else remaining > 20.0
+        if tail_s is not None:
+            check_tail = remaining > tail_s
+        if check_tail:
             if speech_regions is not None:
                 tail_speech_s = 0.0
                 for sr_start, sr_end in valid_speech_regions:

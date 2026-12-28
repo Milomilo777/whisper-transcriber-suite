@@ -37,7 +37,10 @@ import unicodedata
 from dataclasses import dataclass
 from typing import Any, Callable
 
-from core.llm import RemoteLLMRateLimitError, rate_limit_batch
+from core.llm import (
+    LLMRunner, LocalServerRunner, RemoteLLMAuthError, RemoteLLMProviderStop,
+    RemoteLLMRunner, rate_limit_batch,
+)
 from core.text_metrics import count_words
 
 logger = logging.getLogger(__name__)
@@ -118,7 +121,7 @@ _UNSPACED_SCRIPT_RE = re.compile(
 )
 _MAX_UNSPACED_TITLE_CHARS = 30
 # Words ending in "." that are abbreviations, not a sentence end. Words
-# with an inner dot ("e.g", "U.S") count as abbreviations too.
+# with an inner dot ("e.g", "U.S") count too, except for decimal points.
 _ABBREVIATIONS = frozenset({
     "mr", "mrs", "ms", "dr", "prof", "jr", "sr", "vs", "etc",
     "mt", "ft", "inc", "ltd", "approx", "dept",
@@ -154,7 +157,7 @@ def _first_sentence(text: str) -> str:
             last = words[-1].lower() if words else ""
             # "Dr." / "e.g." / "U.S." / an initial ("J. Smith") go on;
             # "I." is a word, not an initial.
-            if (last in _ABBREVIATIONS or "." in last
+            if (last in _ABBREVIATIONS or ("." in last and not re.search(r"\d\.\d", last))
                     or (len(last) == 1 and last.isalpha() and last != "i")):
                 continue
         return text[:m.end()]
@@ -206,6 +209,52 @@ def title_chapters_with_llm(
         return _title_chapters_with_llm(segments, boundaries, runner=runner, cancelled=cancelled)
 
 
+_TITLE_QUOTES = {'"': '"', "'": "'", "“": "”", "‘": "’", "«": "»", "「": "」", "『": "』", "《": "》"}
+
+
+def _whole_wrapper(title: str) -> bool:
+    if len(title) < 2 or _TITLE_QUOTES.get(title[0]) != title[-1]:
+        return False
+    opening, closing = title[0], title[-1]
+    inner = title[1:-1]
+    if opening == closing:
+        # Repeated ASCII wrappers are common. Two internal apostrophes
+        # could also delimit separate phrases, even without spaces.
+        for _ in range(4):
+            inner = inner.strip()
+            if len(inner) < 2 or inner[0] != opening or inner[-1] != closing:
+                break
+            inner = inner[1:-1]
+        if inner.count(closing) > 1:
+            return False
+    depth = 1
+    for i, mark in enumerate(inner):
+        if mark == closing:
+            if (mark in "'’" and 0 < i < len(inner) - 1 and inner[i + 1].isalnum()
+                    and (inner[i - 1].isalnum() or unicodedata.category(inner[i - 1]).startswith("M"))):
+                continue
+            depth -= 1
+            if depth == 0:  # The first quoted phrase ends before the last mark.
+                return False
+        elif mark == opening:
+            depth += 1
+    return depth == 1
+
+
+def _clean_headline(answer: str) -> str:
+    """Return an empty string to request the existing heuristic fallback."""
+    title = answer.strip()
+    if re.search(r"[\x1c-\x1f]", answer) or re.search(r"[\x00-\x1f\x85\u2028\u2029]", title):
+        return ""
+    for _ in range(4):
+        if not _whole_wrapper(title):
+            break
+        title = title[1:-1].strip()
+    if len(title) > 120:
+        return ""
+    return title if any(c.isalnum() for c in title) else ""
+
+
 def _title_chapters_with_llm(
     segments: list[dict[str, Any]],
     boundaries: list[ChapterBoundary],
@@ -234,16 +283,18 @@ def _title_chapters_with_llm(
         if cancelled is not None and cancelled():
             return []
         try:
+            built_in = isinstance(runner, (LLMRunner, LocalServerRunner, RemoteLLMRunner))
             raw = runner.ask(
                 text,
                 "Write a 4-7 word headline that summarises this "
                 "chapter. Respond with only the headline, no quotes.",
+                **({"require_complete": True} if built_in else {}),
             )
-            raw = (raw or "").strip().strip('"').strip("'")
-            if raw and len(raw) <= 120:
-                titles.append(raw)
+            headline = _clean_headline(raw or "")
+            if headline:
+                titles.append(headline)
                 continue
-        except RemoteLLMRateLimitError as e:
+        except (RemoteLLMAuthError, RemoteLLMProviderStop) as e:
             # A spent limit would fail every remaining chapter the same way: keep the plain
             # titles for the rest instead of trying (and waiting) once per chapter.
             logger.warning("LLM titling stopped, using plain titles: %s", e)
@@ -251,7 +302,7 @@ def _title_chapters_with_llm(
         except Exception as e:  # noqa: BLE001
             logger.debug("LLM titling failed: %s", e)
         titles.append(heuristic_title(segments, boundary))
-    return titles
+    return [] if cancelled is not None and cancelled() else titles
 
 
 def _slice_text(segments: list[dict[str, Any]], boundary: ChapterBoundary) -> str:

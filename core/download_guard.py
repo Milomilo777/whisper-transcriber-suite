@@ -65,6 +65,7 @@ class PlannedItem:
 
     source: str
     final: str
+    direct_http: bool = False
 
 
 def norm(path: str) -> str:
@@ -109,7 +110,7 @@ def plan_command(command: Sequence[str]) -> list[str]:
         if arg in ("-k", "--keep-video"):
             continue
         kept.append(arg)
-    kept += ["--print", PLAN_PREFIX + "%(filename)s"]
+    kept += ["--print", PLAN_PREFIX + "%(filename)s", "--print", "wts-source:%(direct)s:%(protocol)s"]
     return kept + tail
 
 
@@ -202,9 +203,12 @@ def _paths_in_use(item: PlannedItem) -> list[str]:
     # prefixed). Not ``Title.fa.vtt`` / ``Title.fr.srt``: those are subtitle files (language codes).
     streams = re.compile(
         r"^(?:%s)\.f(?:\d|hls-|dash-|http-)[^.]*\.[^.]+(?:\.part|\.ytdl|\.part-Frag\d+)?$"
-        % "|".join(re.escape(s) for s in stems)
+        % "|".join(re.escape(s) for s in stems), re.IGNORECASE
     )
-    frags = re.compile(r"^(?:%s)\.part-Frag\d+$" % "|".join(re.escape(n) for n in names_in))
+    # Cover the same suffixes and case variants as is_own. An unnoticed
+    # sibling must never be attributed to a newly announced destination.
+    frags = re.compile(r"^(?:%s)%s$" % ("|".join(re.escape(n) for n in names_in), _PIECE_SUFFIX.pattern),
+                       re.IGNORECASE)
     try:
         names = os.listdir(folder)
     except OSError:

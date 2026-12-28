@@ -117,7 +117,7 @@ def test_store_first_launch_seeds_tiny_once_and_keeps_later_model_choice(store, 
     source = resources / "store-tiny"
     source.mkdir(parents=True)
     for name in ("model.bin", "config.json", "vocabulary.txt", "tokenizer.json"):
-        (source / name).write_bytes(b"tiny fixture")
+        (source / name).write_bytes(b"\x07\0\0\0tiny" if name == "model.bin" else b"tiny fixture")
     monkeypatch.setattr(sys, "_MEIPASS", str(resources), raising=False)
     monkeypatch.setattr(distribution, "bootstrap", lambda: store)
     hook = Path(__file__).resolve().parents[2] / "platform/windows/store/runtime_hook.py"

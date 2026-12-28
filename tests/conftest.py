@@ -172,6 +172,8 @@ def _reset_burn_process_state():
         burn_subs._closing.clear()
         burn_subs._reserved.clear()
         burn_subs._produced.clear()
+        burn_subs._published.clear()
+        burn_subs._encoding.clear()
         burn_subs._active.clear()
 
     _reset()

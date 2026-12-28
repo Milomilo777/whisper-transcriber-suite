@@ -14,12 +14,15 @@ import gc
 import logging
 import math
 import os
+import re
+import string
 import threading
 import time
 from collections import deque
 from contextlib import nullcontext
 from contextvars import ContextVar
 from pathlib import Path
+from types import SimpleNamespace
 from typing import TYPE_CHECKING, Any, Callable
 
 if TYPE_CHECKING:
@@ -44,7 +47,7 @@ logger = logging.getLogger(__name__)
 # upstream restores VAD gaps afterwards. Keep the exact duration local to this
 # forward call without mutating the shared model or upstream rounded frames.
 _batch_alignment: ContextVar[Any] = ContextVar("batch_alignment", default=None)
-_batch_window_ends: ContextVar[deque[float | None] | None] = ContextVar(
+_batch_window_ends: ContextVar[deque[tuple[float | None, float | None]] | None] = ContextVar(
     "batch_window_ends", default=None,
 )
 
@@ -72,8 +75,23 @@ def _window_options(window: int | None) -> dict[str, Any]:
     return {"chunk_length": window, "condition_on_previous_text": False}
 
 
-def _transcribe_in_windows(transcribe: Callable[..., Any], audio: Any, options: dict[str, Any]) -> Any:
+def _transcribe_in_windows(run: Callable[..., Any], audio: Any, options: dict[str, Any], model: Any) -> Any:
     """Run ``transcribe`` with the window of the language, given or detected."""
+    def transcribe(source: Any, **kwargs: Any) -> Any:
+        import numpy as np
+
+        rate = getattr(getattr(model, "feature_extractor", None), "sampling_rate", None)
+        if rate and not isinstance(source, np.ndarray):
+            # Use the installed decoder (including stereo cancellation recovery).
+            # Read afresh on a language retry: VAD can compact this buffer in place.
+            from faster_whisper.transcribe import decode_audio
+            source = decode_audio(source, sampling_rate=rate)
+        if isinstance(source, np.ndarray) and source.size and not source.any():
+            return iter(()), SimpleNamespace(language=kwargs.get("language") or "",
+                                              language_probability=0., duration=source.size / (rate or 16000),
+                                              duration_after_vad=0., all_language_probs=None, digital_silence=True)
+        return run(source, **kwargs)
+
     if (options.get("chunk_length") is not None or options.get("task") == "translate"
             or options.get("multilingual")):
         return transcribe(audio, **options)
@@ -97,7 +115,7 @@ if _BatchedInferencePipeline is not None:
 
         def transcribe(self, audio, **kwargs):
             with speech_collect.batch_source_bounds():
-                return _transcribe_in_windows(super().transcribe, audio, kwargs)
+                return _transcribe_in_windows(super().transcribe, audio, kwargs, getattr(self, "model", None))
 
         def forward(self, features, tokenizer, chunks_metadata, options):
             token = _batch_alignment.set((self.model, chunks_metadata))
@@ -114,7 +132,9 @@ if _BatchedInferencePipeline is not None:
                     if end is None and pieces:
                         # Explicit clips bypass collect_chunks.
                         end = pieces[-1]["end"] / self.model.feature_extractor.sampling_rate
-                    bounds.extend([end] * len(group))
+                    start = (chunk.get("_wts_source_start") if len(group) == 1
+                             and getattr(options, "without_timestamps", False) else None)
+                    bounds.extend([(start, end)] * len(group))
             return groups
 
         def _batched_segments_generator(
@@ -122,7 +142,7 @@ if _BatchedInferencePipeline is not None:
         ):
             # Associate bounds in yield order because nearby chunks can share a
             # rounded seek. Scope the queue to each next() for interleaved decodes.
-            bounds: deque[float | None] = deque()
+            bounds: deque[tuple[float | None, float | None]] = deque()
             segments = super()._batched_segments_generator(
                 features, tokenizer, chunks_metadata, batch_size, options, log_progress,
             )
@@ -135,9 +155,11 @@ if _BatchedInferencePipeline is not None:
                         return
                     finally:
                         _batch_window_ends.reset(token)
-                    end = bounds.popleft() if bounds else None
+                    start, end = bounds.popleft() if bounds else (None, None)
                     if end is not None and hasattr(segment, "__dict__"):
                         setattr(segment, "_decode_window_end", end)
+                        if start is not None:
+                            setattr(segment, "_decode_window_start", start)
                     yield segment
             finally:
                 segments.close()
@@ -158,6 +180,15 @@ def _chunk_window(chunk):
             or start < 0 or duration <= 0 or end <= start):
         return None
     return start, end
+
+
+def unaligned_window(seg: Any) -> tuple[float, float] | None:
+    """The clock before private alignment, at the VAD map's precision."""
+    start = getattr(seg, "_decode_window_start", None)
+    end = getattr(seg, "_decode_window_end", None)
+    if start is not None and end is not None and round(start, 2) < round(end, 2):
+        return round(start, 2), round(end, 2)
+    return None
 
 
 def segment_decode_end(seg: Any, cue_end: float, offset: float = 0.0) -> float:
@@ -187,12 +218,112 @@ def _alignment_window(original, frames, frames_per_second):
     return (start, end) if math.isfinite(end) and end > start else None
 
 
+def _join_english_words(words):
+    """Keep upstream punctuation attachments and combine only intra-word cuts."""
+    text = "".join(w["word"] for w in words)
+    english = re.compile(r"[A-Za-z]+(?:['’‐‑-][A-Za-z]+)*")
+    cuts = {i for match in english.finditer(text)
+            for i in range(match.start() + 1, match.end())}
+    joined = []
+    offset = 0
+    previous_bridge = False
+    for word in words:
+        end = offset + len(word["word"])
+        # A single clock spanning two words cannot be split reliably.
+        bridge = len(english.findall(word["word"])) > 1
+        if offset in cuts and not (previous_bridge or bridge):
+            first = joined[-1]
+            first["word"] += word["word"]
+            first["end"] = word["end"]
+            first["probability"] = min(first["probability"], word["probability"])
+        else:
+            joined.append(word.copy())
+        previous_bridge = bridge
+        offset = end
+    return joined
+
+
+# Adapted from faster-whisper (https://github.com/SYSTRAN/faster-whisper/blob/v1.2.1/faster_whisper/tokenizer.py) — preserve space and punctuation rules.
+def _alignment_tokenizer(tokenizer: Any) -> Any:
+    """Change only alignment boundaries. Leave translation joining to the word-time pass."""
+    if (not callable(getattr(tokenizer, "split_to_word_tokens", None))
+            or not callable(getattr(tokenizer, "decode_with_timestamps", None)) or not hasattr(tokenizer, "eot")):
+        return tokenizer
+    decode: Callable[[list[int]], str] = tokenizer.decode_with_timestamps
+    language = getattr(tokenizer, "language_code", None)
+    indic = (language in {"hi", "mr", "ne", "bn", "as", "sa"}
+             and getattr(tokenizer, "task", None) != getattr(tokenizer, "translate", -1))
+    spaced = language not in {"zh", "ja", "th", "lo", "my", "yue"}
+
+    def boundaries(tokens):
+        native = tokenizer.split_to_word_tokens(tokens)
+        full = decode(tokens)
+        danda = indic and ("।" in full or "॥" in full)
+        if not danda and "\ufffd" not in full:
+            return native
+
+        words: list[str] = []
+        groups: list[list[int]] = []
+        start = 0
+        for end, token in enumerate(tokens, 1):
+            part = tokens[start:end]
+            text = decode(part)
+            # A replacement can be a real character, corrupt bytes or a
+            # partial sequence. A continuation changes the joint decode.
+            if ("\ufffd" in text and len(part) <= 4 and end < len(tokens) and tokens[end] < tokenizer.eot
+                    and decode(tokens[start:end + 1]) != text + decode([tokens[end]])):
+                continue
+            if (not spaced or not words or token >= tokenizer.eot or text.startswith(" ")
+                    or text.strip() in string.punctuation
+                    or (danda and words[-1].endswith(("।", "॥")) and text[:1].isalnum())):
+                words.append(text)
+                groups.append(part)
+            else:
+                words[-1] += text
+                groups[-1].extend(part)
+            start = end
+        if "".join(words) == full and [i for group in groups for i in group] == tokens:
+            return words, groups
+        if "".join(native[0]) == full and [i for group in native[1] for i in group] == tokens:
+            return native
+        # A chain of packed tokens can exceed four tokens of lookahead
+        # and make upstream drop the suffix. Keep the run intact before EOT.
+        if tokens and tokens[-1] == tokenizer.eot and all(i < tokenizer.eot for i in tokens[:-1]):
+            parts = [tokens[:-1], tokens[-1:]]
+            whole = [decode(part) for part in parts]
+            if "".join(whole) == full:
+                return whole, parts
+        raise IndexError("Incomplete alignment tokens")
+
+    view = copy.copy(tokenizer)
+    view.split_to_word_tokens = boundaries
+    return view
+
+
 class WhisperModel(_WhisperModel):
     """Keep decoded text when optional alignment cannot provide usable bounds.
 
     The sequential and batched upstream paths both call this seam before
     publishing segments. Tokens remain authoritative; word times are optional.
     """
+
+    def get_prompt(self, tokenizer, previous_tokens, without_timestamps=False, prefix=None, hotwords=None):
+        # Upstream caps these independently. Reserve the generation half of
+        # the context even when a later window supplies a full history.
+        budget = self.max_length // 2 - 1
+        names = len(tokenizer.encode(" " + hotwords.strip())) if hotwords and not prefix else 0
+        capture = getattr(self, "_hint_capture", None)
+        if capture is not None:
+            capture.observe(hotwords if 0 < names <= budget and not prefix else None)
+        room = max(0, budget - names)
+        warn = getattr(self, "_hint_log", logger.warning)
+        if names > budget:
+            warn(f"Hotwords: {names} → {budget} tokens")
+        if len(previous_tokens) > room:
+            if hotwords or hasattr(self, "_hint_log"):
+                warn(f"Initial prompt / previous text: {len(previous_tokens)} → {room} tokens")
+            previous_tokens = previous_tokens[-room:] if room else []
+        return super().get_prompt(tokenizer, previous_tokens, without_timestamps, prefix, hotwords)
 
     def transcribe(self, audio, **kwargs):
         def decode(audio: Any, **options: Any) -> Any:
@@ -203,7 +334,7 @@ class WhisperModel(_WhisperModel):
                 view.feature_extractor = copy.copy(self.feature_extractor)
             return _WhisperModel.transcribe(view, audio, **options)
 
-        return _transcribe_in_windows(decode, audio, kwargs)
+        return _transcribe_in_windows(decode, audio, kwargs, self)
 
     # Adapted from faster-whisper (https://github.com/SYSTRAN/faster-whisper/blob/v1.2.1/faster_whisper/transcribe.py) — guard the alignment mutation seam.
     def add_word_timestamps(
@@ -215,7 +346,7 @@ class WhisperModel(_WhisperModel):
         failed = False
         try:
             result = super().add_word_timestamps(
-                segments, tokenizer, encoder_output, num_frames,
+                segments, _alignment_tokenizer(tokenizer), encoder_output, num_frames,
                 prepend_punctuations, append_punctuations, last_speech_timestamp,
             )
         except IndexError:
@@ -227,6 +358,9 @@ class WhisperModel(_WhisperModel):
             result = last_speech_timestamp
         frame_counts = num_frames if isinstance(num_frames, (list, tuple)) else [num_frames] * len(raw)
         batch = _batch_alignment.get()
+        task = getattr(tokenizer, "task", None)
+        translate = (task is not None and task == getattr(tokenizer, "translate", None)
+                     and getattr(tokenizer, "language_code", None) in ("zh", "ja", "th", "lo", "my", "yue"))
         for index, (group, original) in enumerate(zip(segments, raw)):
             unusable = failed or any(s["end"] <= s["start"] for s, _, _ in original)
             # Sequential get_end prefers earlier aligned words to a later
@@ -239,6 +373,10 @@ class WhisperModel(_WhisperModel):
             unaligned_tail = (text_tail >= 0 and not group[text_tail].get("words")
                               and any(segment.get("words") for segment in group[:text_tail]))
             if not (unusable or unaligned_tail):
+                if translate:
+                    for segment in group:
+                        if segment.get("words"):
+                            segment["words"] = _join_english_words(segment["words"])
                 continue
             # Restore the whole decode group. Upstream get_end searches words
             # across the group before falling back to the last segment end;
@@ -318,6 +456,17 @@ def _cuda_failure(exc: RuntimeError) -> str:
     return ""
 
 
+def corrupt_repetition(seg: Any) -> bool:
+    """Whisper token zero decodes to '!'. Require both token and score evidence."""
+    text = (getattr(seg, "text", "") or "").strip()
+    if len(text) < 128 or text.strip("!"):
+        return False
+    tokens = getattr(seg, "tokens", None)
+    return (tokens == [0] * len(text)
+            and any(not math.isfinite(score) for name in ("no_speech_prob", "avg_logprob")
+                    if (score := getattr(seg, name, None)) is not None))
+
+
 class WhisperDecode:
     """Retry a CUDA decode from its last yielded timestamp, including lazy errors.
 
@@ -341,10 +490,38 @@ class WhisperDecode:
         self._recover = recover
         self._window_s = window_s
         self._temperature = temperature
+        self.hint_capture: Any = None
         self.before_retry: Callable[[], None] = lambda: None
+        self.before_pull: Callable[[], bool] | None = None
         self.retry_enabled = True
+        self.warn: Callable[[str], None] = logger.warning
+
+    def _failure(self, exc: RuntimeError) -> str:
+        from ..hardware import cuda_error_text
+
+        kind = _cuda_failure(exc)
+        if not self.retry_enabled or not self._is_cuda() or not kind:
+            raise exc
+        text = str(exc)
+        logger.warning("CUDA decode error: %s", cuda_error_text(text))
+        # CTranslate2 can report a stale device error on the first call after
+        # an allocation failure. Keep the reduced batch for just one more try.
+        retry = self._after_oom and kind == "unknown" and (
+            "invalid device ordinal" in text.lower() or text.strip().endswith("cudaErrorInvalidDevice"))
+        self._after_oom = kind == "out_of_memory"
+        return "retry" if retry else kind
+
+    def _retry(self, options: dict[str, Any], failure: str) -> None:
+        if self.hint_capture is not None:
+            self.hint_capture.clear()
+        self.before_retry()
+        if failure == "retry":
+            time.sleep(0.5)
+        else:
+            self._recover(options, failure == "out_of_memory")
 
     def detect_language(self, **kwargs: Any) -> Any:
+        self._after_oom = False
         while True:
             try:
                 runner = self._runner({})
@@ -363,15 +540,13 @@ class WhisperDecode:
                     raise RuntimeError("Language detection cancelled")
                 return results[0]
             except RuntimeError as exc:
-                failure = _cuda_failure(exc)
-                if not self.retry_enabled or not self._is_cuda() or not failure:
-                    raise
+                failure = self._failure(exc)
             # Release the eager call's references before allocating a retry.
             runner = control = None
-            self.before_retry()
-            self._recover({}, failure == "out_of_memory")
+            self._retry({}, failure)
 
     def transcribe(self, audio: Any, **kwargs: Any) -> tuple[Any, Any]:
+        self._after_oom = False
         options = dict(kwargs)
         check_input = audio_input_guard(str(audio)) if isinstance(audio, (str, os.PathLike)) else None
         vad_options = options.get("vad_parameters")
@@ -396,13 +571,9 @@ class WhisperDecode:
                         segments, info = runner.transcribe(source, **options)
                         return (control.pace(segments) if control is not None else segments), info
                 except RuntimeError as exc:
-                    failure = _cuda_failure(exc)
-                    if not self.retry_enabled or not self._is_cuda() or not failure:
-                        raise
-                    oom = failure == "out_of_memory"
+                    failure = self._failure(exc)
                 runner = control = None
-                self.before_retry()
-                self._recover(options, oom)
+                self._retry(options, failure)
 
         first, info = start(audio)
 
@@ -420,29 +591,42 @@ class WhisperDecode:
             try:
                 while True:
                     try:
-                        for seg in _shift_segments(iterator, offset) if offset else iterator:
-                            cursor = max(cursor, segment_decode_end(
-                                seg, float(getattr(seg, "end", 0.0) or 0.0),
-                            ))
+                        source = iter(_shift_segments(iterator, offset) if offset else iterator)
+                        while self.before_pull is None or self.before_pull():
+                            try:
+                                seg = next(source)
+                            except StopIteration:
+                                break
+                            if corrupt_repetition(seg):
+                                if self.retry_enabled and self._is_cuda():
+                                    raise RuntimeError("CUDA failed while transcribing")
+                                self.warn("Hallucination detector flagged 1 segment(s) "
+                                          "as suspect — open the transcript viewer to review.")
+                            # On a retry, resume where the checkpoint ends,
+                            # even when the last aligned word finished earlier.
+                            end = float(getattr(seg, "end", 0.0) or 0.0)
+                            if not kwargs.get("word_timestamps") and getattr(seg, "words", None):
+                                window = unaligned_window(seg)
+                                if window:
+                                    end = window[1]
+                            cursor = max(cursor, segment_decode_end(seg, end))
+                            self._after_oom = False
                             yield seg
                         return
                     except RuntimeError as exc:
-                        failure = _cuda_failure(exc)
-                        oom = failure == "out_of_memory"
-                        if not self.retry_enabled or not self._is_cuda() or not failure:
-                            raise
+                        failure = self._failure(exc)
                     finally:
                         _close_iterator_quietly(iterator)
-                    iterator = None
-                    self.before_retry()
-                    self._recover(options, oom)
+                    source = iterator = None
+                    self._retry(options, failure)
                     if check_input:
                         check_input()
                     # Pin the detected language for the remaining audio, unless
                     # mixed-language decoding deliberately detects each stretch.
                     if not options.get("language") and not options.get("multilingual"):
                         language = str(getattr(info, "language", "") or "")
-                        if language:
+                        confidence = getattr(info, "language_probability", 0) or 0
+                        if language and 0 < confidence <= 1:
                             options["language"] = language
                     source = audio
                     if cursor > 0:
@@ -839,6 +1023,8 @@ class FasterWhisperBackend(Backend):
             lambda options, oom: self._recover_decode(options, oom, log_cb), self._vad_window_s,
             temperature=temperature,
         )
+        if log_cb:
+            runner.warn = log_cb
         if self._pipeline is not None:
             if self._decode_batch_size:
                 batch_size = min(batch_size, self._decode_batch_size)
@@ -881,6 +1067,8 @@ class FasterWhisperBackend(Backend):
                 "end": float(seg.end),
                 "text": (seg.text or "").strip(),
             }
+            if corrupt_repetition(seg):
+                payload.update(suspect=True, suspect_reason="repetition")
             if want_words:
                 words = getattr(seg, "words", None) or []
                 payload["words"] = [

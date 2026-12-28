@@ -148,6 +148,7 @@ def test_context_menu_callback_cannot_wrap_a_replacement_cue(monkeypatch):
         identify_row=lambda _y: "0", selection=lambda: ("0",),
         selection_set=lambda _row: None, exists=lambda _row: False,
     )
+    viewer._reading_enabled = SimpleNamespace(get=lambda: False)
     commands = {}
     menu = SimpleNamespace(
         add_command=lambda label, command, **_kw: commands.update({label: command}),

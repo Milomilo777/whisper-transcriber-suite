@@ -268,7 +268,7 @@ def test_a_replacement_file_cannot_inherit_the_sampled_language(wiring, monkeypa
         return sample
 
     monkeypatch.setattr(t, "_read_language_window", replace)
-    with pytest.raises(OSError, match="source file changed"):
+    with pytest.raises(RuntimeError, match="recording changed"):
         t.transcribe(task)
     assert len(reads) == 5
 
@@ -646,6 +646,22 @@ def test_audio_reader_kills_process_on_timeout_or_cancel(monkeypatch, interrupt)
     assert killed == [True]
 
 
+def test_language_reader_reaps_ffmpeg_if_thread_start_fails(monkeypatch):
+    from unittest.mock import Mock
+    from core import transcriber as t
+
+    process = Mock()
+    process.poll.return_value = None
+    monkeypatch.setattr(t.subprocess, "Popen", lambda *a, **kw: process)
+    monkeypatch.setattr(t.threading.Thread, "start", Mock(side_effect=RuntimeError("can't start new thread")))
+    with pytest.raises(RuntimeError, match="can't start new thread"):
+        t._read_language_window("talk.wav", 0, 30)
+    process.kill.assert_called_once()
+    process.wait.assert_called_once()
+    process.stdout.close.assert_called_once()
+    process.stderr.close.assert_called_once()
+
+
 def test_real_media_reader_first_stream_and_short_clip(tmp_path, monkeypatch):
     """Use only the bundled ffmpeg, with no network or installed system fallback."""
     from core import transcriber as t
@@ -682,3 +698,8 @@ def test_a_model_of_one_language_is_not_asked_for_the_language(wiring, monkeypat
     assert bool(detector.calls) is bool(reads) is multilingual
     assert "Language prior failed" not in caplog.text
     assert task.detected_language == "en"
+
+
+def test_invalid_language_mass():
+    with pytest.raises(ValueError):
+        prior.choose_language([{"fa": 1.01}], ["fa"])

@@ -185,3 +185,16 @@ def test_destination_changes_only_after_complete_sync(save_case, monkeypatch):
     tab._save(app)
     assert destination.read_bytes() == original
     assert len(logs) == 1 and not errors
+
+
+def test_save_moved_result_reports_path_and_recovery(save_case, monkeypatch):
+    app, source, destination, logs, errors = save_case
+    moved = source.rename(source.with_name("صدای‌من 中文.wav"))
+    monkeypatch.setattr(tab.filedialog, "asksaveasfilename", lambda **kw: pytest.fail("unexpected picker"))
+    tab._save(app)
+    assert len(errors) == 1
+    assert str(source) in errors[0][2] and "Generate speech" in errors[0][2]
+    assert moved.is_file() and not destination.exists()
+    app.vc_last_output = None
+    tab._save(app)
+    assert len(errors) == 1

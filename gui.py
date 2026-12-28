@@ -134,11 +134,12 @@ def _cli_transcribe(args: argparse.Namespace) -> int:
     if language.lower() == "auto":
         language = ""
     if language:
+        from core.language_models import tiny_language
         from core.language_prior import WHISPER_LANGUAGE_CODES, normalize_whisper_language
         from core.writers.smtv_docx_writer import language_code
 
         named = language_code(language)
-        if not named and (" " in language or not normalize_whisper_language(language)):
+        if not named and (" " in language or not (normalize_whisper_language(language) or tiny_language(language))):
             print(f"error: unknown language {language!r}; use an English name such as persian or one of: "
                   f"{', '.join(WHISPER_LANGUAGE_CODES)}", file=sys.stderr)
             return 2
@@ -147,6 +148,13 @@ def _cli_transcribe(args: argparse.Namespace) -> int:
     # Before the settings are read: a run that waited must see them as they are now.
     _wait_for_cli_turn()
     cfg = load_config()
+    if language:
+        # TinyASR writes a few languages Whisper does not know, and the reverse.
+        tiny = str(cfg.get("transcribe_backend") or "").strip().lower() == "tinyasr"
+        if not (tiny_language(language) if tiny else normalize_whisper_language(language)):
+            print(f"error: the selected engine does not write {language!r}; choose another language or engine",
+                  file=sys.stderr)
+            return 2
     model_slug = (getattr(args, "model", "") or "").strip()
     if model_slug:
         backend = str(cfg.get("transcribe_backend") or "faster_whisper").strip().lower()
@@ -338,7 +346,9 @@ def _cli_transcribe(args: argparse.Namespace) -> int:
             pass
 
     if status == "finished":
-        _cli_report(f"[cli] wrote {len(written)} output(s) next to {src}", flush=True)
+        # A full or read-only folder sends the files elsewhere: their paths follow.
+        beside = {os.path.dirname(os.path.abspath(p)) for p in written} <= {os.path.dirname(os.path.abspath(src))}
+        _cli_report(f"[cli] wrote {len(written)} output(s)" + (f" next to {src}" if beside else ":"), flush=True)
         for p in written:
             _cli_report(f"  {p}", flush=True)
     else:
@@ -459,11 +469,19 @@ def _split_launch_args(argv: list[str]) -> tuple[list[str], list[str]]:
     import os
 
     args = [a for a in argv if not a.startswith("-psn_")]
-    # Only real paths: a mistyped subcommand ("transcibe") still gets the
-    # parser's usage error instead of a window that never exits.
+    # A stale shortcut or a removed drive should reach the window's missing
+    # file notice. A misspelled command still gets a parser error.
+    from core.media_types import MEDIA_EXTENSIONS
+
+    def file_argument(arg: str) -> bool:
+        return not arg.startswith("-") and (
+            os.path.isabs(arg) or os.path.exists(arg)
+            or ("://" not in arg and arg.lower().endswith(MEDIA_EXTENSIONS))
+        )
+
     if (
         args and args[0] not in _SUBCOMMANDS
-        and all(not a.startswith("-") and os.path.exists(a) for a in args)
+        and all(file_argument(a) for a in args)
     ):
         return [], args
     return args, []
@@ -506,6 +524,17 @@ def _log_missing_stdio(command: str) -> str | None:
     return path
 
 
+class _CommandParser(argparse.ArgumentParser):
+    def error(self, message: str):
+        if self.epilog:
+            if message.endswith(": file"):
+                message += "\n" + self.epilog
+            elif message.partition(":")[0].endswith("--formats/-f"):
+                from app.i18n import N_, translate
+                message += "\n" + translate(N_("See transcribe --help for available formats."))
+        super().error(message)
+
+
 def _build_argparser() -> argparse.ArgumentParser:
     from core.writers import supported_formats
     from core.distribution import is_store_build
@@ -521,11 +550,33 @@ def _build_argparser() -> argparse.ArgumentParser:
             "(Windows and Linux)."
         ),
     )
-    sub = p.add_subparsers(dest="command")
+    sub = p.add_subparsers(dest="command", parser_class=_CommandParser)
     if not store:
         sub.add_parser("mcp", help="Run the MCP stdio server for AI assistants (no UI)")
 
-    tr = sub.add_parser("transcribe", help="Transcribe a file and exit (no UI)")
+    import os
+    from pathlib import Path
+
+    program = "python gui.py"
+    if getattr(sys, "frozen", False):
+        program = p.prog
+        if sys.platform == "darwin":
+            program = '"Whisper Transcriber Suite"'
+        elif sys.platform == "linux" and os.environ.get("APPIMAGE"):
+            from core import __version__
+            program = f"./WhisperTranscriberSuite-v{__version__}-linux-x86_64.AppImage"
+        elif sys.platform == "win32" and Path(sys.executable).stem == "WhisperTranscriberSuite-v1.0.3-Portable":
+            program = "WhisperTranscriberSuite-v1.0.3-Portable.exe"
+    elif sys.platform == "linux" and not Path("gui.py").is_file() and (
+        Path.home() / ".local/bin/whisper-transcriber-suite"
+    ).is_file():
+        program = "whisper-transcriber-suite"
+    example = f'{program} transcribe "My interview.wav"'
+    tr = sub.add_parser(
+        "transcribe", help="Transcribe a file and exit (no UI)",
+        formatter_class=argparse.RawDescriptionHelpFormatter,
+        epilog=f"{example}\n{example} -l fa -f srt txt",
+    )
     tr.add_argument("file", help="audio/video file to transcribe")
     tr.add_argument("--audio-track", type=_audio_track_number,
                     help="zero-based audio track number (default: the file's default track)")
@@ -722,6 +773,18 @@ def main() -> int:
     if not launch_allowed(sys.argv[1:]):
         return 2
 
+    if sys.argv[1:2] == ["lint"]:
+        from core.subtitle_lint import main as lint_main
+        return lint_main(sys.argv[2:])
+
+    if sys.argv[1:] == ["--sound-player"]:
+        from core.sound_player import main as sound_main
+        return sound_main()
+
+    if sys.argv[1:] == ["--reread-worker"]:
+        from core.reread import main as reread_main
+        return reread_main()
+
     if "--worker" in sys.argv:
         from core.worker_exit import enable_native_trace, record_bootstrap_error
 
@@ -841,6 +904,12 @@ def _tkinter_ready() -> bool:
     so without this message a click on the icon does nothing at all."""
     try:
         import tkinter  # noqa: F401
+        import os
+        if sys.platform == "linux" and not os.environ.get("DISPLAY"):
+            from app.i18n import N_, translate
+            print(translate(N_("Cannot open a window without DISPLAY. Start from a desktop session "
+                    "or use the transcribe command.")), file=sys.stderr)
+            return False
         return True
     except ImportError as exc:
         text = f"Whisper Transcriber Suite cannot open its window: {exc}.\n"

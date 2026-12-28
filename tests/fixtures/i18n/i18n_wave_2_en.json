@@ -522,6 +522,10 @@
   ],
   [
    ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe3.!disclosure.!frame.!combobox:values",
+   "TinyASR"
+  ],
+  [
+   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe3.!disclosure.!frame.!combobox:values",
    "NVIDIA Parakeet TDT v3 — local, multilingual (transformers)"
   ],
   [
@@ -717,108 +721,284 @@
    "Installs transformers/torch/librosa and downloads the model ahead of time, instead of waiting on the first transcription."
   ],
   [
+   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe5",
+   "TinyASR"
+  ],
+  [
    ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe5.!frame.!label",
-   "Silence & noise"
+   "Language:"
   ],
   [
-   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe5.!frame.!label2",
-   "ⓘ"
+   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe5.!frame.!combobox:values",
+   "Afrikaans"
   ],
   [
-   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe5.!checkbutton",
-   "Reduce background noise before transcribing"
+   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe5.!frame.!combobox:values",
+   "Amharic"
+  ],
+  [
+   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe5.!frame.!combobox:values",
+   "Arabic"
+  ],
+  [
+   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe5.!frame.!combobox:values",
+   "Armenian"
+  ],
+  [
+   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe5.!frame.!combobox:values",
+   "Azerbaijani"
+  ],
+  [
+   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe5.!frame.!combobox:values",
+   "Belarusian"
+  ],
+  [
+   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe5.!frame.!combobox:values",
+   "Bengali"
+  ],
+  [
+   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe5.!frame.!combobox:values",
+   "Bosnian"
+  ],
+  [
+   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe5.!frame.!combobox:values",
+   "Bulgarian"
+  ],
+  [
+   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe5.!frame.!combobox:values",
+   "Chinese (Simplified)"
+  ],
+  [
+   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe5.!frame.!combobox:values",
+   "Croatian"
+  ],
+  [
+   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe5.!frame.!combobox:values",
+   "Czech"
+  ],
+  [
+   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe5.!frame.!combobox:values",
+   "Danish"
+  ],
+  [
+   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe5.!frame.!combobox:values",
+   "Dutch"
+  ],
+  [
+   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe5.!frame.!combobox:values",
+   "English"
+  ],
+  [
+   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe5.!frame.!combobox:values",
+   "Estonian"
+  ],
+  [
+   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe5.!frame.!combobox:values",
+   "Finnish"
+  ],
+  [
+   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe5.!frame.!combobox:values",
+   "French"
+  ],
+  [
+   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe5.!frame.!combobox:values",
+   "Georgian"
+  ],
+  [
+   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe5.!frame.!combobox:values",
+   "German"
+  ],
+  [
+   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe5.!frame.!combobox:values",
+   "Greek"
+  ],
+  [
+   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe5.!frame.!combobox:values",
+   "Gujarati"
+  ],
+  [
+   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe5.!frame.!combobox:values",
+   "Hebrew"
+  ],
+  [
+   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe5.!frame.!combobox:values",
+   "Hindi"
+  ],
+  [
+   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe5.!frame.!combobox:values",
+   "Hungarian"
+  ],
+  [
+   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe5.!frame.!combobox:values",
+   "Icelandic"
+  ],
+  [
+   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe5.!frame.!combobox:values",
+   "Indonesian"
+  ],
+  [
+   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe5.!frame.!combobox:values",
+   "Italian"
+  ],
+  [
+   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe5.!frame.!combobox:values",
+   "Japanese"
+  ],
+  [
+   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe5.!frame.!combobox:values",
+   "Kannada"
+  ],
+  [
+   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe5.!frame.!combobox:values",
+   "Kazakh"
+  ],
+  [
+   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe5.!frame.!combobox:values",
+   "Khmer"
+  ],
+  [
+   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe5.!frame.!combobox:values",
+   "Korean"
+  ],
+  [
+   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe5.!frame.!combobox:values",
+   "Kyrgyz"
+  ],
+  [
+   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe5.!frame.!combobox:values",
+   "Lao"
+  ],
+  [
+   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe5.!frame.!combobox:values",
+   "Latvian"
+  ],
+  [
+   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe5.!frame.!combobox:values",
+   "Lithuanian"
+  ],
+  [
+   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe5.!frame.!combobox:values",
+   "Macedonian"
+  ],
+  [
+   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe5.!frame.!combobox:values",
+   "Malay"
+  ],
+  [
+   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe5.!frame.!combobox:values",
+   "Malayalam"
+  ],
+  [
+   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe5.!frame.!combobox:values",
+   "Marathi"
+  ],
+  [
+   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe5.!frame.!combobox:values",
+   "Mongolian"
+  ],
+  [
+   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe5.!frame.!combobox:values",
+   "Myanmar (Burmese)"
+  ],
+  [
+   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe5.!frame.!combobox:values",
+   "Norwegian"
+  ],
+  [
+   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe5.!frame.!combobox:values",
+   "Persian"
+  ],
+  [
+   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe5.!frame.!combobox:values",
+   "Polish"
+  ],
+  [
+   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe5.!frame.!combobox:values",
+   "Portuguese (Portugal, Brazil)"
+  ],
+  [
+   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe5.!frame.!combobox:values",
+   "Punjabi"
+  ],
+  [
+   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe5.!frame.!combobox:values",
+   "Romanian"
+  ],
+  [
+   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe5.!frame.!combobox:values",
+   "Russian"
+  ],
+  [
+   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe5.!frame.!combobox:values",
+   "Serbian"
+  ],
+  [
+   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe5.!frame.!combobox:values",
+   "Slovak"
+  ],
+  [
+   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe5.!frame.!combobox:values",
+   "Slovenian"
+  ],
+  [
+   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe5.!frame.!combobox:values",
+   "Spanish"
+  ],
+  [
+   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe5.!frame.!combobox:values",
+   "Swedish"
+  ],
+  [
+   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe5.!frame.!combobox:values",
+   "Tajik"
+  ],
+  [
+   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe5.!frame.!combobox:values",
+   "Tamil"
+  ],
+  [
+   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe5.!frame.!combobox:values",
+   "Telugu"
+  ],
+  [
+   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe5.!frame.!combobox:values",
+   "Thai"
+  ],
+  [
+   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe5.!frame.!combobox:values",
+   "Turkish"
+  ],
+  [
+   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe5.!frame.!combobox:values",
+   "Ukrainian"
+  ],
+  [
+   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe5.!frame.!combobox:values",
+   "Urdu"
+  ],
+  [
+   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe5.!frame.!combobox:values",
+   "Vietnamese"
   ],
   [
    ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe5.!label",
-   "ⓘ"
+   "Small and fast. Errors in clearly read speech:"
   ],
   [
    ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe5.!label2",
-   "Strength:"
+   "TinyASR 7% · Whisper Turbo 20%\nTinyASR · Dmytro Karaush · GPL-3.0-or-later · 39 MB\nhttps://github.com/dkaraush/tinyasr"
   ],
   [
-   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe5.!combobox:values",
-   "auto"
+   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe5.!button",
+   "Download"
   ],
   [
-   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe5.!combobox:values",
-   "light"
-  ],
-  [
-   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe5.!combobox:values",
-   "medium"
-  ],
-  [
-   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe5.!combobox:values",
-   "strong"
-  ],
-  [
-   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe5.!label3",
-   "ⓘ"
-  ],
-  [
-   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe5.!disclosure.!label",
-   "▸ More options"
-  ],
-  [
-   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe5.!disclosure.!frame.!checkbutton",
-   "Skip silent parts"
-  ],
-  [
-   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe5.!disclosure.!frame.!label",
-   "ⓘ"
-  ],
-  [
-   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe5.!disclosure.!frame.!label2",
-   "Min silence (ms)"
-  ],
-  [
-   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe5.!disclosure.!frame.!label3",
-   "500"
-  ],
-  [
-   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe5.!disclosure.!frame.!label4",
-   "Threshold"
-  ],
-  [
-   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe5.!disclosure.!frame.!label5",
-   "0.50"
-  ],
-  [
-   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe5.!disclosure.!frame.!label6",
-   "Speech pad (ms)"
-  ],
-  [
-   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe5.!disclosure.!frame.!label7",
-   "400"
-  ],
-  [
-   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe5.!disclosure.!frame.!checkbutton2",
-   "Separate voices from music first (slow)"
-  ],
-  [
-   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe5.!disclosure.!frame.!label8",
-   "ⓘ"
-  ],
-  [
-   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe5.!disclosure.!frame.!checkbutton3",
-   "Flag doubtful lines"
-  ],
-  [
-   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe5.!disclosure.!frame.!label9",
-   "ⓘ"
-  ],
-  [
-   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe5.!disclosure.!frame.!button",
-   "Apply noisy-audio preset"
-  ],
-  [
-   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe5.!disclosure.!frame.!label10",
-   "ⓘ"
+   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe5.!button2",
+   "Remove"
   ],
   [
    ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe6.!frame.!label",
-   "Watched folder"
+   "Silence & noise"
   ],
   [
    ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe6.!frame.!label2",
@@ -826,14 +1006,114 @@
   ],
   [
    ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe6.!checkbutton",
-   "Auto-transcribe new files dropped here"
+   "Reduce background noise before transcribing"
   ],
   [
    ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe6.!label",
+   "ⓘ"
+  ],
+  [
+   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe6.!label2",
+   "Strength:"
+  ],
+  [
+   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe6.!combobox:values",
+   "auto"
+  ],
+  [
+   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe6.!combobox:values",
+   "light"
+  ],
+  [
+   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe6.!combobox:values",
+   "medium"
+  ],
+  [
+   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe6.!combobox:values",
+   "strong"
+  ],
+  [
+   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe6.!label3",
+   "ⓘ"
+  ],
+  [
+   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe6.!disclosure.!label",
+   "▸ More options"
+  ],
+  [
+   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe6.!disclosure.!frame.!checkbutton",
+   "Skip silent parts"
+  ],
+  [
+   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe6.!disclosure.!frame.!label",
+   "ⓘ"
+  ],
+  [
+   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe6.!disclosure.!frame.!label2",
+   "Min silence (ms)"
+  ],
+  [
+   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe6.!disclosure.!frame.!label3",
+   "500"
+  ],
+  [
+   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe6.!disclosure.!frame.!label4",
+   "Threshold"
+  ],
+  [
+   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe6.!disclosure.!frame.!label5",
+   "0.50"
+  ],
+  [
+   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe6.!disclosure.!frame.!label6",
+   "Speech pad (ms)"
+  ],
+  [
+   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe6.!disclosure.!frame.!label7",
+   "400"
+  ],
+  [
+   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe6.!disclosure.!frame.!checkbutton2",
+   "Separate voices from music first (slow)"
+  ],
+  [
+   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe6.!disclosure.!frame.!label8",
+   "ⓘ"
+  ],
+  [
+   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe6.!disclosure.!frame.!checkbutton3",
+   "Flag doubtful lines"
+  ],
+  [
+   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe6.!disclosure.!frame.!label9",
+   "ⓘ"
+  ],
+  [
+   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe6.!disclosure.!frame.!button",
+   "Apply noisy-audio preset"
+  ],
+  [
+   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe6.!disclosure.!frame.!label10",
+   "ⓘ"
+  ],
+  [
+   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe7.!frame.!label",
+   "Watched folder"
+  ],
+  [
+   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe7.!frame.!label2",
+   "ⓘ"
+  ],
+  [
+   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe7.!checkbutton",
+   "Auto-transcribe new files dropped here"
+  ],
+  [
+   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe7.!label",
    "Folder"
   ],
   [
-   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe6.!button",
+   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe7.!button",
    "Browse..."
   ],
   [

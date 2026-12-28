@@ -21,7 +21,7 @@ from statistics import median
 from dataclasses import dataclass, field
 from typing import Any, Callable, Iterable
 
-from .loop_guard import repeat_tokens
+from .loop_guard import SUSPECT_REASON, repeat_tokens
 from .text_metrics import count_cjk, count_words
 from .writers.base import coerce_seconds
 
@@ -31,12 +31,15 @@ MIN_COLLAPSED_S = 20.0
 MAX_UNITS_PER_S = 0.25
 #: A gap between segments (or before the first / after the last) at least this long is suspect.
 MIN_GAP_S = 15.0
+#: Short interior gaps need four continuous seconds of voice beyond the usual padding.
+MIN_INTERIOR_GAP_S = 5.0
 #: The stretch is read again only when Silero VAD hears at least this much speech in it.
 MIN_SPEECH_S = 8.0
 #: Less speech than that in a gap is too little to read again safely, but from here on it is named in the
 #: log. Counted without the 0.8 s of padding in each speech run: music and noise then give next to nothing.
 MIN_NAMED_SPEECH_S = 2.0
 RUN_PADDING_S = 0.8
+MIN_RUN_S = 4.0 + RUN_PADDING_S
 #: Pieces of the stretch: speech runs up to this long, grouped up to the same length.
 PIECE_MAX_S = 15.0
 #: Pieces shorter than this are joined to a neighbour (very short pieces invite invented text)
@@ -104,44 +107,100 @@ def _units(segments: Iterable[dict[str, Any]]) -> int:
     return total
 
 
-def find_suspect_spans(segments: list[dict[str, Any]], duration: float) -> list[Span]:
+def filtered_loop(segments: list[dict[str, Any]], duration: float) -> bool:
+    """A marked loop dominates a short recording and leaves most of it unread."""
+    return (bool(segments) and 0 < duration <= MIN_BUDGET_S
+            and 2 * coerce_seconds(segments[-1].get("end"), duration) < duration
+            and 2 * sum(s.get("suspect_reason") == SUSPECT_REASON for s in segments) > len(segments)
+            # Only an anchor immediately followed by its marked copy may be unmarked.
+            and all(s.get("suspect_reason") == SUSPECT_REASON or (
+                i + 1 < len(segments) and segments[i + 1].get("suspect_reason") == SUSPECT_REASON
+                and repeat_tokens(str(s.get("text"))) == repeat_tokens(str(segments[i + 1].get("text")))
+            ) for i, s in enumerate(segments)))
+
+
+def find_suspect_spans(segments: list[dict[str, Any]], duration: float, origin: float = 0.0,
+                       audio_end: float | None = None) -> list[Span]:
     """The collapsed segments and long gaps of a finished transcript, in time order.
 
     ``segments`` are the transcript's dicts (``start``/``end``/``text``), sorted by start; a segment
     with an unusable time is skipped. ``duration`` is the media length (0 = unknown: no tail gap).
     """
     # Compare like scripts: a character rate must not make normal English look sparse.
-    # Five substantial cues keep tiny files and isolated language switches conservative.
+    # Require five substantial cues for a median.
     rates: dict[bool, list[float]] = {True: [], False: []}
+    shorter: dict[bool, list[float]] = {True: [], False: []}
     for seg in segments:
         start = coerce_seconds(seg.get("start"), float("nan"))
         end = coerce_seconds(seg.get("end"), float("nan"))
         text = str(seg.get("text") or "")
-        if math.isfinite(start) and math.isfinite(end) and start >= 0 and end - start >= 8:
+        if math.isfinite(start) and math.isfinite(end) and start >= 0 and end - start >= 4:
             units = count_words(text)
             if units:
-                rates[count_cjk(text) > units / 2].append(units / (end - start))
+                script = count_cjk(text) > units / 2
+                shorter[script].append(units / (end - start))
+                if end - start >= 8:
+                    rates[script].append(units / (end - start))
     baselines = {script: median(values) for script, values in rates.items() if len(values) >= 5}
+    # Short recordings may have only the merged cues above eight seconds.
+    # Keep the five-cue minimum and use shorter peers only for long suspects.
+    fallback = {script: median(values) for script, values in shorter.items()
+                if script not in baselines and len(values) >= 5}
+    # On a short selection several merged cues can depress even the median.
+    # Only check below 0.55 units/s if a substantial same-script cue reaches
+    # two units/s. A uniformly slow speaker should not trigger this check.
+    sparse = {script for script, values in shorter.items() if 3 <= len(values) < 5 and max(values) >= 2}
     spans: list[Span] = []
-    previous_end = 0.0
+    previous_end = origin
     for i, seg in enumerate(segments):
         start = coerce_seconds(seg.get("start"), float("nan"))
         end = coerce_seconds(seg.get("end"), float("nan"))
         if not (math.isfinite(start) and math.isfinite(end) and 0.0 <= start <= end):
             continue
-        if start - previous_end >= MIN_GAP_S:
+        minimum = MIN_INTERIOR_GAP_S if previous_end > origin else MIN_GAP_S
+        if start - previous_end >= minimum:
             spans.append(Span(previous_end, start, i, i, "gap"))
         length = end - start
         text = str(seg.get("text") or "")
         units = count_words(text)
-        baseline = baselines.get(count_cjk(text) > units / 2, 0.0)
+        script = count_cjk(text) > units / 2
+        baseline = baselines.get(script, 0.0)
+        if not baseline and length >= MIN_COLLAPSED_S:
+            baseline = fallback.get(script, 1.0 if script in sparse else 0.0)
         partial = length >= PIECE_MAX_S and units < length * baseline * 0.55
         if partial or (length >= MIN_COLLAPSED_S and units < length * MAX_UNITS_PER_S):
             spans.append(Span(start, end, i, i + 1, "collapsed"))
         previous_end = max(previous_end, end)
-    if duration > 0 and duration - previous_end >= MIN_GAP_S:
-        spans.append(Span(previous_end, duration, len(segments), len(segments), "gap"))
+    # A decoded endpoint can confirm a short tail. Container duration alone
+    # can include extra video frames or credits with no audio track.
+    end = min(origin + duration, audio_end) if audio_end is not None else origin + duration
+    minimum = MIN_INTERIOR_GAP_S if audio_end is not None and previous_end > origin else MIN_GAP_S
+    if duration > 0 and end - previous_end >= minimum:
+        spans.append(Span(previous_end, end, len(segments), len(segments), "gap"))
     return spans
+
+
+def enough_speech(speech: list[tuple[float, float]], *, short_gap: bool, tail: bool = False) -> bool:
+    """Use the same voice test on the vocal track and the original recording."""
+    if tail:
+        return _tail_voice(speech)
+    if short_gap:
+        return any(round((b - a) * SAMPLE_RATE) >= MIN_RUN_S * SAMPLE_RATE for a, b in speech)
+    return sum(b - a for a, b in speech) >= MIN_SPEECH_S
+
+
+def _tail_voice(speech: list[tuple[float, float]]) -> bool:
+    """Ignore padding. Singing can leave brief, scattered hits rather than a single long run."""
+    heard = sum(max(0.0, b - a - RUN_PADDING_S) for a, b in speech)
+    if heard >= MIN_NAMED_SPEECH_S:
+        return True
+    # Instrumental music can give isolated hits at VAD window boundaries,
+    # or a cluster at the start. Require both a phrase and distant evidence.
+    if heard < 1 or len(speech) < 4:
+        return False
+    return (speech[-1][0] - speech[0][0] >= 2 * PIECE_MAX_S
+            and any(c - b <= MAX_JOIN_PAUSE_S and b - a + d - c >= 2 * RUN_PADDING_S + 0.5
+                    for (a, b), (c, d) in zip(speech, speech[1:])))
 
 
 def group_pieces(speech: list[tuple[float, float]]) -> list[tuple[float, float]]:
@@ -179,14 +238,12 @@ def is_loop(segments: list[dict[str, Any]]) -> bool:
     """True when the new text is mostly one line said again and again (an invented-text loop)."""
     keys = [repeat_tokens(str(s.get("text") or "")) for s in segments]
     keys = [k for k in keys if k]
-    if len(keys) == 1:
-        # A decoder can put every copy in one cue. Require the entire
+    if len(keys) <= 2:
+        # A decoder can split a loop between cues. Require the entire
         # reading to repeat, so a stutter inside a sentence is harmless.
-        words = keys[0]
+        words = tuple(word for key in keys for word in key)
         return any(len(words) >= 3 * n and words == words[:n] * (len(words) // n)
                    for n in (1, 2, 3))
-    if len(keys) < 3:
-        return False
     most = max(keys.count(k) for k in set(keys))
     return most >= 3 and most * 2 >= len(keys)
 
@@ -199,7 +256,12 @@ def accept(old: list[dict[str, Any]], new: list[dict[str, Any]], *, kind: str = 
     of heard speech: a few words over a long noisy stretch are more likely invented than lost.
     """
     old_units, new_units = _units(old), _units(new)
-    if is_loop(new):
+    original = repeat_tokens(" ".join(str(s.get("text") or "") for s in old))
+    # Two equal lines are a gain only when one of them alone already is (a chorus, not a doubled line).
+    repeated_pair = (len(new) == 2 and _units(new[:1]) < 2 * max(1, old_units) and repeat_tokens(str(new[0].get("text") or ""))
+                     == repeat_tokens(str(new[1].get("text") or "")))
+    if is_loop(new) or (original and (repeated_pair or repeat_tokens(
+            " ".join(str(s.get("text") or "") for s in new)) == original * 2)):
         return False, "the second reading repeats itself"
     if new_units < MIN_GAINED_UNITS or new_units < 2 * max(1, old_units):
         return False, f"the second reading found only {new_units} words"
@@ -213,6 +275,10 @@ def splice(segments: list[dict[str, Any]], span: Span, new: list[dict[str, Any]]
     return segments[: span.first] + sorted(new, key=lambda s: float(s.get("start", 0.0))) + segments[span.last:]
 
 
+class OriginalUnavailable(Exception):
+    """Discard all pieces of a gap if its optional original recording changed."""
+
+
 def rescue(
     segments: list[dict[str, Any]],
     duration: float,
@@ -220,6 +286,8 @@ def rescue(
     transcribe_piece: Callable[[float, float], list[dict[str, Any]]],
     cancelled: Callable[[], bool] = lambda: False,
     before_piece: Callable[[], None] = lambda: None,
+    origin: float = 0.0,
+    spans: list[Span] | None = None,
 ) -> tuple[list[dict[str, Any]], Report]:
     """Read the suspect stretches again; returns the new segment list and a report.
 
@@ -229,14 +297,16 @@ def rescue(
     before each piece is read (the caller waits there while the job is paused).
     """
     report = Report()
-    spans = find_suspect_spans(segments, duration)
+    if spans is None:
+        spans = find_suspect_spans(segments, duration, origin)
     report.found = len(spans)
     budget = max(MAX_RESCUED_FRACTION * duration, MIN_BUDGET_S) if duration > 0 else float("inf")
     used = 0.0
-    # A collapsed segment is stronger evidence than an untranscribed gap.
+    # Check collapsed segments first, then rank confirmed speech for rereading.
     # Keep speech checks bounded while preventing early silence from consuming
     # every opportunity to recover a later collapsed window.
     chosen: list[tuple[Span, list[tuple[float, float]]]] = []
+    candidates: list[tuple[Span, list[tuple[float, float]]]] = []
     checked = 0
     priority = sorted(spans, key=lambda span: (
         (False, span.start) if span.kind == "collapsed" else (True, span.start - span.end), span.first))
@@ -245,7 +315,7 @@ def rescue(
             break
         length = span.end - span.start
         # Checked before any audio is decoded: a long gap is not read into memory.
-        if length > MAX_SPAN_S or used + length > budget:
+        if length > MAX_SPAN_S:
             if span.kind == "collapsed":
                 report.kept.append((span.start, span.end, "too long to read again here"))
             continue
@@ -254,11 +324,27 @@ def rescue(
             continue
         checked += 1
         speech = speech_in(span.start, span.end)
-        if sum(b - a for a, b in speech) < MIN_SPEECH_S:
+        tail = span.kind == "gap" and span.first == len(segments) and bool(segments)
+        short_gap = span.kind == "gap" and length < MIN_GAP_S
+        if not enough_speech(speech, short_gap=short_gap, tail=tail):
+            if short_gap:
+                continue
             heard = sum(max(0.0, b - a - RUN_PADDING_S) for a, b in speech)
             if span.kind == "gap" and heard >= MIN_NAMED_SPEECH_S:
                 report.kept.append((span.start, span.end, f"about {heard:.0f} s of a voice was heard there"))
             continue  # otherwise music, silence or noise: nothing was lost
+        candidates.append((span, speech))
+
+    # Prefer stretches with the most voice per second and the fewest words already present.
+    def priority_score(item: tuple[Span, list[tuple[float, float]]]) -> float:
+        span, speech = item
+        return (sum(b - a for a, b in speech) - _units(segments[span.first:span.last])) / (span.end - span.start)
+
+    for span, speech in sorted(candidates, key=priority_score, reverse=True):
+        length = sum(b - a for a, b in group_pieces(speech))
+        if used + length > budget:
+            report.kept.append((span.start, span.end, "too long for the remaining rescue budget"))
+            continue
         used += length
         chosen.append((span, speech))
     # Priority changes evaluation order, not splice order: old indexes are
@@ -273,7 +359,11 @@ def rescue(
             before_piece()
             if cancelled():
                 break
-            new.extend(s for s in transcribe_piece(start, end) if str(s.get("text") or "").strip())
+            try:
+                new.extend(s for s in transcribe_piece(start, end) if str(s.get("text") or "").strip())
+            except OriginalUnavailable:
+                new.clear()
+                break
         if cancelled():
             break
         old = result[span.first:span.last]
@@ -285,6 +375,16 @@ def rescue(
         if ok:
             report.rescued.append((span.start, span.end, _units(old), _units(new)))
             result = splice(result, span, new)
+            if span.kind == "gap" and span.first == len(segments):
+                # A good last cue can still hide a failed earlier piece.
+                cursor = span.start
+                for cue in sorted(new, key=lambda s: s["start"]) + [{"start": span.end, "end": span.end}]:
+                    stop = float(cue["start"])
+                    if stop - cursor >= MIN_INTERIOR_GAP_S and _tail_voice(
+                            [(max(a, cursor), min(b, stop)) for a, b in speech if b > cursor and a < stop]):
+                        report.kept.append((cursor, stop, "the second reading skipped part of the ending"))
+                        break
+                    cursor = max(cursor, float(cue["end"]))
         else:
             report.kept.append((span.start, span.end, why))
     report.rescued.reverse()

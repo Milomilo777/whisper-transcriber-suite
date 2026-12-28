@@ -11,8 +11,10 @@ from threading import Event, Lock, Thread
 from tkinter import ttk
 from typing import Any
 
+from app import rtl_shaping
 from app.dpi import place_over, px
-from app.i18n import _, ngettext
+from app.i18n import _, display, ngettext, rtl_shaped
+from app.theme.bidi_display import ltr_base
 from app.widgets.notice import notify
 from app.widgets.platform import pack_dialog_buttons
 from core.media_audio import (
@@ -24,14 +26,50 @@ from core.task import TranscriptionTask
 logger = logging.getLogger(__name__)
 
 
+def playback_requested(viewer: Any) -> bool:
+    if viewer.vlc_player.is_playing():
+        return True
+    if getattr(viewer, "_audio_track_pending", False):
+        return not getattr(viewer, "_audio_track_paused", False)
+    return getattr(viewer, "_player_state", lambda: "")() in ("Opening", "Buffering")
+
+
+def pause_transcript_audio(viewer: Any) -> None:
+    selecting = getattr(viewer, "_audio_track_pending", False)
+    if selecting:
+        viewer._audio_track_paused = True
+    if not selecting or viewer.vlc_player.is_playing():
+        if hasattr(viewer.vlc_player, "set_pause"):
+            viewer.vlc_player.set_pause(1)
+        else:
+            viewer.vlc_player.pause()
+    viewer.play_btn.configure(text=_("▶ Play"))
+
+
+def pause_other_viewers(viewer: Any) -> None:
+    from app.dialogs.transcript_viewer import _OPEN_VIEWERS
+
+    for other in list(_OPEN_VIEWERS.values()):
+        if other is viewer or other._closing:
+            continue
+        if reader := other.__dict__.get("_reread"):
+            reader.pause()
+        if other.vlc_player and playback_requested(other):
+            pause_transcript_audio(other)
+
+
 def play_transcript_audio(viewer: Any) -> None:
     """Select a requested VLC stream while playback is paused at the start."""
+    pause_other_viewers(viewer)
+    if reader := viewer.__dict__.get("_reread"):
+        reader.pause()
     player = viewer.vlc_player
     viewer._load_at_start_time()
     ordinal = getattr(viewer, "_playback_audio_track", None)
     if ordinal is None:
         player.play()
         return
+    viewer._audio_track_paused = False
     if getattr(viewer, "_audio_track_pending", False):
         return
     if player.get_state() == viewer.vlc_mod.State.Paused:
@@ -54,7 +92,8 @@ def play_transcript_audio(viewer: Any) -> None:
                 target = ids[ordinal]
                 if player.audio_get_track() == target:
                     viewer._audio_track_pending = False
-                    player.set_pause(0)
+                    if not viewer._audio_track_paused:
+                        player.set_pause(0)
                     return
                 if requested != target and player.audio_set_track(target) == 0:
                     requested = target
@@ -131,7 +170,7 @@ def choose_audio_track(master: tk.Tk, name: str, tracks: list[AudioTrack]) -> in
     dialog.resizable(False, False)
     body = ttk.Frame(dialog, padding=px(16))
     body.pack(fill="both", expand=True)
-    ttk.Label(body, text=name, wraplength=px(440)).pack(anchor="w")
+    ttk.Label(body, text=ltr_base(name), wraplength=px(440)).pack(anchor="w")
     labels = []
     for track in tracks:
         parts = [_("Track {number}", number=track.ordinal + 1)]
@@ -143,7 +182,9 @@ def choose_audio_track(master: tk.Tk, name: str, tracks: list[AudioTrack]) -> in
             parts.append(ngettext("{n} channel", "{n} channels", track.channels))
         if track.default:
             parts.append(_("Default"))
-        labels.append(" · ".join(parts))
+        # Translated parts may already be shaped, while metadata is always logical.
+        line = rtl_shaping.join(" · ", parts)
+        labels.append(display(line) if rtl_shaped() else ltr_base(line))
     choice = ttk.Combobox(body, state="readonly", values=labels, width=52)
     choice.current(default_audio_track(tracks))
     choice.pack(fill="x", pady=(px(8), px(12)))
@@ -279,3 +320,152 @@ def offer_repaired_audio(
     if copy is not None and not accepted:
         _discard_copy(copy)
     return copy if accepted else None
+
+
+def offer_subtitles(app: Any, task: TranscriptionTask, submit: Any, current: Any) -> None:
+    from tkinter import messagebox
+    from core import embedded_subtitles as sub
+    from core._threads import safe_thread
+    from core.media_audio import repair_identity
+
+    path = Path(task.file_path)
+    old = vars(app).get("_subtitle_probe")
+    if old is not None:
+        old.set()
+    identity = task.source_identity
+    if ("tk" not in vars(app) or path.suffix.lower() not in sub.FORMATS or task.clip_start is not None
+            or task.clip_end is not None or task.resume or not identity or str(path).startswith(("//", "\\\\"))):
+        submit()
+        return
+    stop = Event()
+    app._subtitle_probe = stop
+
+    def valid() -> bool:
+        try:
+            return not app._closing and current() and repair_identity(path) == identity
+        except OSError:
+            return False
+
+    options: list[sub.Track] = []
+
+    def finish(files: list[sub.Subtitle]) -> None:
+        if stop.is_set():
+            return
+        stop.set()
+        if not valid():
+            return
+        if not options and not files:
+            submit()
+            return
+        dlg = tk.Toplevel(app)
+        dlg.transient(app)
+        dlg.title(_("This video has subtitles."))
+        frame = ttk.Frame(dlg, padding=16)
+        frame.pack()
+        labels = [_("Track {number} · {language} · {codec}", number=t.index,
+                    language=t.language or _("Unknown language"), codec=t.codec) for t in options]
+        labels.extend(file.path.name for file in files)
+        selector = ttk.Combobox(frame, values=labels, width=42, state="readonly")
+        if len(files) <= 1:
+            selector.current(0)
+        selector.pack(fill="x")
+        note = ttk.Label(frame, text=_("SRT keeps text and timing only."))
+        note.pack(pady=10)
+        cancel = Event()
+        dlg.bind("<Destroy>", lambda e: cancel.set() if e.widget is dlg else None)
+
+        def close() -> None:
+            cancel.set()
+            dlg.destroy()
+
+        def proceed() -> None:
+            if str(transcribe["state"]) == "disabled":
+                return
+            close()
+            if valid():
+                submit()
+
+        def done(result: str) -> None:
+            if cancel.is_set():
+                return
+            if result:
+                close()
+                messagebox.showinfo(_("Save subtitles"), result, parent=app)
+                return
+            note.configure(text=_("Could not read this subtitle track."))
+            save.configure(state="normal")
+            transcribe.configure(state="normal")
+            selector.configure(state="readonly")
+
+        def extract() -> None:
+            index = selector.current()
+            if index < 0:
+                return
+            if not valid():
+                close()
+                return
+            if index >= len(options):
+                from app.dialogs.translate_subtitles import open_translation
+
+                file = files[index - len(options)]
+                if not file.current():
+                    note.configure(text=_("Could not read this subtitle track."))
+                    return
+                close()
+                open_translation(app, str(file.path), current=file.current)
+                return
+            for widget in (transcribe, save, selector):
+                widget.configure(state="disabled")
+
+            def worker() -> None:
+                try:
+                    result = sub.save(path, identity, options[index], cancel)
+                except Exception:
+                    result = ""
+                app.post_to_main(lambda: done(result))
+
+            safe_thread(worker, name="save-subtitles", daemon=False)
+
+        transcribe = ttk.Button(frame, text=_("Transcribe"), command=proceed, default="active")
+        transcribe.pack(side="left")
+        save = ttk.Button(frame, text=_("Save subtitles"), command=extract)
+        save.pack(side="left", padx=8)
+
+        def selected(event: Any = None) -> None:
+            index = selector.current()
+            external = index >= len(options)
+            save.configure(text=_("Translate subtitles…") if external else _("Save subtitles"),
+                           state="disabled" if index < 0 else "normal")
+            note.configure(text=_("Select a subtitle file.") if index < 0 else
+                           "" if external else _("SRT keeps text and timing only."))
+
+        selector.bind("<<ComboboxSelected>>", selected)
+        selected()
+        ttk.Button(frame, text=_("Cancel"), command=close).pack(side="left")
+        dlg.protocol("WM_DELETE_WINDOW", close)
+        dlg.bind("<Escape>", lambda e: close())
+        transcribe.bind("<Return>", lambda e: proceed())
+        place_over(dlg, app)
+        dlg.grab_set()
+        transcribe.focus_set()
+
+    def inspect() -> None:
+        nonlocal options
+        files = []
+        try:
+            if stop.is_set() or not sub.local_video_or_subtitle(path):
+                app.post_to_main(lambda: finish([]))
+                return
+            streams = sub.probe(path, stop)["streams"]
+            if any(s["codec_type"] == "video" and not s.get("disposition", {}).get("attached_pic")
+                   for s in streams):
+                options = sub.tracks(streams)
+                target = "en" if task.whisper_task == "translate" else task.language
+                app.post_to_main(lambda: app.after(1000, lambda: finish([])))
+                files = sub.siblings(path, target, stop)
+        except Exception:
+            pass
+        app.post_to_main(lambda: finish(files))
+
+    app.after(1500, lambda: finish([]))
+    safe_thread(inspect, name="check-subtitles")

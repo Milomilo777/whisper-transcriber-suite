@@ -7,7 +7,7 @@ cd "$(dirname "$0")/../.."
 python3 -c 'import sys, tkinter; assert sys.version_info[:2] == (3,11)'
 sudo apt-get update -qq
 sudo apt-get install -y --no-install-recommends libportaudio2 binutils unzip desktop-file-utils \
-    gcc make pkg-config libxft-dev libxcursor1
+    gcc make pkg-config libxft-dev libxcursor1 appstream
 
 work=$(mktemp -d)
 trap 'rm -rf -- "$work"' EXIT
@@ -105,16 +105,21 @@ test -z "$(find "$payload" -name "*readline*.so*")"
 cp -a "$payload" "$appdir/usr/bin"
 cp assets/whisper.png "$appdir/whisper.png"
 ln -s whisper.png "$appdir/.DirIcon"
-cat > "$appdir/whisper.desktop" <<'DESKTOP'
+cat > "$appdir/io.github.Milomilo777.WhisperTranscriberSuite.desktop" <<'DESKTOP'
 [Desktop Entry]
 Type=Application
 Name=Whisper Transcriber Suite
 Exec=WhisperTranscriberSuite %F
 Icon=whisper
+MimeType=audio/mpeg;audio/x-wav;audio/flac;audio/ogg;audio/mp4;video/mp4;video/webm;video/x-matroska;video/quicktime;
 StartupWMClass=Whispertranscribersuite
 Categories=AudioVideo;Audio;
 Terminal=false
 DESKTOP
+desktop-file-validate "$appdir/io.github.Milomilo777.WhisperTranscriberSuite.desktop"
+meta=io.github.Milomilo777.WhisperTranscriberSuite.metainfo.xml
+install -Dm644 "platform/linux/$meta" "$appdir/usr/share/metainfo/$meta"
+appstreamcli validate --no-net "$appdir/usr/share/metainfo/$meta"
 cat > "$appdir/AppRun" <<'RUN'
 #!/bin/sh
 export CUDA_VISIBLE_DEVICES=${CUDA_VISIBLE_DEVICES-}
@@ -122,6 +127,11 @@ exec "$(dirname "$0")/usr/bin/WhisperTranscriberSuite" "$@"
 RUN
 chmod +x "$appdir/AppRun"
 version=$("$py" -c 'from core import __version__; print(__version__)')
+# Published images only offer an update whose file has this name (core/updates.py).
 image="dist/WhisperTranscriberSuite-v${version}-linux-x86_64.AppImage"
-ARCH=x86_64 "$work/appimagetool" --appimage-extract-and-run --runtime-file "$work/runtime" "$appdir" "$image"
+update='gh-releases-zsync|Milomilo777|whisper-transcriber-suite|latest|WhisperTranscriberSuite-v*-linux-x86_64.AppImage.zsync'
+# The pinned tool writes the zsync file in its working directory.
+(cd dist && ARCH=x86_64 "$work/appimagetool" --appimage-extract-and-run --runtime-file "$work/runtime" -u "$update" "$appdir" "${image##*/}")
 test -x "$image"
+test -s "$image.zsync"
+test "$("$image" --appimage-updateinformation)" = "$update"

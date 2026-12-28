@@ -731,6 +731,12 @@ def _online_missing_marker(cache_path: Path) -> Path:
     return cache_path.with_name(cache_path.name + ".missing")
 
 
+def report_permission_error(folder: Path, translate: Callable[..., str] = str.format) -> str:
+    template = "You do not have permission to access {folder}."
+    logger.warning("%s", template.format(folder=folder))
+    return translate(template, folder=str(folder))
+
+
 def _online_revoked_marker(cache_path: Path) -> Path:
     """Keep a failed cache deletion revoked until a successful replacement."""
     return cache_path.with_name(cache_path.name + ".revoked")
@@ -976,12 +982,68 @@ def _legacy_database_intent(
             intent.get("source") != source_key or type(intent.get("complete")) is not bool
         ):
             raise ValueError("Invalid legacy database migration receipt; not importing")
+        if "pending" in intent and (not isinstance(intent["pending"], dict)
+                or not all(isinstance(v, str) for v in intent["pending"].values())):
+            raise ValueError("Invalid legacy progress migration receipt")
         return marker, intent
-    if new_config.exists() or not source.is_file():
+    if new_config.exists() or not (source.is_dir() if database == "partials" else source.is_file()):
         return None
     intent = {"version": 1, "source": source_key, "complete": False}
     _write_disk_dict(str(marker), intent)
     return marker, intent
+
+
+def _import_partials(source: Path, destination: Path, pending: dict[str, str] | None) -> dict[str, str]:
+    from ._checkpoint import media_identity_problem, source_key
+
+    def import_one(path: Path, previous: str) -> str | None:
+        target = destination / path.name
+        if len(path.stem) != 40 or path.is_symlink() or not path.is_file() or target.exists():
+            return
+        try:
+            raw = path.read_bytes()
+            data = json.loads(raw)
+            if (not isinstance(data, dict) or not isinstance(data.get("source_path"), str)
+                    or source_key(data["source_path"]) != path.stem
+                    or not isinstance(data.get("segments"), list)):
+                return
+            # Only retry the exact progress left behind on the first launch.
+            # A completed or discarded checkpoint must never come back.
+            if previous and previous != hashlib.sha256(raw).hexdigest():
+                return
+            if media_identity_problem(data):
+                if not os.path.isfile(data["source_path"]):
+                    return hashlib.sha256(raw).hexdigest()
+                return
+        except (ValueError, RecursionError, OverflowError):
+            return
+        destination.mkdir(parents=True, exist_ok=True)
+        # Publish exactly the bytes validated above, even if the old
+        # application replaces the checkpoint during migration.
+        with tempfile.TemporaryDirectory(dir=destination) as folder:
+            staged = Path(folder) / path.name
+            with staged.open("wb") as stream:
+                stream.write(raw)
+                stream.flush()
+                os.fsync(stream.fileno())
+            try:
+                publish_new_file(staged, target)
+            except FileExistsError:
+                return
+
+    retry: dict[str, str] = {}
+    for path in source.glob("*.json"):
+        if pending is not None and path.name not in pending:
+            continue
+        previous = pending.get(path.name, "") if pending else ""
+        try:
+            remaining = import_one(path, previous)
+        except OSError:
+            # A locked file must not make successfully imported rows eligible again.
+            remaining = previous
+        if remaining is not None:
+            retry[path.name] = remaining
+    return retry
 
 
 def migrate_legacy_app_data() -> None:
@@ -1018,6 +1080,8 @@ def migrate_legacy_app_data() -> None:
             history_intent = _legacy_database_intent(legacy, new_config)
             search_intent = _legacy_database_intent(legacy, new_config, "search.db")
             hardware_intent = _legacy_database_intent(legacy, new_config, "hardware.json")
+            extra = {name: _legacy_database_intent(legacy, new_config, name)
+                     for name in ("voices.db", "partials")}
             if not new_config.exists() and legacy_config.is_file():
                 try:
                     new_config.parent.mkdir(parents=True, exist_ok=True)
@@ -1056,6 +1120,24 @@ def migrate_legacy_app_data() -> None:
                     import_legacy_history(legacy["data"] / "history.db",
                                           user_data_dir() / "history.db", intent["source"])
                     _write_disk_dict(str(marker), {**intent, "complete": True})
+            for name, pending in extra.items():
+                if pending is None or pending[1]["complete"]:
+                    continue
+                marker, intent = pending
+                try:
+                    if name == "partials":
+                        retry = _import_partials(legacy["data"] / name, user_data_dir() / name,
+                                                 intent.get("pending"))
+                        if retry:
+                            _write_disk_dict(str(marker), {**intent, "pending": retry})
+                            continue
+                    else:
+                        from .search import copy_legacy_index
+
+                        copy_legacy_index(legacy["data"] / name, user_data_dir() / name)
+                    _write_disk_dict(str(marker), {**intent, "complete": True})
+                except (OSError, ValueError, sqlite3.Error) as error:
+                    logger.warning("Could not migrate pre-rebrand %s: %s", name, error)
     except (OSError, ValueError, sqlite3.Error) as error:
         logger.warning("Could not finish pre-rebrand data migration: %s", error)
 
@@ -1496,7 +1578,18 @@ def fetch_online_config(
 
     with _ONLINE_MEMO_LOCK:
         revoked_in_process = cache_path in _ONLINE_REVOKED_CACHES
-    if revoked_in_process or _online_revoked_marker(cache_path).exists():
+    if revoked_in_process:
+        return {}
+    try:
+        _online_revoked_marker(cache_path).stat()
+    except FileNotFoundError:
+        pass
+    except PermissionError:
+        report_permission_error(cache_path.parent)
+        return {}
+    except OSError:
+        return {}
+    else:
         return {}
     try:
         cached = json.loads(
@@ -1611,19 +1704,24 @@ def _forget_missing_logged() -> None:
     _MISSING_LOGGED.clear()
 
 
+def _editor_encoding() -> str:
+    """What an editor on this computer calls ANSI: Arabic letters on an Arabic Windows, Western ones elsewhere."""
+    return "mbcs" if sys.platform == "win32" else "cp1252"
+
+
 def _parse_config_bytes(raw: bytes) -> dict[str, Any] | None:
     """Parse config.json bytes; ``None`` when they are not a JSON object.
 
     UTF-8 (with or without a BOM) first; a file saved by an editor in the
-    Windows ANSI code page (cp1252) is read too, and the next save writes it
+    ANSI code page of this Windows is read too, and the next save writes it
     back as UTF-8. Non-finite literals (Infinity, NaN) count as damage, and
-    so does a UTF-8 file with a stray invalid byte: read as cp1252 its
+    so does a UTF-8 file with a stray invalid byte: read as ANSI its
     non-Latin text (Persian, for example) would turn into mojibake that the
     next save makes permanent.
     """
     # A UTF-16 byte order mark: Windows PowerShell writes files that way.
     utf16 = raw.startswith((b"\xff\xfe", b"\xfe\xff"))
-    for encoding in ("utf-16",) if utf16 else ("utf-8-sig", "cp1252"):
+    for encoding in ("utf-16",) if utf16 else ("utf-8-sig", _editor_encoding()):
         try:
             text = raw.decode(encoding)
         except UnicodeDecodeError:
@@ -1634,6 +1732,12 @@ def _parse_config_bytes(raw: bytes) -> dict[str, Any] | None:
             data = json.loads(text, parse_constant=_reject_nonfinite)
         except (ValueError, RecursionError):
             return None
+        if encoding == "cp1252" and isinstance(data, dict):
+            # Without a Windows code page to ask, never apply guessed
+            # replacement text or let a save make it permanent.
+            rules = data.get("corrections")
+            if isinstance(rules, str) and not rules.isascii():
+                raise OSError("Save settings as UTF-8 before using non-ASCII corrections")
         return data if isinstance(data, dict) else None
     return None
 
@@ -1663,7 +1767,11 @@ def _read_config_file_keyed(
                 return "unreadable", None, None
             time.sleep(0.05)
     key = (st.st_ino, st.st_size, st.st_mtime_ns)
-    data = _parse_config_bytes(raw)
+    try:
+        data = _parse_config_bytes(raw)
+    except OSError as error:
+        logger.warning("Cannot safely decode %s: %s", path, error)
+        return "unreadable", None, key
     return ("ok", data, key) if data is not None else ("corrupt", None, key)
 
 
@@ -1853,6 +1961,8 @@ def _write_disk_dict(
                 _legacy_database_intent(legacy, Path(path))
                 _legacy_database_intent(legacy, Path(path), "search.db")
                 _legacy_database_intent(legacy, Path(path), "hardware.json")
+                _legacy_database_intent(legacy, Path(path), "voices.db")
+                _legacy_database_intent(legacy, Path(path), "partials")
         except (OSError, ValueError) as error:
             raise ConfigSaveError(
                 getattr(error, "errno", 0) or 0,
@@ -2041,7 +2151,7 @@ def _read_for_write(path: str) -> dict[str, Any] | None:
     """
     status, data, _ = _recover_locked(path)
     if status == "ok" and data is not None:
-        return data
+        return _usable_settings(data, writing=True)
     if status == "missing":
         return None
     if status == "corrupt":
@@ -2196,6 +2306,46 @@ def _read_local_config() -> dict[str, Any]:
     """
     data, closed = _read_local_config_state()
     _READ_STATE.closed = closed
+    return _usable_settings(data)
+
+
+def _usable_settings(data: dict[str, Any], *, writing: bool = False) -> dict[str, Any]:
+    """Apply the same fallback on load and when merging a later unrelated edit."""
+    damaged: set[str] = set()
+    geom = data.get("window_geometry", "")
+    if not isinstance(geom, str) or (geom and not re.fullmatch(
+        r"maximised(?:\+-?[0-9]{1,9}\+-?[0-9]{1,9})?|"
+        r"[0-9]{1,5}x[0-9]{1,5}(?:(?:[+-]|\+-)[0-9]{1,9}(?:[+-]|\+-)[0-9]{1,9})?", geom
+    )):
+        damaged.add("window_geometry")
+    for key, value in data.items():
+        try:
+            json.dumps({key: value}, ensure_ascii=False).encode("utf-8")
+        except UnicodeEncodeError:
+            damaged.add(key)
+    if damaged:
+        # Preserve the original separately from the rotating save backup.
+        try:
+            path = config_path()
+            raw = Path(path).read_bytes()
+            if _parse_config_bytes(raw) != data:
+                raise OSError("Settings changed during recovery")
+            backup = Path(path + ".damaged-" + hashlib.sha256(raw).hexdigest()[:16])
+            if not backup.exists():
+                _copy_legacy_settings(path, backup, replace=False)
+            if backup.read_bytes() != raw:
+                raise OSError("Incomplete settings backup")
+        except OSError as exc:
+            if writing:
+                raise ConfigSaveError(0, "Could not preserve damaged settings") from exc
+            logger.warning("Could not copy damaged settings")
+        data = {k: v for k, v in data.items() if k not in damaged}
+        # A missing switch or URL could enable a default network request.
+        for key in damaged:
+            if key in _PRIVACY_CLOSED:
+                data[key] = _PRIVACY_CLOSED[key]
+            elif key == "config_url":
+                data[key] = ""
     return data
 
 
@@ -2259,6 +2409,13 @@ def read_local_config_for_switches() -> dict[str, Any] | None:
     if status == "corrupt" or _privacy_evidence_lost():
         return dict(_PRIVACY_CLOSED)
     return {}
+
+
+def _privacy_flag(value: Any, closed: bool) -> bool:
+    # Only 0 and 1 represent a choice for statistics and update checks.
+    if not closed and isinstance(value, (int, float)) and value not in (0, 1):
+        return False
+    return offline.coerce_flag(value, closed)
 
 
 def idle_sleep_prevention_enabled(config: Mapping[str, Any]) -> bool:
@@ -2387,7 +2544,7 @@ def load_config(*, fetch_online: bool = True, cached_only: bool = False) -> dict
             merged[key] = closed
             baseline[key] = closed
         elif key in merged:
-            merged[key] = offline.coerce_flag(merged[key], closed)
+            merged[key] = _privacy_flag(merged[key], closed)
             # Legacy spellings are not an edit by this window. Normalize
             # the winning value under the write lock instead.
             baseline[key] = merged[key]
@@ -2524,6 +2681,9 @@ def load_config(*, fetch_online: bool = True, cached_only: bool = False) -> dict
             )
             merged[k] = json.loads(json.dumps(default))
             continue
+        # None means the GPU has not been checked. Keep either measured answer.
+        if k == "large_model_gpu" and isinstance(merged[k], bool):
+            continue
         if not isinstance(merged[k], type(default)):
             # Special-case: bool defaults accept int (Python's bool is int).
             if isinstance(default, bool) and isinstance(merged[k], int):
@@ -2575,7 +2735,12 @@ def load_config(*, fetch_online: bool = True, cached_only: bool = False) -> dict
     for key in ("model_path", "download_folder", "hub_folder"):
         if key in result:
             baseline[key] = copy.deepcopy(result[key])
-    return LoadedConfig(result, baseline, stats_source, stats_saved_at)
+    # Repairs are conditional on the raw local value still being current.
+    # Compare user edits separately, against what this window actually saw.
+    loaded = LoadedConfig(result, copy.deepcopy(result), stats_source, stats_saved_at)
+    for (key, *_), _ in _leaf_changes(baseline, result):
+        loaded._repairs[key] = json.dumps(local[key]) if key in local else None
+    return loaded
 
 
 class LoadedConfig(dict[str, Any]):
@@ -2594,6 +2759,7 @@ class LoadedConfig(dict[str, Any]):
         stats_source: str = "default", stats_saved_at: float | int | None = None,
     ) -> None:
         super().__init__(data)
+        self._repairs: dict[str, str | None] = {}
         self._config_baseline: dict[str, Any] | None = baseline
         self._stats_url_source = stats_source
         self._stats_url_saved_at = stats_saved_at
@@ -2603,6 +2769,7 @@ class LoadedConfig(dict[str, Any]):
         """A shallow copy that still remembers the load-time values."""
         result = LoadedConfig(self, copy.deepcopy(self._config_baseline),
                               self._stats_url_source, self._stats_url_saved_at)
+        result._repairs = self._repairs.copy()
         result._stats_url_at_load = self._stats_url_at_load
         return result
 
@@ -2908,6 +3075,12 @@ def save_config(config: dict[str, Any]) -> None:
             if baseline is not None and on_disk is not None:
                 changes = _leaf_changes(baseline, snapshot)
                 changed = {p[0] for p, _ in changes}
+                if isinstance(config, LoadedConfig):
+                    for key, original_value in config._repairs.items():
+                        if key not in changed and original_value == (
+                            json.dumps(on_disk[key]) if key in on_disk else None
+                        ):
+                            changes.append(((key,), snapshot.get(key, _DELETED)))
                 # Two Quick start windows can both have opened before the first
                 # save. Never pair one window's hub with another's cache, or
                 # replay old model locations after a move. Unrelated edits merge.
@@ -2972,16 +3145,16 @@ def save_config(config: dict[str, Any]) -> None:
                 # Without a baseline a caller can only tighten privacy.
                 saved = on_disk or {}
                 for key, closed in _PRIVACY_CLOSED.items():
-                    value = offline.coerce_flag(snapshot.get(key), closed)
+                    value = _privacy_flag(snapshot.get(key), closed)
                     if baseline is None:
                         edited = key in snapshot and value == closed
                     else:
-                        edited = key in baseline and value != offline.coerce_flag(baseline[key], closed)
-                    to_persist[key] = value if edited else offline.coerce_flag(saved.get(key), closed)
+                        edited = key in baseline and value != _privacy_flag(baseline[key], closed)
+                    to_persist[key] = value if edited else _privacy_flag(saved.get(key), closed)
             else:
                 for key, closed in _PRIVACY_CLOSED.items():
                     if key in to_persist:
-                        to_persist[key] = offline.coerce_flag(to_persist[key], closed)
+                        to_persist[key] = _privacy_flag(to_persist[key], closed)
             default_consent = distribution.telemetry_default()
             if (
                 not damaged and "telemetry_opt_in" in to_persist
@@ -2995,7 +3168,7 @@ def save_config(config: dict[str, Any]) -> None:
                 del to_persist["telemetry_opt_in"]
             old_disabled_id = (
                 on_disk is not None
-                and not offline.coerce_flag(on_disk.get("telemetry_opt_in", not damaged and default_consent), False)
+                and not _privacy_flag(on_disk.get("telemetry_opt_in", not damaged and default_consent), False)
                 and to_persist.get("install_id") == on_disk.get("install_id")
             )
             if ("install_id" in to_persist
@@ -3039,6 +3212,7 @@ def save_config(config: dict[str, Any]) -> None:
                         offline.restrict_desktop_override()
                     elif key == "telemetry_opt_in" and config.get("install_id") == snapshot.get("install_id"):
                         config["install_id"] = snapshot["install_id"] = ""
+            config._repairs.clear()
             config._config_baseline = snapshot
 
 

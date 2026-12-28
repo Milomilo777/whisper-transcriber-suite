@@ -380,7 +380,8 @@ class MlxWhisperBackend(Backend):
         try:
             self._warm_up(self._model_dir)
         except Exception as e:  # noqa: BLE001 -- surfaced as the engine error
-            self._error = f"Apple-silicon model load failed: {e}"
+            from .._errors import load_error_text
+            self._error = load_error_text(e, f"Apple-silicon model load failed: {e}")
             if status_cb:
                 status_cb(self._error)
             return False

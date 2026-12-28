@@ -26,6 +26,28 @@ or another job of the same title still burning), the new file is `<title>-subbed
 existing file is never replaced. The name is reserved with an empty file the moment the burn
 starts, and that placeholder is removed again if no video is made.
 
+## Short subtitles
+
+When the app draws subtitles on a video, it can split long passages into shorter subtitles
+automatically. It uses word times when available and estimates where to split otherwise.
+This is separate from splitting a line at a pause during transcription. That needs matching word
+times on both sides of a pause of at least five seconds. Without them, a line can stay on screen
+through the pause. Making a subtitled video leaves the original transcript and SRT timing
+unchanged. Overlapping lines can still overlap.
+The app keeps digits in a number together when choosing breaks.
+
+You can also make short subtitles in the transcript viewer without creating a video.
+
+- Choose **Export → Short subtitles for video (.srt)** for a separate file. The suggested name
+  ends in `.short.srt`. Choose a new name to keep your original.
+- Choose **Subtitle Quality → More → Split long subtitles** to change the open transcript. Check the
+  result, then choose **Save** to keep it or **Edit → Undo** to restore the earlier lines.
+
+Review fast speech and names that cross a break. Shorter subtitles can still pass too quickly.
+Very long words may run past the edge, and a break can fall inside a word in languages written
+without spaces. Some lines, including ones with a separate translation, may stay as they are.
+Check the video for captions already in the picture, as the new ones can cover them.
+
 ## What is kept
 
 - The downloaded video and every transcript file are always kept, whatever happens later.
@@ -58,7 +80,7 @@ starts, and that placeholder is removed again if no video is made.
   times the video's length, at least one hour.
 - The download queue moves on to the next link while an earlier one transcribes or burns.
 
-Not in this version: translation into languages other than English, other styles (big text, word
-highlight), a vertical 9:16 reframe, GPU encoding and batch presets.
+The automatic translation in **Make subtitled video** produces English only. This action has
+no alternative styles (big text, word highlight), vertical 9:16 reframe, GPU encoding or batch presets.
 
 Code: `app/services/subbed_video.py` (the stages), `core/burn_subs.py` (ffmpeg, progress, cancel).

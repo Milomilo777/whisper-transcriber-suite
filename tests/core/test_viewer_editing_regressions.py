@@ -117,8 +117,10 @@ def test_segment_popup_stays_live_and_reuses_its_menu(monkeypatch):
     viewer = SimpleNamespace(
         _row_menu=None, segments=[{"text": "First"}],
         tree=Mock(identify_row=lambda _y: "0", selection=lambda: ("0",)), media_path=None,
+        _correct_by_ear=Mock(), filtered_indices=[0],
         _clip_cancel=None, _clip_part=lambda _lines: None,
         _qc_suggestion_for_cue=lambda _idx: None,  # 2.6 line-break item: none for this cue
+        _word_preview=lambda: None, _dirty=False,
         _can_join_next=lambda _idx: False,
     )
     viewer._add_line_commands = partial(tv.TranscriptViewer._add_line_commands, viewer)
@@ -127,8 +129,13 @@ def test_segment_popup_stays_live_and_reuses_its_menu(monkeypatch):
     menu.tk_popup.assert_called_once_with(10, 20)
     menu.after.assert_not_called()
     menu.grab_release.assert_not_called()
+    menu.add_command.assert_any_call(
+        label=tv._("Correct by ear"), command=viewer._correct_by_ear, state="disabled")
+    viewer.media_path = "talk.wav"
     tv.TranscriptViewer._on_segment_right_click(viewer, event)
     menu.delete.assert_called_once_with(0, "end")
+    menu.add_command.assert_any_call(
+        label=tv._("Correct by ear"), command=viewer._correct_by_ear, state="normal")
     create_menu.assert_called_once()
 
 

@@ -18,12 +18,16 @@ APP = pathlib.Path(__file__).resolve().parents[2] / "app"
 # "Yes" (or the dialog's first button) stops, discards, overwrites or quits: the safe answer
 # must be the default. The value is what ``default=`` has to be.
 DESTRUCTIVE = {
+    ("app/dialogs/advanced.py", "'Remove'"): "no",  # optional model files
+    ("app/dialogs/viewer_ear.py", "'Correct by ear'"): "cancel",  # retain the open draft
+    ("app/dialogs/viewer_ear.py", "'Unsaved transcript edits'"): "no",  # discard the typing
     ("app/app.py", "title"): "no",                    # switch engine; exit with queued tasks
     ("app/app.py", "'Cancel transcription?'"): "no",
     ("app/app.py", "'Cancel download?'"): "no",
     ("app/app.py", "'Stop web access'"): "no",        # stops server and cancels active server jobs
     ("app/dialogs/advanced.py", "title"): "no",       # move storage folder
     ("app/dialogs/advanced.py", "'Advanced settings'"): "no",          # close without saving the changes
+    ("app/dialogs/translate_subtitles.py", "'Discard changes?'"): "no",
     ("app/dialogs/transcript_viewer.py", "'Discard changes?'"): "no",  # text being typed
     ("app/dialogs/transcript_viewer.py", "'Transcript changed on disk'"): "no",   # overwrite
     ("app/dialogs/transcript_viewer.py", "'Open in Subtitle Edit'"): "no",        # outdated subtitle
@@ -39,11 +43,15 @@ DESTRUCTIVE = {
 
 # "Yes" is the helpful, harmless answer (open, save, download, show, continue).
 HARMLESS = {
+    ("app/dialogs/timed_words.py", "title"),  # regrouping, one edit with undo
+    ("app/dialogs/viewer_speakers.py", "title"),  # speaker labels, one edit with undo
+    ("app/dialogs/viewer_recovery.py", "'Unsaved transcript edits'"),  # restore as one edit
     ("app/app.py", "'Convert transcript'"),
     ("app/app.py", "'Open transcript'"),
     ("app/app.py", "'Offline mode is on'"),
     ("app/app.py", "'{feature} needs a download'"),
     ("app/app.py", "'Resume interrupted transcriptions?'"),
+    ("app/app.py", "'Resume unfinished work?'"),
     ("app/app.py", "'Resume'"),                                # Yes = go on with the saved part; No keeps it
     ("app/app.py", "'Whisper model required'"),
     ("app/app.py", "'Check for updates'"),
@@ -52,9 +60,14 @@ HARMLESS = {
     ("app/app.py", "'Locate file…'"),                          # Yes = queue a separate run
     ("app/dialogs/model_download.py", "title"),
     ("app/dialogs/transcript_viewer.py", "'Unsaved transcript edits'"),   # Yes = save
+    ("app/dialogs/translate_subtitles.py", "'Translate subtitles…'"),  # new copy with original lines
     ("app/dialogs/transcript_viewer.py", "'Bilingual subtitle'"),
     ("app/dialogs/transcript_viewer.py", "'Unsaved edits'"),              # Yes = save
     ("app/dialogs/transcript_viewer.py", "'Remove fillers'"),             # an edit, not saved yet
+    ("app/app.py", "'Save video with switchable subtitles…'"),    # writes a new copy
+    ("app/dialogs/transcript_viewer.py", "'Correct timing drift?'"),  # timing edit with undo
+    ("app/dialogs/transcript_viewer.py", "'Bilingual subtitle saved'"),  # one more new file
+    ("app/dialogs/transcript_viewer.py", "title"),                 # timing edits, each with undo
     ("app/dialogs/transcript_viewer.py", "'Apply line break'"),           # edit the draft with undo available
     ("app/widgets/hardware_wizard.py", "'Install GPU support'"),
     ("app/widgets/live_tab.py", "'Unsaved live transcript'"),             # Yes = save

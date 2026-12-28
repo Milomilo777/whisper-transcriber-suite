@@ -689,3 +689,37 @@ def test_loopback_availability_is_windows_only(monkeypatch):
     monkeypatch.setattr(live._rec.os, "name", "posix")
     assert live.is_available("loopback") is False
     assert "Windows" in live.availability_reason("loopback")
+
+
+def test_native_chunk_does_not_box_samples_while_recording(monkeypatch):
+    """A full dual-track span is resampled on a thread sharing the capture GIL."""
+    import numpy as np
+    from core.live import RateConverter
+
+    asarray = np.asarray
+
+    def bounded(values, *args, **kwargs):
+        if isinstance(values, list):
+            assert len(values) < 100, "Boxing the full take can starve WASAPI"
+        return asarray(values, *args, **kwargs)
+
+    monkeypatch.setattr(np, "asarray", bounded)
+    block = b"ab" * (48000 * 12)
+    whole = RateConverter(48000, 16000).convert(block)
+    converter = RateConverter(48000, 16000)
+    assert whole == b"".join(converter.convert(block[i:i + 2048]) for i in range(0, len(block), 2048))
+
+def test_stop_pads_word_only(tmp_path):
+    for pcm, expected in [(_speech(.15), True), (bytes(4800), False),
+                          (b"\x00\x20" * 2400, False),
+                          (b"\xff\x7f" + bytes(4798), False)]:
+        from tests.core.test_live_quiet_playback import session as make_session
+        session, heard = make_session(tmp_path, "mic")
+        session._on_frames(pcm, 16000)
+        session.stop_capture()
+        session._consume()
+        assert len(heard) == int(expected)
+        if expected:
+            assert session._elapsed_bytes == len(pcm)
+            assert heard == [pcm.ljust(12800, b"\0")]
+            assert next(e.end for e in session.drain_events() if e.kind == "text") == .15

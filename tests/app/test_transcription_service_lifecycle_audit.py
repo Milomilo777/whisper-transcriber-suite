@@ -7,6 +7,8 @@ Windowless: no Tk root is created.
 """
 from __future__ import annotations
 
+import json
+import sys
 import threading
 import time
 from queue import Empty
@@ -14,6 +16,7 @@ from unittest.mock import MagicMock
 
 from app.domain.log_line import to_person
 from app.services.transcription_service import HUNG_WORKER_NOTE, TranscriptionService
+from tests.timing import HANG_TIMEOUT
 
 
 class _Var:
@@ -188,7 +191,7 @@ def test_dispatch_clears_the_previous_attempts_note(tmp_path):
     svc = TranscriptionService(app)  # type: ignore[arg-type]
     app.history.insert_transcription.return_value = 7
     task = MockTask(status="waiting", file_path=str(tmp_path / "retry.mp3"),
-                    recovery_note=HUNG_WORKER_NOTE)
+                    recovery_note=HUNG_WORKER_NOTE, opening_stage="language")
     app.queue.append(task)
     worker = _worker(None, _LiveProc(), temporary=False)
     app.workers.append(worker)
@@ -198,6 +201,7 @@ def test_dispatch_clears_the_previous_attempts_note(tmp_path):
 
     assert worker["task"] is task and task.status == "running"
     assert task.recovery_note == ""
+    assert task.opening_stage == "decode"
 
 
 def test_finishing_a_job_does_not_start_the_next_one(tmp_path):
@@ -252,14 +256,21 @@ def test_app_closes_while_worker_runs():
     svc = TranscriptionService(app)  # type: ignore[arg-type]
     task = MockTask(start_time=time.time(), history_id=1)
     app.workers.append(_worker(task, _LiveProc(), stdin_lock=threading.Lock()))
-    svc._locked_stdin_write = MagicMock()
+    # The fake process returns from wait immediately. Synchronize with
+    # the actual writer, which runs independently of stop_all.
+    shutdown = threading.Event()
+
+    def sent(target, line):
+        if json.loads(line)["action"] == "shutdown":
+            shutdown.set()
+
+    svc._locked_stdin_write = MagicMock(side_effect=sent)
 
     svc.stop_all(cancel_running=True)
 
+    assert shutdown.wait(HANG_TIMEOUT)
     calls = svc._locked_stdin_write.call_args_list
-    assert len(calls) >= 2, f"expected cancel then shutdown, got {len(calls)}"
-    assert "cancel" in calls[-2][0][1]
-    assert "shutdown" in calls[-1][0][1]
+    assert [json.loads(call.args[1])["action"] for call in calls] == ["cancel", "shutdown"]
 
 
 def test_events_arrive_out_of_order():
@@ -329,7 +340,9 @@ def test_a_crashed_worker_says_so(tmp_path):
     svc._poll_once()
 
     assert task.status == "error"
-    assert "-9" in task.error_reason
+    # POSIX names the signal, Windows has only the exit code.
+    said = "exit code -9" if sys.platform == "win32" else "(SIGKILL, 9)"
+    assert said in task.error_reason
     assert "-9" in app.history.finish_transcription.call_args.kwargs["error"]
 
 

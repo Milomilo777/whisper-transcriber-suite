@@ -5,7 +5,7 @@ import pytest
 from hypothesis import given, settings, strategies as st
 from copy import deepcopy
 
-from core.segment_ops import SegmentOpError, shift, linear_sync
+from core.segment_ops import SegmentOpError, compare_time_blocks, corrected_words, shift, linear_sync
 
 
 def test_segment_op_error():
@@ -738,3 +738,102 @@ def test_split_inside_word_zero_length():
     assert res[0]["start"] < res[0]["end"]
     assert res[1]["start"] < res[1]["end"]
 
+
+def _chain(texts, offset=0):
+    return [dict(start=i + offset, end=i + offset + 1.1, text=t) for i, t in enumerate(texts)]
+
+
+def test_bridge_separates_edits_without_changing_revisions():
+    old = _chain(["می‌خواهم،", "a", "b", "c", "d", "e", "f", "g", "h", "i"])
+    new = _chain(["می‌خواهم،", "A", "B", "c", "d", "E", "f", "g", "h", "i"])
+    before = deepcopy((old, new))
+    rows = compare_time_blocks(old, new)
+    assert [(b.start, b.original, b.result) for b in rows if b.original != b.result] == [
+        (1, "a\nb", "A\nB"), (5, "e", "E")]
+    assert rows[0].original == "می‌خواهم،"
+    assert compare_time_blocks(old, new) == rows
+    assert (old, new) == before
+
+
+@pytest.mark.parametrize("left,right", [
+    (["Yes", "Yes", "x"], ["Yes", "y", "z"]),
+    (["中", "文", "字"], ["文", "中", "語"]),
+    (["سلام", "ب", "ج"], ["سلام‌", "中", "文"]),
+    (["a", "b"], ["a", "b", "c"]),
+])
+def test_no_safe_anchor(left, right):
+    assert len(compare_time_blocks(_chain(left), _chain(right))) == 1
+    assert len(compare_time_blocks(_chain(right), _chain(left))) == 1
+
+
+@pytest.mark.parametrize("offset,delta,count", [(10, 4, 2), (11, 3, 3), (11, 3.1, 1)])
+def test_offset_support(offset, delta, count):
+    old = _chain("abc")
+    old[-1]["end"] = 30
+    new = _chain("abd", offset)
+    for cue in new[1:]:
+        cue["start"] += delta
+        cue["end"] += delta
+    assert len(compare_time_blocks(old, new)) == count
+
+
+def test_navigation_falls_back_if_insert_precedes_earlier_anchor():
+    assert len(compare_time_blocks(_chain("abc"), _chain("xabc", 1))) == 1
+
+
+@pytest.mark.parametrize("size", [499, 500, 501])
+def test_comparison_cell_limit(size):
+    old = _chain(map(str, range(500)))
+    new = _chain(map(str, range(size)))
+    assert len(compare_time_blocks(old, new)) == (500 if size <= 500 else 1)
+
+
+def test_gap_and_crossing_preserve_each_side():
+    for text in ("acbdx", "acbd", "acd", "axybcd", "abcd"):
+        rows = compare_time_blocks(_chain("abcde"), _chain(text))
+        for side, expected in (("original", "abcde"), ("result", text)):
+            assert [t for row in rows for t in getattr(row, side).splitlines()] == list(expected)
+        assert [r.start for r in rows] == sorted(r.start for r in rows)
+        if text == "acbdx":
+            assert [r.original for r in rows] == ["a", "b\nc", "d", "e"]
+
+
+@pytest.mark.parametrize("starts, shifted, count", [
+    ([6.1, 7, 8], [16.1, 22, 23], 2),
+    ([1, 2.1, 3], [12, 16.1, 17], 3),
+])
+def test_decimal_offset_boundaries(starts, shifted, count):
+    def cues(times, text):
+        return [dict(start=t, end=30, text=c) for t, c in zip(times, text)]
+
+    assert len(compare_time_blocks(cues(starts, "abc"), cues(shifted, "abd"))) == count
+
+
+def test_non_adjacent_offsets_do_not_confirm_each_other():
+    old = _chain("abc")
+    old[-1]["end"] = 30
+    assert len(compare_time_blocks(old, _chain("axc", 11))) == 1
+
+
+def test_equal_spacing_does_not_pair_different_scripts():
+    assert len(compare_time_blocks(_chain("中文本"), _chain("ไทย"))) == 1
+
+
+def test_insertions_and_splits_stay_in_one_span():
+    rows = compare_time_blocks(_chain("abc"), _chain("axyc"))
+    assert [(r.original, r.result) for r in rows] == [("a", "a"), ("b", "x\ny"), ("c", "c")]
+    rows = compare_time_blocks(_chain("abc"), _chain("axybc"))
+    assert [(r.original, r.result) for r in rows][1] == ("", "x\ny")
+
+
+def test_a_correction_keeps_the_word_times_beside_an_instant_word():
+    """Whisper gives some words no length; the correction moves no clock."""
+    words = [dict(word=w, start=a, end=b) for w, a, b in
+             (("in", 1.0, 1.2), ("the", 1.2, 1.2), ("midle", 1.2, 1.9), ("of", 1.9, 2.2))]
+    row = dict(start=1.0, end=2.2, text="in the midle of", words=words)
+    kept = corrected_words(row, "in the middle of")
+    assert kept is not None
+    assert [(w["word"], w["start"], w["end"]) for w in kept] == [
+        ("in", 1.0, 1.2), ("the", 1.2, 1.2), ("middle", 1.2, 1.9), ("of", 1.9, 2.2)]
+    row["words"][1]["end"] = 1.1  # A clock that runs back is still refused.
+    assert corrected_words(row, "in the middle of") is None

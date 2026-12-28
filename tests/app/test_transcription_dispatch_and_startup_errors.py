@@ -207,11 +207,12 @@ def test_rapid_rerun_only_salvages_its_own_output(monkeypatch, tmp_path, new_out
                _active_dup_in_queue=lambda _: False)
     app.app_config["output_formats"] = ["srt"]
     svc = app.transcription_service = TranscriptionService(app)
-    monkeypatch.setattr(service_module.threading, "Thread", lambda **kw:
-                        SimpleNamespace(start=kw["target"]))
-
-    App._rerun_task(app, original)
-    svc.dispatch_waiting()
+    # Only the dispatch runs inline: the output check below starts and joins a real thread.
+    with monkeypatch.context() as inline:
+        inline.setattr(service_module.threading, "Thread", lambda **kw:
+                       SimpleNamespace(is_alive=lambda: False, start=lambda: kw["target"](*kw.get("args", ()))))
+        App._rerun_task(app, original)
+        svc.dispatch_waiting()
 
     rerun = app.queue[-1]
     assert rerun is not original and rerun.status == "running"
@@ -505,3 +506,32 @@ def test_history_failure_count_resets_after_a_success(sent):
     app.workers.append(_idle_worker())
     svc.dispatch_waiting()
     assert task2.status == "waiting"
+
+
+def test_redispatch_cannot_credit_the_last_attempts_outputs(sent):
+    task = SimpleNamespace(status="waiting", file_path="clip.mp4", output_paths=["clip.srt"], no_speech=True)
+    app = _app(queue=[task], workers=[_idle_worker()])
+    TranscriptionService(app).dispatch_waiting()
+    assert sent and not task.output_paths and not task.no_speech
+
+@pytest.mark.parametrize("claimed", [True, False])
+def test_waiting_row_cannot_be_dispatched_twice(tmp_path, sent, claimed):
+    from core.history import HistoryDB
+    from core.task import TranscriptionTask
+
+    path = tmp_path / "第二次.wav"
+    path.touch()
+    task = TranscriptionTask(str(path))
+    with HistoryDB(tmp_path / "jobs.db") as db:
+        row, = db.record_waiting_batch([(str(path), "", "transcribe", {})])
+        task.waiting_history_id = task.history_id = row
+        if claimed:
+            db.insert_transcription(str(path), waiting_id=row)
+        app = _app(history=db, queue=[task], workers=[_idle_worker()], refresh=lambda: None)
+        svc = TranscriptionService(app)
+        for _ in range(service_module._MAX_HISTORY_INSERT_ATTEMPTS + 1):
+            svc.dispatch_waiting()
+        assert len(sent) == int(not claimed)
+        assert task.status == ("error" if claimed else "running")
+        assert task.history_id == (0 if claimed else row)
+        assert db.list_transcriptions()[0]["status"] == "running"

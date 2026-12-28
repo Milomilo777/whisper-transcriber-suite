@@ -20,7 +20,10 @@ python3() {
         printf 'deactivate() { :; }\\n' > "$3/bin/activate"
     fi
 }
-python() { [[ "$*" != *sounddevice* ]] || return "$SOUND_STATUS"; }
+python() {
+    [[ "$*" != *sounddevice* ]] || return "$SOUND_STATUS"
+    [[ "$*" != *diarization* ]] || { echo "models: $*" >&2; return "$SOUND_STATUS"; }
+}
 ffmpeg() { :; }
 ffprobe() { :; }
 """
@@ -50,6 +53,17 @@ def test_installer_names_the_missing_microphone_library(tmp_path, status):
     assert ("sudo apt install libportaudio2" in warnings) == bool(status)
 
 
+@pytest.mark.parametrize("status", [0, 1])
+def test_installer_fetches_the_speaker_label_models(tmp_path, status):
+    # Nothing did, so speaker labels never worked; without a network the installation still ends well.
+    warnings, _entry = _install(tmp_path, status)
+    called = next(line for line in warnings.splitlines() if line.startswith("models: "))
+    root = _shell_path(tmp_path / "app")
+    assert called.split()[1:] == [f"{root}/tools/fetch_windows_build_deps.py", "--root", root,
+                                  "--select", "diarization-segmentation", "--select", "diarization-embedding"]
+    assert ("speaker labels stay off" in warnings) == bool(status)
+
+
 def test_desktop_entries_match_the_window_class(tmp_path, monkeypatch):
     from app import app as gui
 
@@ -77,3 +91,11 @@ def test_desktop_entries_match_the_window_class(tmp_path, monkeypatch):
     build = (ROOT / "platform/linux/build_appimage.sh").read_text(encoding="utf-8")
     image_entry = re.search(r"<<'DESKTOP'\n(.*?)\nDESKTOP\n", build, re.S)
     assert image_entry and line in image_entry.group(1).splitlines()
+
+
+def test_linux_media_handlers():
+    linux = ROOT / "platform/linux"
+    for script in ("launchers.sh", "build_appimage.sh"):
+        text = (linux / script).read_text(encoding="utf-8")
+        assert "MimeType=audio/mpeg;" in text and "video/mp4;" in text
+        assert " %F" in text

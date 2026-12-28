@@ -559,7 +559,25 @@ def test_english_texts_match_the_capture_made_before_translation(
         FIXTURE.parent.mkdir(parents=True, exist_ok=True)
         FIXTURE.write_text(json.dumps(states, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
     expected = _expected_for_platform(json.loads(FIXTURE.read_text(encoding="utf-8")))
+    if sys.platform.startswith("linux"):
+        states.update((name, _joined_menus(states[name])) for name in ("live_built", "live_menu_after"))
     assert states == expected
+
+
+def _joined_menus(rows: Rows) -> Rows:
+    """X11 puts the entries that do not fit on the screen into submenus: one list again."""
+    joined: Rows = []
+    menu, count, inside = "", 0, ""
+    for path, text in rows:
+        parent, _, number = path.rpartition("#")
+        if text == "More options" and number and parent.endswith("!menu"):
+            menu, count, inside = parent, int(number), parent + ".!menu"
+            continue
+        if inside and number and parent.startswith(inside):
+            path = f"{menu}#{count}"
+            count += 1
+        joined.append([path, text])
+    return joined
 
 
 def _outside_texts() -> dict[str, str]:

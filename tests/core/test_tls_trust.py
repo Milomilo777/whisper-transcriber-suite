@@ -417,3 +417,32 @@ def test_a_child_process_inherits_the_choice(clean_env, bundle, monkeypatch):
     out = subprocess.run([sys.executable, "-c", "import os; print(os.environ.get('SSL_CERT_FILE'))"],
                          capture_output=True, text=True, timeout=60, check=True).stdout.strip()
     assert out == bundle
+
+
+def test_linux_requests_uses_system_ca(clean_env, test_roots, monkeypatch):
+    cert, key = test_roots["windows"]
+    with _serve_https(cert, key) as url:
+        _platform(monkeypatch, "linux", False, True)
+        paths = ssl.get_default_verify_paths()._replace(cafile=str(cert))
+        monkeypatch.setattr(ssl, "get_default_verify_paths", lambda: paths)
+        tls_trust.configure()
+        assert requests.get(url, timeout=5).content == b"hello"
+
+
+def test_mac_loads_native_trust(clean_env, bundle, monkeypatch):
+    from unittest.mock import Mock
+    native = Mock()
+    monkeypatch.setitem(sys.modules, "truststore", native)
+    _platform(monkeypatch, "darwin", True, False)
+    tls_trust.configure()
+    native.inject_into_ssl.assert_called_once_with()
+
+
+def test_mac_worker_inherits_bundle_and_reloads_keychain(clean_env, bundle, monkeypatch):
+    from unittest.mock import Mock
+    native = Mock()
+    monkeypatch.setitem(sys.modules, "truststore", native)
+    _platform(monkeypatch, "darwin", True, False)
+    monkeypatch.setenv("SSL_CERT_FILE", bundle)
+    assert tls_trust.configure() == "env"
+    native.inject_into_ssl.assert_called_once_with()

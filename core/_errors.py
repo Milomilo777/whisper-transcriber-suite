@@ -17,6 +17,7 @@ Two helpers, both additive — adopt at call sites as you touch them
 """
 from __future__ import annotations
 
+import errno
 import logging
 import time
 from typing import Callable, TypeVar
@@ -31,6 +32,47 @@ OUT_OF_MEMORY_NOTE = (
 )
 
 OPEN_KEPT_TEXT = "Open saved JSON with File > Convert transcript."
+
+# Some loaders return only the exception text. Match whole messages, never file names.
+START_MEMORY_MESSAGES = ("bad allocation", "std::bad_alloc", "can't start new thread")
+
+
+def is_memory_os_error(exc: BaseException) -> bool:
+    """Windows reports an exhausted paging file separately from ENOMEM."""
+    return isinstance(exc, OSError) and (exc.errno == errno.ENOMEM or getattr(exc, "winerror", None) == 1455)
+
+
+def memory_failure(exc: BaseException) -> bool:
+    """Recognise native allocation failures and explicitly wrapped errors."""
+    current = exc
+    for _ in range(16):
+        if isinstance(current, MemoryError) or is_memory_os_error(current):
+            return True
+        try:
+            from .failure_clue import is_ort_bad_alloc
+
+            if is_ort_bad_alloc(current):
+                return True
+        except Exception:  # noqa: BLE001 - a failed import must not hide the checks below
+            pass
+        if isinstance(current, RuntimeError):
+            text = str(current).lower()
+            if text in START_MEMORY_MESSAGES or text in {"out of memory",
+                        "mkl_malloc: failed to allocate memory",
+                        "could not create a memory object"} or text.startswith((
+                "cuda failed with error out of memory", "cuda out of memory",
+                "defaultcpuallocator: can't allocate memory",
+            )):
+                return True
+        if current.__cause__ is None:
+            return False
+        current = current.__cause__
+    return False
+
+
+def load_error_text(exc: BaseException, otherwise: str) -> str:
+    """The memory sentence for a model that did not fit, so no download of a good model is offered."""
+    return OUT_OF_MEMORY_NOTE if memory_failure(exc) else otherwise
 
 
 def kept_text_note(path: str) -> str:

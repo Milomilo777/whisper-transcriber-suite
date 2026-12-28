@@ -208,3 +208,50 @@ def test_revision_separates_jobs(monkeypatch):
     assert tts_job.job_key(*args) == first
     monkeypatch.setattr(ava, "VERSION", "different")
     assert tts_job.job_key(*args) != first
+
+
+@pytest.mark.parametrize(("source", "expected"), [
+    ("Pay $.50", "Pay zero point five zero dollars"),
+    ("Rate -.5 to −.5", "Rate minus zero point five to minus zero point five"),
+    ("Rate .5-.8", "Rate zero point five-zero point eight"),
+    ("Rate 1–.5", "Rate one–zero point five"),
+    ("نرخ ٫۵٪ می‌شود", "نرخ صفر ممیز پنج درصد می‌شود"),
+    ("Pay 1.000,5", "Pay one thousand point five"),
+    ("Pay 1,000.5", "Pay one thousand point five"),
+    ("At 10:05", "At ten oh five"),
+    ("Walk 1/2 mile", "Walk one over two mile"),
+    ("سهم ۱/۲", "سهم یک روی دو"),
+    ("Total 3.5M", "Total three point five million"),
+    ("v1.2.3 x.5.mp3 ...5", "v one point two.three x.five.mp three ...five"),
+    ("File .5.wav", "File .five.wav"),
+])
+def test_spoken_amounts(source, expected):
+    assert ava.numbers(source) == expected
+
+
+def test_decimal_like_file_extensions_keep_their_original_reading():
+    assert ava.numbers("Open .7z or .3gp") == "Open .seven z or .three gp"
+    assert ava.numbers("Play clip3.5M.mp3") == "Play clip three point five M.mp three"
+
+
+@pytest.mark.parametrize("price", ["€12,50", "12,50 €", "$0,99", "£ 1,2", "₹-1000,05",
+                                   "1234,5¥", "€1.012,50", "€۱۲,۵۰", "۱۲,۳ ﷼"])
+def test_currency_decimal_comma(price):
+    for context in ("Price ", "می‌شود "):
+        assert ava.numbers(context + price) == ava.numbers(context + price.replace(".", "").replace(",", "."))
+
+
+def test_currency_grouping_and_lists():
+    for price in ("$1,234.50", "£1,234,567", "1,234 €", "€12,345"):
+        assert ava.numbers("Price " + price) == ava.numbers("Price " + price.replace(",", ""))
+    assert ava.numbers("List 12,50") == "List twelve,fifty"
+
+
+def test_currency_spacing_and_job_identity(monkeypatch):
+    assert ava.numbers("Pay 12,50\xa0€") == ava.numbers("Pay €12.50")
+    assert ava.numbers("Pay €\u202f12,50") == ava.numbers("Pay €12.50")
+    def key(text):
+        return tts_job.job_key("tinyava", text, {}, 1.)
+    new, same = key("Pay €12,50"), key("Pay €1,250")
+    monkeypatch.setattr(ava, "price_version", lambda text: ava.VERSION)
+    assert new != key("Pay €12,50") and same == key("Pay €1,250")

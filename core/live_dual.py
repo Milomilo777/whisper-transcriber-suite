@@ -54,13 +54,17 @@ class _Track:
         self.problem = ""
         self.failed_index = False
         self.end = 0.
+        self._delayed: list[tuple[bytes, int, float]] = []
+        self._delayed_duration = 0.
         self.start: float | None = None
         self.rate = 0
-        self.frames = self.indexed = self.written = self.read = self.waiting = 0
+        self.frames = self.indexed = self.written = self.read = self.waiting = self.waiting_frames = 0
         self.next: _Span | None = None
         self.index: BinaryIO | None = None
+        self.index_stamp: os.stat_result | None = None
         try:
             self.index = Path(path).with_name(f"live-{mode}.clock").open("x+b", buffering=0)
+            self.index_stamp = os.fstat(self.index.fileno())
         except OSError as error:
             self.failed_index = True
             self.problem = f"Live transcription stopped ({error})"
@@ -74,9 +78,10 @@ class _Track:
         if self.index.write(data) != len(data):
             raise OSError("Could not write the Live clock")
         self.written += 1
-        self.indexed = stop
         if speech:
             self.waiting += 1
+            self.waiting_frames += stop - self.indexed
+        self.indexed = stop
 
     def peek(self) -> _Span | None:
         while self.next is None and self.read < self.written:
@@ -112,6 +117,7 @@ class _Track:
     def flush(self) -> None:
         if self.failed_index:
             return
+        self._drain_delayed()
         if self.start is not None:
             self.segmenter.flush(min_seconds=0.)
             self._write(self.start, self.frames, True)
@@ -120,7 +126,49 @@ class _Track:
             self._write(max(0., self.end - (self.frames - self.indexed) / self.rate), self.frames, False)
         self.converter = None
 
+    def _drain_delayed(self) -> None:
+        if not self._delayed:
+            return
+        packets, self._delayed = self._delayed, []
+        begin = packets[-1][2] - self._delayed_duration
+        self._delayed_duration = 0.
+        if begin - self.end <= .18:
+            begin = self.end
+        for data, hz, _ in packets:
+            begin += len(data) / (2 * hz)
+            self._feed(data, hz, begin)
+
     def feed(self, pcm: bytes, rate: int, now: float) -> None:
+        # A blocked reader can be preempted again while draining the
+        # same backlog. Allow a short observation window before treating
+        # a regularly spaced read as proof that the queue is empty.
+        duration = len(pcm) / (2 * rate)
+        if self._delayed:
+            interval = now - self._delayed[-1][2]
+            catching_up = interval < .8 * duration
+            # A short read among the last three intervals is evidence
+            # the device still had frames queued. Keep the burst together.
+            recent = self._delayed[-4:]
+            observing = interval < .5 and (len(recent) < 4 or any(
+                stamp - previous[2] < .8 * len(data) / (2 * hz)
+                for previous, (data, hz, stamp) in zip(recent, recent[1:])))
+            # Once samples have caught up to within one device tick,
+            # a later stall must not move the entire buffered prefix.
+            lag = self._delayed[-1][2] - self.end - self._delayed_duration
+            # A full 48 kHz native ring can return over 90 short reads.
+            if lag > .01 and len(self._delayed) < 128 and (catching_up or observing):
+                self._delayed.append((pcm, rate, now))
+                self._delayed_duration += duration
+                return
+            self._drain_delayed()
+        # The first delivery can itself be the head of a queued burst.
+        if now - self.end - duration > .18:
+            self._delayed.append((pcm, rate, now))
+            self._delayed_duration = duration
+            return
+        self._feed(pcm, rate, now)
+
+    def _feed(self, pcm: bytes, rate: int, now: float) -> None:
         count = len(pcm) // 2
         duration = count / rate
         error = now - (self.end + duration)
@@ -184,7 +232,7 @@ class DualSession(live.LiveSession):
     #: Recognised playback: start, 16 kHz audio, words.
     _reference: deque[tuple[float, bytes, str]] = field(default_factory=deque, init=False, repr=False)
     #: Computer lines recognised before an earlier microphone chunk.
-    _later: list[tuple[Any, str, str, float, int]] = field(default_factory=list, init=False, repr=False)
+    _later: list[tuple[int, tuple[Any, str, str, float, int]]] = field(default_factory=list, init=False, repr=False)
     _heard: str = field(default="", init=False)
     _played: str | None = field(default=None, init=False)
     _spoken: bool = field(default=False, init=False)
@@ -250,6 +298,11 @@ class DualSession(live.LiveSession):
         return "quiet" if mic and mic.is_running() and self._quiet.now else "ok"
 
     @property
+    def computer_silent(self) -> bool:
+        return (len(self._tracks) == 2 and not self._stopping.is_set() and not self._tracks[1].problem
+                and self.clock() - max(self._started_at, self._last_signal_at) >= 8)
+
+    @property
     def source_warning(self) -> str:
         for track in self._tracks:
             device = track.device
@@ -276,6 +329,9 @@ class DualSession(live.LiveSession):
 
     def is_running(self) -> bool:
         return any(t.device and t.device.is_running() for t in self._tracks)
+
+    def elapsed(self) -> float:
+        return max(0., self.clock() - self._started_at)
 
     def _threads_alive(self) -> bool:
         return self.is_running() or super()._threads_alive()
@@ -308,6 +364,8 @@ class DualSession(live.LiveSession):
                                         self._silent_seconds + len(pcm) / (rate * 2))
                 # While the computer plays, faint microphone sound is mostly its echo.
                 track.quiet = None if self._tracks[1].start is not None else self._quiet
+            elif pcm.strip(b"\0"):
+                self._last_signal_at = self._started_at + now
             try:
                 track.feed(pcm, rate, now)
             except Exception as error:
@@ -333,6 +391,11 @@ class DualSession(live.LiveSession):
             # Both native loops observe this signal. A blocked microphone
             # join must not leave the other recorder listening after Stop.
             if any(track.device for track in self._tracks):
+                for track in self._tracks:
+                    if track.device is not None:
+                        request = getattr(track.device, "request_stop", None)
+                        if request is not None:
+                            request()
                 self.startup_cancel.set()
         for track in self._tracks:
             if track.device:
@@ -347,7 +410,7 @@ class DualSession(live.LiveSession):
                 self._flush_track(track)
                 if self._discard.is_set():
                     self._discarded_chunks += track.waiting
-                    track.waiting = 0
+                    track.waiting = track.waiting_frames = 0
             self._capture_done.set()
             self._wake.set()
         return self.recording_path
@@ -388,22 +451,36 @@ class DualSession(live.LiveSession):
         own = [(folder / recovery.LIVE_AUDIO, lease.audio_stamp),
                (folder / recovery.COMPUTER_AUDIO, lease.computer_stamp)]
         try:
+            empty: list[tuple[Path, os.stat_result]] = []
             for path, stamp in own:
                 info = os.stat(path, follow_symlinks=False)
-                # A bare WAV header holds no sound.
-                if stamp is None or not os.path.samestat(stamp, info) or info.st_size > 44:
-                    return False
+                if stamp is None or not os.path.samestat(stamp, info) or info.st_size not in (0, 44):
+                    raise OSError(f"Recording changed: {path}")
+                if info.st_size:
+                    with path.open("rb") as stream:
+                        header = stream.read(45)
+                    if (len(header) != 44 or header[:12] != b"RIFF$\0\0\0WAVE"
+                            or header[36:] != b"data\0\0\0\0"):
+                        raise OSError(f"Not an empty WAV: {path}")
+                empty.append((path, info))
             lease.finish()
             self._lease = None
-            for path, _ in own:
-                path.unlink()
+            for path, info in empty:
+                recovery.retire_empty(path, info, wav=True)
             for track in self._tracks:
-                if track.index is not None:
-                    Path(track.index.name).unlink()
+                if track.index is not None and track.index_stamp is not None:
+                    recovery.retire_empty(Path(track.index.name), track.index_stamp)
             folder.rmdir()
         except OSError as error:
             logger.warning("Could not remove the unused recording in %s: %s", folder, error)
+            if self._lease is not None:
+                return False
         return True
+
+    def waiting_seconds(self) -> float:
+        # Each track has a fixed native rate, verified when reading its clock.
+        with self._lock:
+            return max((t.waiting_frames / t.rate for t in self._tracks if t.rate), default=0.)
 
     def pending_chunks(self) -> int:
         with self._lock:
@@ -415,7 +492,7 @@ class DualSession(live.LiveSession):
             count = sum(t.waiting for t in self._tracks)
             self._discarded_chunks += count
             for track in self._tracks:
-                track.waiting = 0
+                track.waiting = track.waiting_frames = 0
             self._wake.set()
             return count
 
@@ -424,13 +501,18 @@ class DualSession(live.LiveSession):
         candidates = []
         frontier = float("inf") if self._capture_done.is_set() else now - .25
         for i, track in enumerate(self._tracks):
-            if track.start is not None and now - track.end > track.segmenter.config.silence_hold_s:
+            # Playback may go completely idle at the end of a backlog.
+            # Date the pause from the newest packet, including pending
+            # packets that flush() will place on the clock first.
+            last = track._delayed[-1][2] if track._delayed else track.end
+            if (track.start is not None or track._delayed) and now - last > track.segmenter.config.silence_hold_s:
                 self._flush_track(track)
             try:
                 span = track.peek()
             except (OSError, ValueError, struct.error) as error:
                 self._index_failure(track, error)
-                track.read, track.waiting = track.written, 0
+                track.read = track.written
+                track.waiting = track.waiting_frames = 0
                 continue
             if span:
                 candidates.append((span.start, -i, span))
@@ -456,6 +538,7 @@ class DualSession(live.LiveSession):
         track = self._tracks[-neg]
         track.next = None
         track.waiting -= 1
+        track.waiting_frames -= span.frames
         self._busy = True
         return -neg, span
 
@@ -526,8 +609,8 @@ class DualSession(live.LiveSession):
 
     def _publish_later(self) -> None:
         waiting, self._later = self._later, []
-        for line in waiting:
-            super()._publish_text(*line, self.labels[1], journaled=True)
+        for cue, line in waiting:
+            super()._publish_text(*line, self.labels[1], journaled=cue)
 
     def _aligned_reference(self, start: float, size: int) -> bytes:
         rate = self.config.sample_rate
@@ -540,15 +623,15 @@ class DualSession(live.LiveSession):
         return bytes(window)
 
     def _publish_text(self, result: Any, text: str, language: str, start_s: float,
-                      size: int, speaker: str = "", *, journaled: bool = False) -> None:
+                      size: int, speaker: str = "", *, journaled: int = 0) -> None:
         if self._source == 1:
             self._heard = text
             mic = self._tracks[0].next
             if mic is not None and mic.start < start_s:
                 # Only the window waits. The words are on disk first.
                 self._text_events += 1
-                self._journal(f"{self.labels[1]}: {' '.join(text.splitlines()).strip()}")
-                self._later.append((result, text, language, start_s, size))
+                cue = self._journal_speech(f"{self.labels[1]}: {' '.join(text.splitlines()).strip()}", start_s, size)
+                self._later.append((cue, (result, text, language, start_s, size)))
                 return
         elif self._played and same_words(text, self._played, exact=self._spoken):
             return

@@ -74,6 +74,18 @@ def _info(path: Path, *, directory: bool = False) -> os.stat_result:
     return info
 
 
+def retire_empty(path: Path, stamp: os.stat_result, *, wav: bool = False) -> None:
+    """Retire only our empty reservation, rechecking it after the move."""
+    from .convert import _retire_unchanged
+
+    current = _info(path)
+    if (not stamp.st_ino or not os.path.samestat(current, stamp) or current.st_nlink != 1
+            or current.st_size != stamp.st_size or current.st_mtime_ns != stamp.st_mtime_ns
+            or (current.st_size and not (wav and current.st_size == 44))):
+        raise OSError(f"Keeping changed recording entry: {path}")
+    _retire_unchanged(str(path), current)
+
+
 class CaptureLease:
     """One new folder per capture. Only its creator can retire the marker."""
 
@@ -99,7 +111,8 @@ class CaptureLease:
                 marker = f"dual\n{self.audio_stamp.st_ino}\n{self.computer_stamp.st_ino}"
             else:
                 marker = f"{audio.name}\n{self.audio_stamp.st_ino}"
-            stream.write(marker.encode("ascii"))
+            self._marker = marker.encode("ascii")
+            stream.write(self._marker)
             _flush_to_disk(stream)
             for folder in (audio.parent, audio.parent.parent, audio.parent.parent.parent):
                 sync_directory(folder)
@@ -127,7 +140,8 @@ class CaptureLease:
         lease._stream = lease.path.open("x+b")
         try:
             _lock(lease._stream)
-            lease._stream.write(marker.encode("ascii"))
+            lease._marker = marker.encode("ascii")
+            lease._stream.write(lease._marker)
             _flush_to_disk(lease._stream)
         except BaseException:
             lease._stream.close()
@@ -149,6 +163,10 @@ class CaptureLease:
             return
         try:
             owned = os.fstat(self._stream.fileno())
+            self._stream.seek(0)
+            if (not owned.st_ino or owned.st_nlink != 1 or not os.path.samestat(owned, _info(self.path))
+                    or self._stream.read(_MARKER_LIMIT + 1) != self._marker):
+                raise OSError("Recording marker changed")
             # A scanner between close and unlink must see a completed take.
             self._stream.truncate(0)
             _flush_to_disk(self._stream)
@@ -158,10 +176,12 @@ class CaptureLease:
         finally:
             self.release()
         try:
-            if os.path.samestat(owned, _info(self.path)):
-                self.path.unlink()
-        except OSError:
-            pass  # The empty marker is already retired.
+            current = _info(self.path)
+            if not os.path.samestat(owned, current):
+                raise OSError("Recording marker replaced")
+            retire_empty(self.path, current)
+        except OSError as error:
+            logger.warning("Kept recording marker %s: %s", self.path, error)
 
 
 @contextmanager
@@ -266,7 +286,22 @@ def _publish_copy(staged: str, target: str) -> Path:
         raise
 
 
-def copy_out(source: Path, target: Path) -> tuple[Path, os.stat_result]:
+def verify_copy(source: Path, target: Path, expected: os.stat_result, made: os.stat_result) -> None:
+    """Compare the complete publication, allowing only the WAV length repairs."""
+    from .paths import keeps_file_identity
+
+    with source.open("rb") as original, target.open("rb") as copy:
+        # A share may name the open copy by another ID; its whole content is compared below.
+        if (_identity(os.fstat(original.fileno())) != _identity(expected)
+                or (_identity(os.fstat(copy.fileno())) != _identity(made) and keeps_file_identity(str(target)))):
+            raise OSError("Recording changed")
+        blocks = (_wav_blocks(original, _pcm(original)[1]) if source.suffix == ".wav"
+                  else iter(lambda: original.read(1 << 20), b""))
+        if any(copy.read(len(block)) != block for block in blocks) or copy.read(1):
+            raise OSError("Recording copy does not match")
+
+
+def copy_out(source: Path, target: Path, expected: os.stat_result | None = None) -> tuple[Path, os.stat_result]:
     """Copy a session file (a WAV with its lengths put right) that is no longer written to ``target``, or to the first free name after it.
     Returns the new file and the state of the original that was copied. Nothing is replaced, and
     the public name appears only once the copy is complete."""
@@ -276,6 +311,8 @@ def copy_out(source: Path, target: Path) -> tuple[Path, os.stat_result]:
         raise OSError("Choose a folder outside a recording session")
     with source.open("rb") as stream:
         info = os.fstat(stream.fileno())
+        if expected is not None and _identity(info) != _identity(expected):
+            raise OSError("Held recording changed")
 
         def blocks() -> Iterator[bytes]:
             if source.suffix == ".wav":

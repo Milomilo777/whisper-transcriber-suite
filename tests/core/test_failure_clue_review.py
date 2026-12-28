@@ -12,6 +12,7 @@ import pytest
 from core import failure_clue as clue
 from core import transcriber as tr
 from core import worker
+from core._errors import OUT_OF_MEMORY_NOTE
 from tests.core.test_failure_clue import injected
 from tests.core.test_worker_error_outputs import _run
 
@@ -32,7 +33,7 @@ def _model_that_raises(error):
     return scope["construct"]
 
 
-def test_vad_speech_collection_numpy_allocation_at_worker(monkeypatch, capsys):
+def test_vad_speech_collection_numpy_allocation_at_worker(monkeypatch, capsys, tmp_path):
     import numpy as np
 
     from core import speech_collect
@@ -54,7 +55,9 @@ def test_vad_speech_collection_numpy_allocation_at_worker(monkeypatch, capsys):
     monkeypatch.setattr(tr, "PIPELINE", None)
     monkeypatch.setattr(tr, "_ALT_BACKEND", None)
     monkeypatch.setattr(np, "concatenate", fail)
-    event = next(e for e in _run(monkeypatch, capsys, tr.transcribe) if e["event"] == "error")
+    source = tmp_path / "talk.wav"
+    source.write_bytes(b"RIFF")
+    event = next(e for e in _run(monkeypatch, capsys, tr.transcribe, source) if e["event"] == "error")
     assert event["failure_site"] == "worker.vad"
     assert event["exception_family"] == "MemoryError"
     assert event["observed_code"] == "numpy_alloc_failed"
@@ -91,7 +94,7 @@ def test_decoded_audio_that_does_not_fit_is_a_memory_failure(monkeypatch, tmp_pa
 def test_false_return_startup_keeps_model_exception_clue(monkeypatch, capsys, tmp_path):
     model = tmp_path / "model"
     model.mkdir()
-    (model / "model.bin").write_bytes(b"weights")
+    (model / "model.bin").write_bytes(b"\x07\0\0\0weights")
     monkeypatch.setattr(tr, "config", {"transcribe_backend": "faster_whisper", "model_path": str(model)})
     monkeypatch.setattr(tr, "device", "cpu")
     monkeypatch.setattr(tr, "compute_type", "int8")
@@ -148,13 +151,13 @@ def test_startup_clue_failure_cannot_break_error_event(monkeypatch, capsys):
 
 
 def test_model_loader_survives_clue_capture_failure(monkeypatch, tmp_path):
-    (tmp_path / "model.bin").write_bytes(b"weights")
+    (tmp_path / "model.bin").write_bytes(b"\x07\0\0\0weights")
     monkeypatch.setattr(tr, "config", {"model_path": str(tmp_path)})
     monkeypatch.setattr(tr, "device", "cpu")
     monkeypatch.setattr(tr, "WhisperModel", _model_that_raises(RuntimeError("std::bad_alloc")))
     monkeypatch.setattr(clue, "worker_clue", lambda *args, **kwargs: (_ for _ in ()).throw(RuntimeError("diagnostic failed")))
     assert tr.load_existing_model() is False
-    assert tr.get_model_error() == "std::bad_alloc"
+    assert tr.get_model_error() == OUT_OF_MEMORY_NOTE
     assert tr.get_model_failure_clue() == {}
 
 

@@ -11,6 +11,7 @@ import pytest
 
 from core import worker, failure_clue
 from tests.core.test_worker_error_outputs import _run
+from tests.timing import HANG_TIMEOUT
 
 
 @pytest.mark.parametrize("exc", [SystemExit(1), KeyboardInterrupt()])
@@ -205,17 +206,27 @@ def test_fatal_event_is_framed_after_unterminated_native_stdout(monkeypatch):
 
 
 def test_broken_command_queue_reports_instead_of_hanging(monkeypatch, capsys):
+    reader = None
+
     class BrokenQueue:
         def put(self, command):
+            nonlocal reader
+            reader = threading.current_thread()
             raise MemoryError()
 
         def get(self, **kwargs):
             raise worker.queue.Empty()
 
-    monkeypatch.setattr(worker.queue, "Queue", BrokenQueue)
+    monkeypatch.setattr(worker, "queue", SimpleNamespace(Queue=BrokenQueue, Empty=worker.queue.Empty))
     monkeypatch.setattr(worker, "load_existing_model", lambda cb: True)
     monkeypatch.setattr(sys, "stdin", io.StringIO('{"action":"shutdown"}\n'))
     assert worker.main() == 1
+    # main can report the first failed put while the reader is still in
+    # its finally block. Its second failure (the EOF sentinel) must not
+    # reach the next in-process worker session.
+    assert reader is not None
+    reader.join(HANG_TIMEOUT)
+    assert not reader.is_alive()
     events = [json.loads(line) for line in capsys.readouterr().out.splitlines()]
     assert any(e.get("exception_family") == "MemoryError" for e in events)
 
@@ -233,6 +244,8 @@ def test_diagnostic_allocation_failure_keeps_minimal_error(monkeypatch, capsys):
         raise RuntimeError("failed")
 
     errors = [e for e in _run(monkeypatch, capsys, fail) if e["event"] == "error"]
+    assert len(errors) == 1
+    assert errors[0]["diag"] == {"cls": "RuntimeError"}
     assert errors[0]["failure_site"] == "worker.output"
     assert errors[0]["exception_family"] == "RuntimeError"
 
@@ -262,3 +275,77 @@ def test_cancel_done_delivery_error_keeps_outputs(monkeypatch, capsys):
 
     errors = [e for e in _run(monkeypatch, capsys, fail) if e["event"] == "error"]
     assert errors[0]["outputs"] == ["result.srt"]
+
+
+@pytest.mark.parametrize("code,platform,loading,expected", [
+    *((value, "win32", False, "Repair the installation")
+      for status in (0xC0000135, 0xC0000139, 0xC0000142)
+      for value in (status, status - 2**32)),
+    (-1073741819, "win32", True, "Try the CPU"),
+    (0xC0000005, "win32", False, "try the file again"),
+    (0xC0000444, "win32", False, "try the file again"),
+    (-15, "linux", False, "SIGTERM"),
+    (-9876, "linux", False, "try the file again"),
+    (1, "win32", False, "try the file again"),
+])
+def test_exit_advice(code, platform, loading, expected, monkeypatch):
+    from app.services import transcription_service as ts
+
+    monkeypatch.setattr(ts, "sys", SimpleNamespace(platform=platform))
+    text = ts._exit_reason({"return_code": code, "_gpu_loading": loading})
+    assert expected in text and str(-code if expected == "SIGTERM" else code) in text
+    if platform == "win32" and code != 1:
+        assert f"0x{code & 0xffffffff:08X}" in text
+
+
+@pytest.mark.parametrize("boundary", ["", '{"event":"ready"}', '{"event":"progress","last_stage":"decode"}'])
+def test_exit_burst(monkeypatch, boundary):
+    from app.services import transcription_service as ts
+    from core import _threads
+    from tests.core.test_worker_lifecycle_c251b import _app
+
+    app = _app()
+    service = ts.TranscriptionService(app)
+    lines = ['{"event":"log","message":"Checking the GPU with a short warm-up pass..."}',
+             'Traceback (most recent call last):', '  File "C:/private/گفت‌وگو.py", line 10, in process',
+             'MemoryError: private transcript', boundary, 'Fatal Python error: Aborted', '',
+             'Current thread 0x1234 (most recent call first):', '  <no Python frame>']
+    process = SimpleNamespace(pid=4242, stdout=iter(line + "\n" for line in lines), wait=lambda: 1)
+    monkeypatch.setattr(ts.subprocess, "Popen", lambda *a, **k: process)
+    monkeypatch.setattr(_threads, "safe_thread", lambda target, **kwargs: target())
+    monkeypatch.setattr(service, "_engine_snapshot", lambda: {})
+    service.start_worker()
+    event = next(e for e in app.worker_events.queue if e["event"] == "worker_exit")
+    assert "private" not in str(event)
+    if boundary:
+        assert event["observed_code"] == "worker_native_abort"
+        assert not event.get("_gpu_loading")
+    else:
+        assert event["exception_family"] == "MemoryError"
+        assert event["_gpu_loading"]
+
+
+def test_waiting_exit(monkeypatch):
+    from app.services import transcription_service as ts
+    from core.task import TranscriptionTask
+    from tests.core.test_worker_lifecycle_c251b import _app
+
+    monkeypatch.setattr(ts, "sys", SimpleNamespace(platform="win32"))
+    task = TranscriptionTask("語.wav")
+    task.status = "waiting"
+    service = ts.TranscriptionService(_app(queue=[task], history=None))
+    event = {"return_code": 0xC0000135}
+    for token in (1, 2):
+        service._note_failed_start({"token": token}, event=event)
+        if token == 1:
+            assert task.status == "waiting"
+    assert task.status == "error" and "Repair the installation" in task.error_reason
+
+
+def test_abort_after_recorded_failure():
+    from core.worker_exit import combine
+
+    record = {"run_id": "current", "observed_code": "worker_import_failed"}
+    abort = {"observed_code": "worker_native_abort"}
+    assert combine(record, abort, "old") == abort
+    assert combine(record, abort, "current")["observed_code"] == "worker_import_failed"

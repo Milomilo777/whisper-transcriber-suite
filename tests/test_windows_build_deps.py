@@ -505,7 +505,8 @@ def test_workflow_checks_the_runtime_dlls_in_the_built_and_the_installed_tree():
 def test_workflow_runs_when_shipped_code_changes_and_never_cancels_a_build():
     text = _workflow()
     on = text.split("\non:\n", 1)[1].split("\npermissions:", 1)[0]
-    for path in ("gui.py", "app/**", "core/**", "assets/**", "tools/smoke_windows_install.py"):
+    for path in ("gui.py", "app/**", "core/**", "assets/**", "tools/smoke_windows_install.py",
+                 "LICENSE", "THIRD_PARTY_NOTICES.md"):
         assert f"      - {path}\n" in on, path
     assert "cancel-in-progress: false" in text
     assert "cancel-in-progress: true" not in text
@@ -610,9 +611,27 @@ def test_smoke_covers_the_real_tree_and_the_gui_dependencies():
     names = smoke.app_modules(str(ROOT))
     assert "app.app" in names and "app.dpi" in names and "core.star_invite" in names
     assert len(names) > 100
-    for dep in ("PIL.ImageTk", "pystray", "watchdog.observers", "sounddevice"):
+    for dep in ("PIL.ImageTk", "pystray", "watchdog.observers", "sounddevice", "segno", "onnxruntime"):
         assert dep in smoke.RUNTIME_MODULES
     assert any(a.endswith("sample_clip.mp3") for a in smoke.REQUIRED_ASSETS)
+
+
+def test_smoke_rejects_modules_loaded_from_a_neighbouring_python(tmp_path):
+    install = tmp_path / "صدای‌من"
+    for folder in (install, tmp_path / "صدای‌من-old"):
+        folder.mkdir()
+        module = folder / "segno.py"
+        module.touch()
+        assert smoke.from_install(str(install), str(module)) is (folder == install)
+    assert not smoke.from_install(str(install), None)
+
+
+def test_smoke_checks_transitive_dependencies_but_allows_the_probe(tmp_path):
+    from types import SimpleNamespace
+    outside = SimpleNamespace(__file__=str(tmp_path / "user-site" / "_sounddevice.py"))
+    modules = {"__main__": smoke, "builtins": sys, "_sounddevice": outside}
+    assert smoke.foreign_modules(str(tmp_path / "install"), modules) == ["_sounddevice"]
+    assert not smoke.foreign_modules(str(tmp_path), modules)
 
 
 def _fake_ffmpeg(tmp_path, listing: str) -> str:

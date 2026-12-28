@@ -68,6 +68,7 @@ class SearchDialog(tk.Toplevel):
 
     # Transient, but usable beside the main window (app/mac_native.py).
     _non_modal = True
+    _skipped = ""
 
     def __init__(self, master: "tk.Tk | tk.Toplevel") -> None:
         super().__init__(master)
@@ -115,9 +116,6 @@ class SearchDialog(tk.Toplevel):
         )
         self._reindex_btn.pack(side="left", padx=(12, 0))
         self.status_var = tk.StringVar(value=_("Indexing…"))
-        ttk.Label(topbar, textvariable=self.status_var, foreground=tokens.themed(tokens.TEXT_MUTED)).pack(
-            side="right"
-        )
 
         tree_frame = ttk.Frame(outer)
         tree_frame.pack(fill="both", expand=True, pady=(0, 6))
@@ -141,6 +139,9 @@ class SearchDialog(tk.Toplevel):
 
         btns = ttk.Frame(outer)
         btns.pack(fill="x")
+        ttk.Label(btns, textvariable=self.status_var, foreground=tokens.themed(tokens.TEXT_MUTED)).pack(
+            side="right"
+        )
         self._open_btn = ttk.Button(
             btns, text=_("Open at result"), command=self._open_selected, state="disabled",
         )
@@ -218,8 +219,9 @@ class SearchDialog(tk.Toplevel):
 
         def _worker() -> Callable[[], None]:
             from core import search as _search
-            _search.reindex_all_history()
-            return lambda: self._finish_reindex("")
+            stats = _search.ReindexStats()
+            _search.reindex_all_history(stats=stats)
+            return lambda: self._finish_reindex("", missing_json=stats.missing_json)
 
         def failed(error: Exception) -> None:
             logger.warning("Transcript reindex failed: %s", error)
@@ -227,12 +229,13 @@ class SearchDialog(tk.Toplevel):
 
         self._run_worker("search-reindex", _worker, failed)
 
-    def _finish_reindex(self, message: str, *, failed: bool = False) -> None:
+    def _finish_reindex(self, message: str, *, failed: bool = False, missing_json: int = 0) -> None:
         if not self._can_update():
             return
         self._reindexing = False
         self._reindex_btn.state(["!disabled"])
-        self.status_var.set(message)
+        self._skipped = _("{count} skipped (no JSON)", count=missing_json) if missing_json else ""
+        self.status_var.set(message or self._skipped)
         if failed:
             # A pending search can still finish against the previous index.
             self._search_seq += 1
@@ -257,13 +260,13 @@ class SearchDialog(tk.Toplevel):
         self.tree.delete(*self.tree.get_children())
         self._hits = []
         if not query:
-            self.status_var.set("")
+            self.status_var.set(self._skipped)
             return
         self.status_var.set(_("Searching…"))
 
         def _worker() -> Callable[[], None]:
             from core import search as _search
-            hits = _search.search(query, limit=_SHOWN_MAX + 1)  # one more tells whether there are more
+            hits = _search.search(query, limit=_SHOWN_MAX + 1, passages=True)
             return lambda: self._finish_search(hits, None, seq)
 
         self._run_worker("search-query", _worker, lambda e: self._finish_search([], str(e), seq))
@@ -292,7 +295,11 @@ class SearchDialog(tk.Toplevel):
                 tags=script_fonts.tree_row_tags(self.tree, name, hit.text),
             )
         count = ngettext("{n} result", "{n} results", len(hits))
-        self.status_var.set(count.replace(str(_SHOWN_MAX), f"{_SHOWN_MAX}+") if more else count)
+        if more:
+            count = count.replace(str(_SHOWN_MAX), f"{_SHOWN_MAX}+")
+        partial = hits and getattr(hits[0], "passage", False)
+        self.tree.heading("text", text=_("Passages matching some words") if partial else pgettext("column", "Match"))
+        self.status_var.set(" · ".join(filter(None, (count, self._skipped))))
 
     # -- opening a result ---------------------------------------------------
 
@@ -326,7 +333,7 @@ class SearchDialog(tk.Toplevel):
         open_viewer(
             self._master_window, hit.json_path,
             initial_seek_seconds=hit.start_seconds,
-            initial_segment_index=hit.segment_index,
+            initial_segment_index=hit.segment_index, search_hit=hit,
             media_path=source, allow_media_guess=False,
         )
 

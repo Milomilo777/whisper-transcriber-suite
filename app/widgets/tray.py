@@ -95,8 +95,11 @@ def _build_icon_image(active: bool, size: int = 64) -> Any:
 
     img = Image.new("RGBA", (size, size), (0, 0, 0, 0))
     draw = ImageDraw.Draw(img)
-    # Outer ring
-    draw.ellipse((4, 4, size - 4, size - 4), outline=(40, 90, 200), width=4)
+    # Xorg trays can put the blue ring directly on black. Give it a
+    # light backing and enough weight to survive scaling to panel size.
+    linux = sys.platform.startswith("linux")
+    draw.ellipse((4, 4, size - 4, size - 4), outline=(40, 90, 200),
+                 fill=(255, 255, 255) if linux else None, width=6 if linux else 4)
     if active:
         # Filled red dot
         margin = size // 4

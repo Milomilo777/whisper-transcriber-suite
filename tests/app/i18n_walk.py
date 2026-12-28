@@ -51,6 +51,9 @@ def unmarked_rest(text: str) -> str:
     trailing menu shortcut is dropped too.
     """
     text = _TRAILING_SHORTCUT.sub("", text.rstrip())
+    # Live displays its function key after the translated Mark label.
+    if text.startswith("★ [") and text.endswith("]  F7"):
+        text = text.removesuffix("  F7")
     covered = [False] * len(text)
     openers: list[int] = []
     i = 0

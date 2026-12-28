@@ -13,6 +13,7 @@ quietly, and is left exactly as it is.
 """
 from __future__ import annotations
 
+import errno
 import glob
 import hashlib
 import io
@@ -22,6 +23,7 @@ import os
 import re
 import stat
 import sys
+import tempfile
 import threading
 import uuid
 import zipfile
@@ -35,6 +37,7 @@ from urllib.request import url2pathname
 from xml.etree import ElementTree
 from xml.sax.saxutils import unescape as xml_unescape
 
+from app.domain.log_line import font_warning
 from app.i18n import _
 
 logger = logging.getLogger(__name__)
@@ -124,9 +127,18 @@ def file_stamp(path: str, raw: bytes | None = None) -> FileStamp | None:
                     or before_path.st_mtime_ns != after_path.st_mtime_ns
                     or before_path.st_ctime_ns != after_path.st_ctime_ns):
                 return None
-            if (not os.path.samestat(st, after_path) or st.st_size != after_path.st_size
-                    or st.st_mtime_ns != after_path.st_mtime_ns):
+            if st.st_size != after_path.st_size or st.st_mtime_ns != after_path.st_mtime_ns:
                 return None
+            if not os.path.samestat(st, after_path):
+                from core.paths import keeps_file_identity
+
+                # Some shares name an open Persian or accented file by another ID
+                # than its path. There the path must give the same bytes again.
+                if keeps_file_identity(path):
+                    return None
+                with open(path, "rb") as again:
+                    if hashlib.file_digest(again, "sha256").digest() != digest:
+                        return None
             return (st.st_mtime_ns, st.st_size, digest)
     except OSError:
         return None
@@ -313,6 +325,56 @@ class _SourceChanged(ChangedWhileBuilding):
     """The saved transcript revision no longer matches the export."""
 
 
+def _move_changes_id(folder: Path) -> bool:
+    """Try it with an own file: FAT volumes and some shares give a moved file another ID."""
+    inner = folder / "probe"
+    inner.mkdir()
+    before, after = folder / "own", inner / "moved"
+    try:
+        before.write_bytes(b"x")
+        first = before.lstat()
+        before.rename(after)
+        return not os.path.samestat(first, after.lstat())
+    finally:
+        before.unlink(missing_ok=True)
+        after.unlink(missing_ok=True)
+        inner.rmdir()
+
+
+def retire_temporary(path: Path, owned: os.stat_result, *, digest: bytes | None = None) -> None:
+    """Check the file again away from the name that another writer can reuse.
+
+    Equal size and rounded times alone cannot authorize deletion, even on a
+    volume where a rename sometimes changes the file ID.
+    """
+    from core.paths import keeps_file_identity, publish_new_file, settled_stat
+
+    if not owned.st_ino:
+        return
+    folder = Path(tempfile.mkdtemp(prefix=".hold-", dir=path.parent))
+    held = folder / "file"
+    try:
+        # Ask first: a full disk refuses the probe, and then nothing was moved yet.
+        renumbers = digest is not None and not keeps_file_identity(str(path)) and _move_changes_id(folder)
+        path.rename(held)
+        current = held.lstat()
+        same = (stat.S_ISREG(current.st_mode) and os.path.samestat(owned, current)
+                and current.st_size == owned.st_size and current.st_mtime_ns == owned.st_mtime_ns)
+        if not same and renumbers:
+            same = settled_stat(str(held), owned) is not None
+        if not same or (digest is not None
+                        and file_stamp(str(held)) != (current.st_mtime_ns, owned.st_size, digest)):
+            # Restore a late arrival without overwriting a newer file at either name.
+            publish_new_file(held, path)
+            return
+        held.unlink()
+    finally:
+        try:
+            folder.rmdir()
+        except OSError:
+            logger.warning("Check %s for a recovered file", held)
+
+
 @contextmanager
 def transcript_locks(*paths: str) -> Iterator[None]:
     """Serialize final checks and publication across viewer and Live windows."""
@@ -348,7 +410,20 @@ def write_atomically(
     part = windows_io_path(os.path.join(
         os.path.dirname(os.path.abspath(path)), f".viewer-{uuid.uuid4().hex}.part",
     ))
-    created = False
+    created: os.stat_result | None = None
+    written = False
+    expected = hashlib.sha256(data).digest()
+
+    def staged(*, publishing: bool = True) -> os.stat_result:
+        """Check the open writer's identity and bytes, even on a retry or failed save."""
+        current = Path(part).lstat()
+        if (created is None or not stat.S_ISREG(current.st_mode)
+                or not os.path.samestat(created, current)
+                or current.st_size != len(data)
+                or (publishing and file_stamp(part) != (current.st_mtime_ns, len(data), expected))):
+            raise ChangedWhileBuilding(part)
+        return current
+
     locks = ExitStack()
     try:
         # A failed server archive can leave History pointing inside a job.
@@ -360,10 +435,13 @@ def write_atomically(
                 locks.enter_context(history_output_lock(folder, editing=True))
         from core import _checkpoint
         with open(part, "xb") as f:
-            created = True
-            f.write(data)
-            _checkpoint._flush_to_disk(f)
-        stamp = stamp_for_bytes(os.stat(part), data)
+            try:
+                f.write(data)
+                _checkpoint._flush_to_disk(f)
+                written = True
+            finally:
+                created = os.fstat(f.fileno())
+        stamp = (Path(part).lstat().st_mtime_ns, len(data), expected)
         if expect_stamp is not None or source is not None:
             # Acquire after any server lock, and hold through publication.
             protected = [path] if expect_stamp is not None else []
@@ -379,21 +457,22 @@ def write_atomically(
         # An unreadable destination must never count as an absent one.
         if check_missing and expect_stamp is None:
             create_only = True
+        if create_only:
+            staged()
         if create_only and os.name != "nt":
             try:
                 os.link(part, path)  # publish atomically without replacing an existing name
+            except FileExistsError:
+                raise
             except OSError as error:
-                from core.server.mcp_files import _LINK_UNAVAILABLE, confined_open
+                from core.paths import publish_new_file
+                from core.server.mcp_files import _LINK_UNAVAILABLE
 
                 if error.errno not in _LINK_UNAVAILABLE:
                     raise
-                destination = Path(path)
-                parent = destination.parent.resolve(strict=True)
-                with confined_open(parent, parent, destination.name, "xb") as output:
-                    output.write(data)
-                    _checkpoint._flush_to_disk(output)
-                # A no-link filesystem copies the inner staging file to a
-                # newly created destination. Its modification time can differ.
+                publish_new_file(Path(part), Path(path))
+                created = None
+                # A rename may round the write time on such a volume.
                 actual = file_stamp(path)
                 if actual is None or actual[1:] != stamp[1:]:
                     raise ChangedWhileBuilding(path)
@@ -411,17 +490,31 @@ def write_atomically(
                         now is not None or not os.path.lexists(path)
                     ):
                         raise ChangedWhileBuilding(path)
+                    staged()
 
                 # A virus scanner or a player may hold the old file for a moment.
                 replace_with_retry(Path(part), Path(path), attempts=10, delay=0.1, check_cancel=still_ours)
-            created = False
+            created = None
         return stamp
     finally:
-        if created:
+        if created is not None:
             try:
-                os.unlink(part)
-            except OSError:
+                left = Path(part).lstat()
+                # A full share can report the whole length for a file it could not take.
+                if (not written or left.st_size != len(data)) and os.path.samestat(created, left):
+                    os.unlink(part)  # An unfinished write under a name nobody else uses.
+                else:
+                    retire_temporary(Path(part), staged(publishing=False), digest=expected)
+            except ChangedWhileBuilding:
                 pass
+            except OSError as error:
+                # A full disk has no room for the holding folder either.
+                if error.errno in {errno.ENOSPC, getattr(errno, "EDQUOT", errno.ENOSPC)}:
+                    try:
+                        staged()
+                        os.unlink(part)
+                    except (OSError, ChangedWhileBuilding):
+                        pass
         locks.close()
 
 
@@ -455,6 +548,36 @@ def _matching_audio_path(
     if render_error is not None:
         logger.warning("Could not render %s: %s", fmt, render_error, exc_info=render_error)
         raise _CannotCheck(fmt) from render_error
+    return None
+
+
+class _DividedPlan(tuple):
+    """A (writer, audio_path) plan of a subtitle that shows long segments in several cues."""
+
+    layout: dict[tuple[float, float], Any]
+
+
+def _matching_layout(fmt: str, raw: bytes, segments: list[dict[str, Any]]) -> dict[tuple[float, float], Any] | None:
+    """How ``raw`` divides ``segments``, when that rebuilds it exactly, else None.
+
+    Transcription divides long subtitles by word times the JSON may not hold.
+    """
+    from core import subtitle_split
+    from core.convert import ConvertError, _parse_bytes
+
+    def shown(row: dict[str, Any]) -> str:
+        alone = render_bytes(fmt, [{"start": 0., "end": 9., "text": row["text"]}], "")
+        return " ".join(cue["text"] for cue in _parse_bytes(alone, f"subtitle.{fmt}", keep_lines=True))
+
+    try:
+        cues = _parse_bytes(raw, f"subtitle.{fmt}", keep_lines=True)
+        layout = subtitle_split.read_layout(segments, cues, shown)
+        if any(layout.values()):
+            rows, _kept = subtitle_split.apply_layout(segments, layout)
+            if signature(fmt, render_bytes(fmt, rows, "")) == signature(fmt, raw):
+                return layout
+    except (ConvertError, ValueError, TypeError, OverflowError):
+        logger.warning("Could not compare the cues of a %s file", fmt, exc_info=True)
     return None
 
 
@@ -508,6 +631,13 @@ def scan_exports(
                 result.synced[path] = stamp
                 result.plan[path] = (fmt, audio_path)
                 break
+            layout = _matching_layout(fmt, raw, segments) if fmt in {"srt", "vtt", "ass"} else None
+            if layout is not None:
+                plan = _DividedPlan((fmt, ""))
+                plan.layout = layout
+                result.synced[path] = stamp
+                result.plan[path] = plan
+                break
         else:
             if errored:
                 result.unchecked.add(path)
@@ -526,6 +656,7 @@ class ExportReport:
     failed: list[str] = field(default_factory=list)  # the writer or the disk failed
     unrebuildable: list[str] = field(default_factory=list)  # the SMTV document
     source_changed: list[str] = field(default_factory=list)
+    missing_glyphs: bool = False
 
     def old_text_files(self) -> list[str]:
         """Every export that still holds the old text."""
@@ -616,9 +747,16 @@ def _update_one(
         report.stale.append(path)
         return
     try:
-        written_stamp = write_atomically(
-            path, render_bytes(fmt, segments, audio_path), expect_stamp=stamp, source=scan.saved_json,
-        )
+        renewed = None
+        if isinstance(plan, _DividedPlan):
+            from core.subtitle_split import apply_layout
+
+            segments, layout = apply_layout(segments, plan.layout)
+            renewed = _DividedPlan(plan)
+            renewed.layout = layout
+        body = render_bytes(fmt, segments, audio_path)
+        written_stamp = write_atomically(path, body, expect_stamp=stamp, source=scan.saved_json)
+        report.missing_glyphs |= getattr(body, "missing_glyphs", False)
     except _SourceChanged:
         report.source_changed.append(path)
         return
@@ -630,6 +768,8 @@ def _update_one(
         report.failed.append(path)
         return
     scan.synced[path] = written_stamp
+    if renewed is not None:
+        scan.plan[path] = renewed
     if scan.published is not None:
         scan.published[path] = written_stamp
     report.updated.append(path)
@@ -666,6 +806,8 @@ def report_notices(report: ExportReport, json_path: str) -> list[tuple[str, str]
                       names=_names(report.updated), json_name=json_name), "success"))
     # Each warning is a whole sentence (or two); they are shown together in one notice.
     warn: list[str] = []
+    if report.missing_glyphs:
+        warn.append(font_warning())
     if report.failed:
         warn.append(_("Could not update {names}; it still holds the OLD text "
                       "(the details are in app.log).", names=_names(report.failed)))

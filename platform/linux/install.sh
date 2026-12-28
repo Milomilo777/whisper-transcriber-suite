@@ -29,22 +29,47 @@ say() { printf '\033[1;36m[whisper]\033[0m %s\n' "$*"; }
 warn() { printf '\033[1;33m[whisper] WARN:\033[0m %s\n' "$*" >&2; }
 
 # ---------------------------------------------------------------- python
-PY="${PYTHON:-python3}"
-if ! command -v "$PY" >/dev/null 2>&1; then
-  echo "error: python3 not found. Install Python 3.11+ (e.g. 'sudo apt install python3 python3-venv python3-pip')." >&2
+# Fedora 45's Python 3.15 can fail building PyAV. sherpa-onnx also needs a supported wheel.
+supported_python() {
+  "$1" -c 'import sys; sys.exit(not (3, 11) <= sys.version_info[:2] <= (3, 14))' 2>/dev/null
+}
+PY="${PYTHON:-}"
+if [ -z "$PY" ]; then
+  for candidate in python3 python3.13 python3.12 python3.11 python3.14; do
+    if supported_python "$candidate"; then
+      PY="$candidate"
+      break
+    fi
+  done
+fi
+if [ -z "$PY" ] || ! command -v "$PY" >/dev/null 2>&1; then
+  echo "error: ${PY:-Python 3.11–3.14} not found. Python 3.15 can fail to install PyAV." >&2
+  echo "Fedora: sudo dnf install python3.13" >&2
+  echo "Debian/Ubuntu: sudo apt install python3 python3-venv python3-pip" >&2
+  echo "To choose a specific interpreter: PYTHON=python3.13 bash platform/linux/install.sh" >&2
   exit 1
 fi
-PYVER="$("$PY" -c 'import sys;print("%d.%d"%sys.version_info[:2])')"
+python_version() { "$1" -c 'import sys;print("%d.%d"%sys.version_info[:2])'; }
+PYVER="$(python_version "$PY")"
 say "using Python $PYVER at $("$PY" -c 'import sys;print(sys.executable)')"
-"$PY" -c 'import sys; raise SystemExit(0 if sys.version_info[:2] >= (3,11) else 1)' || {
-  warn "Python $PYVER is older than 3.11 — the app targets 3.11+. Continuing, but upgrade if you hit issues."
-}
+if [ -n "${PYTHON:-}" ] && ! supported_python "$PY"; then
+  warn "Using the requested Python $PYVER outside 3.11–3.14. Dependencies such as PyAV may fail to install."
+fi
+# Re-running venv can leave bin/python pointing to the previous interpreter.
+if { [ -f "$VENV/pyvenv.cfg" ] || [ -L "$VENV/bin/python" ] || [ -e "$VENV/bin/python" ]; } &&
+   { [ ! -x "$VENV/bin/python" ] || [ "$(python_version "$VENV/bin/python")" != "$PYVER" ]; }; then
+  echo "error: .venv has a missing or different Python. Please rename $VENV and rerun this installer." >&2
+  exit 1
+fi
 
 TK_MISSING=0
+# Fedora names the package of a Python that is not its own python3 after the version.
+TK_FEDORA=python3-tkinter
+[ "$(python_version python3 2>/dev/null || true)" = "$PYVER" ] || TK_FEDORA="python$PYVER-tkinter"
 warn_tk() {
   warn "python3-tk (tkinter) is missing — the GUI won't start. Install it for the desktop app:"
   warn "    Debian/Ubuntu: sudo apt install python3-tk"
-  warn "    Fedora:        sudo dnf install python3-tkinter"
+  warn "    Fedora:        sudo dnf install $TK_FEDORA"
   warn "    Arch:          sudo pacman -S tk"
   warn "The headless 'whisper-transcribe' command works without it."
 }
@@ -107,6 +132,12 @@ else
     warn "unknown CPU arch '$ARCH' — install ffmpeg with your package manager (e.g. 'sudo apt install ffmpeg')."
   fi
 fi
+
+# ---------------------------------------------------------------- speaker labels
+say "fetching the two models for speaker labels (35 MB) into bin/diarization…"
+python "$REPO_ROOT/tools/fetch_windows_build_deps.py" --root "$REPO_ROOT" \
+  --select diarization-segmentation --select diarization-embedding \
+  || warn "that download failed — speaker labels stay off until you run this installer again."
 deactivate
 
 # ---------------------------------------------------------------- launchers + desktop entry

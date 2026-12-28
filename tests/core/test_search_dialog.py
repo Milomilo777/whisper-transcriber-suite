@@ -33,6 +33,48 @@ def _search_with_callbacks(monkeypatch):
     return dialog, callbacks
 
 
+def test_search_reports_finished_transcripts_without_json(monkeypatch, tmp_path):
+    from core import history, search
+
+    monkeypatch.setattr(history, "default_db_path", lambda: tmp_path / "history.db")
+    monkeypatch.setattr(search, "search_db_path", lambda: tmp_path / "search.db")
+    saved = tmp_path / "talk.JSON"
+    saved.write_text('[{"start":0,"end":1,"text":"hello"}]', encoding="utf-8")
+    missing = tmp_path / "moved.json"
+    with history.HistoryDB() as db:
+        for status, paths in [
+            ("finished", ["first.srt", "first.txt"]),
+            ("finished", [str(missing)]),
+            ("finished", ["talk.pdf", str(saved)]),
+            ("failed", ["partial.txt"]),
+        ]:
+            db.finish_transcription(db.insert_transcription(paths[0]), status, paths)
+        db.insert_transcription("pending.wav")
+
+    dialog, callbacks = _search_with_callbacks(monkeypatch)
+    dialog.query_var.get.return_value = "absent"
+    monkeypatch.setattr("app.dialogs.search_dialog.script_fonts.tree_row_tags", lambda *_a: ())
+
+    def refresh():
+        dialog._reindex()
+        while callbacks:
+            callbacks.pop(0)()
+        return dialog.status_var.set.call_args.args[0]
+
+    assert refresh() == "0 results · 2 skipped (no JSON)"
+    dialog.query_var.get.return_value = "hello"
+    assert refresh() == "1 result · 2 skipped (no JSON)"
+    missing.write_bytes(saved.read_bytes())
+    dialog.query_var.get.return_value = ""
+    assert refresh() == "1 skipped (no JSON)"
+    dialog._run_search()
+    dialog.status_var.set.assert_called_with("1 skipped (no JSON)")
+    with history.HistoryDB() as db:
+        with db._txn() as conn:
+            conn.execute("DELETE FROM transcriptions WHERE file_path='first.srt'")
+    assert refresh() == ""
+
+
 def test_failed_reindex_survives_pending_query(monkeypatch):
     from unittest.mock import Mock
 
@@ -55,8 +97,8 @@ def test_busy_main_queue_cannot_lose_search_completions(monkeypatch):
     dialog, callbacks = _search_with_callbacks(monkeypatch)
     dialog.master.post_to_main = lambda fn: None
     dialog.query_var.get.return_value = "hello"
-    monkeypatch.setattr("core.search.reindex_all_history", lambda: 1)
-    monkeypatch.setattr("core.search.search", lambda query, limit: [])
+    monkeypatch.setattr("core.search.reindex_all_history", lambda *, stats: 1)
+    monkeypatch.setattr("core.search.search", lambda query, limit, passages: [])
     dialog._reindex()
     callbacks.pop(0)()
     dialog._reindex_btn.state.assert_called_with(["!disabled"])
@@ -72,7 +114,7 @@ def test_search_completion_posts_promptly_and_runs_once(monkeypatch, first):
     posted = []
     dialog.master.post_to_main = posted.append
     dialog.query_var.get.return_value = ""
-    monkeypatch.setattr("core.search.reindex_all_history", lambda: 1)
+    monkeypatch.setattr("core.search.reindex_all_history", lambda *, stats: 1)
     dialog._reindex()
     assert len(posted) == len(timers) == 1
     primary, late = (timers, posted) if first == "timer" else (posted, timers)
@@ -121,7 +163,7 @@ def test_dialog_builds_and_starts_indexing(monkeypatch):
     # Stub the one call it makes into core.search so this stays hermetic —
     # patching at that boundary (not "safe_thread", which search_dialog only
     # ever imports inside the worker closure, never as a module attribute).
-    monkeypatch.setattr("core.search.reindex_all_history", lambda: 0)
+    monkeypatch.setattr("core.search.reindex_all_history", lambda *, stats: 0)
     # Never start the real worker thread either: with a bare Tk root (no
     # post_to_main) it falls back to self.after() from a non-main thread,
     # which can outlive root.destroy() and abort the interpreter when Tcl
@@ -364,7 +406,7 @@ def test_escape_routes_through_the_real_on_close(monkeypatch):
     hand-rolled rebind) so this actually exercises the fix."""
     import app.dialogs.search_dialog as sd
 
-    monkeypatch.setattr("core.search.reindex_all_history", lambda: 0)
+    monkeypatch.setattr("core.search.reindex_all_history", lambda *, stats: 0)
     # Never start the real worker thread either: with a bare Tk root (no
     # post_to_main) it falls back to self.after() from a non-main thread,
     # which can outlive root.destroy() and abort the interpreter when Tcl
@@ -453,12 +495,24 @@ def test_a_cut_list_says_that_there_is_more(monkeypatch, found, rows, line):
     dialog.query_var.get.return_value = "hello"
     hits = [SimpleNamespace(json_path=f"C:/t/{n}.json", start_seconds=n, text="hello", segment_index=n)
             for n in range(found)]
-    monkeypatch.setattr("core.search.search", lambda query, limit: hits[:limit])
+    monkeypatch.setattr("core.search.search", lambda query, limit, passages: hits[:limit] if passages else [])
     monkeypatch.setattr("app.dialogs.search_dialog.script_fonts.tree_row_tags", lambda *_a: ())
     dialog._run_search()
     callbacks.pop(0)()
     dialog.status_var.set.assert_called_with(line)
     assert len(dialog._hits) == dialog.tree.insert.call_count == rows
+
+
+def test_partial_matches_are_identified(monkeypatch):
+    from core.search import SearchHit
+
+    dialog, _ = _search_with_callbacks(monkeypatch)
+    dialog.query_var.get.return_value = "where was the bridge closed?"
+    monkeypatch.setattr("app.dialogs.search_dialog.script_fonts.tree_row_tags", lambda *_a: ())
+    dialog._finish_search([SearchHit("file.json", 12, "bridge closed", 2.0, passage=True)], None, 1)
+    assert "Passages matching some words" in dialog.tree.heading.call_args.kwargs["text"]
+    dialog._finish_search([SearchHit("file.json", 12, "bridge closed", 1.0)], None, 1)
+    assert dialog.tree.heading.call_args.kwargs["text"] == "Match"
 
 
 def test_the_mark_of_a_cut_list_is_there_in_every_language():

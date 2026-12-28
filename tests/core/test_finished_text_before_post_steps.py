@@ -12,6 +12,7 @@ from tests.core.test_transcription_endpoint_bounds import (  # noqa: F401
     Segment, endpoint_case, install_model, output_task,
 )
 
+_real_post = tr._run_post_pipeline
 _WHOLE = [{"start": 0.0, "end": 1.0, "text": "whole file"}]
 
 
@@ -228,3 +229,68 @@ def test_the_worker_sends_the_place_of_the_kept_text(monkeypatch, capsys):
 
     sent = [e for e in run_worker(monkeypatch, capsys, transcribe) if e["event"] == "text_kept"]
     assert [(e["path"], e["file_path"]) for e in sent] == [("copy.json", "/tmp/x.wav")]
+
+
+@pytest.mark.parametrize("stop,edit", [(True, False), (False, False), (False, True)])
+def test_text_available_during_speakers(endpoint_case, monkeypatch, stop, edit):
+    from core import diarization
+
+    task = output_task(endpoint_case)
+    seen = []
+    monkeypatch.setitem(tr.config, "diarization_enabled", True)
+    monkeypatch.setattr(tr, "_run_post_pipeline", _real_post)
+    monkeypatch.setattr(diarization, "is_available", lambda: True)
+    monkeypatch.setattr(tr, "_release_asr_for_diarization", lambda: None)
+
+    def speakers(*args, **kwargs):
+        seen.extend(Path(p) for p in task.output_paths or [])
+        if edit:
+            seen[0].write_text("ویرایش‌شده", encoding="utf-8")
+        task.cancelled = stop
+        return [diarization.DiarSegment(0., 1., "SPEAKER_00")]
+
+    monkeypatch.setattr(diarization, "diarize", speakers)
+    _run("whisper", task, monkeypatch)
+    early, = seen
+    if stop:
+        assert "last words" in early.read_text(encoding="utf-8")
+        assert str(early) in task.output_paths
+        assert cp.checkpoint_path(task.file_path).exists()
+    else:
+        if edit:
+            assert early.read_text(encoding="utf-8") == "ویرایش‌شده"
+            assert str(early) not in task.output_paths
+        else:
+            assert not early.exists()
+        final = next(Path(p) for p in task.output_paths if p.endswith(".json"))
+        assert "SPEAKER_00" in final.read_text(encoding="utf-8")
+        assert task.has_speaker_labels
+        assert "last words" in final.with_suffix(".srt").read_text(encoding="utf-8")
+
+
+
+def test_speaker_copy_keeps_audio_track(endpoint_case):
+    task = output_task(endpoint_case)
+    task.audio_track = 1
+    task.repair_name = "repaired"
+    tr._save_before_speakers(task, _WHOLE, "en", None)
+    row, = json.loads(Path(task.output_paths[0]).read_text("utf-8"))
+    assert row["audio_track"] == 1 and row["audio_repaired"]
+
+
+def test_editor_wins_after_preview_check(endpoint_case, monkeypatch):
+    from core import convert
+    task = output_task(endpoint_case)
+    tr._save_before_speakers(task, _WHOLE, "en", None)
+    early = Path(task.output_paths[0])
+    check = convert._copied_output_matches
+
+    def edited(path, *args):
+        result = check(path, *args)
+        if result and Path(path) == early:
+            early.write_text("edited", encoding="utf-8")
+        return result
+
+    monkeypatch.setattr(convert, "_copied_output_matches", edited)
+    tr._write_task_outputs(task, str(endpoint_case.audio.with_suffix("")), _WHOLE, task.file_path, ["srt"])
+    assert early.read_text(encoding="utf-8") == "edited"

@@ -37,6 +37,7 @@ import sys
 import threading
 import tempfile
 import time
+from collections.abc import MutableMapping
 from dataclasses import dataclass, asdict
 from pathlib import Path
 from typing import Any, Callable, TypeVar
@@ -565,6 +566,24 @@ def _cuda_batch_budget(model_path: str, compute: str, beam_size: int) -> tuple[i
     return 512, item
 
 
+def full_size_large(model: str) -> bool:
+    return _canonical_ram_model_key(model) in ("large-v1", "large-v2", "large-v3")
+
+
+def single_cuda_worker(model: str, compute: str, batch_size: int) -> bool:
+    """Reserve both Large batches before a second copy can start loading."""
+    if not full_size_large(model):
+        return False
+    # Measured after warm-up, before either job has allocated its batch.
+    # Count the other copy's weights (3 GiB in float16) and both planned
+    # batches. A later free-memory check in each decoder cannot see its
+    # neighbour's planned allocations.
+    reserve, item = _cuda_batch_budget("large-v3", compute, 5)
+    weights = 6144 if compute in ("float32", "int8_float32") else 3072
+    free = cuda_free_memory_mb()
+    return free is None or free < weights + 2 * (reserve + batch_size * item)
+
+
 def cuda_batch_size(
     configured: int, model: Any, *, model_path: str = "", beam_size: int = 5,
 ) -> int:
@@ -597,19 +616,21 @@ def _cuda_driver_info() -> dict[str, Any]:
     nvcuda.dll / libcuda.so.1 ship with the NVIDIA driver itself, so this
     works on a machine with no CUDA Toolkit. Returns
     ``{"driver_version": 13040, "gpus": [{"name", "cc": (12, 0), "memory_mb"}]}``
-    or ``{}`` when there is no usable NVIDIA driver. May block on a broken
-    driver: call it through ``_run_with_timeout``.
+    or ``{}`` when there is no usable NVIDIA driver; a driver that works but has
+    no card to show gives an empty list. May block on a broken driver: call it
+    through ``_run_with_timeout``.
     """
     import ctypes
     lib = _cuda_driver_library()
-    if lib is None or lib.cuInit(0) != 0:
+    started = None if lib is None else lib.cuInit(0)
+    if lib is None or started not in (0, 100):  # 100 = CUDA_ERROR_NO_DEVICE
         return {}
     version = ctypes.c_int(0)
     info: dict[str, Any] = {"driver_version": 0, "gpus": []}
     if lib.cuDriverGetVersion(ctypes.byref(version)) == 0:
         info["driver_version"] = version.value
     count = ctypes.c_int(0)
-    if lib.cuDeviceGetCount(ctypes.byref(count)) != 0:
+    if started != 0 or lib.cuDeviceGetCount(ctypes.byref(count)) != 0:
         return info
     total_mem = getattr(lib, "cuDeviceTotalMem_v2", None) or getattr(lib, "cuDeviceTotalMem", None)
     for i in range(count.value):
@@ -648,13 +669,30 @@ def _fmt_cuda_version(v: int) -> str:
 _CT2_NEWEST_PRECOMPILED_CC_MAJOR = 8
 
 
+# Plain sentences for a person. The hardware window shows them translated
+# (app.widgets.hardware_wizard repeats them for the catalogs).
+NO_DRIVER_REASON = (
+    "The NVIDIA driver is missing or too old. If this computer has an NVIDIA "
+    "card, install the current driver."
+)
+NO_CARD_REASON = "No NVIDIA CUDA GPU was found."
+PROCESSOR_ONLY_REASON = "This build runs on the processor only."
+
+
+def _processor_only_build() -> bool:
+    """True in the AppImage: its start script hides every card unless the person
+    names one in CUDA_VISIBLE_DEVICES (platform/linux/build_appimage.sh)."""
+    return (sys.platform.startswith("linux") and bool(getattr(sys, "frozen", False))
+            and os.environ.get("CUDA_VISIBLE_DEVICES") == "")
+
+
 @dataclass(frozen=True)
 class CudaStatus:
     """Whether the bundled engine can run on an NVIDIA GPU here -- and if not, why.
 
     ``gpu_present`` separates "there is an NVIDIA GPU but it cannot be used"
-    (actionable: ``reason`` + ``fix`` say what to do) from "there is no NVIDIA
-    GPU" (nothing to fix).
+    (actionable: ``reason`` + ``fix`` say what to do) from "no NVIDIA GPU was
+    seen" (``reason`` still says why: no card, no driver, a build without GPU).
     """
 
     usable: bool
@@ -736,11 +774,13 @@ def _cuda_status() -> CudaStatus:
     version = _ct2_version(ctranslate2)
     count = _ct2_cuda_device_count(ctranslate2)
     if count <= 0:
+        if _processor_only_build():
+            return CudaStatus(usable=False, gpu_present=False, reason=PROCESSOR_ONLY_REASON, **info)
         if not gpus:
             return CudaStatus(
                 usable=False, gpu_present=False, inconclusive=driver_inconclusive,
                 reason=("The NVIDIA driver check did not finish." if driver_inconclusive
-                        else "No NVIDIA CUDA GPU was found."), **info,
+                        else NO_CARD_REASON if driver else NO_DRIVER_REASON), **info,
             )
         needed = 11 if version and version < (4,) else 12
         if driver_version and driver_version // 1000 < needed:
@@ -814,15 +854,18 @@ def _missing_runtime_status(
     families = [f for f in required if not report.get(f)]
     missing = tuple(required[f][0] for f in families)
     packages = _pip_packages_for(families, version)
+    from . import optional_deps
+
+    pip = optional_deps.can_install()
     can_install = (
-        families == ["cuBLAS"] and packages == [CUDA_RUNTIME_PIP_PACKAGE]
+        pip and families == ["cuBLAS"] and packages == [CUDA_RUNTIME_PIP_PACKAGE]
         and sys.platform in ("win32", "linux")
     )
     fix = (
         "Click 'Install GPU support' below (a one-time download of NVIDIA's "
         "cuBLAS library, about 550 MB), or run "
         f"`python -m pip install {' '.join(packages)}` with this app's Python."
-        if can_install else
+        if can_install else optional_deps.FROZEN_INSTALL_MESSAGE if not pip else
         f"Run `python -m pip install {' '.join(packages)}` with this app's "
         "Python, or install the NVIDIA CUDA Toolkit, then click Re-probe."
     )
@@ -836,6 +879,19 @@ def _missing_runtime_status(
         fix=fix, device_count=count, compute_types=compute_types,
         missing_libs=missing, can_install_runtime=can_install, **info,
     )
+
+
+def cuda_error_text(text: str) -> str:
+    """Keep native diagnostics even when a wrapper adds a private file path."""
+    if re.search(r"[\\/\r\n]|\.\w|\s(?:at|in|file|from)\s", text, re.I):
+        match = re.search(
+            r"(?:parallel_for failed: )?cudaErrorInvalidDevice(?:[: ]+invalid device ordinal)?"
+            r"|(?:CUDA (?:failed with error )?)?out of memory|(?:CU(?:BLAS|DNN)_STATUS_)?ALLOC_FAILED"
+            r"|CUDA driver version is insufficient(?: for CUDA runtime version)?"
+            r"|Library (?:lib)?cu(?:blas|dnn)[\w.]+ is not found or cannot be loaded",
+            text, re.I)
+        return match[0][:500] if match else classify_cuda_load_failure(text)
+    return text.strip()[:500]
 
 
 def classify_cuda_load_failure(exc_text: str) -> str:
@@ -854,8 +910,9 @@ def classify_cuda_load_failure(exc_text: str) -> str:
       * ``"out_of_memory"`` -- the model does not fit in the GPU's memory.
       * ``"runtime_libs"`` -- missing/broken CUDA runtime libraries (cuBLAS,
         and cuDNN for CTranslate2 < 4.6.3).
-      * ``"unknown"`` -- matches no known pattern; the caller falls back to the
-        generic runtime-libraries message.
+      * ``"no_driver"`` -- the NVIDIA driver is missing, too old or broken.
+      * ``"no_device"`` -- the driver works but shows the app no card.
+      * ``"unknown"`` -- no evidence for a specific remedy.
 
     Heuristic and best-effort only -- a misclassification only changes which
     explanatory sentence is logged/shown; the fallback-to-CPU behaviour itself
@@ -863,6 +920,8 @@ def classify_cuda_load_failure(exc_text: str) -> str:
     """
     text = exc_text.lower()
     arch_markers = (
+        "cudaerrorunsupportedptxversion",
+        "ptx was compiled with an unsupported toolchain",
         "no kernel image",
         "invalid device function",
         "cuda capability",
@@ -875,11 +934,15 @@ def classify_cuda_load_failure(exc_text: str) -> str:
         return "arch_unsupported"
     if "out of memory" in text or "alloc_failed" in text:
         return "out_of_memory"
+    if any(m in text for m in ("driver version is insufficient", "nvidia driver", "display driver")):
+        return "no_driver"
+    if "no cuda-capable device" in text:
+        return "no_device"
     lib_markers = (
-        "cudnn", "cublas", "dll", "shared object", "cannot open",
-        "unable to load", "is not found", "no such file",
+        "cannot open", "unable to load", "could not load", "cannot be loaded",
+        "is not found", "was not found", "could not locate", "no such file", "not installed", "missing",
     )
-    if any(m in text for m in lib_markers):
+    if ("cublas" in text or "cudnn" in text) and any(m in text for m in lib_markers):
         return "runtime_libs"
     return "unknown"
 
@@ -899,8 +962,9 @@ _OUT_OF_MEMORY_REASON = (
 _RUNTIME_LIBS_REASON = (
     "This usually means the NVIDIA cuBLAS runtime library (cuDNN too for "
     "older engine builds) is missing or broken, NOT that the model is "
-    "corrupt. Advanced > Re-detect hardware can install it."
+    "corrupt."
 )
+_INSTALL_LIBS_ADVICE = "Advanced > Re-detect hardware can install it."
 
 
 def cuda_fallback_reason(exc_text: object, reason: str) -> str:
@@ -920,12 +984,28 @@ def cuda_load_failure_reason(exc_text: str) -> str:
     """Human-readable explanation sentence for a failed CUDA load, picked via
     :func:`classify_cuda_load_failure`. Shared by both self-healing call
     sites so their log/status messages can't drift apart again."""
+    if _processor_only_build():
+        return PROCESSOR_ONLY_REASON
     kind = classify_cuda_load_failure(exc_text)
+    if kind == "no_driver":
+        return NO_DRIVER_REASON
+    if kind == "no_device":
+        return NO_CARD_REASON
     if kind == "arch_unsupported":
         return _ARCH_UNSUPPORTED_REASON
     if kind == "out_of_memory":
         return _OUT_OF_MEMORY_REASON
-    return _RUNTIME_LIBS_REASON
+    if kind == "unknown":
+        # Preserve native refusals verbatim in the caller's status. For an
+        # unexplained failure offer diagnostics without guessing a missing DLL.
+        if "compute type" in exc_text.lower() or "status_not_supported" in exc_text.lower():
+            return ""
+        from app.i18n import _
+        return _("Re-detect hardware…") + " (CUDA / cuBLAS)"
+    from . import optional_deps
+
+    advice = _INSTALL_LIBS_ADVICE if optional_deps.can_install() else optional_deps.FROZEN_INSTALL_MESSAGE
+    return f"{_RUNTIME_LIBS_REASON} {advice}"
 
 
 def cuda_refused_compute_type(exc_text: str, compute_type: str) -> bool:
@@ -1567,14 +1647,46 @@ def cpu_forced(config: dict[str, Any]) -> bool:
     return choice is not None and choice[0] == "cpu"
 
 
+def _valid_thread_count(value: str) -> bool:
+    # CTranslate2 uses std::stoi. Python int also accepts non-ASCII digits
+    # and underscores, and has no signed 32-bit limit.
+    digits = value.strip(" \t\r\n\v\f").lstrip("0")
+    return digits.isascii() and digits.isdecimal() and len(digits) <= 10 and int(digits) <= 2147483647
+
+
+def ignore_invalid_thread_counts(env: MutableMapping[str, str]) -> None:
+    """Discard unusable native thread overrides before loading the model."""
+    ignored = []
+    for name in ("OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS", "MKL_NUM_THREADS", "NUMEXPR_NUM_THREADS"):
+        if name not in env:
+            continue
+        # OpenMP permits a list of counts for nested parallel regions.
+        counts = env[name].split(",") if name == "OMP_NUM_THREADS" else [env[name]]
+        if not all(_valid_thread_count(count) for count in counts):
+            del env[name]
+            ignored.append(name)
+    if ignored:
+        logger.warning("Ignoring invalid worker thread counts in %s", ", ".join(ignored))
+
+
 def transcription_worker_env() -> dict[str, str]:
     """Prepare a fresh worker's environment before its native imports.
 
     Setting this in worker.main() would be too late. No device probe here: it would
     load CTranslate2 into the app process, where a driver fault closes the whole app.
-    The setting only affects CUDA allocation, so a CPU worker ignores it.
     """
     env = os.environ.copy()
+    ignore_invalid_thread_counts(env)
+    # The Windows virtual environment launcher waits for its child. It
+    # can outlive the app and is not the owner of the worker's pipes.
+    env.pop("WHISPER_WORKER_OWNER", None)
+    try:
+        import psutil
+
+        owner = psutil.Process()
+        env["WHISPER_WORKER_OWNER"] = f"{owner.pid}:{owner.create_time()}"
+    except Exception:  # noqa: BLE001 - fall back to the direct parent
+        logger.debug("Could not identify the app for worker shutdown", exc_info=True)
     # Adapted from faster-whisper (https://github.com/SYSTRAN/faster-whisper/issues/829) — caching allocator workaround for CUDA model-unload crashes.
     if sys.platform == "win32":
         env.setdefault("CT2_CUDA_ALLOCATOR", "cub_caching")
@@ -2008,6 +2120,13 @@ _GPU_SECONDS_PER_AUDIO_SECOND_LARGE = 63.0 / (13 * 60)
 # thresholds recommend_models() uses; with less (and a known size) the CPU figure is
 # shown, since a model that does not fit ends up on the CPU.
 _GPU_MIN_MEMORY_GB = {"large-v3": 7.5, "large-v3-turbo": 3.5}
+
+
+def cuda_memory_recovered(model: str) -> bool:
+    """Use the existing fit estimates, with at least 1 GiB free for smaller models."""
+    free = cuda_free_memory_mb()
+    return free is not None and free >= 1024 * _GPU_MIN_MEMORY_GB.get(_canonical_ram_model_key(model) or "", 1)
+
 
 # A lighter model with nearly the same accuracy, suggested when the slow one runs on the
 # CPU. Usage statistics showed most large-v3 runs on CPUs taking about twice the audio

@@ -47,14 +47,21 @@ MAX_DIFFERENCE = 0.6
 _MAX_REST_DIFFERENCE = 0.3
 _MIN_REST_WORDS = 4
 #: Punctuation that belongs to the word after it.
-_OPENING = ("Ps", "Pi", "Pd")
+_OPENING = ("Ps", "Pi", "Pd", "Sc", "Sm")
+_MEASURES = "%％٪‰‱°℃℉"
 
 # Scripts written without spaces between words: every character may start the new part.
 _UNSPACED = re.compile("[\u0e00-\u0eff\u0f00-\u0fff\u1000-\u109f\u1780-\u17ff\u3040-\u30ff\u3400-\u9fff\uf900-\ufaff]")
 
 # A number or a Latin word inside them stays whole.
 _CHARACTERS = re.compile(r"[\dA-Za-z]+(?:[.,:]\d+)*|.", re.DOTALL)
-_SENTENCE_END = re.compile(r"[.!?\u2026\u3002\uff01\uff1f\u061f\u06d4\u0964\u0965]\W*$")
+_STOPS = ".!?\u2026\u3002\uff01\uff1f\u061f\u06d4\u0964\u0965"
+_SENTENCE_END = re.compile(rf"[{_STOPS}]\W*$")
+#: "30%." and "$5." at the end of the saved text: the other reading may write the unit as a word.
+#: Percent, per mille, degree and currency signs only, not brackets, quotes or a hyphen.
+_UNIT = "%\u066a\u2030\u2031\u00b0$\u00a2-\u00a5\u20a0-\u20cf\ufdfc\uff05\uff04"
+_SPELT_OUT = re.compile(rf"(?:\d\s*([{_UNIT}])|([{_UNIT}])\s*\d[\d.,]*)\W*$")
+_CLAUSE_END = re.compile(rf"[{_STOPS},:;\u060c\u061b\u3001\uff0c\uff1a\uff1b]\W*$")
 
 
 def _letters(text: str) -> str:
@@ -98,6 +105,13 @@ def _clocked(item: Any) -> bool:
     return start is not None and end is not None and 0 <= start <= end
 
 
+def _opens(text: str) -> bool:
+    """A detached prefix must survive the cut, including a directional mark before a sign."""
+    ch = (text.strip() or " ")[0]
+    return (unicodedata.category(ch) in _OPENING
+            or ch in _MEASURES + "'’＇\u200c\u200d\u061c\u200e\u200f")
+
+
 def _split(text: str) -> list[str]:
     """``text`` in words, or in characters where the script has no spaces; nothing is dropped."""
     parts: list[str] = []
@@ -107,8 +121,7 @@ def _split(text: str) -> list[str]:
             continue
         for part in _CHARACTERS.findall(token):
             ch = part[0]
-            kind = unicodedata.category(ch)
-            if parts and not ch.isspace() and kind not in _OPENING and (kind[0] == "M" or not ch.isalnum()):
+            if parts and not ch.isspace() and not ch.isalnum() and not _opens(ch):
                 parts[-1] += part
             else:
                 parts.append(part)
@@ -129,8 +142,10 @@ def _pieces(segment: Any) -> list[_Piece]:
     step = (end - start) / max(1, len(text))
     out, at = [], 0
     for part in _split(text):
-        out.append((part, start + at * step, start, end))
-        at += len(part)
+        # A checkpoint can end just before a Persian half-space.
+        for chunk in re.split(r"(?<=\w)(?=\u200c)", part):
+            out.append((chunk, start + at * step, start, end))
+            at += len(chunk)
     return out
 
 
@@ -154,11 +169,31 @@ def _is_over(piece: _Piece, cursor: float) -> bool:
     return latest <= cursor or (latest <= cursor + _OLD_S and earliest < cursor - _OLD_S)
 
 
+def _exact_prefix(saved: str, pieces: Sequence[_Piece], cursor: float) -> int | None:
+    """Don't let estimated times or a missing full stop swallow words after a complete match."""
+    def wording(text: str) -> str:
+        # Ignore punctuation and spacing, but keep symbols. "30%" read as
+        # "30" may still need "percent" and belongs in the fuzzy match below.
+        text = unicodedata.normalize("NFKC", text).casefold()
+        return "".join(ch for ch in text if ch.isalnum() or unicodedata.category(ch)[0] in "MS"
+                       or ch in "%\u066a\u2030\u2031")
+
+    wanted, at = wording(saved), 0
+    for count, (text, _, earliest, _) in enumerate(pieces, 1):
+        word = wording(text)
+        if earliest > cursor + _LATE_S or not wanted.startswith(word, at):
+            break
+        at += len(word)
+        if word and at == len(wanted):
+            return count
+    return None
+
+
 def _sentence_end(count: int, pieces: Sequence[_Piece], cursor: float) -> int:
     """The end of the sentence or line that a cut after ``count`` pieces divides, if that is nearer to the
     saved position: "30 percent." for a saved "30%." would leave "percent." as a new line."""
     def ends(at: int) -> bool:
-        return bool(at >= len(pieces) or pieces[at][2:] != pieces[at - 1][2:] or _SENTENCE_END.search(pieces[at - 1][0]))
+        return bool(at >= len(pieces) or pieces[at][2:] != pieces[at - 1][2:] or _CLAUSE_END.search(pieces[at - 1][0]))
 
     end = count
     while end and not ends(end):
@@ -249,11 +284,10 @@ def _changed(item: Any, **changes: Any) -> Any:
 def _rest(segment: Any, skip: int, pieces: Sequence[_Piece], cursor: float) -> Any | None:
     """``segment`` without its first ``skip`` pieces, starting no earlier than ``cursor``."""
     # A mark goes with the word before it, unless it opens the next one.
-    while 0 < skip < len(pieces) and not _letters(pieces[skip][0]) and (
-            unicodedata.category((pieces[skip][0].strip() or " ")[0]) not in _OPENING):
+    while 0 < skip < len(pieces) and not _letters(pieces[skip][0]) and not _opens(pieces[skip][0]):
         skip += 1
     text = "".join(piece[0] for piece in pieces[skip:])
-    if skip and not _letters(text):
+    if skip and not _letters(text) and not any(ch in _MEASURES for ch in text):
         return None
     start = max(cursor, pieces[skip][1] if skip else float(segment.start))
     if not skip and start == segment.start:
@@ -298,9 +332,19 @@ def new_lines(
     if heard and heard[0][2] >= cursor:
         saved_text = ""  # Nothing before the saved position was heard, so nothing was heard again.
     estimated = not all(getattr(segment, "words", None) for segment in held)
-    skip = _saved_pieces(saved_text, heard, cursor, estimated)
-    if skip and estimated and _SENTENCE_END.search(saved_text):
-        skip = _sentence_end(skip, heard, cursor)
+    skip = _exact_prefix(saved_text, heard, cursor) if estimated and saved_text else None
+    if skip is None:
+        skip = _saved_pieces(saved_text, heard, cursor, estimated)
+        if skip and estimated and _SENTENCE_END.search(saved_text):
+            spelt = _SPELT_OUT.search(saved_text)
+            if spelt and (spelt[1] or spelt[2]) in "".join(word for word, *_ in heard[:skip]):
+                spelt = None  # this reading has the sign too
+            end = _sentence_end(skip, heard, cursor) if spelt else skip
+            # "percent" is one more word, "five dollars" for "$5" are two. Anything longer may be new:
+            # said twice is better than lost.
+            sign_first = spelt and not spelt[0][0].isdigit() and not any(map(str.isdigit, heard[skip - 1][0]))
+            if end - skip <= (2 if sign_first else 1):
+                skip = end
     if skip is None:
         if failure is not None:
             raise failure
@@ -309,17 +353,47 @@ def new_lines(
             close()
         yield from again()
         return
+    # A timed unit or closing quote can have its own piece after the last saved word.
+    if skip and skip < len(heard) and heard[skip][2] <= cursor + _LATE_S:
+        mark = heard[skip][0].strip().rstrip(_STOPS)
+        if (len(mark) == 1 and mark in _MEASURES + "'’＇" and saved_text.rstrip().rstrip(_STOPS).endswith(mark)
+                and not heard[skip - 1][0].rstrip().rstrip(_STOPS).endswith(mark)):
+            skip += 1
     # A word or a line that only this reading has, but that belongs to the time of the saved lines.
+    matched = skip
     while skip < len(heard) and _is_over(heard[skip], cursor):
         skip += 1
+    # A sign at the cut may have zero duration and may even end the
+    # preceding line. Only recover unmatched prefixes, never saved units.
+    prefix: list[Any] = []
+    saved_tail = saved_text.rstrip().rstrip(_STOPS).rstrip()
+    heard_tail = heard[matched - 1][0].rstrip().rstrip(_STOPS).rstrip() if matched else ""
     for segment, group in zip(held, pieces):
+        words = getattr(segment, "words", None)
+        if skip and words and group:
+            for word, (text, _, start, end) in zip(words[matched:skip], group[matched:skip]):
+                mark = text.strip().strip("\u061c\u200e\u200f")
+                if (start == end and abs(start - cursor) < 1e-8 and mark
+                        and all(unicodedata.category(ch) in ("Pd", "Sc", "Sm") for ch in mark)
+                        and (not saved_tail.endswith(mark) or heard_tail.endswith(mark))):
+                    prefix.append(word)
+                else:
+                    prefix.clear()
+        elif skip:
+            prefix.clear()
         if skip and skip >= len(group):
             skip -= len(group)
+            matched = max(0, matched - len(group))
             continue
         rest = _rest(segment, skip, group, cursor) if group else segment
         skip = 0
         if rest is not None:
+            if prefix and words and rest.start <= cursor + _LATE_S:
+                signs = [_changed(w, start=rest.start, end=rest.start) for w in prefix]
+                rest = _changed(rest, text="".join(w.word for w in signs) + rest.text,
+                                words=signs + list(rest.words))
             yield rest
+        prefix.clear()
     if failure is not None:
         raise failure
     yield from source

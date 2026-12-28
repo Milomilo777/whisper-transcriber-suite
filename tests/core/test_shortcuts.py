@@ -112,6 +112,30 @@ def test_text_field_owns_undo_redo():
         root.destroy()
 
 
+def test_shift_redoes_where_the_letter_alone_undoes():
+    import tkinter as tk
+
+    try:
+        root = tk.Tk()
+    except tk.TclError:
+        pytest.skip("no display")
+    try:
+        calls = []
+        shortcuts.bind_shortcut(root, "z", lambda: calls.append("undo"))
+        shortcuts.bind_shift_shortcut(root, "z", lambda: calls.append("redo"))
+        root.update()
+        root.focus_force()
+        root.update()
+        mod = "Command" if sys.platform == "darwin" else "Control"
+        for event in (f"<{mod}-z>", f"<{mod}-Shift-Z>", f"<{mod}-Shift-z>"):
+            root.event_generate(event, when="now")
+        if not calls:
+            pytest.skip("window could not take keyboard focus here")
+        assert calls == ["undo", "redo", "redo"]
+    finally:
+        root.destroy()
+
+
 def test_menu_item_windows_keeps_exact_legacy_labels(monkeypatch):
     _platform(monkeypatch, "win32")
     assert shortcuts.menu_item("Browse...", "o", gap=26) == {
@@ -237,6 +261,10 @@ def test_transcript_viewer_binds_and_button_texts(monkeypatch, tmp_path, mac):
 
     _mac(monkeypatch, mac)
     monkeypatch.setattr(tv, "_try_load_vlc", lambda: (None, "no vlc in test"))
+    tips = {}
+    real_tip = tv.bind_tooltip
+    monkeypatch.setattr(tv, "bind_tooltip",
+                        lambda widget, text, *a, **kw: (tips.__setitem__(widget, text), real_tip(widget, text, *a, **kw))[1])
     p = tmp_path / "demo.json"
     p.write_text(json.dumps(SAMPLE_SEGMENTS), encoding="utf-8")
     # Record the sequences as the viewer asks for them: how Tk then reports a <Command-...> binding
@@ -270,9 +298,9 @@ def test_transcript_viewer_binds_and_button_texts(monkeypatch, tmp_path, mac):
                 finally:
                     probe.destroy()
                 assert expected and expected <= bound
-            texts = [w.cget("text") for w in _walk(viewer) if isinstance(w, ttk.Button)]
-            find = next(t for t in texts if t.startswith("Find & Replace"))
-            save = next(t for t in texts if t.startswith("Save changes"))
+            buttons = [w for w in _walk(viewer) if isinstance(w, ttk.Button)]
+            find = next(t for t in (w.cget("text") for w in buttons) if t.startswith("Find & Replace"))
+            save, = [tips[w]() for w in buttons if w.cget("text") == "Save"]
             if mac:
                 assert find.endswith(f"({CMD}F)") and save.endswith(f"({CMD}S)")
             else:

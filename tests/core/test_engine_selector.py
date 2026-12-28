@@ -376,6 +376,16 @@ def test_isolated_engine_status_does_not_send_api_keys(monkeypatch, tmp_path):
     assert eng.isolated_engine_status("google_cloud_stt", cfg).ready
 
 
+def test_isolated_tinyasr_status_checks_the_chosen_language(monkeypatch):
+    from core import hardware_probe
+
+    asked = []
+    monkeypatch.setattr(hardware_probe, "query", lambda operation, *, request, current=None: (
+        asked.append(request["config"].get("tinyasr_language")) or {"value": request["engine"], "ready": True}))
+    assert eng.isolated_engine_status("tinyasr", {"tinyasr_language": "de"}).ready
+    assert asked == ["de"]
+
+
 def test_engine_child_inherits_runtime_paths_without_parent_secrets(monkeypatch, tmp_path):
     from core import hardware_probe
 

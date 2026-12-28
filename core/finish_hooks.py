@@ -20,6 +20,8 @@ this one is for jobs started in the desktop window. It shares the secret rules
 """
 from __future__ import annotations
 
+import hashlib
+import io
 import json
 import logging
 import os
@@ -36,6 +38,7 @@ from typing import Any
 from urllib.parse import unquote, urlsplit, urlunsplit
 
 from core import offline
+from core.paths import InputStamp, input_stamp
 from core.config import webhook_secret_valid
 from core.writers import md as md_writer
 from core.writers.base import fmt_srt_time
@@ -68,6 +71,13 @@ _SECRET_QUERY_PREFIXES = ("x-amz-", "x-goog-")
 _ILLEGAL = set('<>:"/\\|?*')
 
 
+def _output_stamp(path: str) -> InputStamp | None:
+    try:
+        return input_stamp(os.stat(path))
+    except (OSError, ValueError, TypeError):
+        return None
+
+
 @dataclass
 class FinishedJob:
     """The facts about one finished transcription that the hand-offs need."""
@@ -81,6 +91,13 @@ class FinishedJob:
     duration: float = 0.0
     output_paths: list[str] = field(default_factory=list)
     finished_at: float = 0.0
+    pdf_parts: list[str] = field(default_factory=list, repr=False)
+    digests: dict[str, str] | None = field(default=None, repr=False)
+    stamps: dict[str, InputStamp | None] | None = field(default=None, init=False, repr=False)
+
+    def __post_init__(self) -> None:
+        if self.digests is None and not self.pdf_parts:
+            self.stamps = {p: _output_stamp(p) for p in self.output_paths}
 
 
 # --- file names --------------------------------------------------------------
@@ -408,11 +425,13 @@ def send_webhook(
 
 # --- entry points ------------------------------------------------------------
 
-def load_segments(output_paths: list[str]) -> list[dict]:
+def load_segments(output_paths: list[str], *,
+                  stamps: dict[str, InputStamp | None] | None = None,
+                  digests: dict[str, str] | None = None) -> list[dict]:
     """The segments of the written transcript, read back from the output files.
 
-    The transcription runs in a worker process and its "done" message carries no
-    text, so the files are the source. The JSON first, then any other format
+    PDF-only jobs supply the final cues separately. For other jobs, try
+    the JSON first, then any other format
     ``core.convert`` reads (SRT, VTT, TSV ...), then this app's own Markdown and
     LRC files (timestamps kept), then plain ``.txt`` and ``.docx`` (no times: the
     segments have no ``start``). A PDF or HTML file is not read.
@@ -431,7 +450,12 @@ def load_segments(output_paths: list[str]) -> list[dict]:
         candidates.append((order[ext], path))
     for _rank, path in sorted(candidates):
         try:
-            segments = _read_segments(path)
+            expected = stamps.get(path) if stamps is not None else None
+            if stamps is not None and (expected is None or _output_stamp(path) != expected):
+                continue
+            segments = _read_segments(path, digests.get(path, "") if digests is not None else None)
+            if expected is not None and _output_stamp(path) != expected:
+                continue
         except Exception:  # noqa: BLE001 - try the next written format
             continue
         if segments:
@@ -445,11 +469,20 @@ _MD_LINE = re.compile(r"^(?:\u2605 )?\*\*(\d+):(\d\d):(\d\d)\*\*\s+(?:_(.+?):_\s
 _LRC_LINE = re.compile(r"^\[(\d+):(\d+(?:\.\d+)?)\]\s*(.*\S)\s*$")
 
 
-def _read_segments(path: str) -> list[dict]:
+def _read_segments(path: str, digest: str | None = None) -> list[dict]:
+    # Parse exactly the bytes verified against the worker's publication receipt.
+    with open(path, "rb") as stream:
+        raw = stream.read()
+    if digest is not None and hashlib.sha256(raw).hexdigest() != digest:
+        return []
     ext = os.path.splitext(path.lower())[1]
+    if ext in (".md", ".lrc", ".txt"):
+        lines = raw.decode("utf-8-sig", errors="replace").splitlines()
+    else:
+        lines = []
     if ext == ".md":
         out = []
-        for line in _read_lines(path):
+        for line in lines:
             m = _MD_LINE.match(line)
             if m:
                 h, mi, s, speaker, text = m.groups()
@@ -460,18 +493,18 @@ def _read_segments(path: str) -> list[dict]:
         return out
     if ext == ".lrc":
         out = []
-        for line in _read_lines(path):
+        for line in lines:
             m = _LRC_LINE.match(line)
             if m:
                 out.append({"start": int(m.group(1)) * 60 + float(m.group(2)),
                             "text": m.group(3)})
         return out
     if ext == ".txt":
-        return [{"text": ln.strip()} for ln in _read_lines(path) if ln.strip()]
+        return [{"text": ln.strip()} for ln in lines if ln.strip()]
     if ext == ".docx":
         import docx  # python-docx: the same package the DOCX writer uses
 
-        document = docx.Document(path)
+        document = docx.Document(io.BytesIO(raw))
         if document.tables and len(document.tables[0].rows) >= 3:
             rows = document.tables[0].rows
             header = [cell.text.strip() for cell in rows[1].cells]
@@ -496,12 +529,11 @@ def _read_segments(path: str) -> list[dict]:
                 if p.text.strip()]
     from core import convert
 
-    return convert.parse_to_segments(path)
+    if ext == ".otr":
+        from .integrations.otranscribe import _otr_segments
 
-
-def _read_lines(path: str) -> list[str]:
-    with open(path, encoding="utf-8-sig", errors="replace") as handle:
-        return handle.read().splitlines()
+        return [{**s, "text": " ".join(s["text"].split())} for s in _otr_segments(json.loads(raw), path)]
+    return convert._parse_bytes(raw, path)
 
 
 def deliver(config: Mapping[str, Any], job: FinishedJob) -> None:
@@ -518,7 +550,8 @@ def deliver(config: Mapping[str, Any], job: FinishedJob) -> None:
         segments: list[dict] = []
         if vault or (url and include_text):
             try:
-                segments = load_segments(job.output_paths)
+                segments = json.loads("".join(job.pdf_parts)) if job.pdf_parts else load_segments(
+                    job.output_paths, stamps=job.stamps, digests=job.digests)
             except Exception:  # noqa: BLE001
                 logger.exception("finish hand-offs: could not read the transcript")
         if vault:

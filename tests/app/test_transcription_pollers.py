@@ -273,3 +273,22 @@ def test_resource_tracker_warning_stays_out_of_the_window(monkeypatch: Any, capl
 
     assert shown == ["Model loaded"]
     assert "leaked semaphore" in caplog.text
+
+
+def test_raw_worker_text_stays_out_of_the_status_line(monkeypatch: Any) -> None:
+    app = _fake_app()
+    shown: list[str] = []
+    logged: list[str] = []
+    app.model_status = shown.append
+    app.log = lambda message, *a, **k: logged.append(str(message))
+    svc = TranscriptionService(app)  # type: ignore[arg-type]
+    worker = {"id": 1, "process": SimpleNamespace(poll=lambda: None, pid=7), "ready": True,
+              "task": None, "token": "tok", "last_event_at": time.time(), "temporary": False}
+    app.workers.append(worker)
+    monkeypatch.setattr(svc, "worker_for_event", lambda _e: worker)
+    app.worker_events.put({"event": "log", "_worker_id": 1, "raw": True,
+                           "message": "ValueError: Too few valid language windows"})
+    app.worker_events.put({"event": "log", "_worker_id": 1, "message": "Model loaded"})
+    svc.poll()
+    assert shown == ["Model loaded"]
+    assert any("Too few valid" in line for line in logged)

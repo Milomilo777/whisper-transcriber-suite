@@ -35,12 +35,12 @@ from __future__ import annotations
 import logging
 import math
 import os
-from bisect import bisect_left
+from bisect import bisect_left, bisect_right
 from contextlib import contextmanager
 from contextvars import ContextVar
 from dataclasses import dataclass
 from itertools import accumulate
-from typing import Any, Callable, Iterator
+from typing import Any, Callable, Iterator, Literal
 
 logger = logging.getLogger(__name__)
 
@@ -69,6 +69,11 @@ def _add_source_ends(chunks: list[dict], metadata: list[dict], rate: int) -> lis
             # start after a silence gap or after a different decoder window.
             source_end = chunks[index]["end"] - (cumulative_ends[index] - end)
             window = dict(window, _wts_source_end=source_end / rate)
+            # At a cut, the next window starts after the removed silence.
+            start = round(window["offset"] * rate)
+            first = bisect_right(cumulative_ends, start)
+            if 0 <= start < end:
+                window["_wts_source_start"] = (chunks[first]["end"] - cumulative_ends[first] + start) / rate
         result.append(window)
     return result
 
@@ -149,6 +154,20 @@ _READ_ERRORS_MAX = 100
 _COVER = 0x400  # FFmpeg's AV_DISPOSITION_ATTACHED_PIC
 _decodings: dict[str, Decoding] = {}
 _clocks: dict[str, tuple[bool, bool]] = {}
+ChannelKey = tuple[str, int, int, int, int, tuple[float, float | None] | None]
+_Choice = bool | Literal["adaptive"]
+_first_channel: dict[ChannelKey, _Choice] = {}
+
+
+def _channel_key(path: str, ordinal: int = 0, *,
+                 span: tuple[float, float | None] | None = None) -> ChannelKey | None:
+    # A retry may replace a recording at the same path. A share that cannot
+    # describe the file only costs the memory of the choice, not the job.
+    try:
+        info = os.stat(path)
+    except OSError:
+        return None
+    return os.path.abspath(path), ordinal, info.st_ino, info.st_size, info.st_mtime_ns, span
 
 
 def _go_on() -> None:
@@ -164,6 +183,7 @@ def forget() -> None:
     """The next job may find other files at the same paths."""
     _decodings.clear()
     _clocks.clear()
+    _first_channel.clear()
 
 
 def has_own_clock(
@@ -207,9 +227,13 @@ def _read_packet_clock(
             mpeg = container.format.name in _MPEG_STREAMS
             begin = None if container.start_time is None else container.start_time / av.time_base
             codec = container.streams.audio[0].codec_context
+            if codec.channels == 1 and (key := _channel_key(path)):
+                _first_channel[key] = False
             frame = (codec.frame_size or 0) / (codec.sample_rate or 1)
             # MP4 stores the distance to the next packet as the length of a packet.
             by_frame = frame > 0 and "mp4" in container.format.name
+            adts = container.format.name == "aac"
+            rate_index = None
             end = None
             # The picture is read too, so that a long part without sound can be cancelled.
             picture = _Picture()
@@ -217,6 +241,15 @@ def _read_packet_clock(
                 if progress is not None and packet.pos is not None and container.size > 0:
                     progress(100 * packet.pos / container.size)
                 own = own or (longest is not None and packet.size > longest)
+                if adts and packet.size >= 7:
+                    # ADTS sampling_frequency_index. Seeking counts all frames at the first rate.
+                    header = bytes(packet)[:3]
+                    if header[0] == 255 and header[1] & 0xF6 == 0xF0:
+                        current = header[2] >> 2 & 15
+                        if rate_index is not None and current != rate_index:
+                            own = True
+                            break
+                        rate_index = current
                 if packet.pts is None:
                     continue
                 at = float(packet.pts * packet.time_base)
@@ -236,9 +269,9 @@ def _read_packet_clock(
 
 def write_decoded(
     path: str, target: str, *, ordinal: int = 0, limit: float = math.inf,
-    check: Callable[[], None] = _go_on,
+    check: Callable[[], None] = _go_on, stereo: bool = False, original: ChannelKey | None = None,
 ) -> None:
-    """A 16 kHz mono WAV of one track, on the timeline of :func:`decode_audio`.
+    """A 16 kHz WAV of one track, mono for speech and stereo for playback.
 
     ``check`` runs at each packet and may raise; more than ``limit`` bytes raise OSError.
     """
@@ -249,19 +282,27 @@ def write_decoded(
     av: Any = getattr(audio, "av")
     with (av.open(path, mode="r", metadata_errors="ignore") as container,
           wave.open(target, "wb") as out):
-        out.setparams((1, 2, 16000, 0, "NONE", ""))
+        channels = 2 if stereo else 1
+        out.setparams((channels, 2, 16000, 0, "NONE", ""))
         result = Decoding()
         written = 0
-        for sound in _sound(av, container, 16000, result, ordinal, check):
-            written += 2 * (sound if isinstance(sound, int) else sound.samples)
+        first = (not stereo and ordinal < len(container.streams.audio)
+                 and use_first_channel(path, check, ordinal, original=original))
+        for sound in _sound(av, container, 16000, result, ordinal, check, stereo=stereo, keep_pair=first):
+            written += channels * 2 * (sound if isinstance(sound, int) else sound.samples)
             if written > limit:
                 raise OSError("Not enough free space for the selected audio track.")
             if not isinstance(sound, int):
-                out.writeframesraw(sound.to_ndarray().tobytes())
+                block = sound.to_ndarray()
+                if first:
+                    block = block.reshape(-1)[::len(sound.layout.channels)]
+                out.writeframesraw(block.tobytes())
                 continue
             for at in range(0, sound, _SAMPLES_PER_BLOCK):
                 check()
-                out.writeframesraw(bytes(2 * min(_SAMPLES_PER_BLOCK, sound - at)))
+                out.writeframesraw(bytes(channels * 2 * min(_SAMPLES_PER_BLOCK, sound - at)))
+    if stereo:
+        return  # A viewer copy must never change the speech decoder's records.
     if ordinal == 0:
         _decodings[os.path.abspath(path)] = result
     _decodings[os.path.abspath(target)] = Decoding(result.seconds)
@@ -351,11 +392,19 @@ def _packets(
 
 def _sound(
     av: Any, container: Any, rate: int, result: Decoding, ordinal: int = 0,
-    check: Callable[[], None] = _go_on, *, keep_pair: bool = False,
+    check: Callable[[], None] = _go_on, *, keep_pair: _Choice = False, stereo: bool = False,
+    probe: _StereoProbe | None = None,
 ) -> Iterator[Any]:
     """16-bit mono blocks on the media's timeline; an int is that many samples of silence.
-    ``keep_pair``: a sound of two channels is not mixed."""
+    ``keep_pair``: retain both channels or restore only locally cancelled sections."""
+    if keep_pair == "adaptive":
+        probe = _StereoProbe(rate)
+        probe.done = True  # No need to save a whole channel on this pass.
+        probe.normal = True
+        keep_pair = False
     resampler: Any = None
+    pair: Any = None
+    pair_fifo: Any = None
     fifo: Any = None
     shape: Any = None
     origin = None if container.start_time is None else container.start_time / av.time_base
@@ -370,11 +419,20 @@ def _sound(
     picture = _Picture()
     part = 0  # of the picture, for the frame before
 
+    def convert(chunk: Any) -> Iterator[Any]:
+        # Inspect the same decoded frames before downmix. Resampling
+        # the mix ourselves would change ordinary mono PCM by rounding.
+        mono = resampler.resample(chunk)
+        if probe is not None and pair is not None:
+            for block, mix in zip(pair.resample(None if chunk is None else pair_fifo.read()), mono):
+                probe.add(block, mix)
+        yield from mono
+
     def rest() -> Iterator[Any]:
         if fifo is not None and fifo.samples > 0:
-            yield from resampler.resample(fifo.read())
+            yield from convert(fifo.read())
         if resampler is not None:
-            yield from resampler.resample(None)
+            yield from convert(None)
 
     for packet in _packets(av, container, ordinal, picture, check):
         try:
@@ -402,7 +460,12 @@ def _sound(
             good_seconds += sum(frame.samples / frame.sample_rate for frame in frames)
             good_end = None if packet.pos is None else packet.pos + packet.size
         for frame in frames:
-            if frame.pts is not None and frame.time_base:
+            # Raw AAC packet times are synthesized. Count decoded samples across
+            # rate switches, retaining the damaged-byte estimate above.
+            if container.format.name == "aac":
+                if shape is not None and shape[2] != frame.sample_rate:
+                    result.own_clock = True
+            elif frame.pts is not None and frame.time_base:
                 at = float(frame.pts * frame.time_base)
                 if origin is None:
                     origin = at - result.seconds
@@ -438,14 +501,24 @@ def _sound(
                 if shape is not None:
                     yield from rest()
                 shape = now
-                layout = "stereo" if keep_pair and len(frame.layout.channels) == 2 else "mono"
+                layout = "stereo" if stereo or (keep_pair and len(frame.layout.channels) == 2) else "mono"
                 resampler = av.audio.resampler.AudioResampler(format="s16", layout=layout, rate=rate)
+                if probe is not None:
+                    if len(frame.layout.channels) == 2:
+                        pair = av.audio.resampler.AudioResampler(format="s16", layout="stereo", rate=rate)
+                        pair_fifo = av.audio.fifo.AudioFifo()
+                    else:
+                        pair = None
+                        probe.done = True
+                        probe.saved.clear()
                 fifo = av.audio.fifo.AudioFifo()
             frame.pts = None  # as upstream: the resampler must not judge the timestamps
             result.seconds += frame.samples / frame.sample_rate
             fifo.write(frame)
+            if pair is not None:
+                pair_fifo.write(frame)  # each resampler consumes its own frame
             if fifo.samples >= _SAMPLES_PER_BLOCK:
-                yield from resampler.resample(fifo.read())
+                yield from convert(fifo.read())
     if failure is not None and not result.seconds:
         raise failure
     if shape is not None:
@@ -465,9 +538,26 @@ def decode_audio(input_file: Any, sampling_rate: int = 16000) -> Any:
     av = fw_audio.av
     result = Decoding()
     blocks: list[Any] = []
+    key = _channel_key(input_file) if isinstance(input_file, str) else None
+    first = _first_channel.get(key) if key else None
     with av.open(input_file, mode="r", metadata_errors="ignore") as container:
-        for sound in _sound(av, container, sampling_rate, result):
-            blocks.append(sound if isinstance(sound, int) else sound.to_ndarray().reshape(-1))
+        probe = None
+        if (first is None and isinstance(input_file, str) and len(container.streams.audio) > 0
+                and container.streams.audio[0].codec_context.channels == 2):
+            probe = _StereoProbe(sampling_rate)
+        for sound in _sound(av, container, sampling_rate, result, keep_pair=first or False, probe=probe):
+            if probe is not None and not probe.done and isinstance(sound, int):
+                probe.saved.append(sound)
+            if probe is not None and not isinstance(sound, int):
+                # Keep the plane alive for repairs decided by a later block.
+                blocks.append(np.frombuffer(sound.planes[0], dtype=np.int16, count=sound.samples))
+            else:
+                blocks.append(sound if isinstance(sound, int) else
+                              sound.to_ndarray().reshape(-1)[::len(sound.layout.channels)])
+        if probe is not None:
+            if probe.first(key) is True:
+                blocks = probe.saved
+            del probe
     gc.collect()  # the resampler is freed late otherwise (faster-whisper issue 390)
     if isinstance(input_file, str):
         _decodings[os.path.abspath(input_file)] = result
@@ -485,80 +575,191 @@ def decode_audio(input_file: Any, sampling_rate: int = 16000) -> Any:
             continue
         np.divide(block, 32768.0, out=whole[at:at + len(block)], dtype=np.float32)
         at += len(block)
-    if isinstance(input_file, str) and length and max(whole.max(), -whole.min()) < _FAINT:
-        _use_one_channel(av, input_file, sampling_rate, whole[:length])
     decoded: Any = whole[:length].view(_buffer_type())
     decoded.spare = whole
     return decoded
 
 
-#: Peak under which a mix of two channels may have cancelled itself out.
-_FAINT = 0.01
+def cancelling_pair(left: float, right: float, mixed: float, active: int,
+                    lag1: float, lag2: float, nonzero: int) -> bool:
+    """A near-silent mix of opposite copies, not simply a quiet centre over loud sides."""
+    # The sum's energy minus the energy due to a gain difference
+    # measures disagreement after matching gain. Allow one PCM step RMS,
+    # or the noise of a real cable when nothing else is left in the mix.
+    residual = 4 * mixed - (math.sqrt(left) - math.sqrt(right)) ** 2
+    # Independent hiss has little correlation at either lag. A quiet voice
+    # or tone normally retains structure even when its RMS matches the hiss.
+    # Spaced pulses can have zero correlation at both lags. Unlike hiss
+    # they leave most of the active frames exactly silent in the centre.
+    hiss = (2 * nonzero >= active and mixed <= 128 ** 2 * active
+            and max(abs(lag1), abs(lag2)) <= .35 * mixed)
+    # One opposite-sign frame always fits a gain change, even for real stereo.
+    # Even a small gain mismatch can exceed 64 counts on loud voices.
+    # Allow a mix below 1/40 of either input RMS only for matched copies.
+    gain = (mixed <= 64 ** 2 * active or min(left, right) > 1600 * mixed) and residual <= active
+    slight = mixed <= 16 ** 2 * active and residual <= mixed
+    return ((mixed == 0 or (active >= 16 and (hiss or gain or slight)))
+            and _cancelled_mix(min(left, right), mixed))
+
+
+def _reversed(pair: Any, window: int) -> tuple[Any, bool]:
+    """Locate sustained inverse copies even when other parts have an audible mix."""
+    import numpy as np
+
+    # A quiet centre or DC offset alone is not evidence of a wiring change.
+    starts = np.arange(0, len(pair), window)
+    left, right = pair.astype(np.float64).T
+    a, b, total = (np.add.reduceat(x * x, starts) for x in (left, right, left + right))
+    residual = total - (np.sqrt(a) - np.sqrt(b)) ** 2
+    lengths = np.minimum(window, len(pair) - starts)
+    varying = np.maximum.reduceat(left, starts) > np.minimum.reduceat(left, starts)
+    centre = left + right
+    active = np.add.reduceat((left != 0) | (right != 0), starts)
+    # Exclude cross-window products from both short correlations.
+    def lag(n: int) -> Any:
+        products = centre * np.roll(centre, n)
+        products[np.arange(len(pair)) % window < n] = 0
+        return np.abs(np.add.reduceat(products, starts))
+
+    structured = np.maximum(lag(1), lag(2)) > .35 * total
+    hiss = (~structured & (total <= 4 * 128 ** 2 * active)
+            & (2 * np.add.reduceat(centre != 0, starts) >= active))
+    candidate = varying & (active >= 16) & (np.minimum(a, b) > 25 * total)
+    # A one-sample delay can resemble hiss. Keep the mix when shifting
+    # either side makes the channels cancel more closely.
+    if np.any(candidate & hiss):
+        for x, y in ((left, right), (right, left)):
+            shifted = (x + np.roll(y, 1)) ** 2
+            shifted[starts] = 0
+            hiss &= np.add.reduceat(shifted, starts) >= total - centre[starts] ** 2
+    reverse = candidate & ((residual <= active) | hiss)
+    normal = (structured | (np.minimum(a, b) == 0)) & (active >= 16) & (total >= .5 * np.maximum(a, b))
+    return np.repeat(reverse, lengths), bool(np.count_nonzero(normal) >= 5)
+
+
+class _StereoProbe:
+    """Compare both channels and the mix in one pass, ignoring isolated clicks."""
+    def __init__(self, rate: int):
+        self.minimum = max(1, rate // 1000)
+        self.window = max(16, rate // 50)
+        self.adaptive = False
+        self.normal = False
+        self.pending: list[tuple[Any, Any, Any]] = []
+        self.loud = self.active = self.nonzero = 0
+        self.lag1 = self.lag2 = self.left = self.right = self.mixed = 0.0
+        self.done = False
+        self.saved: list[Any] = []
+
+    def add(self, sound: Any, mono: Any = None) -> None:
+        import numpy as np
+
+        pair = sound.to_ndarray().reshape(-1, 2)
+        if mono is not None or not (self.normal and self.adaptive):
+            reversed_frames, normal = _reversed(pair, self.window)
+            self.normal |= normal
+            if reversed_frames.any():
+                self.adaptive = True
+                if mono is not None and mono.samples == len(pair):
+                    pcm = np.frombuffer(mono.planes[0], dtype=np.int16, count=len(pair))
+                    self.pending.append((pcm, reversed_frames, pair[reversed_frames, 0]))
+            # Wait for evidence of ordinary speech too. Otherwise a pause
+            # in a quiet centre would abruptly expose the loud sides.
+            if self.normal:
+                for pcm, mask, voice in self.pending:
+                    pcm[mask] = voice
+                self.pending.clear()
+        if self.done:
+            return
+        centre = pair.mean(axis=1)
+        # Allow peaks up to five times the permitted hiss RMS. Repeated
+        # smaller peaks still count towards the energy and structure tests.
+        faint = np.abs(centre) < 5 * 128
+        self.loud += len(pair) - int(np.count_nonzero(faint))
+        if self.loud >= self.minimum:
+            self.done = True
+            self.saved.clear()
+            return
+        self.active += int(np.count_nonzero(np.any(pair[faint], axis=1)))
+        left, right = np.square(pair[faint], dtype=np.float64).sum(axis=0)
+        self.left += left
+        self.right += right
+        centre[~faint] = 0
+        self.nonzero += int(np.count_nonzero(centre))
+        self.mixed += float(np.square(centre).sum())
+        self.lag1 += float((centre[1:] * centre[:-1]).sum())
+        self.lag2 += float((centre[2:] * centre[:-2]).sum())
+        if mono is not None:
+            self.saved.append(pair[:, 0].copy())
+
+    def first(self, key: ChannelKey | None) -> _Choice:
+        first = not self.done and cancelling_pair(self.left, self.right, self.mixed, self.active,
+                                                  self.lag1, self.lag2, self.nonzero)
+        choice: _Choice = "adaptive" if self.normal and self.adaptive else bool(first)
+        if key and (self.done or self.active >= self.minimum):
+            _first_channel[key] = choice
+        return choice
 
 
 def speech_blocks(av: Any, path: str, rate: int) -> Iterator[Any]:
     """Stream the speech decoder's mono PCM, including silence and reversed microphone wiring.
 
-    A stereo mix can need rescue only if the *whole* recording is faint. Usually the
-    first block rules it out. Keep no recording-sized buffer in the separation worker.
+    Keep no recording-sized buffer in the separation worker.
     """
+    first = use_first_channel(path, _go_on)  # at the decoder's rate, so both make the same choice
+    yield from _blocks(av, path, rate, 0, _go_on, first)
+
+
+def _blocks(av: Any, path: str, rate: int, ordinal: int, check: Callable[[], None], first: _Choice) -> Iterator[Any]:
     import numpy as np
 
-    def blocks(first: bool) -> Iterator[Any]:
-        with av.open(path, mode="r", metadata_errors="ignore") as container:
-            for sound in _sound(av, container, rate, Decoding(), keep_pair=first):
-                if isinstance(sound, int):
-                    for at in range(0, sound, _SAMPLES_PER_BLOCK):
-                        yield np.zeros(min(_SAMPLES_PER_BLOCK, sound - at), dtype=np.int16)
-                else:
-                    yield sound.to_ndarray().reshape(-1)[::len(sound.layout.channels)]
-
     with av.open(path, mode="r", metadata_errors="ignore") as container:
-        stereo = container.streams.audio[0].codec_context.channels == 2
-    first = False
-    if stereo:
-        mixed = 0.0
-        for block in blocks(False):
-            if max(int(block.max()), -int(block.min())) >= _FAINT * 32768:
+        for sound in _sound(av, container, rate, Decoding(), ordinal, check, keep_pair=first):
+            if isinstance(sound, int):
+                for at in range(0, sound, _SAMPLES_PER_BLOCK):
+                    yield np.zeros(min(_SAMPLES_PER_BLOCK, sound - at), dtype=np.int16)
+            else:
+                yield sound.to_ndarray().reshape(-1)[::len(sound.layout.channels)]
+
+
+def known_channel(path: str, key: ChannelKey | None = None) -> bool | None:
+    """None means stereo whose polarity has not yet been checked."""
+    import av
+
+    key = key or _channel_key(path)
+    if key and key in _first_channel:
+        choice = _first_channel[key]
+        # A fixed FFmpeg pan cannot replay a change of wiring inside a cut.
+        return None if choice == "adaptive" else choice
+    with av.open(path, mode="r", metadata_errors="ignore") as container:
+        return None if container.streams.audio[0].codec_context.channels == 2 else False
+
+
+def use_first_channel(path: str, check: Callable[[], None], ordinal: int = 0,
+                      rate: int = 16000, *, original: ChannelKey | None = None) -> _Choice:
+    """Select the mix, first channel or local recovery for this exact cut."""
+    import av
+
+    key = original or _channel_key(path, ordinal)
+    if key and key in _first_channel:
+        return _first_channel[key]
+
+    probe = _StereoProbe(rate)
+    with av.open(path, mode="r", metadata_errors="ignore") as container:
+        if container.streams.audio[ordinal].codec_context.channels != 2:
+            return False
+        for sound in _sound(av, container, rate, Decoding(), ordinal, check, keep_pair=True):
+            if isinstance(sound, int):
+                continue
+            if len(sound.layout.channels) != 2:
+                return False
+            probe.add(sound)
+            if probe.done and probe.adaptive and probe.normal:
                 break
-            mixed += float(np.square(block, dtype=np.float64).sum())
-        else:
-            one = sum(float(np.square(b, dtype=np.float64).sum()) for b in blocks(True))
-            # decode_audio reduces a single float32 array. At the boundary
-            # rounding can decide which channel it hears, so defer to it.
-            if mixed and math.isclose(one, 100 * mixed, rel_tol=0.001):
-                raise RuntimeError("the channels nearly cancel each other out")
-            first = _cancelled_mix(one, mixed)
-    yield from blocks(first)
+    return probe.first(key)
 
 
 def _cancelled_mix(one: float, mixed: float) -> bool:
     return one > 100 * mixed
-
-
-def _use_one_channel(av: Any, path: str, sampling_rate: int, mixed: Any) -> None:
-    """Fill ``mixed`` with the first channel when the two cancel each other out (one microphone wired
-    the wrong way round): each is clear alone, and together there is nothing to hear."""
-    import numpy as np
-
-    with av.open(path, mode="r", metadata_errors="ignore") as container:
-        if container.streams.audio[0].codec_context.channels != 2:
-            return
-        one = np.zeros_like(mixed)
-        at = 0
-        for sound in _sound(av, container, sampling_rate, Decoding(), keep_pair=True):
-            if isinstance(sound, int):
-                at += sound
-                continue
-            block = sound.to_ndarray().reshape(-1)
-            if len(sound.layout.channels) == 2:
-                block = block[::2]
-            block = block[:max(0, len(one) - at)]
-            one[at:at + len(block)] = block / 32768.0
-            at += len(block)
-    if _cancelled_mix(float(np.square(one).mean()), float(np.square(mixed).mean())):
-        logger.info("The two channels cancel each other out: using the first one")
-        mixed[:] = one
 
 
 def _join_in_place(audio: Any, chunks: list[dict]) -> Any:
@@ -590,9 +791,66 @@ def gather_speech(audio: Any, chunks: list[dict], sampling_rate: int = 16000) ->
     return [np.concatenate(pieces)], [metadata]
 
 
+# collect_chunks runs eagerly, before the per-window language decisions.
+_mixed_cuts: ContextVar[list[float] | None] = ContextVar(
+    "wts_mixed_cuts", default=None,
+)
+
+
+@contextmanager
+def mixed_cuts() -> Iterator[list[float]]:
+    """Keep substantial speech runs separate only for this mixed-language call."""
+    cuts: list[float] = []
+    token = _mixed_cuts.set(cuts)
+    try:
+        yield cuts
+    finally:
+        _mixed_cuts.reset(token)
+
+
+def _mixed_groups(chunks: list[dict], sampling_rate: int) -> list[tuple[int, int, int]]:
+    """Return chunk ranges and their cumulative speech ends in samples."""
+    # A gap still present after speech padding is a possible change of
+    # language. Keep at least three seconds on each side for detection.
+    groups: list[tuple[int, int, int]] = []
+    first = total = since_cut = 0
+    for i, chunk in enumerate(chunks):
+        if (since_cut >= 3 * sampling_rate
+                and chunk["start"] - chunks[i - 1]["end"] >= 0.4 * sampling_rate):
+            groups.append((first, i, total))
+            first, since_cut = i, 0
+        length = chunk["end"] - chunk["start"]
+        since_cut += length
+        total += length
+    if groups and since_cut < 3 * sampling_rate:
+        first = groups.pop()[0]
+    return [*groups, (first, len(chunks), total)] if groups else []
+
+
 def _make_collect(original: Callable[..., Any]) -> Callable[..., Any]:
     def collect_chunks(audio: Any, chunks: list[dict], sampling_rate: int = 16000,
                        max_duration: float = float("inf"), *args: Any, **kwargs: Any) -> Any:
+        cuts = _mixed_cuts.get()
+        if cuts is not None and not args and not kwargs and len(chunks) > 1:
+            groups = _mixed_groups(chunks, sampling_rate)
+            if groups and math.isfinite(max_duration):
+                # Batched decoding decides once per packed chunk. Keep the
+                # offsets on the speech clock used to restore source times.
+                signals, metadata = [], []
+                offset = 0
+                for left, right, end in groups:
+                    batch, rows = original(audio, chunks[left:right], sampling_rate, max_duration)
+                    signals.extend(batch)
+                    for row in rows:
+                        row["offset"] = (offset + round(row["offset"] * sampling_rate)) / sampling_rate
+                    metadata.extend(rows)
+                    offset = end
+                if _batch_source_bounds.get():
+                    metadata = _add_source_ends(chunks, metadata, sampling_rate)
+                return signals, metadata
+            # Sequential Whisper seeks in 10 ms frames. Round up inside
+            # the padding so even a short next cue starts after the gap.
+            cuts.extend(math.ceil(end * 100 / sampling_rate) / 100 for _, _, end in groups[:-1])
         if args or kwargs or not chunks or not (
                 isinstance(max_duration, float) and math.isinf(max_duration)
                 and max_duration > 0):

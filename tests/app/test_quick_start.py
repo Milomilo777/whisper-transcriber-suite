@@ -1123,6 +1123,7 @@ def test_best_quality_suits_this_computer(tk_root, tmp_path, monkeypatch, status
 
 
 def test_finish_waits_for_the_gpu_answer(tk_root, tmp_path, monkeypatch):
+    monkeypatch.setattr(qs, "_space_problem", lambda *a, **k: "")  # the disk of the test machine
     monkeypatch.setattr(hw, "large_model_gpu", lambda status, config: None if status is None else status.usable)
     answer = threading.Event()
     results: list = []

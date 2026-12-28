@@ -1,6 +1,7 @@
 """Probe container audio tracks and prepare audio on the source timeline."""
 from __future__ import annotations
 
+import hashlib
 import json
 import logging
 import math
@@ -54,7 +55,7 @@ def _probe(source: str, timeout: float) -> dict:
     result = subprocess.run(
         [bundled_binary("ffprobe"), "-v", "error", "-protocol_whitelist", "file",
          "-select_streams", "a",
-         "-show_entries", "format=duration:stream=channels,duration:stream_tags=language,title:stream_disposition=default",
+         "-show_entries", "format=duration,start_time,format_name:stream=channels,duration:stream_tags=language,title:stream_disposition=default",
          "-of", "json", "-i", os.path.abspath(source)],
         stdin=subprocess.DEVNULL, capture_output=True, check=True, timeout=timeout,
         encoding="utf-8", errors="replace",
@@ -138,7 +139,7 @@ def probe_audio_tracks(source: str, *, timeout: float = 5) -> list[AudioTrack]:
 
 
 def check_audio(
-    source: str, *, timeout: float = 5,
+    source: str, *, timeout: float = 5, task: TranscriptionTask | None = None,
 ) -> tuple[Literal["ok", "unreadable", "no_audio"], list[AudioTrack]]:
     """The audio tracks, and whether the file certainly holds nothing to transcribe.
 
@@ -150,7 +151,11 @@ def check_audio(
             return "ok", []
         if os.path.getsize(source) == 0:
             return "unreadable", []
-        streams = _probe(source, timeout).get("streams")
+        data = _probe(source, timeout)
+        streams = data.get("streams")
+        # FFprobe already supplied this for the track picker. No second process.
+        if task is not None and isinstance(data.get("format"), dict):
+            task.media_seconds = _number(data["format"].get("duration"))
     except subprocess.CalledProcessError as exc:
         invalid = exc.returncode > 0 and (exc.stderr or "").rstrip().endswith(_INVALID_DATA)
         return ("unreadable" if invalid else "ok"), []
@@ -184,8 +189,34 @@ def track_to_decode(source: str) -> int | None:
 
 def check_added_files(tasks: Iterable[TranscriptionTask]) -> None:
     """Remember the answer on each task, so the track picker need not probe again."""
-    for task in tasks:
-        task.audio_check = check_audio(task.file_path)
+    def probe(batch: Iterable[TranscriptionTask]) -> None:
+        for task in batch:
+            task.audio_check = check_audio(task.file_path, task=task)
+
+    # Overlap two independent probes for large drops. The existing
+    # background checker handles half, keeping order and bounding processes.
+    if not isinstance(tasks, list) or len(tasks) < 8:
+        probe(tasks)
+        return
+    from concurrent.futures import Future
+
+    completed: Future[None] = Future()
+
+    def other_half() -> None:
+        try:
+            probe(tasks[1::2])
+        except BaseException as exc:
+            completed.set_exception(exc)
+        else:
+            completed.set_result(None)
+
+    try:
+        threading.Thread(target=other_half, name="audio-probe", daemon=True).start()
+    except RuntimeError:
+        probe(tasks)
+        return
+    probe(tasks[::2])
+    completed.result()
 
 
 def probe_replacement_audio(
@@ -231,9 +262,12 @@ class RepairedAudio:
     recovered: float
     expected: float | None
     identity: tuple[int, int, int] = field(init=False)
+    digest: str = field(init=False)
+    original: tuple[int, int, int] | None = None
 
     def __post_init__(self) -> None:
         object.__setattr__(self, "identity", repair_identity(self.path))
+        object.__setattr__(self, "digest", recording_digest(self.path))
 
     def unchanged(self) -> bool:
         try:
@@ -342,6 +376,138 @@ def repair_identity(path: Path) -> tuple[int, int, int]:
     return stat.st_size, stat.st_mtime_ns, stat.st_ino
 
 
+_BLOCK = 1024 * 1024
+_FULL_DIGEST_LIMIT = 3 * _BLOCK
+
+
+def recording_digest(path: Path) -> str:
+    """Fingerprint small recordings in full and large ones at beginning, middle and end."""
+    try:
+        with path.open("rb") as stream:
+            return stream_digest(stream)
+    except OSError:
+        return ""
+
+
+def stream_digest(stream: BinaryIO) -> str:
+    """:func:`recording_digest` of an open file; moves its position."""
+    before = os.fstat(stream.fileno())
+    size = before.st_size
+    stream.seek(0)
+    if size <= _FULL_DIGEST_LIMIT:
+        digest = hashlib.sha256()
+        while block := stream.read(_BLOCK):
+            digest.update(block)
+    else:
+        digest = hashlib.sha256(size.to_bytes(8, "big"))
+        for offset in (0, (size - _BLOCK) // 2, size - _BLOCK):
+            stream.seek(offset)
+            block = stream.read(_BLOCK)
+            if len(block) != _BLOCK:
+                return ""
+            digest.update(block)
+    after = os.fstat(stream.fileno())
+    if (before.st_size, before.st_mtime_ns) == (after.st_size, after.st_mtime_ns):
+        return digest.hexdigest()
+    return ""
+
+
+_SAMPLE_BLOCK = 4 * 1024
+_SAMPLE_BLOCKS = 257
+
+
+def content_sample(path: str | Path) -> str:
+    """Tell whether a file whose times moved still has its content. Small files count in full; of
+    large ones 257 blocks (1 MB) over the whole length: a rewritten piece of 0.4 % shows, 7 s in 30 min.
+    Unlike :func:`recording_digest` it may clear a changed write time. Empty when the file cannot
+    be read or is being written."""
+    try:
+        with open(path, "rb") as stream:
+            for _try in range(2):  # a mark of another program can come just now
+                before = os.fstat(stream.fileno())
+                size = before.st_size
+                digest = hashlib.sha256(size.to_bytes(8, "big"))
+                step = 1 if size <= _FULL_DIGEST_LIMIT else _SAMPLE_BLOCKS - 1
+                length = size if step == 1 else _SAMPLE_BLOCK
+                for index in range(1 if step == 1 else _SAMPLE_BLOCKS):
+                    stream.seek((size - length) * index // step)
+                    digest.update(stream.read(length))
+                after = os.fstat(stream.fileno())
+                if (size, before.st_mtime_ns) == (after.st_size, after.st_mtime_ns):
+                    return digest.hexdigest()
+    except OSError:
+        pass
+    return ""
+
+
+def selected_digest(path: Path, selected: tuple[int, int, int],
+                    read: Callable[[Path], str] | None = None) -> str:
+    """Do not attach evidence from a replacement to the original selection."""
+    try:
+        if repair_identity(path) == selected:
+            digest = (read or recording_digest)(path)
+            if digest and repair_identity(path) == selected:
+                return digest
+    except OSError:
+        pass
+    return ""
+
+
+def sample_recordings(tasks: list[TranscriptionTask]) -> None:
+    for task in tasks:
+        if task.source_identity and not task.source_digest:
+            task.source_digest = selected_digest(Path(task.file_path), task.source_identity)
+
+
+def export_digest(path: Path) -> str:
+    with path.open("rb") as stream:
+        return hashlib.file_digest(stream, "sha256").hexdigest()
+
+
+def _observe_recordings(tasks: list[TranscriptionTask]) -> None:
+    from .paths import input_head
+
+    for task in tasks:
+        if task.source_identity and not task.source_head:
+            task.source_head = input_head(task.file_path, task.source_identity[0])
+    sample_recordings(tasks)
+    for task in tasks:
+        if task.source_identity and not task.source_sample:
+            task.source_sample = selected_digest(Path(task.file_path), task.source_identity, content_sample)
+            # Keep modest viewer copies portable without changing stored job digests.
+            if getattr(task, "export_digest", None) == "" and _FULL_DIGEST_LIMIT < task.source_identity[0] <= 16 * _BLOCK:
+                task.export_digest = selected_digest(Path(task.file_path), task.source_identity, export_digest)
+
+
+def start_recording_samples(tasks: list[TranscriptionTask]) -> None:
+    """Overlap sampling with media checks. Never join a slow reader."""
+    try:
+        threading.Thread(target=_observe_recordings, args=(tasks,), name="recording-samples", daemon=True).start()
+    except RuntimeError:
+        logger.warning("Could not start recording checks")
+
+
+def recording_changed(
+    path: Path, selected: tuple[int, int, int], current: tuple[int, int, int], digest: str,
+    *, quick: bool = False, require_stamp: bool = True,
+) -> bool:
+    """A sample can identify a moved file, but cannot clear a changed write time."""
+    from .paths import keeps_file_identity
+
+    if current[0] != selected[0]:
+        return True
+    if current[1] != selected[1]:
+        # Only a complete comparison can establish that the contents
+        # survived a touch. Don't assume the background sampler finished.
+        if current[0] > _FULL_DIGEST_LIMIT or (require_stamp and not digest):
+            return True
+    if digest:
+        if quick:
+            return False  # Dispatch runs on Tk. Verify the bytes in the worker.
+        return selected_digest(path, current) != digest
+    return bool(current[2] and selected[2] and current[2] != selected[2] and keeps_file_identity(str(path)))
+
+
 def _decode(
     source: str, target: Path, ordinal: int | None, limit: int, cancelled: Callable[[], bool],
 ) -> None:
@@ -387,7 +553,7 @@ def _new_copy(folder: Path, *, repair: bool = False) -> tuple[Path, int]:
     return Path(name), limit
 
 
-_decoded_copies: dict[str, str] = {}
+_decoded_copies: dict[speech_collect.ChannelKey | str, str] = {}
 _copies_lock = threading.Lock()
 #: Whether the job of this thread was cancelled; its steps may read the whole recording.
 job_cancelled: ContextVar[Callable[[], bool]] = ContextVar("job_cancelled", default=lambda: False)
@@ -398,13 +564,38 @@ def check_job() -> None:
         raise AudioPreparationCancelled("cancelled")
 
 
+def slice_source(path: str, partial: bool,
+                 key: speech_collect.ChannelKey | None) -> tuple[str, bool | None]:
+    """For a partial seek, defer the stereo check until FFmpeg has cut the pair."""
+    from av.error import FFmpegError
+
+    if not partial or speech_collect.has_own_clock(path, check_job):
+        return cut_source(path), False
+    try:
+        return path, speech_collect.known_channel(path, key)
+    except MemoryError:
+        raise
+    except (FFmpegError, OSError, ValueError, IndexError):
+        return path, False  # Keep the same FFmpeg fallback as cut_source.
+
+
 def cut_source(path: str) -> str:
     """The file FFmpeg may read and seek in for ``path``.
 
     That is ``path``, or its decoded copy when its clock starts again: FFmpeg
     would cut such a file at other places and leave sound out.
     """
-    return _decoded_copy(path) if speech_collect.has_own_clock(path, check_job) else path
+    from av.error import FFmpegError
+
+    if speech_collect.has_own_clock(path, check_job):
+        return _decoded_copy(path)
+    try:
+        first = speech_collect.use_first_channel(path, check_job)
+    except MemoryError:
+        raise
+    except (FFmpegError, OSError, ValueError, IndexError):
+        return path  # Keep FFmpeg's fallback for files PyAV cannot open.
+    return _decoded_copy(path) if first else path
 
 
 def timeline_jumps(path: str) -> bool:
@@ -419,7 +610,8 @@ def timeline_source(path: str) -> str:
 def _decoded_copy(path: str) -> str:
     from ._checkpoint import scratch_dir
 
-    key = os.path.abspath(path)
+    # A replacement can need the same repair but contain different speech.
+    key = speech_collect._channel_key(path) or os.path.abspath(path)
     with _copies_lock:
         if key not in _decoded_copies:
             _decoded_copies[key] = str(prepare_audio_track(path, 0, scratch_dir(), job_cancelled.get()))
@@ -434,6 +626,7 @@ def drop_decoded_copies() -> None:
 
 def prepare_audio_track(
     source: str, ordinal: int, folder: Path, cancelled: Callable[[], bool],
+    *, stereo: bool = False,
 ) -> Path:
     """Decode one track onto the media's timeline, as the speech decoder does, past damaged packets."""
     from av.error import FFmpegError
@@ -446,7 +639,8 @@ def prepare_audio_track(
     try:
         check()
         try:
-            speech_collect.write_decoded(source, str(target), ordinal=ordinal, limit=limit - 65536, check=check)
+            speech_collect.write_decoded(source, str(target), ordinal=ordinal, limit=limit - 65536,
+                                         check=check, stereo=stereo)
         except (FFmpegError, IndexError) as error:
             if isinstance(error, OSError):
                 raise  # a missing or locked file, not a damaged one
@@ -514,7 +708,87 @@ def repair_audio(
         if expected and recovered > expected + 1:
             expected = None  # the file names the length of its first part only
         keep = True
-        return RepairedAudio(target, recovered, expected)
+        return RepairedAudio(target, recovered, expected, original=original)
     finally:
         if not keep:
             target.unlink(missing_ok=True)
+
+
+def _pcm_stereo(stream: BinaryIO) -> bool:
+    """Check exact bit depth. wave rounds the format's bit count up to whole bytes."""
+    header = stream.read(12)
+    if header[:4] != b"RIFF" or header[8:] != b"WAVE":
+        return False
+    for _ in range(256):
+        chunk = stream.read(8)
+        if len(chunk) != 8:
+            return False
+        size = int.from_bytes(chunk[4:], "little")
+        if chunk[:4] == b"fmt ":
+            fmt = stream.read(16)
+            stream.seek(0)
+            return (size >= 16 and fmt[:4] == b"\x01\x00\x02\x00"
+                    and fmt[12:] == b"\x04\x00\x10\x00")
+        stream.seek(size + size % 2, 1)
+    return False
+
+
+def channel_sides(source: str, cues: list[dict], cancelled: Callable[[], bool]) -> list[int | None]:
+    """Return the dominant microphone per cue, or no result for an invalid recording."""
+    import numpy as np
+
+    try:
+        with open(source, "rb") as stream, wave.open(stream, "rb") as audio:
+            offset = stream.tell()
+            stream.seek(0)
+            if not _pcm_stereo(stream):
+                return []
+            stream.seek(offset)
+            rate, frames = audio.getframerate(), audio.getnframes()
+            if rate <= 0:
+                return []
+
+            def frame(t: float) -> int:
+                nearest = round(t * rate)
+                return nearest if t == nearest / rate else math.ceil(t * rate)
+
+            bounds = []
+            last = 0
+            for cue in cues:
+                a, b = cue["start"], cue["end"]
+                if not last <= a < b <= frames / rate:
+                    return []
+                # Frame n belongs to [a, b) precisely when a <= n/rate < b.
+                start, end = frame(a), frame(b)
+                if start >= end or end > frames:
+                    return []
+                bounds.append((start, end))
+                last = b
+            labels: list[int | None] = []
+            left = right = pos = 0
+            while pos < frames:
+                if cancelled():
+                    return []
+                count = min(65536, frames - pos)
+                data = audio.readframes(count)
+                if len(data) != count * 4:
+                    return []
+                # Widen before abs so that full negative peaks count as 32768.
+                samples = np.abs(np.frombuffer(data, dtype="<i2").astype(np.int32).reshape(-1, 2))
+                while len(labels) < len(bounds):
+                    start, end = bounds[len(labels)]
+                    if start >= pos + count:
+                        break
+                    sums = samples[max(start - pos, 0):end - pos].sum(axis=0, dtype=np.int64)
+                    left += int(sums[0])
+                    right += int(sums[1])
+                    if end > pos + count:
+                        break
+                    peak = max(left, right)
+                    clear = peak * 200 >= 32768 * (end - start) and peak >= 4 * min(left, right)
+                    labels.append(int(right > left) if clear else None)
+                    left = right = 0
+                pos += count
+            return labels
+    except (OSError, EOFError, wave.Error, TypeError, KeyError, ValueError, OverflowError):
+        return []

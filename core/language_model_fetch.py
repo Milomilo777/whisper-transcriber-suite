@@ -10,6 +10,7 @@ the Hugging Face cache, where the engine loads them from.
 """
 from __future__ import annotations
 
+import json
 import logging
 import threading
 from pathlib import Path
@@ -93,6 +94,11 @@ def _refusal(row: lm.LanguageModel, cfg: dict[str, Any]) -> str:
         folder = lm.whisper_model_folder(cfg, row)
         if not folder:
             return f"{row.name} is not in this app version's model list."
+        from . import model_download
+
+        pin = model_download.load_manifest().get(row.hf_repo)
+        if pin is not None:
+            needed = sum(info.size for info in pin.files.values()) - model_download.downloaded_bytes(Path(folder), pin)
         targets = [(Path(folder).parent, needed)]
     else:
         from . import optional_deps
@@ -135,10 +141,106 @@ def _hf_cache_root() -> Path:
 
 
 def _has_weights(folder: Path) -> bool:
-    return (folder / "config.json").is_file() and any(
-        path.is_file() and path.stat().st_size > 0
-        for pattern in ("*.safetensors", "*.bin") for path in folder.glob(pattern)
-    )
+    try:
+        config = json.loads((folder / "config.json").read_text(encoding="utf-8"))
+        return isinstance(config, dict) and any(
+            path.is_file() and path.stat().st_size > 0
+            for pattern in ("*.safetensors", "*.bin") for path in folder.glob(pattern)
+        )
+    except (OSError, ValueError, RecursionError):
+        return False
+
+
+def _snapshot_sizes(folder: Path) -> dict[str, int]:
+    return {p.name: p.stat().st_size for p in folder.iterdir()
+            if p.is_file() and not p.name.startswith(".")}
+
+
+_ELEMENT_BYTES = {
+    "BOOL": 1, "U8": 1, "I8": 1, "F8_E4M3": 1, "F8_E5M2": 1,
+    "F16": 2, "BF16": 2, "I16": 2, "U16": 2,
+    "F32": 4, "I32": 4, "U32": 4, "F64": 8, "I64": 8, "U64": 8,
+}
+
+
+def _complete_shard(path: Path, size: int, required: set[str] | None = None) -> bool:
+    with path.open("rb") as stream:
+        length = int.from_bytes(stream.read(8), "little")
+        if length > min(size - 8, 100_000_000):
+            return False
+        header = json.loads(stream.read(length))
+    if not isinstance(header, dict):
+        return False
+    if required and ("__metadata__" in required or not required.issubset(header)):
+        return False
+    spans = []
+    for name, tensor in header.items():
+        if name == "__metadata__":
+            continue
+        if not isinstance(tensor, dict):
+            return False
+        offsets = tensor.get("data_offsets")
+        if (not isinstance(offsets, list) or len(offsets) != 2
+                or not all(isinstance(n, int) for n in offsets)
+                or not 0 <= offsets[0] <= offsets[1]):
+            return False
+        dtype = tensor.get("dtype")
+        if isinstance(dtype, str) and (width := _ELEMENT_BYTES.get(dtype)):
+            shape = tensor.get("shape")
+            if not isinstance(shape, list) or any(type(d) is not int or d < 0 for d in shape):
+                return False
+            extent = offsets[1] - offsets[0]
+            if 0 in shape:
+                width = 0
+            else:
+                for dimension in shape:
+                    width *= dimension
+                    if width > extent:
+                        return False
+            if width != extent:
+                return False
+        spans.append((offsets[0], offsets[1]))
+    end = 0
+    for start, stop in sorted(spans):
+        if start != end:
+            return False
+        end = stop
+    return end > 0 and 8 + length + end == size
+
+
+def _ready(folder: Path) -> bool:
+    try:
+        marker = (folder / ".wts-ready").read_text(encoding="utf-8")
+        if not _has_weights(folder):
+            return False
+        sizes = _snapshot_sizes(folder)
+        if not marker:  # Older installs only touched the marker.
+            # A standalone Transformers checkpoint takes precedence over extra shards.
+            if "model.safetensors" in sizes:
+                return _complete_shard(folder / "model.safetensors", sizes["model.safetensors"])
+            shards = [name for name in sizes if name.endswith(".safetensors")]
+            if "model.safetensors.index.json" in sizes:
+                index = json.loads((folder / "model.safetensors.index.json").read_text(encoding="utf-8"))
+                mapping = index.get("weight_map") if isinstance(index, dict) else None
+                if not isinstance(mapping, dict) or not mapping:
+                    return False
+                available = set(shards)
+                if not all(isinstance(name, str) and name in available for name in mapping.values()):
+                    return False
+                required: dict[str, set[str]] = {}
+                for key, name in mapping.items():
+                    required.setdefault(name, set()).add(key)
+                return all(_complete_shard(folder / name, sizes[name], keys)
+                           for name, keys in required.items())
+            if shards:
+                return all(_complete_shard(folder / name, sizes[name]) for name in shards)
+            return any(size > 8 for name, size in sizes.items() if name.endswith(".bin"))
+        recorded = json.loads(marker)
+        return (isinstance(recorded, dict) and "config.json" in recorded
+                and any(name.endswith((".safetensors", ".bin")) for name in recorded)
+                and all(sizes.get(name) == size for name, size in recorded.items()))
+    except (OSError, ValueError, RecursionError):
+        return False
 
 
 def _managed_folder(repo: str, root: Path) -> Path:
@@ -153,7 +255,7 @@ def transformer_snapshot(repo: str, root: Path | None) -> Path | None:
 
     if root is not None:
         folder = _managed_folder(repo, root)
-        if ((folder / ".wts-ready").is_file() and _has_weights(folder)
+        if (_ready(folder)
                 and not _hf_download_unfinished(folder)):
             return folder
     file = try_to_load_from_cache(repo, "config.json")
@@ -212,12 +314,19 @@ def transformer_source(model_id: str) -> str:
         if snapshot is not None:
             return str(snapshot)
         marker = folder / ".wts-ready"
-        marker.unlink(missing_ok=True)
         offline.require_online(f"downloading {repo}")
-        snapshot_download(repo, local_dir=str(folder), ignore_patterns=_SKIP_FILES)
+        # A stale Hub metadata file can otherwise make a damaged local file a cache hit.
+        pending = folder / ".wts-ready.pending"
+        if marker.exists():
+            marker.replace(pending)
+        if pending.exists():
+            snapshot_download(repo, local_dir=str(folder), ignore_patterns=_SKIP_FILES, force_download=True)
+        else:
+            snapshot_download(repo, local_dir=str(folder), ignore_patterns=_SKIP_FILES)
         if not _has_weights(folder) or _hf_download_unfinished(folder):
             raise RuntimeError("the files are not complete after the download")
-        marker.touch()
+        pending.write_text(json.dumps(_snapshot_sizes(folder)), encoding="utf-8")
+        pending.replace(marker)
     return str(folder)
 
 

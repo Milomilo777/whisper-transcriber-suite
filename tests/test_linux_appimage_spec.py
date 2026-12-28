@@ -13,10 +13,11 @@ ROOT = Path(__file__).resolve().parents[1]
 LINUX = ROOT / "platform/linux"
 
 
-def _record_spec(monkeypatch, extra=()):
+def _record_spec(monkeypatch, extra=(), data=()):
     def record(*args, **kw):
         if "hiddenimports" in kw:
             kw["binaries"].extend(extra)
+            kw["datas"].extend(data)
         return SimpleNamespace(pure=[], scripts=[], **kw)
 
     hooks = SimpleNamespace(collect_all=lambda name: ([], [], [name]),
@@ -126,6 +127,15 @@ def test_libraries_of_the_desktop_stay_out_of_the_image(monkeypatch):
     entries = [(name, "/lib/" + name, "BINARY") for name in left_out + kept]
     result = _record_spec(monkeypatch, entries)["a"].binaries
     assert [item[0] for item in result if item in entries] == kept
+
+
+def test_the_modules_of_tcl_lie_where_a_moved_tcl_looks(monkeypatch):
+    # Tcl looks in tcl8/8.6 beside its library; Ubuntu keeps them inside it, and found none in the image.
+    # Without msgcat Tk's own boxes say Yes and No in every language.
+    entries = [(name, "/usr/share/tcltk/" + name, "DATA") for name in (
+        "_tcl_data/init.tcl", "_tcl_data/tcl8/msgcat-1.6.1.tm", "_tcl_data/tcl8/platform/shell-1.1.4.tm")]
+    names = [item[0] for item in _record_spec(monkeypatch, data=entries)["a"].datas]
+    assert names[-3:] == ["_tcl_data/init.tcl", "tcl8/8.6/msgcat-1.6.1.tm", "tcl8/8.6/platform/shell-1.1.4.tm"]
 
 
 def test_the_build_fails_when_a_library_of_the_desktop_is_in_the_image(tmp_path):

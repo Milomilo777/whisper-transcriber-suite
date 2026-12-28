@@ -62,6 +62,7 @@ mid-generation leaves no half-written piece.
 from __future__ import annotations
 
 import importlib
+import importlib.util
 import json
 import logging
 import os
@@ -193,6 +194,8 @@ def _priority_name(value: Any) -> str:
 
 @profile_reader()
 def main() -> int:
+    from .paths import prepend_worker_tools
+    prepend_worker_tools()
     # Work offline backstop: OmniVoice fetches its weights from Hugging Face.
     from . import offline
     offline.install_network_guard()
@@ -223,6 +226,10 @@ def main() -> int:
         # no model is loaded here. Missing optional SciPy is harmless.
         try:
             importlib.import_module("scipy.linalg")
+            # Transformers imports sklearn, which reaches the Fortran
+            # FITPACK extension through scipy.stats on the first request.
+            if importlib.util.find_spec("scipy.stats") is not None:
+                importlib.import_module("scipy.stats")
         except Exception as e:  # noqa: BLE001
             if not (isinstance(e, ModuleNotFoundError) and e.name == "scipy"):
                 logger.exception("Voice runtime initialization failed")

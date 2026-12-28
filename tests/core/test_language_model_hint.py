@@ -320,6 +320,22 @@ def test_the_offer_after_a_finished_file_can_be_used(App, monkeypatch):
     assert lm.active(a.app_config) is None and a.app_config["whisper_model"] == "large-v3"
 
 
+def test_dismiss_stands_beside_its_offer_from_right_to_left(App, monkeypatch):
+    from app import rtl_layout
+
+    class Button(_Row):
+        master = object()
+
+        def pack(self, **kw) -> None:
+            self.shown, self.kw = True, kw
+
+    monkeypatch.setattr(rtl_layout, "mirrored", lambda master: master is Button.master)
+    a = _bare_app(App, "Russian")
+    a.language_model_dismiss_buttons = [button := Button()]
+    a._refresh_language_model_hint()
+    assert button.kw == {"side": "right", "padx": (0, 6)}
+
+
 def test_dismiss_is_remembered_and_never_hides_the_way_back(App, monkeypatch):
     import app.app as app_mod
 
@@ -402,3 +418,183 @@ def test_the_model_in_use_says_what_it_still_downloads(App, monkeypatch, model_t
     text = a.language_model_hint_var.get()
     assert "writes Persian only" in text
     assert (f"Needs a one-time download ({size})." in text) if size else "download" not in text
+
+
+def test_the_language_after_a_launch_fits_the_saved_engine():
+    from app.domain.languages import SUBTITLE_LANGUAGES
+
+    assert lm.startup_language({}) == lm.startup_language({"transcribe_backend": "faster_whisper"}) == "Auto"
+    assert lm.startup_language({"transcribe_backend": "nvidia_asr"}) == "Auto"
+    names = dict(SUBTITLE_LANGUAGES)
+    assert names[lm.startup_language({"transcribe_backend": "tinyasr"})] == "fa"
+    for code in lm.TINY_LANGUAGES:
+        name = lm.startup_language({"transcribe_backend": "tinyasr", "tinyasr_language": code})
+        assert lm.tiny_language(names[name]) == code
+    assert names[lm.startup_language({"transcribe_backend": "tinyasr", "tinyasr_language": "xx"})] == "fa"
+
+
+def test_offer_tinyasr_after_explicit_persian(App, monkeypatch):
+    import app.app as app_mod
+    from app.dialogs import advanced
+
+    saved, pending = [], []
+    monkeypatch.setattr(app_mod, "save_config", lambda cfg: saved.append(dict(cfg)))
+    monkeypatch.setattr(advanced, "tinyasr_files", lambda app, language, callback: pending.append(callback))
+    a = _bare_app(App, "Persian")
+    row, hint, button = _Row(), _Var(), _Button()
+    a.language_model_alternative = row, hint, button
+    a._refresh_language_model_hint()
+    assert row.shown and "TinyASR" in hint.get() and "GPL-3.0-or-later" in hint.get()
+    assert "Dmytro Karaush" in hint.get() and lm.TINY_MODELS["fa"].source in hint.get()
+    assert "39 MB" in hint.get() and button.text == "Use it"
+    assert "Nemotron" in a.language_model_hint_var.get()
+    a._on_language_model_button(1)
+    assert not saved
+    a.transcribe_lang_var.set("English")
+    a._refresh_language_model_hint()
+    pending.pop()()
+    assert not saved and not row.shown
+    a.transcribe_lang_var.set("Persian")
+    a._refresh_language_model_hint()
+    a._on_language_model_button(1)
+    pending.pop()()
+    assert saved[-1]["transcribe_backend"] == "tinyasr"
+    assert "nvidia_asr_model_id" not in saved[-1]
+    assert lm.active(a.app_config) is lm.TINY_MODELS["fa"]
+    assert button.text == "Back to Whisper"
+    a._on_language_model_button(1)
+    assert saved[-1]["transcribe_backend"] == "faster_whisper"
+    assert saved[-1]["whisper_model"] == "large-v3"
+
+
+def _tiny_offers(a) -> list[str]:
+    a._refresh_language_model_hint()
+    return [row.language for kind, row in a._language_model_actions if kind == "offer" and row.engine == "tinyasr"]
+
+
+def test_tinyasr_requires_an_explicit_language(App):
+    a = _bare_app(App, "Auto")
+    a._finished_language = "fa"
+    assert _tiny_offers(a) == []
+    for choice, offered in (("Arabic", ["ar"]), ("Basque", []), ("Chinese (Traditional)", []),
+                            ("Afrikaans", ["af"]), ("Persian", ["fa"])):
+        a.transcribe_lang_var.set(choice)
+        assert _tiny_offers(a) == offered, choice
+
+
+def test_tinyasr_is_suggested_only_where_it_makes_no_more_mistakes(App, monkeypatch):
+    a = _bare_app(App, "Greek")
+    for errors, whisper, offered in ((9.9, 10.0, ["el"]), (10.0, 10.0, ["el"]), (10.1, 10.0, []), (10.0, None, ["el"])):
+        monkeypatch.setitem(lm.TINY_LANGUAGES, "el", lm.TinyLanguage("el", errors, whisper))
+        assert _tiny_offers(a) == offered
+
+
+def test_tinyasr_in_use_offers_its_other_languages(App, monkeypatch):
+    import app.app as app_mod
+    from app.dialogs import advanced
+
+    pending = []
+    monkeypatch.setattr(app_mod, "save_config", lambda cfg: None)
+    monkeypatch.setattr(advanced, "tinyasr_files", lambda app, language, callback: pending.append((language, callback)))
+    a = _bare_app(App, "Hindi")
+    lm.apply_language_model(a.app_config, lm.TINY_MODELS["fa"])
+    a._refresh_language_model_hint()
+    assert a._language_model_actions == [("offer", lm.TINY_MODELS["hi"]), ("leave", lm.TINY_MODELS["fa"])]
+    a._on_language_model_button(0)
+    language, ready = pending.pop()
+    assert language == "hi"
+    ready()
+    assert a.app_config["tinyasr_language"] == "hi"
+    assert lm.active(a.app_config) is lm.TINY_MODELS["hi"]
+    assert a._language_model_actions == [("offer", lm.LANGUAGE_MODELS["hi"]), ("leave", lm.TINY_MODELS["hi"])]
+    lm.restore_previous(a.app_config)
+    assert a.app_config["transcribe_backend"] == "faster_whisper"
+
+
+def test_tinyasr_in_use_offers_no_language_where_it_is_weaker_or_was_dismissed():
+    cfg = lm.apply_language_model({"transcribe_backend": "faster_whisper"}, lm.TINY_MODELS["fa"])
+    assert not lm.tiny_suggested("de") and lm.tiny_suggested("hi")
+    leave = ("leave", lm.TINY_MODELS["fa"])
+    assert lm.suggestions(cfg, "de") == [("offer", lm.LANGUAGE_MODELS["de"]), leave]
+    cfg[lm.DISMISSED_KEY] = [lm.TINY_MODELS["hi"].model]
+    assert lm.suggestions(cfg, "hi") == [("offer", lm.LANGUAGE_MODELS["hi"]), leave]
+
+
+def test_tinyasr_names_the_picked_language_once_its_model_is_here(App, monkeypatch, tmp_path):
+    from core.backends import tinyasr
+
+    monkeypatch.setattr(tinyasr, "folder", lambda: tmp_path)
+    a = _bare_app(App, "Persian")
+    lm.apply_language_model(a.app_config, lm.TINY_MODELS["de"])
+    assert _tiny_offers(a) == ["fa"]
+    (tmp_path / "fa.tzf.gz").write_bytes(b"")
+    assert _tiny_offers(a) == []
+    assert ("leave", lm.TINY_MODELS["fa"]) in a._language_model_actions
+    assert ("leave", lm.TINY_MODELS["de"]) not in a._language_model_actions
+
+
+@pytest.mark.parametrize(("engine", "picked", "changed", "expected"), [
+    ("tinyasr", "Auto", False, "German"),
+    ("tinyasr", "Persian", False, "Persian"),
+    ("tinyasr", "Persian", True, "German"),
+    ("faster_whisper", "Auto", True, "Auto"),
+    ("faster_whisper", "Persian", True, "Persian"),
+])
+def test_tinyasr_never_stays_on_auto(App, engine, picked, changed, expected):
+    a = _bare_app(App, picked, transcribe_backend=engine, tinyasr_language="de")
+    a._pick_tinyasr_language(changed=changed)
+    assert a.transcribe_lang_var.get() == expected
+
+
+def test_a_tinyasr_language_saved_in_advanced_settings_is_picked(App, monkeypatch):
+    import app.app as app_mod
+
+    a = _bare_app(App, "Auto")
+    a._closing = False
+    order = []
+    for name in ("_refresh_engine_selector", "_refresh_model_selector", "_sync_telemetry_menu",
+                 "_sync_offline_menu", "_apply_update_setting"):
+        monkeypatch.setattr(a, name, lambda: order.append(a.transcribe_lang_var.get()), raising=False)
+    monkeypatch.setattr(app_mod, "AdvancedDialog", lambda _app: None)
+    monkeypatch.setattr(a, "wait_window",
+                        lambda _dlg: a.app_config.update(transcribe_backend="tinyasr", tinyasr_language="de"), raising=False)
+    a.open_advanced_dialog()
+    assert order == ["German"] * 5
+
+
+def test_tinyasr_offer_states_both_rates(monkeypatch):
+    from app.dialogs.advanced import tinyasr_labels, tinyasr_offer, tinyasr_source
+
+    monkeypatch.setitem(lm.TINY_LANGUAGES, "el", lm.TinyLanguage("el", 9.6, 14.2))
+    assert tinyasr_offer().endswith(":")  # the rates follow on the first line of the source
+    assert tinyasr_source("el").startswith("TinyASR 10% · Whisper Turbo 14%\nTinyASR · Dmytro Karaush")
+    monkeypatch.setitem(lm.TINY_LANGUAGES, "ky", lm.TinyLanguage("kk-ky", 9.6, None))
+    assert tinyasr_source("ky").startswith("TinyASR 10% · Whisper Turbo –\n")
+    assert "39 MB" in tinyasr_source("fa") and "34 MB" in tinyasr_source("ar")
+    assert set(tinyasr_labels()) == set(lm.TINY_LANGUAGES)
+
+
+def test_tinyasr_download_keeps_diagnostics_out_of_the_hint(monkeypatch):
+    from types import SimpleNamespace
+    from app import i18n
+    from app.dialogs import advanced
+    from core.backends import tinyasr
+
+    lines = []
+    app = SimpleNamespace(log=lines.append, log_threadsafe=lines.append)
+    monkeypatch.setattr(advanced, "_start_model_job", lambda fn, name: fn())
+
+    def fail(language):
+        raise OSError("download diagnostic")
+
+    monkeypatch.setattr(tinyasr, "install", fail)
+    advanced.tinyasr_files(app, "fa", lambda: None)
+    assert i18n.translate("Could not download the model") in getattr(lines[-1], "person", lines[-1])
+    assert "download diagnostic" in str(lines[-1])
+
+    def busy(language):
+        raise RuntimeError(tinyasr._BUSY)
+
+    monkeypatch.setattr(tinyasr, "remove", busy)
+    advanced.tinyasr_files(app, "fa", lambda: None, remove=True)
+    assert lines[-1].person == i18n.translate(tinyasr._BUSY)

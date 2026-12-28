@@ -668,6 +668,15 @@ def approx_download_size_text(config: dict[str, Any] | None, slug: str) -> str:
     return f"about {gb:g} GB"
 
 
+def general_whisper_model(config: dict[str, Any], slug: str) -> bool:
+    """Only a known multilingual loader may take over waiting desktop files."""
+    entry = _merged_catalog(config).get(slug)
+    built_in = MODEL_REGISTRY.get(slug)
+    return bool(entry and built_in and not entry.get("language") and not entry.get("english_only")
+                and not built_in.get("language") and not built_in.get("english_only")
+                and entry["name"] == built_in["name"] and entry.get("hf_repo") == built_in.get("hf_repo"))
+
+
 def is_english_only(config: dict[str, Any] | None, slug: str) -> bool | None:
     """True for an English-only catalog model, False for a multilingual one.
 
@@ -947,8 +956,14 @@ def _download_via_huggingface(
             status_cb(f"Downloading '{ref}' ...")
         _notify(progress_cb, phase="download", status=f"Downloading {ref}...",
                 percent=0, detail=ref)
-        ok = model_download.ModelDownloader().download(
-            ref, model_path, manifest_entry, cancel_event=cancel_event)
+        downloader = model_download.ModelDownloader()
+        downloader.on_retry = lambda slow: _notify(progress_cb, phase="download", retrying=slow)
+        try:
+            ok = downloader.download(ref, model_path, manifest_entry, cancel_event=cancel_event)
+        except Exception:
+            _notify(progress_cb, phase="download", failed_host=downloader.last_host,
+                    http_status=downloader.http_status)
+            raise
         if ok:
             if status_cb:
                 status_cb("Model downloaded.")
@@ -1069,6 +1084,7 @@ def _progress_feed(
                 phase="download",
                 status="Downloading model...",
                 downloaded=done,
+                retained=start_bytes,
                 total=approx_bytes,
                 speed=speed,
                 remaining=remaining,
@@ -1193,7 +1209,10 @@ def _huggingface_failure(
         raise DownloadCancelled("Model download cancelled")
     if not ok:
         return "the download did not finish"
-    if not model_weights_present(model_path) or _hf_download_unfinished(model_path, hf_repo):
+    from core import model_download
+
+    if (not model_weights_present(model_path) or not model_download.weights_match(model_path)
+            or _hf_download_unfinished(model_path, hf_repo)):
         # huggingface_hub returns without an error when the Hub cannot be
         # reached but some files are already on disk.
         return (
@@ -1307,6 +1326,11 @@ def _ensure_model(
 
     manifest_entry = model_download.load_manifest().get(hf_repo or "")
     weights_present = model_weights_present(model_path)
+    if weights_present and not model_download.weights_match(model_path, manifest_entry):
+        # An intact model from another catalog entry must never be replaced.
+        if offline.is_offline() or model_download.weights_match(model_path):
+            raise RuntimeError(model_download.damaged_weights(model_path))
+        weights_present = False
     unfinished = weights_present and _hf_download_unfinished(model_path, hf_repo)
     if weights_present and (not unfinished or offline.is_offline()):
         if status_cb:
@@ -1347,7 +1371,8 @@ def _ensure_model(
             raise
         reason = _describe_download_error(exc, model_path, "the model hosts")
     if reason is not None:
-        if weights_present and model_weights_present(model_path):
+        if (weights_present and model_weights_present(model_path)
+                and model_download.weights_match(model_path)):
             # An installed model with a leftover blob from an older cut-off
             # download: the resume failed, but the model itself is there.
             if status_cb:

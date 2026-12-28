@@ -191,17 +191,16 @@ def test_viewer_button_passes_none_when_no_subtitle_was_written(
 
 
 @pytest.mark.parametrize(("supported", "expected"), [(True, 1), (False, 0)])
-def test_viewer_shows_the_button_only_where_supported(
+def test_viewer_offers_it_only_where_supported(
     monkeypatch: pytest.MonkeyPatch, tmp_path, supported: bool, expected: int,
 ) -> None:
     monkeypatch.setattr(se, "is_supported", lambda platform=None: supported)
     root, viewer = _viewer_with_srt(tmp_path, make_srt=True)
     try:
         viewer.withdraw()
-        labels = [
-            w.cget("text") for w in _walk(viewer)
-            if w.winfo_class() == "TButton"
-        ]
+        export, = [w for w in _walk(viewer) if w.winfo_class() == "TMenubutton" and w.cget("text") == "Export"]
+        menu = viewer.nametowidget(export["menu"])
+        labels = [menu.entrycget(i, "label") for i in range(menu.index("end") + 1) if menu.type(i) == "command"]
         assert labels.count(ui.BUTTON_TEXT) == expected
     finally:
         viewer._on_close()

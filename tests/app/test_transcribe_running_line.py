@@ -250,6 +250,60 @@ def test_the_idle_tick_does_not_touch_the_box_file(app, tmp_path, monkeypatch) -
     assert calls == [""]
 
 
+def test_a_share_that_went_away_does_not_hold_the_window(app, tmp_path, monkeypatch) -> None:
+    """After Cancel the box file is looked at again; on a frozen share that answer takes minutes."""
+    from core import watcher
+
+    monkeypatch.setattr(watcher, "cached_media_duration", lambda _path: None)
+    media = tmp_path / "talk.mp3"
+    media.write_bytes(b"x" * 1024)
+    app.fv.set(str(media))
+    job = _task(str(media), progress=22)
+    app.queue.append(job)
+    app.sync_transcribe_ready()
+    back, touched, read = threading.Event(), [], []
+    monkeypatch.setattr(tabs, "_TOUCH_SECONDS", 0.01)
+    real = tabs.file_ready_state
+    monkeypatch.setattr(tabs, "_touch", lambda path: touched.append(path) or back.wait(HANG_TIMEOUT))
+    monkeypatch.setattr(tabs, "file_ready_state", lambda text, *a, **k: read.append(text) or real(text, *a, **k))
+    job.status = "cancelled"
+    for _i in range(3):
+        app.sync_transcribe_ready()
+    assert touched == [str(media)] and read == []
+    back.set()
+    for thread in threading.enumerate():
+        if thread.name == "ready-file-touch":
+            thread.join(HANG_TIMEOUT)
+    app.sync_transcribe_ready()
+    assert read and set(read) == {str(media)}
+
+
+def test_typing_a_path_on_a_dead_share_does_not_hold_the_window(app, tmp_path, monkeypatch) -> None:
+    back, touched, read = threading.Event(), [], []
+    real = tabs.file_ready_state
+    monkeypatch.setattr(tabs, "_TOUCH_SECONDS", 0.01)
+    monkeypatch.setattr(tabs, "_touch", lambda path: touched.append(path) or not back.wait(HANG_TIMEOUT))
+    monkeypatch.setattr(tabs, "file_ready_state", lambda text, *a, **k: read.append(text) or real(text, *a, **k))
+    for number in range(10):
+        app.fv.set(str(tmp_path / f"{number}.mp3"))
+        app.sync_transcribe_ready()
+    assert read == [] and len(touched) == tabs._MAX_TOUCHES
+    assert app.transcribe_ready_var.get() == ""
+    back.set()
+    for thread in threading.enumerate():
+        if thread.name == "ready-file-touch":
+            thread.join(HANG_TIMEOUT)
+    monkeypatch.setattr(tabs, "_touch", lambda path: threading.Event().wait(0.1))  # slow, and not there
+    app.sync_transcribe_ready()
+    for thread in threading.enumerate():
+        if thread.name == "ready-file-touch":
+            thread.join(HANG_TIMEOUT)
+    app.sync_transcribe_ready()
+    assert app.transcribe_ready_var.get().startswith("File not found") and read == []
+    app.fv.set("")
+    assert app.transcribe_ready_var.get() == ""
+
+
 def test_a_stand_in_without_a_queue_list_shows_nothing() -> None:
     """Window tests stub App attributes with functions; the line must not iterate one."""
     assert running_job_line("", lambda: None) == (None, "")  # type: ignore[arg-type]
@@ -520,3 +574,13 @@ def test_the_bar_without_a_percentage_moves_only_where_it_is_seen(app, tmp_path,
     app.refresh()
     assert calls[-1] == "stop" and str(app.transcribe_job_bar.cget("mode")) == "determinate"
     assert (float(app.transcribe_job_bar.cget("value")), float(app.transcribe_job_bar.cget("maximum"))) == (1, 100)
+
+
+def test_opening_stage_refresh(app, tmp_path, monkeypatch):
+    job = _task(_media(app, tmp_path, monkeypatch, "می‌روم.mp3"))
+    app.queue.append(job)
+    for stage, expected in [("language", "Finding the language"), ("transcribe", "Listening for the first words")]:
+        job.opening_stage = stage
+        app.refresh()
+        assert expected in app.transcribe_job_var.get()
+        assert expected in app.tree.set(app.tree.get_children()[0], "status")

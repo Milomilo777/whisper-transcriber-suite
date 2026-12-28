@@ -138,3 +138,24 @@ def test_a_success_resets_the_failure_count(monkeypatch):
     monkeypatch.setattr(t._checkpoint, "write_checkpoint", lambda *a, **k: None)
     _periodic(task, [])
     assert task.checkpoint_failures == 0
+
+
+def test_full_checkpoint_warning(monkeypatch):
+    from app.domain.status_line import problem_line
+
+    for code in (28, 39, 112, 13):
+        def refuse(*args, **kwargs):
+            error = OSError(code if code in (13, 28) else 0, "refusal")
+            if code in (39, 112):
+                error.winerror = code
+            raise error
+
+        monkeypatch.setattr(t._checkpoint, "write_checkpoint", refuse)
+        task = TranscriptionTask("audio.wav")
+        logs = []
+        for _ in range(t._CHECKPOINT_MAX_CONSECUTIVE_FAILURES):
+            _periodic(task, logs)
+        assert "disabled for this run" in logs[-1]
+        line = problem_line("[file=録音.wav] " + logs[-1])
+        assert line and "録音.wav" in line
+        assert ("The disk is full. Progress cannot be saved." in line) == (code != 13)

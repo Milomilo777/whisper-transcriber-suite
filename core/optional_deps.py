@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import contextlib
 import importlib
+import importlib.machinery
 import importlib.metadata
 import importlib.util
 import json
@@ -88,6 +89,8 @@ def _mark_merging() -> None:
 def _cancel_requested(cancel_event: "threading.Event | None") -> bool:
     return _stop_requested.is_set() or (cancel_event is not None and cancel_event.is_set())
 
+_TRANSFORMERS = "transformers>=5.18,<=5.20.2"
+
 # feature key -> (import name to probe, [pip packages to install])
 FEATURES: dict[str, tuple[str, list[str]]] = {
     "alignment": ("stable_whisper", ["stable-ts"]),      # pulls torch
@@ -120,13 +123,13 @@ FEATURES: dict[str, tuple[str, list[str]]] = {
     # needs transformers >= 5.18). Re-verify and bump all three together
     # before raising this. An older on-demand transformers (e.g. 5.15 with
     # the earlier tokenizers pin) is replaced: see outdated().
-    "nvidia_asr": ("transformers", ["transformers>=5.18,<=5.20.2", "torch", "librosa"]),
+    "nvidia_asr": ("transformers", [_TRANSFORMERS, "torch", "librosa"]),
     # Clone Your Voice / Text to Voice (zero-shot voice cloning TTS).
     # OmniVoice (k2-fsa) pulls torch + its own weights (~2GB, downloaded
     # separately by the package itself on first model load, not by pip).
     # Apache-2.0 on both code and weights — chosen over other candidates
     # specifically for that clean license.
-    "voice_clone": ("omnivoice", ["omnivoice", "torch", "soundfile"]),
+    "voice_clone": ("omnivoice", ["omnivoice", "torch", "soundfile", _TRANSFORMERS]),
     # NVIDIA cuBLAS for CUDA 12 -- the only CUDA runtime library CTranslate2
     # 4.6.3+ needs on top of the graphics driver (which does not ship it).
     # ~550 MB, so it is offered by the Hardware wizard's "Install GPU
@@ -737,31 +740,56 @@ def activate() -> None:
 
 
 def can_install() -> bool:
-    """False in a PyInstaller build (the macOS .app): there sys.executable is
+    """False in a PyInstaller build (the macOS .app, the Linux AppImage): there sys.executable is
     the app itself, not a Python with pip, so ``<app> -m pip`` cannot run.
     The Windows builds ship a real embedded Python and are not frozen."""
     return not distribution.is_store_build() and not getattr(sys, "frozen", False)
 
 
-FROZEN_INSTALL_MESSAGE = (
-    "This app build cannot download extra Python packages. The feature "
-    "works in a source install (see platform/macos/README.md)."
-)
+def _frozen_install_message(platform: str) -> str:
+    folder = {"darwin": "platform/macos/", "linux": "platform/linux/"}.get(platform, "")
+    return ("This app build cannot download extra Python packages. The feature "
+            f"works in a source install (see {folder}README.md).")
+
+
+FROZEN_INSTALL_MESSAGE = _frozen_install_message(sys.platform)
 
 
 def packages_for(feature: str) -> list[str]:
     return list(FEATURES.get(feature, ("", []))[1])
 
 
+def module_present(module: str) -> bool:
+    """An empty package folder has search locations but no implementation."""
+    spec = importlib.util.find_spec(module)
+    return spec is not None and not (
+        getattr(spec, "submodule_search_locations", None) is not None and spec.origin is None
+    )
+
+
 def is_available(feature: str) -> bool:
-    """True iff the feature's top-level import resolves (bundled OR
-    previously installed on-demand). Never raises."""
+    """Check the import or the native cuBLAS wheel without loading it."""
     activate()
     module = FEATURES.get(feature, ("", []))[0]
     if not module:
         return False
     try:
-        return importlib.util.find_spec(module) is not None
+        if feature == "cuda_runtime":
+            # The native loader looks here even if another wheel already
+            # owns the imported nvidia package. Loading the DLL is its job.
+            library = "bin/cublas64_12.dll" if sys.platform == "win32" else "lib/libcublas.so.12"
+            if not distribution.is_store_build():
+                if (Path(extras_dir()) / "nvidia" / "cublas" / library).is_file():
+                    return True
+            # find_spec("nvidia.cublas") imports nvidia, pinning a partial
+            # namespace before pip can install a regular package there.
+            parent = importlib.util.find_spec("nvidia")
+            paths = parent.submodule_search_locations if parent else None
+            spec = importlib.machinery.PathFinder.find_spec("cublas", paths) if paths else None
+            return bool(spec and (spec.origin or any(
+                (Path(folder) / library).is_file() for folder in spec.submodule_search_locations or ()
+            )))
+        return module_present(module)
     except Exception:  # noqa: BLE001 — find_spec can raise on broken installs
         return False
 

@@ -11,8 +11,8 @@ from __future__ import annotations
 import os
 import re
 
-from app.domain.log_line import ENGINE_PREFIX
-from app.i18n import _, display, display_part, one_row, plain, rtl_marks
+from app.domain.log_line import ENGINE_PREFIX, font_warning
+from app.i18n import N_, _, current_language, display, display_part, ngettext, one_row, plain, rtl_marks, translate
 
 #: Longest status line; the bar shares its row with the device label.
 MAX_CHARS = 110
@@ -24,6 +24,7 @@ def _room() -> int:
     return _MAX_CHARS_RTL if rtl_marks() else MAX_CHARS
 
 
+_RESUMED = N_("Resumed with the original settings. Choose Re-run to change them.")
 _FILE_PREFIX = re.compile(ENGINE_PREFIX)
 #: How the engine marks a line a person needs (``core``: ``log("WARN: ...")``); "Note:" is for the
 #: log only. The engine says which it is: its other lines hold the words of the recording and the
@@ -63,6 +64,17 @@ def problem_line(message: str) -> str | None:
     if marked is None or marked.end() == len(text):
         return None
     text = text[marked.end()].upper() + text[marked.end() + 1:]
+    if text.startswith("The disk is full. partial checkpoints disabled for this run after "):
+        text = _("The disk is full. Progress cannot be saved.")
+    if saved := re.fullmatch(r"The disk is full\. (.+?) — Recovered exports saved in (.+) \((\d{1,4})\)", text):
+        text = _("The disk is full.") + f" {saved[1]} — " + ngettext(
+            "Saved {n} output file in {folder}", "Saved {n} output files in {folder}",
+            int(saved[3]), folder=saved[2],
+        )
+    if text == "Some PDF characters could not be drawn.":
+        text = font_warning()
+    if skipped := re.fullmatch(r"([\d:]+-[\d:]+) may be missing speech \(.+\); check it by ear", text):
+        text = _("{times} may be missing words.", times=skipped[1])
     return display(prefix.group("name") + ": " + text) if prefix else text
 
 
@@ -102,6 +114,15 @@ def status_line(message: str) -> str | None:
     processing = _PROCESSING.match(message)
     if processing:
         return _clip(_("Transcribing {name}…", name=os.path.basename(processing.group("path").strip())))
+    if message in ("Loading existing Whisper model...", "Loading existing Whisper model (per-file backend)..."):
+        message = _("Loading Whisper model…")
+    elif message == "Resumed with the settings it started with; use Re-run to apply new settings":
+        if current_language() != "en":
+            translated = translate(_RESUMED)
+            message = _("Resume") if plain(translated) == _RESUMED else translated
+    elif current_language() != "en" and (chapters := re.fullmatch(
+            r"Detected (\d+) chapter\(s\) in the transcript\.", message)):
+        message = _("Chapters") + ": " + chapters[1]
     done = _DONE.match(message)
     if done:
         message = _("Done in {elapsed}s.", elapsed=done.group("elapsed"))

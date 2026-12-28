@@ -167,7 +167,7 @@ def test_the_window_opens_at_a_sensible_size_and_can_shrink(make_dialog, monkeyp
     monkeypatch.setattr(dpi, "_windows_work_area", lambda _w: (0, 0, 3840, 2100))
     placed: list[str] = []
     monkeypatch.setattr(adv.AdvancedDialog, "geometry", lambda _self, size="": placed.append(size))
-    monkeypatch.setattr(adv, "fit_size", lambda _w, width, height: (width, height))
+    monkeypatch.setattr(dpi, "fit_size", lambda _w, width, height, **_: (width, height))
     dialog = make_dialog()
     width, height = (int(n) for n in placed[-1].split("+")[0].split("x"))
     assert width == dpi.scaled(dialog, 1000)
@@ -175,6 +175,24 @@ def test_the_window_opens_at_a_sensible_size_and_can_shrink(make_dialog, monkeyp
     least_width, least_height = dialog.minsize()
     assert least_width < width
     assert least_height < height
+    # On Linux the desktop can enlarge only the text; the window has to grow with it.
+    dialog.destroy()
+    monkeypatch.setattr(dpi, "_linux_text_factor", lambda _w: 4.0)
+    dialog = make_dialog()
+    assert placed[-1].startswith("4000x3040+") and dialog.minsize() == (3600, 1920)
+
+
+@pytest.mark.parametrize("factor", [1.0, 2.0])
+def test_the_list_beside_the_page_grows_with_enlarged_text(make_dialog, monkeypatch, factor) -> None:  # noqa: F811
+    from app import dpi
+
+    # At 200 % "App behaviour" and "Downloads" were broken inside the word.
+    monkeypatch.setattr(dpi, "_linux_text_factor", lambda _w: factor)
+    dialog = make_dialog()
+    factor = max(factor, dpi.scale_factor(dialog))
+    assert int(str(dialog._nav_frame.cget("width"))) == round(132 * factor)
+    links = [w for w in dialog._nav_links if "wraplength" in w.keys() and str(w.cget("wraplength")) not in ("", "0")]
+    assert links and {int(str(w.cget("wraplength"))) for w in links} == {round(122 * factor)}
 
 
 def test_restore_defaults_says_that_nothing_is_saved_yet(make_dialog, monkeypatch) -> None:  # noqa: F811
@@ -346,3 +364,18 @@ def test_it_is_shown_complete(make_dialog, monkeypatch) -> None:  # noqa: F811
                         lambda self: (order.append("shown"), shown(self))[1])
     make_dialog()
     assert order == ["hidden", "turned", "shown"]
+
+
+def test_language_search_finds_compound_label_first(make_dialog):
+    from app import i18n
+
+    previous = i18n.current_language()
+    try:
+        i18n.set_language("de")
+        dialog = make_dialog(telemetry_opt_in=False, update_check_enabled=False)
+        dialog._search_text.set("Sprache")
+        assert dialog._search_hits[0] is _by_text(dialog._scroll_body, "Oberflächensprache:")
+        dialog._search_text.set("Oberfläche Sprache")
+        assert dialog._search_hits[0] is _by_text(dialog._scroll_body, "Oberflächensprache:")
+    finally:
+        i18n.set_language(previous)

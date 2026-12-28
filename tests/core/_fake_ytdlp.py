@@ -121,6 +121,8 @@ def main(argv: list[str]) -> int:
         if os.environ.get("FAKE_YTDLP_PLAN_FAIL"):
             print("ERROR: plan pass failed", file=sys.stderr)
             return 1
+        if os.environ.get("FAKE_YTDLP_DIRECT") and "wts-source:%(direct)s:%(protocol)s" in argv:
+            print("wts-source:True:https")
         for t in titles:
             print("wts-plan:" + _fill(template, t, src_ext), flush=True)
         return 0
@@ -128,6 +130,9 @@ def main(argv: list[str]) -> int:
         if os.environ.get("FAKE_YTDLP_MISSING_ITEM") == t:
             print("ERROR: HTTP 404", flush=True)
             return 1
+        if protocol := os.environ.get("FAKE_YTDLP_PROTOCOL"):
+            if "--print=before_dl:wts-stream:%(protocol)s:%(is_live)s" in argv:
+                print("wts-stream:" + protocol)
         src = _fill(template, t, src_ext)
         merging = os.environ.get("FAKE_YTDLP_MERGE")
         if merging and not os.path.exists(src):
@@ -167,11 +172,15 @@ def main(argv: list[str]) -> int:
             time.sleep(float(os.environ.get("FAKE_YTDLP_SLOW", "0")))
             old = b""
             if os.path.exists(src + ".part"):
+                if offset := os.environ.get("FAKE_YTDLP_OFFSET"):
+                    print(f"[download] Resuming download at byte {offset}")
                 with open(src + ".part", "rb") as fh:
                     old = fh.read() + b"|"
                 os.unlink(src + ".part")
             with open(src, "wb") as fh:
                 fh.write(old + b"video:" + url.encode())
+            if os.environ.get("FAKE_YTDLP_OFFSET"):
+                print('{"status":"finished","downloaded_bytes":%d}' % os.path.getsize(src))
             print("[download] 100% of 1.00MiB", flush=True)
         if audio:
             final = src[: -len(src_ext)] + audio_format

@@ -149,3 +149,68 @@ def test_a_seek_while_playing_or_paused_is_immediate(viewer):
     media = viewer.vlc_player.media
     viewer._toggle_play()  # resume, not a new start
     assert viewer.vlc_player.media is media and viewer.vlc_player.time == 156_000
+
+
+@pytest.mark.parametrize("compare", [False, True])
+def test_other_viewer_yields_playback(viewer, monkeypatch, compare):
+    from app.dialogs.viewer_reread import Compare
+
+    viewer._toggle_play()
+    monkeypatch.setitem(tv._OPEN_VIEWERS, "گفت‌وگو", viewer)
+    other = SimpleNamespace(vlc_player=Player(), _load_at_start_time=Mock())
+    other.vlc_player.media = Media("第二.mp3")
+    if compare:
+        reader = SimpleNamespace(viewer=other, sound=Mock(), part=Mock(start=0),
+                                 pause=lambda: False, listen=Mock())
+        Compare.play(reader)
+        reader.sound.play.assert_called_once()
+    else:
+        tv.play_transcript_audio(other)
+        assert other.vlc_player.is_playing()
+    assert viewer.vlc_player.state is State.Paused
+
+
+@pytest.mark.parametrize("state", [State.Opening, State.Buffering, State.Ended])
+def test_handoff_never_restarts_a_player(viewer, monkeypatch, state):
+    player = viewer.vlc_player
+    player.state = state
+    player.play = Mock()
+    player.set_pause = Mock()
+    if state == State.Ended:
+        player.is_playing = Mock(side_effect=[True, False, False])
+    monkeypatch.setitem(tv._OPEN_VIEWERS, "first", viewer)
+    tv.play_transcript_audio(SimpleNamespace(vlc_player=Mock(), _load_at_start_time=Mock()))
+    player.play.assert_not_called()
+    if state != State.Ended:
+        player.set_pause.assert_called_once_with(1)
+
+
+def test_ear_pause_while_vlc_opens(viewer):
+    from app.dialogs.viewer_ear import Ear
+    viewer.vlc_player.state = State.Opening
+    viewer.vlc_player.set_pause = Mock()
+    ear = SimpleNamespace(viewer=viewer, current=lambda: True, box=Mock(), replay=Mock(), cancel_timer=Mock())
+    ear.stop = lambda: Ear.stop(ear)
+    Ear.toggle(ear)
+    ear.replay.assert_not_called()
+    viewer.vlc_player.set_pause.assert_called_once_with(1)
+
+
+def test_pause_when_vlc_is_already_audible_during_selection(viewer):
+    viewer._audio_track_pending = True
+    viewer.vlc_player.state = State.Playing
+    viewer.vlc_player.set_pause = Mock()
+    viewer._toggle_play()
+    assert viewer._audio_track_paused
+    viewer.vlc_player.set_pause.assert_called_once_with(1)
+
+
+def test_ear_stop_at_eof_does_not_restart(viewer):
+    from app.dialogs.viewer_ear import Ear
+    player = viewer.vlc_player
+    player.state = State.Ended
+    player.is_playing = Mock(side_effect=[True, False, False])
+    player.set_pause = Mock()
+    player.play = Mock()
+    Ear.stop(SimpleNamespace(viewer=viewer, cancel_timer=Mock()))
+    player.play.assert_not_called()

@@ -31,6 +31,9 @@ def case(monkeypatch):
                           update_overall_progress=lambda: None, app_config={}, queue=[task], refresh=lambda: None,
                           model_loading=False)
     service = TranscriptionService(app)
+    # These are the hard deadlines for a worker still consuming CPU.
+    # An idle worker has a separate, shorter deadline (test_worker_stall).
+    monkeypatch.setattr(service, "_work_sample", lambda process: (clock.now, 0))
     retired = []
     monkeypatch.setattr(service, "retire_worker", lambda w: (retired.append(w), app.workers.remove(w)))
 

@@ -28,6 +28,7 @@ import math
 import os
 import subprocess
 import tempfile
+from bisect import bisect_left, bisect_right
 from dataclasses import dataclass
 from importlib import util
 from typing import Any, Callable
@@ -123,8 +124,9 @@ def _prepare_audio_16k_mono(audio_path: str, *, clip: _Clip | None = None) -> tu
         if clip[1] is not None:
             cmd += ["-t", f"{clip[1] - clip[0]:.3f}"]
         # Direct float downmix can be louder than the PCM16 ASR slice.
-        # Match that mix before converting to the model's float samples.
-        cmd += ["-af", "aresample=16000:ochl=mono:osf=s16:async=1:first_pts=0"]
+        # Match that mix before converting to the model's float samples. aformat sets the
+        # output of that same step; aresample's own names for it differ between ffmpeg 4 and 5.
+        cmd += ["-af", "aresample=16000:async=1:first_pts=0,aformat=sample_fmts=s16:channel_layouts=mono"]
     else:
         cmd += ["-af", "aresample=16000:async=1:first_pts=0"]
     cmd += [
@@ -752,39 +754,97 @@ def merge_small_speakers(
     return [DiarSegment(s.start, s.end, labels[s.speaker]) for s in segments]
 
 
+@dataclass
+class _SpeechSpan:
+    start: float
+    end: float
+    speaker: str
+    turns: list[tuple[int, DiarSegment]]
+    prefix_ends: list[float]
+
+    def best_turn(self, start: float, end: float) -> tuple[float, int, str]:
+        # A continuous span can contain thousands of adjacent turns.
+        best = (0.0, 0, self.speaker)
+        for j in range(bisect_right(self.prefix_ends, start), len(self.turns)):
+            i, turn = self.turns[j]
+            if turn.start >= end:
+                break
+            duration = min(end, turn.end) - max(start, turn.start)
+            best = max(best, (duration, -i, self.speaker))
+        return best
+
+
+def _speech_spans(turns: list[DiarSegment]) -> list[_SpeechSpan]:
+    """Union each speaker's turns, keeping original positions for ties."""
+    last: dict[str, _SpeechSpan] = {}
+    spans: list[_SpeechSpan] = []
+    valid: list[tuple[int, DiarSegment]] = []
+    for i, t in enumerate(turns):
+        try:
+            if math.isfinite(t.start) and math.isfinite(t.end) and t.start < t.end:
+                valid.append((i, t))
+        except (TypeError, OverflowError):
+            continue
+    for i, turn in sorted(valid, key=lambda item: item[1].start):
+        span = last.get(turn.speaker)
+        if span is None or turn.start > span.end:
+            span = _SpeechSpan(turn.start, turn.end, turn.speaker, [], [])
+            last[turn.speaker] = span
+            spans.append(span)
+        else:
+            span.end = max(span.end, turn.end)
+        span.turns.append((i, turn))
+        span.prefix_ends.append(span.end)
+    return spans
+
+
 def assign_speakers_to_segments(
     transcript_segments: list[dict],
     diar_segments: list[DiarSegment],
 ) -> list[dict]:
-    """Mutate each transcript segment in place to carry a ``speaker`` field.
-
-    Strategy: for each transcript segment, find the diarisation
-    window whose [start, end] overlaps the most. If no diarisation
-    window overlaps the segment at all, the segment is left without
-    a speaker label (downstream writers will skip the speaker
-    prefix). Stable, deterministic, no ML in the matcher.
-
-    Returns the same list (mutated) for caller convenience.
-    """
-    if not diar_segments:
+    """Label cues in place by total speech time. Preserve misses and invalid cues."""
+    if not transcript_segments or not diar_segments:
         return transcript_segments
+
+    # Adapted from WhisperX (https://github.com/m-bain/whisperX/blob/46a4714/whisperx/diarize.py)
+    # Sum intersections by speaker, using sorted starts to bound each query.
+    spans = _speech_spans(diar_segments)
+    starts = [span.start for span in spans]
+    # Ends alone are unsorted when another speaker's turn encloses shorter ones.
+    prefix_ends: list[float] = []
+    for span in spans:
+        prefix_ends.append(max(prefix_ends[-1], span.end) if prefix_ends else span.end)
+
     for seg in transcript_segments:
         try:
-            s = float(seg.get("start", 0.0))
-            e = float(seg.get("end", s))
-        except (TypeError, ValueError):
+            s, e = float(seg["start"]), float(seg["end"])
+        except (KeyError, TypeError, ValueError, OverflowError):
             continue
-        if e <= s:
+        if not (math.isfinite(s) and math.isfinite(e) and s < e):
             continue
-        best_overlap = 0.0
-        best_speaker: str | None = None
-        for d in diar_segments:
-            if d.end <= s or d.start >= e:
-                continue
-            overlap = max(0.0, min(d.end, e) - max(d.start, s))
-            if overlap > best_overlap:
-                best_overlap = overlap
-                best_speaker = d.speaker
-        if best_speaker is not None:
-            seg["speaker"] = best_speaker
+
+        lo = bisect_right(prefix_ends, s)
+        hi = bisect_left(starts, e)
+        totals: dict[str, float] = {}
+        hits: list[_SpeechSpan] = []
+        for i in range(lo, hi):
+            span = spans[i]
+            if span.end > s:
+                hits.append(span)
+                duration = min(e, span.end) - max(s, span.start)
+                totals[span.speaker] = totals.get(span.speaker, 0.0) + duration
+        if not totals:
+            continue
+
+        peak = max(totals.values())
+        # Allow for subtraction rounding at the inclusive microsecond boundary.
+        epsilon = 1e-6 + min(1e-9, len(hits) * math.ulp(max(abs(s), abs(e))))
+        tied = {k for k, v in totals.items() if v >= peak - epsilon}
+        if len(tied) == 1:
+            seg["speaker"] = tied.pop()
+        else:
+            # Keep the previous longest single overlap, then original input order.
+            _, _, seg["speaker"] = max(
+                span.best_turn(s, e) for span in hits if span.speaker in tied
+            )
     return transcript_segments

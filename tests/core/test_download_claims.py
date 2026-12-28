@@ -614,3 +614,185 @@ def test_source_replaced_during_extraction_is_never_retired_or_reclaimed(env, mo
     assert source.read_bytes() == b"other recording"
     if not exit_code:
         assert output.read_bytes() == b"audio"
+
+@pytest.mark.parametrize("kind", ["claims", "otr", "partial"])
+@pytest.mark.parametrize("replace", [False, True])
+def test_cleanup_keeps_replacement(env, monkeypatch, kind, replace):
+    import os
+    from pathlib import Path
+    from core.integrations import otranscribe
+
+    svc, folder, _ = env
+    seen = []
+    payload = "درس‌ها 中文".encode()
+
+    def swap(path):
+        path = Path(path)
+        seen.append(path)
+        if replace:
+            new = path.with_name("新.tmp")
+            new.write_bytes(payload)
+            new.replace(path)
+
+    if kind == "claims":
+        def refuse(src, *args, **kwargs):
+            swap(src)
+            raise OSError("refused")
+        monkeypatch.setattr(ds, "replace_with_retry", refuse)
+        ds._save_claims({})
+    elif kind == "otr":
+        src = folder / "درس‌ها.vtt"
+        src.write_text("WEBVTT\n\n00:00:00.000 --> 00:00:01.000\nHello\n", encoding="utf-8")
+        render = otranscribe.whisper_json_to_otr
+
+        def rendered(path, **kwargs):
+            result = render(path, **kwargs)
+            swap(path)
+            return result
+
+        monkeypatch.setattr(otranscribe, "whisper_json_to_otr", rendered)
+        assert str(src.with_suffix(".otr")) in ds.write_subtitle_extra_formats(str(src))
+    else:
+        task = _video(folder)
+        dest = folder / "درس‌ها.mp4"
+        part = dest.with_suffix(".mp4.part")
+        task.partial_paths = [str(dest)]
+        part.write_bytes(b"mine")
+        # Swap at the last public-name operation, after the ownership check.
+        def intercept(fn):
+            def call(path, *args, **kwargs):
+                if Path(path) == part and not seen:
+                    swap(path)
+                return fn(path, *args, **kwargs)
+            return call
+        monkeypatch.setattr(os, "rename", intercept(os.rename))
+        monkeypatch.setattr(os, "unlink", intercept(os.unlink))
+        assert svc.remove_partial_files(task) == ([] if replace else [str(part)])
+    assert len(seen) == 1
+    if replace:
+        assert seen[0].read_bytes() == payload
+        seen[0].unlink()
+    else:
+        assert not seen[0].exists()
+
+
+@pytest.mark.parametrize("replace", [False, True])
+def test_cancel_with_missing_claim_keeps_replacement(env, monkeypatch, replace):
+    svc, folder, _ = env
+    task = _video(folder)
+    monkeypatch.setenv("FAKE_YTDLP_DIE_PART", "1")
+    assert _run(svc, task)[0] == 1
+    part = folder / "Title A.mp4.part"
+    assert part.is_file()
+    ds._save_claims({})
+    if not replace:
+        assert svc.remove_partial_files(task) == [str(part)]
+        assert not part.exists()
+        return
+    part.write_bytes(b"restored by user")
+    assert svc.remove_partial_files(task) == []
+    assert part.read_bytes() == b"restored by user"
+
+
+@pytest.mark.parametrize("field", ["ETag", "Last-Modified", "Content-Length", None, "unchanged"])
+def test_remote_change(env, monkeypatch, field):
+    svc, folder, _ = env
+    headers = {} if field is None else {"ETag": '"a"', "Last-Modified": "yesterday", "Content-Length": "100"}
+    from email.message import Message
+    from unittest.mock import MagicMock
+
+    def probe(request, timeout):
+        response = MagicMock(status=200, headers=Message())
+        response.headers["Content-Type"] = "audio/wav"
+        for name, value in headers.items():
+            response.headers[name] = value
+        response.__enter__.return_value = response
+        return response
+
+    monkeypatch.setenv("FAKE_YTDLP_DIRECT", "1")
+    monkeypatch.setattr(ds.urllib.request, "urlopen", probe)
+    monkeypatch.setenv("FAKE_YTDLP_DIE_PART", "1")
+    assert _run(svc, _video(folder))[0] == 1
+    monkeypatch.delenv("FAKE_YTDLP_DIE_PART")
+    changed = field in headers
+    if changed:
+        headers[field] = "101"
+    saved = _run(svc, _video(folder))[3]
+    assert saved == str(folder / ("Title A (1).mp4" if changed else "Title A.mp4"))
+    if changed:
+        assert (folder / "Title A.mp4.part").read_bytes() == b"first half"
+
+
+def test_retire_changed_partial(env, monkeypatch):
+    svc, folder, _ = env
+    versions = iter([{"ETag": "old"}, {"ETag": "new"}, {}])
+    monkeypatch.setattr(ds, "_remote_version", lambda *args: next(versions))
+    monkeypatch.setenv("FAKE_YTDLP_DIE_PART", "1")
+    assert _run(svc, _video(folder))[0] == 1
+    assert _run(svc, _video(folder))[0] == 1
+    monkeypatch.delenv("FAKE_YTDLP_DIE_PART")
+    assert _run(svc, _video(folder))[3] == str(folder / "Title A (1).mp4")
+    assert (folder / "Title A.mp4.part").read_bytes() == b"first half"
+
+
+def test_literal_caption_stage(env, monkeypatch):
+    service, folder, _ = env
+    folder = folder / "درس‌اول %(id)s"
+    folder.mkdir()
+
+    def collect(task, command, generation):
+        from pathlib import Path
+        template = Path(command[command.index("-o") + 1])
+        assert template.parent.parent == Path(str(folder).replace("%", "%%"))
+        return [], False, 0, ""
+
+    monkeypatch.setattr(service, "_collect_subtitles", collect)
+    service._run_subtitle_process(_video(folder), "fa")
+
+
+def test_missing_caption_history(env):
+    from core.history import HistoryDB
+    service, folder, _ = env
+    task = _video(folder)
+    task.caption_only = True
+    task.missing_parts = 2
+    with HistoryDB(folder / "history.db") as db:
+        service.app.history = db
+        task.history_id = db.insert_download(task.url)
+        assert service._finish_history(task, "finished", [str(folder / "中文.srt")])
+        assert db.playlist_history()[0]["media_info"]["missing_parts"] == 2
+
+
+def test_version_probe(monkeypatch):
+    from email.message import Message
+    from unittest.mock import MagicMock
+
+    response = MagicMock(status=200, headers=Message())
+    response.headers["ETag"] = '"a"'
+    response.__enter__.return_value = response
+    probe = MagicMock(return_value=response)
+    monkeypatch.setattr(ds.urllib.request, "urlopen", probe)
+    url = "https://example.org/درس‌اول%20中文.wav"
+    assert not ds._remote_version(url, False)
+    probe.assert_not_called()
+    assert "ETag" in ds._remote_version(url, True)
+    request = probe.call_args.args[0]
+    assert request.full_url.isascii() and "%20" in request.full_url
+    monkeypatch.setattr(ds.offline, "is_offline", lambda: True)
+    with pytest.raises(ds.offline.OfflineModeError):
+        ds._remote_version(url, True)
+    assert probe.call_count == 1
+
+
+def test_rerun_superseded_partial(env, monkeypatch):
+    svc, folder, _ = env
+    versions = iter([{"ETag": "old"}, {"ETag": "new"}, {"ETag": "new"}])
+    monkeypatch.setattr(ds, "_remote_version", lambda *args: next(versions))
+    monkeypatch.setenv("FAKE_YTDLP_DIE_PART", "1")
+    original = _video(folder)
+    assert _run(svc, original)[0] == 1
+    monkeypatch.delenv("FAKE_YTDLP_DIE_PART")
+    assert _run(svc, _video(folder))[3] == str(folder / "Title A (1).mp4")
+    retry = _video(folder)
+    retry.created_paths = list(original.created_paths)
+    assert _run(svc, retry)[3] == str(folder / "Title A (2).mp4")

@@ -15,6 +15,7 @@ an AAC re-encode when it does not (e.g. an Opus track from a downloaded
 """
 from __future__ import annotations
 
+import hashlib
 import json
 import logging
 import os
@@ -28,11 +29,12 @@ import threading
 import time
 import unicodedata
 import uuid
+from pathlib import Path
 from typing import Any, Callable, NamedTuple
 
 from ._proc import kill_process_tree, new_session_kwargs
 from .media_audio import audio_ordinal
-from .paths import bundled_binary, path_key, same_file, saved_stamp, settled_stat
+from .paths import bundled_binary, change_time, path_key, same_file, saved_stamp, settled_stat
 
 logger = logging.getLogger(__name__)
 
@@ -276,6 +278,18 @@ def is_reserved(path: str) -> bool:
         return _output_key(path) in _reserved
 
 
+def is_burn_placeholder(path: str) -> bool:
+    """A reservation can outlive the empty file if a sync replaces it."""
+    if not _reserved or not is_reserved(path):
+        return False
+    reservation = _reservation(path)
+    try:
+        info = os.stat(path, follow_symlinks=False)
+    except OSError:
+        return True  # The create event can arrive before the name is visible.
+    return not info.st_size and (reservation is None or _file_id(info) == reservation[1])
+
+
 def _drop_reservation_token(key: str, token: str) -> None:
     """Remove one attempt's token; forget the key when no token is left."""
     with _reserved_lock:
@@ -386,18 +400,27 @@ def release_reserved_path(path: str) -> None:
         logger.warning("Could not remove the empty placeholder %s", path)
 
 
-def _publish_reserved(staged: str, path: str) -> None:
-    """Publish without replacing even a file that arrived after the unlink."""
+def _install_video(staged: str, path: str) -> os.stat_result:
+    """Track the actual installation, including a copy on drives without links."""
     from .convert import _install_new_output
 
+    ownership: dict[str, os.stat_result] = {}
+    _install_new_output(staged, path, ownership=ownership)
+    return ownership[path]
+
+
+def _publish_reserved(staged: str, path: str) -> os.stat_result:
+    """Publish without replacing even a file that arrived after the unlink."""
     _release_empty(path)
-    _install_new_output(staged, path)
+    return _install_video(staged, path)
 
 
 class ManualTarget(NamedTuple):
     """The specific file the save dialog asked permission to replace, if any."""
 
     approved: os.stat_result | None
+    digest: bytes | None = None
+    changed: int = 0
 
 
 def manual_target(path: str) -> ManualTarget:
@@ -407,17 +430,42 @@ def manual_target(path: str) -> ManualTarget:
         return ManualTarget(None)
     if not stat.S_ISREG(info.st_mode) or is_reserved(path) or not info.st_size:
         return ManualTarget(None)
-    return ManualTarget(info)
+    try:
+        changed = change_time(Path(path), info)
+    except OSError:
+        return ManualTarget(None)
+    return ManualTarget(info, changed=changed) if changed else ManualTarget(None)
 
 
-def _publish_manual(staged: str, path: str, target: ManualTarget) -> None:
+def _snapshot_target(path: str, target: ManualTarget) -> ManualTarget:
+    """On FAT and shares a rename can change IDs and round timestamps."""
+    from .paths import keeps_file_identity
+
+    info = target.approved
+    if info is None:
+        return target
+    try:
+        # Subtitle preparation can take time after the save dialog closes.
+        if target.changed and change_time(Path(path), os.lstat(path)) != target.changed:
+            return ManualTarget(None)
+        if target.digest is not None or keeps_file_identity(path):
+            return target
+        with open(path, "rb") as stream:
+            current = os.fstat(stream.fileno())
+            if _file_id(current) == _file_id(info) and current.st_size == info.st_size:
+                return target._replace(digest=hashlib.file_digest(stream, "sha256").digest())
+    except OSError:
+        pass
+    return ManualTarget(None)  # Save beside an unreadable or changed video.
+
+
+def _publish_manual(staged: str, path: str, target: ManualTarget) -> os.stat_result:
     """Never unlink a new arrival, even between checking and installing."""
     from .convert import _install_new_output
 
     approved = target.approved
     if approved is None:
-        _install_new_output(staged, path)
-        return
+        return _install_video(staged, path)
 
     def matches(info: os.stat_result) -> bool:
         return (_file_id(info) == _file_id(approved) and info.st_size == approved.st_size)
@@ -425,12 +473,14 @@ def _publish_manual(staged: str, path: str, target: ManualTarget) -> None:
     try:
         current = os.stat(path, follow_symlinks=False)
     except FileNotFoundError:
-        _install_new_output(staged, path)
-        return
+        return _install_video(staged, path)
     if not matches(current):
         raise FileExistsError(path)
     # Check the actual file moved aside as well. A second encoder or sync
     # can win the name between stat and rename. Roll back on install errors.
+    expected = _snapshot_target(path, target)
+    if expected.approved is None:
+        raise FileExistsError(path)
     folder = tempfile.mkdtemp(prefix=".previous-", dir=os.path.dirname(os.path.abspath(path)))
     held = os.path.join(folder, os.path.basename(path))
     try:
@@ -438,7 +488,11 @@ def _publish_manual(staged: str, path: str, target: ManualTarget) -> None:
         try:
             if settled_stat(held, current) is None:
                 raise FileExistsError(path)
-            _install_new_output(staged, path)
+            if expected.digest is not None:
+                with open(held, "rb") as stream:
+                    if hashlib.file_digest(stream, "sha256").digest() != expected.digest:
+                        raise FileExistsError(path)
+            installed = _install_video(staged, path)
         except BaseException:
             if not _install_new_output(held, path):
                 os.unlink(held)
@@ -447,6 +501,7 @@ def _publish_manual(staged: str, path: str, target: ManualTarget) -> None:
             os.unlink(held)
         except OSError:
             logger.warning("Previous video kept at %s", held)
+        return installed
     finally:
         try:
             os.rmdir(folder)
@@ -461,6 +516,8 @@ def _publish_burn(
     staged: str, path: str, automatic: bool, manual_target: ManualTarget | None = None,
 ) -> str:
     """Only an explicit save may overwrite. Keep the staged encode across retries."""
+    from .convert import _settled
+
     candidate = path
     for attempt in range(17):
         if attempt:
@@ -475,12 +532,16 @@ def _publish_burn(
             while True:
                 try:
                     if exclusive:
-                        _publish_reserved(staged, candidate)
+                        installed = _publish_reserved(staged, candidate)
                     elif manual_target is not None:
-                        _publish_manual(staged, candidate, manual_target)
+                        installed = _publish_manual(staged, candidate, manual_target)
                     else:
+                        encoded = os.lstat(staged)
                         os.replace(staged, candidate)
+                        installed = _settled(candidate, encoded)
                     published = True
+                    # A sync may have replaced the file before the next stat.
+                    _published[key] = _file_id(installed), installed.st_size
                     return candidate
                 except FileExistsError:
                     if (not exclusive and manual_target is None) or attempt == 16:
@@ -493,11 +554,10 @@ def _publish_burn(
                         break  # Locked original destination. Salvage under a free name.
                     time.sleep(0.1)
         finally:
-            if not published:
-                if not already_known:
-                    _produced.discard(key)
-                if exclusive:
-                    release_reserved_path(candidate)
+            if not already_known:
+                _produced.discard(key)
+            if not published and exclusive:
+                release_reserved_path(candidate)
     raise FileExistsError(path)
 
 
@@ -544,8 +604,19 @@ _active: list[_ActiveBurn] = []
 _active_lock = threading.Lock()
 # Set when the app closes: from then on no burn starts ffmpeg.
 _closing = threading.Event()
-# Outputs this run of the app wrote (see is_own_output).
+# Names being installed, then the specific files this run published.
 _produced: set[str] = set()
+_published: dict[str, tuple[_FileId, int]] = {}
+_encoding: dict[str, tuple[int, int]] = {}
+_encoding_lock = threading.Lock()
+
+
+def _output_stamp(path: str) -> tuple[_FileId, int] | None:
+    try:
+        info = os.stat(path, follow_symlinks=False)
+    except OSError:
+        return None
+    return _file_id(info), info.st_size
 
 
 def _output_key(path: str) -> str:
@@ -556,14 +627,31 @@ def _output_key(path: str) -> str:
 
 
 def is_burn_temp(path: str) -> bool:
-    """True for the hidden temp file a running burn encodes into."""
-    # Use path.replace for Windows-style paths seen on POSIX
+    """True for names with the burn prefix, including unrelated files."""
     return os.path.basename(path).startswith(_BURN_TEMP_PREFIX)
+
+
+def is_active_burn_temp(path: str) -> bool:
+    """The encoder changes size and write time but keeps the same file."""
+    if not is_burn_temp(path):
+        return False
+    with _encoding_lock:
+        identity = _encoding.get(_output_key(path))
+    if identity is None:
+        return False
+    try:
+        info = os.stat(path, follow_symlinks=False)
+    except OSError:
+        return True
+    return identity == (info.st_dev, info.st_ino)
 
 
 def is_own_output(path: str) -> bool:
     """True when a burn of this run of the app wrote *path*."""
-    return _output_key(path) in _produced
+    if not _published and not _produced:
+        return False
+    key = _output_key(path)
+    return key in _produced or (key in _published and _output_stamp(path) == _published[key])
 
 
 def _create_burn_temp(folder: str, ext: str) -> str:
@@ -581,11 +669,17 @@ def _create_burn_temp(folder: str, ext: str) -> str:
     while True:
         name = _BURN_TEMP_PREFIX + "".join(secrets.choice(_BURN_TEMP_CHARS) for _ in range(8)) + ext
         path = os.path.join(folder, name)
-        try:
-            fd = os.open(path, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o666)
-        except FileExistsError:
-            continue
-        os.close(fd)
+        # A watcher can receive the create event before open returns.
+        with _encoding_lock:
+            try:
+                fd = os.open(path, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o666)
+            except FileExistsError:
+                continue
+            try:
+                info = os.fstat(fd)
+                _encoding[_output_key(path)] = (info.st_dev, info.st_ino)
+            finally:
+                os.close(fd)
         return path
 
 
@@ -968,13 +1062,13 @@ def _run_ffmpeg(
     cancel_check: Callable[[], bool] | None = None,
     on_process: Callable[[Any], None] | None = None,
     **popen_kwargs: Any,
-) -> None:
+) -> bool:
     """Run ffmpeg like ``subprocess.run(check=True)``, with progress and cancel.
 
     stdout carries the ``-progress`` lines; stderr is drained on its own
     thread (an unread pipe stalls a long encode) and its tail goes into the
     ``CalledProcessError`` on failure. A cancel or the time limit tree-kills
-    ffmpeg; a cancel raises ``BurnCancelled``.
+    ffmpeg; a cancel raises ``BurnCancelled``. Returns whether libass ran out of fonts.
     """
     proc = subprocess.Popen(
         cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
@@ -1009,21 +1103,28 @@ def _run_ffmpeg_locked(
     progress_cb: Callable[[float], None] | None,
     cancel_check: Callable[[], bool] | None,
     on_process: Callable[[Any], None] | None,
-) -> None:
+) -> bool:
     if on_process is not None:
         on_process(proc)
     stderr_tail = bytearray()
+    missing = False
 
     err_stream = proc.stderr
     out_stream = proc.stdout
     assert err_stream is not None and out_stream is not None
 
     def _drain_stderr() -> None:
+        nonlocal missing
         while True:
             chunk = err_stream.read(4096)
             if not chunk:
                 return
             stderr_tail.extend(chunk)
+            # "Glyph ... not found" alone precedes successful fallbacks too.
+            if not missing:
+                missing = bool(re.search(
+                    rb"(?m)^\[Parsed_subtitles_\d+ @ [^\]\r\n]+\] fontselect: failed to find any fallback with glyph 0x[0-9a-fA-F]+",
+                    stderr_tail))
             del stderr_tail[:-8192]
 
     def _read_progress() -> None:
@@ -1085,6 +1186,7 @@ def _run_ffmpeg_locked(
         )
     if progress_cb is not None:
         progress_cb(100.0)
+    return missing
 
 
 def _same_path(a: str, b: str) -> bool:
@@ -1143,23 +1245,123 @@ def escape_srt_markup(text: str) -> str:
     return "\n".join(lines)
 
 
-def _prepare_srt(srt_path: str, safe_srt_file: str) -> str:
+class BurnedVideo(str):
+    missing_glyphs: bool = False
+
+
+class EstimatedSubtitles(BurnedVideo):
+    """A finished output path whose new internal cue times are approximate."""
+
+
+def _direct_cue(row: object) -> bool:
+    """Reject any row the SRT writer would skip, repair or merge."""
+    from .writers.base import MAX_SECONDS
+
+    if not isinstance(row, dict) or not isinstance(row.get("text"), str) or not row["text"].strip():
+        return False
+    start, end = float(str(row.get("start"))), float(str(row.get("end")))
+    return 0 <= start < end <= MAX_SECONDS and round(start * 1000) < round(end * 1000)
+
+
+def _short_srt(srt_path: str, text: str, report: Callable | None) -> str:
+    """Trust word times and speaker names only for an exact matching export."""
+    from . import convert, subtitle_split
+    from .writers import srt
+
+    source = text.replace("\r\n", "\n").rstrip("\n")
+    sidecar = os.path.splitext(srt_path)[0] + ".json"
+    rows = None
+    try:
+        if os.path.isfile(sidecar) and not os.path.islink(sidecar):
+            with open(sidecar, encoding="utf-8-sig") as stream:
+                saved = json.load(stream)
+            if (isinstance(saved, list) and all(_direct_cue(row) for row in saved)
+                    and srt.write(saved).rstrip("\n") == source):
+                rows = saved
+    except (OSError, TypeError, ValueError, OverflowError, RecursionError):
+        pass
+    if rows is None:
+        rows = convert._parse_cue_format(text, srt_path, keep_lines=True)
+        # The parser may remove markup, skip damaged cues or normalize text.
+        # Never replace the selected file with such a lossy reconstruction.
+        rebuilt = srt.write(rows).rstrip("\n")
+        if (rebuilt != source and
+                [line.split() for line in rebuilt.split("\n")] != [line.split() for line in source.split("\n")]):
+            return text
+    result = subtitle_split.split_long_cues(rows, preserve_timing=True)
+    wrapped = result.wrapped()
+    if wrapped == rows:
+        return text
+    rendered = srt.write(wrapped)
+    if report:
+        report(result)
+    return rendered
+
+
+def _check_overlap(path: str, duration: float) -> None:
+    if duration <= 0:
+        return
+    from .convert import _parse_cue_format
+
+    try:
+        with open(path, encoding="utf-8-sig") as stream:
+            cues = _parse_cue_format(stream.read(), path)
+    except (ValueError, OverflowError):
+        return  # Leave non-UTF-8 files and unsupported clocks to FFmpeg.
+    if cues and not any(cue["start"] < duration and cue["end"] > cue["start"] for cue in cues):
+        from app.i18n import _
+
+        raise ValueError(_("Invalid time range") + ". " +
+                         _("Check that every subtitle has text and valid start and end times."))
+
+
+def _timing_only_srt(text: str) -> bool:
+    found = False
+    for block in re.split(r"\n[ \t\r]*\n", text.strip()):
+        lines = block.strip().splitlines()
+        if not lines:
+            continue
+        if lines[0].strip().isdigit():
+            lines.pop(0)
+        if len(lines) != 1 or not _SRT_TIMING_LINE.match(lines[0]):
+            return False
+        found = True
+    return found
+
+
+def _prepare_srt(
+    srt_path: str, safe_srt_file: str, report: Callable | None = None, raw: bytes | None = None,
+) -> str:
     """Copy the SRT for ffmpeg with markup escaped and RTL lines wrapped;
     return its forced font.
 
     A file that is not UTF-8 is copied byte for byte (ffmpeg reads it as
     before) with no wrap and no forced font.
     """
+    if raw is None:
+        with open(srt_path, "rb") as f:
+            raw = f.read()
     try:
-        with open(srt_path, "r", encoding="utf-8-sig", newline="") as f:
-            text = f.read()
+        text = raw.decode("utf-8-sig")
     except UnicodeDecodeError:
         logger.warning(
             "Subtitle burn: %s is not UTF-8; burning it without the RTL/font fix",
             srt_path,
         )
-        shutil.copyfile(srt_path, safe_srt_file)
+        with open(safe_srt_file, "wb") as f:
+            f.write(raw)
         return ""
+    if report is not None and (not text.strip() or _timing_only_srt(text)):
+        from app.i18n import _
+
+        raise ValueError(_("The transcript is empty."))
+    # Burn requests short lines and a timing report. Standalone callers
+    # preparing an already laid-out SRT only need escaping and RTL handling.
+    if report is not None:
+        try:
+            text = _short_srt(srt_path, text, report)
+        except Exception:
+            logger.warning("Keeping the original subtitle layout", exc_info=True)
     with open(safe_srt_file, "w", encoding="utf-8", newline="") as f:
         f.write(wrap_rtl_lines(escape_srt_markup(text)))
     return subtitle_font_for(text)
@@ -1178,6 +1380,8 @@ def burn(
     on_process: Callable[[Any], None] | None = None,
     placeholder: str = "",
     manual_target: ManualTarget | None = None,
+    verify_video: Callable[[], None] | None = None,
+    approved_srt: bytes | None = None,
 ) -> str:
     """Write ``out_path`` with the SRT subtitles burned into the video.
 
@@ -1191,6 +1395,8 @@ def burn(
     removed with the burn's other leftovers. For a manual save, pass the
     destination snapshot from the picker as ``manual_target``. While it runs the burn is listed
     for ``abandon_active_burns``, after which it stops and starts no ffmpeg.
+    A chained download uses ``verify_video`` to recheck the transcription's
+    source before each encoder attempt and before publishing the result.
 
     Returns:
         The final output path. It differs from ``out_path`` when the destination
@@ -1217,6 +1423,11 @@ def burn(
     if _closing.is_set():
         raise BurnCancelled("The app is closing")
     video_path = os.path.abspath(video_path)
+    if manual_target is not None:
+        manual_target = _snapshot_target(out_path, manual_target)
+    if manual_target is not None and approved_srt is None:
+        with open(srt_path, "rb") as source:
+            approved_srt = source.read()
     if audio_track is None:
         info = probe_media(video_path)
     else:
@@ -1259,9 +1470,14 @@ def burn(
     tmp_out = ""
     published = False
     try:
-        font = _prepare_srt(srt_path, safe_srt_file)
+        reports: list[Any] = []
+        if approved_srt is None:
+            font = _prepare_srt(srt_path, safe_srt_file, reports.append)
+        else:
+            font = _prepare_srt(srt_path, safe_srt_file, reports.append, approved_srt)
         if entry.abandoned.is_set() or _closing.is_set():
             raise BurnCancelled("Subtitle burn cancelled")
+        _check_overlap(safe_srt_file, duration_s)
         subtitle_filter = f"{_EVEN_FRAME},subtitles=subs.srt"
         if font:
             subtitle_filter += f":force_style='FontName={font}'"
@@ -1350,11 +1566,14 @@ def burn(
                 codecs = ["aac"]
             else:
                 codecs.append("aac")
+        missing = False
         for codec in codecs:
             if _stop_requested():
                 raise BurnCancelled("Subtitle burn cancelled")
+            if verify_video is not None:
+                verify_video()
             try:
-                _run_ffmpeg(_cmd(codec), timeout=timeout, **kwargs)
+                missing = _run_ffmpeg(_cmd(codec), timeout=timeout, **kwargs)
                 break
             except subprocess.CalledProcessError as e:
                 msg = _stderr_tail(e)
@@ -1377,6 +1596,8 @@ def burn(
                 if _closing_now():
                     raise BurnCancelled("Subtitle burn cancelled") from e
                 raise
+        if verify_video is not None:
+            verify_video()
         # Claim publication atomically with shutdown's cleanup snapshot. Close
         # can wait for this rename and its retries without deleting the encode.
         with _active_lock:
@@ -1400,7 +1621,9 @@ def burn(
         # Publication succeeded even on POSIX, where a hard link leaves the
         # private name behind. The finally block can now remove that name.
         published = True
-        return result
+        saved = EstimatedSubtitles(result) if reports and reports[0].estimated else BurnedVideo(result)
+        saved.missing_glyphs = missing is True
+        return saved
     finally:
         with _active_lock:
             if entry in _active:
@@ -1413,6 +1636,9 @@ def burn(
         keep_finished = not published and entry.publication is not None and (
             bool(placeholder) or manual_target is not None or _closing.is_set()
         )
+        if tmp_out:
+            with _encoding_lock:
+                _encoding.pop(_output_key(tmp_out), None)
         if tmp_out and not keep_finished:
             try:
                 os.unlink(tmp_out)

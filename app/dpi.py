@@ -17,6 +17,7 @@ from __future__ import annotations
 import ctypes
 import logging
 import sys
+from functools import lru_cache
 from typing import Any
 
 logger = logging.getLogger(__name__)
@@ -258,6 +259,51 @@ def fit_size(
     return max(min(width, room_w), floor_w), max(min(height, room_h), floor_h)
 
 
+@lru_cache(maxsize=1)
+def _xft_dpi() -> float:
+    """The text resolution the desktop sets (Xft.dpi), read as the font library itself reads it; 0 without one."""
+    try:
+        x11 = ctypes.CDLL("libX11.so.6")
+        x11.XOpenDisplay.restype = ctypes.c_void_p
+        x11.XGetDefault.argtypes = [ctypes.c_void_p, ctypes.c_char_p, ctypes.c_char_p]
+        x11.XGetDefault.restype = ctypes.c_char_p
+        x11.XCloseDisplay.argtypes = [ctypes.c_void_p]
+        display = x11.XOpenDisplay(None)
+        if not display:
+            return 0.0
+        try:
+            return float(x11.XGetDefault(display, b"Xft", b"dpi") or 0)
+        finally:
+            x11.XCloseDisplay(display)
+    except (OSError, AttributeError, ValueError):
+        return 0.0
+
+
+def _linux_text_factor(widget: Any) -> float:
+    """How much larger than at 96 dpi Linux draws text of a point size.
+
+    Ubuntu 22.04 at 200 % (X11 and XWayland) doubles the text and leaves pixel sizes alone, so a
+    window needs that much more room for the same words. Where the desktop enlarges the finished
+    picture instead, this stays 1.0; so do the few percent of a screen that reports 100 dpi.
+    """
+    if not sys.platform.startswith("linux"):
+        return 1.0
+    try:
+        # With Xft.dpi set, Tk enlarges sizes in pixels as well, so measuring text shows nothing.
+        factor = _xft_dpi() / 96
+        if not factor:
+            points, pixels = (int(widget.tk.call("font", "measure", ("sans", size), "m" * 20)) for size in (72, -96))
+            factor = points / pixels
+    except Exception:  # noqa: BLE001 - as scale_factor: never block a window on this
+        return 1.0
+    return min(round(factor, 2), 4.0) if factor >= 1.15 else 1.0
+
+
+def text_px(widget: Any, pixels: int) -> int:
+    """``pixels`` (designed at 96 dpi) for a width that holds text, also where Linux enlarges only the text."""
+    return int(round(pixels * max(scale_factor(widget), _linux_text_factor(widget))))
+
+
 def scaled_size(
     widget: Any, width: int, height: int, *, menu: int = 0,
     area: tuple[int, int, int, int, bool] | None = None,
@@ -267,7 +313,7 @@ def scaled_size(
     Clamped at every scale, 100 % included: a 1180x720 window does not fit a 1366x768 laptop
     once the taskbar and the title bar take their share. The margins scale with the display.
     """
-    factor = scale_factor(widget)
+    factor = max(scale_factor(widget), _linux_text_factor(widget))
     return fit_size(widget, int(round(width * factor)), int(round(height * factor)), menu=menu, area=area)
 
 

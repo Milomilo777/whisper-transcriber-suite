@@ -25,6 +25,7 @@ from __future__ import annotations
 import logging
 import math
 import re
+import unicodedata
 from typing import Any, Iterable
 
 from .loop_guard import repeat_words
@@ -120,6 +121,9 @@ def detect_repetition(text: str, *, min_repeats: int = 3) -> bool:
     """
     if not text or min_repeats < 2:
         return False
+    # A stretched digit or letter can be one token, even in a long number.
+    if re.search(r"([^\W_])\1{31,}", text):
+        return True
     # Words keep their vowel signs: \w cuts Indic words at every mark, into "repeats".
     tokens = list(repeat_words(text))
     if len(tokens) < min_repeats:
@@ -195,6 +199,96 @@ def detect_vad_disagreement(
     return True
 
 
+def _entry(text: str) -> str:
+    text = " ".join(unicodedata.normalize("NFC", text).casefold().split())
+    left, right = 0, len(text)
+    while left < right and (text[left] == " " or unicodedata.category(text[left])[0] == "P"):
+        left += 1
+    while right > left and (text[right-1] == " " or unicodedata.category(text[right-1])[0] == "P"):
+        right -= 1
+    return text[left:right]
+
+
+_EchoSpan = tuple[tuple[float | None, str, float], ...]
+
+
+def hint_echo(row: dict[str, Any], hints: str, raw_words: Any = None) -> _EchoSpan:
+    """Review only an ordered list whose lexical scores map to the exact tail."""
+    text = row.get("text")
+    words = row.get("words")
+    if not isinstance(text, str) or not isinstance(words, list):
+        return ()
+    if raw_words is not None and len(raw_words) != len(words):
+        return ()
+    expected = [_entry(s) for s in hints.split(",")]
+    if len(expected) < 4 or not all(expected):
+        return ()
+    starts = [0] + [m.end() for m in re.finditer(r"[.!?。！？؟।۔]+", text)]
+    for start in starts:
+        entries = [_entry(s) for s in re.split("[,،，、;؛；]", text[start:])]
+        if (entries != expected[:len(entries)] or len(set(entries)) < 4
+                or sum(c.isalpha() for entry in entries for c in entry) < 20):
+            continue
+        span: list[tuple[float | None, str, float]] = []
+        end = len(text.rstrip())
+        for index, word in enumerate(reversed(words), 1):
+            token = word.get("word") if isinstance(word, dict) else None
+            if not isinstance(token, str) or not token.strip() or not text.endswith(token.strip(), 0, end):
+                return ()
+            end -= len(token.strip())
+            if end < start:
+                if end + len(token.strip()) > start:
+                    return ()
+            elif any(c.isalnum() for c in token):
+                # The ordinary payload substitutes 0.0 for an absent score.
+                if raw_words is not None:
+                    raw = getattr(raw_words[-index], "probability", None)
+                    if raw is None or isinstance(raw, bool):
+                        return ()
+                score = word.get("probability")
+                if isinstance(score, bool) or not isinstance(score, (int, float)) or not 0 <= score <= 1:
+                    return ()
+                span.append((word.get("start"), token, score))
+            while end > 0 and text[end-1].isspace():
+                end -= 1
+        if end == 0 and span and math.fsum(item[2] for item in span) < .60 * len(span):
+            return tuple(span)
+        return ()
+    return ()
+
+
+class HintCapture:
+    """One fresh decode. Any ambiguous admission disables review until the job ends."""
+
+    def __init__(self) -> None:
+        self.hints: str | None = None
+        self._matches: set[_EchoSpan] = set()
+
+    def observe(self, hints: str | None) -> None:
+        if not hints or (self.hints is not None and hints != self.hints):
+            self.clear()
+        else:
+            self.hints = hints
+
+    def clear(self) -> None:
+        self.hints = ""
+        self._matches.clear()
+
+    def consider(self, row: dict[str, Any], raw_words: Any = None) -> None:
+        # Decide before alignment and corrections can replace words or scores.
+        if self.hints and (span := hint_echo(row, self.hints, raw_words)):
+            self._matches.add(span)
+
+    def mark(self, rows: list[dict[str, Any]]) -> None:
+        if not self._matches or not self.hints:
+            return
+        # A pause can split off the introduction. Follow only the original scored words.
+        for row in rows:
+            if (not row.get("suspect") and not row.get("suspect_reason")
+                    and hint_echo(row, self.hints) in self._matches):
+                row.update(suspect=True, suspect_reason="hint-echo")
+
+
 def annotate_segments(
     segments: list[dict[str, Any]],
     *,
@@ -207,7 +301,21 @@ def annotate_segments(
     """
     flagged = 0
     vad_list = list(vad_segments) if vad_segments else None
-    for seg in segments:
+    # Four consecutive copies of a two- or three-line cycle. Include
+    # already marked lines in the pattern, preserving their original reason.
+    recent: list[str] = []
+    for i, seg in enumerate(segments):
+        raw = seg.get("text")
+        recent.append(raw.strip().casefold() if isinstance(raw, str) else "")
+        recent = recent[-12:]
+        for width in (2, 3):
+            cycle = recent[-width:]
+            if (len(recent) >= 4 * width and all(cycle) and len(set(cycle)) > 1
+                    and recent[-4 * width:] == cycle * 4):
+                for line in segments[i + 1 - 4 * width:i + 1]:
+                    if not line.get("suspect"):
+                        line.update(suspect=True, suspect_reason="repetition")
+                        flagged += 1
         if seg.get("suspect"):
             continue
         raw_text = seg.get("text")

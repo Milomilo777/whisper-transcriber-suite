@@ -48,6 +48,10 @@ _RELEASE_BASE = "https://github.com/denoland/deno/releases/latest/download"
 # Roughly what the one-time download weighs (zip); shown in the prompt.
 DENO_DOWNLOAD_MB = 42
 
+# On a computer without Node, Deno puts a second copy of itself (97 MB) into the user's profile, for
+# scripts that start "node". Nothing here does, and the copy would outlive the app. yt-dlp inherits this.
+os.environ.setdefault("DENO_DISABLE_NODE_SHIM", "1")
+
 _install_lock = threading.Lock()
 
 

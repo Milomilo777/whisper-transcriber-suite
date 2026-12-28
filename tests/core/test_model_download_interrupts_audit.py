@@ -62,7 +62,7 @@ def test_non_ascii_path(tmp_path):
 
     def fake_download(*args, **kwargs):
         model_path.mkdir(parents=True, exist_ok=True)
-        (model_path / "model.bin").write_text("ok")
+        (model_path / "model.bin").write_bytes(b"\1\0\0\0" + bytes(4))  # version 1, no tensors
         (model_path / "config.json").write_text("ok")
         return True
 

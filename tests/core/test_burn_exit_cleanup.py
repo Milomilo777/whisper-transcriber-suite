@@ -411,7 +411,7 @@ def test_a_failed_burn_is_not_remembered_as_an_output(tmp_path, monkeypatch):
 
 
 def test_watcher_skips_burn_temps_placeholders_and_own_outputs(tmp_path, monkeypatch):
-    temp = tmp_path / ".burn-abc123.mp4"
+    temp = Path(burn_subs._create_burn_temp(str(tmp_path), ".mp4"))
     temp.write_bytes(b"x")
     placeholder = burn_subs.reserve_output_path(str(tmp_path / "Talk-subbed.mp4"))
     numbered = burn_subs.reserve_output_path(str(tmp_path / "Talk-subbed.mp4"))
@@ -432,8 +432,9 @@ def test_watcher_skips_burn_temps_placeholders_and_own_outputs(tmp_path, monkeyp
     assert watcher.watch_skip_reason(str(user_file)) == ""
 
 
-def test_is_media_file_rejects_the_burn_temp_only():
-    assert not watcher.is_media_file(".burn-abc123.mp4")
+def test_is_media_file_rejects_the_burn_temp_only(tmp_path):
+    assert not watcher.is_media_file(burn_subs._create_burn_temp(str(tmp_path), ".mp4"))
+    assert watcher.is_media_file(".burn-abc123.mp4")
     assert watcher.is_media_file("burn-notes.mp4")
     assert watcher.is_media_file("Talk-subbed.mp4")   # drops/drag stay allowed
 
@@ -501,6 +502,7 @@ def test_manual_burn_stopped_by_exit_is_not_reported_as_a_failure(tmp_path, monk
 
     posted, shown = [], []
     monkeypatch.setattr(app_module.filedialog, "asksaveasfilename", lambda **k: str(tmp_path / "o.mp4"))
+    (tmp_path / "a.srt").write_bytes(b"1\n00:00:00,000 --> 00:00:01,000\nhello")
     monkeypatch.setattr(app_module, "task_srt_output", lambda t: str(tmp_path / "a.srt"))
     monkeypatch.setattr(app_module.messagebox, "showerror", lambda *a, **k: shown.append(a))
 
@@ -517,6 +519,8 @@ def test_manual_burn_stopped_by_exit_is_not_reported_as_a_failure(tmp_path, monk
 
     app_module.App._burn_subs_for(fake, task)  # type: ignore[arg-type]
 
+    assert len(posted) == 1
+    posted.pop()()  # Approve the prepared subtitle.
     assert posted == [] and shown == []
 
 
@@ -914,8 +918,8 @@ def test_a_burn_that_notices_the_close_before_its_temp_exists_creates_nothing(tm
     video, srt, out = _files(tmp_path)
     real_prepare = burn_subs._prepare_srt
 
-    def prepare_then_close(srt_path, safe):
-        font = real_prepare(srt_path, safe)
+    def prepare_then_close(srt_path, safe, report):
+        font = real_prepare(srt_path, safe, report)
         burn_subs.abandon_active_burns()      # the app closes right here
         return font
 

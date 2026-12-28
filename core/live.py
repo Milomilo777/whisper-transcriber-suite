@@ -46,6 +46,7 @@ import time
 import wave
 from collections import deque
 from dataclasses import dataclass, field, replace
+from fractions import Fraction
 from pathlib import Path
 from typing import Any, Callable, Optional
 
@@ -78,7 +79,7 @@ class QuietSound:
         self._levels: deque[float] = deque(maxlen=round(10 / self._BLOCK_S))
         self._raised: deque[bool] = deque(maxlen=round(1 / self._BLOCK_S))
         self._quiet_s = self._loud_s = 0.0
-        self.now = False
+        self.now = self._missed = False
         #: Stays set: the quiet part is missing from the text for good.
         self.found = False
 
@@ -104,7 +105,23 @@ class QuietSound:
             self._quiet_s += self._BLOCK_S
         # Once shown, the hint survives a pause of half a minute.
         self.now = self._quiet_s >= (1 if self.now else 3) and self._quiet_s > self._loud_s
+        if self._missed and level > self.gate:
+            self._missed = False
+        self.now = self.now or self._missed
         self.found = self.found or self.now
+
+    def discarded(self, pcm: bytes) -> None:
+        """Check an omitted phrase independently of earlier loud speech."""
+        levels = [block_rms(pcm[i:i + self._size]) for i in range(0, len(pcm), self._size)]
+        if len(levels) < 12 or max(levels) <= self.gate / 2:
+            return
+        # A raised stretch, not isolated keystrokes or steady room tone.
+        floor = sorted(levels)[len(levels) // 10]
+        threshold = max(self.gate / 4, 2 * floor)
+        raised = [x for x in levels if x > threshold]
+        if (len(raised) >= 6 and max(raised) > 1.3 * min(raised)
+                and any(min(levels[i:i + 5]) > threshold for i in range(len(levels) - 4))):
+            self.now = self.found = self._missed = True
 
 
 # ------------------------------------------------------------- segmentation
@@ -196,6 +213,8 @@ class Segmenter:
     _dropped_bytes: int = 0
     #: Loudest recent block, fading by half every ten seconds of sound.
     _loudest: float = 0.0
+    _quiet: QuietSound | None = None
+    _rescue_tail: bool = False
 
     # ---------- the silence gate -------------------------------------
 
@@ -292,6 +311,8 @@ class Segmenter:
             # text on silence, and that junk is the main thing that makes
             # a live transcript untrustworthy. Still count the bytes: the
             # caller's session timeline must include this span.
+            if self._quiet:
+                self._quiet.discarded(chunk)
             self._dropped_bytes += split_at
             return b""
         return chunk
@@ -314,7 +335,20 @@ class Segmenter:
 
     def flush(self, *, min_seconds: float = _MIN_TAIL_S) -> bytes | None:
         """Return the trailing audio at stop, if it is worth transcribing."""
+        if self._rescue_tail and self._voiced and self.buffered_seconds < min_seconds:
+            # Ignore DC and a click that opened the gate for just one block.
+            step = 2 * max(1, round(.005 * self.config.sample_rate))
+            pcm = bytes(self._buf)
+            if pcm != pcm[:2] * (len(pcm) // 2):
+                run = 0
+                for i in range(0, len(pcm) - step + 1, step):
+                    run = run + 1 if block_rms(pcm[i:i + step]) > self.gate else 0
+                    if run >= 8:
+                        min_seconds = 0.
+                        break
         if not self._voiced or self.buffered_seconds < min_seconds:
+            if self._quiet:
+                self._quiet.discarded(bytes(self._buf))
             self._buf.clear()
             self._voiced = False
             self._silence_bytes = 0
@@ -390,10 +424,10 @@ class RateConverter:
             return 0
         return int((n - 2 - self._pos) // self._step) + 1
 
-    def _advance(self, buf: list[float], count: int) -> None:
+    def _advance(self, buf: Any, count: int) -> None:
         pos = self._pos + count * self._step
         drop = min(int(pos), len(buf))
-        self._carry = buf[drop:]
+        self._carry = list(buf[drop:])
         self._pos = pos - drop
 
     def _convert_pure(self, raw: list[int]) -> bytes:
@@ -430,10 +464,11 @@ class RateConverter:
             self._hist = seq[len(seq) - (taps - 1):].tolist()
         else:
             filtered = samples
-        buf = self._carry + filtered.tolist()
-        count = self._plan(len(buf))
+        # A dual Live span can be 576,000 samples. Boxing that many floats
+        # holds the GIL long enough to starve the concurrent WASAPI reader.
+        arr = np.concatenate((self._carry, filtered)) if self._carry else filtered
+        count = self._plan(len(arr))
         if count:
-            arr = np.asarray(buf, dtype=np.float64)
             pos = self._pos + np.arange(count, dtype=np.float64) * self._step
             idx = pos.astype(np.int64)
             frac = pos - idx
@@ -441,7 +476,7 @@ class RateConverter:
             out = np.clip(np.rint(values), -32768, 32767).astype(np.int16).tobytes()
         else:
             out = b""
-        self._advance(buf, count)
+        self._advance(arr, count)
         return out
 
 
@@ -487,6 +522,7 @@ class LiveEvent:
     detail: str = ""
     speaker: str = ""
     raw_text: str = ""
+    journal_line: int = 0
 
 
 # --------------------------------------------------------------- session
@@ -512,6 +548,30 @@ class _PendingChunk:
         return stamp == (st.st_mtime_ns, st.st_size, hashlib.sha256(expected.getbuffer()).digest())
 
 
+_AudioItem = tuple[int, bytes, float, int] | None
+
+
+class _AudioQueue(queue.Queue[_AudioItem]):
+    """Queue calls both hooks under its mutex, including eviction and discard."""
+
+    _seconds = Fraction()
+
+    def _put(self, item: _AudioItem) -> None:
+        super()._put(item)
+        if item is not None:
+            self._seconds += Fraction(len(item[1]), SAMPLE_WIDTH_BYTES * item[3])
+
+    def _get(self) -> _AudioItem:
+        item = super()._get()
+        if item is not None:
+            self._seconds -= Fraction(len(item[1]), SAMPLE_WIDTH_BYTES * item[3])
+        return item
+
+    def seconds(self) -> float:
+        with self.mutex:
+            return float(self._seconds)
+
+
 @dataclass
 class LiveSession:
     """One live transcription run: capture -> chunk -> transcribe -> events.
@@ -533,6 +593,7 @@ class LiveSession:
     #: full-session recording is 115-345 MB per hour and used to pile up
     #: in the cache forever. See :meth:`finish_recording`.
     keep_recording: bool = False
+    hold_for_transcription: bool = field(default=False, init=False)
     #: Set by the caller once the transcript of this session is safely
     #: on disk (or the user chose to throw it away). Until then the
     #: session audio and the text journal stay: they are the only copy.
@@ -568,7 +629,7 @@ class LiveSession:
     recording_path: str = ""
 
     _segmenter: Segmenter = field(init=False, repr=False)
-    _chunks: "queue.Queue[tuple[int, bytes, float, int] | None]" = field(
+    _chunks: _AudioQueue = field(
         init=False, repr=False
     )
     _recorder: Optional[_rec.Recorder] = field(default=None, repr=False)
@@ -592,7 +653,15 @@ class LiveSession:
     _queued: int = 0
     _busy: bool = False
     _seq: int = 0
+    _tail_seq: int = -1
     _elapsed_bytes: int = 0
+    _captured_bytes: int = field(default=0, init=False)
+    marks: list[float] = field(default_factory=list, init=False)
+    _mark_writer: threading.Thread | None = field(default=None, init=False, repr=False)
+    _mark_lock: Any = field(default_factory=threading.Lock, init=False, repr=False)
+    _written_marks: int = field(default=0, init=False)
+    _mark_events: queue.SimpleQueue[LiveEvent] = field(default_factory=queue.SimpleQueue, init=False, repr=False)
+    _journal_spans: list[tuple[float, float]] = field(default_factory=list, init=False, repr=False)
     _resampler: Optional[RateConverter] = field(default=None, repr=False)
     _consecutive_errors: int = 0
     _fatal_emitted: bool = False
@@ -620,6 +689,9 @@ class LiveSession:
     _discarded_chunks: int = 0
     #: Session audio -> its state when it was copied, and the copy (:meth:`deliver_recording`).
     _delivered: dict[str, tuple[os.stat_result, str, os.stat_result]] = field(default_factory=dict, init=False, repr=False)
+    _delivery_requested: bool = field(default=False, init=False)
+    _delivery_pending: bool = field(default=False, init=False)
+    _delivery_failed: bool = field(default=False, init=False)
     _deliver_lock: Any = field(default_factory=threading.Lock, init=False, repr=False)
     #: The window removed finished sentences before they could be saved.
     cleared_unsaved_text: bool = field(default=False, init=False)
@@ -637,7 +709,9 @@ class LiveSession:
         self._segmenter = Segmenter(
             replace(self.config, quiet_rms=QUIET_PLAYBACK_RMS) if self.mode == "loopback" else self.config)
         self._quiet = QuietSound(self.config)
-        self._chunks = queue.Queue(maxsize=max(1, self.max_pending_chunks))
+        if self.mode == "mic":
+            self._segmenter._quiet = self._quiet
+        self._chunks = _AudioQueue(maxsize=max(1, self.max_pending_chunks))
 
     # ---------- lifecycle -------------------------------------------
 
@@ -723,8 +797,10 @@ class LiveSession:
             # Serialize the final flush with any late frame from a device
             # whose stop timed out. Close admission before releasing the lock.
             with self._lock:
+                self._segmenter._rescue_tail = True
                 tail = self._segmenter.flush()
                 if tail:
+                    self._tail_seq = self._seq + 1
                     self._submit(tail)
                 self._capture_done.set()
         except BaseException:
@@ -740,12 +816,68 @@ class LiveSession:
             self._emit(LiveEvent(kind="error", detail=rec.last_error))
         return self.recording_path
 
+    def elapsed(self) -> float:
+        """Single-source time counts recorded samples, including buffered and dropped silence."""
+        return self._captured_bytes / self.config.bytes_per_second()
+
+    def mark(self) -> None:
+        """Record the reaction-adjusted instant without waiting for disk on the UI thread."""
+        position = self.elapsed()
+        if self.mode == "mic" and (clock := getattr(self._recorder, "input_seconds", None)):
+            position = max(position, clock())
+        moment = max(0., position - 1.5)
+        with self._mark_lock:
+            if self._stopping.is_set():
+                return
+            self.marks.append(moment)
+            if self._mark_writer is None:
+                self._mark_writer = threading.Thread(target=self._write_marks, name="live-mark", daemon=True)
+                try:
+                    self._mark_writer.start()
+                except RuntimeError:
+                    self._mark_writer = None
+                    logger.warning("Could not journal Live mark at %.2f s", moment)
+                    self._mark_events.put(LiveEvent("mark", start=moment))
+                    self._written_marks += 1
+
+    def _write_marks(self) -> None:
+        while True:
+            with self._mark_lock:
+                if self._written_marks == len(self.marks):
+                    self._mark_writer = None
+                    return
+                moment = self.marks[self._written_marks]
+                self._written_marks += 1
+            with self._artifact_lock:
+                cue = self.cue_for_mark(moment)
+                self._journal(f"★ {moment:.2f} s" + (f" → #{cue}" if cue else ""))
+            self._mark_events.put(LiveEvent("mark", start=moment))
+
+    def cue_for_mark(self, moment: float) -> int:
+        # Append-only. Both delayed delivery and overlaps use the first
+        # journal entry covering this instant, regardless of UI poll order.
+        return next((i for i, (a, b) in enumerate(self._journal_spans, 1) if a <= moment < b), 0)
+
+    def _journal_speech(self, text: str, start: float, size: int) -> int:
+        end = start + size / self.config.bytes_per_second()
+        with self._artifact_lock:
+            self._journal_spans.append((start, end))
+            cue = len(self._journal_spans)
+            marked = any(start <= t < end and self.cue_for_mark(t) == cue for t in self.marks)
+            self._journal(("★ " if marked else "") + text)
+            return cue
+
     def wait_drained(self, timeout: float | None = None) -> bool:
         """Block until every queued chunk is transcribed (or discarded).
 
         Returns True once the consumer has finished; False on timeout.
         Emits the single "stopped" state event when it finishes.
         """
+        writer = self._mark_writer
+        if writer is not None:
+            writer.join(timeout)
+            if writer.is_alive():
+                return False
         consumer = self._consumer
         if consumer is not None and consumer.is_alive():
             consumer.join(timeout=timeout)
@@ -781,6 +913,10 @@ class LiveSession:
         self._put_sentinel()
         return dropped
 
+    def waiting_seconds(self) -> float:
+        """Queued speech only, excluding the chunk already being decoded."""
+        return self._chunks.seconds()
+
     def pending_chunks(self) -> int:
         """Chunks not yet transcribed, including the one in progress."""
         with self._lock:
@@ -808,6 +944,11 @@ class LiveSession:
         """The capture backend's last error (None while all is well)."""
         rec = self._recorder
         return rec.last_error if rec is not None else None
+
+    @property
+    def fallback_mic_name(self) -> str | None:
+        """The actual system input used when the sound server could not open."""
+        return getattr(self._recorder, "fallback_mic_name", None)
 
     @property
     def gap_detected(self) -> bool:
@@ -886,7 +1027,7 @@ class LiveSession:
     def _threads_alive(self) -> bool:
         rec = self._recorder
         consumer = self._consumer
-        return bool((rec is not None and rec.is_running())
+        return bool(self._mark_writer is not None or (rec is not None and rec.is_running())
                     or (consumer is not None and consumer.is_alive()))
 
     def _finish_when_idle(self) -> None:
@@ -932,7 +1073,7 @@ class LiveSession:
         with self._artifact_lock:
             kept = self._finish_owned()
             copied = self._delivered.get(kept) if self._copy_intact(kept) else None
-            self._retire_delivered()
+            # Full read-back and retirement belong on the delivery worker.
             return copied[1] if copied is not None else kept
 
     def _recording_files(self, name: str) -> dict[str, str]:
@@ -943,11 +1084,33 @@ class LiveSession:
         """Copy the kept recording into ``folder``; returns the new audio files.
 
         The session folder is in the cache, which the person or the system may empty. Copying a
-        long take lasts seconds: not for the Tk thread, except at exit. ``wait``: until the capture
+        long take lasts seconds: use a worker. ``wait``: until the capture
         and the transcription have ended. The original goes only when the copy is on disk and the
         session needs it no more (its text is saved, nothing was cut off). A second call copies
         nothing twice. Raises OSError when a file could not be copied; the original then stays.
         """
+        if not wait and threading.current_thread() is threading.main_thread():
+            # Confirmed exit needs a result before destroying the app. Keep
+            # copying and both full reads on a worker even on this path.
+            from concurrent.futures import Future
+
+            result: Future[list[str]] = Future()
+
+            def deliver() -> None:
+                try:
+                    result.set_result(self._deliver_files(folder, wait=False))
+                except BaseException as error:
+                    result.set_exception(error)
+
+            try:
+                threading.Thread(target=deliver, name="live-keep-exit", daemon=True).start()
+            except RuntimeError:
+                self.delivery_failed()
+                raise
+            return result.result()  # a slow disk or network folder may take longer than any fixed limit
+        return self._deliver_files(folder, wait=wait)
+
+    def _deliver_files(self, folder: str, *, wait: bool) -> list[str]:
         with self._deliver_lock:
             while self._threads_alive():
                 if not wait:
@@ -967,19 +1130,49 @@ class LiveSession:
                         continue  # a bare header without sound, or what belongs to none
                     wanted = Path(folder) / name
                     wanted.parent.mkdir(parents=True, exist_ok=True)
-                    target, info = _recovery.copy_out(Path(path), wanted)
-                    self._delivered[path] = info, str(target), os.stat(target)
+                    held = getattr(self, "_take_stamps", {}).get(path)
+                    if audio:
+                        # Stop can time out before the last write. Only the owning
+                        # writer can advance the held version of the same file.
+                        device = self._recorder
+                        for track in getattr(self, "_tracks", ()):
+                            if track.device is not None and track.path == path:
+                                device = track.device
+                        final = getattr(device, "final_stamp", None)
+                        if final is not None:
+                            if held is not None and not os.path.samestat(held, final):
+                                raise OSError("Held recording changed")
+                            held = final
+                    if held is None:
+                        target, info = _recovery.copy_out(Path(path), wanted)
+                    else:
+                        target, info = _recovery.copy_out(Path(path), wanted, held)
+                    made = os.stat(target, follow_symlinks=False)
+                    _recovery.verify_copy(Path(path), target, info, made)
+                    self._delivered[path] = info, str(target), made
                     if audio:
                         new.append(str(target))
             except BaseException:
                 if marked is not None:
                     marked.release()  # offered again as an interrupted recording
+                self.delivery_failed(copying=True)
                 raise
             if marked is not None:
                 marked.finish()
         with self._artifact_lock:
             self._retire_delivered()
         return new
+
+    def delivery_failed(self, *, copying: bool = False) -> None:
+        """Leave the completed take discoverable even if the copy worker could not start."""
+        with self._artifact_lock:
+            if not copying and self._deliver_lock.locked():
+                return  # Another worker still owns the copy.
+            # Saving outstanding text makes a fresh delivery request.
+            # Keep that retry's marker locked through verification.
+            self._delivery_failed = not self.unsaved_text
+            if self._delivery_pending and self._lease is not None:
+                self._lease.release()
 
     def _mark_while_copying(self) -> _recovery.CaptureLease | None:
         if self._lease is not None or not self.recording_path or self.recording_path in self._delivered:
@@ -990,9 +1183,23 @@ class LiveSession:
             logger.warning("Could not mark the recording that is copied: %s", error)
             return None
 
+    def delivery_stamps(self) -> dict[str, os.stat_result]:
+        with self._deliver_lock:
+            return {path: stamp for _, path, stamp in self._delivered.values()}
+
+    def delivered_files(self, extension: str) -> list[str]:
+        """Include earlier successful deliveries, but never substitute a changed file."""
+        with self._deliver_lock:
+            paths = []
+            for source, (_, path, stamp) in self._delivered.items():
+                if source.endswith(extension):
+                    if not _same_version(stamp, os.stat(path)):
+                        raise OSError("The saved recording changed")
+                    paths.append(path)
+            return paths
+
     def _copy_intact(self, path: str) -> bool:
-        """Whether the copy of ``path`` is still as it was made. The person may have cut or emptied it.
-        Some shares settle the time of a new file a moment later."""
+        """Require the exact version even on shares where timestamps can settle late."""
         if path not in self._delivered:
             return False
         _info, copy, made = self._delivered[path]
@@ -1000,28 +1207,43 @@ class LiveSession:
             now = os.stat(copy)
         except OSError:
             return False
-        return now.st_size == made.st_size and abs(now.st_mtime - made.st_mtime) < 3
+        return _same_version(made, now)
 
     def _retire_delivered(self) -> None:
         """Remove the originals of delivered copies once the session is over."""
-        if self._lease is not None or self.unsaved_text or self._threads_alive():
+        if (self._lease is not None and not self._delivery_pending) or self.unsaved_text or self._threads_alive():
             return
         from .convert import _retire_unchanged
 
+        verified = 0
         for path, (info, _copy, _made) in self._delivered.items():
             try:
                 if (not any(_same_file(saved, path) for saved in self._protected)
                         and self._copy_intact(path) and _same_version(info, os.stat(path, follow_symlinks=False))):
-                    _retire_unchanged(path, info)
+                    _recovery.verify_copy(Path(path), Path(_copy), info, _made)
+                    if self._copy_intact(path):
+                        verified += 1
+                        _retire_unchanged(path, info)
             except FileNotFoundError:
                 continue  # removed before
             except OSError as error:
                 logger.warning("Could not remove %s: %s", path, error)
+        if self._lease is not None:
+            if verified and verified == len(self._delivered):
+                self._lease.finish()
+            else:
+                self._lease.release()
+            self._lease = None
         if self._delivered:
             try:
                 os.rmdir(self.work_dir)
             except OSError:
                 pass  # not empty, or already gone
+
+    def expire_recording(self) -> None:
+        """End the Accurate offer. Unsaved text still owns the original audio."""
+        self.hold_for_transcription = False
+        self.finish_recording()
 
     def leave_for_recovery(self) -> None:
         """Clear removed these words from the window, so Save cannot cover them."""
@@ -1076,6 +1298,9 @@ class LiveSession:
             self._lease.release()
             return self.recording_path if own_audio else ""
         self._remove_own(self.journal_path)
+        if self.hold_for_transcription and not self.keep_recording and own_audio:
+            # Keep the recovery lease as well until Start, Clear, exit or explicit delivery.
+            return ""
         kept = ""
         incomplete = self.incomplete_reason
         if own_audio:
@@ -1088,6 +1313,13 @@ class LiveSession:
             else:
                 self._remove_own(self.recording_path)
         if self._lease is not None:
+            if kept and self.keep_recording and (self._delivery_requested or self._deliver_lock.locked() or self._delivered):
+                # Transcript autosave may finish while the delivery worker is
+                # reading back the copy. Let that worker retire the marker.
+                self._delivery_pending = True
+                if self._delivery_failed:
+                    self._lease.release()  # The worker failed before deferred cleanup ran.
+                return kept
             self._lease.finish()
             self._lease = None
         if not kept:
@@ -1142,6 +1374,7 @@ class LiveSession:
             if conv is None or conv.src_rate != rate:
                 conv = self._resampler = RateConverter(rate, self.config.sample_rate)
             block = conv.convert(pcm)
+            self._captured_bytes += len(block)
             if self.mode == "mic":
                 self._quiet.feed(block)
             chunks = self._segmenter.feed(block)
@@ -1230,6 +1463,10 @@ class LiveSession:
 
     def _consume_one(self, item: tuple[int, bytes, float, int]) -> None:
         seq, pcm, start_s, rate = item
+        # Pad only the decoder input. Captions still end at the last real sample.
+        captured = len(pcm)
+        if seq == self._tail_seq:
+            pcm = pcm.ljust(2 * round(rate * _MIN_TAIL_S), b"\0")
         if self._discard.is_set():
             self._discarded_chunks += 1
             return
@@ -1299,10 +1536,10 @@ class LiveSession:
                 logger.warning("The corrections list was not applied (%s)", type(e).__name__)
         if not text:
             return
-        self._publish_text(result, text, language, start_s, len(pcm))
+        self._publish_text(result, text, language, start_s, captured)
 
     def _publish_text(self, result: Any, text: str, language: str, start_s: float,
-                      size: int, speaker: str = "", *, journaled: bool = False) -> None:
+                      size: int, speaker: str = "", *, journaled: int = 0) -> None:
         raw = text
         if speaker:
             raw = " ".join(text.splitlines()).strip()
@@ -1311,7 +1548,7 @@ class LiveSession:
         # before the UI can show them.
         if not journaled:
             self._text_events += 1
-            self._journal(text)
+            journaled = self._journal_speech(text, start_s, size)
         if self.on_result is not None and isinstance(result, dict):
             try:
                 self.on_result(result)
@@ -1322,7 +1559,7 @@ class LiveSession:
             text=text,
             start=start_s,
             end=start_s + (size / float(self.config.bytes_per_second())),
-            speaker=speaker, raw_text=raw if speaker else "",
+            speaker=speaker, raw_text=raw if speaker else "", journal_line=journaled,
             language=language,
         ))
 
@@ -1578,6 +1815,11 @@ class LiveSession:
         if limit > 0 and self._pending_fatal is not None:
             out.append(self._pending_fatal)
             self._pending_fatal = None
+        while len(out) < limit:
+            try:
+                out.append(self._mark_events.get_nowait())
+            except queue.Empty:
+                break
         for _ in range(max(0, limit - len(out))):
             try:
                 event = self.events.get_nowait()

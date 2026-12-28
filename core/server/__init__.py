@@ -31,6 +31,7 @@ import time
 from contextlib import ExitStack, contextmanager
 from typing import Any, Callable, Iterator
 
+from core.phone_link import primary_lan_ip as _primary_lan_ip
 from core.server import lanfetch
 from core.server.dlproxy import shared_proxy
 from core.server.httpd import JobHTTPServer
@@ -300,11 +301,12 @@ def _download_url(url: str, dest_dir: str,
             f"downloaded ({exc.strerror or 'network error'})") from exc
     # Short title: the job folder plus this name plus the output suffixes
     # must stay inside Windows' path limit.
-    out_template = os.path.join(dest_dir, "%(title).80s.%(ext)s")
+    out_template = os.path.join(dest_dir.replace("%", "%%"), "%(title).80s.%(ext)s")
     # Registered as a running download: an update of the user-writable
     # yt-dlp copy waits for it, and this waits for a running update.
     with yt_dlp_update.download_running(), \
-            _guard_config(dest_dir, proxy.url) as guard_config:
+            _guard_config(dest_dir, proxy.url) as guard_config, \
+            yt_dlp_update.child_environment(_proxy_environment(proxy.url)) as env:
         yt_dlp = yt_dlp_update.resolve_yt_dlp_path()  # newer of bundled / updated copy
         command = [
             yt_dlp,
@@ -339,7 +341,6 @@ def _download_url(url: str, dest_dir: str,
             command += ["--max-filesize", str(limits.max_bytes)]
         # End-of-options separator: the URL is never treated as a flag.
         command += ["--", url]
-        env = _proxy_environment(proxy.url)
         logger.info("server: downloading %s", strip_url_secrets(url))
         # The updater and command preparation can outlast the initial check.
         paused_offline = offline.is_offline()
@@ -486,20 +487,6 @@ def reachable_urls(host: str, port: int, https: bool = False) -> list[str]:
     if lan_ip:
         urls.append(f"{scheme}://{lan_ip}:{port}/")
     return urls
-
-
-def _primary_lan_ip() -> str:
-    """Best-effort primary LAN IPv4 (no packets actually sent)."""
-    s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
-    try:
-        # Connecting a UDP socket just picks the outbound interface; no
-        # traffic leaves the machine.
-        s.connect(("8.8.8.8", 80))
-        return str(s.getsockname()[0])
-    except OSError:
-        return ""
-    finally:
-        s.close()
 
 
 def _family(host: str) -> socket.AddressFamily:

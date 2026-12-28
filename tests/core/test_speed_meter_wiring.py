@@ -227,7 +227,8 @@ def test_resume_measures_only_the_tail(t, monkeypatch, tmp_path):
     assert live[0] == (pytest.approx(10.0), pytest.approx(24.0))
 
 
-def test_alt_backend_final_average_without_pause(t, monkeypatch, tmp_path):
+@pytest.mark.parametrize("pause_before_decode", [False, True])
+def test_alt_backend_final_average_without_pause(t, monkeypatch, tmp_path, pause_before_decode):
     from core.task import TranscriptionTask
 
     clock = t._test_clock
@@ -238,6 +239,7 @@ def test_alt_backend_final_average_without_pause(t, monkeypatch, tmp_path):
 
     class _Backend:
         def transcribe_to_segments(self, path, *, paused, **kwargs):  # noqa: ARG002
+            assert not task.paused
             clock.t += 4.0
             task.paused = True
             assert paused() is True
@@ -251,6 +253,22 @@ def test_alt_backend_final_average_without_pause(t, monkeypatch, tmp_path):
     monkeypatch.setattr(t, "_get_alt_backend", lambda name, log_cb: _Backend())
     monkeypatch.setattr(t, "get_duration", lambda p: 100.0)
     task = TranscriptionTask(_audio(tmp_path))
+    if pause_before_decode:
+        waiting = []
+
+        def phase(job, name, *args, **kwargs):
+            if name == "worker.segments":
+                job.paused = True
+                waiting.append(True)
+
+        def resume(paused):
+            if paused and waiting:
+                waiting.pop()
+                clock.t += 60
+                task.paused = False
+
+        monkeypatch.setattr(t, "_clue_phase", phase)
+        monkeypatch.setattr(t, "set_job_paused", resume)
     t.transcribe(task, lambda p: None, lambda m: None)
     assert task.speed_seconds == pytest.approx(10.0)
     assert task.speed_x == pytest.approx(10.0)

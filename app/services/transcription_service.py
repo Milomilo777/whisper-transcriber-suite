@@ -6,6 +6,7 @@ draining stdout into the App's queue.
 """
 from __future__ import annotations
 
+import errno
 import json
 import logging
 import math
@@ -26,18 +27,20 @@ from app import desktop_alert
 from app.domain.log_line import LogLine, about_file, for_details, for_person
 from app.domain.task_outputs import is_sidecar_json, pick_transcript_json, task_transcript_json
 from core import distribution, task_settings
-from core._errors import OUT_OF_MEMORY_NOTE, kept_text_note
+from core._errors import OPEN_KEPT_TEXT, OUT_OF_MEMORY_NOTE, START_MEMORY_MESSAGES, kept_text_note
 from core._proc import WORKER_STOP_EXIT_CODE, new_session_kwargs, python_command
 from core._proc import stop_transcription_tree as kill_process_tree
+from core.history import WaitingJobUnavailable
 from core.speed_meter import apply_final_speed, apply_live_speed, reset_speed
 from core.task import (
-    NO_SPEECH_NOTE, TranscriptionTask, apply_run_options, source_unchanged, task_output_stem, task_run_options,
+    NO_SPEECH_NOTE, TranscriptionTask, input_identities, relocate_task, source_growing, source_unchanged,
+    task_output_stem, task_run_options,
 )
 from core.media_audio import audio_ordinal
-from core.paths import same_existing_file
+from core.paths import SOURCE_CHANGED, SOURCE_GROWING, same_existing_file
 from core.translate_task import TRANSLATED_SUFFIX
 
-from app.i18n import _, ngettext, translate
+from app.i18n import N_, _, display, ngettext, plain, translate
 from app.offline_text import shown_error
 
 if TYPE_CHECKING:
@@ -52,8 +55,23 @@ logger = logging.getLogger(__name__)
 
 def _apply_done_metadata(task: Any, event: dict[str, Any]) -> None:
     """Optional worker numbers must not prevent either completion path."""
+    hint = event.get("empty_hint")
+    task.empty_hint = ""
+    if (event.get("task_id") and event["task_id"] == getattr(task, "task_id", "")
+            and event.get("no_speech") is True and not event.get("cancelled")
+            and not getattr(task, "cancelled", False) and not getattr(task, "resume", False)
+            and not getattr(task, "missing_parts", 0)
+            and hint in ("silent_audio", "no_speech_detected", "no_text")):
+        task.empty_hint = hint
     task.speaker_labels_failed = bool(event.get("speaker_labels_failed"))
+    task.transcript_stamp = event.get("transcript_stamp")
+    if event.get("pdf_parts") != len(getattr(task, "_pdf_parts", [])):
+        task._pdf_parts = []
+    task._export_proof = event.get("output_receipt")
     task.speaker_labels_missing = bool(event.get("speaker_labels_missing"))
+    counts = event.get("speaker_shortfall")
+    task.speaker_shortfall = (tuple(counts) if isinstance(counts, (tuple, list)) and len(counts) == 2
+                              and all(isinstance(n, int) for n in counts) else None)
     track = audio_ordinal(event.get("audio_track"))
     if track is not None:
         task.audio_track = track
@@ -179,6 +197,37 @@ _WORKER_LINE_MAX_CHARS = 1 << 20
 _BENIGN_WORKER_NOISE = ("resource_tracker: There appear to be",)
 
 
+_FOLDER_ANSWER_S = 2.0
+_silent_folders: dict[str, threading.Thread] = {}
+
+
+def _folders_answer(task: Any) -> bool:
+    """False when the folder of the recording or of its files does not answer, as on a dead network share.
+
+    Asked before the Tk thread reads there: such a read returns only when the share does.
+    """
+    from core._threads import safe_thread
+
+    def look(folder: str) -> None:
+        try:
+            with os.scandir(folder) as entries:
+                next(entries, None)
+        except OSError:
+            pass  # an answer too; the caller meets the same error
+
+    paths = [getattr(task, "file_path", None), *(getattr(task, "output_paths", None) or ())]
+    for folder in dict.fromkeys(os.path.dirname(os.path.abspath(p)) for p in paths if isinstance(p, str) and p):
+        thread = _silent_folders.pop(folder, None)
+        if thread is None or not thread.is_alive():
+            thread = safe_thread(look, args=(folder,), name="folder-answer")
+            thread.join(_FOLDER_ANSWER_S)
+        if thread.is_alive():
+            _silent_folders[folder] = thread
+            logger.warning("A folder does not answer; its files are not checked")
+            return False
+    return True
+
+
 def is_benign_worker_noise(message: object) -> bool:
     text = str(message or "")
     return any(marker in text for marker in _BENIGN_WORKER_NOISE)
@@ -192,6 +241,11 @@ def _short_message(message: object) -> str:
     return text
 
 
+def _worker_memory_note(text: object) -> bool:
+    # The worker keeps the original OS or thread error in parentheses for diagnostics.
+    return isinstance(text, str) and (text == OUT_OF_MEMORY_NOTE or text.startswith(OUT_OF_MEMORY_NOTE + " ("))
+
+
 def failure_reason(file_path: str, message: object) -> str:
     """Why a job failed, in plain words, for the line under its Queue row.
 
@@ -201,9 +255,33 @@ def failure_reason(file_path: str, message: object) -> str:
     from core.watcher import is_media_file
 
     text = _short_message(message)
-    if text == "The selected file changed. Choose it again.":
+    if _worker_memory_note(text):
+        return OUT_OF_MEMORY_NOTE
+    if message == _("File not found: check the path, or click Browse files..."):
+        return str(message)
+    disk = rf"\[(?:Errno (?:{errno.ENOSPC}|{errno.EDQUOT})|WinError (?:112|39))\]"
+    if re.match(r"(?:All output writers failed; last error: \w+: |Some output writers failed: \w+: )?" + disk, text):
+        detail, kept, path = str(message).rpartition(" Recovery data: ")
+        if detail.endswith(OPEN_KEPT_TEXT):
+            kept = " " + OPEN_KEPT_TEXT + kept
+        return _("Not enough free disk space for this text.") + (kept + path if kept else "")
+    if text in ("The selected file changed. Choose it again.", SOURCE_CHANGED,
+                "The selected recording changed. Choose it again.",
+                "The recording changed during audio preparation. Start a new transcription.",
+                "The recording changed during transcription."):
         return _("The selected file changed. Choose it again.")
+    if text == SOURCE_GROWING:
+        return _("This file is not complete yet. Try again later.")
+    if text == "The repaired audio changed. Repair the recording again.":
+        return _("The repaired audio changed. Repair the recording again.")
     name = os.path.basename(file_path or "")
+    denied = f"[Errno 13] Permission denied: {file_path!r}"
+    if name and sys.platform == "darwin" and str(message) in (
+            denied, f"[Errno 1] Operation not permitted: {file_path!r}"):
+        return (_("{name} could not be read as audio or video.", name=name) + " "
+                + _("Allow access in System Settings, Privacy & Security, Files and Folders."))
+    if name and str(message) == denied:
+        return _("{name} could not be read as audio or video.", name=name)
     if name and not is_media_file(file_path):
         return _("{name} could not be read as audio or video.", name=name)
     if text == "The smaller model changed. Choose Retry with a smaller model again.":
@@ -213,6 +291,27 @@ def failure_reason(file_path: str, message: object) -> str:
     if text == "Saved progress belongs to a different or unknown run.":
         return _("Saved progress belongs to a different or unknown run.")
     return _("Transcription failed: {message}", message=shown_error(text)) if text else ""
+
+
+def copy_lock_notice(path: str) -> str:
+    if sys.platform == "win32":
+        # A copy can reserve its final size and deny readers until the last write.
+        from _winapi import CloseHandle, CreateFile, FILE_GENERIC_READ
+        try:
+            CloseHandle(CreateFile(path, FILE_GENERIC_READ, 7, 0, 3, 0, 0))
+        except OSError as exc:
+            if getattr(exc, "winerror", None) in (32, 33):
+                return _("This file is in use. Wait for copying to finish and try again.")
+    return ""
+
+
+def changed_source_text(task: Any) -> str:
+    """For a chosen recording that is not the same any more, or not there: its drive was unplugged."""
+    if not os.path.isfile(task.file_path):
+        return _("File not found: check the path, or click Browse files...")
+    if notice := copy_lock_notice(task.file_path):
+        return notice
+    return failure_reason(task.file_path, SOURCE_GROWING if source_growing(task) else SOURCE_CHANGED)
 
 
 # Engines that send the audio to a web service (core.backends): they report no device.
@@ -230,15 +329,22 @@ MEMORY_FAILURE_CODES = frozenset({
 })
 
 
+def _memory_clue(clue: Mapping[str, Any]) -> bool:
+    code = clue.get("observed_code")
+    if clue.get("exception_family") == "MemoryError" or (isinstance(code, str) and code in MEMORY_FAILURE_CODES):
+        return True
+    message = clue.get("message")
+    return clue.get("event") == "startup_error" and (
+        _worker_memory_note(message) or message in START_MEMORY_MESSAGES
+    )
+
+
 def is_memory_failure(task: Any) -> bool:
     """True when ``task`` failed due to running out of memory (RAM or VRAM)."""
     if getattr(task, "status", "") != "error":
         return False
     clue = getattr(task, "failure_clue", None)
-    if isinstance(clue, Mapping) and (
-        clue.get("exception_family") == "MemoryError"
-        or clue.get("observed_code") in MEMORY_FAILURE_CODES
-    ):
+    if isinstance(clue, Mapping) and _memory_clue(clue):
         return True
     return getattr(task, "error_reason", "") == OUT_OF_MEMORY_NOTE
 
@@ -258,7 +364,7 @@ def plan_smaller_model_retry(
     """Choose a smaller model using the engine and model that actually failed."""
     from core.backends.availability import normalise_engine
     from core.hardware import smaller_model_for
-    from core.model_manager import catalog_resolve_entry
+    from core.model_manager import catalog_resolve_entry, model_downloaded
 
     backend = normalise_engine(config.get("transcribe_backend"))
     if (
@@ -269,10 +375,13 @@ def plan_smaller_model_retry(
         return None
     # Use the size of the model rather than free host RAM: a CUDA failure
     # may have exhausted VRAM while plenty of host RAM is still available.
-    smaller = smaller_model_for(
-        getattr(task, "failed_model", ""),
-        translate=getattr(task, "whisper_task", "") == "translate",
-    )
+    translating = getattr(task, "whisper_task", "") == "translate"
+    smaller = smaller_model_for(getattr(task, "failed_model", ""), translate=translating)
+    # Follow the same size and language ladder, keeping the original fallback.
+    candidate = smaller
+    while candidate and not model_downloaded(config, candidate):
+        candidate = smaller_model_for(candidate, translate=translating)
+    smaller = candidate or smaller
     entry = catalog_resolve_entry(config, smaller) if smaller else None
     if smaller is None or entry is None:
         return None
@@ -285,21 +394,27 @@ def prepare_smaller_model_retry_task(
     """Build a fresh task with its own output stem and a worker-side checkpoint guard."""
     from uuid import uuid4
 
-    new_task = TranscriptionTask(failed_task.file_path)
-    apply_run_options(new_task, task_run_options(failed_task))
-    new_task.language = failed_task.language
+    # Copy the live selection directly. The History round trip would write
+    # and re-read the marks sidecar on the UI thread, even for ordinary jobs.
+    new_task = relocate_task(failed_task, failed_task.file_path)
+    new_task.preserve_existing_run = failed_task.preserve_existing_run
+    new_task.comparison_source = failed_task.comparison_source
+    new_task.source_identity = failed_task.source_identity
+    new_task.source_digest = failed_task.source_digest
+    new_task.source_sample = getattr(failed_task, "source_sample", "")
+    new_task.repair_name = failed_task.repair_name
+    new_task.repair_identity = failed_task.repair_identity
+    new_task.repair_digest = failed_task.repair_digest
     new_task.missing_parts = getattr(failed_task, "missing_parts", 0)
     new_task.download_id = getattr(failed_task, "download_id", 0)
-    new_task.whisper_task = failed_task.whisper_task
+    new_task.live_marks = list(failed_task.live_marks)
     new_task.open_when_done = failed_task.open_when_done
-    new_task.output_formats = list(failed_task.output_formats) if failed_task.output_formats else None
     new_task.retry_output_id = uuid4().hex[:12]
     new_task.retry_model = (plan.backend, plan.model_name)
     new_task.retry_checkpoint_id = (
         failed_task.resume_checkpoint_id or failed_task.resume_from_checkpoint
     )
     new_task.retry_checkpoint_owner = failed_task.run_id
-    task_settings.inherit(new_task, failed_task)
     return new_task
 
 
@@ -317,7 +432,7 @@ def _user_cancelled(task: Any) -> bool:
 
     A failure that follows such a Cancel must not turn it into an error.
     """
-    return bool(getattr(task, "cancelled", False)) and getattr(task, "status", None) == "cancelled"
+    return bool(getattr(task, "cancelled", False)) and getattr(task, "status", None) in ("cancelling", "cancelled")
 
 
 def _mark_stopped_early(task: Any) -> None:
@@ -332,6 +447,19 @@ def keep_unused_resume(task: Any) -> None:
     if getattr(task, "resume", False) and not getattr(task, "resume_checkpoint_id", ""):
         task.resume_checkpoint_id = getattr(task, "resume_from_checkpoint", "")
         task.resume_legacy_digest = getattr(task, "resume_offer_token", "")
+        if task.status == "cancelled":
+            _restore_resume_draft(task)
+
+
+def _missing_recording(task: Any, event: Mapping[str, Any]) -> bool:
+    if _resume_source_missing(task):
+        return True
+    if event.get("observed_code") != "file_not_found":
+        return False
+    site = event.get("failure_site")
+    # Language detection can lose either the recording or the model.
+    return site in ("worker.prepare", "worker.decode") or (
+        site == "worker.language" and not os.path.isfile(task.file_path))
 
 
 def _resume_source_missing(task: Any) -> bool:
@@ -345,24 +473,124 @@ def bring_back_replaced(app: Any, task: Any, *, beside: bool = False) -> bool:
     old, task.replaced_task = getattr(task, "replaced_task", None), None
     if old is None or task not in app.queue or old in app.queue:
         return False
+    # A borrowed waiting row belongs to the predecessor again.
+    if getattr(old, "waiting_history_id", 0) and old.waiting_history_id == task.waiting_history_id:
+        task.waiting_history_id = task.history_id = 0
     place = app.queue.index(task)
     app.queue[place:place if beside else place + 1] = [old]
     return True
 
 
+def _restore_resume_draft(task: Any) -> None:
+    """Keep the previous reader's lines if Resume failed before extending them."""
+    saved = getattr(task, "resume_draft", None)
+    if saved is None:
+        return
+    task.resume_draft = None
+    progress, cues = saved
+    if task.status in ("error", "cancelled"):
+        task.progress = max(task.progress, progress)
+        if len(getattr(task, "draft_cues", ())) > len(cues):
+            return
+        task.draft_cues = cues
+
+
+def _adopt_waiting_row(task: Any) -> bool:
+    """Use the queued row to settle a dispatched job that could not record its start."""
+    if not getattr(task, "history_id", 0) and getattr(task, "waiting_history_id", 0):
+        task.history_id, task.waiting_history_id = task.waiting_history_id, 0
+        return True
+    return False
+
+
 def _end_unstarted(app: Any, task: Any) -> None:
     """What a job that failed while it waited leaves behind: its own Resume, or the row it replaced."""
     keep_unused_resume(task)
+    _restore_resume_draft(task)
     if not getattr(task, "resume", False):
         bring_back_replaced(app, task, beside=True)
+    if (row_id := getattr(task, "waiting_history_id", 0)) and app.history is not None:
+        try:
+            app.history.finish_transcription(
+                row_id, status="error", error=getattr(task, "error_reason", ""), waiting_path=task.file_path,
+            )
+            task.waiting_history_id = task.history_id = 0
+        except Exception:
+            logger.warning("Could not retire rejected waiting job", exc_info=True)
     if getattr(task, "source_download", None) is not None:
         app._release_waiting_download(task)
+
+
+def _processor_error(task: Any, code: object) -> str:
+    if task.failed_backend == "whisper_cpp" and code in (-4, 132, 0xC000001D, -1073741795):
+        return _("whisper.cpp cannot run on this processor. Use Faster-Whisper.")
+    return ""
+
+
+def _exit_reason(event: dict[str, Any], *, starting: bool = False) -> str:
+    code = event.get("return_code")
+    label = str(code)
+    if type(code) is int:
+        if sys.platform == "win32" and -(1 << 31) <= code <= 0xFFFFFFFF:
+            status = code & 0xFFFFFFFF
+            if 0x80000000 <= status < 0xE0000000:
+                label = f"{code}, 0x{status:08X}"
+            if status in (0xC0000135, 0xC0000139, 0xC0000142):
+                return _("The engine could not start ({code}). Repair the installation and try again.", code=label)
+            if status == 0xC0000005 and event.get("_gpu_loading"):
+                return _("The engine stopped while loading ({code}). Try the CPU.", code=label)
+        elif sys.platform != "win32" and code < 0:
+            import signal
+            try:
+                name = signal.Signals(-code).name
+            except ValueError:
+                pass
+            else:
+                return _("The engine stopped ({signal}, {number}). Try again.", signal=name, number=-code)
+    if starting and label == str(code):
+        return _("The transcription engine or model could not start; try the file again.")
+    return _("The transcription stopped unexpectedly (exit code {code}); try the file again.", code=label)
+
+
+def _startup_failure(worker: dict[str, Any], event: dict[str, Any]) -> tuple[bool, str]:
+    processor = ""
+    if worker.get("spawn_backend") == "whisper_cpp":
+        from core.backends.whisper_cpp import PROCESSOR_ERROR
+        if event.get("message") == PROCESSOR_ERROR:
+            event["return_code"] = 0xC000001D
+            processor = _("whisper.cpp cannot run on this processor. Use Faster-Whisper.")
+    memory = _memory_clue(event)
+    task = worker.get("task")
+    if (memory or processor) and getattr(task, "status", "") == "running":
+        mark_load_failed(task, {"worker": worker, "event": event})
+    elif task is not None:
+        _remember_failure_clue(task, worker, event=event, site="worker.model")
+    return memory, processor
+
+
+def mark_load_failed(task: Any, failure: dict[str, Any]) -> None:
+    """End ``task`` as failed: the worker of :attr:`TranscriptionService.load_failure` died while
+    it loaded the model."""
+    worker, event = failure["worker"], failure["event"]
+    task.status = "error"
+    task.end_time = time.time()
+    task.failed_model = str(worker.get("model_name") or "")
+    task.failed_backend = str(worker.get("spawn_backend") or "")
+    died = event.get("event") == "worker_exit"
+    _remember_failure_clue(task, worker, event=event, exit_code=event.get("return_code", 0),
+                           site="parent.worker_exit" if died else "worker.model")
+    task.error_reason = _processor_error(task, event.get("return_code")) or (
+        _exit_reason(event, starting=True) if died else _("The transcription engine or model could not start; try the file again.")
+    )
+    if is_memory_failure(task) or _memory_clue(event):
+        task.error_reason = OUT_OF_MEMORY_NOTE
+    keep_unused_resume(task)
 
 
 def _name_kept_text(task: Any) -> None:
     """Say where the finished text of a failed job is, when no checkpoint offers it."""
     path = getattr(task, "kept_text", "")
-    if getattr(task, "status", None) != "error" or not path or not os.path.isfile(path):
+    if getattr(task, "status", None) not in ("error", "cancelled") or not path or not os.path.isfile(path):
         return
     for field in ("error_reason", "recovery_note"):
         text = str(getattr(task, field, "") or "")
@@ -373,12 +601,29 @@ def _name_kept_text(task: Any) -> None:
 APP_STOP_NOTE = "The app stopped the transcription worker."
 
 
+# Extraction scans app only. Keep this message identical to core.task.RESUME_REFUSED.
+_RESUME_REFUSED = N_("The saved checkpoint could not be resumed with these settings. "
+                     "Choose Re-run to start again.")
+
+
+def display_resume_refusal(reason: str) -> str:
+    """The worker reason may already have a translated failure prefix. Keep history intact."""
+    if _RESUME_REFUSED in reason:
+        return reason.replace(_RESUME_REFUSED, translate(_RESUME_REFUSED))
+    if _RESUME_REFUSED in (logical := plain(reason)):  # Linux: shaped, so its full stop has moved
+        return display(logical.replace(_RESUME_REFUSED, plain(translate(_RESUME_REFUSED))), logical=True)
+    return reason
+
+
 def _failed_line(task: Any, log_text: str) -> LogLine:
     """The log line of a job that failed: its file and the reason its Queue row gives."""
     reason = str(getattr(task, "error_reason", "") or "")
-    return for_person(
-        about_file(str(getattr(task, "file_path", "") or ""), translate(reason) if reason else _("Failed.")),
+    shown = display_resume_refusal(translate(reason)) if reason else _("Failed.")
+    line = for_person(
+        about_file(str(getattr(task, "file_path", "") or ""), shown),
         detail=log_text, problem=True, path=str(getattr(task, "file_path", "") or ""))
+    line.shown = display_resume_refusal(line.shown)
+    return line
 
 
 def _mark_stopped_by_app(task: Any) -> None:
@@ -677,6 +922,18 @@ def task_correlation_id(t: Any) -> str:
     return cid
 
 
+def _dispatch_lines(command: dict[str, Any]) -> str:
+    """Keep each pipe record below the worker cap, under one write lock."""
+    settings = command.get("settings")
+    if (not isinstance(settings, dict) or not isinstance(rules := settings.get("corrections"), str)
+            or len(rules) <= 65536):
+        return json.dumps(command) + "\n"
+    # Even a supplementary character takes at most 12 JSON escape bytes.
+    chunks = [json.dumps(rules[i:i + 65536]) for i in range(0, len(rules), 65536)]
+    header = {**command, "settings": {**settings, "corrections": ""}, "correction_chunks": len(chunks)}
+    return "\n".join([json.dumps(header), *chunks]) + "\n"
+
+
 def transcribe_command(t: Any) -> dict[str, Any]:
     """Build the JSON command dispatched to a transcription worker.
 
@@ -686,13 +943,19 @@ def transcribe_command(t: Any) -> dict[str, Any]:
     the worker-side test — which is exactly how past "the value never
     reached the worker" bugs shipped.
     """
+    download = getattr(t, "source_download", None)
+    # A site or track hint can force decoding without an explicit language choice.
+    implicit = (not getattr(download, "transcribe_language", None) if download is not None
+                else bool(getattr(t, "implicit_language", False) or getattr(t, "download_id", 0)))
     return {
         "action": "transcribe",
+        **({"implicit_language": True} if implicit else {}),
         "file_path": t.file_path,
-        **({"source_identity": list(identity)} if (identity := getattr(t, "source_identity", None)) else {}),
+        **input_identities(t),
         "audio_track": getattr(t, "audio_track", None),
         "repair_name": getattr(t, "repair_name", None),
         "language": getattr(t, "language", None),
+        **({"live_marks": list(marks)} if (marks := getattr(t, "live_marks", None)) else {}),
         # Mixed-language audio: the two languages (None = one language).
         "languages": list(t.languages) if getattr(t, "languages", None) else None,
         # Resume-from-cancellation flag (App.resume_task / crash-resume).
@@ -786,9 +1049,24 @@ def _retry_on_lock(fn: Any) -> Any:
             _time.sleep(delay)
 
 
+def _executable_stamp() -> tuple[int, int, int, int] | None:
+    try:
+        st = os.stat(sys.executable)
+    except OSError:
+        return None
+    return st.st_dev, st.st_ino, st.st_size, st.st_mtime_ns
+
+
 class TranscriptionService:
     def __init__(self, app: "App") -> None:
         self.app = app
+        self._mac_executable = None
+        self._app_moved = False
+        if sys.platform == "darwin" and getattr(sys, "frozen", False):
+            self._mac_executable = _executable_stamp()
+            # The GUI must also finish receiving the result without reopening the bundle.
+            from app.domain import draft_text, queue_estimate  # noqa: F401
+            from core import convert, finish_hooks, output_receipt, stats  # noqa: F401
         # Set by ensure_worker_ready while the modal is up; cleared
         # in poll() once a ``ready`` event is observed for the
         # awaited worker. Used to route ready events back to the
@@ -801,6 +1079,9 @@ class TranscriptionService:
         # caller can start waiting on the same loading worker. The three
         # fields above mirror the newest waiter.
         self._load_waiters: list[dict[str, Any]] = []
+        # The worker and its last event when the last ensure_worker_ready() with a
+        # dialog ended because the worker died; None after a Cancel.
+        self.load_failure: dict[str, Any] | None = None
         # Retired workers whose process a helper thread is still stopping
         # (retire_worker runs on the Tk thread; stop_all still covers them).
         self._retiring: list[dict[str, Any]] = []
@@ -827,6 +1108,7 @@ class TranscriptionService:
         # queue does not respawn a failing worker in a tight loop.
         self._spawn_hold_until: float = 0.0
         self._failed_starts = 0  # rounds in a row, with no healthy worker beside them
+        self._missing_model_notice = False
         self._round_tokens: set[object] = set()  # workers still loading at the last counted failure
         # Show at most one pre-load advisory per batch, even with multiple workers.
         self._low_memory_warned_batch: bool = False
@@ -872,6 +1154,16 @@ class TranscriptionService:
                 self.app.post_to_main(
                     pending_dialog.mark_success_and_close if success else pending_dialog.cancel
                 )
+
+    def _note_load_failure(self, worker: dict[str, Any], event: dict[str, Any]) -> None:
+        """Tell the callers that wait for ``worker`` that it died: their dialog closes as on a Cancel."""
+        status = getattr(self.app, "status_var", None)
+        if (status is not None and callable(getattr(status, "get", None))
+                and status.get() == _("Loading model worker {number}...", number=worker.get("id"))):
+            status.set(_("Model setup failed"))
+        for waiter in self._load_waiters:
+            if waiter["worker_id"] == worker.get("id"):
+                waiter["failure"] = {"worker": dict(worker), "event": event}
 
     def _add_load_waiter(
         self, worker_id: int, event: threading.Event, dialog: "ModelLoadingDialog | None",
@@ -922,7 +1214,7 @@ class TranscriptionService:
 
     def worker_limit(self) -> int:
         """How many jobs may run at once: the user's own ``parallel_workers``, or for 0
-        (automatic) one on a CPU and two once a ready worker reports a GPU. Two jobs on a CPU
+        (automatic) one on a CPU and up to two on a GPU. Two jobs on a CPU
         each load the model and share the cores, so both crawl (deep review, 2026-10-21);
         until a worker has said which device it got, one is started."""
         configured = int(getattr(self.app, "parallel_workers", 0) or 0)
@@ -932,15 +1224,18 @@ class TranscriptionService:
         backend = str((getattr(self.app, "app_config", None) or {}).get("transcribe_backend") or "")
         if backend.strip().lower() in CLOUD_BACKENDS:
             return 2
-        gpu = any(str(w.get("device") or "").lower() == "cuda" for w in self.ready_workers())
-        return 2 if gpu else 1
+        gpu = [w for w in self.ready_workers() if str(w.get("device") or "").lower() == "cuda"]
+        # A second loaded copy has already consumed the headroom that
+        # admitted it. Its own hint is for when it is the only GPU worker.
+        return 2 if gpu and (len(gpu) > 1 or not gpu[0].get("single_gpu_worker")) else 1
 
     def update_model_state(self) -> None:
-        ready_count = len(self.ready_workers())
-        self.app.worker_ready = ready_count > 0
+        ready = self.ready_workers()
+        ready_count = len(ready)
+        self.app.worker_ready = any(not w.get("sample_model") for w in ready)
         self.app.model_ready = self.app.worker_ready
-        self.app.model_loading = not self.app.worker_ready
-        if ready_count:
+        self.app.model_loading = not ready
+        if ready_count and not any(w.get("task") for w in ready):
             self.app.status_var.set(
                 ngettext("Model ready ({n} worker)", "Model ready ({n} workers)", ready_count)
             )
@@ -1030,6 +1325,7 @@ class TranscriptionService:
         worker["requested_device"] = str(
             event.get("requested_device") or worker.get("requested_device") or "")
         worker["downgraded"] = True
+        worker["fallback_reason"] = str(event.get("reason") or "")
         logger.warning("Worker %s runs on the CPU although %s was requested: %s",
                        worker.get("id"), worker["requested_device"] or "a GPU", event.get("reason", ""))
         if not already_shown:
@@ -1050,7 +1346,7 @@ class TranscriptionService:
         if app.app_config.get("cpu_warning_shown"):
             return
         if downgraded:
-            self._show_cpu_warning(True)
+            self._show_cpu_warning(True, worker.get("fallback_reason", ""))
             return
         # Is there an NVIDIA GPU on this host that cannot be used? (The old
         # check looked for a CUDA tier in probe_tiers(), but the probe only
@@ -1097,11 +1393,14 @@ class TranscriptionService:
             show(model, smaller)
             self._low_memory_warned_batch = True
 
-    def _show_cpu_warning(self, downgraded: bool) -> None:
+    def _show_cpu_warning(self, downgraded: bool, reason: str = "") -> None:
         app = self.app
         warn = getattr(app, "warn_cpu_once", None)
         if callable(warn):
-            warn(downgraded)
+            if reason:
+                warn(downgraded, reason=reason)
+            else:
+                warn(downgraded)
         app.app_config["cpu_warning_shown"] = True
         try:
             from core.config import save_config
@@ -1160,10 +1459,15 @@ class TranscriptionService:
         bool
             True when at least one worker is ready to receive a
             transcribe command. False when the user cancelled
-            (interactive) or the wait timed out (headless).
+            (interactive), the worker died (:attr:`load_failure` says
+            so) or the wait timed out (headless).
         """
-        # Fast path: already have a ready worker.
-        if self.ready_workers():
+        self.load_failure = None
+        # A sample worker is private to its clip, including while it loads.
+        def main_ready() -> bool:
+            return any(not w.get("sample_model") for w in self.ready_workers())
+
+        if main_ready():
             return True
 
         # A worker that is still loading (started by the watched folder,
@@ -1172,7 +1476,7 @@ class TranscriptionService:
         # RAM, and the extra worker was never retired. Such an adopted
         # worker belongs to whoever started it, so a cancel or timeout
         # here leaves it running.
-        loading = self.loading_workers()
+        loading = [w for w in self.loading_workers() if not w.get("sample_model")]
         if loading:
             new_id = loading[0]["id"]
             spawned = False
@@ -1188,7 +1492,7 @@ class TranscriptionService:
                 # start_worker is a no-op when an alive worker already
                 # exists for the supplied dict — but we passed
                 # worker=None, so this shouldn't happen. Defend anyway.
-                return bool(self.ready_workers())
+                return main_ready()
             new_id = next(iter(new_ids))
             spawned = True
 
@@ -1197,7 +1501,7 @@ class TranscriptionService:
         # destroy the dialog.
         ready_event = threading.Event()
         waiter = self._add_load_waiter(new_id, ready_event, None)
-        if not spawned and self.ready_workers():
+        if not spawned and main_ready():
             # The adopted worker went ready before the slot was set.
             self._remove_load_waiter(waiter)
             return True
@@ -1225,9 +1529,9 @@ class TranscriptionService:
                     # The event also fires when the awaited worker dies
                     # first, which is no ready worker.
                     if ready_event.wait(timeout=min(0.1 if on_main else 0.5, remaining)):
-                        ok = bool(self.ready_workers())
+                        ok = main_ready()
                         break
-                    if self.ready_workers():
+                    if main_ready():
                         ok = True
                         break
                     if getattr(self.app, "_closing", False):
@@ -1277,7 +1581,7 @@ class TranscriptionService:
             if ready_event.is_set():
                 # Released (ready, or the worker died) before the dialog was
                 # attached to the waiter, so nothing would ever close it.
-                if self.ready_workers():
+                if main_ready():
                     dialog.mark_success_and_close()
                 else:
                     dialog.cancel()
@@ -1288,6 +1592,10 @@ class TranscriptionService:
 
         if dialog.success:
             return True
+        self.load_failure = waiter.get("failure")
+        if self.load_failure is not None:
+            logger.warning("ensure_worker_ready: worker %s died while it loaded the model", new_id)
+            return main_ready()
 
         # User cancelled — kill the just-spawned worker (an adopted one
         # keeps loading for whoever started it).
@@ -1313,7 +1621,15 @@ class TranscriptionService:
                     self.retire_worker(w)
                 break
 
-    def start_worker(self, worker: dict[str, Any] | None = None, temporary: bool = False) -> None:
+    def _hold_moved_app(self) -> bool:
+        if not self._app_moved and self._mac_executable is not None and _executable_stamp() != self._mac_executable:
+            self._app_moved = True
+            self.app.log(for_person(_("The app was moved or updated. Reopen it to continue."), problem=True))
+        return self._app_moved
+
+    def start_worker(self, worker: dict[str, Any] | None = None, temporary: bool = False, *, sample_model: str = "") -> None:
+        if self._hold_moved_app():
+            return
         app = self.app
         if worker is not None:
             process = worker.get("process")
@@ -1329,6 +1645,7 @@ class TranscriptionService:
                 "ready": False,
                 "task": None,
                 "temporary": temporary,
+                "sample_model": sample_model,
                 # R3: effective device reported by the worker's "ready"
                 # event. Defaults cover an OLD worker that omits the fields.
                 "device": "",
@@ -1359,6 +1676,7 @@ class TranscriptionService:
         worker.pop("stale", None)
         worker.pop("loaded", None)
         worker.pop("stderr_clue", None)
+        worker.pop("killed_for_memory", None)
         worker.pop("shutdown_process", None)
         worker.pop("stop_target", None)
         worker.pop("restart_after_exit", None)
@@ -1375,6 +1693,8 @@ class TranscriptionService:
         worker["spawn_model_choice"] = str(app.app_config.get("model_choice") or "")
         app.model_loading = True
         worker["ready"] = False
+        self._clear_stall(worker)
+        worker.pop("work", None)
         worker["task"] = None
         app.status_var.set(_("Loading model worker {number}...", number=worker["id"]))
 
@@ -1387,9 +1707,16 @@ class TranscriptionService:
         env = transcription_worker_env()
         env["WHISPER_WORKER_TOKEN"] = worker["token"]
         env[task_settings.SELECTION_ENV] = task_settings.model_selection(getattr(app, "app_config", {}) or {})
+        if slug := worker.get("sample_model"):
+            from core import live_model
+            target = live_model.live_model_config(app.app_config, slug)
+            if target:
+                env[live_model.LIVE_MODEL_ENV] = slug
+                worker["model_name"] = target["model"]["name"]
+                worker["sample_selection"] = task_settings.model_selection(target)
         from tempfile import TemporaryDirectory
 
-        from core import worker_exit
+        from core import output_receipt, worker_exit
 
         env.pop(worker_exit.EXIT_FILE_ENV, None)
         exit_dir = None
@@ -1412,6 +1739,8 @@ class TranscriptionService:
         # (CREATE_NO_WINDOW on Windows; start_new_session on POSIX so the
         # worker leads a killable process group).
         kwargs.update(new_session_kwargs())
+        memory = worker_exit.MemoryWatch()
+        memory.sample()
 
         try:
             process = subprocess.Popen(cmd, **kwargs)
@@ -1427,6 +1756,7 @@ class TranscriptionService:
             self.update_model_state()
             raise
         worker["process"] = process
+        worker["memory_watch"] = memory
         # Seed liveness timestamp at spawn so the watchdog grace
         # period covers initial model load.
         import time as _time
@@ -1443,14 +1773,21 @@ class TranscriptionService:
         from core.failure_clue import STDERR_TAIL_LINES
 
         stderr_tail: deque[str] = deque(maxlen=STDERR_TAIL_LINES)
+        structured: dict[str, str] = {}
+        aborted = False
+        gpu_loading = False
         exit_clue: dict[str, str] = {}
+        cpp_worker = worker.get("spawn_backend") == "whisper_cpp"
+        illegal_instruction = False
         breadcrumb: dict[str, str] | None = None
+        publication: tuple[str, list[str]] | None = None
+        digests: dict[str, str] = {}
         exit_lock = threading.Lock()
 
-        def collect_exit_clue() -> dict[str, str]:
+        def collect_exit_clue() -> dict[str, Any]:
             # Normally the reader sees EOF. The watchdog may beat it when a
             # grandchild inherited stdout. Either can collect the same record.
-            nonlocal breadcrumb
+            nonlocal breadcrumb, publication
             with exit_lock:
                 if breadcrumb is None:
                     breadcrumb = {}
@@ -1458,7 +1795,13 @@ class TranscriptionService:
                         from pathlib import Path
 
                         try:
-                            breadcrumb = worker_exit.read(Path(exit_dir.name) / "exit.json")
+                            marker = Path(exit_dir.name) / "exit.json"
+                            breadcrumb = worker_exit.read(marker)
+                            run = getattr(worker.get("task"), "run_id", "")
+                            if run and worker.get("token") == spawn_token:
+                                publication = run, output_receipt.verified(
+                                    marker, run, worker["task"].file_path, digests=digests,
+                                )
                         except Exception:
                             logger.debug("Could not read worker exit breadcrumb", exc_info=True)
                         try:
@@ -1467,7 +1810,13 @@ class TranscriptionService:
                             logger.debug("Could not clean up worker exit breadcrumb", exc_info=True)
                 try:
                     run_id = getattr(worker.get("task"), "run_id", None) if worker.get("token") == spawn_token else None
-                    return worker_exit.combine(breadcrumb, exit_clue, run_id)
+                    result: dict[str, Any] = dict(worker_exit.combine(breadcrumb, exit_clue, run_id))
+                    if gpu_loading:
+                        result["_gpu_loading"] = True
+                    if publication and publication[0] == run_id and publication[1]:
+                        result["_publication"] = publication
+                        result["output_digests"] = digests
+                    return result
                 except Exception:
                     return exit_clue
 
@@ -1486,14 +1835,17 @@ class TranscriptionService:
                             "Could not handle a line from worker %s", worker["id"])
             finally:
                 return_code = process.wait()
+                if return_code == 3 and illegal_instruction:
+                    return_code = 0xC000001D
                 app.worker_events.put(
                     {"event": "worker_exit", "return_code": return_code,
                      "_pid": process.pid, "_worker_id": worker["id"],
-                     "_token": spawn_token, **collect_exit_clue()}
+                     "_token": spawn_token, **collect_exit_clue(),
+                     "_killed_for_memory": memory.explains(return_code)}
                 )
 
         def _queue_worker_line(line: str) -> None:
-            nonlocal exit_clue
+            nonlocal exit_clue, illegal_instruction, structured, gpu_loading, aborted
             stderr_line = line.rstrip("\r\n")
             complete_line = line.endswith(("\r", "\n"))
             line = line.strip()
@@ -1501,22 +1853,37 @@ class TranscriptionService:
                 parsed = json.loads(line) if len(line) <= _WORKER_LINE_MAX_CHARS else None
             except (ValueError, RecursionError):
                 parsed = None
-            if not isinstance(parsed, dict):
+            if not isinstance(parsed, dict) or not isinstance(parsed.get("event"), str):
                 # stderr is already merged into stdout. Keep a small local
                 # tail; only its closed classification enters an exit event.
                 from core.failure_clue import stderr_clue
 
                 # One extra character marks a truncated line for the classifier.
+                if cpp_worker and complete_line and stderr_line == "Windows fatal exception: code 0xc000001d":
+                    illegal_instruction = True
                 stderr_tail.append(stderr_line[:2049])
                 clue = stderr_clue(list(stderr_tail)) if complete_line else {}
-                if exit_clue.get("observed_code") != "worker_native_abort" or clue.get(
-                    "observed_code"
-                ) not in (None, "none"):
+                observed = clue.get("observed_code")
+                if observed == "worker_native_abort":
+                    aborted = True
+                    exit_clue = structured or clue
+                elif observed not in (None, "none") or clue.get("exception_family") not in (None, "other"):
+                    aborted = False
+                    structured = exit_clue = clue
+                elif not aborted:
                     exit_clue = clue
             else:
                 # The worker lived past that text, so it did not cause a later exit.
+                illegal_instruction = False
                 stderr_tail.clear()
                 exit_clue = {}
+                structured = {}
+                aborted = False
+                # Only the CUDA loader sends this protocol log. A later log
+                # (including CPU fallback) or ready event ends that evidence.
+                if parsed["event"] != "heartbeat":
+                    gpu_loading = (parsed["event"] == "log" and
+                                   parsed.get("message") == "Checking the GPU with a short warm-up pass...")
             if worker.get("token") == spawn_token:
                 worker["stderr_clue"] = exit_clue
             if not line:
@@ -1524,10 +1891,18 @@ class TranscriptionService:
             # Valid JSON that is not an object (a stray print of a number or
             # a list) is a log line too.
             event: dict[str, Any] = (
-                parsed if isinstance(parsed, dict) else {"event": "log", "message": line[:_WORKER_LINE_MAX_CHARS]}
+                parsed if isinstance(parsed, dict) else {
+                    "event": "log", "message": line[:_WORKER_LINE_MAX_CHARS], "raw": True}
             )
             event["_pid"] = process.pid
             event["_worker_id"] = worker["id"]
+            if event.get("event") == "heartbeat":
+                memory.sample()
+            # Check network files on this reader thread, preserving stream
+            # order (in particular, done must precede a subsequent exit).
+            event.pop("_publication", None)
+            if event.get("event") == "done" and isinstance(event.get("outputs"), list):
+                event["_available"] = output_receipt.available(event["outputs"], bool(event.get("no_speech")))
             # Token is set by the worker if WHISPER_WORKER_TOKEN
             # was honoured (audit A4). Parent-side routing uses
             # it when present, falls back to PID otherwise.
@@ -1607,7 +1982,7 @@ class TranscriptionService:
         wanted = self._engine_snapshot()
         for worker in workers:
             task = worker.get("task")
-            if task is None or getattr(task, "status", None) in ("finished", "cancelled", "error"):
+            if task is None or getattr(task, "status", None) in ("finished", "cancelling", "cancelled", "error"):
                 continue
             task._telemetry_stop_reason = (
                 "app_closed" if cancel_running
@@ -1738,12 +2113,17 @@ class TranscriptionService:
         history = getattr(app, "history", None)
         if history is None:
             return 0
+        # Quit can beat the scheduled retry after a locked cancellation. The worker
+        # has already detached, so its exit event cannot retire the queued row.
+        for task in getattr(app, "queue", ()):
+            if getattr(task, "status", "") == "cancelled" and getattr(task, "waiting_history_id", 0):
+                app._dismiss_waiting_resume(task)
         by_worker: dict[Any, Any] = {}
         for worker in list(app.workers):
             task = worker.get("task")
             # Cancel changes the UI immediately. An attached worker can
             # already have sent its complete result before that click.
-            if (task is not None and getattr(task, "history_id", 0)
+            if (task is not None and (getattr(task, "history_id", 0) or getattr(task, "waiting_history_id", 0))
                     and getattr(task, "status", None) not in ("finished", "error")):
                 by_worker[worker.get("id")] = (worker, task)
         if not by_worker:
@@ -1769,12 +2149,15 @@ class TranscriptionService:
                 continue
             if kind == "language_detected" and wid not in done and not self._is_stale_task_event(worker, event):
                 current.detected_language = event.get("language", "")
-            if kind in ("done", "error") and not self._is_stale_task_event(worker, event):
+            if kind in ("done", "error", "cancel_saved") and not self._is_stale_task_event(worker, event):
                 # A late failure can carry exports too. Prefer the definitive
                 # completion if both replies were waiting for the last poll.
                 if kind == "done" or (wid not in done and event.get("outputs")):
                     done[wid] = event
             elif kind == "worker_exit":
+                proof = event.get("_publication")
+                if wid not in done and proof and proof[0] == getattr(current, "run_id", "") and proof[1]:
+                    done[wid] = {"outputs": proof[1], "output_receipt": (proof[0], event.get("output_digests"))}
                 waiting.discard(wid)
         settled = 0
         reported = False
@@ -1784,13 +2167,15 @@ class TranscriptionService:
                 if self._settle_one_done(history, task, event):
                     settled += 1
                     continue
-                if getattr(task, "status", None) == "cancelled":
+                if getattr(task, "status", None) in ("cancelled", "cancelling"):
                     outputs = event.get("outputs")
                     if not isinstance(outputs, list):
                         outputs = getattr(task, "output_paths", None) or []
-                    history.mark_transcription_cancelled_after_exit(
-                        int(task.history_id), [p for p in outputs if isinstance(p, str)],
-                    )
+                    paths = [p for p in outputs if isinstance(p, str)]
+                    if not task.history_id and getattr(task, "waiting_history_id", 0):
+                        history.cancel_waiting_transcription(task.waiting_history_id, output_paths=paths)
+                    else:
+                        history.mark_transcription_cancelled_after_exit(int(task.history_id), paths)
                 elif isinstance(event.get("outputs"), list) and event["outputs"]:
                     history.record_interrupted_outputs(
                         int(task.history_id), [p for p in event["outputs"] if isinstance(p, str)],
@@ -1819,7 +2204,7 @@ class TranscriptionService:
         task._failure_stats_posted_for = run_key
         if event.get("event") == "done":
             task.failure_clue = outcome_clue(event)
-        if status != "cancelled":  # the exit stopped it, not the person's own Cancel
+        if status not in ("cancelled", "cancelling"):  # the exit stopped it, not the person's own Cancel
             task.recovery_note = APP_STOP_NOTE
         return self._post_usage_stats(task, 0, 0.0, worker, status="cancelled")
 
@@ -1837,7 +2222,7 @@ class TranscriptionService:
         outs = event.get("outputs")
         if event.get("recovery_only") is True:
             return False
-        if not (isinstance(outs, list) and outs) or getattr(failed, "status", None) != "running":
+        if not (isinstance(outs, list) and outs) or getattr(failed, "status", None) not in ("running", "paused"):
             return False
         previous = getattr(failed, "output_paths", None)
         failed.output_paths = [str(p) for p in outs]
@@ -1859,6 +2244,7 @@ class TranscriptionService:
             failed.output_paths = previous
             return False
         failed.status = "finished"
+        failed._export_proof = event.get("output_receipt")
         failed.recovery_note = (
             f"Worker reported an error after writing all outputs: {_short_message(message)}"
         )
@@ -1888,6 +2274,8 @@ class TranscriptionService:
                 load_legacy_progress, load_owned_checkpoint, load_selected_checkpoint, resume_checkpoint_id,
             )
 
+            if not _folders_answer(task):
+                return  # the checkpoint stays on disk for the next-launch offer
             data = load_owned_checkpoint(task.file_path, getattr(task, "run_id", ""))
             if data is None and getattr(task, "resume", False):
                 predecessor = (getattr(task, "resume_from_checkpoint", "")
@@ -1903,12 +2291,40 @@ class TranscriptionService:
                     keep_unused_resume(task)  # the saved part is good again once the recording is back
                 return
             task.resume_checkpoint_id = resume_checkpoint_id(data.get("resume_id"))
+            if data.get("backend") == "faster_whisper" and not data.get("transcription_completed"):
+                task.partial_model = data.get("model_name") or ""
             # The worker may have picked the default track itself; the resume must ask for the same one.
             track = audio_ordinal(data.get("audio_track"))
             if track is not None:
                 task.audio_track = track
         except Exception:  # noqa: BLE001 - the checkpoint stays on disk for the next-launch offer
             logger.warning("Could not look up the checkpoint of a dead worker", exc_info=True)
+
+    @staticmethod
+    def _accept_exit_publication(task: Any, event: dict[str, Any]) -> bool:
+        """Only a verified publication for this run can supersede Pause or Cancel."""
+        proof = event.get("_publication")
+        if (getattr(task, "status", None) not in ("running", "paused", "cancelling", "cancelled")
+                or not proof or not proof[0] or proof[0] != getattr(task, "run_id", "") or not proof[1]):
+            return False
+        task.output_paths = proof[1]
+        task._export_proof = proof[0], event.get("output_digests")
+        return True
+
+    def _recover_exit_outputs(self, task: Any, event: dict[str, Any]) -> bool:
+        task._found_outputs = []
+        if self._accept_exit_publication(task, event):
+            return True
+        if getattr(task, "status", None) != "running":
+            return False
+        if getattr(task, "output_paths", None) or (
+            getattr(self.app, "history", None) is not None and getattr(task, "history_id", 0)
+        ):
+            return self._are_outputs_complete(task)
+        if getattr(task, "run_id", ""):
+            # Without History, offer candidates without claiming delivery.
+            self._check_outputs(task, candidates_only=True)
+        return False
 
     def _are_outputs_complete(self, task: Any) -> bool:
         """Returns True if the output files expected for this task exist on disk.
@@ -1917,14 +2333,19 @@ class TranscriptionService:
         here must fall back to the normal error path, never break the worker_exit handling
         (an exception left the task "running" until the dead-worker deadline).
         """
+        return self._check_outputs(task, candidates_only=False)
+
+    def _check_outputs(self, task: Any, *, candidates_only: bool) -> bool:
         try:
-            return self._outputs_complete_unchecked(task)
+            if not _folders_answer(task):
+                return False
+            return self._outputs_complete_unchecked(task, candidates_only=candidates_only)
         except Exception:  # noqa: BLE001 - fail-safe: the caller then records the error as before
             logger.warning("Output check after a worker exit failed; recording the run as failed",
                            exc_info=True)
             return False
 
-    def _outputs_complete_unchecked(self, task: Any) -> bool:
+    def _outputs_complete_unchecked(self, task: Any, *, candidates_only: bool = False) -> bool:
         # Mirror the fallback logic in finish_task to derive expected paths
         # if the worker crashed before sending the 'done' event (and output_paths).
         written = getattr(task, "output_paths", None)
@@ -1978,6 +2399,11 @@ class TranscriptionService:
                 row_id = getattr(task, "history_id", 0)
                 check = getattr(history, "can_infer_outputs", None)
                 if row_id and callable(check) and not check(row_id, paths, previous or ()):
+                    return False
+                if candidates_only or (row_id and getattr(task, "run_id", "")):
+                    # Neither timestamps nor an empty pre-dispatch snapshot
+                    # identify the writer. Keep the candidate out of outputs.
+                    task._found_outputs = paths
                     return False
                 # finish_task's own fallback derives names from the CONFIG formats only; hand it
                 # the files this task really wrote so history records all of them.
@@ -2036,7 +2462,7 @@ class TranscriptionService:
         if not no_speech and (
             getattr(task, "output_formats", None) is not None or event.get("cancelled") is True
             or event.get("event") == "error"
-            or getattr(task, "status", None) == "cancelled"
+            or getattr(task, "status", None) in ("cancelling", "cancelled")
         ) and not self._written_outputs_cover_formats(task, paths):
             return False
         # No-speech exports may be zero bytes. Older workers also sent an
@@ -2048,6 +2474,7 @@ class TranscriptionService:
         if not complete:
             return False
         task.output_paths = paths
+        waiting_id = getattr(task, "waiting_history_id", 0) if not task.history_id else 0
         _apply_done_metadata(task, event)
         task.no_speech = no_speech
         word_count, _duration = self._derive_transcript_stats(task)
@@ -2056,16 +2483,27 @@ class TranscriptionService:
         elapsed = (_time.time() - started) if started else 0.0
         # The same facts finish_task records: the language detected while the
         # job ran (its row started with "" for Auto), speed, device and model.
-        ok = bool(history.mark_transcription_finished_after_exit(
-            int(task.history_id), paths, elapsed, word_count,
+        fields = dict(
+            output_paths=paths, duration_seconds=elapsed, word_count=word_count,
             error=_finished_note(task),
             language=_reported_language(task),
             speed_x=float(getattr(task, "speed_x", 0.0) or 0.0),
             device=str(getattr(task, "speed_device", "") or ""),
             model=str(getattr(task, "speed_model", "") or ""),
             audio_track=audio_ordinal(getattr(task, "audio_track", None)),
-        ))
+        )
+        if waiting_id:
+            fields["waiting_path"] = task.file_path
+        row_id = waiting_id or task.history_id
+        try:
+            ok = bool(history.mark_transcription_finished_after_exit(int(row_id), **fields))
+        except Exception:
+            from core import output_receipt
+
+            history.defer_finish(row_id, receipt=output_receipt.retain(task), **fields)
+            raise
         if ok:
+            _adopt_waiting_row(task)
             original = getattr(task, "comparison_source", None)
             if original:
                 try:
@@ -2161,6 +2599,8 @@ class TranscriptionService:
     def _schedule_worker_restart(self, worker: dict[str, Any]) -> None:
         worker["process"] = None
         worker["ready"] = False
+        self._clear_stall(worker)
+        worker.pop("work", None)
         worker["task"] = None
         self.app.model_loading = True
         ticket = worker["restart_ticket"] = object()
@@ -2187,6 +2627,12 @@ class TranscriptionService:
                 self._stop_in_background(worker, process, keep_tracked=True)
             return
         if live is not None:
+            # Checkpoint verification and history can block on disk. Start
+            # stopping an expired Cancel before either, without waiting for exit.
+            if (_user_cancelled(live) and process is not None and process.poll() is None
+                    and worker.get("shutdown_process") is not process):
+                self._stop_target(worker, process)
+                self._stop_in_background(worker, process, keep_tracked=True)
             # Same guarantee as restart_worker: dropping worker["task"]
             # directly would leave a terminal status unset and a history
             # row open. finish_task (keep_status=True) closes both while
@@ -2212,6 +2658,8 @@ class TranscriptionService:
         process = worker.get("process")
         worker["process"] = None
         worker["ready"] = False
+        self._clear_stall(worker)
+        worker.pop("work", None)
         worker["task"] = None
         if worker in self.app.workers:
             self.app.workers.remove(worker)
@@ -2373,7 +2821,8 @@ class TranscriptionService:
                     logger.exception("Could not stop failed worker %s", failed.get("id", "?"))
         return True
 
-    def _note_failed_start(self, failed: dict[str, Any]) -> bool:
+    def _note_failed_start(self, failed: dict[str, Any], code: object = None, *, memory: bool = False,
+                           event: dict[str, Any] | None = None) -> bool:
         """A worker ended before it was ready. The second time in a row with none working,
         the waiting jobs end: dispatch would otherwise start workers for as long as one
         waits, with the same box or question each time. True when jobs were ended.
@@ -2398,10 +2847,11 @@ class TranscriptionService:
         for task in waiting:
             task.status = "error"
             task.end_time = _time.time()
-            task.error_reason = _(
-                "The transcription engine or model could not start; "
-                "try the file again."
-            )
+            task.failed_backend = str(failed.get("spawn_backend") or "")
+            task.error_reason = _processor_error(task, code) or _exit_reason(event or {}, starting=True)
+            if memory or failed.get("killed_for_memory") or (event and _memory_clue(event)):
+                task.error_reason = OUT_OF_MEMORY_NOTE
+                task.failed_model = str(failed.get("model_name") or "")
             _end_unstarted(app, task)
             app.log(_failed_line(task, f"{task.file_path}: {task.error_reason}"))
         if waiting:
@@ -2527,7 +2977,7 @@ class TranscriptionService:
             if last and last <= last_poll:
                 w["last_event_at"] = last + gap
                 excused += 1
-            for clock in (w.get("pace"), w.get("cancel_wait")):
+            for clock in (w.get("pace"), w.get("cancel_wait"), w.get("work")):
                 if clock is not None:
                     clock["at"] += gap
         if excused and gap > 30.0:
@@ -2535,6 +2985,29 @@ class TranscriptionService:
                 "No poll for %.0f s (system sleep or a stalled GUI); not counted as "
                 "silence for %d worker(s)", gap, excused,
             )
+
+    def _accept_worker_text(self, worker: dict[str, Any], event_type: str, event: dict[str, Any]) -> None:
+        if event_type == "pdf_cues":
+            current = worker.get("task")
+            if (current and not self._is_stale_task_event(worker, event)
+                    and event.get("run_id") == current.run_id
+                    and event.get("index") == len(current._pdf_parts)
+                    and isinstance(event.get("data"), str)):
+                current._pdf_parts.append(event["data"])
+        elif event_type == "cues":
+            if (worker["task"] and not self._is_stale_task_event(worker, event)
+                    and event.get("run_id") == worker["task"].run_id):
+                from app.domain.draft_text import accept
+                try:
+                    accept(worker["task"], event["first"], event["items"])
+                except Exception:
+                    logger.debug("Invalid draft batch", exc_info=True)
+        elif event_type == "cancel_saved":
+            if worker["task"] and _user_cancelled(worker["task"]) and not self._is_stale_task_event(worker, event):
+                worker["task"].output_paths = event["outputs"]
+        elif event_type == "text_kept":
+            if worker["task"] and not self._is_stale_task_event(worker, event):
+                worker["task"].kept_text = str(event.get("path") or "")
 
     def _poll_once(self, opens_no_window: bool = False) -> None:
         app = self.app
@@ -2598,10 +3071,21 @@ class TranscriptionService:
                 try:
                     from core.failure_clue import BASE_FIELDS, sanitise_clue
                     context = sanitise_clue(event)
+                    if "last_stage" in event and event.get("run_id") == getattr(worker["task"], "run_id", None):
+                        stage = context.get("last_stage", "")
+                        if stage == "language":
+                            from core.language_models import running_row
+                            if getattr(worker["task"], "resume", False) or running_row(worker.get("model_name") or ""):
+                                stage = "transcribe"
+                        worker["task"].opening_stage = stage
                     worker.setdefault("run_context", {}).update(
                         {k: v for k, v in context.items() if k in event and k not in BASE_FIELDS})
                 except Exception:  # noqa: BLE001
                     logger.debug("Could not retain worker context", exc_info=True)
+            try:
+                self._observe_work(worker, now, event)
+            except Exception:
+                logger.debug("Invalid activity event", exc_info=True)
             if event_type == "heartbeat":
                 # Pure liveness — already recorded above.
                 continue
@@ -2610,11 +3094,12 @@ class TranscriptionService:
                 if event_type == "log":
                     if is_benign_worker_noise(event.get("message")):
                         logger.info("Worker %s: %s", worker.get("id"), event.get("message"))
+                    elif event.get("raw"):
+                        app.log(for_details(event.get("message", "")))  # a traceback or a library's own print
                     else:
                         app.model_status(event.get("message", ""))
-                elif event_type == "text_kept":
-                    if worker["task"] and not self._is_stale_task_event(worker, event):
-                        worker["task"].kept_text = str(event.get("path") or "")
+                elif event_type in ("pdf_cues", "cues", "cancel_saved", "text_kept"):
+                    self._accept_worker_text(worker, event_type, event)
                 elif event_type == "low_memory":
                     self._show_low_memory_warning(worker, event)
                 elif event_type == "ready":
@@ -2633,6 +3118,8 @@ class TranscriptionService:
                         event.get("requested_device", "") or ""
                     )
                     worker["downgraded"] = bool(event.get("downgraded", False))
+                    worker["fallback_reason"] = str(event.get("fallback_reason") or "")
+                    worker["single_gpu_worker"] = event.get("single_gpu_worker") is True
                     # If this is the worker an ensure_worker_ready() call is
                     # awaiting, unblock it (headless Event) and close its modal
                     # FIRST: the badge refresh below can open the one-time CPU
@@ -2641,9 +3128,15 @@ class TranscriptionService:
                     self._release_pending_load(worker, success=True)
                     self.update_model_state()
                 elif event_type == "startup_error":
+                    # A loader stopped by the picker may have read the next
+                    # selection before seeing shutdown. Its exit still drains.
+                    if ((worker.get("task") is None or _user_cancelled(worker.get("task")))
+                            and worker.get("process") is not None and worker.get("shutdown_process") is worker["process"]):
+                        self._release_pending_load(worker, success=False)
+                        continue
+                    self._clear_stall(worker)
                     worker["ready"] = False
-                    if worker.get("task") is not None:
-                        _remember_failure_clue(worker["task"], worker, event=event, site="worker.model")
+                    memory_failure, processor = _startup_failure(worker, event)
                     # The box or the model setup below tells the person.
                     app.log(for_details(event.get("message", "Existing model failed to load.")))
                     # Release any ensure_worker_ready() waiter FIRST so its
@@ -2651,7 +3144,21 @@ class TranscriptionService:
                     # open the download modal — otherwise the two modals stack
                     # and, because we clear app.workers below, poll() stops and
                     # the loading modal's ready-routing would be dead forever.
+                    self._note_load_failure(worker, event)
                     self._release_pending_load(worker, success=False)
+                    if worker.get("sample_model") and worker.get("task") is None:
+                        # Downloading the user's main model cannot fix this private loader.
+                        for task in app.queue:
+                            if task.status == "waiting" and getattr(task, "sample_model", "") == worker["sample_model"]:
+                                task.status = "error"
+                                task.error_reason = (OUT_OF_MEMORY_NOTE if memory_failure else
+                                                     str(event.get("message") or _("Model setup failed")))
+                                task.end_time = time.time()
+                                _end_unstarted(app, task)
+                                app.log(_failed_line(task, task.error_reason))
+                        self.retire_worker(worker)
+                        app.refresh()
+                        continue
                     # A startup failure on an ALTERNATIVE engine (whisper.cpp /
                     # cloud / NVIDIA) cannot be fixed by downloading the Whisper
                     # model — that flow both hid the real error behind a generic
@@ -2664,10 +3171,15 @@ class TranscriptionService:
                     )
                     kept_healthy = self._retire_failed_worker_if_others_healthy(worker)
                     gave_up = False
-                    if engine != "faster_whisper":
+                    if memory_failure:
+                        # The load waiter keeps the chosen files. A download cannot free memory.
                         if not kept_healthy:
                             self._stop_workers_after_startup_error(worker)
-                            self._note_failed_start(worker)
+                            self._note_failed_start(worker, memory=True)
+                    elif engine != "faster_whisper":
+                        if not kept_healthy:
+                            self._stop_workers_after_startup_error(worker)
+                            self._note_failed_start(worker, event.get("return_code"))
                         detail = str(
                             event.get("message") or "engine failed to start"
                         )
@@ -2679,7 +3191,8 @@ class TranscriptionService:
                                 show_error(
                                     app,
                                     _("Transcription engine failed to start"),
-                                    _("The selected engine ({engine}) could not "
+                                    processor or (shown_error(detail) if engine == "tinyasr" else "") or _(
+                                      "The selected engine ({engine}) could not "
                                       "start. Check its model/key settings in "
                                       "Advanced > Backend, or switch back to the "
                                       "default Faster-Whisper engine.", engine=label),
@@ -2737,9 +3250,15 @@ class TranscriptionService:
                     pass
                 elif event_type == "warning":
                     self._handle_worker_warning(worker, event)
+                elif event_type == "gpu_restored":
+                    worker.update(device="cuda", compute_type=event.get("compute_type"),
+                                  single_gpu_worker=event.get("single_gpu_worker") is True,
+                                  downgraded=False, fallback_reason="")
+                    self._refresh_device_badge(warn=False)
                 elif event_type == "progress":
                     if worker["task"]:
-                        if self._is_stale_task_event(worker, event):
+                        if (self._is_stale_task_event(worker, event)
+                                or event.get("run_id") not in (None, getattr(worker["task"], "run_id", None))):
                             logger.warning(
                                 "Dropping stale progress event for task %r "
                                 "on worker %s (current task %r)",
@@ -2802,6 +3321,22 @@ class TranscriptionService:
                                 and not worker["task"].no_speech
                             )
                             partial = event.get("recovery_only") is True
+                            if isinstance(outs, list) and outs and not partial:
+                                from core import output_receipt
+
+                                available = event.get("_available")
+                                if available is None:
+                                    available = output_receipt.available(outs, worker["task"].no_speech)
+                                if not available:
+                                    missing = worker["task"]
+                                    missing.status = "error"
+                                    missing.error_reason = _(
+                                        "The transcript is unavailable. Reconnect the drive and check the output folder."
+                                    )
+                                    missing.recovery_note = missing.error_reason
+                                    app.log(_failed_line(missing, f"{missing.error_reason} {outs}"))
+                                    self.finish_task(worker, keep_status=True)
+                                    continue
                             if (process is not None and worker.get("watchdog_process") is process
                                     and (partial or event.get("cancelled") is True or old_stop_ack)
                                     and not _user_cancelled(worker["task"])
@@ -2841,9 +3376,7 @@ class TranscriptionService:
                             failed = worker["task"]
                             message = event.get("message", "Worker error")
                             if not event.get("recovery_only"):
-                                if (_resume_source_missing(failed) or
-                                        event.get("failure_site") in ("worker.prepare", "worker.decode")
-                                        and event.get("observed_code") == "file_not_found"):
+                                if _missing_recording(failed, event):
                                     message = _("File not found: check the path, or click Browse files...")
                                 elif event.get("observed_code") == "audio_input_changed":
                                     message = "The selected file changed. Choose it again."
@@ -2906,7 +3439,9 @@ class TranscriptionService:
                                 else:
                                     failed.error_reason = (
                                         _("The audio could not be decoded.")
-                                        if failed.can_repair_audio else failure_reason(failed.file_path, message)
+                                        if failed.can_repair_audio else changed_source_text(failed)
+                                        if message == "The selected file changed. Choose it again."
+                                        else failure_reason(failed.file_path, message)
                                     )
                                 if not getattr(failed, "recovery_note", ""):
                                     failed.recovery_note = _short_message(message)
@@ -2975,27 +3510,14 @@ class TranscriptionService:
                     own_exit = process is not None and event_pid in (None, getattr(process, "pid", None))
                     if process is not None and not own_exit:
                         continue
+                    self._clear_stall(worker)
                     worker["ready"] = False
                     worker["process"] = None
+                    worker["killed_for_memory"] = bool(event.get("_killed_for_memory"))
                     if worker["task"] is not None:
-                        # Any live task pins its worker slot until it is
-                        # finished: the old ("running", "paused") allowlist
-                        # left e.g. a "cancelled"-but-unacknowledged task
-                        # pinned forever with its history row open. Preserve
-                        # an already-terminal status; anything else died
-                        # with its worker, so it is an error.
-                        if getattr(worker["task"], "status", None) not in (
-                            "finished", "error", "cancelled",
-                        ):
-                            # The worker process crashed, but check if it successfully
-                            # wrote its files before dying (e.g. crash after writing outputs
-                            # but before emitting 'done'). If so, treat it as a success so 
-                            # the work isn't discarded.
-                            lost = worker["task"]
-                            identifiable = getattr(lost, "output_paths", None) or (
-                                getattr(app, "history", None) is not None and getattr(lost, "history_id", 0)
-                            )
-                            if identifiable and getattr(lost, "status", None) == "running" and self._are_outputs_complete(lost):
+                        lost = worker["task"]
+                        if getattr(lost, "status", None) not in ("finished", "error", "cancelling", "cancelled"):
+                            if self._recover_exit_outputs(lost, event):
                                 worker["task"].status = "finished"
                                 note = f"Worker exited with code {event.get('return_code')} after writing all outputs"
                                 worker["task"].recovery_note = note
@@ -3015,13 +3537,15 @@ class TranscriptionService:
                                     worker["task"].failed_backend = str(worker.get("spawn_backend") or "")
                                     _remember_failure_clue(worker["task"], worker,
                                                            event=event, site="parent.worker_exit", exit_code=code)
-                                    worker["task"].error_reason = _(
-                                        "The transcription stopped unexpectedly (exit code {code}); "
-                                        "try the file again.", code=code,
-                                    )
+                                    worker["task"].error_reason = _processor_error(worker["task"], code) or _exit_reason(event)
                                     if is_memory_failure(worker["task"]):
                                         worker["task"].error_reason = OUT_OF_MEMORY_NOTE
                                     worker["task"].recovery_note = f"Transcription worker exited with code {code}"
+                                    if lost._found_outputs:
+                                        found = _("Found files that may belong to this run. Check them before retrying. {paths}",
+                                                  paths=", ".join(lost._found_outputs))
+                                        lost.error_reason = found
+                                        lost.recovery_note = found
                                     if own_exit:
                                         # The process that wrote the checkpoints is gone, so no write can follow.
                                         self._adopt_owned_checkpoint(worker["task"])
@@ -3030,14 +3554,16 @@ class TranscriptionService:
                                             else f"Transcription worker exited with code {code}")
                                 self.finish_task(worker, keep_status=True)
                         else:
-                            # paused/cancelled/other terminal: unchanged behaviour (paused -> error)
-                            self.finish_task(worker, keep_status=True)
+                            # A late Cancel follows the same format checks as done.
+                            self.finish_task(worker, keep_status=not self._accept_exit_publication(lost, event))
                     # A worker that dies before going ready would otherwise hang
                     # an ensure_worker_ready() modal forever — release it.
+                    if process is None or worker.get("shutdown_process") is not process:
+                        self._note_load_failure(worker, event)
                     self._release_pending_load(worker, success=False)
                     if (own_exit and worker["task"] is None and not worker.get("loaded")
                             and worker.get("shutdown_process") is not process):
-                        self._note_failed_start(worker)  # it died while loading, with no report
+                        self._note_failed_start(worker, event.get("return_code"), event=event)
                     if own_exit and worker["task"] is None and worker in app.workers:
                         if worker.get("restart_after_exit") is process and not getattr(app, "_closing", False):
                             self._schedule_worker_restart(worker)
@@ -3137,6 +3663,8 @@ class TranscriptionService:
     CANCEL_FINISH_S: float = 300.0
     CANCEL_FINISH_UNMEASURED_S: float = 900.0
     CANCEL_FINISH_MAX_S: float = 3600.0
+    # The Tk thread waits at most this long for a look at the process table.
+    SAMPLE_WAIT_S = 0.25
     CANCEL_STEP_FACTOR: float = 4.0
 
     @staticmethod
@@ -3156,15 +3684,139 @@ class TranscriptionService:
         floor = self.CANCEL_FINISH_S if step and not paid else self.CANCEL_FINISH_UNMEASURED_S
         return min(max(floor, step * self.CANCEL_STEP_FACTOR), self.CANCEL_FINISH_MAX_S)
 
+    def _sample_work(self, w: dict[str, Any]) -> tuple[float, int | None] | None:
+        """:meth:`_work_sample`, but the window never waits long for it.
+
+        Reading the process table can hang for as long as another program hangs in the system.
+        """
+        process = w["process"]
+        late = w.get("late_sample")
+        if late is not None and late[1].is_alive():
+            return None
+        w["late_sample"] = None
+        if late is not None and late[0] is process and late[2]:
+            return late[2][0]  # a slow computer answers too, only later
+        from core._threads import safe_thread
+        found: list[tuple[float, int | None] | None] = []
+        thread = safe_thread(lambda: found.append(self._work_sample(process)), name="worker-sample")
+        thread.join(self.SAMPLE_WAIT_S)
+        if thread.is_alive():
+            w["late_sample"] = (process, thread, found)
+            return None
+        return found[0] if found else None
+
+    @staticmethod
+    def _work_sample(process: Any) -> tuple[float, int | None] | None:
+        """Sample CPU and bulk writes (including model downloads) at most every five seconds."""
+        try:
+            import psutil
+            root = psutil.Process(process.pid)
+            cpu = 0.0
+            written: int | None = 0
+            for proc in [root, *root.children(recursive=True)]:
+                try:
+                    times = proc.cpu_times()
+                    cpu += times.user + times.system
+                except psutil.Error:
+                    if proc is root:
+                        return None
+                    continue
+                try:
+                    if written is not None:
+                        written += proc.io_counters().write_bytes
+                except (AttributeError, psutil.Error):
+                    written = None
+            return cpu, written
+        except Exception:  # optional counters, process exited or access denied
+            return None
+
+    def _observe_work(self, w: dict[str, Any], now: float, event: dict[str, Any]) -> None:
+        task = w.get("task")
+        if task is None or self._is_stale_task_event(w, event) or event.get("run_id") not in (
+                None, getattr(task, "run_id", None)):
+            return
+        state = self._work_clock(w, task, now)
+        # A heartbeat can carry a changed stage. Its timestamp is never progress.
+        for key in ("last_stage", "percent", "audio_s", "downloaded_bytes", "first"):
+            value = event.get(key)
+            if value is not None and value != state.get(key):
+                state[key] = value
+                state["at"] = now
+        if event.get("event") in ("started", "language_detected", "text_kept"):
+            state["at"] = now
+
+    def _clear_stall(self, w: dict[str, Any]) -> None:
+        if (stalled := w.pop("stall_task", None)) is not None:
+            stalled.stall_text = ""
+        if message := w.pop("stall_notice", None):
+            from app.widgets.notice import discard_notice
+            discard_notice(self.app, message, "warning")
+
+    def _work_clock(self, w: dict[str, Any], task: Any, now: float) -> dict[str, Any]:
+        state = w.get("work")
+        if state is None or state["task"] is not task or state["process"] is not w.get("process"):
+            self._clear_stall(w)
+            state = w["work"] = dict(task=task, process=w.get("process"), at=now, sample_at=now - 5)
+        return state
+
+    def _quiet_seconds(self, w: dict[str, Any], task: Any, now: float) -> float:
+        loading = w.get("task") is None
+        if (task is None or w.get("process") is None or w.get("shutdown_process") is w["process"]
+                or getattr(task, "status", None) == "paused"):
+            self._clear_stall(w)
+            w.pop("work", None)
+            return 0
+        state = self._work_clock(w, task, now)
+        # Reading the process table is not free, and this is the Tk thread: no need while reports arrive.
+        if now - state["sample_at"] >= 5 and now - state["at"] >= 30:
+            sample = self._sample_work(w)
+            previous = state.get("sample")
+            # Ignore the cost of the heartbeat itself and small pipe writes.
+            if sample and previous and (sample[0] - previous[0] >= 0.04 or (
+                    sample[1] is not None and previous[1] is not None and sample[1] - previous[1] >= 4096)):
+                state["at"] = now
+                previous = None
+            # Accumulate light work across several samples, but do not add
+            # up heartbeat overhead indefinitely.
+            if w.get("late_sample") is None and (
+                    not previous or not sample or now - state["baseline_at"] >= 15):
+                state.update(sample=sample, baseline_at=now)
+            state["sample_at"] = now
+        quiet = now - state["at"]
+        limit = 300 if loading or state.get("last_stage") in ("transcribe", "diarize", "decode") else 180
+        if quiet < limit or _user_cancelled(task):
+            self._clear_stall(w)
+            state.pop("minute", None)
+        elif state.get("minute") != int(quiet // 60):
+            from app.widgets.notice import notify
+            self._clear_stall(w)
+            state["minute"] = int(quiet // 60)
+            message = _("{name}: No progress for {minutes} min. You can cancel this file.",
+                        name=os.path.basename(task.file_path), minutes=state["minute"])
+            w["stall_notice"] = message
+            w["stall_task"] = task
+            task.stall_text = message  # the notice closes itself, the job line must not promise an end
+            notify(self.app, message, "warning")
+        return quiet
+
     def _expire_unfinished_cancels(self, now: float) -> None:
         """Retire a worker that took a Cancel but never came back from the decoder.
 
         Its heartbeat runs in another thread, so the liveness check cannot see
         a native call that no longer returns.
         """
+        claimed: set[int] = set()
         for worker in list(self.app.workers):
             task = worker.get("task")
             process = worker.get("process")
+            if task is None and not worker.get("ready") and not worker.get("loaded") and process is not None:
+                # Before ready there is no task on the pipe. Match each loader
+                # to a distinct waiting file without marking it dispatched.
+                task = next((t for t in getattr(self.app, "queue", ()) if id(t) not in claimed
+                             and getattr(t, "status", None) == "waiting"
+                             and getattr(t, "sample_model", "") == worker.get("sample_model", "")), None)
+                claimed.add(id(task))
+            quiet = self._quiet_seconds(worker, task, now)
             pace = worker.get("pace")
             if pace is not None and getattr(task, "status", None) == "paused":
                 pace["at"] = now
@@ -3176,7 +3828,12 @@ class TranscriptionService:
             if wait is None or wait["task"] is not task or wait["process"] is not process:
                 worker["cancel_wait"] = {"task": task, "process": process, "at": now}
                 continue
-            if now - wait["at"] < self._cancel_limit(worker):
+            paid = worker.get("spawn_backend") in ("cloud_stt", "google_cloud_stt")
+            state = worker.get("work") or {}
+            blind_write = state.get("last_stage") == "write" and (
+                worker.get("late_sample") is not None or (state.get("sample") or (None, None))[1] is None)
+            if now - wait["at"] < self._cancel_limit(worker) and (
+                    paid or blind_write or min(quiet, now - wait["at"]) < 60):
                 continue
             worker.pop("cancel_wait", None)
             logger.warning("Worker %s did not end its cancelled file in %.0f s; stopping it",
@@ -3210,12 +3867,27 @@ class TranscriptionService:
                 "finishing it now", w.get("id", "?"), now - since,
             )
             collect = w.get("collect_exit_clue")
-            self.app.worker_events.put({
+            memory = w.get("memory_watch")
+            routing = {
                 "event": "worker_exit", "return_code": process.poll(),
-                **(collect() if collect is not None else w.get("stderr_clue", {})),
                 "_pid": getattr(process, "pid", None), "_worker_id": w.get("id"),
                 "_token": w.get("token"),
-            })
+                "_killed_for_memory": memory is not None and memory.explains(process.poll()),
+            }
+
+            def enqueue_exit(event=routing, read=collect, fallback=w.get("stderr_clue", {})):
+                try:
+                    event.update(read() if read is not None else fallback)
+                finally:
+                    self.app.worker_events.put(event)
+
+            # A hung stdout pipe can leave verification to the watchdog.
+            # Never read a transcript on a network drive from the Tk timer.
+            if collect is not None and getattr(w.get("task"), "run_id", ""):
+                from core._threads import safe_thread
+                safe_thread(enqueue_exit, name="verify-worker-exit")
+            else:
+                enqueue_exit()
             w["exit_synthesized"] = True
 
     def _restart_wedged_worker(self, w: dict[str, Any], silent_for: float) -> None:
@@ -3274,11 +3946,15 @@ class TranscriptionService:
         # A worker left running after a declined model / engine change is
         # replaced here, before any job can be handed to it.
         self._retire_stale_idle_workers()
-        if not app.queue:
-            return
         waiting = [t for t in app.queue if t.status == "waiting"]
         if not waiting:
+            self._missing_model_notice = False
+            for worker in self.idle_workers():
+                if worker.get("sample_model"):
+                    self.retire_worker(worker)
             self._history_insert_failures.clear()
+            return
+        if self._hold_moved_app():
             return
         # Drop counters for tasks that left the waiting set (dispatched,
         # cancelled, removed); a stale id must not shorten a later task's
@@ -3292,6 +3968,13 @@ class TranscriptionService:
         waiting = _dispatchable_sources(waiting, occupied)
         if not waiting:
             return
+        # A sample has a private loader. Never lend it to a real file, even
+        # when a second request arrives during the worker's startup.
+        sample_model = getattr(waiting[0], "sample_model", "")
+        waiting = [t for t in waiting if getattr(t, "sample_model", "") == sample_model]
+        for worker in self.idle_workers():
+            if (worker.get("sample_model") or "") != sample_model:
+                self.retire_worker(worker)
         active_count = len(self.active_workers())
         idle_count = len(self.idle_workers())
         limit = self.worker_limit()
@@ -3301,15 +3984,30 @@ class TranscriptionService:
         if not waiting:
             return
         needed = len(waiting) - idle_count
+        # A picker change can invalidate the presence check made at enqueue.
+        # Do not spend the startup retry budget on an absent model.
+        if (not sample_model and needed > 0 and active_count < limit
+                and getattr(app, "_needs_model_download", lambda: False)() is True):
+            if not self._missing_model_notice:
+                app.log(for_person(_("Model is required"), detail="Waiting for the selected Whisper model."))
+                self._missing_model_notice = True
+            needed = 0
+        else:
+            self._missing_model_notice = False
         import time as _t
-        for _ in range(max(0, needed)):
+        for _slot in range(max(0, needed)):
             if active_count >= limit:
                 break
             if active_count > 0 and _t.monotonic() < self._spawn_hold_until:
                 break
-            self.start_worker(temporary=True)
+            if sample_model:
+                if any(w.get("sample_model") for w in self.active_workers()):
+                    break
+                self.start_worker(temporary=True, sample_model=sample_model)
+            else:
+                self.start_worker(temporary=True)
             active_count += 1
-        idle = self.idle_workers()
+        idle = [w for w in self.idle_workers() if (w.get("sample_model") or "") == sample_model]
         if not idle:
             return
         import time as _time
@@ -3326,10 +4024,10 @@ class TranscriptionService:
                 app.log(_failed_line(t, f"{t.file_path}: {t.error_reason}"))
                 app.refresh()
                 continue
-            if not source_unchanged(t):
+            if not source_unchanged(t, quick=True):
                 t.status = "error"
                 t.end_time = _time.time()
-                t.error_reason = failure_reason(t.file_path, "The selected file changed. Choose it again.")
+                t.error_reason = changed_source_text(t)
                 _end_unstarted(app, t)
                 app.log(_failed_line(t, f"{t.file_path}: {t.error_reason}"))
                 app.refresh()
@@ -3397,6 +4095,16 @@ class TranscriptionService:
                     # A success after earlier failures clears the retry count.
                     self._history_insert_failures.pop(id(t), None)
                     self._history_unwritable = False
+                except WaitingJobUnavailable:
+                    # A lost claim must never enter the retry path that eventually runs without History.
+                    t.history_id = t.waiting_history_id = 0
+                    t.status = "error"
+                    t.end_time = _time.time()
+                    t.error_reason = _("This job is no longer waiting. Check History before trying again.")
+                    _end_unstarted(app, t)
+                    app.log(_failed_line(t, t.error_reason))
+                    app.refresh()
+                    continue
                 except Exception as e:
                     # A transient DB lock (antivirus) is common on Windows:
                     # leave the task 'waiting' for the next tick. A SUSTAINED
@@ -3431,23 +4139,31 @@ class TranscriptionService:
                     t.history_id = 0
                     t.task_id = ""
 
+            worker.pop("work", None)
             worker["task"] = t
             worker.pop("run_context", None)
             t.status = "running"
             t.progress = 0
             # A re-run starts a fresh speed meter; never show the last run's.
             reset_speed(t)
+            t.opening_stage = "decode"
+            t.draft_cues = []
+            t._pdf_parts = []
             # Nor the last attempt's history note: finish_task records
             # recovery_note on error rows too, so a stale one would label
             # this attempt with the previous attempt's failure.
             t.recovery_note = ""
             t.error_reason = ""
             t.kept_text = ""
+            t.output_paths = None
+            t.no_speech = False
+            t.empty_hint = ""
             t.failed_model = ""
             t.failed_backend = ""
             try:
                 t.failure_clue = None
                 t.resume_checkpoint_id = ""
+                t.partial_model = ""
                 t.resume_legacy_digest = ""
                 t.failure_diag = None
                 t._telemetry_recovery = "none"
@@ -3476,7 +4192,11 @@ class TranscriptionService:
             # now and keeps it (a later resume reuses it).
             task_settings.stamp(t, self.app.app_config)
             command = transcribe_command(t)
-            command["model_selection"] = task_settings.model_selection(self.app.app_config)
+            wants_text = app.app_config.get("finish_webhook_url") and app.app_config.get("finish_webhook_include_text")
+            if not getattr(t, "open_when_done", False) and (app.app_config.get("obsidian_vault_dir") or wants_text):
+                command["pdf_handoff"] = True
+            command["model_selection"] = (worker.get("sample_selection") if sample_model
+                                          else task_settings.model_selection(self.app.app_config))
             try:
                 self._dispatch_command_async(worker, t, command)
             except Exception as exc:
@@ -3602,7 +4322,7 @@ class TranscriptionService:
         the wedge.
         """
         app = self.app
-        msg = json.dumps(command) + "\n"
+        msg = _dispatch_lines(command)
         worker_id = worker.get("id", "?")
         target = self._send_target(worker)
         ticket = self._take_send_ticket(target)
@@ -3618,7 +4338,7 @@ class TranscriptionService:
                     # Recovery must look for the same files we ask for.
                     if getattr(task, "checked_output_template", None) is None:
                         task.output_formats = output_formats_for(task, command["output_formats"])
-                        outgoing = json.dumps({**command, "output_formats": task.output_formats}) + "\n"
+                        outgoing = _dispatch_lines({**command, "output_formats": task.output_formats})
                     # The directory may be on a slow share. Snapshot before
                     # sending the command, without blocking the Tk thread.
                     task._pre_dispatch_outputs = self._snapshot_previous_outputs(task)
@@ -3738,12 +4458,14 @@ class TranscriptionService:
         parking it until that task registers if the control overtook the
         transcribe on the pipe; a control with no matching task is reported
         back as ``control_unmatched`` instead of silently vanishing.
-        The transcriber honours the flag at the next segment boundary
-        (cancel also flushes a resumable checkpoint). Returns False when the
-        task isn't on a worker yet (still ``waiting``) — nothing to signal.
+        A blocked decoder can save its accepted prefix on the control
+        thread. An unshared loader has no file to save. False means no
+        worker will acknowledge this request.
         """
         for worker in self.app.workers:
             if worker.get("task") is task:
+                if action == "cancel" and getattr(task, "cancelled", False):
+                    task.status = "cancelling"
                 # Same id the transcribe command carried (task_correlation_id
                 # caches it on the task), so the worker pairs the two even if
                 # this line wins the stdin-lock race.
@@ -3751,6 +4473,36 @@ class TranscriptionService:
                     worker,
                     {"action": action, "task_id": task_correlation_id(task)},
                 )
+                return True
+        if action == "cancel" and getattr(task, "cancelled", False):
+            sample = getattr(task, "sample_model", "")
+            if any(row is not task and row.status == "waiting" and getattr(row, "sample_model", "") == sample
+                   for row in getattr(self.app, "queue", ())):
+                # Another file needs a model, but not from a loader that already
+                # stopped moving: end that one, the queue starts a new one.
+                for worker in list(self.app.workers):
+                    if worker.get("stall_task") is task and worker.get("task") is None and not worker.get("ready"):
+                        self._clear_stall(worker)
+                        self.retire_worker(worker)
+                return False
+            for worker in self.app.workers:
+                process = worker.get("process")
+                state = worker.get("work")
+                # Before the first poll only a queue-spawned loader belongs to this file.
+                owns = (state["task"] is task and state.get("process") is process if state
+                        else worker.get("temporary") and task in getattr(self.app, "queue", ()))
+                if (not owns or worker.get("sample_model", "") != sample or worker.get("task") is not None
+                        or worker.get("ready") or worker.get("loaded") or self._others_wait_for(worker["id"])
+                        or process is None or process.poll() is not None or worker.get("shutdown_process") is process):
+                    continue
+                self._stop_target(worker, process)
+                try:
+                    process.kill()  # no file has been dispatched to this loader
+                except OSError:
+                    self._stop_in_background(worker, process, keep_tracked=True)
+                worker["task"] = task
+                task.status = "cancelling"
+                keep_unused_resume(task)
                 return True
         return False
 
@@ -3765,6 +4517,9 @@ class TranscriptionService:
         # via time.time() - start_time forever.
         if getattr(task, "end_time", None) is None:
             task.end_time = _time.time()
+        was_cancelling = task.status == "cancelling"
+        if was_cancelling:
+            task.status = "cancelled"
         _name_kept_text(task)
         # A Cancel that arrived after the worker had already written ALL its
         # files (or had found no speech) still ends in a ``done`` event that
@@ -3823,6 +4578,8 @@ class TranscriptionService:
             self._derive_transcript_stats(task) if newly_finished else (0, 0.0)
         )
         persisted = False
+        adopted = (history is not None and terminal_status in ("finished", "error")
+                   and _adopt_waiting_row(task))
         if history is not None and getattr(task, "history_id", 0):
             import time as _time
             try:
@@ -3855,7 +4612,7 @@ class TranscriptionService:
                     if paths:
                         paths = _newest_output_set(paths, task.file_path)
                 run_options = None
-                if (getattr(task, "audio_track", None) is not None or getattr(task, "repair_name", None)
+                if (adopted or getattr(task, "audio_track", None) is not None or getattr(task, "repair_name", None)
                         or getattr(task, "retry_output_id", "")):
                     run_options = task_run_options(task, dispatched=True)
                 receipt = getattr(task, "resume_checkpoint_id", "")
@@ -3869,9 +4626,7 @@ class TranscriptionService:
                             getattr(task, "task_settings", None) or {},
                         ),
                     }
-                persisted = _retry_on_lock(lambda: history.finish_transcription(
-                    task.history_id,
-                    status=terminal_status,
+                fields = dict(
                     output_paths=paths,
                     duration_seconds=float(duration),
                     language=_reported_language(task),
@@ -3893,8 +4648,21 @@ class TranscriptionService:
                     if newly_finished else "",
                     model=str(getattr(task, "speed_model", "") or "")
                     if newly_finished else "",
-                    **({"run_options": run_options} if run_options is not None else {}),
-                ))
+                )
+                if adopted:
+                    fields["waiting_path"] = task.file_path
+                try:
+                    persisted = _retry_on_lock(lambda: history.finish_transcription(
+                        task.history_id, status=terminal_status, **fields,
+                        **({"run_options": run_options} if run_options is not None else {}),
+                    ))
+                except Exception:
+                    if newly_finished and hasattr(history, "defer_finish"):
+                        from core import output_receipt
+
+                        history.defer_finish(task.history_id, receipt=output_receipt.retain(task), **fields,
+                                             audio_track=getattr(task, "audio_track", None))
+                    raise
                 if not persisted:
                     # Surfaced, not swallowed: the transcript FILES are
                     # still safely on disk (the worker wrote them before
@@ -3917,12 +4685,30 @@ class TranscriptionService:
                     f"History record update failed: {e}; the transcript "
                     "files themselves are still on disk."
                 )
-        if newly_finished and (getattr(task, "waiting_history_id", 0) or getattr(task, "resume_interrupted_ids", ())):
+        pending = getattr(task, "waiting_history_id", 0)
+        if ((newly_finished and (pending or getattr(task, "resume_interrupted_ids", ())))
+                or (terminal_status == "cancelled" and pending and not getattr(task, "history_id", 0))):
             # It ran without a row of its own, so its old offer must not come back.
             app._dismiss_waiting_resume(task)
         if newly_finished:
             task.status = "finished"
             task.progress = 100
+            # A reader may still be rendering slices or copying the original
+            # text. Failed and cancelled jobs can reopen their drafts later.
+            if getattr(task, "draft_cues", None):
+                reader = getattr(task, "draft_window", None)
+                if reader is None:
+                    task.draft_cues = []
+                else:
+                    def release(event: Any) -> None:
+                        if event.widget is reader and getattr(task, "draft_window", None) in (None, reader):
+                            task.draft_cues = []
+
+                    from tkinter import TclError
+                    try:
+                        reader.bind("<Destroy>", release, add="+")
+                    except TclError:  # The reader closed during teardown.
+                        task.draft_cues = []
             # The result card says it: History lists every other result.
             task.not_in_history = not persisted
             if persisted and getattr(task, "comparison_source", None):
@@ -3951,6 +4737,18 @@ class TranscriptionService:
             else:
                 # Saved and reported: now the optional Obsidian note / webhook.
                 self._run_finish_hooks(task, audio_duration, worker)
+        if was_cancelling:
+            from app.widgets.tabs import task_status_label
+
+            ended = task_status_label(task) if task.status != "cancelled" else _(
+                "{name}: cancelled at {percent}%", name=os.path.basename(task.file_path),
+                percent=int(getattr(task, "progress", 0) or 0))
+            status = getattr(app, "status_var", None)
+            if status is not None and callable(getattr(status, "get", None)) and status.get() == _("Cancelling…"):
+                status.set(ended)
+            bar = getattr(app, "status_bar", None)  # the line under the tabs has its own text
+            if bar is not None and bar.message == _("Cancelling…"):
+                bar.say(ended)
         # P4-4 — usage stats POST (best-effort, daemon thread, swallows all
         # errors). post_stats_async checks telemetry_opt_in + stats_url.
         # A finished run posts its real counts. A run that ends in a terminal
@@ -4026,7 +4824,11 @@ class TranscriptionService:
                 app.refresh_download_queue()
             except Exception:  # noqa: BLE001
                 pass
+        # Record the attempt's actual failure before restoring the Queue display.
+        _restore_resume_draft(task)
         task._pre_dispatch_outputs = None
+        self._clear_stall(worker)
+        worker.pop("work", None)
         worker["task"] = None
         if getattr(task, "repair_name", None):
             app._dismiss_repaired_audio(task)
@@ -4057,6 +4859,12 @@ class TranscriptionService:
                     app.note_job_success()
             except Exception:  # noqa: BLE001
                 logger.exception("Could not count the finished job")
+        if newly_finished:
+            try:
+                from app.domain.queue_estimate import remember
+                remember(app.__dict__.setdefault("_queue_rates", {}), task)
+            except Exception:
+                logger.debug("Cannot estimate from this run", exc_info=True)
         desktop_alert.job_ended(app, task)
         app.update_overall_progress()
         if not any(
@@ -4064,7 +4872,7 @@ class TranscriptionService:
             for t in (getattr(app, "queue", None) or ())
         ):
             self._low_memory_warned_batch = False
-        if worker.get("transport_failed") or (
+        if worker.get("sample_model") or worker.get("transport_failed") or (
             worker.get("temporary") and worker.get("restart_after_exit") is None
             and not any(t.status == "waiting" for t in app.queue)
         ):
@@ -4089,6 +4897,8 @@ class TranscriptionService:
         """
         try:
             cfg = self.app.app_config
+            pdf_parts = getattr(task, "_pdf_parts", [])
+            task._pdf_parts = []
             if not (cfg.get("obsidian_vault_dir") or cfg.get("finish_webhook_url")):
                 return
             import time as _time
@@ -4114,6 +4924,17 @@ class TranscriptionService:
                     duration = max(0.0, duration - start)
                 if end > start:
                     duration = min(duration, end - start)
+            proof = getattr(task, "_export_proof", None)
+            stamp = getattr(task, "transcript_stamp", None)
+            digests = None
+            if (isinstance(proof, (tuple, list)) and len(proof) == 2 and proof[0]
+                    and proof[0] == getattr(task, "run_id", None) and isinstance(proof[1], dict)):
+                digests = dict(proof[1])
+            elif (isinstance(stamp, (tuple, list)) and len(stamp) == 2
+                  and isinstance(stamp[0], str) and isinstance(stamp[1], str)):
+                digests = {stamp[0]: stamp[1]}
+            elif not (cfg.get("obsidian_vault_dir") or cfg.get("finish_webhook_include_text")):
+                digests = {}  # Metadata-only webhooks need no file access.
             job = finish_hooks.FinishedJob(
                 job_id=task_correlation_id(task),
                 title=os.path.splitext(os.path.basename(task.file_path))[0],
@@ -4124,6 +4945,7 @@ class TranscriptionService:
                 duration=duration,
                 output_paths=[str(p) for p in (getattr(task, "output_paths", None) or [])],
                 finished_at=_time.time(),
+                pdf_parts=pdf_parts, digests=digests,
             )
             finish_hooks.deliver_async(cfg, job)
         except Exception:  # noqa: BLE001 - the transcript is saved already

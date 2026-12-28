@@ -75,100 +75,104 @@
    "Transcript — demo.json"
   ],
   [
+   ".!transcriptviewer.!frame.!frame.!label",
+   "ⓘ"
+  ],
+  [
    ".!transcriptviewer.!frame.!frame.!button",
-   "Open folder"
+   "How to edit"
+  ],
+  [
+   ".!transcriptviewer.!frame.!frame.!label2",
+   "Search:"
   ],
   [
    ".!transcriptviewer.!frame.!frame.!button2",
-   "Save shareable page"
+   "Clear"
   ],
   [
    ".!transcriptviewer.!frame.!frame.!button3",
-   "Open in Subtitle Edit"
+   "Next flagged line"
   ],
   [
-   ".!transcriptviewer.!frame.!frame.!label",
-   "ⓘ"
+   ".!transcriptviewer.!frame.!frame.!checkbutton",
+   "★"
+  ],
+  [
+   ".!transcriptviewer.!frame.!frame.!label3",
+   "Media: (none found next to JSON)"
+  ],
+  [
+   ".!transcriptviewer.!frame.!frame2.!menubutton",
+   "Edit"
+  ],
+  [
+   ".!transcriptviewer.!frame.!frame2.!menubutton.!menu#0",
+   "Undo"
+  ],
+  [
+   ".!transcriptviewer.!frame.!frame2.!menubutton.!menu#1",
+   "Redo"
+  ],
+  [
+   ".!transcriptviewer.!frame.!frame2.!menubutton.!menu#2",
+   "Remove fillers"
+  ],
+  [
+   ".!transcriptviewer.!frame.!frame2.!menubutton.!menu#4",
+   "Change speaker on this line…"
+  ],
+  [
+   ".!transcriptviewer.!frame.!frame2.!menubutton.!menu#5",
+   "Edit text…"
+  ],
+  [
+   ".!transcriptviewer.!frame.!frame2.!menubutton.!menu#6",
+   "Correct by ear"
+  ],
+  [
+   ".!transcriptviewer.!frame.!frame2.!menubutton.!menu#7",
+   "Edit timestamp..."
+  ],
+  [
+   ".!transcriptviewer.!frame.!frame2.!menubutton.!menu#8",
+   "Split subtitle…"
+  ],
+  [
+   ".!transcriptviewer.!frame.!frame2.!menubutton.!menu#9",
+   "Join with next"
+  ],
+  [
+   ".!transcriptviewer.!frame.!frame2.!menubutton.!menu#10",
+   "Copy text"
+  ],
+  [
+   ".!transcriptviewer.!frame.!frame2.!menubutton.!menu#11",
+   "Mark or unmark"
+  ],
+  [
+   ".!transcriptviewer.!frame.!frame2.!menubutton.!menu#12",
+   "Save as clip…"
+  ],
+  [
+   ".!transcriptviewer.!frame.!frame2.!menubutton.!menu#13",
+   "Transcribe this part again…"
   ],
   [
    ".!transcriptviewer.!frame.!frame2.!label",
    "ⓘ"
   ],
   [
-   ".!transcriptviewer.!frame.!frame2.!label2",
-   "Search:"
-  ],
-  [
    ".!transcriptviewer.!frame.!frame2.!button",
-   "Clear"
-  ],
-  [
-   ".!transcriptviewer.!frame.!frame2.!button2",
-   "Next flagged line"
-  ],
-  [
-   ".!transcriptviewer.!frame.!frame2.!checkbutton",
-   "★"
-  ],
-  [
-   ".!transcriptviewer.!frame.!frame2.!label3",
-   "Media: (none found next to JSON)"
-  ],
-  [
-   ".!transcriptviewer.!frame.!frame3.!menubutton",
-   "Edit"
-  ],
-  [
-   ".!transcriptviewer.!frame.!frame3.!menubutton.!menu#0",
-   "Undo"
-  ],
-  [
-   ".!transcriptviewer.!frame.!frame3.!menubutton.!menu#1",
-   "Redo"
-  ],
-  [
-   ".!transcriptviewer.!frame.!frame3.!menubutton.!menu#3",
-   "Edit cue text…"
-  ],
-  [
-   ".!transcriptviewer.!frame.!frame3.!menubutton.!menu#4",
-   "Edit timestamp..."
-  ],
-  [
-   ".!transcriptviewer.!frame.!frame3.!menubutton.!menu#5",
-   "Split cue…"
-  ],
-  [
-   ".!transcriptviewer.!frame.!frame3.!menubutton.!menu#6",
-   "Join with next"
-  ],
-  [
-   ".!transcriptviewer.!frame.!frame3.!menubutton.!menu#7",
-   "Copy text"
-  ],
-  [
-   ".!transcriptviewer.!frame.!frame3.!menubutton.!menu#8",
-   "Mark or unmark"
-  ],
-  [
-   ".!transcriptviewer.!frame.!frame3.!menubutton.!menu#9",
-   "Save as clip…"
-  ],
-  [
-   ".!transcriptviewer.!frame.!frame3.!button",
    "Find & Replace  (Ctrl+F)"
   ],
   [
-   ".!transcriptviewer.!frame.!frame3.!button2",
-   "Remove fillers"
+   ".!transcriptviewer.!frame.!frame2.!button2",
+   "Save"
   ],
   [
-   ".!transcriptviewer.!frame.!frame3.!label",
-   "ⓘ"
-  ],
-  [
-   ".!transcriptviewer.!frame.!frame3.!button3",
-   "Save changes  (Ctrl+S)"
+   ".!transcriptviewer.!frame.!frame2.!button3",
+   "Save shareable page"
   ],
   [
    ".!transcriptviewer.!frame.!panedwindow.!frame.!label2",
@@ -196,22 +200,50 @@
   ],
   [
    ".!transcriptviewer.!frame.!panedwindow.!frame.!frame.!menubutton.!menu#3",
-   "WebVTT — .vtt"
+   "Short subtitles for video (.srt)"
   ],
   [
    ".!transcriptviewer.!frame.!panedwindow.!frame.!frame.!menubutton.!menu#4",
-   "Plain text (.txt)"
+   "Export one word per subtitle…"
   ],
   [
    ".!transcriptviewer.!frame.!panedwindow.!frame.!frame.!menubutton.!menu#5",
-   "Markdown (.md)"
+   "Export timed words (.tsv)"
+  ],
+  [
+   ".!transcriptviewer.!frame.!panedwindow.!frame.!frame.!menubutton.!menu#6",
+   "WebVTT — .vtt"
   ],
   [
    ".!transcriptviewer.!frame.!panedwindow.!frame.!frame.!menubutton.!menu#7",
+   "Plain text (.txt)"
+  ],
+  [
+   ".!transcriptviewer.!frame.!panedwindow.!frame.!frame.!menubutton.!menu#8",
+   "Markdown (.md)"
+  ],
+  [
+   ".!transcriptviewer.!frame.!panedwindow.!frame.!frame.!menubutton.!menu#10",
+   "Copy all marked lines with times"
+  ],
+  [
+   ".!transcriptviewer.!frame.!panedwindow.!frame.!frame.!menubutton.!menu#11",
    "Copy full transcript"
   ],
   [
-   ".!transcriptviewer.!frame.!panedwindow.!frame.!frame2.!button",
+   ".!transcriptviewer.!frame.!panedwindow.!frame.!frame.!menubutton.!menu#13",
+   "Open in Subtitle Edit"
+  ],
+  [
+   ".!transcriptviewer.!frame.!panedwindow.!frame.!frame.!menubutton.!menu#14",
+   "Open folder"
+  ],
+  [
+   ".!transcriptviewer.!frame.!panedwindow.!frame.!frame2.!button2",
+   "Dismiss"
+  ],
+  [
+   ".!transcriptviewer.!frame.!panedwindow.!frame.!frame3.!button",
    "Cancel"
   ],
   [
@@ -229,10 +261,6 @@
   [
    ".!transcriptviewer.!frame.!panedwindow.!frame2.!notebook:.!transcriptviewer.!frame.!panedwindow.!frame2.!notebook.!frame4",
    "Subtitle Quality"
-  ],
-  [
-   ".!transcriptviewer.!frame.!panedwindow.!frame2.!notebook.!frame.!label",
-   "Media"
   ],
   [
    ".!transcriptviewer.!frame.!panedwindow.!frame2.!notebook.!frame.!frame2.!button",
@@ -263,11 +291,15 @@
    "2×"
   ],
   [
-   ".!transcriptviewer.!frame.!panedwindow.!frame2.!notebook.!frame.!frame2.!button2",
+   ".!transcriptviewer.!frame.!panedwindow.!frame2.!notebook.!frame.!frame2.!menubutton",
+   "More"
+  ],
+  [
+   ".!transcriptviewer.!frame.!panedwindow.!frame2.!notebook.!frame.!frame2.!menubutton.!menu#0",
    "⏮ Restart"
   ],
   [
-   ".!transcriptviewer.!frame.!panedwindow.!frame2.!notebook.!frame.!frame2.!button3",
+   ".!transcriptviewer.!frame.!panedwindow.!frame2.!notebook.!frame.!frame2.!menubutton.!menu#1",
    "Open in system player"
   ],
   [
@@ -291,7 +323,7 @@
    "+10s ⏩"
   ],
   [
-   ".!transcriptviewer.!frame.!panedwindow.!frame2.!notebook.!frame.!label2",
+   ".!transcriptviewer.!frame.!panedwindow.!frame2.!notebook.!frame.!label",
    "VLC media player isn't installed (or is the 32-bit build — this app is 64-bit and needs the 64-bit VLC). Install the 64-bit VLC to enable embedded playback."
   ],
   [
@@ -303,6 +335,10 @@
    "No chapters detected for this transcript.\n\nTurn on 'Make chapters automatically' in Advanced Settings' AI Tools section before transcribing to get chapters here."
   ],
   [
+   ".!transcriptviewer.!frame.!panedwindow.!frame2.!notebook.!frame3.!button",
+   "Translate subtitles…"
+  ],
+  [
    ".!transcriptviewer.!frame.!panedwindow.!frame2.!notebook.!frame3.!label",
    "AI Tools"
   ],
@@ -311,7 +347,7 @@
    "The AI tools are off. Turn them on in Advanced settings, under AI Tools."
   ],
   [
-   ".!transcriptviewer.!frame.!panedwindow.!frame2.!notebook.!frame3.!button",
+   ".!transcriptviewer.!frame.!panedwindow.!frame2.!notebook.!frame3.!button2",
    "Advanced settings…"
   ],
   [
@@ -355,12 +391,8 @@
    "Result:"
   ],
   [
-   ".!transcriptviewer.!frame.!panedwindow.!frame2.!notebook.!frame3.!button2",
+   ".!transcriptviewer.!frame.!panedwindow.!frame2.!notebook.!frame3.!button3",
    "Copy result"
-  ],
-  [
-   ".!transcriptviewer.!frame.!panedwindow.!frame2.!notebook.!frame4.!label",
-   "Review findings; edit cues with the transcript tools. Checks never change or save your transcript."
   ],
   [
    ".!transcriptviewer.!frame.!panedwindow.!frame2.!notebook.!frame4.!frame.!label",
@@ -371,44 +403,72 @@
    "ⓘ"
   ],
   [
-   ".!transcriptviewer.!frame.!panedwindow.!frame2.!notebook.!frame4.!combobox:values",
+   ".!transcriptviewer.!frame.!panedwindow.!frame2.!notebook.!frame4.!frame.!combobox:values",
    "Transcript language"
   ],
   [
-   ".!transcriptviewer.!frame.!panedwindow.!frame2.!notebook.!frame4.!combobox:values",
+   ".!transcriptviewer.!frame.!panedwindow.!frame2.!notebook.!frame4.!frame.!combobox:values",
    "General"
   ],
   [
-   ".!transcriptviewer.!frame.!panedwindow.!frame2.!notebook.!frame4.!combobox:values",
+   ".!transcriptviewer.!frame.!panedwindow.!frame2.!notebook.!frame4.!frame.!combobox:values",
    "Chinese"
   ],
   [
-   ".!transcriptviewer.!frame.!panedwindow.!frame2.!notebook.!frame4.!combobox:values",
+   ".!transcriptviewer.!frame.!panedwindow.!frame2.!notebook.!frame4.!frame.!combobox:values",
    "Japanese"
   ],
   [
-   ".!transcriptviewer.!frame.!panedwindow.!frame2.!notebook.!frame4.!combobox:values",
+   ".!transcriptviewer.!frame.!panedwindow.!frame2.!notebook.!frame4.!frame.!combobox:values",
    "Korean"
   ],
   [
-   ".!transcriptviewer.!frame.!panedwindow.!frame2.!notebook.!frame4.!combobox:values",
+   ".!transcriptviewer.!frame.!panedwindow.!frame2.!notebook.!frame4.!frame.!combobox:values",
    "Cantonese"
   ],
   [
-   ".!transcriptviewer.!frame.!panedwindow.!frame2.!notebook.!frame4.!label2",
+   ".!transcriptviewer.!frame.!panedwindow.!frame2.!notebook.!frame4.!label",
    "No findings with this profile."
-  ],
-  [
-   ".!transcriptviewer.!frame.!panedwindow.!frame2.!notebook.!frame4.!label3",
-   "Select a finding to show its cue and seek media."
   ],
   [
    ".!transcriptviewer.!frame.!panedwindow.!frame2.!notebook.!frame4.!frame3.!button",
    "Apply line break"
   ],
   [
-   ".!transcriptviewer.!frame.!panedwindow.!frame2.!notebook.!frame4.!frame3.!button2",
-   "Apply all line breaks"
+   ".!transcriptviewer.!frame.!panedwindow.!frame2.!notebook.!frame4.!frame3.!menubutton",
+   "More"
+  ],
+  [
+   ".!transcriptviewer.!frame.!panedwindow.!frame2.!notebook.!frame4.!frame3.!menubutton.!menu#0",
+   "Apply all line breaks (0)"
+  ],
+  [
+   ".!transcriptviewer.!frame.!panedwindow.!frame2.!notebook.!frame4.!frame3.!menubutton.!menu#1",
+   "Split long subtitles"
+  ],
+  [
+   ".!transcriptviewer.!frame.!panedwindow.!frame2.!notebook.!frame4.!frame3.!menubutton.!menu#2",
+   "Add short gaps between subtitles…"
+  ],
+  [
+   ".!transcriptviewer.!frame.!panedwindow.!frame2.!notebook.!frame4.!frame3.!menubutton.!menu#3",
+   "Give fast cues more time…"
+  ],
+  [
+   ".!transcriptviewer.!frame.!panedwindow.!frame2.!notebook.!frame4.!frame3.!menubutton.!menu#4",
+   "Match timing to another subtitle file…"
+  ],
+  [
+   ".!transcriptviewer.!frame.!panedwindow.!frame2.!notebook.!frame4.!frame3.!menubutton.!menu#5",
+   "Repair word timing…"
+  ],
+  [
+   ".!transcriptviewer.!frame.!panedwindow.!frame2.!notebook.!frame4.!frame3.!menubutton.!menu#6",
+   "Sync to recorded speech…"
+  ],
+  [
+   ".!transcriptviewer.!frame.!panedwindow.!frame2.!notebook.!frame4.!frame3.!menubutton.!menu#7",
+   "Save visible findings…"
   ],
   [
    ".!transcriptviewer.!frame.!panedwindow.!frame.!treeview:heading:time",
@@ -444,19 +504,27 @@
   ],
   [
    "help_icon#0",
-   "Opens the subtitle file in Subtitle Edit, a free editor with a waveform view for fine-tuning timing. If it is not installed, this button offers the download page. A portable copy can be chosen in Advanced > App behaviour."
+   "Segment list colours: green/amber/red text is the model's confidence (high/medium/low). A red row background means the hallucination detector flagged that segment as suspect. An orange row background means its timing overlaps the previous segment or is under 1s (usually after a manual 'Edit timestamp...' edit). A yellow highlight marks the segment now playing."
   ],
   [
-   "help_icon#0",
-   "Segment list colours: green/amber/red text is the model's confidence (high/medium/low). A red row background means the hallucination detector flagged that segment as suspect. An orange row background means its timing overlaps the previous segment or is under 1s (usually after a manual 'Edit timestamp...' edit). A yellow highlight marks the segment now playing."
+   "tooltip#0",
+   "Show only the marked lines. The M key marks a line."
   ],
   [
    "help_icon#0",
    "Deletes standalone filler words of the transcript's language (English um, uh, er; German äh, ähm; French euh; …) from every segment's text. Only whole filler words are removed and the punctuation stays. Languages without a list are left alone. Review the segment list before saving."
   ],
   [
+   "tooltip#0",
+   "Save changes  (Ctrl+S)"
+  ],
+  [
+   "tooltip#0",
+   "Opens the subtitle file in Subtitle Edit, a free editor with a waveform view for fine-tuning timing. If it is not installed, this button offers the download page. A portable copy can be chosen in Advanced > App behaviour."
+  ],
+  [
    "help_icon#0",
-   ""
+   "Review findings; edit cues with the transcript tools. Checks never change or save your transcript.\n\n\n\nSelect a finding to show its cue and seek media."
   ],
   [
    "help_icon#0",
@@ -466,63 +534,87 @@
  "context_menu": [
   [
    "menu#0",
+   "Change speaker on this line…"
+  ],
+  [
+   "menu#1",
    "Rename 'Speaker 00' (everywhere)..."
   ],
   [
-   "menu#1",
-   "Edit cue text…"
-  ],
-  [
    "menu#2",
-   "Edit timestamp..."
+   "Edit text…"
   ],
   [
    "menu#3",
-   "Split cue…"
+   "Correct by ear"
   ],
   [
    "menu#4",
-   "Join with next"
+   "Edit timestamp..."
   ],
   [
    "menu#5",
-   "Copy text"
+   "Split subtitle…"
   ],
   [
    "menu#6",
-   "Mark or unmark"
+   "Join with next"
   ],
   [
    "menu#7",
-   "Save as clip…"
-  ],
-  [
-   "menu#0",
-   "Edit cue text…"
-  ],
-  [
-   "menu#1",
-   "Edit timestamp..."
-  ],
-  [
-   "menu#2",
-   "Split cue…"
-  ],
-  [
-   "menu#3",
-   "Join with next"
-  ],
-  [
-   "menu#4",
    "Copy text"
   ],
   [
-   "menu#5",
+   "menu#8",
    "Mark or unmark"
   ],
   [
-   "menu#6",
+   "menu#9",
    "Save as clip…"
+  ],
+  [
+   "menu#10",
+   "Transcribe this part again…"
+  ],
+  [
+   "menu#0",
+   "Change speaker on this line…"
+  ],
+  [
+   "menu#1",
+   "Edit text…"
+  ],
+  [
+   "menu#2",
+   "Correct by ear"
+  ],
+  [
+   "menu#3",
+   "Edit timestamp..."
+  ],
+  [
+   "menu#4",
+   "Split subtitle…"
+  ],
+  [
+   "menu#5",
+   "Join with next"
+  ],
+  [
+   "menu#6",
+   "Copy text"
+  ],
+  [
+   "menu#7",
+   "Mark or unmark"
+  ],
+  [
+   "menu#8",
+   "Save as clip…"
+  ],
+  [
+   "menu#9",
+   "Transcribe this part again…"
   ]
  ],
  "edits": [
@@ -715,6 +807,10 @@
    "End (HH:MM:SS.mmm)"
   ],
   [
+   ".!transcriptviewer.!edittimestampdialog.!frame.!label3",
+   "Up or Down adjusts by 0.1 s. Hold Shift for 1 s."
+  ],
+  [
    ".!transcriptviewer.!edittimestampdialog.!frame.!frame.!button",
    "Save"
   ],
@@ -799,100 +895,108 @@
    "Transcript — demo.json"
   ],
   [
+   ".!transcriptviewer2.!frame.!frame.!label",
+   "ⓘ"
+  ],
+  [
    ".!transcriptviewer2.!frame.!frame.!button",
-   "Open folder"
+   "How to edit"
+  ],
+  [
+   ".!transcriptviewer2.!frame.!frame.!label2",
+   "Search:"
   ],
   [
    ".!transcriptviewer2.!frame.!frame.!button2",
-   "Save shareable page"
+   "Clear"
   ],
   [
    ".!transcriptviewer2.!frame.!frame.!button3",
-   "Open in Subtitle Edit"
+   "Next flagged line"
   ],
   [
-   ".!transcriptviewer2.!frame.!frame.!label",
-   "ⓘ"
+   ".!transcriptviewer2.!frame.!frame.!checkbutton",
+   "★"
+  ],
+  [
+   ".!transcriptviewer2.!frame.!frame.!label3",
+   "Media: demo.mp4"
+  ],
+  [
+   ".!transcriptviewer2.!frame.!frame2.!menubutton",
+   "Edit"
+  ],
+  [
+   ".!transcriptviewer2.!frame.!frame2.!menubutton.!menu#0",
+   "Undo"
+  ],
+  [
+   ".!transcriptviewer2.!frame.!frame2.!menubutton.!menu#1",
+   "Redo"
+  ],
+  [
+   ".!transcriptviewer2.!frame.!frame2.!menubutton.!menu#2",
+   "Remove fillers"
+  ],
+  [
+   ".!transcriptviewer2.!frame.!frame2.!menubutton.!menu#4",
+   "Change speaker on this line…"
+  ],
+  [
+   ".!transcriptviewer2.!frame.!frame2.!menubutton.!menu#5",
+   "Edit text…"
+  ],
+  [
+   ".!transcriptviewer2.!frame.!frame2.!menubutton.!menu#6",
+   "Correct by ear"
+  ],
+  [
+   ".!transcriptviewer2.!frame.!frame2.!menubutton.!menu#7",
+   "Edit timestamp..."
+  ],
+  [
+   ".!transcriptviewer2.!frame.!frame2.!menubutton.!menu#8",
+   "Split subtitle…"
+  ],
+  [
+   ".!transcriptviewer2.!frame.!frame2.!menubutton.!menu#9",
+   "Join with next"
+  ],
+  [
+   ".!transcriptviewer2.!frame.!frame2.!menubutton.!menu#10",
+   "Copy text"
+  ],
+  [
+   ".!transcriptviewer2.!frame.!frame2.!menubutton.!menu#11",
+   "Mark or unmark"
+  ],
+  [
+   ".!transcriptviewer2.!frame.!frame2.!menubutton.!menu#12",
+   "Save as clip…"
+  ],
+  [
+   ".!transcriptviewer2.!frame.!frame2.!menubutton.!menu#13",
+   "Transcribe this part again…"
+  ],
+  [
+   ".!transcriptviewer2.!frame.!frame2.!menubutton.!menu#14",
+   "Identify speakers…"
   ],
   [
    ".!transcriptviewer2.!frame.!frame2.!label",
    "ⓘ"
   ],
   [
-   ".!transcriptviewer2.!frame.!frame2.!label2",
-   "Search:"
-  ],
-  [
    ".!transcriptviewer2.!frame.!frame2.!button",
-   "Clear"
-  ],
-  [
-   ".!transcriptviewer2.!frame.!frame2.!button2",
-   "Next flagged line"
-  ],
-  [
-   ".!transcriptviewer2.!frame.!frame2.!checkbutton",
-   "★"
-  ],
-  [
-   ".!transcriptviewer2.!frame.!frame2.!label3",
-   "Media: demo.mp4"
-  ],
-  [
-   ".!transcriptviewer2.!frame.!frame3.!menubutton",
-   "Edit"
-  ],
-  [
-   ".!transcriptviewer2.!frame.!frame3.!menubutton.!menu#0",
-   "Undo"
-  ],
-  [
-   ".!transcriptviewer2.!frame.!frame3.!menubutton.!menu#1",
-   "Redo"
-  ],
-  [
-   ".!transcriptviewer2.!frame.!frame3.!menubutton.!menu#3",
-   "Edit cue text…"
-  ],
-  [
-   ".!transcriptviewer2.!frame.!frame3.!menubutton.!menu#4",
-   "Edit timestamp..."
-  ],
-  [
-   ".!transcriptviewer2.!frame.!frame3.!menubutton.!menu#5",
-   "Split cue…"
-  ],
-  [
-   ".!transcriptviewer2.!frame.!frame3.!menubutton.!menu#6",
-   "Join with next"
-  ],
-  [
-   ".!transcriptviewer2.!frame.!frame3.!menubutton.!menu#7",
-   "Copy text"
-  ],
-  [
-   ".!transcriptviewer2.!frame.!frame3.!menubutton.!menu#8",
-   "Mark or unmark"
-  ],
-  [
-   ".!transcriptviewer2.!frame.!frame3.!menubutton.!menu#9",
-   "Save as clip…"
-  ],
-  [
-   ".!transcriptviewer2.!frame.!frame3.!button",
    "Find & Replace  (Ctrl+F)"
   ],
   [
-   ".!transcriptviewer2.!frame.!frame3.!button2",
-   "Remove fillers"
+   ".!transcriptviewer2.!frame.!frame2.!button2",
+   "Save"
   ],
   [
-   ".!transcriptviewer2.!frame.!frame3.!label",
-   "ⓘ"
-  ],
-  [
-   ".!transcriptviewer2.!frame.!frame3.!button3",
-   "Save changes  (Ctrl+S)"
+   ".!transcriptviewer2.!frame.!frame2.!button3",
+   "Save shareable page"
   ],
   [
    ".!transcriptviewer2.!frame.!panedwindow.!frame.!label2",
@@ -920,22 +1024,50 @@
   ],
   [
    ".!transcriptviewer2.!frame.!panedwindow.!frame.!frame.!menubutton.!menu#3",
-   "WebVTT — .vtt"
+   "Short subtitles for video (.srt)"
   ],
   [
    ".!transcriptviewer2.!frame.!panedwindow.!frame.!frame.!menubutton.!menu#4",
-   "Plain text (.txt)"
+   "Export one word per subtitle…"
   ],
   [
    ".!transcriptviewer2.!frame.!panedwindow.!frame.!frame.!menubutton.!menu#5",
-   "Markdown (.md)"
+   "Export timed words (.tsv)"
+  ],
+  [
+   ".!transcriptviewer2.!frame.!panedwindow.!frame.!frame.!menubutton.!menu#6",
+   "WebVTT — .vtt"
   ],
   [
    ".!transcriptviewer2.!frame.!panedwindow.!frame.!frame.!menubutton.!menu#7",
+   "Plain text (.txt)"
+  ],
+  [
+   ".!transcriptviewer2.!frame.!panedwindow.!frame.!frame.!menubutton.!menu#8",
+   "Markdown (.md)"
+  ],
+  [
+   ".!transcriptviewer2.!frame.!panedwindow.!frame.!frame.!menubutton.!menu#10",
+   "Copy all marked lines with times"
+  ],
+  [
+   ".!transcriptviewer2.!frame.!panedwindow.!frame.!frame.!menubutton.!menu#11",
    "Copy full transcript"
   ],
   [
-   ".!transcriptviewer2.!frame.!panedwindow.!frame.!frame2.!button",
+   ".!transcriptviewer2.!frame.!panedwindow.!frame.!frame.!menubutton.!menu#13",
+   "Open in Subtitle Edit"
+  ],
+  [
+   ".!transcriptviewer2.!frame.!panedwindow.!frame.!frame.!menubutton.!menu#14",
+   "Open folder"
+  ],
+  [
+   ".!transcriptviewer2.!frame.!panedwindow.!frame.!frame2.!button2",
+   "Dismiss"
+  ],
+  [
+   ".!transcriptviewer2.!frame.!panedwindow.!frame.!frame3.!button",
    "Cancel"
   ],
   [
@@ -953,10 +1085,6 @@
   [
    ".!transcriptviewer2.!frame.!panedwindow.!frame2.!notebook:.!transcriptviewer2.!frame.!panedwindow.!frame2.!notebook.!frame4",
    "Subtitle Quality"
-  ],
-  [
-   ".!transcriptviewer2.!frame.!panedwindow.!frame2.!notebook.!frame.!label",
-   "Media"
   ],
   [
    ".!transcriptviewer2.!frame.!panedwindow.!frame2.!notebook.!frame.!frame2.!button",
@@ -987,11 +1115,15 @@
    "2×"
   ],
   [
-   ".!transcriptviewer2.!frame.!panedwindow.!frame2.!notebook.!frame.!frame2.!button2",
+   ".!transcriptviewer2.!frame.!panedwindow.!frame2.!notebook.!frame.!frame2.!menubutton",
+   "More"
+  ],
+  [
+   ".!transcriptviewer2.!frame.!panedwindow.!frame2.!notebook.!frame.!frame2.!menubutton.!menu#0",
    "⏮ Restart"
   ],
   [
-   ".!transcriptviewer2.!frame.!panedwindow.!frame2.!notebook.!frame.!frame2.!button3",
+   ".!transcriptviewer2.!frame.!panedwindow.!frame2.!notebook.!frame.!frame2.!menubutton.!menu#1",
    "Open in system player"
   ],
   [
@@ -1015,7 +1147,7 @@
    "+10s ⏩"
   ],
   [
-   ".!transcriptviewer2.!frame.!panedwindow.!frame2.!notebook.!frame.!label2",
+   ".!transcriptviewer2.!frame.!panedwindow.!frame2.!notebook.!frame.!label",
    "Embedded playback not available."
   ],
   [
@@ -1027,6 +1159,10 @@
    "No chapters detected for this transcript.\n\nTurn on 'Make chapters automatically' in Advanced Settings' AI Tools section before transcribing to get chapters here."
   ],
   [
+   ".!transcriptviewer2.!frame.!panedwindow.!frame2.!notebook.!frame3.!button",
+   "Translate subtitles…"
+  ],
+  [
    ".!transcriptviewer2.!frame.!panedwindow.!frame2.!notebook.!frame3.!label",
    "AI Tools"
   ],
@@ -1035,7 +1171,7 @@
    "The AI tools are off. Turn them on in Advanced settings, under AI Tools."
   ],
   [
-   ".!transcriptviewer2.!frame.!panedwindow.!frame2.!notebook.!frame3.!button",
+   ".!transcriptviewer2.!frame.!panedwindow.!frame2.!notebook.!frame3.!button2",
    "Advanced settings…"
   ],
   [
@@ -1079,12 +1215,8 @@
    "Result:"
   ],
   [
-   ".!transcriptviewer2.!frame.!panedwindow.!frame2.!notebook.!frame3.!button2",
+   ".!transcriptviewer2.!frame.!panedwindow.!frame2.!notebook.!frame3.!button3",
    "Copy result"
-  ],
-  [
-   ".!transcriptviewer2.!frame.!panedwindow.!frame2.!notebook.!frame4.!label",
-   "Review findings; edit cues with the transcript tools. Checks never change or save your transcript."
   ],
   [
    ".!transcriptviewer2.!frame.!panedwindow.!frame2.!notebook.!frame4.!frame.!label",
@@ -1095,44 +1227,72 @@
    "ⓘ"
   ],
   [
-   ".!transcriptviewer2.!frame.!panedwindow.!frame2.!notebook.!frame4.!combobox:values",
+   ".!transcriptviewer2.!frame.!panedwindow.!frame2.!notebook.!frame4.!frame.!combobox:values",
    "Transcript language"
   ],
   [
-   ".!transcriptviewer2.!frame.!panedwindow.!frame2.!notebook.!frame4.!combobox:values",
+   ".!transcriptviewer2.!frame.!panedwindow.!frame2.!notebook.!frame4.!frame.!combobox:values",
    "General"
   ],
   [
-   ".!transcriptviewer2.!frame.!panedwindow.!frame2.!notebook.!frame4.!combobox:values",
+   ".!transcriptviewer2.!frame.!panedwindow.!frame2.!notebook.!frame4.!frame.!combobox:values",
    "Chinese"
   ],
   [
-   ".!transcriptviewer2.!frame.!panedwindow.!frame2.!notebook.!frame4.!combobox:values",
+   ".!transcriptviewer2.!frame.!panedwindow.!frame2.!notebook.!frame4.!frame.!combobox:values",
    "Japanese"
   ],
   [
-   ".!transcriptviewer2.!frame.!panedwindow.!frame2.!notebook.!frame4.!combobox:values",
+   ".!transcriptviewer2.!frame.!panedwindow.!frame2.!notebook.!frame4.!frame.!combobox:values",
    "Korean"
   ],
   [
-   ".!transcriptviewer2.!frame.!panedwindow.!frame2.!notebook.!frame4.!combobox:values",
+   ".!transcriptviewer2.!frame.!panedwindow.!frame2.!notebook.!frame4.!frame.!combobox:values",
    "Cantonese"
   ],
   [
-   ".!transcriptviewer2.!frame.!panedwindow.!frame2.!notebook.!frame4.!label2",
+   ".!transcriptviewer2.!frame.!panedwindow.!frame2.!notebook.!frame4.!label",
    "No findings with this profile."
-  ],
-  [
-   ".!transcriptviewer2.!frame.!panedwindow.!frame2.!notebook.!frame4.!label3",
-   "Select a finding to show its cue and seek media."
   ],
   [
    ".!transcriptviewer2.!frame.!panedwindow.!frame2.!notebook.!frame4.!frame3.!button",
    "Apply line break"
   ],
   [
-   ".!transcriptviewer2.!frame.!panedwindow.!frame2.!notebook.!frame4.!frame3.!button2",
-   "Apply all line breaks"
+   ".!transcriptviewer2.!frame.!panedwindow.!frame2.!notebook.!frame4.!frame3.!menubutton",
+   "More"
+  ],
+  [
+   ".!transcriptviewer2.!frame.!panedwindow.!frame2.!notebook.!frame4.!frame3.!menubutton.!menu#0",
+   "Apply all line breaks (0)"
+  ],
+  [
+   ".!transcriptviewer2.!frame.!panedwindow.!frame2.!notebook.!frame4.!frame3.!menubutton.!menu#1",
+   "Split long subtitles"
+  ],
+  [
+   ".!transcriptviewer2.!frame.!panedwindow.!frame2.!notebook.!frame4.!frame3.!menubutton.!menu#2",
+   "Add short gaps between subtitles…"
+  ],
+  [
+   ".!transcriptviewer2.!frame.!panedwindow.!frame2.!notebook.!frame4.!frame3.!menubutton.!menu#3",
+   "Give fast cues more time…"
+  ],
+  [
+   ".!transcriptviewer2.!frame.!panedwindow.!frame2.!notebook.!frame4.!frame3.!menubutton.!menu#4",
+   "Match timing to another subtitle file…"
+  ],
+  [
+   ".!transcriptviewer2.!frame.!panedwindow.!frame2.!notebook.!frame4.!frame3.!menubutton.!menu#5",
+   "Repair word timing…"
+  ],
+  [
+   ".!transcriptviewer2.!frame.!panedwindow.!frame2.!notebook.!frame4.!frame3.!menubutton.!menu#6",
+   "Sync to recorded speech…"
+  ],
+  [
+   ".!transcriptviewer2.!frame.!panedwindow.!frame2.!notebook.!frame4.!frame3.!menubutton.!menu#7",
+   "Save visible findings…"
   ],
   [
    ".!transcriptviewer2.!frame.!panedwindow.!frame.!treeview:heading:time",
@@ -1168,19 +1328,27 @@
   ],
   [
    "help_icon#0",
-   "Opens the subtitle file in Subtitle Edit, a free editor with a waveform view for fine-tuning timing. If it is not installed, this button offers the download page. A portable copy can be chosen in Advanced > App behaviour."
+   "Segment list colours: green/amber/red text is the model's confidence (high/medium/low). A red row background means the hallucination detector flagged that segment as suspect. An orange row background means its timing overlaps the previous segment or is under 1s (usually after a manual 'Edit timestamp...' edit). A yellow highlight marks the segment now playing."
   ],
   [
-   "help_icon#0",
-   "Segment list colours: green/amber/red text is the model's confidence (high/medium/low). A red row background means the hallucination detector flagged that segment as suspect. An orange row background means its timing overlaps the previous segment or is under 1s (usually after a manual 'Edit timestamp...' edit). A yellow highlight marks the segment now playing."
+   "tooltip#0",
+   "Show only the marked lines. The M key marks a line."
   ],
   [
    "help_icon#0",
    "Deletes standalone filler words of the transcript's language (English um, uh, er; German äh, ähm; French euh; …) from every segment's text. Only whole filler words are removed and the punctuation stays. Languages without a list are left alone. Review the segment list before saving."
   ],
   [
+   "tooltip#0",
+   "Save changes  (Ctrl+S)"
+  ],
+  [
+   "tooltip#0",
+   "Opens the subtitle file in Subtitle Edit, a free editor with a waveform view for fine-tuning timing. If it is not installed, this button offers the download page. A portable copy can be chosen in Advanced > App behaviour."
+  ],
+  [
    "help_icon#0",
-   ""
+   "Review findings; edit cues with the transcript tools. Checks never change or save your transcript.\n\n\n\nSelect a finding to show its cue and seek media."
   ],
   [
    "help_icon#0",
@@ -1307,12 +1475,20 @@
    "Translate all 3 segment(s) to German, one at a time? This can take a while, especially with the local model."
   ],
   [
+   "messagebox.askyesno#0",
+   "Bilingual subtitle saved"
+  ],
+  [
+   "messagebox.askyesno#1",
+   "Wrote 3/3 translated segment(s) → demo.bilingual.german (1).srt\n\nAlso save an ASS file with the original above and the translation below?"
+  ],
+  [
    "messagebox.showinfo#0",
    "Bilingual subtitle saved"
   ],
   [
    "messagebox.showinfo#1",
-   "Wrote 3/3 translated segment(s) → demo.bilingual.german (1).srt"
+   "Wrote 3/3 translated segment(s) → demo.bilingual.german (1).ass"
   ],
   [
    "messagebox.showinfo#0",

@@ -58,7 +58,7 @@ def test_reference_loader_trims_compressed_sources_to_valid_wav(
     monkeypatch.setattr(voice_clone, "session_work_dir", lambda: str(scratch))
     monkeypatch.setattr(_threads, "safe_thread", lambda function, **kwargs: function())
     accepted = []
-    monkeypatch.setattr(tab, "_finish_adding_sample", lambda app, path, issue: accepted.append((path, issue)))
+    monkeypatch.setattr(tab, "_finish_adding_sample", lambda app, path, issue, *_: accepted.append((path, issue)))
     app = SimpleNamespace(vc_samples=[], post_to_main=lambda callback: callback())
     tab._validate_and_add_sample(app, str(source))
     assert len(accepted) == 1

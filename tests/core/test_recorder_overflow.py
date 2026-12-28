@@ -59,3 +59,55 @@ def test_mic_loop_reports_input_overflow(tmp_path, monkeypatch, caplog):
     )
     with rec.wave.open(str(out), "rb") as wf:
         assert wf.getnframes() == 3 * 512
+
+def test_direct_clock_shortfall(tmp_path, monkeypatch):
+    from contextlib import nullcontext
+
+    for count, step, loss in [(17, .108, True), (60, .108, True), (2000, .0642, False)]:
+        take = rec.Recorder(str(tmp_path / f"{count}-{step}.wav"), mode="mic")
+        times = iter(3 + i * step for i in range(count))
+        now = [0.]
+        def read(n):
+            if step == .108 and now[0] > 8:
+                assert take.gap_detected
+            now[0] = next(times)
+            if now[0] >= 3 + (count - 1) * step:
+                take._stop_event.set()
+            return bytes(n * 2), False
+        stream = types.SimpleNamespace(read=read, samplerate=16000)
+        monkeypatch.setitem(sys.modules, "sounddevice", types.SimpleNamespace(
+            RawInputStream=lambda **kw: nullcontext(stream)))
+        monkeypatch.setattr(rec, "monotonic", lambda: now[0])
+        take._mic_loop()
+        assert not take.last_error
+        assert take.gap_detected == loss
+
+
+def test_clock_allows_catchup_and_drift():
+    clock = rec._DirectClock(16000)
+    for i in range(4000):
+        now = i * .0642
+        assert not clock.heard(1024, max(now, 10.) if 9 < now < 10 else now)
+    assert not clock.missing_at_stop()
+
+def test_buffered_catchup():
+    clock = rec._DirectClock(16000)
+    for i in range(1, 64):
+        now = i * .064 if i == 1 else max(i * .064, 1.814)
+        assert not clock.heard(1024, now)
+        assert not clock.missing_at_stop()
+
+
+def test_paced_drain():
+    clock = rec._DirectClock(16000)
+    for i in range(80):
+        now = .064 if not i else max((i + 1) * .064, 1.814 + (i - 1) * .04)
+        assert not clock.heard(1024, now)
+        assert not clock.missing_at_stop()
+
+
+def test_short_catchup_at_stop():
+    clock = rec._DirectClock(16000)
+    for now in (0., 1., 1.058, 1.116, 1.174):
+        assert not clock.heard(1024, now)
+    assert not clock.missing_at_stop()

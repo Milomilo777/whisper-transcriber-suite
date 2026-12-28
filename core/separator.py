@@ -40,7 +40,8 @@ from ._liveness_tick import liveness_tick
 from ._proc import python_command
 from .config import user_cache_dir
 from .optional_deps import _extras_file_lock
-from .media_audio import job_cancelled, timeline_jumps, timeline_source
+from .media_audio import check_job, job_cancelled, timeline_jumps, timeline_source
+from .verified_download import file_sha256
 from .storage import cache_root, ensure_directory
 from .paths import audio_cache_key, audio_input_guard, bundled_binary, remove_idle_audio, retain_audio, truncated_wave
 
@@ -167,8 +168,20 @@ def prune_cache(budget_mb: int | None = None, *, keep: str | None = None) -> int
         if total + size <= budget_bytes or is_keeper or in_use:
             total += size
             continue
-        if remove_idle_audio(p):
+        # Do not unlink a new publisher's checksum after evicting an old WAV.
+        with _extras_file_lock(str(d), None, -1, None, strict=True) as locked:
+            if not locked:
+                break
+            try:
+                if p.stat().st_mtime_ns != st.st_mtime_ns or not remove_idle_audio(p):
+                    continue
+            except OSError:
+                continue
             removed += 1
+            try:
+                p.with_suffix(".sha256").unlink(missing_ok=True)
+            except OSError:
+                pass
     return removed
 
 
@@ -239,7 +252,7 @@ def separate_vocals(
             except Exception as error:  # noqa: BLE001
                 if not job_cancelled.get()():
                     logger.warning("Demucs failed (%s)", type(error).__name__)
-                    _notify(log, f"Note: Demucs failed ({error}); using the built-in model.")
+                    _notify(log, f"Note: Demucs failed ({error}). Using the built-in model.")
         if job_cancelled.get()():
             return audio_path
         result = _separate_vocals_inner(audio_path, model=vocal_split.MODEL_NAME, log=log)
@@ -250,8 +263,19 @@ def separate_vocals(
         if not job_cancelled.get()():
             # Native diagnostics and subprocess exceptions can include the entire command.
             logger.warning("Vocal separation failed (%s)", type(error).__name__)
-            _notify(log, f"WARN: {_FAILED} ({error}). The recording was used as it is.")
+            _notify(log, f"WARN: {_FAILED} ({error}). Used the original recording.")
         return audio_path
+
+
+def _verified(cached: Path, *, builtin: bool) -> bool:
+    """A valid WAV header alone cannot identify a complete, unchanged render."""
+    try:
+        with cached.with_suffix(".sha256").open("rb") as stream:
+            expected = stream.read(65)
+        return (_cache_hit(cached, builtin=builtin) and len(expected) == 64
+                and file_sha256(cached, check_cancel=check_job).encode("ascii") == expected)
+    except OSError:
+        return False
 
 
 def _cache_hit(cached: Path, *, builtin: bool = False) -> bool:
@@ -305,9 +329,7 @@ def _separate_vocals_inner(
     _reap_stages(folder)
     key = _cache_key(audio_path, option)
     cached = _cached_vocals_path(audio_path, option, key=key)
-    if _cache_hit(cached, builtin=builtin):
-        if not key or key != _cache_key(audio_path, option):
-            return audio_path
+    if _verified(cached, builtin=builtin):
         check_input()
         # Count the hit as use: refresh mtime so LRU eviction and
         # the in-use grace period treat this stem as active.
@@ -316,7 +338,7 @@ def _separate_vocals_inner(
         except OSError:
             pass
         if log:
-            log("Separated voice from an earlier run")
+            log("Using voices separated earlier")
         return str(cached)
 
     ensure_directory(folder)
@@ -324,7 +346,7 @@ def _separate_vocals_inner(
     try:
         with _extras_file_lock(str(out_dir), None, 1, None, strict=True) as lease:
             if not lease:
-                raise RuntimeError("could not reserve space for voice separation")
+                raise RuntimeError("could not reserve space to separate voices")
             (out_dir / ".separation").touch()
             if builtin:
                 vocal_split.split(audio_path, out_dir / "vocals.wav", log=log)
@@ -332,23 +354,25 @@ def _separate_vocals_inner(
                 _run_demucs_cli(timeline_source(audio_path), out_dir, model=model, log=log)
             found = _find_vocals_in(out_dir)
             if found is None:
-                raise RuntimeError("no result file")
+                raise RuntimeError("no audio file was created")
             if not _cache_hit(found, builtin=builtin):
-                raise RuntimeError("damaged result")
+                raise RuntimeError("the new audio file was damaged")
+            checksum = found.with_suffix(".sha256")
+            checksum.write_bytes(file_sha256(found, check_cancel=check_job).encode("ascii"))
             # Serialize only publication. Two cold renders may race, but neither may
             # replace a valid winner while another job is reading that inode.
-            with _extras_file_lock(str(folder), None, 30, None, strict=True) as locked:
+            with _extras_file_lock(str(folder), vocal_split._JobEvent(), 30, None, strict=True) as locked:
+                check_job()
                 if not locked:
-                    raise RuntimeError("the voice cache is busy")
+                    raise RuntimeError("the saved audio is in use")
                 check_input()
-                if key and key != _cache_key(audio_path, option):
-                    raise RuntimeError("the recording changed")
-                if key and _cache_hit(cached, builtin=builtin):
+                if key and _verified(cached, builtin=builtin):
                     return str(cached)
+                check_job()
                 cached = _publish(found, cached, builtin=builtin)
     finally:
         _remove_stage(out_dir)
-    _notify(log, "Separated voice")
+    _notify(log, "Separated voices from music")
     prune_cache(keep=str(cached))
     return str(cached)
 
@@ -356,29 +380,36 @@ def _separate_vocals_inner(
 def _publish(found: Path, cached: Path, *, builtin: bool) -> Path:
     """Both paths live on the cache volume. Keep any partial copies inside the lease."""
     try:
+        # POSIX replace ignores a paused reader's advisory lock.
+        if cached.exists() and not remove_idle_audio(cached):
+            cached = cached.with_name(f"{uuid.uuid4().hex}_orphan_vocals.wav")
         os.replace(str(found), str(cached))
     except OSError:
-        if _cache_hit(cached, builtin=builtin):
+        if _verified(cached, builtin=builtin):
             return cached
         staging = found.with_suffix(".part")
         try:
             shutil.copyfile(str(found), str(staging))
             if not _cache_hit(staging, builtin=builtin):
-                raise RuntimeError("damaged copy")
+                raise RuntimeError("the audio copy was damaged")
+            check_job()
             os.replace(str(staging), str(cached))
         except OSError:
-            if _cache_hit(cached, builtin=builtin):
+            if _verified(cached, builtin=builtin):
                 return cached
             # A locked destination must not strand the result inside the temporary tree.
             survivor = cached.with_name(f"{uuid.uuid4().hex}_orphan_vocals.wav")
             try:
+                check_job()
                 shutil.copyfile(str(found), str(survivor))
+                check_job()
                 if not _cache_hit(survivor, builtin=builtin):
-                    raise RuntimeError("damaged copy")
+                    raise RuntimeError("the audio copy was damaged")
                 return survivor
             except Exception:
                 survivor.unlink(missing_ok=True)
                 raise
+    os.replace(str(found.with_suffix(".sha256")), str(cached.with_suffix(".sha256")))
     return cached
 
 

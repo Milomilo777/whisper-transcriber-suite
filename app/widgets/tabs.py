@@ -31,6 +31,7 @@ from app.widgets.wheel import WheelSteps
 from app.widgets.wrap_row import WrapRow, wrap_to_width
 from core import distribution
 from core.config import effective_word_timestamps
+from core.language_models import startup_language
 from core.paths import too_long_for_windows
 
 if TYPE_CHECKING:
@@ -408,10 +409,15 @@ def task_status_label(task: object) -> str:
     """The Queue row's status: ``status_label``, except that a finished job that found no
     speech says so instead of a plain "✓ finished" (round-2 screenshot critics, 2026-10-21)."""
     status = str(getattr(task, "status", "") or "")
+    if status == "cancelling":
+        return _("Cancelling…")
+    if status == "paused" and getattr(task, "waiting_model", ""):
+        return _("Waiting for model")
     if status == "finished" and getattr(task, "no_speech", False):
         return with_mark("⚠", pgettext("task status", "no speech found"))
     if status == "finished" and (getattr(task, "speaker_labels_failed", False)
                                  or getattr(task, "speaker_labels_missing", False)
+                                 or getattr(task, "speaker_shortfall", None)
                                  or getattr(task, "missing_parts", 0)):
         return with_mark("⚠", _status_text(status))
     return status_label(status)
@@ -450,36 +456,76 @@ def queue_language_cell(code: str, probability: object = None) -> str:
     return name
 
 
-def queue_failure_line(selected: list[Any]) -> str:
-    """The red line under the Queue's buttons: why the one selected failed job failed.
+def speaker_shortfall_text(counts: tuple[int, int]) -> str:
+    return with_mark("⚠", f"{_('Speakers:')} {counts[0]}/{counts[1]} → {pgettext('language choice', 'Auto')}")
 
-    Empty unless exactly one row is selected and it failed. A Treeview cell has no room
+
+def empty_result_detail(task: Any) -> str:
+    hint = getattr(task, "empty_hint", "")
+    if hint == "silent_audio":
+        return _("Audio is silent. Check the volume.")
+    if hint == "no_speech_detected":
+        return _("No speech detected. Check the audio track.")
+    if hint == "no_text":
+        return _("No words recognized. Check the language.")
+    return ""
+
+
+def queue_failure_line(selected: list[Any]) -> str:
+    """Explain a warning or failure for one selected Queue row.
+
+    A Treeview cell has no room
     for a reason, so the row says only "error" (click-through test, 2026-10-21). No Tk.
     """
     if len(selected) == 1 and getattr(selected[0], "status", "") == "finished":
         task = selected[0]
         notes = []
+        if getattr(task, "no_speech", False) and (detail := empty_result_detail(task)):
+            notes.append(detail)
         if missing := getattr(task, "missing_parts", 0):
             notes.append(with_mark("⚠", missing_parts_text(missing)))
         if not getattr(task, "no_speech", False) and (
             getattr(task, "speaker_labels_failed", False) or getattr(task, "speaker_labels_missing", False)
         ):
             notes.append(_("Speaker detection failed — the transcript was saved without speaker labels."))
+        elif not getattr(task, "no_speech", False) and (counts := getattr(task, "speaker_shortfall", None)):
+            notes.append(speaker_shortfall_text(counts))
         return "\n".join(notes)
+    from app.services.transcription_service import display_resume_refusal
+
+    if (len(selected) == 1 and getattr(selected[0], "status", "") == "cancelled"
+            and (getattr(selected[0], "resume", False) or getattr(selected[0], "partial_model", ""))):
+        return display_resume_refusal(getattr(selected[0], "error_reason", "") or "")
     if len(selected) != 1 or getattr(selected[0], "status", "") != "error":
         return ""
     reason = str(getattr(selected[0], "error_reason", "") or "")
-    return reason or _("This job failed and no reason was recorded; try Re-run.")
+    return display_resume_refusal(reason) or _("This job failed and no reason was recorded; try Re-run.")
 
 
 def queue_result_task(selected: list[Any]) -> Any | None:
     """The task whose result the Queue's "Open transcript" / "Open output folder" buttons
-    open: exactly one selected row that finished, else None. Before these buttons a
+    open: one finished row or a cancelled row with saved files. Before these buttons a
     finished row offered its result only by right-click or double-click (screenshot
     review, 2026-10-21). No Tk."""
-    if len(selected) == 1 and getattr(selected[0], "status", "") == "finished":
+    if len(selected) == 1 and (getattr(selected[0], "status", "") == "finished" or (
+            getattr(selected[0], "status", "") == "cancelled" and getattr(selected[0], "output_paths", None))):
         return selected[0]
     return None
+
+
+def _opening_stage(task: object) -> str:
+    if getattr(task, "draft_cues", None):
+        return ""
+    stage = getattr(task, "opening_stage", "")
+    if stage == "other":  # Includes model loading.
+        return _("Preparing...")
+    if stage in ("decode", "vad"):
+        return _("Preparing audio…")
+    if stage == "language" and not getattr(task, "language", None):
+        return _("Finding the language")
+    if stage in ("language", "transcribe"):
+        return _("Listening for the first words")
+    return ""
 
 
 def queue_status_cell(task: object) -> str:
@@ -496,14 +542,14 @@ def queue_status_cell(task: object) -> str:
         percent = 0
     if status == "running":
         if percent <= 0:
-            return status_label("transcribing")
-        eta = getattr(task, "live_eta_s", None)
+            return _opening_stage(task) or status_label("transcribing")
+        eta = None if getattr(task, "stall_text", "") else getattr(task, "live_eta_s", None)
         left = time_left_text(eta) if isinstance(eta, (int, float)) and math.isfinite(eta) and eta > 0 else ""
         return with_mark(STATUS_ICON["running"].strip(), display(f"{percent}%" + (" · " + left if left else "")))
     if status == "finished" and (missing := getattr(task, "missing_parts", 0)) and not getattr(
             task, "no_speech", False):
         return with_mark("⚠", missing_parts_text(missing))
-    if status in ("paused", "cancelled") and percent:
+    if percent and (status in ("paused", "cancelled") or (status == "error" and getattr(task, "resume", False))):
         return with_mark(STATUS_ICON[status].strip(), display(_status_text(status) + f" · {percent}%"))
     return task_status_label(task)
 
@@ -892,6 +938,68 @@ def clock_length(seconds: float) -> str:
     return f"{h}:{m:02d}:{sec:02d}" if h else f"{m}:{sec:02d}"
 
 
+def _touch(path: str) -> bool:
+    """Whether ``path`` is there. On a share that went away the answer can take minutes."""
+    try:
+        Path(path).stat()
+    except (OSError, ValueError):
+        return False
+    return True
+
+
+# The window waits this long for an ordinary file, so its line is drawn at once.
+_TOUCH_SECONDS = 0.4
+_MAX_TOUCHES = 4
+
+
+class _FileTouch:
+    """Ask for the box file on a thread: a share that went away must not hold the window."""
+
+    def __init__(self) -> None:
+        self._path = ""
+        self._answer: list[bool] = []
+        self._slow = False
+        self._threads: list[threading.Thread] = []
+
+    @property
+    def waiting(self) -> bool:
+        """A late answer is due or has come and was not read yet."""
+        return bool(self._path)
+
+    @property
+    def came(self) -> bool:
+        self._threads = [thread for thread in self._threads if thread.is_alive()]
+        # A question that found every thread stuck is asked again when one is free.
+        return self.waiting and (bool(self._answer) or not self._slow and len(self._threads) < _MAX_TOUCHES)
+
+    def state(self, path: str) -> str:
+        """``ready`` to look at the file now, ``wait``, or ``gone`` after a slow failure."""
+        if path != self._path or (not self._answer and not self._slow):
+            self._path, self._answer, self._slow = path, [], False
+            self._threads = [thread for thread in self._threads if thread.is_alive()]
+            if len(self._threads) >= _MAX_TOUCHES:
+                return "wait"
+            answer = self._answer
+            thread = threading.Thread(target=lambda: answer.append(_touch(path)), daemon=True,
+                                      name="ready-file-touch")
+            try:
+                thread.start()
+            except RuntimeError:
+                logger.warning("Could not start the file check", exc_info=True)
+                return "wait"
+            self._threads.append(thread)
+            thread.join(_TOUCH_SECONDS)
+            self._slow = not answer
+        if not self._answer:
+            return "wait"
+        found, slow = self._answer[0], self._slow
+        self.forget()
+        return "gone" if slow and not found else "ready"
+
+    def forget(self) -> None:
+        self._path, self._answer, self._slow = "", [], False
+
+
 def file_ready_state(text: str, duration: float | None = None, *, probe: bool = True) -> tuple[str, str]:
     """What the File or video link box holds, for the line next to the Transcribe button.
 
@@ -905,7 +1013,7 @@ def file_ready_state(text: str, duration: float | None = None, *, probe: bool = 
     """
     import os
 
-    from app.app import _clean_pasted_path
+    from app.app import _clean_pasted_path, _cloud_advice, _cloud_placeholder
     from core.watcher import cached_transcribable, is_transcribable
 
     path = _clean_pasted_path(text or "")
@@ -917,6 +1025,8 @@ def file_ready_state(text: str, duration: float | None = None, *, probe: bool = 
         if too_long_for_windows(path):
             return "missing", path_too_long_text()
         return "missing", _("File not found: check the path, or click Browse files...")
+    if _cloud_placeholder(path):
+        return "missing", _cloud_advice()
     transcribable = is_transcribable(path) if probe else cached_transcribable(path)
     if transcribable is None:
         return "checking", ""
@@ -953,6 +1063,9 @@ def running_job_line(box_text: str, queue: "list[Any]") -> "tuple[Any, str]":
         return None, ""  # a stand-in without a queue (window tests that stub the App)
     jobs = [t for t in queue
             if getattr(t, "status", "") in ("running", "paused") and getattr(t, "source_download", None) is None]
+    for job in jobs:
+        if job.status == "running" and not getattr(job, "paused", False) and getattr(job, "stall_text", ""):
+            return job, job.stall_text
     if not jobs:
         return None, ""
     path = _clean_pasted_path(box_text or "")
@@ -967,6 +1080,11 @@ def running_job_line(box_text: str, queue: "list[Any]") -> "tuple[Any, str]":
     percent = int(getattr(job, "progress", 0) or 0)
     if job.status == "paused" or getattr(job, "paused", False):
         return job, _("Paused: {name} — {percent}%", name=name, percent=percent)
+    if percent == 0 and (stage := _opening_stage(job)):
+        import time
+        started = getattr(job, "start_time", None)
+        clock = f" · {clock_length(int(time.time() - started))}" if started else ""
+        return job, display(f"{stage}{clock} — {name}")
     eta = getattr(job, "live_eta_s", None)
     if eta is None or not math.isfinite(eta) or eta <= 0:
         return job, _("Transcribing {name} — {percent}%", name=name, percent=percent)
@@ -987,6 +1105,11 @@ def can_resume(task: Any) -> bool:
     """Whether an ended job left saved work behind: the worker names it once it has stopped."""
     return getattr(task, "status", "") in ("error", "cancelled") and bool(
         getattr(task, "resume_checkpoint_id", "") or getattr(task, "resume_legacy_digest", ""))
+
+
+def show_transcribe_resume(task: Any) -> bool:
+    return getattr(task, "status", "") == "cancelled" or (
+        getattr(task, "status", "") == "error" and getattr(task, "resume", False) and can_resume(task))
 
 
 def resume_pending(task: Any, workers: "list[dict[str, Any]]") -> bool:
@@ -1032,7 +1155,11 @@ def transcribe_job(box_text: str, queue: "list[Any]",
         name = elide_middle(os.path.basename(waiting.file_path))
         return waiting, display(name + ": " + _status_text("waiting")), False
     if same and getattr(same[-1], "status", "") == "error":
-        return same[-1], about_file(same[-1].file_path, queue_failure_line([same[-1]])), True
+        task = same[-1]
+        reason = queue_failure_line([task])
+        if getattr(task, "resume", False) and getattr(task, "progress", 0):
+            reason = f"{queue_status_cell(task)} · {reason}"
+        return task, about_file(task.file_path, reason), True
     if same and getattr(same[-1], "status", "") == "cancelled" and (
             can_resume(same[-1]) or resume_pending(same[-1], workers or [])):
         return same[-1], _("{name}: cancelled at {percent}%",
@@ -1239,7 +1366,8 @@ def build_transcribe_tab(app: "App", parent: ttk.Frame) -> None:
     )
     # Always start at "Auto" — the language is deliberately NOT restored
     # from config (user request: every launch defaults to auto-detect).
-    app.transcribe_lang_var = tk.StringVar(value="Auto")
+    # An engine with one language refuses "Auto", so watched folders would fail after a restart.
+    app.transcribe_lang_var = tk.StringVar(value=startup_language(app.app_config))
     # Mixed-language audio (experimental): off on every launch, like the language.
     app.mixed_lang_var = tk.BooleanVar(value=False)
     app.transcribe_lang2_var = tk.StringVar(value="English")
@@ -1285,8 +1413,12 @@ def build_transcribe_tab(app: "App", parent: ttk.Frame) -> None:
     browse_btn = ttk.Button(browse_row, text=_("Browse files..."), command=app.browse)
     browse_btn.pack(side="left")
     app.transcribe_browse_btn = browse_btn
+    ttk.Button(browse_row, text=_("Add a folder"), command=lambda: app.browse_folder()).pack(
+        side="left", padx=(tokens.SPACE_SM, 0))
     # The whole area is the target, not only its button.
     def pressed(event: "tk.Event[Any]") -> None:
+        if sys.platform == "darwin" and getattr(getattr(app, "_live_captions", None), "_drag", None):
+            return  # Aqua can also report the same press inside the covered drop zone.
         # On a Mac, Tk hands a drag that begins in the corner of the caption window to this area, as a press far outside it.
         if 0 <= event.x < event.widget.winfo_width() and 0 <= event.y < event.widget.winfo_height():
             app.browse()
@@ -1766,6 +1898,7 @@ def build_transcribe_tab(app: "App", parent: ttk.Frame) -> None:
     ready_label.pack(side="left", padx=(12, 0))
 
     pending_probe: threading.Thread | None = None
+    touch = _FileTouch()
 
     def _probe_ready(path: str, *, check_audio: bool) -> None:
         """Run one ffprobe at a time and redraw the current selection on completion."""
@@ -1828,6 +1961,34 @@ def build_transcribe_tab(app: "App", parent: ttk.Frame) -> None:
     app.transcribe_job_bar = job_bar
     job_bar.pack(fill="x", pady=(tokens.SPACE_SM, 0))
     job_state: dict[str, Any] = {}
+    from app.widgets.read_along import DraftBox, open_draft
+    read_btn = ttk.Button(job_row, text=_("Read along"),
+                          command=lambda: open_draft(app, job_state["job"]))
+    preview = DraftBox(job_panel, compact=True)
+
+    def _draft(job: Any) -> None:
+        ready = bool(getattr(job, "draft_cues", None)) and job.status in ("running", "paused")
+        if ready != bool(read_btn.winfo_manager()):
+            if ready:
+                read_btn.pack(**rtl_layout.pack_kw(read_btn, side="right", before=job_label,
+                                                   padx=(tokens.SPACE_SM, 0)))
+            else:
+                read_btn.pack_forget()
+        visible = bool(preview.winfo_manager())
+        # Never allocate the last lines of the available height to optional text.
+        need = parent.winfo_reqheight() + (0 if visible else preview.winfo_reqheight())
+        top = parent.winfo_toplevel()
+        room = top.winfo_height() - max(0, parent.winfo_rooty() - top.winfo_rooty()) - tokens.SPACE_XXL
+        show = ready and room >= need and bool(job_panel.winfo_viewable())
+        if show != visible:
+            if show:
+                preview.pack(fill="x")
+            else:
+                preview.pack_forget()
+        if show:
+            preview.sync(job)
+        elif preview.count and not ready:
+            preview.sync(None)
 
     def _set_style(widget: Any, **options: Any) -> None:
         """Configure only what changed: a write every 500 ms redraws the widget (an idle window
@@ -1874,12 +2035,14 @@ def build_transcribe_tab(app: "App", parent: ttk.Frame) -> None:
             beside = {"side": "right", "padx": (8, 0), "before": job_label}
             for widget, wanted, place in (
                     (app.transcribe_cancel_btn, not failed and not ended, beside),
-                    (app.transcribe_resume_btn, ended, beside),
+                    (app.transcribe_resume_btn, show_transcribe_resume(job), beside),
                     (job_bar, not failed and not ended, {"fill": "x", "pady": (tokens.SPACE_SM, 0)})):
                 if not wanted and widget.winfo_manager():
                     widget.pack_forget()
                 elif wanted and not widget.winfo_manager():
                     widget.pack(**rtl_layout.pack_kw(widget, **place))
+
+        _draft(job)
 
     def _box_job(path: str) -> Any:
         """The job a click on Transcribe would start for ``path``, as far as the queue tells jobs
@@ -1931,7 +2094,18 @@ def build_transcribe_tab(app: "App", parent: ttk.Frame) -> None:
         box_done = bool(path and source and _same_path(path, source))
         _show(cta_row, not busy)
         # Nobody sees the line of a hidden button: leave the file alone while it is being read.
-        kind, line = ("busy", "") if busy else file_ready_state(box_text, probe=False)
+        if busy:
+            touch.forget()
+            kind, line = "busy", ""
+        else:
+            web = path.startswith(("http://", "https://"))
+            seen = touch.state(path) if path and not web else "ready"
+            if seen == "ready":
+                kind, line = file_ready_state(box_text, probe=False)
+            elif seen == "wait":
+                kind, line = "waiting", ""
+            else:
+                kind, line = "missing", _("File not found: check the path, or click Browse files...")
         if kind == "checking":
             _probe_ready(path, check_audio=True)
         elif kind == "file":
@@ -1954,7 +2128,7 @@ def build_transcribe_tab(app: "App", parent: ttk.Frame) -> None:
         if isinstance(opened, ttk.Button) and opened.winfo_exists():
             # A result of an earlier session (no source) is there to be found, not the next step.
             _set_style(opened, style="TButton" if start or failed_here or not source else "Accent.TButton")
-        browse_first = not start and not busy and not failed_here and not source and kind != "checking"
+        browse_first = not start and not busy and not failed_here and not source and kind not in ("checking", "waiting")
         _set_style(browse_btn, style="Accent.TButton" if browse_first else "TButton")
         if kind in ("missing", "not_media"):
             colour = tokens.themed(tokens.DANGER_TEXT)
@@ -1970,7 +2144,7 @@ def build_transcribe_tab(app: "App", parent: ttk.Frame) -> None:
         job, line, failed, busy = _job_state()
         if pending_probe is not None and not pending_probe.is_alive():
             pending_probe = None
-        elif job_state.get("key") == _job_key(job, failed, busy):
+        elif not touch.came and job_state.get("key") == _job_key(job, failed, busy):
             _draw_job(job, line, failed)  # a step of the job says nothing new about the file
             return
         _sync_ready()
@@ -2067,6 +2241,7 @@ def build_queue_tab(app: "App", parent: ttk.Frame) -> None:
               justify="center").pack(pady=(0, tokens.SPACE_LG))
     ttk.Button(middle, text=_("Add files"), command=app.add_files_from_queue,
                style="Accent.TButton").pack(ipadx=16, ipady=4)
+    ttk.Button(middle, text=_("Add a folder"), command=lambda: app.browse_folder()).pack(pady=tokens.SPACE_SM)
 
     filled = ttk.Frame(parent)
     app.queue_filled = filled
@@ -2083,9 +2258,11 @@ def build_queue_tab(app: "App", parent: ttk.Frame) -> None:
           "recording plays. The time left is a rough estimate."),
     ).pack(side="left")
     # The (i) stood alone in the corner (screenshot review, 2026-10-21): say what the list is.
-    ttk.Label(top_row, text=_("Your transcription jobs"), foreground=tokens.themed(tokens.TEXT_MUTED)).pack(
-        side="left", padx=(6, 0))
+    heading = _("Your transcription jobs")
+    title = ttk.Label(top_row, text=heading, width=1, foreground=tokens.themed(tokens.TEXT_MUTED))
     ttk.Button(top_row, text=_("Add files"), command=app.add_files_from_queue).pack(side="right")
+    ttk.Button(top_row, text=_("Add a folder"), command=lambda: app.browse_folder()).pack(
+        side="right", padx=tokens.SPACE_SM)
     # "Clear completed" also took failed and cancelled jobs off the list, and did not say
     # whether files go too (screenshot review, 2026-10-21). Shown while there is one to remove.
     clear_slot = ttk.Frame(top_row)
@@ -2093,6 +2270,17 @@ def build_queue_tab(app: "App", parent: ttk.Frame) -> None:
     app.queue_clear_btn = ttk.Button(clear_slot, text=_("Remove ended jobs"), command=app.clear_completed)
     bind_tooltip(app.queue_clear_btn, _("Takes every finished, failed or cancelled job off this list. "
                                         "No file is deleted."))
+
+    # Reserve the actions first, including the slot that appears on completion.
+    def fit_heading(event: tk.Event) -> None:
+        font = ttk.Style(title).lookup("TLabel", "font") or "TkDefaultFont"
+        needed = int(title.tk.call("font", "measure", font, "-displayof", str(title), heading))
+        text = heading if event.width >= needed + 4 else _("Queue")
+        if str(title.cget("text")) != text:
+            title.configure(text=text)
+
+    title.bind("<Configure>", fit_heading, add="+")
+    title.pack(side="left", fill="x", expand=True, padx=6)
 
     cols = ("file", "status", "language", "time")
     # Everything below the list is packed first, from the bottom: in a short window the list
@@ -2112,10 +2300,12 @@ def build_queue_tab(app: "App", parent: ttk.Frame) -> None:
     }
     for c in cols:
         app.tree.heading(c, text=headings[c])
-    # The file takes the room that is left, and gives way first in a narrow window.
-    app.tree.column("file", width=px(320), minwidth=px(120))
-    app.tree.column("status", width=px(260), minwidth=px(200), stretch=False)
-    app.tree.column("language", width=px(130), minwidth=px(90), stretch=False)
+    # The filename and status share the spare room.
+    # Tk can keep the initial widths on a narrow first map, hiding the last
+    # column (the filename in a mirrored table). Grow from the minimum.
+    app.tree.column("file", width=px(120), minwidth=px(120))
+    app.tree.column("status", width=px(200), minwidth=px(200))
+    app.tree.column("language", width=px(106), minwidth=px(90), stretch=False)
     app.tree.column("time", width=px(90), minwidth=px(80), anchor="center", stretch=False)
     _vsb = _AutoScrollbar(tree_frame, orient="vertical", command=app.tree.yview)
     app.tree.configure(yscrollcommand=_vsb.set)
@@ -2156,6 +2346,13 @@ def build_queue_tab(app: "App", parent: ttk.Frame) -> None:
     ttk.Label(app.overall_row, textvariable=app.overall_var).pack(side="left", padx=(0, 8))
     app.pb = ttk.Progressbar(app.overall_row, length=px(400))
     app.pb.pack(side="left", fill="x", expand=True)
+    estimate_slot = ttk.Frame(below)
+    estimate_slot.pack(fill="x")
+    app.queue_estimate_var = tk.StringVar(master=parent)
+    app.queue_estimate_label = ttk.Label(estimate_slot, textvariable=app.queue_estimate_var,
+                                         foreground=tokens.themed(tokens.TEXT_MUTED))
+
+    wrap_to_width(app.queue_estimate_label)
 
     # What the running job writes just now, and the processor: only while one runs.
     status_slot = ttk.Frame(below)
@@ -2172,6 +2369,8 @@ def build_queue_tab(app: "App", parent: ttk.Frame) -> None:
     bind_context_menu(app.tree, app.menu_row)
     # Double-click on a finished row -> its transcript (App.queue_row_double_click).
     app.tree.bind("<Double-Button-1>", app.queue_row_double_click)
+    app.tree.bind("<Alt-Up>", lambda event: app.move_waiting(-1))
+    app.tree.bind("<Alt-Down>", lambda event: app.move_waiting(1))
     app.row_map = {}
 
     # R2 — the per-task action bar. The right-click context menu is not discoverable for a
@@ -2183,6 +2382,11 @@ def build_queue_tab(app: "App", parent: ttk.Frame) -> None:
     action_bar = ttk.Frame(filled)
     action_bar.pack(fill="x", padx=10, pady=(0, 6), before=tree_frame)
     app.queue_action_bar = action_bar
+    app.continue_model_btn = ttk.Button(
+        action_bar, text=_("Continue model download"), command=lambda: app._continue_model_waits(),
+        style="Accent.TButton",
+    )
+    app.queue_next_btn = ttk.Button(action_bar, text=_("Do next"), command=lambda: app.move_waiting(0))
     # The finished job's result (queue_result_task) first: it is what the list is for.
     app.queue_result_buttons = {
         "view": ttk.Button(action_bar, text=_("Open transcript"), command=app._action_bar_view_transcript,

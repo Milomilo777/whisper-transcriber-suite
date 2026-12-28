@@ -432,6 +432,7 @@ def _not_ours() -> set[str]:
     texts |= {name.upper() for name in supported_formats() if name not in adv._FORMAT_LABELS}
     texts |= {adv._FORMAT_LABELS[n] for n in adv._UNTRANSLATED_FORMAT_LABELS}
     texts.add(adv._FORMAT_HELP["smtv_docx"])
+    texts |= {"TinyASR", *(adv.tinyasr_source(code) for code in adv.tinyasr_labels())}  # name, author, licence, size, address
     texts |= {MODEL_INFO["label"], MODEL_INFO["info"], "Bare", CORE_USAGE}
     return texts
 
@@ -645,3 +646,33 @@ def test_windowless_video_site_texts_never_reach_the_catalog() -> None:
         encoding="utf-8")
     for word in ("SMTV", "Supreme Master", "suprememastertv"):
         assert word not in catalog
+
+@pytest.mark.parametrize("lang", ["ar", "fa", "he", "en"])
+def test_model_picker_keeps_status_brackets_together(monkeypatch, lang):
+    from app import i18n
+    from app.dialogs import advanced as adv
+
+    monkeypatch.setattr(sys, 'platform', 'win32')
+    monkeypatch.setattr(i18n, "_STATE", i18n._STATE)
+    monkeypatch.setattr(i18n, "RTL_PLATFORMS", (sys.platform,))
+    monkeypatch.setattr(i18n.rtl_shaping, "applies", lambda: False)
+    i18n.set_language(lang)
+    for slug, name in adv.catalog_models({}):
+        base = adv.localize_model_label({}, slug, name)
+        for ready in (True, False):
+            label = adv._model_choice_label(base, ready)
+            if lang == "en":
+                assert label.startswith(base)
+            else:
+                assert label.startswith(i18n.RLE + "[")
+                assert "]" + i18n.PDF in label
+                status = i18n._("[OK - downloaded]   {model}", model="") if ready else i18n._("[needs download]   {model}", model="")
+                assert i18n.plain(label) == i18n.plain(status).rstrip() + "   " + i18n.plain(base)
+    if lang != "en":
+        custom = i18n.embed_rtl("می‌روم " * 50 + "custom")
+        assert "custom" in adv._model_choice_label(custom, True)
+        labels = {adv._model_choice_label(i18n.embed_rtl(s), False) for s in ("می‌روم A B", "می‌روم A  B")}
+        assert len(labels) == 2
+        names = ("A B", "A\u00a0B")
+        bases = [s + " · " + i18n._("about {size} GB", size=1) for s in names]
+        assert len({adv._model_choice_label(s, False) for s in bases}) == 2

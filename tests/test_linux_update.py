@@ -60,6 +60,7 @@ exit "$GIT_RESULT"
 printf 'python:%s\\n' "$*" >> "$TRACE_FILE"
 if [ "$PIP_FAIL_AT" = wheel ] && [ "${*: -1}" = wheel ]; then exit 23; fi
 if [ "$PIP_FAIL_AT" = requirements ] && [ "${*: -1}" = yt-dlp ]; then exit 23; fi
+if [ "$PIP_FAIL_AT" = models ] && [ "${*: -1}" = diarization-embedding ]; then exit 1; fi
 """)
     _write_script(root / ".venv/bin/activate", """printf 'activate\\n' >> "$TRACE_FILE"
 export PATH="$FAKE_VENV_BIN:$PATH"
@@ -93,6 +94,7 @@ python() { "$FAKE_PYTHON" "$@"; }
         }
         result = subprocess.run(
             [bash, "--noprofile", "--norc", _shell_path(script)],
+            creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
             cwd=tmp_path, env=env, capture_output=True, text=True,
             encoding="utf-8", timeout=10,
         )
@@ -119,24 +121,52 @@ def test_successful_update_preserves_dependency_steps(run_update, checkout):
     assert events[0:2] == ["activate", "python:-m pip install --upgrade pip wheel"]
     assert events[2].startswith("python:-m pip install --upgrade -r ")
     assert events[2].endswith("/requirements.txt yt-dlp")
-    assert events[3:] == ["deactivate"]
+    assert events[3].endswith("--select diarization-segmentation --select diarization-embedding")
+    assert events[4:] == ["deactivate"]
     assert "dependencies updated" in result.stdout
 
 
-@pytest.mark.parametrize("own", [True, False])
-def test_update_refreshes_only_the_launchers_of_its_own_checkout(run_update, tmp_path, own):
-    """An installation made before the window had a class keeps a grey dock icon otherwise."""
+def test_the_update_ends_well_without_the_speaker_label_models(run_update):
+    result, events = run_update(pip_fail_at="models")
+    assert result.returncode == 0 and events[-1] == "deactivate"
+    assert "speaker labels stay off" in result.stderr and "dependencies updated" in result.stdout
+
+
+def _old_install(tmp_path, own, legacy):
+    """Exact install.sh outputs from v2.5.1 (literal paths) or v2.7.0 (quoted paths)."""
     root = tmp_path / ("checkout with spaces" if own else "another checkout")
     entry = tmp_path / "home/.local/share/applications/whisper-transcriber-suite.desktop"
     gui, cli = (tmp_path / "home/.local/bin" / name for name in ("whisper-transcriber-suite", "whisper-transcribe"))
+    repo = _shell_path(root)
+    quoted = repo.replace(" ", "\\ ")
+    _write_script(entry, f"""[Desktop Entry]
+Type=Application
+Name=Whisper Transcriber Suite
+Comment=Offline transcription + subtitle downloader
+Exec="{_shell_path(gui)}"
+Icon={repo}/assets/whisper.png
+Terminal=false
+Categories=AudioVideo;Audio;Utility;
+""")
+    for path, arg in ((gui, ""), (cli, "transcribe ")):
+        if legacy:
+            body = (f'export PATH="{repo}/bin:{repo}/.venv/bin:$PATH"\n'
+                    f'exec "{repo}/.venv/bin/python" "{repo}/gui.py" {arg}"$@"\n')
+        else:
+            body = (f'REPO_ROOT={quoted}\nVENV={quoted}/.venv\n'
+                    'export PATH="$REPO_ROOT/bin:$VENV/bin:$PATH"\n'
+                    f'exec "$VENV/bin/python" "$REPO_ROOT/gui.py" {arg}"$@"\n')
+        _write_script(path, "#!/usr/bin/env bash\n" + body)
+    return root, entry, gui, cli
+
+
+@pytest.mark.parametrize("legacy", [True, False])
+@pytest.mark.parametrize("own", [True, False])
+def test_update_refreshes_only_the_launchers_of_its_own_checkout(run_update, tmp_path, own, legacy):
+    """An installation made before the window had a class keeps a grey dock icon otherwise."""
+    root, entry, gui, cli = _old_install(tmp_path, own, legacy)
     owner = "REPO_ROOT=" + _shell_path(root).replace(" ", "\\ ")
-    before = {
-        entry: f"[Desktop Entry]\nName=Old\nIcon={_shell_path(root)}/assets/whisper.png\n",
-        gui: f"#!/usr/bin/env bash\n{owner}\nold\n",
-        cli: f'exec "{_shell_path(root)}/.venv/bin/python" "{_shell_path(root)}/gui.py" transcribe "$@"\n',
-    }
-    for path, text in before.items():
-        _write_script(path, text)
+    before = {path: path.read_text(encoding="utf-8") for path in (entry, gui, cli)}
 
     result, _events = run_update()
     assert result.returncode == 0, result.stderr
@@ -150,6 +180,73 @@ def test_update_refreshes_only_the_launchers_of_its_own_checkout(run_update, tmp
         owner, owner.replace("REPO_ROOT=", "VENV=") + "/.venv", 'export PATH="$REPO_ROOT/bin:$VENV/bin:$PATH"',
         'exec "$VENV/bin/python" "$REPO_ROOT/gui.py" "$@"']
     assert after[cli] == after[gui].replace('gui.py" ', 'gui.py" transcribe ')
+
+
+@pytest.mark.parametrize("legacy", [True, False])
+def test_update_preserves_local_launcher_changes(run_update, tmp_path, legacy):
+    _, entry, gui, cli = _old_install(tmp_path, True, legacy)
+    entry.write_bytes(entry.read_bytes() + b"NoDisplay=true\n")
+    override = 'export WTS_PROFILE_DIR="$HOME/نمایه"\ntouch "$HOME/executed"\n'
+    gui.write_bytes(gui.read_bytes().replace(b"exec ", override.encode() + b"exec "))
+    cli.write_bytes(cli.read_bytes() + b"\n")
+    before = {path: path.read_bytes() for path in (entry, gui, cli)}
+    result, _events = run_update()
+    assert result.returncode == 0, result.stderr
+    assert {path: path.read_bytes() for path in before} == before
+    assert not (tmp_path / "home/executed").exists()
+
+
+def test_update_checks_each_launcher_independently(run_update, tmp_path):
+    _, entry, gui, cli = _old_install(tmp_path, True, True)
+    gui.write_bytes(cli.read_bytes())  # A valid generated command in the wrong location.
+    before = gui.read_bytes()
+    result, _events = run_update()
+    assert result.returncode == 0, result.stderr
+    assert gui.read_bytes() == before
+    assert b"StartupWMClass=Whispertranscribersuite\n" in entry.read_bytes()
+    assert b"REPO_ROOT=" in cli.read_bytes()
+
+
+@pytest.mark.parametrize("fail_replace", [True, False])
+def test_refresh_does_not_truncate_linked_or_unreplaceable_files(run_update, tmp_path, fail_replace):
+    _, entry, gui, cli = _old_install(tmp_path, True, True)
+    paths = (entry, gui, cli)
+    before = {path: path.read_bytes() for path in paths}
+    for path in paths:
+        os.link(path, tmp_path / path.name)
+    if fail_replace:
+        with (tmp_path / "fake-commands.sh").open("a", encoding="utf-8", newline="\n") as startup:
+            startup.write("mv() { return 23; }\n")
+    result, _events = run_update()
+    assert result.returncode == (23 if fail_replace else 0), result.stderr
+    assert {path: (tmp_path / path.name).read_bytes() for path in paths} == before
+    assert all((path.read_bytes() == before[path]) == fail_replace for path in paths)
+    assert set(p for p in (tmp_path / "home").rglob("*") if p.is_file()) == set(paths)
+
+
+@pytest.mark.skipif(os.name == "nt" or os.geteuid() == 0, reason="needs folder permissions that bind this user")
+def test_a_read_only_folder_does_not_fail_the_update(run_update, tmp_path):
+    _, entry, gui, cli = _old_install(tmp_path, True, True)
+    before = entry.read_bytes()
+    entry.parent.chmod(0o555)
+    try:
+        result, _events = run_update()
+    finally:
+        entry.parent.chmod(0o755)
+    assert result.returncode == 0 and "cannot write to" in result.stderr
+    assert entry.read_bytes() == before and b"REPO_ROOT=" in gui.read_bytes()
+
+
+def test_refresh_preserves_an_edit_during_staging(run_update, tmp_path):
+    _, entry, gui, cli = _old_install(tmp_path, True, True)
+    before = {path: path.read_bytes() for path in (entry, gui, cli)}
+    with (tmp_path / "fake-commands.sh").open("a", encoding="utf-8", newline="\n") as startup:
+        startup.write('chmod() { command chmod "$@"; echo "# edit" >> "${1#--reference=}"; }\n')
+    result, _events = run_update()
+    assert result.returncode == 0, result.stderr
+    for path, original in before.items():
+        assert path.read_bytes() == original + b"# edit\n"
+    assert set(p for p in (tmp_path / "home").rglob("*") if p.is_file()) == set(before)
 
 
 def test_update_adds_no_launcher_that_is_not_there(run_update, tmp_path):

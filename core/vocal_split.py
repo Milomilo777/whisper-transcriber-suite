@@ -9,8 +9,9 @@ its own (``python -m core.vocal_split``, or the app itself with ``--vocal-split-
 memory is given back before the speech model works, and a native crash costs the separation,
 not the transcript.
 
-Worker protocol: one JSON line on stdin (``source``, ``target``, ``model``); JSON lines on stdout,
-``{"progress": 0.0 to 1.0}`` repeated, then ``{"level_db": dB}`` or ``{"error": text}``.
+Worker protocol: one JSON line on stdin (``source``, ``target``, ``model``), then a single
+byte to continue after each watched progress event with ``wait`` set. JSON lines on stdout,
+progress updates (acknowledged on stdin when watched), then ``{"level_db": dB}`` or ``{"error": text}``.
 """
 from __future__ import annotations
 
@@ -25,6 +26,7 @@ import sys
 import threading
 import time
 import wave
+from contextvars import ContextVar
 from pathlib import Path
 from typing import Any, Callable, Iterator
 
@@ -42,7 +44,7 @@ MODEL_SHA256 = "9d78f8566fa8198065214ab628be1de966a500c57786695aa4b13e2b27a7727d
 #: Samples per spectrum, as in UVR's own model list. The number stored in the file (4096) is
 #: wrong and lets much more of the music through.
 MODEL_FFT = 6144
-_WHAT = "downloading the voice separation model"
+_WHAT = "downloading the model to separate voices from music"
 
 MODEL_RATE = 44100
 OUTPUT_RATE = 16000
@@ -52,6 +54,7 @@ CONTEXT = MODEL_RATE // 2
 SILENT_DB = -40.0
 STALL_TIMEOUT_S = 900.0
 _POLL_S = 0.2
+wait_for_resume: ContextVar[Callable[[], None]] = ContextVar("voice_wait", default=lambda: None)
 
 
 class NoVoiceFound(RuntimeError):
@@ -89,14 +92,14 @@ def ensure_model(log: Callable[[str], None] | None = None) -> Path:
         return path
     offline.require_online(_WHAT)
     if log:
-        log(f"Downloading the voice separation model ({MODEL_SIZE / 1e6:.0f} MB, once)")
+        log(f"Downloading the model to separate voices from music ({MODEL_SIZE / 1e6:.0f} MB, once)")
     ensure_directory(path.parent)
     cancel = _JobEvent()
     # Two jobs of a queue can need it at the same moment: the second one waits, and finds it there.
     with _extras_file_lock(str(path.parent), cancel, 1800, logger.info, strict=True) as locked:
         raise_if_cancelled(cancel, _WHAT)
         if not locked:
-            raise RuntimeError("the folder of the voice separation model is in use")
+            raise RuntimeError("the model folder is in use")
         return download_verified(MODEL_URL, path, size=MODEL_SIZE, sha256=MODEL_SHA256,
                                  what=_WHAT, cancel_event=cancel)
 
@@ -118,6 +121,7 @@ def split(source: str, target: Path, *, log: Callable[[str], None] | None = None
     from .media_audio import AudioPreparationCancelled
 
     model = ensure_model(log).absolute()
+    wait_for_resume.get()()
     cancelled = _job_cancelled()
     if cancelled():
         raise AudioPreparationCancelled("cancelled")
@@ -152,7 +156,13 @@ def split(source: str, target: Path, *, log: Callable[[str], None] | None = None
             process.stdin.flush()  # keep open: EOF tells a blocked worker that its parent died
         except OSError:
             pass  # it died already; its output says why
-        level = _follow(events, reader, log, cancelled)
+
+        def proceed() -> None:
+            assert process.stdin is not None
+            process.stdin.write(".")
+            process.stdin.flush()
+
+        level = _follow(events, reader, log, cancelled, proceed)
     finally:
         if process.poll() is None:
             process.kill()
@@ -163,13 +173,14 @@ def split(source: str, target: Path, *, log: Callable[[str], None] | None = None
         if process.stdout is not None and not reader.is_alive():
             process.stdout.close()
     if level is None:
-        raise RuntimeError(f"the separation process ended with code {process.returncode}: {' '.join(said)[-300:]}")
+        raise RuntimeError(f"voice separation stopped (code {process.returncode}). {' '.join(said)[-300:]}")
     if not math.isfinite(level) or level < SILENT_DB:
-        raise NoVoiceFound("no voice was found in the recording")
+        raise NoVoiceFound("no voice was detected")
 
 
 def _follow(events: queue.Queue[dict[str, Any]], reader: threading.Thread,
-            log: Callable[[str], None] | None, cancelled: Callable[[], bool]) -> float | None:
+            log: Callable[[str], None] | None, cancelled: Callable[[], bool],
+            proceed: Callable[[], None] | None = None) -> float | None:
     """The level of the finished voice in dB below the recording; None when the process died."""
     from .media_audio import AudioPreparationCancelled
 
@@ -185,10 +196,10 @@ def _follow(events: queue.Queue[dict[str, Any]], reader: threading.Thread,
             if not reader.is_alive() and events.empty():
                 return None
             if log and time.monotonic() - announced >= 60:
-                log("Voice separation - still working...")
+                log("Separating voices from music…")
                 announced = time.monotonic()
             if time.monotonic() - heard > STALL_TIMEOUT_S:
-                raise RuntimeError("the separation process stopped answering")
+                raise RuntimeError("voice separation stopped responding")
             continue
         heard = time.monotonic()
         if "error" in event:
@@ -199,10 +210,17 @@ def _follow(events: queue.Queue[dict[str, Any]], reader: threading.Thread,
         if log and shown < percent < 100 and (percent >= shown + 10 or heard - announced >= 30):
             announced = heard
             shown = percent - percent % 10 if percent >= shown + 10 else percent
-            log(f"Separating the voice from the music: {shown}%")
+            log(f"Separating voices from music ({shown}%)")
         elif log and heard - announced >= 60:
-            log("Voice separation - still working...")
+            log("Separating voices from music…")
             announced = heard
+        if event.get("wait") and proceed:
+            # The child cannot start another window until the job is running again.
+            wait_for_resume.get()()
+            if cancelled():
+                raise AudioPreparationCancelled("cancelled")
+            proceed()
+            heard = time.monotonic()  # a user pause cannot count towards a stall
 
 
 # ---------------------------------------------------------------- worker
@@ -342,11 +360,11 @@ def _separate(source: str, target: str, model_file: str, report: Callable[[float
         for block in to_speech.resample(None):
             power_out += write(block)
         if out.getnframes() != count[0]:
-            raise RuntimeError("the voice length does not match the recording")
+            raise RuntimeError("the separated audio differs in length from the recording")
     if length - count[0] / OUTPUT_RATE > max(5.0, length * 0.02):
         raise RuntimeError("the sound ends before the recording does")
     if not samples:
-        raise RuntimeError("the recording holds no sound")
+        raise RuntimeError("the recording has no sound")
     if power_in <= 1e-9:
         return 0.0
     return 10 * math.log10(max(power_out, 1e-20) * MODEL_RATE / OUTPUT_RATE / power_in)
@@ -359,6 +377,7 @@ def main() -> int:
 
     try:
         request = json.loads(sys.stdin.readline())
+        permits = threading.Semaphore(0)
         if request.get("watch"):
             # Use the raw descriptor so shutdown never waits for a buffered stdin lock.
             fd = sys.stdin.fileno()
@@ -376,13 +395,25 @@ def main() -> int:
                             time.sleep(_POLL_S)
                     else:
                         while os.read(fd, 1):
-                            pass
+                            permits.release()
                 finally:
                     os._exit(1)
 
             threading.Thread(target=watch_parent, daemon=True).start()
-        level = _separate(request["source"], request["target"], request["model"],
-                          lambda done: emit({"progress": done}))
+
+        def progress(done: float) -> None:
+            if not request.get("watch"):
+                emit({"progress": done})
+                return
+            emit({"progress": done, "wait": True})
+            if os.name == "nt":
+                # The Windows watcher only peeks, so this is the sole reader.
+                if not os.read(fd, 1):
+                    raise EOFError("the parent closed the pipe")
+            else:
+                permits.acquire()
+
+        level = _separate(request["source"], request["target"], request["model"], progress)
     except Exception as e:  # noqa: BLE001 - reported to the caller, which decides
         emit({"error": str(e) or type(e).__name__})
         return 1

@@ -20,6 +20,7 @@ import logging
 import os
 import stat
 import sys
+import time
 import unicodedata
 from contextlib import ExitStack
 from contextvars import ContextVar
@@ -32,6 +33,23 @@ APP_AUTHOR = False  # platformdirs: omit author segment on Windows
 
 # Override all per-user folders for an isolated profile, including at TLS startup.
 PROFILE_ENV = "WTS_PROFILE_DIR"
+
+
+def save_suggestion(stem: str, ending: str) -> str:
+    """Leave room for numbering or a clip extension, even after macOS decomposition."""
+    def size(text: str) -> int:
+        return len(unicodedata.normalize("NFD", text).encode("utf8", "surrogatepass"))
+
+    remaining = 240 - size(ending)
+    for i, char in enumerate(stem):
+        remaining -= size(char)
+        if remaining < 0:
+            # Keep combining marks and joined emoji together.
+            while i and (unicodedata.category(stem[i]).startswith("M")
+                         or "\u200d" in stem[i - 1:i + 1] or "🏻" <= stem[i] <= "🏿"):
+                i -= 1
+            return (stem[:i] or "_") + ending
+    return stem + ending
 
 
 def profile_root() -> Path | None:
@@ -118,37 +136,127 @@ def remove_idle_audio(path: Path) -> bool:
         return False
 
 
+SOURCE_CHANGED = "the source file changed"
+SOURCE_GROWING = "the source file changed: it is not complete yet"
+
+
 class AudioInputChanged(OSError):
     """The decoder cannot safely reopen its original input."""
 
-    def __init__(self, *, unverified: bool) -> None:
+    def __init__(self, *, unverified: bool, growing: bool = False) -> None:
         self.unverified = unverified
-        super().__init__("the source file could not be verified" if unverified else "the source file changed")
+        super().__init__("the source file could not be verified" if unverified
+                         else SOURCE_GROWING if growing else SOURCE_CHANGED)
 
 
-def audio_input_guard(path: str, *, require_stamp: bool = False) -> Callable[[], None]:
-    """Check that a later read still refers to the same decoder input."""
-    def stamp(*, required: bool = False) -> tuple[int, int, int, int, int] | None:
+InputStamp = tuple[int, int, int, int, int]
+# Elsewhere than on Windows (creation time), new rights, tags and hard links move ctime too.
+_CTIME_MOVES_WITH_ATTRIBUTES = os.name != "nt"
+_DRIVE_WAIT_S = 0.5
+_DRIVE_TRIES = 8
+
+
+def change_time(path: Path, entry: os.stat_result) -> int:
+    """On Windows st_ctime can be the creation time even after an in-place edit."""
+    if sys.platform != "win32":
+        return entry.st_ctime_ns
+    import ctypes
+    from ctypes import wintypes
+    import msvcrt
+
+    query = ctypes.WinDLL("kernel32", use_last_error=True).GetFileInformationByHandleEx
+    query.argtypes = [wintypes.HANDLE, ctypes.c_int, ctypes.c_void_p, wintypes.DWORD]
+    # FileBasicInfo: four 64-bit times followed by attributes and padding.
+    info = (ctypes.c_int64 * 5)()
+    with path.open("rb") as stream:
+        if not os.path.samestat(entry, os.fstat(stream.fileno())):
+            return 0
+        if not query(msvcrt.get_osfhandle(stream.fileno()), 0, info, ctypes.sizeof(info)):
+            return 0
+    return info[3]
+
+
+def input_stamp(info: os.stat_result) -> InputStamp:
+    return info.st_dev, info.st_ino, info.st_size, info.st_mtime_ns, info.st_ctime_ns
+
+
+def input_sample(path: str) -> str:
+    """The content behind a stamp, for :func:`same_input`; empty when it cannot be read."""
+    from .media_audio import content_sample
+
+    return content_sample(path)
+
+
+def same_input(before: InputStamp, now: InputStamp, sample: str, read_sample: Callable[[], str]) -> bool:
+    """Whether two stamps are of one content. When only times moved, the samples decide: a copier
+    sets the time at the end, a mark of the web or a sync program moves it, and so does an edit."""
+    return before == now or (before[:3] == now[:3] and (_CTIME_MOVES_WITH_ATTRIBUTES or before[4] == now[4])
+                             and bool(sample) and read_sample() == sample)
+
+
+def input_head(path: str, size: int) -> str:
+    """The beginning of a file of ``size`` bytes, for :func:`input_growing`; empty when it cannot be read."""
+    try:
+        with open(path, "rb") as stream:
+            return hashlib.sha256(stream.read(min(size, 64 * 1024))).hexdigest()
+    except OSError:
+        return ""
+
+
+def input_growing(before: InputStamp, now: InputStamp, head: str, path: str) -> bool:
+    """Whether the file is still being written: it got longer and ``head``, its beginning at the
+    time of ``before``, is still there. Else longer content was put in its place."""
+    return (before[:2] == now[:2] and now[2] > before[2]
+            and bool(head) and input_head(path, before[2]) == head)
+
+
+def stat_when_ready(path: str) -> os.stat_result:
+    """``os.stat`` that waits up to 4 s for a network drive that is away for a moment.
+
+    Not for Tk's thread. A cancelled job does not wait."""
+    from .media_audio import job_cancelled
+
+    for _try in range(_DRIVE_TRIES):
         try:
-            st = os.stat(path)
+            return os.stat(path)
         except OSError:
-            if required:
+            if job_cancelled.get()():
                 raise
-            return None
-        return st.st_dev, st.st_ino, st.st_size, st.st_mtime_ns, st.st_ctime_ns
+            time.sleep(_DRIVE_WAIT_S)
+    return os.stat(path)
 
-    original = stamp()
+
+def audio_input_guard(path: str, *, require_stamp: bool = False, repair: bool = False) -> Callable[[], None]:
+    """Check that a later read still refers to the same decoder input. Nobody but the app writes
+    a ``repair``: there a new write time always counts as a change."""
+    # Before the stamp: a change between the two reads then stops the job instead of passing.
+    sample = input_sample(path)
+    try:
+        original = input_stamp(os.stat(path))
+    except OSError:
+        original = None
+    head = input_head(path, original[2]) if original else ""
 
     def check() -> None:
+        nonlocal original
         # Preserve the OS error when a previously readable path disappears.
-        current = stamp(required=require_stamp or original is not None)
-        if current == original:
+        if require_stamp or original is not None:
+            current = input_stamp(stat_when_ready(path))
+        else:
+            try:
+                current = input_stamp(os.stat(path))
+            except OSError:
+                return
+        if (original and (not repair or original[3] == current[3])
+                and same_input(original, current, sample, lambda: input_sample(path))):
+            original = current
             return
         # A second reader refreshes mtime. New renders replace the whole file.
-        if (original and current and original[1] and current[:3] == original[:3]
+        if (original and original[1] and current[:3] == original[:3]
                 and _published_audio_render(path)):
             return
-        raise AudioInputChanged(unverified=original is None)
+        raise AudioInputChanged(unverified=original is None,
+                                growing=original is not None and input_growing(original, current, head, path))
 
     return check
 
@@ -423,6 +531,30 @@ def too_long_for_windows(path: str) -> bool:
     return extended != path and not os.path.exists(path) and os.path.exists(extended)
 
 
+_NO_HARD_LINKS = frozenset({errno.EPERM, errno.ENOSYS, errno.ENOTSUP, errno.EOPNOTSUPP})
+
+
+def _rename_onto_reserved_name(part: Path, final: Path) -> None:
+    """Take the free name with an empty file, which is exclusive everywhere, and rename over it.
+
+    Two copies of this app never replace each other's file. Another program that does not
+    create exclusively can still lose a file it puts there within the moment before the rename.
+    """
+    os.close(os.open(final, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o666))
+    try:
+        if os.lstat(final).st_size:
+            raise FileExistsError(errno.EEXIST, os.strerror(errno.EEXIST), str(final))
+        os.rename(part, final)
+    except BaseException:
+        try:
+            now = os.lstat(final)
+            if os.path.lexists(part) and stat.S_ISREG(now.st_mode) and not now.st_size:
+                os.unlink(final)
+        except OSError:
+            logging.getLogger(__name__).warning("Could not remove an empty output: %s", final)
+        raise
+
+
 def publish_new_file(part: Path, final: Path) -> None:
     """Publish a complete file without exposing a partial or replacing another file."""
     if os.name == "nt":
@@ -445,7 +577,14 @@ def publish_new_file(part: Path, final: Path) -> None:
         error = ctypes.get_errno()
         if error not in (errno.ENOSYS, errno.EINVAL, errno.ENOTSUP):
             raise OSError(error, os.strerror(error), final)
-    os.link(part, final)
+    try:
+        os.link(part, final)
+    except OSError as failure:
+        if failure.errno not in _NO_HARD_LINKS:
+            raise
+        # exFAT disks and network drives on a Mac have neither.
+        _rename_onto_reserved_name(part, final)
+        return
     try:
         part.unlink()
     except OSError:
@@ -465,6 +604,16 @@ def bundled_binary(name: str) -> str:
     if os.name != "nt":
         _ensure_executable(candidate)
     return candidate
+
+
+def prepend_worker_tools() -> None:
+    # stable-ts and Whisper launch bare tools. Resolve every bundled
+    # executable first so POSIX bundles also recover lost execute bits.
+    tools = [bundled_binary(name) for name in ("ffmpeg", "ffprobe", "yt-dlp", "deno")]
+    folder = next((os.path.dirname(tool) for tool in tools if os.path.isabs(tool)), "")
+    if folder:
+        path = os.environ.get("PATH", "")
+        os.environ["PATH"] = folder + (os.pathsep + path if path else "")
 
 
 def clear_bundled_quarantine() -> None:
@@ -611,6 +760,10 @@ def render_filename_template(
         # attribute access in a token, etc.). Fall back to the safe
         # legacy layout so a corrupt config never blocks a write.
         return legacy
+
+    leaf = os.path.basename(template).replace("{{", "")
+    if "{ext}" not in leaf and not rendered.lower().endswith("." + ext.lower()):
+        rendered = rendered + "." + ext
 
     # Path-traversal guard. ``base`` always has a directory prefix
     # (the source media's folder); a rendered path that resolves

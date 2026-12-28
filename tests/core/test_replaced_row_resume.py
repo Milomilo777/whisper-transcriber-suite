@@ -31,7 +31,16 @@ def _app(tmp_path):
 
 
 def _rerun(app, old) -> TranscriptionTask:
+    import time
+
+    callbacks = []
+    app.after = lambda ms, fn: callbacks.append(fn)
     App._start_reruns(app, [old])  # type: ignore[arg-type]
+    deadline = time.monotonic() + 5
+    while callbacks:
+        assert time.monotonic() < deadline
+        time.sleep(.01)
+        callbacks.pop(0)()
     (new,) = app.queue
     assert new is not old and new.status == "waiting"
     return new

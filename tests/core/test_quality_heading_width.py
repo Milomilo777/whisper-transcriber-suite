@@ -14,10 +14,16 @@ from app.dialogs import transcript_viewer as tv
 class Widget:
     def __init__(self, *args, **kwargs):
         self.columns = {}; self.headings = {}
+        self.bindings = {}
+        self.commands = []
 
     def pack(self, **kwargs): pass
     def grid(self, **kwargs): pass
-    def bind(self, *args): pass
+    def add_command(self, **kwargs): self.commands.append(kwargs)
+    def index(self, key):
+        assert key == 'end'
+        return len(self.commands) - 1 if self.commands else None
+    def bind(self, event, callback, add=None): self.bindings[event] = (callback, add)
     def configure(self, **kwargs): pass
     def columnconfigure(self, *args, **kwargs): pass
     def rowconfigure(self, *args, **kwargs): pass
@@ -26,13 +32,16 @@ class Widget:
     def yview(self, *args): pass
     def cget(self, key): return ''
     def heading(self, key, **kwargs): self.headings[key] = kwargs['text']
-    def column(self, key, **kwargs): self.columns[key] = kwargs
+    def column(self, key, option=None, **kwargs):
+        if option: return self.columns[key][option]
+        self.columns[key] = kwargs
 
 
 @pytest.mark.parametrize('factor', [1, 2])
 @pytest.mark.parametrize('cue', ['Segment de subtítols', 'Titulkový blok', 'Undertekstblok'])
 def test_quality_heading_fits_measured_font_without_collapsing_other_columns(monkeypatch, factor, cue):
-    for name in ['Frame', 'Label', 'Combobox', 'Treeview', 'Scrollbar', 'Button']:
+    monkeypatch.setattr(tv.tk, 'Menu', Widget)
+    for name in ['Frame', 'Label', 'Combobox', 'Treeview', 'Scrollbar', 'Button', 'Menubutton']:
         monkeypatch.setattr(tv.ttk, name, Widget)
     monkeypatch.setattr(tv.tk, 'StringVar', lambda **kwargs: object())
     monkeypatch.setattr(tv, 'help_icon', lambda *args, **kwargs: Widget())
@@ -41,8 +50,15 @@ def test_quality_heading_fits_measured_font_without_collapsing_other_columns(mon
     monkeypatch.setattr(tv.ttk, 'Style', lambda *args: SimpleNamespace(lookup=lambda *args: 'HeadingFont'))
     measured = lambda text: len(text) * 8 * factor
     monkeypatch.setattr(tkfont, 'Font', lambda **kwargs: SimpleNamespace(measure=measured))
-    viewer = SimpleNamespace(_refresh_quality=lambda: None, _on_qc_select=lambda event: None)
-    tv.TranscriptViewer._build_quality_panel(viewer, Widget())
+    panel = Widget()
+    mapped = []
+    viewer = SimpleNamespace(_refresh_quality=lambda: None, _on_qc_select=lambda event: None,
+                             _ensure_quality=lambda: mapped.append(True))
+    tv.TranscriptViewer._build_quality_panel(viewer, panel)
+    on_map, add = panel.bindings['<Map>']
+    assert add == '+' and not mapped
+    on_map(None)
+    assert mapped == [True]
     for key in ['cue', 'level', 'finding']:
         options = viewer._qc_tree.columns[key]
         assert options['width'] >= measured(viewer._qc_tree.headings[key]) + 16 * factor
@@ -55,7 +71,8 @@ def test_quality_heading_fits_measured_font_without_collapsing_other_columns(mon
 @pytest.mark.parametrize('locale', ['bg', 'el'])
 def test_quality_severity_fits_translated_cells_and_row_font(monkeypatch, factor, locale):
     messages = json.loads((Path(tv.__file__).parents[1] / 'locales' / (locale + '.json')).read_text(encoding='utf-8'))['messages']
-    for name in ['Frame', 'Label', 'Combobox', 'Treeview', 'Scrollbar', 'Button']:
+    monkeypatch.setattr(tv.tk, 'Menu', Widget)
+    for name in ['Frame', 'Label', 'Combobox', 'Treeview', 'Scrollbar', 'Button', 'Menubutton']:
         monkeypatch.setattr(tv.ttk, name, Widget)
     monkeypatch.setattr(tv.tk, 'StringVar', lambda **kwargs: object())
     monkeypatch.setattr(tv, 'help_icon', lambda *args, **kwargs: Widget())

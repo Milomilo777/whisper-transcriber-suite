@@ -68,7 +68,10 @@ def test_alt_backend_clip_slices_and_offsets(monkeypatch, tmp_path):
     task.clip_start = 120.0
     task.clip_end = 180.0
 
+    batches = []
+    task.cue_cb = lambda first, items: batches.append((first, items))
     transcriber._transcribe_via_alt_backend("whisper_cpp", task, None, None, None)
+    assert not batches
 
     # The backend transcribed the SLICE, not the original file.
     assert backend.seen_path == str(tmp_path / "fake.slice.wav")
@@ -150,3 +153,37 @@ def test_offset_segments_shifts_in_place():
     # Zero offset is a no-op.
     transcriber._offset_segments(segs, 0.0)
     assert segs[0]["start"] == 10.0
+
+
+@pytest.mark.parametrize("engine, words", [("whisper_cpp", True), ("nvidia_asr", True),
+                                          ("whisper_cpp", False), ("mlx_whisper", True)])
+@pytest.mark.parametrize("hints", [False, True])
+@pytest.mark.parametrize("timed", [False, True])
+def test_engine_word_notice(monkeypatch, tmp_path, engine, words, hints, timed):
+    messages = []
+    monkeypatch.setattr(transcriber, "config", {
+        "word_timestamps": words, "hotwords": "می‌روم" if hints else "",
+        "initial_prompt": "secret" if hints else "",
+    })
+    backend = _FakeAltBackend()
+    original = backend.transcribe_to_segments
+
+    def decode(*a, **kw):
+        rows, info = original(*a, **kw)
+        return [rows[0] if timed else rows[1]], info
+
+    monkeypatch.setattr(backend, "transcribe_to_segments", decode)
+    monkeypatch.setattr(transcriber, "_get_alt_backend", lambda *a: backend)
+    monkeypatch.setattr(transcriber, "get_duration", lambda p: 60.)
+    monkeypatch.setattr(transcriber, "_write_outputs", lambda *a, **k: [])
+    monkeypatch.setattr(transcriber, "_write_periodic_checkpoint", lambda *a, **k: None)
+    task = TranscriptionTask(str(tmp_path / "movie.mp4"))
+    transcriber._transcribe_via_alt_backend(engine, task, None, messages.append, None)
+    notices = [m for m in messages if "Unavailable:" in m]
+    expected = ["Per-word timestamps"] if words and not timed else []
+    if hints:
+        expected.append("Names and unusual words")
+        if engine == "nvidia_asr":
+            expected.append("Initial prompt")
+    assert notices == ([f"{engine} — Unavailable: {', '.join(expected)}"]
+                       if expected and engine != "mlx_whisper" else [])

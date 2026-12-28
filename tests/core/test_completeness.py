@@ -535,3 +535,11 @@ def test_missing_tail_min_tail_speech_overlap() -> None:
     # [(0,100.4),(3000,3003)] (3 s after) True
     report3 = check_completeness([{"start":0, "end":100, "text":"a"}], 3600, speech_regions=[(0, 100.4), (3000, 3003)])
     assert report3.missing_tail is True
+
+
+@pytest.mark.parametrize("length", [5, 9.8, 15, 20])
+def test_short_tail_needs_detected_speech(length):
+    cue = [{"start": 0, "end": 10, "text": "سلام"}]
+    assert check_completeness(cue, 10 + length, [(10, 14.9)]).missing_tail
+    assert not check_completeness(cue, 10 + length, []).missing_tail
+    assert not check_completeness(cue, 10 + length).missing_tail

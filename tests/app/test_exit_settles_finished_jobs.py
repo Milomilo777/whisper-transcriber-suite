@@ -402,3 +402,14 @@ def test_history_finishes_only_rows_that_are_still_open(tmp_path: Path) -> None:
     assert rows[closed]["status"] == "finished" and rows[closed]["error"] == ""
     assert rows[cancelled]["status"] == "cancelled"
     assert db.mark_transcription_finished_after_exit(0, [], 0.0, 0) is False
+
+
+def test_cancel_immediately_before_exit_recovers_text(tmp_path):
+    svc, app, db, rid, task = _setup(tmp_path)
+    task.cancelled, task.status = True, "cancelling"
+    text = _write(tmp_path / "中文.json", "[]")
+    app.worker_events.put(_done(task, [text], event="cancel_saved", recovery_only=True))
+    app.worker_events.put(_exit())
+    assert svc.settle_done_on_exit() == 0
+    assert _row(db, rid)["status"] == "cancelled"
+    assert _row(db, rid)["output_paths"] == [text]

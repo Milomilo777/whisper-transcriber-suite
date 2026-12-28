@@ -265,6 +265,86 @@ def test_without_word_times_a_finished_sentence_may_end_with_its_line():
     assert _join([_segment(" Sales went up by 30 percent", 0.0, 3.4), after], "Sales went up by 30%.", 3.2) == [after]
 
 
+@pytest.mark.parametrize("saved, heard, ending", [
+    ("I said yes.", "I said yes NO!", "NO!"),
+    ("اجازه می‌دهم.", "اجازه می‌دهم نه!", "نه!"),
+    ("我觉得今天没有问题。", "我觉得今天没有问题 对。", "对。"),
+    ("انتهى العمل؟", "انتهى العمل لا!", "لا!"),
+    ("Tôi đã nói rồi.", "tôi đã nói rồi không!", "không!"),
+    ("I said yes.", "I said yes. NO!", "NO!"),
+    ("I said yes.", "I said yes", ""),
+    ("I said yes.", "I said yes!", ""),
+    ("我觉得今天没有问题。", "我觉得今天没有问题", ""),
+    ("اجازه می‌دهم.", "اجازه می‌دهم", ""),
+])
+def test_resume_keeps_a_short_unmatched_ending(resume, saved, heard, ending):
+    prior = [{"start": 0., "end": 4.5, "text": saved}]
+    result = resume(prior, 4.5, [(0., 5., heard)], word_timestamps=False)
+    assert result[:1] == prior
+    assert [cue["text"] for cue in result[1:]] == ([ending] if ending else [])
+    if ending:
+        assert 4.5 <= result[1]["start"] < result[1]["end"] == 5.
+    assert resume.starts == [0.]
+
+
+@pytest.mark.parametrize("cursor, end", [(4.5, 5.), (29.5, 30.)])
+def test_join_keeps_exact_prefix_with_or_without_a_sentence_break(cursor, end):
+    line = _segment("I said yes NO!", 0., end)
+    for saved in ("I said yes", "I said yes."):
+        assert _text(_join([line], saved, cursor)) == "NO!"
+
+
+@pytest.mark.parametrize("saved, heard, ending", [
+    ("I said yes.", "I said yes, NO!", "NO!"),
+    ("I said “yes.”", "I said yes NO!", "NO!"),
+    ("You know, I said yes.", "You know I said yes NO!", "NO!"),
+    ("اجازه می‌دهم.", "اجازه می‌دهم، نه!", "نه!"),
+    ("اجازه می‌دهم.", "اجازه میدهم نه!", "نه!"),
+    ("他说可以。", "他说可以，不！", "不！"),
+    ("Up by 30%.", "Up by 30 percent, NO!", "NO!"),
+    ("قیمت ۳۰٪.", "قیمت ۳۰ درصد، نه!", "نه!"),
+    ("Up by 30 %.", "Up by 30 % NO!", "NO!"),
+    ("قیمت ۳۰ ٪.", "قیمت ۳۰ ٪ نه!", "نه!"),
+    ("En hausse de 30\u00a0%.", "En hausse de 30 % non!", "non!"),
+    ("Up by 30%.", "Up by 30 percent.", ""),
+    ("قیمت ۳۰٪.", "قیمت ۳۰ درصد.", ""),
+])
+def test_untimed_ending_distinguishes_pauses_from_expanded_units(saved, heard, ending):
+    assert _text(_join([_segment(heard, 0., 5.)], saved, 4.5)) == ending
+
+
+@pytest.mark.parametrize("saved, heard, kept", [
+    ("I said yes.", "I said yeah NO!", "NO!"),
+    ("I said yes.", "And I said yes NO!", "NO!"),
+    ("We agreed on Tuesday.", "We agree on Tuesday not Wednesday", "not Wednesday"),
+    ("He is guilty.", "He's guilty NOT!", "NOT!"),
+    ("اجازه می‌دهم.", "اجازه میدم نه!", "نه!"),
+    ("我觉得今天没有问题。", "我觉得今天没问题 不对。", "不对。"),
+    ("It costs 30%.", "It costs 30 percent NO!", "NO!"),
+    ("It costs $5.", "It costs five dollars NO!", "NO!"),
+    ("It costs $5.", "It costs 5 dollars NO!", "NO!"),
+    ("It costs $5.", "It cost $5 NO!", "NO!"),
+    ("It cost 30%.", "It costs 30% NO!", "NO!"),
+    ("We had COVID-19.", "We had covid nineteen not flu.", "not flu."),
+    ("He picked (room 5).", "He picks room 5 NO!", "NO!"),
+    ("他今年25。", "她今年25不。", "不。"),
+    ("سنش «۲۵».", "سن او ۲۵ نه!", "نه!"),
+    ("عمرش ۲۵؟", "عمر او ۲۵ نه!", "نه!"),
+])
+def test_an_untimed_ending_survives_a_slightly_different_reading(saved, heard, kept):
+    """A word said twice is better than a word lost."""
+    assert _text(_join([_segment(heard, 0., 5.)], saved, 4.5)).endswith(kept)
+
+
+@pytest.mark.parametrize("saved, heard, ending", [
+    ("Up by 30%", "Up by 30 percent.", ""),
+    ("قیمت ۳۰٪", "قیمت ۳۰ درصد.", ""),
+    ("I said yes", "I said yes NO!", "NO!"),
+])
+def test_long_untimed_lines_without_a_sentence_stop(saved, heard, ending):
+    assert _text(_join([_segment(heard, 0., 10.)], saved, 9.5)) == ending
+
+
 @pytest.mark.parametrize("timed", [True, False])
 @pytest.mark.parametrize("saved, line, cursor, rest", [
     ("It was founded in nineteen ninety nine", "It was founded in 1999 by two brothers.", 1.9, "by two brothers."),
@@ -559,3 +639,66 @@ def test_the_second_try_keeps_the_settings(resume):
     first, second = resume.asked
     assert (first[1], second[1]) == (40.0, 50.0)
     assert second[0].get("condition_on_previous_text") == first[0].get("condition_on_previous_text")
+
+
+@pytest.mark.parametrize("saved,tail", [("气温为", s + "5度") for s in "−-＋－＄￥€﷼"] + [
+    ("دمای امروز", " − ۵ درجه"), ("الحرارة", " ؜− ٥ درجات"), ("ราคา", "＋5"), ("Giá", " $ 5"),
+    ("温度5", "°"), ("价格", " ％ 5"), ("现在", "°C"), ("می", "\u200cروم"), ("我说", "’tis"), ("他说‘好’", "然后")])
+def test_seam_symbols(saved, tail):
+    assert _join([_segment(saved + tail, 0, 6)], saved, 3)[0].text.strip() == tail.strip()
+
+
+def test_seam_clock():
+    assert resume_seam.overlap([dict(start=i, text="go") for i in (0, 2)], 7)[0] == 2
+    line = _segment("go − ۵", 0, 4, _words("go − ۵", step=1))
+    got = _join([line], "go", 1.2)[0]
+    assert got.text.strip() == "− ۵" and got.words[0].start == 1.2
+    assert _text(_join([_segment("30 %. more", 0, 3, _words("30 %. more", step=1))], "30%.", 1)) == "more"
+
+
+@pytest.mark.parametrize("prefix,amount", [(" −", " 5"), (" ؜−", " ٥"), (" ＄", "５"), (" €", " ۵")])
+def test_zero_length_sign_at_resume_cursor(prefix, amount):
+    words = _words("price") + [SimpleNamespace(word=prefix, start=1., end=1.),
+                               SimpleNamespace(word=amount, start=1., end=2.)]
+    line = _segment("price" + prefix + amount, 0., 2., words)
+    rest, = _join([line], "price", 1.)
+    assert rest.text == prefix + amount
+    assert rest.words == words[1:]
+
+
+@pytest.mark.parametrize("saved,mark,at", [("30 €", " €", 1.), ("price", " −", .8), ("price", ".", 1.)])
+def test_resume_does_not_move_an_old_mark_to_a_new_number(saved, mark, at):
+    words = _words(saved.split()[0]) + [SimpleNamespace(word=mark, start=at, end=at),
+                                      SimpleNamespace(word=" 5", start=1., end=2.)]
+    line = _segment("".join(w.word for w in words), 0., 2., words)
+    rest, = _join([line], saved, 1.)
+    assert rest.text == " 5"
+    assert rest.words == words[-1:]
+
+
+@pytest.mark.parametrize("split", [True, False])
+@pytest.mark.parametrize("saved,sign,number,keep", [
+    ("price", " −", " five", True), ("قیمت", " ﷼", "۵", True),
+    ("30 €.", " €", " 5", False), ("价格", " ＄", "５", True)])
+def test_zero_duration_prefix_across_resume_lines(saved, sign, number, keep, split):
+    at = 5.8
+    prior = _words(saved.split()[0])
+    mark = SimpleNamespace(word=sign, start=at, end=at)
+    amount = SimpleNamespace(word=number, start=at, end=7.)
+    groups = [[*prior, mark], [amount]] if split else [[*prior, mark, amount]]
+    lines = [_segment("".join(w.word for w in group), group[0].start, group[-1].end, group)
+             for group in groups]
+    rest, = _join(lines, saved, 10.8 - 5.)
+    assert rest.text == (sign if keep else "") + number
+    assert "".join(w.word for w in rest.words) == rest.text
+    assert all(rest.start <= w.start <= w.end <= rest.end for w in rest.words)
+
+
+@pytest.mark.parametrize("previous,mark,expected", [
+    ("30 €.", " €.", " 5"), ("30€", " €", " € 5"), ("price", None, " 5")])
+def test_resume_distinguishes_old_and_new_currency(previous, mark, expected):
+    words = _words(previous.split()[0]) + [SimpleNamespace(word=mark, start=1., end=1.),
+                                          SimpleNamespace(word=" 5", start=1., end=2.)]
+    line = _segment("".join(w.word or "" for w in words), 0., 2., words)
+    rest, = _join([line], previous, 1.)
+    assert rest.text == expected

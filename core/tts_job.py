@@ -246,9 +246,9 @@ def job_key(engine: str, text: str, voice: "dict[str, object]", speed: float) ->
     """Identity of a job: the same text, engine, voice settings and speed
     give the same key, so the next run can continue an unfinished job."""
     if engine == "tinyava":
-        from .tts_tinyava import VERSION
+        from .tts_tinyava import price_version
 
-        voice = {**voice, "version": VERSION}
+        voice = {**voice, "version": price_version(text)}
     payload = json.dumps(
         {"v": _PROGRESS_VERSION, "engine": engine, "text": text, "voice": voice,
          "speed": round(float(speed), 3), "piece_chars": PIECE_CHARS[engine]},

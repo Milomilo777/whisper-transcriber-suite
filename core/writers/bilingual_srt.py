@@ -20,6 +20,7 @@ import stat
 import tempfile
 import zipfile
 
+from .srt import escape_literal_tags
 from .base import (
     unwrapped_text,
     escape_cue_separator,
@@ -82,7 +83,7 @@ def write(
     ):
         out.extend([str(index),
                     f"{fmt_srt_time(start_ms / 1000)} --> {fmt_srt_time(end_ms / 1000)}",
-                    body, ""])
+                    escape_literal_tags(body), ""])
     return "\n".join(out)
 
 
@@ -90,15 +91,24 @@ class SavedBilingual(list[str]):
     """Translation list with the persisted result of its exact request."""
 
     def __init__(self, segments: list[dict], translations: list[str], *, source_json: str,
-                 language: str, target: str, media_path: str = "") -> None:
+                 language: str, target: str, media_path: str = "", format: str = "srt") -> None:
         super().__init__(translations)
         self.shortened_count: int = getattr(translations, "shortened_count", 0)
+        self.key_refused: bool = getattr(translations, "key_refused", False)
         self.offline_count: int = getattr(translations, "offline_count", 0)
         self.segments = copy.deepcopy(segments)
         self.source_json = os.path.abspath(source_json)
         self.language = language
         self.target = target
-        self.body = write(self.segments, self, media_path)
+        self.format = format
+        if format == "ass":
+            from .ass import write_bilingual
+
+            self.body = write_bilingual(self.segments, self)
+        elif format == "srt":
+            self.body = write(self.segments, self, media_path)
+        else:
+            raise ValueError("Unknown bilingual format")
         self.saved_path: str | None = None
         self.recovery_path: str | None = None
         self.error: str | None = None
@@ -117,7 +127,7 @@ def _save_recovery(result: SavedBilingual) -> str:
     folder.mkdir(mode=0o700, parents=True, exist_ok=True)
     body = result.body.encode("utf-8")
     metadata = {
-        "version": 1, "source_json": result.source_json, "language": result.language,
+        "version": 1, "format": result.format, "source_json": result.source_json, "language": result.language,
         "translation_sha256": hashlib.sha256(body).hexdigest(),
         "segments_sha256": hashlib.sha256(json.dumps(
             result.segments, ensure_ascii=True, sort_keys=True,
@@ -127,7 +137,7 @@ def _save_recovery(result: SavedBilingual) -> str:
     # The descriptor is closed even when ZIP serialization or sync fails.
     with os.fdopen(fd, "w+b") as stream:
         with zipfile.ZipFile(stream, "w", compression=zipfile.ZIP_DEFLATED) as archive:
-            archive.writestr("translation.srt", body)
+            archive.writestr(f"translation.{result.format}", body)
             archive.writestr("metadata.json", json.dumps(metadata, ensure_ascii=True).encode("utf-8"))
         _checkpoint._strict_sync(stream)
     return path
@@ -139,15 +149,17 @@ def _valid_recovery(result: SavedBilingual) -> bool:
     try:
         with zipfile.ZipFile(result.recovery_path) as archive:
             body = result.body.encode("utf-8")
-            if archive.getinfo("translation.srt").file_size != len(body) or (
+            if archive.getinfo(f"translation.{result.format}").file_size != len(body) or (
                 archive.getinfo("metadata.json").file_size
                 > max(65536, 6 * (len(result.source_json) + len(result.language)) + 4096)
             ):
                 return False
             metadata = json.loads(archive.read("metadata.json"))
             return (
-                archive.read("translation.srt") == body
-                and metadata["version"] == 1
+                archive.read(f"translation.{result.format}") == body
+                and metadata.get("version", 1) == 1
+                and metadata.get("format", "srt") == result.format
+                and ("version" in metadata or result.format == "srt")
                 and metadata["translation_sha256"] == hashlib.sha256(body).hexdigest()
                 and metadata["segments_sha256"] == hashlib.sha256(json.dumps(
                     result.segments, ensure_ascii=True, sort_keys=True,

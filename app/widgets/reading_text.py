@@ -329,6 +329,11 @@ class ReadingText(tk.Text):
         """The rows of a box with right-to-left letters where Tk cannot order them."""
         return self._shaped if self._shaped is not None and self._shaped.active else None
 
+    def on_reflow(self, callback: Callable[[], None]) -> None:
+        """Let a large reader replace shaped rows incrementally on resize."""
+        if self._shaped is not None:
+            self._shaped.reflow = callback
+
     def clear_text(self) -> None:
         self.delete("1.0", "end")
         self._parts.clear()
@@ -807,9 +812,16 @@ class EditView(ReadingText):
                     if sys.platform == "darwin" else ())):
                 self.bind(name, lambda event, passed=passed: self._ask_box(
                     passed, x=event.x, y=event.y, rootx=event.x_root, rooty=event.y_root, time=_time(event)))
-        # The window comes after the box's own bindings: the key has done its work.
-        self.winfo_toplevel().bind("<Key>", lambda _event: self.follow(), add="+")
+        # Follow after Text handles the key. The viewer can outlive many correction boxes.
+        self._follow_tag = f"FollowEdit{id(self)}"
+        self.tk.call("bind", self._follow_tag, "<Key>", self.register(self.follow))
+        box.bindtags([name for tag in box.bindtags()
+                      for name in ((tag, self._follow_tag) if tag == "Text" else (tag,))])
         self.follow()
+
+    def destroy(self) -> None:
+        self.tk.call("bind", self._follow_tag, "<Key>", "")
+        super().destroy()
 
     def _modified(self, _event: "tk.Event[Any]") -> None:
         if self._box.edit_modified():
@@ -837,6 +849,8 @@ class EditView(ReadingText):
 
     def follow(self) -> None:
         """Show what the box holds now."""
+        if not self._box.winfo_exists():
+            return
         self._behind = False
         text = self._box.get("1.0", "end-1c")
         ends = [str(end) for end in self._box.tag_ranges("sel")]

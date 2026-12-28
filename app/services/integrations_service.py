@@ -14,6 +14,7 @@ from app.domain.task_outputs import task_srt_output
 from app.i18n import _
 from app.widgets.error_dialog import show_error
 from core import convert
+from core.paths import save_suggestion
 from core.integrations.otranscribe import otr_to_srt, srt_to_otr
 
 if TYPE_CHECKING:
@@ -56,7 +57,11 @@ class IntegrationsService:
         # Beside the SRT the run really wrote ("name (1).otr" for a re-run).
         otr_path = os.path.splitext(srt_path)[0] + ".otr"
         replace = False
-        if os.path.exists(otr_path):
+        try:
+            approved = os.stat(otr_path)
+        except OSError:
+            approved = None
+        if approved is not None:
             # The user may have edited this file in oTranscribe; never
             # replace it without asking.
             choice = messagebox.askyesnocancel(
@@ -84,12 +89,13 @@ class IntegrationsService:
         ):
             return
         try:
-            payload = srt_to_otr(srt_path, os.path.basename(task.file_path))
+            with convert.track_skipped_entries() as skipped:
+                payload = srt_to_otr(srt_path, os.path.basename(task.file_path))
             # An empty export still has a nonempty JSON wrapper.
             if not json.loads(payload)["text"].strip():
                 raise convert.ConvertError(f"{os.path.basename(srt_path)} has no subtitle cues to convert.")
             if replace:
-                _write_text_atomic(otr_path, payload)
+                otr_path = convert._replace_atomically(otr_path, payload.encode("utf-8"), approved=approved)
             else:
                 otr_path = convert._publish_new_output(otr_path, payload.encode("utf-8"))
         except Exception as e:  # noqa: BLE001
@@ -99,6 +105,10 @@ class IntegrationsService:
                 _("Could not create the oTranscribe (.otr) file."), detail=str(e),
             )
             return
+        if skipped.count:
+            messagebox.showwarning(_("Export → oTranscribe (.otr)"),
+                                   _("Skipped {count}. First at {location}.",
+                                     count=skipped.count, location=skipped.first), parent=self.app)
         self.app.log(for_person(_("Saved {name}", name=os.path.basename(otr_path)), detail=f"Saved {otr_path}"))
         self.app.status_var.set(_("Saved {name}", name=os.path.basename(otr_path)))
 
@@ -110,7 +120,7 @@ class IntegrationsService:
         )
         if not otr_path:
             return
-        suggested = Path(otr_path).with_suffix(".srt").name
+        suggested = save_suggestion(Path(otr_path).stem, ".srt")
         srt_path = filedialog.asksaveasfilename(
             title=_("Save SRT as..."),
             defaultextension=".srt",
@@ -121,7 +131,10 @@ class IntegrationsService:
         if not srt_path:
             return
         try:
-            replace = os.path.exists(srt_path)
+            try:
+                approved = os.stat(srt_path)
+            except FileNotFoundError:
+                approved = None
             text = otr_to_srt(otr_path)
             if not text.strip():
                 raise convert.ConvertError(f"{os.path.basename(otr_path)} has no subtitle cues to convert.")
@@ -130,8 +143,8 @@ class IntegrationsService:
                 srt_path = convert._publish_new_output(
                     str(Path(srt_path).with_suffix(".converted.srt")), text.encode("utf-8"),
                 )
-            elif replace:
-                _write_text_atomic(srt_path, text)
+            elif approved is not None:
+                srt_path = convert._replace_atomically(srt_path, text.encode("utf-8"), approved=approved)
             else:
                 srt_path = convert._publish_new_output(srt_path, text.encode("utf-8"))
         except Exception as e:  # noqa: BLE001

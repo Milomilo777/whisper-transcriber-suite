@@ -638,3 +638,23 @@ def test_a_utf8_file_with_a_stray_byte_is_not_read_as_cp1252(cfg_dir):
     (cfg_dir / "config.json.bak").write_bytes(good)
     (cfg_dir / "config.json").write_bytes(good[:-2] + b"\xff" + good[-2:])
     assert cfgmod._read_local_config()["initial_prompt"] == persian
+
+
+def test_ambiguous_corrections_never_become_western_text(cfg_dir, monkeypatch):
+    rule = "hello = سلام"
+    raw = json.dumps({"corrections": rule}, ensure_ascii=False)
+    assert cfgmod._parse_config_bytes(raw.encode()) == {"corrections": rule}
+    path = cfg_dir / "config.json"
+    path.write_bytes(raw.encode("cp1256"))
+    # An Arabic Windows: its editors save in this code page.
+    monkeypatch.setattr(cfgmod, "_editor_encoding", lambda: "cp1256")
+    assert cfgmod._read_config_file(path, retry_seconds=0)[1] == {"corrections": rule}
+    monkeypatch.setattr(cfgmod, "_editor_encoding", lambda: "cp1252")
+    assert cfgmod._read_config_file(path, retry_seconds=0)[0] == "unreadable"
+    settings = cfgmod.load_config(fetch_online=False)
+    assert not settings["corrections"]
+    settings["theme"] = "dark"
+    with pytest.raises(cfgmod.ConfigSaveError):
+        cfgmod.save_config(settings)
+    assert path.read_bytes() == raw.encode("cp1256")
+    assert cfgmod._parse_config_bytes(b'{"corrections":"a = b","folder":"Ren\xe9"}')["corrections"] == "a = b"

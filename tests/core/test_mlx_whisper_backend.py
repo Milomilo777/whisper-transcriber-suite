@@ -490,6 +490,20 @@ def test_load_refuses_without_downloading(monkeypatch, cfg):
         be.transcribe_to_segments("a.wav")
 
 
+@pytest.mark.parametrize("failure", [MemoryError(), RuntimeError("bad allocation")])
+def test_mlx_load_memory_keeps_reason(monkeypatch, cfg, failure):
+    from core._errors import OUT_OF_MEMORY_NOTE
+
+    def exhausted(_folder):
+        raise failure
+
+    _install_model(mlx.model_folder(cfg))
+    monkeypatch.setattr(mlx, "is_available", lambda: True)
+    be = mlx.MlxWhisperBackend(config=cfg)
+    monkeypatch.setattr(be, "_warm_up", exhausted)
+    assert not be.load() and be.get_error() == OUT_OF_MEMORY_NOTE
+
+
 def test_load_off_apple_silicon_fails_cleanly(monkeypatch, cfg):
     _fake_platform(monkeypatch, "Windows", "AMD64")
     be = mlx.MlxWhisperBackend(config=cfg)

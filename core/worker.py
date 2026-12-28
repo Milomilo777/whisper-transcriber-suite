@@ -20,8 +20,12 @@ Events emitted:
     fallback: right after ``ready`` when the load fell back, or while a task
     runs when a CUDA decode failure moved the model to the CPU later. A normal
     GPU run and a run that asked for the CPU never send it.
+  - ``gpu_restored`` (compute_type)     : a later job is back on CUDA
   - ``startup_error``                  : model failed to load; exiting
   - ``log``       (message)             : free-text log line
+  - ``cues``      (task_id, run_id, first, items)
+                                       : keep the first N accepted lines,
+    then append [source start, source end, text] rows. A reset has no rows.
   - ``progress``  (percent[, speed_x, eta_s])
                                        : current task progress 0–100; the
     additive speed fields are the decode's smoothed speed (x real time) and
@@ -96,14 +100,18 @@ if __name__ == "__main__":
     enable_native_trace()
 
 try:
+    if __name__ == "__main__":
+        # Direct module launches bypass the app's transcription_worker_env().
+        from .hardware import ignore_invalid_thread_counts
+        ignore_invalid_thread_counts(os.environ)
     from . import task_settings
-    from ._errors import OUT_OF_MEMORY_NOTE
+    from ._errors import OUT_OF_MEMORY_NOTE, is_memory_os_error, memory_failure
     from ._proc import parent_identity, wait_parent_gone
     from .config import load_config
     from .keep_awake import keep_awake
     from .logging_setup import setup_logging, worker_log_filename
     from .storage import profile_reader
-    from .task import TranscriptionTask, valid_retry_output_id
+    from .task import RESUME_REFUSED, TranscriptionTask, valid_retry_output_id
     from .media_audio import audio_ordinal, joined_past_reach
     from .translate_task import normalise_task
     from .transcriber import (
@@ -213,16 +221,47 @@ def _speed_fields(task: "TranscriptionTask") -> dict[str, Any]:
     return fields
 
 
-def _output_fields(written: Any) -> dict[str, Any]:
+def _output_fields(written: Any, run_id: str = "") -> dict[str, Any]:
     """Keep a recovered prefix distinguishable from a complete SRT."""
     fields: dict[str, Any] = {"outputs": [str(p) for p in (written or [])]}
     by_format = getattr(written, "by_format", None)
-    if isinstance(by_format, dict) and "partial_srt" in by_format:
+    # The writer already stamped the exact bytes it published. Never re-read
+    # a path here: a later job may already have replaced its contents.
+    digests = getattr(written, "digests", None)
+    path = by_format.get("json") if isinstance(by_format, dict) else None
+    if isinstance(path, str) and isinstance(digests, dict):
+        digest = digests.get(path)
+        if isinstance(digest, bytes):
+            fields["transcript_stamp"] = [path, digest.hex()]
+    if isinstance(by_format, dict) and ("partial_srt" in by_format or "before_speakers" in by_format):
         fields["recovery_only"] = True
+    elif (run_id and written and isinstance(digests, dict) and getattr(written, "failure", None) is None
+          and all(isinstance(digests.get(p), bytes) for p in fields["outputs"])):
+        fields["output_receipt"] = [run_id, {p: digests[p].hex() for p in fields["outputs"]}]
     return fields
 
 
-def _emit_done(task: "TranscriptionTask", file_path: str, task_id: str) -> None:
+def _pdf_handoff(task: "TranscriptionTask", task_id: str) -> int:
+    """Send the published cues in logical order, before PDF glyph shaping."""
+    rows = getattr(task.output_paths, "pdf_segments", None)
+    if not rows or task.cancelled:
+        return 0
+    from .writers.base import coerce_seconds, normalize_text, unwrapped_text
+
+    data = json.dumps([
+        dict(start=coerce_seconds(s.get("start")), speaker=normalize_text(s.get("speaker")),
+             text=normalize_text(unwrapped_text(s)))
+        for s in rows if isinstance(s, dict) and normalize_text(s.get("text"))
+    ])
+    # Even double-escaped ASCII fits the parent's 1 MiB line limit.
+    size = 256 * 1024
+    for offset in range(0, len(data), size):
+        emit("pdf_cues", task_id=task_id, run_id=task.run_id,
+             index=offset // size, data=data[offset:offset + size])
+    return (len(data) + size - 1) // size
+
+
+def _emit_done(task: "TranscriptionTask", file_path: str, task_id: str, *, pdf_handoff: bool = False) -> None:
     """Send the ``done`` event that ends a task (also a cancelled one)."""
     from .failure_clue import context_clue, outcome_clue
 
@@ -236,11 +275,17 @@ def _emit_done(task: "TranscriptionTask", file_path: str, task_id: str) -> None:
     except Exception:  # noqa: BLE001 - output delivery must not depend on telemetry
         facts = {}
     _report_gpu_fallback()  # a task too short for a progress tick still tells the caller
+    outputs = _output_fields(getattr(task, "output_paths", None), getattr(task, "run_id", ""))
+    if pdf_handoff:
+        try:
+            outputs["pdf_parts"] = _pdf_handoff(task, task_id)
+        except Exception:  # Optional text must never prevent completion.
+            logger.warning("Could not send PDF cues for finish hooks")
     emit(
         "done",
         file_path=file_path,
         task_id=task_id,
-        **_output_fields(getattr(task, "output_paths", None)),
+        **outputs,
         # Added fields (protocol is add-only): transcript stats
         # computed from the in-memory segments, so the parent
         # never needs a machine-readable output file to know
@@ -248,11 +293,15 @@ def _emit_done(task: "TranscriptionTask", file_path: str, task_id: str) -> None:
         word_count=int(getattr(task, "word_count", 0) or 0),
         audio_duration=float(getattr(task, "audio_duration", 0.0) or 0.0),
         no_speech=bool(getattr(task, "no_speech", False)),
+        empty_hint=(getattr(task, "empty_hint", "") if getattr(task, "no_speech", False)
+                    and not getattr(task, "cancelled", False)
+                    and not getattr(task, "joined_unreadable", False) else ""),
         cancelled=bool(getattr(task, "cancelled", False)),
         audio_track=getattr(task, "audio_track", None),
         speaker_labels_failed=bool(getattr(task, "speaker_labels_failed", False)
                                    and not getattr(task, "has_speaker_labels", False)),
         speaker_labels_missing=bool(getattr(task, "speaker_labels_missing", False)),
+        speaker_shortfall=getattr(task, "speaker_shortfall", None),
         **{**facts, **_speed_fields(task)},
     )
     record()
@@ -400,11 +449,27 @@ def _mark_parent_lost(reason: str) -> None:
     timer.start()
 
 
+def _pipe_owner() -> tuple[int, float] | None:
+    """Prefer the spawning app to a launcher that waits for this worker."""
+    import math
+
+    value = os.environ.get("WHISPER_WORKER_OWNER", "")
+    if value:
+        try:
+            pid, started = value.split(":")
+            identity = int(pid), float(started)
+            if 0 < identity[0] <= 0xFFFFFFFF and math.isfinite(identity[1]) and identity[1] > 0:
+                return identity
+        except (ValueError, OverflowError):
+            pass
+    return parent_identity()
+
+
 def _begin_session() -> None:
     """Arm parent-loss handling for one main() run."""
     global _session_active, _parent
     _end_session()
-    identity = parent_identity()
+    identity = _pipe_owner()
     with _state_lock:
         _parent = identity
         _session_active = True
@@ -481,9 +546,34 @@ def _normalise_task_id(value: Any) -> str:
     return str(value).strip()
 
 
+def _stop_native_call(task: "TranscriptionTask") -> None:
+    """End only the cancelled worker, after saving its accepted prefix."""
+    from .transcriber import _cancel_lock
+
+    with _cancel_lock:
+        with _state_lock:
+            if task is not _current_task or not task.cancelled:
+                return
+            save = task.cancel_save
+        if save is None or not save():
+            return  # normal cancellation, or a writer still owns the text
+        if getattr(task.output_paths, "partial_unsaved", False) and not task._finished_copy:
+            return
+        if task.checkpoint_failures and not (task.output_paths or task._finished_copy):
+            return
+        if task.output_paths:
+            emit("cancel_saved", task_id=task.task_id, file_path=task.file_path,
+                 outputs=list(task.output_paths), recovery_only=True)
+        _hard_exit(0)
+
+
 def _apply_control_flag(task: "TranscriptionTask", action: str) -> bool:
     """Set the flag for *action* on *task*; return False for unknown actions."""
     if action == "cancel":
+        if isinstance(task, TranscriptionTask) and not task.cancelled:
+            timer = threading.Timer(1.0, _stop_native_call, args=(task,))
+            timer.daemon = True
+            timer.start()
         task.cancelled = True
     elif action == "pause":
         task.paused = True
@@ -650,7 +740,7 @@ def _clear_parked_controls() -> None:
         _parked_order.clear()
 
 
-_TRANSITIONS = frozenset({"ready", "done", "live_result", "error", "startup_error", "live_error"})
+_TRANSITIONS = frozenset({"ready", "done", "pdf_cues", "live_result", "error", "startup_error", "live_error"})
 
 
 def emit(event: str, **payload: Any) -> None:
@@ -725,6 +815,19 @@ def emit(event: str, **payload: Any) -> None:
 _gpu_fallback_reported: "tuple[str, str, str] | None" = None
 
 
+def _gpu_queue_hint(effective: Any) -> dict[str, bool]:
+    if effective.device == "cuda":
+        from .hardware import single_cuda_worker
+        from .transcriber import _current_backend_and_model, config
+
+        backend, model = _current_backend_and_model()
+        if backend == "faster_whisper" and single_cuda_worker(
+            model, effective.compute_type, int(config.get("batch_size", 16))
+        ):
+            return {"single_gpu_worker": True}
+    return {}
+
+
 def _report_gpu_fallback(effective: Any = None) -> None:
     """Send the ``warning`` event once per GPU->CPU fallback (see the module docstring).
 
@@ -735,9 +838,13 @@ def _report_gpu_fallback(effective: Any = None) -> None:
     """
     global _gpu_fallback_reported
     try:
-        found = gpu_fallback_warning(effective if effective is not None else get_effective_device())
+        effective = effective if effective is not None else get_effective_device()
+        found = gpu_fallback_warning(effective)
         if found is None:
+            restored = _gpu_fallback_reported is not None and effective.device == "cuda"
             _gpu_fallback_reported = None
+            if restored:
+                emit("gpu_restored", compute_type=effective.compute_type, **_gpu_queue_hint(effective))
             return
         key = (found["device"], found["requested_device"], found["reason"])
         if key == _gpu_fallback_reported:
@@ -915,39 +1022,11 @@ class _OnceFilter(logging.Filter):
         return True
 
 
-def _memory_failure(exc: BaseException) -> bool:
-    """Recognise native allocation failures and explicitly wrapped errors."""
-    current = exc
-    for _ in range(16):
-        if isinstance(current, MemoryError):
-            return True
-        try:
-            from .failure_clue import is_ort_bad_alloc
-
-            if is_ort_bad_alloc(current):
-                return True
-        except Exception:  # noqa: BLE001 - a failed import must not hide the checks below
-            pass
-        if isinstance(current, RuntimeError):
-            text = str(current).lower()
-            if text in {"std::bad_alloc", "bad allocation", "out of memory",
-                        "mkl_malloc: failed to allocate memory",
-                        "could not create a memory object"} or text.startswith((
-                "cuda failed with error out of memory", "cuda out of memory",
-                "defaultcpuallocator: can't allocate memory",
-            )):
-                return True
-        if current.__cause__ is None:
-            return False
-        current = current.__cause__
-    return False
-
-
 def _job_error_message(exc: BaseException) -> str:
     """The error text sent to the app; an out-of-memory failure says so plainly."""
     try:
         text = str(exc) or type(exc).__name__
-        if _memory_failure(exc):
+        if memory_failure(exc):
             return f"{OUT_OF_MEMORY_NOTE} ({type(exc).__name__}: {text})"
         return text
     except BaseException:  # even formatting an allocation failure can fail
@@ -1047,7 +1126,7 @@ def _report_error(
             payload["resume_checkpoint_id"] = checkpoint_id
         written = getattr(task, "output_paths", None)
         if written:
-            payload.update(_output_fields(written))
+            payload.update(_output_fields(written, getattr(task, "run_id", "")))
         # A changed source can leave a profile recovery copy without any
         # normal outputs. Keep the recovery location in the local message.
         from .backends.base import PartialResultError
@@ -1061,10 +1140,10 @@ def _report_error(
                 hint = "Check that the recording plays. Try exporting a WAV copy and transcribing it."
             elif failure_site == "worker.decode" and type(exc) is ValueError:
                 hint = "Check that the recording plays. Try a shorter section with Time range."
-            elif failure_site == "worker.language" and isinstance(exc, OSError):
+            elif failure_site == "worker.language" and isinstance(exc, OSError) and not is_memory_os_error(exc):
                 hint = "Check that the recording and model drive are available, then retry."
             elif (failure_site == "worker.postprocess" and type(exc) is RuntimeError
-                  and clue.get("observed_code") == "none" and not _memory_failure(exc)):
+                  and clue.get("observed_code") == "none" and not memory_failure(exc)):
                 hint = "Use Resume if available, or retry the transcription."
             if hint:
                 payload["message"] = f"{hint} {payload['message']}"
@@ -1092,7 +1171,7 @@ def _report_error(
                 fallback["id"] = chunk_id
             written = getattr(task, "output_paths", None)
             if written:
-                fallback.update(_output_fields(written))
+                fallback.update(_output_fields(written, getattr(task, "run_id", "")))
         except BaseException:
             pass
         if _emit_stderr_failure(event, fallback):
@@ -1114,6 +1193,10 @@ def _install_log_filters() -> None:
     target = logging.getLogger("faster_whisper")
     if not any(isinstance(f, _OnceFilter) for f in target.filters):
         target.addFilter(_OnceFilter(_ENGLISH_ONLY_WARNING))
+
+
+def _report_cues(task: TranscriptionTask, first: int, items: list[tuple[float, float, str]]) -> None:
+    emit("cues", task_id=task.task_id, run_id=task.run_id, first=first, items=items)
 
 
 def _report_kept_text(task: TranscriptionTask, path: str) -> None:
@@ -1146,6 +1229,7 @@ def _guard_smaller_model_retry(task: TranscriptionTask, command: dict[str, Any])
     """Check the worker selection and preserve the previous run before decoding."""
     from ._checkpoint import quarantine_checkpoint, resume_checkpoint_id
     from .backends.availability import normalise_engine
+    from .task import source_unchanged, task_repair_path
     from .transcriber import _current_backend_and_model
 
     backend, model = _current_backend_and_model()
@@ -1157,6 +1241,26 @@ def _guard_smaller_model_retry(task: TranscriptionTask, command: dict[str, Any])
         raise RuntimeError("The smaller model changed. Choose Retry with a smaller model again.")
     if not os.path.isfile(task.file_path):
         raise FileNotFoundError(task.file_path)
+    # A stored repair and its source must still refer to the failed job.
+    # Sampling either file can be slow, so recheck the pair before moving
+    # the checkpoint. The decoder will check again before opening them.
+    check_repair = None
+    if task.repair_name:
+        from pathlib import Path
+        from .media_audio import recording_changed, repair_identity
+        from .paths import audio_input_guard
+
+        repair = task_repair_path(task)
+        if not repair or not task.repair_identity:
+            raise RuntimeError("The repaired audio changed. Repair the recording again.")
+        check_repair = audio_input_guard(repair, require_stamp=True, repair=True)
+        path = Path(repair)
+        if recording_changed(path, task.repair_identity, repair_identity(path), task.repair_digest):
+            raise RuntimeError("The repaired audio changed. Repair the recording again.")
+    if (check_repair or not task.source_digest) and not source_unchanged(task, refresh=True):
+        raise RuntimeError("The selected file changed. Choose it again.")
+    if check_repair is not None:
+        check_repair()
     if task.clip_start or task.clip_end:
         return  # A clipped run cannot own a whole-file checkpoint.
     quarantine_checkpoint(
@@ -1176,6 +1280,8 @@ def main() -> int:
 
     threading.excepthook = thread_failed
     try:
+        from .paths import prepend_worker_tools
+        prepend_worker_tools()
         _utf8_stdio()
         _install_log_filters()
         # Third-party downloads obey the existing offline switch.
@@ -1348,7 +1454,7 @@ def _main() -> int:
         # reported through the frozen protocol. The parent can only
         # release its loading modal / surface the real reason on
         # startup_error; a bare crash arrives as worker_exit and reads
-        # as "model load was cancelled" with no explanation.
+        # as "could not start" with no explanation.
         _report_error(e, event="startup_error", site="worker.model")
         heartbeat_stop.set()
         return 1
@@ -1384,6 +1490,7 @@ def _main() -> int:
             compute_type=eff.compute_type,
             requested_device=eff.requested_device,
             downgraded=eff.downgraded,
+            **_gpu_queue_hint(eff),
             **({"fallback_reason": fallback_reason} if fallback_reason else {}),
         )
         # The headless caller (no badge, no dialog) gets the downgrade as an explicit event.
@@ -1412,7 +1519,11 @@ def _main() -> int:
         sentinel on stdin-close tells the main loop to exit.
         """
         try:
-            for raw, oversize in read_capped_lines(sys.stdin, MAX_COMMAND_BYTES):
+            records = read_capped_lines(sys.stdin, MAX_COMMAND_BYTES)
+            pending = None
+            while record := pending or next(records, None):
+                pending = None
+                raw, oversize = record
                 if oversize:
                     # The cap was enforced WHILE reading: ``raw`` here is the
                     # truncated prefix (<= cap + one chunk), not the full
@@ -1442,6 +1553,25 @@ def _main() -> int:
                 if not isinstance(command, dict):
                     emit("error", message="worker command must be a JSON object")
                     continue
+                if command.get("action") == "transcribe" and "correction_chunks" in command:
+                    try:
+                        parts: list[str] = []
+                        count = command.pop("correction_chunks")
+                        if type(count) is not int or count < 1:
+                            raise ValueError
+                        for _ in range(count):
+                            piece, too_long = next(records)
+                            part = None if too_long else json.loads(piece)
+                            if isinstance(part, dict):
+                                pending = (piece, False)  # Preserve the next command.
+                            if not isinstance(part, str):
+                                raise ValueError
+                            parts.append(part)
+                        command["settings"]["corrections"] = "".join(parts)
+                        parts.clear()
+                    except (StopIteration, ValueError, TypeError, KeyError):
+                        emit("error", task_id=command.get("task_id"), message="Invalid worker command: corrections")
+                        continue
                 if command.get("action") in ("cancel", "pause", "resume"):
                     # task_id is add-only/optional: an id-bearing control is
                     # matched (or parked) by id; an id-less one keeps the
@@ -1531,6 +1661,14 @@ def _main() -> int:
         task: TranscriptionTask | None = None
         try:
             task = TranscriptionTask(file_path)
+            # A folder override is read later, after the desktop has already
+            # admitted another model using this worker's startup batch size.
+            from .hardware import full_size_large
+
+            backend, model = _transcriber._current_backend_and_model()
+            if (backend == "faster_whisper" and not _transcriber.config.get("parallel_workers")
+                    and full_size_large(model)):
+                task._gpu_batch_limit = int(_transcriber.config.get("batch_size", 16))
             task.task_id = task_id
             task.start_time = time.time()
             try:
@@ -1540,6 +1678,7 @@ def _main() -> int:
                     task.run_id = run["run_id"]
             except Exception:  # noqa: BLE001 - telemetry must not prevent transcription
                 logger.debug("Could not restore run id", exc_info=True)
+            task.implicit_language = bool(command.get("implicit_language"))
             forced_lang = command.get("language")
             if forced_lang:
                 task.language = forced_lang
@@ -1584,6 +1723,7 @@ def _main() -> int:
             # by transcriber._runtime_overrides_scope; None = older parent.
             task.task_settings = task_settings.from_command(command.get("settings"))
             task.kept_text_cb = partial(_report_kept_text, task)
+            task.cue_cb = partial(_report_cues, task)
             if _SESSION_TOKEN:
                 task.audio_length_cb = partial(_report_low_memory, task)
             # A clipped run must NOT resume: the checkpoint is keyed to the
@@ -1611,21 +1751,24 @@ def _main() -> int:
                 emit("language_detected", language=lang, probability=prob, file_path=file_path)
 
             try:
-                if joined_past_reach(file_path):
+                task.joined_unreadable = joined_past_reach(file_path)
+                if task.joined_unreadable:
                     log_cb("WARN: this file is several recordings joined end to end, and not all "
                            "of it can be read. Transcribe the recordings one by one.")
                 # No idle sleep mid-job: see core/keep_awake.py.
                 with keep_awake():
                     task_settings.require_model_selection(command.get("model_selection"), _transcriber.config)
-                    if "source_identity" in command:
-                        from .task import source_unchanged
+                    if "source_identity" in command or "repair_identity" in command:
+                        from .task import restore_input_identities, source_unchanged
 
-                        identity = command["source_identity"]
-                        if (not isinstance(identity, list) or len(identity) != 3
-                                or not all(type(value) is int for value in identity)):
-                            raise ValueError("Invalid recording identity.")
-                        task.source_identity = (identity[0], identity[1], identity[2])
-                        if not source_unchanged(task):
+                        restore_input_identities(task, command, strict=True)
+                        marks = command.get("live_marks")
+                        if isinstance(marks, list):
+                            task.live_marks = [t for t in marks if type(t) in (int, float) and 0 <= t < float("inf")]
+                        # The retry guard owns the final stamp check for an
+                        # unsampled input and must receive the original stamp.
+                        pending_retry = "retry_model" in command and not task.source_digest
+                        if not source_unchanged(task, refresh=not pending_retry):
                             raise RuntimeError("The selected file changed. Choose it again.")
                     if "retry_model" in command:
                         if not task.cancelled:
@@ -1636,10 +1779,7 @@ def _main() -> int:
                         task, progress_cb, log_cb, language_cb=language_cb,
                     ):
                         if task.resume_from_checkpoint or task.resume_offer_token:
-                            raise RuntimeError(
-                                "The saved checkpoint could not be resumed with these settings. "
-                                "Choose Re-run to start again."
-                            )
+                            raise RuntimeError(RESUME_REFUSED)
                         transcribe(task, progress_cb, log_cb, language_cb=language_cb)
             except Exception:
                 # The first CPU retry can fail before even one progress tick.
@@ -1656,7 +1796,7 @@ def _main() -> int:
             # A task not stopped by the failure has finished: deliver it; the loop then reports the failure.
             if task.cancelled and _report_background_failure(task, file_path=file_path, task_id=task_id):
                 return 1
-            _emit_done(task, file_path, task_id)
+            _emit_done(task, file_path, task_id, pdf_handoff=command.get("pdf_handoff") is True)
         except BaseException as e:
             if _report_background_failure(task, file_path=file_path, task_id=task_id):
                 return 1

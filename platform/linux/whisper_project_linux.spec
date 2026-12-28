@@ -24,7 +24,7 @@ datas = [(str(root / path), path) for path in (
 datas += [(str(root / "core" / name), "core") for name in (
     "telemetry_registry.json", "model_manifest.json",
 )]
-datas += [(str(root / "LICENSE"), ".")]
+datas += [(str(root / name), ".") for name in ("LICENSE", "THIRD_PARTY_NOTICES.md")]
 binaries = [("/usr/lib/x86_64-linux-gnu/libportaudio.so.2", ".")]
 # VAD models, delayed native imports, lazy Hub exports, themes and RTL shaping.
 for pkg in (
@@ -40,7 +40,7 @@ for dist in ("sherpa-onnx-core", "tokenizers", "numpy", "reportlab"):
 
 a = Analysis(
     [str(root / "gui.py")], pathex=[str(root)], binaries=binaries, datas=datas,
-    hiddenimports=hidden, runtime_hooks=[str(here / "rthook_children.py"), str(here / "rthook_portaudio.py")],
+    hiddenimports=hidden, runtime_hooks=[str(root / "platform/rthook_pyz.py"), str(here / "rthook_children.py"), str(here / "rthook_portaudio.py")],
     # Nothing here uses ImageMath, and its native half can crash on a crafted
     # image (GHSA-rr9w-vmjp-9cg9, no fixed Pillow release yet): never pack it.
     # GNU Readline is GPL and only serves an interactive Python prompt.
@@ -50,6 +50,11 @@ a = Analysis(
 host = {line for line in (here / "host_libraries.txt").read_text(encoding="utf-8").splitlines()
         if line and not line.startswith("#")}
 a.binaries = [item for item in a.binaries if item[0] not in host]
+# Ubuntu keeps the modules of Tcl inside its library. Tcl knows that path only on Ubuntu itself; a moved one
+# looks beside the library. Without msgcat the buttons of Tk's boxes stay English.
+inside = "_tcl_data/tcl8/"
+a.datas = [("tcl8/8.6/" + item[0][len(inside):], *item[1:]) if item[0].startswith(inside) else item
+           for item in a.datas]
 pyz = PYZ(a.pure)
 exe = EXE(pyz, a.scripts, [], name="WhisperTranscriberSuite",
           exclude_binaries=True, console=True, contents_directory=".")

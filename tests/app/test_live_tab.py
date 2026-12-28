@@ -76,6 +76,24 @@ def built(app, root, monkeypatch):
     return app
 
 
+def test_mark_shortcut_and_muted_star(built, root):
+    from unittest.mock import Mock
+    from core.live import LiveEvent
+
+    session = _fake_session([LiveEvent(kind="mark", start=75.)])
+    session.mark = Mock()
+    built.live_session = session
+    assert built.live_text.bind("<F7>")
+    assert root.bind("<F7>")
+    built.live_mark_btn.configure(state="normal")
+    built.live_mark_btn.invoke()
+    session.mark.assert_called_once()
+    live_tab._poll_once(built)
+    assert "★ 01:15" in built.live_text.get("1.0", "end")
+    assert built.live_text.tag_ranges("live_mark")
+    assert not built.live_lines
+
+
 # ----------------------------------------------------------------- build
 
 
@@ -85,6 +103,42 @@ def test_tab_builds_and_starts_idle(built):
     assert str(built.live_start_btn.cget("state")) == "normal"
     assert str(built.live_stop_btn.cget("state")) == "disabled"
     assert "Idle" in built.live_status_var.get()
+
+
+@pytest.mark.parametrize("rtl", [False, True])
+def test_late_gap_fits_expanded_short_tab(app, root, rtl, request, monkeypatch):
+    from app import rtl_layout
+    from app.widgets.tabs import fit_or_scroll
+
+    previous = root.tk.call("tk", "scaling")
+    request.addfinalizer(lambda: root.tk.call("tk", "scaling", previous))
+    root.tk.call("tk", "scaling", 2.)
+    root.geometry("960x510")
+    app.app_config["live_more_options_open"] = True
+    inner = fit_or_scroll(root)
+    live_tab.build_live_tab(app, inner)
+    root.deiconify()
+    wait_for_scan(root, app)
+    monkeypatch.setattr(rtl_layout, "active", lambda: rtl)
+    rtl_layout.mirror_tree(inner)
+    assert rtl_layout.mirrored(app.live_gap_label.master) == rtl
+    app.live_accurate_btn.grid()
+    app.live_end_share.pack(side="left")
+    root.update_idletasks()
+    inner.refit()
+    root.update_idletasks()
+    live_tab._show_capture_gap(app, types.SimpleNamespace(
+        fallback_mic_name="صدای‌من USB" if rtl else "USB Audio 01", gap_detected=True))
+    root.update_idletasks()
+    app.live_session = types.SimpleNamespace(waiting_seconds=lambda: 2.)
+    live_tab._show_waiting_audio(app, 0.)
+    root.update_idletasks()
+    assert int(app.live_wait_label.grid_info()["column"]) == int(rtl)
+    info = app.live_gap_label.grid_info()
+    assert int(info["column"]) == int(rtl)
+    assert info["sticky"] == ("e" if rtl else "w")
+    assert inner.winfo_height() >= inner.winfo_reqheight()
+    assert app.live_text.winfo_height() >= app.live_text.winfo_reqheight()
 
 
 def test_tab_asks_for_less_height_than_the_smallest_window(built):
@@ -568,7 +622,8 @@ def _drain_posted(app, root, until, timeout=HANG_TIMEOUT):
         time.sleep(0.01)
 
 
-def test_first_stop_drains_backlog_second_stop_discards(built, root):
+@pytest.mark.parametrize("destroy_label", [False, True])
+def test_first_stop_drains_backlog_second_stop_discards(built, root, monkeypatch, destroy_label):
     """First Stop: mic off, backlog keeps transcribing, button offers
     "Discard rest". Second press: backlog dropped, worker stopped."""
     finished = threading.Event()
@@ -591,7 +646,16 @@ def test_first_stop_drains_backlog_second_stop_discards(built, root):
     built.live_session, built.live_transcriber = session, transcriber
     live_tab._set_running(built, True)
 
+    session.waiting_seconds = lambda: 3.
+    monkeypatch.setattr(live_tab, "_check_health", lambda app: None)
+    monkeypatch.setattr(live_tab, "_schedule_poll", lambda app: None)
+    live_tab._poll(built)
+    assert built.live_wait_label.grid_info()
+    if destroy_label:
+        built.live_wait_label.destroy()
     live_tab._stop(built)
+    if not destroy_label:
+        assert not built.live_wait_label.grid_info()
     _drain_posted(built, root, lambda: "capture" in calls)
     assert built._live_draining is True
     assert built.live_stop_btn.cget("text") == "Discard rest"
@@ -630,6 +694,45 @@ def test_model_picker_defaults_to_tiny_and_saves_choice(built, monkeypatch):
     live_tab._on_live_model_selected(built)
     assert built.app_config["live_model"] == "main"
     assert saved and saved[-1]["live_model"] == "main"
+
+
+@pytest.mark.parametrize("height", [640, 1200, 3000])
+def test_x11_model_menu_keyboard_reaches_last_visible_choice(built, root, monkeypatch, height, request):
+    if root.tk.call("tk", "windowingsystem") != "x11":
+        pytest.skip("X11 menu bindings")
+    monkeypatch.setattr(tk.Menu, "winfo_screenheight", lambda _: height)
+    monkeypatch.setattr("core.config.save_config", lambda cfg: None)
+    previous = root.tk.call("tk", "scaling")
+    request.addfinalizer(lambda: root.tk.call("tk", "scaling", previous))
+    root.tk.call("tk", "scaling", 2.)
+    live_tab._rebuild_model_menu(built)
+    expected = live_tab._live_model_choices(built)
+    menu = built.live_model_menu
+    seen = []
+    menu.post(5, 5)
+    try:
+        while True:
+            root.update_idletasks()
+            assert menu.winfo_reqheight() <= height
+            menu.activate(0)
+            for _ in range(len(expected)):
+                active = menu.index("active")
+                if menu.type(active) == "radiobutton":
+                    seen.append(menu.entrycget(active, "value"))
+                if active == menu.index("end"):
+                    break
+                root.tk.call("tk::MenuNextEntry", menu, 1)
+            if menu.type("active") != "cascade":
+                break
+            root.tk.call("tk::MenuRightArrow", menu)
+            menu = menu.nametowidget(menu.entrycget("active", "menu"))
+            assert menu.winfo_ismapped()
+        assert seen == [label for label, _ in expected]
+        assert (menu is built.live_model_menu) == (height == 3000)
+        root.tk.call("tk::MenuInvoke", menu, 0)
+        assert built.app_config["live_model"] == expected[-1][1]
+    finally:
+        built.live_model_menu.unpost()
 
 
 def test_language_defaults_to_english(built):
@@ -807,20 +910,53 @@ def _listening(built, session, transcriber=None):
 
 
 def test_a_microphone_that_dies_is_shown_and_the_session_stops(built, root, monkeypatch):
+    from core.live import LiveEvent
+
     shown: list = []
     monkeypatch.setattr(live_tab, "show_error",
-                        lambda *a, **kw: shown.append(kw.get("detail", "")))
-    session = _health_session(capture_error=lambda: "Error querying device -1")
+                        lambda *a, **kw: shown.append((a[2], kw.get("detail", ""))))
+    session = _health_session(last_error="Error querying device -1")
+    session.capture_error = lambda: session.last_error
+    # LiveSession also emits the recorder's error as the capture thread stops.
+    events = [LiveEvent(kind="error", detail=session.last_error)]
+    session.drain_events = lambda: [events.pop()] if events and session.calls else []
     _listening(built, session)
 
     live_tab._poll(built)
-    assert "Error querying device -1" in built.live_status_var.get()
+    advice = "Check that the audio device is connected and selected."
+    assert built.live_status_var.get() == f"Stopped listening: {advice}"
     _drain_posted(built, root, lambda: built.live_session is None)
     assert built.live_session is None
-    assert shown == ["Error querying device -1"]
+    assert shown == [(advice, "Error querying device -1")]
+    from app.domain.log_line import to_person
+    errors = [line for line in built.logged if "Error querying device -1" in line]
+    assert errors and all(to_person(line) is None for line in errors)
     assert "capture" in session.calls, "captured audio was not drained"
-    assert built.live_status_var.get() == "Stopped: Error querying device -1"
+    assert built.live_status_var.get() == f"Stopped: {advice}"
     assert str(built.live_start_btn.cget("state")) == "normal"
+
+
+@pytest.mark.parametrize("detail", ["ورودی‌صدا", "音频设备", "Microphone"])
+def test_capture_details_do_not_become_a_raw_status(built, monkeypatch, detail):
+    from app.domain.log_line import to_person
+
+    _listening(built, _health_session(capture_error=lambda: detail))
+    monkeypatch.setattr(live_tab, "_stop", lambda app: None)
+    monkeypatch.setattr(built, "after", lambda *args: None)
+    live_tab._check_health(built)
+    assert detail not in built.live_status_var.get()
+    assert detail in built.logged[-1]
+    assert to_person(built.logged[-1]) is None
+
+
+def test_unrelated_live_errors_stay_visible(built):
+    from app.domain.log_line import to_person
+    from core.live import LiveEvent
+
+    event = LiveEvent(kind="error", detail="Recognition failed")
+    _listening(built, _health_session(drain_events=lambda: [event]))
+    live_tab._poll_once(built)
+    assert to_person(built.logged[-1]) == ("Live error: Recognition failed", "problem")
 
 
 def test_a_dead_worker_is_shown_and_the_session_stops(built, root, monkeypatch):
@@ -982,6 +1118,20 @@ def test_no_signal_hint_comes_and_goes(built):
     state["value"] = "ok"
     live_tab._check_health(built)
     assert built.live_status_var.get() == "Listening…"
+    built.live_session = None
+
+
+def test_silence_names_the_missing_bridge_to_the_sound_server(built, monkeypatch):
+    # Debian 13 KDE with a sound card: the app heard the card, not the input chosen on the desktop.
+    calls = []
+    monkeypatch.setattr("core.recorder.sound_bridge_command",
+                        lambda: calls.append(1) or "sudo apt install pipewire-alsa")
+    _listening(built, _health_session(input_signal_state=lambda: "silent"))
+    live_tab._check_health(built)
+    live_tab._check_health(built)
+    shown = built.live_status_var.get()
+    assert shown.startswith(live_tab._SILENT_HINT) and shown.endswith("sudo apt install pipewire-alsa")
+    assert calls == [1]
     built.live_session = None
 
 
@@ -1916,3 +2066,86 @@ def test_the_tab_opens_while_the_sound_system_does_not_answer(app, root, monkeyp
     assert app.live_status_var.get() == "Idle." and app.live_start_btn.instate(["!disabled"])
     assert app.live_device_map == {"3: USB Mic": 3}
     assert live_tab._SOURCE_MODES[app.live_source_var.get()] == app.app_config["live_source"]
+
+
+def test_live_catalog_uses_translated_labels_without_changing_selection(app):
+    from app import i18n
+    from app.model_text import localize_model_label
+    from core.model_manager import catalog_models
+
+    previous = i18n.current_language()
+    try:
+        i18n.set_language("de")
+        choices = live_tab._live_model_choices(app)
+        assert len(dict(choices)) == len(choices)
+        tiny = dict(catalog_models(app.app_config))["tiny"]
+        label = localize_model_label(app.app_config, "tiny", tiny)
+        assert (label, "tiny") in choices
+        app.live_model_var = types.SimpleNamespace(get=lambda: label)
+        assert live_tab._selected_live_value(app) == "tiny"
+    finally:
+        i18n.set_language(previous)
+
+
+def test_live_custom_model_names_keep_distinct_suffixes(app, monkeypatch):
+    from app import i18n
+    from core import model_manager
+
+    previous = i18n.current_language()
+    try:
+        i18n.set_language("de")
+        rows = [("lab-a", "Lab — A"), ("lab-b", "Lab — B")]
+        monkeypatch.setattr(model_manager, "catalog_models", lambda config: rows)
+        choices = dict(live_tab._live_model_choices(app))
+        for slug, name in rows:
+            assert choices[name] == slug
+    finally:
+        i18n.set_language(previous)
+
+
+def test_mac_refusal_after_start(built, root, monkeypatch):
+    permissions = live_tab.mac_permissions
+    monkeypatch.setattr(permissions, "is_macos", lambda: True)
+    notices = []
+    monkeypatch.setattr(live_tab, "show_mic_notice", lambda app, reason: notices.append(reason))
+    session = _health_session(mode="mic")
+    _listening(built, session)
+    for status in (permissions.AUTHORIZED, permissions.NOT_DETERMINED, permissions.UNKNOWN, permissions.DENIED):
+        if status == permissions.NOT_DETERMINED:
+            built._live_mac_authorized = False  # a fresh permission request
+        monkeypatch.setattr(permissions, "microphone_status", lambda: status)
+        live_tab._check_health(built)
+        root.update()
+        if status != permissions.DENIED:
+            assert not notices and not session.calls
+    assert notices == [permissions.REASON_BLOCKED]
+    assert built._live_draining or "capture" in session.calls
+
+
+def test_mac_refusal_after_silence_notice(built, root, monkeypatch):
+    permissions = live_tab.mac_permissions
+    monkeypatch.setattr(permissions, "is_macos", lambda: True)
+    monkeypatch.setattr(permissions, "microphone_status", lambda: permissions.DENIED)
+    notices = []
+    monkeypatch.setattr(live_tab, "show_mic_notice", lambda *args: notices.append(args))
+    _listening(built, _health_session(mode="mic"))
+    built._live_mac_notice_shown = True
+    live_tab._check_health(built)
+    root.update()
+    assert not notices and built._live_stop_reason
+
+
+def test_waiting_audio_poll(built):
+    read = Mock(side_effect=[.999, 1., 1.001, 0., 4.])
+    built.live_session = types.SimpleNamespace(waiting_seconds=read)
+    built.live_status_var.set("Warning")
+    label = built.live_wait_label
+    for now, expected in [(0, ""), (.99, ""), (1, "1"), (2, "2"), (3, ""), (4, "4")]:
+        live_tab._show_waiting_audio(built, now)
+        assert bool(label.grid_info()) == bool(expected)
+        if expected:
+            assert label.cget("text") == f"{expected} s of audio waiting"
+    built._live_draining = True
+    live_tab._show_waiting_audio(built, 4.1)
+    assert not label.grid_info()
+    assert built.live_status_var.get() == "Warning"

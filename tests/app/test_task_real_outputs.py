@@ -85,14 +85,16 @@ def test_task_output_folder_is_where_the_outputs_are(tmp_path):
 def test_burn_uses_the_srt_the_rerun_wrote(tmp_path, monkeypatch):
     task = _rerun_task(tmp_path)
     burned: list[tuple[str, str, str]] = []
-    monkeypatch.setattr(
-        "core.burn_subs.burn", lambda src, srt, out, *, audio_track, manual_target: burned.append((src, srt, out))
-    )
+    def burn(src, srt, out, *, audio_track, manual_target, verify_video, approved_srt=None):
+        verify_video()
+        burned.append((src, srt, out))
+
+    monkeypatch.setattr("core.burn_subs.burn", burn)
     monkeypatch.setattr("core._threads.safe_thread", lambda fn, **k: fn())
     monkeypatch.setattr(
         appmod.filedialog, "asksaveasfilename", lambda **k: str(tmp_path / "out.mp4")
     )
-    fake = SimpleNamespace(log=lambda m: None, post_to_main=lambda f: None)
+    fake = SimpleNamespace(log=lambda m: None, post_to_main=lambda f: f(), _burn_subs_done=lambda _: None)
     appmod.App._burn_subs_for(fake, task)  # type: ignore[arg-type]
     assert burned == [(task.file_path, str(tmp_path / "talk (1).srt"), str(tmp_path / "out.mp4"))]
 

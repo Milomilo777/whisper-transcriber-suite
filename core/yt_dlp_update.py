@@ -656,8 +656,31 @@ class UpdateResult:
     completed: bool = False
 
 
+@contextlib.contextmanager
+def child_environment(
+    env: dict[str, str] | None = None,
+) -> Generator[dict[str, str] | None, None, None]:
+    """Give the Linux onefile bootloader a private place to unpack on noexec systems."""
+    with contextlib.ExitStack() as stack:
+        if sys.platform == "linux":
+            source = os.environ if env is None else env
+            try:
+                temp = source.get("TMPDIR") or tempfile.gettempdir()
+                if os.statvfs(temp).f_flag & os.ST_NOEXEC:
+                    root = cache_root(user_cache_dir())
+                    ensure_directory(root)
+                    if not os.statvfs(root).f_flag & os.ST_NOEXEC:
+                        scratch = stack.enter_context(tempfile.TemporaryDirectory(
+                            prefix="yt-dlp-", dir=root, ignore_cleanup_errors=True))
+                        env = {**source, "TMPDIR": scratch}
+            except (AttributeError, OSError):
+                pass  # No reliable mount flags or writable cache. Keep the original environment.
+        yield env
+
+
 def run_killing_tree(
-    cmd: list[str], *, timeout: float, capture_output: bool = False, **kwargs: Any
+    cmd: list[str], *, timeout: float, capture_output: bool = False,
+    on_start: Callable[[subprocess.Popen[Any]], None] | None = None, **kwargs: Any,
 ) -> subprocess.CompletedProcess[Any]:
     """``subprocess.run`` whose timeout ends the WHOLE process tree.
 
@@ -673,11 +696,23 @@ def run_killing_tree(
     if capture_output:
         kwargs["stdout"] = subprocess.PIPE
         kwargs["stderr"] = subprocess.PIPE
+    with child_environment(kwargs.get("env")) as env:
+        if env is not None:
+            kwargs["env"] = env
+        return _run_prepared(cmd, timeout, on_start, kwargs)
+
+
+def _run_prepared(
+    cmd: list[str], timeout: float, on_start: Callable[[subprocess.Popen[Any]], None] | None,
+    kwargs: dict[str, Any],
+) -> subprocess.CompletedProcess[Any]:
     # Never the caller's stdin (a worker's command pipe) unless the caller says so.
     kwargs.setdefault("stdin", subprocess.DEVNULL)
     # Not "with Popen(...)": its exit closes the pipes, which blocks while another process holds them.
     proc = subprocess.Popen(cmd, **{**new_session_kwargs(), **kwargs})
     try:
+        if on_start is not None:
+            on_start(proc)
         out, err = proc.communicate(timeout=timeout)
     except subprocess.TimeoutExpired:
         _end_tree(proc)

@@ -78,3 +78,74 @@ def test_cloud_engines_keep_two_jobs(backend: str, expected: int) -> None:
     svc = _svc(0, [_worker("cpu")])
     svc.app.app_config = {"transcribe_backend": backend}
     assert svc.worker_limit() == expected
+
+@pytest.mark.parametrize("name,free,expected", [
+    ("faster-whisper-large-v3", 8400, 1),  # after the first load on a 12 GB card
+    ("Systran/faster-whisper-large-v3", None, 1),
+    ("faster-whisper-large-v3", 20000, 2),
+    ("faster-whisper-large-v3-turbo", 5400, 2),
+    ("small", 5400, 2),
+])
+def test_automatic_gpu_queue_after_warmup(monkeypatch, capsys, name, free, expected):
+    from core import hardware, transcriber
+    from tests.core.test_gpu_fallback_gui import _gui, _send
+    from tests.core.test_gpu_fallback_warning import _eff, _run_worker
+
+    monkeypatch.setitem(transcriber.config, "transcribe_backend", "faster_whisper")
+    monkeypatch.setitem(transcriber.config, "model", {"name": name})
+    monkeypatch.setattr(hardware, "cuda_free_memory_mb", lambda: free)
+    events = _run_worker(monkeypatch, capsys, [], effective=_eff("cuda", "cuda", False, "", "float16"))
+    ready = next(e for e in events if e["event"] == "ready")
+    service, app, worker, *_ = _gui({"model_name": name})
+    _send(app, worker, **ready)
+    service._poll_once()
+    assert service.worker_limit() == expected
+    app.parallel_workers = 3
+    assert service.worker_limit() == 3
+    app.parallel_workers = 0
+    _send(app, worker, event="ready", device="cuda", compute_type="float16")
+    service._poll_once()
+    assert service.worker_limit() == 2
+
+
+def test_large_gpu_worker_keeps_the_next_recording_waiting(monkeypatch):
+    from core.task import TranscriptionTask
+
+    first = TranscriptionTask("یک‌دو.wav")
+    first.status = "running"
+    second = TranscriptionTask("第二.wav")
+    svc = _svc(0, [dict(_worker("cuda"), task=first, single_gpu_worker=True)])
+    svc.app.queue = [first, second]
+    started = []
+    monkeypatch.setattr(svc, "start_worker", lambda temporary=False: started.append(temporary))
+    monkeypatch.setattr(svc, "_retire_stale_idle_workers", lambda: None)
+    svc.dispatch_waiting()
+    assert started == [] and second.status == "waiting"
+
+
+def test_second_large_worker_does_not_reserve_another_copy():
+    first = _worker("cuda")
+    second = dict(_worker("cuda"), id=2, single_gpu_worker=True)
+    svc = _svc(0, [first, second])
+    assert svc.worker_limit() == 2
+
+
+def test_large_gpu_return_rechecks_batch_budget(monkeypatch):
+    from core import hardware, transcriber, worker
+    from tests.core.test_gpu_fallback_gui import _gui, _send
+    from tests.core.test_gpu_fallback_warning import _eff
+
+    monkeypatch.setitem(transcriber.config, "transcribe_backend", "faster_whisper")
+    monkeypatch.setitem(transcriber.config, "model", {"name": "large-v3"})
+    monkeypatch.setitem(transcriber.config, "batch_size", 32)
+    monkeypatch.setattr(hardware, "cuda_free_memory_mb", lambda: free)
+    service, app, row, *_ = _gui()
+    monkeypatch.setattr(worker, "_gpu_fallback_reported", None)
+    monkeypatch.setattr(worker, "emit", lambda event, **kw: _send(app, row, event=event, **kw))
+    for free, expected in [(20000, 1), (30000, 2)]:
+        worker._report_gpu_fallback(_eff(reason="CUDA ran out of memory while transcribing"))
+        service._poll_once()
+        assert service.worker_limit() == 1
+        worker._report_gpu_fallback(_eff("cuda", "cuda", False, "", "float16"))
+        service._poll_once()
+        assert service.worker_limit() == expected

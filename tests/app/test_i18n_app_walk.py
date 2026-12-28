@@ -39,6 +39,7 @@ ALLOWED: dict[str, str] = {
     "Download all parts of this series (SMTV)": "the video-site option on the Download tab "
                                                 "(English-only by design)",
     "oTranscribe": "the name of another program (File menu)",
+    "TinyASR": "the name of another program (Advanced settings)",
 }
 # Texts allowed because they are values from core/, names or the person's data, computed at run
 # time by _dynamic_allowed / _allowed_shape. core/ is not translated; the ones a person reads as
@@ -81,6 +82,7 @@ def _dynamic_allowed() -> set[str]:
     texts |= {label for _slug, label in catalog_models({})}
     texts |= {voice.label for voice in tts_kokoro.VOICES}
     texts.add(CORE_USAGE)
+    texts |= {adv.tinyasr_source(code) for code in adv.tinyasr_labels()}  # name, author, licence, size, address
     texts |= {lang.endonym for lang in i18n.SUPPORTED_LANGUAGES}
     # Linux with arabic-reshaper and python-bidi: the same names, display-shaped (ltr_base).
     texts |= {rtl_shaping.visual(lang.endonym, base="L") for lang in i18n.SUPPORTED_LANGUAGES}
@@ -162,7 +164,7 @@ def build_app(monkeypatch: pytest.MonkeyPatch, tmp_path: Path):
     # The search dialog starts a reindex thread that holds the dialog (and so
     # the App) alive; a real reindex can outlive the test and release the
     # destroyed root on that worker thread, where GC freeing it aborts Tcl.
-    monkeypatch.setattr("core.search.reindex_all_history", lambda: 0)
+    monkeypatch.setattr("core.search.reindex_all_history", lambda *, stats: 0)
     monkeypatch.setattr("app.app.voice_clone_tab_enabled", lambda *_a, **_k: True)
     monkeypatch.setattr("core.backends.google_cloud_stt.format_usage", lambda *_a, **_k: CORE_USAGE)
 

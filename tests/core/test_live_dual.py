@@ -64,6 +64,33 @@ def words(session):
     return [ev for ev in session.drain_events(1000) if ev.kind == "text"]
 
 
+@pytest.mark.parametrize("late", [True, False])
+def test_paused_playback_releases_final_burst_before_stop(meeting, late):
+    s, devices, now, calls = meeting
+    s.start()
+    for i in range(60):
+        now[0] = (60 if late and i >= 48 else i + 1) * .02
+        devices["loopback"].feed(b"CD" * 320)
+    if late:
+        assert len(s._tracks[1]._delayed) == 12
+    for i in range(30):
+        now[0] = 1.5 + (i + 1) * .1
+        devices["mic"].feed(b"AB" * 1600 if i < 18 else bytes(3200))
+    now[0] = 6.
+    s._wake.set()
+    deadline = threading.Event()
+    # The journal counter advances before either event is enqueued.
+    delivered = []
+    for _ in range(100):
+        delivered.extend(words(s))
+        if len(delivered) >= 2:
+            break
+        deadline.wait(.02)
+    assert [event.speaker for event in delivered] == ["Computer", "Me"]
+    assert sum(block.count(b"CD") for block in calls) == 60 * 320
+    assert not s._tracks[1]._delayed
+
+
 @pytest.mark.parametrize("sides", [(), ("mic",), ("loopback",), ("mic", "loopback")])
 def test_overlap_silence_long_speech_and_tail(meeting, sides):
     s, devices, now, calls = meeting
@@ -166,15 +193,18 @@ def test_three_hours_of_clock_drift(tmp_path, mode, ppm):
         track.index.close()
 
 
-def test_slow_decoder_spills_in_order_and_drains(meeting, monkeypatch):
+def test_slow_decoder_spills_in_order_and_drains(meeting, monkeypatch, request):
     s, devices, now, calls = meeting
     monkeypatch.setattr("core.live_dual.compare", lambda *a: "")
     decode = s.transcribe_chunk
     available = threading.Semaphore(0)
     progress = threading.Semaphore(0)
+    # The producer controls virtual time. A slow disk cannot grant a
+    # decode or drop a chunk. Unblock teardown if an assertion aborts it.
+    request.addfinalizer(lambda: available.release(60))
 
     def slow(path):
-        assert available.acquire(timeout=5)
+        available.acquire()
         return decode(path)
 
     emit = s._emit
@@ -407,6 +437,42 @@ def test_quiet_start_of_a_word_reaches_the_decoder(meeting):
     assert words(s)[0].start == pytest.approx(2.6, abs=.02)
 
 
+@pytest.mark.parametrize("leaf", ["live-mic.clock", "live-loopback.clock",
+                                  "live-session.wav", "live-computer.wav"])
+def test_empty_cleanup_rechecks_after_marker_retirement(meeting, monkeypatch, leaf):
+    session, *_ = meeting
+    session.start()
+    session.stop()
+    path = Path(session.work_dir) / leaf
+    finish = session._lease.finish
+
+    def swap():
+        finish()
+        path.rename(path.with_suffix(".original"))
+        path.write_bytes(b"other")
+
+    monkeypatch.setattr(session._lease, "finish", swap)
+    session.finish_recording()
+    assert path.read_bytes() == b"other"
+
+
+@pytest.mark.parametrize("valid", [False, True])
+def test_empty_wav_is_a_header_not_just_a_size(meeting, valid):
+    session, devices, *_ = meeting
+    session.start()
+    path = Path(session.recording_path)
+    if valid:
+        recorder._CaptureWave(str(path), 16000, devices["mic"].reserved_output).close()
+    else:
+        path.write_bytes(b"x" * 44)
+    session.stop()
+    session.finish_recording()
+    if valid:
+        assert not path.exists()
+    else:
+        assert path.read_bytes() == b"x" * 44
+
+
 def test_failed_start_leaves_nothing_behind(tmp_path, monkeypatch):
     class Broken(Device):
         def start(self):
@@ -532,3 +598,53 @@ def test_dual_extra_writer_formats(tmp_path, monkeypatch):
             assert "&lt;world&gt;" in markup
         else:
             assert "[00:00:00] Me:" in path.read_text(encoding="utf-8")
+
+
+@pytest.mark.parametrize("delay", [0, .5, 1., 1.5])
+def test_initial_burst(tmp_path, delay):
+    from core import live_dual, live_mix
+
+    path = tmp_path / "speech.wav"
+    packets = [bytes(2048) if i % 50 < 24 else b"AB" * 1024 for i in range(300)]
+    with wave.open(str(path), "wb") as wav:
+        wav.setparams((1, 2, 16000, 0, "NONE", "NONE"))
+        wav.writeframes(b"".join(packets))
+    track = live_dual._Track(str(path), path.stat(), "mic", live.SegmenterConfig())
+    with track.index:
+        for i, packet in enumerate(packets):
+            track.feed(packet, 16000, max((i + 1) * .064, delay + i * .001))
+        track.flush()
+    with path.open("rb") as audio:
+        spans = live_mix._clock(audio, tmp_path / "live-mic.clock")
+    assert spans[0].start == pytest.approx(0., abs=.01)
+
+
+def test_dual_requests_both_stops_before_cancel(meeting):
+    session, devices, *_ = meeting
+    session.start()
+    seen = []
+    for device in devices.values():
+        device.request_stop = lambda: seen.append(session.startup_cancel.is_set())
+    session.stop_capture()
+    assert seen == [False, False]
+
+
+def test_computer_silence_hint_clears_on_sound(meeting):
+    from types import SimpleNamespace
+    from app.widgets import live_tab
+
+    s, devices, now, _ = meeting
+    s.start()
+    shown = []
+    app = SimpleNamespace(live_session=s, live_status_var=SimpleNamespace(set=shown.append))
+    for now[0] in (6., 9.):
+        devices["mic"].feed(b"AB" * 1024)
+        devices["loopback"].feed(bytes(2048))
+        live_tab._check_health(app)
+    assert shown == ["Computer: No speech detected"]
+    assert not s.source_warning
+    devices["loopback"].feed(b"AB" * 1024)
+    live_tab._check_health(app)
+    assert shown[-1] == "Listening…"
+    s.stop()
+    assert not s.incomplete_reason

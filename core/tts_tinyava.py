@@ -29,7 +29,7 @@ DEFAULT_VOICE = "mana"
 APPROX_DOWNLOAD_MB = 46
 _REVISION = "3640815e1b1b428421b48f4a4b760e678f27dd39"
 _ASSETS = "188fd27c7df8a3672f06ccc172885916256b87e6"
-VERSION = f"{_REVISION}-{_ASSETS}-frontend4"
+VERSION = f"{_REVISION}-{_ASSETS}-frontend5"
 _HF = f"https://huggingface.co/mehdi-hf/tiny-ava/resolve/{_REVISION}"
 _GH = f"https://raw.githubusercontent.com/mallahyari/tiny-ava/{_ASSETS}"
 FILES = {
@@ -228,6 +228,61 @@ _SIGNS = {"-": ("منفی", "minus"), "\u2212": ("منفی", "minus"), "+": ("ب
           "#": ("شماره", "number"), "№": ("شماره", "number"), "&": ("و", "and"), "@": ("ات", "at"),
           "%": ("درصد", "percent"), "٪": ("درصد", "percent")}
 _CUR = "[" + re.escape("".join(_CURRENCY)) + "]"
+_PRICE_SPACE = r"[ \t\xa0\u202f]?"
+_CURRENCY_GAP = re.compile(
+    r"(?<=" + _CUR + r")[\xa0\u202f](?=[-\u2212]?[0-9])|(?<=[0-9])[\xa0\u202f](?=" + _CUR + r")"
+)
+_COMMA_PRICE = re.compile(
+    r"(?:(?P<sign>" + _CUR + r")" + _PRICE_SPACE + r"(?P<amount>[-\u2212]?[0-9]+,[0-9]{1,2})(?![0-9])"
+    r"|(?<![0-9.,])(?P<value>[0-9]+,[0-9]{1,2})" + _PRICE_SPACE + r"(?P<unit>" + _CUR + r")(?![ \t]?[-\u2212]?[0-9]))"
+)
+
+
+_UNIT = (
+    r"(?:[%٪°]|(?:mg|kg|g|µg|μg|ml|mL|L|l|mm|cm|m|km|Hz|kHz|W|kW|V|ms|s|"
+    r"درجه|گرم|کیلوگرم|متر|لیتر|درصد|میلی‌گرم)\b)"
+)
+
+# Require a currency cue so phone numbers and separate values stay separate.
+_GROUPED = r"[1-9][0-9]{0,2}(?:[ \xa0\u202f][0-9]{3}){1,3}(?:[.,٫][0-9]+)?"
+_SPACE_PRICE = re.compile(
+    _CUR + _PRICE_SPACE + r"[-\u2212]?" + _GROUPED + r"(?![\w%٪°]|[.,٫:/–\- \xa0\u202f][0-9])"
+    r"(?![ \t\xa0\u202f]" + _UNIT + r")"
+    r"|(?<![0-9.,٫])(?<![0-9][ \xa0\u202f])" + _GROUPED + _PRICE_SPACE + _CUR + r"(?![ \t]?[-\u2212]?[0-9])"
+)
+
+
+# Only short fractions with an explicit unit. Never start inside a list or version.
+_COMMA_MEASURE = re.compile(
+    r"(?<![\w.,٫])([0-9]+),([0-9]{1,2})([ \t\xa0\u202f]?)"
+    r"(?=" + _UNIT + r")"
+)
+
+
+# Put mathematical minus in the existing unary sign context. Leave hyphens alone.
+_MATH_MINUS = re.compile(
+    r"(?:(?P<binary>(?<=[0-9]))|(?<![^\s(\[{«“\"=:])|(?<=" + _CUR + r"))"
+    r"−[ \t\xa0\u202f]*(?:(" + _CUR + r")" + _PRICE_SPACE + r")?(?=[.٫]?[0-9])"
+)
+
+
+def _localized(text: str) -> str:
+    text = _CURRENCY_GAP.sub(" ", text)
+    text = _MATH_MINUS.sub(lambda m: (" −" if m["binary"] is not None else "−") + (m[2] or ""), text)
+    text = _SPACE_PRICE.sub(lambda m: "".join(m[0].split()), text)
+    return _COMMA_MEASURE.sub(lambda m: m[1] + "." + m[2] + (" " if m[3] else ""), text)
+
+
+def price_version(text: str) -> str:
+    """Separate cached speech when localized number readings change."""
+    digits = text.translate(DIGITS)
+    if _CURRENCY_GAP.search(digits):
+        return VERSION + "-currency-gap"
+    if _localized(digits) != digits:
+        return VERSION + "-localized"
+    return VERSION + "-cents" if "," in text and _COMMA_PRICE.search(digits) else VERSION
+
+
 _HALF = r"(?i:[ap]\.m\.|[ap]m)(?![^\W\d_])"
 _SUFFIXES = ("clock_half", "half", "times", "ordinal", "scale")
 _SCALES = {"k": ("هزار", "thousand"), "m": ("میلیون", "million"),
@@ -236,6 +291,8 @@ _ORDINALS = {"one": "first", "two": "second", "three": "third", "five": "fifth",
              "eight": "eighth", "nine": "ninth", "twelve": "twelfth"}
 # A line's "1." is a list number, not the end of a sentence.
 _SENTENCE_END = re.compile(r"(?m)(?P<list>^[ \t]*[0-9]+\.)|[.!?؟…]+(?=[\s\"”’»)\]]|$)|\n")
+# M denotes molarity before common solutes. Keep the match case-sensitive.
+_SOLUTE = r"[ \t]+(?:NaCl|KCl|HCl|NaOH|KOH|H2SO4|HNO3|CaCl2|MgCl2|glucose|solution|buffer)\b"
 _NUMERIC = re.compile(
     # A minus is a sign, not a range ("5-10"), a list dash ("- 4") or a name ("F-16").
     r"(?P<op>(?<![^\s(\[{\u00ab\"\u201c=:])[-\u2212](?=" + _CUR + r"?[0-9])"
@@ -244,14 +301,15 @@ _NUMERIC = re.compile(
     r"|(?<![^\s(\[\u00ab\"\u201c])#(?=[0-9])|№(?:[ \t]?(?=[0-9]))"
     r"|&|@|(?<![0-9])(?<![0-9] )[%٪](?![0-9]))"
     r"|(?P<date>[0-9]+/[0-9]+/[0-9]+|(?<![0-9])[0-9]{4}-[0-9]{2}-[0-9]{2}(?![0-9]))"
+    r"|(?P<ratio>(?<![\w/.])[0-9]+/[0-9]+(?![\w/]|\.\w))"
     r"|(?P<clock>[0-9]{1,2}:[0-9]{2})(?:[ \t]?(?P<clock_half>" + _HALF + r"))?"
     r"|(?:(?P<cur>" + _CUR + r")[ \t]?(?P<negative>[-\u2212])?|(?<![0-9])(?<![0-9] )(?P<prefix>[%٪]))?"
     r"(?P<whole>[0-9]{1,3}(?:[,٬][0-9]{3})+|[0-9]+)"
     r"(?:[.٫](?P<fraction>[0-9]+))?(?P<percent>[ \t]*[%٪])?"
     r"(?P<degree>[ \t]?°(?:[ \t]?[CF](?![^\W\d_]))?)?"
-    # "m" and "B" count only beside money: "room 5B" and "4K" are names.
+    # Allow uppercase M after a decimal too: "room 5B" and "4K" are names.
     r"(?:[ \t]?(?P<half>" + _HALF + r")|(?P<times>x(?![^\W\d_]|[0-9]))|(?P<ordinal>(?:st|nd|rd|th)(?![^\W\d_]))"
-    r"|(?P<scale>(?(cur)(?:bn|[kKmMbB])|k)(?![^\W\d_]|[0-9])))?"
+    r"|(?P<scale>(?(cur)(?:bn|[kKmMbB])|(?(fraction)(?:k|M(?!\.\w|" + _SOLUTE + r"))|k))(?![^\W\d_]|[0-9])))?"
     r"(?P<magnitude>[ \t]" + _NUMBER_WORDS + r"(?!\w))?"
     r"(?(cur)|(?P<after>[ \t]?" + _CUR + r"(?![ \t]?[-\u2212]?[0-9]))?)"
 )
@@ -284,6 +342,13 @@ def english_number(n: int) -> str:
 
 _LATIN = re.compile("[A-Za-z]")
 
+# A split archive suffix like .001 needs a file cue; .001 alone is a decimal.
+_LEADING_DECIMAL = re.compile(
+    r"(?P<extension>\.(?:7z|3gp|3g2)\b(?:[ \t]+\.[0-9]{3}\b)?"
+    r"|\b(?:suffix|extension|archive)[ \t]+\.[0-9]{3}\b"
+    r"|(?<!\S)\.[0-9]{3}[ \t]+(?:files?|archives?|extensions?|suffix)\b)"
+    r"|(?<![\w.])[.٫](?=[0-9]+(?![0-9]|\.\w))", re.IGNORECASE)
+
 
 def numbers(text: str, voice_key: str = DEFAULT_VOICE) -> str:
     """Expand before splitting so even a date across a piece boundary survives.
@@ -292,7 +357,13 @@ def numbers(text: str, voice_key: str = DEFAULT_VOICE) -> str:
     else after it. A sentence without letters takes the nearest one outside it. A text without
     letters is English when a number has a suffix ("7am", "1st"), else in the language of the voice.
     """
-    text = text.translate(DIGITS)
+    text = _localized(text.translate(DIGITS))
+    # Normalize before matching currency and signs. Keep dotted names and ellipses intact.
+    text = _LEADING_DECIMAL.sub(lambda m: m["extension"] or "0.", text)
+    text = re.sub(r"(?<![\w.])([0-9]{1,3}(?:\.[0-9]{3})+),([0-9]+)(?![0-9]|\.\w)",
+                  lambda m: m[1].replace(".", "") + "." + m[2], text)
+    text = _COMMA_PRICE.sub(lambda m: (m["sign"] or "") + (m["amount"] or m["value"]).replace(",", ".")
+                            + (m["unit"] or ""), text)
     # The C of "25°C" and the letters of "10am" say nothing about the language.
     skip = {m.start(1) for m in _UNIT_LETTER.finditer(text)}
     suffixes = {i for m in _NUMERIC.finditer(text) for name in _SUFFIXES for i in range(*m.span(name))}
@@ -322,6 +393,8 @@ def numbers(text: str, voice_key: str = DEFAULT_VOICE) -> str:
 
 
 def _persian_amount(m: re.Match[str]) -> str:
+    if m["ratio"]:
+        return " روی ".join(map(_digits, m[0].split("/")))
     if m["date"]:
         return "، ".join(map(_digits, re.split("[/-]", m[0])))
     if m["clock"]:
@@ -364,6 +437,8 @@ def _english_amount(m: re.Match[str]) -> str:
         stop = value.endswith(".") and re.match(r"\s*$|\s+[A-Z]", m.string[m.end():])
         return (" ayem" if value[0] in "aA" else " peeem") + ("." if stop else "")
 
+    if m["ratio"]:
+        return " over ".join(map(say, m[0].split("/")))
     if m["date"]:
         return ", ".join(map(say, re.split("[/-]", m[0])))
     if m["clock"]:

@@ -164,3 +164,134 @@ def test_transcriber_delivers_recovered_tail_and_limit_warnings(monkeypatch, has
         assert any(line.startswith("Read ") for line in messages)
     else:
         assert not paused and len(decoded) == len(checked)
+
+
+@pytest.mark.parametrize("text", ["می‌روم خانه", "回家", "go home"])
+def test_rescue_budget_prefers_missing_voice_and_reports_times(monkeypatch, text):
+    from app.domain.status_line import problem_line
+
+    monkeypatch.setattr(cr, "MIN_BUDGET_S", 0)
+    rows = [segment(0, 20, text), segment(40, 41, text), segment(60, 61, text)]
+    calls = []
+
+    def voice(start, end):
+        calls.append(start)
+        return [(start, start + {0: 18.1, 20: 18, 41: 16}[start])]
+
+    _, report = cr.rescue(rows, 61, voice, reading)
+    assert calls == [0, 20, 41]
+    assert [r[:2] for r in report.rescued] == [(20, 40)]
+    assert [r[:2] for r in report.kept] == [(0, 20), (41, 60)]
+    assert [problem_line(line).split()[0] for line in report.lines() if line.startswith("WARN:")] == [
+        "0:00-0:20", "0:41-1:00"]
+
+
+def test_budget_charges_joined_pieces_and_keeps_looking_for_a_fit(monkeypatch):
+    monkeypatch.setattr(cr, "MIN_BUDGET_S", 0)
+    rows = [segment(20, 21, "one"), segment(49, 50, "two"), segment(79, 80, "three")]
+    runs = {0: [(0, 5), (9, 14)], 21: [(21, 32)], 50: [(50, 60)]}
+    _, report = cr.rescue(rows, 80, lambda a, b: runs[a], reading)
+    assert [r[:2] for r in report.rescued] == [(0, 20), (50, 79)]
+    assert [r[:2] for r in report.kept] == [(21, 49)]
+
+
+@pytest.mark.parametrize("gap", [5, 7, 14.99])
+def test_short_interior_gap_needs_sustained_voice(gap):
+    rows = [segment(110, 112, "می‌روم خانه"), segment(112 + gap, 114 + gap, "我回来了")]
+    calls = []
+
+    def voice(start, end):
+        calls.append((start, end))
+        return [(start, start + 4.8)]
+
+    out, report = cr.rescue(rows, 24 + gap, voice, reading, origin=100)
+    assert calls == [(112, 112 + gap)]
+    assert out[0] is rows[0] and out[-1] is rows[1]
+    assert len(out) == 3 and out[1]["suspect"] and len(report.rescued) == 1
+
+
+@pytest.mark.parametrize("gap,runs", [
+    (4.99, [(1, 5.99)]), (7, []), (7, [(1, 5.79)]), (14, [(1, 5), (6, 10), (11, 15)])])
+def test_short_pause_and_fragmented_noise_stay_empty(gap, runs):
+    rows = [segment(0, 1, "hello"), segment(1 + gap, 3 + gap, "again")]
+    out, report = cr.rescue(rows, 3 + gap, lambda a, b: runs, lambda *_: pytest.fail("noise"))
+    assert out == rows and report.lines() == [] and report.found == int(gap >= 5)
+
+
+@pytest.mark.parametrize("end,text", [(18.2, "می‌روم به خانه و برمی‌گردم"), (23, "今天我们回家了"),
+                                     (13, "we are all going home"), (8, "we are all going home")])
+@pytest.mark.parametrize("stem", [False, True])
+def test_read_missing_end_before_warning(monkeypatch, end, text, stem):
+    import sys
+    from types import SimpleNamespace
+    from core import transcriber as tr
+    from core.backends import nvidia_asr
+    from app.domain.status_line import problem_line
+
+    task = SimpleNamespace(cancelled=False, file_path="صدا.wav", _audio_end=28)
+    if stem:
+        task.vocal_render = "separated"
+        task._check_post_audio = lambda: None
+        monkeypatch.setattr(tr, "_audio_input", lambda task: "dry")
+    old = [segment(0, end, "all of these original words stay here")]
+    logs, reads = [], []
+    monkeypatch.setattr(tr, "MODEL", object())
+    monkeypatch.setattr(tr, "mixed_language_pair", lambda task: None)
+    monkeypatch.setattr(nvidia_asr, "_decode_window", lambda path, a, b: [a, b] if not stem or path == "dry" else [])
+    monkeypatch.setitem(sys.modules, "faster_whisper.vad", SimpleNamespace(
+        VadOptions=lambda **kw: None, get_speech_timestamps=lambda audio, opts: [
+            dict(start=0, end=round((4.3 if stem else audio[1] - audio[0]) * 16000))]))
+
+    def read(audio, **kw):
+        reads.append(audio)
+        return [SimpleNamespace(start=0, end=audio[1] - audio[0], text=text)], None
+
+    monkeypatch.setattr(tr, "_whisper_runner", lambda *a, **kw: SimpleNamespace(transcribe=read))
+
+    def run(rows):
+        return tr._rescue_collapsed(task, rows, task.file_path, {}, False, "fa", 28, logs.append)
+
+    new = run(old)
+    assert reads and new[0] is old[0] and new[-1]["suspect"]
+    assert new[-1]["end"] == pytest.approx(end + 4.3 if stem else 28)
+    if stem:
+        assert reads == [[end, end + 4.3]]
+        return
+    assert run(new) == new and not any(map(problem_line, logs))
+    text = ""
+    assert run(old) == old
+    assert [p for line in logs if (p := problem_line(line))] == [
+        f"0:{int(end):02d}-0:28 may be missing words."]
+    task.cancelled = True
+    count = len(reads)
+    assert run(old) == old and len(reads) == count
+
+
+@pytest.mark.parametrize("runs,read", [
+    ([(18, 22), (23, 27)], True), ([(19, 23.3)], True),
+    ([(18, 19), (20, 21), (25, 26)], False), ([], False)])
+def test_short_tail_with_pauses(runs, read):
+    old = [segment(0, 18, "original words")]
+    spans = cr.find_suspect_spans(old, 28, 0, 28)
+    new, report = cr.rescue(old, 28, lambda a, b: runs, reading, spans=spans)
+    assert (len(new) == 2) == read and not report.kept
+
+
+@pytest.mark.parametrize("lost", [18, 27])
+def test_partly_read_tail_still_warns(lost):
+    old = [segment(0, 18, "original words")]
+    new, report = cr.rescue(old, 36, lambda a, b: [(18, 36)], lambda a, b: reading(a, b) if a != lost else [])
+    assert len(new) == 2 and new[-1]["end"] == (36 if lost == 18 else 27)
+    assert [k[:2] for k in report.kept] == [(lost, lost + 9)]
+
+
+@pytest.mark.parametrize("runs,noticed", [
+    ([(48, 48.93), (108, 108.86), (138, 139.02), (169, 170.15), (170.5, 171.52), (198, 198.93)], True),
+    ([(48, 48.93), (108, 108.86), (138, 139.02), (169, 170.15), (198, 198.93)], False),
+    ([(18.1, 19.86), (21.8, 22.66), (26.3, 27.23), (47.6, 48.46)], False),
+    ([(20, 21.2), (22, 22.9)], False), ([], False)])
+def test_weak_voice_at_the_end_needs_repeated_evidence(runs, noticed):
+    old = [segment(0, 18, "opening words")]
+    calls = []
+    new, report = cr.rescue(old, 215, lambda a, b: runs, lambda a, b: calls.append((a, b)) or [])
+    assert new == old and bool(calls) == noticed and bool(report.kept) == noticed

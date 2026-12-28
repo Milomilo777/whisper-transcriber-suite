@@ -94,7 +94,8 @@ def test_the_viewer_shapes_a_transcript_in_an_english_interface(linux) -> None:
 
 def test_cutting_a_row_of_the_list_remembers_only_what_is_shown(linux) -> None:
     text = "زندگی زیباست و ما خوشحالیم که " * 12
-    viewer = SimpleNamespace(tree=SimpleNamespace(column=lambda _name, _option: 400), _cell_width=0,
+    tree = SimpleNamespace(winfo_width=lambda: 640, column=lambda _name, _option: 400)
+    viewer = SimpleNamespace(tree=tree, _cell_width=0,
                              _cell_font=SimpleNamespace(measure=lambda part: 9 * len(part)))
     before = set(rtl_shaping._VISUAL_TO_LOGICAL)
     shown = tv.TranscriptViewer._row_for_cell(viewer, text)
@@ -248,6 +249,31 @@ def test_another_width_or_font_lays_the_same_text_out_again(root) -> None:
     assert top >= 0
 
 
+@pytest.mark.parametrize("tail", ["می‌روم", "السلام عليكم", "你好"])
+@pytest.mark.parametrize("pinned", [True, False])
+def test_shallow_caption_keeps_the_readers_position_and_selection(root, tail, pinned):
+    text = "\n".join([PERSIAN[0]] * 12 + [tail])
+    box, rows = _box(root, text)
+    # In a shallow pane the last character can be visible while part of its row is hidden.
+    edge = sum(box.winfo_pixels(box.cget(k)) for k in ("borderwidth", "highlightthickness", "pady"))
+    height = 2 * edge + tkfont.Font(root=root, font=box.cget("font")).metrics("linespace") // 2
+    root.geometry(f"420x{height}")
+    _wait_for_rows(root, rows)
+    rows.select(len(text) - len(tail), len(text))
+    box.yview_moveto(1.0 if pinned else 0.3)
+    _wait_for_rows(root, rows)
+    assert rows._at_end == pinned
+    top = rows.top()
+    root.geometry(f"310x{height}")
+    _wait_for_rows(root, rows)
+    assert rows.selected_text() == tail and box.tag_ranges("sel")
+    if pinned:
+        assert box.yview()[1] == 1.0
+    else:
+        assert box.yview()[1] < 0.99
+        assert rows._line_of(top) == rows._line_of(rows.top())
+
+
 def test_a_box_at_its_end_stays_there_when_the_rows_change(root) -> None:
     text = "\n".join(PERSIAN * 8)
     box, rows = _box(root, text)
@@ -305,6 +331,75 @@ def test_a_left_to_right_box_is_left_to_tk(root) -> None:
     assert box.shaped is None and "\n" not in box.get("1.0", "end-1c")
     box.tag_add("sel", "1.0", "1.5")
     assert rt._selected(box, box._parts) == "Plain"
+
+
+@pytest.mark.parametrize("backwards", [False, True])
+def test_first_rtl_append_keeps_tk_selection(root, backwards):
+    copied = []
+    box, rows = _box(root, "🙂 Chinese 中文\ncall 911 urgently\n", copied)
+    box.tag_add("sel", "2.0", "2.4")
+    box.mark_set("insert", "2.0" if backwards else "2.4")
+    box.add_text(PERSIAN[0], PERSIAN[0], rtl=True)
+    box.event_generate("<<Copy>>")
+    assert copied == ["call"]
+    assert rows.caret == rows.text.index("call") + (0 if backwards else 4)
+    assert box.get("sel.first", "sel.last") == "call"
+    box.tag_remove("sel", "1.0", "end")
+    box.event_generate("<<Copy>>")
+    assert copied == ["call"]
+
+
+@pytest.mark.parametrize("transfer", [False, True])
+def test_lost_shaped_selection_stays_cleared(root, transfer):
+    copied = []
+    box, rows = _box(root, "hello\nمی‌روم\n", copied)
+    box.select_all()
+    box.event_generate("<<Copy>>")
+    assert copied == [rows.text]
+    if transfer:
+        other = tk.Entry(root)
+        other.insert(0, "other")
+        other.selection_range(0, "end")
+        root.update()
+        if root.tk.call("tk", "windowingsystem") != "x11":
+            assert rows.selected_text() == rows.text  # only X11 has one selection for all windows
+            return
+    else:
+        box.tag_remove("sel", "1.0", "end")
+    assert not box.tag_ranges("sel")
+    if not transfer:
+        box.event_generate("<<Copy>>")
+        assert copied == [rows.text]
+    root.geometry("300x300")
+    root.update()
+    rows._lay_out()
+    assert not box.tag_ranges("sel")
+    box.event_generate("<<Copy>>")
+    assert copied == [rows.text]
+    assert rows.anchor == rows.caret
+
+
+
+def test_first_rtl_append_ignores_unselected_clock(root):
+    box, rows = _box(root, "hello\n")
+    box.event_generate("<<SelectAll>>")
+    box.add_text("00:02 ", "00:02 ", "clock")
+    box.add_text(PERSIAN[0], PERSIAN[0], rtl=True)
+    assert rows.selected_text() == "hello\n"
+
+
+def test_redrawing_keeps_the_selection(root):
+    box, rows = _box(root, PERSIAN[0])
+    rows.select(0, 3)
+    rows.draw()
+    assert rows.selected_text() == PERSIAN[0][:3]
+
+
+def test_first_rtl_append_keeps_the_drag_origin(root):
+    box, rows = _box(root, "hello world")
+    box.mark_set("insert", "1.6")
+    box.add_text(PERSIAN[0], PERSIAN[0], rtl=True)
+    assert rows.anchor == rows.caret == 6
 
 
 def test_a_label_shows_the_beginning_of_a_sentence_on_its_first_row(root) -> None:
@@ -410,3 +505,45 @@ def test_a_correction_stores_the_text_and_never_its_shape(viewer, monkeypatch) -
     assert dialog.result == PERSIAN[1] + " پایان"
     on_disk = json.loads(open(viewer.json_path, encoding="utf-8").read())
     assert [cue["text"] for cue in on_disk] == PERSIAN == [cue["text"] for cue in viewer.segments]
+
+
+@pytest.mark.parametrize("speech", ["امروز می‌روم خانه " * 12, "هذا كلام عربي طويل " * 12, "پ" * 150])
+def test_clock_and_speech_fit_one_display_line_per_shaped_row(root, speech):
+    from app.widgets.read_along import DraftBox
+
+    reader = DraftBox(root)
+    reader.pack(fill="both", expand=True)
+    root.update()
+    clock = "00:00:02  "
+    reader.sync(SimpleNamespace(draft_cues=[(2, 8, speech)]))
+    # Windows, where these rows are never used, breaks a long row of joined letters some 30 pixels
+    # before the edge although Tk measures and draws it as shorter. Only narrow boxes are exact there.
+    widths = (420, 275) if sys.platform == "win32" else (420, 275, 525)
+    for width in widths:
+        root.geometry(f"{width}x300")
+        root.update()
+        deadline = time.monotonic() + 5
+        while reader.reflowing and time.monotonic() < deadline:
+            time.sleep(.01)
+            root.update()
+        box = reader.text
+        assert not reader.reflowing
+        assert box.shaped.text == clock + speech + "\n"
+        for i, row in enumerate(box.get("1.0", "end-1c").splitlines(), 1):
+            # A second wrap by Tk would move the opening words below later words.
+            assert box.index(f"{i}.end - 1 chars display linestart") == f"{i}.0", row
+        box.shaped.select(len(clock), len(clock) + 9)
+        assert box.shaped.selected_text() == speech[:9]
+
+
+def test_cached_speech_reflows_only_the_row_with_a_clock(root):
+    speech = "گفتگو با دوستان " * 14
+    box, rows = _box(root, speech)
+    first = box.get("1.0", "1.end")
+    box.add_text("\n00:00:02  ", "\n00:00:02  ", "clock")
+    start = box.index("end-1c")
+    box.add_text(speech, speech, "body", rtl=True)
+    root.update()
+    assert len(box.get(start, start + " lineend")) < len(first)
+    assert box.get("1.0", "1.end") == first
+    assert rows.text == speech + "\n00:00:02  " + speech

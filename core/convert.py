@@ -56,6 +56,7 @@ import functools
 import hashlib
 import json
 import logging
+import math
 import os
 import re
 import shutil
@@ -65,6 +66,9 @@ import tempfile
 import time
 import unicodedata
 import uuid
+from contextlib import contextmanager
+from contextvars import ContextVar
+from dataclasses import dataclass
 from pathlib import Path
 from collections.abc import Callable, Iterable
 from typing import Any
@@ -72,7 +76,7 @@ from xml.etree import ElementTree as ET
 
 from . import distribution, writers as _writers
 from .integrations import otranscribe as _otr
-from .paths import settled_stat, windows_io_path
+from .paths import name_excess, settled_stat, shorten_stem, windows_io_path
 from .writers.base import coerce_seconds
 from .writers.base import normalize_text as _normalize_text
 
@@ -114,7 +118,7 @@ _SMTV_DOCX = "smtv_docx"
 
 def convert_targets() -> tuple[str, ...]:
     """Targets available to the conversion dialog in this edition."""
-    return tuple(distribution.filter_output_formats([*OUTPUT_FORMATS, _SMTV_DOCX]))
+    return tuple(distribution.filter_output_formats([*OUTPUT_FORMATS, _SMTV_DOCX, "audacity"]))
 
 
 CONVERT_TARGETS: tuple[str, ...] = convert_targets()
@@ -123,7 +127,7 @@ CONVERT_TARGETS: tuple[str, ...] = convert_targets()
 # the transcriber's own table (core.writers.FORMAT_EXTENSIONS), so a converted
 # file gets the same extension a transcription writes (elan -> .eaf,
 # inqscribe -> .inqscr, express_scribe -> .txt, smtv_docx -> .docx).
-_EXT_OVERRIDES: dict[str, str] = dict(_writers.FORMAT_EXTENSIONS)
+_EXT_OVERRIDES: dict[str, str] = dict(_writers.FORMAT_EXTENSIONS, audacity="aud")
 
 
 def output_extension_for(fmt: str) -> str:
@@ -147,17 +151,38 @@ def output_extension_for(fmt: str) -> str:
 # and those cues used to be dropped without a word. A timing line starts
 # with the clock (WebVTT cue settings may follow the end time); fraction
 # digits past milliseconds are ignored.
+_DECIMAL = r"[,.،，．٫]"
 _CUE = re.compile(
-    r"\s*(?:(\d+):)?(\d{1,2}):(\d{1,2})(?:[,.](\d+))?\s*-->\s*"
-    r"(?:(\d+):)?(\d{1,2}):(\d{1,2})(?:[,.](\d+))?(?![\d:])"
+    r"\s*(?:(\d+)[:：])?(\d{1,2})[:：](\d{1,2})(?:" + _DECIMAL + r"(\d+))?\s*-->\s*"
+    r"(?:(\d+)[:：])?(\d{1,2})[:：](\d{1,2})(?:" + _DECIMAL + r"(\d+))?(?![\d:：])"
 )
 # Invisible marks some editors leave in front of a timing line (a BOM in
 # the middle of a concatenated file, zero-width space, LRM / RLM).
 _LEADING_INVISIBLE = "".join(chr(c) for c in (0xFEFF, 0x200B, 0x200E, 0x200F))
 
 
+# Inside dialogue, require a whole pair of fractional clocks, with or without hours.
+# Accept damage markers only opposite an intact clock, never arbitrary words.
+_FULL_CLOCK = r"(?:\d+[:：])?\d{2}[:：]\d{2}" + _DECIMAL + r"\d+"
+_DAMAGED_CLOCK = _FULL_CLOCK.replace(r"\d", r"[\dxX?]")
+_BROKEN_PAIR = re.compile(
+    rf"(?:{_FULL_CLOCK}\s*-->\s*{_DAMAGED_CLOCK}|{_DAMAGED_CLOCK}\s*-->\s*{_FULL_CLOCK})"
+)
+
+
+def _broken_pair(line: str) -> bool:
+    return bool("-->" in line and re.search(r"[xX?]", line) and
+                _BROKEN_PAIR.fullmatch(line.strip().lstrip(_LEADING_INVISIBLE)))
+
+
 def _timing(line: str) -> re.Match[str] | None:
-    return _CUE.match(line.lstrip().lstrip(_LEADING_INVISIBLE))
+    cleaned = line.lstrip().lstrip(_LEADING_INVISIBLE)
+    match = _CUE.match(cleaned)
+    # A damaged end can still have a readable prefix before the bad digit.
+    if (match and (match[1] or match[4]) and match.end() < len(cleaned)
+            and re.match(_DECIMAL + r"?[xX?]", cleaned[match.end():match.end() + 2])):
+        return None
+    return match
 
 
 def _is_ascii_digits(line: str) -> bool:
@@ -210,7 +235,35 @@ def _copy_split_boundary(source: dict, cues: list[dict], index: int) -> None:
         cues[index]["split_boundary"] = {"edge": marker["edge"], "separator": marker["separator"]}
 
 
-def _parse_json(text: str, path: str) -> list[dict]:
+@dataclass
+class SkippedEntries:
+    count: int = 0
+    first: str = ""
+
+
+_skipped: ContextVar[SkippedEntries | None] = ContextVar("skipped_entries", default=None)
+
+
+@contextmanager
+def track_skipped_entries():
+    """Collect only this conversion's omissions, without changing its path result."""
+    entries = SkippedEntries()
+    token = _skipped.set(entries)
+    try:
+        yield entries
+    finally:
+        _skipped.reset(token)
+
+
+def _skip(location: str) -> None:
+    entries = _skipped.get()
+    if entries is not None:
+        entries.count += 1
+        if not entries.first:
+            entries.first = location
+
+
+def _parse_json(text: str, path: str, *, regions: bool = False) -> list[dict]:
     """Parse this app's JSON output — a list of segment dicts.
 
     Each entry must be an object; ``start``/``end`` coerce to float (missing
@@ -224,6 +277,7 @@ def _parse_json(text: str, path: str) -> list[dict]:
         raise ConvertError(f"{path} is not valid JSON: {e}") from e
     # OpenAI / Whisper "verbose_json" (and this app's HTTP API) wrap the
     # list as {"text": ..., "segments": [...]}.
+    prefix = "$.segments" if isinstance(data, dict) else "$"
     if isinstance(data, dict) and isinstance(data.get("segments"), list):
         data = data["segments"]
     if not isinstance(data, list):
@@ -231,9 +285,23 @@ def _parse_json(text: str, path: str) -> list[dict]:
             f"{path} JSON must be a list of segments, got {type(data).__name__}"
         )
     segments: list[dict] = []
-    for entry in data:
+    # Leave wholly untimed text imports alone. In mixed files, give notes
+    # the same one-second duration as start-only subtitles.
+    pending: list[dict] = []
+    deferred: list[dict] = []
+    cursor = tail = 0.0
+    timed = any(isinstance(row, dict) and row.get("start") is not None
+                and row.get("text") is not None and str(row["text"]).strip() for row in data)
+    for index, entry in enumerate(data):
         if not isinstance(entry, dict):
+            _skip(f"{prefix}[{index}]")
             continue
+        if regions:
+            try:
+                if not 0 <= float(entry["start"]) < float(entry["end"]) < float("inf"):
+                    raise ValueError
+            except (KeyError, TypeError, ValueError, OverflowError) as exc:
+                raise ConvertError("Invalid label timing.") from exc
         start, end = _cue_bounds(entry.get("start"), entry.get("end"))
         # A hand-edited JSON can put a non-string (e.g. a number) in
         # "text"; ``(value or "").strip()`` raised AttributeError (not a
@@ -241,8 +309,26 @@ def _parse_json(text: str, path: str) -> list[dict]:
         raw_text = entry.get("text")
         body = ("" if raw_text is None else str(raw_text)).strip()
         if not body:
+            _skip(f"{prefix}[{index}]")
             continue
         seg: dict[str, Any] = {"start": start, "end": end, "text": body}
+        if entry.get("start") is None and entry.get("end") is None:
+            if timed:
+                _skip(f"{prefix}[{index}]")
+                pending.append(seg)
+        else:
+            if pending:
+                # Keep out-of-order imports in source order. Contiguous
+                # speech leaves no room, so defer those notes until the end.
+                if start == cursor:
+                    deferred.extend(pending)
+                else:
+                    step = min(1.0, (start - cursor) / len(pending)) if start > cursor else 1.0
+                    for j, note in enumerate(pending):
+                        note["start"], note["end"] = cursor + j * step, cursor + (j + 1) * step
+                pending.clear()
+            cursor = end if end > start else start + 1
+            tail = max(tail, cursor)
         if segments and "hangul_continuation" in entry:
             from .segment_ops import valid_hangul_continuation
 
@@ -279,6 +365,11 @@ def _parse_json(text: str, path: str) -> list[dict]:
         segments.append(seg)
         if "split_boundary" in entry:
             _copy_split_boundary(entry, segments, len(segments) - 1)
+    if deferred:
+        cursor = tail + len(deferred)
+    for notes, base in ((deferred, tail), (pending, cursor)):
+        for j, note in enumerate(notes):
+            note["start"], note["end"] = base + j, base + j + 1
     return segments
 
 
@@ -415,6 +506,8 @@ def _cue_counter(line: str) -> tuple[str, int] | None:
     may be of any script: "2.", "\u0662." and "13." all have the form "0.".
     """
     bare = "".join(ch for ch in line if unicodedata.category(ch) != "Cf").strip()
+    if len(bare) <= 18 and _is_ascii_digits(bare):
+        return "0", int(bare)
     digits = re.findall(r"\d+", bare)
     # A longer run of digits is no counter (and int() refuses a very long one).
     if not digits or max(map(len, digits)) > 18:
@@ -440,22 +533,71 @@ class _SrtCounters:
         self._lines = lines
         self._identifiers = _has_srt_identifiers(lines)
         self._forms: set[str] = set()
-        self._text_to = -1  # the last line that was read as text after a blank line
+        # With a number before every cue, one out of order is still a number of a cue.
+        leads = [_cue_counter(lines[k - 1]) if k else None
+                 for k, line in enumerate(lines) if "-->" in line and _timing(line)]
+        self._all_counted = len({lead and lead[0] for lead in leads}) == 1 and leads[0] is not None
+        self._run_end = -1
+        self._isolated = -1
+        self._text_to = -1  # last known payload line before a possible counter
 
     def _next_arrow(self, i: int) -> int:
         while i < len(self._lines) and "-->" not in self._lines[i]:
             i += 1
         return i
 
-    def timing_line(self, i: int) -> bool:
-        """Note how the cue with its timing line at *i* is counted; True if by a plain number."""
+    def timing_line(self, i: int) -> None:
+        """Record the counter form at a separated cue boundary."""
         lines, lead = self._lines, i - 1
         if lead <= self._text_to or (lead and lines[lead - 1].strip()):
-            return False
+            return
         counter = _cue_counter(lines[lead])
-        if counter:
+        if counter and lead != self._isolated:
             self._forms.add(counter[0])
-        return _is_ascii_digits(lines[lead])
+
+    def next_number(self, timing_at: int, line: str) -> bool:
+        """A retained payload line cannot number the following cue."""
+        own = _cue_counter(self._lines[timing_at - 1]) if timing_at - 1 > self._text_to else None
+        return bool(own and _cue_counter(line) == (own[0], own[1] + 1))
+
+    def short_counter(self, timing_at: int, following: int) -> bool:
+        """At a fractional MM:SS boundary require a continued count or a reset after a run."""
+        if not self._all_counted or timing_at - 1 <= self._text_to:
+            return False
+        counter = _cue_counter(self._lines[following - 1])
+        if not counter or counter[0] not in self._forms or 1000 <= counter[1] < 3000:
+            return False
+
+        def has_text(start: int, end: int) -> bool:
+            return any(self._lines[k].strip().strip(_LEADING_INVISIBLE) for k in range(start + 1, end - 1))
+
+        if not has_text(timing_at, following):
+            return False
+        if counter[1] == 1 and self._run_end == timing_at:
+            return True
+        arrow = self._next_arrow(following + 1)
+        return (arrow < len(self._lines) and _timing(self._lines[arrow]) is not None
+                and _cue_counter(self._lines[arrow - 1]) == (counter[0], counter[1] + 1)
+                and has_text(following, arrow))
+
+    def compact_number(self, timing_at: int, following: int) -> bool:
+        line = self._lines[following - 1]
+        if self.next_number(timing_at, line):
+            return True
+        # A cut may skip numbers. Require the sequence to continue before
+        # treating an unexpected number as a counter instead of speech.
+        counter = _cue_counter(line)
+        if not counter or counter[0] not in self._forms:
+            return False
+        if self._all_counted and not 1000 <= counter[1] < 3000:
+            return True
+        # Two adjacent numbers alone can be a pair of spoken years.
+        for step in (1, 2):
+            following = self._next_arrow(following + 1)
+            if (following == len(self._lines)
+                    or _cue_counter(self._lines[following - 1]) != (counter[0], counter[1] + step)):
+                return False
+        return True
 
     def text_after_blank(self, i: int, timing_at: int) -> tuple[list[str], int]:
         """The rest of an SRT cue from the blank line at *i* on, and where it ends.
@@ -465,6 +607,15 @@ class _SrtCounters:
         runs to the next line with an arrow, without the counter in front of it.
         """
         lines, end = self._lines, self._next_arrow(i)
+        while end < len(lines) and lines[end - 1].strip():
+            match = _timing(lines[end])
+            if (not match or match[1] or match[5] or (match[4] and match[8])
+                    or self.next_number(timing_at, lines[end - 1])):
+                break
+            if not lines[end - 2].strip() and self._is_counter(end - 1, end, timing_at):
+                break
+            # A blank earlier in the payload does not separate this schedule.
+            end = self._next_arrow(end + 1)
         # normalize_text drops control characters too: old files end in 0x1A.
         held = [k for k in range(i, end) if _normalize_text(lines[k])]
         if held and self._is_counter(held[-1], end, timing_at):
@@ -483,6 +634,13 @@ class _SrtCounters:
             # When the first number is missing, the count still goes on after this one.
             arrow = self._next_arrow(end + 1)
             after = _cue_counter(lines[arrow - 1]) if arrow < len(lines) else None
+            # An editor may punctuate just one number in a plain sequence.
+            if (after == ("0", counter[1] + 1) and timing_at - 1 > self._text_to
+                    and _cue_counter(lines[timing_at - 1]) == ("0", counter[1] - 1)
+                    and re.fullmatch(r"\d+(?:[.,]|[.,]0|\s*-)", "".join(
+                        ch for ch in lines[last] if unicodedata.category(ch) != "Cf").strip())):
+                self._isolated = last
+                return True
             return counter[0] in self._forms or after == (counter[0], counter[1] + 1)
         # With a blank line before the timing line (some files have one after every
         # line) or at the end of a cut file it is a counter only when this cue is
@@ -496,8 +654,38 @@ class _SrtCounters:
         return counter[1] == own[1] + 1 or (end < len(lines) and before < timing_at - 1)
 
 
+def _vtt_block_follows(lines: list[str], at: int, timing_at: int) -> bool:
+    """Whether the whitespace-only line *at* stands before a new cue or note.
+
+    Only an empty line separates WebVTT blocks, but some editors leave spaces on it.
+    """
+    following: list[str] = []
+    separated = False
+    for index in range(at, len(lines)):
+        line = lines[index]
+        if line == "" or len(following) == 2:
+            break
+        if line.strip():
+            following.append(line)
+        elif following:
+            separated = True
+    if not following:
+        return False
+    first = following[0].lstrip()
+    if _timing(first):
+        return True
+    if len(following) < 2 or not _timing(following[1]):
+        return False
+    if first == "NOTE" or first.startswith(("NOTE ", "NOTE\t")):
+        # Require evidence of padded separators before this cue as well.
+        return (separated and timing_at >= 2 and bool(lines[timing_at - 1].strip())
+                and lines[timing_at - 2] == lines[at])
+    # An identifier belongs immediately above its clock, without padding.
+    return not separated
+
+
 def _parse_cue_format(
-    text: str, path: str, *, vtt: bool = False, keep_lines: bool = False,
+    text: str, path: str, *, vtt: bool = False, keep_lines: bool = False, lint: bool = False,
 ) -> list[dict]:
     """Parse SRT or WebVTT cues.
 
@@ -519,7 +707,6 @@ def _parse_cue_format(
     counted in a warning. *keep_lines*: see :func:`parse_to_segments`.
     """
     lines = text.replace("\r\n", "\n").replace("\r", "\n").split("\n")
-    numbered = False
     counters = _SrtCounters(lines)
     segments: list[dict] = []
     skipped = 0
@@ -534,19 +721,30 @@ def _parse_cue_format(
                 continue
         m = _timing(lines[i])
         if not m:
+            if lint and lines[i].strip():
+                # Only cue identifiers and WebVTT metadata may be skipped.
+                if vtt and (lines[i] in ("STYLE", "REGION") or
+                            (i == 0 and re.match(r"WEBVTT(?:[ \t]|$)", lines[i]))):
+                    i += 1
+                    while i < n and lines[i].strip() and "-->" not in lines[i]:
+                        i += 1
+                    continue
+                if "-->" in lines[i] or i + 1 >= n or not _timing(lines[i + 1]):
+                    raise ConvertError("Invalid subtitle block.")
             if "-->" in lines[i]:
                 skipped += 1
+                _skip(f"{os.path.basename(path)}:{i + 1}")
                 i += 1
                 # The payload of the unplaceable cue runs to a blank line or
                 # to the next readable timing line (compact SRT has no blank
                 # line between cues), never past it.
-                while i < n and lines[i].strip() != "" and not _timing(lines[i]):
+                while i < n and lines[i].strip() != "" and "-->" not in lines[i]:
                     i += 1
                 continue
             i += 1
             continue
-        if i and counters.timing_line(i):
-            numbered = True
+        if i:
+            counters.timing_line(i)
         g = m.groups()
         start = _clock_to_seconds(g[0], g[1], g[2], g[3])
         end = _clock_to_seconds(g[4], g[5], g[6], g[7])
@@ -555,17 +753,40 @@ def _parse_cue_format(
         i += 1
         while i < n and lines[i] != "":
             if not lines[i].strip():
-                if body_lines:
-                    break  # a whitespace-only separator after the text
-                i += 1  # YouTube's " " before the text
+                if body_lines and (not vtt or _vtt_block_follows(lines, i, timing_at)):
+                    break
+                while i < n and lines[i] and not lines[i].strip():
+                    i += 1  # Skip the entire run, including YouTube's leading spaces.
                 continue
-            if _timing(lines[i]):
-                if numbered and len(body_lines) > 1 and _is_ascii_digits(body_lines[-1]):
+            following = _timing(lines[i])
+            if not following and _broken_pair(lines[i]):
+                if not vtt and len(body_lines) > 1 and counters.next_number(timing_at, body_lines[-1]):
                     body_lines.pop()
-                break
+                break  # Let the outer loop report and skip the damaged cue.
+            if following:
+                # A schedule in SRT dialogue looks like a pair of MM:SS clocks.
+                # A fractional pair or matching number marks a cue instead.
+                if not vtt and following[1] is None and following[5] is None:
+                    if body_lines and counters.next_number(timing_at, body_lines[-1]):
+                        if len(body_lines) > 1:
+                            counters._run_end = i
+                            body_lines.pop()
+                        break
+                    if following[4] and following[8]:
+                        if len(body_lines) > 1 and counters.short_counter(timing_at, i):
+                            body_lines.pop()
+                        else:
+                            counters._text_to = i - 1
+                        break
+                else:
+                    if not vtt and len(body_lines) > 1 and counters.compact_number(timing_at, i):
+                        body_lines.pop()
+                    elif body_lines:
+                        counters._text_to = i - 1
+                    break
             body_lines.append(lines[i])
             i += 1
-        if not vtt and i < n and not lines[i].strip():
+        if not lint and not vtt and i < n and not lines[i].strip():
             more, i = counters.text_after_blank(i, timing_at)
             body_lines += more
         # A payload line holding only invisible marks (RLM / ZWSP / a
@@ -578,16 +799,23 @@ def _parse_cue_format(
         if visible:
             body_lines = visible
         body, speaker = "\n".join(body_lines), ""
+        markup = body if lint and ("<" in body or "{" in body) else ""
         if vtt and keep_lines:
             speaker, body = _vtt_voices(body)
         body = _strip_cue_tags(body, vtt=vtt)
-        body = _cue_lines(body, keep_lines=keep_lines)
+        if not vtt:
+            body = re.sub(r"<\u2060(?=/?[a-z][^<>\n]*>)", "<", body, flags=re.IGNORECASE)
+        # Lint needs the spaces as written, including nonbreaking spaces.
+        if not lint:
+            body = _cue_lines(body, keep_lines=keep_lines)
         if vtt:
             body = _decode_vtt_entities(body).strip()
             if keep_lines:  # "&#10;" is a break too, and "&nbsp;" alone an empty line
                 body = _shown_lines(body.split("\n"))
         if body:
             segments.append({"start": start, "end": end, "text": body})
+            if markup:
+                segments[-1]["_qc_markup"] = markup
             if speaker:
                 segments[-1]["speaker"] = speaker
     if skipped:
@@ -606,19 +834,26 @@ def _parse_tsv(text: str, path: str) -> list[dict]:
     non-numeric time are ignored rather than aborting the whole parse.
     """
     segments: list[dict] = []
-    for raw in text.replace("\r\n", "\n").replace("\r", "\n").split("\n"):
+    for number, raw in enumerate(text.replace("\r\n", "\n").replace("\r", "\n").split("\n"), 1):
         if not raw.strip():
             continue
         parts = raw.split("\t", maxsplit=2)
         if len(parts) < 3:
+            _skip(f"{os.path.basename(path)}:{number}")
             continue
         start_raw, end_raw = parts[0].strip(), parts[1].strip()
         body = parts[2].strip()
+        # Decode the writer's doubled leading quote. Keep legacy "literal" rows.
+        if re.fullmatch(r'"""(?:[^"]|"")*"', body):
+            body = body[1:-1].replace('""', '"')
         try:
             start = float(start_raw) / 1000.0
             end = float(end_raw) / 1000.0
+            if not math.isfinite(start) or not math.isfinite(end):
+                _skip(f"{os.path.basename(path)}:{number}")
         except (TypeError, ValueError, OverflowError):
-            # Header row or malformed line — skip silently.
+            if (start_raw.lower(), end_raw.lower(), body.lower()) != ("start", "end", "text"):
+                _skip(f"{os.path.basename(path)}:{number}")
             continue
         if body:
             start, end = _cue_bounds(start, end)
@@ -650,7 +885,7 @@ def _safe_fromstring(text: str) -> ET.Element:
     return ET.fromstring(text)  # noqa: S314
 
 
-def _parse_eaf(text: str, path: str) -> list[dict]:
+def _parse_eaf(text: str, path: str, *, tier_names: bool = True) -> list[dict]:
     """Parse an ELAN ``.eaf`` (XML): TIME_ORDER slots + ALIGNABLE_ANNOTATIONs.
 
     Reads every ``TIME_SLOT`` in ``TIME_ORDER`` into a ``{id: seconds}`` map,
@@ -658,9 +893,7 @@ def _parse_eaf(text: str, path: str) -> list[dict]:
     resolving ``TIME_SLOT_REF1``/``REF2`` against that map. An annotation
     whose referenced slot is missing (malformed file) or whose
     ``ANNOTATION_VALUE`` is empty is skipped rather than aborting the whole
-    parse. ``REF_ANNOTATION`` (un-aligned, tier-linked) annotations carry no
-    direct time slots and are skipped too — only ``ALIGNABLE_ANNOTATION``
-    is time-aligned in EAF.
+    parse. Linked annotations inherit the aligned ancestor's times.
     """
     try:
         root = _safe_fromstring(text)
@@ -679,10 +912,36 @@ def _parse_eaf(text: str, path: str) -> list[dict]:
             continue
 
     segments: list[dict] = []
-    for annotation in root.iter("ALIGNABLE_ANNOTATION"):
-        ref1 = annotation.get("TIME_SLOT_REF1")
-        ref2 = annotation.get("TIME_SLOT_REF2")
+    speakers = {}
+    for tier in root.iter("TIER"):
+        speaker = tier.get("PARTICIPANT", "").strip()
+        name = tier.get("TIER_ID", "").strip()
+        # Our own writer puts unlabelled speech on a single default tier.
+        if not speaker and tier_names and name != "default":
+            speaker = name
+        if speaker:
+            speakers.update(dict.fromkeys(tier.iter("ALIGNABLE_ANNOTATION"), speaker))
+            speakers.update(dict.fromkeys(tier.iter("REF_ANNOTATION"), speaker))
+    annotations = [a for a in root.iter() if a.tag in ("ALIGNABLE_ANNOTATION", "REF_ANNOTATION")]
+    by_id = {a.get("ANNOTATION_ID"): a for a in annotations if a.get("ANNOTATION_ID")}
+    resolved: dict[ET.Element, ET.Element | None] = {}
+    for annotation in annotations:
+        parent = annotation
+        chain = set()
+        while parent is not None and parent.tag == "REF_ANNOTATION":
+            if parent in resolved or parent in chain:
+                parent = resolved.get(parent)
+                break
+            chain.add(parent)
+            parent = by_id.get(parent.get("ANNOTATION_REF"))
+        resolved.update(dict.fromkeys(chain, parent))
+        if parent is None:
+            _skip(annotation.get("ANNOTATION_ID") or "REF_ANNOTATION")
+            continue
+        ref1 = parent.get("TIME_SLOT_REF1")
+        ref2 = parent.get("TIME_SLOT_REF2")
         if ref1 not in slots or ref2 not in slots:
+            _skip(annotation.get("ANNOTATION_ID") or annotation.tag)
             continue
         start, end = _cue_bounds(slots[ref1], slots[ref2])
         value_el = annotation.find("ANNOTATION_VALUE")
@@ -690,6 +949,8 @@ def _parse_eaf(text: str, path: str) -> list[dict]:
         if not body:
             continue
         segments.append({"start": start, "end": end, "text": body})
+        if annotation in speakers:
+            segments[-1]["speaker"] = speakers[annotation]
     # ELAN groups speakers by tier. Stable ordering keeps simultaneous
     # annotations in document order while interleaving turns across tiers.
     segments.sort(key=lambda cue: cue["start"])
@@ -751,6 +1012,7 @@ def _parse_inqscribe(text: str, path: str) -> list[dict]:
         )
 
     segments: list[dict] = []
+    opening = _unescape_inqscribe(" ".join(text[:matches[0].start()].split()))
     for i, m in enumerate(matches):
         h, mm, ss, frac = m.groups()
         # Right-pad the fractional part to centiseconds (InqScribe's own
@@ -760,6 +1022,11 @@ def _parse_inqscribe(text: str, path: str) -> list[dict]:
         body_start = m.end()
         body_end = matches[i + 1].start() if i + 1 < len(matches) else len(text)
         body = _unescape_inqscribe(" ".join(text[body_start:body_end].split()))
+        if i == 0 and opening:
+            if start > 0:
+                segments.append({"start": 0.0, "end": start, "text": opening})
+            else:
+                body = f"{opening} {body}".strip()
         if not body:
             continue
         segments.append({"start": start, "text": body})
@@ -767,10 +1034,8 @@ def _parse_inqscribe(text: str, path: str) -> list[dict]:
     # Resolve end times: next segment's start, last gets +5s (matches the
     # otr_to_srt convention for an open-ended final cue).
     for i, seg in enumerate(segments):
-        if i + 1 < len(segments):
-            seg["end"] = segments[i + 1]["start"]
-        else:
-            seg["end"] = seg["start"] + 5.0
+        if "end" not in seg:
+            seg["end"] = segments[i + 1]["start"] if i + 1 < len(segments) else seg["start"] + 5.0
     return segments
 
 
@@ -880,8 +1145,9 @@ def _parse_ass(text: str, path: str, *, keep_lines: bool = False) -> list[dict]:
               "marginl", "marginr", "marginv", "effect", "text"]
     segments: list[dict] = []
     in_events = False
+    protected_slashes = "\n; WTS literal slash: U+2060" in (text or "")[:400]
     # Not splitlines(): it also splits at U+2028 and U+0085, inside a Dialogue line.
-    for raw in (text or "").replace("\r\n", "\n").replace("\r", "\n").split("\n"):
+    for number, raw in enumerate((text or "").replace("\r\n", "\n").replace("\r", "\n").split("\n"), 1):
         line = raw.strip()
         if not line:
             continue
@@ -905,15 +1171,20 @@ def _parse_ass(text: str, path: str, *, keep_lines: bool = False) -> list[dict]:
         # last and keeps every comma it contains.
         parts = m.group(1).split(",", max(0, len(fields) - 1))
         if len(parts) < len(fields):
+            _skip(f"{os.path.basename(path)}:{number}")
             continue
         row = dict(zip(fields, parts))
         start = _ass_time_to_seconds(row.get("start", ""))
         end = _ass_time_to_seconds(row.get("end", ""))
         if start is None:
+            _skip(f"{os.path.basename(path)}:{number}")
             continue
         if end is None or end < start:
             end = start
-        body = _cue_lines(_strip_ass_markup(row.get("text", "")), keep_lines=keep_lines)
+        payload = _strip_ass_markup(row.get("text", ""))
+        if protected_slashes:
+            payload = payload.replace("\\\u2060", "\\")
+        body = _cue_lines(payload, keep_lines=keep_lines)
         if not body:
             continue
         seg: dict[str, Any] = {"start": start, "end": end, "text": body}
@@ -1043,7 +1314,8 @@ def _decode_text(raw: bytes, path: str) -> str:
     return text
 
 
-def parse_to_segments(path: str, *, keep_lines: bool = False) -> list[dict]:
+def parse_to_segments(path: str, *, keep_lines: bool = False, tier_names: bool = True,
+                     regions: bool = False) -> list[dict]:
     """Parse a transcript file into the universal segment list.
 
     Auto-detects the format by extension then content. Returns a list of
@@ -1072,11 +1344,15 @@ def parse_to_segments(path: str, *, keep_lines: bool = False) -> list[dict]:
             raw = fb.read()
     except OSError as e:
         raise ConvertError(f"Could not read {path}: {e}") from e
-    text = _decode_text(raw, path)
+    return _parse_bytes(raw, path, keep_lines=keep_lines, tier_names=tier_names, regions=regions)
 
+
+def _parse_bytes(raw: bytes, path: str, *, keep_lines: bool = False, tier_names: bool = True,
+                     regions: bool = False) -> list[dict]:
+    text = _decode_text(raw, path)
     fmt = _detect_format(path, text)
     if fmt == "json":
-        return _parse_json(text, path)
+        return _parse_json(text, path, regions=regions)
     if fmt in ("srt", "vtt"):
         is_vtt = fmt == "vtt" or text.lstrip().upper().startswith("WEBVTT")
         return _parse_cue_format(text, path, vtt=is_vtt, keep_lines=keep_lines)
@@ -1085,7 +1361,7 @@ def parse_to_segments(path: str, *, keep_lines: bool = False) -> list[dict]:
     if fmt == "tsv":
         return _parse_tsv(text, path)
     if fmt == "elan":
-        return _parse_eaf(text, path)
+        return _parse_eaf(text, path, tier_names=tier_names)
     if fmt == "inqscribe":
         return _parse_inqscribe(text, path)
     # _detect_format only returns members of PARSE_FORMATS; otr handled above.
@@ -1221,7 +1497,15 @@ def convert_file(
             f"Choose one of: {', '.join(targets)}."
         )
 
-    segments = segments if segments is not None else parse_to_segments(in_path, keep_lines=True)
+    if segments is None:
+        # Plain text historically omits structural tier labels.
+        if fmt == "audacity":
+            with track_skipped_entries() as skipped:
+                segments = parse_to_segments(in_path, keep_lines=True, regions=True)
+            if skipped.count:
+                raise ConvertError("Invalid label timing.")
+        else:
+            segments = parse_to_segments(in_path, keep_lines=True, tier_names=fmt != "txt")
     if not segments:
         # Emitting nothing would replace an existing target with an empty
         # shell (an existing .vtt became the 7-byte "WEBVTT\n") and report
@@ -1241,7 +1525,23 @@ def convert_file(
     if parent:
         os.makedirs(parent, exist_ok=True)
 
-    if fmt == _SMTV_DOCX:
+    if fmt == "audacity":
+        def field(value: object) -> str:
+            return " ".join(str(value or "").replace("\t", " ").splitlines()).strip()
+
+        labels = []
+        for row in segments:
+            try:
+                start, end = (float(row[key]) for key in ("start", "end"))
+                if not 0 <= start < end < float("inf") or round(start, 3) >= round(end, 3):
+                    raise ValueError
+            except (KeyError, TypeError, ValueError, OverflowError) as exc:
+                raise ConvertError("Invalid label timing.") from exc
+            speaker = field(row.get("speaker"))
+            prefix = f"[[{speaker}]] " if speaker else ""
+            labels.append(f"{start:.3f}\t{end:.3f}\t{prefix}{field(row.get('text'))}\n")
+        payload = "".join(labels).encode("utf-8")
+    elif fmt == _SMTV_DOCX:
         # No language metadata survives a generic transcript file, so this
         # is filled the same way the writer treats "no language detected"
         # (neutral cue labels; see core.writers.smtv_docx_writer). work_title
@@ -1277,7 +1577,10 @@ _IS_WINDOWS = os.name == "nt"
 _LINK_UNAVAILABLE = {errno.EPERM, errno.EXDEV, errno.ENOSYS, errno.ENOTSUP, errno.EOPNOTSUPP}
 
 
-def _retire_unchanged(path: str, owned: os.stat_result) -> None:
+_DISK_FULL = {errno.ENOSPC, getattr(errno, "EDQUOT", errno.ENOSPC)}
+
+
+def _retire_unchanged(path: str, owned: os.stat_result, digest: bytes | None = None) -> None:
     """Recheck the entry away from its public name before deleting it.
 
     If another writer replaced the file during the rename, put that entry
@@ -1288,7 +1591,8 @@ def _retire_unchanged(path: str, owned: os.stat_result) -> None:
     held = os.path.join(folder, "file")
     try:
         os.rename(path, held)
-        if settled_stat(held, owned) is not None:
+        if (settled_stat(held, owned) is not None
+                and (digest is None or _copied_output_matches(held, owned, digest))):
             os.unlink(held)
         else:
             if not _install_new_output(held, path):
@@ -1534,6 +1838,8 @@ def _stage_output_chunks(target: str, payload: Iterable[bytes]) -> str:
 
 
 def _copied_output_matches(path: str, owned: os.stat_result, expected: bytes) -> bool:
+    from .paths import keeps_file_identity
+
     try:
         fd = os.open(path, os.O_RDONLY | getattr(os, "O_BINARY", 0)
                      | getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_NONBLOCK", 0))
@@ -1545,9 +1851,12 @@ def _copied_output_matches(path: str, owned: os.stat_result, expected: bytes) ->
         raise
     with os.fdopen(fd, "rb") as stream:
         current = os.fstat(stream.fileno())
-        if not stat.S_ISREG(current.st_mode) or (
-            current.st_dev, current.st_ino,
-        ) != (owned.st_dev, owned.st_ino):
+        if not stat.S_ISREG(current.st_mode):
+            return False
+        same_id = (current.st_dev, current.st_ino) == (owned.st_dev, owned.st_ino)
+        # A share may derive the ID from the name and give two for one Persian or
+        # accented name. There the size and the whole content decide.
+        if not same_id and keeps_file_identity(path):
             return False
         if current.st_size != owned.st_size:
             return False
@@ -1570,29 +1879,61 @@ def _copied_output_matches(path: str, owned: os.stat_result, expected: bytes) ->
     except FileNotFoundError:
         return False
     return (
-        stat.S_ISREG(final.st_mode) and os.path.samestat(current, final)
+        stat.S_ISREG(final.st_mode) and (os.path.samestat(current, final) or not keeps_file_identity(path))
         and final.st_size == current.st_size and final.st_mtime_ns == current.st_mtime_ns
     )
 
 
 def _copy_new_output(staged: str, target: str) -> os.stat_result:
-    """Fallback for a filesystem without hard links: create only a NEW file.
-
-    A failed copy may leave its new partial file; it is never unlinked through
-    this public name, which another writer may already have replaced. The
-    input is preserved for retry.
-    """
-    from core._checkpoint import _strict_sync
+    """Keep the source available for retry, even if a competing writer wins."""
+    from core._checkpoint import _flush_to_disk, _strict_sync
+    from core.paths import publish_new_file
 
     digest = hashlib.sha256()
     with open(staged, "rb") as source:
-        fd = os.open(target, os.O_CREAT | os.O_EXCL | os.O_WRONLY | getattr(os, "O_BINARY", 0), 0o666)
-        with os.fdopen(fd, "wb") as output:
-            for chunk in iter(lambda: source.read(1 << 20), b""):
-                output.write(chunk)
-                digest.update(chunk)
-            _strict_sync(output)
-            owned = os.fstat(output.fileno())
+        # On POSIX an interrupted direct copy leaves a plausible transcript
+        # under its final name. Copy privately on the destination volume, then
+        # publish with an exclusive rename. Windows only reaches this fallback
+        # when a scanner has already prevented a rename.
+        private = os.name == "posix"
+        path = (os.path.join(os.path.dirname(target), f".convert-{uuid.uuid4().hex}.part")
+                if private else target)
+        fd = os.open(path, os.O_CREAT | os.O_EXCL | os.O_WRONLY | getattr(os, "O_BINARY", 0), 0o666)
+        created = None
+        try:
+            with os.fdopen(fd, "wb") as output:
+                if private:
+                    created = os.fstat(fd)
+                try:
+                    for chunk in iter(lambda: source.read(1 << 20), b""):
+                        output.write(chunk)
+                        digest.update(chunk)
+                    if private:
+                        _flush_to_disk(output)
+                finally:
+                    if private:  # On exFAT a file gets its ID with its first bytes.
+                        created = os.fstat(fd)
+                if created is not None:
+                    if not os.path.samestat(os.lstat(path), created) and settled_stat(path, created) is None:
+                        raise OSError(errno.EIO, "Temporary output changed during the copy", path)
+                    publish_new_file(Path(path), Path(target))
+                    private = False
+                _strict_sync(output)
+                owned = os.fstat(output.fileno())
+        finally:
+            if private and created is not None:
+                try:
+                    current = os.lstat(path)
+                    if os.path.samestat(current, created):
+                        try:
+                            _retire_unchanged(path, current)
+                        except OSError as error:
+                            if error.errno not in _DISK_FULL or not os.path.samestat(os.lstat(path), created):
+                                raise
+                            os.unlink(path)  # No room for the holding folder; this name is ours alone.
+                except OSError:
+                    logger.warning("Could not retire temporary output", exc_info=True)
+    owned = _settled(target, owned)
     if not _copied_output_matches(target, owned, digest.digest()):
         raise FileExistsError(target)
     return _settled(target, owned)
@@ -1660,12 +2001,18 @@ def _publish_staged_output(
     """
     moved = kept = False
     root, ext = os.path.splitext(path)
+
+    def numbered(number: int) -> str:
+        excess = name_excess(f"{root} ({number}){ext}")
+        stem = os.path.splitext(shorten_stem(path, excess))[0]
+        return f"{stem} ({number}){ext}"
+
     target, number, collisions = path, 0, 0
     try:
         while True:
             if os.path.lexists(target):
                 number += 1
-                target = f"{root} ({number}){ext}"
+                target = numbered(number)
                 continue
             try:
                 if require_atomic:
@@ -1687,7 +2034,7 @@ def _publish_staged_output(
                 if collisions >= 16:
                     raise ConvertError("Conversion output kept changing; try a different output folder.")
                 number += 1
-                target = f"{root} ({number}){ext}"
+                target = numbered(number)
             except PermissionError:
                 kept = _IS_WINDOWS  # The file is finished; only its move was refused.
                 raise
@@ -1696,16 +2043,29 @@ def _publish_staged_output(
             _remove_staging(staged)
 
 
-def _replace_atomically(target: str, payload: bytes) -> None:
+def _replace_atomically(target: str, payload: bytes, *,
+                        approved: os.stat_result | None = None) -> str:
     """Replace an explicitly chosen output with complete staged bytes."""
+    from .paths import input_stamp
     from .verified_download import replace_with_retry
+
+    def check_target() -> None:
+        if approved is not None and input_stamp(os.stat(target)) != input_stamp(approved):
+            raise FileExistsError(target)
 
     staged = _stage_output(target, payload)
     moved = False
     try:
         # A virus scanner or a player may hold the old file for a moment.
-        replace_with_retry(Path(staged), Path(target), attempts=10, delay=0.1)
+        try:
+            replace_with_retry(Path(staged), Path(target), attempts=10, delay=0.1,
+                               check_cancel=check_target)
+        except (FileExistsError, FileNotFoundError):
+            if approved is None:
+                raise
+            target = _publish_staged_output(staged, target)
         moved = True
+        return target
     finally:
         if not moved:
             _remove_staging(staged)

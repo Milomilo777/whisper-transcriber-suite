@@ -12,6 +12,9 @@ Checks never modify text or timings, write files, or prevent saving. An error me
 a structural issue to inspect, not permission to discard a cue. Warnings are
 advisory; intentional repetitions, simultaneous speakers, and fast dialogue can be valid.
 
+Changes are separate commands under **Quality** > **More**, for example **Apply all line breaks**,
+**Add short gaps between subtitles**, **Give fast cues more time**, **Match timing to another subtitle file** and **Sync to recorded speech**.
+
 The **Reading profile** defaults to the transcript language supplied by its queue
 entry. Standalone transcript JSON contains no language metadata, so an unknown
 language uses the general profile. Choose General, Chinese, Japanese, Korean, or

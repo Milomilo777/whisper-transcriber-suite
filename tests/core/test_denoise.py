@@ -826,7 +826,7 @@ def _synth(path, *, noise: str, seconds: float = 6.0) -> None:
             bundled_binary("ffmpeg"), "-hide_banner", "-loglevel", "error",
             "-f", "lavfi", "-i", speech,
             "-f", "lavfi", "-i",
-            f"anoisesrc=color=pink:duration={seconds}:amplitude={noise}",
+            f"anoisesrc=color=pink:duration={seconds}:amplitude={noise}:seed=1",
             "-filter_complex", "[0][1]amix=inputs=2:duration=shortest:normalize=0",
             "-ac", "1", "-ar", "16000", "-y", str(path),
         ]

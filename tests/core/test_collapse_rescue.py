@@ -257,3 +257,80 @@ def test_a_sparse_line_with_little_speech_is_not_named():
     cues = [seg(0, 30, "two words")]
     out, report = cr.rescue(cues, 30.0, lambda a, b: [(1.0, 5.0)], lambda a, b: pytest.fail("not read again"))
     assert out == cues and report.lines() == []
+
+
+def test_sparse_cue_with_too_few_peers_is_checked_in_place():
+    # Measured 62-second selection, four substantial cues, median only 0.65 words/s.
+    rows = [seg(12, 17.52, "fast " * 17), seg(17.52, 18.9, "a sentence"),
+            seg(23.48, 47.13, "old " * 12), seg(47.13, 57.1, "next " * 8),
+            seg(57.1, 73.89, "last " * 8)]
+    assert cr.find_suspect_spans(rows, 62, 12) == [cr.Span(23.48, 47.13, 2, 3, "collapsed")]
+    pieces = iter(["new " * 16, "old " * 12])
+    out, report = cr.rescue(rows, 62, lambda a, b: [(a, b)],
+                            lambda a, b: [seg(a, b, next(pieces))], origin=12)
+    assert report.rescued == [(23.48, 47.13, 12, 28)]
+    assert out[:2] == rows[:2] and out[4:] == rows[3:]
+    assert [s["text"] for s in out[2:4]] == ["new " * 16, "old " * 12]
+    same, report = cr.rescue(rows, 62, lambda a, b: [(a, b)],
+                             lambda a, b: [seg(a, b, "few words")], origin=12)
+    assert same == rows and report.kept
+
+
+@pytest.mark.parametrize("first", ["slow " * 3, "語" * 20])
+def test_slow_or_other_script_peers_do_not_trigger_sparse_check(first):
+    rows = [seg(0, 5, first), seg(5, 15, "slow " * 6), seg(15, 25, "slow " * 7),
+            seg(25, 50, "slow " * 12)]
+    assert cr.find_suspect_spans(rows, 50) == []
+
+
+@pytest.mark.parametrize("word", ["spoken", "می‌روم"])
+def test_merged_cues_on_short_recording(word):
+    rows = [seg(i * 5, i * 5 + 5, (word + " ") * 12) for i in range(5)]
+    rows.extend([seg(25, 54, (word + " ") * 13), seg(54, 78, (word + " ") * 20)])
+    assert [s.first for s in cr.find_suspect_spans(rows, 78)] == [5, 6]
+    assert not cr.find_suspect_spans(rows[-2:], 78)[1:]  # only the leading gap
+    rows[5]["text"] = "語" * 20
+    assert not cr.find_suspect_spans(rows, 78)[0].first == 5
+
+
+@pytest.mark.parametrize("phrase", ["thank you.", "می‌روم خانه.", "شكرا لكم.", "xin chào."])
+def test_rescue_across_cues(phrase):
+    old = [seg(0, 20, "Do not sign")]
+    new = [seg(i, i + 5, (" " + phrase) * 3) for i in (0, 5)]
+    assert cr.rescue(old, 20, lambda *_: [(0, 10)], lambda *_: new)[0] == old
+    assert cr.is_loop([seg(0, 5, phrase), seg(5, 10, phrase)]) is False
+    assert not cr.is_loop(new + [seg(10, 12, "new words")])
+
+
+def test_rescue_limits():
+    a = seg(0, 5, "go")
+    b = dict(a, suspect_reason=cr.SUSPECT_REASON)
+    assert cr.filtered_loop([a, b, b], 11) and not cr.filtered_loop([b, b, a], 11)
+    assert not cr.filtered_loop([a, b], 11) and not cr.filtered_loop([b], 10)
+    assert cr.enough_speech([(0, cr.MIN_RUN_S)], short_gap=True) and cr.enough_speech([(0, 8)], short_gap=False)
+    assert cr.is_loop([a] * 3 + [dict(a, text=x) for x in "xyz"]) and cr.is_loop([dict(a, text="go " * 3)])
+    assert not cr.find_suspect_spans([seg(5, 6, "go")], 0)
+    assert cr.find_suspect_spans([a, seg(10, 11, "go")], 0)[0].start == 5
+    seen = []
+    new = seg(20, 30, "one two three four five")
+    cr.rescue([seg(20, 40, "go")], 40, lambda a, b: seen.append(a) or [(a, a + 8)], lambda start, _: [new] if start else [])
+    assert seen == [20, 0] and not new.get("suspect")
+
+
+def test_rescue_script_rates():
+    peers = [seg(i, i + 4, "one two three four") for i in range(0, 20, 4)]
+    assert cr.find_suspect_spans(peers[:4] + [seg(16, 40, "中 a " * 3)], 40)
+    slow = [seg(i, i + 8, "slow") for i in range(20, 60, 8)]
+    assert not cr.find_suspect_spans(peers * 2 + slow + [seg(60, 80, "a " * 6)], 80)
+    assert all(cr.is_loop([seg(0, 5, t * 3)]) for t in ("Cost $5 today ", "5 $ ", "$ 5 "))
+    for text in ("$5 €5 £5", "$ 5 € 5 £ 5", "$ -5 € -5 £ -5", "٥ ٪ ٥ ٥", "۵٪ ۵° ۵", "می‌روم می روم می روم", "− 5 + 5 5"):
+        assert not cr.is_loop([seg(0, 5, text)])
+
+
+@pytest.mark.parametrize("words", ["We heard the end of the sentence.", "امروز می‌روم به خانه و فردا برمی‌گردم"])
+def test_rereading_only_two_copies_of_old_text_is_not_a_gain(words):
+    old = [seg(0, 24, words)]
+    assert not cr.accept(old, [seg(0, 12, words), seg(12, 24, words.upper())])[0]
+    corrected = words + " today"
+    assert not cr.accept(old, [seg(0, 12, corrected), seg(12, 24, corrected)])[0]
+    assert cr.accept(old, [seg(0, 12, words), seg(12, 24, words + " more")])[0]

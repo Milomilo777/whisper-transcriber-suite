@@ -26,6 +26,31 @@ from . import pdf_bidi, pdf_fonts
 from .base import coerce_seconds, fmt_srt_time, normalize_text, replace_lone_surrogates, unwrapped_text
 
 
+class _IncompleteFontCoverage(bytes):
+    missing_glyphs = True
+
+
+def _missing_glyphs(story: list[Any]) -> bool:
+    """Inspect the final shaped runs, including bold and fallback faces."""
+    from reportlab.pdfbase.pdfmetrics import getFont  # type: ignore[import-not-found]
+
+    for item in story:
+        for run in getattr(item, "frags", ()):
+            font: Any = getFont(run.fontName)
+            cmap = getattr(font.face, "charToGlyph", None)
+            for ch in set(run.text):
+                if (ch.isspace() or unicodedata.category(ch) in ("Cf", "Cc") or ch == "\u034f"
+                        or "VARIATION SELECTOR" in unicodedata.name(ch, "")):
+                    continue
+                if cmap is not None:
+                    if not cmap.get(ord(ch)):
+                        return True
+                elif not any(ch.encode(f.encName, "ignore") for f in [font, *font.substitutionFonts]):
+                    # Built-in Helvetica also draws from Symbol and Zapf Dingbats.
+                    return True
+    return False
+
+
 def replace_missing_lookalikes(text: str, has_glyph: Callable[[str], bool]) -> str:
     """Replace yt-dlp look-alike characters with their ASCII equivalents
     if the font cannot render them.
@@ -224,8 +249,13 @@ def write_bytes(segments: list[dict], audio_path: str = "", *, old_count: bool =
             line = f"<b>[{ts}]</b> {text}"
         story.append(Paragraph(line, body_style))
 
+    try:
+        missing = _missing_glyphs(story)
+    except (AttributeError, LookupError, TypeError, ValueError):
+        # A different ReportLab font representation must not prevent saving.
+        missing = False
     doc.build(story)
-    return buf.getvalue()
+    return _IncompleteFontCoverage(buf.getvalue()) if missing else buf.getvalue()
 
 
 def write(segments: list[dict], audio_path: str = "") -> str:

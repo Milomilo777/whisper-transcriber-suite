@@ -99,8 +99,8 @@ def _fmt_srt_time(seconds: float) -> str:
     return f"{h:02}:{m:02}:{s:02},{ms:03}"
 
 
-_SRT_CLOCK = r"(?:(\d+):)?(\d+):(\d+)(?:[,.](\d+))?"
-_SRT_TS = re.compile(_SRT_CLOCK + r"\s*-->\s*" + _SRT_CLOCK + r"(?![\d,.])")
+_SRT_CLOCK = r"(?:(\d+)[:：])?(\d+)[:：](\d+)(?:[,.،，．](\d+))?"
+_SRT_TS = re.compile(_SRT_CLOCK + r"\s*-->\s*" + _SRT_CLOCK + r"(?![\d,.،，．])")
 
 
 def _fraction_ms(digits: str | None) -> int:
@@ -141,21 +141,21 @@ def _cue_lines(block: str):
             yield lines
             lines = []
         lines.append(line)
-    if lines:
-        yield lines
+    yield lines  # An unreadable block still counts toward the skipped total.
 
 
-def _parse_srt(text: str):
+def _parse_srt(text: str, path: str = ""):
     """Yield (start_seconds, end_seconds, body) tuples from SRT text."""
     text = text.replace("\r\n", "\n").replace("\r", "\n").strip()
     if not text:
         return
     blocks = re.split(r"\n\s*\n+", text)
-    for lines in (cue for block in blocks for cue in _cue_lines(block)):
-        if len(lines) < 2:
-            continue
-        m = _SRT_TS.search(lines[0])
-        if not m:
+    from ..convert import _skip
+
+    for number, lines in enumerate((cue for block in blocks for cue in _cue_lines(block)), 1):
+        m = _SRT_TS.search(lines[0]) if lines else None
+        if not m or len(lines) < 2:
+            _skip(f"{Path(path).name} #{number}")
             continue
         try:
             start = (
@@ -173,6 +173,7 @@ def _parse_srt(text: str):
         except (ValueError, OverflowError):
             # digit strings past Python's int limit (or too big for a float):
             # not a usable timecode, skip this cue and keep the rest
+            _skip(f"{Path(path).name} #{number}")
             continue
         body_lines = lines[1:]
         body = " ".join(ln.strip() for ln in body_lines).strip()
@@ -218,7 +219,7 @@ def srt_to_otr(srt_path: str, media_filename: str = "") -> str:
     """
     with open(srt_path, "r", encoding="utf-8-sig") as f:
         text = f.read()
-    segments = list(_parse_srt(text))
+    segments = list(_parse_srt(text, srt_path))
     return _segments_to_otr_string(segments, media_filename)
 
 
@@ -306,7 +307,7 @@ class _OtrParser(HTMLParser):
     def handle_starttag(self, tag, attrs):
         if tag == "span":
             attrs_dict = dict(attrs)
-            if attrs_dict.get("class") == "timestamp":
+            if "timestamp" in re.split(r"[ \t\n\f\r]+", attrs_dict.get("class") or ""):
                 self._flush()
                 ts_raw = attrs_dict.get("data-timestamp") or "0"
                 # _safe_seconds also rejects NaN/Infinity, which float()
@@ -352,6 +353,10 @@ def otr_to_segments(otr_path: str) -> list[dict]:
     """
     with open(otr_path, "rb") as f:
         payload = json.load(f)
+    return _otr_segments(payload, otr_path)
+
+
+def _otr_segments(payload: object, otr_path: str) -> list[dict]:
     if not isinstance(payload, dict):
         raise ValueError(f"{otr_path} is not a JSON object")
     text_html = payload.get("text") or ""

@@ -833,6 +833,8 @@ def _embed_line(line: str, *, wraps: bool = True) -> str:
     lead = len(line) - len(line.lstrip())
     end = lead + len(core)
     core = rtl_shaping.ADDRESS.sub(lambda m: LRE + m[0] + PDF, core)
+    core = rtl_shaping.PATH.sub(lambda m: LRE + m[0] + PDF, core)
+    core = rtl_shaping.SIGN_FIRST.sub(lambda m: LRE + m[0] + PDF, core)
     core = _SIZE.sub(lambda m: f"{LRE}{m[1]}{NBSP}{m[2]}{PDF}", core)
     if len(core) >= _WRAPS_FROM:
         core = _embed_words(core, wraps=wraps)

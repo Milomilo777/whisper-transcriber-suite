@@ -203,7 +203,10 @@ def test_checkpoint_persists_on_cancel(transcriber, monkeypatch, tmp_path):
     monkeypatch.setattr(transcriber, "_write_chapter_sidecar", lambda b, c: None)
     monkeypatch.setattr(transcriber, "get_duration", lambda p: 1000.0)
 
+    batches = []
+    task.cue_cb = lambda first, items: batches.append((first, items))
     transcriber.transcribe(task)
+    assert batches == [(0, [(0., 5., "s0")]), (1, [(5., 10., "s1")])]
 
     cp_path = _checkpoint.checkpoint_path(audio)
     assert cp_path.exists(), "Checkpoint should remain on disk after cancel"
@@ -360,10 +363,17 @@ def test_resume_offsets_segments_correctly(transcriber, monkeypatch, tmp_path):
     # Ensure the slicer's "always cleanup" os.unlink doesn't raise.
     (tmp_path / "slice.wav").write_bytes(b"\0")
 
+    batches = []
+    task.cue_cb = lambda first, items: batches.append((first, items))
     result = transcriber.resume_transcription(task)
     assert result is True
 
     final = written_segments["final"]
+    assert batches[0] == (0, [(s["start"], s["end"], s["text"]) for s in prior])
+    assert batches[1][0] == len(prior)
+    assert [item for _, batch in batches for item in batch] == [
+        (s["start"], s["end"], s["text"]) for s in final
+    ]
     assert len(final) == 5, f"expected 5 merged segments, got {len(final)}"
     # First three are the prior, byte-for-byte.
     assert final[0]["text"] == "a" and final[0]["end"] == 40.0
@@ -374,6 +384,45 @@ def test_resume_offsets_segments_correctly(transcriber, monkeypatch, tmp_path):
     assert final[3]["text"] == "d"
     assert final[4]["start"] == 105.0
     assert final[4]["end"] == 112.0
+
+
+def test_draft_clip_accepts_only_kept_lines_on_source_clock(transcriber, monkeypatch, tmp_path):
+    from core.task import TranscriptionTask
+
+    task = TranscriptionTask(_make_audio_file(tmp_path))
+    task.clip_start, task.clip_end = 10.0, 15.0
+    _install_fake_model(transcriber, monkeypatch, [
+        _FakeSegment(0, 1, "می‌روم"), _FakeSegment(1, 2, "discard"), _FakeSegment(2, 3, "中文"),
+    ])
+    cut = _make_audio_file(tmp_path, "cut.wav")
+    monkeypatch.setattr(transcriber, "_cut_time_range", lambda *args: cut)
+
+    def enforce(task, bounded, **kwargs):
+        if bounded[0]["text"] == "discard":
+            bounded.clear()
+
+    monkeypatch.setattr(transcriber, "_enforce_decoded_audio_end", enforce)
+    batches = []
+    task.cue_cb = lambda first, items: batches.append((first, items))
+    transcriber.transcribe(task)
+    assert batches == [(0, [(10., 11., "می‌روم")]), (1, [(12., 13., "中文")])]
+
+
+def test_draft_callback_failure_does_not_lose_the_transcript(transcriber, monkeypatch, tmp_path):
+    from core.task import TranscriptionTask
+
+    task = TranscriptionTask(_make_audio_file(tmp_path))
+    _install_fake_model(transcriber, monkeypatch, [_FakeSegment(0, 1, "ok")])
+    written, attempts = [], []
+
+    def broken(first, items):
+        attempts.append(first)
+        raise RuntimeError("draft unavailable")
+
+    task.cue_cb = broken
+    monkeypatch.setattr(transcriber, "_write_outputs", lambda base, rows, *a, **kw: written.extend(rows) or [])
+    transcriber.transcribe(task)
+    assert attempts and written[0]["text"] == "ok"
 
 
 # --- 6. successful resume deletes the checkpoint ----------------------------

@@ -1,0 +1,22 @@
+name: Repeated or unexpected speech
+description: Report words in silence, repeated speech or captions that start early.
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        This report is public. Keep recordings, transcripts and full logs private.
+        Leave out links, paths, passwords, cookies and account details. Unknown is fine.
+        [Check locally first](https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/docs/TESTING.md#recognition-report).
+  - type: input
+    id: setup
+    attributes:
+      label: "App version, engine and version, model and version"
+  - type: input
+    id: audio
+    attributes:
+      label: "Intended language and sound near the problem (speech, music or silence)"
+  - type: input
+    id: timing
+    attributes:
+      label: "First bad time, what went wrong and how often it happens"

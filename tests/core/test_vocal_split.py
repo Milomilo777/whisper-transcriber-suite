@@ -221,11 +221,11 @@ def test_the_caller_reports_progress(tmp_path, monkeypatch):
     assert request["source"] == str(Path("بابا.m4a").absolute())
     assert request == {"watch": True, "source": str(Path("بابا.m4a").absolute()), "target": str(tmp_path / "voice.wav"),
                        "model": str(Path("model").absolute())}
-    assert [line.rsplit(" ", 1)[1] for line in logs] == ["30%", "90%"]
+    assert [line.rsplit(" ", 1)[1] for line in logs] == ["(30%)", "(90%)"]
 
 
 @pytest.mark.parametrize("code, error, text", [
-    ("sys.stderr.write('bad model\\n'); sys.exit(3)", RuntimeError, "code 3: .*bad model"),
+    ("sys.stderr.write('bad model\\n'); sys.exit(3)", RuntimeError, r"code 3\)\. .*bad model"),
     ("print(json.dumps({'error': 'cannot read it'}))", RuntimeError, "cannot read it"),
     ("print(json.dumps({'level_db': -70.0}))", vs.NoVoiceFound, "no voice"),
 ])
@@ -474,7 +474,7 @@ def test_demucs_bad_result_then_success(tmp_path, monkeypatch, no_demucs, bad):
     source = str(_wav(tmp_path / "talk.wav"))
     stem = separator.separate_vocals(source, log=logs.append)
     assert stem != source and Path(stem).read_bytes().startswith(b"RIFF")
-    assert not any("used as it is" in line for line in logs)
+    assert not any("Used the original recording" in line for line in logs)
 
 
 def test_failure_detail_is_private(tmp_path, monkeypatch, no_demucs, caplog):
@@ -508,6 +508,147 @@ def test_cache_revision_and_bad_hits(tmp_path, monkeypatch, no_demucs):
         stem.write_bytes(corrupt)
         assert Path(separator.separate_vocals(src)) == stem
         assert len(stem.read_bytes()) == 32044
+
+
+@pytest.mark.parametrize("damage", ["samples", "header", "missing checksum", "touch"])
+def test_reuse_checks_published_bytes(tmp_path, monkeypatch, no_demucs, damage):
+    src = str(_wav(tmp_path / "صدای‌من 音声.wav"))
+    calls = []
+
+    def render(source, target, **kw):
+        calls.append(source)
+        _wav(target, seconds=10, rate=16000)
+
+    monkeypatch.setattr(vs, "split", render)
+    stem = Path(separator.separate_vocals(src))
+    assert stem != Path(src)
+    original = stem.read_bytes()
+    if damage == "touch":
+        os.utime(stem, (1, 1))
+    elif damage == "missing checksum":
+        stem.with_suffix(".sha256").unlink(missing_ok=True)
+    else:
+        changed = bytearray(original)
+        changed[42 if damage == "header" else -1] ^= 4
+        stem.write_bytes(changed)
+    assert separator.separate_vocals(src) == str(stem)
+    assert stem.read_bytes() == original
+    assert len(calls) == (1 if damage == "touch" else 2)
+
+
+@pytest.mark.parametrize("busy", [True, False])
+def test_cancel_before_publication(tmp_path, monkeypatch, no_demucs, busy):
+    from concurrent.futures import ThreadPoolExecutor
+    from contextlib import nullcontext
+    from core.optional_deps import _extras_file_lock
+
+    src = str(_wav(tmp_path / "tiếng ไทย.wav"))
+    folder = separator.cache_dir()
+    folder.mkdir()
+    rendered = threading.Event()
+    cancel = threading.Event()
+
+    def render(source, target, **kw):
+        _wav(target, rate=16000)
+        if not busy:
+            cancel.set()
+        rendered.set()
+
+    def separate():
+        job_cancelled.set(cancel.is_set)
+        return separator.separate_vocals(src)
+
+    monkeypatch.setattr(vs, "split", render)
+    with ThreadPoolExecutor(1) as pool:
+        with (_extras_file_lock(str(folder), None, 1, None, strict=True) if busy else nullcontext(True)) as locked:
+            assert locked
+            result = pool.submit(separate)
+            assert rendered.wait(5)
+            if busy:
+                time.sleep(0.35)
+                assert not result.done()
+                cancel.set()
+            assert result.result(timeout=2) == src
+    assert not list(folder.glob("*_vocals.wav")) and not list(folder.glob("split_*"))
+
+
+def test_cancel_during_orphan_copy(tmp_path, monkeypatch, no_demucs):
+    src = str(_wav(tmp_path / "talk.wav"))
+    cancel = threading.Event()
+    copy = separator.shutil.copyfile
+
+    def locked(*args):
+        raise OSError("locked")
+
+    def copying(source, target):
+        copy(source, target)
+        if "orphan" in Path(target).name:
+            cancel.set()
+
+    monkeypatch.setattr(vs, "split", lambda source, target, **kw: _wav(target, rate=16000))
+    monkeypatch.setattr(separator.os, "replace", locked)
+    monkeypatch.setattr(separator.shutil, "copyfile", copying)
+    token = job_cancelled.set(cancel.is_set)
+    try:
+        assert separator.separate_vocals(src) == src
+    finally:
+        job_cancelled.reset(token)
+    assert cancel.is_set() and not list(separator.cache_dir().glob("*_vocals.wav"))
+
+
+def test_missing_checksum_keeps_pinned_reader(tmp_path, monkeypatch, no_demucs):
+    from contextlib import ExitStack
+    from core import paths
+
+    src = str(_wav(tmp_path / "talk.wav"))
+    monkeypatch.setattr(vs, "split", lambda source, target, **kw: _wav(target, rate=16000))
+    with ExitStack() as stack:
+        paths.track_audio_readers(stack)
+        first = Path(separator.separate_vocals(src))
+        first.with_suffix(".sha256").unlink()
+        check = paths.audio_input_guard(str(first))
+        assert Path(separator.separate_vocals(src)) not in (first, Path(src))
+        check()
+
+
+def test_pause_excluded_from_worker_timeout(monkeypatch):
+    import queue
+
+    clock = [0.0]
+    monkeypatch.setattr(vs, "time", types.SimpleNamespace(monotonic=lambda: clock[0]))
+
+    class Events:
+        calls = 0
+
+        def get(self, **kwargs):
+            self.calls += 1
+            if self.calls == 1:
+                return {"progress": .25, "wait": True}
+            if self.calls == 2:
+                raise queue.Empty
+            return {"level_db": -1}
+
+    token = vs.wait_for_resume.set(lambda: clock.__setitem__(0, vs.STALL_TIMEOUT_S + 5))
+    try:
+        assert vs._follow(Events(), threading.current_thread(), None, lambda: False, lambda: None) == -1
+        assert clock[0] > vs.STALL_TIMEOUT_S
+    finally:
+        vs.wait_for_resume.reset(token)
+
+
+def test_pause_while_getting_model_prevents_launch(tmp_path, monkeypatch):
+    pause = threading.Event()
+    cancelled = threading.Event()
+    monkeypatch.setattr(vs, "ensure_model", lambda log=None: pause.set() or Path("model"))
+    monkeypatch.setattr(vs.subprocess, "Popen", lambda *a, **kw: pytest.fail("worker started"))
+    token = vs.wait_for_resume.set(lambda: pause.is_set() and cancelled.set())
+    stop = job_cancelled.set(cancelled.is_set)
+    try:
+        with pytest.raises(AudioPreparationCancelled):
+            vs.split("speech.wav", tmp_path / "stem.wav")
+    finally:
+        vs.wait_for_resume.reset(token)
+        job_cancelled.reset(stop)
 
 
 def test_two_publishers_keep_pinned_winner(tmp_path, monkeypatch, no_demucs):
@@ -583,7 +724,7 @@ def test_known_progress_keeps_the_watchdog_quiet(monkeypatch):
         return False
 
     assert vs._follow(events, threading.current_thread(), logs.append, advancing) == -2
-    assert len(logs) == 3 and all(line.endswith("%") for line in logs)
+    assert len(logs) == 3 and all(line.endswith("%)") for line in logs)
 
 
 def test_relative_symlink_parent_keeps_the_input(tmp_path, monkeypatch):
@@ -609,14 +750,21 @@ def test_declared_tail_missing_is_not_cached(tmp_path, engine):
         vs._separate(str(source), str(tmp_path / "v.wav"), "model", lambda f: None)
 
 
-def test_faint_mix_boundary_is_left_to_the_decoder(tmp_path, engine):
+def test_faint_mix_boundary_follows_the_decoder(tmp_path):
     source = tmp_path / "border.wav"
     tile = np.array([[1010, -808]] * 3 + [[1000, -800]] * 125, dtype="<i2")
     with wave.open(str(source), "wb") as out:
         out.setparams((2, 2, 16000, 0, "NONE", ""))
         out.writeframes(tile.tobytes() * 128)
-    with pytest.raises(RuntimeError, match="channels"):
-        vs._separate(str(source), str(tmp_path / "v.wav"), "model", lambda f: None)
+    pytest.importorskip("faster_whisper")
+    from core import speech_collect
+
+    heard = np.asarray(speech_collect.decode_audio(str(source)))
+    speech_collect._first_channel.clear()  # the separator runs in a process of its own
+    import av
+    parts = [np.zeros(b, "<i2") if isinstance(b, int) else b
+             for b in speech_collect.speech_blocks(av, str(source), 16000)]
+    np.testing.assert_array_equal(np.concatenate(parts), np.round(heard * 32768).astype("<i2"))
 
 
 def test_truncated_container_keeps_original_warning(tmp_path, engine):
@@ -644,7 +792,7 @@ def test_fast_unknown_pieces_heartbeat_even_if_the_queue_never_empties(monkeypat
         return False
 
     assert vs._follow(events, threading.current_thread(), logs.append, advancing) == -2
-    assert len(logs) == 1 and "still working" in logs[0]
+    assert len(logs) == 1 and "Separating voices from music…" in logs[0]
 
 
 def test_bad_worker_output_never_published(tmp_path, monkeypatch, no_demucs):
@@ -652,4 +800,24 @@ def test_bad_worker_output_never_published(tmp_path, monkeypatch, no_demucs):
     source = str(_wav(tmp_path / "âm thanh.wav"))
     logs = []
     assert separator.separate_vocals(source, log=logs.append) == source
-    assert "damaged result" in logs[-1] and not list(separator.cache_dir().glob("*.wav"))
+    assert "the new audio file was damaged" in logs[-1] and not list(separator.cache_dir().glob("*.wav"))
+
+
+def test_demucs_keeps_the_entire_render(tmp_path, monkeypatch, no_demucs):
+    source = str(_wav(tmp_path / "clear.wav", seconds=4, rate=16000))
+    monkeypatch.setattr(separator, "is_available", lambda: True)
+    monkeypatch.setattr(vs, "split", lambda *a, **kw: pytest.fail("unexpected second model"))
+
+    def run(cmd, **kwargs):
+        directory = Path(cmd[cmd.index("-o") + 1])
+        (directory / "vocals.wav").write_bytes(Path(source).read_bytes())
+
+    monkeypatch.setattr(separator.subprocess, "run", run)
+    logs = []
+    result = separator.separate_vocals(source, log=logs.append)
+    assert result != source and Path(result).read_bytes() == Path(source).read_bytes()
+    assert not any("Reduced music in" in line for line in logs)
+
+
+def test_full_stem_revision():
+    assert separator.RENDER_REVISION == "speech-clock-1"

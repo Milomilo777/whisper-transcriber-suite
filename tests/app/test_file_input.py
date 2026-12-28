@@ -387,10 +387,14 @@ def test_watcher_skips_sidecars_and_part_files(monkeypatch, tmp_path) -> None:
     fw = w.FolderWatcher(str(tmp_path), got.append)
     fw.start()
     handler = instances[-1].handler
-    for name in ("._clip.mp4", "clip.f137.mp4", "clip.temp.mp4", "clip.mp4"):
+    recordings = ("clip.f137.mp4", "clip.temp.mp4", "clip.mp4", "درس.f12.wav", "درس.temp.wav",
+                  ".burn-abcdefgh.mp4")
+    for name in ("._clip.mp4", "clip.f137.mp4.part", "clip.temp.mp4.part-Frag2", "clip.mp4.ytdl",
+                 *recordings):
+        (tmp_path / name).write_bytes(b"media")
         handler.on_created(_Event(src_path=str(tmp_path / name)))
     fw.stop()
-    assert got == [str(tmp_path / "clip.mp4")]
+    assert got == [str(tmp_path / name) for name in recordings]
 
 
 def test_stability_needs_two_unchanged_checks() -> None:
@@ -730,3 +734,62 @@ def test_choosing_several_files_names_a_path_that_is_too_long(
     assert shown[-1][0].startswith(REASON) and shown[-1][1] == "\n".join(long)
     assert [detail for _text, detail in shown[:-1]] == ([gone] if others else [])
     assert any(all(path in line for path in long) for line in fake.logs)
+
+
+def test_stable_watched_files_keep_arrival_order_during_load(tmp_path):
+    ready = []
+    app, timer = _watch_app(ready)
+    paths = [str(tmp_path / name) for name in ("a.wav", "صوت.wav", "c.wav")]
+    for path in paths:
+        with open(path, "wb") as stream:
+            stream.write(b"media")
+        App._enqueue_watched_file(app, path)
+        timer.run_all()
+    assert len(ready) == 1
+    for callback in reversed(ready):
+        callback()
+    assert [t.file_path for t in app.queue] == paths
+
+
+@pytest.mark.parametrize("attrs", [0x1000, 0x400000, 0x40000])
+def test_windows_may_fetch_an_online_only_recording(tmp_path, monkeypatch, attrs):
+    import os
+    path = tmp_path / "درس‌یک.wav"
+    path.touch()
+    original = os.stat
+
+    def metadata(p, *args, **kwargs):
+        result = original(p, *args, **kwargs)
+        if str(p) == str(path):
+            return types.SimpleNamespace(st_mode=result.st_mode, st_size=9, st_mtime_ns=0,
+                                         st_file_attributes=attrs, st_mtime=0)
+        return result
+
+    monkeypatch.setattr(os, "stat", metadata)
+    assert not app_mod._cloud_placeholder(str(path))
+
+
+@pytest.mark.parametrize("name", [".录音.wav.icloud", "درس‌یک.wav.icloud"])
+def test_cloud_placeholder(tmp_path, monkeypatch, name):
+    from app.widgets.tabs import file_ready_state
+    path = tmp_path / name
+    path.touch()
+    monkeypatch.setattr(w, "is_transcribable", lambda p: p.endswith(".wav"))
+    messages = []
+    monkeypatch.setattr(app_mod, "show_error", lambda parent, title, text: messages.append(text))
+    app = _fake_app()
+    app.fv.set(str(path))
+    app._apply_task_options = lambda t: False
+    assert "download" in file_ready_state(str(path))[1].lower()
+    App.add(app)
+    assert "try again" in messages[0]
+
+
+def test_cloud_batch(tmp_path, media, run_batch_checks_inline, monkeypatch):
+    placeholder = tmp_path / "گفت‌وگو.wav.icloud"
+    placeholder.touch()
+    fake = run_batch_checks_inline(_fake_app())
+    monkeypatch.setattr(w, "is_transcribable", lambda p: p == media)
+    App._bulk_enqueue(fake, [str(placeholder), media])
+    assert [t.file_path for t in fake.queue] == [media]
+    assert any("download" in getattr(line, "person", "").lower() for line in fake.logs)

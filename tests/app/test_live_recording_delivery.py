@@ -157,6 +157,46 @@ def test_at_exit_it_is_copied_before_the_app_ends(session, tmp_path):
     assert threading.current_thread() is threading.main_thread() and not app.posted and len(app.lines) == 1
 
 
+@pytest.mark.parametrize("damage", [True, False])
+def test_exit_reads_the_whole_copy_off_the_ui_thread(session, tmp_path, monkeypatch, damage):
+    app = _app(tmp_path)
+    threads = []
+    opened = Path.open
+    out = tmp_path / "live-recording-20261223-101112.wav"
+
+    def observe(path, *args, **kwargs):
+        if path == out and args and args[0] == "rb":
+            threads.append(threading.current_thread())
+            if damage and len(threads) == 1:
+                stamp = path.stat()
+                with opened(path, "r+b") as f:
+                    f.seek(-2, os.SEEK_END)
+                    f.write(b"xx")
+                os.utime(path, ns=(stamp.st_atime_ns, stamp.st_mtime_ns))
+        return opened(path, *args, **kwargs)
+
+    monkeypatch.setattr(Path, "open", observe)
+    live_tab._deliver_recording(app, session, live_tab._finish_recording(session, True), now=True)
+    assert threads and threading.main_thread() not in threads
+    if damage:
+        assert Path(session.recording_path).read_bytes()[44:] == PCM
+        assert len(recovery.find_recordings(tmp_path)) == 1
+        assert to_person(app.lines[0])[1] == "problem"
+    else:
+        assert out.read_bytes()[44:] == PCM
+        assert not Path(session.recording_path).exists()
+
+
+def test_exit_waits_for_a_slow_copy(session, tmp_path, monkeypatch):
+    from concurrent.futures import Future
+
+    limits = []
+    wait = Future.result
+    monkeypatch.setattr(Future, "result", lambda self, timeout=None: (limits.append(timeout), wait(self, timeout))[1])
+    live_tab._deliver_recording(_app(tmp_path), session, live_tab._finish_recording(session, True), now=True)
+    assert limits == [None] and (tmp_path / "live-recording-20261223-101112.wav").exists()
+
+
 def test_audio_nobody_asked_for_stays_with_its_session(session, tmp_path):
     session._quiet.found = True  # too quiet to transcribe: kept because the text misses it
     app = _app(tmp_path / "out")
@@ -214,6 +254,7 @@ def test_the_original_stays_when_its_copy_was_changed(session, tmp_path, damage)
     live_tab._release_one(app, session)
     for thread in app._live_deliveries:
         thread.join(HANG_TIMEOUT)
+    assert len(recovery.find_recordings(tmp_path)) == 1
     with wave.open(session.recording_path, "rb") as wav:
         assert wav.readframes(wav.getnframes()) == PCM
 
@@ -230,3 +271,162 @@ def test_a_refused_name_leaves_no_hidden_copy_behind(session, tmp_path, monkeypa
     with pytest.raises(PermissionError):
         recovery.copy_out(Path(session.recording_path), out / "copy.wav")
     assert list(out.iterdir()) == [] and Path(session.recording_path).exists()
+
+
+def test_identical_stamp_damaged_sound_keeps_cache(session, tmp_path):
+    session._text_events = session._delivered_text_events = 1
+    session._journal("你好")
+    app = _app(tmp_path)
+    _keep(app, session)
+    copy = Path(session.delivered_files(".wav")[0])
+    stamp = copy.stat()
+    with copy.open("r+b") as f:
+        f.seek(44)
+        f.write(b"ab")
+    os.utime(copy, ns=(stamp.st_atime_ns, stamp.st_mtime_ns))
+    live_tab._release_one(app, session)
+    for thread in app._live_deliveries:
+        thread.join(HANG_TIMEOUT)
+    assert Path(session.recording_path).read_bytes()[44:] == PCM
+    assert len(recovery.find_recordings(tmp_path)) == 1
+
+
+@pytest.mark.parametrize("detail", ["ورودی‌صدا", "device removed", None])
+def test_stop_reports_late_microphone_error(session, tmp_path, monkeypatch, detail):
+    app = _app(tmp_path)
+    app.live_session = session
+    app.live_stop_btn = SimpleNamespace(configure=lambda **kw: None)
+    statuses, errors = [], []
+    app.live_status_var = SimpleNamespace(set=statuses.append)
+    session._recorder.last_error = detail
+    monkeypatch.setattr(live_tab, "_set_running", lambda *args: None)
+    monkeypatch.setattr(live_tab, "show_error", lambda *a, **kw: errors.append(kw["detail"]))
+    live_tab._stopped(app)
+    assert errors == ([detail] if detail else [])
+    assert (statuses[-1] == "Stopped.") == (not detail)
+
+
+@pytest.mark.parametrize("fails", [False, True])
+def test_release_during_verification_keeps_one_recovery_lease(session, tmp_path, monkeypatch, fails):
+    app = _app(tmp_path)
+    session._text_events = session._delivered_text_events = 1
+    entered, resume = threading.Event(), threading.Event()
+    verify = recovery.verify_copy
+
+    def slow(*args):
+        entered.set()
+        assert resume.wait(HANG_TIMEOUT)
+        if fails:
+            raise OSError("short copy")
+        verify(*args)
+
+    monkeypatch.setattr(recovery, "verify_copy", slow)
+    live_tab._deliver_recording(app, session, live_tab._finish_recording(session, True))
+    try:
+        assert entered.wait(HANG_TIMEOUT)
+        assert live_tab._release_one(app, session)
+        assert recovery.has_marker(Path(session.work_dir))
+        assert recovery.find_recordings(tmp_path) == []
+        live_tab._deliver_recording(app, session, session.recording_path)
+        assert len(app._live_deliveries) == 1
+    finally:
+        resume.set()
+        for thread in app._live_deliveries:
+            thread.join(HANG_TIMEOUT)
+    assert len(recovery.find_recordings(tmp_path)) == int(fails)
+    assert Path(session.recording_path).exists() == fails
+    assert recovery.has_marker(Path(session.work_dir)) == fails
+
+
+def test_kept_interrupted_take_stays_in_recovery(session, tmp_path):
+    session._failed_chunks = 1
+    assert _keep(_app(tmp_path), session)
+    assert len(recovery.find_recordings(tmp_path)) == 1
+    assert Path(session.recording_path).read_bytes()[44:] == PCM
+
+
+def test_keep_marks_before_delivery_worker_starts(session):
+    assert live_tab._finish_recording(session, True)
+    assert recovery.has_marker(Path(session.work_dir))
+    session._lease.release()
+
+
+def test_presaved_stop_requests_only_one_delivery(session, tmp_path, monkeypatch):
+    app = _app(tmp_path)
+    app.live_session = session
+    app.live_stop_btn = SimpleNamespace(configure=lambda **kw: None)
+    app.live_status_var = SimpleNamespace(set=lambda status: None)
+    app.live_lines = ["words"]
+    app._live_saved_count = session._text_events = session._delivered_text_events = 1
+    requests = []
+    monkeypatch.setattr(live_tab, "_set_running", lambda *args: None)
+    monkeypatch.setattr(live_tab, "_deliver_recording", lambda *args: requests.append(args))
+    live_tab._stopped(app, live_tab._finish_recording(session, True))
+    assert len(requests) == 1
+    session._lease.release()
+
+
+@pytest.mark.parametrize("damaged", [True, False])
+def test_dual_delivery_checks_each_writer_stamp(tmp_path, damaged):
+    folder = tmp_path / "live" / "dual"
+    folder.mkdir(parents=True)
+    session = DualSession(lambda _: "", str(folder))
+    session.recording_path = live.write_wav(str(folder / recovery.LIVE_AUDIO), PCM, 16000)
+    session.computer_path = live.write_wav(str(folder / recovery.COMPUTER_AUDIO), PCM, 48000)
+    for path in (session.recording_path, session.computer_path):
+        device = SimpleNamespace(final_stamp=os.stat(path), is_running=lambda: False)
+        session._tracks.append(SimpleNamespace(path=path, device=device, index=None))
+    session._recorder = session._tracks[0].device
+    if not damaged:
+        assert len(session.deliver_recording(str(tmp_path))) == 2
+        return
+    with open(session.computer_path, "ab") as stream:
+        stream.write(b"xy")
+    with pytest.raises(OSError, match="Held recording changed"):
+        session.deliver_recording(str(tmp_path))
+    assert session.delivered_files(".wav") == [str(next(tmp_path.glob("live-recording-*/live-session.wav")))]
+
+
+@pytest.mark.parametrize("phase", ["normal", "exit", "draining"])
+def test_delivery_thread_refused_leaves_take_discoverable(session, tmp_path, monkeypatch, phase):
+    start = threading.Thread.start
+    cleanup = []
+    draining = threading.Event()
+    if phase == "draining":
+        draining.set()
+        monkeypatch.setattr(session, "_threads_alive", draining.is_set)
+
+    def refused(thread):
+        if thread.name.startswith("live-keep"):
+            raise RuntimeError("cannot start thread")
+        cleanup.append(thread)
+        start(thread)
+
+    monkeypatch.setattr(threading.Thread, "start", refused)
+    try:
+        assert _keep(_app(tmp_path), session, now=phase == "exit") == []
+        if draining.is_set():
+            assert cleanup and not recovery.find_recordings(tmp_path)
+    finally:
+        draining.clear()
+        for thread in cleanup:
+            thread.join(HANG_TIMEOUT)
+    assert Path(session.recording_path).read_bytes()[44:] == PCM
+    assert len(recovery.find_recordings(tmp_path)) == 1
+
+
+def test_failed_launch_before_transcript_save_can_retry(session, tmp_path, monkeypatch):
+    app = _app(tmp_path)
+    session._text_events = session._delivered_text_events = 1
+    session._journal("می‌شود")
+    with monkeypatch.context() as patch:
+        def refused(thread):
+            raise RuntimeError("cannot start thread")
+        patch.setattr(threading.Thread, "start", refused)
+        assert _keep(app, session) == []
+    assert not recovery.find_recordings(tmp_path)
+    assert live_tab._release_one(app, session)
+    for thread in app._live_deliveries:
+        thread.join(HANG_TIMEOUT)
+    assert not Path(session.work_dir).exists()
+    assert next(tmp_path.glob("live-recording-*.wav")).read_bytes()[44:] == PCM

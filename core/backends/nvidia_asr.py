@@ -50,6 +50,7 @@ import time
 import warnings
 from typing import Any, Callable, Iterator, cast
 
+from .._errors import load_error_text
 from .._liveness_tick import liveness_tick
 from ..config import load_config
 from ..keep_awake import keep_awake
@@ -537,7 +538,7 @@ class NvidiaAsrBackend(Backend):
         try:
             torch, pipeline = _import_torch_and_transformers()
         except Exception as e:  # noqa: BLE001
-            self._error = friendly_load_error(e)
+            self._error = load_error_text(e, friendly_load_error(e))
             if status_cb:
                 status_cb(self._error)
             return False
@@ -573,7 +574,7 @@ class NvidiaAsrBackend(Backend):
                     pipeline, self._model_source, device_arg, torch_dtype
                 )
         except Exception as e:  # noqa: BLE001
-            self._error = friendly_load_error(e)
+            self._error = load_error_text(e, friendly_load_error(e))
             if status_cb:
                 status_cb(self._error)
             return False
@@ -1106,12 +1107,7 @@ def _deps_available() -> bool:
         from .. import optional_deps
 
         optional_deps.activate()
-        import importlib.util
-
-        return all(
-            importlib.util.find_spec(name) is not None
-            for name in _REQUIRED_MODULES
-        )
+        return all(optional_deps.module_present(name) for name in _REQUIRED_MODULES)
     except Exception:  # noqa: BLE001
         return False
 

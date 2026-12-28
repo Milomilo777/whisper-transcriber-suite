@@ -32,16 +32,18 @@ from app.dialogs.quick_start import (
 )
 from app.dialogs import language_suggestion, share_page, ui_language
 from app import desktop_alert, mac_native, rtl_layout, rtl_shaping, shortcuts
-from app.i18n import N_, _, display, ngettext, pgettext, plain, translate, with_mark
+from app.i18n import N_, _, closed_mark, display, ngettext, pgettext, plain, translate, with_mark
 from app.model_text import localize_size_text
 from app.offline_text import RefusalText, english_error, refusal_text, shown_error
 from app.dialogs.transcript_viewer import confirm_unsaved_before_exit as confirm_unsaved_viewers_before_exit
 from app.dialogs.transcript_viewer import dirty_viewers as _dirty_viewers_now
+from app.dialogs.transcript_viewer import export_revision as _viewer_export_revision
 from app.dialogs.transcript_viewer import open_viewer as _open_transcript_viewer
 from app.dialogs.transcript_viewer import open_result_subtitle
 from app.domain.log_line import (
     LogLine,
     about_file,
+    font_warning,
     for_details,
     for_person,
     is_logger_line,
@@ -49,7 +51,7 @@ from app.domain.log_line import (
     to_person,
 )
 from app.domain.task_outputs import (
-    check_output_folders_writable,
+    DiskFullDetail, check_output_folders_writable,
     is_sidecar_json,
     missing_input_file,
     output_folders_for_paths,
@@ -70,9 +72,12 @@ from app.services.transcription_service import (
     HEADLESS_LOAD_CAP_S,
     TranscriptionService,
     bring_back_replaced,
+    changed_source_text,
+    copy_lock_notice,
     drop_download_request,
     failure_reason,
     keep_unused_resume,
+    mark_load_failed,
     output_formats_for,
 )
 from app.dialogs.statistics import show_statistics as _show_stats
@@ -90,6 +95,7 @@ from app.widgets.platform import open_file as _open_file_helper
 from app.widgets.platform import open_folder as _open_folder_helper
 from app.widgets.platform import folder_action_label, folder_label, reveal_label
 from app.widgets.live_tab import build_live_tab, stop_live_session
+from app.widgets.live_tab import _close_phones as close_live_phones
 from app.widgets.live_tab import apply_theme as live_tab_theme
 from app.widgets.live_tab import save_before_exit as live_save_before_exit
 from app.widgets.tabs import (
@@ -98,6 +104,7 @@ from app.widgets.tabs import (
     build_server_tab,
     build_transcribe_tab,
     path_too_long_text,
+    speaker_shortfall_text,
     sync_transcribe_empty_state,
 )
 from app.widgets.tray import TrayController
@@ -110,12 +117,15 @@ from app.theme import (
     fonts, mac_appearance, script_fonts, system_appearance, theme_colours, tokens, win_chrome, win_taskbar,
 )
 from app.theme.bidi_display import ltr_base
+from core._errors import OUT_OF_MEMORY_NOTE
 from core._proc import kill_download_tree
 from core.config import (
     LoadedConfig,
     _PROJECT_KEY_RANGES,
     load_cached_config as load_config,
     parse_download_rate_limit,
+    report_permission_error,
+    user_data_dir,
     log_effective_stats_url,
     save_config,
     webhook_secret_from_input,
@@ -130,12 +140,14 @@ from core.logging_setup import active_log_file, get_ui_logger, open_log_folder, 
 from core.paths import bin_dir as _resource_bin_dir
 from core.paths import bundled_binary as _bundled_binary
 from core.paths import path_key as _path_key
+from core.paths import save_suggestion
 from core.paths import same_file as _same_file
 from core.paths import too_long_for_windows as _path_too_long
-from core.watcher import FolderWatcher, is_media_file
+from core.watcher import FolderWatcher, has_download_sibling, is_download_intermediate, is_media_file
 
 if TYPE_CHECKING:
     from app.widgets.offline_status import NetworkLogWindow
+    from core.playlist import Entry
 
 from app.widgets.smtv_tab import build_smtv_tab
 
@@ -144,6 +156,8 @@ if TYPE_CHECKING or not distribution.is_store_build():
 
 logger = logging.getLogger(__name__)
 _CheckResult = TypeVar("_CheckResult")
+_ResumeSource = tuple[str, tuple[int, int] | None]
+_CheckedResume = tuple[dict[str, _ResumeSource], list[tuple[TranscriptionTask, str]]]
 _LocateIssue = Literal["restored", "original_unreadable", "changed", "unreadable", "missing_track"]
 
 # Menu labels the update notice decorates with a dot (_refresh_update_signs).
@@ -306,7 +320,7 @@ def _migrate_recent_dismissals(config: dict[str, Any], history: HistoryDB) -> No
     if not config.get("recent_files_dismissed"):
         return
     try:
-        rows = history.list_transcriptions(limit=10)
+        rows = history.list_transcriptions(limit=10, by_id=True)
         latest = rows[0]["id"] if rows else 0
         through = config.get("recent_files_dismissed_through")
         if type(through) is int:
@@ -326,6 +340,12 @@ def _migrate_recent_dismissals(config: dict[str, Any], history: HistoryDB) -> No
         save_config(config)
     except Exception:
         logger.warning("Could not update recent file preferences", exc_info=True)
+
+
+def _pick_dropped_file(app: Any, path: str) -> None:
+    app.nb.select(app.t1)  # The box scrolls best once its tab is shown.
+    _show_file_in_box(app, path)
+    app.log(for_details(f"Picked: {os.path.basename(path)} (drag-and-drop)"))
 
 
 def _show_file_in_box(app: Any, path: str) -> None:
@@ -443,18 +463,57 @@ def _model_selection(app: App) -> tuple[str, str]:
     return str(cfg.get("transcribe_backend") or "faster_whisper"), str(cfg.get("whisper_model") or "")
 
 
-def _queue_approved(app: App, task: TranscriptionTask) -> None:
-    """Remember the loader approved before a waiting task can change hands."""
+def _sample_sources(tasks: list[TranscriptionTask]) -> None:
+    """Sample the waiting files that the check of added files did not see (a repeated job, a download),
+    all of them in one thread."""
+    unseen = [task for task in tasks if getattr(task, "status", "") == "waiting"
+              and getattr(task, "source_identity", None) and not getattr(task, "source_head", "")
+              and not getattr(task, "repair_name", None)]
+    if unseen:
+        from core.media_audio import start_recording_samples
+
+        start_recording_samples(unseen)
+
+
+def _remember_waiting(app: App, batch: list[TranscriptionTask], log: Callable[[str], None] | None = None,
+                      *, waiting_model: str = "", sample: bool = False) -> None:
+    history = _inst_attr(app, "history")
+    if isinstance(history, HistoryDB):
+        try:
+            # SQLite TEXT rejects surrogate escapes. Keep the remaining rows and their IDs aligned.
+            valid = [t for t in batch if not re.search(r"[\ud800-\udfff]", t.file_path)]
+            if len(valid) != len(batch):
+                (log or app.log)(for_person(_("Some file names cannot be saved for restart."), problem=True))
+            batch = valid
+            jobs = ((t.file_path, t.language or "", t.whisper_task, task_run_options(t, dispatched=True))
+                    for t in batch)
+            ids = (history.record_waiting_batch(jobs, waiting_model=waiting_model, sample=sample)
+                   if waiting_model or sample else history.record_waiting_batch(jobs))
+            for queued, row_id in zip(batch, ids):
+                queued.waiting_history_id = queued.history_id = row_id
+        except (sqlite3.Error, UnicodeEncodeError) as exc:
+            (log or app.log)(for_person(_("The waiting files are not remembered after a restart."), problem=True,
+                               detail=f"Waiting files cannot be recovered after a restart: {exc}"))
+
+
+def _queue_approved(app: App, task: TranscriptionTask, *, checked_download: str | None = None,
+                    sample: bool = True, persist: bool = True) -> None:
+    """Remember the loader approved before a waiting task can change hands.
+    With ``sample=False`` the caller ends its loop with :func:`_sample_sources`."""
     task.queue_selection = task_settings.model_selection(_inst_attr(app, "app_config", {}) or {})
-    app.queue.append(task)
+    if sample:
+        _sample_sources([task])
     bar = _inst_attr(app, "status_bar")
     if bar is not None:
         bar.clear()  # what the line said was about something earlier
-    _attach_download_row(app, task)
+    if persist and not task.waiting_history_id and not task.resume_interrupted_ids:
+        _remember_waiting(app, [task])
+    app.queue.append(task)
+    _attach_download_row(app, task, checked_download=checked_download)
 
 
 def _drop_replaced_row(app: App, old: TranscriptionTask, new: TranscriptionTask | None = None) -> None:
-    """Take a failed or cancelled job off the list once its new run is in it: the same file
+    """Take a failed or cancelled job off the list when queuing its new run: the same file
     stood there twice. Only the row: its files, its history entry and its checkpoint stay."""
     if getattr(old, "status", "") not in ("error", "cancelled") or old not in app.queue:
         return
@@ -470,14 +529,20 @@ def _drop_replaced_row(app: App, old: TranscriptionTask, new: TranscriptionTask 
         new.replaced_task = old
 
 
-def _attach_download_row(app: App, task: TranscriptionTask) -> None:
+def _attach_download_row(app: App, task: TranscriptionTask, *, checked_download: str | None = None) -> None:
     """Give a resumed or repeated transcription back to the download row that waits for it."""
     row_id = getattr(task, "download_id", 0)
     if not row_id or getattr(task, "source_download", None) is not None:
         return
     row = next((r for r in _inst_attr(app, "download_queue", None) or ()
                 if getattr(r, "history_id", 0) == row_id), None)
-    if row is None or not _same_file(getattr(row, "saved_path", None) or "", task.file_path):
+    if row is None:
+        return
+    path = getattr(row, "saved_path", None) or ""
+    if checked_download is not None:
+        if not checked_download or path != checked_download:
+            return
+    elif not _same_file(path, task.file_path):
         return
     # A cancelled job still holds the row until the worker answers; its successor takes it
     # over. A subtitle burn stays with the job that was cancelled.
@@ -523,11 +588,62 @@ def _set_aside_silent_files(app: App, tasks: list[TranscriptionTask]) -> list[Tr
                            path=task.file_path))
     App._show_queued_job(app)
     app.refresh()
-    iids = _iids_for_tasks(_inst_attr(app, "row_map") or {}, failed)
+    _select_first_row(app, failed)
+    return [t for t in tasks if t.status != "error"]
+
+
+def _say_unloaded(app: App, tasks: list[TranscriptionTask], *, box: str = "") -> str:
+    """Tell why ``tasks`` did not start when the worker died over the model; "" when it did not.
+    ``box``: the title of a message box for a person who is not looking at the main window."""
+    failure = _inst_attr(app, "_load_end")
+    if not failure:
+        return ""
+    probe = TranscriptionTask("")
+    mark_load_failed(probe, failure)
+    path = tasks[0].file_path if len(tasks) == 1 else ""
+    app.log(for_person(about_file(path, translate(probe.error_reason)), problem=True, path=path,
+                       detail=f"{path or f'{len(tasks)} files'}: the worker died while it loaded the model."))
+    if box:
+        show_error(app, box, translate(probe.error_reason))
+    return probe.error_reason
+
+
+def _keep_unloaded(app: App, tasks: list[TranscriptionTask]) -> None:
+    """Keep chosen files whose model did not load as Queue rows, to be run again together: failed
+    ones when the worker died, cancelled ones after a Cancel. Nothing when a question said no."""
+    failure = _inst_attr(app, "_load_end")
+    if failure is None or _inst_attr(app, "_closing", False):
+        return
+    box = _inst_attr(app, "fv")
+    if not failure and len(tasks) == 1 and box is not None and _same_file(
+            _clean_pasted_path(box.get()), tasks[0].file_path):
+        return  # the box still holds it
+    _say_unloaded(app, tasks)
+    kept = [t for t in tasks if t in app.queue or not app._same_job_active(t)]
+    for task in kept:
+        task.waiting_model = ""
+        if failure:
+            mark_load_failed(task, failure)
+            if task.waiting_history_id:
+                App._dismiss_waiting_resume(app, task, waiting_only=True)
+        else:
+            task.status, task.cancelled, task.end_time = "cancelled", True, time.time()
+            keep_unused_resume(task)
+        if task not in app.queue:
+            app.queue.append(task)
+    if len(tasks) == 1:
+        App._show_queued_job(app)
+    else:
+        app.nb.select(app.t2)
+    app.refresh()
+    _select_first_row(app, kept)
+
+
+def _select_first_row(app: App, tasks: list[TranscriptionTask]) -> None:
+    iids = _iids_for_tasks(_inst_attr(app, "row_map") or {}, tasks)
     if iids:
         app.tree.selection_set(iids[:1])  # the line under the list says why
         app.tree.see(iids[0])
-    return [t for t in tasks if t.status != "error"]
 
 
 def _find_saved_part(task: TranscriptionTask, cfg: dict[str, Any], project: dict[str, Any]) -> None:
@@ -620,6 +736,43 @@ def _stop_installs_on_exit() -> None:
         logger.exception("Could not stop the package installs on exit")
 
 
+def _restore_check(
+    app: App, work: Callable[[], _CheckResult], done: Callable[[_CheckResult], None],
+) -> None:
+    """Use the input worker in the desktop app. A headless host has no event loop."""
+    check = getattr(app, "_run_input_check", None)
+    if check is None:
+        done(work())
+    else:
+        check(work, done)
+
+
+def _including_reruns(app: App) -> list[TranscriptionTask]:
+    saving = _inst_attr(app, "_saving_reruns", {})
+    return [*app.queue, *saving.values()] if saving else app.queue
+
+
+def _index_new_arrivals(
+    app: App, retry: Callable[[], None], incoming: tuple[TranscriptionTask, ...] = (),
+    *, drive: str | None = None,
+) -> bool:
+    """A restore and a checked batch can land in either order. Stat late rows off Tk."""
+    late = [t for t in _including_reruns(app) if t.status in ("waiting", "running", "paused")
+            and getattr(t, "folder_source_key", None) is None
+            and (drive is None or os.path.normcase(os.path.splitdrive(t.file_path)[0]) == drive)]
+    late.extend(t for t in incoming if t.folder_source_key is None)
+    if not late:
+        return False
+
+    def identify() -> None:
+        from app.services.folder_scan import source_key
+        for row in late:
+            row.folder_source_key = source_key(row.file_path)
+
+    _restore_check(app, identify, lambda _: retry())
+    return True
+
+
 def _failed_checkpoint(row: dict[str, Any]) -> tuple[str, str] | None:
     """Keep strict receipt selection separate from verified legacy progress."""
     from core import _checkpoint
@@ -634,15 +787,17 @@ def _failed_checkpoint(row: dict[str, Any]) -> tuple[str, str] | None:
 
 
 def _interrupted_checkpoint(row: dict[str, Any], task: TranscriptionTask | None = None) -> str | None:
-    """Return this attempt's verified receipt, '' for fresh, None for legacy lookup."""
+    """Return this attempt's candidate receipt, '' for fresh, None for legacy lookup."""
     from core import _checkpoint
 
     options = row.get("run_options")
     if not isinstance(options, dict):
         return None
-    if options.get("queued_only") is True:
-        return ""
     dispatch = options.get("checkpoint_dispatch")
+    if options.get("queued_only") is True and not (
+        isinstance(dispatch, dict) and (dispatch.get("selected") or dispatch.get("offer"))
+    ):
+        return ""
     if not isinstance(dispatch, dict):
         return "" if options.get("preserve_existing_run") or options.get("retry_output_id") else None
     if options.get("clip_start") or options.get("clip_end"):
@@ -665,7 +820,7 @@ def _interrupted_checkpoint(row: dict[str, Any], task: TranscriptionTask | None 
         return ""
     if not _checkpoint.resume_checkpoint_id(data.get("resume_id")):
         return None  # no file ID: recheck by digest at the worker
-    if _checkpoint.matching_resume_source(data, path) is None:
+    if _checkpoint.matching_resume_source(data, path, candidate=True) is None:
         raise OSError("The original recording has changed")
     if task is not None:
         from core.media_audio import audio_ordinal
@@ -674,6 +829,39 @@ def _interrupted_checkpoint(row: dict[str, Any], task: TranscriptionTask | None 
         if task.audio_track is None:
             task.audio_track = audio_ordinal(data.get("audio_track"))
     return _checkpoint.resume_checkpoint_id(data.get("resume_id"))
+
+
+def _input_method_only_for_text(root: tk.Misc) -> None:
+    """Use the X input method (ibus) only while a text field has the focus.
+
+    Otherwise Tk opens an input context for every widget, and on GNOME each one waits for ibus:
+    the first window then needs up to a minute. Tk gives an input context the focus only while it
+    handles <FocusIn>, so that event is repeated once the method is on; the first key counts too.
+    """
+    root.tk.eval("""
+        tk useinputmethods 0
+        proc wts_input_method_on {w} {
+            if {![tk useinputmethods]} {
+                tk useinputmethods 1
+                event generate $w <FocusIn>
+            }
+        }
+        foreach class {Entry TEntry Text TCombobox Spinbox TSpinbox} {
+            bind $class <FocusIn> {+wts_input_method_on %W}
+            bind $class <FocusOut> {+tk useinputmethods 0}
+        }
+    """)
+
+
+def _same_run_saved_again(row: dict[str, Any]) -> bool:
+    """The worker of a killed app lives on for some seconds and saves its own progress once more."""
+    from core import _checkpoint
+
+    options = row.get("run_options")
+    dispatch = options.get("checkpoint_dispatch") if isinstance(options, dict) else None
+    owner = dispatch.get("owner") if isinstance(dispatch, dict) else None
+    data = _checkpoint.recovery_header(row["file_path"]) if owner else None
+    return data is not None and data.get("owner_run_id") == owner
 
 
 def _restore_pending_retry(task: TranscriptionTask, options: Any) -> None:
@@ -938,17 +1126,17 @@ _WATCH_STABLE_CHECKS = 2
 _WATCH_EMPTY_CHECKS = 100
 
 
-def _file_signature(path: str) -> tuple[int, int] | None:
-    """``(size, mtime_ns)`` of ``path``, or None when it cannot be read."""
+def _file_signature(path: str) -> tuple[int, int, int] | None:
+    """``(size, mtime_ns, inode)`` of ``path``, or None when it cannot be read."""
     try:
         st = os.stat(path)
     except OSError:
         return None
-    return (st.st_size, st.st_mtime_ns)
+    return (st.st_size, st.st_mtime_ns, st.st_ino)
 
 
 def _watch_stability_step(
-    prev: tuple[int, int], now: tuple[int, int], same_checks: int,
+    prev: tuple[int, ...], now: tuple[int, ...], same_checks: int,
 ) -> tuple[str, int]:
     """One stability check of a watched file: ``(verdict, same_checks)``.
 
@@ -1029,6 +1217,15 @@ def _point_on_a_monitor(x: int, y: int) -> bool:
         return True
 
 
+def _cloud_placeholder(path: str) -> bool:
+    """The stand-in macOS leaves for a recording that is only in iCloud. Windows fetches online-only files itself."""
+    return path.lower().endswith(".icloud") and "." in os.path.basename(path)[:-7].lstrip(".")
+
+
+def _cloud_advice() -> str:
+    return _("Download this file to your computer first, then try again.")
+
+
 def _clean_pasted_path(text: str) -> str:
     """The path inside what a user pasted into the file field.
 
@@ -1070,6 +1267,36 @@ def _media_files_in_folder(folder: str, unreadable: list[str] | None = None,
         elif too_long is not None and _path_too_long(full) and is_media_file(full):
             too_long.append(full)
     return out
+
+
+class BatchChoices(NamedTuple):
+    """Transcribe controls at drop time, before we even know which items are folders."""
+
+    bounds: tuple[str, str] | None
+    language: str | None
+    pair: tuple[str, str] | None
+    pair_warning: str
+    translate: bool
+    translation_warning: str
+    formats: tuple[str, ...]
+    model: tuple[str, str]
+    template: str | None
+
+
+def batch_choices(app: Any) -> BatchChoices | None:
+    # Startup and file-only hosts can accept paths without a Transcribe tab.
+    if not callable(getattr(app, "_selected_transcribe_language", None)):
+        return None
+    bounds = ((app.transcribe_start_time_var.get(), app.transcribe_end_time_var.get())
+              if hasattr(app, "transcribe_start_time_var") else None)
+    pair, warning = (app._selected_language_pair() if app.__dict__.get("mixed_lang_var") is not None
+                     else (None, ""))
+    cfg = _inst_attr(app, "app_config", {})
+    translate = bool(cfg.get("translate_to_english", False))
+    return BatchChoices(bounds, app._selected_transcribe_language(), pair, warning, translate,
+                        app._translate_unsupported_reason() if translate else "",
+                        tuple(cfg.get("output_formats") or ()), _model_selection(app),
+                        cfg.get("output_filename_template"))
 
 
 class _OpenedPaths(NamedTuple):
@@ -1161,6 +1388,17 @@ def _open_new_issue() -> None:
     webbrowser.open(new_issue_url())
 
 
+def _about_notices() -> str:
+    """Read the bundled notices locally, including in a one-file build."""
+    from core.paths import resource_base
+
+    path = Path(resource_base()) / "THIRD_PARTY_NOTICES.md"
+    try:
+        return path.read_text(encoding="utf-8")
+    except (OSError, UnicodeError) as exc:
+        return _("Could not read {path}:\n{error}", path=path.name, error=str(exc))
+
+
 def build_about_sections() -> list[AboutSection]:
     """Return the full, plain-language feature inventory for the About dialog.
 
@@ -1169,6 +1407,7 @@ def build_about_sections() -> list[AboutSection]:
     "what does this app actually do" reference and is intentionally
     exhaustive. Pure data: no Tk, no I/O — safe to call from a test.
     """
+    sound_credit = _("Source: {name}", name="sounddevice / PortAudio (MIT)")
     if distribution.is_store_build():
         return [
             (_("Transcription engine"), [
@@ -1177,6 +1416,7 @@ def build_about_sections() -> list[AboutSection]:
                     _("Drag-and-drop one or many files onto the window"),
                     _("Work offline: one switch that keeps the app off the network"),
                 ]),
+                (_("Playback"), [sound_credit]),
                 (_("Check privacy…"), [
                     _("Speech is processed on this computer. Additional models download from Hugging Face."),
                     _("This edition stores models, settings and history separately. Uninstalling removes them."),
@@ -1256,6 +1496,7 @@ def build_about_sections() -> list[AboutSection]:
                 _("Word-level timestamps (opt-in)"),
                 _("Optional stable-ts word-alignment refinement"),
                 _("Separate voices from music first (slow)"),
+                _("Source: {name}", name="Ultimate Vocal Remover (UVR_MDXNET_9482), python-audio-separator (MIT)"),
             ]),
         ]),
         (_("Output formats"), [
@@ -1321,6 +1562,7 @@ def build_about_sections() -> list[AboutSection]:
                 "click Allow)"),
                 _("Optional access password if you want to limit who can use it"),
                 _("Use it only on a network you trust — it is not encrypted"),
+                _("Source: {name}", name="Segno (QR, BSD-3-Clause)"),
             ]),
         ]),
         (_("Transcript viewer"), [
@@ -1336,6 +1578,7 @@ def build_about_sections() -> list[AboutSection]:
                 _("Atomic save ({shortcut})", shortcut=shortcuts.accel_text('s')),
             ]),
             (_("Playback"), [
+                sound_credit,
                 _("Embedded VLC when python-vlc + libvlc are installed"),
                 _("Click-to-seek on any segment"),
                 _("Karaoke — active word wrapped in [brackets] as VLC plays"),
@@ -1362,6 +1605,7 @@ def build_about_sections() -> list[AboutSection]:
             ]),
             (_("Desktop"), [
                 _("System tray + minimise-to-tray (opt-in)"),
+                _("Source: {name}", name="Jeepney (Linux, MIT)"),
                 _("Native Windows toast on completion + chime"),
                 _("High-DPI scaling"),
                 _("Light / dark / system theme"),
@@ -1630,6 +1874,21 @@ def _open_exit_wait_dialog(app: tk.Misc) -> tk.Toplevel | None:
         return None
 
 
+_last_menu: tk.Menu | None = None
+
+
+def _context_menu(owner: tk.Misc) -> tk.Menu:
+    """A new right-click menu. Tk keeps every menu until it is destroyed, so the one before goes now."""
+    global _last_menu
+    if isinstance(_last_menu, tk.Misc):
+        try:
+            _last_menu.destroy()
+        except (tk.TclError, RuntimeError):
+            pass  # its window has closed
+    _last_menu = tk.Menu(owner, tearoff=0)
+    return _last_menu
+
+
 class App(tk.Tk):
     """The Tk root.
 
@@ -1642,6 +1901,7 @@ class App(tk.Tk):
     """
 
     entry_file: str = _resolve_entry_file()
+    _accepted_crash_resume = False
 
     # --- forward declarations of attributes assigned after init -----------
     # Transcribe tab
@@ -1854,6 +2114,10 @@ class App(tk.Tk):
     queue_clear_btn: "ttk.Button"  # "Remove ended jobs", while there is one
     queue_repair_row: "ttk.Frame"  # the repair buttons under a failed job's reason
     queue_detail_var: tk.StringVar  # how fast the selected job runs or ran
+    queue_estimate_var: tk.StringVar
+    queue_estimate_label: ttk.Label
+    queue_next_btn: ttk.Button
+    continue_model_btn: ttk.Button
     queue_detail_label: "ttk.Label"
     queue_status_line: "ttk.Frame"  # the last words and the processor, while a job runs
     queue_failure_var: tk.StringVar
@@ -1877,6 +2141,7 @@ class App(tk.Tk):
             # (StartupWMClass in the .desktop files); every other Tk program is plain "Tk".
             # Tk keeps only the first letter of a class in upper case.
             super().__init__(className="Whispertranscribersuite")
+            _input_method_only_for_text(self)
         else:
             super().__init__()
         if sys.platform == "darwin":
@@ -2026,6 +2291,11 @@ class App(tk.Tk):
             # Only the owning instance offers crash resume: the other's
             # "interrupted" rows may be on offer (or re-queued) there.
             self._history_owner = interrupted is not None
+            if self._history_owner:
+                try:
+                    self._launch_download_ids = self.history.recovery_download_ids()
+                except Exception:
+                    logger.warning("Could not snapshot unfinished downloads")
             if interrupted is None:
                 logger.info("Another app instance owns the history; running rows left alone")
             elif interrupted:
@@ -2107,6 +2377,8 @@ class App(tk.Tk):
         # Opt-in drag-and-drop on the main window. tkinterdnd2 is in
         # requirements.txt but the desktop app stays usable even if
         # the import fails — we just log and skip.
+        self._pending_pick = object()
+        self.fv.trace_add("write", lambda *_: setattr(self, "_pending_pick", object()))
         self._install_drag_drop()
 
         # System tray + watched folder. Both are best-effort: missing
@@ -2137,6 +2409,7 @@ class App(tk.Tk):
         # Watched files waiting for the model to load before they are queued,
         # so a second event for the same file meanwhile does not queue it twice.
         self._watched_pending: set[str] = set()
+        self._watched_downloads: dict[str, tuple[str, tuple[int, int, int], float]] = {}
         # Thread-safe queue drained on the Tk main thread by
         # _drain_watched_paths. watchdog fires callbacks from a
         # background thread; on Python 3.14 calling self.after()
@@ -2162,6 +2435,7 @@ class App(tk.Tk):
         # Auto-resume after crash: history.mark_interrupted() above
         # flipped rows from running → interrupted. If any of those
         # files still exist on disk, offer to re-enqueue them.
+        self.after(650, self._restore_model_waits)
         self.after(700, self._maybe_offer_crash_resume)
         # The result of an earlier session, for "where is what I made yesterday?".
         self.after(200, self._look_for_last_result)
@@ -2466,6 +2740,8 @@ class App(tk.Tk):
         f.add_command(label=_("Search transcripts..."), command=self._open_search_dialog)
         f.add_separator()
         f.add_command(label=_("Convert transcript..."), command=self.convert_transcript)
+        from app.dialogs.translate_subtitles import open_translation
+        f.add_command(label=_("Translate subtitles…"), command=lambda: open_translation(self))
         # oTranscribe round-trip: a secondary workflow most users never touch, so
         # one line here with its own submenu.
         otr = tk.Menu(f, tearoff=0)
@@ -2647,7 +2923,7 @@ class App(tk.Tk):
         menu.add_separator()
         menu.add_command(label=_("Clear list"), command=self._clear_recent)
 
-    def _burn_subs_for(self, task: TranscriptionTask) -> None:
+    def _burn_subs_for(self, task: TranscriptionTask, *, switchable: bool = False) -> None:
         """Burn the task's SRT into a new MP4.
 
         Uses the SRT the task really wrote (``task.output_paths``), so a
@@ -2658,6 +2934,7 @@ class App(tk.Tk):
         """
         from core import burn_subs
 
+        recording = copy.copy(task)
         base, _unused = os.path.splitext(task.file_path)
         srt_path = task_srt_output(task)
         if srt_path is None:
@@ -2670,31 +2947,93 @@ class App(tk.Tk):
             )
             messagebox.showwarning(_("No SRT found"), message, parent=self)
             return
-        # Suggest "<base>-subbed.mp4" so the source is never clobbered.
-        suggested = base + "-subbed.mp4"
+        title = _("Save video with switchable subtitles…") if switchable else _("Save burned-in video as...")
+        if switchable and (not getattr(task, "output_paths", None) or not messagebox.askokcancel(
+                _("Save video with switchable subtitles…"), _("Save a new MP4 copy. Subtitle styling will be removed."), parent=self)):
+            return
+        suggested = save_suggestion(os.path.basename(base), "-captions.mp4" if switchable else "-subbed.mp4")
         out_path = filedialog.asksaveasfilename(
             parent=self,
-            title=_("Save burned-in video as..."),
+            title=title,
             initialdir=os.path.dirname(os.path.abspath(task.file_path)),
-            initialfile=os.path.basename(suggested),
+            initialfile=suggested,
             defaultextension=".mp4",
             filetypes=[(_("MP4 video"), "*.mp4"), (_("All files"), "*.*")],
         )
         if not out_path:
             return
 
-        target = burn_subs.manual_target(out_path)
-        from app.dialogs.transcript_viewer import can_burn_subtitle
-        if not can_burn_subtitle(self, srt_path):
+        if switchable and (os.path.lexists(out_path) or not out_path.lower().endswith(".mp4")):
+            messagebox.showwarning(title, _("Choose a new MP4 file name."), parent=self)
             return
-        self.log(for_person(about_file(out_path, pgettext("task status", "adding subtitles")),
-                            detail=f"Burning subtitles into {os.path.basename(out_path)}..."))
+        target = None if switchable else burn_subs.manual_target(out_path)
+        from app.dialogs import transcript_viewer as viewer
+        from core._threads import safe_thread
+
+        cancel_copy = threading.Event()
+        progress: tk.Toplevel | None = None
+
+        def prepare() -> None:
+            try:
+                raw = Path(srt_path).read_bytes()
+                save = viewer._SUBTITLE_SAVES.get(os.path.abspath(srt_path))
+                state = viewer._subtitle_state(srt_path, raw)
+                # Checking the linked transcript can outlast a subtitle replacement.
+                if state == "current" and Path(srt_path).read_bytes() != raw:
+                    self.post_to_main(lambda: self._burn_subs_failed(_("The selected file changed. Choose it again.")))
+                    return
+            except OSError as exc:
+                self.post_to_main(lambda msg=str(exc): self._burn_subs_failed(msg))
+                return
+
+            def approve() -> None:
+                if save is not viewer._SUBTITLE_SAVES.get(os.path.abspath(srt_path)):
+                    self._burn_subs_failed(_("The selected file changed. Choose it again."))
+                    return
+                if not viewer.can_burn_subtitle(self, srt_path, raw, state=state):
+                    return
+                self.log(for_person(about_file(out_path, pgettext("task status", "adding subtitles")),
+                                    detail=f"Burning subtitles into {os.path.basename(out_path)}..."))
+                nonlocal progress
+                if switchable:
+                    progress = tk.Toplevel(self)
+                    progress.title(title)
+                    progress.transient(self)
+                    ttk.Label(progress, text=os.path.basename(out_path)).pack(padx=16, pady=8)
+                    cancel_button = ttk.Button(progress, text=_("Cancel"), command=cancel_copy.set)
+                    cancel_button.pack(pady=8)
+                    progress.protocol("WM_DELETE_WINDOW", cancel_copy.set)
+                    progress.bind("<Escape>", lambda e: cancel_copy.set())
+                    progress.bind("<Destroy>", lambda e: cancel_copy.set())
+                    viewer.focus_cancel(progress, cancel_button)
+                    safe_thread(lambda: worker(raw, state == "stale"), name="copy-subtitles", daemon=False)
+                    return
+                safe_thread(lambda: worker(raw, state == "stale"), name="burn-subs")
+
+            self.post_to_main(approve)
+
         audio_track = getattr(task, "audio_track", None)
 
-        def worker() -> None:
+        def verify_video() -> None:
+            share_page.verify_source(recording, recording.file_path)
+
+        def worker(approved_srt: bytes, prompted: bool) -> None:
             try:
+                if prompted and Path(srt_path).read_bytes() != approved_srt:
+                    self.post_to_main(lambda: self._burn_subs_failed(_("The selected file changed. Choose it again.")))
+                    return
+                verify_video()
+                if switchable:
+                    from core import soft_subs
+                    final = soft_subs.save(Path(recording.file_path), Path(srt_path), Path(out_path),
+                                           approved_srt, verify=verify_video, cancel=cancel_copy)
+                    def saved() -> None:
+                        messagebox.showinfo(title, final, parent=self)
+                    self.post_to_main(saved)
+                    return
                 final_out = burn_subs.burn(
-                    task.file_path, srt_path, out_path, audio_track=audio_track, manual_target=target,
+                    recording.file_path, srt_path, out_path, audio_track=audio_track, manual_target=target,
+                    verify_video=verify_video, approved_srt=approved_srt,
                 ) or out_path
                 # Tk methods touched from a thread → route via the
                 # main-thread queue (self.after(0, ...) from a worker
@@ -2711,16 +3050,33 @@ class App(tk.Tk):
                     "burn_subs.burn failed: file=%s out=%s",
                     task.file_path, out_path,
                 )
+                if switchable:
+                    if cancel_copy.is_set():
+                        return
+                    def failed() -> None:
+                        messagebox.showerror(
+                            title, _("Could not save this copy. You can burn subtitles instead."), parent=self)
+                    self.post_to_main(failed)
+                    return
                 msg = (_("Cannot open the selected audio track in {name}.", name=os.path.basename(task.file_path))
                        if isinstance(e, burn_subs.AudioTrackError) else str(e))
                 self.post_to_main(lambda: self._burn_subs_failed(msg))
 
-        from core._threads import safe_thread
-        safe_thread(worker, name="burn-subs")
+            finally:
+                if progress is not None:
+                    self.post_to_main(progress.destroy)
+
+        safe_thread(prepare, name="read-burn-subtitles")
 
     def _burn_subs_done(self, out_path: str) -> None:
+        from core.burn_subs import EstimatedSubtitles
+
         self.log(for_person(_("Saved {name}", name=os.path.basename(out_path)),
                             detail=f"✓ Burned subtitles → {out_path}"))
+        if isinstance(out_path, EstimatedSubtitles):
+            self.log(for_person(_("Some subtitle split times are estimates.")))
+        if getattr(out_path, "missing_glyphs", False):
+            self.log(for_person(font_warning(), problem=True))
         if getattr(self, "chime_on_complete_var", None) is not None:
             try:
                 if self.chime_on_complete_var.get():
@@ -2779,21 +3135,24 @@ class App(tk.Tk):
                 self, guessed, language=language, media_path=file_path, playback_path=playback_path,
             )
         else:
-            # The viewer reads and saves .json files only; a run that wrote
-            # just srt/vtt/... (json not among the formats) has nothing to open.
-            # Say so, and still let the user pick a .json by hand.
-            if messagebox.askyesno(
-                _("Open transcript"),
-                _("No transcript .json was saved for {name}: "
-                  "the viewer opens .json files only. Turn on \"Whisper JSON\" in the "
-                  "output formats to get one next time. "
-                  "Choose a .json file yourself?", name=os.path.basename(file_path)),
-                parent=self,
-            ):
+            if json_path:
+                message = (
+                    _("The transcript file is no longer where it was saved. It may have been moved or deleted.")
+                    + "\n" + json_path + "\n\n" + _("Browse") + "?"
+                )
+            else:
+                message = _(
+                    "No transcript .json was saved for {name}: "
+                    "the viewer opens .json files only. Turn on \"Whisper JSON\" in the "
+                    "output formats to get one next time. "
+                    "Choose a .json file yourself?", name=os.path.basename(file_path),
+                )
+            if messagebox.askyesno(_("Open transcript"), message, parent=self):
                 _open_transcript_viewer(self, None)
 
     def _save_shareable_page_for(
         self, file_path: str, json_path: str, language: str | None = None,
+        *, task: Any = None,
     ) -> None:
         """Last Result card: save the task's transcript JSON as a shareable web page,
         linking the task's own source media."""
@@ -2806,13 +3165,28 @@ class App(tk.Tk):
                 parent=self,
             )
             return
+        media: str | None = file_path
+        if any(s.get("audio_repaired") is True for s in segments):
+            media = task_repair_path(task)
+            if not media and any(s.get("audio_track") is not None for s in segments):
+                media = file_path
+        options: dict[str, Any] = {}
+        if media == file_path and getattr(task, "source_identity", None):
+            options["recording"] = copy.copy(task)
+        elif media and media != file_path and getattr(task, "repair_identity", None):
+            recording = options["recording"] = TranscriptionTask(media)
+            recording.source_identity = task.repair_identity
+            recording.source_digest = getattr(task, "repair_digest", "")
+            recording.source_sample = getattr(task, "repair_sample", "")
         share_page.save_shareable_page(
             self,
             segments=segments,
-            media_path=file_path,
+            media_path=media,
             json_path=json_path,
             chapters=share_page.load_chapters(json_path),
             language=language,
+            **({"original_media": file_path} if media != file_path else {}),
+            **options,
         )
 
     @staticmethod
@@ -2874,11 +3248,12 @@ class App(tk.Tk):
         if history is not None:
             try:
                 rows = history.list_transcriptions(limit=10) or []
+                if rows and isinstance(rows[0], dict) and type(rows[0].get("id")) is int:
+                    latest = history.list_transcriptions(limit=1, by_id=True)[0]
+                    self.app_config["recent_files_dismissed_through"] = latest["id"]
+                    self.app_config["recent_files_dismissed_started"] = latest.get("started_at")
             except Exception:  # noqa: BLE001
                 rows = []
-            if rows and isinstance(rows[0], dict) and type(rows[0].get("id")) is int:
-                self.app_config["recent_files_dismissed_through"] = rows[0]["id"]
-                self.app_config["recent_files_dismissed_started"] = rows[0].get("started_at")
             for row in rows:
                 p = row.get("file_path") if isinstance(row, dict) else None
                 if isinstance(p, str) and p:
@@ -3279,6 +3654,28 @@ class App(tk.Tk):
         footer = ttk.Frame(dlg, padding=(16, 6, 16, 14))
         footer.pack(fill="x")
         ttk.Button(footer, text=_("OK"), command=dlg.destroy).pack(side="right")
+
+        # Keep the legal text out of the feature list until requested. Read it
+        # here so offline users need neither a browser nor a Markdown viewer.
+        show_details = closed_mark(_("Show details ▸"))
+
+        def toggle_notices() -> None:
+            text.configure(state="normal")
+            if "notices" in text.mark_names():
+                text.delete("notices", "end-1c")
+                text.mark_unset("notices")
+                details.configure(text=show_details)
+                text.yview_moveto(0)
+            else:
+                text.mark_set("notices", "end-1c")
+                text.mark_gravity("notices", "left")
+                text.insert("end", _about_notices())
+                details.configure(text=_("Hide details ▾"))
+                text.yview("notices")
+            text.configure(state="disabled")
+
+        details = ttk.Button(footer, text=show_details, command=toggle_notices)
+        details.pack(side="left")
         if not distribution.is_store_build() or self.app_config.get("telemetry_opt_in") is True:
             ttk.Button(footer, text=_("Report a problem…"),
                        command=lambda: self._open_problem_report(dlg)).pack(side="right", padx=(0, 8))
@@ -3357,7 +3754,8 @@ class App(tk.Tk):
             return
 
         try:
-            out_path = _convert.convert_file(in_path, fmt)
+            with _convert.track_skipped_entries() as skipped:
+                out_path = _convert.convert_file(in_path, fmt)
         except _convert.ConvertError as e:
             messagebox.showerror(_("Convert transcript"), str(e), parent=self)
             return
@@ -3371,10 +3769,16 @@ class App(tk.Tk):
 
         self.log(for_person(_("Saved {name}", name=os.path.basename(out_path)),
                             detail=f"Converted {os.path.basename(in_path)} -> {out_path}"))
+        message = (
+            _("Wrote:\n{path}\n\nReveal it in Finder?", path=out_path) if shortcuts.is_mac()
+            else _("Wrote:\n{path}\n\nOpen its folder?", path=out_path)
+        )
+        if skipped.count:
+            warning = _("Skipped {count}. First at {location}.", count=skipped.count, location=skipped.first)
+            message = f"{warning}\n\n{message}"
         if messagebox.askyesno(
             _("Convert transcript"),
-            _("Wrote:\n{path}\n\nReveal it in Finder?", path=out_path) if shortcuts.is_mac()
-            else _("Wrote:\n{path}\n\nOpen its folder?", path=out_path),
+            message,
             parent=self,
         ):
             try:
@@ -3408,6 +3812,8 @@ class App(tk.Tk):
         ordered = [f for f in self._COMMON_CONVERT_FORMATS if f in all_targets]
         ordered += sorted(f for f in all_targets if f not in ordered)
         labels = {f: f"{f} (.{_convert.output_extension_for(f)})" for f in ordered}
+        if "audacity" in labels:
+            labels["audacity"] = _("Audacity labels (.aud)")
         label_to_fmt = {v: k for k, v in labels.items()}
         choices = [labels[f] for f in ordered]
 
@@ -3431,8 +3837,13 @@ class App(tk.Tk):
         fmt_var = tk.StringVar(value=labels[default])
         ttk.Combobox(
             body, textvariable=fmt_var, state="readonly",
-            values=choices, width=22,
+            values=choices, width=max(26, max(map(len, choices))),
         ).pack(anchor="w", pady=(4, 12))
+        hint = ttk.Label(body)
+        hint.pack(anchor="w")
+        fmt_var.trace_add("write", lambda *_args: hint.configure(
+            text=_("Import this text file as labels in Audacity.")
+            if label_to_fmt.get(fmt_var.get()) == "audacity" else ""))
 
         def _ok() -> None:
             result["fmt"] = label_to_fmt.get(fmt_var.get(), fmt_var.get())
@@ -3574,12 +3985,35 @@ class App(tk.Tk):
                 pass
             return
 
+        from app.dialogs.translate_subtitles import defer_close, dismiss_pickers
+
+        def waiting_for_translation() -> bool:
+            # A failed keep cancels this Exit. Restore the explicit command
+            # only in its continuation, which may run before close returns.
+            forced = self._exit_from_tray
+
+            def resume() -> None:
+                self._exit_from_tray = forced
+                self.on_exit()
+
+            self._exit_from_tray = False
+            if defer_close(self, resume):
+                return True
+            self._exit_from_tray = forced
+            return False
+
+        if waiting_for_translation():
+            return
+        service = _inst_attr(self, "download_service")
+        if isinstance(service, DownloadService):
+            service.flush_pending_queue()
         active = [t for t in self.queue if t.status not in ("finished", "cancelled", "error")]
         active_downloads = [
             t for t in self.download_queue if t.status not in ("finished", "cancelled", "error")
         ]
         from core import burn_subs
-        if (active or active_downloads or self.__dict__.get("vc_busy")
+        if (active or active_downloads or _inst_attr(self, "_saving_reruns") or _inst_attr(self, "_loading_adds")
+                or _inst_attr(self, "_watch_load") or self.__dict__.get("vc_busy")
                 or App.active_server_jobs(self) or burn_subs.has_active_burns()):
             self._exit_prompt_open = True
             # Quit on macOS, Exit elsewhere (shortcuts.quit_label), as whole sentences.
@@ -3589,6 +4023,30 @@ class App(tk.Tk):
             else:
                 title = _("Exit with queued tasks")
                 question = _("There are queued or running tasks. Exit anyway?")
+            transfers = [t for t in active_downloads if t.status in ("waiting", "running", "paused")]
+            if transfers:
+                service = _inst_attr(self, "download_service")
+                if isinstance(service, DownloadService):
+                    service.save_before_exit()
+                unsaved = [
+                    t for t in transfers if not getattr(t, "saved_queue_state", "")
+                    or getattr(t, "queue_options_dirty", False)
+                    or (t.status == "paused") != (t.saved_queue_state == "paused")
+                ]
+                if any(t.status == "paused" and getattr(t, "saved_queue_state", "") in ("waiting", "running")
+                       for t in unsaved):
+                    question = _("The app could not save a pause. That download may start when you restore the queue.") + "\n\n" + question
+                if len(unsaved) < len(transfers):
+                    question = _("Next time you open the app, you can resume unfinished downloads.") + "\n\n" + question
+                waiting = sum(t.status != "running" for t in unsaved)
+                if waiting:
+                    question = ngettext(
+                        "Could not keep {n} waiting or paused download. Add its link again next time.",
+                        "Could not keep {n} waiting or paused downloads. Add their links again next time.",
+                        waiting,
+                    ) + "\n\n" + question
+                if len(unsaved) > waiting:
+                    question = _("Could not keep the current download. Add its link again next time.") + "\n\n" + question
             try:
                 confirmed = messagebox.askyesno(
                     title,
@@ -3618,6 +4076,7 @@ class App(tk.Tk):
         # Keep exact response discard decisions only for this exit attempt.
         # Transcript edit decisions remain separate from completed AI results.
         result_decisions: dict[tuple[int, str], tuple[object, object, str]] = {}
+        discarded_edits: list[tuple[object, object]] = []
         # Unsaved work is asked about after "exit anyway?" and before anything
         # irreversible, in this order: transcript viewers with unsaved edits
         # (Save / Discard / Cancel each; a Save must succeed), then the live
@@ -3627,7 +4086,9 @@ class App(tk.Tk):
         self._exit_prompt_open = True
         try:
             try:
-                keep_open = not confirm_unsaved_viewers_before_exit(result_decisions=result_decisions)
+                keep_open = not confirm_unsaved_viewers_before_exit(
+                    result_decisions=result_decisions, discarded_edits=discarded_edits,
+                )
             except Exception:  # noqa: BLE001
                 # Edits are at stake: an unexpected failure keeps the app open.
                 logger.exception("Transcript viewer exit check failed")
@@ -3640,7 +4101,7 @@ class App(tk.Tk):
                     keep_open = not live_save_before_exit(self)
                 except Exception:  # noqa: BLE001
                     logger.exception("Live transcript exit check failed")
-                    keep_open = False
+                    keep_open = True
         finally:
             self._exit_prompt_open = False
         if keep_open:
@@ -3650,29 +4111,53 @@ class App(tk.Tk):
         # The process ends right after the teardown below and kills worker threads, so a
         # transcript viewer's export rebuild (a Word file can take tens of seconds) is
         # waited for first, within a limit, with the window still showing why.
-        decided = list(_dirty_viewers_now())  # kept dirty on purpose (Discard), not asked again
-        _finish_viewer_exports(self)
-        # Nothing could be typed into a viewer meanwhile (the wait window holds the grab),
-        # but whatever became dirty anyway is asked about now, never dropped by the exit.
-        self._exit_prompt_open = True
-        try:
+        while True:
+            # Include saves made while the wait's timeout warning was open.
+            export_revision = _viewer_export_revision()
+            _finish_viewer_exports(self)
+            # The Live question and export wait both pump Tk. A recovery or a
+            # second reading can apply an edit without a keystroke in the viewer.
+            decided = [v for v in _dirty_viewers_now()
+                       if any(v is owner and v.segments is revision for owner, revision in discarded_edits)]
+            self._exit_prompt_open = True
             try:
-                if not confirm_unsaved_viewers_before_exit(decided, result_decisions=result_decisions):
+                if not confirm_unsaved_viewers_before_exit(
+                    decided, result_decisions=result_decisions, discarded_edits=discarded_edits,
+                ):
                     self._exit_from_tray = False
                     return
             except Exception:  # noqa: BLE001 - edits are at stake: stay open
                 logger.exception("Transcript viewer exit check failed")
                 self._exit_from_tray = False
                 return
-        finally:
-            self._exit_prompt_open = False
+            finally:
+                self._exit_prompt_open = False
+            # Give a new export its own bounded wait. A timeout alone does not restart it.
+            if export_revision == _viewer_export_revision():
+                break
 
+        # A translation can finish opening during a question or an export.
+        if waiting_for_translation():
+            return
         # Confirmation passed (or there was nothing to confirm): flip the
         # closing flag so watcher events / stability-checks in flight
         # short-circuit before touching destroyed widgets.
         self._closing = True
+        pending = [(when, group) for when, group, _commit in _inst_attr(self, "_loading_adds", ())]
+        for when, enqueue, _timeout in _inst_attr(self, "_watch_load", ()):
+            if watched := enqueue(save_only=True):
+                pending.append((when, [watched]))
+        if pending:
+            pending.sort(key=lambda item: item[0])
+            _remember_waiting(self, [t for _, group in pending for t in group if not self._same_job_active(t)])
+        dismiss_pickers(self)
         # No restyle of windows that are about to be destroyed (getattr: the exit tests use stand-ins).
         theme_watch = getattr(self, "_system_theme_watch", None)
+        # No further Cancel is possible. End sharing before any shutdown waits.
+        try:
+            close_live_phones(self)
+        except Exception:
+            logger.exception("Could not stop phone captions before shutdown")
         if theme_watch is not None:
             theme_watch.stop()
         # Persist window size + position so the next launch reopens at
@@ -3906,6 +4391,18 @@ class App(tk.Tk):
         for tab in (self.t1, self.t2, self.t3, self.t5, self.t6, self.t7, self.t8):
             rtl_layout.mirror_tree(tab)
         rtl_layout.mirror_notebook(self.nb)
+
+        def fit_tabs(event: Any) -> None:
+            # A small work area can cap the scaled minimum. Use the theme's
+            # caption font so long tab names still fit beside the job count.
+            compact = event.width < px(920)
+            style = "Compact.TNotebook" if compact else ""
+            if str(self.nb.cget("style")) != style:
+                if compact:
+                    ttk.Style(self.nb).configure("Compact.TNotebook.Tab", font=fonts.font(self.nb, "caption"))
+                self.nb.configure(style=style)
+
+        self.nb.bind("<Configure>", fit_tabs, add="+")
         self.nb.bind("<<NotebookTabChanged>>", lambda event: App._on_tab_changed(self, event), add="+")
 
     def _save_auto_transcribe_pref(self) -> None:
@@ -4100,6 +4597,9 @@ class App(tk.Tk):
 
     def open_advanced_dialog(self, section: str = "") -> None:
         """``section``: the English name of the "Jump to" entry to open it at."""
+        from core import language_models as lm
+
+        tiny_before = lm.startup_language(self.app_config)
         dlg = AdvancedDialog(self)
         if section:
             dlg.show_section(section)
@@ -4114,11 +4614,23 @@ class App(tk.Tk):
         # the resync below must not touch the destroyed pickers then.
         if getattr(self, "_closing", False):
             return
+        self._pick_tinyasr_language(changed=lm.startup_language(self.app_config) != tiny_before)
         self._refresh_engine_selector()
         self._refresh_model_selector()
         self._sync_telemetry_menu()
         self._sync_offline_menu()
         self._apply_update_setting()
+
+    def _pick_tinyasr_language(self, *, changed: bool = False) -> None:
+        """Put TinyASR's language in the Language box: this engine cannot run on Auto.
+
+        ``changed``: it was just chosen in Advanced settings, so it also replaces another pick."""
+        from core.language_models import startup_language
+
+        language = startup_language(self.app_config)
+        box = _inst_attr(self, "transcribe_lang_var")
+        if box is not None and language != "Auto" and (changed or box.get() == "Auto"):
+            box.set(language)
 
     def open_presets_dialog(self) -> None:
         from app.dialogs.presets import PresetsDialog
@@ -4205,8 +4717,10 @@ class App(tk.Tk):
                 "It will be used on the next transcription."
             )
             self._refresh_network_log_window()
+        self._pick_tinyasr_language()
         self._refresh_engine_status()
         self._sync_model_picker_for_engine()
+        self._refresh_language_model_hint()
 
     def _refresh_engine_status(self) -> None:
         """Update the Transcribe-tab engine readiness line for the current pick.
@@ -4487,6 +5001,7 @@ class App(tk.Tk):
         from core.model_manager import (
             DEFAULT_MODEL_SLUG,
             catalog_resolve_entry,
+            general_whisper_model,
         )
 
         mvar = getattr(self, "transcribe_model_var", None)
@@ -4503,18 +5018,43 @@ class App(tk.Tk):
             return
         # stop_all() below is a hard stop: never kill a running transcription
         # without asking (the engine picker already asked; this one did not).
+        previous = task_settings.model_selection(self.app_config)
         if not self._confirm_backend_switch(kind=BACKEND_SWITCH_MODEL):
             slug_to_label = {s: lbl for lbl, s in label_to_slug.items()}
             mvar.set(slug_to_label.get(old_slug, mvar.get()))
             return
+        # A legacy installation may live outside the standard hub layout.
+        # Remember its override across picker changes while files are waiting.
+        from core.hub import model_weights_present
+
+        paths = self.__dict__.setdefault("_queue_model_paths", {})
+        if any(t.status == "waiting" for t in _inst_attr(self, "queue", ())):
+            hub = self.app_config.get("hub_folder")
+            old = self.app_config.get("model")
+            old_name = old.get("name") if isinstance(old, dict) else None
+            old_name = old_name or (catalog_resolve_entry(self.app_config, old_slug) or {}).get("name")
+            paths[hub, old_slug, str(old_name)] = self.app_config.get("model_path")
+        else:
+            paths.clear()
+        path = paths.get((self.app_config.get("hub_folder"), new_slug, str(entry.get("name"))))
         try:
-            _save_selection(self.app_config, whisper_model=new_slug, model=entry, model_path="",
+            _save_selection(self.app_config, whisper_model=new_slug, model=entry,
+                            model_path=path if path and model_weights_present(path) else "",
                             model_choice=choice)
         except Exception as e:  # noqa: BLE001
             logger.exception("Failed to save model selection")
             self.log(settings_not_saved(e, f"Could not save model selection: {e}"))
             mvar.set(next((label for label, slug in label_to_slug.items() if slug == old_slug), mvar.get()))
             return
+        # Only a successful local picker change renews approval. Keep the
+        # dispatch guard for other engines, restricted models and fixed jobs.
+        if (_model_selection(self)[0] == "faster_whisper"
+                and all(general_whisper_model(self.app_config, slug) for slug in (old_slug, new_slug))):
+            selected = task_settings.model_selection(self.app_config)
+            for task in _inst_attr(self, "queue", ()):
+                if (task.status == "waiting" and getattr(task, "follows_model_picker", False)
+                        and task.queue_selection == previous and not task.resume and task.task_settings is None):
+                    task.queue_selection = selected
         App._dismiss_low_memory_warning(self)
         try:
             self.transcription_service.stop_all()
@@ -4929,7 +5469,7 @@ class App(tk.Tk):
         if alternative:
             widgets.append(alternative)
         anchor = _inst_attr(self, "language_model_anchor")
-        actions = lm.suggestions(self.app_config, self._language_for_model_offer())
+        actions = self._language_model_suggestions()
         self._language_model_actions = actions
         dismiss_buttons = _inst_attr(self, "language_model_dismiss_buttons") or []
         for slot, (row, var, button) in enumerate(widgets):
@@ -4938,7 +5478,16 @@ class App(tk.Tk):
                 continue
             kind, model = actions[slot]
             language = self._language_label(model.language)
-            if kind == "offer":
+            if model.engine == lm.ENGINE_TINY:
+                from .dialogs.advanced import tinyasr_offer, tinyasr_source
+
+                if kind == "offer":
+                    var.set(display(tinyasr_offer() + "\n" + tinyasr_source(model.language)))
+                    button.configure(text=_("Use it"))
+                else:
+                    var.set(display("TinyASR · " + language))
+                    button.configure(text=self._switch_back_text())
+            elif kind == "offer":
                 var.set(_("A better model for {language} is available: {name} (about {size} GB).",
                           language=language, name=model.name, size=f"{model.size_gb:.1f}"))
                 button.configure(text=_("Use it"))
@@ -4952,7 +5501,8 @@ class App(tk.Tk):
                 button.configure(text=self._switch_back_text())
             if slot < len(dismiss_buttons):
                 if kind == "offer":
-                    dismiss_buttons[slot].pack(side="left", padx=(6, 0))
+                    dismiss = dismiss_buttons[slot]
+                    dismiss.pack(**rtl_layout.pack_kw(dismiss, side="left", padx=(6, 0)))
                 else:
                     dismiss_buttons[slot].pack_forget()
             if not row.winfo_manager():
@@ -4963,9 +5513,24 @@ class App(tk.Tk):
         from core import language_models as lm
         return _("Back to Whisper") if lm.previous_is_whisper(self.app_config) else _("Switch back")
 
-    def _language_for_model_offer(self) -> str | None:
-        """The picked language; on Auto the language of the last file finished in this session."""
-        return self._selected_transcribe_language() or _inst_attr(self, "_finished_language")
+    def _language_model_suggestions(self):
+        from core import language_models as lm
+
+        language = self._selected_transcribe_language()
+        actions = lm.suggestions(self.app_config, language or _inst_attr(self, "_finished_language"))
+        # TinyASR cannot detect the language. Never offer it on Auto, even after Persian.
+        if not language:
+            return [(kind, row) for kind, row in actions if kind == "leave" or row.engine != lm.ENGINE_TINY]
+        current = lm.active(self.app_config)
+        picked = lm.TINY_MODELS.get(lm.tiny_language(language))
+        if picked is not None and current is not None and current.engine == lm.ENGINE_TINY:
+            from core.backends import tinyasr
+
+            # The picked language is the one that runs: with its model here there is nothing to offer.
+            if (tinyasr.folder() / f"{lm.TINY_LANGUAGES[picked.language].model}.tzf.gz").is_file():
+                actions = [action for action in actions if action[1].engine != lm.ENGINE_TINY]
+                actions.insert(1, ("leave", picked))
+        return actions
 
     def note_finished_language(self, task: Any) -> None:
         """A finished file turned out to be in a language: offer its better model, if any (ADR 0026)."""
@@ -4994,18 +5559,27 @@ class App(tk.Tk):
                 self.log(settings_not_saved(e, f"Could not save the dismissed offer: {e}"))
         self._refresh_language_model_hint()
 
-    def _on_language_model_button(self, slot: int = 0) -> None:
+    def _on_language_model_button(self, slot: int = 0, *, prepared: bool = False) -> None:
         """"Use it" / "Back to Whisper" on the language-model line: confirm, rewrite the engine and
         model keys, restart the worker, and re-sync the pickers."""
         from core import language_models as lm
         # Recompute: the config may have changed since the line was drawn (Advanced settings).
-        actions = lm.suggestions(self.app_config, self._language_for_model_offer())
+        actions = self._language_model_suggestions()
         if actions != _inst_attr(self, "_language_model_actions") or not 0 <= slot < len(actions):
             self._refresh_language_model_hint()
             return
         kind, model = actions[slot]
         language = self._language_label(model.language)
-        if kind == "offer":
+        if kind == "offer" and model.engine == lm.ENGINE_TINY and not prepared:
+            from .dialogs.advanced import tinyasr_files
+
+            def select_download() -> None:
+                if actions == _inst_attr(self, "_language_model_actions"):
+                    self._on_language_model_button(slot, prepared=True)
+
+            tinyasr_files(self, model.language, select_download)
+            return
+        if kind == "offer" and model.engine != lm.ENGINE_TINY:
             # Only the first paragraph, the question: the figures, their address and the licence are
             # English expert text and stand in README.md (the table of language models).
             text = _(
@@ -5046,7 +5620,7 @@ class App(tk.Tk):
             show_error(self, _("Settings not saved"), str(e))
             return
         for key in ("transcribe_backend", "whisper_model", "model", "model_path",
-                    "nvidia_asr_model_id", "model_choice", lm.PREVIOUS_KEY):
+                    "nvidia_asr_model_id", lm.TINY_LANGUAGE_KEY, "model_choice", lm.PREVIOUS_KEY):
             if key in candidate:
                 self.app_config[key] = candidate[key]
             else:
@@ -5511,7 +6085,7 @@ class App(tk.Tk):
             except tk.TclError:
                 pass
 
-    def warn_cpu_once(self, downgraded: bool, *, dialog: bool = True) -> None:
+    def warn_cpu_once(self, downgraded: bool, *, dialog: bool = True, reason: str = "") -> None:
         """One-time modal + log warning that transcription is on CPU (slower).
 
         Only invoked by TranscriptionService when the situation is actionable
@@ -5529,6 +6103,9 @@ class App(tk.Tk):
                 "the GPU needs a newer driver (not a corrupt model). Open "
                 "Advanced > Re-detect hardware for the exact reason and a fix."
             )
+            # The worker already logged the cause. Do not guess a different one.
+            if not dialog or (reason and _hw.classify_cuda_load_failure(reason) != "runtime_libs"):
+                msg = msg.partition("\n\n")[0]
         else:
             msg = _(
                 "An NVIDIA GPU was detected but cannot be used yet, so "
@@ -5567,13 +6144,13 @@ class App(tk.Tk):
         """
         return self._open_model_download_modal(mandatory=False)
 
-    def _open_model_download_modal(self, mandatory: bool = False) -> bool:
+    def _open_model_download_modal(self, mandatory: bool = False, *, sample: bool = False) -> bool:
         if self.model_setup_running:
             return False
         self.model_setup_running = True
         self._model_question_open = True  # the download window is modal too
         try:
-            dialog = ModelDownloadDialog(self)
+            dialog = ModelDownloadDialog(self, sample=True) if sample else ModelDownloadDialog(self)
             self.wait_window(dialog)
         finally:
             self._model_question_open = False
@@ -5584,6 +6161,9 @@ class App(tk.Tk):
         # the continuation must not touch widgets or report success then.
         if getattr(self, "_closing", False):
             return False
+        if sample:
+            # These bytes cannot satisfy a pending request for the main model.
+            return dialog.success
         App._settle_model_requests(self, dialog.success)
         if dialog.success:
             # v1.0.3 — lazy model load.
@@ -5604,7 +6184,11 @@ class App(tk.Tk):
             self._refresh_accuracy_row()
             return True
         self.model_ready = False
-        self.status_var.set(_("Model is required"))
+        cancel = getattr(dialog, "cancel_event", None)
+        message = (_("Download cancelled. Try again to continue the model download.")
+                   if cancel is not None and cancel.is_set() else _("Model is required"))
+        self.status_var.set(message)
+        self.log(for_person(message))
         if mandatory:
             self.log(for_details("Model setup was cancelled or failed."))
         return False
@@ -5798,6 +6382,10 @@ class App(tk.Tk):
         # row (click-through test, 2026-10-21): turn it away here, with the reason.
         from core.watcher import is_transcribable
 
+        notice = _cloud_advice() if _cloud_placeholder(text) else copy_lock_notice(text)
+        if notice:
+            show_error(self, _("Cannot transcribe this file"), notice)
+            return
         if not is_transcribable(text):
             name = os.path.basename(text)
             self.log(for_details(f"Not queued: {name} is not an audio or video file."))
@@ -5816,12 +6404,15 @@ class App(tk.Tk):
         try:
             task.source_identity = repair_identity(Path(text))
         except OSError:
-            show_error(self, _("Cannot transcribe this file"),
-                       _("The selected file changed. Choose it again."))
+            show_error(self, _("Cannot transcribe this file"), changed_source_text(task))
             return
         if self._apply_task_options(task) is False:
             return
-        self._check_task_destinations([task], lambda: self._enqueue_checked_file(task))
+        def submit() -> None:
+            self._check_task_destinations([task], lambda: self._enqueue_checked_file(task))
+
+        from app.dialogs.media_audio import offer_subtitles
+        offer_subtitles(self, task, submit, lambda: _clean_pasted_path(self.fv.get()) == text)
 
     def _enqueue_checked_file(self, task: TranscriptionTask) -> None:
         from app.dialogs.media_audio import choose_queued_audio
@@ -5829,18 +6420,46 @@ class App(tk.Tk):
         if not _set_aside_silent_files(self, [task]):
             return
         selection = _model_selection(self)
-        if not self._ensure_transcribe_ready() or not _model_still_ready(self, selection):
-            return
-        if not source_unchanged(task):
-            show_error(self, _("Cannot transcribe this file"),
-                       _("The selected file changed. Choose it again."))
-            return
+        missing = App._needs_model_download(self)
+        # The questions come before the load: when the model does not load, the row has the answers.
         if not choose_queued_audio(self, task):
             return
         _offer_saved_parts(self, [task])
         # The picker's wait_window can span the app teardown (the exit runs
         # inside it): queue nothing and touch no widget after that.
         if not _model_still_ready(self, selection):
+            return
+
+        def commit() -> None:
+            App._commit_checked_file(self, task, selection, missing)
+
+        if missing:
+            commit()
+        else:
+            App._load_for_add(self, [task], commit)
+
+    def _load_for_add(self, tasks: list[TranscriptionTask], commit: Callable[[], None]) -> None:
+        # wait_window pumps Tk. Join the first load so Quit sees every accepted
+        # file and nested adds cannot commit in reverse order.
+        pending = vars(self).setdefault("_loading_adds", [])
+        pending.append((time.monotonic(), tasks, commit))
+        if len(pending) > 1:
+            return
+        try:
+            ready = self._ensure_transcribe_ready()
+        finally:
+            del vars(self)["_loading_adds"]
+        if not ready:
+            _keep_unloaded(self, [t for _, group, _commit in pending for t in group])
+            return
+        for _, _, finish in pending:
+            finish()
+
+    def _commit_checked_file(self, task: TranscriptionTask, selection: tuple[str, str], missing: bool) -> None:
+        if not _model_still_ready(self, selection):
+            return
+        if not source_unchanged(task, quick=True):
+            show_error(self, _("Cannot transcribe this file"), changed_source_text(task))
             return
         if self._same_job_active(task):
             # A second click (the button showed no change) queued the same job twice
@@ -5849,6 +6468,10 @@ class App(tk.Tk):
             App._show_queued_job(self)
             self.log(for_person(_("Already in the queue: {name}", name=os.path.basename(task.file_path))))
             return
+        if missing:
+            App._wait_for_model(self, [task])
+            return
+        task.follows_model_picker = True
         _queue_approved(self, task)
         self.pb["value"] = 0
         App._show_queued_job(self)
@@ -5965,6 +6588,7 @@ class App(tk.Tk):
         if not self._confirm_english_only_model(language_override=checked_language):
             return False
         if not self._ensure_transcribe_ready():
+            _say_unloaded(self, [task], box=_("Transcribe again"))
             return False
         if self._same_job_active(task):
             return False  # another job was queued while readiness showed a dialog
@@ -6034,7 +6658,7 @@ class App(tk.Tk):
         """True when a waiting, running or paused job already does ``task``: the same
         file, time range, audio track and task (transcribe or translate)."""
         key = job_choices(task)
-        for existing in self.queue:
+        for existing in _including_reruns(self):
             if getattr(existing, "status", "") not in ("waiting", "running", "paused"):
                 continue
             fid = getattr(task, "queue_file_id", None)
@@ -6044,6 +6668,210 @@ class App(tk.Tk):
             ):
                 return True
         return False
+
+    def _needs_model_download(self) -> bool:
+        from core.backends.availability import normalise_engine
+
+        cfg = _inst_attr(self, "app_config", {})
+        # Quick start intentionally clears model_path. The presence probe
+        # resolves that case against the chosen hub and catalog entry.
+        return bool(_inst_attr(self, "model_setup_running") is not None and cfg.get("whisper_model")
+                    and normalise_engine(cfg.get("transcribe_backend")) == "faster_whisper"
+                    and not self._model_bytes_present())
+
+    def _wait_for_model(self, tasks: list[TranscriptionTask], *, sample: bool = False) -> None:
+        """Save the accepted input choices before the first network read."""
+        from core import live_model, sample_clip
+
+        if self._closing:
+            return
+        if self.model_setup_running:
+            self.log(for_person(_("Downloading required model"),
+                                detail="Model download already in progress — please wait."))
+            return
+        slug = sample_clip.SAMPLE_MODEL if sample else str(self.app_config["whisper_model"])
+        selection = task_settings.model_selection(self.app_config)
+        available = False
+        if sample:
+            cfg = live_model.live_model_config(self.app_config, slug)
+            available = bool(cfg and live_model.is_downloaded(cfg))
+        if not available and not self._ask_model_download(sample=sample):
+            if not self._closing:
+                self.log(for_person(_("Model is required"),
+                                    detail="Transcription cancelled: the Whisper model is required."))
+            return
+        App._save_model_waits(self, tasks, selection, slug, sample, available)
+
+    def _save_model_waits(self, tasks: list[TranscriptionTask], selection: str, slug: str,
+                          sample: bool, available: bool) -> None:
+        if (self._closing or self.model_setup_running or selection != task_settings.model_selection(self.app_config)
+                or not sample and slug != self.app_config.get("whisper_model")):
+            return
+        if _index_new_arrivals(self, lambda: App._save_model_waits(
+                self, tasks, selection, slug, sample, available), tuple(tasks)):
+            return
+        pending = []
+        active = [t for t in self.queue if t.status in ("waiting", "running", "paused")]
+        seen = {(t.folder_source_key, job_choices(t)) for t in active}
+        names = {(os.path.normcase(os.path.abspath(t.file_path)), job_choices(t)) for t in active}
+        for task in tasks:
+            key = task.folder_source_key, job_choices(task)
+            name = os.path.normcase(os.path.abspath(task.file_path)), job_choices(task)
+            if key in seen or name in names:
+                continue
+            seen.add(key)
+            names.add(name)
+            task.waiting_model = slug
+            task.follows_model_picker = not sample
+            task.sample_model = slug if sample else ""
+            task.status = "paused"
+            pending.append(task)
+        if not pending:
+            self.nb.select(self.t2)
+            return
+        _remember_waiting(self, pending, waiting_model=slug, sample=sample)
+        self.queue.extend(pending)
+        self.refresh()
+        App._continue_model_waits(self, pending, installed=available, checked=True)
+
+    def _restore_model_waits(self) -> None:
+        """Offer the queue action, never start a transfer at launch."""
+        if not isinstance(self.history, HistoryDB) or _inst_attr(self, "_history_owner", True) is False:
+            return
+        history = self.history
+        known = {t.history_id for t in self.queue}
+
+        def read() -> list[TranscriptionTask]:
+            from app.services.folder_scan import source_key
+            from core import _checkpoint
+
+            try:
+                rows = history.model_waits()
+            except sqlite3.Error:
+                logger.exception("Could not read files waiting for a model")
+                return []
+            tasks = []
+            for row in rows:
+                task = TranscriptionTask(row["file_path"])
+                options = row.get("run_options")
+                if not isinstance(options, dict) or not options.get("queued_only"):
+                    continue
+                apply_run_options(task, options)
+                dispatch = options.get("checkpoint_dispatch")
+                if isinstance(dispatch, dict) and dispatch.get("selected"):
+                    task.resume_from_checkpoint = _checkpoint.resume_checkpoint_id(dispatch["selected"])
+                    task.resume = bool(task.resume_from_checkpoint)
+                task.language = row["language"] or None
+                task.whisper_task = row["task"]
+                task.waiting_history_id = task.history_id = row["id"]
+                task.waiting_model = row["model"]
+                task.open_when_done = row["status"] == "sample_wait"
+                task.sample_model = task.waiting_model if task.open_when_done else ""
+                task.status = "paused"
+                task.folder_source_key = source_key(task.file_path)
+                tasks.append(task)
+            return tasks
+
+        def show(tasks: list[TranscriptionTask]) -> None:
+            # A folder batch can finish while the startup check is on disk.
+            # Leave a conflicting saved wait in History for a future launch.
+            if not tasks or _index_new_arrivals(self, lambda: show(tasks)):
+                return
+            known.update(t.history_id for t in self.queue)
+            active = [t for t in self.queue if t.status in ("waiting", "running", "paused")]
+            indexed = {(t.folder_source_key, job_choices(t)) for t in active}
+            names = {(t.file_path, job_choices(t)) for t in active}
+            pending = []
+            for task in tasks:
+                key = task.folder_source_key, job_choices(task)
+                name = task.file_path, job_choices(task)
+                if task.history_id in known or key in indexed or name in names:
+                    continue
+                indexed.add(key)
+                names.add(name)
+                pending.append(task)
+            if pending:
+                self.queue.extend(pending)
+                self.refresh()
+                self.nb.select(self.t2)
+
+        _restore_check(self, read, show)
+
+    def _continue_model_waits(self, tasks: list[TranscriptionTask] | None = None, *,
+                              installed: bool = False, checked: bool = False) -> None:
+        from core import live_model, sample_clip
+        from core.backends.availability import normalise_engine
+
+        waiting = [t for t in (self.queue if tasks is None else tasks)
+                   if t.status == "paused" and t.waiting_model]
+        if not waiting or self.model_setup_running or self._closing or _inst_attr(self, "_checking_model_inputs"):
+            return
+        cfg = self.app_config
+        first = next((t for t in waiting if t.sample_model or t.waiting_model == cfg.get("whisper_model")),
+                     waiting[0])
+        sample = bool(first.sample_model)
+        group = [t for t in waiting if (t.waiting_model, t.sample_model) == (first.waiting_model, first.sample_model)]
+        remaining = [t for t in waiting if (t.waiting_model, t.sample_model) != (first.waiting_model, first.sample_model)]
+        slug = sample_clip.SAMPLE_MODEL if sample else cfg.get("whisper_model")
+        if (normalise_engine(cfg.get("transcribe_backend")) != "faster_whisper" or slug != first.waiting_model):
+            self.status_var.set(_("Choose {model} to continue.", model=first.waiting_model))
+            return
+        selection = task_settings.model_selection(cfg)
+
+        def start(valid: list[TranscriptionTask]) -> None:
+            self._checking_model_inputs = False
+            if (self._closing or selection != task_settings.model_selection(self.app_config)
+                    or not any(t.waiting_model and t.status == "paused" for t in valid)):
+                return
+            target = live_model.live_model_config(cfg, sample_clip.SAMPLE_MODEL) if sample else cfg
+            ready = (installed or bool(target and live_model.is_downloaded(target))
+                     if sample else self._model_bytes_present())
+            if not ready:
+                ready = self._open_model_download_modal(sample=sample)
+            if (ready and not sample and not self._closing
+                    and selection == task_settings.model_selection(self.app_config)):
+                # Real files keep the usual optional-alignment and model-load prompts.
+                ready = self._ensure_transcribe_ready()
+                if not ready and _inst_attr(self, "_load_end"):
+                    _keep_unloaded(self, [t for t in valid if t.waiting_model and t.status == "paused"])
+                    return
+            if self._closing:
+                return
+            if not ready or selection != task_settings.model_selection(self.app_config):
+                self.nb.select(self.t2)
+                self.status_var.set(_("Waiting for model"))
+                return
+            for task in valid:
+                if task.status == "paused" and task.waiting_model:
+                    task.queue_selection = selection
+                    task.waiting_model = ""
+                    task.status = "waiting"
+            if sample:
+                self.status_var.set(_("Loading Whisper model…"))
+            self.refresh()
+
+        def finish_group(valid: list[TranscriptionTask]) -> None:
+            start(valid)
+            if len(valid) < len(group) and not self._closing:
+                self.status_var.set(_("The selected file changed. Choose it again."))
+            if remaining and not self._closing and selection == task_settings.model_selection(self.app_config):
+                App._continue_model_waits(self, remaining)
+
+        if checked:
+            finish_group(group)
+        else:
+            def unchanged() -> list[TranscriptionTask]:
+                valid = []
+                for task in group:
+                    try:
+                        if task.source_identity and source_unchanged(task):
+                            valid.append(task)
+                    except OSError:
+                        continue
+                return valid
+
+            self._checking_model_inputs = True
+            self._run_input_check(unchanged, finish_group)
 
     def try_sample_clip(self) -> None:
         """"Try it now": transcribe the bundled sample clip with the chosen model.
@@ -6077,7 +6905,20 @@ class App(tk.Tk):
                                 detail="The sample clip is already in the queue."))
             App._show_queued_job(self)
             return
+        if App._needs_model_download(self):
+            from core.media_audio import repair_identity
+            task = TranscriptionTask(path)
+            task.open_when_done = True
+            task.language = sample_clip.SAMPLE_CLIP_LANGUAGE
+            try:
+                task.source_identity = repair_identity(Path(path))
+            except OSError:
+                self.log(for_person(_("Sample clip unavailable"), problem=True))
+                return
+            App._wait_for_model(self, [task], sample=True)
+            return
         if not self._ensure_transcribe_ready():
+            _say_unloaded(self, [TranscriptionTask(path)])
             return
         # The gate can pump events for minutes (the model-download modal,
         # the worker load): re-check before appending, like add(),
@@ -6140,6 +6981,7 @@ class App(tk.Tk):
              deferring it here saves ~1.5 GB of idle RAM in sessions where the
              user never clicks Transcribe.
         """
+        self._load_end = None
         # The dialogs below pump the Tk loop. A shortcut can re-enter while
         # the optional install is pending, and shutdown may finish in a dialog.
         if _inst_attr(self, "_closing", False) or _inst_attr(self, "_alignment_offer_active", False):
@@ -6164,8 +7006,8 @@ class App(tk.Tk):
             if _inst_attr(self, "_closing", False):
                 return False
             if not downloaded:
-                self.log(for_person(_("Model is required"),
-                                    detail="Transcription cancelled: the Whisper model is not ready."))
+                # Keep the download window's retry guidance on the status bar.
+                self.log(for_details("Transcription cancelled: the Whisper model is not ready."))
                 return False
         # Slim build: if word-alignment is enabled but its (large, optional)
         # package isn't installed, offer the one-time download BEFORE the
@@ -6179,23 +7021,36 @@ class App(tk.Tk):
                 self._alignment_offer_active = False
         if _inst_attr(self, "_closing", False):
             return False
-        ready = self.transcription_service.ensure_worker_ready(self)
+        return App._load_worker(self, "Transcription") and not _inst_attr(self, "_closing", False)
+
+    def _load_worker(self, what: str) -> bool:
+        """Load the model behind its dialog. When it did not load, ``_load_end`` is empty after a Cancel
+        and else names the dead worker: then the caller tells it, with :func:`_say_unloaded`."""
+        self._load_end = None
+        service = self.transcription_service
+        if service.ensure_worker_ready(self):
+            return True
         if _inst_attr(self, "_closing", False):
             return False
-        if not ready:
-            self.log(for_person(_("Cancelled."), detail="Transcription cancelled: model load was cancelled"))
-            return False
-        return True
+        self._load_end = getattr(service, "load_failure", None) or {}
+        if not self._load_end:
+            self.log(for_person(_("Cancelled."), detail=f"{what} cancelled: model load was cancelled"))
+        return False
 
-    def _ask_model_download(self) -> bool:
+    def _ask_model_download(self, slug: str | None = None, *, sample: bool = False) -> bool:
         """Show the "Whisper model required" question; True when the user agrees to download."""
         # The first-run language suggestion waits on this flag (see
         # app.dialogs.language_suggestion), so it never opens over the question.
         self._model_question_open = True
         try:
+            if sample:
+                chosen = str(self.app_config.get("whisper_model") or "")
+                question = _("Download Tiny (about 75 MB) for a quick try? Your files use {model}.",
+                             model=short_model_name(self.app_config, chosen))
+            else:
+                question = self._model_download_question(slug) if slug else self._model_download_question()
             return bool(messagebox.askyesno(
-                _("Whisper model required"),
-                self._model_download_question(),
+                _("Whisper model required"), question,
                 parent=self,
             ))
         finally:
@@ -6214,9 +7069,13 @@ class App(tk.Tk):
             text = ""
         return f"{text}, " if text else ""
 
-    def _model_download_question(self) -> str:
+    def _model_download_question(self, slug: str | None = None) -> str:
         """The "Whisper model required" question, with the download size when it is known."""
-        size = self._model_download_size_hint().rstrip(", ")
+        if slug:
+            from core.model_manager import approx_download_size_text
+            size = localize_size_text(approx_download_size_text(self.app_config, slug))
+        else:
+            size = self._model_download_size_hint().rstrip(", ")
         if size:
             return _("The Whisper model must be downloaded before the first transcription. "
                      "Download it now? ({size}, one time only)", size=size)
@@ -6394,7 +7253,7 @@ class App(tk.Tk):
         self._on_model_selected()
         return str(self.app_config.get("whisper_model") or "") == slug
 
-    def _apply_task_options(self, task: TranscriptionTask) -> bool:
+    def _apply_task_options(self, task: TranscriptionTask, choices: BatchChoices | None = None) -> bool:
         """Apply the Transcribe-tab language + clip-range options to a task.
 
         Shared by add() and _bulk_enqueue so a bulk-enqueued file gets the
@@ -6402,12 +7261,14 @@ class App(tk.Tk):
         file enqueued through Transcribe. False refuses invalid bounds;
         the entry variables remain untouched.
         """
-        if hasattr(self, "transcribe_start_time_var"):
+        choices = choices or batch_choices(self)
+        if choices is None:
+            return True
+        if choices.bounds is not None:
             from app.services.download_service import _parse_time_range
 
             try:
-                start, end = _parse_time_range(
-                    self.transcribe_start_time_var.get(), self.transcribe_end_time_var.get())
+                start, end = _parse_time_range(*choices.bounds)
             except ValueError as exc:
                 show_error(self, _("Invalid time range"), str(exc))
                 return False
@@ -6415,10 +7276,8 @@ class App(tk.Tk):
         # Per-task language override. The picker shows "Auto" for the
         # default Whisper auto-detect; any other value is a language
         # name that maps to a known code via app.domain.languages.
-        code = self._selected_transcribe_language()
-        # (only when the Transcribe tab built the tick box; minimal stand-ins in tests have none)
-        pair, why_not = (self._selected_language_pair() if self.__dict__.get("mixed_lang_var") is not None
-                         else (None, ""))
+        code = choices.language
+        pair, why_not = choices.pair, choices.pair_warning
         if pair:
             task.languages = pair
         else:
@@ -6426,15 +7285,15 @@ class App(tk.Tk):
                 self.log(for_person(display(why_not + " " + _("This file uses one language.")), problem=True))
             if code:
                 task.language = code
-        App._apply_translation_option(self, task)
+        App._apply_translation_option(self, task, choices)
         return True
 
-    def _apply_translation_option(self, task: TranscriptionTask) -> None:
+    def _apply_translation_option(self, task: TranscriptionTask, choices: BatchChoices | None = None) -> None:
         # "English translation" option: Whisper's own translate task, only
         # where the engine and model can do it (the checkbox is disabled
         # otherwise, and the worker refuses an unsupported combination).
-        if bool(self.app_config.get("translate_to_english", False)):
-            reason = self._translate_unsupported_reason()
+        if (choices.translate if choices else bool(self.app_config.get("translate_to_english", False))):
+            reason = choices.translation_warning if choices else self._translate_unsupported_reason()
             if reason:
                 self.log(for_person(about_file(task.file_path, reason), problem=True,
                                     detail=f"English translation skipped for this file: {reason}"))
@@ -6445,13 +7304,25 @@ class App(tk.Tk):
         self, work: Callable[[], _CheckResult], done: Callable[[_CheckResult], None],
     ) -> None:
         """Run a filesystem or media check without entering a nested Tk loop."""
-        def report_failure() -> None:
+        def report_failure(message: str = "") -> None:
             if not self._closing:
-                show_error(self, _("Error"), _("Could not check the files or folders."))
+                show_error(self, _("Error"), message or _("Could not check the files or folders."))
 
         def work_then_post() -> None:
             try:
                 result = work()
+            except PermissionError as exc:
+                if exc.filename:
+                    path = Path(os.fsdecode(exc.filename))
+                    data = user_data_dir()
+                    folder = data if path.is_relative_to(data) else path
+                    # Mark the shared core.config diagnostic for catalog extraction.
+                    N_("You do not have permission to access {folder}.")
+                    message = report_permission_error(folder, translate)
+                    self.post_to_main(lambda: report_failure(message))
+                else:
+                    self.post_to_main(report_failure)
+                return
             except Exception:
                 self.post_to_main(report_failure)
                 return
@@ -6464,28 +7335,56 @@ class App(tk.Tk):
         except RuntimeError:
             report_failure()
 
-    def _bulk_enqueue(self, paths: list[str]) -> None:
+    def browse_folder(self) -> None:
+        from app.dialogs.add_folder import add_folder
+
+        folder = filedialog.askdirectory(parent=self, title=_("Add a folder"), mustexist=True)
+        if folder:
+            add_folder(self, [folder])
+
+    def _bulk_enqueue(self, paths: list[str], *, folder: bool = False,
+                      choices: BatchChoices | None = None) -> None:
         """Validate and prepare the Browse or drop batch before starting a worker."""
         from core.watcher import is_transcribable
 
         if not paths or self._closing:
+            return
+        if choices and not _model_still_ready(self, choices.model):
             return
         # Read the controls before returning to the event loop. While the
         # files are checked the user can prepare a different selection.
         pending = []
         for path in paths:
             task = TranscriptionTask(path)
-            if self._apply_task_options(task) is False:
+            applied = (App._apply_task_options(self, task, choices) if choices else self._apply_task_options(task))
+            if applied is False:
                 return
-            task.output_formats = output_formats_for(task, self.app_config.get("output_formats"), project={})
+            formats = choices.formats if choices else self.app_config.get("output_formats")
+            task.output_formats = output_formats_for(task, formats, project={})
+            if folder and choices:
+                task.checked_output_template = choices.template
             pending.append(task)
 
+        unavailable: list[tuple[str, str]] = []
+
         def collect() -> tuple[list[TranscriptionTask], list[str], list[str], list[str]]:
+            from app.services.folder_scan import is_local_file
+            from core.media_audio import repair_identity
             tasks, skipped, unreadable, too_long = [], [], [], []
             for task in pending:
                 path = task.file_path
+                if folder and not is_local_file(path):
+                    unreadable.append(path)
+                    continue
                 if path and os.path.isfile(path):
-                    if is_transcribable(path):
+                    notice = _cloud_advice() if _cloud_placeholder(path) else copy_lock_notice(path)
+                    if notice:
+                        unavailable.append((path, notice))
+                    elif is_transcribable(path):
+                        try:
+                            task.source_identity = repair_identity(Path(path))
+                        except OSError:
+                            pass  # A temporary share failure is not evidence of a swap.
                         tasks.append(task)
                     else:
                         skipped.append(path)
@@ -6500,9 +7399,14 @@ class App(tk.Tk):
         def collected(result: tuple[list[TranscriptionTask], list[str], list[str], list[str]]) -> None:
             # A file check can outlive an engine change. Never infer permission
             # to upload the submitted recordings from a later settings save.
-            if selection[0] != _model_selection(self)[0]:
+            if selection[0] != _model_selection(self)[0] or (choices and selection != _model_selection(self)):
                 _model_still_ready(self, selection)
                 return
+            if folder:
+                for task in result[0]:
+                    task.from_folder = True
+            for path, notice in unavailable:
+                self.log(for_person(about_file(path, notice), problem=True, path=path))
             self._prepare_batch(*result)
 
         self._run_input_check(collect, collected)
@@ -6542,30 +7446,40 @@ class App(tk.Tk):
         selection = _model_selection(self)
         cfg = dict(self.app_config)
         active: list[TranscriptionTask] = []
-        if sys.platform == "darwin":
+        folder_batch = bool(tasks and getattr(tasks[0], "from_folder", False))
+        index_batch = folder_batch or len(tasks) > 1
+        if sys.platform == "darwin" or index_batch:
             active = [t for t in self.queue if t.status in ("waiting", "running", "paused")
-                      and getattr(t, "queue_file_id", None) is None]
+                      and (index_batch or getattr(t, "queue_file_id", None) is None)]
 
         def check() -> tuple[bool, str, str] | None:
-            from core.media_audio import check_added_files
+            from core.media_audio import check_added_files, start_recording_samples
             from core.task import cache_queue_identity
+            start_recording_samples(tasks)
             for source in [*active, *tasks]:
                 cache_queue_identity(source)
+                if index_batch:
+                    from app.services.folder_scan import source_key
+                    source.folder_source_key = source_key(source.file_path)
             if validate_source is not None and not validate_source():
                 return None
             # A checked template and format list must still apply at dispatch,
             # even if the user changes the selection while this batch waits.
             first = tasks[0]
             settings = first.task_settings or {}
-            if "output_filename_template" in settings:
+            if folder_batch and getattr(first, "checked_output_template", None):
+                template = str(first.checked_output_template)
+            elif "output_filename_template" in settings:
                 template = str(settings["output_filename_template"] or "{base}.{ext}")
             else:
                 template = task_settings.output_template_for_preflight(cfg)
             from core.config import load_project_overrides
             folders: dict[str, str] = {}
             chapters = settings.get("auto_chapters_enabled", cfg.get("auto_chapters_enabled", True))
+            projects = {}
             for task in tasks:
                 project = load_project_overrides(task.file_path)
+                projects[task.file_path] = project
                 formats = output_formats_for(task, cfg.get("output_formats"), project=project)
                 task.checked_output_template = template
                 task.output_formats = formats
@@ -6580,7 +7494,7 @@ class App(tk.Tk):
             if result[0]:
                 check_added_files(tasks)
                 for task in tasks:
-                    _find_saved_part(task, cfg, load_project_overrides(task.file_path))
+                    _find_saved_part(task, cfg, projects[task.file_path])
             if result[0] and validate_source is not None and not validate_source():
                 return None
             return result
@@ -6594,6 +7508,7 @@ class App(tk.Tk):
             if not ok:
                 show_error(
                     self, _("Output folder not writable"),
+                    _("The disk is full.") + "\n" + folder if isinstance(detail, DiskFullDetail) else
                     _("Cannot write to {folder}. Move or copy the file to a writable folder, or check folder permissions.",
                       folder=folder),
                     detail=detail,
@@ -6615,13 +7530,29 @@ class App(tk.Tk):
         if not tasks:
             return
         selection = _model_selection(self)
-        if not self._ensure_transcribe_ready() or not _model_still_ready(self, selection):
-            return
-        # A later track picker can run the event loop again. Keep the whole
-        # batch out of the live queue until every selection is settled.
+        missing = App._needs_model_download(self)
+        # The track picker runs the event loop. Keep the whole batch out of the live queue
+        # until every selection is settled and the model is loaded: a load that fails keeps the answers.
+        multi = [t for t in tasks if t.audio_check and len(t.audio_check[1]) > 1]
+        shared = (len(multi) > 1 and all(getattr(t, "from_folder", False) for t in tasks)
+                  and all(t.audio_check == multi[0].audio_check for t in multi))
+        track = None
+        if shared:
+            from app.dialogs.media_audio import choose_audio_track
+
+            checked = multi[0].audio_check
+            assert checked is not None
+            label = ngettext("Choose a track for {n} recording", "Choose a track for {n} recordings", len(multi))
+            track = choose_audio_track(self, label, checked[1])
+            if not _model_still_ready(self, selection):
+                return
         selected = []
         for task in tasks:
-            accepted = choose_queued_audio(self, task)
+            if shared and task.audio_check and len(task.audio_check[1]) > 1:
+                task.audio_track = track
+                accepted = track is not None
+            else:
+                accepted = choose_queued_audio(self, task)
             if not _model_still_ready(self, selection):
                 return
             if accepted:
@@ -6629,27 +7560,45 @@ class App(tk.Tk):
         _offer_saved_parts(self, selected)
         if not _model_still_ready(self, selection):
             return
+        if not selected:
+            return
+        if missing:
+            App._wait_for_model(self, selected)
+            return
+        App._load_for_add(self, selected, lambda: App._commit_checked_batch(self, selected, selection))
+
+    def _commit_checked_batch(self, selected: list[TranscriptionTask], selection: tuple[str, str]) -> None:
+        # A restore or another addition may have landed during a picker or
+        # model load. Index only new arrivals, then check the live queue again.
+        if not _model_still_ready(self, selection):
+            return
+        if (any(getattr(t, "folder_source_key", None) is not None for t in selected)
+                and _index_new_arrivals(self, lambda: App._commit_checked_batch(self, selected, selection))):
+            return
         count = 0
+        # A thousand paths would otherwise mean half a million same-file
+        # comparisons on the event thread, each statting both files.
+        active_keys = {(getattr(t, "folder_source_key", None), job_choices(t))
+                       for t in _including_reruns(self) if t.status in ("waiting", "running", "paused")}
+        # Another addition may have completed during the scan or model load.
+        active_paths = {(os.path.normcase(os.path.abspath(t.file_path)), job_choices(t))
+                        for t in _including_reruns(self) if t.status in ("waiting", "running", "paused")}
         for task in selected:
-            if self._same_job_active(task):
+            key = getattr(task, "folder_source_key", None)
+            identity = (key, job_choices(task))
+            name = (os.path.normcase(os.path.abspath(task.file_path)), job_choices(task))
+            duplicate = (identity in active_keys or name in active_paths
+                         if key is not None else self._same_job_active(task))
+            if duplicate:
                 self.log(for_person(_("Already in the queue: {name}", name=os.path.basename(task.file_path))))
                 continue
-            _queue_approved(self, task)
+            active_keys.add(identity)
+            active_paths.add(name)
+            task.follows_model_picker = True
+            _queue_approved(self, task, persist=False)
             count += 1
         if count and not self._closing:
-            history = _inst_attr(self, "history")
-            if isinstance(history, HistoryDB):
-                batch = self.queue[-count:]
-                try:
-                    ids = history.record_waiting_batch(
-                        (t.file_path, t.language or "", t.whisper_task, task_run_options(t, dispatched=True))
-                        for t in batch
-                    )
-                    for queued, row_id in zip(batch, ids):
-                        queued.waiting_history_id = queued.history_id = row_id
-                except (sqlite3.Error, UnicodeEncodeError) as exc:
-                    self.log(for_person(_("The waiting files are not remembered after a restart."), problem=True,
-                                        detail=f"Waiting files cannot be recovered after a restart: {exc}"))
+            _remember_waiting(self, self.queue[-count:])
             self.pb["value"] = 0
             self.nb.select(self.t2)
             self.log(f"Enqueued {count} files")
@@ -6730,6 +7679,9 @@ class App(tk.Tk):
                 stamp = completed.get(download_guard.norm(file_path))
                 if stamp is not None:
                     task.source_identity = stamp[2], stamp[3], stamp[1]
+                    evidence = getattr(source_download, "completed_sample", None)
+                    if evidence and evidence[:2] == (download_guard.norm(file_path), tuple(stamp)):
+                        task.source_digest = evidence[2]
             else:
                 try:
                     task.source_identity = repair_identity(Path(file_path))
@@ -6769,7 +7721,7 @@ class App(tk.Tk):
             # download row is handed back instead of mirroring a run that
             # will never happen.
             changed = source_download is not None and (
-                task.source_identity is None or not source_unchanged(task)
+                task.source_identity is None or not source_unchanged(task, quick=True)
             )
             if getattr(source_download, "translate_to_english", False):
                 # The worker checks the actual model again if it changed
@@ -6803,6 +7755,7 @@ class App(tk.Tk):
             spoken = getattr(source_download, "audio_language", None)
             task.language = (getattr(source_download, "transcribe_language", None)
                              or (language if spoken is None else spoken))
+            task.implicit_language = bool(task.language and not getattr(source_download, "transcribe_language", None))
             # Link the originating download row to this transcription so
             # the Download tab shows "transcribing" + live progress, then
             # flips back to "finished" when the transcription ends.
@@ -6886,6 +7839,7 @@ class App(tk.Tk):
         *,
         on_timeout: Callable[[], None] | None = None,
         loading_label: str = "",
+        deadline: float | None = None,
     ) -> None:
         """Run ``on_ready`` on the Tk main thread once a transcription
         worker is loaded, without blocking the event loop.
@@ -6909,7 +7863,7 @@ class App(tk.Tk):
             if loading_label:
                 self.log(f"Loading Whisper model — {loading_label}")
         started = time.monotonic()
-        hard_deadline = started + HEADLESS_LOAD_CAP_S
+        hard_deadline = deadline if deadline is not None else started + HEADLESS_LOAD_CAP_S
 
         def _await_ready() -> None:
             if svc.ready_workers():
@@ -6943,6 +7897,14 @@ class App(tk.Tk):
             self.after(400, _await_ready)
 
         self.after(400, _await_ready)
+
+    current_video_key: tuple[str, str] | None = None
+    current_video_key_url = ""
+
+    def open_playlist_dialog(self, url: str, title: str, entries: list[Entry]) -> None:
+        from app.dialogs.playlist_dialog import PlaylistDialog
+
+        PlaylistDialog(self, title, entries)
 
     def add_download(self) -> None:
         self.download_service.enqueue_from_form()
@@ -6985,13 +7947,18 @@ class App(tk.Tk):
         # disagree about which actions a status offers.
         from app.widgets.tabs import button_states_for_status, should_offer_locate
         states = button_states_for_status(task.status, self._task_has_checkpoint(task))
-        m = tk.Menu(self, tearoff=0)
+        m = _context_menu(self)
+        if task.status in ("running", "paused", "cancelled", "error") and getattr(task, "draft_cues", None):
+            from app.widgets.read_along import open_draft
+            m.add_command(label=_("Read along"), command=lambda: open_draft(self, task))
         if states["pause"]:
             m.add_command(label=_("Pause"), command=lambda: self.pause(task))
         if states["resume"] and task.status == "paused":
             m.add_command(label=_("Resume"), command=lambda: self.resume(task))
         if states["cancel"]:
             m.add_command(label=_("Cancel"), command=lambda: self.cancel(task))
+        if task.status == "waiting":
+            m.add_command(label=_("Do next"), command=lambda: self.move_waiting(0, task))
         if task.status == "waiting" and states["remove"]:
             m.add_command(label=_("Remove"), command=lambda: self.remove_task(task))
         if task.status in ("finished", "cancelled", "error"):
@@ -7024,6 +7991,10 @@ class App(tk.Tk):
                         label=_("Burn subtitles into video..."),
                         command=lambda: self._burn_subs_for(task),
                     )
+                    if (task.file_path.lower().endswith(".mp4") and not missing
+                            and getattr(task, "output_paths", None) and task_srt_output(task)):
+                        m.add_command(label=_("Save video with switchable subtitles…"),
+                                      command=lambda: self._burn_subs_for(task, switchable=True))
                 m.add_separator()
             if states["resume"]:
                 m.add_command(label=_("Resume"), command=lambda: self.resume_task(task))
@@ -7068,7 +8039,7 @@ class App(tk.Tk):
         dstates = download_button_states_for_status(
             task.status, is_smtv=_is_smtv_task(task), has_saved_file=result is not None
         )
-        m = tk.Menu(self, tearoff=0)
+        m = _context_menu(self)
         if task.status in ("waiting", "running", "transcribing", "burning"):
             # "transcribing" = the download finished and handed off to an
             # auto-transcribe; Cancel here stops that linked task too
@@ -7084,7 +8055,7 @@ class App(tk.Tk):
             if result:
                 m.add_command(
                     label=_("Open file"),
-                    command=lambda p=result: self._open_file(p),
+                    command=lambda: App._open_checked_download(self, task, result),
                 )
             transcript_file = App._download_transcript_file(task) if task.status == "finished" else None
             if transcript_file:
@@ -7129,14 +8100,13 @@ class App(tk.Tk):
         a same-path task is still pending; a finished/cancelled/error row
         does not block a fresh re-run.
         """
-        for existing in self.queue:
+        for existing in _including_reruns(self):
             try:
                 # Status first: a finished row costs no filesystem calls (this
                 # runs on the Tk thread, once per queue row, per candidate).
                 if getattr(existing, "status", "") in ("finished", "cancelled", "error"):
                     continue
-                if rerun is not None and (_task_bounds(existing), _task_kind(existing)) != (
-                        _task_bounds(rerun), _task_kind(rerun)):
+                if rerun is not None and job_choices(existing) != job_choices(rerun):
                     continue
                 if _same_file(os.path.abspath(existing.file_path), os.path.abspath(file_path)):
                     return True
@@ -7145,14 +8115,26 @@ class App(tk.Tk):
         return False
 
     def _bulk_rerun(self, tasks: list[Any]) -> None:
-        # A drive can disappear while a job is waiting, before the worker
-        # can return a failure code. Check failed inputs off the UI thread.
-        candidates = {id(t): t.file_path for t in tasks if getattr(t, "status", "") == "error"
-                      and not getattr(t, "repair_name", None)}
+        # Check the current take, not the previous run's stamp. Independent
+        # drives must not wait for a disconnected share to time out.
+        drives: dict[str, list[Any]] = {}
+        for task in tasks:
+            drives.setdefault(os.path.normcase(os.path.splitdrive(task.file_path)[0]), []).append(task)
+        for drive, group in drives.items():
+            App._check_reruns(self, group, drive, single=len(tasks) == 1)
+
+    def _check_reruns(self, tasks: list[Any], drive: str, *, single: bool) -> None:
+        downloads = {r.history_id: r.saved_path for r in _inst_attr(self, "download_queue", []) or []
+                     if getattr(r, "history_id", 0) and getattr(r, "saved_path", "")}
+        linked = {id(t): downloads.get(getattr(t, "download_id", 0), "") for t in tasks}
+        candidates = {id(t) for t in tasks if not getattr(t, "repair_name", None)}
+        strict = {id(t) for t in tasks if t.status == "error" or getattr(t, "live_marks", None)}
+        keys: dict[int, tuple[int, int] | str] = {}
         request = object()
         for t in tasks:
             t._rerun_request = request
-        if not candidates:
+        # A headless queue without an input checker can only stage jobs.
+        if "app_config" not in vars(self) or not getattr(self, "_run_input_check", None):
             App._start_reruns(self, tasks)
             return
         selected = [(t, t.file_path, t.status) for t in tasks]
@@ -7160,11 +8142,25 @@ class App(tk.Tk):
 
         def inspect_inputs() -> dict[int, tuple[int, int, int] | None]:
             from core.media_audio import repair_identity
+            from app.services.folder_scan import source_key
 
             checked_files: dict[int, tuple[int, int, int] | None] = {}
-            for key, path in candidates.items():
+            for task, path, _status in selected:
+                key = id(task)
+                if linked[key] and not _same_file(linked[key], path):
+                    linked[key] = ""
+                if key not in candidates:
+                    keys[key] = source_key(path)
+                    continue
                 try:
-                    checked_files[key] = repair_identity(Path(path))
+                    if key in strict:
+                        checked_files[key] = repair_identity(Path(path))
+                        keys[key] = source_key(path)
+                    else:
+                        info = os.stat(path)
+                        checked_files[key] = info.st_size, info.st_mtime_ns, info.st_ino
+                        keys[key] = ((info.st_dev, info.st_ino) if info.st_ino
+                                     else os.path.normcase(os.path.abspath(path)))
                 except (FileNotFoundError, NotADirectoryError):
                     checked_files[key] = None
                 except (OSError, ValueError):
@@ -7176,6 +8172,8 @@ class App(tk.Tk):
             if selection != task_settings.model_selection(self.app_config):
                 self.log(for_person(_("Cancelled.")))
                 return
+            if _index_new_arrivals(self, lambda: checked(identities), drive=drive):
+                return
             queued = {id(t) for t in self.queue}
             ready = []
             for task, path, status in selected:
@@ -7185,34 +8183,50 @@ class App(tk.Tk):
                 if id(task) in candidates and id(task) not in identities:
                     self.log(for_person(f"{path}: " + _("Could not check the files or folders."), problem=True))
                 elif id(task) in identities and identities[id(task)] is None:
-                    if len(selected) == 1:
+                    if single and status == "error":
                         self._locate_task_file(task)
                         return
                     self.log(for_person(_("That file is no longer at:\n{path}", path=path), problem=True))
                 else:
                     ready.append(task)
             if ready:
-                App._start_reruns(self, ready, identities)
+                App._start_reruns(self, ready, identities, keys, linked)
 
         self._run_input_check(inspect_inputs, checked)
 
     def _start_reruns(self, tasks: list[Any],
-                      identities: dict[int, tuple[int, int, int] | None] | None = None) -> None:
+                      identities: dict[int, tuple[int, int, int] | None] | None = None,
+                      keys: dict[int, tuple[int, int] | str] | None = None,
+                      linked: dict[int, str] | None = None) -> None:
         if not all(_confirm_task_model(self, task) for task in tasks):
             return
         selection = _model_selection(self)
-        if not self.transcription_service.ensure_worker_ready(self):
-            self.log(for_person(_("Cancelled."), detail="Re-run cancelled: model load was cancelled"))
+        if not App._load_worker(self, "Re-run"):
+            _say_unloaded(self, tasks)
             return
         if not _model_still_ready(self, selection):
             return
+        pending = vars(self).setdefault("_saving_reruns", {})
+        accepted: list[tuple[Any, TranscriptionTask]] = []
+        approved = task_settings.model_selection(_inst_attr(self, "app_config", {}) or {})
+        active = [row for row in _including_reruns(self)
+                  if row.status not in ("finished", "cancelled", "error")]
+        names = {(os.path.normcase(os.path.abspath(row.file_path)), job_choices(row)) for row in active}
+        sources = {(getattr(row, "folder_source_key", None), job_choices(row)) for row in active}
         for t in tasks:
-            if App._active_dup_in_queue(self, t.file_path, rerun=t):
+            key = keys.get(id(t)) if keys else None
+            name = os.path.normcase(os.path.abspath(t.file_path)), job_choices(t)
+            source = key, job_choices(t)
+            if (name in names or source in sources if key is not None
+                    else App._active_dup_in_queue(self, t.file_path, rerun=t)):
                 self.log(for_person(
                     _("Already in the queue: {name}", name=os.path.basename(t.file_path)),
                     detail=f"Re-run skipped: {os.path.basename(t.file_path)} is already in the queue."))
                 continue
+            names.add(name)
+            sources.add(source)
             nt = TranscriptionTask(t.file_path)
+            nt.folder_source_key = key
             if identities is not None:
                 nt.source_identity = identities.get(id(t))
             nt.open_when_done = bool(getattr(t, "open_when_done", False))
@@ -7221,8 +8235,17 @@ class App(tk.Tk):
             nt.audio_track = getattr(t, "audio_track", None)
             nt.repair_name = getattr(t, "repair_name", None)
             nt.repair_identity = getattr(t, "repair_identity", None)
+            nt.repair_digest = getattr(t, "repair_digest", "")
+            if nt.repair_name:
+                nt.source_identity = getattr(t, "source_identity", None)
+                nt.source_digest = getattr(t, "source_digest", "")
+            if (getattr(t, "live_marks", None) and nt.source_identity is not None
+                    and nt.source_identity == t.source_identity):
+                nt.live_marks = list(t.live_marks)
+                nt.source_digest = t.source_digest
             if getattr(t, "language", None):
                 nt.language = t.language
+                nt.implicit_language = getattr(t, "implicit_language", False)
             nt.languages = getattr(t, "languages", None)
             # Preserve the time-range slice across re-run (mirrors the Download
             # tab's _rerun_download fix) — without this a clipped row re-runs
@@ -7230,18 +8253,72 @@ class App(tk.Tk):
             nt.clip_start = getattr(t, "clip_start", None)
             nt.clip_end = getattr(t, "clip_end", None)
             nt.whisper_task = getattr(t, "whisper_task", "transcribe")
-            _queue_approved(self, nt)
-            _drop_replaced_row(self, t, nt)
-        self.refresh()
+            pending[id(t)] = nt
+            accepted.append((t, nt))
+
+        batch = [new for old, new in accepted if not (
+            old in self.queue and old.status in ("error", "cancelled")
+            and (getattr(old, "waiting_history_id", 0) or getattr(old, "resume_interrupted_ids", ()))
+        )]
+        warnings: list[str] = []
+        writer = threading.Thread(target=_remember_waiting, args=(self, batch, warnings.append),
+                                  name="remember-reruns", daemon=False)
+
+        def publish() -> None:
+            if writer.is_alive():
+                self.after(30, publish)
+                return
+            for message in warnings:
+                self.log(message)
+            for old, new in accepted:
+                del pending[id(old)]
+                _drop_replaced_row(self, old, new)
+                _queue_approved(self, new, sample=False, persist=False,
+                                checked_download=linked.get(id(old), "") if linked else None)
+                new.queue_selection = approved
+            _sample_sources(self.queue)
+            self.refresh()
+
+        if batch and isinstance(_inst_attr(self, "history"), HistoryDB):
+            try:
+                writer.start()
+            except RuntimeError:
+                for old, new in accepted:
+                    del pending[id(old)]
+                self.log(for_person(_("Could not check the files or folders."), problem=True))
+                return
+        publish()
 
     def _bulk_resume(self, tasks: list[Any]) -> None:
-        if not self.transcription_service.ensure_worker_ready(self):
-            self.log(for_person(_("Cancelled."), detail="Resume cancelled: model load was cancelled"))
-            return
+        from core.task import RESUME_REFUSED
+
+        # Only an incomplete checkpoint needs the same decoder. Let the
+        # worker decide when the checkpoint metadata isn't known here.
+        cfg = _inst_attr(self, "app_config", {})
+        model = cfg.get("model")
+        current = model.get("name") if isinstance(model, dict) else None
+        compatible = []
         for t in tasks:
+            saved = getattr(t, "partial_model", "")
+            if (saved and current and saved != current
+                    and (t.status == "cancelled" or (t.status == "error" and getattr(t, "resume", False)))
+                    and _model_selection(self)[0] == "faster_whisper"):
+                notice = _("Choose {model} to resume, or choose Re-run to start again.", model=saved)
+                if t.status == "cancelled":
+                    t.error_reason = RESUME_REFUSED
+                self.log(for_person(about_file(t.file_path, notice), problem=True, path=t.file_path,
+                                    detail=f"{notice} {_('Model:')} {current}. {translate(RESUME_REFUSED)}"))
+            else:
+                compatible.append(t)
+        if not compatible:
+            return
+        if not App._load_worker(self, "Resume"):
+            _say_unloaded(self, compatible)
+            return
+        for t in compatible:
             if t.status == "error" and not self._task_has_checkpoint(t):
                 continue
-            if self._active_dup_in_queue(t.file_path) and not _only_other_kind_active(self.queue, t):
+            if self._active_dup_in_queue(t.file_path) and not _only_other_kind_active(_including_reruns(self), t):
                 self.log(for_person(
                     _("Already in the queue: {name}", name=os.path.basename(t.file_path)),
                     detail=f"Resume skipped: {os.path.basename(t.file_path)} is already in the queue."))
@@ -7250,11 +8327,16 @@ class App(tk.Tk):
             nt.audio_track = getattr(t, "audio_track", None)
             nt.repair_name = getattr(t, "repair_name", None)
             nt.repair_identity = getattr(t, "repair_identity", None)
+            nt.repair_digest = getattr(t, "repair_digest", "")
             nt.source_identity = getattr(t, "source_identity", None)
+            nt.source_digest = getattr(t, "source_digest", "")
+            nt.source_sample = getattr(t, "source_sample", "")
             nt.missing_parts = getattr(t, "missing_parts", 0)
             nt.download_id = getattr(t, "download_id", 0)
+            nt.live_marks = list(getattr(t, "live_marks", ()) or ())
             if getattr(t, "language", None):
                 nt.language = t.language
+                nt.implicit_language = getattr(t, "implicit_language", False)
             nt.languages = getattr(t, "languages", None)
             nt.clip_start = getattr(t, "clip_start", None)
             nt.clip_end = getattr(t, "clip_end", None)
@@ -7262,6 +8344,8 @@ class App(tk.Tk):
             # Continue with the options the interrupted run started with.
             task_settings.inherit(nt, t)
             nt.resume = True
+            nt.resume_draft = (getattr(t, "progress", 0), getattr(t, "draft_cues", None) or [])
+            nt.media_seconds = getattr(t, "media_seconds", None)
             nt.retry_output_id = getattr(t, "retry_output_id", "")
             nt.preserve_existing_run = getattr(t, "preserve_existing_run", False)
             nt.open_when_done = getattr(t, "open_when_done", False)
@@ -7274,11 +8358,13 @@ class App(tk.Tk):
             elif formats is not None:
                 nt.output_formats = list(formats)
             nt.resume_from_checkpoint = getattr(t, "resume_checkpoint_id", "")
+            nt.partial_model = getattr(t, "partial_model", "")
             if not nt.resume_from_checkpoint:
                 nt.resume_offer_token = getattr(t, "resume_legacy_digest", "")
             nt.cancelled = False
-            _queue_approved(self, nt)
             _drop_replaced_row(self, t, nt)
+            _queue_approved(self, nt, sample=False)
+        _sample_sources(self.queue)
         self.refresh()
 
     def _bulk_task_menu(self, tasks: list[Any], e: tk.Event) -> None:
@@ -7286,7 +8372,7 @@ class App(tk.Tk):
         terminal = [t for t in tasks if t.status in ("finished", "cancelled", "error")]
         if not active and not terminal:
             return
-        m = tk.Menu(self, tearoff=0)
+        m = _context_menu(self)
         if active:
             m.add_command(label=_("Cancel selected ({count})", count=len(active)),
                           command=lambda ts=active: self._bulk_apply(ts, self.cancel))
@@ -7310,13 +8396,60 @@ class App(tk.Tk):
         terminal = [t for t in tasks if t.status in ("finished", "cancelled", "error")]
         if not active and not terminal:
             return
-        m = tk.Menu(self, tearoff=0)
+        m = _context_menu(self)
         if active:
             m.add_command(label=_("Cancel selected ({count})", count=len(active)),
                           command=lambda ts=active: self._bulk_apply(ts, self.cancel_download))
-        if terminal:
+        failed = {id(t): (t, getattr(t, "_run_generation", 0)) for t in terminal if t.status == "error"}
+        if failed:
+            from app.services.download_service import _is_smtv_task, _same_media, _speech_choice
+            from core import download_guard
+
+            def eligible(task: VideoDownloadTask) -> bool:
+                if (task.status != "error" or getattr(task, "_run_generation", 0) != failed[id(task)][1]
+                        or offline.is_offline() or _inst_attr(self, "_closing", False)
+                        or not any(t is task for t in self.download_queue)):
+                    return False
+                distribution.require_link_download(task.url if task.format_info and _is_smtv_task(task) else "")
+                return not any(t.status not in ("finished", "error", "cancelled")
+                               and download_guard.norm(t.folder) == download_guard.norm(task.folder)
+                               and t.caption_only == task.caption_only
+                               and t.make_subbed_video == task.make_subbed_video
+                               and t.subtitles_enabled == task.subtitles_enabled
+                               and bool(t.auto_transcribe) == bool(task.auto_transcribe)
+                               and t.captions_first == task.captions_first
+                               and (not (task.auto_transcribe or task.captions_first)
+                                    or _speech_choice(task) == _speech_choice(t))
+                               and t.subtitle_lang == task.subtitle_lang and t.caption_kind == task.caption_kind
+                               and t.caption_langs == task.caption_langs and t.audio_language == task.audio_language
+                               and t.format_info.get("caption_formats") == task.format_info.get("caption_formats")
+                               and _same_media(task, t) for t in self.download_queue)
+
+            def submit(task: VideoDownloadTask) -> None:
+                if eligible(task):
+                    selected = any(t is task for t in self._selected_downloads())
+                    self._rerun_download(task, check=lambda: eligible(task) and (
+                        not selected or any(t is task for t in self._selected_downloads())))
+
+            dispatched = False
+
+            def retry() -> None:
+                nonlocal dispatched
+                if dispatched:
+                    return
+                dispatched = True
+                if index is not None:
+                    m.entryconfigure(index, state="disabled")
+                # Starting the first row or using a saved file can move the tree selection.
+                selected = {id(t) for t in self._selected_downloads()}
+                self._bulk_apply([t for key, (t, _) in failed.items() if key in selected], submit)
+
+            m.add_command(label=_("Retry failed downloads ({count})", count=len(failed)), command=retry)
+            index = m.index("end")
+        if any(t.status != "error" for t in tasks) and terminal:
             m.add_command(label=_("Re-run selected ({count})", count=len(terminal)),
                           command=lambda ts=terminal: self._bulk_apply(ts, self._rerun_download))
+        if terminal:
             m.add_command(label=_("Remove selected ({count})", count=len(terminal)),
                           command=lambda ts=terminal: self._bulk_apply(ts, self.remove_download))
         m.tk_popup(e.x_root, e.y_root)
@@ -7414,7 +8547,7 @@ class App(tk.Tk):
         def enqueue_if_unchanged(valid: bool, selection: tuple[str, str]) -> None:
             if not current() or not _model_still_ready(self, selection):
                 return
-            if valid and missing_input_file(task.file_path) and source_unchanged(fresh):
+            if valid and missing_input_file(task.file_path) and source_unchanged(fresh, quick=True):
                 _queue_approved(self, fresh)
                 self.refresh()
             else:
@@ -7426,7 +8559,11 @@ class App(tk.Tk):
 
         def enqueue() -> None:
             selection = _model_selection(self)
-            if current() and self._ensure_transcribe_ready() and current():
+            if not current():
+                return
+            if not self._ensure_transcribe_ready():
+                _say_unloaded(self, [fresh])
+            elif current():
                 self._run_input_check(unchanged, lambda valid: enqueue_if_unchanged(valid, selection))
 
         if current():
@@ -7447,10 +8584,12 @@ class App(tk.Tk):
             return
         App._bulk_resume(self, [task])
 
-    def _rerun_download(self, task: VideoDownloadTask) -> None:
+    def _rerun_download(self, task: VideoDownloadTask, *, check: Callable[[], bool] | None = None) -> None:
         from app.domain.tasks import VideoDownloadTask as VDT
         service = _inst_attr(self, "download_service")
         if service and hasattr(service, "offer_saved") and service.offer_saved(task):
+            return
+        if check and not check():  # The saved-file prompt may have run a nested event loop.
             return
         copy = VDT(
             task.url, task.folder, task.format_label, task.format_info, task.title,
@@ -7470,9 +8609,15 @@ class App(tk.Tk):
             download_rate_limit_kib=getattr(task, "download_rate_limit_kib", 0),
             make_subbed_video=getattr(task, "make_subbed_video", False),
         )
-        if task.caption_only:
-            # The caption file the failed run fetched is used again, not written a second time.
+        if task.status == "error":
+            # Reuse only outputs that still pass the subtitle phase's stamp and content checks.
+            copy.subtitle_receipts = dict(getattr(task, "subtitle_receipts", {}))
+        if task.caption_only or task.status == "error":
+            # Only live install snapshots can follow the media to a numbered name.
             copy.subtitle_files = dict(getattr(task, "subtitle_files", {}))
+        copy.video_key = getattr(task, "video_key", None)
+        copy.from_playlist = getattr(task, "from_playlist", False)
+        copy.captions_first = getattr(task, "captions_first", False)
         copy.transcribe_language = getattr(task, "transcribe_language", None)
         copy.audio_language = getattr(task, "audio_language", None)
         copy.auto_transcribe = getattr(task, "auto_transcribe", None)
@@ -7481,6 +8626,7 @@ class App(tk.Tk):
         # instead of refusing them as someone else's (ADR 0019).
         copy.created_paths = list(getattr(task, "created_paths", None) or [])
         copy.partial_paths = list(getattr(task, "partial_paths", None) or [])
+        copy.partial_stamps = getattr(task, "partial_stamps", None)
         copy.pending_sources = list(getattr(task, "pending_sources", None) or [])
         copy.source_snapshots = dict(getattr(task, "source_snapshots", {}))
         copy.merge_temps = set(getattr(task, "merge_temps", ()))
@@ -7488,15 +8634,16 @@ class App(tk.Tk):
         copy.media_source = getattr(task, "media_source", None)
         copy.stream_format_ids = set(getattr(task, "stream_format_ids", ()))
         copy._start_listing = getattr(task, "_start_listing", frozenset())
+        self.download_queue.append(copy)
         # The files now belong to the new row: Cancel on the old failed row must not delete the
         # partial the new row is about to continue.
         task.partial_paths = []
+        task.partial_stamps = None
         task.created_paths = []
         task.pending_sources = []
         task.source_snapshots = {}
         task.merge_temps = set()
         task.stream_format_ids = set()
-        self.download_queue.append(copy)
         self.refresh_download_queue()
         self.download_service.process_queue()
 
@@ -7696,6 +8843,8 @@ class App(tk.Tk):
 
     def remove_download(self, task: VideoDownloadTask) -> None:
         task.model_continuation = None
+        if getattr(task, "saved_queue_state", "") and task.status in ("waiting", "paused"):
+            self.download_service._finish_history(task, "cancelled", [])
         # The person's decision: the next launch must not bring this row back.
         drop_download_request(self, getattr(task, "history_id", 0))
         if task in self.download_queue:
@@ -7764,6 +8913,17 @@ class App(tk.Tk):
         download) precisely so the partial keeps its identity.
         """
         if task.status != "paused":
+            return
+        hold = getattr(task, "playlist_hold", None)
+        if hold is not None:
+            # These rows never started. One Resume releases only this automatic hold.
+            for row in self.download_queue:
+                if row.status == "paused" and getattr(row, "playlist_hold", None) is hold:
+                    row.playlist_hold = None
+                    row.paused = False
+                    row.status = "waiting"
+            self.refresh_download_queue()
+            self.download_service.process_queue()
             return
         # Invalidate the old worker before clearing its stop flag, even
         # when another download owns the slot and dispatch must wait.
@@ -7898,13 +9058,21 @@ class App(tk.Tk):
                 return str(path)
         return None
 
+    def _open_checked_download(self, task: Any, path: str) -> None:
+        from app.services.download_service import _changed_download
+
+        if path == str(getattr(task, "saved_path", "")) and _changed_download(task, path):
+            show_error(self, _("Open file"), _("The selected file changed. Choose it again."))
+            return
+        self._open_file(path)
+
     def _download_action_open(self) -> None:
         """Open button — opens the result file of a finished download, else
         falls back to its download folder."""
         for t in list(self._selected_downloads()):
             result = App._download_result_file(t)
             if result:
-                self._open_file(result)
+                App._open_checked_download(self, t, result)
             elif getattr(t, "folder", ""):
                 self._open_folder(t.folder)
 
@@ -7950,20 +9118,29 @@ class App(tk.Tk):
     def resume(self, t: TranscriptionTask) -> None:
         if t.status != "paused":
             return
+        if getattr(t, "waiting_model", ""):
+            App._continue_model_waits(self, [t])
+            return
         t.paused = False
         t.status = "running"
         self.transcription_service.send_control(t, "resume")
         self.refresh()
 
-    def _dismiss_waiting_resume(self, task: TranscriptionTask, retries: int = 2) -> None:
+    def _dismiss_waiting_resume(self, task: TranscriptionTask, retries: int = 2, *,
+                                waiting_only: bool = False) -> None:
         ids = getattr(task, "resume_interrupted_ids", ())
         waiting_id = getattr(task, "waiting_history_id", 0)
         failed_id = getattr(task, "pending_failed_resume_id", 0)
         if (ids or failed_id or waiting_id) and self.history is not None:
             try:
                 if waiting_id:
-                    self.history.cancel_waiting_transcription(waiting_id)
+                    if task.status == "cancelled" and getattr(task, "output_paths", None):
+                        self.history.cancel_waiting_transcription(waiting_id, output_paths=task.output_paths)
+                    else:
+                        self.history.cancel_waiting_transcription(waiting_id)
                     task.waiting_history_id = 0
+                if waiting_only:
+                    return
                 if ids:
                     self.history.dismiss_interrupted_transcriptions(ids)
                     task.resume_interrupted_ids = ()
@@ -7975,31 +9152,28 @@ class App(tk.Tk):
             except Exception:
                 logger.warning("Could not dismiss cancelled resume", exc_info=True)
                 if retries and not _inst_attr(self, "_closing", False):
-                    self.after(1000, lambda: App._dismiss_waiting_resume(self, task, retries - 1))
+                    self.after(1000, lambda: App._dismiss_waiting_resume(
+                        self, task, retries - 1, waiting_only=waiting_only))
 
     def cancel(self, t: TranscriptionTask) -> None:
         # Terminal-status guard (mirrors pause()/resume()): a right-click menu
         # left open while the task finished could otherwise flip a just-
         # completed task back to "cancelled".
-        if getattr(t, "status", "") in ("finished", "cancelled", "error"):
+        if getattr(t, "status", "") in ("finished", "cancelling", "cancelled", "error"):
             return
         # A run that never started has saved nothing: the row it replaced comes back, with its
         # Resume. A waiting Resume keeps its own.
-        if not (t.status == "waiting" and not getattr(t, "resume", False) and bring_back_replaced(self, t)):
-            App._dismiss_waiting_resume(self, t)
+        restored = t.status == "waiting" and not getattr(t, "resume", False) and bring_back_replaced(self, t)
+        # When dispatch could not write History, its queued row still belongs to the worker's
+        # eventual result. A complete export can win the race with Cancel.
+        if not (t.status in ("running", "paused") and getattr(t, "waiting_history_id", 0)
+                and not getattr(t, "history_id", 0)):
+            App._dismiss_waiting_resume(self, t, waiting_only=restored)
         t.cancelled = True
         t.status = "cancelled"
-        # Freeze the Elapsed column at the cancel moment so the user
-        # sees how long the task actually ran before they stopped it.
-        if getattr(t, "end_time", None) is None:
-            t.end_time = time.time()
         self._just_cancelled = (t, [q for q in _inst_attr(self, "queue") or [] if q.status in ("waiting", "running")])
-        # Cooperative cancel: tell the worker to stop at the next segment
-        # boundary. The transcriber flushes a resumable checkpoint and the
-        # worker emits "done", which finish_task() routes to release (and
-        # retire, if temporary) the worker — so a partial run is no longer
-        # lost the way a hard kill+restart lost it. The liveness watchdog
-        # still reaps a worker that wedges instead of honouring the cancel.
+        # An attached worker owns the final status until it acknowledges
+        # the stop or exits after saving the checkpoint.
         cancelled = _("{name}: cancelled at {percent}%",
                       name=os.path.basename(t.file_path), percent=int(getattr(t, "progress", 0) or 0))
         if not self.transcription_service.send_control(t, "cancel"):
@@ -8012,7 +9186,11 @@ class App(tk.Tk):
             self._release_waiting_download(t)
             desktop_alert.job_ended(self, t)
         else:
+            if t.status == "cancelling":
+                cancelled = _("Cancelling…")
             self.log(for_person(cancelled, detail="Cancelling task; saving a resume checkpoint..."))
+        if t.status == "cancelled" and getattr(t, "end_time", None) is None:
+            t.end_time = time.time()
         App._star_queue_end(self)
         # The status line kept "<name>: 7% done — <last words>" and the overall bar its value
         # after a Cancel (screenshot reviews, 2026-10-21): say it was cancelled.
@@ -8044,6 +9222,8 @@ class App(tk.Tk):
         self.refresh_download_queue()
 
     def remove_task(self, t: TranscriptionTask) -> None:
+        if id(t) in _inst_attr(self, "_saving_reruns", {}):
+            return
         # Status guard (mirrors cancel()/pause()/resume()): the right-click
         # menus pick their entries from the status at popup time and tk_popup
         # keeps the poll loop — dispatch included — running while the menu is
@@ -8057,9 +9237,10 @@ class App(tk.Tk):
                 f"started running; cancel it instead."
             ))
             return
+        if t.status in ("error", "cancelled") and getattr(t, "waiting_history_id", 0):
+            App._dismiss_waiting_resume(self, t, waiting_only=True)
         if t.status == "waiting":
-            if not bring_back_replaced(self, t):  # the row that can still be resumed takes its place
-                App._dismiss_waiting_resume(self, t)
+            App._dismiss_waiting_resume(self, t, waiting_only=bring_back_replaced(self, t))
             # Never started, so no worker reports it: release the Download row that waits on
             # it, as cancel() does, or that row stays "transcribing" for good (review, 2026-10-21).
             t.cancelled = True  # the person took it off: not a failure to report
@@ -8103,9 +9284,15 @@ class App(tk.Tk):
     def _action_bar_resume(self) -> None:
         """Resume paused tasks in place and queue failed tasks with a checkpoint."""
         tasks = list(self._selected_tasks())
+        waits = []
         for t in tasks:
             if getattr(t, "status", "") == "paused":
-                self.resume(t)
+                if getattr(t, "waiting_model", ""):
+                    waits.append(t)
+                else:
+                    self.resume(t)
+        if waits:
+            App._continue_model_waits(self, waits)
         if resumable := self._resumable_tasks(tasks):
             self._bulk_resume(resumable)
         self._update_queue_action_bar()
@@ -8116,6 +9303,26 @@ class App(tk.Tk):
         if tasks:
             self._bulk_rerun(tasks)
         self._update_queue_action_bar()
+
+    def move_waiting(self, direction: int, task: TranscriptionTask | None = None) -> str:
+        from app.domain.queue_estimate import move_waiting
+
+        if task is None:
+            selected = self._selected_tasks()
+            if len(selected) != 1:
+                return "break"
+            task = selected[0]
+        if move_waiting(self.queue, task, direction):
+            history = _inst_attr(self, "history")
+            if isinstance(history, HistoryDB):
+                try:
+                    history.reorder_waiting([t.waiting_history_id for t in self.queue
+                                             if t.status == "waiting" and t.waiting_history_id])
+                except sqlite3.Error:
+                    self.log(for_person(_("The waiting files are not remembered after a restart."), problem=True))
+            self.refresh()
+            self.show_task_in_queue(task)
+        return "break"
 
     def _update_queue_action_bar(self) -> None:
         """Enable/disable the Queue action-bar buttons for the selection.
@@ -8140,6 +9347,14 @@ class App(tk.Tk):
         from app.widgets.tabs import queue_result_task, resume_pending, show_in_order
 
         order: list[tuple[Any, bool]] = []
+        model_button = _inst_attr(self, "continue_model_btn")
+        if model_button is not None:
+            order.append((model_button, any(t.status == "paused" and getattr(t, "waiting_model", "")
+                                            for t in self.queue)))
+        next_button = _inst_attr(self, "queue_next_btn")
+        if next_button is not None:
+            chosen = self._selected_tasks()
+            order.append((next_button, len(chosen) == 1 and chosen[0].status == "waiting"))
         hint = _inst_attr(self, "queue_select_hint")
         if hint is not None:
             order.append((hint, not self._selected_tasks()))
@@ -8178,6 +9393,20 @@ class App(tk.Tk):
         var = _inst_attr(self, "queue_detail_var")
         if var is None:
             return  # absent on test doubles
+        estimate_var = _inst_attr(self, "queue_estimate_var")
+        if estimate_var is not None:
+            from datetime import datetime
+            from app.domain.queue_estimate import summary
+            try:
+                estimate = summary(self.queue, _inst_attr(self, "_queue_rates", {}),
+                                   self.transcription_service.worker_limit(), datetime.now(),
+                                   bool(self.app_config.get("diarization_enabled")))
+            except Exception:
+                logger.debug("Queue estimate unavailable", exc_info=True)
+                estimate = ""
+            if estimate_var.get() != estimate:
+                estimate_var.set(estimate)
+                show_in_slot(self.queue_estimate_label, bool(estimate), fill="x")
         line = queue_detail_line(self._selected_tasks(), _inst_attr(self, "workers"))
         if var.get() != line:
             var.set(line)
@@ -8263,7 +9492,7 @@ class App(tk.Tk):
         if plan is None:
             return
         title = _("Retry with a smaller model")
-        if any(task.status in ("waiting", "running", "paused") for task in self.queue):
+        if any(task.status in ("waiting", "running", "paused") for task in _including_reruns(self)):
             show_error(self, title, _("Wait for the queue to finish before switching models."))
             return
         confirmed = messagebox.askyesno(
@@ -8274,19 +9503,23 @@ class App(tk.Tk):
             default="no",
         )
         if (not confirmed or getattr(self, "_closing", False) or failed not in self.queue
-                or any(task.status in ("waiting", "running", "paused") for task in self.queue)
+                or any(task.status in ("waiting", "running", "paused") for task in _including_reruns(self))
                 or plan_smaller_model_retry(failed, self.app_config) != plan):
             return
-        if not self._switch_transcribe_model(plan.smaller_model) or not self._ensure_transcribe_ready():
+        if not self._switch_transcribe_model(plan.smaller_model):
+            return
+        if not self._ensure_transcribe_ready():
+            if _say_unloaded(self, [failed]) == OUT_OF_MEMORY_NOTE:
+                failed.failed_model = plan.model_name  # the next offer is smaller still
             return
         if (getattr(self, "_closing", False) or failed not in self.queue
-                or any(task.status in ("waiting", "running", "paused") for task in self.queue)
+                or any(task.status in ("waiting", "running", "paused") for task in _including_reruns(self))
                 or plan_smaller_model_retry(failed, self.app_config) != plan
                 or self.app_config.get("whisper_model") != plan.smaller_model):
             return
         retry = prepare_smaller_model_retry_task(failed, plan)
-        _queue_approved(self, retry)
         _drop_replaced_row(self, failed, retry)
+        _queue_approved(self, retry)
         self.refresh()
 
     def _repair_selected_task(self) -> None:
@@ -8299,32 +9532,54 @@ class App(tk.Tk):
         failed = tasks[0]
         if (failed.status != "error" or not failed.can_repair_audio
                 or self._active_dup_in_queue(failed.file_path)
-                and not _only_other_kind_active(self.queue, failed)):
+                and not _only_other_kind_active(_including_reruns(self), failed)):
             return
         repaired = offer_repaired_audio(self, failed, partials_dir())
         if repaired is None or not repaired.unchanged():
             return
-        if self._active_dup_in_queue(failed.file_path) and not _only_other_kind_active(self.queue, failed):
+        if self._active_dup_in_queue(failed.file_path) and not _only_other_kind_active(_including_reruns(self), failed):
             _discard_copy(repaired)
             return
-        retry = TranscriptionTask(failed.file_path)
-        apply_run_options(retry, task_run_options(failed))
-        retry.language = failed.language
+        # A previous retry can already own a saved marks receipt. Copy the
+        # settings in memory and decide about its marks only after repair.
+        retry = relocate_task(failed, failed.file_path)
+        retry.preserve_existing_run = failed.preserve_existing_run
+        retry.retry_output_id = failed.retry_output_id
+        retry.comparison_source = failed.comparison_source
+        retry.source_identity = failed.source_identity or repaired.original
+        retry.source_digest = failed.source_digest
+        retry.source_sample = getattr(failed, "source_sample", "")
         retry.missing_parts = getattr(failed, "missing_parts", 0)
         retry.download_id = getattr(failed, "download_id", 0)
-        retry.whisper_task = failed.whisper_task
         retry.repair_name = repaired.path.name
         retry.repair_identity = repaired.identity
-        task_settings.inherit(retry, failed)
-        _queue_approved(self, retry)
+        retry.repair_digest = repaired.digest
+        if failed.live_marks:
+            # Live recordings use the source clock. A repair decodes onto
+            # that clock at 16 kHz, but can stop early or lose the timing.
+            expected = getattr(repaired, "expected", None)
+            complete = (abs(repaired.recovered - expected) <= 1 / 16000
+                        and max(failed.live_marks) <= repaired.recovered) if expected else (
+                failed.source_digest and failed.source_digest == repaired.digest
+            )
+            if failed.source_identity and failed.source_identity == repaired.original and complete:
+                retry.live_marks = list(failed.live_marks)
+            else:
+                self.log(for_details(f"Live marks left out of the repair of {failed.file_path}: "
+                                     "the original timing could not be verified."))
         _drop_replaced_row(self, failed, retry)
+        _queue_approved(self, retry)
         self.refresh()
 
     def clear_completed(self) -> None:
         previous = list(self.queue)
-        self.queue[:] = [t for t in previous if t.status not in ("finished", "cancelled", "error")]
+        saving = _inst_attr(self, "_saving_reruns", {})
+        ended = ("finished", "cancelled", "error")
+        self.queue[:] = [t for t in previous if t.status not in ended or id(t) in saving]
         for task in previous:
-            if task.status in ("finished", "cancelled", "error"):
+            if task.status in ended and id(task) not in saving:
+                if getattr(task, "waiting_history_id", 0):
+                    App._dismiss_waiting_resume(self, task, waiting_only=True)
                 App._dismiss_repaired_audio(self, task)
         self.refresh()
 
@@ -8892,29 +10147,66 @@ class App(tk.Tk):
         # The keyboard-focus row is lost the same way: Up/Down would restart from the top.
         prev_focused = self.row_map.get(self.tree.focus())
         rows: list[tuple[Any, tuple[str, ...], tuple[str, ...]]] = []
-        for t in self.queue:
+        # Measuring every name in Tk dominates refresh for large additions.
+        # Keep only this queue's names, refitting on width or theme changes.
+        cache: dict[tuple[str, str], tuple[str, tuple[str, ...]]] = {}
+        previous_names = {}
+        budget = 0.010
+        measured = 0
+        first_visible = 0
+        if len(self.queue) >= 50 and isinstance(self.tree, ttk.Treeview):
+            first_visible = int(self.tree.yview()[0] * len(self.queue))
+            layout = (self.tree.column("file", "width"), ttk.Style(self.tree).theme_use(),
+                      self.tree.cget("style"), self.tree.winfo_fpixels("1i"))
+            if layout == _inst_attr(self, "_queue_layout"):
+                previous_names = _inst_attr(self, "_queue_names", {})
+            self._queue_layout = layout
+        for index, t in enumerate(self.queue):
             lang = getattr(t, "detected_language", "") or ""
             # No speech: the detection guessed from noise ("English (not sure)" for a horse);
             # the history row drops it the same way.
             lang_str = ("" if getattr(t, "no_speech", False)
                         else queue_language_cell(lang, getattr(t, "language_probability", None)))
-            name = os.path.basename(t.file_path)
-            tags = script_fonts.tree_row_tags(self.tree, name, language=t.language or lang)
+            key = (t.file_path, t.language or lang)
+            if key in previous_names:
+                fitted, tags = previous_names[key]
+                cache[key] = fitted, tags
+            elif len(self.queue) >= 50 and (measured >= 80 or budget <= 0 or
+                                           (index < first_visible and measured >= 4)):
+                # Shape a screenful immediately, even before measurement.
+                # Four rows above the viewport may already have been fitted.
+                fitted, tags = os.path.basename(t.file_path), ()
+                if first_visible <= index < first_visible + 96:
+                    fitted = ltr_base(fitted)
+            else:
+                started = time.perf_counter()
+                name = os.path.basename(t.file_path)
+                tags = tuple(script_fonts.tree_row_tags(self.tree, name, language=t.language or lang))
+                fitted = ltr_base(fit_tree_cell(self.tree, "file", name, tags))
+                cache[key] = fitted, tags
+                measured += 1
+                budget -= time.perf_counter() - started
             values = (
-                ltr_base(fit_tree_cell(self.tree, "file", name, tuple(tags))),
+                fitted,
                 queue_status_cell(t),
                 lang_str,
                 self.fmt_time(t),
             )
             rows.append((t, values, tuple(tags)))
+        self._queue_names = cache
         # Rebuild only when a row, its text or its tags changed. delete()+insert() on a
         # visible Treeview repaints it, so doing it every 500 ms kept an idle Queue tab
         # busy (about 36% of a core on macOS, measured). ``_queue_rows_sig`` is what the
         # tree currently shows; the child count guards against the tree having been emptied.
-        if (
-            not _same_rows(getattr(self, "_queue_rows_sig", None), rows)
-            or len(self.tree.get_children()) != len(rows)
-        ):
+        old = _inst_attr(self, "_queue_rows_sig")
+        children = self.tree.get_children()
+        if (old and len(children) == len(rows) == len(old) and isinstance(self.tree, ttk.Treeview)
+                and all(a[0] is b[0] for a, b in zip(old, rows))):
+            for iid, before, after in zip(children, old, rows):
+                if before[1:] != after[1:]:
+                    self.tree.item(iid, values=after[1], tags=after[2])
+            self._queue_rows_sig = rows
+        elif not _same_rows(old, rows) or len(children) != len(rows):
             self.tree.delete(*self.tree.get_children())
             self.row_map = {}
             for t, values, tags in rows:
@@ -9016,25 +10308,40 @@ class App(tk.Tk):
             self._auto_selected_download = picked
 
     def refresh_download_queue(self) -> None:
+        service = _inst_attr(self, "download_service")
+        if isinstance(service, DownloadService):
+            service.save_queue(wait=False)
         from app.widgets.tabs import download_status_label, missing_parts_text, task_status_label
 
-        # Snapshot the SELECTED tasks (by identity) before tearing the tree
-        # down -- same rationale as refresh() above: a plain delete()+
-        # re-insert() assigns brand-new iids, wiping the selection and
-        # disabling the Pause/Resume/Cancel action bar mid-download, since
-        # this runs on every drained download event (frequent while a
-        # download is active), not just periodically.
-        prev_selected = self._selected_downloads()
-        self.download_tree.delete(*self.download_tree.get_children())
-        self.download_row_map = {}
-        for task in self.download_queue:
+        from app.i18n import current_language
+
+        # Keep Tk item ids, scroll position and extended selection on progress ticks.
+        rows = list(getattr(self, "download_row_map", {}).items())
+        rebuild = "_download_cells" not in self.__dict__ or len(rows) != len(self.download_queue) or any(
+            old is not task for (_, old), task in zip(rows, self.download_queue)
+        )
+        prev_selected = self._selected_downloads() if rebuild else []
+        if rebuild:
+            self.download_tree.delete(*self.download_tree.get_children())
+            self.download_row_map = {}
+            self._download_cells: dict[str, tuple[Any, ...]] = {}
+        language = current_language()
+        for index, task in enumerate(self.download_queue):
             # While auto-transcribe runs, mirror the linked transcription's
             # live progress on the download row (otherwise a finished
             # download would sit at 100% and look idle while it transcribes).
             prog = self._download_row_progress(task)
             reason = getattr(task, "transcript_error", "")
-            status = download_status_label(task.status)
-            if task.status == "transcribing" and not getattr(task, "transcription_task", None):
+            elapsed = self.fmt_time(task)
+            linked = bool(getattr(task, "transcription_task", None))
+            seconds = service.wait_seconds(task) if isinstance(service, DownloadService) else 0
+            signature = (language, task.status, prog, elapsed, task.title, task.url, task.format_label, seconds,
+                         task.subtitle_lang, task.detected_language, reason, linked,
+                         getattr(task, "subtitle_note", ""), getattr(task, "missing_parts", 0))
+            if not rebuild and self._download_cells.get(rows[index][0]) == signature:
+                continue
+            status = _("Waiting {seconds} s", seconds=seconds) if seconds else download_status_label(task.status)
+            if task.status == "transcribing" and not linked:
                 status = download_status_label("waiting")
                 prog = 0
             subtitle_note = getattr(task, "subtitle_note", "")
@@ -9051,25 +10358,18 @@ class App(tk.Tk):
             if missing and task.status == "finished":
                 status = task_status_label(task)
                 progress = f"{detail} · {missing_parts_text(missing)}" if reason else missing_parts_text(missing)
-            item_id = self.download_tree.insert(
-                "",
-                "end",
-                values=(
-                    ltr_base(task.title),
-                    task.url,
-                    task.format_label,
-                    _("Video saved · No transcript") if reason else status,
-                    progress,
-                    self.fmt_time(task),
-                ),
-                tags=script_fonts.tree_row_tags(
-                    self.download_tree, task.title,
-                    language=task.subtitle_lang or task.detected_language,
-                ),
+            values = (ltr_base(task.title), task.url, task.format_label,
+                      _("Video saved · No transcript") if reason else status, progress, elapsed)
+            tags = script_fonts.tree_row_tags(
+                self.download_tree, task.title, language=task.subtitle_lang or task.detected_language,
             )
-            self.download_row_map[item_id] = task
-        # Re-select the same task objects on their new iids (no-op when the
-        # selection was empty or its tasks left the queue).
+            if rebuild:
+                item_id = self.download_tree.insert("", "end", values=values, tags=tags)
+                self.download_row_map[item_id] = task
+            else:
+                item_id = rows[index][0]
+                self.download_tree.item(item_id, values=values, tags=tags)
+            self._download_cells[item_id] = signature
         restore = _iids_for_tasks(self.download_row_map, prev_selected)
         if restore:
             self.download_tree.selection_set(restore)
@@ -9192,7 +10492,7 @@ class App(tk.Tk):
         ``existing``: the files known to be there (a restored result; looked up off the Tk thread).
         "Open transcript" and "Open folder" first, then the files, folded, with "Open" buttons.
         """
-        from app.widgets.tabs import _fmt_bytes, capped_rows, missing_parts_text, queue_language_cell
+        from app.widgets.tabs import _fmt_bytes, capped_rows, empty_result_detail, missing_parts_text, queue_language_cell
 
         restored = existing is not None
         # Wipe any previous result card body and rebuild from scratch
@@ -9245,7 +10545,11 @@ class App(tk.Tk):
                 text=spoken,
                 foreground=tokens.themed(tokens.TEXT_MUTED),
             ).pack(anchor="w", pady=(2, 0))
-        if no_speech:
+        if no_speech and (detail := empty_result_detail(task)):
+            ttk.Label(
+                self.last_result_body, text=detail, foreground=tokens.themed(tokens.WARNING_TEXT),
+            ).pack(anchor="w", pady=(2, 0))
+        elif no_speech:
             ttk.Label(
                 self.last_result_body,
                 text=_("No speech was found in {name}", name=os.path.basename(task.file_path)),
@@ -9274,6 +10578,12 @@ class App(tk.Tk):
             ttk.Label(
                 self.last_result_body,
                 text=_("Speaker detection failed — the transcript was saved without speaker labels."),
+                foreground=tokens.themed(tokens.WARNING_TEXT),
+            ).pack(anchor="w", pady=(2, 0))
+        elif not no_speech and (counts := getattr(task, "speaker_shortfall", None)):
+            ttk.Label(
+                self.last_result_body,
+                text=speaker_shortfall_text(counts),
                 foreground=tokens.themed(tokens.WARNING_TEXT),
             ).pack(anchor="w", pady=(2, 0))
         if not existing and not no_speech:  # older no-speech workers deliberately skipped exports
@@ -9319,7 +10629,7 @@ class App(tk.Tk):
             ttk.Button(
                 button_row, text=translate(share_page.BUTTON_TEXT),
                 command=lambda jp=json_output: self._save_shareable_page_for(
-                    task.file_path, jp, task_transcript_language(task)
+                    task.file_path, jp, task_transcript_language(task), task=task
                 ),
             ).pack(side="left", padx=(8, 0))
         from core.media_types import VIDEO_EXTENSIONS
@@ -9404,7 +10714,10 @@ class App(tk.Tk):
         # Pillow aren't installed (tray controller is None) or the
         # user disabled tray support. Linux needs no icon for it.
         without_icon = self.tray is None and sys.platform.startswith("linux") and not _inst_attr(self, "_closing")
-        if self.tray is not None or without_icon:
+        batch = False
+        if sys.platform.startswith("linux") and not _inst_attr(self, "_closing"):
+            batch = desktop_alert.linux_batch(self, task)
+        if not batch and (self.tray is not None or without_icon):
             if no_speech:  # not "Wrote 2 output files" over empty files
                 body = _("No speech was found in {name}", name=os.path.basename(task.file_path))
             else:
@@ -9494,6 +10807,8 @@ class App(tk.Tk):
         # Unbounded: a folder that comes back reports all its new files at once.
         paths = self._watched_path_queue = Queue()
         self._watched_pending = set()
+        self._watch_load: list[tuple[float, Callable[..., TranscriptionTask | None], Callable[[], None]]] = []
+        self._watched_taken: dict[str, tuple[int, int]] = {}
         self._watched_after_ids = {}
         if not bool(self.app_config.get("watched_folder_enabled", False)):
             return
@@ -9535,12 +10850,20 @@ class App(tk.Tk):
 
         try:
             watcher = FolderWatcher(folder, _on_new_file, on_lost=_on_lost, on_replaced=_on_replaced)
+            watcher.on_vacant = lambda path: paths.put_nowait((path,))
             watcher.start()
         except Exception as e:  # noqa: BLE001
             self.log(for_person(_("Could not open: {folder}", folder=folder),
                                 detail=f"Could not start folder watcher: {e}", problem=True))
             return
         self._folder_watcher = watcher
+        # A fresh observer treats existing files as its baseline. Resume only
+        # the exact recordings still waiting in this folder.
+        for key, (path, signature, _since) in list(vars(self).get("_watched_downloads", {}).items()):
+            if _path_key(os.path.dirname(path)) == _path_key(folder) and _file_signature(path) == signature:
+                self._enqueue_watched_file(path)
+            else:
+                self._watched_downloads.pop(key)
         self.log(for_details(f"Watching folder for new media: {folder}"))
 
     def _drain_watched_paths(self) -> None:
@@ -9569,6 +10892,11 @@ class App(tk.Tk):
             except Empty:
                 break
             try:
+                if isinstance(path, tuple):  # Vacancy, ordered with arrivals.
+                    key = os.path.normcase(os.path.abspath(path[0]))
+                    if self._watched_taken.pop(key, None) is not None and self._active_dup_in_queue(path[0]):
+                        self._watched_taken[key] = (-1, -1)  # Retry after the running job.
+                    continue
                 self._enqueue_watched_file(path)
             except Exception:  # noqa: BLE001
                 logger.exception("Watched-folder enqueue failed for %r", path)
@@ -10421,6 +11749,7 @@ class App(tk.Tk):
 
         norm = os.path.normcase(os.path.abspath(path))
         pending = self._watched_pending
+        taken = vars(self).setdefault("_watched_taken", {})
         if norm in pending:
             # Already stable and waiting for the model to load.
             return
@@ -10433,17 +11762,22 @@ class App(tk.Tk):
             except Exception:  # noqa: BLE001
                 pass
 
-        def _schedule(prev: tuple[int, int], same_checks: int) -> None:
+        possible_download = is_download_intermediate(path)
+        downloads = vars(self).setdefault("_watched_downloads", {})
+        if possible_download and (norm not in downloads or downloads[norm][1] != first):
+            downloads[norm] = (path, first, time.monotonic())
+
+        def _schedule(prev: tuple[int, int, int], same_checks: int, delay: int = _WATCH_CHECK_MS) -> None:
             # Track the id so a later event can cancel us cleanly.
             try:
                 aid = self.after(
-                    _WATCH_CHECK_MS, lambda: _check_stable_then_enqueue(prev, same_checks)
+                    delay, lambda: _check_stable_then_enqueue(prev, same_checks)
                 )
                 self._watched_after_ids[norm] = aid
             except Exception:  # noqa: BLE001
                 pass
 
-        def _check_stable_then_enqueue(prev: tuple[int, int], same_checks: int) -> None:
+        def _check_stable_then_enqueue(prev: tuple[int, int, int], same_checks: int) -> None:
             if pending is not self._watched_pending:
                 return
             self._watched_after_ids.pop(norm, None)
@@ -10451,8 +11785,19 @@ class App(tk.Tk):
                 return
             now = _file_signature(path)
             if now is None:
+                downloads.pop(norm, None)
                 return
             verdict, same_checks = _watch_stability_step(prev, now, same_checks)
+            if possible_download:
+                if now != prev:
+                    downloads[norm] = (path, now, time.monotonic())
+                remaining = 600 - (time.monotonic() - downloads[norm][2])
+                if remaining > 0:
+                    _schedule(now, same_checks, min(30000, max(1, int(remaining * 1000))))
+                    return
+                if _download_busy():
+                    _schedule(now, same_checks, 30000)
+                    return
             # A file locked for two unchanged minutes is queued: the job says why it failed.
             if verdict == "wait" or (
                     verdict == "ready" and same_checks < _WATCH_EMPTY_CHECKS and _held_by_writer(path)):
@@ -10460,15 +11805,25 @@ class App(tk.Tk):
                 return
             base = os.path.basename(path)
             if verdict == "empty":
+                downloads.pop(norm, None)
                 self.log(for_person(about_file(base, _("Cannot transcribe this file")), problem=True, path=path,
                                     detail=f"Watched: skipped {base} — the file stayed empty."))
                 return
             # An empty .ts file was provisionally accepted at creation.
             if not is_media_file(path):
+                downloads.pop(norm, None)
                 return
             # Don't re-enqueue a file that is already waiting or running;
             # a finished/cancelled/error row does not block a new copy.
+            version = (now[0], now[2])
+            if taken.get(norm) == version:
+                downloads.pop(norm, None)
+                return
             if self._active_dup_in_queue(path):
+                if norm in taken:
+                    _schedule(now, same_checks, 30000 if possible_download else _WATCH_CHECK_MS)
+                else:
+                    downloads.pop(norm, None)
                 return
             # Lazy model load without freezing the UI. The watched-folder
             # tick runs on the Tk main thread, so a synchronous wait for
@@ -10476,14 +11831,18 @@ class App(tk.Tk):
             # after()-polling instead and enqueue once it's ready.
             pending.add(norm)
             stable = now
+            since = downloads[norm][2] if possible_download else 0.0
 
-            def _do_enqueue() -> None:
+            def _do_enqueue(*, save_only: bool = False) -> TranscriptionTask | None:
                 if pending is not self._watched_pending:
                     return
+                downloads.pop(norm, None)
                 pending.discard(norm)
-                if self._closing or self._active_dup_in_queue(path):
+                if (self._closing and not save_only) or self._active_dup_in_queue(path):
                     return
                 current = _file_signature(path)
+                if save_only and (current != stable or (possible_download and _download_busy())):
+                    return
                 if current is None:
                     self.log(for_person(_("That file is no longer at:\n{path}", path=path), problem=True,
                                         detail=f"Watched: skipped {base} — it was moved or deleted."))
@@ -10493,13 +11852,21 @@ class App(tk.Tk):
                     # settles once more.
                     self._enqueue_watched_file(path)
                     return
+                if possible_download and _download_busy():
+                    downloads[norm] = (path, stable, since)
+                    _schedule(stable, same_checks, 30000)
+                    return
                 if not is_media_file(path):
                     return
                 task = TranscriptionTask(path)
                 # A watched file uses one language and the whole recording.
                 task.language = self._selected_transcribe_language()
                 App._apply_translation_option(self, task)
+                if save_only:
+                    task.source_identity = stable
+                    return task
                 _queue_approved(self, task)
+                taken[norm] = version
                 self.refresh()
                 self.log(for_details(f"Watched: enqueued {base}"))
                 self._warn_english_only(task.language, base)
@@ -10508,22 +11875,59 @@ class App(tk.Tk):
             def _on_timeout() -> None:
                 if pending is not self._watched_pending:
                     return
+                downloads.pop(norm, None)
                 pending.discard(norm)
                 self.log(_model_did_not_load(self, path, f"Watched: skipped {base} — the model did not load"))
 
+            # One readiness timer per watch session. Independent timers can
+            # observe the same ready worker in a different order.
+            callbacks = vars(self).setdefault("_watch_load", [])
+            callbacks.append((time.monotonic(), _do_enqueue, _on_timeout))
+            if len(callbacks) > 1:
+                return
+
+            def settle(success: bool) -> None:
+                batch = callbacks[:]
+                callbacks.clear()
+                now = time.monotonic()
+                loading = (not success and pending is self._watched_pending and batch
+                           and now >= batch[0][0] + HEADLESS_LOAD_CAP_S
+                           and self.transcription_service.model_load_pending())
+                for arrived, enqueue, timeout in batch:
+                    if loading and now < arrived + HEADLESS_LOAD_CAP_S:
+                        callbacks.append((arrived, enqueue, timeout))
+                    else:
+                        (enqueue if success else timeout)()
+                if loading and callbacks:
+                    self._when_worker_ready(lambda: settle(True), on_timeout=lambda: settle(False),
+                                            deadline=callbacks[0][0] + HEADLESS_LOAD_CAP_S)
+
             try:
                 self._when_worker_ready(
-                    _do_enqueue,
-                    on_timeout=_on_timeout,
+                    lambda: settle(True),
+                    on_timeout=lambda: settle(False),
                     loading_label=f"will transcribe {base} when ready.",
                 )
             except Exception:
+                callbacks.clear()
                 # The worker could not start: a later event must not find the
                 # file still marked as waiting.
+                downloads.pop(norm, None)
                 pending.discard(norm)
                 raise
 
-        _schedule(first, 0)
+        siblings: dict[str, tuple[int, int, int]] = {}
+        last_activity = time.monotonic()
+
+        def _download_busy() -> bool:
+            nonlocal last_activity
+            if any(task.status == "running" and _path_key(task.folder) == _path_key(os.path.dirname(path))
+                   for task in vars(self).get("download_queue", ())) or has_download_sibling(path, siblings):
+                last_activity = time.monotonic()
+                return True
+            return bool(siblings) and time.monotonic() - last_activity < 900
+
+        _schedule(first, 0, 30000 if possible_download else _WATCH_CHECK_MS)
 
     def _maybe_offer_crash_resume(self) -> None:
         """Offer to resume interrupted jobs and failures with saved checkpoints."""
@@ -10545,12 +11949,32 @@ class App(tk.Tk):
         def kind(row: dict[str, Any]) -> str:
             return "translate" if row.get("task") == "translate" else "transcribe"
 
-        def recovery_key(row: dict[str, Any]) -> tuple[str, tuple[float, float], str]:
-            return os.path.normcase(os.path.abspath(row["file_path"])), bounds(row), ""
+        def recovery_key(row: dict[str, Any]) -> tuple[str, tuple[float, float], int | None, str]:
+            from core.media_audio import audio_ordinal
+
+            options = row.get("run_options")
+            track = audio_ordinal(options.get("audio_track")) if isinstance(options, dict) else None
+            return os.path.normcase(os.path.abspath(row["file_path"])), bounds(row), track, ""
 
         def waiting_order(row: dict[str, Any]) -> int:
             options = row.get("run_options")
-            return row["id"] if isinstance(options, dict) and options.get("queued_only") is True else 0
+            if not isinstance(options, dict) or options.get("queued_only") is not True:
+                return 0
+            rank = options.get("waiting_order")
+            return rank if type(rank) is int and rank > 0 else row["id"]
+
+        def warn_missing_selection(row: dict[str, Any], *, accepted: bool = False) -> None:
+            waiting = waiting_order(row)
+            if not waiting and not accepted:
+                return
+            dispatch = row["run_options"].get("checkpoint_dispatch") if waiting else None
+            # After a yes, a job that does not start is always named.
+            if not waiting or isinstance(dispatch, dict) and (dispatch.get("selected") or dispatch.get("offer")):
+                path = row["file_path"]
+                self.log(for_person(
+                    about_file(path, _("Could not resume the saved part. Add the file again.")),
+                    problem=True, path=path,
+                ))
 
         if _inst_attr(self, "_accepted_crash_resume", False):
             return
@@ -10558,96 +11982,171 @@ class App(tk.Tk):
         if history is None or getattr(self, "_history_owner", True) is False:
             return
 
-        def still_solo() -> bool:
-            # Another window may start while the launch prompt is pending,
-            # while it is open or while the model is loading.
-            return getattr(self, "_history_owner", None) is not True or history.claim_instance_lock()
+        from core import _checkpoint
 
-        try:
-            rows = history.list_interrupted_transcriptions() or []
-        except Exception:  # noqa: BLE001
-            return
-        try:
-            failed = [
-                r for r in history.list_resumable_transcription_failures()
-                if not staged(r) and not clipped(r) and _failed_checkpoint(r) is not None
-            ]
-        except Exception:
-            failed = []
-            logger.debug("Could not look up failed jobs with checkpoints", exc_info=True)
-        interrupted = [
-            r for r in rows
-            if r.get("status") == "interrupted"
-            and r.get("file_path")
-            and not staged(r)
-            and os.path.isfile(r["file_path"])
-        ]
-        try:
-            from core import _checkpoint
-
-            eligible = []
-            for r in interrupted:
-                try:
-                    receipt = "" if clipped(r) else _interrupted_checkpoint(r)
-                except OSError:
-                    logger.warning("Cannot verify the interrupted run yet", exc_info=True)
-                    continue
-                if r.get("has_matching_finished_run") and not (
-                    receipt or (receipt is None and _checkpoint.has_checkpoint(r["file_path"]))
-                ):
-                    continue
-                # A verified saved run wins over a later dispatch that never
-                # wrote. Leave the different, unserved attempt in History.
-                r["_verified_selection"] = receipt
-                eligible.append(r)
-            interrupted = sorted(eligible, key=lambda row: not row["_verified_selection"])
-        except Exception:
-            logger.debug("Could not check for remaining interrupted work", exc_info=True)
-        # The failed row identifies the saved generation. An older interrupted
-        # row for that file must not claim or quarantine the same checkpoint.
-        candidates = [r for r in failed if os.path.isfile(r["file_path"])] + sorted(interrupted, key=clipped)
-        if not candidates:
-            return
-        by_source: dict[tuple[str, tuple[float, float], str], dict[str, Any]] = {}
+        unique: list[dict[str, Any]] = []
         interrupted_ids: dict[int, list[int]] = {}
-        for r in candidates:
-            key = recovery_key(r)
-            # Whole-file progress takes priority. Leave distinct settings and
-            # unoffered ranges pending, including when the offer is declined.
-            if any(key[1]) and (key[0], (0.0, 0.0), "") in by_source:
-                continue
-            # A translation that waited beside the transcription (or the reverse) is its own job.
-            other = by_source.get(key)
-            if other and kind(other) != kind(r) and (waiting_order(r) or waiting_order(other)):
-                key = key[0], key[1], kind(r)
-            choice = by_source.setdefault(key, r)
-            if r["status"] == "interrupted" and choice["status"] == "interrupted" and all(
-                r.get(key) == choice.get(key) for key in ("task", "language", "model", "run_options")
-            ):
-                interrupted_ids.setdefault(choice["id"], []).append(r["id"])
-        unique = sorted(by_source.values(), key=waiting_order)
-        n = len(unique)
-        # An intervening run may replace the checkpoint while the prompt is
-        # open, even when this is again the only window by the time it closes.
-        try:
-            from core import _checkpoint
-        except ImportError:
-            logger.warning("Cannot identify recovery files", exc_info=True)
-            return
-        offered_tokens = {
-            r["id"]: _checkpoint.checkpoint_offer_token(r["file_path"])
-            for r in unique if r["status"] == "interrupted" and not clipped(r)
-        }
-        if not still_solo():
-            return
-        accepted = messagebox.askyesno(
-            _("Resume interrupted transcriptions?"),
-            _resume_prompt_text(unique),
-            parent=self,
-        )
-        if not still_solo():
-            return
-        if not accepted:
+        offered_tokens: dict[int, str | None] = {}
+        warnings: list[dict[str, Any]] = []
+
+        def still_solo() -> bool:
+            # Another window may start before, during or after the prompt.
+            return _inst_attr(self, "_history_owner") is not True or history.claim_instance_lock()
+
+        def discover() -> bool:
+            try:
+                from core import output_receipt
+
+                rows = history.list_interrupted_transcriptions() or []
+                settled = set()
+                for row in rows:
+                    if row.get("status") == "interrupted" and row.get("file_path") and not staged(row):
+                        if paths := output_receipt.retained(row):
+                            settled.add(row["id"])
+                            try:
+                                history.mark_transcription_finished_after_exit(row["id"], paths, 0.0, 0)
+                                output_receipt.discard(output_receipt.receipt_of(row))
+                            except Exception:
+                                logger.warning("Could not settle verified export", exc_info=True)
+                if settled:  # Recompute which earlier attempts now have a matching finished run.
+                    rows = [r for r in history.list_interrupted_transcriptions() if r["id"] not in settled]
+            except Exception:  # noqa: BLE001
+                logger.warning("Could not read interrupted transcriptions", exc_info=True)
+                rows = []
+            try:
+                failed = [
+                    r for r in history.list_resumable_transcription_failures()
+                    if not staged(r) and not clipped(r) and _failed_checkpoint(r) is not None
+                ]
+            except Exception:
+                failed = []
+                logger.debug("Could not look up failed jobs with checkpoints", exc_info=True)
+            interrupted = [
+                r for r in rows
+                if r.get("status") == "interrupted"
+                and r.get("file_path")
+                and not staged(r)
+                and os.path.isfile(r["file_path"])
+            ]
+            try:
+                eligible = []
+                for r in interrupted:
+                    try:
+                        receipt = "" if clipped(r) else _interrupted_checkpoint(r)
+                    except OSError:
+                        logger.warning("Cannot verify the interrupted run yet", exc_info=True)
+                        warnings.append(r)
+                        continue
+                    if r.get("has_matching_finished_run") and not (
+                        receipt or (receipt is None and _checkpoint.has_checkpoint(r["file_path"]))
+                    ):
+                        continue
+                    # A verified saved run wins over a later dispatch that never
+                    # wrote. Leave the different, unserved attempt in History.
+                    r["_verified_selection"] = receipt
+                    eligible.append(r)
+                interrupted = sorted(eligible, key=lambda row: not row["_verified_selection"])
+            except Exception:
+                logger.debug("Could not check for remaining interrupted work", exc_info=True)
+            # The failed row identifies the saved generation. An older interrupted
+            # row for that file must not claim or quarantine the same checkpoint.
+            candidates = [r for r in failed if os.path.isfile(r["file_path"])] + sorted(interrupted, key=clipped)
+            by_source: dict[tuple[str, tuple[float, float], int | None, str], dict[str, Any]] = {}
+            for r in candidates:
+                key = recovery_key(r)
+                # Whole-file progress takes priority. Leave distinct settings and
+                # unoffered ranges pending, including when the offer is declined.
+                whole = by_source.get((key[0], (0.0, 0.0), key[2], ""))
+                if any(key[1]) and whole and not (waiting_order(r) or waiting_order(whole)):
+                    continue
+                # A translation that waited beside the transcription (or the reverse) is its own job.
+                other = by_source.get(key)
+                if other and kind(other) != kind(r) and (waiting_order(r) or waiting_order(other)):
+                    key = key[0], key[1], key[2], kind(r)
+                choice = by_source.setdefault(key, r)
+                if r["status"] == "interrupted" and choice["status"] == "interrupted" and all(
+                    r.get(key) == choice.get(key) for key in ("task", "language", "model", "run_options")
+                ):
+                    interrupted_ids.setdefault(choice["id"], []).append(r["id"])
+            unique.extend(sorted(by_source.values(), key=waiting_order))
+            # An intervening run may replace the checkpoint while the prompt is
+            # open, even when this is again the only window by the time it closes.
+            offered_tokens.update({
+                r["id"]: _checkpoint.checkpoint_offer_token(r["file_path"])
+                for r in unique if r["status"] == "interrupted" and not clipped(r)
+            })
+            return still_solo()
+
+        def offer(solo: bool) -> None:
+            for row in warnings:
+                warn_missing_selection(row)
+            warnings.clear()
+            if not solo or _inst_attr(self, "_accepted_crash_resume", False):
+                return
+            downloads = []
+            try:
+                eligible = _inst_attr(self, "_launch_download_ids")
+                if isinstance(history, HistoryDB) and (eligible is None or eligible):
+                    live = {t.history_id for t in self.download_queue}
+                    downloads = [row for row in self.download_service.recovery_candidates()
+                                 if row["id"] not in live and (eligible is None or row["id"] in eligible)]
+            except Exception:
+                logger.warning("Could not read interrupted downloads")
+            if not unique and not downloads:
+                return
+            prompt = _resume_prompt_text(unique) if unique else ""
+            if downloads:
+                prompt = (prompt + "\n\n" if prompt else "") + ngettext(
+                    "Restore {n} unfinished download?", "Restore {n} unfinished downloads?", len(downloads),
+                ) + "\n" + _("Waiting downloads will start. Paused downloads will stay paused.")
+                accepted = messagebox.askyesno(_("Resume unfinished work?"), prompt, parent=self)
+            else:
+                accepted = messagebox.askyesno(_("Resume interrupted transcriptions?"), prompt, parent=self)
+            _restore_check(self, still_solo, lambda alone: answer(alone, downloads, accepted))
+
+        def current_loader() -> tuple[tuple[str, str], str]:
+            return _model_selection(self), task_settings.model_selection(_inst_attr(self, "app_config", {}) or {})
+
+        approved_loader = None
+
+        def answer(solo: bool, downloads: list[dict[str, Any]], accepted: bool) -> None:
+            nonlocal approved_loader
+            if not solo:
+                return
+            if downloads:
+                try:
+                    self.download_service.restore_queue(downloads, accepted)
+                except Exception:
+                    logger.warning("Could not restore downloads")
+                if not unique:
+                    return
+            if not accepted:
+                # The startup dialog runs a nested event loop. A newer Resume
+                # may already be waiting for a worker when this offer is declined.
+                claimed = {
+                    (_checkpoint.source_key(t.file_path), t.resume_from_checkpoint or t.resume_offer_token)
+                    for t in _inst_attr(self, "queue", [])
+                    if t.status not in ("finished", "cancelled", "error") and getattr(t, "resume", False)
+                }
+                _restore_check(self, lambda: dismiss(claimed), show_copies)
+                return
+            # Keep this loader across both worker startup and late-arrival checks.
+            approved_loader = current_loader()
+            # Leave History eligible until worker dispatch.
+            self._accepted_crash_resume = True
+            self._when_worker_ready(
+                prepare, on_timeout=_timeout,
+                loading_label=f"resuming {len(unique)} interrupted transcription(s) when ready.",
+            )
+
+        def forget_receipt(row: dict[str, Any]) -> None:
+            """The offer is answered, so a receipt that no longer matches its files has no use."""
+            from core import output_receipt
+
+            output_receipt.discard(output_receipt.receipt_of(row))
+
+        def dismiss(claimed: set[tuple[str, str]]) -> list[str]:
+            copies: list[str] = []
             # User declined — clear the interrupted flag on the rows we
             # offered so this prompt doesn't reappear on every launch.
             try:
@@ -10656,7 +12155,7 @@ class App(tk.Tk):
                 )
             except Exception:  # noqa: BLE001
                 logger.debug("Failed to dismiss interrupted rows", exc_info=True)
-            if failed:
+            if any(r["status"] == "error" for r in unique):
                 try:
                     offered = {r["id"] for r in unique if r["status"] == "error"}
                     history.dismiss_failed_resume_offers(offered)
@@ -10666,19 +12165,15 @@ class App(tk.Tk):
             # each partial checkpoint aside in the data folder (with a readable
             # .txt copy) instead of deleting it. The kept files are not swept
             # by the age-based startup sweep; the user removes them by hand.
-            try:
-                from core import _checkpoint
-            except Exception:  # noqa: BLE001
-                logger.debug("Checkpoint module unavailable", exc_info=True)
-                return
             for r in unique:
+                forget_receipt(r)
                 if r["status"] == "error" or clipped(r):
                     continue
                 try:
                     if not _checkpoint.has_checkpoint(r["file_path"]):
                         continue
                     offered_token = offered_tokens.get(r["id"])
-                    if not offered_token:
+                    if not offered_token or (_checkpoint.source_key(r["file_path"]), offered_token) in claimed:
                         continue
                     receipt = _interrupted_checkpoint(r)
                     if receipt is not None and receipt != offered_token:
@@ -10687,60 +12182,44 @@ class App(tk.Tk):
                         r["file_path"], "resume declined by the user", expected_offer=offered_token,
                     )
                     if kept is not None:
-                        self.log(for_person(_("Recovery copy: {path}", path=str(kept)),
-                                            detail=f"Resume declined: partial transcript kept at {kept}"))
+                        copies.append(str(kept))
                 except Exception:  # noqa: BLE001
                     # Includes a checkpoint held by another process (a copy was
                     # kept); never delete in that case.
                     logger.warning("Could not set the declined checkpoint aside", exc_info=True)
-            return
-        # Only older interrupted rows need the legacy path lookup.
-        # See _task_has_checkpoint: go straight to the lightweight
-        # core._checkpoint module rather than core.transcriber, which
-        # would force the heavy faster_whisper/ctranslate2 backend
-        # import onto the Tk main thread for a plain file-existence check.
-        try:
-            from core import _checkpoint
-            has_resumable_checkpoint = _checkpoint.has_checkpoint
-        except Exception:  # noqa: BLE001
-            has_resumable_checkpoint = lambda _p: False  # type: ignore[assignment]
-        # Lazy model load without freezing the UI. This fires from a
-        # startup after(), i.e. on the Tk main thread, so we spawn and
-        # await the worker via after()-polling instead of a synchronous
-        # wait (which froze the app while the model loaded). On timeout
-        # the rows stay flagged interrupted for a later attempt.
-        def _do_resume() -> None:
-            if not still_solo():
-                self._accepted_crash_resume = False
-                return
+            return copies
 
-            # Take the snapshot at readiness, after any manual additions
-            # during model loading. Keep names for missing or ID-less files.
-            active_ids: set[tuple[tuple[int, int], tuple[tuple[float, float], str]]] = set()
-            active_names: set[tuple[str, tuple[tuple[float, float], str]]] = set()
-            unknown_names: set[tuple[str, tuple[tuple[float, float], str]]] = set()
+        def show_copies(copies: list[str]) -> None:
+            for kept in copies:
+                self.log(for_person(_("Recovery copy: {path}", path=kept),
+                                    detail=f"Resume declined: partial transcript kept at {kept}"))
 
-            def remember(name: str, identity: tuple[int, int] | None,
-                         span: tuple[tuple[float, float], str]) -> None:
-                active_names.add((name, span))
-                if identity is None:
-                    unknown_names.add((name, span))
-                else:
-                    active_ids.add((identity, span))
+        def finished_jobs() -> set[int]:
+            return {id(t) for t in self.queue if t.status == "finished"}
 
-            for existing in self.queue:
-                if existing.status not in ("finished", "cancelled", "error"):
-                    remember(_resume_source_name(existing.file_path), _resume_source_id(existing.file_path),
-                             (_task_bounds(existing), _task_kind(existing)))
+        def prepare() -> None:
+            # Only the UI reads the live queues. The worker verifies immutable paths.
+            finished = finished_jobs()
+            paths = {t.file_path for t in self.queue if t.status not in ("finished", "cancelled", "error")}
+            downloads = {row.history_id: row.saved_path for row in _inst_attr(self, "download_queue", []) or []
+                         if getattr(row, "saved_path", None)}
+            _restore_check(self, lambda: verify(paths, downloads), lambda result: publish(result, finished))
 
-            enqueued = 0
-            resumed = 0
+        def verify(paths: set[str], downloads: dict[int, str]) -> _CheckedResume | None:
+            paths.update(r["file_path"] for r in unique)
+            sources = {path: (_resume_source_name(path), _resume_source_id(path)) for path in paths}
+            checked: list[tuple[TranscriptionTask, str]] = []
+            # A second start can complete the waiting job during the question.
+            covered = set()
+            if any(waiting_order(r) for r in unique):
+                try:
+                    covered = {r["id"] for r in history.list_interrupted_transcriptions()
+                               if r.get("has_matching_finished_run")}
+                except Exception:
+                    logger.warning("Could not recheck completed jobs", exc_info=True)
             for r in unique:
-                name = _resume_source_name(r["file_path"])
-                identity = _resume_source_id(r["file_path"])
-                span = bounds(r), kind(r)
-                if ((name, span) in active_names if identity is None else
-                        (identity, span) in active_ids or (name, span) in unknown_names):
+                forget_receipt(r)
+                if waiting_order(r) and r["id"] in covered and r.get("_verified_selection") == "":
                     continue
                 # A failed job was offered specifically because it had
                 # saved work. The checkpoint may have gone while we waited
@@ -10751,6 +12230,7 @@ class App(tk.Tk):
                     if r["status"] == "error":
                         failed_selection = _failed_checkpoint(r)
                         if failed_selection is None:
+                            warnings.append(r)
                             continue
                         selected, task.resume_offer_token = failed_selection
                         has_checkpoint = True
@@ -10758,7 +12238,8 @@ class App(tk.Tk):
                         offered_token = offered_tokens.get(r["id"], "")
                         if not clipped(r) and (
                             offered_token is None or _checkpoint.checkpoint_offer_token(r["file_path"]) != offered_token
-                        ):
+                        ) and not _same_run_saved_again(r):
+                            warnings.append(r)
                             continue
                         # Also restores settings for separate runs, even
                         # when a clip must start without a checkpoint.
@@ -10766,12 +12247,13 @@ class App(tk.Tk):
                         if clipped(r):
                             receipt = ""
                         selected = receipt or ""
-                        has_checkpoint = (has_resumable_checkpoint(r["file_path"])
+                        has_checkpoint = (_checkpoint.has_checkpoint(r["file_path"])
                                           if receipt is None else bool(receipt))
                         if receipt is None and has_checkpoint and offered_token:
                             task.resume_offer_token = offered_token
                 except Exception:
                     logger.warning("Could not verify saved progress for restart", exc_info=True)
+                    warnings.append(r)
                     continue
                 lang = r.get("language") or ""
                 if lang and hasattr(task, "language"):
@@ -10789,9 +12271,63 @@ class App(tk.Tk):
                 ids = interrupted_ids.get(r["id"], [])
                 if has_checkpoint:
                     task.resume = True
-                    resumed += 1
                 else:
                     _restore_pending_retry(task, r.get("run_options"))
+                # Keep even a fresh clip's range until dispatch commits the
+                # replacement. A waiting row is promoted in place instead.
+                if waiting_order(r):
+                    task.waiting_history_id = task.history_id = r["id"]
+                else:
+                    task.resume_interrupted_ids = tuple(ids)
+                task.folder_source_key = sources[task.file_path][1] or os.path.normcase(os.path.abspath(task.file_path))
+                path = downloads.get(task.download_id, "")
+                checked.append((task, path if path and _same_file(path, task.file_path) else ""))
+            return (sources, checked) if still_solo() else None
+
+        def publish(result: _CheckedResume | None, finished: set[int]) -> None:
+            if result is None:
+                self._accepted_crash_resume = False
+                return
+            if approved_loader != current_loader():
+                self._accepted_crash_resume = False
+                self.log(for_person(_("Cancelled."), problem=True,
+                                    detail="Model changed while restoring interrupted transcriptions."))
+                return
+            sources, checked = result
+            active = [t for t in self.queue if t.status not in ("finished", "cancelled", "error")]
+            if finished_jobs() - finished or any(t.file_path not in sources for t in active):
+                # Another batch arrived or completed during verification.
+                warnings.clear()
+                prepare()
+                return
+            for row in warnings:
+                warn_missing_selection(row, accepted=True)
+            active_ids: set[tuple[tuple[int, int], tuple[tuple[float, float], Any, str]]] = set()
+            active_names: set[tuple[str, tuple[tuple[float, float], Any, str]]] = set()
+            unknown_names: set[tuple[str, tuple[tuple[float, float], Any, str]]] = set()
+
+            def remember(name: str, identity: tuple[int, int] | None,
+                         span: tuple[tuple[float, float], Any, str]) -> None:
+                active_names.add((name, span))
+                if identity is None:
+                    unknown_names.add((name, span))
+                else:
+                    active_ids.add((identity, span))
+
+            for existing in active:
+                name, identity = sources[existing.file_path]
+                remember(name, identity, job_choices(existing))
+
+            enqueued = resumed = 0
+            for task, download in checked:
+                name, identity = sources[task.file_path]
+                span = job_choices(task)
+                if ((name, span) in active_names if identity is None else
+                        (identity, span) in active_ids or (name, span) in unknown_names):
+                    continue
+                if task.resume:
+                    resumed += 1
+                else:
                     if task.languages and _model_selection(self)[0] != "faster_whisper":
                         self.log(for_person(
                             about_file(task.file_path, _("Mixed-language audio works with the faster-whisper engine only.")),
@@ -10807,15 +12343,14 @@ class App(tk.Tk):
                             path=task.file_path,
                             detail="An interrupted job needs an explicit restart to use a cloud engine."))
                         continue
-                # Keep even a fresh clip's range until dispatch commits the
-                # replacement. A waiting row is promoted in place instead.
-                if waiting_order(r):
-                    task.waiting_history_id = task.history_id = r["id"]
-                else:
-                    task.resume_interrupted_ids = tuple(ids)
-                _queue_approved(self, task)
+                _queue_approved(self, task, checked_download=download, sample=False, persist=False)
                 remember(name, identity, span)
                 enqueued += 1
+            _sample_sources(self.queue)
+            if enqueued and _inst_attr(self, "queue_estimate_var") is not None:
+                from app.domain.queue_estimate import restore_lengths
+                restored = self.queue[-enqueued:]
+                self._run_input_check(lambda: restore_lengths(restored), lambda result: None)
             self.refresh()
             line = f"Re-enqueued {enqueued} interrupted transcription(s)"
             self.log(for_details(line + (f" ({resumed} will resume from checkpoint)" if resumed else "")))
@@ -10823,16 +12358,9 @@ class App(tk.Tk):
         def _timeout() -> None:
             self._accepted_crash_resume = False
             self.log(_model_did_not_load(
-                self, "", f"Crash-resume skipped: the model did not load ({n} task(s) not re-enqueued)"))
+                self, "", f"Crash-resume skipped: the model did not load ({len(unique)} task(s) not re-enqueued)"))
 
-        # These rows remain eligible in History while the model loads and
-        # while tasks queue. Only prompt once for them in this window.
-        self._accepted_crash_resume = True
-        self._when_worker_ready(
-            _do_resume,
-            on_timeout=_timeout,
-            loading_label=f"resuming {n} interrupted transcription(s) when ready.",
-        )
+        _restore_check(self, discover, offer)
 
     _CLIPBOARD_VK = {86: "paste", 67: "copy", 88: "cut", 65: "selectall"}
 
@@ -10917,7 +12445,7 @@ class App(tk.Tk):
                     except (tk.TclError, AttributeError):
                         pass
 
-            menu = tk.Menu(w, tearoff=0)
+            menu = _context_menu(w)
             menu.add_command(label=_("Cut"), command=lambda: w.event_generate("<<Cut>>"))
             menu.add_command(label=_("Copy"), command=lambda: w.event_generate("<<Copy>>"))
             menu.add_command(label=_("Paste"), command=lambda: w.event_generate("<<Paste>>"))
@@ -11050,8 +12578,7 @@ class App(tk.Tk):
             field
           - multiple files   → enqueue each as a Transcription task
             without further prompts
-          - folder dropped   → its top-level media files are treated as
-            a multi-file drop (empty folders are reported, not ignored)
+          - folder dropped   → scan it and offer subfolders and skipped files
           - URL dropped      → if it's a known download URL, paste
             into the Download tab's URL field
           - anything else    → reported in the log; a drop is never a
@@ -11095,6 +12622,26 @@ class App(tk.Tk):
         folder's media files) are queued, a URL goes to the Download tab,
         and anything unusable is reported in the log.
         """
+        if not _inst_attr(self, "_start_ran", True) or _inst_attr(self, "_quick_start_open"):
+            # Capture the selected model and language only after Quick start settles.
+            if not self._closing:
+                self.after(mac_native.DRAIN_POLL_MS, lambda: self.open_paths(
+                    items, empty_payload=empty_payload, require_media=require_media))
+            return
+        choices = batch_choices(self)
+        # A batch queues independently and cannot supersede a pending single pick.
+        local_count = sum(1 for item in map(str.strip, items)
+                          if item and not item.startswith(("http://", "https://")))
+        batch = local_count > 1
+        pick = _inst_attr(self, "_pending_pick")
+        if local_count == 1:
+            pick = self._pending_pick = object()
+        field = _inst_attr(self, "fv")
+        initial = field.get() if field is not None else None
+
+        def current() -> bool:
+            return _inst_attr(self, "_pending_pick") is pick and (field is None or field.get() == initial)
+
         if require_media:
             def deliver(result: _OpenedPaths) -> None:
                 if self._closing:
@@ -11102,14 +12649,26 @@ class App(tk.Tk):
                 if not mac_native.ready_for_documents(self):
                     self.after(mac_native.DRAIN_POLL_MS, lambda: deliver(result))
                     return
-                App._accept_paths(self, result, empty_payload)
+                App._accept_paths(self, result, empty_payload, choices, current, batch=batch)
 
-            self._run_input_check(lambda: App._collect_paths(items, True), deliver)
+            self._run_input_check(lambda: App._collect_paths(items, True, expand=False), deliver)
             return
+        if _inst_attr(self, "app_config") is not None and callable(getattr(self, "_run_input_check", None)):
+            backend = _model_selection(self)[0]
+
+            def checked(result: _OpenedPaths) -> None:
+                if backend != _model_selection(self)[0]:
+                    self.log(for_person(_("Could not check the files or folders."), problem=True))
+                    return
+                App._accept_paths(self, result, empty_payload, choices, current, batch=batch)
+
+            self._run_input_check(lambda: App._collect_paths(items, False, expand=False), checked)
+            return
+        # Without a loaded profile there is no output policy for a recursive scan.
         App._accept_paths(self, App._collect_paths(items, False), empty_payload)
 
     @staticmethod
-    def _collect_paths(items: list[str], require_media: bool) -> _OpenedPaths:
+    def _collect_paths(items: list[str], require_media: bool, *, expand: bool = True) -> _OpenedPaths:
         from core.watcher import is_transcribable
 
         paths: list[str] = []
@@ -11128,7 +12687,9 @@ class App(tk.Tk):
                 continue
             local = _file_uri_to_path(s) if s.startswith("file://") else s
             if local and os.path.isfile(local):
-                if require_media and not is_transcribable(local):
+                if require_media and _cloud_placeholder(local):
+                    messages.append(for_person(about_file(local, _cloud_advice()), problem=True, path=local))
+                elif require_media and not is_transcribable(local):
                     unsupported.append(s)
                 else:
                     paths.append(local)
@@ -11144,6 +12705,8 @@ class App(tk.Tk):
                 # worked — note it so the drop isn't a silent no-op.
                 unsupported.append(s)
 
+        if not expand:
+            return _OpenedPaths(paths, urls, folders, unsupported, unreadable, too_long, messages)
         for folder in folders:
             left_out = len(too_long)
             found = _media_files_in_folder(folder, unreadable, too_long)
@@ -11162,9 +12725,10 @@ class App(tk.Tk):
                     detail=f"Dropped folder {display} has no media files at its "
                            f"top level; nothing to queue."))
 
-        return _OpenedPaths(paths, urls, folders, unsupported, unreadable, too_long, messages)
+        return _OpenedPaths(paths, urls, [], unsupported, unreadable, too_long, messages)
 
-    def _accept_paths(self, result: _OpenedPaths, empty_payload: bool) -> None:
+    def _accept_paths(self, result: _OpenedPaths, empty_payload: bool, choices: BatchChoices | None = None,
+                      current: Callable[[], bool] = lambda: True, *, batch: bool = False) -> None:
         paths, urls, folders, unsupported, unreadable, too_long, messages = result
         for message in messages:
             self.log(message)
@@ -11185,13 +12749,26 @@ class App(tk.Tk):
                     _("Only the first link was used."), problem=True,
                     detail=f"Only the first of {len(urls)} dropped URLs was used; "
                            f"drop the others one at a time."))
-        if paths:
-            if len(paths) == 1:
-                self.nb.select(self.t1)  # first: the box scrolls best once its tab is shown
-                _show_file_in_box(self, paths[0])
-                self.log(for_details(f"Picked: {os.path.basename(paths[0])} (drag-and-drop)"))
+        if folders:
+            from app.dialogs.add_folder import add_folder
+            # Only a single pick can overwrite the field. Independent batches
+            # must still get their own review and queue entries.
+            if len(folders) == 1 and not paths:
+                add_folder(self, folders, dropped=True, choices=choices, current=current)
+            elif choices:
+                add_folder(self, folders, dropped=True, files=paths, choices=choices)
             else:
-                self._bulk_enqueue(paths)
+                add_folder(self, folders, dropped=True, files=paths)
+        elif paths:
+            # A rejected member must not turn a batch into a competing field update.
+            if len(paths) == 1 and not batch:
+                if current():
+                    _pick_dropped_file(self, paths[0])
+            else:
+                if choices is None:
+                    self._bulk_enqueue(paths)
+                else:
+                    self._bulk_enqueue(paths, choices=choices)
         if too_long:
             self.log(for_person(
                 path_too_long_text(too_long[0]),
@@ -11208,7 +12785,7 @@ class App(tk.Tk):
                 detail=f"Ignored {len(unsupported)} dropped item(s) that aren't "
                        f"usable (e.g. {unsupported[0]}). Drop a media file, a "
                        f"folder of media files, or an http(s) URL."))
-        elif not (paths or urls or folders or unreadable or too_long or empty_payload):
+        elif not (paths or urls or folders or unreadable or too_long or messages or empty_payload):
             # A non-empty payload that produced nothing actionable — e.g.
             # an empty selection. Without this the drop is a silent no-op
             # and the user can't tell what went wrong.
@@ -11224,6 +12801,11 @@ class App(tk.Tk):
         running task can be a long transcription, not something to
         drop with zero recovery on one stray tap.
         """
+        # Aqua gives focus back to the main window after a caption drag.
+        captions = _inst_attr(self, "_live_captions")
+        if sys.platform == "darwin" and captions is not None and captions.escape_pending:
+            captions.close()
+            return
         for t in self.queue:
             if t.status == "running":
                 if messagebox.askyesno(
@@ -11261,6 +12843,18 @@ class App(tk.Tk):
             except tk.TclError:
                 pass
             return
+        def visible(x: int, y: int) -> bool:
+            if sys.platform == "win32":
+                return _point_on_a_monitor(x, y)
+            try:
+                width, height = self.winfo_vrootwidth(), self.winfo_vrootheight()
+                if width > 0 and height > 0:
+                    return (0 <= x - self.winfo_vrootx() < width
+                            and 0 <= y - self.winfo_vrooty() < height)
+            except (AttributeError, tk.TclError):
+                pass
+            return True
+
         # "960x640..." was the old fixed default, not a size the user chose;
         # the tabs have outgrown it (labels were truncated, lists cut off),
         # so treat it like "no saved size" and fit the screen instead.
@@ -11269,7 +12863,7 @@ class App(tk.Tk):
             and not saved_geom.startswith("960x640")
             # Saved on a monitor that is gone (a laptop undocked): the window
             # would open where nobody can see or reach it.
-            and _saved_geometry_visible(saved_geom, _point_on_a_monitor)
+            and _saved_geometry_visible(saved_geom, visible)
         ):
             try:
                 self.geometry(saved_geom)
@@ -11365,14 +12959,20 @@ class App(tk.Tk):
         2026-10-21). Without a transcript .json (other formats only, or no speech) it opens
         the output folder, which an output-folder setting can put away from the source.
 
-        For waiting/running/error/cancelled rows the action is a
-        no-op (no useful destination yet).
+        During transcription, show the draft as soon as text is available.
         """
         item = self.tree.identify_row(event.y)
         if not item:
             return
         task = self.row_map.get(item)
+        if task and task.status in ("running", "paused") and getattr(task, "draft_cues", None):
+            from app.widgets.read_along import open_draft
+            open_draft(self, task)
+            return
         if not task or task.status != "finished":
+            return
+        if getattr(task, "draft_window", None) and not getattr(task, "no_speech", False):
+            App._open_completed_draft(self, task)
             return
         if not getattr(task, "no_speech", False) and task_transcript_json(task, must_exist=True):
             self.open_transcript_viewer_for(
@@ -11383,6 +12983,58 @@ class App(tk.Tk):
             )
             return
         self._open_task_output_folder(task)
+
+    def _open_completed_draft(self, task: TranscriptionTask) -> None:
+        """Read a finished draft's output once, off Tk, and only for this reader."""
+        from app.dialogs.transcript_viewer import PreparedTranscript, prepare_transcript
+
+        window = getattr(task, "draft_window", None)
+        if window is None or getattr(window, "_opening", False) or task.status != "finished":
+            return
+        run_id = getattr(task, "run_id", None)
+        paths = list(task.output_paths or ())
+        source = task.file_path
+        path = task_transcript_json(task)
+        result: Queue[PreparedTranscript | str | Exception | None] = Queue()
+
+        def read() -> None:
+            try:
+                result.put(prepare_transcript(path, task) if path else pick_openable_transcript(paths))
+            except Exception as exc:  # A removed share must not disable the button permanently.
+                result.put(exc)
+
+        def deliver() -> None:
+            if (self._closing or getattr(task, "draft_window", None) is not window
+                    or window.job is not task or task.status != "finished" or task.file_path != source
+                    or getattr(task, "run_id", None) != run_id or list(task.output_paths or ()) != paths):
+                window._opening = False
+                return
+            try:
+                ready = result.get_nowait()
+            except Empty:
+                self.after(40, deliver)
+                return
+            window._opening = False
+            if isinstance(ready, PreparedTranscript):
+                App._end_first_file_result(self)
+                _open_transcript_viewer(
+                    self, path, prepared=ready, allow_media_guess=False,
+                    media_path=source if ready.linked else None, playback_path=ready.repair,
+                    language=task_transcript_language(task) if ready.linked else None,
+                    output_paths=paths if ready.linked else [],
+                )
+            elif isinstance(ready, str):
+                self._open_file(ready)
+            elif isinstance(ready, Exception):
+                messagebox.showerror(_("Failed to load transcript"),
+                                     _("Could not read {path}:\n{error}", path=path or source, error=ready),
+                                     parent=window)
+            else:
+                messagebox.showerror(_("Transcript missing"), _("Could not find the transcript. Check the output folder."), parent=window)
+
+        threading.Thread(target=read, daemon=True, name="read-draft-output").start()
+        window._opening = True
+        self.after(40, deliver)
 
     def log(self, msg: str) -> None:
         """Write ``msg`` to the log file and the details pane, and show on the status line what

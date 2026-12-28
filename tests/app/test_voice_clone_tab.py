@@ -1156,3 +1156,41 @@ def test_the_voice_follows_the_text_until_the_person_picks_one(root, fakes):
     again.vc_text.insert("1.0", "Hello.")
     root.update()
     assert again.vc_voice_var.get().startswith("Parisa")
+
+
+@pytest.mark.parametrize("language", ["en", "de", "fa"])
+def test_design_whisper_fits(root, fakes, monkeypatch, language):
+    from app import i18n, rtl_layout
+
+    monkeypatch.setattr(i18n, "_STATE", i18n._STATE)
+    assert i18n.set_language(language) == language
+    monkeypatch.setenv(rtl_layout.ENV_OVERRIDE, "1" if language == "fa" else "0")
+    root.geometry("960x640+0+0")
+    root.deiconify()
+    app = _build(root, fakes, {"voice_clone": {"engine": "omnivoice", "mode": "design"}})
+    rtl_layout.mirror_tree(root)
+    frame = app.vc_design_frame
+    whisper = app.vc_design_widgets[-1]
+    # Larger entry text reproduces the tight fit with different system fonts.
+    root.tk.call("font", "configure", "TkTextFont", "-size", 14)
+    _update(root)
+    assert whisper.winfo_ismapped()
+    assert whisper.winfo_width() >= whisper.winfo_reqwidth()
+    assert 0 <= whisper.winfo_x() <= frame.winfo_width() - whisper.winfo_width()
+
+
+def test_voice_language_translated_but_saved_key_stable(root, fakes):
+    from app import i18n
+
+    previous = i18n.current_language()
+    try:
+        i18n.set_language("de")
+        app = _build(root, fakes, {"voice_clone": {"engine": "tinyava", "tinyava_voice": "parisa"},
+                                  "telemetry_opt_in": False, "update_check_enabled": False})
+        assert "Persisch" in app.vc_voice_var.get()
+        assert vct._selected_voice(app).key == "parisa"
+        app.vc_voice_combo.current(2)
+        assert "Englisch" in app.vc_voice_var.get()
+        assert vct._selected_voice(app).key == "maya"
+    finally:
+        i18n.set_language(previous)

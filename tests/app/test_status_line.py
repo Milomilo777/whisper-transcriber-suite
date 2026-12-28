@@ -121,3 +121,20 @@ def test_a_warning_is_told_in_full_and_cut_only_for_the_status_bar():
 def test_a_bracket_in_the_file_name_does_not_hide_the_progress():
     assert status_line("[file=talk [id].mp4] [12%] 00:01:37 --> 00:01:38 | hello") == \
         "talk [id].mp4: 12% done — “hello”"
+
+
+@pytest.mark.parametrize("text", [
+    "Detected 1 chapter(s) in the transcript.",
+    "Loading existing Whisper model...",
+    "Resumed with the settings it started with; use Re-run to apply new settings",
+])
+def test_persian_engine_status(text):
+    from app import i18n
+
+    before = i18n.current_language()
+    try:
+        assert i18n.set_language("fa") == "fa"
+        line = status_line("[file=می‌روم.wav] " + text)
+        assert line and text.split()[0] not in line
+    finally:
+        i18n.set_language(before)

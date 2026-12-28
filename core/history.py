@@ -29,7 +29,7 @@ from urllib.request import pathname2url
 
 from .config import user_data_dir
 from .paths import (
-    is_other_form, names_alias_unicode_forms, path_key, same_existing_file, same_file, unique_other_form_key,
+    saved_device, is_other_form, names_alias_unicode_forms, path_key, same_existing_file, same_file, unique_other_form_key,
 )
 
 logger = logging.getLogger(__name__)
@@ -79,6 +79,14 @@ CREATE TABLE IF NOT EXISTS transcriptions (
 CREATE INDEX IF NOT EXISTS idx_downloads_status ON downloads(status);
 CREATE INDEX IF NOT EXISTS idx_transcriptions_status ON transcriptions(status);
 CREATE INDEX IF NOT EXISTS idx_transcriptions_file_id ON transcriptions(file_path, id);
+CREATE TABLE IF NOT EXISTS local_dispatches (
+    dispatch_id INTEGER PRIMARY KEY,
+    transcription_id INTEGER NOT NULL UNIQUE
+);
+CREATE TRIGGER IF NOT EXISTS forget_dispatch AFTER DELETE ON transcriptions
+BEGIN
+    DELETE FROM local_dispatches WHERE transcription_id = OLD.id;
+END;
 CREATE TABLE IF NOT EXISTS transcript_comparisons (
     id INTEGER PRIMARY KEY,
     original_key TEXT NOT NULL,
@@ -129,6 +137,31 @@ def _on_windows_share(path: Path) -> bool:
     return drive.startswith("\\\\") or _remote_drive(drive + "\\")
 
 
+def _legacy_history_busy(source: Path) -> bool:
+    # Pre-rebrand releases have no instance lock. Check before our own
+    # read-only connection opens the database and its WAL sidecars.
+    if sys.platform == "linux":
+        # WAL sidecars survive crashes. SQLite keeps a shared database
+        # lock while the connection is active, even between transactions.
+        try:
+            entry = source.stat()
+            device = f"{os.major(entry.st_dev):02x}:{os.minor(entry.st_dev):02x}"
+            with open("/proc/locks", encoding="ascii") as locks:
+                return any(f"{device}:{entry.st_ino}" in line.split() for line in locks)
+        except OSError:
+            pass
+    if os.name != "nt":
+        return Path(str(source) + "-shm").exists()
+    import _winapi
+
+    try:
+        handle = _winapi.CreateFile(str(source), 0x80000000, 0, 0, 3, 0, 0)
+    except OSError:
+        return True
+    _winapi.CloseHandle(handle)
+    return False
+
+
 def import_legacy_history(source: Path, destination: Path, source_key: str) -> None:
     """Merge one legacy snapshot and its retry receipt in ONE transaction.
 
@@ -147,11 +180,18 @@ def import_legacy_history(source: Path, destination: Path, source_key: str) -> N
             if time.monotonic() >= deadline:
                 raise TimeoutError("Legacy history snapshot timed out")
 
+        busy = _legacy_history_busy(source)
         with closing(sqlite3.connect(_read_only_uri(str(source)), uri=True)) as original:
             with closing(sqlite3.connect(snapshot_path)) as snapshot:
                 original.backup(snapshot, pages=64, progress=check_deadline, sleep=0.02)
                 if snapshot.execute("PRAGMA quick_check").fetchall() != [("ok",)]:
                     raise sqlite3.DatabaseError("Legacy history snapshot is damaged")
+                if busy:
+                    columns = {r[1] for r in snapshot.execute("PRAGMA table_info(transcriptions)")}
+                    if "status" in columns and "run_options" not in columns and snapshot.execute(
+                        "SELECT 1 FROM transcriptions WHERE status IN ('running','waiting') LIMIT 1"
+                    ).fetchone():
+                        raise OSError("Previous version may still be transcribing; retry on next launch")
                 _merge_legacy_history(snapshot, destination, source_key)
 
 
@@ -401,6 +441,30 @@ def _comparisons_for_path(conn: sqlite3.Connection, path: str) -> list[sqlite3.R
     )]
 
 
+class _Connection(sqlite3.Connection):
+    """Opens the transaction of an INSERT itself.
+
+    Python compares the first word with the C library's ``tolower``. In a Turkish system language on
+    Linux that leaves the I of INSERT as it is, so the row was saved at once and no rollback removed it.
+    """
+
+    def _open_transaction(self, sql: str) -> None:
+        if sql.lstrip()[:6].upper() == "INSERT" and not self.in_transaction:
+            super().execute("BEGIN")
+
+    def execute(self, sql: str, *args: Any) -> sqlite3.Cursor:
+        self._open_transaction(sql)
+        return super().execute(sql, *args)
+
+    def executemany(self, sql: str, *args: Any) -> sqlite3.Cursor:
+        self._open_transaction(sql)
+        return super().executemany(sql, *args)
+
+
+class WaitingJobUnavailable(sqlite3.OperationalError):
+    """The queued row no longer belongs to this dispatch."""
+
+
 class HistoryDB:
     def __init__(self, path: str | Path | None = None, *,
                  recover_corrupt: bool = True) -> None:
@@ -418,6 +482,7 @@ class HistoryDB:
         # semantics across every instance in this process, not just
         # this connection.
         self._write_lock = _WRITE_LOCK
+        self._pending_finishes: dict[int, dict[str, Any]] = {}
         # Open lock file while this object holds the app-instance lock
         # (see claim_instance_lock); None otherwise.
         self._instance_lock: Any = None
@@ -442,7 +507,7 @@ class HistoryDB:
             finally:
                 self.close()
         established = self.path.exists() and self.path.stat().st_size > 0
-        self._conn = sqlite3.connect(str(self.path), check_same_thread=False)
+        self._conn = sqlite3.connect(str(self.path), check_same_thread=False, factory=_Connection)
         self._conn.row_factory = sqlite3.Row
         try:
             self._setup_pragmas()
@@ -460,8 +525,15 @@ class HistoryDB:
             with self._conn:
                 self._conn.executescript(SCHEMA)
         except sqlite3.Error as e:
-            # An existing database may already have the entire schema.
+            # Defer a locked upgrade even if only the dispatch table or trigger is missing.
+            if _is_transient_lock_error(e):
+                raise
             logger.exception("history.db schema creation failed: %s", e)
+            self._conn.execute("SELECT transcription_id, dispatch_id FROM local_dispatches LIMIT 0")
+            if not self._conn.execute(
+                "SELECT 1 FROM sqlite_master WHERE type='trigger' AND name='forget_dispatch'"
+            ).fetchone():
+                raise
         self._migrate_schema()
         # Do not give callers a partially initialized database after an I/O
         # error. Compile queries against the tables and migrated columns.
@@ -560,11 +632,16 @@ class HistoryDB:
                         "ALTER TABLE transcriptions "
                         "ADD COLUMN run_options TEXT DEFAULT ''"
                     )
+            if "source_stamp" not in cols:
+                with self._conn:
+                    self._conn.execute("ALTER TABLE transcriptions ADD COLUMN source_stamp TEXT")
             # The transfer owns its reuse evidence and outstanding request.
             # Deleting the row clears both. Only pre-migration rows have NULL
             # evidence, which permits a less certain, user-confirmed match.
             cols = {row[1] for row in self._conn.execute("PRAGMA table_info(downloads)")}
             with self._conn:
+                if "queue_options" not in cols:
+                    self._conn.execute("ALTER TABLE downloads ADD COLUMN queue_options TEXT")
                 if "media_info" not in cols:
                     self._conn.execute("ALTER TABLE downloads ADD COLUMN media_info TEXT")
                 if "transcript_pending" not in cols:
@@ -728,12 +805,37 @@ class HistoryDB:
         )
         # Reopen fresh.
         self._conn = sqlite3.connect(
-            str(self.path), check_same_thread=False
+            str(self.path), check_same_thread=False, factory=_Connection
         )
         self._conn.row_factory = sqlite3.Row
         self._setup_pragmas()
 
+    def defer_finish(self, row_id: int, *, receipt: Path | None = None, **fields: Any) -> None:
+        """Finish the row at the next write that works; *receipt* is then no longer needed."""
+        with self._write_lock:
+            self._pending_finishes[row_id] = {"receipt": receipt, **fields}
+
+    def _retry_finishes(self) -> None:
+        from . import output_receipt
+
+        # Detach before retrying: each retry itself commits a transaction.
+        with self._write_lock:
+            pending, self._pending_finishes = self._pending_finishes, {}
+        failed = {}
+        for row_id, fields in pending.items():
+            try:
+                self.mark_transcription_finished_after_exit(
+                    row_id, **{k: v for k, v in fields.items() if k != "receipt"})
+                output_receipt.discard(fields["receipt"])
+            except Exception:
+                failed[row_id] = fields
+                logger.warning("History finish still pending for row %s", row_id, exc_info=True)
+        with self._write_lock:
+            self._pending_finishes.update(failed)
+
     def close(self) -> None:
+        if self._pending_finishes:
+            self._retry_finishes()
         # Every write path serialises on _write_lock; closing without it
         # can tear down the shared connection while a worker thread is
         # between execute() and commit() inside _txn(), losing a
@@ -830,13 +932,18 @@ class HistoryDB:
         except sqlite3.Error as e:
             logger.error("history.db transaction failed: %s", e)
             raise
+        if self._pending_finishes:
+            self._retry_finishes()
 
-    def _register_writer(self, conn: sqlite3.Connection) -> None:
-        """Register even non-GUI writers before their running rows become visible."""
+    def _retry_pending_schema(self) -> None:
         if self._schema_pending:
             self._setup_pragmas()
             self._create_schema()
             self._schema_pending = False
+
+    def _register_writer(self, conn: sqlite3.Connection) -> None:
+        """Register even non-GUI writers before their running rows become visible."""
+        self._retry_pending_schema()
         if self._instance_lock is None:
             # Serialize with a competing launch, including a CLI that never
             # performs a startup sweep or a window whose first scan failed.
@@ -848,6 +955,129 @@ class HistoryDB:
                 raise sqlite3.OperationalError("Could not register this History writer")
 
     # ----- downloads --------------------------------------------------
+
+    def queue_downloads(self, changes: list[tuple[int, str, str, str, str, str, str]]) -> list[int]:
+        """One transaction for a whole picker submission or automatic hold."""
+        ids = []
+        with self._txn() as conn:
+            # Exit waits for this receipt. Queue snapshots can retry, so bound
+            # contention with another writer without changing other transactions.
+            timeout = conn.execute("PRAGMA busy_timeout").fetchone()[0]
+            try:
+                conn.execute("PRAGMA busy_timeout=300")
+                if not conn.in_transaction:
+                    conn.execute("BEGIN IMMEDIATE")
+            finally:
+                conn.execute(f"PRAGMA busy_timeout={timeout}")
+            self._register_writer(conn)
+            for row, url, title, folder, label, status, options in changes:
+                if not row:
+                    cur = _insert_job(
+                        conn, "downloads", "url,title,folder,format_label,status,queue_options,started_at",
+                        (url, title, folder, label, status, options, int(time.time())),
+                    )
+                    row = int(cur.lastrowid or 0)
+                else:
+                    updated = conn.execute(
+                        "UPDATE downloads SET status=?, queue_options=? WHERE id=?"
+                        " AND status IN ('waiting','running','paused')",
+                        (status, options or None, row),
+                    )
+                    if updated.rowcount != 1:
+                        row = 0  # A clear or finish won. Never reinsert a removed row.
+                ids.append(row)
+        return ids
+
+    def save_subtitle_receipts(self, row: int, receipts: dict[str, Any]) -> None:
+        """Checkpoint exports without racing a pause, clear or terminal event."""
+        with self._txn() as conn:
+            conn.execute(
+                "UPDATE downloads SET queue_options=json_set(queue_options,'$.subtitle_receipts',json(?))"
+                " WHERE id=? AND status IN ('running','paused','waiting') AND json_valid(queue_options)",
+                (json.dumps(receipts), row),
+            )
+
+    def saved_download_states(self) -> dict[int, str]:
+        """An exit receipt must reflect a clear since the last queue refresh."""
+        with self._write_lock:
+            return dict(self._conn.execute(
+                "SELECT id,status FROM downloads WHERE status IN ('waiting','running','paused')"
+                " AND queue_options IS NOT NULL"
+            ))
+
+    def recovery_download_ids(self) -> set[int]:
+        """Snapshot before the delayed launch question. New pauses are live work."""
+        with self._write_lock:
+            return {r[0] for r in self._conn.execute(
+                "SELECT id FROM downloads WHERE status IN ('interrupted','paused')"
+                " AND queue_options IS NOT NULL"
+            )}
+
+    def interrupted_downloads(self) -> list[dict[str, Any]]:
+        # SQLite can contain invalid UTF-8 even in a TEXT column. A single
+        # decoding error in fetchall() would conceal every intact neighbour.
+        fields = ("url", "title", "folder", "format_label", "queue_options")
+        columns = ", ".join(f"CAST({field} AS BLOB) AS {field}" for field in fields)
+        text = " AND ".join(f"typeof({field})='text'" for field in fields)
+        with self._write_lock:
+            rows = self._conn.execute(
+                f"SELECT id,status,{columns},({text}) AS valid_text FROM downloads"
+                " WHERE status IN ('interrupted','paused')"
+                " AND queue_options IS NOT NULL ORDER BY id"
+            ).fetchall()
+        results = []
+        for raw in rows:
+            row = dict(raw)
+            for field in fields:
+                data = raw[field]
+                if data is not None:
+                    try:
+                        row[field] = data.decode("utf-8")
+                    except UnicodeDecodeError:
+                        row["valid_text"] = False
+                        # Keep the original bytes for the conditional update.
+            results.append(row)
+        return results
+
+    def mark_damaged_downloads(self, rows: list[dict[str, Any]], reason: str) -> int:
+        """Keep a readable error row unless a newer edit, finish or clear won."""
+        changed = 0
+        with self._txn() as conn:
+            self._register_writer(conn)
+            for row in rows:
+                values = [row[k] for k in ("url", "title", "folder", "format_label")]
+                # Escape only unreadable bytes. Never put a malformed TEXT
+                # value back where opening History would fail to decode it.
+                readable = [v.decode("utf-8", "backslashreplace") if isinstance(v, bytes) else v
+                            for v in values]
+                changed += conn.execute(
+                    "UPDATE downloads SET status='error',finished_at=?,error=?,queue_options=NULL,"
+                    " url=?,title=?,folder=?,format_label=? WHERE id=? AND status=?"
+                    " AND CAST(url AS BLOB) IS CAST(? AS BLOB)"
+                    " AND CAST(title AS BLOB) IS CAST(? AS BLOB)"
+                    " AND CAST(folder AS BLOB) IS CAST(? AS BLOB)"
+                    " AND CAST(format_label AS BLOB) IS CAST(? AS BLOB)"
+                    " AND CAST(queue_options AS BLOB) IS CAST(? AS BLOB)",
+                    (int(time.time()), reason, *readable, row["id"], row["status"],
+                     *values, row["queue_options"]),
+                ).rowcount
+        return changed
+
+    def answer_download_offer(self, offered: list[dict[str, Any]], accepted: bool) -> set[int]:
+        """History may have been cleared or another run completed during the dialog."""
+        claimed = set()
+        with self._txn() as conn:
+            self._register_writer(conn)
+            for row in offered:
+                status = "paused" if row["status"] == "paused" else "waiting"
+                if conn.execute(
+                    "UPDATE downloads SET status=?, queue_options=? WHERE id=? AND status=?"
+                    " AND queue_options=? AND url=?",
+                    (status if accepted else "cancelled", row["queue_options"] if accepted else None,
+                     row["id"], row["status"], row["queue_options"], row["url"]),
+                ).rowcount:
+                    claimed.add(row["id"])
+        return claimed
 
     def insert_download(self, url: str, title: str = "", folder: str = "",
                         format_label: str = "", started_at: int | None = None) -> int:
@@ -891,9 +1121,10 @@ class HistoryDB:
         with self._txn() as conn:
             cur = conn.execute(
                 "UPDATE downloads SET status=?, finished_at=?, output_paths=?,"
-                " detected_language=?, error=?, media_info=?, transcript_pending=? WHERE id=?",
+                " detected_language=?, error=?, media_info=?, transcript_pending=?,"
+                " queue_options=CASE WHEN ?='paused' THEN queue_options END WHERE id=?",
                 (status, int(time.time()), paths_json, detected_language, error,
-                 json.dumps(media_info or {}), status == "finished" and transcript_pending, row_id),
+                 json.dumps(media_info or {}), status == "finished" and transcript_pending, status, row_id),
             )
             if cur.rowcount != 1:
                 logger.error(
@@ -921,12 +1152,35 @@ class HistoryDB:
             ).fetchall()
         return [_download_row(row) for row in rows]
 
-    def matching_downloads(self, url: str) -> list[dict[str, Any]]:
-        """Candidates only. The caller checks format, clip bounds and file identity."""
+    def playlist_history(self) -> list[dict[str, Any]]:
+        """One snapshot for the picker. Check paths only after releasing the DB lock."""
         with self._write_lock:
             rows = self._conn.execute(
-                "SELECT * FROM downloads WHERE url=? AND status='finished' ORDER BY id DESC",
-                (url,),
+                """SELECT url, output_paths, media_info, COALESCE(finished_at, started_at) AS at_time,
+                          NULL AS file_path, NULL AS source_stamp, NULL AS run_options, NULL AS word_count,
+                          NULL AS completed, NULL AS job
+                   FROM downloads WHERE status='finished'
+                   UNION ALL
+                   SELECT NULL, output_paths, NULL, started_at, file_path, source_stamp, run_options,
+                          word_count, COALESCE(finished_at, started_at), id
+                   FROM transcriptions WHERE status='finished'
+                   ORDER BY at_time"""
+            ).fetchall()
+        return [_row_to_dict(row, ("output_paths", "media_info", "source_stamp", "run_options")) for row in rows]
+
+    def matching_downloads(self, url: str, *, video_key: tuple[str, str] | None = None) -> list[dict[str, Any]]:
+        """Candidates only. The caller checks format, clip bounds and file identity."""
+        match = "url=?"
+        args = [url]
+        if video_key and all(video_key):
+            match += (" OR CASE WHEN json_valid(media_info) THEN "
+                      "json_extract(media_info, '$.video_key[0]')=? AND "
+                      "json_extract(media_info, '$.video_key[1]')=? END")
+            args.extend(video_key)
+        with self._write_lock:
+            rows = self._conn.execute(
+                f"SELECT * FROM downloads WHERE ({match}) AND status='finished' ORDER BY id DESC",
+                args,
             ).fetchall()
         return [_download_row(row) for row in rows]
 
@@ -945,7 +1199,18 @@ class HistoryDB:
 
     # ----- transcriptions ---------------------------------------------
 
-    def record_waiting_batch(self, jobs: Iterable[tuple[str, str, str, dict[str, Any]]]) -> list[int]:
+    def model_waits(self) -> list[dict[str, Any]]:
+        """Undispatched jobs awaiting explicit approval to continue a model download."""
+        with self._write_lock:
+            rows = self._conn.execute(
+                "SELECT * FROM transcriptions WHERE status IN ('model_wait','sample_wait') "
+                "ORDER BY COALESCE(CASE WHEN json_valid(run_options) "
+                "THEN json_extract(run_options, '$.waiting_order') END, id), id"
+            )
+            return self._resume_rows(rows)
+
+    def record_waiting_batch(self, jobs: Iterable[tuple[str, str, str, dict[str, Any]]], *,
+                             waiting_model: str = "", sample: bool = False) -> list[int]:
         """Keep an accepted batch in queue order before any worker is free."""
         ids = []
         with self._txn() as conn:
@@ -953,18 +1218,38 @@ class HistoryDB:
             now = int(time.time())
             for path, language, task, options in jobs:
                 cur = _insert_job(
-                    conn, "transcriptions", "file_path, language, task, status, started_at, run_options",
-                    (path, language, task, "waiting", now, json.dumps({**options, "queued_only": True})),
+                    conn, "transcriptions", "file_path, language, task, status, started_at, run_options, model",
+                    (path, language, task, "sample_wait" if sample else "model_wait" if waiting_model else "waiting",
+                     now, json.dumps({**options, "queued_only": True}), waiting_model),
                 )
                 ids.append(int(cur.lastrowid or 0))
         return ids
 
-    def cancel_waiting_transcription(self, row_id: int) -> None:
+    def reorder_waiting(self, ids: list[int]) -> None:
+        """Permute existing positions so later additions still sort after this queue."""
+        with self._txn() as conn:
+            conn.executemany(
+                "UPDATE transcriptions SET run_options=json_set(run_options, '$.waiting_order', ?) "
+                "WHERE id=? AND status IN ('waiting','interrupted','model_wait','sample_wait') "
+                "AND json_extract(run_options, '$.queued_only')=1",
+                zip(sorted(ids), ids),
+            )
+
+    _QUEUED = ("status IN ('waiting','interrupted','model_wait','sample_wait') "
+               "AND json_extract(run_options, '$.queued_only')=1")
+
+    def cancel_waiting_transcription(self, row_id: int, *, output_paths: list[str] | None = None) -> None:
         with self._txn() as conn:
             conn.execute(
-                "UPDATE transcriptions SET status='cancelled' WHERE id=? AND status IN ('waiting','interrupted') "
-                "AND json_extract(run_options, '$.queued_only')=1", (row_id,),
+                "UPDATE transcriptions SET status='cancelled', output_paths=COALESCE(?, output_paths, '[]') "
+                "WHERE id=? AND " + self._QUEUED, (json.dumps(output_paths) if output_paths else None, row_id),
             )
+
+    @staticmethod
+    def _record_dispatch(conn: sqlite3.Connection, row_id: int) -> None:
+        # A queued row can predate a job dispatched before it. Keep this order
+        # local to the database, separate from imported transcription IDs.
+        conn.execute("INSERT INTO local_dispatches (transcription_id) VALUES (?)", (row_id,))
 
     def insert_transcription(self, file_path: str, model: str = "",
                              started_at: int | None = None,
@@ -973,30 +1258,39 @@ class HistoryDB:
                              run_options: dict[str, Any] | None = None,
                              resume_interrupted_ids: Iterable[int] = (), waiting_id: int = 0) -> int:
         started_at = started_at if started_at is not None else int(time.time())
+        # Capture the input before dispatch. The same path can point to another
+        # recording by the time the transcript is saved.
+        try:
+            stat = os.stat(file_path, follow_symlinks=False)
+            stamp = json.dumps([saved_device(stat.st_dev), stat.st_ino, stat.st_size, stat.st_mtime_ns])
+        except (OSError, ValueError):
+            stamp = "[]"  # NULL belongs to recordings dispatched before source stamps.
         with self._txn() as conn:
             self._register_writer(conn)
             if waiting_id:
                 changed = conn.execute(
                     "UPDATE transcriptions SET status='running', model=?, started_at=?, language=?, task=?,"
-                    " run_options=?, error='' WHERE id=? AND file_path=? AND status IN ('waiting','interrupted')"
-                    " AND json_extract(run_options, '$.queued_only')=1",
-                    (model, started_at, language, task, json.dumps(run_options or {}), waiting_id, file_path),
+                    " source_stamp=?, run_options=?, error='' WHERE id=? AND file_path=? AND " + self._QUEUED,
+                    (model, started_at, language, task, stamp, json.dumps(run_options or {}), waiting_id, file_path),
                 ).rowcount
                 if changed != 1:
-                    raise sqlite3.OperationalError("The waiting transcription is no longer available")
+                    raise WaitingJobUnavailable("The waiting transcription is no longer available")
+                self._record_dispatch(conn, waiting_id)
                 return waiting_id
             cur = _insert_job(
-                conn, "transcriptions", "file_path, model, status, started_at, language, task, run_options",
-                (file_path, model, "running", started_at, language, task or "transcribe",
+                conn, "transcriptions", "file_path, model, status, started_at, language, task, source_stamp, run_options",
+                (file_path, model, "running", started_at, language, task or "transcribe", stamp,
                  json.dumps(run_options) if run_options else ""),
             )
+            row_id = int(cur.lastrowid or 0)
+            self._record_dispatch(conn, row_id)
             # Both operations must roll back together on a failed dispatch.
             if resume_interrupted_ids:
                 conn.executemany(
                     "UPDATE transcriptions SET status='cancelled' WHERE id=? AND status='interrupted'",
                     ((row_id,) for row_id in resume_interrupted_ids),
                 )
-            return int(cur.lastrowid or 0)
+            return row_id
 
     def finish_transcription(self, row_id: int, status: str,
                              output_paths: Iterable[str] = (),
@@ -1007,7 +1301,8 @@ class HistoryDB:
                              speed_x: float = 0.0,
                              device: str = "",
                              model: str = "",
-                             run_options: dict[str, Any] | None = None) -> bool:
+                             run_options: dict[str, Any] | None = None,
+                             waiting_path: str = "") -> bool:
         """Returns True iff a row was actually updated.
 
         ``speed_x`` / ``device`` record how fast the run went and on what;
@@ -1039,11 +1334,13 @@ class HistoryDB:
                 " language=COALESCE(NULLIF(?, ''), language), error=?,"
                 " word_count=?, speed_x=?, device=?,"
                 " model=COALESCE(NULLIF(?, ''), model),"
-                " run_options=COALESCE(?, run_options) WHERE id=?",
+                " run_options=COALESCE(?, run_options) WHERE id=?"
+                + (" AND file_path=? AND " + self._QUEUED if waiting_path else ""),
                 (status, int(time.time()), paths_json, duration_seconds,
                  language, error, int(word_count or 0), float(speed_x or 0.0),
                  str(device or ""), str(model or ""),
-                 json.dumps(run_options) if run_options is not None else None, row_id),
+                 json.dumps(run_options) if run_options is not None else None, row_id)
+                + ((waiting_path,) if waiting_path else ()),
             )
             if cur.rowcount != 1:
                 logger.error(
@@ -1168,13 +1465,13 @@ class HistoryDB:
                 (original_key, result_key, original, result, preferred, row["id"]),
             )
 
-    def list_transcriptions(self, limit: int = 200) -> list[dict[str, Any]]:
-        # Serialise the read through _write_lock — see list_downloads().
+    def list_transcriptions(self, limit: int = 200, *, by_id: bool = False) -> list[dict[str, Any]]:
+        order = "id DESC" if by_id else "COALESCE(finished_at, started_at) DESC, id DESC"
         with self._write_lock:
             cur = self._conn.execute(
-                "SELECT * FROM transcriptions ORDER BY id DESC LIMIT ?", (limit,)
+                f"SELECT * FROM transcriptions ORDER BY {order} LIMIT ?", (limit,)
             )
-            return [_row_to_dict(r, ("output_paths", "run_options")) for r in cur.fetchall()]
+            return [_row_to_dict(r, ("output_paths", "run_options", "source_stamp")) for r in cur.fetchall()]
 
     def can_infer_outputs(self, row_id: int, paths: list[str], previous: tuple[str, ...]) -> bool:
         """Reject ambiguous crash recovery when another job could own the files.
@@ -1273,7 +1570,7 @@ class HistoryDB:
         while True:
             with self._write_lock:
                 rows = self._conn.execute(
-                    "SELECT id, output_paths FROM transcriptions "
+                    "SELECT id, status, output_paths FROM transcriptions "
                     + ("WHERE id < ? " if before is not None else "")
                     + "ORDER BY id DESC LIMIT 512",
                     (before,) if before is not None else (),
@@ -1283,6 +1580,22 @@ class HistoryDB:
             before = rows[-1]["id"]
             for row in rows:
                 yield _row_to_dict(row, ("output_paths",))
+
+    def finished_outputs(self) -> dict[str, list[str]]:
+        """Snapshot finished runs for folder import without one query per recording."""
+        with self._write_lock:
+            rows = self._conn.execute(
+                "SELECT file_path, output_paths FROM transcriptions "
+                "WHERE status='finished' AND output_paths IS NOT NULL"
+            ).fetchall()
+        outputs: dict[str, list[str]] = {}
+        for row in rows:
+            source = row["file_path"]
+            paths = _row_to_dict(row, ("output_paths",))["output_paths"]
+            if isinstance(source, str) and source and isinstance(paths, list):
+                key = os.path.normcase(os.path.abspath(source))
+                outputs.setdefault(key, []).extend(p for p in paths if isinstance(p, str) and p)
+        return outputs
 
     def finished_runs_for(self, media_path: str) -> list[dict[str, Any]]:
         """``output_paths`` (a list), ``language`` and ``task`` of each finished run of this media file,
@@ -1308,6 +1621,52 @@ class HistoryDB:
                 (transcript_path,),
             ).fetchone()
             return row[0] if row and isinstance(row[0], str) and row[0] else None
+
+    def original_recording(self, media_path: str, transcript_path: str) -> int | None:
+        """Return the latest output's run ID only for its intact, unclipped source."""
+        from .paths import saved_stamp
+
+        with self._write_lock:
+            rows = self._conn.execute(
+                "SELECT id, file_path, status, task, source_stamp, run_options, output_paths FROM transcriptions "
+                "WHERE output_paths IS NOT NULL ORDER BY COALESCE(finished_at, started_at, 0) DESC, "
+                "started_at DESC, id DESC"
+            )
+        # Do not resolve links on unrelated network shares while scanning history.
+        def key(path: str) -> str:
+            name = os.path.normcase(os.path.normpath(path))
+            return name.lower() if sys.platform == "darwin" else name
+
+        target = key(transcript_path)
+        while True:
+            with self._write_lock:
+                page = rows.fetchmany(128)
+            if not page:
+                return None
+            for row in page:
+                outputs = _row_to_dict(row, ("output_paths",))["output_paths"]
+                if isinstance(outputs, list) and any(isinstance(p, str) and key(p) == target for p in outputs):
+                    break
+            else:
+                continue
+            break
+        if row["status"] != "finished" or row["task"] != "transcribe" or row["file_path"] != media_path:
+            return None
+        run = _row_to_dict(row, ("source_stamp", "run_options"))
+        options = run["run_options"]
+        if options in ("", None):
+            options = {}
+        if not isinstance(options, dict) or any(k in options for k in ("clip_start", "clip_end", "repair_name")):
+            return None
+        dispatch = options.get("checkpoint_dispatch", {})
+        if not isinstance(dispatch, dict) or dispatch.get("missing_parts") or options.get("audio_track") not in (None, 0):
+            return None
+        st = os.stat(media_path)
+        if st.st_ino and saved_stamp(run["source_stamp"]) == [
+            saved_device(st.st_dev), st.st_ino, st.st_size, st.st_mtime_ns,
+        ]:
+            return row["id"]
+        return None
 
     def audio_track_for_transcript(self, media_path: str, transcript_path: str) -> int | None:
         """Look up the track for this output, including JSON with no cues."""
@@ -1451,6 +1810,35 @@ class HistoryDB:
             ).fetchone()
             return row is not None
 
+    def _resume_rows(self, cursor: sqlite3.Cursor) -> list[dict[str, Any]]:
+        # Call under _write_lock. SQLite otherwise aborts iteration at the
+        # first invalid UTF-8 cell, hiding even the rows after it.
+        def decode(raw: bytes) -> str | bytes:
+            try:
+                return raw.decode()
+            except UnicodeDecodeError:
+                return raw
+
+        previous = self._conn.text_factory
+        try:
+            self._conn.text_factory = decode
+            result = []
+            for row in cursor:
+                if any(isinstance(value, bytes) for value in row):
+                    continue
+                item = _row_to_dict(row, ("output_paths", "run_options"))
+                options = item.get("run_options")
+                # A JSON integer may be too large for the clip clock.
+                if isinstance(options, dict) and any(
+                    type(value) is int and value > sys.float_info.max
+                    for value in (options.get("clip_start"), options.get("clip_end"))
+                ):
+                    continue
+                result.append(item)
+            return result
+        finally:
+            self._conn.text_factory = previous
+
     def list_interrupted_transcriptions(self, limit: int = -1) -> list[dict[str, Any]]:
         """Every ``interrupted`` row, newest first, however old.
 
@@ -1459,25 +1847,53 @@ class HistoryDB:
         Include whether a later run finished with matching recorded options
         so the caller can check for any remaining checkpoint before offering it.
         """
+        # A waiting job without explicit settings inherits them at dispatch.
+        # Compare the recorded choices, including any explicit snapshot and source stamp.
+        # Sampling can finish after the queue row was saved. A bare source stamp
+        # must still match all three numbers, and a recorded digest stays binding.
+        source = "$.checkpoint_dispatch.source_identity"
+        completed = (
+            "CASE WHEN json_valid(original.run_options) THEN CASE WHEN "
+            "json_extract(original.run_options, '$.queued_only')=1 AND "
+            f"json_type(original.run_options, '{source}')='array' AND "
+            f"json_type(finished.run_options, '{source}.source_identity')='array' AND "
+            f"json_type(finished.run_options, '{source}.repair_identity') IS NULL "
+            f"THEN json_replace(finished.run_options, '{source}', "
+            f"json_extract(finished.run_options, '{source}.source_identity')) "
+            "ELSE finished.run_options END ELSE finished.run_options END"
+        )
+        settings_path = (
+            "CASE WHEN json_valid(original.run_options) THEN CASE WHEN "
+            "json_extract(original.run_options, '$.queued_only')=1 AND "
+            "json_extract(original.run_options, '$.checkpoint_dispatch.settings')='{}' "
+            "THEN '$.checkpoint_dispatch.settings' ELSE '$.queued_only' END ELSE '$.queued_only' END"
+        )
         with self._write_lock:
+            self._retry_pending_schema()
             cur = self._conn.execute(
                 "SELECT original.*, EXISTS ("
                 " SELECT 1 FROM transcriptions AS finished"
+                " LEFT JOIN local_dispatches AS later ON later.transcription_id=finished.id"
                 " WHERE finished.status='finished'"
-                " AND (COALESCE(finished.started_at, finished.finished_at, 0), finished.id)"
-                " > (COALESCE(original.started_at, original.finished_at, 0), original.id)"
+                # A clock rollback cannot turn an earlier finish into a later dispatch.
+                # Keep the timeline fallback for pre-migration and imported attempts.
+                " AND CASE WHEN attempt.dispatch_id IS NOT NULL"
+                " THEN later.dispatch_id > attempt.dispatch_id"
+                " ELSE (COALESCE(finished.started_at, finished.finished_at, 0), finished.id)"
+                " > (COALESCE(original.started_at, original.finished_at, 0), original.id) END"
                 " AND finished.file_path = original.file_path"
                 " AND COALESCE(finished.task, 'transcribe') = COALESCE(original.task, 'transcribe')"
                 # Each attempt has its own checkpoint owner, even for identical options, and only
                 # the run a download started names that download.
                 " AND CASE WHEN json_valid(finished.run_options)"
-                " THEN json_remove(finished.run_options, '$.checkpoint_dispatch.owner',"
+                f" THEN json_remove({completed}, {settings_path}, '$.checkpoint_dispatch.owner',"
                 " '$.checkpoint_dispatch.download_id', '$.checkpoint_dispatch.missing_parts',"
                 " '$.checkpoint_dispatch.selected', '$.checkpoint_dispatch.offer',"
                 " '$.checkpoint_dispatch.retry_checkpoint_id', '$.checkpoint_dispatch.retry_checkpoint_owner')"
                 " ELSE COALESCE(finished.run_options, '') END"
                 " = CASE WHEN json_valid(original.run_options)"
-                " THEN json_remove(original.run_options, '$.checkpoint_dispatch.owner',"
+                f" THEN json_remove(original.run_options, {settings_path}, '$.queued_only', '$.waiting_order',"
+                " '$.checkpoint_dispatch.owner',"
                 " '$.checkpoint_dispatch.download_id', '$.checkpoint_dispatch.missing_parts',"
                 " '$.checkpoint_dispatch.selected', '$.checkpoint_dispatch.offer',"
                 " '$.checkpoint_dispatch.retry_checkpoint_id', '$.checkpoint_dispatch.retry_checkpoint_owner')"
@@ -1485,11 +1901,13 @@ class HistoryDB:
                 " AND (COALESCE(original.language, '') = '' OR finished.language = original.language)"
                 " AND (COALESCE(original.model, '') = '' OR finished.model = original.model)"
                 ") AS has_matching_finished_run"
-                " FROM transcriptions AS original WHERE original.status='interrupted'"
+                " FROM transcriptions AS original"
+                " LEFT JOIN local_dispatches AS attempt ON attempt.transcription_id=original.id"
+                " WHERE original.status='interrupted'"
                 " ORDER BY COALESCE(original.started_at, original.finished_at, 0) DESC,"
                 " original.id DESC LIMIT ?", (limit,)
             )
-            return [_row_to_dict(r, ("output_paths", "run_options")) for r in cur]
+            return self._resume_rows(cur)
 
     def list_resumable_transcription_failures(self, limit: int = -1) -> list[dict[str, Any]]:
         """Return the latest failed attempt for each source with a resume offer.
@@ -1527,7 +1945,7 @@ class HistoryDB:
                 "ORDER BY COALESCE(failed.started_at, failed.finished_at, 0) DESC, "
                 "failed.id DESC LIMIT ?", (sys.float_info.max, limit),
             )
-            return [_row_to_dict(row, ("output_paths", "run_options")) for row in rows]
+            return self._resume_rows(rows)
 
     def dismiss_failed_resume_offers(
         self, row_ids: Iterable[int], *, expected_receipt: str | None = None,
@@ -1591,12 +2009,11 @@ class HistoryDB:
         ids = [int(i) for i in row_ids if int(i or 0) > 0]
         if not ids:
             return 0
-        placeholders = ",".join("?" for _ in ids)
         with self._txn() as conn:
-            n = conn.execute(
+            n = conn.executemany(
                 "UPDATE transcriptions SET status='interrupted', error=? "
-                f"WHERE status IN ('running','waiting') AND id IN ({placeholders})",
-                [EXIT_REASON, *ids],
+                "WHERE status IN ('running','waiting') AND id=?",
+                ((EXIT_REASON, i) for i in ids),
             ).rowcount
         return int(n)
 
@@ -1622,7 +2039,7 @@ class HistoryDB:
         self, row_id: int, output_paths: Iterable[str], duration_seconds: float,
         word_count: int, error: str = "", language: str = "",
         speed_x: float = 0.0, device: str = "", model: str = "",
-        audio_track: int | None = None,
+        audio_track: int | None = None, waiting_path: str = "",
     ) -> bool:
         """Finish a row whose job completed while the app was exiting.
 
@@ -1643,10 +2060,11 @@ class HistoryDB:
                 " duration_seconds=?, word_count=?, error=?,"
                 " language=COALESCE(NULLIF(?, ''), language), speed_x=?, device=?,"
                 " model=COALESCE(NULLIF(?, ''), model)"
-                " WHERE id=? AND status IN ('running','waiting','interrupted')",
+                " WHERE id=? AND " + ("file_path=? AND " + self._QUEUED if waiting_path
+                                      else "status IN ('running','waiting','interrupted')"),
                 (int(time.time()), json.dumps(paths), float(duration_seconds),
                  int(word_count or 0), error, str(language or ""), float(speed_x or 0.0),
-                 str(device or ""), str(model or ""), int(row_id)),
+                 str(device or ""), str(model or ""), int(row_id)) + ((waiting_path,) if waiting_path else ()),
             ).rowcount
             if n == 1:
                 self._clear_reused_preferences(conn, paths)
@@ -1675,12 +2093,11 @@ class HistoryDB:
         ids = [int(i) for i in row_ids]
         if not ids:
             return 0
-        placeholders = ",".join("?" for _ in ids)
         with self._txn() as conn:
-            n = conn.execute(
+            n = conn.executemany(
                 "UPDATE transcriptions SET status='cancelled' "
-                f"WHERE status='interrupted' AND id IN ({placeholders})",
-                ids,
+                "WHERE status='interrupted' AND id=?",
+                ((i,) for i in ids),
             ).rowcount
         return int(n)
 

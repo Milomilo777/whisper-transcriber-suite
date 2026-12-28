@@ -28,6 +28,8 @@ Design notes:
 from __future__ import annotations
 
 import array
+import ctypes
+import errno
 import logging
 import math
 import os
@@ -43,6 +45,7 @@ import weakref
 from contextlib import ExitStack
 from dataclasses import dataclass, field
 from pathlib import Path
+from time import monotonic
 from typing import Any, Callable, Optional, cast
 
 from ._checkpoint import _flush_to_disk
@@ -56,10 +59,14 @@ _WINDOWS = os.name == "nt"
 SAMPLE_RATE = 16_000
 #: How long stop() waits for the capture thread before aborting its stream.
 _ABORT_GRACE_S = 0.5
+_DISK_TIMEOUT_S = 10.
 # A normal read takes about 64 ms. Allow for scheduling and buffered audio.
 _CAPTURE_STALL_S = 2.0
 #: How often the loopback thread asks Windows for the current default output.
 _OUTPUT_PROBE_S = 0.5
+# Room for the 1.7 s reader stalls measured at 48 kHz on Windows.
+# Keep reads small and warn independently of the requested native capacity.
+_LOOPBACK_BUFFER = 49152
 #: A lost output is looked for again this often, about ten seconds in all. Counted
 #: in tries, not by the clock: the computer may sleep in between.
 _REOPEN_WAIT_S = 0.25
@@ -150,7 +157,7 @@ def _running_programs() -> set[str]:
     return names
 
 
-def _sound_bridge_command() -> str:
+def sound_bridge_command() -> str:
     """The command that installs the missing plug-in between ALSA and the sound server, else "".
 
     PortAudio knows only ALSA and may find no input at all without that plug-in, as on a new
@@ -397,7 +404,9 @@ def _mic_error_message(error: BaseException) -> str:
 class _CaptureWave:
     """Publish each PCM block with a current WAV header, even before Stop."""
 
-    def __init__(self, path: str, rate: int, reserved: os.stat_result | None):
+    def __init__(self, path: str, rate: int, reserved: os.stat_result | None,
+                 on_partial: Callable[[bytes, int], None] | None = None):
+        self._on_partial = on_partial
         # Verify the very handle used for writing before a device probe can
         # leave us pointing at a replacement. Never truncate a reservation.
         self._file = open(path, "r+b") if reserved is not None else open(path, "wb")
@@ -430,6 +439,9 @@ class _CaptureWave:
             if remaining:
                 self._wave.writeframes(block[:remaining])
                 _flush_to_disk(self._file)
+                # The exception skips the normal Live handoff in both capture loops.
+                if self._on_partial is not None:
+                    self._on_partial(block[:remaining], self._wave.getframerate())
             raise OSError("Recording stopped at the WAV size limit")
         # writeframes patches both size fields. Flush even a short first
         # read, then request durable storage every second of captured audio.
@@ -441,12 +453,31 @@ class _CaptureWave:
         else:
             self._file.flush()
 
-    def close(self) -> None:
+    def close(self) -> os.stat_result:
         try:
             self._wave.close()
             _flush_to_disk(self._file)
+            return os.fstat(self._file.fileno())
         finally:
             self._file.close()
+
+
+#: A read in flight ends within one block of 64 ms; 40 Stops on a real microphone took 68 ms at most.
+_STOP_READ_S = .125
+
+
+def _before_stop(available: int, rate: int, clicked: float) -> tuple[int, bool]:
+    """Estimate the FIFO prefix at Stop, and say whether the delay may have cost sound.
+
+    Frames have no timestamps, so what came after Stop is taken off by the clock. That is good to a few
+    milliseconds. Only a longer delay than an ordinary read can overwrite sound from before Stop.
+    """
+    elapsed = time.time() - clicked if clicked else 0.
+    if 0 <= elapsed < .002:  # prompt snapshot, within scheduling jitter
+        return available, False
+    if elapsed < 0:
+        return 0, True
+    return max(0, available - round(elapsed * rate)), elapsed > _STOP_READ_S
 
 
 class _Listener(threading.Thread):
@@ -463,15 +494,22 @@ class _Listener(threading.Thread):
     that dies in the microseconds between the two questions: then read() could still begin to recover.
     """
 
-    def __init__(self, stream: Any, rate: int, stopped: threading.Event, heard: Callable[[], None]) -> None:
+    def __init__(self, stream: Any, rate: int, stopped: threading.Event, heard: Callable[[], None],
+                 stopped_at: Callable[[], float] = lambda: 0.) -> None:
         super().__init__(name="recorder-listen", daemon=True)
         self._stream = stream
         self._stopped = stopped
+        self._stopped_at = stopped_at
+        self._rate = rate
+        self.input_bytes = 0
+        self.aborting = False
+        self.abort_error: Exception | None = None
         self._heard = heard  # called each time sound came
         self._clock = _SoundClock(rate)
         self._pieces: queue.SimpleQueue[tuple[bytes, bool] | Exception | None] = queue.SimpleQueue()
         self._ending = threading.Event()
         self._block, self._lost = b"", False
+        self._error: Exception | None = None
         self.ended = False  # every piece was handed out
         self.start()
 
@@ -484,37 +522,52 @@ class _Listener(threading.Thread):
         try:
             looks = 0
             while True:
-                ending = self._ending.is_set() or self._stopped.is_set()  # what is there now is still taken
                 if self._take():
                     looks = 0
-                    if not ending:
+                    if not self._final:
                         continue
                 looks += 1
-                if ending:
+                if self._final:
                     break
                 if looks > _LOOKS:
                     raise RuntimeError(_NO_MORE_SOUND)
                 self._stopped.wait(_LOOK_WAIT_S)
         except Exception as error:  # noqa: BLE001 - next_block() raises it after the sound before it
-            self._pieces.put(error)
+            if self.aborting:
+                self.abort_error = error
+            else:
+                self._pieces.put(error)
         self._pieces.put(None)
 
     def _take(self) -> bool:
-        """Read all that is there; False: nothing was."""
+        """Drain one snapshot so continuous input cannot postpone Stop."""
         size = CHANNELS * SAMPLE_WIDTH_BYTES
         taken = 0
-        while True:
-            try:
-                available = self._stream.read_available
-            except Exception as error:
-                if _INPUT_OVERFLOWED not in error.args[1:2]:
-                    raise RuntimeError(_NO_MORE_SOUND) from error
-                available = 0  # the next read() reports the lost sound
-            if available < 0:
+        try:
+            available = self._stream.read_available
+        except Exception as error:
+            if _INPUT_OVERFLOWED not in error.args[1:2]:
+                raise RuntimeError(_NO_MORE_SOUND) from error
+            available = 0  # the next read() reports the lost sound
+        if available < 0:
+            raise RuntimeError(_NO_MORE_SOUND)
+        self._final = self._ending.is_set() or self._stopped.is_set()
+        if self._final:
+            available, uncertain = _before_stop(available, self._rate, self._stopped_at())
+            if uncertain:
+                # Even a previously queued prefix may have been overwritten.
+                self._pieces.put((b"", True))
+        else:
+            available = min(available, _READ_FRAMES)
+        while taken < available:
+            piece, overflow = self._stream.read(min(available - taken, _READ_FRAMES))
+            if not piece:
                 raise RuntimeError(_NO_MORE_SOUND)
-            if not available:
+            if overflow and (self._final or self._stopped.is_set()):
+                self._final = True
+                self._pieces.put((b"", True))
                 break
-            piece, overflow = self._stream.read(min(available, _READ_FRAMES))
+            self.input_bytes += len(piece)
             self._pieces.put((bytes(piece), bool(overflow)))
             taken += len(piece) // size
         if not taken:
@@ -528,12 +581,18 @@ class _Listener(threading.Thread):
     def next_block(self) -> tuple[bytes, bool] | None:
         """A whole block, at the end the rest; None: not yet, or :attr:`ended`."""
         size = _READ_FRAMES * CHANNELS * SAMPLE_WIDTH_BYTES
+        if self._error is not None:
+            raise self._error
         while len(self._block) < size:
             try:
                 piece = self._pieces.get(timeout=_LOOK_WAIT_S)
             except queue.Empty:
                 return None
             if isinstance(piece, Exception):
+                # Publish the final short read before reporting a disconnect.
+                if self._block:
+                    self._error = piece
+                    return self.rest()
                 raise piece
             if piece is None:
                 self.ended = True
@@ -589,6 +648,32 @@ class _SoundClock:
         return missing
 
 
+class _DirectClock:
+    """Allow startup latency, 0.5% clock drift and a burst of buffered reads."""
+
+    def __init__(self, rate: int) -> None:
+        self.rate = rate
+        self.last: float | None = None
+        self.debt = self.late = self.peak = 0.
+
+    def heard(self, frames: int, now: float) -> bool:
+        elapsed = now - self.last if self.last is not None else 0.
+        self.last = now
+        duration = frames / self.rate
+        self.debt = max(0., self.debt + elapsed - duration * 1.005)
+        # Neither a single stall nor a burst of immediate catch-up reads
+        # confirms loss. Require both elapsed time and delivered audio.
+        self.peak = max(self.peak, self.debt)
+        if self.debt <= .5 or self.peak - self.debt > .03:
+            self.peak, self.late = self.debt, 0.
+        else:
+            self.late += min(duration, elapsed)
+        return self.late >= 1.
+
+    def missing_at_stop(self) -> bool:
+        return self.late >= .25
+
+
 @dataclass
 class Recorder:
     """Owns a single recording session.
@@ -615,14 +700,29 @@ class Recorder:
     # multi-hour recording no longer buffers the whole take in RAM (OOM).
     _frames: list[bytes] = field(default_factory=list, repr=False)
     _stop_event: threading.Event = field(default_factory=threading.Event, repr=False)
+    _abort_guard: threading.Lock = field(default_factory=threading.Lock, init=False, repr=False)
+    _mic_guard: threading.Lock = field(default_factory=threading.Lock, init=False, repr=False)
+    _direct_input: Any = field(default=None, init=False, repr=False)
+    _listener: _Listener | None = field(default=None, init=False, repr=False)
+    _read_aborted: bool = field(default=False, init=False, repr=False)
+    _mic_tail: int = field(default=0, init=False, repr=False)
+    _loopback_guard: threading.Lock = field(default_factory=threading.Lock, init=False, repr=False)
+    _loopback_stream: Any = field(default=None, init=False, repr=False)
+    _loopback_tail: int = field(default=0, init=False, repr=False)
     session_owns_sleep: bool = field(default=False, kw_only=True, repr=False)
     _sleep_done: threading.Event = field(default_factory=threading.Event, init=False, repr=False)
     _thread: Optional[threading.Thread] = field(default=None, repr=False)
     expected_mic: tuple[str, str] | None = field(default=None, kw_only=True)
     _mic_device_index: Optional[int] = field(default=None, init=False, repr=False)
+    _alternate_mic: tuple[int, str] | None = field(default=None, init=False, repr=False)
+    fallback_mic_name: str | None = field(default=None, init=False)
+    _live_mme: bool = field(default=False, init=False, repr=False)
     _started_at: float = 0.0
     _stopped_at: float = 0.0
+    _stop_tick: float | None = None
     _wrote_wave: bool = False
+    final_stamp: os.stat_result | None = field(default=None, init=False, repr=False)
+    _closing_at: float | None = field(default=None, init=False, repr=False)
     # Live reserves its empty recording before the native device probe.
     reserved_output: os.stat_result | None = field(default=None, kw_only=True, repr=False)
     startup_cancel: threading.Event = field(default_factory=threading.Event, kw_only=True, repr=False)
@@ -667,13 +767,19 @@ class Recorder:
             raise RuntimeError("Recorder is already running")
         self._frames.clear()
         self._wrote_wave = False
+        self.final_stamp = None
+        self._closing_at = None
         self.reference_silent = self.recover_reference
         self._overflow_blocks = 0
         self._capture_stalled = False
+        self._read_aborted = False
+        self._mic_tail = 0
+        self._loopback_tail = 0
         self._stop_event.clear()
         self.last_error = None
         self._started_at = time.time()
         self._stopped_at = 0.0
+        self._stop_tick = None
         self._mic_deadline = (None if self.max_mic_seconds is None
                               else time.monotonic() + self.max_mic_seconds)
         if self.mode == "mic":
@@ -681,16 +787,24 @@ class Recorder:
                 raise RecorderUnavailable(mic_availability_reason())
             try:
                 import sounddevice as sd  # type: ignore[import-not-found]
+                attempted_scan = False
                 try:
                     wanted = _sound_server_input(sd) if self.device_index is None else self.device_index
+                    # A newly installed ALSA bridge leaves a valid raw card in the old list.
+                    if (wanted is None and sys.platform.startswith("linux") and not self.recover_reference
+                            and not self.startup_cancel.is_set()):
+                        attempted_scan = True
+                        if _rescan_if_idle(sd):
+                            wanted = _sound_server_input(sd)
                     info = cast("dict[str, Any]", sd.query_devices(wanted, kind="input"))
                 except Exception:
                     # Only retry a missing default, never use an old explicit
                     # number after refreshing or retry a failed stream open.
-                    if (self.device_index is not None or self.recover_reference
+                    if (attempted_scan or self.device_index is not None or self.recover_reference
                             or self.startup_cancel.is_set() or not _rescan_if_idle(sd)):
                         raise
-                    info = cast("dict[str, Any]", sd.query_devices(_sound_server_input(sd), kind="input"))
+                    wanted = _sound_server_input(sd)
+                    info = cast("dict[str, Any]", sd.query_devices(wanted, kind="input"))
                 if self.startup_cancel.is_set():
                     raise RecorderUnavailable("Recording cancelled")
                 host = _check_mic_host(sd, info)
@@ -702,6 +816,18 @@ class Recorder:
                 # Pin the actual input default so a later default change cannot
                 # switch devices between validation, stream open and rate retry.
                 self._mic_device_index = selected
+                self._alternate_mic = self.fallback_mic_name = None
+                # Pin a fallback only for an automatically chosen Linux sound server.
+                if wanted is not None and self.device_index is None and self.expected_mic is None:
+                    try:
+                        other = cast("dict[str, Any]", sd.query_devices(None, kind="input"))
+                        index = other.get("index")
+                        if type(index) is int and index >= 0 and index != selected:
+                            _check_mic_host(sd, other)
+                            self._alternate_mic = index, str(other.get("name") or f"Device {index}")
+                    except Exception:
+                        logger.debug("No alternative system microphone", exc_info=True)
+                self._live_mme = host == "MME" and self.on_frames is not None
             except RecorderUnavailable:
                 raise
             except Exception as error:
@@ -709,7 +835,7 @@ class Recorder:
                     f"Could not verify the selected microphone: {_mic_error_message(error)}"
                 )
                 if self.device_index is None:
-                    unavailable.install_command = _sound_bridge_command()
+                    unavailable.install_command = sound_bridge_command()
                 raise unavailable from error
             target = self._mic_loop
         elif self.mode == "loopback":
@@ -749,11 +875,100 @@ class Recorder:
         _captures.add(self._thread)
         self._thread.start()
 
-    def stop(self, *, timeout: float = 5.0, interrupted: bool = False) -> str:
+    def _input_cutoff(self) -> float:
+        # Wall time includes suspend. Monotonic time survives clock corrections.
+        if self._stop_tick is None:
+            return self._stopped_at
+        return min(self._stopped_at, time.time() - (monotonic() - self._stop_tick))
+
+    def _freeze_input(self, stream: Any) -> None:
+        try:
+            available = stream.read_available
+            if 0 <= available <= 4 * int(stream.samplerate):
+                self._mic_tail, uncertain = _before_stop(available, int(stream.samplerate), self._input_cutoff())
+                if uncertain:
+                    self._capture_stalled = True
+            else:
+                self._capture_stalled = True
+        except Exception:
+            self._capture_stalled = True
+        finally:
+            self._mic_guard.release()
+
+    def _detach_input(self) -> None:
+        with self._mic_guard, self._abort_guard:
+            self._direct_input = self._stream = None
+            listener, self._listener = self._listener, None
+            # Both the listener and abort() have ended. A failed abort
+            # cannot explain a read error that raced it.
+            if listener is not None and not listener.aborting and listener.abort_error is not None:
+                raise listener.abort_error
+
+    def request_stop(self) -> None:
+        """Freeze the readable input count before Stop, even during a slow WAV write."""
+        if self._stop_event.is_set():
+            return
+        self._stop_tick = monotonic()
+        self._stopped_at = self._stopped_at or time.time()
+        # A read already in flight owns its last block. Between reads,
+        # pin the stream until the snapshot finishes, even if the driver
+        # stalls. Never call the driver on the Stop caller's thread.
+        if self._direct_input is not None and self._mic_guard.acquire(blocking=False):
+            stream = self._direct_input
+            self._stop_event.set()
+            if stream is None:
+                self._mic_guard.release()
+            else:
+                try:
+                    snapshot = threading.Thread(target=self._freeze_input, args=(stream,), daemon=True)
+                    snapshot.start()
+                    snapshot.join(.02)
+                except RuntimeError:
+                    self._capture_stalled = True
+                    self._mic_guard.release()
+            return
+        if self.mode != "loopback" or self.startup_cancel.is_set():
+            self._stop_event.set()
+            return
+        # Never wait for a native read or race it or stream teardown. An
+        # uncertain boundary is a warning, not permission to record more.
+        if not self._loopback_guard.acquire(blocking=False):
+            self._capture_stalled = True
+            self._stop_event.set()
+            return
+        snapshot = threading.Thread(target=self._freeze_playback, daemon=True)
+        try:
+            snapshot.start()
+        except RuntimeError:
+            self._capture_stalled = True
+            self._stop_event.set()
+            self._loopback_guard.release()
+            return
+        snapshot.join(.02)
+
+    def _freeze_playback(self) -> None:
+        try:
+            stream = self._loopback_stream
+            if stream is not None:
+                available = stream.get_read_available()
+                if 0 <= available <= 4 * _LOOPBACK_BUFFER:
+                    self._loopback_tail = available
+                else:
+                    self._capture_stalled = True
+        except Exception:
+            self._capture_stalled = True
+        finally:
+            self._stop_event.set()
+            self._loopback_guard.release()
+
+    def stop(self, *, timeout: float = 5.0, interrupted: bool = False,
+             defer_reference: bool = False) -> str:
         """Stop the recording loop and finalize the WAV.
 
         Pass interrupted on app exit when a reference sample will never
         reach the clip list, even if its WAV closes successfully.
+        With defer_reference, the caller must finish_reference after the UI
+        accepts the take or release_interrupted_reference if it closes.
 
         Returns the recording path, including a partial WAV when capture
         is still alive; last_error then reports the unfinished stop. Joins the recording
@@ -773,8 +988,7 @@ class Recorder:
         empty or missing file. A first write can partly reach disk before
         raising, so its success flag alone cannot prove there is no audio.
         """
-        self._stopped_at = self._stopped_at or time.time()
-        self._stop_event.set()
+        self.request_stop()
         self._sleep_done.set()
         thread = self._thread
         if thread is not None and thread.is_alive():
@@ -783,27 +997,46 @@ class Recorder:
             # does not, abort the stream so a blocked read raises and the
             # capture thread can close its own WAV (it deletes nothing).
             thread.join(timeout=min(_ABORT_GRACE_S, timeout))
-            if thread.is_alive():
-                self._abort_stream()
+            if thread.is_alive() and self._closing_at is None:
+                if self._stream is not None:
+                    # A driver can wedge in abort itself. Keep teardown
+                    # behind that call, without trapping the Stop caller.
+                    aborter = threading.Thread(target=self._abort_stream, daemon=True)
+                    try:
+                        aborter.start()
+                        aborter.join(.02)
+                    except RuntimeError:
+                        logger.exception("Could not start microphone abort")
                 thread.join(timeout=max(0.0, timeout - (time.monotonic() - began)))
+            if thread.is_alive() and self._closing_at is not None:
+                # Count time already spent closing during the capture join.
+                thread.join(timeout=max(0., _DISK_TIMEOUT_S - (monotonic() - self._closing_at)))
         # If the capture thread is wedged (still alive after join), leave
         # whatever it has streamed to disk untouched rather than racing it
         # for the same file handle. A partial WAV beats a truncated/empty
         # one and avoids the two-writer corruption.
         if thread is not None and thread.is_alive():
+            disk = self._closing_at is not None
+            logger.warning("Recording Stop timeout phase=%s limit=%gs",
+                           "disk" if disk else "capture", _DISK_TIMEOUT_S if disk else timeout)
             self.last_error = self.last_error or (
+                "WAV: " + (ctypes.FormatError(1460) if os.name == "nt" else os.strerror(errno.ETIMEDOUT)) if disk else
                 f"Recording did not stop within {timeout:g} seconds; the file may be incomplete."
             )
             return self.output_path
         try:
             return self._finish_output()
         finally:
-            if self._reference_lease is not None:
-                if self.last_error or interrupted:
-                    self._reference_lease.release()
-                else:
-                    self._reference_lease.finish()
-                self._reference_lease = None
+            if not defer_reference or interrupted or self.last_error:
+                self.finish_reference(interrupted=interrupted)
+
+    def finish_reference(self, *, interrupted: bool = False) -> None:
+        if self._reference_lease is not None:
+            if self.last_error or interrupted:
+                self._reference_lease.release()
+            else:
+                self._reference_lease.finish()
+            self._reference_lease = None
 
     def release_interrupted_reference(self) -> None:
         """Finish a timed-out Stop without repeating the native device work."""
@@ -838,7 +1071,7 @@ class Recorder:
         return self.output_path
 
     def _abort_stream(self) -> None:
-        """Abort the microphone stream from the stopping thread.
+        """Abort the microphone stream from a helper thread.
 
         sounddevice's ``abort()`` is documented as safe to call while
         another thread is blocked in ``read()``: that read then raises.
@@ -846,16 +1079,39 @@ class Recorder:
         blocking on an idle output. Its native stream stays owned by the
         capture thread; never close it concurrently with a read.
         """
-        stream = self._stream
-        abort = getattr(stream, "abort", None)
+        if not self._abort_guard.acquire(blocking=False):
+            return
+        try:
+            self._abort_active_read()
+        finally:
+            self._abort_guard.release()
+
+    def _abort_active_read(self) -> None:
+        abort = getattr(self._stream, "abort", None)
         if not callable(abort):
             return
-        logger.warning("Capture thread did not stop in %.1f s; aborting the stream",
-                       _ABORT_GRACE_S)
+        logger.info("Aborting pending microphone read")
         try:
+            listener = self._listener
+            if listener is not None:
+                # Already queued failures predate this abort and must still surface.
+                listener.aborting = True
+            else:
+                self._read_aborted = True
             abort()
         except Exception:  # noqa: BLE001
+            if listener is not None:
+                listener.aborting = False
+            else:
+                self._read_aborted = False
             logger.exception("Aborting the audio stream failed")
+
+    def input_seconds(self) -> float:
+        """Include Linux input queued behind a slow WAV write."""
+        listener = self._listener
+        if listener is None:
+            return 0.
+        return listener.input_bytes / (listener._rate * CHANNELS * SAMPLE_WIDTH_BYTES)
 
     def duration_seconds(self) -> float:
         end = self._stopped_at or time.time()
@@ -887,7 +1143,7 @@ class Recorder:
         if self.recover_reference and self._reference_lease is None:
             self._reference_lease = CaptureLease(Path(self.output_path))
         reserved = self._reference_lease.audio_stamp if self._reference_lease else self.reserved_output
-        return _CaptureWave(self.output_path, rate, reserved)
+        return _CaptureWave(self.output_path, rate, reserved, self._emit_frames)
 
     def _capture_tick(self, *, finished: bool = False) -> None:
         # Wall time includes suspend even where monotonic time stops. A
@@ -917,15 +1173,66 @@ class Recorder:
     def _next_block(self, stream: Any) -> tuple[Any, bool] | None:
         """The next block of *stream* and whether sound was lost before it; None: the recording has ended."""
         if not isinstance(stream, _Listener):
-            return stream.read(_READ_FRAMES)
+            with self._mic_guard:
+                size = _READ_FRAMES
+                tail = self._stop_event.is_set()
+                if tail:
+                    size = min(size, self._mic_tail)
+                    if not size:
+                        return None
+                    self._mic_tail -= size
+                self._stream = stream
+                try:
+                    data, lost = stream.read(size)
+                    if not tail and self._stop_event.is_set() and self._stopped_at:
+                        # The read straddled Stop. Count unread frames as well
+                        # so a delayed return does not trim a queued block.
+                        rate = int(getattr(stream, "samplerate", self.sample_rate))
+                        try:
+                            queued = stream.read_available
+                        except Exception:
+                            self._capture_stalled = True
+                            queued = 0
+                        if lost or not 0 <= queued <= 4 * rate:
+                            self._capture_stalled = True
+                            return None
+                        keep, uncertain = _before_stop(len(data) // 2 + queued, rate, self._input_cutoff())
+                        self._mic_tail = max(0, keep - len(data) // 2)
+                        if uncertain:
+                            self._capture_stalled = True
+                        return (data[:2 * keep], lost) if keep else None
+                    if tail and (lost or len(data) != size * CHANNELS * SAMPLE_WIDTH_BYTES):
+                        # An overwritten FIFO can now contain post-Stop audio.
+                        self._capture_stalled = True
+                        return None
+                    return data, lost
+                except Exception:
+                    if tail:
+                        self._capture_stalled = True
+                    raise
+                finally:
+                    self._stream = None
         while True:
             found = stream.next_block()
             if found is not None or stream.ended:  # after Stop it ends with the last sound before Stop
                 return found
-            if self.startup_cancel.is_set() or self.sample_seconds_left <= 0:
+            if ((self.startup_cancel.is_set() and not self._stop_event.is_set())
+                    or self.sample_seconds_left <= 0):
                 return stream.rest()
 
     def _mic_loop(self) -> None:
+        selected = self._mic_device_index if self._mic_device_index is not None else self.device_index
+        error = self._capture_mic(selected)
+        if (error is not None and self._alternate_mic is not None and not _uncertain_stream.is_set()
+                and not self._stop_event.is_set() and not self.startup_cancel.is_set()):
+            logger.info("Sound server unavailable (%s), trying the system microphone", error)
+            error = self._capture_mic(*self._alternate_mic)
+        if error is not None:
+            self.last_error = _mic_error_message(error)
+            logger.error("Mic opening failed: %s", self.last_error, exc_info=error)
+
+    def _capture_mic(self, selected: int | None, fallback_name: str | None = None) -> Exception | None:
+        """Return only open/start failures, after closing any failed stream."""
         wf: _CaptureWave | None = None
         wrote_any_frames = False
         reading = False
@@ -941,19 +1248,29 @@ class Recorder:
                 "dtype": "int16",
                 "blocksize": _READ_FRAMES,
             }
-            selected = self._mic_device_index if self._mic_device_index is not None else self.device_index
             if selected is not None:
                 stream_kwargs["device"] = selected
             opening = True
-            if self.startup_cancel.is_set():
+            if self.startup_cancel.is_set() or self._stop_event.is_set():
                 return
             try:
-                opened = sd.RawInputStream(**stream_kwargs)
+                # MME can discard sound during a scheduling stall without
+                # setting the overflow flag. Request extra native buffers
+                # while still reading one short block at a time.
+                if self._live_mme:
+                    try:
+                        opened = sd.RawInputStream(**stream_kwargs, latency=2.)
+                    except Exception:  # A device may refuse that buffer size.
+                        if self.startup_cancel.is_set():
+                            return
+                        opened = sd.RawInputStream(**stream_kwargs)
+                else:
+                    opened = sd.RawInputStream(**stream_kwargs)
             except Exception as first:  # noqa: BLE001
                 # Some supported entries only open at the device's own
                 # rate. Retry once at that rate; the live engine resamples.
                 native = _device_default_rate(sd, selected)
-                if self.startup_cancel.is_set():
+                if self.startup_cancel.is_set() or self._stop_event.is_set():
                     return
                 if not native or native == int(stream_kwargs["samplerate"]):
                     raise
@@ -962,6 +1279,8 @@ class Recorder:
                 stream_kwargs["samplerate"] = native
                 opened = sd.RawInputStream(**stream_kwargs)
             with opened as stream, ExitStack() as listening:
+                opening = False
+                self.fallback_mic_name = fallback_name
                 if self.mic_opened_at is None:
                     self.mic_opened_at = time.monotonic()
                     self._capture_tick()
@@ -980,20 +1299,23 @@ class Recorder:
                 # for the same reasoning).
                 actual_rate = int(getattr(stream, "samplerate", self.sample_rate)) \
                     or self.sample_rate
-                opening = False
                 # Stream straight to disk — never buffer the whole take in
                 # memory (a multi-hour recording would OOM the app).
                 wf = self._open_wave(actual_rate)
-                self._stream = stream
+                listening.callback(self._detach_input)
                 if sys.platform.startswith("linux") and hasattr(type(stream), "read_available"):
-                    source = _Listener(stream, actual_rate, self._stop_event, self._capture_tick)
+                    source = _Listener(stream, actual_rate, self._stop_event, self._capture_tick,
+                                       self._input_cutoff)
+                    self._listener = source
+                    self._stream = stream
                     listening.callback(source.close)
+                else:
+                    self._direct_input = stream
+                clock = _DirectClock(actual_rate)
                 remaining = (None if self.max_mic_seconds is None
                              else int(actual_rate * self.max_mic_seconds) * CHANNELS * SAMPLE_WIDTH_BYTES)
                 self._capture_tick()
-                while not self.startup_cancel.is_set():
-                    if self._stop_event.is_set() and source is stream:
-                        break
+                while self._stop_event.is_set() or not self.startup_cancel.is_set():
                     if remaining == 0 or self.sample_seconds_left <= 0:
                         break
                     reading = True
@@ -1004,6 +1326,8 @@ class Recorder:
                     reading = False
                     if source is stream:
                         self._capture_tick()
+                    if source is stream and clock.heard(len(data) // 2, monotonic()):
+                        self._capture_stalled = True
                     if overflow:
                         # PortAudio dropped samples between reads: the
                         # block sequence continues but the missing audio
@@ -1030,12 +1354,16 @@ class Recorder:
                         self.reference_silent = False
                     wrote_any_frames = True
                     self._emit_frames(block, actual_rate)
+                if clock.missing_at_stop():
+                    self._capture_stalled = True
         except Exception as e:  # noqa: BLE001
-            if self._stop_event.is_set() and reading:
+            if opening:
+                return e
+            if self._read_aborted and reading:
                 # stop() aborted a read that did not return: not a failure.
                 logger.info("Mic read ended by Stop: %s", e)
             else:
-                self.last_error = _mic_error_message(e) if opening or reading else str(e)
+                self.last_error = _mic_error_message(e) if reading else str(e)
                 logger.exception("Mic recording failed: %s", e)
         finally:
             self._stream = None
@@ -1049,7 +1377,8 @@ class Recorder:
                     logger.exception("Could not confirm microphone stream closure")
             if wf is not None:
                 try:
-                    wf.close()
+                    self._closing_at = monotonic()
+                    self.final_stamp = wf.close()
                     self._wrote_wave = True
                 except Exception as error:  # noqa: BLE001
                     self.last_error = self.last_error or str(error) or type(error).__name__
@@ -1119,7 +1448,9 @@ class Recorder:
                             format=pya.paInt16,
                             channels=channels,
                             rate=actual_rate,
-                            frames_per_buffer=1024,
+                            # Keep headroom for scheduling stalls during Live decoding.
+                            # Still drain partial reads immediately, up to 1024 frames.
+                            frames_per_buffer=_LOOPBACK_BUFFER,
                             input=True,
                             input_device_index=int(info["index"]),
                         )
@@ -1129,7 +1460,11 @@ class Recorder:
                         lost = lost or error
                         continue
                     following = False
+                    remaining: int | None = None
+                    drain_budget = 4 * _LOOPBACK_BUFFER
                     try:
+                        with self._loopback_guard:
+                            self._loopback_stream = stream
                         # wave-open (and everything after) is INSIDE this
                         # try so the stream is always stopped/closed below,
                         # even if _open_wave raises (e.g. an unwritable output
@@ -1139,35 +1474,75 @@ class Recorder:
                         else:
                             logger.info("Loopback recording goes on with %s", info.get("name"))
                         converter = RateConverter(actual_rate, rate)
-                        probed_at = time.monotonic()
+                        native_frames = converted_frames = 0
+                        last_sample = b""
+                        stereo = _StereoChoice(actual_rate)
+                        polled_at = probed_at = time.monotonic()
                         # Silent outputs may deliver no loopback packets. Poll
                         # the nonblocking availability API so Stop can close the
                         # stream on this thread without waiting for new playback.
-                        while not stopped():
+                        # Check the tail under the guard below. Dual startup
+                        # cancellation can precede snapshot publication.
+                        while True:
                             # Even silent speakers produce regular polls.
                             self._capture_tick()
                             now = time.monotonic()
-                            if output is not None and now - probed_at >= _OUTPUT_PROBE_S:
+                            if (not stopped() and not following and output is not None
+                                    and now - probed_at >= _OUTPUT_PROBE_S):
                                 probed_at = now
                                 current = _default_output()
                                 if current is not None and current != output:
                                     lost, tries, following = None, 0, True
-                                    break
                             try:
-                                available = stream.get_read_available()
-                                if available < 0:
-                                    # PyAudio returns PortAudio's error code here.
-                                    raise OSError(f"The sound output stopped ({available}).")
-                                if available and not self.startup_cancel.is_set():
-                                    data = stream.read(min(1024, available), exception_on_overflow=False)
-                                else:
-                                    data = b""
+                                with self._loopback_guard:
+                                    if stopped() and not self._loopback_tail:
+                                        break
+                                    available = stream.get_read_available()
+                                    if available < 0:
+                                        # PyAudio returns PortAudio's error code here.
+                                        raise OSError(f"The sound output stopped ({available}).")
+                                    if stopped():
+                                        # Only drain the original FIFO prefix. A shrinking
+                                        # queue means its old boundary is no longer known.
+                                        if not self._loopback_tail or available < self._loopback_tail:
+                                            break
+                                        available = self._loopback_tail
+                                    if following:
+                                        # Keep the old endpoint's readable tail on its own clock.
+                                        if remaining is None:
+                                            remaining = int(available)
+                                        if not remaining or not available:
+                                            remaining = max(remaining, available)
+                                            break
+                                        available = min(available, remaining, drain_budget)
+                                    size = min(1024, available)
+                                    # After Stop, overflow invalidates the frozen
+                                    # boundary. Never substitute more recent audio.
+                                    data = stream.read(size, exception_on_overflow=bool(self._loopback_tail)) if size else b""
+                                    if self._loopback_tail:
+                                        if len(data) != size * 2 * channels:
+                                            break
+                                        self._loopback_tail -= size
                             except OSError as error:
                                 # Unplugged, asleep, or switched to another format.
                                 logger.warning("Loopback stream lost: %s", error)
                                 lost, following = error, True
                                 break
-                            mono = _downmix_to_mono_int16(data, channels)
+                            if remaining is not None:
+                                frames = len(data) // (2 * channels)
+                                if not frames:
+                                    break
+                                remaining -= frames
+                                drain_budget -= frames
+                            # Quiet playback can send no packets at all. Time the reader,
+                            # not the silence, and only warn when audio is actually flowing.
+                            # A frozen queue can take time to write after Stop.
+                            # Count only delays while capture was still requested.
+                            drained_at = self._stop_tick if self._stop_tick is not None else time.monotonic()
+                            if data and drained_at - polled_at > .1:
+                                self._capture_stalled = True
+                            polled_at = drained_at
+                            mono = _downmix_to_mono_int16(data, channels, stereo)
                             if not mono:
                                 if not available and self.on_idle is not None and last_packet_at is not None:
                                     try:
@@ -1178,12 +1553,33 @@ class Recorder:
                                 continue
                             lost, tries = None, 0
                             last_packet_at = time.monotonic()
+                            native_frames += len(mono) // 2
+                            last_sample = mono[-2:]
                             mono = converter.convert(mono)
+                            converted_frames += len(mono) // 2
                             if mono:
                                 wf.writeframes(mono)
                                 wrote_any_frames = True
                                 self._emit_frames(mono, rate)
+                            if drain_budget <= 0 and remaining:
+                                break
+                        # Interpolation waits for a neighbour. At an endpoint
+                        # boundary hold the last sample for its own interval.
+                        missing = round(native_frames * rate / actual_rate) - converted_frames
+                        if missing > 0:
+                            tail = converter.convert(last_sample * 2)[:2 * missing]
+                            wf.writeframes(tail)
+                            wrote_any_frames = True
+                            self._emit_frames(tail, rate)
                     finally:
+                        with self._loopback_guard:
+                            self._loopback_stream = None
+                            if self._loopback_tail:
+                                self._capture_stalled = True
+                                self._loopback_tail = 0
+                        if remaining:
+                            self._capture_stalled = True
+                            logger.warning("Output changed with %d unread loopback frames", remaining)
                         # Between two devices the clock runs on: a long search is a gap.
                         self._capture_tick(finished=not following)
                         # Each guarded independently: if stop_stream() raises
@@ -1199,7 +1595,7 @@ class Recorder:
                         except Exception:  # noqa: BLE001
                             _uncertain_stream.set()
                             logger.exception("Failed to close loopback stream")
-                    if not following:
+                    if not following or stopped():
                         return
         except Exception as e:  # noqa: BLE001
             self.last_error = str(e)
@@ -1207,7 +1603,8 @@ class Recorder:
         finally:
             if wf is not None:
                 try:
-                    wf.close()
+                    self._closing_at = monotonic()
+                    self.final_stamp = wf.close()
                     self._wrote_wave = True
                 except Exception as error:  # noqa: BLE001
                     self.last_error = self.last_error or str(error) or type(error).__name__
@@ -1266,7 +1663,64 @@ def _surround_weights(channels: int) -> list[float]:
     return [_FRONT, _FRONT, _CENTRE, *[_SURROUND] * (channels - 3)]
 
 
-def _downmix_to_mono_int16(data: bytes, channels: int) -> bytes:
+class _StereoChoice:
+    """Require 20 ms of cancellation to enter, release on the first normal slice."""
+
+    def __init__(self, rate: int = 48000):
+        self.window = max(1, rate // 100)
+        self.fade = max(1, rate // 200)
+        self.quiet = self.evidence = self.weight = self.side = 0
+
+    def mix(self, data: bytes, *, standalone: bool = False) -> bytes:
+        from .speech_collect import cancelling_pair
+
+        samples = array.array("h", data[:len(data) // 4 * 4])
+        output = array.array("h")
+        # A standalone conversion can inspect its entire buffer before emitting it.
+        step = max(2, len(samples)) if standalone else 2 * self.window
+        for start in range(0, len(samples), step):
+            xs = samples[start:start + step:2]
+            ys = samples[start + 1:start + step:2]
+            left = right = total = active = nonzero = 0
+            lag1 = lag2 = prev = older = 0
+            for x, y in zip(xs, ys):
+                if x or y:
+                    active += 1
+                    left += x * x
+                    right += y * y
+                    total += (x + y) ** 2
+                    nonzero += int(x + y != 0)
+                lag1 += (x + y) * prev
+                lag2 += (x + y) * older
+                older, prev = prev, x + y
+            # A read can end on a single zero crossing. Only sustained silence resets.
+            self.quiet = 0 if active else self.quiet + len(xs)
+            if cancelling_pair(left, right, total / 4, active, lag1 / 4, lag2 / 4, nonzero):
+                self.evidence += active
+            elif 0 < active < 16 and min(left, right) > 25 * total:
+                pass  # A short, nearly cancelling tail cannot confirm or refute the previous window.
+            elif active or self.quiet >= self.window:
+                self.evidence = 0
+                if not active:
+                    self.weight = 0
+            rescue = self.evidence >= (16 if standalone else 2 * self.window)
+            if rescue and not self.weight:
+                self.side = int(right > left)
+                if standalone:
+                    self.weight = self.fade
+            # Keep polarity through gain fluctuations and finish a fade across reads.
+            for x, y in zip(xs, ys):
+                if rescue:
+                    self.weight = min(self.fade, self.weight + 1)
+                elif self.weight:
+                    self.weight -= 1
+                side = y if self.side else x
+                output.append(int(((x + y) * (self.fade - self.weight) +
+                                   2 * side * self.weight) / (2 * self.fade)))
+        return output.tobytes()
+
+
+def _downmix_to_mono_int16(data: bytes, channels: int, stereo: _StereoChoice | None = None) -> bytes:
     """Mix ``channels`` int16 samples per frame to mono: stereo is averaged, surround weighted.
 
     Inputs from WASAPI loopback are typically stereo; the rest of the
@@ -1276,6 +1730,8 @@ def _downmix_to_mono_int16(data: bytes, channels: int) -> bytes:
     """
     if channels <= 1:
         return data
+    if channels == 2:
+        return (stereo or _StereoChoice()).mix(data, standalone=stereo is None)
     try:
         import numpy as np  # type: ignore[import-not-found]
         arr = np.frombuffer(data, dtype=np.int16)
@@ -1283,18 +1739,15 @@ def _downmix_to_mono_int16(data: bytes, channels: int) -> bytes:
             # Trim trailing partial frame so reshape is safe.
             arr = arr[: (arr.size // channels) * channels]
         frames = arr.reshape(-1, channels)
-        if channels > 2:
-            mixed = frames @ np.array(_surround_weights(channels)) / 32768
-            size = np.abs(mixed)
-            over = np.maximum(size - _KNEE, 0) / (1 - _KNEE)
-            size = np.minimum(size, _KNEE) + (1 - _KNEE) * over / (1 + over)
-            return (np.copysign(size, mixed) * 32768).astype(np.int16).tobytes()
-        mono = frames.mean(axis=1).astype(np.int16)
-        return mono.tobytes()
+        mixed = frames @ np.array(_surround_weights(channels)) / 32768
+        size = np.abs(mixed)
+        over = np.maximum(size - _KNEE, 0) / (1 - _KNEE)
+        size = np.minimum(size, _KNEE) + (1 - _KNEE) * over / (1 + over)
+        return (np.copysign(size, mixed) * 32768).astype(np.int16).tobytes()
     except Exception as e:  # noqa: BLE001
         # No numpy, numpy present-but-broken (missing MKL/DLL raises
         # OSError, not ImportError), or a corrupt/unexpected block this
-        # block's reshape/mean choked on — any of these must degrade to
+        # block's reshape choked on — any of these must degrade to
         # the pure-Python fallback below rather than abort the whole
         # take (this can run per-block in the capture loop).
         if not isinstance(e, ImportError):
@@ -1304,14 +1757,9 @@ def _downmix_to_mono_int16(data: bytes, channels: int) -> bytes:
         # dropping a partial frame. Speech can be isolated on any channel.
         sample_bytes = SAMPLE_WIDTH_BYTES * channels
         samples = array.array("h", data[:len(data) // sample_bytes * sample_bytes])
-        if channels > 2:
-            weights = _surround_weights(channels)
-            return array.array("h", (
-                int(_limited(sum(s * w for s, w in zip(samples[i:i + channels], weights)) / 32768) * 32768)
-                for i in range(0, len(samples), channels)
-            )).tobytes()
+        weights = _surround_weights(channels)
         return array.array("h", (
-            int(sum(samples[i:i + channels]) / channels)
+            int(_limited(sum(s * w for s, w in zip(samples[i:i + channels], weights)) / 32768) * 32768)
             for i in range(0, len(samples), channels)
         )).tobytes()
 

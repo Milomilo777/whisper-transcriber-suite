@@ -74,8 +74,10 @@ def _assert_whole(widget, window, tab):
 
 
 def _media_buttons(window):
-    controls = window.play_btn.master
-    return [*controls.winfo_children(), window.seek_scale, *window._skip_btns]
+    # Restart and the system player have buttons of their own in a wide window, else they are under More.
+    controls = window.play_btn.master.pack_slaves()
+    assert window.play_btn in controls and window._speed_box in controls and len(controls) in (3, 4)
+    return [*controls, window.seek_scale, *window._skip_btns]
 
 
 def test_media_buttons_stay_visible_when_the_window_is_squeezed(viewer):

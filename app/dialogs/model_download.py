@@ -2,6 +2,8 @@
 from __future__ import annotations
 
 import errno
+import logging
+import re
 import socket
 import ssl
 import sys
@@ -80,6 +82,13 @@ _NETWORK_CUES = (
     "http 403. tried:",
     "http 407. tried:",
     "[winerror 10013]",
+    "[winerror 10050]",
+    "[winerror 10053]",
+    "[winerror 10054]",
+    "[winerror 10060]",
+    "[winerror 10061]",
+    "remote end closed connection",
+    "pinned checksum",
     "repeated download stalls",
     "stopped early",
     "network is unreachable",
@@ -131,7 +140,7 @@ def classify_model_download_error(exc_or_text: BaseException | str | None) -> st
             # A connect error can wrap a POSIX socket-level EACCES.
             return ERROR_KIND_NETWORK if network_error else ERROR_KIND_NOT_WRITABLE
         if isinstance(error, urllib.error.HTTPError):
-            network_error |= error.code in (407, 408)
+            network_error |= 400 <= error.code < 600
         elif isinstance(error, (offline.OfflineModeError, socket.gaierror, urllib.error.URLError)):
             network_error = True
         else:
@@ -148,17 +157,24 @@ def classify_model_download_error(exc_or_text: BaseException | str | None) -> st
         return ERROR_KIND_NETWORK
     if any(cue in lower for cue in _NOT_WRITABLE_CUES):
         return ERROR_KIND_NOT_WRITABLE
-    if network_error or any(cue in lower for cue in _NETWORK_CUES):
+    if network_error or re.search(r"\bhttp [45]\d\d\. tried:", lower) or any(cue in lower for cue in _NETWORK_CUES):
         return ERROR_KIND_NETWORK
     return ERROR_KIND_UNKNOWN
 
 
-def model_download_next_step(error_kind: str) -> str:
+def model_download_next_step(error_kind: str, detail: str = "") -> str:
     """One short plain-English sentence saying what to do for ``error_kind``. Pure (no Tk)."""
     if error_kind == ERROR_KIND_TLS:
         return _("Check your computer's clock or ask your network administrator about certificate errors.")
     if error_kind == ERROR_KIND_NETWORK:
-        return _("Turn off Work offline if enabled, then check your connection or try another network.")
+        if re.search(r"\bHTTP (?:Error )?404\b", detail, re.I):
+            return _("Try another model or download host, or update the app.")
+        if re.search(r"\bHTTP (?:Error )?(429|503)\b", detail, re.I):
+            return _("Wait a moment, then try the model download again.")
+        if "pinned checksum" in detail.lower():
+            return _("The download failed verification. Try another network or host.")
+        return (_("Turn off Work offline if enabled, then check your connection or try another network.") + " "
+                + _("You can also copy the complete model folder from another computer into your Model folder."))
     if error_kind == ERROR_KIND_DISK_FULL:
         return _("Free up disk space or choose another Model folder in Advanced settings.")
     if error_kind == ERROR_KIND_NOT_WRITABLE:
@@ -186,7 +202,8 @@ def fmt_duration(seconds: float | int | None) -> str:
 
 
 class ModelDownloadDialog(tk.Toplevel):
-    def __init__(self, master: "tk.Tk | tk.Toplevel") -> None:
+    def __init__(self, master: "tk.Tk | tk.Toplevel", *, sample: bool = False) -> None:
+        self._sample = sample
         super().__init__(master)
         self.title(_("Preparing Whisper model"))
         self.resizable(False, False)
@@ -281,6 +298,9 @@ class ModelDownloadDialog(tk.Toplevel):
         # clearing the event, the retry worker sees a stale cancellation,
         # raises DownloadCancelled immediately, and the dialog closes having
         # silently done nothing.
+        self._retrying = False
+        self._rates: list[tuple[float, int]] = []
+        self.status_var.set(_("Connecting…"))
         self.cancel_event.clear()
         try:
             # Re-enable the button a previous Cancel disabled, or the user
@@ -304,18 +324,36 @@ class ModelDownloadDialog(tk.Toplevel):
         def status(msg: str) -> None:
             self.events.put(("status", msg))
 
+        host, http = "-", None
+
         def progress(payload: dict[str, Any]) -> None:
+            nonlocal host, http
+            if "failed_host" in payload:
+                host, http = payload["failed_host"], payload["http_status"]
+                return
             self.events.put(("progress", payload))
+
+        def log_failure(kind: str, error: Exception) -> None:
+            reason = "checksum" if "pinned checksum" in str(error) else kind
+            logging.getLogger(__name__).warning(
+                "Model download failed class=%s http=%s host=%s cause=%s", kind, http or "-", host, reason)
 
         try:
             from core import task_settings
             cfg = load_config()
             task_settings.require_model_selection(getattr(self, "_selection", None), cfg)
+            if getattr(self, "_sample", False) is True:
+                from core import live_model, sample_clip
+                target = live_model.live_model_config(cfg, sample_clip.SAMPLE_MODEL)
+                if target is None:
+                    raise ValueError("Sample model unavailable")
+                cfg = target
             ensure_model(cfg, status, progress, self.cancel_event)
             self.success = True
         except DownloadCancelled:
             self.success = False
         except ModelDestinationNotWritable as e:
+            log_failure(ERROR_KIND_NOT_WRITABLE, e)
             self.not_writable_dir = e.directory
             self.not_writable_reason = getattr(e, "reason", "permission")
             self.success = False
@@ -324,6 +362,7 @@ class ModelDownloadDialog(tk.Toplevel):
             # (e.g. raise ValueError()) -- fall back so `if self.error:`
             # below still shows a dialog instead of closing silently.
             self.error_kind = classify_model_download_error(e)
+            log_failure(self.error_kind, e)
             if self.error_kind == ERROR_KIND_NOT_WRITABLE and isinstance(e, OSError) and e.filename:
                 self.not_writable_dir = str(e.filename)
             else:
@@ -345,6 +384,8 @@ class ModelDownloadDialog(tk.Toplevel):
             except Empty:
                 break
 
+            if kind != "done" and self.cancel_event.is_set():
+                continue
             if kind == "status":
                 self.status_var.set(payload)
             elif kind == "progress":
@@ -377,7 +418,7 @@ class ModelDownloadDialog(tk.Toplevel):
                     self.destroy()
                     return
                 if self.error:
-                    next_step = model_download_next_step(self.error_kind)
+                    next_step = model_download_next_step(self.error_kind, self.error)
                     messagebox.showerror(
                         _("Model setup failed"),
                         next_step,
@@ -456,12 +497,16 @@ class ModelDownloadDialog(tk.Toplevel):
         return True
 
     def _apply_progress(self, payload: dict[str, Any]) -> None:
+        if "retrying" in payload:
+            self._retrying = payload["retrying"]
         percent = payload.get("percent")
         if percent is not None:
             self.pb["value"] = percent
 
         if payload.get("status"):
-            self.status_var.set(payload["status"])
+            self.status_var.set(_("Connecting…") if payload.get("phase") == "download" and percent == 0
+                                and not payload.get("downloaded")
+                                else payload["status"])
         if payload.get("detail"):
             self.detail_var.set(payload["detail"])
 
@@ -474,6 +519,33 @@ class ModelDownloadDialog(tk.Toplevel):
             self.size_var.set(_("Total: {size}", size=fmt_bytes(total)))
         if downloaded is not None and total:
             self.size_var.set(_("Total: {done} / {total}", done=fmt_bytes(downloaded), total=fmt_bytes(total)))
+            retained = payload.get("retained", 0)
+            if downloaded >= total:
+                self.status_var.set(_("Checking model…"))
+            elif retained:
+                self.status_var.set(_("Continuing download…"))
+            elif not downloaded:
+                self.status_var.set(_("Connecting…"))
+            # Use recent byte deltas. The whole-attempt average includes the
+            # initial connection and can be wildly misleading after a stall.
+            samples = self._rates
+            now = time.monotonic()
+            if samples and (downloaded <= samples[-1][1] or now <= samples[-1][0]):
+                samples.clear()
+            samples.append((now, downloaded))
+            del samples[:-6]
+            rates = [(b - a) / (end - start) for (start, a), (end, b) in zip(samples, samples[1:])]
+            remaining = None
+            if (len(rates) >= 4 and now - samples[0][0] >= 4 and downloaded < total
+                    and max(rates) <= 1.5 * min(rates)):
+                import math
+                speed = (downloaded - samples[0][1]) / (now - samples[0][0])
+                remaining = math.ceil((total - downloaded) / speed)
+        if getattr(self, "_retrying", False) is True and (not total or downloaded != total):
+            self.status_var.set(_("Slow connection or busy server. Still trying…"))
+            remaining = None
+        if self.cancel_event.is_set() is True:
+            self.status_var.set(_("Cancelling download..."))
         if speed:
             self.speed_var.set(_("Speed: {size}/s", size=fmt_bytes(speed)))
         if "remaining" in payload:

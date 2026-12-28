@@ -5,10 +5,13 @@ exist. Each test states its scenario in the docstring.
 """
 from __future__ import annotations
 
+import hashlib
 import queue
 import sqlite3
 import time
 from types import SimpleNamespace
+
+import pytest
 
 import app.services.transcription_service as ts
 from app.services.transcription_service import TranscriptionService
@@ -106,6 +109,18 @@ def test_startup_error_of_only_worker_still_fails_task_and_opens_download(tmp_pa
             fn()
     assert calls.questions == 1
     assert calls.modals == [{"mandatory": True}]
+
+
+def test_load_memory_with_an_assigned_job(tmp_path):
+    app, hist = _app(tmp_path, _Calls())
+    task = _task(str(tmp_path / "录音.mp4"), hist)
+    slot = _worker(1, "tok1", task, ready=False)
+    slot.update(model_name="large-v3", spawn_backend="faster_whisper")
+    app.workers.append(slot)
+    app.worker_events.put(dict(_startup_error(1, "tok1"), observed_code="cuda_out_of_memory"))
+    TranscriptionService(app).poll()
+    assert task.error_reason == ts.OUT_OF_MEMORY_NOTE and ts.plan_smaller_model_retry(task, {})
+    assert hist.list_transcriptions()[0]["status"] == "error"
 
 
 def test_failed_second_worker_is_not_respawned_in_a_tight_loop(tmp_path):
@@ -330,3 +345,239 @@ def test_failed_worker_process_is_stopped_even_if_the_refresh_raises(tmp_path, m
     svc.poll()
     assert app.workers == [w1] and t.status == "running"
     assert stopped == [bad_proc]
+
+
+def test_done_with_unavailable_output_keeps_paths_without_success(tmp_path, monkeypatch):
+    calls = _Calls()
+    app, hist = _app(tmp_path, calls)
+    svc = TranscriptionService(app)
+    monkeypatch.setattr(svc, "_post_usage_stats", lambda *a, **kw: None)
+    task = _task(str(tmp_path / "中文.mp3"), hist)
+    task.output_formats = ["srt"]
+    app.workers.append(_worker(1, "tok1", task))
+    out = tmp_path / "中文.srt"
+    out.write_text("می‌شود", encoding="utf-8")
+    event = _done_event(task, out)
+    out.rename(out.with_suffix(".kept"))
+    app.worker_events.put(event)
+    svc.poll()
+    row = hist.list_transcriptions()[0]
+    assert task.status == row["status"] == "error"
+    assert not calls.shown and row["output_paths"] == [str(out)]
+    assert "reconnect" in row["error"].lower()
+
+
+def test_watchdog_checks_publication_off_event_thread():
+    import threading
+    from tests.core.test_worker_lifecycle_c251b import _app
+    from tests.core.test_hard_worker_death_resume import _Dead
+
+    app = _app()
+    svc = TranscriptionService(app)
+    caller = threading.get_ident()
+    checks = []
+    def collect():
+        checks.append(threading.get_ident())
+        return {}
+
+    app.workers.append(dict(task=SimpleNamespace(run_id="0123456789abcdef"), process=_Dead(),
+                            id=1, dead_since=0, collect_exit_clue=collect))
+    svc._expire_dead_workers(svc.DEAD_WORKER_GRACE_S + 1)
+    assert app.worker_events.get(timeout=5)["event"] == "worker_exit"
+    assert len(checks) == 1 and checks[0] != caller
+
+
+@pytest.mark.parametrize("recover", [
+    "write", "exit", "restart", "temp-full", "shutdown", "lost-done", "stale", "template", "earlier",
+    "changed", "missing", "foreign", "no-proof", "damaged", "tampered", "queued", "partial",
+])
+def test_finished_during_full_history(tmp_path, monkeypatch, recover):
+    from app import app as ui
+    from core import output_receipt, transcriber, worker as engine, worker_exit
+    from core.task import task_run_options
+
+    app, hist = _app(tmp_path, _Calls())
+    app.note_finished_language = lambda task: None
+    app._launch_download_ids = []
+    media = tmp_path / "می‌خوانم.wav"
+    media.write_bytes(b"audio")
+    task = TranscriptionTask(str(media))
+    if recover == "earlier":
+        old = TranscriptionTask(task.file_path)
+        hist.insert_transcription(task.file_path, run_options=task_run_options(old, dispatched=True))
+    task.history_id = hist.insert_transcription(task.file_path, run_options=task_run_options(task, dispatched=True))
+    task.status = "running"
+    task.task_id = "h1"
+    task.start_time = time.time()
+    out = media.with_suffix(".srt")
+    if recover == "template":
+        out = tmp_path / "字幕" / out.name
+        out.parent.mkdir()
+    out.write_text("録音", encoding="utf-8")
+    marker = tmp_path / "exit.json"
+    monkeypatch.setenv(worker_exit.EXIT_FILE_ENV, str(marker))
+    if recover != "no-proof":
+        output_receipt.record("other" if recover == "foreign" else task.run_id, task.file_path,
+                              [str(out)], {str(out): hashlib.sha256(out.read_bytes()).digest()})
+    worker = _worker(1, "tok1", task)
+    app.workers.append(worker)
+    event = _done_event(task, out)
+    if recover in ("temp-full", "damaged", "shutdown", "template"):
+        marker.with_name("publication.json").unlink()
+    if recover != "no-proof":
+        written = transcriber._WrittenOutputs()
+        written.append(str(out))
+        written.digests[str(out)] = hashlib.sha256(out.read_bytes()).digest()
+        if recover == "partial":
+            written.failure = OSError(28, "incomplete")
+        task.output_paths = written
+        monkeypatch.setattr(engine, "emit", lambda kind, **fields: event.update(fields))
+        engine._emit_done(task, task.file_path, task.task_id)
+        if recover == "foreign":
+            event["output_receipt"][0] = "other"
+    if recover in ("lost-done", "stale"):
+        digests = {}
+        paths = output_receipt.verified(marker, task.run_id, task.file_path, digests=digests)
+        owner = "previous" if recover == "stale" else task.run_id
+        event = dict(event="worker_exit", _worker_id=1, _publication=(owner, paths), output_digests=digests)
+        task.output_paths = []
+    app.worker_events.put(event)
+    hist._conn.execute("PRAGMA query_only=ON")
+    if recover in ("shutdown", "lost-done", "stale"):
+        app.worker_events.put(dict(event="worker_exit", _worker_id=1))
+        TranscriptionService(app).settle_done_on_exit()
+        if recover == "stale":
+            assert not hist._pending_finishes
+    else:
+        TranscriptionService(app).poll()
+        assert task.status == "finished"
+    assert hist.list_transcriptions()[0]["status"] == "running"
+    if recover in ("write", "exit"):
+        hist._conn.execute("PRAGMA query_only=OFF")
+        if recover == "write":
+            hist.insert_transcription("other.wav")
+            assert hist.list_transcriptions()[-1]["status"] == "finished"
+    hist.close()
+    marker.with_name("publication.json").unlink(missing_ok=True)
+    if recover == "tampered":
+        receipt, = tmp_path.glob(".wts-*.done")
+        receipt.write_bytes(b"!" * 32 + receipt.read_bytes()[32:])
+    if recover == "damaged":
+        receipt, = tmp_path.glob(".wts-*.done")
+        receipt.write_bytes(receipt.read_bytes()[:-1])
+    if recover == "changed":
+        out.write_text("別の", encoding="utf-8")
+    if recover == "missing":
+        out.unlink()
+    with HistoryDB(hist.path) as db:
+        if recover == "exit":
+            assert db.list_transcriptions()[0]["status"] == "finished"
+        db.mark_interrupted_on_launch()
+        if recover == "queued":
+            row, = db.list_interrupted_transcriptions()
+            assert not output_receipt.retained({**row, "run_options": {**row["run_options"], "queued_only": True}})
+            return
+        offered = []
+        monkeypatch.setattr(ui.messagebox, "askyesno", lambda *a, **kw: offered.append(1) or True)
+        app.history = db
+        app._when_worker_ready = lambda on_ready, **kw: on_ready()
+        ui.App._maybe_offer_crash_resume(app)
+        row = next(r for r in db.list_transcriptions() if r["id"] == task.history_id)
+        if recover in ("write", "exit", "restart", "temp-full", "shutdown", "lost-done", "template", "earlier"):
+            assert not offered and row["status"] == "finished" and row["output_paths"] == [str(out)]
+            assert not list(tmp_path.glob(".wts-*")), "no file of ours stays beside the recording"
+        else:
+            assert offered and row["status"] == "interrupted"
+            assert not list(tmp_path.glob(".wts-*")) or recover == "foreign", "an answered offer keeps no receipt"
+
+
+def test_pending_finish_retries_each_row_once_per_write(tmp_path, monkeypatch):
+    with HistoryDB(tmp_path / "queue.db") as db:
+        first, second = (db.insert_transcription(name) for name in ("talk.wav", "録音.wav"))
+        for row in (first, second):
+            db.defer_finish(row, output_paths=[], duration_seconds=1, word_count=0)
+        calls = []
+        real = db.mark_transcription_finished_after_exit
+
+        def finish(row, **fields):
+            calls.append(row)
+            if row == first and len(calls) <= 3:
+                raise sqlite3.OperationalError("database or disk is full")
+            return real(row, **fields)
+
+        monkeypatch.setattr(db, "mark_transcription_finished_after_exit", finish)
+        db.insert_transcription("next.wav")
+        assert calls == [first, second]
+        monkeypatch.setattr(db, "mark_transcription_finished_after_exit", real)
+        db.insert_transcription("another.wav")
+        assert sum(row["status"] == "finished" for row in db.list_transcriptions()) == 2
+
+
+@pytest.mark.parametrize("ending", ["room", "full", "exit"])
+def test_a_job_that_ran_without_a_row_ends_the_row_it_waited_with(tmp_path, ending):
+    from core.task import task_run_options
+
+    app, hist = _app(tmp_path, _Calls())
+    app.note_finished_language = lambda task: None
+    app._dismiss_waiting_resume = lambda task: pytest.fail("a finished file is no cancelled one")
+    media = tmp_path / "録音.wav"
+    media.write_bytes(b"audio")
+    out = media.with_suffix(".srt")
+    out.write_text("text", encoding="utf-8")
+    task = TranscriptionTask(str(media))
+    [task.waiting_history_id] = hist.record_waiting_batch([(str(media), "", "transcribe", task_run_options(task))])
+    row_id, task.history_id, task.status, task.start_time = task.waiting_history_id, 0, "running", time.time()
+    app.workers.append(_worker(1, "tok", task))
+    done = {"event": "done", "_worker_id": 1, "_token": "tok", "outputs": [str(out)]}
+    if ending == "full":
+        hist._conn.execute("PRAGMA query_only=ON")
+    app.worker_events.put(done)
+    if ending == "exit":
+        TranscriptionService(app).settle_done_on_exit()
+    else:
+        TranscriptionService(app).poll()
+    hist._conn.execute("PRAGMA query_only=OFF")
+    hist.close()
+    with HistoryDB(hist.path) as db:
+        db.mark_interrupted_on_launch()
+        row, = db.list_transcriptions()
+        assert (row["id"], row["status"], row["output_paths"]) == (row_id, "finished", [str(out)])
+        assert not db.list_interrupted_transcriptions()
+
+
+def test_language_check_moved_recording(tmp_path):
+    app, hist = _app(tmp_path, _Calls())
+    task = _task(str(tmp_path / "录音.wav"), hist)
+    app.workers.append(_worker(1, "tok1", task, ready=True))
+    app.worker_events.put(dict(event="error", _token="tok1", _worker_id=1,
+                               failure_site="worker.language", observed_code="file_not_found",
+                               message="Check that the recording and model drive are available, then retry. "
+                                       f"[WinError 2] File not found: {task.file_path!r}"))
+    TranscriptionService(app).poll()
+    assert task.error_reason.startswith("File not found:")
+
+
+def test_language_check_lost_model(tmp_path):
+    path = tmp_path / "录音.wav"
+    path.touch()
+    assert not ts._missing_recording(TranscriptionTask(str(path)), {
+        "failure_site": "worker.language", "observed_code": "file_not_found",
+    })
+
+@pytest.mark.parametrize("complete", [True, False])
+def test_pause_during_export_keeps_a_completed_transcript(tmp_path, complete):
+    calls = _Calls()
+    app, hist = _app(tmp_path, calls)
+    with hist:
+        t = _task(str(tmp_path / "می‌روم.mp4"), hist)
+        t.status, t.paused = "paused", True
+        t.output_formats = ["srt"] if complete else ["srt", "txt"]
+        out = tmp_path / "می‌روم.srt"
+        out.write_text("1\n00:00:00,000 --> 00:00:01,000\n你好\n\n", encoding="utf-8")
+        app.workers.append(_worker(1, "tok1", t))
+        app.worker_events.put(_error_event(t, [str(out)]))
+        TranscriptionService(app).poll()
+        row, = hist.list_transcriptions()
+        assert t.status == row["status"] == ("finished" if complete else "error")
+        assert row["output_paths"] == [str(out)]
+        assert calls.shown == ([t] if complete else [])

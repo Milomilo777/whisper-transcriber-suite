@@ -4,18 +4,523 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 
 ## [Unreleased]
 
+## [2.8.0] - 2026-12-29
+
 ### Added
 
-- A Linux AppImage for x86_64 (beta) is now attached to the 2.7.0 release. It was built on 25 December 2026 and contains the Linux fixes made up to that day.
+- The transcript viewer flags possible repeats of spelling hints for review and keeps the full line.
+
+- Preview the line count and regroup selected timed dialogue without transcribing it again.
+
+- Export a separate SRT with one subtitle per timed word; a word too short to read is shown with its neighbour.
+
+- Export timed words and confidence scores as a searchable TSV file.
+
+- Move the first or last timed word to the adjacent line in one undoable edit.
+- When adding one local video, you can translate a matching SRT or WebVTT file in the same folder.
+- Run `python gui.py lint FILE...` to check SRT, VTT and transcript JSON files offline. Add `--json` for one result per file.
+
+- Subtitle Quality flags mismatched straight quotation marks in English.
+
+- Subtitle Quality flags extra spaces before commas, periods and Arabic question marks.
+
+- Open **How to edit** in the transcript viewer for quick steps and keyboard shortcuts.
+
+- Change the speaker from the selected line to the end of the turn in one undoable edit.
+
+- In **Edit timestamp**, press Up or Down to adjust either time by 0.1 seconds. Hold Shift for a full second.
+
+- The subtitle translation editor flags consecutive lines that match the original when the target language uses a different script.
+- Preview and repair a missing word time or small overlap on one line. Quality marks estimated times.
+- Before recovering unsaved transcript edits, see how many cues differ, a few cue numbers and times, and whether a line was left unfinished.
+- Compare transcripts now shows separate edits when overlapping times group many lines together.
+- Speech sync ignores standalone music and sound labels when measuring timing, then moves every cue together.
+
+- Preview and correct gradual subtitle drift between common film and broadcast speeds.
+
+- In Subtitle Quality, match cue times to speech in a local recording. Listen at three points before applying the shift.
+- After saving a complete bilingual SRT, you can also save an ASS file with the original at the top and the translation at the bottom.
+
+- Subtitle Quality flags unusually long edge words and missing durations at the end of a cue.
+- Save visible Quality findings as a text report without including the transcript.
+- Add short gaps between subtitles that touch, after a preview and without moving timed words.
+- Filter Subtitle Quality by finding and apply line breaks only to visible suggestions.
+- For interviews recorded with one microphone per channel, preview left and right labels from a 16-bit stereo WAV. Lines stay blank if neither channel clearly dominates.
+- Choose **Identify speakers** on a transcript line to preview speaker labels without transcribing again. Your edits stay intact.
+
+- Use **Give fast cues more time** in Subtitle Quality to extend cue ends by up to 0.2 seconds in one undoable edit.
+- Subtitle Quality points to the start of a phrase that repeats across cues.
+- Fix a single word in the transcript editor without losing aligned word times.
+- Subtitle Quality warns when most words in a cue have no duration.
+- Live shows how many seconds of audio are waiting to be transcribed.
+- Select a name or phrase in Voice and choose **Preview selection** to hear up to eight seconds in a ready-made voice. Your last reading stays available to save.
+- Match subtitle timing to a local SRT or VTT file under **Quality > More**. Preview the shift before applying it and undo it in one step.
+- Local API clients can request segment timestamps, word timestamps or both in `verbose_json`.
+- See a countdown when the downloader deliberately waits before a transfer.
+- Retry only the failed downloads in a selection from the right-click menu.
+- See the total length of selected playlist videos and how many have no length listed.
+- In **Correct by ear**, repeat a line or move five seconds with Alt+J and Alt+L (Command+Option+J and Command+Option+L on Mac). Both skips are also on the right-click menu.
+- Put a `.wts-skip` file in a folder to skip it and its subfolders when adding or dropping folders. You can still add individual files.
+- `transcribe --help` and missing file errors show two example commands. Invalid formats point to help.
+- Save an MP4 copy with switchable subtitles without re-encoding H.264 video.
+
+- Save an existing subtitle track as SRT before transcribing a video.
+
+- Export timed captions as Audacity labels in **Convert transcript**.
+
+- Report unexpected speech or a failed download with [two short forms](TESTING.md#recognition-report) that need no recordings or links.
+- [Check where interview copies remain](WORK_OFFLINE.md#where-copies-can-remain) after clearing a list or leaving Live.
+- When you select a language, the log can flag a passage in an unexpected writing system. The transcript stays unchanged.
+- Choose TinyASR, a small offline engine for 63 languages such as Persian, Arabic, Hindi and Vietnamese. Each download is 33 to 42 MB, and the app shows its error rate beside Whisper's.
+- Advanced settings shows which spelling hints the selected engine will ignore.
+- **Read along** shows the draft as a recording is transcribed. You can copy text before the job finishes.
+- **Add a folder** lets you include subfolders and skip recordings that already have transcripts.
+- Move waiting transcriptions up or down, or choose **Do next** to put one first.
+- See when the transcription queue should finish, or how much time the jobs with known lengths and speeds need.
+- Choose up to 200 videos from a playlist or channel. The app marks previous downloads and can pause a batch after repeated failures.
+- Use a video's own subtitles when available to get a transcript without downloading the recording.
+- Choose whether to restore unfinished downloads when you next start the app.
+- **Search transcripts** suggests nearby lines that match parts of your question when no single line matches all the words.
+- Listen in the transcript viewer without installing VLC. Double-click a line in the list to play it. In Reading view, double-click to edit or hold Ctrl (Command on Mac) and double-click to play.
+- **Correct by ear** lets you replay a line, edit it and move on with the keyboard. You can recover saved corrections after a crash.
+- Fix a spelling once and apply the same correction to matching lines in the transcript.
+- Change the speaker on just one line without renaming that speaker everywhere.
+- Copy all marked lines with their times, even when a search hides some of them.
+- **Transcribe this part again…** lets you try another model on up to five minutes of speech. Compare the two versions before changing the transcript.
+- Translate subtitles by hand beside the original. Resume your draft after moving the file and reuse unchanged lines after an edit.
+- Long subtitles split automatically when you make a subtitled video. A line is also split when no word ends where its two display lines must break. You can also save an SRT with shorter lines or split lines in the viewer with Undo.
+- Include the whole soundtrack in a shareable transcript page. Anyone with the file can listen offline.
+- After **Live** stops, save the recording and transcribe it again with the model on **Transcribe**. A two-source recording can keep the microphone and computer labels.
+- Save a single-source Live transcript as Word, PDF, SRT or JSON.
+- Press **F7** during Live to mark a moment, even before the words appear.
+- **Show on phones** lets nearby listeners follow Live captions through a temporary QR link on trusted Wi-Fi in the full edition.
+- The Linux AppImage for x86_64 is now a regular download, no longer a beta. The first one, attached to 2.7.0, was built on 25 December 2026.
 
 ### Changed
 
+- Word highlights keep split characters together and recognize new sentences after । or ॥ in Indic languages.
+- English translations from Chinese, Japanese, Thai, Lao, Burmese and Cantonese now highlight whole words.
+- When a transcription is empty, the result card and Queue can suggest checking the volume, audio track or language.
+- English subtitles now keep titles like “Dr.” with the following name when space allows.
+- Word highlighting keeps refined times when only punctuation changes.
+- Subtitles that start exactly after a long silence now stay with the speech that follows.
+
+- Speaker labels now count all the time each person spoke in a subtitle, even across interruptions.
+- Long subtitles with word times now favor breaks that keep dates like “2. September” together or put words like “but” at the start of a new English or Persian clause.
+- Generated chapter titles drop enclosing quotes, keep apostrophes in names and fall back to the transcript for invalid replies.
+- AI answers omit leading reasoning blocks. Incomplete or mismatched blocks are rejected before saving.
+
+- Subtitle translation and chapter naming stop retrying after a persistent outage or exhausted credit. Finished translations are kept.
+- Unexpected transcription stops now show Windows error codes or Unix signals and suggest a fix when the cause is clear.
+
+- Install CTranslate2 4.9.4 on every platform. Version 4.9.5 left more speech without text in a long recording.
 - In the Microsoft Store edition, usage statistics are now on from the start, as in the direct edition. They send job and system details and a random install id, never recordings, transcripts or file names. Switch them off with **Help → Usage statistics**; a saved "off" stays off after the update. Store edition 2.6.0 saved "off" with its other settings, so updated installs usually stay off.
 - The Microsoft Store edition also has the tab with online videos and the Download tab for them.
 
 ### Fixed
 
-- **Separate voices from music first** (Advanced → Silence & noise) works in every direct download, on Windows, macOS and Linux. It needed the separate Demucs package, which none of them had, so it was skipped with a warning. The app now downloads a 30 MB model once and separates the voice itself; an installed Demucs is still used. Thanks to the person who reported it.
+- Cancelling a file on a network share that went away no longer freezes the window.
+- Live saves and other new files reach exFAT disks and network drives on a Mac, which offer neither hard links nor an exclusive rename.
+- `Ctrl+Shift+Z` in the transcript window redoes an edit. It used to undo one more.
+- No second copy of Deno (97 MB) stays in the user profile after the app is removed.
+- Pause now holds while VLC selects the requested audio track.
+- Starting playback in another transcript viewer pauses the first viewer.
+- Retrying a failed caption download reuses verified transcript files already saved in the requested formats.
+- Pausing a caption download stops conversion between formats. Resume waits for the current file to finish.
+
+- Fixed batched Whisper subtitles that could stay on screen across a long silence when one cue spanned several speech fragments.
+- Translations now reject reasoning exposed when the app removes surrounding quotation marks.
+
+- Invisible direction marks can no longer hide reasoning blocks in AI answers or partial translations.
+
+- Retrying a failed media download now reuses unchanged subtitles and their exports instead of saving numbered duplicates.
+- Voice cloning can retry after the worker starts but its response reader fails to launch.
+
+- Cancelling or quitting while a voice model starts no longer leaves a new worker running.
+
+- Text to Voice controls remain usable if the system cannot start a background task.
+
+- A recorded voice sample stays recoverable if you close the app during validation or the clip cannot be added.
+
+- Live now transcribes the last partial audio block saved when a long recording reaches the WAV size limit.
+
+- GPU transcription now uses word timing to split long Whisper subtitle blocks even when word times are turned off. Turning word times off still keeps them out of JSON, VTT and ASS files.
+- Automatic scheduling runs one full-size Whisper Large job at a time when two could exhaust GPU memory and force transcription onto the CPU.
+- TinyAva reads the currency name when a nonbreaking space separates it from the amount.
+- If Live cannot start saving a recording, you can find it under Interrupted recordings once capture finishes.
+- A final single sample after a pause no longer makes Live send two separate recordings for transcription.
+- A slow disk after you stop recording computer audio no longer causes a false missing-audio warning.
+- Live keeps the last samples of computer audio when you change to a device with a different sample rate.
+- On Linux, a microphone disconnect no longer cuts off the last part of a recorded block.
+- Translated SRT and WebVTT files keep their original cue numbers, including gaps and leading zeros.
+- Gemini text marked as reasoning no longer appears in the transcript.
+- Gemini transcription reports damaged text instead of silently skipping it. Earlier completed chunks are kept.
+- When the AI cuts a chapter title short, the chapter uses its opening words instead.
+- Cancelling local subtitle translation during a token count prevents the next question. A late answer no longer fills the cancelled cue.
+- Offline AI no longer combines different replies or accepts a cut translation followed by a second ending.
+- Bilingual subtitles leave a gap for a cancelled or malformed AI reply and keep the next translation with its own cue.
+- An empty AI answer at the token limit gets the same single retry when the service reports max_tokens.
+- Retrying an interrupted model repair no longer leaves a second copy of the damaged weights behind.
+- Saving a subtitled video uses a new name if the previous video changed while subtitles were being prepared.
+- Watched folders pick up a recording that replaces a subtitled video immediately after saving.
+- Upgrading with a recording drive disconnected now recovers saved progress after reconnecting and restarting.
+- Conversion reports damaged fractional subtitle times even when the clocks omit hours.
+- Converting compact SRT files keeps spoken years and recognizes consecutive cue numbers in other scripts.
+- Bilingual SRT files keep labels such as `<music>` visible in both languages.
+- Resumed direct downloads still check the saved file size when the server omits it on retry.
+- When History becomes writable again before the worker fails, the failed job no longer returns as unfinished after a restart.
+- History shows why a waiting file could not start instead of listing it as cancelled.
+- Pausing just as export finishes no longer hides a complete transcript if the worker then reports an error.
+- A waiting job already taken by another worker can no longer start again when History retries run out.
+- If History was busy when a job started, cancelling during export now keeps the final result in History.
+- A scanner holding a timing recovery file open no longer stops transcription at the end of the recording.
+- Short subtitles can use the original file name in another folder without overwriting an existing file.
+- Resuming a transcript keeps minus signs, currency symbols and other marks at the start of the new speech.
+- A sign timed exactly at the resume point stays with the next amount, even across two subtitles.
+- Pause and Cancel take effect before Whisper reads more repeated lines or restarts from a saved position.
+- Checking gaps for missed speech now respects Pause and Cancel between audio reads and voice checks.
+- A second reading that repeats the same phrase across two subtitles no longer replaces the original sentence.
+- Saved corrections leave digits inside larger amounts alone, including numbers grouped with nonbreaking spaces.
+- Joining two corrected subtitles in the viewer keeps both original lines in JSON even when they were identical.
+- Short subtitles keep grouped prices and signed amounts on one screen.
+- Chapter titles made from the transcript stop at the sentence ending after a decimal number.
+- Replacing a watched folder twice in quick succession no longer queues recordings already in the replacement.
+- The queue and History show a completed transcript as finished if you pressed Pause or Cancel just before the worker exited without reporting completion.
+- If only one file in a dropped batch is available, it still joins the queue. Dropping a link keeps a pending file selection.
+- iCloud placeholders now ask you to download the file and try again.
+- A file name that cannot be saved no longer prevents other queued files from returning after restart.
+- Files that fail when a downloaded model loads no longer reappear as waiting after a restart.
+- A locked file now prompts you to wait for copying to finish and try again.
+- Moving a recording during language detection now gives a file selection hint instead of a system error.
+- Resume now says which model to choose to continue a recording.
+- Dropping several files while the first file is being checked keeps the first selection.
+- After a History write failure, restarting recognizes verified exports saved in the recovery folder and avoids offering the job again.
+- Saving a subtitled video keeps a replacement that arrives during the save on a share or FAT volume, even if its size and time match.
+- Copying or searching PDF text preserves supplementary characters such as emoji and musical symbols when the font supports them.
+- TSV now quotes text fields beginning with a double quote so spreadsheets keep later rows separate. Other fields keep their original layout.
+- SRT now inserts an invisible word joiner in labels such as `<music>` so players do not hide them. Standard styling tags stay unchanged.
+- Cloud transcription stops when a short passage changes between chunks. A timestamp change alone still lets the job continue.
+- Opening a finished draft no longer causes a linked filename to show the wrong transcript later.
+- Last result and Skip done recognize SRT and VTT files saved as UTF-16 or UTF-32 with a byte order mark.
+- Resume is available when a TinyASR worker stops unexpectedly after saving progress.
+- Resuming TinyASR keeps the same audio even if voice separation is now available.
+- The queue and the line under the tabs say Cancelling until the worker stops. A long decoder step can now end after the latest text is saved.
+- Open the complete transcript after cancelling speaker detection. The app saves the labelled files before removing the temporary JSON and keeps any edits you made.
+- A failed model load clears its loading message without replacing another job’s status.
+- Exit responds sooner when another app window is writing download History.
+- Long transcriptions with word times now save shorter, wrapped SRT, WebVTT and ASS subtitles. Text paragraphs and JSON segments stay together.
+- The player now removes unchanged decoded audio copies on drives that report no file change time.
+- Starting again with a full profile drive finds the open window when the system user cache still has room.
+- When an older WhisperProject window is still transcribing, recovery waits until you close it and start the new app again.
+- First-time upgrades from WhisperProject bring over saved voice names and matching transcription progress.
+- Settings saved by an editor in the code page of an Arabic, Greek or Cyrillic Windows keep the right letters in corrections.
+- When a model cannot be downloaded, the help says how to copy it from another computer.
+- Downloads reject HTML sign-in pages before saving them as partial models or add-ons.
+- Add-on downloads pick up proxy changes without restarting the app.
+- Model and add-on downloads use Keychain trust on macOS and the system CA bundle for Requests on Linux.
+- Resume now uses the same noise removal strength as the start of the recording.
+- Whisper checks for skipped speech in the last five seconds or more and warns if it cannot recover the words.
+- Whisper retries endings with pauses or faint singing and flags words that may still be missing.
+- Searching for Sprache in German Advanced settings finds the interface language first.
+- Subtitle quality findings can use the interface language in the list and details.
+- The transcript editor uses Edit text and Split subtitle in its menus and dialogs.
+- Live shows translated size and language details for built-in models.
+- Ready-made voice choices and progress messages use translated language names.
+- Live stops and offers microphone settings when you decline the macOS microphone prompt.
+- For video files on Linux, the sound-only player explains how to enable video with VLC.
+- Linux checks again for the desktop microphone after you install an ALSA bridge and start another recording.
+- Linux explains how to start transcription without a graphical display.
+- Model loading, resume and chapter counts follow the interface language in the status bar.
+- Saving the hardware choice already in use no longer asks to interrupt transcription.
+- Linux file managers can offer the app under Open With for common audio and video files.
+- Linux shows one completion notification for a batch of transcriptions.
+- On macOS, message box buttons follow the interface language when the Tk dialog script is available.
+- On macOS, hover over the model picker in Advanced settings to read the full selected name.
+- On macOS, a loaded list shows its rows again when you come back to its tab.
+- Live computer audio keeps loud speech when reversed stereo channels have slightly different levels.
+- Transcribing a stereo recording now recovers speech when one microphone reverses polarity partway through, including in selected ranges and resumed jobs.
+- Replacing a stereo recording at the same path no longer reuses the old recording's decoded audio.
+- Reading a passage again no longer replaces it with two copies of the same words.
+- Short selections with only a few captions can now recover speech hidden inside a long, unusually sparse caption.
+- Stereo transcription keeps quiet, spaced sounds in the centre and recovers more speech from reversed microphones with hiss or uneven levels.
+- Mixed-language transcription checks the language again after a clear pause so a switch is less likely to erase the next sentence.
+- Compare transcripts keeps all three choices visible when the window narrows.
+- Design a voice keeps the Whisper checkbox visible at the minimum window width.
+- The queue and log show the original recording name when transcribing prepared audio or resuming a job.
+- Moving or replacing the running Mac app no longer cuts a second reading short and reports incomplete text as finished.
+
+- Last result skips empty Word and JSON transcripts. Add a folder recognizes Word transcripts even when history has no word count.
+- Add a folder and Last result recognize subtitles saved in older encodings.
+- Watched folders start without sampling every existing recording. On polling-only shares, the first same-size edit of an existing file can look like a timestamp change.
+- Add a folder keeps nonempty recordings such as talk.temp.wav beside talk.mp4.
+- Save dialogs shorten long recording names so macOS can enable Save and keep the export suffix.
+- WebVTT import preserves a final spoken line between two space-only lines.
+- Subtitle import reports unreadable Arabic decimal fractions instead of rounding down.
+- JSON imports keep closing notes separate from deferred titles even without end times.
+- A damaged Arabic-decimal timestamp no longer joins the previous subtitle.
+- WebVTT files with long runs of space-only lines import faster.
+- WebVTT import keeps spoken NOTE lines after spaces inside a cue.
+- Fixed silent transcripts when successive time ranges need different stereo channels.
+- Restored speech lost when opposite stereo channels cancel out and leave only microphone hiss.
+- Older language model downloads with missing or incomplete weights are no longer shown as ready.
+- Reading large subtitle files before burning them into a video no longer holds up the window.
+- Segmented downloads now warn when the audio ends well before the video, without counting a possible silent ending as a missing part.
+- Re-run checks that a finished or cancelled recording was not replaced while waiting in the queue.
+- Download Audio reports missing sound when a WAV arrives much shorter than its own header says.
+- Add a folder keeps recordings selected when an unclaimed JSON transcript predates them.
+- A damaged or empty Word transcript no longer hides a recording in Add a folder.
+- Dropping a replacement recording with an unfamiliar extension checks its audio again.
+- Recording length estimates refresh after a same-size replacement with a preserved timestamp.
+- Model downloads no longer report success for an HTML error page or other text saved as model.bin.
+- Web API replies and job status now warn when an invalid clip end leaves the rest of the recording included.
+- Saving or deleting a preset keeps other presets intact, including thresholds written as whole numbers.
+- Saving settings in one window no longer undoes changes another window saved after opening an older profile.
+- The web API returns HTTP 400 and names an oversized numeric field instead of dropping the connection.
+- Computer sound no longer disappears from live transcription and saved recordings when stereo channels switch between normal and opposite polarity.
+- Tiny-ava now says the mathematical minus sign in subtraction and spaced negative values.
+
+- Tiny-ava reads decimal commas in measurements and percentages, including 1,25 mg and 1,25%.
+
+- Tiny-ava reads prices such as €1 234,56 as a single amount.
+
+- A single-line speaker correction now updates matching word labels so later renames still work.
+- Open file warns when a different recording has replaced the finished download.
+- Add a folder no longer skips two recordings that share one unclaimed JSON transcript.
+- Add a folder keeps replacement recordings selected when History identifies the earlier file.
+- An empty transcript no longer marks a missing playlist download as saved.
+- Playlist entries stay selected when only a clip was transcribed and the download is gone.
+- A zero-filled Whisper model file no longer counts as installed.
+
+- Checking a model now flags a different stock model restored into its folder and leaves the files in place.
+
+- Persian subtitle timestamps using the Arabic decimal separator now retain both fractions.
+
+- Older language model downloads with truncated safetensors shards no longer appear ready.
+
+- TSV imports flag NaN or infinite timestamps while keeping the text.
+
+- LRC lyrics starting with a spaced clock such as [ 1:02] no longer repeat.
+
+- Burning an SRT containing only timestamps now stops before encoding.
+
+- Remote translations marked as errors or cut short at the token limit no longer pass as complete.
+
+- Offline AI now reports malformed streamed text instead of silently skipping words.
+
+- Opening a subtitle draft skips busy neighboring drafts until the next open.
+
+- Restoring subtitle timings no longer overwrites translations of an identical file.
+- TinyAVA keeps .3g2 and split archive suffixes distinct from decimals.
+- TinyAVA reads concentrations such as 1.5M NaCl without saying million.
+- Long Thai captions can split at timed words even without spaces.
+- Opening and interior JSON notes use available gaps without moving timed speech.
+- Repeated clip and embedded page exports release their temporary file records.
+- GPU setup advice recognizes more missing cuDNN and cuBLAS library messages.
+- Adjacent unnumbered SRT cues with fractional minute and second clocks keep their own times.
+- Compact SRT files keep a lone spoken number before a short clock.
+- **Make subtitled video** uses the approved subtitles even if another editor replaces the file before encoding.
+- Importing an oTranscribe file keeps timestamps that have extra HTML classes.
+- Converting compact SRT or WebVTT files now reports skipped cues with damaged timestamps instead of adding them to the preceding dialogue.
+- After a restart, **Last result** and **Recent files** put the last transcription to finish first.
+- **Save As** shows the missing file path and points to **Generate speech** if the result was moved.
+- **tiny-ava** reads prices such as €12,50 and 12,50 € as one amount.
+- **Live** keeps speech audible when the microphone and computer capture the same sound with opposite polarity.
+- **Last result** now includes even a one-character transcript and skips blank files and empty subtitle headers.
+- When a saved JSON file is missing, **Open transcript** shows its path and offers to browse for it.
+- Computer audio keeps quiet centered speech over a wide stereo background without switching channels mid-recording.
+- A stray click no longer silences speech when the two stereo channels have opposite polarity.
+- Selecting a short range of quiet stereo audio no longer decodes the full recording to check for cancellation.
+- Live ignores a brief click at Stop while still transcribing short final words.
+- Draining intact microphone audio after a slow disk write no longer causes a false gap warning.
+- On Linux, a delayed microphone poll at Stop keeps the queued end of a sentence.
+- Microphone recordings trim later audio when a device responds slowly to Stop, and warn only if the delay may have cost sound.
+
+- A complete streaming video with a silent ending no longer triggers a missing part warning.
+- Playlists still count older transcripts as complete after you move the downloaded recording.
+- Add Folder skips separate download streams kept beside the merged video.
+- Interrupted jobs from 2.7.0 can resume after an unchanged large recording gets a new modification time.
+- One damaged history entry no longer hides other jobs waiting for a model after restart.
+- Watched folders now pick up recordings rewritten in place at the same size.
+- Word exports show the full duration when speakers overlap.
+- Filename templates without an extension now get the correct file extension for each format.
+- Converting JSON no longer marks unscored words as low confidence.
+- Burning subtitles stops if every timed caption falls outside the video.
+- oTranscribe exports recognize Arabic commas and full-width clocks and warn about skipped cues.
+- InqScribe conversion keeps the introduction before the first timestamp.
+- Obsidian notes and finish webhooks skip transcript files replaced before delivery.
+- If an oTranscribe import or export destination changes while saving, the conversion gets a separate filename.
+- Opening a search result follows a moved passage or warns if it can no longer be identified.
+
+- Replace now shows the next match before editing if the previous line was hidden, changed or deselected.
+
+- Saving a shareable page from repaired audio can no longer overwrite the original recording.
+- Saving corrections avoids two extra transcript reads when another viewer has a draft.
+
+- Bulk Re-run stays responsive while History is busy and saves the waiting files together.
+
+- A watched file arriving during model startup gets its own full wait.
+
+- Confirming Save after moving the transcript works with another draft open.
+
+- Watched recordings with matching download-style names no longer wait forever for each other.
+
+- Clip and page exports ask you to choose a changed recording again when samples alone match.
+
+- Corrections in a second viewer can be recovered even if the first saved before autosave.
+
+- Whisper now checks gaps of 5 to 15 seconds between lines for sustained speech it may have missed.
+- Speech recovery now spends its time on likely missing words and warns you which stretches it could not reread.
+- ASS export rounds to the nearest centisecond when the video frame rate is unknown.
+- Burning an empty subtitle file now explains that the transcript is empty before encoding starts.
+- Converting a long filename again shortens the generated name as needed to fit its number.
+- When converting JSON with a mix of timed and untimed lines, closing notes now follow the preceding caption.
+- Short subtitles keep words such as “información” together when speech timing splits them into pieces.
+- When recording both sources, Live shows "No speech detected" for a silent computer feed.
+- Live now warns and keeps the recording for retry when a quieter phrase is skipped after a louder speaker.
+- Computer audio now keeps the stronger stereo channel when opposite polarities cancel in mono.
+- Live captions now include short final words cut off by Stop, without extending their timestamps.
+- Microphone recordings now warn about sustained missing audio even when the driver reports no overflow.
+- Text to Voice lets you reinstall Kokoro when its tokens or essential eSpeak files are missing or empty.
+- Downloading the whisper.cpp model again checks its checksum and replaces damaged copies after verification.
+- API uploads keep the full recording when audio bytes resemble a multipart boundary.
+- On macOS, moving or updating the open app lets the current transcription save and holds waiting files until you reopen it.
+- Quitting while a model loads now asks about added files and offers them on restart. New files keep their order during loading.
+- On macOS, a recording blocked by folder permissions now points to Files and Folders in System Settings.
+- A stalled transcription keeps its warning when you select another file and stops showing a time left.
+- GPU fallback messages distinguish driver compatibility and unsupported operations from missing CUDA libraries.
+
+- Live stays in Auto when language detection returns an invalid confidence score.
+
+- Files and Live retry long runs of exclamation marks with invalid decoder scores on the CPU. If the problem persists, the text is kept and flagged for review.
+
+- Exactly silent recordings now produce empty transcripts even with voice activity detection off. Quiet nonzero samples still reach the recognizer.
+- Long hotwords and initial prompts now share the decoder limit. Hotwords take priority and the log shows which hints were shortened.
+- Extreme runs of the same digit or letter are marked for review without changing the text.
+- The transcript viewer marks sustained two- and three-line loops for review while keeping every line.
+- The result shows the detected and requested speaker counts when fewer speakers were labelled, and suggests Auto.
+- Short, separately timed replies survive even when the question contains the answer. Uncertain echoes are marked for review.
+- After noise reduction, short recordings that collapse into repeated lines can recover speech from the original audio.
+- The log now identifies spelling hints ignored by whisper.cpp and NVIDIA ASR, including initial prompts on NVIDIA ASR.
+- The job log now tells you when whisper.cpp or NVIDIA ASR leaves speech without per-word timestamps.
+- Speaker counts in filenames and the log now include only speakers labelled in the transcript.
+- More exact word times now keeps refined times when sentences are split or joined during alignment.
+- Switching to a missing model and back no longer makes waiting transcriptions fail. They wait until the selected model is available.
+- Overlapping hardware checks no longer make the app overlook an available GPU.
+- Subtitle conversion reads Arabic commas and fullwidth punctuation in timestamps without changing dialogue.
+
+- WebVTT conversion keeps dialogue after lines containing only spaces, tabs or nonbreaking spaces.
+
+- SRT conversion keeps schedules such as 10:30 --> 11:00 in the dialogue.
+
+- On unsupported processors, whisper.cpp now suggests Faster-Whisper instead of crashing while loading the model.
+- Windows upgrades remove four obsolete whisper.cpp libraries from version 2.7.0 if their contents are unchanged.
+- Stream downloads reject files without media packets and warn about missing playback on fixed-length playlists.
+- Resumed direct downloads retry from the beginning if the server returns the wrong range or size.
+
+- Search stays available while the index removes transcripts from a disconnected library.
+- Large corrections lists no longer prevent transcription from starting.
+- Very large queues can be closed and dismissed without the crash recovery prompt returning.
+- Watching a growing file no longer uses more memory with each change.
+- Watched folders pick up a replacement recording after its name disappears, even with the same timestamp.
+- On Linux, copying after clearing a selection or selecting text elsewhere no longer copies an old transcript selection.
+- On Linux, Ctrl+C in Live keeps copying the highlighted words when the first right-to-left line arrives.
+- Re-run selected now queues each selected audio track of the same file.
+- Burn subtitles now stops if the finished job’s video has been replaced.
+- Save as clip now stops if the recording changes after you open the transcript.
+- Saving a page with sound now checks that the recording still matches the open transcript. You can still save without sound.
+- Cancel interrupts pending AI subtitle and chapter requests even when the server keeps sending small updates.
+- A refused AI provider key (HTTP 401) stops further requests, preserves completed translations and identifies the key failure.
+- Tiny-ava now reads leading decimals, amounts like 1.000,5, decimal millions and fractions without dropping their magnitude.
+- AI replies containing objects or other non-text answers now raise an error instead of inserting them as text.
+- Bilingual subtitles leave filtered or incomplete AI translations blank and report them as missing.
+- Closing Live during a slow Keep audio copy leaves the recording available for recovery until the copy is verified.
+- Save recording and transcribe again accepts the completed Live recording after a delayed final write.
+- Live reports a microphone failure even if Stop is pressed before queued audio reaches disk.
+- Live F7 marks follow microphone input even when saving audio falls behind on Linux.
+- Startup and adding files no longer scan entire recordings to offer interrupted jobs. The selected recording is verified when you resume.
+- Long recordings can start transcribing while the app checks their contents for future resumes.
+- Converting numbered SRT files now recognizes a single edited counter such as 3. or 3 - between consecutive numbers without dropping later spoken years.
+- Saved phrase corrections now apply across long pauses within a decoded line and keep the original word times for one-to-one replacements.
+- Resuming after a recording's write time changes now checks the entire file, so even short muted passages invalidate the old transcript.
+- Restoring a subtitle after a recut keeps newer translations and clears for uniquely matched lines.
+- Restoring subtitle timings now keeps the latest translation edits for unchanged dialogue.
+- Saving recovered transcript edits now keeps other windows’ drafts available as separate copies.
+- After voice separation, gaps with speech only in the original recording can now be filled from that recording.
+- Short recordings can now recover speech hidden in long subtitle cues even when word timestamps are off.
+- Selected time ranges now recover skipped speech within the range and keep timestamps on the original recording.
+- A forced language such as Cantonese now gives an error when the selected multilingual Whisper model lacks its language token.
+- The web page now warns when voice separation failed and the original recording was used.
+- Watched folders wait ten minutes for possible download parts to settle and keep waiting while the download is active.
+- Search shows how many finished transcripts it skipped because no JSON file was available.
+- PDF-only transcriptions now send the text to Obsidian and to webhooks configured to receive it.
+- A recording named lesson-subbed.wav is no longer hidden by lesson.wav in the same folder.
+- Dropped and watched folders now include recordings with names such as lecture.f12.wav and lecture.temp.wav.
+- Convert reports how many entries it skipped and where the first one occurs, while keeping readable entries.
+- Convert keeps linked ELAN annotations, including translations, at the times of their parent annotations.
+- Declining startup recovery no longer discards progress already accepted in a newer Resume prompt.
+- A recording completed from a second launch while recovery is open is no longer offered or transcribed again.
+- Numbers other than 0 and 1 in settings now disable statistics and automatic update checks.
+- Paused downloads can be restored while offline without asking to go online.
+- After a display is disconnected, the main window and its setup prompt return to the desktop on Linux and macOS.
+- Broken Unicode in a saved setting no longer prevents startup. The app keeps a copy and defaults the damaged setting.
+- A damaged saved window position now falls back to the default and keeps a copy of the settings file.
+- Files opened at launch now wait for Quick start and use the model you choose.
+- On Windows, Clone Your Voice no longer hangs while loading the shared speech libraries for its first request.
+- Word timing refinement now finds the bundled ffmpeg even without a system installation. If alignment fails, the console reports the error and the original timings are kept.
+- Installing Clone Your Voice keeps offline Persian transcription working. Reinstalling either feature repairs an incompatible Transformers version.
+- Moving waiting jobs up or down or choosing Do next now survives a restart.
+- A waiting job rejected before it starts no longer returns after removal and restart.
+- Add a folder no longer skips a replacement recording because its predecessor has a transcript.
+- Recovery keeps different audio tracks, clips and translations of one recording in the queue.
+- Recovery now includes recordings queued one at a time, including downloads and re-runs.
+- Correcting the system clock no longer hides the resume prompt for a newly interrupted job.
+- Invalid thread settings such as OMP_NUM_THREADS=auto no longer prevent transcription from starting.
+- Resuming or selecting a range keeps speech from stereo recordings with reversed microphone polarity.
+- Videos with delayed audio retain speech when the two stereo channels cancel each other out.
+- Selecting a time range in a joined AAC recording now uses the correct speech even before the first full transcription.
+- Raw AAC recordings that switch sample rates no longer gain long silences that hide speech.
+- Stop allows extra time for the final WAV save on slow disks without reporting a stalled recording.
+- Transcribing a two-source Live recording again keeps the combined conversation and bookmarks when the first audio packets arrived together.
+- On Linux, microphone recordings no longer keep collecting new audio after Stop while input is continuous.
+- Stopping a microphone recording while the disk is busy keeps the audio queued before Stop in both the WAV and Live transcript.
+- Watched folders transcribe a recording again if it grows or is replaced after queuing. The earlier transcript keeps its name.
+- A damaged transcription entry no longer hides other unfinished recordings or downloads at startup.
+- LRC exports use a fullwidth opening bracket for lyrics starting with a clock so players do not repeat them.
+- ELAN conversion keeps participant names and uses named tiers as fallback speakers in structured output.
+- ASS captions with missing or equal end times stay visible for up to one second, until the next line starts.
+- Resuming a language model download checks free space for just the remaining pinned bytes.
+- Parakeet and language models check their configuration and saved file sizes before reusing a managed download.
+- Offline AI setup replaces an empty server program or one the system rejects as invalid.
+- Voice cloning and other optional installs retry setup when only an empty package folder remains.
+- Retrying a pinned Whisper download repairs truncated weights and reuses a complete partial download.
+- Direct downloads start a new file when the server reports a changed recording on resume.
+- Playlist entries with missing parts stay selected and show how many parts are missing.
+- A transcript made from a replacement recording no longer hides the original from playlist selection.
+- Downloads, captions and server jobs keep literal percent signs in folder names.
+- PDF exports and subtitled videos now warn when installed fonts cannot display some characters. The file is still saved.
+- On Linux, video links can now download when the temporary folder blocks program execution.
+- If access to the data or settings cache folder is denied, the app names the folder and can start without the cached settings.
+- If the GPU runs out of memory during transcription, the app retries the remaining audio and can use the GPU again for later files once memory is free.
+- Files finished while the disk of the History was full are no longer offered again as interrupted.
+- If a model does not fit in memory, every engine now says so instead of offering to download the model again.
+- If whisper.cpp stops on an unsupported processor, the app suggests Faster-Whisper.
+- When the disk fills up during export, the Queue explains why the transcript could not be saved.
+- Recovered export folders include the recording name so you can tell them apart.
+- Adding a recording or saving exports elsewhere now tells you when the output disk is full.
+- If the disk fills up during transcription, a warning explains that progress cannot be saved.
+- If History cannot save a finished transcription, the app retries and checks the saved export before offering to resume it.
+- When the transcription engine dies while the model loads, for example for lack of memory, the app says so instead of "Cancelled", and the chosen files stay in the Queue to be run again.
+- In the Linux AppImage the buttons of questions, such as Yes and No, now follow the language of the app.
+- Before the first words appear, Transcribe and Queue show what the engine is doing and the elapsed time.
+- The Transcribe tab only offers language models whose software is available or can be installed.
+- The Linux installer chooses an installed Python 3.11–3.14 when the default is unsupported and explains how to install one if needed.
+- If an installed model runs out of memory while loading, the files stay in the Queue and you can try a smaller model without downloading the same one again.
+- When there is too little memory to start FFprobe, FFmpeg or a new thread, the Queue explains how to free memory and offers a smaller model when available.
+- **Retry with a smaller model** now suggests the largest suitable smaller model already installed before asking you to download one.
+- Model downloads now survive computer sleep, flag slow connections, respect server retry times and explain missing or damaged downloads. A local download can resume with room for just the remaining bytes and the safety margin.
+- Switching between general multilingual Whisper models on the Transcribe tab now lets waiting files continue. If Resume fails, the Queue keeps your progress, shows the reason in your language when settings conflict and offers applicable fixes. You can still open **Read along** and copy or save the text already transcribed.
+- A notice now tells you when a transcription stops progressing. Cancelling an unresponsive local worker frees the queue after about a minute.
+- **Separate voices from music first** (Advanced → Silence & noise) works in every direct download, on Windows, macOS and Linux. It needed the separate Demucs package, which none of them had, so it was skipped with a warning. The app now downloads a 30 MB model once and separates the voice itself; an installed Demucs is still used. It pauses and stops with the job, and damaged cached audio is rebuilt. Thanks to the person who reported it.
 - On a Mac, **Best video** as MP4 prefers H.264 or HEVC with AAC sound, so QuickTime Player shows the picture. Where they exist only below 720p, a sharper MP4 is taken. For the highest resolution choose a video format in the list, or MKV.
 - Running a captions-only download again uses its caption file instead of leaving a second one such as `Title.en (1).vtt`.
 - Files that a cut-off yt-dlp update left in the cache folder are deleted.
@@ -54,17 +559,30 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 - On Linux, a transcript chosen in the file dialog opens in the viewer instead of ending in an error, and other windows no longer fail while such a dialog or an open list has the keyboard.
 - The Live text keeps following new lines when a note such as "Some audio may be missing from this recording." takes some of its room.
 - On Linux, a finished transcription shows a desktop notification again, also where the desktop has no tray area.
+- In a right-to-left interface, a path, a file ending such as `.srt`, a Mac shortcut such as `⌘F` and a time shift such as `-2.8` keep their first sign in front.
 - On Linux in a right-to-left interface, the time column of the transcript list is no longer cut, and a path shows its first and last slash in their places. A path with a right-to-left name in it is still shown in parts from the right.
 - When a system library is missing, the Linux AppImage names it and shows the command that installs it, instead of advising `python3-tk`.
+- When no NVIDIA card is used, the message and **Advanced → Re-detect hardware…** give the true reason: the driver is missing or too old, no card was found, or this build runs on the processor only. The app blamed the cuBLAS library before.
+- **Save and use** in the hardware window, pressed without choosing a line, no longer ties the app to the processor for good. A graphics driver installed later is used.
+- The Linux AppImage no longer offers **Install GPU support…**, which could not work there, and names the Linux guide, not the Mac one, for features that need a source install.
 - On Fedora, fixed-width text of the Linux AppImage is no longer spaced three times too wide. On Ubuntu 22.04, opening a transcript no longer ends the AppImage in some interface languages, such as Czech and Swedish. It now contains libXft 2.3.9.
 - On Ubuntu 22.04, the File, View and Help menus no longer disappear after the window was closed maximised, also when it was hidden to the tray first. A window closed maximised opens maximised again on Linux.
 - On Linux, the names in the file and folder dialogs are readable on the dark theme.
+- On Linux in Turkish, files that were already finished are no longer offered again after a restart as interrupted.
+- On Linux, windows open large enough for their text where the desktop doubles only the text, as Ubuntu 22.04 does at 200 %. Headings, tabs and buttons were cut until the window was maximised.
+- On Linux at 200 %, the list of sections in **Advanced settings** no longer breaks words in the middle.
+- On Linux, when Live hears only silence and the package between ALSA and the sound server is missing, it names that package.
+- Speaker labels work after `platform/linux/install.sh`: it fetches their two models, and a time range no longer needs FFmpeg 5 or newer (Ubuntu 22.04 has 4.4).
 - Wide panels no longer push the text out of the transcript viewer.
 - On Linux, Live and voice recording name the package to install when the bridge between ALSA and PipeWire or PulseAudio is missing, instead of "Error querying device -1".
 - On Linux, closing the window to the tray works in KDE Plasma and Ubuntu, on X11 and Wayland: the icon is there, its menu has Show, Hide and Exit, and if the icon goes away the window comes back.
 - On Linux with GNOME, the tray icon brings a minimised window back.
 - On Linux, and on a Mac when run from source, a bundled Microsoft library (ONNX Runtime) no longer reports to Microsoft about its own use while the app transcribes, which it did even with **File → Work offline** on. No published download for Windows or macOS contains that reporting code.
 - On Linux, "Minimise to system tray" is greyed out with the reason on a desktop that shows no tray icons.
+- The Linux AppImage of 2.7.0 can announce the next version: the next image keeps the kind of file name that it looks for.
+- On Linux and macOS, a transcription that the system ends for lack of memory says so and offers a smaller model, instead of "stopped unexpectedly (exit code -9)".
+- On Linux and macOS, changing only the rights, tags or hard links of a recording no longer ends its transcription. A drive that is away for up to 4 seconds is waited for, and a file that is still growing is called incomplete; one that was replaced by a longer one is called changed.
+- A recording whose time changes but whose content stays, for example by a sync program or a mark of the web, no longer ends its transcription or gives a warning. A file on an unplugged drive is called not found instead of changed, and one without read permission is named in plain words.
 - A file name pattern that repeats `{base}`, such as `{base}/{base}.{ext}`, saves in a folder beside the recording instead of in the recovery folder.
 - The assistant tool `transcribe_file` accepts every media type of the app, also `.ts`, `.m4v` and `.mpg`, and names the accepted types when it refuses a file.
 - `gui.py transcribe --audio-track` with a number the file does not have says how many audio tracks there are.
@@ -98,11 +616,38 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 - A resumed transcription shows the recognised lines in the log, like a new one.
 - A WAV file that was cut off is reported like other formats: the file says it is that long, but its sound ends here.
 - A long pause between two lines in which a few seconds of a voice were heard but not written is now named in the log, so that it can be checked by ear.
-- A line that only touches the silence beside a long pause no longer stays on screen through the pause or appears many seconds early. With word timing on, a line spoken before and after a pause of 5 seconds or more is divided there. Neighbouring lines no longer overlap.
+- Lines that touch a long silence no longer appear many seconds early or linger past their end, and neighbouring lines no longer overlap. A line splits at a pause of 5 seconds or more only when the word times match the text. Without them it may stay on screen through the pause.
 - A transcription that was cancelled and resumed is checked for skipped speech at its end, like one that ran in one go.
 - Cancelling a transcription during the check for skipped speech and resuming it no longer writes the lines found at the end twice.
 - On Windows, a question such as the one about unsaved edits appears at once, also while a transcription runs. It could stay invisible for seconds or longer while its window no longer answered, so the app looked frozen.
 - On Windows, a window that opened maximised lies completely on its screen when it is made smaller again, also on a second monitor and at 150 % display scaling.
+- Very long video names no longer lose their file ending when they are shortened.
+- Starting the app a second time after the computer slept no longer discards the saved text of a running Live session.
+- A quick drag of the **Caption window** ends with the size you gave it.
+- Live with microphone and computer sound on Windows no longer loses sound while it is converted.
+- When the computer switches to another sound output during Live, the last sound of the old output is kept.
+- A slow Windows sound driver (MME) no longer makes Live lose speech.
+- Answering **No** to saving the Live text on exit discards only the lines you saw. Lines that arrive later are asked about again.
+- Transcript edits made while the app asks whether to close are no longer lost, and a clip or export that starts then is waited for.
+- A time range that is interrupted and cannot be resumed keeps the speech recognised so far.
+- Linux: on desktops that use ibus, such as GNOME, the window opens much faster. Typing through an input method works as before.
+- After a crash and a quick restart, answering yes to "Resume it now?" resumes the job even when the old run saved once more, and names a file it cannot resume.
+- A batch or a retry no longer uses a recording that was replaced in the meantime.
+- After a crash of the transcription process, files that were in the folder before are no longer shown as its results.
+- When History cannot be written, the message still names the recovery files.
+- Cleaning up after a download no longer deletes a file of yours that took the place of a temporary one.
+- An interrupted conversion on macOS and Linux no longer leaves an incomplete file that looks finished.
+- A graphics library that works is no longer removed after its setup.
+- On Windows, a transcription started from a source install stops when the app ends unexpectedly. It could go on in the background.
+- Renaming a speaker also changes the name on the single words.
+- Undo in the transcript viewer no longer takes more and more memory with repeated large edits.
+- On Linux, a stalled VLC no longer freezes the app when the transcript viewer closes.
+- On Linux, buttons use simpler marks where the system fonts lack the usual ones, and the tray icon stays visible on dark panels.
+- On Linux, the last entries of a long Live model menu can be reached on a small screen.
+- The local server continues with the next job after an error it cannot format, or when a notification fails.
+- An upload to the local server that is interrupted keeps its progress.
+- An empty `WHISPER_TELEMETRY_URL` switches usage statistics off for that start.
+- The window stays responsive while **Clone my voice** finishes saving a recording on a slow drive.
 
 ## [2.7.0] - 2026-12-24
 

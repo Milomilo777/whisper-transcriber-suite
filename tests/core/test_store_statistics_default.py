@@ -9,6 +9,8 @@ from unittest.mock import Mock
 import pytest
 
 from core import config, distribution, offline, stats
+# Its engine list is built once, on import: not first inside a test that plays the Store edition.
+from core.backends import availability  # noqa: F401
 
 ROW = {"model": "tiny", "language": "en", "status": "finished"}
 
@@ -49,6 +51,7 @@ def send(cfg) -> bool:
 
 
 def test_a_new_install_sends_from_the_start(edition, posted):
+    assert stats._saved_consent_allows(edition)
     cfg = load()
     assert cfg["telemetry_opt_in"] is True
     assert send(cfg)
@@ -107,3 +110,24 @@ def test_the_store_privacy_text_says_so(monkeypatch):
     assert "on from the start" in text and "Help" in text and "install id" in text
     assert "off by default" not in text
     assert "usage statistics" in " ".join(offline_status.network_use_lines(dict(config.DEFAULT_CONFIG)))
+
+
+@pytest.mark.parametrize("payload", [{}, {"theme": "dark", "custom": "می‌روم"}])
+def test_settings_without_the_choice_stay_on(edition, posted, payload):
+    # Since Store 2.7.0 every edition leaves an untouched default out of the file.
+    edition.write_text(json.dumps(payload), encoding="utf-8")
+    assert stats._saved_consent_allows(edition) and stats.automatic_stats_allowed(payload)
+    cfg = load()
+    assert cfg["telemetry_opt_in"] is True and send(cfg) and len(posted) == 1
+    config.save_config(cfg)
+    config.update_config(lambda data: data.update(theme="light"))
+    assert "telemetry_opt_in" not in saved(edition) and load()["telemetry_opt_in"] is True
+
+
+@pytest.mark.parametrize("value", [False, True])
+def test_a_saved_choice_wins(edition, value):
+    payload = {"telemetry_opt_in": value}
+    edition.write_text(json.dumps(payload), encoding="utf-8")
+    assert stats.automatic_stats_allowed(payload) is value
+    assert stats._saved_consent_allows(edition) is value
+    assert load()["telemetry_opt_in"] is value

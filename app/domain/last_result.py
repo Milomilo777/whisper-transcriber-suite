@@ -13,8 +13,42 @@ from app.domain.task_outputs import is_sidecar_json
 from core import distribution
 from core.task import TranscriptionTask, apply_run_options
 
-#: Files of a recording without speech hold nothing, or an empty JSON list.
-_EMPTY_BYTES = 4
+
+def _has_content(path: str) -> bool:
+    """Ignore whitespace and the wrappers left by text writers with no cues."""
+    ext = os.path.splitext(path)[1].lower()
+    if ext in (".srt", ".vtt", ".docx", ".json"):
+        from app.services.folder_scan import readable_transcript
+
+        return readable_transcript(path)
+    try:
+        with open(path, encoding="utf-8-sig", errors="replace") as stream:
+            chunks = iter(lambda: stream.read(4096), "")
+            if ext in (".ass", ".eaf"):
+                marker = "Dialogue:" if ext == ".ass" else "<ANNOTATION_VALUE"
+                tail = ""
+                for chunk in chunks:
+                    if marker in tail + chunk:
+                        return True
+                    tail = chunk[-len(marker):]
+                return False
+            if ext in (".tsv", ".md", ".lrc"):
+                header = stream.readline(4096)
+                if header.startswith(("start\tend\ttext", "# ", "[ti:")):
+                    while header and not header.endswith("\n"):
+                        header = stream.readline(4096)
+                elif header.strip():
+                    return True
+            for chunk in chunks:
+                body = chunk.strip()
+                if not body:
+                    continue
+                if ext == ".otr":
+                    return not body.startswith('{\n  "text": "",')
+                return True
+            return False
+    except (OSError, ValueError):
+        return False
 
 
 def _size(path: str) -> int:
@@ -44,7 +78,7 @@ def newest_result(rows: Iterable[dict[str, Any]]) -> "tuple[TranscriptionTask, l
         if _of_a_removed_folder(row):
             continue
         sizes = {p: _size(p) for p in outputs if isinstance(p, str) and p}
-        if not any(size > _EMPTY_BYTES and not is_sidecar_json(p) for p, size in sizes.items()):
+        if not any(size >= 0 and not is_sidecar_json(p) and _has_content(p) for p, size in sizes.items()):
             continue
         task = TranscriptionTask(source)
         apply_run_options(task, row.get("run_options"))

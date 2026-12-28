@@ -9,6 +9,72 @@ import pytest
 from app.dialogs import share_page as sp
 
 
+@pytest.mark.parametrize("mode", ["embedded", "none"])
+def test_sound_dialog_uses_public_name_for_title(tmp_path, monkeypatch, mode):
+    media = tmp_path / "private.wav"
+    media.touch()
+    out = tmp_path / "public.html"
+    monkeypatch.setattr(sp, "ask_options", lambda *a, **k: ("save", False, True))
+    monkeypatch.setattr(sp.filedialog, "asksaveasfilename", lambda **k: str(out))
+    monkeypatch.setattr(sp, "notify", lambda *a: None)
+    monkeypatch.setattr(sp, "_save_with_sound", lambda master, save: save(audio=mode))
+    monkeypatch.setattr(sp.html_transcript, "write_page", lambda *a, **k: seen.append(k) or str(out))
+    seen = []
+    assert sp.save_shareable_page(None, segments=[{"text": "می‌روم"}], media_path=str(media),
+                                  json_path=str(tmp_path / "client.json")) == str(out)
+    assert seen[0]["title"] == "public"
+
+
+@pytest.mark.parametrize("linked", [False, True])
+def test_unembedded_page_uses_chosen_title_and_heading(tmp_path, monkeypatch, linked):
+    media = tmp_path / "talk.mp3"
+    if linked:
+        media.touch()
+    out = tmp_path / "می‌روم & 分享.v2.html"
+    monkeypatch.setattr(sp, "ask_options", lambda *a, **k: ("save", False, False))
+    monkeypatch.setattr(sp.filedialog, "asksaveasfilename", lambda **k: str(out))
+    assert sp.save_shareable_page(None, segments=SEGS, media_path=str(media) if linked else None,
+                                  json_path=str(tmp_path / "private-client.json")) == str(out)
+    page = out.read_text(encoding="utf-8")
+    assert "<title>می‌روم &amp; 分享.v2</title>" in page
+    assert '<h1 dir="rtl">می‌روم &amp; 分享.v2</h1>' in page
+    assert "private-client" not in page
+    assert ('src="talk.mp3"' in page) == linked
+
+
+@pytest.mark.parametrize("present", [True, False])
+def test_card_shares_only_managed_repair(tmp_path, monkeypatch, present):
+    from app.app import App
+    from core import _checkpoint
+
+    monkeypatch.setattr(_checkpoint, "partials_dir", lambda: tmp_path)
+    repair = tmp_path / "repaired-audio-1-abcdefgh.wav"
+    if present:
+        repair.touch()
+    transcript = tmp_path / "test.json"
+    transcript.write_text(json.dumps([{"text": "test", "audio_repaired": True}]), encoding="utf-8")
+    seen = []
+    monkeypatch.setattr(sp, "save_shareable_page", lambda *a, **kw: seen.append(kw))
+    App._save_shareable_page_for(SimpleNamespace(), "original.mka", str(transcript),
+                                 task=SimpleNamespace(repair_name=repair.name))
+    assert seen[0]["media_path"] == (str(repair) if present else None)
+    assert seen[0]["original_media"] == "original.mka"
+
+
+def test_repair_export_protects_original_media(tmp_path, monkeypatch):
+    original = tmp_path / "原声.mka"
+    original.write_bytes(b"original")
+    repair = tmp_path / "copy.wav"
+    repair.touch()
+    errors = []
+    monkeypatch.setattr(sp, "ask_options", lambda *a, **k: ("save", False))
+    monkeypatch.setattr(sp.filedialog, "asksaveasfilename", lambda **k: str(original))
+    monkeypatch.setattr(sp.messagebox, "showerror", lambda *a, **k: errors.append(a))
+    assert sp.save_shareable_page(None, segments=[{"text": "test"}], media_path=str(repair),
+                                  original_media=str(original), json_path=str(tmp_path / "test.json")) is None
+    assert original.read_bytes() == b"original" and len(errors) == 1
+
+
 @pytest.fixture
 def tk_root():
     tk = pytest.importorskip("tkinter")
@@ -29,13 +95,19 @@ def _widgets(widget):
         yield from _widgets(child)
 
 
-def _act(root, button_text: str | None, *, untick_footer: bool = False, seen: list | None = None):
+def _act(root, button_text: str | None, *, untick_footer: bool = False, linked: bool = False,
+         seen: list | None = None):
     from tkinter import ttk
 
     def act() -> None:
         dialogs = [w for w in root.winfo_children() if w.winfo_class() == "Toplevel"]
         assert len(dialogs) == 1
         dialog = dialogs[0]
+        if linked:
+            tick = next(w for w in _widgets(dialog) if isinstance(w, ttk.Checkbutton)
+                        and "Include sound" in str(w.cget("text")))
+            if tick.instate(["selected"]):
+                tick.invoke()
         if seen is not None:
             seen.extend(str(w.cget("text")) for w in _widgets(dialog) if isinstance(w, ttk.Label))
         if untick_footer:
@@ -60,7 +132,7 @@ def test_save_writes_the_page_with_the_footer(tk_root, tmp_path, monkeypatch):
     opened: list[str] = []
     monkeypatch.setattr(sp, "open_in_browser", lambda path, master: opened.append(path))
     seen: list[str] = []
-    _act(tk_root, "Save\u2026", seen=seen)
+    _act(tk_root, "Save\u2026", linked=True, seen=seen)
     path = sp.save_shareable_page(tk_root, segments=SEGS, media_path=str(media),
                                   json_path=str(tmp_path / "talk.json"), language="en")
     assert path == str(out)
@@ -120,6 +192,130 @@ def test_privacy_note_names_the_contents():
     assert "full transcript text" in note and "speaker" in note and "chapter" in note
     assert "My talk.mp4" in note and "together" in note
     assert "no player" in sp.privacy_note(None)
+
+
+@pytest.mark.parametrize("seconds, ticked, disabled", [
+    (2400, True, False), (3300, False, False), (38000, False, True),
+])
+def test_size_controls_the_default_and_the_limit(tk_root, seconds, ticked, disabled, monkeypatch):
+    import threading
+    from tkinter import ttk
+    def probe(*args, **kwargs):
+        assert threading.current_thread() is not threading.main_thread()
+        return seconds
+
+    monkeypatch.setattr(sp.page_audio, "recording_seconds", probe)
+
+    seen = []
+
+    def inspect():
+        dialog = tk_root.winfo_children()[0]
+        try:
+            tick = next(w for w in _widgets(dialog) if isinstance(w, ttk.Checkbutton)
+                        and "Include sound" in str(w.cget("text")))
+            note = " ".join(str(w.cget("text")) for w in _widgets(dialog) if isinstance(w, ttk.Label))
+            seen.extend(["MB" in str(tick.cget("text")), tick.instate(["selected"]),
+                         tick.instate(["disabled"]), "whole recording" in note])
+        finally:
+            dialog.destroy()
+
+    tk_root.after(200, inspect)
+    sp.ask_options(tk_root, media_path="講座.wav", segments=[dict(SEGS[0], end=seconds)])
+    assert seen == [True, ticked, disabled, ticked]
+
+
+@pytest.mark.parametrize("seconds, spans", [(2400, [(0, 120)]), (6, [(0, 1)]), (10, [(0, 1)]),
+                                            (6, [(5, 6)]), (6, [(0, 1), (2, 6)]), (6, [(0, 1), (1, 6, " ")])])
+def test_immediate_duration_never_selects_sound_for_partial_transcript(tk_root, monkeypatch, seconds, spans):
+    monkeypatch.setattr(sp.page_audio, "recording_seconds", lambda path: seconds)
+    monkeypatch.setattr(sp, "threading", SimpleNamespace(Thread=lambda target, args, **kw:
+                        SimpleNamespace(start=lambda: target(*args), is_alive=lambda: False)))
+    segments = [dict(SEGS[0], start=s[0], end=s[1], text=s[2] if len(s) > 2 else "hello") for s in spans]
+    seen = []
+    _act(tk_root, "Save…", seen=seen)
+    assert sp.ask_options(tk_root, media_path="talk.wav", segments=segments) == (sp.ACTION_SAVE, True, False)
+    assert sp.privacy_note("talk.wav") in seen
+
+
+@pytest.mark.parametrize("choice", ["pending", "linked", "embedded", "cancel"])
+@pytest.mark.parametrize("end", [1, 6])
+def test_late_duration_never_selects_sound_for_the_user(tk_root, monkeypatch, choice, end):
+    from tkinter import ttk
+
+    pending = True
+    monkeypatch.setattr(sp.page_audio, "recording_seconds", lambda path: 6)
+    monkeypatch.setattr(sp, "threading", SimpleNamespace(Thread=lambda target, args, **kw:
+                        SimpleNamespace(start=lambda: target(*args), is_alive=lambda: pending)))
+    seen = []
+
+    def inspect():
+        nonlocal pending
+        dialog = tk_root.winfo_children()[0]
+        buttons = {str(w.cget("text")): w for w in _widgets(dialog) if isinstance(w, ttk.Button)}
+        tick = next(w for w in _widgets(dialog) if isinstance(w, ttk.Checkbutton))
+        if pending:
+            seen.append(tick.instate(["disabled", "!selected"]))
+            if choice in ("pending", "cancel"):
+                buttons["Save…" if choice == "pending" else "Cancel"].invoke()
+                return
+            pending = False
+            tk_root.after(50, inspect)
+            return
+        if tick.instate(["disabled"]):
+            tk_root.after(20, inspect)
+            return
+        seen.append(tick.instate(["!selected"]))
+        if choice == "embedded":
+            tick.invoke()
+        expected = sp.privacy_note("talk.wav", choice == "embedded")
+        seen.append(any(str(w.cget("text")) == expected for w in _widgets(dialog) if isinstance(w, ttk.Label)))
+        buttons["Save and open in browser"].invoke()
+
+    tk_root.after(20, inspect)
+    timeout = tk_root.after(3000, lambda: tk_root.winfo_children()[0].destroy())
+    result = sp.ask_options(tk_root, media_path="talk.wav", segments=[dict(SEGS[0], end=end)])
+    tk_root.after_cancel(timeout)
+    if choice in ("pending", "cancel"):
+        assert seen == [True]
+        assert result == ((sp.ACTION_SAVE, True, False) if choice == "pending" else None)
+    else:
+        assert seen == [True, True, True]
+        assert result == (sp.ACTION_SAVE_OPEN, True, choice == "embedded")
+
+
+def test_embedded_cancel_reaches_worker_without_waiting_on_tk(tk_root, tmp_path, monkeypatch):
+    import threading
+    from tkinter import ttk
+    from core import burn_subs
+
+    media = tmp_path / "می‌خوانم.mp3"
+    media.write_bytes(b"stand-in")
+    monkeypatch.setattr(sp.page_audio, "recording_seconds", lambda _: 10)
+    started = threading.Event()
+    seen = []
+
+    def writer(*args, **kw):
+        seen.extend([threading.current_thread() is not threading.main_thread(), kw["audio"]])
+        kw["progress_cb"](50)
+        started.set()
+        assert kw["cancel_check"].__self__.wait(timeout=5)
+        raise burn_subs.BurnCancelled()
+
+    def cancel():
+        if not started.is_set():
+            tk_root.after(20, cancel)
+            return
+        buttons = [w for w in _widgets(tk_root) if isinstance(w, ttk.Button)]
+        next(w for w in buttons if str(w.cget("text")) == "Cancel").invoke()
+
+    monkeypatch.setattr(sp.html_transcript, "write_page", writer)
+    monkeypatch.setattr(sp.filedialog, "asksaveasfilename", lambda **kw: str(tmp_path / "talk.html"))
+    _act(tk_root, "Save…")
+    tk_root.after(100, cancel)
+    result = sp.save_shareable_page(tk_root, segments=[dict(SEGS[0], end=10)], media_path=str(media),
+                                    json_path=str(tmp_path / "talk.json"))
+    assert not result and seen == [True, "embedded"]
+    assert list(tmp_path.iterdir()) == [media]
 
 
 def test_load_transcript_and_chapters(tmp_path):

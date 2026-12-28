@@ -48,7 +48,7 @@ def clean_fetch_state():
 def _put_weights(cfg: dict[str, Any], row: lm.LanguageModel) -> Path:
     folder = Path(lm.whisper_model_folder(cfg, row))
     folder.mkdir(parents=True)
-    (folder / "model.bin").write_bytes(b"weights")
+    (folder / "model.bin").write_bytes(b"\x07\0\0\0weights")
     return folder
 
 
@@ -66,7 +66,7 @@ def test_a_whisper_row_is_installed_only_with_its_weights(whisper_cfg):
     folder.mkdir(parents=True)
     (folder / "config.json").write_text("{}", encoding="utf-8")
     assert lm.installed_here(ZH, whisper_cfg) is False  # a killed download leaves only this
-    (folder / "model.bin").write_bytes(b"weights")
+    (folder / "model.bin").write_bytes(b"\x07\0\0\0weights")
     assert lm.installed_here(ZH, whisper_cfg) is True
 
 

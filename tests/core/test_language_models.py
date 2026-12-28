@@ -228,7 +228,7 @@ def test_candidates_are_pinned_for_the_evaluation_but_offered_nowhere(monkeypatc
         assert lm.for_language(row.language) != row
         with pytest.raises(ValueError):
             lm.apply_language_model(_whisper_cfg(), row)
-    assert lm.suggestions({}, "th") == [("offer", lm.LANGUAGE_MODELS["th"])]
+    assert lm.suggestions({}, "th") == [("offer", lm.LANGUAGE_MODELS["th"]), ("offer", lm.TINY_MODELS["th"])]
 
 
 def test_the_languages_added_with_published_evidence():
@@ -253,7 +253,8 @@ def test_a_pinned_row_downloads_only_its_pinned_files(row, monkeypatch, tmp_path
     cfg = {**_whisper_cfg("small"), "model_path": str(tmp_path),
            "model_catalog": {row.model: {"name": "different", "hf_repo": "other/repo"}}}
     before = copy.deepcopy(cfg)
-    assert lm.suggestions(cfg, row.language.upper()) == [("offer", row)]
+    tiny = [("offer", lm.TINY_MODELS[row.language])] if lm.tiny_suggested(row.language) else []  # second, never first
+    assert lm.suggestions(cfg, row.language.upper()) == [("offer", row), *tiny]
     lm.apply_language_model(cfg, row)
     assert lm.by_model(row.model.upper()) == lm.active(cfg) == row
     assert cfg["model"] == {"name": folder, "hf_repo": row.hf_repo} and not cfg["model_path"]
@@ -304,3 +305,20 @@ def test_thai_choices_preserve_the_first_model_and_restore_guard():
         cfg[lm.PREVIOUS_KEY] = _whisper_cfg(row.model)
         lm.restore_previous(cfg)
         assert cfg["whisper_model"] == mm.DEFAULT_MODEL_SLUG
+
+
+@pytest.mark.parametrize("install, ready, old, offer", [
+    (False, False, False, False), (False, True, True, False),
+    (False, True, False, True), (True, False, False, True)])
+def test_build_offer(monkeypatch, install, ready, old, offer):
+    from core import optional_deps
+
+    monkeypatch.setattr(optional_deps, "can_install", lambda: install)
+    monkeypatch.setattr(nvidia_asr, "_deps_available", lambda: ready)
+    monkeypatch.setattr(optional_deps, "outdated", lambda engine: old)
+    row = lm.LANGUAGE_MODELS["fa"]
+    assert (("offer", row) in lm.suggestions({}, "fa-IR")) == offer
+    assert lm.suggestions({}, "zh")
+    cfg = {}
+    lm.apply_language_model(cfg, row)
+    assert ("leave", row) in lm.suggestions(cfg, "fa")

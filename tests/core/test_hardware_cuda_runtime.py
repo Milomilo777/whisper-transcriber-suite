@@ -209,6 +209,63 @@ def test_status_no_gpu_at_all_is_not_actionable(monkeypatch):
     assert status.gpu_present is False and status.usable is False
 
 
+def test_status_says_that_the_driver_is_missing(monkeypatch):
+    _fake_ct2(monkeypatch, count=0)
+    monkeypatch.setattr(hw, "_cuda_driver_library", lambda: None)
+    monkeypatch.setattr(hw, "sys", _PlatformSys("linux"))
+    assert hw.cuda_status().reason == hw.NO_DRIVER_REASON
+
+
+@pytest.mark.parametrize("init, reason", [(100, "NO_CARD_REASON"), (999, "NO_DRIVER_REASON")])
+def test_status_tells_a_missing_card_from_a_broken_driver(monkeypatch, init, reason):
+    driver = types.SimpleNamespace(cuInit=lambda _flags: init, cuDriverGetVersion=lambda _ref: 0)
+    _fake_ct2(monkeypatch, count=0)
+    monkeypatch.setattr(hw, "_cuda_driver_library", lambda: driver)
+    monkeypatch.setattr(hw, "sys", _PlatformSys("linux"))
+    assert hw.cuda_status().reason == getattr(hw, reason)
+
+
+def _appimage(monkeypatch, visible: str) -> None:
+    fake = _PlatformSys("linux")
+    fake.frozen = True  # type: ignore[attr-defined]
+    monkeypatch.setattr(hw, "sys", fake)
+    monkeypatch.setattr(sys, "frozen", True, raising=False)
+    monkeypatch.setenv("CUDA_VISIBLE_DEVICES", visible)
+
+
+NO_DRIVER = "CUDA failed with error CUDA driver version is insufficient for CUDA runtime version"
+NO_DEVICE = "CUDA failed with error no CUDA-capable device is detected"
+
+
+@pytest.mark.parametrize("error", [NO_DRIVER, NO_DEVICE])
+def test_the_appimage_says_that_it_runs_on_the_processor_only(monkeypatch, error):
+    _appimage(monkeypatch, "")
+    _fake_ct2(monkeypatch, count=0)
+    monkeypatch.setattr(hw, "_cuda_driver_info", lambda: {})
+    assert hw.cuda_status().reason == hw.PROCESSOR_ONLY_REASON
+    assert hw.cuda_load_failure_reason(error) == hw.PROCESSOR_ONLY_REASON
+
+
+def test_a_build_without_pip_does_not_offer_the_gpu_download(monkeypatch):
+    """The AppImage with a named card offered an install that failed every time."""
+    _appimage(monkeypatch, "0")
+    _fake_ct2(monkeypatch)
+    monkeypatch.setattr(hw, "_cuda_driver_info", lambda: {"driver_version": 13040, "gpus": [{"name": "NVIDIA L4"}]})
+    monkeypatch.setattr(hw, "_cuda_runtime_report", lambda v=None: {"cuBLAS": None})
+    status = hw.cuda_status()
+    assert status.gpu_present and status.can_install_runtime is False
+    advice = status.fix + hw.cuda_load_failure_reason("Library libcublas.so.12 is not found or cannot be loaded")
+    assert "Install GPU support" not in advice and "pip install" not in advice and "can install it" not in advice
+    assert status.fix.count(optional_deps.FROZEN_INSTALL_MESSAGE) == 1
+
+
+@pytest.mark.parametrize("error, reason", [(NO_DRIVER, "NO_DRIVER_REASON"), (NO_DEVICE, "NO_CARD_REASON")])
+def test_a_load_failure_names_the_same_reason_as_the_hardware_window(monkeypatch, error, reason):
+    monkeypatch.setenv("CUDA_VISIBLE_DEVICES", "0")
+    text = hw.cuda_load_failure_reason(error)
+    assert text == getattr(hw, reason) and "cuBLAS" not in text
+
+
 def test_usable_blackwell_gpu_gets_the_first_run_note(monkeypatch):
     _fake_ct2(monkeypatch, types_=("float16",))
     _fake_driver(monkeypatch, cc=(12, 0))

@@ -73,9 +73,7 @@ def _svc(app: types.SimpleNamespace) -> DownloadService:
     __init__'s ``app: App`` type -- the stub here is a SimpleNamespace, not
     a real App, matching the convention in test_download_format_lookup_error.py.
     """
-    svc = DownloadService.__new__(DownloadService)
-    svc.app = app  # type: ignore[attr-defined]
-    return svc
+    return DownloadService(app)  # type: ignore[arg-type]
 
 
 def _app(*, output_formats=None, auto_transcribe=False) -> types.SimpleNamespace:

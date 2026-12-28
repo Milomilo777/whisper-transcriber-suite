@@ -228,6 +228,32 @@ def test_supported_capture_preserves_negotiated_rate_and_live_tap(tmp_path, monk
         assert wav.readframes(wav.getnframes()) == backend.block
 
 
+@pytest.mark.parametrize("device,live,reject", [(6, True, False), (6, True, True), (6, False, False), (5, True, False)])
+def test_only_live_mme_requests_extra_buffering(tmp_path, monkeypatch, device, live, reject):
+    backend = DeviceBackend(monkeypatch)
+    backend.allow_stream = True
+    attempts = []
+
+    def open_stream(**kw):
+        attempts.append((kw["device"], kw["blocksize"], kw.get("latency")))
+        if reject and "latency" in kw:
+            raise OSError("unsupported latency")
+        return backend.open_stream(**kw)
+
+    monkeypatch.setattr(sys.modules["sounddevice"], "RawInputStream", open_stream)
+    tap = (lambda *_: None) if live else None
+    recorder = rec.Recorder(str(tmp_path / "mic.wav"), device_index=device, on_frames=tap)
+    backend.recorder = recorder
+    recorder.start()
+    recorder._thread.join(timeout=HANG_TIMEOUT)
+    recorder.stop()
+    assert recorder.last_error is None
+    expected = [(device, 1024, 2.0 if live and device == 6 else None)]
+    if reject:
+        expected.append((device, 1024, None))
+    assert attempts == expected
+
+
 def test_changed_system_default_cannot_switch_capture_or_native_rate_retry(tmp_path, monkeypatch):
     backend = DeviceBackend(monkeypatch)
     backend.allow_stream = True
@@ -383,7 +409,7 @@ def test_still_no_default_stops_after_one_scan(tmp_path, monkeypatch):
 def test_only_a_missing_default_input_names_the_sound_bridge(tmp_path, monkeypatch):
     backend, _calls = _hotplug_backend(monkeypatch)
     backend.device_errors[5] = RuntimeError("Still unavailable")
-    monkeypatch.setattr(rec, "_sound_bridge_command", lambda: "sudo apt install pipewire-alsa")
+    monkeypatch.setattr(rec, "sound_bridge_command", lambda: "sudo apt install pipewire-alsa")
     for chosen, command in ((None, "sudo apt install pipewire-alsa"), (5, "")):
         with pytest.raises(rec.RecorderUnavailable) as caught:
             rec.Recorder(str(tmp_path / "nothing.wav"), device_index=chosen).start()

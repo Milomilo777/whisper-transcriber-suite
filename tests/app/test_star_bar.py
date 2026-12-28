@@ -378,7 +378,7 @@ def test_batch_download_end_never_counts_twice(host, status):
     assert not _visible(host)
     service = SimpleNamespace(
         _finish=lambda task, state, saved_path: setattr(task, "status", state),
-        _hide_yt_dlp_offer_after=lambda state: None,
+        _hide_yt_dlp_offer_after=lambda state: None, _waits={},
     )
     DownloadService._dispatch_event(service, host, "done", row, status)
     assert _visible(host) == (status == "finished")

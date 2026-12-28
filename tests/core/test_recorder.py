@@ -96,7 +96,7 @@ def test_the_missing_bridge_to_the_sound_server_is_named(monkeypatch, tmp_path, 
     monkeypatch.setattr(rec.shutil, "which", lambda name: f"/usr/bin/{name}" if name in tools else None)
     if plugin:
         (tmp_path / f"libasound_module_pcm_{plugin}.so").touch()
-    assert rec._sound_bridge_command() == command
+    assert rec.sound_bridge_command() == command
 
 
 @pytest.mark.skipif(not sys.platform.startswith("linux"), reason="reads /proc")

@@ -65,12 +65,14 @@ import time
 import urllib.error
 import urllib.request
 from contextlib import contextmanager
-from dataclasses import dataclass
+from dataclasses import dataclass, field
+from pathlib import Path
 from typing import Any, Callable, Iterator
 
 from .. import APP_USER_AGENT, offline
 from .._liveness_tick import liveness_tick
 from ..config import load_config
+from ..paths import change_time, input_stamp, stat_when_ready
 from .base import (
     Backend,
     LanguageInfo,
@@ -301,10 +303,16 @@ def extract_text_from_response(resp: dict[str, Any]) -> str:
     content = first.get("content")
     parts = content.get("parts") if isinstance(content, dict) else None
     texts: list[str] = []
-    if isinstance(parts, list):
-        for part in parts:
-            if isinstance(part, dict) and isinstance(part.get("text"), str):
-                texts.append(part["text"])
+    if ((content is not None and not isinstance(content, dict))
+            or (parts is not None and not isinstance(parts, list))):
+        raise RuntimeError("Gemini response candidate was malformed.")
+    for part in parts or []:
+        if not isinstance(part, dict) or ("text" in part and not isinstance(part["text"], str)):
+            raise RuntimeError("Gemini response candidate was malformed.")
+        if "thought" in part and not isinstance(part["thought"], bool):
+            raise RuntimeError("Gemini response candidate was malformed.")
+        if "text" in part and not part.get("thought"):
+            texts.append(part["text"])
     text = "".join(texts).strip()
     # A bad finishReason must abort the chunk REGARDLESS of whether any text
     # came back. The dangerous case is PARTIAL text with finishReason
@@ -456,13 +464,60 @@ def fit_to_audio(segments: list[dict[str, Any]], end: float, *, start: float = 0
     return out
 
 
-def _source_identity(path: str) -> tuple[int, ...] | None:
-    """Detect replacements and in-place edits across independent encoder opens."""
+@dataclass
+class _ContentProof:
+    digest: str
+    verified: tuple[int, ...] = field(compare=False)
+
+
+def _full_digest(path: str, info: os.stat_result) -> str:
+    from .._checkpoint import source_digest
+    from ..media_audio import job_cancelled
+
+    cancelled = job_cancelled.get()
+    digest = source_digest(path, info, cancelled)
+    if not digest and not cancelled():
+        # A copier can set the final write time during the read itself.
+        now = stat_when_ready(path)
+        if input_stamp(now)[:3] == input_stamp(info)[:3] and now.st_mtime_ns != info.st_mtime_ns:
+            digest = source_digest(path, now, cancelled)
+    return digest
+
+
+def _source_identity(path: str) -> tuple[Any, ...] | None:
+    """Keep a full baseline. A short edit can fall between any two samples."""
     try:
         info = os.stat(path)
     except FileNotFoundError:
         return None  # Let the encoder diagnose an initially absent input.
-    return info.st_dev, info.st_ino, info.st_size, info.st_mtime_ns, info.st_ctime_ns
+    stamp = input_stamp(info)
+    version = (*stamp, change_time(Path(path), info))
+    return (*stamp, _ContentProof(_full_digest(path, info), version))
+
+
+def _same_source(path: str, identity: tuple[Any, ...] | None) -> bool:
+    try:
+        if identity is None:
+            return _source_identity(path) is None
+        info = stat_when_ready(path)
+        if not identity[1]:
+            # Without file IDs never cache a comparison across opens.
+            now = _source_identity(path)
+            return now is not None and now[:3] == identity[:3] and now[5:] == identity[5:]
+        stamp = input_stamp(info)
+        if stamp[:3] != identity[:3]:
+            return False
+        proof = identity[5]
+        version = (*stamp, change_time(Path(path), info))
+        # Avoid rereading the entire recording twice per chunk, even after a touch.
+        if version[-1] and version == proof.verified:
+            return bool(proof.digest)
+        if proof.digest and _full_digest(path, info) == proof.digest:
+            proof.verified = version
+            return True
+        return False
+    except FileNotFoundError:
+        return False
 
 
 @dataclass(frozen=True)
@@ -470,7 +525,7 @@ class _CloudInput:
     """Keep the encoder path paired with its identity from before client setup."""
 
     path: str
-    identity: tuple[int, ...] | None
+    identity: tuple[Any, ...] | None
 
 
 @contextmanager
@@ -478,7 +533,25 @@ def _cloud_input(
     path: str, duration: float, chunk_seconds: float, cancelled: Callable[[], bool] | None,
 ) -> Iterator[_CloudInput | None]:
     """Use one private copy for multiple encoder opens on drives without file IDs."""
+    from ..media_audio import job_cancelled
+
+    token = job_cancelled.set(cancelled) if cancelled else None
+    try:
+        yield from _verified_input(path, duration, chunk_seconds, cancelled)
+    finally:
+        if token is not None:
+            job_cancelled.reset(token)
+
+
+def _verified_input(
+    path: str, duration: float, chunk_seconds: float, cancelled: Callable[[], bool] | None,
+) -> Iterator[_CloudInput | None]:
     identity = _source_identity(path)
+    if identity and identity[5:] and not identity[5].digest:
+        if cancelled and cancelled():
+            yield None
+            return
+        raise RuntimeError("The recording changed during transcription.")
     if identity is None or identity[1] or 0 < duration <= chunk_seconds:
         yield _CloudInput(path, identity)
         return
@@ -504,20 +577,25 @@ def _cloud_input(
         if remaining:
             yield None
             return
-        if _source_identity(path) != identity:
+        copied = _source_identity(snapshot)
+        matches = _same_source(path, identity)
+        if cancelled and cancelled():
+            yield None
+            return
+        if not matches or copied is None or (identity[5:] and copied[5:] != identity[5:]):
             raise RuntimeError("The recording changed during transcription.")
-        yield _CloudInput(snapshot, _source_identity(snapshot))
+        yield _CloudInput(snapshot, copied)
 
 
 def _encode_checked(
     encode: Callable[[str, float, float], str], path: str, start: float, end: float,
-    identity: tuple[int, ...] | None,
+    identity: tuple[Any, ...] | None,
 ) -> str:
-    if _source_identity(path) != identity:
+    if not _same_source(path, identity):
         raise RuntimeError("The recording changed during transcription.")
     chunk = encode(path, start, end)
     try:
-        if _source_identity(path) != identity:
+        if not _same_source(path, identity):
             raise RuntimeError("The recording changed during transcription.")
     except Exception:
         try:

@@ -70,6 +70,9 @@ class VideoDownloadTask:
         self.translate_to_english = False
         # Phase 3a — primary key in core.history.HistoryDB.downloads
         self.history_id: int = 0
+        self.saved_queue_state = ""
+        self.recovery_source_id = 0
+        self.queue_options_dirty = False
         self._history_start_attempted = False
         self._history_lock = threading.RLock()
         self._history_opening = False
@@ -115,6 +118,7 @@ class VideoDownloadTask:
         # the merge target). A cancel removes their leftovers (.part, .ytdl,
         # unmerged streams); a pause keeps them so a resume can continue.
         self.partial_paths: list[str] = []
+        self.partial_stamps: dict[str, list[int]] | None = None
         self.merge_temps: set[str] = set()
         # Stream pieces (file, piece) the site no longer delivers, noted while the download
         # runs and kept across a pause, and how many the finished file lacks.
@@ -122,6 +126,8 @@ class VideoDownloadTask:
         self.missing_parts: int = 0
         # Only unchanged files published by this run can be removed on cancel.
         self.subtitle_files: dict[str, os.stat_result] = {}
+        # Proof for reusing individual outputs, never authority to remove one.
+        self.subtitle_receipts: dict[str, dict[str, Any]] = {}
         # Format ids yt-dlp announced ("Downloading 1 format(s): 137+140"): only "name.f137.ext"
         # and "name.f140.ext" are streams of a merge (download_service.partial_download_files).
         self.stream_format_ids: set[str] = set()
@@ -136,11 +142,13 @@ class VideoDownloadTask:
         # recorded in the claims file so the same download resumes its partial after a restart.
         self.claimed_stems: list[str] = []
         self.completed_media: dict[str, list[int]] = {}
+        self.completed_sample: tuple[str, tuple[int, ...], str] | None = None
         # A row that fetches the same media into the same folder, for other speech options:
         # its finished file is used instead of a second download.
         self.media_source: "VideoDownloadTask | None" = None
         # Id this task writes into its name claims, so only it resumes its own partial.
         self.claim_token: str = ""
+        self.restored_claim = False
         # The "Title (N)" number the output was given (0 = the plain title), chosen before the
         # caption phase so the captions carry the same name as the video.
         self.name_number: int = 0
@@ -152,6 +160,10 @@ class VideoDownloadTask:
         self.transcription_task: Any = None
         # Older rows without a submission snapshot use the saved preference.
         self.auto_transcribe: bool | None = None
+        self.video_key: tuple[str, str] | None = None
+        self.from_playlist = False
+        self.captions_first = False
+        self.playlist_hold: object | None = None
         # "Make subtitled video": the download always hands off to a
         # transcription, whose SRT is then burned into <title>-subbed.mp4
         # (app/services/subbed_video.py) while the row shows "burning".

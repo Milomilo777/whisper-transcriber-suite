@@ -228,10 +228,14 @@ def test_loopback_without_packets_transcribes_before_stop(tmp_path, monkeypatch)
         assert recording.readframes(recording.getnframes()) == pcm
 
 
-@pytest.mark.parametrize("finish", ["stop", "exit", "save_new"])
+@pytest.mark.parametrize("finish", ["stop", "exit", "save_new", "stop_exit"])
 def test_clear_while_listening_keeps_unsaved_session_artifacts(tmp_path, finish):
+    from unittest.mock import Mock
+
     session, transcriber = _spoken_session(tmp_path)
     app = _make_app(session, transcriber, tmp_path)
+    if finish == "stop_exit":
+        app.live_accurate_btn = Mock()
     try:
         def text_visible():
             live_tab._poll_once(app)
@@ -246,6 +250,9 @@ def test_clear_while_listening_keeps_unsaved_session_artifacts(tmp_path, finish)
                 for pcm in _blocks(_pcm(2.0, 0.5) + _pcm(0.6, 0.0)):
                     session._on_frames(pcm, RATE)
             _run_stop(app)
+            if finish == "stop_exit":
+                assert app._live_take is session
+                live_tab.stop_live_session(app)
         expected = "sentence-1\n"
         if finish == "save_new":
             saved = live_tab.autosave_unsaved_transcript(app)
@@ -591,6 +598,50 @@ def test_exit_discard_choice_releases_the_files(tmp_path):
     s.wait_drained(timeout=HANG_TIMEOUT)
     live_tab.stop_live_session(app)
     assert not os.path.exists(s.work_dir)
+
+
+@pytest.mark.parametrize("when", ["dialog", "drain", "unchanged", "full", "busy"])
+def test_exit_no_only_discards_the_visible_revision(tmp_path, monkeypatch, when):
+    from tkinter import messagebox
+
+    session, worker = _spoken_session(tmp_path)
+    app = _make_app(session, worker, tmp_path)
+    session.stop_capture()
+    session.wait_drained(timeout=HANG_TIMEOUT)
+    live_tab._poll_once(app)
+    assert app.live_lines == ["sentence-1"]
+
+    def late():
+        session._publish_text({}, "می‌روم 中文", "fa", 3., 16000)
+
+    def decline(*args, **kwargs):
+        if when == "dialog":
+            late()
+            live_tab._poll_once(app)
+        return False
+
+    monkeypatch.setattr(messagebox, "askyesnocancel", decline)
+    assert live_tab.save_before_exit(app)
+    if when in ("drain", "full"):
+        late()
+    if when == "full":
+        def full(*args, **kwargs):
+            raise OSError("disk full")
+        monkeypatch.setattr(live_tab, "_save_text_atomically", full)
+    if when == "busy":
+        monkeypatch.setattr(session, "is_idle", lambda: False)
+    live_tab.stop_live_session(app)
+    files = list((tmp_path / "dl").glob("live-transcript-*.txt"))
+    if when in ("drain", "dialog"):
+        saved, = files
+        assert saved.read_text(encoding="utf8") == "می‌روم 中文\n"
+    else:
+        assert not files
+    if when == "unchanged":
+        assert not Path(session.recording_path).exists()
+    if when in ("full", "busy"):
+        assert Path(session.recording_path).is_file()
+        assert not session.transcript_saved
 
 
 # --------------------------------------------------------- leftover scan

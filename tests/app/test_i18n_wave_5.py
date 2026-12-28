@@ -487,7 +487,7 @@ def capture_tk(mp: pytest.MonkeyPatch) -> dict[str, Any]:
         wiz._save_and_close()
         confirm_calls = Calls(answer=False)
         fake_app = SimpleNamespace(
-            transcription_service=SimpleNamespace(active_workers=lambda: [1], stop_all=lambda: None),
+            transcription_service=SimpleNamespace(active_workers=lambda: [{}], stop_all=lambda: None),
             _confirm_backend_switch=confirm_calls._rec("confirm"),
             log=lambda _line: None,
         )

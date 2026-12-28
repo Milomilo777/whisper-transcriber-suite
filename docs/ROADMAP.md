@@ -1,6 +1,6 @@
 # Roadmap
 
-What has shipped through v2.7.0, what is open, and what the project deliberately does not do.
+What has shipped through v2.8.0, what is open, and what the project deliberately does not do.
 See [`ARCHITECTURE.md`](ARCHITECTURE.md) for the current shape of the code and
 [`CHANGELOG.md`](CHANGELOG.md) for what each version added.
 
@@ -72,7 +72,17 @@ Effort labels: **XS** under an hour · **S** half a day · **M** one to three da
 - **Interface:** the Download, Live, Voice and Phone access tabs show the main controls first, and Advanced settings
   can be searched.
 
-For work after 2.7.0, see [BOARD.md](BOARD.md).
+### Shipped in 2.8.0
+
+- **Engines:** TinyASR, a small offline engine for 63 languages with its measured error rate, and voices separated from
+  music without an extra install.
+- **Queue and downloads:** Read along, Add a folder, a finish time, and up to 200 videos of a playlist at once.
+- **Viewer:** Correct by ear, a second reading of one passage, subtitle timing matched to speech, sound without VLC.
+- **Subtitles:** translation by hand beside the original, one subtitle per word, switchable subtitles in an MP4.
+- **Live:** captions on phones over trusted Wi-Fi, marks with F7, and a second transcription of the recording.
+- **Linux:** the AppImage is a regular download.
+
+For work after 2.8.0, see [BOARD.md](BOARD.md).
 
 ## Open items
 

@@ -1407,3 +1407,72 @@ loses words, so the option stays off by default and its help says so.
 - sherpa-onnx's own UVR code: it uses a spectrum size of 4096 where these models were trained with 6144, which loses 4 to 9 dB.
 
 **Consequences:** The setting keeps its name, `demucs_enabled`. The Microsoft Store edition keeps the option hidden.
+
+### Whole-recording separation
+
+Use the complete voice track when separation succeeds. The built-in worker waits for the parent
+between model windows so Pause can hold the next window and Cancel can end a paused job.
+Check the cached WAV against its saved SHA-256 before reuse. Rebuild missing or mismatched entries.
+Keep the full-track revision `speech-clock-1` so matching checkpoints can resume. Reject checkpoints
+from the experimental passage-based renderer.
+
+### Why the option stays manual and off by default
+
+We tested two ways of using the measured difference between the original and the voice track.
+The first mixed separated passages back into the original. The second used the complete separated
+track if any passage met the same thresholds for at least three seconds, and otherwise kept the
+original. Neither rule ships.
+
+Mean word error rates below give each recording equal weight. A single listener wrote the references
+before recognition. We used faster-whisper small on CPU with int8, a specified language, beam size 1,
+temperature 0, voice activity detection and no previous-text conditioning. The score counts word
+insertions, deletions and substitutions after normalization. Names and number formats can affect it.
+
+| Recordings | Original | Whole separation | Passage mix | Whole-track decision |
+|---|---:|---:|---:|---:|
+| Six Voice of America broadcasts, 737 reference words | 8.01% | 7.26% | 9.45% | 5.62% retrospective |
+| Eight new recordings, 471 reference words | 5.92% | 7.27% | Not run | 7.42% |
+
+The passage mix lost to both complete inputs on the first holdout. Those six results suggested the
+whole-track decision, so its retrospective score does not count toward acceptance.
+
+The second holdout had six new Voice of America excerpts and two LibriVox readings across English,
+Spanish, French, Portuguese and German. All four recordings without music stayed unchanged.
+The rule selected two of the four music beds. On the Portuguese broadcast it raised errors from
+3 to 6 in 25 words. On the French broadcast it missed a bed where separation saved one word.
+Across all eight, the decision lost to whole separation by 0.15 percentage points and to the
+original by 1.50 points. The limits were zero and one point respectively. Whole separation itself
+also lost to the original on this set. These small samples do not establish a general benefit.
+
+## 0030 — Keep the optional TinyASR recognizer separate
+
+**Status:** Accepted, implemented as an optional download.
+**Date:** 2026-12-27
+
+**Context:** [TinyASR by Dmytro Karaush](https://github.com/dkaraush/tinyasr/tree/39021c5372df3d311c9968583c60331e03ab097b)
+covers its code and weights under GPL-3.0-or-later. This application uses BSD-3-Clause.
+
+**Decision:** If enabled, distribute only our original BSD host source and the download metadata. Do not include,
+cache for redistribution or mirror any upstream code, WebAssembly or model. On request the user's computer
+fetches the pinned files directly from the author and keeps the licence with them. The separate Deno process
+takes mono audio over a pipe and returns text, times and progress. No model structures cross that boundary.
+
+**Consequences:** Under [GPLv3 §§0 and 2](https://www.gnu.org/licenses/gpl-3.0.html#section0), private execution
+and conveying copies are different activities. The host calls into WASM and shares its memory, so treat that
+private combination as one program. The [revised BSD licence is compatible](https://www.gnu.org/licenses/license-list.html#ModifiedBSD).
+The [FSF FAQ](https://www.gnu.org/licenses/gpl-faq.html#MereAggregation) considers both the mechanism and
+meaning of communication. Ordinary audio and transcript pipes support separate programs. A permissive
+[wrapper alone](https://www.gnu.org/licenses/gpl-faq.html#GPLWrapper) would not establish separation.
+[Section 5](https://www.gnu.org/licenses/gpl-3.0.html#section5) limits aggregation to independent works.
+Review again before bundling or mirroring anything, sharing engine state or linking the app to the engine.
+Conveying a combined work would require GPL terms for the whole and distribution of binaries would raise
+[corresponding source obligations](https://www.gnu.org/licenses/gpl-3.0.html#section6).
+
+**Update, 2026-12-28, more languages:** The engine is offered for 63 languages from 32 model files instead of Persian alone.
+Each language was measured on up to 50 FLEURS clips, the same ones as Whisper Large v3 Turbo
+(Turbo does not write Kyrgyz) ([rates](evaluations/tinyasr/README.md)).
+The Transcribe tab offers it only where its rate is not above Turbo's; Advanced settings lists every language with both rates.
+It is never chosen on Auto: its own language detector was right in 91 % of the clips and unsure in 45 %.
+Languages above 25 % errors, or without a clear entry in the app's list, are left out.
+Because the engine can return nothing for a whole sentence of a long file, the host reads such a stretch once more and keeps
+text only at the pace of speech.

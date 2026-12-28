@@ -17,9 +17,12 @@ import types
 
 import pytest
 
-from core import worker
+from core import worker, transcriber as tr, _checkpoint as cp
+from tests.core.test_transcription_endpoint_bounds import Segment, endpoint_case, install_model, output_task
 
 from tests.timing import HANG_TIMEOUT
+
+_post_pipeline = tr._run_post_pipeline
 
 
 @pytest.fixture(autouse=True)
@@ -164,3 +167,66 @@ def test_done_is_emitted_after_the_in_flight_task_is_cleared(monkeypatch, capsys
 
     assert seen["current_at_done"] is None
     assert seen["cancel_flipped"] is False
+
+
+@pytest.mark.parametrize("prefix", [False, True])
+def test_cancel_during_native_decode(endpoint_case, monkeypatch, prefix):
+    task = output_task(endpoint_case)
+    stopped = threading.Event()
+    saved = []
+
+    def exit_worker(code):
+        saved.append(cp.checkpoint_path(task.file_path).exists())
+        stopped.set()
+
+    def decode():
+        if prefix:
+            yield Segment(0., 1., "می‌روم 中文")
+        worker._apply_control("cancel", task)
+        stopped.wait(2)
+
+    monkeypatch.setattr(worker, "_hard_exit", exit_worker)
+    monkeypatch.setattr(worker, "_current_task", task)
+    install_model(monkeypatch, decode())
+    tr.transcribe(task)
+    assert saved == [prefix]
+    if prefix:
+        assert json.loads(cp.checkpoint_path(task.file_path).read_text("utf-8"))["segments"][0]["text"] == "می‌روم 中文"
+
+
+def test_cancel_cannot_kill_unsaved_clip(monkeypatch, endpoint_case):
+    task = output_task(endpoint_case)
+    task.cancelled = True
+    task.output_paths = tr._WrittenOutputs()
+    task.output_paths.partial_unsaved = True
+    task.cancel_save = lambda: True
+    monkeypatch.setattr(worker, "_current_task", task)
+    monkeypatch.setattr(worker, "_hard_exit", lambda code: pytest.fail("lost clip"))
+    worker._stop_native_call(task)
+
+
+@pytest.mark.parametrize("stage", ["model", "language", "alignment"])
+def test_native_stage_cancel(endpoint_case, monkeypatch, stage):
+    from core import alignment
+
+    task = output_task(endpoint_case)
+    install_model(monkeypatch, [Segment(0., 1.)])
+    exited = threading.Event()
+    checks = []
+
+    def blocked(*args, **kwargs):
+        worker._apply_control("cancel", task)
+        checks.append(exited.wait(2))
+
+    monkeypatch.setattr(worker, "_current_task", task)
+    monkeypatch.setattr(worker, "_hard_exit", lambda code: exited.set())
+    if stage == "alignment":
+        monkeypatch.setattr(tr, "_run_post_pipeline", _post_pipeline)
+        monkeypatch.setitem(tr.config, "alignment", "stable_ts")
+        monkeypatch.setattr(alignment, "is_available", lambda: True)
+        monkeypatch.setattr(alignment, "refine_word_timestamps_in_place", blocked)
+    else:
+        monkeypatch.setattr(tr, "_ensure_default_backend_loaded" if stage == "model" else "_apply_language_prior", blocked)
+    tr.transcribe(task)
+    assert checks == [True]
+    assert cp.checkpoint_path(task.file_path).exists() == (stage == "alignment")

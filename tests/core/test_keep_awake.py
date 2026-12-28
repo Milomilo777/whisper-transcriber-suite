@@ -328,7 +328,8 @@ def test_live_warns_once_and_keeps_listening_after_a_gap():
     from app.widgets import live_tab
 
     shown = []
-    label = SimpleNamespace(winfo_manager=lambda: bool(shown), grid=lambda **kw: shown.append(kw))
+    label = SimpleNamespace(master=None, winfo_manager=lambda: bool(shown), grid=lambda **kw: shown.append(kw),
+                            configure=lambda **kw: None)
     session = SimpleNamespace(gap_detected=True, capture_error=lambda: "", input_signal_state=lambda: "ok")
     app = SimpleNamespace(live_session=session, live_gap_label=label)
     live_tab._check_health(app)
@@ -352,9 +353,9 @@ def test_missing_gap_widget_cannot_prevent_live_error_handling(monkeypatch):
     failed = []
     session = SimpleNamespace(gap_detected=True, capture_error=lambda: "lost device")
     app = SimpleNamespace(live_session=session, live_gap_label=SimpleNamespace(winfo_manager=gone))
-    monkeypatch.setattr(live_tab, "_fail_live", lambda app, reason: failed.append(reason))
+    monkeypatch.setattr(live_tab, "_fail_live", lambda app, reason, *, detail: failed.append((reason, detail)))
     live_tab._check_health(app)
-    assert failed == ["lost device"]
+    assert failed == [("Check that the audio device is connected and selected.", "lost device")]
 
 
 def test_voice_sample_with_gap_is_still_validated(monkeypatch):
@@ -362,7 +363,8 @@ def test_voice_sample_with_gap_is_still_validated(monkeypatch):
 
     events = []
     rec = SimpleNamespace(stop=lambda: "take.wav", is_running=lambda: False, gap_detected=True)
-    app = SimpleNamespace(vc_recorder=rec, vc_gap_label=SimpleNamespace(
+    app = SimpleNamespace(vc_recorder=rec, vc_status_var=SimpleNamespace(set=lambda value: None),
+                          vc_gap_label=SimpleNamespace(
         grid=lambda **kw: events.append("warning")))
     monkeypatch.setattr(tab, "_sync_lock", lambda app: None)
     monkeypatch.setattr(tab, "_validate_and_add_sample", lambda app, path: events.append(path))

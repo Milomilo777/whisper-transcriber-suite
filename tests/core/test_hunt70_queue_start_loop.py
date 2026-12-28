@@ -24,13 +24,14 @@ def _queue(agree=True):
     return app, _svc(app), task, timers, asked
 
 
-def _fail_start(app, service, timers, how):
+def _fail_start(app, service, timers, how, code=3221225477):
     service.dispatch_waiting()
     if not app.workers or app.workers[-1].get("ready"):
         return
     worker = app.workers[-1]
     event = ({"event": "startup_error", "message": "out of memory"} if how == "startup_error"
-             else {"event": "worker_exit", "return_code": 3221225477, "_pid": 999})
+             else {"event": "worker_exit", "return_code": code, "_pid": 999})
+    worker["spawn_backend"] = app.app_config.get("transcribe_backend")
     worker["process"].pid = 999
     app.worker_events.put({**event, "_token": worker["token"], "_worker_id": worker["id"]})
     service.poll()
@@ -51,6 +52,23 @@ def test_a_second_failed_start_ends_the_waiting_jobs(how):
     assert task.status == "error" and task.error_reason
     assert app.next_worker_id == 3  # two workers in all
     assert len(asked) <= 1
+
+
+def test_waiting_after_allocation_failures_gets_memory_retry():
+    from app.services.transcription_service import plan_smaller_model_retry
+    from core._errors import OUT_OF_MEMORY_NOTE
+
+    app, service, task, timers, asked = _queue()
+    for _ in range(2):
+        service.dispatch_waiting()
+        worker = app.workers[-1]
+        worker.update(model_name="large-v3", spawn_backend="faster_whisper")
+        app.worker_events.put({"event": "startup_error", "_token": worker["token"],
+                               "observed_code": "ct2_bad_alloc"})
+        service.poll()
+    service.dispatch_waiting()
+    assert not app.workers and not getattr(app, "_model_setup_scheduled", False)
+    assert task.error_reason == OUT_OF_MEMORY_NOTE and plan_smaller_model_retry(task, {})
 
 
 def test_a_worker_that_loaded_again_starts_the_count_anew():
@@ -110,3 +128,16 @@ def test_two_parallel_workers_that_die_together_leave_the_second_try(how):
     assert (task.status, other.status) == ("waiting", "waiting")
     round_()
     assert (task.status, other.status) == ("error", "error")
+
+
+@pytest.mark.parametrize("code, incompatible", [(-4, True), (-11, False)])
+def test_cpp_waiting_exit(code, incompatible):
+    app, service, task, timers, _ = _queue()
+    from core._errors import OUT_OF_MEMORY_NOTE
+    task.error_reason = OUT_OF_MEMORY_NOTE  # stale reason from a previous attempt
+    app.app_config["transcribe_backend"] = "whisper_cpp"
+    for _ in range(2):
+        _fail_start(app, service, timers, "crash while loading", code)
+    assert task.status == "error"
+    assert task.error_reason != OUT_OF_MEMORY_NOTE
+    assert ("Faster-Whisper" in task.error_reason) == incompatible

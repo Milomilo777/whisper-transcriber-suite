@@ -224,6 +224,29 @@ def _pin(tip: _Tip) -> None:
 HELP_TARGET = 24
 
 
+def _glyph_metrics(parent: tk.Misc, char: str) -> tuple[str, int]:
+    family = parent.tk.call("font", "actual", "TkDefaultFont", "-family", "--", char)
+    width = parent.tk.call("font", "measure", "TkDefaultFont", char)
+    return str(family), int(width)
+
+
+def readable_symbols(parent: tk.Misc, text: str) -> str:
+    """Use simpler marks if Tk renders a symbol like the missing-glyph box."""
+    if sys.platform.startswith("linux"):
+        for mark, plain in (("ⓘ", "?"), ("⏮", "|◀"), ("⏸", "||"), ("⏪", "◀◀"), ("⏩", "▶▶")):
+            if mark not in text:
+                continue
+            try:
+                # U+0378 is unassigned. The default font need not contain the
+                # requested mark if Tk has found it in a fallback family.
+                if _glyph_metrics(parent, mark) != _glyph_metrics(parent, "\u0378"):
+                    continue
+            except (AttributeError, tk.TclError):
+                continue
+            text = text.replace(mark, plain)
+    return text
+
+
 def help_icon(parent: tk.Misc, text: TextOrGetter, *, wraplength: int = _WRAP) -> ttk.Label:
     """A small "ⓘ" sign that explains the control beside it.
 
@@ -231,7 +254,9 @@ def help_icon(parent: tk.Misc, text: TextOrGetter, *, wraplength: int = _WRAP) -
     keeps it open until the same again, Escape, a click elsewhere or moving on with Tab.
     Pack/grid the returned Label next to a control or a section's title.
     """
-    icon = ttk.Label(parent, text="ⓘ", foreground=tokens.themed(tokens.LINK), anchor="center",
+    # Minimal Linux desktops can lack a font with the circled information sign.
+    mark = readable_symbols(parent, "ⓘ")
+    icon = ttk.Label(parent, text=mark, foreground=tokens.themed(tokens.LINK), anchor="center",
                      takefocus=True, borderwidth=1, relief="flat")
     # Bumped size + bold (2026-08-15): at the default label font size the
     # icon was the same weight as surrounding body text and easy to miss
@@ -250,7 +275,7 @@ def help_icon(parent: tk.Misc, text: TextOrGetter, *, wraplength: int = _WRAP) -
         )
         side = px(HELP_TARGET)
         icon.configure(font=icon_font, padding=(
-            max(0, side - icon_font.measure("ⓘ") + 1) // 2, max(0, side - icon_font.metrics("linespace") + 1) // 2))
+            max(0, side - icon_font.measure(mark) + 1) // 2, max(0, side - icon_font.metrics("linespace") + 1) // 2))
         # Keep the Font object alive for as long as the widget is; Tk
         # drops an unnamed font's backing resource once nothing
         # references the Python object anymore.

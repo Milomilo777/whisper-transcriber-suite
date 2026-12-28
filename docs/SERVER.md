@@ -158,6 +158,29 @@ The command writes the outputs next to the input file and exits with code 0 on s
 when the transcription failed. Run `python gui.py transcribe --help` for the
 list of formats.
 
+## Check subtitle files offline
+
+```console
+python gui.py lint "Captions/*.srt" final.vtt transcript.json --json
+```
+
+Use local SRT, WebVTT or transcript JSON files. Quote patterns to let the command
+expand them in filename order. Existing names take priority, including names
+with brackets. Patterns match only the last component. The command checks
+each path once, in argument order, with a limit of 4,096 files and 16 MiB per file.
+
+The report numbers files and cues from 1 in input order. With `--json` each
+line contains an `input` number and an `issues` list. Each finding has a
+`cue`, `code` and `severity`. An unreadable, empty or rejected file produces
+`input_error` without a cue. Reports omit paths and dialogue.
+
+The exit code is 0 for clean files, 1 for findings or 2 for any input error.
+Checks allow two lines, 42 characters per line, 20 characters per second
+and 0.833–7 seconds per cue. A transcript language code for Chinese,
+Cantonese, Japanese or Korean sets limits of 16 characters and 9 per second.
+Delivery checks require an 83 ms gap. The viewer allows adjacent cues
+because transcription can produce them.
+
 ## Quick start with curl
 
 Start a server with a token, then run these from any machine that can reach it
@@ -224,7 +247,8 @@ client that really left fails harmlessly.
 | `model` | yes | any non-empty value (use `whisper-1`); the server ignores it, the model is chosen in the app |
 | `language` | no | ISO code such as `en`; an unknown or empty value means auto-detect |
 | `response_format` | no | `json` (default), `text`, `srt`, `verbose_json`, `vtt` |
-| `prompt`, `temperature`, `timestamp_granularities[]` | no | accepted and ignored |
+| `timestamp_granularities[]` | no | For `verbose_json`, send `segment` or `word`. Repeat the field for both. Other formats ignore it. |
+| `prompt`, `temperature` | no | accepted and ignored |
 
 Responses:
 
@@ -234,7 +258,14 @@ Responses:
 - `verbose_json`: `task`, `language` (the detected ISO code, e.g. `en`),
   `duration`, `text`, `segments` (every field the OpenAI SDK type declares;
   log-probability style fields carry neutral `0` values) and `usage`; `words`
-  is added only when the transcript carries word timings.
+  is added only when the transcript carries word timings by default.
+
+Keep multipart headers and text fields within 1 MiB on each side of the file.
+With `timestamp_granularities[]`, only the requested arrays are included.
+Duplicates have no effect. An empty or unknown value returns 400 for
+`verbose_json`. The field only selects existing timings. If word times are
+unavailable, a request for words returns `"words": []`. Turn on **Per-word
+timestamps** in the app before transcribing with a supported engine.
 
 `diarized_json` is not supported and returns a 400.
 
@@ -246,7 +277,7 @@ Errors use OpenAI's envelope:
 
 | Status | When |
 |---|---|
-| 400 | missing `file` or `model`, unsupported `response_format`, not multipart, or a `language` the server's English-only model cannot do (see [Security caveats](#security-caveats)) |
+| 400 | missing `file` or `model`, unsupported `response_format`, invalid `timestamp_granularities[]` for `verbose_json`, not multipart, or a `language` the server's English-only model cannot do (see [Security caveats](#security-caveats)) |
 | 401 | wrong or missing token (`code` is `invalid_api_key`) |
 | 403 | refused by the [browser protections](#browser-protections) (`code` is `forbidden`) |
 | 411 | upload with neither `Content-Length` nor `Transfer-Encoding: chunked` |
@@ -404,7 +435,7 @@ set, except `GET /` (the page itself).
 | GET  | `/api/formats` | `{formats}` |
 | GET  | `/api/options` | `{formats, languages, diarization_available, mixed_language_available, language_models, backend_switchable}` |
 | GET  | `/api/jobs` | `{jobs: [{job_id, status, progress, paused, source, formats, created_at}]}` |
-| POST | `/api/jobs` | create a job: multipart upload OR JSON (below); replies `202 {job_id}` |
+| POST | `/api/jobs` | create a job: multipart upload OR JSON (below); replies `202 {job_id}` with optional `warnings` |
 | GET  | `/api/jobs/<id>` | `{job_id, status, progress, error, paused, outputs: [{fmt, name}]}` (+ `warning`, `warnings`, `language_model` when set) |
 | GET  | `/api/jobs/<id>/outputs` | `{job_id, outputs: [{fmt, name}]}` |
 | GET  | `/api/jobs/<id>/result?fmt=srt` | download one written output |
@@ -472,6 +503,11 @@ Fields (multipart fields or JSON keys):
   `diarization_enabled`, `diarization_num_speakers` (below 1 = automatic),
   `demucs_enabled`, `hallucination_detect_enabled`, `auto_chapters_enabled`,
   plus `clip_start` / `clip_end` in seconds.
+  If a nonempty end is invalid, nonpositive or no later than the start,
+  the server still returns HTTP 202 and transcribes through the end of the
+  recording. The reply and job status explain this in `warnings`.
+  A JSON integer too large to convert to seconds or a numeric option returns
+  HTTP 400 with the field name.
 
 **Backend is fixed to the host's setting.** A web submitter can pick formats
 and per-job options but **cannot switch the transcription backend** (for
@@ -761,9 +797,14 @@ Behaviour to know:
   the operating system's temp folder (`upload-*.part`, deleted right after);
   the media is then written to a per-job directory under the host's cache
   folder (`%LOCALAPPDATA%\WhisperTranscriberSuite\Cache\server_jobs\<id>\`)
-  and the outputs are written beside it. When a job ends, its uploaded or
+  and the outputs are written beside it. Normally when a job ends, its uploaded or
   downloaded media is deleted from that directory (a file the server did not
-  store itself is never touched) and the outputs stay. While the server runs,
+  store itself is never touched) and the outputs stay. If a result the writer
+  verified disappears or changes before it can be archived, the job reports
+  an error. The server keeps the recording and working files for recovery.
+  Open the folder named in the host's History error, save any files you need
+  elsewhere and remove the job folder when you have checked your copies.
+  While the server runs,
   the oldest finished jobs' directories are removed as new jobs arrive.
   Directories of finished jobs are **not** removed when the server stops, but
   a later start deletes job folders of this version older than 6 hours whose
@@ -773,8 +814,8 @@ Behaviour to know:
   never deleted, and folders left by older versions are only deleted after 7
   days. A job's outputs are also copied to `server_outputs\` next to the cache
   folder before the job reads as finished; delete that folder yourself when
-  you want them gone. A job on a paid cloud engine that fails part-way keeps
-  the text of the finished chunks as an output named `partial_srt`
+  you want them gone. A cancelled upload with recognised speech or a paid
+  cloud job that fails part-way keeps the text so far as `partial_srt`
   (`GET /api/jobs/<id>/result?fmt=partial_srt`); it is copied to
   `server_outputs\` too and never deleted with the job folder. If a copy to
   `server_outputs\` fails (for example the disk is full), the job still

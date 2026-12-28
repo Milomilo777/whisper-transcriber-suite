@@ -74,19 +74,29 @@ def test_every_container_run_reaches_the_log_check():
     steps = yaml.safe_load(FLOW.read_text("utf8"))["jobs"]["build"]["steps"]
     logs = {}
     for step in steps:
-        if found := re.search(r" ubuntu:([\d.]+) bash", step.get("run", "")):
+        if found := re.search(r" (\w+:[\d.]+) bash", step.get("run", "")):
             logs[found.group(1)] = re.search(r"tee evidence/(\w+)\.log", step["run"]).group(1)
-    assert logs == {"22.04": "jammy", "24.04": "noble", "26.04": "resolute"}
+    assert logs == {"ubuntu:22.04": "jammy", "ubuntu:24.04": "noble", "ubuntu:26.04": "resolute",
+                    "debian:13": "trixie", "fedora:45": "fedora45"}
     check = next(step["run"] for step in steps if "appimage_logs.py" in step.get("run", ""))
     for name in logs.values():
         assert f"evidence/{name}.log " in check and f"evidence/{name}-logs/*.log*" in check
 
 
-def test_container_uses_the_renamed_packages_from_noble_on():
+def test_container_asks_for_the_package_names_that_exist():
+    # Debian 12 and Mint 21 stopped: the old names were tied to the code name of Ubuntu 22.04.
     script = (BUILD.parent / "check_container.sh").read_text("utf8")
-    before, _, jammy = script.partition("if [[ $VERSION_CODENAME == jammy ]]; then\n")
-    assert "audio=libasound2t64\ngtk=libgtk-3-0t64\n" in before
-    assert jammy.startswith("    audio=libasound2\n    gtk=libgtk-3-0\nfi\n")
+    assert 'apt-cache show "$1t64"' in script and "jammy" not in script
+    assert "audio=$(renamed libasound2)\n" in script and "gtk=$(renamed libgtk-3-0)\n" in script
+    assert "dnf install" in script
+
+
+def test_container_measures_a_character():
+    # An old libXft draws the text three times too wide; the width of the text pane does not show it.
+    script = (BUILD.parent / "check_container.sh").read_text("utf8")
+    assert "font measure TkFixedFont 0" in script and "exit [expr {$digit < 1 || $digit >= $line}]" in script
+    # The system's Tcl comes after the start of the app, or it hides a Tcl file that the image lacks.
+    assert script.index("/bundle/AppRun &") < script.index("\n$add_tk\nwish /tmp/digit.tcl\nGUI\n")
 
 
 def test_the_containers_check_the_libraries_left_to_the_desktop():
@@ -96,7 +106,7 @@ def test_the_containers_check_the_libraries_left_to_the_desktop():
         assert name in packages.split()
     assert "/host_libraries.txt)" in script or "/host_libraries.txt |" in script
     flow = FLOW.read_text("utf8")
-    assert flow.count("platform/linux/host_libraries.txt:/host_libraries.txt:ro") == flow.count("docker run") == 3
+    assert flow.count("platform/linux/host_libraries.txt:/host_libraries.txt:ro") == flow.count("docker run") == 5
     readme = (BUILD.parent / "README.md").read_text("utf8")
     assert "libfontconfig1" in readme and "libasound2t64" in readme
 
@@ -120,3 +130,9 @@ def test_the_image_gets_a_newer_libxft_than_the_build_system_has():
     assert freeze < script.index('test -s "$payload/libXft.so.2"\n') < replaced < script.index('cp -a "$payload" "$appdir/usr/bin"')
     assert 'cp "$work/xft/COPYING" "$payload/notices/libXft.txt"\n' in script
     assert f"**libXft {version}**" in (BUILD.parents[2] / "THIRD_PARTY_NOTICES.md").read_text("utf8")
+
+
+def test_the_image_never_holds_vlc():
+    """Built where VLC is installed, the image hid the VLC of the desktop and the viewer showed no picture."""
+    names = (BUILD.parent / "host_libraries.txt").read_text("utf8").splitlines()
+    assert {"libvlc.so.5", "libvlccore.so.9"} <= set(names)

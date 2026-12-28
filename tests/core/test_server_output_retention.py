@@ -416,7 +416,7 @@ def test_http_download_identity_and_retained_nested_copies(retained_job, tmp_pat
             job = server.manager.get(job_id)
             assert job is not None
             work = Path(job.work_dir)
-            assert {Path(path).name for _, path in job.outputs} == {"transcript"}
+            assert {Path(path).name for _, path in job.outputs} == {"transcript.srt", "transcript.txt"}
             received = {}
             for fmt in ("srt", "txt"):
                 connection = http.client.HTTPConnection("127.0.0.1", server.port, timeout=5)
@@ -442,5 +442,5 @@ def test_http_download_identity_and_retained_nested_copies(retained_job, tmp_pat
             assert server.manager._discard_dir(str(work))
         assert not work.exists()
         kept = Path(server.manager._outputs_root) / job_id[:12]
-        assert (kept / "srt" / "transcript").read_bytes() == received["srt"]
-        assert (kept / "txt" / "transcript").read_bytes() == received["txt"]
+        assert (kept / "srt" / "transcript.srt").read_bytes() == received["srt"]
+        assert (kept / "txt" / "transcript.txt").read_bytes() == received["txt"]

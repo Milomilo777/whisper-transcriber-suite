@@ -93,7 +93,10 @@ def test_ordinary_cancel_still_saves_the_same_prefix(endpoint_case, monkeypatch,
 
 @pytest.mark.usefixtures("tail_only_decoder")
 @pytest.mark.parametrize("resume", [False, True])
-def test_failed_error_checkpoint_is_reported_without_replacing_old_work(endpoint_case, monkeypatch, resume):
+@pytest.mark.parametrize("all_full", [False, True])
+def test_failed_error_checkpoint_is_reported_without_replacing_old_work(endpoint_case, monkeypatch, resume, all_full):
+    from core import convert
+
     task, prior, sentinel = prepare(endpoint_case, monkeypatch, resume)
     before = cp.checkpoint_path(task.file_path).read_bytes() if resume else None
     offset = 1.0 if resume else 0.0
@@ -109,6 +112,8 @@ def test_failed_error_checkpoint_is_reported_without_replacing_old_work(endpoint
 
     install_model(monkeypatch, decoded(), duration=endpoint_case.duration - offset)
     monkeypatch.setattr(cp, "write_checkpoint", refuse_write)
+    if all_full:
+        monkeypatch.setattr(convert, "_publish_new_output", refuse_write)
     with pytest.raises(RuntimeError, match="synthetic decoder error"):
         (tr.resume_transcription if resume else tr.transcribe)(task, log_cb=logs.append)
     assert task.checkpoint_failures == 1
@@ -118,7 +123,18 @@ def test_failed_error_checkpoint_is_reported_without_replacing_old_work(endpoint
     else:
         assert checkpoint(task) is None
     assert sentinel.read_bytes() == b"previous completed output"
-    assert not task.output_paths and endpoint_case.writes == []
+    partial = sentinel.with_suffix(".partial.srt")
+    if all_full:
+        assert not task.output_paths and endpoint_case.writes == []
+        assert not partial.exists() and not task._finished_copy
+        assert any("could not save the partial subtitles" in line for line in logs)
+    else:
+        assert endpoint_case.writes == []
+        assert task.output_paths == [str(partial)]
+        assert task.output_paths.by_format == {"partial_srt": str(partial)}
+        cues = partial.read_text(encoding="utf-8").strip().split("\n\n")
+        assert [cue.splitlines()[-1] for cue in cues] == [row["text"] for row in prior] + ["valid"]
+        assert "00:00:01,100 --> 00:00:01,500" in cues[-1]
 
 
 @pytest.mark.usefixtures("tail_only_decoder")
@@ -240,15 +256,23 @@ def test_selected_checkpoint_rejects_a_different_source_path(endpoint_case, monk
 
 
 @pytest.mark.parametrize("when", ["before_resume", "during_preparation", "during_slice", "crash_resume",
-                                  "repair_preparation", "repair_slice"])
+                                  "repair_preparation", "repair_slice", "repair_digest_preparation",
+                                  "repair_inplace_preparation"])
 def test_selected_checkpoint_rejects_replacement_with_same_size_and_mtime(endpoint_case, monkeypatch, when):
     task, prior, _ = prepare(endpoint_case, monkeypatch, resume=True)
     source = endpoint_case.audio
+    if not when.startswith("repair_"):
+        # These four cases require a volume with persistent file IDs.
+        # The system temp folder can be a different mount from home.
+        monkeypatch.setattr(cp, "keeps_file_identity", lambda path: True)
     if when.startswith("repair_"):
         repair = cp.partials_dir() / "repaired-audio-1-abcdefgh.wav"
         repair.write_bytes(source.read_bytes())
         task.repair_name = repair.name
         task.repair_identity = tr.media_audio.repair_identity(repair)
+        if when in ("repair_digest_preparation", "repair_inplace_preparation"):
+            task.repair_digest = tr.media_audio.recording_digest(repair)
+            assert task.repair_digest
         tr._write_periodic_checkpoint(task, prior, 1.0, "en", 0.9, None)
         source = repair
     if when != "crash_resume":
@@ -261,6 +285,11 @@ def test_selected_checkpoint_rejects_replacement_with_same_size_and_mtime(endpoi
     original = path.read_bytes()
 
     def replace_source():
+        if when == "repair_inplace_preparation":
+            source.write_bytes(replacement.read_bytes())
+            os.utime(source, ns=(stat.st_atime_ns, stat.st_mtime_ns))
+            assert tr.media_audio.repair_identity(source) == task.repair_identity
+            return
         replacement.replace(source)
         assert source.stat().st_mtime_ns == stat.st_mtime_ns
         assert source.stat().st_ino != stat.st_ino
@@ -297,6 +326,37 @@ def test_selected_checkpoint_rejects_replacement_with_same_size_and_mtime(endpoi
         assert path.read_bytes() == original
     assert not endpoint_case.audio.with_name("tail.wav").exists()
     assert not endpoint_case.writes
+
+
+def test_checkpoint_survives_a_renumbered_share(endpoint_case, monkeypatch):
+    task, _, _ = prepare(endpoint_case, monkeypatch, resume=True)
+    saved = checkpoint(task)
+    source = endpoint_case.audio
+    old = source.stat()
+    other = source.with_name("restored.wav")
+    other.write_bytes(source.read_bytes())
+    os.utime(other, ns=(old.st_atime_ns, old.st_mtime_ns))
+    other.replace(source)
+    assert source.stat().st_ino != old.st_ino
+    monkeypatch.setattr(cp, "keeps_file_identity", lambda path: False)
+    assert cp.matching_resume_source(saved, task.file_path) is not None
+    source.write_bytes(b"shorter")
+    assert cp.matching_resume_source(saved, task.file_path) is None
+
+
+@pytest.mark.usefixtures("tail_only_decoder")
+def test_same_repair_still_resumes(endpoint_case, monkeypatch):
+    task, prior, _ = prepare(endpoint_case, monkeypatch, resume=True)
+    repair = cp.partials_dir() / "repaired-audio-1-abcdefgh.wav"
+    repair.write_bytes(endpoint_case.audio.read_bytes())
+    task.repair_name = repair.name
+    task.repair_identity = tr.media_audio.repair_identity(repair)
+    task.repair_digest = tr.media_audio.recording_digest(repair)
+    tr._write_periodic_checkpoint(task, prior, 1.0, "en", 0.9, None)
+    task.resume_from_checkpoint = task.resume_checkpoint_id
+    install_model(monkeypatch, [Segment(.1, .5, "می‌شود", [])], duration=1.488)
+    assert tr.resume_transcription(task)
+    assert [row["text"] for row in endpoint_case.writes[-1]] == ["prior", "می‌شود"]
 
 
 @pytest.mark.parametrize("change", ["model", "language", "range", "track", "repair", "task"])

@@ -34,6 +34,8 @@ import re
 import tempfile
 import threading
 import time
+import uuid
+import wave
 import tkinter as tk
 from dataclasses import dataclass
 from pathlib import Path
@@ -309,6 +311,7 @@ def build_voice_clone_tab(app: Any, parent: Any) -> None:
     bar.grid(row=0, column=1, sticky="ns", padx=(0, 8), pady=(8, 4))
     app.vc_text.configure(yscrollcommand=bar.set)
     app.vc_text.bind("<<Modified>>", lambda _e: _on_text_modified(app))
+    app.vc_text.bind("<<Selection>>", lambda _e: _sync_preview(app))
 
     opts = ttk.Frame(txt)
     opts.grid(row=1, column=0, columnspan=2, sticky="ew", padx=8, pady=(0, 8))
@@ -408,6 +411,7 @@ def build_voice_clone_tab(app: Any, parent: Any) -> None:
     )
 
     app.vc_design_frame = ttk.Frame(app.vc_omni_frame)
+    app.vc_design_frame.columnconfigure((0, 1, 2, 3), weight=1)
     app.vc_design_widgets = []
     for col, (label, var, values) in enumerate((
         (_("Gender"), app.vc_gender_var, _vc.DESIGN_GENDERS),
@@ -519,8 +523,9 @@ def _choice_changed(app: Any) -> None:
     _sync_engine(app)
 
 
-def _sync_engine(app: Any) -> None:
+def _sync_engine(app: Any, *, match_voice: bool = True) -> None:
     """Show only the controls the selected model/mode uses."""
+    _sync_preview(app)
     engine = app.vc_engine_value_var.get()
     if engine == "omnivoice":
         app.vc_lang_cell.pack(**rtl_layout.pack_kw(
@@ -539,11 +544,12 @@ def _sync_engine(app: Any) -> None:
         if app.vc_voice_engine != engine:
             saved = app.app_config["voice_clone"].get(f"{engine}_voice")
             voice = model.voice_by_key(str(saved or model.DEFAULT_VOICE))
-            app.vc_voice_combo.configure(values=[v.label for v in model.VOICES])
-            app.vc_voice_var.set(voice.label)
+            app.vc_voice_combo.configure(values=[_voice_label(v) for v in model.VOICES])
+            app.vc_voice_var.set(_voice_label(voice))
             app.vc_voice_engine = engine
             app.vc_voice_chosen = bool(saved)
-        _match_voice(app)
+        if match_voice:
+            _match_voice(app)
         app.vc_omni_frame.grid_remove()
         app.vc_kokoro_frame.grid(row=1, column=0, sticky="ew")
         if engine == "tinyava":
@@ -655,7 +661,8 @@ def _match_voice(app: Any) -> None:
 
     text = app.vc_text.get("1.0", "end-1c")
     english = bool(text.strip()) and not _ARABIC_LETTER.search(text)
-    app.vc_voice_var.set(tts_tinyava.voice_by_key("maya" if english else tts_tinyava.DEFAULT_VOICE).label)
+    voice = tts_tinyava.voice_by_key("maya" if english else tts_tinyava.DEFAULT_VOICE)
+    app.vc_voice_var.set(_voice_label(voice))
 
 
 def _save_prefs(app: Any) -> None:
@@ -674,10 +681,27 @@ def _save_prefs(app: Any) -> None:
         logger.exception("Could not save the voice tab preferences")
 
 
+def _voice_label(voice: Any) -> str:
+    from app.domain.languages import subtitle_language_label
+
+    language = voice.language
+    if language in ("US English", "UK English"):
+        language = language[:3] + subtitle_language_label("English")
+    else:
+        language = subtitle_language_label(language)
+    name = voice.label.partition(" — ")[0]
+    gender = getattr(voice, "gender", None)
+    if gender:
+        if gender == "female":
+            return _("{name} — {language}, female", name=name, language=language)
+        return _("{name} — {language}, male", name=name, language=language)
+    return _("{name} — {language}", name=name, language=language)
+
+
 def _selected_voice(app: Any) -> Any:
     model = _preset_engine(app.vc_engine_value_var.get())
     label = app.vc_voice_var.get()
-    return next((v for v in model.VOICES if v.label == label),
+    return next((v for v in model.VOICES if _voice_label(v) == label),
                 model.voice_by_key(model.DEFAULT_VOICE))
 
 
@@ -802,14 +826,14 @@ def _hide_capture_gap(app: Any) -> None:
         logger.debug("Could not hide the sample warning", exc_info=True)
 
 
-def _validate_and_add_sample(app: Any, path: str) -> None:
+def _validate_and_add_sample(app: Any, path: str) -> bool:
     """Validate *path* off the Tk thread, then apply the result on it.
 
     ``validate_reference_sample`` shells out to ffprobe with up to a 60s
     timeout (see ``get_duration``'s own comment) -- a file picked from a
     stalled network mount would otherwise freeze the whole UI for that
     long. The cheap sample-count check still runs synchronously here so
-    an over-limit click doesn't even spawn a thread.
+    an over-limit click doesn't even spawn a thread. Return whether queued.
     """
     from core.voice_clone import MAX_REFERENCE_SAMPLES, validate_reference_sample
 
@@ -819,7 +843,10 @@ def _validate_and_add_sample(app: Any, path: str) -> None:
             _("You can use up to {count} reference clips. "
               "Remove one before adding another.", count=MAX_REFERENCE_SAMPLES),
         )
-        return
+        return False
+
+    recording = vars(app).get("vc_pending_recordings", {}).get(path)
+    ready: list[Callable[[], None]] = []
 
     def worker() -> None:
         issue = validate_reference_sample(path)
@@ -848,10 +875,51 @@ def _validate_and_add_sample(app: Any, path: str) -> None:
                 digest = sha256_file(use_path)
             except OSError:
                 issue = ReferenceIssue(use_path, _("The selected file changed. Choose it again."), blocking=True)
-        app.post_to_main(lambda: _finish_adding_sample(app, use_path, issue, digest))
+
+        def apply() -> None:
+            pending = vars(app).get("vc_pending_recordings", {})
+            if use_path != path and path in pending:
+                pending[use_path] = pending.pop(path)
+            _finish_adding_sample(app, use_path, issue, digest)
+        if recording is None:
+            app.post_to_main(apply)
+        else:
+            ready.append(apply)
 
     from core._threads import safe_thread
-    safe_thread(worker, name="voice-clone-validate-sample")
+    try:
+        thread = safe_thread(worker, name="voice-clone-validate-sample")
+    except RuntimeError as error:
+        show_error(app, _("Could not use this clip"), str(error))
+        return False
+    if recording is not None:
+        # A full main queue can drop callbacks. Poll this take independently.
+        def poll() -> None:
+            if vars(app).get("vc_pending_recordings", {}).get(path) is not recording:
+                return
+            if thread is not None and thread.is_alive():
+                app.after(50, poll)
+            elif ready:
+                ready.pop()()
+            else:
+                _settle_reference(app, path, False)
+        app.after(50, poll)
+    return True
+
+
+def _settle_reference(app: Any, path: str, accepted: bool) -> None:
+    from core._threads import safe_thread
+
+    recorder = vars(app).get("vc_pending_recordings", {}).pop(path, None)
+    if recorder is None:
+        return
+    if accepted:
+        try:
+            safe_thread(recorder.finish_reference, name="voice-reference-marker")
+            return
+        except RuntimeError:
+            pass
+    recorder.release_interrupted_reference()
 
 
 def _finish_adding_sample(app: Any, path: str, issue: "Any", digest: str = "") -> None:
@@ -869,6 +937,7 @@ def _finish_adding_sample(app: Any, path: str, issue: "Any", digest: str = "") -
     # where the actual append happens -- always on the Tk thread, so this
     # check-then-append is race-free even if both validations land here.
     if len(app.vc_samples) >= MAX_REFERENCE_SAMPLES:
+        _settle_reference(app, path, False)
         show_error(
             app, _("Sample limit reached"),
             _("You can use up to {count} reference clips. "
@@ -879,6 +948,7 @@ def _finish_adding_sample(app: Any, path: str, issue: "Any", digest: str = "") -
         title = _("Could not use this clip") if issue.blocking else _("This clip may not work well")
         show_error(app, title, issue.message)
         if issue.blocking:
+            _settle_reference(app, path, False)
             return
         # Still added -- the user may know better than the heuristic
         # (e.g. a clip a hair under/over the recommended range).
@@ -886,6 +956,7 @@ def _finish_adding_sample(app: Any, path: str, issue: "Any", digest: str = "") -
     app.vc_samples.append(path)
     _refresh_samples_listbox(app)
     app.vc_status_var.set(_samples_changed_status(app, _reset_consent(app)))
+    _settle_reference(app, path, True)
 
 
 def _record_sample(app: Any) -> None:
@@ -976,7 +1047,10 @@ def _tick_recording(app: Any, seconds_left: int) -> None:
     _show_capture_gap(app, recorder)
     if seconds_left <= 0:
         app.vc_recording_after_id = None
-        _finish_recording(app)
+        if getattr(recorder, "recover_reference", False):
+            _stop_reference(app, recorder)
+        else:
+            _finish_recording(app)
         return
     app.vc_recording_after_id = app.after(
         1000, lambda: _tick_recording(app, seconds_left - 1)
@@ -1006,9 +1080,58 @@ def _poll_recording_stop(app: Any, recorder: Any) -> None:
     app.vc_recording_after_id = after_id
 
 
-def _finish_recording(app: Any) -> None:
+def _stop_reference(app: Any, recorder: Any) -> None:
+    """Wait for the device and final disk sync off Tk. Keep the recovery
+    marker until the window accepts the result, even if Quit wins the race.
+    """
+    from concurrent.futures import Future
+    from core._threads import safe_thread
+
+    result: Future[str] = Future()
+    finish = getattr(recorder, "finish_reference", None)
+    app.vc_recording_stop = result
+    app.vc_recording_stopping = True
+
+    def worker() -> None:
+        try:
+            path = recorder.stop(defer_reference=True) if finish else recorder.stop()
+        except Exception as error:
+            result.set_exception(error)
+        else:
+            result.set_result(path)
+
+    def check() -> None:
+        if app.vc_recorder is not recorder or app.vc_recording_stop is not result:
+            return
+        if not result.done():
+            app.vc_recording_after_id = app.after(50, check)
+            return
+        app.vc_recording_after_id = app.vc_recording_stop = None
+        queued = _finish_recording(app, result)
+        if finish is None or recorder.is_running():
+            return  # The timeout poll still owns the file.
+        if result.exception() is not None or recorder.last_error:
+            recorder.release_interrupted_reference()
+            return
+        if queued:
+            return  # Acceptance may also be deferred behind a generation.
+        path = result.result()
+        vars(app).setdefault("vc_pending_recordings", {})[path] = recorder
+        _settle_reference(app, path, queued is None)
+
+    try:
+        safe_thread(worker, name="voice-reference-stop")
+    except RuntimeError as error:
+        recorder.request_stop()
+        result.set_exception(error)
+    if not result.done() and not (app.vc_busy or app.vc_confirm_open):
+        app.vc_status_var.set(_("Stopping..."))
+    check()
+
+
+def _finish_recording(app: Any, result: Any = None) -> bool | None:
     recorder = app.vc_recorder
-    if recorder is None or getattr(app, "vc_recording_stopping", False):
+    if recorder is None or (result is None and getattr(app, "vc_recording_stopping", False)):
         return
     app.vc_recording_stopping = True
 
@@ -1019,7 +1142,7 @@ def _finish_recording(app: Any) -> None:
         show_error(app, _("Recording failed"), kept or _("Recording failed"), detail=str(error))
 
     try:
-        path = recorder.stop()
+        path = result.result() if result is not None else recorder.stop()
     except Exception as e:  # noqa: BLE001
         pending = recorder.is_running()
         if pending:
@@ -1059,7 +1182,11 @@ def _finish_recording(app: Any) -> None:
             from app.widgets.live_tab import _SILENT_HINT
             show_error(app, _("Recording failed"), translate(_SILENT_HINT))
         return
-    _validate_and_add_sample(app, path)
+    if not (getattr(app, "vc_busy", False) or getattr(app, "vc_confirm_open", False)):
+        app.vc_status_var.set(_("Idle."))
+    if result is not None and getattr(recorder, "finish_reference", None):
+        vars(app).setdefault("vc_pending_recordings", {})[path] = recorder
+    return _validate_and_add_sample(app, path)
 
 
 def _load_sample(app: Any) -> None:
@@ -1091,6 +1218,8 @@ def _remove_sample(app: Any) -> None:
 
 def _set_busy(app: Any, busy: bool) -> None:
     app.vc_busy = busy
+    if busy:
+        app.vc_play_request = None
     _sync_generate_state(app)
     app.vc_preview_btn.configure(state="disabled" if busy else "normal")
     app.vc_cancel_btn.configure(state="normal" if busy else "disabled")
@@ -1116,9 +1245,51 @@ def _set_progress(app: Any, fraction: float) -> None:
     app.post_to_main(lambda: app.vc_progress.configure(value=max(0.0, min(1.0, fraction)) * 100))
 
 
+def _sync_preview(app: Any) -> tuple[str, bool]:
+    """Refresh the button and tell a click whether it still means the same thing."""
+    engine = app.vc_engine_value_var.get()
+    box = app.vc_text
+    bounds = tuple(map(str, box.tag_ranges("sel"))) if engine != "omnivoice" else ()
+    text = ""
+    if len(bounds) == 2:
+        first, last = bounds
+        start = box.search(r"\S", first, stopindex=last, regexp=True)
+        if start:
+            # One character of lookahead for a word or cluster crossing the limit.
+            end = f"{start}+81c"
+            text = box.get(start, last if box.compare(last, "<", end) else end).strip()
+    label = _("▶ Preview selection") if text else _("▶ Preview")
+    state = (engine, bounds if text else (), text)
+    current = (getattr(app, "vc_preview_state", None) == state
+               and app.vc_preview_btn.cget("text") == label)
+    app.vc_preview_state = state
+    app.vc_preview_btn.configure(text=label)
+    return text, current and len(bounds) <= 2
+
+
 def _preview(app: Any) -> None:
-    """Speak a short sample in the selected ready-made voice."""
+    """Speak the selected passage or the ready-made voice's usual sample."""
+    from core import tts_job
+
+    if app.vc_busy or app.vc_confirm_open:
+        return
+    text, current = _sync_preview(app)
+    engine = app.vc_engine_value_var.get()
+    if not current or engine == "omnivoice":
+        return
     voice = _selected_voice(app)
+    if text:
+        text = tts_job.split_text(text, 80)[0].strip()
+        if _kokoro_refused(app, text):
+            return
+        # A short number can expand past TinyAva's single-pass budget.
+        text = tts_job.split_for_engine(engine, text, voice.key)[0].strip()
+        if not tts_job.has_speech(text):
+            show_error(app, _("No text"), _("Type the text you want spoken."))
+            return
+        app.vc_plan = None
+        _generate_preset(app, text, play_when_done=True, selection=True)
+        return
     app.vc_plan = None  # a preview is not a job: no plan, no speed measurement
     _generate_preset(app, _PREVIEW_TEXT.get(voice.language, _PREVIEW_TEXT["US English"]),
                      play_when_done=True)
@@ -1278,8 +1449,20 @@ def _generate(app: Any) -> None:
             return
         _post_result(app, lambda: _on_plan(app, plan, cancel_event))
 
+    _launch_generation(app, worker, "voice-plan")
+
+
+def _launch_generation(app: Any, worker: Callable[[], None], name: str) -> None:
+    """A refused thread cannot post the completion that unlocks the tab."""
     from core._threads import safe_thread
-    safe_thread(worker, name="voice-plan")
+
+    try:
+        safe_thread(worker, name=name)
+    except RuntimeError as error:
+        if getattr(app, "vc_planning", False):
+            app.vc_planning = False
+            _lock_draft(app, False)
+        _generate_failed(app, shown_error(error))
 
 
 def _voice_settings(app: Any, engine: str) -> "dict[str, Any]":
@@ -1611,7 +1794,6 @@ def _confirm_start(app: Any) -> None:
 def _check_finished(app: Any, plan: _JobPlan) -> None:
     """Recheck the offered take off the UI thread, including its audio digest."""
     from core import tts_job
-    from core._threads import safe_thread
 
     cancel = threading.Event()
     app.vc_cancel_event = cancel
@@ -1642,7 +1824,7 @@ def _check_finished(app: Any, plan: _JobPlan) -> None:
 
         _post_result(app, finish)
 
-    safe_thread(worker, name="voice-check-finished")
+    _launch_generation(app, worker, "voice-check-finished")
 
 
 def _use_finished(app: Any, plan: _JobPlan) -> None:
@@ -1746,7 +1928,10 @@ def _measure_speed(app: Any) -> None:
         _post_result(app, lambda: _on_measured(app, plan, cal, cancel_event))
 
     from core._threads import safe_thread
-    safe_thread(worker, name="kokoro-measure")
+    try:
+        safe_thread(worker, name="kokoro-measure")
+    except RuntimeError as error:
+        _measure_failed(app, plan, shown_error(error), cancel_event)
 
 
 def _on_measured(app: Any, plan: _JobPlan, cal: Any, cancel_event: threading.Event) -> None:
@@ -1882,7 +2067,23 @@ def _kept(plan: "_JobPlan | None") -> "tuple[int, int] | None":
     return len(plan.job.done), len(plan.job.spoken())
 
 
-def _generate_preset(app: Any, text: str, play_when_done: bool = False) -> None:
+def _cap_preview(path: str) -> None:
+    from core import synthetic_audio
+
+    with wave.open(path) as src:
+        limit = 8 * src.getframerate()
+        if src.getnframes() <= limit:
+            return
+        params = src.getparams()
+        pcm = src.readframes(limit)
+    with wave.open(path, "wb") as dest:
+        dest.setparams(params)
+        dest.writeframes(pcm)
+    synthetic_audio.tag_wav(path)
+
+
+def _generate_preset(app: Any, text: str, play_when_done: bool = False,
+                     *, selection: bool = False) -> None:
     from core import synthetic_audio, voice_clone
 
     plan = app.vc_plan
@@ -1898,6 +2099,8 @@ def _generate_preset(app: Any, text: str, play_when_done: bool = False) -> None:
 
     def worker() -> None:
         try:
+            if selection and not _make_plan(engine, text, speed, None).disk.ok:
+                raise OSError(_("Not enough free disk space for this text."))
             if not model.is_downloaded():
                 def dl(done: int, total: int) -> None:
                     frac = done / total if total else 0.0
@@ -1908,7 +2111,7 @@ def _generate_preset(app: Any, text: str, play_when_done: bool = False) -> None:
                                 done=f"{done / 1e6:.0f}", total=f"{total / 1e6:.0f}"))
                     app.post_to_main(lambda: app.vc_status_var.set(status))
                 model.download(progress_cb=dl, cancel_event=cancel_event)
-                app.post_to_main(lambda: _sync_engine(app))
+                app.post_to_main(lambda: _sync_engine(app, match_voice=not selection))
                 if cancel_event.is_set():
                     _post_result(app, lambda: _generate_cancelled(app, _kept(plan)))
                     return
@@ -1926,18 +2129,32 @@ def _generate_preset(app: Any, text: str, play_when_done: bool = False) -> None:
                         piece, voice.key, path, speed=speed, progress_cb=on_fraction,
                         cancel_event=cancel_event).elapsed_seconds
 
-                payload = _run_job(app, plan, speak, cancel_event, voice.label)
+                payload = _run_job(app, plan, speak, cancel_event, _voice_label(voice))
                 _post_result(app, lambda: _generate_done(app, payload))
                 return
             hint = _time_hint(plan) if plan is not None else ""
-            status = _("Speaking as {voice}... {time}", voice=voice.label, time=hint).rstrip()
+            status = _("Speaking as {voice}... {time}", voice=_voice_label(voice), time=hint).rstrip()
             app.post_to_main(lambda: app.vc_status_var.set(status))
             _set_progress(app, 0.0)
             out = os.path.join(voice_clone.session_work_dir(),
-                               "preview.wav" if play_when_done else "output.wav")
+                               f"preview-{uuid.uuid4().hex}.wav" if play_when_done else "output.wav")
             result = model.generate(
                 text, voice.key, out, speed=speed,
                 progress_cb=lambda f: _set_progress(app, f), cancel_event=cancel_event)
+            if selection:
+                _cap_preview(out)
+                digest = synthetic_audio.sha256_file(out)
+
+                def audition() -> None:
+                    if cancel_event.is_set():
+                        _generate_cancelled(app)
+                        return
+                    _finish(app)
+                    app.vc_status_var.set(_("Idle."))
+                    _play(app, (out, digest))
+
+                _post_result(app, audition)
+                return
             payload = {"output_path": result.output_path,
                        "output_sha256": synthetic_audio.sha256_file(result.output_path),
                        "elapsed_seconds": result.elapsed_seconds,
@@ -1953,8 +2170,7 @@ def _generate_preset(app: Any, text: str, play_when_done: bool = False) -> None:
                 busy = _is_job_busy(e)
                 _post_result(app, lambda: _generate_failed(app, message, kept, busy))
 
-    from core._threads import safe_thread
-    safe_thread(worker, name=f"{engine}-generate")
+    _launch_generation(app, worker, f"{engine}-generate")
 
 
 def _generate_omnivoice(app: Any, text: str) -> None:
@@ -2099,8 +2315,7 @@ def _generate_omnivoice(app: Any, text: str) -> None:
 
                 _post_result(app, failed)
 
-    from core._threads import safe_thread
-    safe_thread(worker, name="voice-clone-generate")
+    _launch_generation(app, worker, "voice-clone-generate")
 
 
 def _run_omnivoice_job(app: Any, plan: _JobPlan, samples: "list[str]", consent: bool,
@@ -2167,8 +2382,19 @@ def _ensure_worker(app: Any) -> None:
         raise VoiceCloneWorkerError(
             _("The previous voice-clone worker is still stopping; try again in a moment."))
     from app.services.voice_clone_service import VoiceCloneWorker
-    app.vc_worker = VoiceCloneWorker(app.entry_file, log=app.log_threadsafe)
-    app.vc_worker.start()
+    worker = VoiceCloneWorker(app.entry_file, log=app.log_threadsafe)
+    cancel = getattr(app, "vc_cancel_event", None)
+    if cancel is not None and cancel.is_set():
+        return
+    app.vc_worker = worker
+    try:
+        worker.start()
+    except RuntimeError:
+        # The process can exist even if its reader thread failed to start.
+        worker.stop()
+        raise
+    if app.vc_worker is not worker or (cancel is not None and cancel.is_set()):
+        worker.stop()
 
 
 def _finish(app: Any) -> None:
@@ -2285,14 +2511,15 @@ def _cancel_generate(app: Any) -> None:
     threading.Thread(target=worker_stop, name="voice-clone-stop", daemon=True).start()
 
 
-def _play(app: Any) -> None:
+def _play(app: Any, preview: tuple[str, str] | None = None) -> None:
     from core import synthetic_audio
     from core._threads import safe_thread
 
-    path = app.vc_last_output
+    path = preview[0] if preview else app.vc_last_output
     if not path or not os.path.isfile(path):
         return
-    expected = getattr(app, "vc_last_output_sha256", None)
+    expected = preview[1] if preview else getattr(app, "vc_last_output_sha256", None)
+    request = app.vc_play_request = object()
 
     def done(error: BaseException | None) -> None:
         if error is not None:
@@ -2313,7 +2540,9 @@ def _play(app: Any) -> None:
             return
 
         def play_checked() -> None:
-            if app.vc_last_output != path or app.vc_last_output_sha256 != expected:
+            if app.vc_play_request is not request:
+                return
+            if not preview and (app.vc_last_output != path or app.vc_last_output_sha256 != expected):
                 return
             try:
                 now = os.stat(path)
@@ -2338,7 +2567,10 @@ def _save(app: Any) -> None:
 
     path = app.vc_last_output
     expected = getattr(app, "vc_last_output_sha256", None)
-    if not path or not os.path.isfile(path):
+    if not path:
+        return
+    if not os.path.isfile(path):
+        show_error(app, _("File missing"), f"{path}\n\n→ " + _("Generate speech"))
         return
     dest = filedialog.asksaveasfilename(
         parent=app, title=_("Save generated speech"),
@@ -2418,8 +2650,15 @@ def stop_voice_clone_worker(app: Any) -> None:
         except Exception:  # noqa: BLE001
             logger.exception("Voice-clone worker teardown failed")
     app.vc_worker = None
+    for pending in vars(app).pop("vc_pending_recordings", {}).values():
+        pending.release_interrupted_reference()
     recorder = getattr(app, "vc_recorder", None)
     if recorder is not None:
+        result = getattr(app, "vc_recording_stop", None)
+        if result is not None:
+            app.vc_recording_stop = None
+            result.add_done_callback(lambda _: recorder.release_interrupted_reference())
+            return
         if not getattr(app, "vc_recording_stopping", False):
             app.vc_recording_stopping = True
             try:

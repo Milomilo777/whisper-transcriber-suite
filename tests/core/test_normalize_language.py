@@ -79,3 +79,26 @@ def test_normalize_language_ignores_region_subtags(raw):
 def test_normalize_language_falls_back_to_autodetect(raw):
     # Unknown / empty -> None so transcribe() auto-detects instead of raising.
     assert _normalize_language(raw) is None
+
+
+@pytest.mark.parametrize("code,token", [("yue", None), ("yue", 50358), ("zh", 50260), ("fa", 50300)])
+@pytest.mark.parametrize("resume", [False, True])
+def test_forced_language_requires_model_token(monkeypatch, code, token, resume):
+    from types import SimpleNamespace
+    from core import transcriber as tr
+
+    calls = []
+    tokenizer = SimpleNamespace(token_to_id={f"<|{code}|>": token}.get)
+    model = SimpleNamespace(hf_tokenizer=tokenizer, model=SimpleNamespace(is_multilingual=True),
+                            transcribe=lambda audio, **kw: (iter(calls.append(kw) or []), SimpleNamespace()))
+    monkeypatch.setattr(tr, "MODEL", model)
+    task = tr.TranscriptionTask('voice.wav')
+    task.language = ("yue" if code == "zh" else None) if resume else code
+    runner = tr._whisper_runner(task)
+    if token is None:
+        with pytest.raises(ValueError, match="yue"):
+            runner.transcribe("voice.wav", language=code)
+        assert not calls
+    else:
+        runner.transcribe("voice.wav", language=code)
+        assert calls[0]["language"] == code

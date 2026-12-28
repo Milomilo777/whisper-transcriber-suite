@@ -2,22 +2,23 @@
 
 ## AppImage (x86_64)
 
-The AppImage is one file that holds the app and its Python. It is a beta. The first one is attached to release 2.7.0:
+The AppImage is one file that holds the app and its Python. The first one is attached to release 2.7.0:
 [download WhisperTranscriberSuite-v2.7.0-linux-x86_64.AppImage](https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.7.0/WhisperTranscriberSuite-v2.7.0-linux-x86_64.AppImage) (about 400 MB).
 It was built on 25 December 2026 from code newer than the 2.7.0 tag, so it already contains the Linux fixes made up to
 that day ([changelog](../../docs/CHANGELOG.md)). The second way is to install [from source](#from-source).
 
 What was tested: automated tests open it in Ubuntu 22.04, 24.04 and 26.04 containers. Test builds were used by hand on
-one laptop with Ubuntu 26.04 and GNOME, and on virtual machines with Ubuntu 22.04 and 24.04 (GNOME), Debian 13 (KDE
-Plasma) and Fedora 45 (GNOME): transcription, export, Live with a virtual microphone, the player with the system's VLC,
-and downloads. The attached file itself was used by hand on Ubuntu 26.04, Ubuntu 22.04 and Fedora 45. A real microphone, graphics cards, screen scaling and other distributions, Linux Mint among them, have
-not been tested. See the [known limits](#known-limits-of-the-beta). If something goes wrong on your
+one laptop with Ubuntu 26.04 and GNOME (an hour of Live with its own microphone included), and on virtual machines with
+Ubuntu 22.04 and 24.04 (GNOME), Linux Mint 22.3 (Cinnamon), Debian 13 (KDE Plasma) and Fedora 45 (GNOME): transcription,
+export, Live with a virtual microphone, the tray, the player with the system's VLC, downloads, and closing or shutting
+down during a job. The file attached to 2.7.0 was used by hand on Ubuntu 26.04, Ubuntu 22.04 and Fedora 45. Other
+distributions have not been tested. See the [known limits](#known-limits). If something goes wrong on your
 system, please [open an issue](https://github.com/Milomilo777/whisper-transcriber-suite/issues/new/choose).
 
 In the directory containing the image:
 
 ```bash
-image=(./WhisperTranscriberSuite-v*-linux-x86_64.AppImage)
+image=(./WhisperTranscriberSuite-v*-x86_64.AppImage)
 chmod +x "${image[0]}"
 "${image[0]}"
 "${image[0]}" transcribe "/path/to/recording.mp4" --model tiny --formats txt srt
@@ -28,6 +29,8 @@ chmod +x "${image[0]}"
 Without a terminal: in the file manager open **Properties** of the image, switch on
 **Executable as Program** (the name differs between desktops), then double-click it. On
 Ubuntu 22.04 and in KDE the switch is on the **Permissions** page: **Allow executing file as program**.
+
+If double-clicking the AppImage does nothing, install `fuse3`.
 
 The image does not need libfuse2. To mount itself it uses `fusermount3` from the
 `fuse3` package, which Ubuntu desktops include. Where mounting is not possible (a container, or
@@ -81,15 +84,18 @@ to the user's cache. Choose a writable output directory for read-only media.
 Update notices open the download in a browser. Close the app and make
 the replacement executable yourself. Removing the image keeps your data.
 
-### Known limits of the beta
+<a id="known-limits-of-the-beta"></a>
 
-- In the path box, the details log and the file dialog, Persian and Arabic file names appear
-  with unjoined letters in reverse order. The files open normally.
+### Known limits
+
+- In the path box, the details log, the file dialog and, in the English interface, some status lines, Persian and Arabic
+  file names appear with unjoined letters in reverse order. The files open normally.
 - The dock of Ubuntu 24.04 can show a grey gear instead of the app's icon.
 - After a start with `--appimage-extract-and-run`, about 1.1 GB stays in `/tmp`.
 - `transcribe ... --model tiny` also changes the model that the window uses.
-- The **System** theme is always dark. Choose **Light** or **Dark** instead.
-- On a system with few fonts, some symbols appear as empty boxes.
+- In the 2.7.0 image the **System** theme is always dark: choose **Light** or **Dark** instead. Later images follow the
+  desktop when the app starts.
+- In the 2.7.0 image some symbols appear as empty boxes on a system with few fonts.
 
 ### Building and checking the image
 
@@ -97,13 +103,15 @@ Run **Build Linux AppImage** in Actions on the reviewed revision. It runs
 `bash platform/linux/build_appimage.sh` on Ubuntu 22.04 with Python 3.11
 and Tk, then scans the extracted ELF files (their glibc, and that no library of
 [`host_libraries.txt`](host_libraries.txt) is among them), opens the app in clean
-Ubuntu 22.04, 24.04 and 26.04 containers and transcribes the sample from the CLI and GUI under Xvfb.
+Ubuntu 22.04, 24.04, 26.04, Debian 13 and Fedora 45 containers and transcribes the sample from the CLI and GUI under Xvfb.
 It records the external folder opener’s library settings in `external-env.json`
 and checks subtitle pixels after encoding. On the runner, it installs VLC
 after packaging and checks that the sample's playback clock advances.
 Tracebacks and ERROR records in the desktop and worker logs fail the build. Inspect `linux-diagnostics` for
 logs, screenshots, file size and per-file glibc requirements. The
-`linux-x86_64` artifact requires successful checks; unzip it to get the image. The workflow creates no release.
+`linux-x86_64` artifact requires successful checks. Unzip it to get the image and its matching
+`.zsync` file. Keep both together on the release for external AppImage updaters.
+The image contains AppStream metadata under `usr/share/metainfo`. The workflow creates no release.
 Before shipping, attach the matching FFmpeg source (`--platform linux`) as described in
 [the release process](../../docs/RELEASE_PROCESS.md), and check the microphone, tray, RTL layout, a download and
 tool update across restarts on a real desktop.
@@ -139,7 +147,7 @@ The installer:
 
 The GUI needs **python3-tk** and a display:
 `sudo apt install python3-tk` (Debian/Ubuntu) · `sudo dnf install
-python3-tkinter` (Fedora) · `sudo pacman -S tk` (Arch).
+python3-tkinter` (Fedora; with Python 3.13 beside its own Python: `python3.13-tkinter`) · `sudo pacman -S tk` (Arch).
 
 The microphone needs the PortAudio library: `libportaudio2` (Debian/Ubuntu) ·
 `portaudio` (Fedora, Arch).

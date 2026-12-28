@@ -4,12 +4,15 @@ from __future__ import annotations
 
 import copy
 import math
+import re
 import string
+import struct
+import sys
 import unicodedata
 from collections.abc import Callable, Iterable
 from dataclasses import dataclass, field
 
-from core.subtitle_qc import has_visible_text
+from core.subtitle_qc import has_visible_text, valid_word_times
 from core.writers.base import coerce_seconds, normalize_text, unwrapped_text, words_match_text
 
 class SegmentOpError(ValueError):
@@ -113,15 +116,15 @@ def valid_hangul_continuation(marker: object, right: str, left: str | None = Non
 
 def _remember_split(right: dict, text: str, left_part: str, right_part: str,
                     *, translation: bool = False) -> None:
-    """Keep a known separator only when joining would guess it incorrectly."""
+    """Record non-default separators and shared originals of corrected halves."""
     key = "translation_boundary" if translation else "split_boundary"
     legacy = "translation_continuation" if translation else "hangul_continuation"
     right.pop(key, None)
     right.pop(legacy, None)
     separator = " " if len(left_part) + len(right_part) < len(text) else ""
-    if separator != cue_separator(left_part, right_part):
+    if separator != cue_separator(left_part, right_part) or (not translation and right.get("recognized_text")):
         edge = left_part[-1] + right_part[0]
-        if all(map(_hangul, edge)):
+        if not separator and all(map(_hangul, edge)):
             right[legacy] = edge
         else:
             right[key] = {"edge": edge, "separator": separator}
@@ -517,14 +520,14 @@ LONG_PAUSE_S = 5.0
 SHORT_LINE_S = 0.5
 
 
-def tidy_decoded_times(segments: list[dict]) -> list[dict]:
+def tidy_decoded_times(segments: list[dict], *, protected: Callable[[str, int], bool] | None = None) -> list[dict]:
     """Decoded cues that leave the screen when the speech stops: a new list, every word kept in order.
 
     A cue whose word times show a pause of :data:`LONG_PAUSE_S` is divided there, and a cue that ends
     after the next one begins (a guessed end behind the decoded window) ends where that one begins.
     """
     try:
-        divided = [part for cue in segments for part in _split_at_pauses(cue)]
+        divided = [part for cue in segments for part in _split_at_pauses(cue, protected)]
         out = []
         for cue, following in zip(divided, [*divided[1:], None]):
             limit = math.inf if following is None else following["start"]
@@ -542,7 +545,7 @@ def _within(cue: dict, first: float, last: float) -> dict:
     return cue
 
 
-def _split_at_pauses(cue: dict) -> list[dict]:
+def _split_at_pauses(cue: dict, protected: Callable[[str, int], bool] | None) -> list[dict]:
     words = list(cue.get("words") or [])
     done: list[dict] = []
     first = 0  # of the words in ``cue``, which is what is left of the decoded one
@@ -566,6 +569,8 @@ def _split_at_pauses(cue: dict) -> list[dict]:
             continue
         text, letters = str(cue["text"]), sum(len("".join(w["word"].split())) for w in words[first:index])
         offset = next((at for at in range(len(text)) if len("".join(text[:at].split())) == letters), 0)
+        if protected and protected(text, offset):
+            continue
         try:
             left, right = split_viewer_cue(whole, offset)
         except SegmentOpError:
@@ -605,8 +610,10 @@ def join_viewer_cues(left: dict, right: dict) -> dict:
     if "recognized_text" in joined:
         # Both halves of a split cue carry the whole recognised line: keep it once.
         first, second = (str(cue.get("recognized_text") or unwrapped_text(cue)).strip() for cue in pair)
-        joined["recognized_text"] = (
-            first if first == second else first + cue_separator(first, second) + second)
+        boundary = right.get("split_boundary", right.get("hangul_continuation"))
+        shared = (left.get("recognized_text") and left.get("recognized_text") == right.get("recognized_text")
+                  and _has_matching_boundary(boundary, unwrapped_text(left).rstrip(), unwrapped_text(right).lstrip()))
+        joined["recognized_text"] = first if shared else first + cue_separator(first, second) + second
     if left.get("marked") is True or right.get("marked") is True:
         joined["marked"] = True
     if "words" in joined and not words_match_text(joined):
@@ -741,6 +748,58 @@ class ComparisonBlock:
     result: str
 
 
+_TimedText = tuple[float, str]
+
+
+def _comparison_rows(left: list[_TimedText], right: list[_TimedText]) -> list[ComparisonBlock]:
+    """Split a connected overlap only where both revisions agree on cue order."""
+    def span(a: list[_TimedText], b: list[_TimedText]) -> ComparisonBlock:
+        start = min(side[0][0] for side in (a, b) if side)
+        return ComparisonBlock(start, "\n".join(t for _, t in a), "\n".join(t for _, t in b))
+
+    if min(len(left), len(right)) < 3 or len(left) * len(right) > 250_000:
+        return [span(left, right)]
+
+    def unique(side: list[_TimedText]) -> dict[str, int]:
+        positions: dict[str, int] = {}
+        for index, (_, text) in enumerate(side):
+            positions[text] = -1 if text in positions else index
+        return {text: i for text, i in positions.items() if i >= 0}
+
+    other = unique(right)
+    pairs = [(i, other[t]) for t, i in unique(left).items() if t in other]
+    # Exclude both ends of every crossing, including nested crossings.
+    later_min = [len(right)] * len(pairs)
+    for k in range(len(pairs) - 2, -1, -1):
+        later_min[k] = min(later_min[k + 1], pairs[k + 1][1])
+    earlier_max = -1
+    offsets: dict[tuple[int, int], float] = {}
+    for k, (i, j) in enumerate(pairs):
+        if earlier_max < j < later_min[k]:
+            offsets[i, j] = right[j][0] - left[i][0]
+        earlier_max = max(earlier_max, j)
+
+    rows: list[ComparisonBlock] = []
+    a = b = 0
+    # Decimal timestamps can round just above either inclusive limit.
+    epsilon = 1e-9
+    for (i, j), offset in offsets.items():
+        if abs(offset) > 10 + epsilon and not any(
+            abs(offset - offsets.get((i + step, j + step), math.inf)) <= 3 + epsilon
+            for step in (-1, 1)
+        ):
+            continue
+        if a < i or b < j:
+            rows.append(span(left[a:i], right[b:j]))
+        rows.append(span(left[i:i + 1], right[j:j + 1]))
+        a, b = i + 1, j + 1
+    if a < len(left) or b < len(right):
+        rows.append(span(left[a:], right[b:]))
+    if any(prev.start > cur.start for prev, cur in zip(rows, rows[1:])):
+        return [span(left, right)]
+    return rows
+
+
 def compare_time_blocks(original: list[dict], result: list[dict]) -> list[ComparisonBlock]:
     """Align overlapping cues from different versions without dropping any cue."""
     entries: list[tuple[float, float, int, str]] = []
@@ -754,18 +813,18 @@ def compare_time_blocks(original: list[dict], result: list[dict]) -> list[Compar
     entries.sort(key=lambda entry: entry[0])
     blocks: list[ComparisonBlock] = []
     start = end = 0.0
-    sides: tuple[list[str], list[str]] = ([], [])
+    sides: tuple[list[_TimedText], list[_TimedText]] = ([], [])
     for cue_start, cue_end, side, text in entries:
         if not any(sides):
             start, end = cue_start, cue_end
         elif cue_start >= end and cue_start != start:
-            blocks.append(ComparisonBlock(start, "\n".join(sides[0]), "\n".join(sides[1])))
+            blocks.extend(_comparison_rows(*sides))
             sides = ([], [])
             start, end = cue_start, cue_end
-        sides[side].append(text)
+        sides[side].append((cue_start, text))
         end = max(end, cue_end)
     if any(sides):
-        blocks.append(ComparisonBlock(start, "\n".join(sides[0]), "\n".join(sides[1])))
+        blocks.extend(_comparison_rows(*sides))
     return blocks
 
 
@@ -774,37 +833,71 @@ class History:
 
     Defaults to detached copies. A copy-on-write caller may share revisions
     using an identity copier if it never mutates a committed revision.
+    An optional byte budget limits retained undo data, always allowing
+    one undo of an oversized edit if capacity permits.
     """
 
     def __init__(self, initial: list[dict], capacity: int = 200, *,
+                 max_bytes: int | None = None,
                  copy_state: Callable[[list[dict]], list[dict]] = copy.deepcopy):
         self._capacity = capacity
+        self._max_bytes = max_bytes
         self._copy_state = copy_state
-        self._undo_stack: list[tuple[list[dict], str | None]] = [(copy_state(initial), None)]
-        self._redo_stack: list[tuple[list[dict], str | None]] = []
+        self._undo_stack: list[tuple[list[dict], str | None, int]] = [(copy_state(initial), None, 0)]
+        self._redo_stack: list[tuple[list[dict], str | None, int]] = []
+
+    @staticmethod
+    def _undo_bytes(previous: list[dict], current: list[dict]) -> int:
+        """Estimate the cost of keeping the older side of this edit.
+
+        Count occupied list slots, copied rows and their common payloads.
+        Insertions and deletions can move shared rows to different indices.
+        """
+        size = len(previous) * struct.calcsize("P")
+        moved = {id(row) for row in current} if len(previous) != len(current) else set()
+        for i, row in enumerate(previous):
+            new = current[i] if i < len(current) else {}
+            if row is new or id(row) in moved:
+                continue
+            size += sys.getsizeof(row)
+            text = row.get("text")
+            if isinstance(text, str) and text is not new.get("text"):
+                size += sys.getsizeof(text)
+            words = row.get("words")
+            if isinstance(words, list) and words is not new.get("words"):
+                size += sys.getsizeof(words) + sum(map(sys.getsizeof, words))
+        return size
 
     def push(self, segments: list[dict], label: str):
         """Records a new state. Input is never mutated."""
-        self._undo_stack.append((self._copy_state(segments), label))
+        state = self._copy_state(segments)
+        stack = self._undo_stack
+        if self._max_bytes is not None:
+            # A branch replaces the cost of the discarded redo path.
+            previous, action, _ = stack[-1]
+            stack[-1] = previous, action, self._undo_bytes(previous, state)
+        stack.append((state, label, 0))
         self._redo_stack.clear()
-        if len(self._undo_stack) > self._capacity + 1:
-            self._undo_stack.pop(0)
+        if len(stack) > self._capacity + 1:
+            stack.pop(0)
+        if self._max_bytes is not None:
+            total = sum(cost for _, _, cost in stack)
+            while len(stack) > 2 and total > self._max_bytes:
+                total -= stack.pop(0)[2]
 
     def undo(self) -> list[dict]:
         """Undo the last operation and return the restored revision."""
         if not self.can_undo:
             raise SegmentOpError("Nothing to undo.")
-        state, label = self._undo_stack.pop()
-        self._redo_stack.append((state, label))
+        self._redo_stack.append(self._undo_stack.pop())
         return self._copy_state(self._undo_stack[-1][0])
 
     def redo(self) -> list[dict]:
         """Redo the last operation and return its revision."""
         if not self.can_redo:
             raise SegmentOpError("Nothing to redo.")
-        state, label = self._redo_stack.pop()
-        self._undo_stack.append((state, label))
-        return self._copy_state(state)
+        self._undo_stack.append(self._redo_stack.pop())
+        return self._copy_state(self._undo_stack[-1][0])
 
     @property
     def can_undo(self) -> bool:
@@ -826,3 +919,105 @@ class History:
             return self._redo_stack[-1][1]
         return None
 
+
+
+def repair_word_times(cue: dict) -> dict | None:
+    """Preview one internal clock repair without changing the source revision."""
+    from statistics import median
+
+    words = cue.get("words")
+    if (cue.get("translation") or cue.get("recognized_text") or not isinstance(words, list)
+            or len(words) < 3 or not words_match_text(cue)):
+        return None
+
+    def valid(t: object) -> bool:
+        return isinstance(t, (float, int)) and not isinstance(t, bool) and 0 <= t < math.inf
+
+    low, high = cue.get("start", math.nan), cue.get("end", math.nan)
+    if not valid(low) or not valid(high) or low >= high:
+        return None
+    speakers = set()
+    missing = []
+    durations = []
+    for i, word in enumerate(words):
+        if (not isinstance(word, dict) or word.get("timing_estimated")
+                or not isinstance(word.get("word"), str) or not any(c.isalnum() for c in word["word"])):
+            return None
+        for speaker in (cue.get("speaker"), word.get("speaker")):
+            if speaker:
+                if not isinstance(speaker, str):
+                    return None
+                speakers.add(speaker.strip())
+        for key in ("start", "end"):
+            if word.get(key) is None:
+                missing.append((i, key))
+            elif not valid(word[key]) or not low <= word[key] <= high:
+                return None
+        if word.get("start") is not None and word.get("end") is not None:
+            if word["end"] <= word["start"]:
+                return None
+            durations.append(word["end"] - word["start"])
+    if len(speakers) > 1 or len(durations) < 3 or len(missing) > 1:
+        return None
+
+    result = dict(cue, words=words.copy())
+
+    def replace(index: int, key: str, time: float) -> None:
+        updated: dict = dict(words[index], timing_estimated=True)
+        updated[key] = time
+        updated.pop("probability", None)
+        updated.pop("confidence", None)
+        result["words"][index] = updated
+
+    if missing:
+        i, key = missing[0]
+        if not 0 < i < len(words) - 1:
+            return None
+        replace(i, key, words[i-1]["end"] if key == "start" else words[i+1]["start"])
+        repaired = result["words"][i]
+        duration = repaired["end"] - repaired["start"]
+        if not .04 - 1e-9 <= duration <= min(1., 2 * median(durations)) + 1e-9:
+            return None
+    else:
+        overlaps = [i for i in range(1, len(words)) if words[i-1]["end"] > words[i]["start"]]
+        if len(overlaps) != 1:
+            return None
+        i = overlaps[0]
+        left, right = words[i-1], words[i]
+        if (left["end"] - right["start"] > .08 + 1e-9
+                or left["start"] >= right["start"] or left["end"] >= right["end"]):
+            return None
+        middle = round((left["end"] + right["start"]) / 2, 3)
+        if min(middle - left["start"], right["end"] - middle) < .04 - 1e-9:
+            return None
+        replace(i-1, "end", middle)
+        replace(i, "start", middle)
+    return result if valid_word_times(result, positive=True) else None
+
+
+def corrected_words(seg: dict, text: str) -> list[dict] | None:
+    """Retain measured spans for one unambiguous manual correction."""
+    old = seg.get("text")
+    if (not isinstance(old, str) or seg.get("unspaced_break")
+            or "translation" in seg or "recognized_text" in seg
+            or not valid_word_times(seg)):
+        return None
+    words = seg["words"]
+    before, after = old.split(), text.split()
+    if (len(words) < 2 or len(words) != len(after)
+            or before != [w["word"].strip() for w in words]
+            or re.split(r"\S+", old) != re.split(r"\S+", text)):
+        return None
+    changes = [i for i, pair in enumerate(zip(before, after)) if pair[0] != pair[1]]
+    if len(changes) != 1:
+        return None
+    i = changes[0]
+    for token in (before[i], after[i]):
+        if not any(c.isalnum() for c in token) or token in before[max(0, i-1):i] + before[i+1:i+2]:
+            return None
+    result = words.copy()
+    record = result[i] = words[i].copy()
+    record["word"] = record["word"].replace(before[i], after[i], 1)
+    for key in ("probability", "confidence", "tokens", "token_ids", "token_id", "token"):
+        record.pop(key, None)
+    return result if words_match_text(dict(seg, text=text, words=result)) else None

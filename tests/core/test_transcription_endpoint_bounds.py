@@ -1113,3 +1113,167 @@ def test_changed_settings_completed_checkpoint_survives_post_or_output_failure(e
     with pytest.raises(OSError, match="synthetic post/output failure"):
         tr.resume_transcription(output_task(case))
     assert path.read_bytes() == original
+
+@pytest.mark.parametrize("mode", ["clip", "full", "error", "server", "normal"])
+def test_interrupted_prefix(endpoint_case, monkeypatch, mode):
+    task = output_task(endpoint_case)
+    if mode == "clip":
+        task.clip_end = 0.9
+    if mode == "server":
+        monkeypatch.setattr(type(task), "is_server", True, raising=False)
+    if mode in ("full", "error"):
+        def full(*args, **kwargs):
+            raise OSError(28, "No space left")
+        monkeypatch.setattr(cp, "write_checkpoint", full)
+        monkeypatch.setattr(tr, "_CHECKPOINT_EVERY_N_SEGMENTS", 1)
+
+    def decode():
+        yield Segment(0, 0.32, "the first line")
+        yield Segment(0.4, 0.82, "می‌شود 中文")
+        if mode == "error":
+            raise RuntimeError("decoder stopped")
+        task.cancelled = True
+
+    previous = endpoint_case.audio.with_suffix(".partial.srt")
+    previous.write_bytes(b"earlier")
+    install_model(monkeypatch, decode())
+    lines = []
+    with pytest.raises(RuntimeError, match="decoder stopped") if mode == "error" else nullcontext():
+        tr.transcribe(task, log_cb=lines.append)
+    assert previous.read_bytes() == b"earlier"
+    if mode == "normal":
+        assert cp.has_checkpoint(task.file_path) and not task.output_paths
+        return
+    assert task.output_paths and len(task.output_paths) == 1
+    kept = Path(task.output_paths[0])
+    assert ".partial" in kept.name and str(kept) in "\n".join(lines)
+    data = kept.read_text(encoding="utf-8")
+    assert "the first line" in data and "می‌شود 中文" in data
+    if mode == "clip":
+        assert not cp.has_checkpoint(task.file_path)
+
+
+@pytest.mark.parametrize("mode", ["alternative", "resume"])
+def test_interrupted_other_decoders(endpoint_case, monkeypatch, mode, tail_only_decoder):
+    from core.backends.base import LanguageInfo
+
+    task = output_task(endpoint_case)
+
+    def full(*args, **kwargs):
+        raise OSError(28, "No space left")
+
+    if mode == "alternative":
+        class Backend:
+            def transcribe_to_segments(self, *args, **kwargs):
+                task.cancelled = True
+                return [dict(start=0., end=.3, text="new text")], LanguageInfo("en", .9)
+
+        monkeypatch.setattr(cp, "write_checkpoint", full)
+        tr._transcribe_via_alt_backend("test", task, None, None, None, backend=Backend())
+    else:
+        first = output_task(endpoint_case)
+
+        def decode(current, text):
+            yield Segment(.04, .3, text)
+            current.cancelled = True
+
+        install_model(monkeypatch, decode(first, "old text"))
+        tr.transcribe(first)
+        monkeypatch.setattr(cp, "write_checkpoint", full)
+        install_model(monkeypatch, decode(task, "new text"), duration=2.188)
+        assert tr.resume_transcription(task)
+    assert task.output_paths
+    text = Path(task.output_paths[0]).read_text(encoding="utf-8")
+    assert "new text" in text
+    if mode == "resume":
+        assert "old text" in text
+
+
+def test_read_only_clip_reports_profile_recovery(endpoint_case, monkeypatch):
+    from core import convert
+
+    task = output_task(endpoint_case)
+    task.clip_end = .9
+    notified = []
+    task.kept_text_cb = notified.append
+    original = convert._publish_new_output
+
+    def deny(path, payload):
+        if Path(path).parent == endpoint_case.audio.parent:
+            raise PermissionError("read-only folder")
+        return original(path, payload)
+
+    def decode():
+        yield Segment(.1, .6, "中文 می‌شود")
+        task.cancelled = True
+
+    monkeypatch.setattr(convert, "_publish_new_output", deny)
+    install_model(monkeypatch, decode())
+    tr.transcribe(task)
+    assert not task.output_paths
+    saved, = notified
+    assert json.loads(Path(saved).read_bytes())["segments"][0]["text"] == "中文 می‌شود"
+
+
+@pytest.mark.parametrize("code", [5, 32, 33])
+@pytest.mark.parametrize("hold", [0.2, 2, 20])
+def test_busy_padding_record(endpoint_case, monkeypatch, code, hold):
+    import os
+    import time
+    from contextlib import ExitStack
+
+    task = output_task(endpoint_case)
+    install_model(monkeypatch, [Segment(.1, 1, "می‌نویسم", []), Segment(1.1, 1.5, "中文", []),
+                                Segment(2.99, 3.48, "padding", [])])
+    replace = os.replace
+    attempts = []
+    with ExitStack() as stack:
+        def busy(src, dst):
+            if str(dst).endswith(".timing-recovery.json"):
+                attempts.append(time.monotonic())
+                if attempts[-1] - attempts[0] < hold:
+                    if code == 32 and os.name == "nt":
+                        if len(attempts) == 1:
+                            stack.enter_context(open(src, "rb"))
+                        with pytest.raises(OSError) as caught:
+                            replace(src, dst)
+                        assert caught.value.winerror == 32
+                        raise caught.value
+                    error = PermissionError("busy")
+                    error.winerror = code
+                    raise error
+                stack.close()
+            return replace(src, dst)
+
+        monkeypatch.setattr(os, "replace", busy)
+        tr.transcribe(task)
+    assert len(attempts) > 1 and attempts[-1] - attempts[0] < 1.8
+    assert bool(list(cp.partials_dir().glob("*.timing-recovery.json"))) == (hold < 1)
+    if hold > 1:
+        raw, = cp.partials_dir().glob("timing-*.tmp")
+        assert json.loads(raw.read_text(encoding="utf-8"))["segments"][-1]["text"] == "padding"
+    text = next(Path(p) for p in task.output_paths if p.endswith(".txt")).read_text(encoding="utf-8")
+    assert "می‌نویسم" in text and "中文" in text and "padding" not in text
+
+
+@pytest.mark.parametrize("damage", ["missing", "truncated", "rewritten"])
+def test_lost_timing_record_is_not_reported_as_saved(tmp_path, monkeypatch, damage):
+    import os
+
+    monkeypatch.setattr(cp, "partials_dir", lambda: tmp_path)
+    monkeypatch.setattr(cp, "_REPLACE_RETRY_SECONDS", 0)
+
+    def lost(src, dst):
+        if damage == "missing":
+            Path(src).unlink()
+            raise FileNotFoundError(src)
+        if damage == "rewritten":
+            Path(src).write_bytes(b"x" * Path(src).stat().st_size)
+            os.utime(src, (1000000000, 1000000000))
+        else:
+            Path(src).write_bytes(b"truncated")
+        raise PermissionError(src)
+
+    monkeypatch.setattr(os, "replace", lost)
+    with pytest.raises(OSError):
+        tr._keep_timing_recovery("input.wav", [{"text": "中文"}], "test")

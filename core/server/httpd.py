@@ -153,7 +153,8 @@ _MULTIPART_HEADER_WINDOW = 1024 * 1024
 # A bounded window read from the END of the temp file to find the closing
 # boundary, so the file part's end offset is located without buffering the
 # payload. The trailing boundary + any text parts after the file are small.
-_MULTIPART_TAIL_WINDOW = 64 * 1024
+# Give text fields the same budget on either side of the media part.
+_MULTIPART_TAIL_WINDOW = _MULTIPART_HEADER_WINDOW
 
 # A dedicated, small cap for the JSON / URL control POST body, applied
 # independently of the (large) multipart upload cap. A control request is a
@@ -530,8 +531,24 @@ def parse_multipart_filename(content_type: str | None) -> str:
     return ""
 
 
+_TIMESTAMP_FIELD = "timestamp_granularities[]"
+
+
+class _UploadFields(dict[str, str]):
+    def __init__(self) -> None:
+        super().__init__()
+        self.timestamps: set[str] = set()
+
+    def add(self, name: str, value: str) -> None:
+        if name == _TIMESTAMP_FIELD:
+            # Keep one invalid marker even if later values are valid.
+            self.timestamps.add(value if value in ("segment", "word") else "")
+        else:
+            self[name] = value
+
+
 def extract_upload(body: bytes, boundary: str) -> tuple[str, bytes,
-                                                        dict[str, str]]:
+                                                        _UploadFields]:
     """Parse a multipart/form-data body into ``(filename, file_bytes, fields)``.
 
     A deliberately small parser for exactly the shape this server's own
@@ -540,9 +557,9 @@ def extract_upload(body: bytes, boundary: str) -> tuple[str, bytes,
     part is present. Pure (no I/O) so it is unit-testable.
     """
     if not boundary:
-        return "", b"", {}
+        return "", b"", _UploadFields()
     delim = b"--" + boundary.encode("latin-1")
-    fields: dict[str, str] = {}
+    fields = _UploadFields()
     filename = ""
     file_bytes = b""
     for chunk in body.split(delim):
@@ -565,7 +582,7 @@ def extract_upload(body: bytes, boundary: str) -> tuple[str, bytes,
             filename = fname
             file_bytes = value
         elif name:
-            fields[name] = value.decode("utf-8", "replace")
+            fields.add(name, value.decode("utf-8", "replace"))
     return filename, file_bytes, fields
 
 
@@ -580,7 +597,7 @@ class _UploadParts(NamedTuple):
     filename: str
     file_start: int
     file_end: int
-    fields: dict[str, str]
+    fields: _UploadFields
 
 
 class _UploadError(Exception):
@@ -608,7 +625,15 @@ class _StreamedUpload(NamedTuple):
     filename: str
     file_start: int
     file_end: int
-    fields: dict[str, str]
+    fields: _UploadFields
+
+
+def _boundary_line(marker: bytes, *, partial: bool = False, tail: bool = False) -> re.Pattern[bytes]:
+    # Only a closing delimiter can end at EOF, never at a partial window edge.
+    closing_end = rb"\r\n" if partial else rb"(?:\r\n|\Z)"
+    prefix = rb"\r\n" if tail else rb"(?:\A|\r\n)"
+    return re.compile(prefix + re.escape(marker)
+                      + rb"(?:(--)[ \t]*" + closing_end + rb"|[ \t]*\r\n)")
 
 
 def scan_multipart_file(data: bytes, boundary: str, *, partial: bool = False) -> _UploadParts:
@@ -625,40 +650,20 @@ def scan_multipart_file(data: bytes, boundary: str, *, partial: bool = False) ->
     field whose closing delimiter has not been read yet.
     """
     if not boundary:
-        return _UploadParts("", -1, -1, {})
+        return _UploadParts("", -1, -1, _UploadFields())
     try:
         delim_base = b"--" + boundary.encode("latin-1")
     except UnicodeEncodeError:
         delim_base = b"--" + boundary.encode("utf-8", "replace")
-    delim_crlf = b"\r\n" + delim_base
-    fields: dict[str, str] = {}
+    line = _boundary_line(delim_base, partial=partial)
+    fields = _UploadFields()
     filename = ""
     file_start = -1
     file_end = -1
-    pos = 0
-    n = len(data)
-
-    if data.startswith(delim_base):
-        nxt = 0
-        boundary_len = len(delim_base)
-    else:
-        nxt = data.find(delim_crlf, pos)
-        boundary_len = len(delim_crlf)
-
-    while nxt != -1:
-        seg_start = nxt + boundary_len
-        # RFC 2046 allows transport padding (spaces/tabs) after a delimiter.
-        while data[seg_start:seg_start + 1] in (b" ", b"\t"):
-            seg_start += 1
-        if data[seg_start:seg_start + 2] == b"--":
-            break
-
-        if data[seg_start:seg_start + 2] == b"\r\n":
-            seg_start += 2
-            head_delim = b"\r\n\r\n"
-        else:
-            break
-
+    match = line.search(data)
+    while match and not match[1]:
+        seg_start = match.end()
+        head_delim = b"\r\n\r\n"
         head_end = data.find(head_delim, seg_start)
         if head_end == -1:
             break
@@ -666,12 +671,8 @@ def scan_multipart_file(data: bytes, boundary: str, *, partial: bool = False) ->
         raw_headers = _decode_part_headers(data[seg_start:head_end])
         body_start = head_end + len(head_delim)
 
-        nxt = data.find(delim_crlf, body_start)
-        if nxt == -1:
-            body_end = n
-        else:
-            body_end = nxt
-            boundary_len = len(delim_crlf)
+        match = line.search(data, body_start)
+        body_end = match.start() if match else len(data)
 
         name = _header_param(raw_headers, "name")
         fname = _header_param(raw_headers, "filename")
@@ -679,8 +680,8 @@ def scan_multipart_file(data: bytes, boundary: str, *, partial: bool = False) ->
             filename = fname
             file_start = body_start
             file_end = body_end
-        elif name and (nxt != -1 or not partial):
-            fields[name] = data[body_start:body_end].decode("utf-8", "replace")
+        elif name and (match or not partial):
+            fields.add(name, data[body_start:body_end].decode("utf-8", "replace"))
 
     return _UploadParts(filename, file_start, file_end, fields)
 
@@ -768,6 +769,10 @@ def normalize_language(raw: Any) -> str:
     """
     if not isinstance(raw, str):
         return ""
+    if running_backend() == "tinyasr":
+        from core.language_models import tiny_language
+
+        return tiny_language(raw.strip())  # its own list: no traditional Chinese, but Kyrgyz
     return normalize_whisper_language(raw.strip()) or ""
 
 
@@ -925,6 +930,8 @@ def language_model_notes() -> dict[str, dict[str, Any]]:
                 continue
             row = current if current and current.language == code else primary
             ready = current == row or lm.web_job_model(cfg, code) is not None
+            if not ready and not lm.can_offer(row):
+                continue
             note: dict[str, Any] = {"name": row.name, "ready": bool(ready),
                                     "size_gb": round(row.size_gb, 1)}
             progress = fetch.status(code)
@@ -1197,6 +1204,7 @@ def openai_verbose_words(
 
 def build_openai_verbose_json(
     segments: list[dict[str, Any]], *, language: str = "",
+    timestamps: set[str] | None = None,
 ) -> dict[str, Any]:
     """Build the ``verbose_json`` response from our segment list.
 
@@ -1214,12 +1222,14 @@ def build_openai_verbose_json(
         "language": language,
         "duration": duration,
         "text": openai_full_text(segments, language),
-        "segments": openai_verbose_segments(segments),
-        "usage": {"type": "duration", "seconds": int(round(duration))},
     }
-    words = openai_verbose_words(segments)
-    if words:
-        payload["words"] = words
+    if not timestamps or "segment" in timestamps:
+        payload["segments"] = openai_verbose_segments(segments)
+    payload["usage"] = {"type": "duration", "seconds": int(round(duration))}
+    if not timestamps or "word" in timestamps:
+        words = openai_verbose_words(segments)
+        if words or timestamps:
+            payload["words"] = words
     return payload
 
 
@@ -2484,6 +2494,18 @@ class JobRequestHandler(BaseHTTPRequestHandler):
         else:
             self._create_url_job()
 
+    @staticmethod
+    def _clip_warning(raw_end: Any, end: float | None) -> str:
+        if end is None and raw_end not in (None, ""):
+            return "clip_end was ignored because it must be a finite number greater than zero and clip_start."
+        return ""
+
+    def _send_accepted(self, job_id: str, warning: str) -> None:
+        reply: dict[str, Any] = {"job_id": job_id}
+        if warning:
+            reply["warnings"] = [warning]
+        self._send_json(HTTPStatus.ACCEPTED, reply)
+
     def _options_from(self, getter: Any) -> tuple[dict[str, Any], float | None,
                                                   float | None]:
         """Build (options, clip_start, clip_end) from a raw-field getter.
@@ -2746,9 +2768,10 @@ class JobRequestHandler(BaseHTTPRequestHandler):
                 return
             options, clip_start, clip_end = self._options_from(
                 upload.fields.get)
+            warning = self._clip_warning(upload.fields.get("clip_end"), clip_end)
             try:
                 job_id, media_path = manager.submit_upload_stream(
-                    upload.filename, formats, language, options=options,
+                    upload.filename, formats, language, options=options, clip_warning=warning,
                     clip_start=clip_start, clip_end=clip_end,
                     language2=language2,
                     language_model=job_language_model(language, language2))
@@ -2784,7 +2807,7 @@ class JobRequestHandler(BaseHTTPRequestHandler):
                 manager.discard(job_id)
                 self._send_error_json(HTTPStatus.SERVICE_UNAVAILABLE, str(e))
                 return
-            self._send_json(HTTPStatus.ACCEPTED, {"job_id": job_id})
+            self._send_accepted(job_id, warning)
         finally:
             try:
                 os.unlink(upload.tmp_path)
@@ -2794,7 +2817,7 @@ class JobRequestHandler(BaseHTTPRequestHandler):
     @staticmethod
     def _extract_upload_from_file(
         tmp_path: str, size: int, boundary: str,
-    ) -> tuple[str, int, int, dict[str, str]]:
+    ) -> tuple[str, int, int, _UploadFields]:
         """Locate the file part's ``[start, end)`` range + text fields on disk.
 
         Reads only a bounded leading window (headers + the file part's header)
@@ -2819,7 +2842,7 @@ class JobRequestHandler(BaseHTTPRequestHandler):
             parts = scan_multipart_file(head, boundary, partial=len(head) < size)
             file_start = parts.file_start
             file_end = parts.file_end
-            fields = dict(parts.fields)
+            fields = parts.fields
             if file_start < 0:
                 return "", -1, -1, fields
             # Whenever the whole body did NOT fit the leading window, the small
@@ -2836,15 +2859,16 @@ class JobRequestHandler(BaseHTTPRequestHandler):
                 # Never read back past the file part's start, so we don't
                 # buffer the payload; otherwise overlap a delimiter that may
                 # straddle the window boundary by reading the trailing window.
-                tail_start = max(file_start, size - tail_len)
+                tail_start = max(file_start, size - tail_len - len(delim_base) - 6)
                 f.seek(tail_start)
                 tail = f.read(size - tail_start)
                 # The file part's body ends at the FIRST delimiter after its
                 # start, NOT the last: any text-field parts sit between that
                 # first delimiter and the closing boundary, and must not be
                 # copied into the media file.
-                idx = tail.find(delim_base)
-                if idx == -1:
+                # A window edge is not a line start. Require the actual CRLF.
+                match = _boundary_line(delim_base, tail=True).search(tail)
+                if match is None:
                     # No delimiter in the tail: only re-resolve the end if it
                     # was still pinned at the window edge (the closing boundary
                     # lay past both windows). An end already found inside the
@@ -2852,15 +2876,7 @@ class JobRequestHandler(BaseHTTPRequestHandler):
                     if file_end >= len(head):
                         file_end = size
                 else:
-                    end = tail_start + idx
-                    # Strip the CRLF that precedes the boundary line. It lies
-                    # before the window when the boundary starts in the first
-                    # two bytes of it (a negative slice would read the wrong
-                    # bytes), so read it from the file itself.
-                    if end - 2 >= file_start:
-                        f.seek(end - 2)
-                        if f.read(2) == b"\r\n":
-                            end -= 2
+                    end = tail_start + match.start()
                     # Only adopt the tail's end when the head scan left file_end
                     # pinned at the window edge; an end already resolved inside
                     # the head window is authoritative and must not move.
@@ -2869,7 +2885,8 @@ class JobRequestHandler(BaseHTTPRequestHandler):
                     # Re-scan the tail from the file part's closing delimiter so
                     # the after-file text fields (formats/language/options) are
                     # recovered. Leading-window fields, if any, take precedence.
-                    tail_parts = scan_multipart_file(tail[idx:], boundary)
+                    tail_parts = scan_multipart_file(tail[match.start() + 2:], boundary)
+                    fields.timestamps.update(tail_parts.fields.timestamps)
                     for key, val in tail_parts.fields.items():
                         fields.setdefault(key, val)
             return parts.filename, file_start, file_end, fields
@@ -2938,10 +2955,19 @@ class JobRequestHandler(BaseHTTPRequestHandler):
         if problem:
             self._send_error_json(HTTPStatus.BAD_REQUEST, problem)
             return
+        for key in ("clip_start", "clip_end", *(k for k, _ in _OPTION_SPEC)):
+            value = data.get(key)
+            if isinstance(value, int):
+                try:
+                    float(value)
+                except OverflowError:
+                    self._send_error_json(HTTPStatus.BAD_REQUEST, f"{key} is too large")
+                    return
         options, clip_start, clip_end = self._options_from(data.get)
+        warning = self._clip_warning(data.get("clip_end"), clip_end)
         try:
             job_id = manager.submit_url(
-                url, formats, language, options=options,
+                url, formats, language, options=options, clip_warning=warning,
                 clip_start=clip_start, clip_end=clip_end,
                 language2=language2,
                 language_model=job_language_model(language, language2))
@@ -2956,7 +2982,7 @@ class JobRequestHandler(BaseHTTPRequestHandler):
             self._send_error_json(*_storage_error(
                 e, HTTPStatus.INTERNAL_SERVER_ERROR, _JOB_STORAGE_FAILED))
             return
-        self._send_json(HTTPStatus.ACCEPTED, {"job_id": job_id})
+        self._send_accepted(job_id, warning)
 
     def _mcp_dispatch(self) -> None:
         """POST /mcp: one JSON-RPC message in, one JSON response out.
@@ -3089,7 +3115,7 @@ class JobRequestHandler(BaseHTTPRequestHandler):
             if waiting:
                 self._srv.release_sync_wait()
 
-    def _openai_stage_upload(self, upload: _StreamedUpload) -> tuple[Job, str] | None:
+    def _openai_stage_upload(self, upload: _StreamedUpload) -> tuple[Job, str, set[str]] | None:
         """Validate the fields and enqueue the media, or send an error."""
         if (not upload.filename or upload.file_start < 0
                 or upload.file_end <= upload.file_start):
@@ -3114,8 +3140,13 @@ class JobRequestHandler(BaseHTTPRequestHandler):
                 "formats: " + ", ".join(OPENAI_RESPONSE_FORMATS) + ".",
                 param="response_format")
             return
-        # ``prompt`` / ``temperature`` / ``timestamp_granularities[]`` are
-        # accepted but ignored — the engine's own settings decide those.
+        timestamps = fields.timestamps if response_format == "verbose_json" else set()
+        if "" in timestamps:
+            self._send_openai_error(
+                HTTPStatus.BAD_REQUEST,
+                "Use word or segment for timestamp_granularities[].",
+                param=_TIMESTAMP_FIELD)
+            return
         language = normalize_language(fields.get("language", ""))
         problem = english_only_problem(language)
         if problem:
@@ -3154,13 +3185,14 @@ class JobRequestHandler(BaseHTTPRequestHandler):
                 err_type="server_error")
             return
         try:
-            return manager.enqueue_upload(job_id), response_format
+            return manager.enqueue_upload(job_id), response_format, timestamps
         except QueueFull as e:
             manager.discard(job_id)
             self._send_openai_error(HTTPStatus.SERVICE_UNAVAILABLE, str(e), err_type="server_error")
             return None
 
-    def _openai_wait_and_reply(self, queued: Job, response_format: str) -> None:
+    def _openai_wait_and_reply(self, queued: Job, response_format: str,
+                               timestamps: set[str]) -> None:
         try:
             job = self._wait_for_job(queued)
         except _ClientGone:
@@ -3180,7 +3212,7 @@ class JobRequestHandler(BaseHTTPRequestHandler):
                 HTTPStatus.INTERNAL_SERVER_ERROR,
                 job.error or "transcription failed", err_type="server_error")
             return
-        self._openai_send_result(job, response_format)
+        self._openai_send_result(job, response_format, timestamps)
 
     def _wait_for_job(self, job: Job) -> Job | None:
         """Block until ``job`` is terminal, or the server stops.
@@ -3209,7 +3241,8 @@ class JobRequestHandler(BaseHTTPRequestHandler):
                 raise _ClientGone()
             time.sleep(_OPENAI_POLL_INTERVAL_S)
 
-    def _openai_send_result(self, job: Job, response_format: str) -> None:
+    def _openai_send_result(self, job: Job, response_format: str,
+                            timestamps: set[str] | None = None) -> None:
         """Read the job's JSON sidecar and render the requested format."""
         try:
             _path, raw = self._read_job_output(job, "json")
@@ -3263,7 +3296,7 @@ class JobRequestHandler(BaseHTTPRequestHandler):
             return
         if response_format == "verbose_json":
             self._send_json(HTTPStatus.OK, build_openai_verbose_json(
-                segments, language=language))
+                segments, language=language, timestamps=timestamps))
             return
         self._send_json(
             HTTPStatus.OK, {"text": openai_full_text(segments, language)})

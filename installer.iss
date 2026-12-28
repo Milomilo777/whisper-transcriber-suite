@@ -9,7 +9,7 @@
 ; whisper_project_onedir.spec) and emits a single
 ; WhisperTranscriberSuite-Setup.exe under dist_installer\.
 
-#define MyAppVersion "2.7.0"
+#define MyAppVersion "2.8.0"
 
 [Setup]
 ; Stable AppId — keeps a single, upgradable Add/Remove Programs entry
@@ -49,9 +49,9 @@ Source: "assets\sample_clip.mp3"; DestDir: "{app}\assets"; Flags: ignoreversion
 Source: "assets\icons\*"; DestDir: "{app}\assets\icons"; Flags: ignoreversion
 
 [Icons]
-Name: "{group}\Whisper Transcriber Suite"; Filename: "{app}\WhisperTranscriberSuite.exe"; IconFilename: "{app}\assets\whisper.ico"
+Name: "{group}\Whisper Transcriber Suite"; AppUserModelID: "WhisperTranscriberSuite.Desktop"; Filename: "{app}\WhisperTranscriberSuite.exe"; IconFilename: "{app}\assets\whisper.ico"
 Name: "{group}\Uninstall Whisper Transcriber Suite"; Filename: "{uninstallexe}"
-Name: "{commondesktop}\Whisper Transcriber Suite"; Filename: "{app}\WhisperTranscriberSuite.exe"; IconFilename: "{app}\assets\whisper.ico"; Tasks: desktopicon
+Name: "{commondesktop}\Whisper Transcriber Suite"; AppUserModelID: "WhisperTranscriberSuite.Desktop"; Filename: "{app}\WhisperTranscriberSuite.exe"; IconFilename: "{app}\assets\whisper.ico"; Tasks: desktopicon
 
 [Tasks]
 Name: "desktopicon"; Description: "Create a desktop icon"; GroupDescription: "Shortcuts:"

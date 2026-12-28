@@ -243,3 +243,10 @@ def test_the_sample_sits_beside_browse_and_hides_with_the_hints(tab_host):
     tab_host.queue.clear()
     tabs.sync_transcribe_empty_state(tab_host)
     assert row.pack_slaves() == [browse, sample]
+
+
+def test_right_click_menus_do_not_pile_up(menu_host) -> None:
+    before = len(menu_host.winfo_children())
+    menus = [app_mod._context_menu(menu_host) for _ in range(5)]
+    assert len(menu_host.winfo_children()) == before + 1
+    assert menus[-1].winfo_exists() and not menus[0].winfo_exists()

@@ -45,6 +45,7 @@ from core.config import (
 )
 from core.corrections import parse as parse_corrections
 from core.paths import typed_folder
+from core.language_models import TINY_LANGUAGE_KEY, tiny_row
 from core.stats import forget_install_id
 from core.model_manager import (
     DEFAULT_MODEL_SLUG,
@@ -62,9 +63,9 @@ from app.domain.cookies import (
 )
 from app import i18n, rtl_layout
 from app.domain.log_line import for_details, for_person
-from app.dpi import centred_position, fit_size, place_over, px, scaled, work_area
+from app.dpi import centred_position, place_over, px, scaled, scaled_size, text_px, work_area
 from app.widgets.grab import take_grab_over
-from app.i18n import N_, _, ngettext, pgettext, plain, translate
+from app.i18n import N_, _, ngettext, pgettext, plain, rtl_marks, translate
 from app.model_text import localize_model_label
 from app.offline_text import refusal_text, shown_error
 from app.theme import bidi_display, fonts, script_fonts, tokens
@@ -92,6 +93,59 @@ def _start_model_job(worker: Callable[[], None], name: str) -> None:
     job = safe_thread(worker, name=name)
     if job is not None:
         _model_jobs.add(job)
+
+
+def tinyasr_offer() -> str:
+    """The sentence above :func:`tinyasr_source`, whose first line completes it."""
+    return _("Small and fast. Errors in clearly read speech:")
+
+
+def tinyasr_source(language: str) -> str:
+    """Rates, then name, author, licence, size and address: names and numbers, the same in every language.
+    The rates have their own line because they changed places inside a right-to-left sentence."""
+    from core.backends.tinyasr import size_mb
+    from core.language_models import TINY_LANGUAGES, TINY_MODELS
+
+    rates, row = TINY_LANGUAGES[language], TINY_MODELS[language]
+    turbo = "–" if rates.whisper is None else f"{rates.whisper:.0f}%"
+    return (f"TinyASR {rates.errors:.0f}% · Whisper Turbo {turbo}\n"
+            f"TinyASR · Dmytro Karaush · {row.licence} · {size_mb(language)} MB\n{row.source}")
+
+
+def tinyasr_labels() -> dict[str, str]:
+    """The languages TinyASR is offered for, with their names in the interface language, sorted by name."""
+    from app.domain.languages import SUBTITLE_LANGUAGES, subtitle_language_label
+    from core.language_models import tiny_language
+
+    names = {code: subtitle_language_label(name) for name, tag in SUBTITLE_LANGUAGES
+             if tag and (code := tiny_language(tag))}
+    return dict(sorted(names.items(), key=lambda item: item[1].casefold()))
+
+
+def tinyasr_files(app: "App", language: str, refresh: Callable[[], None], *, remove: bool = False) -> None:
+    from core.backends import tinyasr
+
+    def work() -> None:
+        try:
+            if remove:
+                tinyasr.remove(language)
+            else:
+                tinyasr.install(language)
+                app.log_threadsafe(_("Downloaded: {name}", name="TinyASR · " + tinyasr_labels()[language]))
+        except Exception as exc:
+            if str(exc) == tinyasr._BUSY or offline.is_refusal(exc):
+                message = shown_error(exc)
+            elif remove:
+                message = _("Remove") + " · TinyASR · " + _("Failed.")
+            else:
+                message = _("Could not download the model") + " · TinyASR"
+            app.log_threadsafe(for_person(message, detail=str(exc), problem=True))
+            return
+        app.post_to_main(refresh)
+
+    if not remove:
+        app.log(_("Downloading…"))
+    _start_model_job(work, "tinyasr-files")
 
 
 if TYPE_CHECKING:
@@ -294,6 +348,16 @@ def _llm_provider_value(label: str) -> str:
 
 def _model_choice_label(base: str, downloaded: bool) -> str:
     """A Whisper-model picker label: the catalog label plus its on-disk status."""
+    if sys.platform == "win32" and rtl_marks():
+        # Keep both brackets in one run even when Tk splits a long model name.
+        status = (_("[OK - downloaded]   {model}", model="") if downloaded
+                  else _("[needs download]   {model}", model=""))
+        # The displayed strings also key the picker. Preserve custom names verbatim.
+        return status.rstrip() + "   " + base
+    if sys.platform == "darwin":  # Aqua clips the end of long entries.
+        if downloaded:
+            return _("[OK - downloaded]   {model}", model=base)
+        return _("[needs download]   {model}", model=base)
     if downloaded:
         return _("{model}   [OK - downloaded]", model=base)
     return _("{model}   [needs download]", model=base)
@@ -462,9 +526,21 @@ def _with_term(term: str, help_text: str) -> str:
     return f"{term}\n\n{help_text}"
 
 
+def _hint_warning(engine: str | None, prompt: str, names: str) -> str:
+    ignores_both = engine in ("nvidia_asr", "tinyasr", "google_cloud_stt")
+    ignored = []
+    if ignores_both and prompt.strip():
+        ignored.append(_("What it is about (helps with spelling)"))
+    if (ignores_both or engine in ("whisper_cpp", "mlx_whisper")) and names.strip():
+        ignored.append(_("Names and unusual words"))
+    return _("Unavailable: {reason}", reason=", ".join(map(plain, ignored))) if ignored else ""
+
+
 class AdvancedDialog(tk.Toplevel):
     # Set by _build_prompt_section; None keeps a partly built dialog working (tests).
     _corrections: tk.Text | None = None
+    _hint_note: ttk.Label | None = None
+    _tiny_language: tk.StringVar | None = None
     _pointer_used = False  # the last input was a mouse press, not a key
     _corrections_shown: str = ""
     #: Tk variables that show something instead of holding a setting (see _edits).
@@ -552,6 +628,7 @@ class AdvancedDialog(tk.Toplevel):
         self._nvidia_model_id = tk.StringVar(
             value=str(cfg.get("nvidia_asr_model_id") or "")
         )
+        self._tiny_language = tk.StringVar(value=tiny_row(cfg).language)
         # Backend picker uses a human label internally; map back on save.
         self._backend_display = tk.StringVar(
             value=_BACKEND_VALUE_TO_LABEL.get(
@@ -699,7 +776,7 @@ class AdvancedDialog(tk.Toplevel):
         # the menu bar and the Dock, and the title bar comes on top of the
         # requested height -- with only 80 px spare, Save/Cancel ended up under
         # the Dock on a 1280x800 screen.
-        width, height = fit_size(self, scaled(self, 1000), scaled(self, 760))
+        width, height = scaled_size(self, 1000, 760)
         if sys.platform == "darwin":
             height = min(height, screen_h - 140)
 
@@ -713,7 +790,8 @@ class AdvancedDialog(tk.Toplevel):
             y = min(y, 30)  # just below the menu bar, clear of the Dock
 
         self.geometry(f"{width}x{height}+{x}+{y}")
-        self.minsize(min(width, scaled(self, 900)), min(height, scaled(self, 480)))
+        least_w, least_h = scaled_size(self, 900, 480)
+        self.minsize(min(width, least_w), min(height, least_h))
         self.update_idletasks()
         self.deiconify()
         self.grab_set()
@@ -754,7 +832,7 @@ class AdvancedDialog(tk.Toplevel):
         # picked engine's own setup section is shown).
         # Mirrored, the container's margin is on the far side and Tk draws shaped Persian
         # text a few pixels wider than it measures: keep a margin at the window's edge.
-        nav = ttk.Frame(content_container, width=px(132),
+        nav = ttk.Frame(content_container, width=text_px(self, 132),
                         padding=(0, 0, px(6), 0) if rtl_layout.active() else 0)
         nav.pack(side="left", fill="y", padx=(0, 6))
         nav.pack_propagate(False)
@@ -880,6 +958,7 @@ class AdvancedDialog(tk.Toplevel):
         )
         self._build_gcloud_frame(gcloud_holder).pack(fill="x")
         nvidia = self._build_nvidia_frame(body)
+        tiny = self._build_tinyasr_frame(body)
         noise = self._build_noise_section(body)
         watch = self._build_watch_section(body)
         prompt = self._build_prompt_section(body)
@@ -891,6 +970,7 @@ class AdvancedDialog(tk.Toplevel):
             "cloud_stt": gemini,
             "google_cloud_stt": gcloud,
             "nvidia_asr": nvidia,
+            "tinyasr": tiny,
         }
         # "Jump to" links in on-screen order; hidden sections are skipped.
         # The labels are English keys (_NAV_GROUP_CAPTIONS looks them up);
@@ -937,7 +1017,7 @@ class AdvancedDialog(tk.Toplevel):
             link = ttk.Label(
                 nav, text=translate(label),
                 foreground=tokens.themed(tokens.TEXT_MUTED) if muted else tokens.themed(tokens.LINK),
-                wraplength=px(122), **rtl_layout.text_kw(nav, justify="left"),
+                wraplength=text_px(self, 122), **rtl_layout.text_kw(nav, justify="left"),
             )
             link.pack(**rtl_layout.pack_kw(link, anchor="w", pady=2, fill="x"))
             make_link(link, lambda f=frame: self._show(f))
@@ -1037,6 +1117,8 @@ class AdvancedDialog(tk.Toplevel):
         ``plain``: on Linux a widget holds a right-to-left text shaped, not as it is typed."""
         foldable = isinstance(parent, Disclosure) or callable(getattr(parent, "is_open", None))
         for child in parent.winfo_children():
+            if child is self._hint_note:  # Repeats field labels and may disappear between hits.
+                continue
             if isinstance(child, (tk.Toplevel, tk.Menu)) or not (child.winfo_manager() or foldable):
                 continue
             help_text = getattr(child, "help_text", None)
@@ -1050,7 +1132,11 @@ class AdvancedDialog(tk.Toplevel):
             elif isinstance(child, ttk.Combobox):
                 yield " ".join(plain(str(value)) for value in child.cget("values")), 2, child
             elif isinstance(child, (ttk.Label, ttk.Button, ttk.Checkbutton, ttk.Radiobutton)):
-                yield plain(str(child.cget("text"))), 0, child
+                # The translated label can be a compound (German Oberflächensprache).
+                label = plain(str(child.cget("text")))
+                if child is self._language_label:
+                    label += " " + plain(_("Language"))
+                yield label, 0, child
             yield from self._settings_texts(child)
 
     @staticmethod
@@ -1140,6 +1226,9 @@ class AdvancedDialog(tk.Toplevel):
         cfg = dict(self.app.app_config)
         cfg["cloud_stt_api_key"] = self._cloud_api_key.get().strip()
         cfg["gcloud_stt_credentials_json"] = self._gcloud_credentials.get().strip()
+        tiny_language = getattr(self, "_tiny_language", None)
+        if tiny_language is not None:
+            cfg[TINY_LANGUAGE_KEY] = tiny_language.get()
         return cfg
 
     def _on_credential_field_changed(self, *_args: object) -> None:
@@ -1215,6 +1304,9 @@ class AdvancedDialog(tk.Toplevel):
         text = "" if st.ready or waits else format_engine_status(st, action_hint="")
         # The shared status says "... in Advanced settings" (right on the
         # Transcribe tab); inside this dialog point at the setup line.
+        if text and st.value == "tinyasr" and st.detail:
+            detail = shown_error(st.detail)
+            text = i18n.with_mark("⚠", st.detail if detail == st.detail else detail)
         text = text.replace(" in Advanced settings", " (open its setup line below)")
         try:
             var.set(text)
@@ -1280,13 +1372,13 @@ class AdvancedDialog(tk.Toplevel):
             logger.debug("Could not sync model picker state", exc_info=True)
 
     def _model_picker_disabled_reason(self) -> str:
-        """Hover text while the model picker is greyed out; "" when active."""
+        """Explain a disabled picker or show the full selected Aqua label."""
         combo = getattr(self, "_model_combo", None)
         if combo is None:
             return ""
         try:
             if str(combo.cget("state")) != "disabled":
-                return ""
+                return combo.get() if sys.platform == "darwin" else ""
         except Exception:  # noqa: BLE001
             return ""
         value = self._selected_backend()
@@ -1609,6 +1701,40 @@ class AdvancedDialog(tk.Toplevel):
         cloud.columnconfigure(1, weight=1)
         return cloud
 
+    def _build_tinyasr_frame(self, body: ttk.Frame) -> ttk.LabelFrame:
+        """The TinyASR language: how often it is wrong, its files, and which one a start opens with."""
+        from app.widgets.tabs import translated_choice_var
+
+        tiny = ttk.LabelFrame(body, text="TinyASR", padding=12)
+        stored = self._tiny_language
+        assert stored is not None
+        labels = tinyasr_labels()
+        row = ttk.Frame(tiny)
+        ttk.Label(row, text=_("Language:")).pack(side="left")
+        ttk.Combobox(row, textvariable=translated_choice_var(tiny, stored, labels), state="readonly",
+                     values=list(labels.values()), width=24).pack(side="left", padx=8)
+        row.pack(anchor="w", pady=(0, 6))
+        offer = ttk.Label(tiny, text=tinyasr_offer(), wraplength=560)
+        source = ttk.Label(tiny, wraplength=560)
+        for label in (offer, source):
+            label.pack(anchor="w")
+
+        def show(*_args: object) -> None:
+            source.configure(text=tinyasr_source(stored.get()))
+            if _args:
+                self._recheck_tinyasr()
+
+        show()
+        stored.trace_add("write", show)
+        ttk.Button(tiny, text=_("Download"), command=lambda: self._tinyasr_files(False)).pack(side="left")
+        ttk.Button(tiny, text=_("Remove"), command=lambda: self._tinyasr_files(True)).pack(side="left", padx=8)
+        return tiny
+
+    def _recheck_tinyasr(self) -> None:
+        """The files or the language changed: the last verdict on the engine no longer counts."""
+        self._engine_deep_statuses.pop("tinyasr", None)
+        self._probe_selected_engine()
+
     def _build_nvidia_frame(self, body: ttk.Frame) -> ttk.LabelFrame:
         """Build the NVIDIA Parakeet (local transformers) engine's setup frame.
 
@@ -1886,6 +2012,28 @@ class AdvancedDialog(tk.Toplevel):
         field.bind("<Shift-Tab>", lambda e: self._leave_text(e.widget.tk_focusPrev()))
         help_icon(prompt_section, self._corrections_help()).grid(
             row=2, column=2, sticky="nw", padx=8, pady=4)
+        note = self._hint_note = ttk.Label(
+            prompt_section, wraplength=px(360), **rtl_layout.text_kw(prompt_section, justify="left"))
+        note.grid(row=3, column=0, columnspan=3, sticky="ew", padx=8, pady=4)
+
+        def refresh(*_args: str) -> None:
+            message = _hint_warning(engine_value_for_label(self._backend_display.get()),
+                                    self._initial_prompt.get(), self._hotwords.get())
+            note.configure(text=message)
+            if message:
+                note.grid()
+            else:
+                note.grid_remove()
+
+        traces = [(var, var.trace_add("write", refresh))
+                  for var in (self._backend_display, self._initial_prompt, self._hotwords)]
+
+        def detach(_event: object) -> None:
+            for var, token in traces:
+                var.trace_remove("write", token)
+
+        note.bind("<Destroy>", detach, add="+")
+        refresh()
         prompt_section.columnconfigure(1, weight=1)
         return prompt_section
 
@@ -2284,7 +2432,8 @@ class AdvancedDialog(tk.Toplevel):
         """The interface language: "Automatic" or one of the shipped catalogs, by its own name."""
         row = ttk.Frame(parent)
         row.pack(anchor="w", fill="x", padx=8, pady=(8, 4))
-        ttk.Label(row, text=_("Interface language:")).pack(side="left")
+        self._language_label = ttk.Label(row, text=_("Interface language:"))
+        self._language_label.pack(side="left")
         combo = ttk.Combobox(
             row, textvariable=self._ui_language_display, state="readonly", width=40,
             values=[label for label, _value in self._ui_language_choices],
@@ -3096,6 +3245,9 @@ class AdvancedDialog(tk.Toplevel):
         cfg["gcloud_stt_diarization"] = bool(self._gcloud_diarization.get())
         # NVIDIA Parakeet / FastConformer (local transformers) settings.
         cfg["nvidia_asr_model_id"] = self._nvidia_model_id.get().strip()
+        tiny_language = getattr(self, "_tiny_language", None)
+        if tiny_language is not None and (cfg["transcribe_backend"] == "tinyasr" or TINY_LANGUAGE_KEY in cfg):
+            cfg[TINY_LANGUAGE_KEY] = tiny_language.get()
         alignment = "stable_ts" if self._alignment_enabled.get() else "none"
         # Missing means off. Materializing it in a merged save would undo
         # another window's later choice even when the box was untouched.
@@ -3492,6 +3644,27 @@ class AdvancedDialog(tk.Toplevel):
 
         model = _llm.installed_model()
         return _("Downloaded: {name}", name=model.label) if model is not None else ""
+
+    def _tinyasr_files(self, remove: bool) -> None:
+        from tkinter import messagebox
+
+        assert self._tiny_language is not None
+        language = self._tiny_language.get()
+        if remove:
+            from core.backends.tinyasr import same_model, size_mb
+
+            labels = tinyasr_labels()
+            what = " · ".join(("TinyASR", ", ".join(labels[code] for code in same_model(language)),
+                               f"{size_mb(language)} MB"))
+            if not messagebox.askyesno(_("Remove"), what, default="no", parent=self):
+                return
+
+        def refresh() -> None:
+            self.app._refresh_engine_selector()
+            if self.winfo_exists():
+                self._recheck_tinyasr()
+
+        tinyasr_files(self.app, language, refresh, remove=remove)
 
     def _download_whisper_cpp_model(self) -> None:
         """Kick off the whisper.cpp model download in a daemon thread.

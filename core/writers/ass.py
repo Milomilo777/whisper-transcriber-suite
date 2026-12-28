@@ -55,15 +55,18 @@ PlayResX: {PLAY_RES_X}
 PlayResY: {PLAY_RES_Y}
 """
 
-_STYLES = (
+_STYLE_HEADER = (
     "[V4+ Styles]\n"
     "Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, "
     "OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, "
     "ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, "
     "Alignment, MarginL, MarginR, MarginV, Encoding\n"
-    f"Style: Default,Arial,54,{_PRIMARY},{_SECONDARY},{_OUTLINE},{_BACK},"
-    "0,0,0,0,100,100,0,0,1,3,1,2,60,60,40,1\n"
 )
+_STYLE = (
+    f"Style: {{name}},Arial,54,{_PRIMARY},{_SECONDARY},{_OUTLINE},{_BACK},"
+    "0,0,0,0,100,100,0,0,1,3,1,{alignment},60,60,40,1\n"
+)
+_STYLES = _STYLE_HEADER + _STYLE.format(name="Default", alignment=2)
 
 _EVENTS_HEADER = (
     "[Events]\n"
@@ -172,17 +175,29 @@ def _karaoke_payload(seg: dict, *, fill_end: bool = False) -> str:
     return "".join(parts)
 
 
-def write(segments: list[dict], audio_path: str = "") -> str:
+def write(segments: list[dict], audio_path: str = "", *, video_fps: float | None = None) -> str:
     """Render ``segments`` as a complete ASS script."""
     out: list[str] = [_SCRIPT_INFO, "\n", _STYLES, "\n", _EVENTS_HEADER]
-    for seg in segments or []:
-        if not isinstance(seg, dict):
-            continue
+    cues = [seg for seg in segments or [] if isinstance(seg, dict)]
+    for index, seg in enumerate(cues):
         start = coerce_seconds(seg.get("start"))
         end = coerce_seconds(seg.get("end"), start)
         start = max(0.0, start)
+        start_only = end == start
+        if start_only:
+            end = start + 1
+            if index + 1 < len(cues):
+                following = coerce_seconds(cues[index + 1].get("start"))
+                if following > start:
+                    end = min(end, following)
         end = max(start, end)
         start_cs, end_cs = round(start * 100), round(end * 100)
+        # Keep exact 24000/1001 frame cuts exclusive in libass. Never
+        # snap nearby timestamps or inferred start-only durations.
+        frame = round(end * 24000 / 1001)
+        if (video_fps == 24000 / 1001 and not start_only
+                and end == frame * 1001 / 24000 and frame * 1001 // 240 > start_cs):
+            end_cs = frame * 1001 // 240
         healed = end_cs <= start_cs
         if healed:
             # Keep the rounded end within the source extent whenever there
@@ -192,7 +207,7 @@ def write(segments: list[dict], audio_path: str = "") -> str:
             else:
                 end_cs = 1
         start, end = start_cs / 100, end_cs / 100
-        payload = _karaoke_payload(dict(seg, start=start, end=end), fill_end=healed)
+        payload = _karaoke_payload(dict(seg, start=start, end=end), fill_end=healed or start_only)
         if not payload:
             continue
         out.append(
@@ -200,4 +215,38 @@ def write(segments: list[dict], audio_path: str = "") -> str:
             f"{fmt_ass_time(start)},{fmt_ass_time(end)},"
             f"Default,{_speaker_name(seg)},0,0,0,,{payload}\n"
         )
+    return "".join(out)
+
+
+def validate_bilingual(segments: list[dict], translations: list[str]) -> None:
+    if not segments or len(segments) != len(translations):
+        raise ValueError("Expected one translation per segment")
+    for seg, target in zip(segments, translations):
+        if not isinstance(seg, dict):
+            raise ValueError("Missing segment")
+        start = coerce_seconds(seg.get("start"), -1)
+        end = coerce_seconds(seg.get("end"), -1)
+        if start < 0 or time_ticks(end, 100) <= time_ticks(start, 100):
+            raise ValueError("Invalid bilingual cue duration")
+        for value in (seg.get("text"), target):
+            if not isinstance(value, str) or not normalize_subtitle_text(value):
+                raise ValueError("Incomplete bilingual cue")
+
+
+def write_bilingual(segments: list[dict], translations: list[str]) -> str:
+    """Keep paired cues in source order, without karaoke or timing repairs."""
+    validate_bilingual(segments, translations)
+    out = [_SCRIPT_INFO, "; WTS literal slash: U+2060\n\n", _STYLE_HEADER, _STYLE.format(name="Original", alignment=8),
+           _STYLE.format(name="Translation", alignment=2), "\n", _EVENTS_HEADER]
+    for seg, target in zip(segments, translations):
+        start, end = coerce_seconds(seg["start"]), coerce_seconds(seg["end"])
+        clock = f"{fmt_ass_time(start)},{fmt_ass_time(end)}"
+        speaker = _speaker_name(seg)
+        for style, raw in (("Original", seg.get("text")), ("Translation", target)):
+            text = normalize_subtitle_text(raw)
+            # libass still reads the second slash of \\N as a break.
+            # Separate literal slashes from control letters before joining lines.
+            payload = r"\N".join(escape_ass_text(line).replace("\\\\", "\\\u2060")
+                                 for line in text.split("\n"))
+            out.append(f"Dialogue: 0,{clock},{style},{speaker},0,0,0,,{payload}\n")
     return "".join(out)

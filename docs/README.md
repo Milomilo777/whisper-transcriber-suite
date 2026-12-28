@@ -26,8 +26,12 @@ A short reading order for new contributors, then every document in this folder b
 
 ## Per-feature
 
+- [Queue and folders](../README.md#can-it-transcribe-a-whole-folder-automatically) — add subfolders, skip completed files and reorder waiting jobs
+- [Transcript viewer and shareable page](../README.md#transcript-viewer-and-shareable-page) — marked lines, speaker corrections, short subtitles and optional embedded audio
+- [Video playlists and channels](../README.md#online-videos-and-youtube) — choose videos, use the creator’s captions and resume unfinished downloads
 - [FEATURE_240_PRESETS.md](FEATURE_240_PRESETS.md) — named local transcription presets
 - [FEATURE_240_SUBTITLE_QC.md](FEATURE_240_SUBTITLE_QC.md) — advisory subtitle findings in the editor
+- [TRANSLATE_SUBTITLES.md](TRANSLATE_SUBTITLES.md) — translate by hand, resume drafts and save SRT or WebVTT
 - [FEATURE_240_DOWNLOAD_RATE.md](FEATURE_240_DOWNLOAD_RATE.md) — supported download bandwidth limits
 - [auto-subtitles-feature.md](auto-subtitles-feature.md) — the auto-subtitles feature
 - [CLOUD_STT.md](CLOUD_STT.md) — optional Gemini-API cloud backend (paste a key)
@@ -35,6 +39,7 @@ A short reading order for new contributors, then every document in this folder b
 - [SERVER.md](SERVER.md) — optional local-network / web server mode (`gui.py serve`)
 - [LIVE.md](LIVE.md) — the Live tab: microphone / system-audio transcription as it happens
 - [SUBTITLED_VIDEO.md](SUBTITLED_VIDEO.md) — "Make subtitled video": a link to `<title>-subbed.mp4` in one queued job (download, transcribe, burn)
+- [EXPORTS.md](EXPORTS.md) — word exports, Audacity labels, switchable subtitles, and fitting subtitle times to the recording
 - [SPEED_METER.md](SPEED_METER.md) — the Queue tab's speed and time left: how they are measured
 - [DENOISE.md](DENOISE.md) — optional adaptive audio denoise pre-process (ffmpeg-only, measures before it filters)
 - [WORK_OFFLINE.md](WORK_OFFLINE.md) — Work offline: the status line, the Network log, Verify offline now, and how to check the app yourself

@@ -242,10 +242,22 @@ def tk_states(root: Any, mp: pytest.MonkeyPatch, tmp_path: Path) -> States:
     # --- shareable page
     media = tmp_path / "«talk».mp4"
     media.write_bytes(b"x")
+    segments = [{"text": "«hi»", "start": 0, "end": 1}]
+
+    # Finish the duration probe before the dialog's idle callback takes the
+    # size estimate. A real worker would race the snapshot of the checkbox.
+    def probe(*, target: Callable[..., None], args: tuple, **_kw: Any) -> Any:
+        return SimpleNamespace(start=lambda: target(*args), is_alive=lambda: False)
+
+    mp.setattr(sp, "threading", SimpleNamespace(Thread=probe))
+    mp.setattr(sp.page_audio, "recording_seconds", lambda _path: 0)
     _modal(root, mp, states, "share_options_media")
-    sp.ask_options(root, media_path=str(media))
+    sp.ask_options(root, media_path=str(media), segments=segments)
+    mp.setattr(sp.page_audio, "recording_seconds", lambda _path: 60)
+    _modal(root, mp, states, "share_options_embedded")
+    sp.ask_options(root, media_path=str(media), segments=[dict(segments[0], end=60)])
     _modal(root, mp, states, "share_options_no_media")
-    sp.ask_options(root, media_path=None)
+    sp.ask_options(root, media_path=None, segments=segments)
     sp.save_shareable_page(root, segments=[{"text": " "}], media_path=None, json_path="x.json")
     states["share_no_text"] = calls.take()
 
@@ -346,16 +358,22 @@ def tk_states(root: Any, mp: pytest.MonkeyPatch, tmp_path: Path) -> States:
     adv.destroy()
 
     # --- model download
-    mp.setattr(md.ModelDownloadDialog, "_start_worker", lambda self: None)
-    mp.setattr(md, "time", SimpleNamespace(time=lambda: 1000.0))
+    # Keep the real per-attempt state, including the recent transfer rates.
+    mp.setattr(_threads, "safe_thread", lambda target, *, name: None)
+    clock = iter(range(1000, 1010))
+    mp.setattr(md, "time", SimpleNamespace(time=lambda: 1000.0, monotonic=lambda: next(clock)))
 
     def download() -> Any:
         return md.ModelDownloadDialog(root)
 
     dl = download()
     states["download_open"] = _texts(dl)
-    dl._apply_progress({"percent": 10, "total": 3 * 1024 ** 3, "downloaded": 1024 ** 3,
-                        "speed": 2 * 1024 ** 2, "remaining": 75})
+    for i in range(5):
+        dl._apply_progress({"percent": 10, "total": 3 * 1024 ** 3,
+                            "downloaded": 1024 ** 3 - (4 - i) * 2 * 1024 ** 2,
+                            "speed": 2 * 1024 ** 2, "remaining": 75})
+        if i == 0:
+            states["download_estimating"] = _texts(dl)
     states["download_progress"] = _texts(dl)
     dl._apply_progress({"total": 2048})
     dl.cancel()
@@ -418,7 +436,7 @@ def tk_states(root: Any, mp: pytest.MonkeyPatch, tmp_path: Path) -> States:
             posted.pop(0)()
 
     count = {"n": 5}
-    mp.setattr(core_search, "reindex_all_history", lambda: count["n"])
+    mp.setattr(core_search, "reindex_all_history", lambda *, stats: count["n"])
     search = sd.SearchDialog(root)
     states["search_indexing"] = _texts(search)
     run_posted()
@@ -428,7 +446,7 @@ def tk_states(root: Any, mp: pytest.MonkeyPatch, tmp_path: Path) -> States:
     run_posted()
     states["search_indexed_1"] = _texts(search)
 
-    def broken_index() -> int:
+    def broken_index(*, stats) -> int:
         raise RuntimeError("«index broken»")
 
     mp.setattr(core_search, "reindex_all_history", broken_index)
@@ -438,12 +456,16 @@ def tk_states(root: Any, mp: pytest.MonkeyPatch, tmp_path: Path) -> States:
     hits = [core_search.SearchHit(str(tmp_path / "«gone».json"), 0, "«hello»", 1.0, 3.0, 4.0),
             core_search.SearchHit(str(tmp_path / "«gone2».json"), 1, "«hello»", 0.5, 9.0, 10.0)]
     results = {"hits": hits}
-    mp.setattr(core_search, "search", lambda _q, limit=100: results["hits"])
+    mp.setattr(core_search, "search", lambda _q, *, limit, passages: results["hits"])
     search.query_var.set("«hello»")
     search._run_search()
     states["search_searching"] = _texts(search)
     run_posted()
     states["search_results_2"] = _texts(search)
+    results["hits"] = [core_search.SearchHit(hits[0].json_path, 0, "«hello»", 1.0, passage=True)]
+    search._run_search()
+    run_posted()
+    states["search_partial"] = _texts(search)
     results["hits"] = hits[:1]
     search._run_search()
     run_posted()
@@ -452,7 +474,7 @@ def tk_states(root: Any, mp: pytest.MonkeyPatch, tmp_path: Path) -> States:
     search._open_selected()
     states["search_missing"] = [windows_paths(row, str(tmp_path)) for row in calls.take()]
 
-    def broken_search(_q: str, limit: int = 100) -> list[Any]:
+    def broken_search(_q: str, *, limit: int, passages: bool) -> list[Any]:
         raise RuntimeError("«bad query»")
 
     mp.setattr(core_search, "search", broken_search)

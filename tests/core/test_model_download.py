@@ -98,9 +98,13 @@ class Server:
                         self.wfile.write(redirect_body)
                     return
                 if status not in (200, 206):
+                    if "retry_after" in action:
+                        self.send_header("Retry-After", action["retry_after"])
                     self.send_header("Content-Length", "0")
                     self.end_headers()
                     return
+                if action.get("type"):
+                    self.send_header("Content-Type", action["type"])
                 body = body[start:]
                 if status == 206:
                     self.send_header("Content-Range", action.get(
@@ -530,13 +534,13 @@ def test_attack_two_downloads_one_model_are_exclusive(tmp_path):
 
 def test_attack_finished_model_and_user_files_never_deleted(tmp_path):
     final = tmp_path / "model.bin"
-    final.write_bytes(b"user's older finished model")
+    final.write_bytes(b"\x07\0\0\0user's older finished model")
     keep = tmp_path / "keep.txt"
     keep.write_bytes(b"user data")
     with Server() as server:
         assert downloader(server.url).download(REPO, tmp_path, entry())
         assert server.gets == server.heads == []
-    assert final.read_bytes() == b"user's older finished model"
+    assert final.read_bytes() == b"\x07\0\0\0user's older finished model"
     assert keep.read_bytes() == b"user data"
 
 
@@ -699,14 +703,14 @@ def test_error_unwraps_local_entry_and_names_only_hosts(tmp_path):
 
 
 def test_existing_weights_are_not_rejected_by_new_pins(tmp_path, monkeypatch):
-    (tmp_path / "model.bin").write_bytes(b"x" * len(PAYLOAD))
+    (tmp_path / "model.bin").write_bytes(b"\x07\0\0\0" + b"x" * (len(PAYLOAD) - 4))
     monkeypatch.setattr(md, "load_manifest", lambda: {REPO: entry()})
     with Server() as server:
         monkeypatch.setattr(md, "DEFAULT_HOSTS", (server.url,))
         assert Path(mm.ensure_model({"model": {"name": "fixture", "hf_repo": REPO},
                                      "model_path": str(tmp_path)})) == tmp_path
         assert server.heads == server.gets == []
-    assert (tmp_path / "model.bin").read_bytes() == b"x" * len(PAYLOAD)
+    assert (tmp_path / "model.bin").read_bytes() == b"\x07\0\0\0" + b"x" * (len(PAYLOAD) - 4)
 
 
 @pytest.mark.parametrize("drip", [0, 0.03])
@@ -774,6 +778,61 @@ def test_retry_budget_is_six_tries_with_expected_backoff(tmp_path, monkeypatch):
         assert len(bad.gets) == 6
         assert delays == [1, 2, 4, 8, 16, 32]
         assert len(good.gets) == 1
+
+
+@pytest.mark.parametrize("mode", ["silent", "middle", 503, 429, "trickle", "alone", "recover",
+                                  "deferred", "backoff", "head_delay", "silent_backup"])
+def test_default_mirror_budget(tmp_path, monkeypatch, mode):
+    clock = ManualClock()
+    monkeypatch.setattr(md, "time", clock)
+    monkeypatch.setattr("tests.timing.HANG_TIMEOUT", 150)
+    cut = 65536 if mode == "middle" else 0
+    action = ({"status": mode, "retry_after": "45"} if isinstance(mode, int) else
+              {"cut": 1} if mode == "trickle" else {"cut": cut, "stall": True})
+    with Server(actions=[action] * 150) as bad, Server() as good:
+        recv = socket.socket.recv_into
+
+        def tick(sock, *args):
+            try:
+                return recv(sock, *args)
+            except socket.timeout:
+                if sock.getsockname() in bad.stalled | good.stalled:
+                    clock.sleep(10)
+                raise
+
+        monkeypatch.setattr(socket.socket, "recv_into", tick)
+        if mode == "alone":
+            with pytest.raises(mm.HuggingFaceDownloadError):
+                md.ModelDownloader(hosts=[bad.url]).download(REPO, tmp_path, entry())
+            assert clock.now == 60
+            return
+        if mode in ("recover", "silent_backup"):
+            bad.actions = [{"cut": 1}] * 30
+            good.actions = [{"status": 404}] if mode == "recover" else [action] * 3
+        client = md.ModelDownloader(hosts=[bad.url, good.url])
+        if mode in ("deferred", "head_delay"):
+            def probe(host, *args):
+                clock.sleep(5)
+                if mode == "head_delay" and host == bad.url:
+                    client._resume_at[host] = (45, 503)
+                return False
+
+            monkeypatch.setattr(client, "_probe", probe)
+        if mode == "backoff":
+            bad.actions = [{"status": 503}] * 6
+            original = client._open
+
+            def delayed(url, *args, **kwargs):
+                if url.startswith(bad.url) and not kwargs.get("probe"):
+                    clock.sleep(2)
+                return original(url, *args, **kwargs)
+
+            monkeypatch.setattr(client, "_open", delayed)
+        assert client.download(REPO, tmp_path, entry())
+        assert good.gets and clock.now <= (65 if mode == "silent_backup" else 35)
+        if cut:
+            assert good.gets[0][1] == f"bytes={cut}-"
+        assert (tmp_path / "model.bin").read_bytes() == PAYLOAD
 
 
 def test_repeated_stalls_fall_back_with_range(tmp_path, monkeypatch):
@@ -848,8 +907,8 @@ def test_pinned_installed_folder_with_leftover_is_unfinished(tmp_path, monkeypat
 def test_older_installed_model_survives_missing_file_fetch_failure(
     tmp_path, monkeypatch, offline_mode, weight_variant,
 ):
-    data = b"pinned weights"
-    weights = data[::-1] if weight_variant == "same-size" else b"working older model"
+    data = b"\x07\0\0\0pinned weights"
+    weights = data[:4] + data[:3:-1] if weight_variant == "same-size" else b"\x07\0\0\0working older model"
     pinned = entry(data, **{"config.json": b"{}", "tokenizer.json": b"tokenizer"})
     (tmp_path / "model.bin").write_bytes(weights)
     (tmp_path / "config.json").write_bytes(b"different old config")
@@ -876,7 +935,7 @@ def test_older_installed_model_survives_missing_file_fetch_failure(
 
 @pytest.mark.parametrize("failure", [mm.InsufficientDiskSpace("full"), PermissionError("denied")])
 def test_installed_model_survives_resume_storage_failure(tmp_path, monkeypatch, failure):
-    (tmp_path / "model.bin").write_bytes(b"working old weights")
+    (tmp_path / "model.bin").write_bytes(b"\x07\0\0\0working old weights")
     (tmp_path / "config.json.part").write_bytes(b"partial")
     pinned = entry(**{"config.json": b"{}"})
     monkeypatch.setattr(md, "load_manifest", lambda: {REPO: pinned})
@@ -891,7 +950,7 @@ def test_installed_model_survives_resume_storage_failure(tmp_path, monkeypatch, 
         config = {"model": {"name": "fixture", "hf_repo": REPO}, "model_path": str(tmp_path)}
         assert Path(mm.ensure_model(config, status_cb=statuses.append)) == tmp_path
         assert server.heads == server.gets == []
-    assert (tmp_path / "model.bin").read_bytes() == b"working old weights"
+    assert (tmp_path / "model.bin").read_bytes() == b"\x07\0\0\0working old weights"
     assert "using the installed model" in statuses[-1]
 
 
@@ -1310,7 +1369,7 @@ def test_pinned_cleanup_honors_cancel_after_publishing_model(tmp_path, monkeypat
 @pytest.mark.parametrize("cancelled", [False, True])
 def test_r3_older_install_missing_new_file_needs_no_network(tmp_path, monkeypatch, cancelled):
     weights = tmp_path / "model.bin"
-    weights.write_bytes(b"older working weights")
+    weights.write_bytes(b"\x07\0\0\0older working weights")
     snapshot = (weights.read_bytes(), weights.stat().st_mtime_ns)
     pinned = entry(**{"tokenizer.json": b"new tokenizer"})
     monkeypatch.setattr(md, "load_manifest", lambda: {REPO: pinned})
@@ -1978,7 +2037,7 @@ def test_r3_attack_kill_after_hash_before_rename_resumes(tmp_path):
     assert (tmp_path / "model" / "model.bin").read_bytes() == PAYLOAD
 
 
-def test_r3_cancel_during_blocked_connect_waits_for_connect_return(tmp_path, monkeypatch):
+def test_r3_cancel_during_blocked_connect_returns_before_connect(tmp_path, monkeypatch):
     entered = threading.Event()
     release = threading.Event()
     cancel = threading.Event()
@@ -1986,7 +2045,10 @@ def test_r3_cancel_during_blocked_connect_waits_for_connect_return(tmp_path, mon
     results = []
     errors = []
 
+    connecting = []
+
     def blocked(*args, **kwargs):
+        connecting.append(threading.current_thread())
         entered.set()
         assert release.wait(HANG_TIMEOUT)
         return connect(*args, **kwargs)
@@ -2004,11 +2066,15 @@ def test_r3_cancel_during_blocked_connect_waits_for_connect_return(tmp_path, mon
         try:
             assert entered.wait(HANG_TIMEOUT)
             cancel.set()
-            worker.join(0.1)
-            assert worker.is_alive(), "connect unexpectedly became cancellable; update this limitation test"
+            worker.join(1)
+            assert not worker.is_alive(), "Cancel waited for connection setup"
         finally:
             release.set()
             worker.join(HANG_TIMEOUT)
+            for helper in connecting:
+                helper.join(HANG_TIMEOUT)
+                assert not helper.is_alive()
+        assert not server.heads and not server.gets
         assert not worker.is_alive() and not errors
         assert results == [False]
         assert not (tmp_path / "model.bin").exists()

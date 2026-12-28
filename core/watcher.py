@@ -21,7 +21,7 @@ import time
 import unicodedata
 from typing import Any, Callable
 
-from .burn_subs import is_burn_temp, is_own_output, is_reserved
+from .burn_subs import is_active_burn_temp, is_burn_placeholder, is_own_output
 from .media_types import MEDIA_EXTENSIONS
 from .paths import path_key, same_existing_file
 
@@ -81,8 +81,45 @@ _YTDLP_PART_RE = re.compile(
 
 
 def is_download_intermediate(path: str) -> bool:
-    """True for a yt-dlp part file that is not the finished download."""
+    """Recognise possible working names within a known download.
+
+    Folder discovery has no such context. A recording can have exactly this
+    name. Actual .part, .part-FragN and .ytdl files fail the media extension
+    check, and the watcher waits for new media to stop growing.
+    """
     return bool(_YTDLP_PART_RE.search(os.path.basename(path)))
+
+
+def has_download_sibling(path: str, stable: dict[str, tuple[int, int, int]] | None = None) -> bool:
+    """Check for another stream, merge output or partial of the same title."""
+    folder, name = os.path.split(path)
+    match = _YTDLP_PART_RE.search(name)
+    if not match:
+        return False
+    observed = {}
+    name = os.path.normcase(name)
+    stem = name[:match.start()]
+    try:
+        with os.scandir(folder) as entries:
+            for entry in entries:
+                other = os.path.normcase(entry.name)
+                if other == name or not other.startswith(stem + "."):
+                    continue
+                tail = other[len(stem):]
+                target = re.sub(r"\.(?:part(?:-Frag\d+)?|ytdl)$", "", tail, flags=re.I)
+                if (_YTDLP_PART_RE.fullmatch(target) or
+                        (target != tail and target.count(".") <= 1)) and entry.is_file():
+                    if target != tail or stable is None:
+                        return True
+                    info = entry.stat()
+                    observed[other] = (info.st_size, info.st_mtime_ns, info.st_ino)
+    except OSError:
+        return True  # Retry when the folder can be read again.
+    if stable is not None and observed != stable:
+        stable.clear()
+        stable.update(observed)
+        return bool(observed)
+    return False
 
 
 def is_media_file(path: str) -> bool:
@@ -97,7 +134,7 @@ def is_media_file(path: str) -> bool:
     ext = os.path.splitext(path)[1].lower()
     if ext not in _MEDIA_EXTENSIONS:
         return False
-    if is_burn_temp(path):
+    if is_active_burn_temp(path):
         # The hidden ".burn-*" file a running subtitle burn encodes into.
         return False
     if os.path.basename(path).startswith("._"):
@@ -153,7 +190,8 @@ def cached_transcribable(path: str) -> bool | None:
 
 
 # Readiness per file version, including the decision to accept after a failed probe.
-_probe_cache: dict[tuple[str, int, int], bool] = {}
+_FileKey = tuple[str, int, int, int, int, int]
+_probe_cache: dict[_FileKey, bool] = {}
 _probe_lock = threading.Lock()
 _PROBE_CACHE_MAX = 64
 
@@ -177,20 +215,21 @@ def _ffprobe_has_audio(path: str) -> bool | None:
 
 
 UNKNOWN_DURATION = object()  # cached_media_duration: not probed yet
-# ffprobe's length answers per file version (path, size, mtime_ns); None = no length.
-_duration_cache: dict[tuple[str, int, int], float | None] = {}
+# ffprobe's length answers per file version; None = no length.
+_duration_cache: dict[_FileKey, float | None] = {}
 # Probes run on worker threads; two finishing together must not evict and insert at once.
 _duration_lock = threading.Lock()
 
 
-def _file_key(path: str) -> tuple[str, int, int] | None:
+def _file_key(path: str) -> _FileKey | None:
     try:
         st = os.stat(path)
     except OSError:
         return None
     if not stat.S_ISREG(st.st_mode):
         return None
-    return (path, st.st_size, st.st_mtime_ns)
+    # Change time (creation time on Windows) helps on volumes without file IDs.
+    return (path, st.st_size, st.st_mtime_ns, st.st_dev, st.st_ino, st.st_ctime_ns)
 
 
 def cached_media_duration(path: str) -> object:
@@ -255,16 +294,23 @@ def watch_skip_reason(path: str) -> str:
     download folder). Only paths this run recorded are skipped, never a name
     or a size: a ``lecture-subbed.mp4`` the user copies in is a new file.
     """
-    if is_burn_temp(path):
+    if is_active_burn_temp(path):
         return "a subtitle burn's temporary file"
-    if is_reserved(path):
+    if is_burn_placeholder(path):
         return "the placeholder of a subtitled video being made"
     if is_own_output(path):
         return "a subtitled video this app just made"
     return ""
 
 
-def _listing(folder: str) -> set[tuple[str, int, int]] | None:
+def _version(st: os.stat_result) -> tuple[int, int]:
+    # Windows DirEntry.stat has no inode. Creation time survives a touch.
+    identity = getattr(st, "st_birthtime_ns", st.st_ctime_ns) if os.name == "nt" else st.st_ino
+    return st.st_size, identity
+
+
+def _listing(folder: str, versions: dict[str, tuple[int, int]],
+             previous: dict[str, tuple[int, int]] | None = None) -> set[tuple[str, int, int]] | None:
     """``(name, size, mtime_ns)`` of the files in ``folder``; None when it cannot be listed."""
     found: set[tuple[str, int, int]] = set()
     try:
@@ -274,8 +320,10 @@ def _listing(folder: str) -> set[tuple[str, int, int]] | None:
                     if entry.is_file():
                         st = entry.stat()
                         found.add((entry.name, st.st_size, st.st_mtime_ns))
+                        versions[entry.name] = _version(st)
                 except OSError:
-                    continue
+                    if previous and entry.name in previous:
+                        versions[entry.name] = previous[entry.name]
     except (OSError, ValueError):
         return None
     return found
@@ -290,15 +338,15 @@ def _same_time(one: int, other: int) -> bool:
 
 
 class _Contents:
-    """Every file version ever seen in one folder of one volume."""
+    """Latest media snapshot in one folder of one volume."""
 
     def __init__(self) -> None:
         self.key: tuple[object, int] | None = None
         self._times: dict[tuple[str, int], set[int]] = {}
 
     def add(self, found: set[tuple[str, int, int]]) -> None:
-        for name, size, mtime in found:
-            self._times.setdefault((name, size), set()).add(mtime)
+        self._times = {(name, size): {mtime} for name, size, mtime in found
+                       if os.path.splitext(name)[1].lower() in _MEDIA_EXTENSIONS}
 
     def unknown(self, found: set[tuple[str, int, int]]) -> set[str]:
         return {name for name, size, mtime in found
@@ -316,18 +364,28 @@ class _Once:
 
     def __init__(self) -> None:
         self._lock = threading.Lock()
-        self._rounds: list[dict[str, str]] = [{}, {}, {}]
+        self._rounds: list[dict[str, tuple[str, tuple[int, int] | None]]] = [{}, {}, {}]
 
     def next_round(self) -> None:
         with self._lock:
-            self._rounds = [{}, *self._rounds[:2]]
+            # Keep a pending change covered even if scans run faster than
+            # a delayed Windows rename notification.
+            keep = max(2, int(2 / _FOLDER_CHECK_SECONDS) + 1)
+            self._rounds = [{}, *self._rounds[:keep]]
 
-    def first(self, name: str, source: str) -> bool:
+    def forget(self, name: str) -> None:
+        with self._lock:
+            for told in self._rounds:
+                told.pop(unicodedata.normalize("NFC", os.path.normcase(name)), None)
+
+    def first(self, name: str, source: str, version: tuple[int, int] | None = None) -> bool:
         name = unicodedata.normalize("NFC", os.path.normcase(name))
         with self._lock:
-            if any(told.get(name, source) != source for told in self._rounds):
-                return False
-            self._rounds[0][name] = source
+            for told in self._rounds:
+                previous = told.get(name)
+                if previous and previous[0] != source and (version is None or previous[1] == version):
+                    return False
+            self._rounds[0][name] = (source, version)
             return True
 
 
@@ -402,6 +460,7 @@ class FolderWatcher:
         self.on_error = on_error
         self.on_lost = on_lost
         self.on_replaced = on_replaced
+        self.on_vacant: Callable[[str], None] | None = None
         self._stopped = threading.Event()
         self._observer: Any = None
         self._thread: threading.Thread | None = None
@@ -431,9 +490,6 @@ class FolderWatcher:
                 if skipped:
                     logger.info("Watched folder: skipped %s (%s)", path, skipped)
                     return
-                if is_download_intermediate(path):
-                    logger.info("Watched folder: skipped %s (a yt-dlp part file)", path)
-                    return
                 try:
                     cb(path)
                 except Exception as e:  # noqa: BLE001
@@ -450,7 +506,11 @@ class FolderWatcher:
                             )
 
             def _event(self, path: bytes | str) -> None:
-                if once.first(os.path.basename(os.fsdecode(path)), "event"):
+                try:
+                    version = _version(os.stat(path))
+                except (OSError, ValueError):
+                    version = None
+                if once.first(os.path.basename(os.fsdecode(path)), "event", version):
                     self._dispatch(path)
 
             def on_created(self, event):  # noqa: N805
@@ -514,7 +574,10 @@ class FolderWatcher:
         missing_at_start = identity is None
         seen: list[_Contents] = []
         here: _Contents | None = None  # None until this visit's first listing
-        before: set[str] = set()  # names of the last listing
+        before: dict[str, tuple[int, int]] = {}
+        samples: dict[str, str] = {}
+        changed: dict[str, float] = {}
+        last_scan = time.monotonic()
         waiting: set[str] = set()  # new in it; the event gets one round to come first
         failures = 0  # of the observer in a row
         attached = next_try = time.monotonic()
@@ -525,9 +588,17 @@ class FolderWatcher:
             once.next_round()
             now = _folder_identity(self.folder)
             if now is not None and identity is not None:
-                renumbered = renumbered + 1 if now != identity else 0 if renumbered < 2 else renumbered
-                if renumbered >= 2:
-                    now = identity  # this file system numbers folders anew at each look
+                renumbered = renumbered + 1 if now != identity else 0 if renumbered < 5 else renumbered
+            if renumbered >= 5 and now is not None:
+                # Nobody replaces a folder at five looks in a row. The share numbers it anew and
+                # answers the second look below from its memory.
+                now = identity
+            elif now is not None and identity is not None and now != identity:
+                # Check numbering within this poll. Consecutive polls may
+                # each have found a different, stable replacement.
+                check = _folder_identity(self.folder)
+                if check != now:
+                    now = identity if check is not None else None
             with self._lock:
                 if stopped.is_set():
                     return
@@ -572,11 +643,44 @@ class FolderWatcher:
                     if new is not None:
                         self._shut_down(new)
                         return
-            found = _listing(self.folder)
+            versions: dict[str, tuple[int, int]] = {}
+            found = _listing(self.folder, versions, before if here else None)
             if found is None:
                 continue
             names = {name for name, _size, _mtime in found}
+            # Sample only new or changing candidates. The first timestamp
+            # change of an old file establishes a baseline (it may be a touch).
+            from .media_audio import content_sample
+
+            rewritten = set()
             if here is None:
+                samples.clear()
+            for gone in samples.keys() - versions.keys():
+                del samples[gone]
+            for name, _size, stamp in found:
+                if os.path.splitext(name)[1].lower() not in _MEDIA_EXTENSIONS:
+                    continue
+                if here is None or (before.get(name) == versions[name]
+                                    and stamp in here._times.get((name, _size), ())):
+                    continue
+                previous = samples.get(name)
+                if stopped.is_set():
+                    return
+                sample = ""
+                path = os.path.join(self.folder, name)
+                try:
+                    info = os.lstat(path)
+                    # Skip reparse points, offline files and cloud recall.
+                    if (stat.S_ISREG(info.st_mode) and info.st_mtime_ns == stamp
+                            and not getattr(info, "st_file_attributes", 0) & 0x441400):
+                        sample = content_sample(path)
+                except OSError:
+                    pass
+                if previous is not None and before.get(name) == versions[name] and (not sample or previous != sample):
+                    rewritten.add(name)
+                samples[name] = sample
+            if here is None:
+                changed.clear()
                 key = _volume_key(now)
                 here = (next((c for c in seen if key is not None and c.key == key), None)
                         or next((c for c in reversed(seen) if c.mostly_holds(found)), None))
@@ -585,6 +689,7 @@ class FolderWatcher:
                     # for what is on it already.
                     here = _Contents()
                     seen.append(here)
+                    del seen[:-16]  # Bound disconnected volume snapshots.
                     due: set[str] = set()
                     if len(seen) > 1 or missing_at_start:
                         left_out = sum(is_media_file(os.path.join(self.folder, name)) for name in names)
@@ -600,14 +705,37 @@ class FolderWatcher:
                 here.key = key
                 waiting = set()
             else:
+                # A rewrite also retires the queue's (size, identity) key.
+                for gone in (before.keys() - versions.keys()) | rewritten:
+                    once.forget(gone)
+                    if self.on_vacant is not None:
+                        self.on_vacant(os.path.join(self.folder, gone))
+                unreadable = versions.keys() - names
                 due = waiting & names
-                waiting = here.unknown(found) - before
+                # A confirmed vacancy ends the old recording, even on FAT.
+                waiting = (names - before.keys()) | (waiting & unreadable)
+                if unreadable:
+                    found.update((name, size, stamp) for (name, size), times in here._times.items()
+                                 if name in unreadable for stamp in times)
+                # A paused copy may already have passed the app's stability
+                # checks. Coalesce rapid scans and let the app check again.
+                for name in names & before.keys():
+                    if versions[name] != before[name] or name in rewritten:
+                        changed.pop(name, None)
+                        if name not in due and once.first(name, "listing", versions[name]):
+                            changed[name] = last_scan
+            last_scan = time.monotonic()
+            for name, since in list(changed.items()):
+                if name not in names or last_scan - since >= 2:
+                    del changed[name]
+                    if name in names and not stopped.is_set():
+                        report(os.path.join(self.folder, name))
             here.add(found)
-            before = names
+            before = versions
             for name in sorted(due):
                 if stopped.is_set():
                     return
-                if once.first(name, "listing"):
+                if once.first(name, "listing", versions[name]):
                     report(os.path.join(self.folder, name))
 
     def stop(self) -> None:

@@ -96,7 +96,7 @@ def test_a_finished_legacy_download_with_an_older_leftover_reports_ready(tmp_pat
     leftover = _partial(tmp_path, "model.bin", "oldetag", NOW - 7200)
 
     def finish(ref, output_dir):
-        _file(Path(output_dir) / "model.bin", b"weights", NOW)
+        _file(Path(output_dir) / "model.bin", b"weights\0", NOW)
         _file(Path(output_dir) / "config.json", b"{}", NOW)
 
     monkeypatch.setattr(utils, "download_model", Mock(side_effect=finish))

@@ -36,6 +36,7 @@ def _bare_dialog():
     dlg.error = "stale error"  # type: ignore[attr-defined]
     dlg.not_writable_dir = "C:/somewhere"  # type: ignore[attr-defined]
     dlg.cancel_btn = _FakeButton()  # type: ignore[attr-defined]
+    dlg.status_var = Mock()
     return dlg
 
 
