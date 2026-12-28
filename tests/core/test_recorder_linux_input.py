@@ -134,6 +134,8 @@ def test_unreachable_sound_server_uses_named_system_input_at_its_own_rate(monkey
             raise OSError("native rate only")
         return Stream(device, samplerate)
 
+    # Which input opens is the subject here; a busy runner must not trim the block at Stop.
+    monkeypatch.setattr(rec, "_before_stop", lambda available, _rate, _clicked: (available, False))
     monkeypatch.setattr(sound, "RawInputStream", open_stream)
     monkeypatch.setitem(sys.modules, "sounddevice", sound)
     monkeypatch.setattr(sys, "platform", "linux")
