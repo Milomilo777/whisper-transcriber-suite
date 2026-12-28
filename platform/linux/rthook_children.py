@@ -26,8 +26,13 @@ def _install_child_policy():
                 env.pop("LD_LIBRARY_PATH", None)
             else:
                 env["LD_LIBRARY_PATH"] = original
+        # core.tls_trust points this at the system's CA file for the app's own
+        # requests; other programs keep what the user started the app with.
+        own_ca = env.get("REQUESTS_CA_BUNDLE") == os.environ.get("REQUESTS_CA_BUNDLE")
         for key, value in initial.items():
-            if any(in_bundle(p) for p in env.get(key, "").split(":")):
+            if key not in env:
+                continue
+            if (key == "REQUESTS_CA_BUNDLE" and own_ca) or any(in_bundle(p) for p in env[key].split(":")):
                 env.pop(key)
                 if value is not None and not in_bundle(value):
                     env[key] = value

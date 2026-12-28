@@ -119,6 +119,8 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 
 ### Fixed
 
+- In the Linux AppImage, the file manager and browser it opens no longer get the certificate setting the app uses for its own requests.
+
 - Cancelling a file on a network share that went away no longer freezes the window.
 - Live saves and other new files reach exFAT disks and network drives on a Mac, which offer neither hard links nor an exclusive rename.
 - `Ctrl+Shift+Z` in the transcript window redoes an edit. It used to undo one more.

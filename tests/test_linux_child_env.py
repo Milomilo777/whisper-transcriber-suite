@@ -50,6 +50,24 @@ def test_child_environment(monkeypatch, original):
     assert calls.pop()["env"] == {"LANG": "C"}
 
 
+@pytest.mark.parametrize("before", [None, "/etc/corporate.pem"])
+def test_the_apps_own_ca_file_stays_with_the_app(monkeypatch, before):
+    monkeypatch.setattr(os, "environ", {} if before is None else {"REQUESTS_CA_BUNDLE": before})
+    monkeypatch.setattr(sys, "_MEIPASS", "/tmp/bundle", raising=False)
+    monkeypatch.setattr(subprocess, "Popen", subprocess.Popen)
+    calls = []
+    monkeypatch.setattr(subprocess.Popen, "__init__", lambda self, args, **kw: calls.append(kw))
+    runpy.run_path(str(LINUX / "rthook_children.py"))
+    monkeypatch.setenv("REQUESTS_CA_BUNDLE", "/usr/lib/ssl/cert.pem")  # core.tls_trust at the start of the app
+    for env in (None, dict(os.environ)):
+        subprocess.Popen(["xdg-open", "/logs"], env=env)
+        assert calls.pop()["env"].get("REQUESTS_CA_BUNDLE") == before
+    subprocess.Popen([sys.executable, "--worker"])
+    assert "env" not in calls.pop()  # a worker inherits the app's choice
+    subprocess.Popen(["tool"], env={"REQUESTS_CA_BUNDLE": "/opt/chosen.pem"})
+    assert calls.pop()["env"] == {"REQUESTS_CA_BUNDLE": "/opt/chosen.pem"}
+
+
 def test_hook_wired_only_for_linux():
     assert "rthook_children.py" in (LINUX / "whisper_project_linux.spec").read_text("utf8")
     assert "rthook_children.py" not in (LINUX.parents[1] / "whisper_project_onedir.spec").read_text("utf8")
