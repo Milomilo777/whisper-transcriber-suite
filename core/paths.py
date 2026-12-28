@@ -531,6 +531,26 @@ def too_long_for_windows(path: str) -> bool:
     return extended != path and not os.path.exists(path) and os.path.exists(extended)
 
 
+_NO_HARD_LINKS = frozenset({errno.EPERM, errno.ENOSYS, errno.ENOTSUP, errno.EOPNOTSUPP})
+
+
+def _rename_onto_reserved_name(part: Path, final: Path) -> None:
+    """Take the free name with an empty file, which is exclusive everywhere, and rename over it."""
+    os.close(os.open(final, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o666))
+    try:
+        if os.lstat(final).st_size:
+            raise FileExistsError(errno.EEXIST, os.strerror(errno.EEXIST), str(final))
+        os.rename(part, final)
+    except BaseException:
+        try:
+            now = os.lstat(final)
+            if os.path.lexists(part) and stat.S_ISREG(now.st_mode) and not now.st_size:
+                os.unlink(final)
+        except OSError:
+            logging.getLogger(__name__).warning("Could not remove an empty output: %s", final)
+        raise
+
+
 def publish_new_file(part: Path, final: Path) -> None:
     """Publish a complete file without exposing a partial or replacing another file."""
     if os.name == "nt":
@@ -553,7 +573,14 @@ def publish_new_file(part: Path, final: Path) -> None:
         error = ctypes.get_errno()
         if error not in (errno.ENOSYS, errno.EINVAL, errno.ENOTSUP):
             raise OSError(error, os.strerror(error), final)
-    os.link(part, final)
+    try:
+        os.link(part, final)
+    except OSError as failure:
+        if failure.errno not in _NO_HARD_LINKS:
+            raise
+        # exFAT disks and network drives on a Mac have neither.
+        _rename_onto_reserved_name(part, final)
+        return
     try:
         part.unlink()
     except OSError:

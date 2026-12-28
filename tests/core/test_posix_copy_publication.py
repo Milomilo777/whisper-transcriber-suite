@@ -122,3 +122,72 @@ def test_no_exclusive_publish_support_leaves_only_source(tmp_path, monkeypatch, 
         convert._install_new_output(str(source), str(tmp_path / "export.txt"))
     assert list(tmp_path.iterdir()) == [source]
     assert source.read_bytes() == b"complete"
+
+
+class _NoExclusiveRename:
+    """The C library where the volume refuses an exclusive rename, as exFAT and shares do on a Mac."""
+
+    @staticmethod
+    def _refuse(*args):
+        import ctypes
+
+        ctypes.set_errno(errno.ENOTSUP)
+        return -1
+
+    renamex_np = renameat2 = _refuse
+
+
+@pytest.fixture
+def plain_volume(monkeypatch, no_links):
+    import ctypes
+
+    monkeypatch.setattr(ctypes, "CDLL", lambda *args, **kwargs: _NoExclusiveRename)
+
+
+@pytest.mark.parametrize("name", ["notes.txt", "یادداشت‌های من.txt"])
+def test_volume_without_links_and_exclusive_rename_takes_an_output(tmp_path, plain_volume, name):
+    target = tmp_path / name
+    owned = {}
+    assert convert._publish_new_output(str(target), b"complete", ownership=owned) == str(target)
+    second = Path(convert._publish_new_output(str(target), b"another"))
+    assert target.read_bytes() == b"complete" and second.read_bytes() == b"another"
+    assert set(tmp_path.iterdir()) == {target, second}
+    assert os.path.samestat(owned[str(target)], target.stat())
+
+
+def test_plain_volume_never_replaces_an_existing_file(tmp_path, plain_volume):
+    part, final = tmp_path / "a.part", tmp_path / "a.txt"
+    part.write_bytes(b"new")
+    final.write_bytes(b"")
+    with pytest.raises(FileExistsError):
+        paths.publish_new_file(part, final)
+    assert final.read_bytes() == b"" and part.read_bytes() == b"new"
+
+
+def test_plain_volume_leaves_no_empty_file_after_a_failed_rename(tmp_path, monkeypatch, plain_volume):
+    part, final = tmp_path / "a.part", tmp_path / "a.txt"
+    part.write_bytes(b"new")
+
+    def refuse(src, dst):
+        raise OSError(errno.EIO, "share went away")
+
+    monkeypatch.setattr(os, "rename", refuse)
+    with pytest.raises(OSError, match="share went away"):
+        paths.publish_new_file(part, final)
+    assert not final.exists() and part.read_bytes() == b"new"
+
+
+def test_a_file_id_that_comes_with_the_first_bytes_is_no_exchange(tmp_path, monkeypatch, plain_volume):
+    """exFAT on a Mac: an empty file has another ID than the same file with content."""
+    fstat, seen = os.fstat, []
+
+    def late_id(fd):
+        now = fstat(fd)
+        if now.st_size or not seen:
+            seen.append(now.st_size)
+        return now if now.st_size else os.stat_result((*now[:1], now.st_ino + 1, *now[2:]))
+
+    monkeypatch.setattr(convert.os, "fstat", late_id)
+    target = tmp_path / "a.txt"
+    assert convert._publish_new_output(str(target), b"complete") == str(target)
+    assert list(tmp_path.iterdir()) == [target]

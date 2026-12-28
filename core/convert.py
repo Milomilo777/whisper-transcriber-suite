@@ -1896,25 +1896,31 @@ def _copy_new_output(staged: str, target: str) -> os.stat_result:
             with os.fdopen(fd, "wb") as output:
                 if private:
                     created = os.fstat(fd)
-                for chunk in iter(lambda: source.read(1 << 20), b""):
-                    output.write(chunk)
-                    digest.update(chunk)
+                try:
+                    for chunk in iter(lambda: source.read(1 << 20), b""):
+                        output.write(chunk)
+                        digest.update(chunk)
+                    if private:
+                        _flush_to_disk(output)
+                finally:
+                    if private:  # On exFAT a file gets its ID with its first bytes.
+                        created = os.fstat(fd)
                 if created is not None:
-                    _flush_to_disk(output)
-                    if not created.st_ino or not os.path.samestat(os.lstat(path), created):
+                    if settled_stat(path, created) is None:
                         raise OSError(errno.EIO, "Temporary output changed during the copy", path)
                     publish_new_file(Path(path), Path(target))
                     private = False
                 _strict_sync(output)
                 owned = os.fstat(output.fileno())
         finally:
-            if private and created is not None and created.st_ino:
+            if private and created is not None:
                 try:
                     current = os.lstat(path)
                     if os.path.samestat(current, created):
                         _retire_unchanged(path, current)
                 except OSError:
                     logger.warning("Could not retire temporary output", exc_info=True)
+    owned = _settled(target, owned)
     if not _copied_output_matches(target, owned, digest.digest()):
         raise FileExistsError(target)
     return _settled(target, owned)
