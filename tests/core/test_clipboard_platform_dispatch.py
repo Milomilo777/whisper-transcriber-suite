@@ -165,3 +165,12 @@ def test_windows_noninteger_state_keeps_regular_control_dispatch(state):
     assert handler is not None
     assert handler(SimpleNamespace(keysym="\u0631", keycode=86, widget=field, state=state)) == "break"
     assert field.calls == ["<<Paste>>"]
+
+
+@pytest.mark.parametrize("keycode", [65, 67, 86, 88])
+def test_windows_shortcut_on_a_widget_tkinter_does_not_know_is_left_alone(keycode):
+    # Tkinter passes the path of a combobox list as a string.
+    handler = _installed("win32")
+    assert handler is not None
+    event = SimpleNamespace(keysym="??", keycode=keycode, widget=".!combobox.popdown.f.l", state=0x0004)
+    assert handler(event) is None

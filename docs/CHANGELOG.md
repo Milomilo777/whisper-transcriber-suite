@@ -14,6 +14,10 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 
 - When a saved checkpoint does not match the current settings, the app still explains how to start again without offering to report a crash.
 
+- On Windows, a clipboard shortcut pressed while a list or menu has the focus no longer shows "Something went wrong."
+
+- The Microsoft Store edition no longer offers "Identify speakers…", which it cannot run.
+
 ## [2.8.0] - 2026-12-28
 
 ### Added

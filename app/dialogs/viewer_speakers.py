@@ -11,7 +11,7 @@ from typing import Any
 from app.dialogs import viewer_exports, viewer_reread
 from app.i18n import _, ngettext
 from app.widgets.notice import notify
-from core import diarization, media_audio, segment_ops
+from core import diarization, distribution, media_audio, segment_ops
 
 _active: tuple[threading.Event, threading.Event] | None = None
 
@@ -30,8 +30,10 @@ def _stat(path: str) -> tuple[int, ...]:
 
 def add_commands(viewer: Any, menu: Any) -> None:
     if viewer.media_path and not viewer._dirty and not any(c.get("speaker") for c in viewer.segments):
-        menu.add_command(label=_("Identify speakers…"),
-                         command=lambda revision=viewer.segments: start(viewer, revision))
+        # The Store edition cannot install the speaker models.
+        if not distribution.is_store_build():
+            menu.add_command(label=_("Identify speakers…"),
+                             command=lambda revision=viewer.segments: start(viewer, revision))
         if viewer.media_path.lower().endswith(".wav"):
             menu.add_command(label=_("Label by microphone channel…"),
                              command=lambda revision=viewer.segments: start(viewer, revision, stereo=True))

@@ -12400,6 +12400,10 @@ class App(tk.Tk):
             if action is None:
                 return None
             w = event.widget
+            if isinstance(w, str):
+                # Tkinter passes a path string for widgets it did not create,
+                # such as the open list of a combobox or a cloned menu.
+                return None
             if action == "selectall":
                 try:
                     w.select_range(0, "end")  # type: ignore[attr-defined]
