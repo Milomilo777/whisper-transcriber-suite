@@ -9,7 +9,7 @@
 [![CI](https://github.com/Milomilo777/whisper-transcriber-suite/actions/workflows/ci.yml/badge.svg)](https://github.com/Milomilo777/whisper-transcriber-suite/actions/workflows/ci.yml)
 [![release](https://img.shields.io/github/v/release/Milomilo777/whisper-transcriber-suite?label=release&color=207a80)](https://github.com/Milomilo777/whisper-transcriber-suite/releases/latest)
 [![downloads](https://raw.githubusercontent.com/Milomilo777/whisper-transcriber-suite/master/docs/badges/total.svg)](https://github.com/Milomilo777/whisper-transcriber-suite/releases)
-[![v2.7.0 highlights](https://img.shields.io/badge/what%27s_new-v2.7.0-207a80)](#whats-new-in-27)
+[![v2.8.0 highlights](https://img.shields.io/badge/what%27s_new-v2.8.0-207a80)](#whats-new-in-28)
 [![License: BSD-3-Clause](https://img.shields.io/badge/license-BSD--3--Clause-green.svg)](LICENSE)
 
 <a href="https://sourceforge.net/projects/whisper-transcriber-suite/"><img src="https://b.sf-syn.com/badge_img/4152501/oss-users-love-us-white?variant_id=sf&r=https://github.com/Milomilo777/whisper-transcriber-suite" alt="SourceForge award: Open Source users love Whisper Transcriber Suite" width="110"></a>
@@ -22,7 +22,7 @@
 
 The free Microsoft Store edition for Windows is certified by Microsoft. It has [fewer features](#download) than the full app above.
 
-[Transcribe a file](#quick-start) · [Label speakers](#speaker-labels) · [Make subtitles](#subtitled-video-from-a-link) · [See all features](#features-at-a-glance) · [New in 2.7.0](#whats-new-in-27)
+[Transcribe a file](#quick-start) · [Label speakers](#speaker-labels) · [Make subtitles](#subtitled-video-from-a-link) · [See all features](#features-at-a-glance) · [New in 2.8.0](#whats-new-in-28)
 
 [![Audio and Video to Text on Your Own PC, Free | Whisper Transcriber Suite 2.6](https://img.youtube.com/vi/g5FNUlISvVA/maxresdefault.jpg)](https://www.youtube.com/watch?v=g5FNUlISvVA "Audio and Video to Text on Your Own PC, Free | Whisper Transcriber Suite 2.6 (1:00)")
 
@@ -34,18 +34,20 @@ link downloads, phone upload over Wi-Fi and live captions. Chapters and subtitle
 
 </div>
 
-## What's new in 2.7
+## What's new in 2.8
 
-- **Find your way faster.** Each tab shows its main controls first. The rest is under **More options**, and you can search in Advanced settings.
-- **Get suggestions for more languages.** 20 languages now have a suggested model trained for them, 13 more than before. The accuracy figures come from their publishers or a public leaderboard.
-- **Keep live captions in sight.** The **Caption window** shows the newest lines in large text above other programs.
-- **Record both sides of a call.** On Windows, Live can take your microphone and computer sound together and mark each line Me or Computer.
-- **Correct while you read.** Use **Edit** to fix a line while listening. In Reading view, double-click a sentence to fix it. The app can apply the same correction to new transcripts.
-- **Save a part of a recording** as an MP3 or MP4 clip, and export Word and PDF from the viewer.
-- **Install the offline AI tools with one button** on computers with 6 GB of memory or more (Mac: macOS 13.3 or newer).
-- **Listen in Persian and English.** The optional Voice tab reads both offline after a download of about 46 MB. On Windows, tick it in the installer; the Portable version hides it.
+- **Read along.** Copy the first lines while the app transcribes the rest.
+- **Correct by ear.** Replay a line, fix the words and move on with the keyboard.
+- **Show on phones.** Scan a QR code to follow live captions on trusted Wi-Fi.
+- **TinyASR.** A small offline engine for 63 languages, 33 to 42 MB each. It did well in our Persian and Arabic tests; Whisper is better in English and German. The app shows [its error rate](docs/evaluations/tinyasr/README.md) alongside Whisper’s where available.
+- **Whole playlists.** Paste a link and choose up to 200 videos at once.
+- **Whole folders.** Include subfolders and skip recordings that already have transcripts.
+- **Translate subtitles.** Type beside the original and pick up where you left off.
+- **Fix the timing.** Match subtitles to the speech in your recording, or read one passage again with another model.
+- **Clear away music.** Separate voices first, with nothing extra to install.
+- **Linux.** The AppImage is out of beta.
 
-[Full changelog for 2.7.0 · 24 December 2026](docs/CHANGELOG.md#270---2026-12-24)
+More than 300 bugs fixed. [Full changelog for 2.8.0 · 28 December 2026](docs/CHANGELOG.md#280---2026-12-28)
 
 ## Features at a glance
 
@@ -100,8 +102,8 @@ Latest release: **[releases page](https://github.com/Milomilo777/whisper-transcr
 | `WhisperTranscriberSuite-vX.Y.Z-macOS-x64.dmg` | Intel Mac 12+ |
 | `WhisperTranscriberSuite-vX.Y.Z-linux-x86_64.AppImage` | Linux x86_64 with glibc 2.35 or newer, such as Ubuntu 22.04 |
 
-The Linux AppImage: [download it for version 2.7.0](https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.7.0/WhisperTranscriberSuite-v2.7.0-linux-x86_64.AppImage).
-It contains Linux fixes made after 2.7.0. See [how to open it and what was tested](#linux).
+The Linux AppImage: [download it for version 2.8.0](https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.8.0/WhisperTranscriberSuite-v2.8.0-linux-x86_64.AppImage).
+It is a regular download, no longer a beta. See [how to open it and what was tested](#linux).
 Linux also runs from source: [platform/linux/README.md](platform/linux/README.md).
 
 There is also a free edition for Windows in the [Microsoft Store](https://apps.microsoft.com/detail/9P2LJD875RBF). It passed Microsoft's Store certification, which covers that package only, and has fewer features: local files and live captions on the CPU, without video links, GPU acceleration, speaker labels, AI tools, LAN sharing, the API or MCP. For the full app, use the files above.
@@ -125,8 +127,8 @@ notarized, so SmartScreen and Gatekeeper warn on first launch;
 [docs/INSTALL.md](docs/INSTALL.md) shows what to click. To update, run the
 newer installer over the old one; settings are kept.
 
-For version 2.7.0 the Windows installer is about 240 MB, the Portable ZIP about 360 MB and the Mac files about
-280 MB (Apple silicon) and 310 MB (Intel). The Linux AppImage is about 400 MB. The Apple-silicon `.dmg` is built and tested on GitHub's
+For version 2.8.0 the Windows installer is about 242 MB, the Portable ZIP about 362 MB and the Mac files about
+283 MB (Apple silicon) and 309 MB (Intel). The Linux AppImage is about 398 MB. The Apple-silicon `.dmg` is built and tested on GitHub's
 Apple-silicon machines, not yet by hand on a real Apple-silicon Mac; if it does not start, the Intel `.dmg`
 runs through Rosetta.
 
@@ -326,8 +328,8 @@ Typical uses:
 </div>
 
 - **Local engines:** [faster-whisper](https://github.com/SYSTRAN/faster-whisper)
-  (default on Windows, Linux and Intel Macs), MLX Whisper, whisper.cpp and NVIDIA Parakeet, for the many languages Whisper
-  recognises. Uses an NVIDIA GPU through CUDA, or the GPU of Apple-silicon Macs through MLX, when it can,
+  (default on Windows, Linux and Intel Macs), MLX Whisper, whisper.cpp, NVIDIA Parakeet and TinyASR.
+  Whisper recognises many languages and uses an NVIDIA GPU through CUDA, or the GPU of Apple-silicon Macs through MLX, when it can,
   otherwise the CPU.
 - **The app in your language:** menus, buttons and messages in 42 languages
   (machine-translated; corrections welcome). It follows your
@@ -391,7 +393,7 @@ including when another app is the better pick:
 
 ### Engines
 
-Pick an engine in **Advanced settings → Model & engine**. Four run on your computer, including MLX Whisper on Apple silicon.
+Pick an engine in **Advanced settings → Model & engine**. Five run on your computer, including MLX Whisper on Apple silicon.
 Two optional cloud engines exist for people who want them and stay off unless you choose them.
 
 | Engine | Where it runs | Notes |
@@ -399,6 +401,7 @@ Two optional cloud engines exist for people who want them and stay off unless yo
 | **faster-whisper** (default) | your computer | Whisper models in [CTranslate2](https://github.com/OpenNMT/CTranslate2) form. CPU (int8) by default, NVIDIA CUDA when usable. The only engine with live speed and time left, and full resume from a checkpoint. |
 | **whisper.cpp** | your computer | For low-end CPUs. One model, `ggml-large-v3-q5_0.bin` (about 1.1 GB), fetched with a button in Advanced settings. |
 | **NVIDIA Parakeet TDT v3** | your computer | `nvidia/parakeet-tdt-0.6b-v3` by default; any Hugging Face transformers speech model id or local folder also works. Its packages (a few GB) install on first use, which the Mac app and the Linux AppImage cannot do. |
+| **TinyASR** | your computer | A small engine for 63 languages by [Dmytro Karaush](https://github.com/dkaraush/tinyasr), 33 to 42 MB for one language or a small group. It did well in our Persian and Arabic tests; Whisper is better in English and German ([rates by language](docs/evaluations/tinyasr/README.md)). Pick the language yourself. No translation and no Live. |
 | **Gemini API** (opt-in) | Google's servers | Uploads the audio with your own free Gemini API key. No word timestamps. [docs/CLOUD_STT.md](docs/CLOUD_STT.md) |
 | **Google Cloud Speech-to-Text** (opt-in) | Google's servers | Uploads the audio with your own service account. Word timestamps, speaker labels and a cheaper batch mode. [docs/CLOUD_STT_GOOGLE.md](docs/CLOUD_STT_GOOGLE.md) |
 
@@ -1128,7 +1131,7 @@ app off the network and shows whether any connection is open.
 
 ### Does it upload my audio or video anywhere?
 
-No, not by default. faster-whisper, MLX Whisper, whisper.cpp and NVIDIA Parakeet all run on your computer. Audio leaves only
+No, not by default. faster-whisper, MLX Whisper, whisper.cpp, NVIDIA Parakeet and TinyASR all run on your computer. Audio leaves only
 if you pick one of the two optional cloud engines (Gemini API or Google Cloud Speech-to-Text).
 A remote AI provider can receive transcript text when you use it. The optional desktop finish webhook
 also sends transcript text if you select **Also send the transcript text**. This setting is separate
@@ -1406,7 +1409,24 @@ Before a commit, `pyright app core` must report 0 errors and 0 warnings and
 app is built on a Mac with `bash platform/macos/build_mac.sh`
 ([docs/MACOS_BUILD_NOTES.md](docs/MACOS_BUILD_NOTES.md)).
 
-- [What's new in 2.7](#whats-new-in-27) · [What's new in 2.6](#whats-new-in-26) · [Changes in 2.4.0](#changes-in-240) · [What's new in 2.2](#whats-new-in-22)
+- [What's new in 2.8](#whats-new-in-28) · [What's new in 2.7](#whats-new-in-27) · [What's new in 2.6](#whats-new-in-26) · [Changes in 2.4.0](#changes-in-240) · [What's new in 2.2](#whats-new-in-22)
+
+## What's new in 2.7
+
+[![v2.7.0 highlights](https://img.shields.io/badge/what%27s_new-v2.7.0-207a80)](#whats-new-in-27)
+
+The [first Linux AppImage](https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.7.0/WhisperTranscriberSuite-v2.7.0-linux-x86_64.AppImage) includes Linux fixes made after 2.7.0.
+
+- **Find your way faster.** Each tab shows its main controls first. The rest is under **More options**, and you can search in Advanced settings.
+- **Get suggestions for more languages.** 20 languages now have a suggested model trained for them, 13 more than before. The accuracy figures come from their publishers or a public leaderboard.
+- **Keep live captions in sight.** The **Caption window** shows the newest lines in large text above other programs.
+- **Record both sides of a call.** On Windows, Live can take your microphone and computer sound together and mark each line Me or Computer.
+- **Correct while you read.** Use **Edit** to fix a line while listening. In Reading view, double-click a sentence to fix it. The app can apply the same correction to new transcripts.
+- **Save a part of a recording** as an MP3 or MP4 clip, and export Word and PDF from the viewer.
+- **Install the offline AI tools with one button** on computers with 6 GB of memory or more (Mac: macOS 13.3 or newer).
+- **Listen in Persian and English.** The optional Voice tab reads both offline after a download of about 46 MB. On Windows, tick it in the installer; the Portable version hides it.
+
+[Full changelog for 2.7.0 · 24 December 2026](docs/CHANGELOG.md#270---2026-12-24)
 
 ## What's new in 2.6
 

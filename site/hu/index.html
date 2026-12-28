@@ -131,13 +131,17 @@
         "https://whisper-transcriber-suite.com/assets/shots/web.webp"
       ],
       "description": "Asztali alkalmazás, amely az OpenAI Whisper-modelljét helyileg futtatja a faster-whisper, whisper.cpp vagy NVIDIA Parakeet segítségével. Hangot és videót ír át SRT, VTT, ASS, TSV, TXT, JSON, LRC, Markdown, DOCX és PDF formátumba. A hang a számítógépeden marad, és fiók sem szükséges.",
-      "softwareVersion": "2.7.0",
+      "softwareVersion": "2.8.0",
       "datePublished": "2026-05-11",
-      "dateModified": "2026-12-24",
+      "dateModified": "2026-12-28",
       "operatingSystem": "Windows, macOS, Linux",
       "applicationCategory": "MultimediaApplication",
       "applicationSubCategory": "Speech-to-text transcription",
       "featureList": [
+        "Szövegkövetés",
+        "Javítás hallásra",
+        "TinyASR 63 nyelvhez",
+        "Feliratok fordítása",
         "Válassz meghajtót a modelleknek és az ideiglenes fájloknak.",
         "Nézd meg, miért van megjelölve egy sor.",
         "Nézd meg és alkalmazd a sortöréseket az SRT-, WebVTT- és ASS-feliratokban az időzítés módosítása nélkül.",
@@ -174,7 +178,7 @@
       "interactionStatistic": {
         "@type": "InteractionCounter",
         "interactionType": "https://schema.org/DownloadAction",
-        "userInteractionCount": 28882
+        "userInteractionCount": 28883
       },
       "license": "https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/LICENSE",
       "downloadUrl": "https://github.com/Milomilo777/whisper-transcriber-suite/releases/latest",
@@ -191,7 +195,7 @@
       "sameAs": [
         "https://github.com/Milomilo777/whisper-transcriber-suite"
       ],
-      "softwareRequirements": "Windows 10 or 11 (64-bit); macOS 12 or later (Intel build) or macOS 14 or later (Apple Silicon build); Linux x86_64 with glibc 2.35 or later (AppImage, beta) or Linux from source with Python 3.11+",
+      "softwareRequirements": "Windows 10 or 11 (64-bit); macOS 12 or later (Intel build) or macOS 14 or later (Apple Silicon build); Linux x86_64 with glibc 2.35 or later (AppImage) or Linux from source with Python 3.11+",
       "memoryRequirements": "8 GB RAM recommended. An NVIDIA GPU with CUDA is optional."
     },
     {
@@ -280,7 +284,7 @@
       "name": "Milyen platformokon fut?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "Windows, macOS és Linux. A közzétett letöltések: egy Windows-telepítő, egy hordozható Windows ZIP, egy macOS DMG és egy linuxos AppImage (béta). Linuxon az alkalmazás forráskódból is futtatható."
+        "text": "Windows, macOS és Linux. A közzétett letöltések: egy Windows-telepítő, egy hordozható Windows ZIP, egy macOS DMG és egy linuxos AppImage. Linuxon az alkalmazás forráskódból is futtatható."
       }
     },
     {
@@ -578,13 +582,13 @@
 
     <div class="wrap hero-grid">
       <div class="hero-copy">
-        <p class="kicker"><span class="kicker-dot" aria-hidden="true"></span>Ingyenes &amp; nyílt forráskódú · BSD-3-Clause · <span data-auto="version">v2.7.0</span></p>
+        <p class="kicker"><span class="kicker-dot" aria-hidden="true"></span>Ingyenes &amp; nyílt forráskódú · BSD-3-Clause · <span data-auto="version">v2.8.0</span></p>
         <h1 class="hero-title" id="hero-title">
           <span class="line"><span class="headline">Ingyenes offline átírás</span></span> <span class="line"><span class="headline">Whisperrel</span></span> <span class="line"><span class="headline grad-text">a saját gépeden</span></span>
         </h1>
         <p class="hero-lede">Alakíts hangot és videót szöveggé és SRT-felirattá Windows, macOS vagy Linux rendszeren. A helyi átíráshoz nem kell fiók, és a hangot sem kell feltölteni.</p>
         <div class="hero-actions">
-          <a class="btn btn-primary btn-lg" data-os-cta data-auto-href="installer" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.7.0/WhisperTranscriberSuite-Installer-Windows-v2.7.0.exe" rel="noopener"> <svg class="i" aria-hidden="true"><use href="#i-download"/></svg><span data-os-label>Letöltés Windowsra</span> </a> <a class="btn btn-ghost btn-lg" href="/example/">Nézz meg egy kész példát</a> <a class="try-link" href="/hu/try/">Próbáld ki a böngészőben</a>
+          <a class="btn btn-primary btn-lg" data-os-cta data-auto-href="installer" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.8.0/WhisperTranscriberSuite-Installer-Windows-v2.8.0.exe" rel="noopener"> <svg class="i" aria-hidden="true"><use href="#i-download"/></svg><span data-os-label>Letöltés Windowsra</span> </a> <a class="btn btn-ghost btn-lg" href="/example/">Nézz meg egy kész példát</a> <a class="try-link" href="/hu/try/">Próbáld ki a böngészőben</a>
         </div>
         <p class="installer-note" data-installer-note>Telepítő <span data-auto="size-installer" dir="ltr">~242&nbsp;MB</span> · a beszédmodell egyszer, az első használatkor töltődik le</p>
         <ul class="proof" aria-label="Áttekintés">
@@ -635,7 +639,7 @@
       <ol class="pipeline">
         <li class="step">
           <span class="step-num" aria-hidden="true">1</span>
-          <p><strong><a href="#download">Töltsd le az alkalmazást</a>.</strong> Válaszd a Windows-telepítőt vagy a hordozható ZIP-et, a Mac-verziót vagy a linuxos AppImage-et (béta).</p>
+          <p><strong><a href="#download">Töltsd le az alkalmazást</a>.</strong> Válaszd a Windows-telepítőt vagy a hordozható ZIP-et, a Mac-verziót vagy a linuxos AppImage-et.</p>
         </li>
         <li class="step">
           <span class="step-num" aria-hidden="true">2</span>
@@ -825,6 +829,7 @@
       <div><a class="history-target" id="new-title" href="/hu/features/#new-title">Összes funkció</a></div>
       <div><a class="history-target" id="previous-release-title" href="/hu/features/#previous-release-title">Összes funkció</a></div>
       <div><a class="history-target" id="release-history-title" href="/hu/features/#release-history-title">Összes funkció</a></div>
+      <div><a class="history-target" id="v2-8" href="/hu/features/#v2-8">Összes funkció</a></div>
       <div><a class="history-target" id="v2-7" href="/hu/features/#v2-7">Összes funkció</a></div>
       <div><a class="history-target" id="v2-6" href="/hu/features/#v2-6">Összes funkció</a></div>
       <div><a class="history-target" id="v2-5" href="/hu/features/#v2-5">Összes funkció</a></div>
@@ -878,7 +883,7 @@
   <section class="section download" id="download" aria-labelledby="download-title">
     <div class="wrap">
       <header class="section-head sr">
-        <h2 id="download-title">A <span data-auto="version">v2.7.0</span> letöltése</h2>
+        <h2 id="download-title">A <span data-auto="version">v2.8.0</span> letöltése</h2>
         <p class="section-lede">A csomagban minden benne van, ami az alkalmazáshoz kell. Az első használatkor csak a beszédmodell töltődik le.</p>
       </header>
 
@@ -888,14 +893,14 @@
           <h3>Telepítő <code>.exe</code></h3>
           <p class="dl-size"><span data-auto="size-installer" dir="ltr">~242&nbsp;MB</span></p>
           <p class="dl-desc">Parancsikont ad a Start menühöz, és a meglévő telepítést a helyén frissíti. A telepítő nincs digitálisan aláírva, ezért a Windows SmartScreen figyelmeztethet. A folytatáshoz kattints a „További információ”, majd a „Futtatás mindenképpen” gombra.</p>
-          <a class="btn btn-primary" data-auto-href="installer" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.7.0/WhisperTranscriberSuite-Installer-Windows-v2.7.0.exe" rel="noopener"><svg class="i" aria-hidden="true"><use href="#i-download"/></svg>A telepítő letöltése</a>
+          <a class="btn btn-primary" data-auto-href="installer" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.8.0/WhisperTranscriberSuite-Installer-Windows-v2.8.0.exe" rel="noopener"><svg class="i" aria-hidden="true"><use href="#i-download"/></svg>A telepítő letöltése</a>
         </article>
         <article class="dl-card sr" data-os="windows-portable" data-tilt-card>
           <p class="dl-os"><svg class="i" aria-hidden="true"><use href="#i-windows"/></svg>Hordozható Windows</p>
           <h3>Hordozható <code>.zip</code></h3>
-          <p class="dl-size"><span data-auto="size-portable" dir="ltr">~361&nbsp;MB</span></p>
+          <p class="dl-size"><span data-auto="size-portable" dir="ltr">~362&nbsp;MB</span></p>
           <p class="dl-desc">Csomagold ki és futtasd. Nem kell telepíteni, rendszergazdai jog sem kell, és USB-meghajtóról is működik. Ez a változat sincs digitálisan aláírva.</p>
-          <a class="btn btn-ghost" data-auto-href="portable" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.7.0/WhisperTranscriberSuite-Portable-Windows-v2.7.0.zip" rel="noopener">A ZIP letöltése</a>
+          <a class="btn btn-ghost" data-auto-href="portable" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.8.0/WhisperTranscriberSuite-Portable-Windows-v2.8.0.zip" rel="noopener">A ZIP letöltése</a>
         </article>
         <p class="usage-note">A teljes alkalmazás alapértelmezés szerint használati statisztikát küld. Ebben soha nincs hanganyag vagy átirat. A küldést a Súgó → Használati statisztika menüpontban kapcsolhatod ki.</p>
         <div class="store-edition">
@@ -912,18 +917,18 @@
           </div>
           <p>A parancs letölti az alkalmazást a GitHub Releases oldalról, az Alkalmazások mappába másolja, majd megnyitja. <a href="/install-mac.sh">Olvasd el a telepítőszkriptet</a>. Újabb macOS-verziók figyelmeztethetnek, amikor parancsot illesztesz be a Terminálba.</p>
           <h3>Lemezkép <code>.dmg</code></h3>
-          <p class="dl-size"><span data-auto="size-mac-arm64" dir="ltr">~282&nbsp;MB</span> · <span data-auto="size-mac-x64" dir="ltr">~308&nbsp;MB</span></p>
+          <p class="dl-size"><span data-auto="size-mac-arm64" dir="ltr">~283&nbsp;MB</span> · <span data-auto="size-mac-x64" dir="ltr">~309&nbsp;MB</span></p>
           <p class="dl-desc">Az Apple nem ellenőrizte és nem hagyta jóvá ezt a kiadást, ezért a lemezképből való telepítés után a macOS blokkolja az első indítást.</p>
           <p class="dl-desc"><a href="https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/docs/INSTALL.md#on-a-mac" rel="noopener">Megnyitás Mac gépen</a></p>
-          <div class="dl-pair"><a class="btn btn-ghost" data-auto-href="mac-arm64" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.7.0/WhisperTranscriberSuite-v2.7.0-macOS-arm64.dmg" rel="noopener">Apple Silicon</a><a class="btn btn-ghost" data-auto-href="mac-x64" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.7.0/WhisperTranscriberSuite-v2.7.0-macOS-x64.dmg" rel="noopener">Intel</a></div>
+          <div class="dl-pair"><a class="btn btn-ghost" data-auto-href="mac-arm64" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.8.0/WhisperTranscriberSuite-v2.8.0-macOS-arm64.dmg" rel="noopener">Apple Silicon</a><a class="btn btn-ghost" data-auto-href="mac-x64" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.8.0/WhisperTranscriberSuite-v2.8.0-macOS-x64.dmg" rel="noopener">Intel</a></div>
         </article>
         <article class="dl-card dl-card-source sr" data-os="linux" data-tilt-card>
           <p class="dl-os"><svg class="i" aria-hidden="true"><use href="#i-terminal"/></svg>Linux és forráskód <span class="dl-badge" data-rec-badge hidden>Neked ajánlott</span></p>
-          <h3>AppImage (béta)</h3>
-          <p class="dl-size"><span data-auto="size-linux-x86_64" dir="ltr">~397&nbsp;MB</span></p>
+          <h3>AppImage</h3>
+          <p class="dl-size"><span data-auto="size-linux-x86_64" dir="ltr">~398&nbsp;MB</span></p>
           <p class="dl-desc">x86_64-es számítógépekre, glibc 2.35 vagy újabb verzióval, például Ubuntu 22.04-re. A processzoron fut. Kattints a fájlra a jobb gombbal, nyisd meg a Tulajdonságokat, engedélyezd a programként való futtatást, majd nyisd meg a fájlt.</p>
           <p class="dl-desc"><a href="https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/platform/linux/README.md" rel="noopener">Linuxos útmutató és amit teszteltünk</a></p>
-          <a class="btn btn-ghost" data-auto-href="linux-x86_64" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.7.0/WhisperTranscriberSuite-v2.7.0-linux-x86_64.AppImage" rel="noopener">AppImage letöltése</a>
+          <a class="btn btn-ghost" data-auto-href="linux-x86_64" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.8.0/WhisperTranscriberSuite-v2.8.0-linux-x86_64.AppImage" rel="noopener">AppImage letöltése</a>
           <h3>Fordítás forráskódból</h3>
           <p class="dl-size">Python 3.11+</p>
           <pre class="dl-code" tabindex="0" dir="ltr"><code>git clone https://github.com/Milomilo777/whisper-transcriber-suite.git
@@ -969,7 +974,7 @@ python gui.py</code></pre>
           </thead>
           <tbody>
             <tr><th scope="row">Ár, licenc</th><td>Ingyenes, BSD-3-Clause</td><td>Ingyenes, MIT</td><td>Ingyenes, MIT</td><td>Ingyenes, MIT</td></tr>
-            <tr><th scope="row">Letöltések</th><td>Windows-telepítő és hordozható ZIP, macOS (Apple silicon, Intel); Linux AppImage-ként (béta) vagy forráskódból</td><td>Windows: telepítő és ZIP · macOS · Linux</td><td>Windows: telepítő · macOS · Linux</td><td>Windows: telepítő · macOS · Linux</td></tr>
+            <tr><th scope="row">Letöltések</th><td>Windows-telepítő és hordozható ZIP, macOS (Apple silicon, Intel); Linux AppImage-ként vagy forráskódból</td><td>Windows: telepítő és ZIP · macOS · Linux</td><td>Windows: telepítő · macOS · Linux</td><td>Windows: telepítő · macOS · Linux</td></tr>
             <tr><th scope="row">GPU-gyorsítás</th><td><bdi dir="ltr" translate="no">NVIDIA (CUDA); Apple Silicon (MLX)</bdi></td><td><bdi dir="ltr" translate="no">NVIDIA (CUDA), Vulkan, Metal</bdi></td><td>NVIDIA, AMD, Intel (Vulkan / CoreML)</td><td>NVIDIA (CUDA), Apple silicon, Vulkan</td></tr>
             <tr><th scope="row">Beszélőcímkék</th><td>Igen</td><td>Motortól függ</td><td>Igen</td><td>Igen</td></tr>
             <tr><th scope="row">YouTube-forrás</th><td>Letöltés és átírás</td><td>Lejátszás URL-ről</td><td>Átírás URL-ről</td><td>Átírás URL-ről</td></tr>
@@ -999,7 +1004,7 @@ python gui.py</code></pre>
         <details><summary>Feltölti valahová a hang- vagy videóanyagomat?</summary><div class="faq-a"><p>Helyi átíráskor az alkalmazás nem tölti fel a hanganyagot. Az opcionális felhőalapú motorok megkapják a hanganyagot. A teljes alkalmazás alapértelmezés szerint használati statisztikát küld. Ebben soha nincs hanganyag vagy átirat. A küldést a Súgó → Használati statisztika menüpontban kapcsolhatod ki.</p></div></details>
         <details><summary>Biztonságos a telepítés?</summary><div class="faq-a"><p>A forráskód, a hibajegyek és a változásnapló nyilvános. Az automatikus tesztek Windows és Linux rendszeren futnak. A közvetlenül letölthető Windows-telepítő nincs digitálisan aláírva, ezért a SmartScreen figyelmeztethet. A kevesebb funkciót kínáló Microsoft Store kiadást a Microsoft írja alá.</p></div></details>
         <details><summary>Elérhető az alkalmazás a Microsoft Store áruházban?</summary><div class="faq-a"><p>Igen. Egy ingyenes Windows-kiadás átment a Microsoft áruházi tanúsításán, amely kizárólag erre a kiadásra vonatkozik. A helyi fájlokat és az élő beszédet a CPU használatával írja át szöveggé. Nem támogatja az online videók hivatkozásainak megadását, a GPU-gyorsítást, a beszélőcímkéket, az AI-eszközöket és az API-t. Az összes funkciót tartalmazó alkalmazást ezen a webhelyen töltheti le.</p></div></details>
-        <details><summary>Milyen platformokon fut?</summary><div class="faq-a"><p>Windows, macOS és Linux. A közzétett letöltések: egy Windows-telepítő, egy hordozható Windows ZIP, egy macOS DMG és egy linuxos AppImage (béta). Linuxon az alkalmazás forráskódból is futtatható.</p></div></details>
+        <details><summary>Milyen platformokon fut?</summary><div class="faq-a"><p>Windows, macOS és Linux. A közzétett letöltések: egy Windows-telepítő, egy hordozható Windows ZIP, egy macOS DMG és egy linuxos AppImage. Linuxon az alkalmazás forráskódból is futtatható.</p></div></details>
         <details><summary>Milyen átiratformátumokat tud előállítani?</summary><div class="faq-a"><p>SRT, VTT, ASS, TSV, TXT, JSON, LRC, Markdown, DOCX és PDF, valamint oTranscribe, ELAN, InqScribe és Express Scribe.</p></div></details>
         <details><summary>Meg tudja jelölni, hogy ki beszél?</summary><div class="faq-a"><p>Igen. A beszélők elkülönítéséhez (diarizáció) jelöld be a „Beszélők azonosítása” opciót. Szónkénti időbélyegek és időtartomány szerinti kivágás is elérhető.</p></div></details>
         <details><summary>Át tudja írni az élő mikrofont vagy a rendszerhangot?</summary><div class="faq-a"><p>Igen, az Élő lapon — a mikrofon, a rendszer hangja vagy Windows rendszeren akár a kettő együtt, valós időben átírva.</p></div></details>

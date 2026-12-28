@@ -131,13 +131,17 @@
         "https://whisper-transcriber-suite.com/assets/shots/web.webp"
       ],
       "description": "Aplikacja komputerowa uruchamiająca model Whisper firmy OpenAI lokalnie za pośrednictwem faster-whisper, whisper.cpp lub NVIDIA Parakeet. Transkrybuje audio i wideo do formatów SRT, VTT, ASS, TSV, TXT, JSON, LRC, Markdown, DOCX i PDF. Twoje audio pozostaje na Twoim komputerze i nie jest wymagane żadne konto.",
-      "softwareVersion": "2.7.0",
+      "softwareVersion": "2.8.0",
       "datePublished": "2026-05-11",
-      "dateModified": "2026-12-24",
+      "dateModified": "2026-12-28",
       "operatingSystem": "Windows, macOS, Linux",
       "applicationCategory": "MultimediaApplication",
       "applicationSubCategory": "Speech-to-text transcription",
       "featureList": [
+        "Śledź tekst",
+        "Popraw na słuch",
+        "TinyASR dla 63 języków",
+        "Przetłumacz napisy",
         "Wybierz dysk na modele i pliki tymczasowe.",
         "Sprawdź, dlaczego wiersz został oznaczony.",
         "Podejrzyj i zastosuj podziały wierszy w napisach SRT, WebVTT i ASS bez zmiany czasu ich wyświetlania.",
@@ -174,7 +178,7 @@
       "interactionStatistic": {
         "@type": "InteractionCounter",
         "interactionType": "https://schema.org/DownloadAction",
-        "userInteractionCount": 28882
+        "userInteractionCount": 28883
       },
       "license": "https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/LICENSE",
       "downloadUrl": "https://github.com/Milomilo777/whisper-transcriber-suite/releases/latest",
@@ -191,7 +195,7 @@
       "sameAs": [
         "https://github.com/Milomilo777/whisper-transcriber-suite"
       ],
-      "softwareRequirements": "Windows 10 or 11 (64-bit); macOS 12 or later (Intel build) or macOS 14 or later (Apple Silicon build); Linux x86_64 with glibc 2.35 or later (AppImage, beta) or Linux from source with Python 3.11+",
+      "softwareRequirements": "Windows 10 or 11 (64-bit); macOS 12 or later (Intel build) or macOS 14 or later (Apple Silicon build); Linux x86_64 with glibc 2.35 or later (AppImage) or Linux from source with Python 3.11+",
       "memoryRequirements": "8 GB RAM recommended. An NVIDIA GPU with CUDA is optional."
     },
     {
@@ -280,7 +284,7 @@
       "name": "Na jakich platformach działa program?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "Windows, macOS i Linux. Udostępnione pliki do pobrania to instalator dla Windows, przenośny plik ZIP dla Windows, DMG dla macOS oraz AppImage dla Linuksa (beta). W systemie Linux program można też uruchomić ze źródeł."
+        "text": "Windows, macOS i Linux. Udostępnione pliki do pobrania to instalator dla Windows, przenośny plik ZIP dla Windows, DMG dla macOS oraz AppImage dla Linuksa. W systemie Linux program można też uruchomić ze źródeł."
       }
     },
     {
@@ -578,13 +582,13 @@
 
     <div class="wrap hero-grid">
       <div class="hero-copy">
-        <p class="kicker"><span class="kicker-dot" aria-hidden="true"></span>Darmowe i open source · BSD-3-Clause · <span data-auto="version">v2.7.0</span></p>
+        <p class="kicker"><span class="kicker-dot" aria-hidden="true"></span>Darmowe i open source · BSD-3-Clause · <span data-auto="version">v2.8.0</span></p>
         <h1 class="hero-title" id="hero-title">
           <span class="line"><span class="headline">Transkrypcja z modelem Whisper</span></span> <span class="line"><span class="headline">za darmo i offline</span></span> <span class="line"><span class="headline grad-text">na Twoim komputerze</span></span>
         </h1>
         <p class="hero-lede">Zamieniaj nagrania audio i wideo na tekst i napisy SRT w systemie Windows, macOS lub Linux. Transkrypcja lokalna nie wymaga konta ani wysyłania dźwięku na serwer.</p>
         <div class="hero-actions">
-          <a class="btn btn-primary btn-lg" data-os-cta data-auto-href="installer" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.7.0/WhisperTranscriberSuite-Installer-Windows-v2.7.0.exe" rel="noopener"> <svg class="i" aria-hidden="true"><use href="#i-download"/></svg><span data-os-label>Pobierz dla Windows</span> </a> <a class="btn btn-ghost btn-lg" href="/example/">Zobacz gotowy przykład</a> <a class="try-link" href="/pl/try/">Wypróbuj w przeglądarce</a>
+          <a class="btn btn-primary btn-lg" data-os-cta data-auto-href="installer" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.8.0/WhisperTranscriberSuite-Installer-Windows-v2.8.0.exe" rel="noopener"> <svg class="i" aria-hidden="true"><use href="#i-download"/></svg><span data-os-label>Pobierz dla Windows</span> </a> <a class="btn btn-ghost btn-lg" href="/example/">Zobacz gotowy przykład</a> <a class="try-link" href="/pl/try/">Wypróbuj w przeglądarce</a>
         </div>
         <p class="installer-note" data-installer-note>Instalator <span data-auto="size-installer" dir="ltr">~242&nbsp;MB</span> · model rozpoznawania mowy pobiera się raz, przy pierwszym użyciu</p>
         <ul class="proof" aria-label="W skrócie">
@@ -635,7 +639,7 @@
       <ol class="pipeline">
         <li class="step">
           <span class="step-num" aria-hidden="true">1</span>
-          <p><strong><a href="#download">Pobierz aplikację</a>.</strong> Windows – instalator lub wersja przenośna w ZIP-ie, Mac – aplikacja do pobrania, Linux – plik AppImage (beta).</p>
+          <p><strong><a href="#download">Pobierz aplikację</a>.</strong> Windows – instalator lub wersja przenośna w ZIP-ie, Mac – aplikacja do pobrania, Linux – plik AppImage.</p>
         </li>
         <li class="step">
           <span class="step-num" aria-hidden="true">2</span>
@@ -825,6 +829,7 @@
       <div><a class="history-target" id="new-title" href="/pl/features/#new-title">Wszystkie funkcje</a></div>
       <div><a class="history-target" id="previous-release-title" href="/pl/features/#previous-release-title">Wszystkie funkcje</a></div>
       <div><a class="history-target" id="release-history-title" href="/pl/features/#release-history-title">Wszystkie funkcje</a></div>
+      <div><a class="history-target" id="v2-8" href="/pl/features/#v2-8">Wszystkie funkcje</a></div>
       <div><a class="history-target" id="v2-7" href="/pl/features/#v2-7">Wszystkie funkcje</a></div>
       <div><a class="history-target" id="v2-6" href="/pl/features/#v2-6">Wszystkie funkcje</a></div>
       <div><a class="history-target" id="v2-5" href="/pl/features/#v2-5">Wszystkie funkcje</a></div>
@@ -878,7 +883,7 @@
   <section class="section download" id="download" aria-labelledby="download-title">
     <div class="wrap">
       <header class="section-head sr">
-        <h2 id="download-title">Pobierz <span data-auto="version">v2.7.0</span></h2>
+        <h2 id="download-title">Pobierz <span data-auto="version">v2.8.0</span></h2>
         <p class="section-lede">Pakiet zawiera wszystko, czego potrzebuje aplikacja. Przy pierwszym użyciu pobiera się tylko model rozpoznawania mowy.</p>
       </header>
 
@@ -888,14 +893,14 @@
           <h3>Instalator <code>.exe</code></h3>
           <p class="dl-size"><span data-auto="size-installer" dir="ltr">~242&nbsp;MB</span></p>
           <p class="dl-desc">Dodaje skrót w menu Start i aktualizuje aplikację w miejscu jej instalacji. Instalator nie ma podpisu cyfrowego, więc Windows SmartScreen może wyświetlić ostrzeżenie. Aby kontynuować, kliknij „Więcej informacji”, a potem „Uruchom mimo to”.</p>
-          <a class="btn btn-primary" data-auto-href="installer" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.7.0/WhisperTranscriberSuite-Installer-Windows-v2.7.0.exe" rel="noopener"><svg class="i" aria-hidden="true"><use href="#i-download"/></svg>Pobierz instalator</a>
+          <a class="btn btn-primary" data-auto-href="installer" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.8.0/WhisperTranscriberSuite-Installer-Windows-v2.8.0.exe" rel="noopener"><svg class="i" aria-hidden="true"><use href="#i-download"/></svg>Pobierz instalator</a>
         </article>
         <article class="dl-card sr" data-os="windows-portable" data-tilt-card>
           <p class="dl-os"><svg class="i" aria-hidden="true"><use href="#i-windows"/></svg>Windows portable</p>
           <h3>Wersja przenośna <code>.zip</code></h3>
-          <p class="dl-size"><span data-auto="size-portable" dir="ltr">~361&nbsp;MB</span></p>
+          <p class="dl-size"><span data-auto="size-portable" dir="ltr">~362&nbsp;MB</span></p>
           <p class="dl-desc">Rozpakuj i uruchom. Działa nawet z pamięci USB, bez instalacji i uprawnień administratora. Ta wersja również nie ma podpisu cyfrowego.</p>
-          <a class="btn btn-ghost" data-auto-href="portable" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.7.0/WhisperTranscriberSuite-Portable-Windows-v2.7.0.zip" rel="noopener">Pobierz plik ZIP</a>
+          <a class="btn btn-ghost" data-auto-href="portable" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.8.0/WhisperTranscriberSuite-Portable-Windows-v2.8.0.zip" rel="noopener">Pobierz plik ZIP</a>
         </article>
         <p class="usage-note">Pełna wersja aplikacji domyślnie wysyła statystyki użycia. Nigdy nie zawierają one nagrań ani transkrypcji. Wyłącz je w menu Pomoc → Statystyki użycia.</p>
         <div class="store-edition">
@@ -912,18 +917,18 @@
           </div>
           <p>Polecenie pobiera aplikację z GitHub Releases, kopiuje ją do folderu Aplikacje i uruchamia. <a href="/install-mac.sh">Przeczytaj kod skryptu</a>. Nowsze wersje macOS mogą wyświetlić ostrzeżenie po wklejeniu polecenia do Terminala.</p>
           <h3>Obraz dysku <code>.dmg</code></h3>
-          <p class="dl-size"><span data-auto="size-mac-arm64" dir="ltr">~282&nbsp;MB</span> · <span data-auto="size-mac-x64" dir="ltr">~308&nbsp;MB</span></p>
+          <p class="dl-size"><span data-auto="size-mac-arm64" dir="ltr">~283&nbsp;MB</span> · <span data-auto="size-mac-x64" dir="ltr">~309&nbsp;MB</span></p>
           <p class="dl-desc">Apple nie zweryfikowało i nie zatwierdziło tej wersji aplikacji, dlatego macOS blokuje pierwsze uruchomienie po instalacji z obrazu dysku.</p>
           <p class="dl-desc"><a href="https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/docs/INSTALL.md#on-a-mac" rel="noopener">Jak uruchomić aplikację na Macu</a></p>
-          <div class="dl-pair"><a class="btn btn-ghost" data-auto-href="mac-arm64" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.7.0/WhisperTranscriberSuite-v2.7.0-macOS-arm64.dmg" rel="noopener">Apple Silicon</a><a class="btn btn-ghost" data-auto-href="mac-x64" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.7.0/WhisperTranscriberSuite-v2.7.0-macOS-x64.dmg" rel="noopener">Intel</a></div>
+          <div class="dl-pair"><a class="btn btn-ghost" data-auto-href="mac-arm64" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.8.0/WhisperTranscriberSuite-v2.8.0-macOS-arm64.dmg" rel="noopener">Apple Silicon</a><a class="btn btn-ghost" data-auto-href="mac-x64" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.8.0/WhisperTranscriberSuite-v2.8.0-macOS-x64.dmg" rel="noopener">Intel</a></div>
         </article>
         <article class="dl-card dl-card-source sr" data-os="linux" data-tilt-card>
           <p class="dl-os"><svg class="i" aria-hidden="true"><use href="#i-terminal"/></svg>Linux i kod źródłowy <span class="dl-badge" data-rec-badge hidden>Zalecane dla Ciebie</span></p>
-          <h3>AppImage (beta)</h3>
-          <p class="dl-size"><span data-auto="size-linux-x86_64" dir="ltr">~397&nbsp;MB</span></p>
+          <h3>AppImage</h3>
+          <p class="dl-size"><span data-auto="size-linux-x86_64" dir="ltr">~398&nbsp;MB</span></p>
           <p class="dl-desc">Dla komputerów x86_64 z glibc 2.35 lub nowszym, na przykład z Ubuntu 22.04. Działa na procesorze. Kliknij plik prawym przyciskiem myszy, otwórz Właściwości, zezwól na uruchamianie go jako programu, a potem go otwórz.</p>
           <p class="dl-desc"><a href="https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/platform/linux/README.md" rel="noopener">Przewodnik dla Linuksa i co przetestowano</a></p>
-          <a class="btn btn-ghost" data-auto-href="linux-x86_64" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.7.0/WhisperTranscriberSuite-v2.7.0-linux-x86_64.AppImage" rel="noopener">Pobierz AppImage</a>
+          <a class="btn btn-ghost" data-auto-href="linux-x86_64" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.8.0/WhisperTranscriberSuite-v2.8.0-linux-x86_64.AppImage" rel="noopener">Pobierz AppImage</a>
           <h3>Zbuduj ze źródeł</h3>
           <p class="dl-size">Python 3.11+</p>
           <pre class="dl-code" tabindex="0" dir="ltr"><code>git clone https://github.com/Milomilo777/whisper-transcriber-suite.git
@@ -969,7 +974,7 @@ python gui.py</code></pre>
           </thead>
           <tbody>
             <tr><th scope="row">Cena, licencja</th><td>Bezpłatna, BSD-3-Clause</td><td>Bezpłatna, MIT</td><td>Bezpłatna, MIT</td><td>Bezpłatna, MIT</td></tr>
-            <tr><th scope="row">Pobieranie</th><td>Instalator Windows i wersja przenośna ZIP, macOS (Apple silicon, Intel); Linux jako AppImage (beta) lub ze źródeł</td><td>Windows: instalator i ZIP · macOS · Linux</td><td>Windows: instalator · macOS · Linux</td><td>Windows: instalator · macOS · Linux</td></tr>
+            <tr><th scope="row">Pobieranie</th><td>Instalator Windows i wersja przenośna ZIP, macOS (Apple silicon, Intel); Linux jako AppImage lub ze źródeł</td><td>Windows: instalator i ZIP · macOS · Linux</td><td>Windows: instalator · macOS · Linux</td><td>Windows: instalator · macOS · Linux</td></tr>
             <tr><th scope="row">Akceleracja GPU</th><td><bdi dir="ltr" translate="no">NVIDIA (CUDA); Apple Silicon (MLX)</bdi></td><td><bdi dir="ltr" translate="no">NVIDIA (CUDA), Vulkan, Metal</bdi></td><td>NVIDIA, AMD, Intel (Vulkan / CoreML)</td><td>NVIDIA (CUDA), Apple silicon, Vulkan</td></tr>
             <tr><th scope="row">Etykiety mówców</th><td>Tak</td><td>Zależnie od silnika</td><td>Tak</td><td>Tak</td></tr>
             <tr><th scope="row">Źródło w YouTube</th><td>Pobierz i transkrybuj</td><td>Odtwarzaj z adresu URL</td><td>Transkrybuj z adresu URL</td><td>Transkrybuj z adresu URL</td></tr>
@@ -999,7 +1004,7 @@ python gui.py</code></pre>
         <details><summary>Czy program przesyła gdziekolwiek moje pliki audio lub wideo?</summary><div class="faq-a"><p>Transkrypcja lokalna nie wysyła dźwięku na serwer. Opcjonalne usługi transkrypcji w chmurze otrzymują nagranie dźwiękowe. Pełna wersja aplikacji domyślnie wysyła statystyki użycia. Nigdy nie zawierają one nagrań ani transkrypcji. Wyłącz je w menu Pomoc → Statystyki użycia.</p></div></details>
         <details><summary>Czy instalacja jest bezpieczna?</summary><div class="faq-a"><p>Kod źródłowy, zgłoszenia i lista zmian są publiczne. Automatyczne testy działają w systemach Windows i Linux. Instalator dla Windows pobierany bezpośrednio nie ma podpisu cyfrowego, więc SmartScreen może wyświetlić ostrzeżenie. Wersję z mniejszą liczbą funkcji w Microsoft Store podpisuje Microsoft.</p></div></details>
         <details><summary>Czy program jest dostępny w Microsoft Store?</summary><div class="faq-a"><p>Tak. Bezpłatna edycja dla systemu Windows przeszła certyfikację sklepu Microsoft Store, która dotyczy wyłącznie tej edycji. Transkrybuje pliki lokalne oraz mowę w czasie rzeczywistym przy użyciu CPU. Nie obsługuje linków do filmów online, przyspieszenia GPU, etykiet mówców, narzędzi AI ani API. Aby pobrać pełną wersję programu, użyj przycisków pobierania na tej stronie.</p></div></details>
-        <details><summary>Na jakich platformach działa program?</summary><div class="faq-a"><p>Windows, macOS i Linux. Udostępnione pliki do pobrania to instalator dla Windows, przenośny plik ZIP dla Windows, DMG dla macOS oraz AppImage dla Linuksa (beta). W systemie Linux program można też uruchomić ze źródeł.</p></div></details>
+        <details><summary>Na jakich platformach działa program?</summary><div class="faq-a"><p>Windows, macOS i Linux. Udostępnione pliki do pobrania to instalator dla Windows, przenośny plik ZIP dla Windows, DMG dla macOS oraz AppImage dla Linuksa. W systemie Linux program można też uruchomić ze źródeł.</p></div></details>
         <details><summary>Jakie formaty transkrypcji potrafi wygenerować?</summary><div class="faq-a"><p>SRT, VTT, ASS, TSV, TXT, JSON, LRC, Markdown, DOCX i PDF, a także oTranscribe, ELAN, InqScribe i Express Scribe.</p></div></details>
         <details><summary>Czy program potrafi oznaczyć, kto mówi?</summary><div class="faq-a"><p>Tak. Zaznacz „Identyfikuj mówców”, aby oznaczyć mówców (diaryzacja). Możesz też dodać znaczniki czasu dla słów i przyciąć nagranie do wybranego zakresu.</p></div></details>
         <details><summary>Czy program potrafi transkrybować na żywo dźwięk z mikrofonu lub systemu?</summary><div class="faq-a"><p>Tak, w zakładce Na żywo — mikrofon, dźwięk systemowy albo, w systemie Windows, oba naraz, transkrybowane na bieżąco.</p></div></details>

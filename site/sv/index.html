@@ -131,13 +131,17 @@
         "https://whisper-transcriber-suite.com/assets/shots/web.webp"
       ],
       "description": "Skrivbordsprogram som kör OpenAI:s Whisper-modell lokalt via faster-whisper, whisper.cpp eller NVIDIA Parakeet. Transkriberar ljud och video till SRT, VTT, ASS, TSV, TXT, JSON, LRC, Markdown, DOCX och PDF. Ditt ljud stannar på din dator och inget konto behövs.",
-      "softwareVersion": "2.7.0",
+      "softwareVersion": "2.8.0",
       "datePublished": "2026-05-11",
-      "dateModified": "2026-12-24",
+      "dateModified": "2026-12-28",
       "operatingSystem": "Windows, macOS, Linux",
       "applicationCategory": "MultimediaApplication",
       "applicationSubCategory": "Speech-to-text transcription",
       "featureList": [
+        "Följ texten",
+        "Rätta efter gehör",
+        "TinyASR för 63 språk",
+        "Översätt undertexter",
         "Välj en enhet för modeller och tillfälliga filer.",
         "Se varför en rad är markerad.",
         "Förhandsgranska och tillämpa radbrytningar i SRT, WebVTT och ASS utan att ändra tidskoderna.",
@@ -174,7 +178,7 @@
       "interactionStatistic": {
         "@type": "InteractionCounter",
         "interactionType": "https://schema.org/DownloadAction",
-        "userInteractionCount": 28882
+        "userInteractionCount": 28883
       },
       "license": "https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/LICENSE",
       "downloadUrl": "https://github.com/Milomilo777/whisper-transcriber-suite/releases/latest",
@@ -191,7 +195,7 @@
       "sameAs": [
         "https://github.com/Milomilo777/whisper-transcriber-suite"
       ],
-      "softwareRequirements": "Windows 10 or 11 (64-bit); macOS 12 or later (Intel build) or macOS 14 or later (Apple Silicon build); Linux x86_64 with glibc 2.35 or later (AppImage, beta) or Linux from source with Python 3.11+",
+      "softwareRequirements": "Windows 10 or 11 (64-bit); macOS 12 or later (Intel build) or macOS 14 or later (Apple Silicon build); Linux x86_64 with glibc 2.35 or later (AppImage) or Linux from source with Python 3.11+",
       "memoryRequirements": "8 GB RAM recommended. An NVIDIA GPU with CUDA is optional."
     },
     {
@@ -280,7 +284,7 @@
       "name": "Vilka plattformar fungerar den på?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "Windows, macOS och Linux. De tillgängliga nedladdningarna är ett Windows-installationsprogram, en portabel Windows-ZIP, en macOS-DMG och en AppImage för Linux (beta). På Linux kan appen också köras från källkod."
+        "text": "Windows, macOS och Linux. De tillgängliga nedladdningarna är ett Windows-installationsprogram, en portabel Windows-ZIP, en macOS-DMG och en AppImage för Linux. På Linux kan appen också köras från källkod."
       }
     },
     {
@@ -578,13 +582,13 @@
 
     <div class="wrap hero-grid">
       <div class="hero-copy">
-        <p class="kicker"><span class="kicker-dot" aria-hidden="true"></span>Gratis &amp; öppen källkod · BSD-3-Clause · <span data-auto="version">v2.7.0</span></p>
+        <p class="kicker"><span class="kicker-dot" aria-hidden="true"></span>Gratis &amp; öppen källkod · BSD-3-Clause · <span data-auto="version">v2.8.0</span></p>
         <h1 class="hero-title" id="hero-title">
           <span class="line"><span class="headline">Transkribera gratis</span></span> <span class="line"><span class="headline">och offline med Whisper</span></span> <span class="line"><span class="headline grad-text">på din egen dator</span></span>
         </h1>
         <p class="hero-lede">Omvandla ljud och video till text och SRT-undertexter på Windows, macOS eller Linux. När du transkriberar lokalt behövs inget konto och inget ljud laddas upp.</p>
         <div class="hero-actions">
-          <a class="btn btn-primary btn-lg" data-os-cta data-auto-href="installer" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.7.0/WhisperTranscriberSuite-Installer-Windows-v2.7.0.exe" rel="noopener"> <svg class="i" aria-hidden="true"><use href="#i-download"/></svg><span data-os-label>Ladda ned för Windows</span> </a> <a class="btn btn-ghost btn-lg" href="/example/">Se ett färdigt exempel</a> <a class="try-link" href="/sv/try/">Testa i webbläsaren</a>
+          <a class="btn btn-primary btn-lg" data-os-cta data-auto-href="installer" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.8.0/WhisperTranscriberSuite-Installer-Windows-v2.8.0.exe" rel="noopener"> <svg class="i" aria-hidden="true"><use href="#i-download"/></svg><span data-os-label>Ladda ned för Windows</span> </a> <a class="btn btn-ghost btn-lg" href="/example/">Se ett färdigt exempel</a> <a class="try-link" href="/sv/try/">Testa i webbläsaren</a>
         </div>
         <p class="installer-note" data-installer-note>Installationsprogram <span data-auto="size-installer" dir="ltr">~242&nbsp;MB</span> · talmodellen laddas ned en gång, vid första användningen</p>
         <ul class="proof" aria-label="Snabböverblick">
@@ -635,7 +639,7 @@
       <ol class="pipeline">
         <li class="step">
           <span class="step-num" aria-hidden="true">1</span>
-          <p><strong><a href="#download">Ladda ned appen</a>.</strong> Välj installationsprogrammet eller den portabla ZIP-filen för Windows, Mac-versionen eller AppImage-filen för Linux (beta).</p>
+          <p><strong><a href="#download">Ladda ned appen</a>.</strong> Välj installationsprogrammet eller den portabla ZIP-filen för Windows, Mac-versionen eller AppImage-filen för Linux.</p>
         </li>
         <li class="step">
           <span class="step-num" aria-hidden="true">2</span>
@@ -825,6 +829,7 @@
       <div><a class="history-target" id="new-title" href="/sv/features/#new-title">Alla funktioner</a></div>
       <div><a class="history-target" id="previous-release-title" href="/sv/features/#previous-release-title">Alla funktioner</a></div>
       <div><a class="history-target" id="release-history-title" href="/sv/features/#release-history-title">Alla funktioner</a></div>
+      <div><a class="history-target" id="v2-8" href="/sv/features/#v2-8">Alla funktioner</a></div>
       <div><a class="history-target" id="v2-7" href="/sv/features/#v2-7">Alla funktioner</a></div>
       <div><a class="history-target" id="v2-6" href="/sv/features/#v2-6">Alla funktioner</a></div>
       <div><a class="history-target" id="v2-5" href="/sv/features/#v2-5">Alla funktioner</a></div>
@@ -878,7 +883,7 @@
   <section class="section download" id="download" aria-labelledby="download-title">
     <div class="wrap">
       <header class="section-head sr">
-        <h2 id="download-title">Ladda ned <span data-auto="version">v2.7.0</span></h2>
+        <h2 id="download-title">Ladda ned <span data-auto="version">v2.8.0</span></h2>
         <p class="section-lede">Allt appen behöver ingår. Bara talmodellen laddas ned vid första användningen.</p>
       </header>
 
@@ -888,14 +893,14 @@
           <h3>Installationsprogram <code>.exe</code></h3>
           <p class="dl-size"><span data-auto="size-installer" dir="ltr">~242&nbsp;MB</span></p>
           <p class="dl-desc">Lägger till en genväg på Start-menyn och uppdaterar den befintliga installationen där den ligger. Installationsprogrammet saknar digital signatur, så Windows SmartScreen kan visa en varning. Fortsätt genom att klicka på ”Mer information” och sedan ”Kör ändå”.</p>
-          <a class="btn btn-primary" data-auto-href="installer" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.7.0/WhisperTranscriberSuite-Installer-Windows-v2.7.0.exe" rel="noopener"><svg class="i" aria-hidden="true"><use href="#i-download"/></svg>Hämta installationsprogrammet</a>
+          <a class="btn btn-primary" data-auto-href="installer" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.8.0/WhisperTranscriberSuite-Installer-Windows-v2.8.0.exe" rel="noopener"><svg class="i" aria-hidden="true"><use href="#i-download"/></svg>Hämta installationsprogrammet</a>
         </article>
         <article class="dl-card sr" data-os="windows-portable" data-tilt-card>
           <p class="dl-os"><svg class="i" aria-hidden="true"><use href="#i-windows"/></svg>Windows portabel</p>
           <h3>Portabel <code>.zip</code></h3>
-          <p class="dl-size"><span data-auto="size-portable" dir="ltr">~361&nbsp;MB</span></p>
+          <p class="dl-size"><span data-auto="size-portable" dir="ltr">~362&nbsp;MB</span></p>
           <p class="dl-desc">Packa upp och kör. Varken installation eller administratörsbehörighet krävs. Fungerar från ett USB-minne. Den här versionen saknar också digital signatur.</p>
-          <a class="btn btn-ghost" data-auto-href="portable" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.7.0/WhisperTranscriberSuite-Portable-Windows-v2.7.0.zip" rel="noopener">Hämta ZIP-filen</a>
+          <a class="btn btn-ghost" data-auto-href="portable" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.8.0/WhisperTranscriberSuite-Portable-Windows-v2.8.0.zip" rel="noopener">Hämta ZIP-filen</a>
         </article>
         <p class="usage-note">Den fullständiga appen skickar användningsstatistik som standard. Statistiken innehåller aldrig ljud eller transkriptioner. Stäng av den under Hjälp → Användningsstatistik.</p>
         <div class="store-edition">
@@ -912,18 +917,18 @@
           </div>
           <p>Kommandot laddar ned appen från GitHub Releases, kopierar den till mappen Program och öppnar den. <a href="/install-mac.sh">Läs installationsskriptet</a>. Nyare versioner av macOS kan visa en varning när du klistrar in ett kommando i Terminal.</p>
           <h3>Skivavbild <code>.dmg</code></h3>
-          <p class="dl-size"><span data-auto="size-mac-arm64" dir="ltr">~282&nbsp;MB</span> · <span data-auto="size-mac-x64" dir="ltr">~308&nbsp;MB</span></p>
+          <p class="dl-size"><span data-auto="size-mac-arm64" dir="ltr">~283&nbsp;MB</span> · <span data-auto="size-mac-x64" dir="ltr">~309&nbsp;MB</span></p>
           <p class="dl-desc">Appen har varken kontrollerats eller godkänts av Apple, så macOS blockerar första starten efter installation från skivavbilden.</p>
           <p class="dl-desc"><a href="https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/docs/INSTALL.md#on-a-mac" rel="noopener">Så öppnar du appen på Mac</a></p>
-          <div class="dl-pair"><a class="btn btn-ghost" data-auto-href="mac-arm64" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.7.0/WhisperTranscriberSuite-v2.7.0-macOS-arm64.dmg" rel="noopener">Apple Silicon</a><a class="btn btn-ghost" data-auto-href="mac-x64" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.7.0/WhisperTranscriberSuite-v2.7.0-macOS-x64.dmg" rel="noopener">Intel</a></div>
+          <div class="dl-pair"><a class="btn btn-ghost" data-auto-href="mac-arm64" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.8.0/WhisperTranscriberSuite-v2.8.0-macOS-arm64.dmg" rel="noopener">Apple Silicon</a><a class="btn btn-ghost" data-auto-href="mac-x64" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.8.0/WhisperTranscriberSuite-v2.8.0-macOS-x64.dmg" rel="noopener">Intel</a></div>
         </article>
         <article class="dl-card dl-card-source sr" data-os="linux" data-tilt-card>
           <p class="dl-os"><svg class="i" aria-hidden="true"><use href="#i-terminal"/></svg>Linux &amp; källkod <span class="dl-badge" data-rec-badge hidden>Rekommenderas för dig</span></p>
-          <h3>AppImage (beta)</h3>
-          <p class="dl-size"><span data-auto="size-linux-x86_64" dir="ltr">~397&nbsp;MB</span></p>
+          <h3>AppImage</h3>
+          <p class="dl-size"><span data-auto="size-linux-x86_64" dir="ltr">~398&nbsp;MB</span></p>
           <p class="dl-desc">För x86_64-datorer med glibc 2.35 eller senare, till exempel Ubuntu 22.04. Den körs på processorn. Högerklicka på filen, öppna Egenskaper, tillåt att den körs som ett program och öppna den sedan.</p>
           <p class="dl-desc"><a href="https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/platform/linux/README.md" rel="noopener">Linuxguide och vad som har testats</a></p>
-          <a class="btn btn-ghost" data-auto-href="linux-x86_64" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.7.0/WhisperTranscriberSuite-v2.7.0-linux-x86_64.AppImage" rel="noopener">Hämta AppImage</a>
+          <a class="btn btn-ghost" data-auto-href="linux-x86_64" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.8.0/WhisperTranscriberSuite-v2.8.0-linux-x86_64.AppImage" rel="noopener">Hämta AppImage</a>
           <h3>Bygg från källkod</h3>
           <p class="dl-size">Python 3.11+</p>
           <pre class="dl-code" tabindex="0" dir="ltr"><code>git clone https://github.com/Milomilo777/whisper-transcriber-suite.git
@@ -969,7 +974,7 @@ python gui.py</code></pre>
           </thead>
           <tbody>
             <tr><th scope="row">Pris, licens</th><td>Gratis, BSD-3-Clause</td><td>Gratis, MIT</td><td>Gratis, MIT</td><td>Gratis, MIT</td></tr>
-            <tr><th scope="row">Nedladdningar</th><td>Windows-installerare och portabel ZIP, macOS (Apple silicon, Intel); Linux med AppImage (beta) eller från källkod</td><td>Windows: installationsprogram och ZIP · macOS · Linux</td><td>Windows: installationsprogram · macOS · Linux</td><td>Windows: installationsprogram · macOS · Linux</td></tr>
+            <tr><th scope="row">Nedladdningar</th><td>Windows-installerare och portabel ZIP, macOS (Apple silicon, Intel); Linux med AppImage eller från källkod</td><td>Windows: installationsprogram och ZIP · macOS · Linux</td><td>Windows: installationsprogram · macOS · Linux</td><td>Windows: installationsprogram · macOS · Linux</td></tr>
             <tr><th scope="row">GPU-acceleration</th><td><bdi dir="ltr" translate="no">NVIDIA (CUDA); Apple Silicon (MLX)</bdi></td><td><bdi dir="ltr" translate="no">NVIDIA (CUDA), Vulkan, Metal</bdi></td><td>NVIDIA, AMD, Intel (Vulkan / CoreML)</td><td>NVIDIA (CUDA), Apple silicon, Vulkan</td></tr>
             <tr><th scope="row">Talaretiketter</th><td>Ja</td><td>Beror på motorn</td><td>Ja</td><td>Ja</td></tr>
             <tr><th scope="row">YouTube som källa</th><td>Ladda ned och transkribera</td><td>Spela upp från URL</td><td>Transkribera från URL</td><td>Transkribera från URL</td></tr>
@@ -999,7 +1004,7 @@ python gui.py</code></pre>
         <details><summary>Laddar den upp mitt ljud eller min video någonstans?</summary><div class="faq-a"><p>Vid lokal transkribering laddas inget ljud upp. Om du väljer en molntjänst för transkribering skickas ljudet dit. Den fullständiga appen skickar användningsstatistik som standard. Statistiken innehåller aldrig ljud eller transkriptioner. Stäng av den under Hjälp → Användningsstatistik.</p></div></details>
         <details><summary>Är appen säker att installera?</summary><div class="faq-a"><p>Källkoden, ärendena och ändringsloggen är offentliga. Automatiska tester körs på Windows och Linux. Windows-installationsprogrammet för direktnedladdning saknar digital signatur, så SmartScreen kan visa en varning. Microsoft signerar den mindre Microsoft Store-versionen.</p></div></details>
         <details><summary>Finns appen i Microsoft Store?</summary><div class="faq-a"><p>Ja. En gratisutgåva för Windows har klarat certifieringen för Microsoft Store, som bara gäller den utgåvan. Den transkriberar lokala filer och tal i realtid med hjälp av datorns CPU. Den stöder inte länkar till videor på nätet, GPU-acceleration, talaretiketter, AI-verktyg eller API. För att få den fullständiga appen använder du nedladdningsknapparna på den här webbplatsen.</p></div></details>
-        <details><summary>Vilka plattformar fungerar den på?</summary><div class="faq-a"><p>Windows, macOS och Linux. De tillgängliga nedladdningarna är ett Windows-installationsprogram, en portabel Windows-ZIP, en macOS-DMG och en AppImage för Linux (beta). På Linux kan appen också köras från källkod.</p></div></details>
+        <details><summary>Vilka plattformar fungerar den på?</summary><div class="faq-a"><p>Windows, macOS och Linux. De tillgängliga nedladdningarna är ett Windows-installationsprogram, en portabel Windows-ZIP, en macOS-DMG och en AppImage för Linux. På Linux kan appen också köras från källkod.</p></div></details>
         <details><summary>Vilka transkriptionsformat kan den skapa?</summary><div class="faq-a"><p>SRT, VTT, ASS, TSV, TXT, JSON, LRC, Markdown, DOCX och PDF, plus oTranscribe, ELAN, InqScribe och Express Scribe.</p></div></details>
         <details><summary>Kan den märka ut vem som talar?</summary><div class="faq-a"><p>Ja. Kryssa i ”Identifiera talare” för att märka ut vem som talar (talardiarisering). Du kan också få tidsstämplar per ord och klippa ut valda tidsintervall.</p></div></details>
         <details><summary>Kan den transkribera en livemikrofon eller systemljud?</summary><div class="faq-a"><p>Ja, från fliken ”Live” — en mikrofon, systemljudet eller, på Windows, båda samtidigt, transkriberat i realtid.</p></div></details>

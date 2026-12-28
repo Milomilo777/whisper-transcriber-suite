@@ -131,13 +131,17 @@
         "https://whisper-transcriber-suite.com/assets/shots/web.webp"
       ],
       "description": "Aplikasi desktop yang menjalankan Model Whisper OpenAI secara lokal melalui faster-whisper, whisper.cpp atau NVIDIA Parakeet. Mentranskripsikan audio dan video ke SRT, VTT, ASS, TSV, TXT, JSON, LRC, Markdown, DOCX dan PDF. Audio Anda tetap di komputer Anda dan tidak perlu akun.",
-      "softwareVersion": "2.7.0",
+      "softwareVersion": "2.8.0",
       "datePublished": "2026-05-11",
-      "dateModified": "2026-12-24",
+      "dateModified": "2026-12-28",
       "operatingSystem": "Windows, macOS, Linux",
       "applicationCategory": "MultimediaApplication",
       "applicationSubCategory": "Speech-to-text transcription",
       "featureList": [
+        "Ikuti teks",
+        "Simak dan koreksi",
+        "TinyASR untuk 63 bahasa",
+        "Terjemahkan subtitel",
         "Pilih drive untuk model dan berkas sementara.",
         "Lihat alasan suatu baris ditandai.",
         "Lihat pratinjau dan terapkan pemisah baris pada subtitel SRT, WebVTT, dan ASS tanpa mengubah waktu tampilnya.",
@@ -174,7 +178,7 @@
       "interactionStatistic": {
         "@type": "InteractionCounter",
         "interactionType": "https://schema.org/DownloadAction",
-        "userInteractionCount": 28882
+        "userInteractionCount": 28883
       },
       "license": "https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/LICENSE",
       "downloadUrl": "https://github.com/Milomilo777/whisper-transcriber-suite/releases/latest",
@@ -191,7 +195,7 @@
       "sameAs": [
         "https://github.com/Milomilo777/whisper-transcriber-suite"
       ],
-      "softwareRequirements": "Windows 10 or 11 (64-bit); macOS 12 or later (Intel build) or macOS 14 or later (Apple Silicon build); Linux x86_64 with glibc 2.35 or later (AppImage, beta) or Linux from source with Python 3.11+",
+      "softwareRequirements": "Windows 10 or 11 (64-bit); macOS 12 or later (Intel build) or macOS 14 or later (Apple Silicon build); Linux x86_64 with glibc 2.35 or later (AppImage) or Linux from source with Python 3.11+",
       "memoryRequirements": "8 GB RAM recommended. An NVIDIA GPU with CUDA is optional."
     },
     {
@@ -280,7 +284,7 @@
       "name": "Di platform apa aplikasi ini berjalan?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "Windows, macOS dan Linux. Unduhan yang dipublikasikan adalah penginstal Windows, ZIP portabel Windows, DMG macOS, dan AppImage Linux (beta). Di Linux, aplikasi juga bisa dijalankan dari sumber."
+        "text": "Windows, macOS dan Linux. Unduhan yang dipublikasikan adalah penginstal Windows, ZIP portabel Windows, DMG macOS, dan AppImage Linux. Di Linux, aplikasi juga bisa dijalankan dari sumber."
       }
     },
     {
@@ -578,13 +582,13 @@
 
     <div class="wrap hero-grid">
       <div class="hero-copy">
-        <p class="kicker"><span class="kicker-dot" aria-hidden="true"></span>Gratis &amp; sumber terbuka · BSD-3-Clause · <span data-auto="version">v2.7.0</span></p>
+        <p class="kicker"><span class="kicker-dot" aria-hidden="true"></span>Gratis &amp; sumber terbuka · BSD-3-Clause · <span data-auto="version">v2.8.0</span></p>
         <h1 class="hero-title" id="hero-title">
           <span class="line"><span class="headline">Transkripsi dengan Whisper</span></span> <span class="line"><span class="headline">gratis dan luring</span></span> <span class="line"><span class="headline grad-text">di komputer Anda</span></span>
         </h1>
         <p class="hero-lede">Ubah audio dan video menjadi teks dan subtitel SRT di Windows, macOS, atau Linux. Transkripsi lokal tidak memerlukan akun dan tidak mengunggah audio.</p>
         <div class="hero-actions">
-          <a class="btn btn-primary btn-lg" data-os-cta data-auto-href="installer" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.7.0/WhisperTranscriberSuite-Installer-Windows-v2.7.0.exe" rel="noopener"> <svg class="i" aria-hidden="true"><use href="#i-download"/></svg><span data-os-label>Unduh untuk Windows</span> </a> <a class="btn btn-ghost btn-lg" href="/example/">Lihat contoh hasil</a> <a class="try-link" href="/id/try/">Coba di browser</a>
+          <a class="btn btn-primary btn-lg" data-os-cta data-auto-href="installer" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.8.0/WhisperTranscriberSuite-Installer-Windows-v2.8.0.exe" rel="noopener"> <svg class="i" aria-hidden="true"><use href="#i-download"/></svg><span data-os-label>Unduh untuk Windows</span> </a> <a class="btn btn-ghost btn-lg" href="/example/">Lihat contoh hasil</a> <a class="try-link" href="/id/try/">Coba di browser</a>
         </div>
         <p class="installer-note" data-installer-note>Penginstal <span data-auto="size-installer" dir="ltr">~242&nbsp;MB</span> · model ucapan diunduh sekali saat pertama kali digunakan</p>
         <ul class="proof" aria-label="Sekilas pandang">
@@ -635,7 +639,7 @@
       <ol class="pipeline">
         <li class="step">
           <span class="step-num" aria-hidden="true">1</span>
-          <p><strong><a href="#download">Unduh aplikasi</a>.</strong> Gunakan penginstal atau ZIP portabel untuk Windows, unduh versi Mac, atau gunakan AppImage untuk Linux (beta).</p>
+          <p><strong><a href="#download">Unduh aplikasi</a>.</strong> Gunakan penginstal atau ZIP portabel untuk Windows, unduh versi Mac, atau gunakan AppImage untuk Linux.</p>
         </li>
         <li class="step">
           <span class="step-num" aria-hidden="true">2</span>
@@ -825,6 +829,7 @@
       <div><a class="history-target" id="new-title" href="/id/features/#new-title">Semua fitur</a></div>
       <div><a class="history-target" id="previous-release-title" href="/id/features/#previous-release-title">Semua fitur</a></div>
       <div><a class="history-target" id="release-history-title" href="/id/features/#release-history-title">Semua fitur</a></div>
+      <div><a class="history-target" id="v2-8" href="/id/features/#v2-8">Semua fitur</a></div>
       <div><a class="history-target" id="v2-7" href="/id/features/#v2-7">Semua fitur</a></div>
       <div><a class="history-target" id="v2-6" href="/id/features/#v2-6">Semua fitur</a></div>
       <div><a class="history-target" id="v2-5" href="/id/features/#v2-5">Semua fitur</a></div>
@@ -878,7 +883,7 @@
   <section class="section download" id="download" aria-labelledby="download-title">
     <div class="wrap">
       <header class="section-head sr">
-        <h2 id="download-title">Unduh <span data-auto="version">v2.7.0</span></h2>
+        <h2 id="download-title">Unduh <span data-auto="version">v2.8.0</span></h2>
         <p class="section-lede">Semua yang dibutuhkan aplikasi sudah disertakan. Hanya model ucapan yang diunduh saat pertama kali digunakan.</p>
       </header>
 
@@ -888,14 +893,14 @@
           <h3>Penginstal <code>.exe</code></h3>
           <p class="dl-size"><span data-auto="size-installer" dir="ltr">~242&nbsp;MB</span></p>
           <p class="dl-desc">Menambahkan pintasan ke menu Mulai dan memperbarui aplikasi di lokasi instalasi yang sama. Penginstal ini tidak ditandatangani secara digital, jadi Windows SmartScreen mungkin menampilkan peringatan. Untuk melanjutkan, klik Info selengkapnya, lalu Tetap jalankan.</p>
-          <a class="btn btn-primary" data-auto-href="installer" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.7.0/WhisperTranscriberSuite-Installer-Windows-v2.7.0.exe" rel="noopener"><svg class="i" aria-hidden="true"><use href="#i-download"/></svg>Dapatkan penginstal</a>
+          <a class="btn btn-primary" data-auto-href="installer" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.8.0/WhisperTranscriberSuite-Installer-Windows-v2.8.0.exe" rel="noopener"><svg class="i" aria-hidden="true"><use href="#i-download"/></svg>Dapatkan penginstal</a>
         </article>
         <article class="dl-card sr" data-os="windows-portable" data-tilt-card>
           <p class="dl-os"><svg class="i" aria-hidden="true"><use href="#i-windows"/></svg>Windows portabel</p>
           <h3>Portabel <code>.zip</code></h3>
-          <p class="dl-size"><span data-auto="size-portable" dir="ltr">~361&nbsp;MB</span></p>
+          <p class="dl-size"><span data-auto="size-portable" dir="ltr">~362&nbsp;MB</span></p>
           <p class="dl-desc">Ekstrak dan jalankan. Tanpa instalasi atau hak administrator, bisa dijalankan dari flash drive USB. Versi ini juga tidak ditandatangani secara digital.</p>
-          <a class="btn btn-ghost" data-auto-href="portable" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.7.0/WhisperTranscriberSuite-Portable-Windows-v2.7.0.zip" rel="noopener">Dapatkan ZIP</a>
+          <a class="btn btn-ghost" data-auto-href="portable" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.8.0/WhisperTranscriberSuite-Portable-Windows-v2.8.0.zip" rel="noopener">Dapatkan ZIP</a>
         </article>
         <p class="usage-note">Versi lengkap aplikasi mengirim statistik pemakaian secara default. Statistik ini tidak pernah memuat audio atau transkrip. Nonaktifkan di Bantuan → Statistik pemakaian.</p>
         <div class="store-edition">
@@ -912,18 +917,18 @@
           </div>
           <p>Perintah ini mengunduh aplikasi dari GitHub Releases, menyalinnya ke folder Applications, lalu membukanya. <a href="/install-mac.sh">Lihat kode skrip</a>. Versi macOS yang lebih baru dapat menampilkan peringatan saat Anda menempelkan perintah ke Terminal.</p>
           <h3>Citra disk <code>.dmg</code></h3>
-          <p class="dl-size"><span data-auto="size-mac-arm64" dir="ltr">~282&nbsp;MB</span> · <span data-auto="size-mac-x64" dir="ltr">~308&nbsp;MB</span></p>
+          <p class="dl-size"><span data-auto="size-mac-arm64" dir="ltr">~283&nbsp;MB</span> · <span data-auto="size-mac-x64" dir="ltr">~309&nbsp;MB</span></p>
           <p class="dl-desc">Apple belum memeriksa atau menyetujui aplikasi ini, jadi macOS memblokir pembukaan pertama setelah Anda menginstalnya dari citra disk.</p>
           <p class="dl-desc"><a href="https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/docs/INSTALL.md#on-a-mac" rel="noopener">Cara membukanya di Mac</a></p>
-          <div class="dl-pair"><a class="btn btn-ghost" data-auto-href="mac-arm64" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.7.0/WhisperTranscriberSuite-v2.7.0-macOS-arm64.dmg" rel="noopener">Apple Silicon</a><a class="btn btn-ghost" data-auto-href="mac-x64" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.7.0/WhisperTranscriberSuite-v2.7.0-macOS-x64.dmg" rel="noopener">Intel</a></div>
+          <div class="dl-pair"><a class="btn btn-ghost" data-auto-href="mac-arm64" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.8.0/WhisperTranscriberSuite-v2.8.0-macOS-arm64.dmg" rel="noopener">Apple Silicon</a><a class="btn btn-ghost" data-auto-href="mac-x64" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.8.0/WhisperTranscriberSuite-v2.8.0-macOS-x64.dmg" rel="noopener">Intel</a></div>
         </article>
         <article class="dl-card dl-card-source sr" data-os="linux" data-tilt-card>
           <p class="dl-os"><svg class="i" aria-hidden="true"><use href="#i-terminal"/></svg>Linux &amp; sumber <span class="dl-badge" data-rec-badge hidden>Disarankan untuk Anda</span></p>
-          <h3>AppImage (beta)</h3>
-          <p class="dl-size"><span data-auto="size-linux-x86_64" dir="ltr">~397&nbsp;MB</span></p>
+          <h3>AppImage</h3>
+          <p class="dl-size"><span data-auto="size-linux-x86_64" dir="ltr">~398&nbsp;MB</span></p>
           <p class="dl-desc">Untuk komputer x86_64 dengan glibc 2.35 atau yang lebih baru, seperti Ubuntu 22.04. Berjalan di CPU. Klik kanan filenya, buka Properti, izinkan file dijalankan sebagai program, lalu buka.</p>
           <p class="dl-desc"><a href="https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/platform/linux/README.md" rel="noopener">Panduan Linux dan apa yang sudah diuji</a></p>
-          <a class="btn btn-ghost" data-auto-href="linux-x86_64" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.7.0/WhisperTranscriberSuite-v2.7.0-linux-x86_64.AppImage" rel="noopener">Unduh AppImage</a>
+          <a class="btn btn-ghost" data-auto-href="linux-x86_64" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.8.0/WhisperTranscriberSuite-v2.8.0-linux-x86_64.AppImage" rel="noopener">Unduh AppImage</a>
           <h3>Build dari sumber</h3>
           <p class="dl-size">Python 3.11+</p>
           <pre class="dl-code" tabindex="0" dir="ltr"><code>git clone https://github.com/Milomilo777/whisper-transcriber-suite.git
@@ -969,7 +974,7 @@ python gui.py</code></pre>
           </thead>
           <tbody>
             <tr><th scope="row">Harga, lisensi</th><td>Gratis, BSD-3-Clause</td><td>Gratis, MIT</td><td>Gratis, MIT</td><td>Gratis, MIT</td></tr>
-            <tr><th scope="row">Unduhan</th><td>Penginstal Windows dan ZIP portabel, macOS (Apple silicon, Intel); Linux dengan AppImage (beta) atau dari sumber</td><td>Windows: penginstal dan ZIP · macOS · Linux</td><td>Windows: penginstal · macOS · Linux</td><td>Windows: penginstal · macOS · Linux</td></tr>
+            <tr><th scope="row">Unduhan</th><td>Penginstal Windows dan ZIP portabel, macOS (Apple silicon, Intel); Linux dengan AppImage atau dari sumber</td><td>Windows: penginstal dan ZIP · macOS · Linux</td><td>Windows: penginstal · macOS · Linux</td><td>Windows: penginstal · macOS · Linux</td></tr>
             <tr><th scope="row">Akselerasi GPU</th><td><bdi dir="ltr" translate="no">NVIDIA (CUDA); Apple Silicon (MLX)</bdi></td><td><bdi dir="ltr" translate="no">NVIDIA (CUDA), Vulkan, Metal</bdi></td><td>NVIDIA, AMD, Intel (Vulkan / CoreML)</td><td>NVIDIA (CUDA), Apple silicon, Vulkan</td></tr>
             <tr><th scope="row">Label pembicara</th><td>Ya</td><td>Bergantung pada mesin</td><td>Ya</td><td>Ya</td></tr>
             <tr><th scope="row">Sumber YouTube</th><td>Unduh dan transkripsikan</td><td>Putar dari URL</td><td>Transkripsikan dari URL</td><td>Transkripsikan dari URL</td></tr>
@@ -999,7 +1004,7 @@ python gui.py</code></pre>
         <details><summary>Apakah ia mengunggah audio atau video saya ke mana pun?</summary><div class="faq-a"><p>Transkripsi lokal tidak mengunggah audio. Mesin transkripsi cloud bersifat opsional dan menerima audio saat digunakan. Versi lengkap aplikasi mengirim statistik pemakaian secara default. Statistik ini tidak pernah memuat audio atau transkrip. Nonaktifkan di Bantuan → Statistik pemakaian.</p></div></details>
         <details><summary>Apakah aman diinstal?</summary><div class="faq-a"><p>Kode sumber, laporan masalah, dan riwayat perubahan terbuka untuk umum. Pengujian otomatis dijalankan di Windows dan Linux. Penginstal Windows dari situs ini tidak ditandatangani secara digital, jadi SmartScreen mungkin menampilkan peringatan. Microsoft menandatangani edisi Microsoft Store yang fiturnya lebih terbatas.</p></div></details>
         <details><summary>Apakah aplikasi ini tersedia di Microsoft Store?</summary><div class="faq-a"><p>Ya. Edisi gratis untuk Windows telah lulus sertifikasi Store dari Microsoft, yang hanya berlaku untuk edisi tersebut. Edisi ini mentranskripsikan berkas lokal dan ucapan langsung menggunakan CPU. Tidak ada dukungan untuk tautan video online, akselerasi GPU, label pembicara, alat AI, atau API. Untuk mendapatkan aplikasi dengan fitur lengkap, gunakan opsi unduhan di situs web ini.</p></div></details>
-        <details><summary>Di platform apa aplikasi ini berjalan?</summary><div class="faq-a"><p>Windows, macOS dan Linux. Unduhan yang dipublikasikan adalah penginstal Windows, ZIP portabel Windows, DMG macOS, dan AppImage Linux (beta). Di Linux, aplikasi juga bisa dijalankan dari sumber.</p></div></details>
+        <details><summary>Di platform apa aplikasi ini berjalan?</summary><div class="faq-a"><p>Windows, macOS dan Linux. Unduhan yang dipublikasikan adalah penginstal Windows, ZIP portabel Windows, DMG macOS, dan AppImage Linux. Di Linux, aplikasi juga bisa dijalankan dari sumber.</p></div></details>
         <details><summary>Format transkripsi apa saja yang bisa dihasilkan?</summary><div class="faq-a"><p>SRT, VTT, ASS, TSV, TXT, JSON, LRC, Markdown, DOCX, dan PDF, ditambah oTranscribe, ELAN, InqScribe, dan Express Scribe.</p></div></details>
         <details><summary>Bisakah aplikasi menandai siapa yang sedang berbicara?</summary><div class="faq-a"><p>Ya. Centang “Identifikasi pembicara” untuk memberi label pembicara (diarisasi pembicara). Anda juga bisa menambahkan stempel waktu per kata dan memotong rekaman sesuai rentang waktu.</p></div></details>
         <details><summary>Dapatkah aplikasi ini mentranskripsikan mikrofon langsung atau audio sistem?</summary><div class="faq-a"><p>Ya, dari tab “Langsung” — mikrofon, audio sistem, atau keduanya sekaligus di Windows, ditranskripsikan saat itu juga.</p></div></details>

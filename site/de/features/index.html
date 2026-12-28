@@ -272,7 +272,7 @@
         <div><a href="#voice">Optionale Stimmfunktionen</a></div>
         <div><a href="#comfort">Alltagsfunktionen</a></div>
       </div>
-      <div class="versions"><a href="#whats-new">Versionsgeschichte</a><a translate="no" href="#v2-7">2.7</a><a translate="no" href="#v2-6">2.6</a><a translate="no" href="#v2-5">2.5</a><a translate="no" href="#v2-4">2.4</a><a translate="no" href="#v2-3">2.3</a><a translate="no" href="#v2-2">2.2</a><a translate="no" href="#v2-1">2.1</a><a translate="no" href="#v2-0">2.0</a><a translate="no" href="#v1"><bdi dir="ltr">1.x</bdi></a></div>
+      <div class="versions"><a href="#whats-new">Versionsgeschichte</a><a translate="no" href="#v2-8">2.8</a><a translate="no" href="#v2-7">2.7</a><a translate="no" href="#v2-6">2.6</a><a translate="no" href="#v2-5">2.5</a><a translate="no" href="#v2-4">2.4</a><a translate="no" href="#v2-3">2.3</a><a translate="no" href="#v2-2">2.2</a><a translate="no" href="#v2-1">2.1</a><a translate="no" href="#v2-0">2.0</a><a translate="no" href="#v1"><bdi dir="ltr">1.x</bdi></a></div>
     </nav>
     <p class="key">„Nur Vollversion“ heißt: fehlt in der <a href="/store/#editions">Ausgabe im Microsoft Store</a>.</p>
     <p class="film-note">Englischsprachige Videos mit Untertiteln. YouTube lädt erst beim Abspielen.</p>
@@ -286,6 +286,8 @@
     <li>Zeitstempel pro Wort hinzufügen.</li>
     <li>Schreibweisen mit Prompts und Stichwörtern vorgeben.</li>
     <li>Stille überspringen und Textwiederholungen erkennen.</li>
+    <li><a href="#read-along">Mitlesen</a></li>
+    <li><a href="#clear-away-music">Störende Musik entfernen</a></li>
     <li>Hintergrundgeräusche reduzieren (optional).</li>
   </ul>
 </section>
@@ -294,6 +296,8 @@
   <ul>
     <li><a href="#review-subtitle-quality">Qualität der Untertitel prüfen</a></li>
     <li><a href="#adjust-subtitle-line-breaks">Zeilenumbrüche in Untertiteln anpassen</a></li>
+    <li><a href="#translate-subtitles">Untertitel übersetzen</a></li>
+    <li><a href="#fix-the-timing">Untertitel zeitlich anpassen</a></li>
     <li>Untertitel in eine Videokopie einbrennen.</li>
     <li>Als SRT, VTT, ASS, TXT, TSV, JSON, LRC, Markdown, DOCX oder PDF exportieren.</li>
     <li>Für oTranscribe, ELAN, InqScribe oder Express Scribe exportieren.</li>
@@ -308,6 +312,7 @@
   <h2>Stapel-Warteschlange</h2>
   <ul>
     <li>Dateien gesammelt in die Warteschlange stellen.</li>
+    <li><a href="#whole-folders">Ganze Ordner</a></li>
     <li>Ordner auf neue Aufnahmen überwachen.</li>
     <li>Aufträge pausieren, fortsetzen, abbrechen oder erneut ausführen.</li>
     <li>Tempo und Restzeit mit faster-whisper verfolgen.</li>
@@ -323,6 +328,7 @@
   <ul>
     <li><a href="#see-why-a-line-is-flagged">Sehen Sie, warum eine Zeile markiert ist.</a></li>
     <li>An Farben erkennen, wie sicher einzelne Wörter erkannt wurden.</li>
+    <li><a href="#correct-by-ear">Nach Gehör ändern</a></li>
     <li>Text suchen und ersetzen.</li>
     <li>Füllwörter entfernen.</li>
     <li>Zeitstempel korrigieren.</li>
@@ -346,6 +352,7 @@
   <ul>
     <li>Live-Untertitel für den Mikrofonton erstellen.</li>
     <li>Live-Untertitel für den Systemton unter Windows erstellen.</li>
+    <li><a href="#show-on-phones">Auf Handys zeigen</a></li>
     <li>Eigenes Modell für Live-Transkription wählen.</li>
     <li>Text speichern oder Aufnahme als WAV behalten.</li>
     <li><a href="#interrupted-recordings">Unterbrochene Aufnahmen wiederherstellen</a></li>
@@ -366,6 +373,7 @@
   <small>Nur Vollversion</small>
   <ul>
     <li>Audio oder Video von unterstützten Seiten herunterladen.</li>
+    <li><a href="#whole-playlists">Ganze Playlists herunterladen</a></li>
     <li>Qualität, Format und Zeitbereich wählen.</li>
     <li><a href="#limit-download-speed">Download-Geschwindigkeit begrenzen</a></li>
     <li>Vorhandene Untertitel nutzen.</li>
@@ -393,8 +401,9 @@
     <li>faster-whisper auf der CPU ausführen.</li>
     <li>CUDA auf NVIDIA-GPUs oder MLX auf Apple Silicon nutzen. <small>Nur Vollversion</small></li>
     <li>whisper.cpp oder Parakeet optional außerhalb der fertigen Mac-App testen. <small>Nur Vollversion</small></li>
+    <li><a href="#tinyasr">TinyASR für 63 Sprachen</a></li>
     <li><a href="/de/try/">TinyASR im Browser ausprobieren</a>: Sprache zu Text in 63 Sprachen, 33 bis 42 MB Download, keine Installation.</li>
-    <li>Zeitstempel pro Wort verfeinern oder Stimmen isolieren (optional, Windows oder aus dem Quellcode). <small>Nur Vollversion</small></li>
+    <li>Zeitstempel pro Wort verfeinern (optional, Windows oder aus dem Quellcode). <small>Nur Vollversion</small></li>
   </ul>
 </section>
 <section class="ability" id="privacy">
@@ -467,21 +476,70 @@
   <section class="section whatsnew" id="whats-new" aria-labelledby="growth">
     <div class="wrap">
       <h2 id="growth">Versionsgeschichte</h2>
-      <div data-release="2.7.0">
+      <div data-release="2.8.0">
+        <header class="section-head" id="v2-8">
+          <h2 id="new-title">Was ist neu in 2.8? <span class="h2-soft">Schon während der Transkription lesen, korrigieren und teilen.</span></h2>
+        <time class="release-date" dir="ltr" translate="no" datetime="2026-12-28">2026-12-28</time>
+          <p class="section-lede">Über 300 Programmfehler behoben.</p>
+        </header>
+        <div class="new-grid">
+          <article class="new-card" data-release-feature="read-along" id="read-along">
+            <h3>Mitlesen</h3>
+            <p>Kopieren Sie die ersten Zeilen, während die App den Rest transkribiert. Klicken Sie dazu während der Transkription auf <b>Mitlesen</b>.</p>
+          </article>
+          <article class="new-card" data-release-feature="correct-by-ear" id="correct-by-ear">
+            <h3>Nach Gehör ändern</h3>
+            <p>Hören Sie eine Zeile noch einmal an, korrigieren Sie die Wörter und springen Sie per Tastatur weiter. Nach einem Absturz können Sie gespeicherte Korrekturen wiederherstellen.</p>
+          </article>
+          <article class="new-card" data-release-feature="show-on-phones" id="show-on-phones">
+            <h3>Auf Handys zeigen</h3>
+            <p>Unter <b>Live</b> können andere einen QR-Code scannen und die Untertitel mitlesen. Alle mit dem Link können mitlesen. Nutzen Sie daher ein Wi-Fi-Netz, dem Sie vertrauen.</p>
+          </article>
+          <article class="new-card" id="tinyasr">
+            <h3>TinyASR für 63 Sprachen</h3>
+            <p>Eine kleine Spracherkennung, die offline läuft. Jeder Download ist 33 bis 42 MB groß. In unseren Tests hat TinyASR Persisch und Arabisch gut erkannt. Bei Englisch und Deutsch ist Whisper besser. Die App zeigt für beide an, wie viel Prozent der Wörter falsch erkannt wurden.</p>
+          </article>
+          <article class="new-card" id="whole-playlists">
+            <h3>Ganze Playlists herunterladen</h3>
+            <p>Fügen Sie den Link zur Playlist ein und wählen Sie bis zu 200 Videos auf einmal aus. Die App markiert Videos, die Sie schon heruntergeladen haben.</p>
+          </article>
+          <article class="new-card" id="whole-folders">
+            <h3>Ganze Ordner</h3>
+            <p>Klicken Sie auf <b>Ordner hinzufügen</b>, um auch Unterordner einzubeziehen und bereits transkribierte Aufnahmen zu überspringen.</p>
+          </article>
+          <article class="new-card" id="translate-subtitles">
+            <h3>Untertitel übersetzen</h3>
+            <p>Tippen Sie Ihre Übersetzung neben dem Original ein. Später können Sie dort weitermachen, wo Sie aufgehört haben.</p>
+          </article>
+          <article class="new-card" id="fix-the-timing">
+            <h3>Untertitel zeitlich anpassen</h3>
+            <p>Passen Sie die Untertitel an das Gesprochene in Ihrer Aufnahme an oder lassen Sie einen Abschnitt mit einem anderen Modell erneut transkribieren.</p>
+          </article>
+          <article class="new-card" id="clear-away-music">
+            <h3>Störende Musik entfernen</h3>
+            <p>Trennen Sie zuerst die Stimmen von lauter Musik. Dafür müssen Sie nichts zusätzlich installieren. Die App lädt einmalig ein 30 MB großes Modell herunter.</p>
+          </article>
+          <article class="new-card" id="linux-is-out-of-beta">
+            <h3>Die Testphase für Linux ist vorbei</h3>
+            <p>Die AppImage-Datei steht jetzt regulär für x86_64-Rechner zum Download bereit. Sie läuft ausschließlich auf der CPU.</p>
+          </article>
+        </div>
+      </div>
+      <div class="release-gap">
         <header class="section-head" id="v2-7">
-          <h2 id="new-title">Was ist neu in 2.7? <span class="h2-soft">Einfachere Reiter und mehr Hilfe für Ihre Sprache.</span></h2>
+          <h2 id="previous-release-title">Was ist neu in 2.7? <span class="h2-soft">Einfachere Reiter und mehr Hilfe für Ihre Sprache.</span></h2>
         <time class="release-date" dir="ltr" translate="no" datetime="2026-12-24">2026-12-24</time>
         </header>
         <div class="new-grid">
-          <article class="new-card" data-release-feature="caption-window" id="live-captions-above-other-programs">
+          <article class="new-card" id="live-captions-above-other-programs">
             <h3>Live-Untertitel über anderen Programmen</h3>
             <p>Klicken Sie unter <b>Live</b> auf <b>Untertitelfenster</b>, um die neuesten Zeilen in großer Schrift zu sehen, während Sie ein anderes Programm nutzen. Auch wenn Sie das Fenster schließen, hört die App weiter zu.</p>
           </article>
-          <article class="new-card" data-release-feature="language-models" id="models-for-13-more-languages">
+          <article class="new-card" id="models-for-13-more-languages">
             <h3>Modelle für 13 weitere Sprachen</h3>
             <p>Wählen Sie Russisch, Hindi, Türkisch, Koreanisch oder eine der anderen Sprachen, und die App schlägt ein eigens dafür trainiertes Modell vor. Insgesamt gibt es jetzt für 20 Sprachen ein solches Modell. Die Angaben zur Genauigkeit stammen von den Herausgebern der Modelle oder aus einer öffentlichen Rangliste. <b>Zurück zu Whisper</b> macht die Auswahl mit einem Klick rückgängig.</p>
           </article>
-          <article class="new-card" data-release-feature="reading-view" id="correct-while-you-read">
+          <article class="new-card" id="correct-while-you-read">
             <h3>Beim Lesen korrigieren</h3>
             <p>Ein Transkript öffnet sich als Fließtext. Doppelklicken Sie auf einen Satz, um ihn zu korrigieren. Setzen Sie unter <b>Suchen &amp; Ersetzen</b> ein Häkchen bei <b>Auch in neuen Transkripten korrigieren</b>, damit dieselbe Korrektur von da an immer gilt.</p>
           </article>
@@ -509,7 +567,7 @@
       </div>
       <div class="release-gap">
         <header class="section-head" id="v2-6">
-          <h2 id="previous-release-title">Was ist neu in 2.6? <span class="h2-soft">Von der Aufnahme bis zu den fertigen Untertiteln.</span></h2>
+          <h2>Was ist neu in 2.6? <span class="h2-soft">Von der Aufnahme bis zu den fertigen Untertiteln.</span></h2>
         <time class="release-date" dir="ltr" translate="no" datetime="2026-12-16">2026-12-16</time>
         </header>
         <div class="new-grid">

@@ -272,7 +272,7 @@
         <div><a href="#voice">Công cụ giọng nói tùy chọn</a></div>
         <div><a href="#comfort">Công cụ thường dùng</a></div>
       </div>
-      <div class="versions"><a href="#whats-new">Qua các phiên bản</a><a translate="no" href="#v2-7">2.7</a><a translate="no" href="#v2-6">2.6</a><a translate="no" href="#v2-5">2.5</a><a translate="no" href="#v2-4">2.4</a><a translate="no" href="#v2-3">2.3</a><a translate="no" href="#v2-2">2.2</a><a translate="no" href="#v2-1">2.1</a><a translate="no" href="#v2-0">2.0</a><a translate="no" href="#v1"><bdi dir="ltr">1.x</bdi></a></div>
+      <div class="versions"><a href="#whats-new">Qua các phiên bản</a><a translate="no" href="#v2-8">2.8</a><a translate="no" href="#v2-7">2.7</a><a translate="no" href="#v2-6">2.6</a><a translate="no" href="#v2-5">2.5</a><a translate="no" href="#v2-4">2.4</a><a translate="no" href="#v2-3">2.3</a><a translate="no" href="#v2-2">2.2</a><a translate="no" href="#v2-1">2.1</a><a translate="no" href="#v2-0">2.0</a><a translate="no" href="#v1"><bdi dir="ltr">1.x</bdi></a></div>
     </nav>
     <p class="key">“Chỉ có ở bản đầy đủ” nghĩa là tính năng này không có trong <a href="/store/#editions">bản trên Microsoft Store</a>.</p>
     <p class="film-note">Video tiếng Anh có phụ đề. YouTube sẽ tải khi bạn nhấn phát.</p>
@@ -286,6 +286,8 @@
     <li>Thêm dấu thời gian từng từ.</li>
     <li>Dùng gợi ý và từ ưu tiên để chép đúng chính tả.</li>
     <li>Bỏ qua đoạn im lặng và phát hiện cụm từ lặp.</li>
+    <li><a href="#read-along">Đọc theo</a></li>
+    <li><a href="#clear-away-music">Loại bỏ nhạc nền lấn át giọng nói</a></li>
     <li>Giảm tiếng ồn nền (tùy chọn).</li>
   </ul>
 </section>
@@ -294,6 +296,8 @@
   <ul>
     <li><a href="#review-subtitle-quality">Kiểm tra chất lượng phụ đề</a></li>
     <li><a href="#adjust-subtitle-line-breaks">Điều chỉnh cách ngắt dòng phụ đề</a></li>
+    <li><a href="#translate-subtitles">Dịch phụ đề</a></li>
+    <li><a href="#fix-the-timing">Chỉnh thời điểm hiện phụ đề</a></li>
     <li>Gắn cứng phụ đề vào bản sao video.</li>
     <li>Xuất SRT, VTT, ASS, TXT, TSV, JSON, LRC, Markdown, DOCX hoặc PDF.</li>
     <li>Xuất tệp dùng với oTranscribe, ELAN, InqScribe hoặc Express Scribe.</li>
@@ -308,6 +312,7 @@
   <h2>Hàng đợi theo lô</h2>
   <ul>
     <li>Đưa nhiều tệp vào hàng đợi cùng lúc.</li>
+    <li><a href="#whole-folders">Thêm cả thư mục</a></li>
     <li>Theo dõi thư mục để phát hiện bản ghi mới.</li>
     <li>Tạm dừng, tiếp tục, hủy hoặc chạy lại tác vụ.</li>
     <li>Theo dõi tốc độ và thời gian còn lại với faster-whisper.</li>
@@ -323,6 +328,7 @@
   <ul>
     <li><a href="#see-why-a-line-is-flagged">Xem lý do một dòng được đánh dấu.</a></li>
     <li>Xem độ tin cậy của từng từ qua màu sắc.</li>
+    <li><a href="#correct-by-ear">Nghe và sửa</a></li>
     <li>Tìm và thay thế văn bản.</li>
     <li>Bỏ từ đệm.</li>
     <li>Sửa dấu thời gian.</li>
@@ -346,6 +352,7 @@
   <ul>
     <li>Tạo phụ đề trực tiếp từ micrô.</li>
     <li>Tạo phụ đề trực tiếp cho âm thanh đang phát trên Windows.</li>
+    <li><a href="#show-on-phones">Xem trên di động</a></li>
     <li>Chọn mô hình riêng để chép lời trực tiếp.</li>
     <li>Lưu văn bản hoặc giữ âm thanh WAV.</li>
     <li><a href="#interrupted-recordings">Khôi phục bản ghi bị gián đoạn</a></li>
@@ -366,6 +373,7 @@
   <small>Chỉ có ở bản đầy đủ</small>
   <ul>
     <li>Tải âm thanh hoặc video từ các trang được hỗ trợ.</li>
+    <li><a href="#whole-playlists">Tải hàng loạt video trong danh sách phát</a></li>
     <li>Chọn chất lượng, định dạng và khoảng thời gian.</li>
     <li><a href="#limit-download-speed">Giới hạn tốc độ tải xuống</a></li>
     <li>Dùng phụ đề có sẵn.</li>
@@ -393,8 +401,9 @@
     <li>Chạy faster-whisper trên CPU.</li>
     <li>Dùng CUDA với GPU NVIDIA hoặc MLX trên máy dùng chip Apple. <small>Chỉ có ở bản đầy đủ</small></li>
     <li>Thử dùng whisper.cpp hoặc Parakeet (tùy chọn, ngoài bản đóng gói cho Mac). <small>Chỉ có ở bản đầy đủ</small></li>
+    <li><a href="#tinyasr">TinyASR hỗ trợ 63 ngôn ngữ</a></li>
     <li><a href="/vi/try/">Dùng thử TinyASR trong trình duyệt</a>: chuyển giọng nói thành văn bản bằng 63 ngôn ngữ, tải xuống từ 33 đến 42 MB, không cần cài đặt.</li>
-    <li>Tinh chỉnh dấu thời gian từng từ hoặc tách giọng khỏi âm thanh nền (tùy chọn, trên Windows hoặc khi chạy từ mã nguồn). <small>Chỉ có ở bản đầy đủ</small></li>
+    <li>Tinh chỉnh dấu thời gian từng từ (tùy chọn, trên Windows hoặc khi chạy từ mã nguồn). <small>Chỉ có ở bản đầy đủ</small></li>
   </ul>
 </section>
 <section class="ability" id="privacy">
@@ -467,21 +476,70 @@
   <section class="section whatsnew" id="whats-new" aria-labelledby="growth">
     <div class="wrap">
       <h2 id="growth">Qua các phiên bản</h2>
-      <div data-release="2.7.0">
+      <div data-release="2.8.0">
+        <header class="section-head" id="v2-8">
+          <h2 id="new-title">Có gì mới trong 2.8? <span class="h2-soft">Đọc, sửa và chia sẻ ngay khi ứng dụng vẫn đang chép lời.</span></h2>
+        <time class="release-date" dir="ltr" translate="no" datetime="2026-12-28">2026-12-28</time>
+          <p class="section-lede">Đã sửa hơn 300 lỗi.</p>
+        </header>
+        <div class="new-grid">
+          <article class="new-card" data-release-feature="read-along" id="read-along">
+            <h3>Đọc theo</h3>
+            <p>Sao chép những dòng đầu trong khi ứng dụng chép lời phần còn lại. Nhấp vào <b>Đọc theo</b> khi ứng dụng đang chép lời.</p>
+          </article>
+          <article class="new-card" data-release-feature="correct-by-ear" id="correct-by-ear">
+            <h3>Nghe và sửa</h3>
+            <p>Nghe lại một dòng, sửa lời rồi dùng bàn phím để chuyển sang dòng tiếp theo. Nếu ứng dụng bị tắt đột ngột, bạn có thể khôi phục những chỉnh sửa đã lưu.</p>
+          </article>
+          <article class="new-card" data-release-feature="show-on-phones" id="show-on-phones">
+            <h3>Xem trên di động</h3>
+            <p>Trong <b>Trực tiếp</b>, mọi người có thể quét mã QR để theo dõi phụ đề. Ai có đường liên kết cũng đọc được, nên hãy dùng mạng Wi-Fi mà bạn tin cậy.</p>
+          </article>
+          <article class="new-card" id="tinyasr">
+            <h3>TinyASR hỗ trợ 63 ngôn ngữ</h3>
+            <p>Bộ nhận dạng giọng nói nhỏ gọn, chạy không cần mạng. Mỗi tệp tải về có dung lượng từ 33 đến 42 MB. Khi thử nghiệm, chúng tôi thấy bộ này nhận dạng tốt tiếng Ba Tư và tiếng Ả Rập. Whisper nhận dạng tiếng Anh và tiếng Đức tốt hơn. Ứng dụng hiển thị tỷ lệ từ nhận dạng sai của cả hai.</p>
+          </article>
+          <article class="new-card" id="whole-playlists">
+            <h3>Tải hàng loạt video trong danh sách phát</h3>
+            <p>Dán đường liên kết của danh sách phát và chọn tối đa 200 video cùng lúc. Ứng dụng đánh dấu những video bạn đã tải trước đó.</p>
+          </article>
+          <article class="new-card" id="whole-folders">
+            <h3>Thêm cả thư mục</h3>
+            <p>Nhấp vào <b>Thêm thư mục</b> để xử lý cả các thư mục con và bỏ qua những bản ghi đã có bản chép lời.</p>
+          </article>
+          <article class="new-card" id="translate-subtitles">
+            <h3>Dịch phụ đề</h3>
+            <p>Tự gõ bản dịch bên cạnh bản gốc. Lần sau, bạn có thể dịch tiếp từ chỗ đã dừng.</p>
+          </article>
+          <article class="new-card" id="fix-the-timing">
+            <h3>Chỉnh thời điểm hiện phụ đề</h3>
+            <p>Chỉnh thời điểm hiện phụ đề cho khớp với lời nói trong bản ghi, hoặc để ứng dụng dùng một mô hình nhận dạng giọng nói khác để chép lại một đoạn.</p>
+          </article>
+          <article class="new-card" id="clear-away-music">
+            <h3>Loại bỏ nhạc nền lấn át giọng nói</h3>
+            <p>Trước tiên, hãy tách giọng nói khỏi tiếng nhạc quá to. Bạn không cần cài thêm gì. Ứng dụng chỉ tải mô hình 30 MB một lần.</p>
+          </article>
+          <article class="new-card" id="linux-is-out-of-beta">
+            <h3>Bản Linux đã qua giai đoạn thử nghiệm</h3>
+            <p>Giờ bạn có thể tải AppImage chính thức cho máy tính x86_64. Bản này chỉ chạy trên CPU.</p>
+          </article>
+        </div>
+      </div>
+      <div class="release-gap">
         <header class="section-head" id="v2-7">
-          <h2 id="new-title">Có gì mới trong 2.7? <span class="h2-soft">Các tab đơn giản hơn, hỗ trợ ngôn ngữ của bạn tốt hơn.</span></h2>
+          <h2 id="previous-release-title">Có gì mới trong 2.7? <span class="h2-soft">Các tab đơn giản hơn, hỗ trợ ngôn ngữ của bạn tốt hơn.</span></h2>
         <time class="release-date" dir="ltr" translate="no" datetime="2026-12-24">2026-12-24</time>
         </header>
         <div class="new-grid">
-          <article class="new-card" data-release-feature="caption-window" id="live-captions-above-other-programs">
+          <article class="new-card" id="live-captions-above-other-programs">
             <h3>Phụ đề trực tiếp nổi trên các chương trình khác</h3>
             <p>Trong <b>Trực tiếp</b>, nhấp vào <b>Cửa sổ phụ đề</b> để xem những dòng mới nhất bằng chữ lớn trong khi bạn dùng chương trình khác. Đóng cửa sổ này không làm dừng việc nghe.</p>
           </article>
-          <article class="new-card" data-release-feature="language-models" id="models-for-13-more-languages">
+          <article class="new-card" id="models-for-13-more-languages">
             <h3>Mô hình cho thêm 13 ngôn ngữ</h3>
             <p>Chọn tiếng Nga, tiếng Hindi, tiếng Thổ Nhĩ Kỳ, tiếng Hàn hoặc một trong các ngôn ngữ còn lại, ứng dụng sẽ gợi ý một mô hình được huấn luyện riêng cho ngôn ngữ đó. Tổng cộng hiện có 20 ngôn ngữ có mô hình như vậy. Số liệu về độ chính xác là do bên phát hành mô hình công bố hoặc lấy từ một bảng xếp hạng công khai. Chỉ cần nhấp <b>Quay lại Whisper</b> một lần là hủy được lựa chọn này.</p>
           </article>
-          <article class="new-card" data-release-feature="reading-view" id="correct-while-you-read">
+          <article class="new-card" id="correct-while-you-read">
             <h3>Vừa đọc vừa sửa</h3>
             <p>Bản chép lời mở ra dưới dạng văn bản liền mạch. Nhấp đúp vào một câu để sửa. Trong <b>Tìm &amp; Thay thế</b>, đánh dấu <b>Sửa cả trong các bản chép lời mới</b> để từ đó về sau luôn áp dụng cách sửa này.</p>
           </article>
@@ -509,7 +567,7 @@
       </div>
       <div class="release-gap">
         <header class="section-head" id="v2-6">
-          <h2 id="previous-release-title">Có gì mới trong 2.6? <span class="h2-soft">Từ bản ghi âm đến phụ đề hoàn chỉnh.</span></h2>
+          <h2>Có gì mới trong 2.6? <span class="h2-soft">Từ bản ghi âm đến phụ đề hoàn chỉnh.</span></h2>
         <time class="release-date" dir="ltr" translate="no" datetime="2026-12-16">2026-12-16</time>
         </header>
         <div class="new-grid">

@@ -270,7 +270,7 @@
         <div><a href="#voice">כלי קול אופציונליים</a></div>
         <div><a href="#comfort">כלים לשימוש יומיומי</a></div>
       </div>
-      <div class="versions"><a href="#whats-new">איך היישום התפתח</a><a translate="no" href="#v2-7">2.7</a><a translate="no" href="#v2-6">2.6</a><a translate="no" href="#v2-5">2.5</a><a translate="no" href="#v2-4">2.4</a><a translate="no" href="#v2-3">2.3</a><a translate="no" href="#v2-2">2.2</a><a translate="no" href="#v2-1">2.1</a><a translate="no" href="#v2-0">2.0</a><a translate="no" href="#v1"><bdi dir="ltr">1.x</bdi></a></div>
+      <div class="versions"><a href="#whats-new">איך היישום התפתח</a><a translate="no" href="#v2-8">2.8</a><a translate="no" href="#v2-7">2.7</a><a translate="no" href="#v2-6">2.6</a><a translate="no" href="#v2-5">2.5</a><a translate="no" href="#v2-4">2.4</a><a translate="no" href="#v2-3">2.3</a><a translate="no" href="#v2-2">2.2</a><a translate="no" href="#v2-1">2.1</a><a translate="no" href="#v2-0">2.0</a><a translate="no" href="#v1"><bdi dir="ltr">1.x</bdi></a></div>
     </nav>
     <p class="key">„בגרסה המלאה בלבד” מציין תכונה שאינה זמינה ב<a href="/store/#editions">גרסת Microsoft Store</a>.</p>
     <p class="film-note">סרטונים באנגלית עם כתוביות. YouTube נטען בלחיצה על כפתור ההפעלה.</p>
@@ -284,6 +284,8 @@
     <li>הוסיפו חותמות זמן לכל מילה.</li>
     <li>כוונו את האיות בעזרת הנחיות ומילים מועדפות.</li>
     <li>דלגו על קטעי שקט ואתרו משפטים שחוזרים על עצמם.</li>
+    <li><a href="#read-along">עקוב אחר הטקסט</a></li>
+    <li><a href="#clear-away-music">הסירו מוזיקה שמכסה את הקולות</a></li>
     <li>הפחיתו רעשי רקע (אופציונלי).</li>
   </ul>
 </section>
@@ -292,6 +294,8 @@
   <ul>
     <li><a href="#review-subtitle-quality">בדיקת איכות הכתוביות</a></li>
     <li><a href="#adjust-subtitle-line-breaks">התאמת מעברי שורה בכתוביות</a></li>
+    <li><a href="#translate-subtitles">תרגם כתוביות</a></li>
+    <li><a href="#fix-the-timing">תקנו את תזמון הכתוביות</a></li>
     <li>צרבו כתוביות בעותק של הסרטון.</li>
     <li>ייצאו ל־SRT, VTT, ASS, TXT, TSV, JSON, LRC, Markdown, DOCX או PDF.</li>
     <li>ייצאו לפורמט של oTranscribe, ELAN, InqScribe או Express Scribe.</li>
@@ -306,6 +310,7 @@
   <h2>תור אצווה</h2>
   <ul>
     <li>הוסיפו כמה קבצים לתור בבת אחת.</li>
+    <li><a href="#whole-folders">תיקיות שלמות</a></li>
     <li>עקבו אחר הקלטות חדשות בתיקייה.</li>
     <li>השהו, המשיכו, בטלו או הריצו מחדש משימות.</li>
     <li>עקבו אחר המהירות והזמן שנותר עם faster-whisper.</li>
@@ -321,6 +326,7 @@
   <ul>
     <li><a href="#see-why-a-line-is-flagged">ראו מדוע שורה מסומנת.</a></li>
     <li>בדקו לפי הצבע עד כמה המודל בטוח בכל מילה.</li>
+    <li><a href="#correct-by-ear">תקן לפי השמיעה</a></li>
     <li>חפשו והחליפו טקסט.</li>
     <li>הסירו מילות מילוי.</li>
     <li>תקנו חותמות זמן.</li>
@@ -344,6 +350,7 @@
   <ul>
     <li>צרו כתוביות בזמן אמת מהשמע במיקרופון.</li>
     <li>צרו כתוביות בזמן אמת משמע המחשב ב־Windows.</li>
+    <li><a href="#show-on-phones">הצג בטלפונים</a></li>
     <li>בחרו מודל נפרד לתמלול בזמן אמת.</li>
     <li>שמרו טקסט או שמע בפורמט WAV.</li>
     <li><a href="#interrupted-recordings">שחזור הקלטות שנקטעו</a></li>
@@ -364,6 +371,7 @@
   <small>בגרסה המלאה בלבד</small>
   <ul>
     <li>הורידו שמע או וידאו מאתרים נתמכים.</li>
+    <li><a href="#whole-playlists">הורידו סרטונים מרשימות השמעה בבת אחת</a></li>
     <li>בחרו איכות, פורמט וטווח זמן.</li>
     <li><a href="#limit-download-speed">הגבלת מהירות ההורדה</a></li>
     <li>השתמשו בכתוביות קיימות.</li>
@@ -391,8 +399,9 @@
     <li>הפעילו את faster-whisper על ה־CPU.</li>
     <li>השתמשו ב־CUDA בכרטיסי NVIDIA או ב־MLX במחשבי Apple silicon. <small>בגרסה המלאה בלבד</small></li>
     <li>נסו את whisper.cpp או Parakeet האופציונליים מחוץ לגרסת Mac המוכנה להתקנה. <small>בגרסה המלאה בלבד</small></li>
+    <li><a href="#tinyasr">TinyASR ל-63 שפות</a></li>
     <li><a href="/he/try/">נסו את TinyASR בדפדפן</a>: המרת דיבור לטקסט ב־63 שפות, הורדה של 33 עד 42 מ״ב, בלי להתקין דבר.</li>
-    <li>דייקו את תזמון המילים או בודדו קולות (אופציונלי, ב־Windows או בהרצה מקוד המקור). <small>בגרסה המלאה בלבד</small></li>
+    <li>דייקו את תזמון המילים (אופציונלי, ב־Windows או בהרצה מקוד המקור). <small>בגרסה המלאה בלבד</small></li>
   </ul>
 </section>
 <section class="ability" id="privacy">
@@ -465,21 +474,70 @@
   <section class="section whatsnew" id="whats-new" aria-labelledby="growth">
     <div class="wrap">
       <h2 id="growth">איך היישום התפתח</h2>
-      <div data-release="2.7.0">
+      <div data-release="2.8.0">
+        <header class="section-head" id="v2-8">
+          <h2 id="new-title">מה חדש ב-2.8. <span class="h2-soft">קראו, תקנו ושתפו בזמן שהתמלול עדיין נמשך.</span></h2>
+        <time class="release-date" dir="ltr" translate="no" datetime="2026-12-28">2026-12-28</time>
+          <p class="section-lede">תוקנו יותר מ-300 תקלות.</p>
+        </header>
+        <div class="new-grid">
+          <article class="new-card" data-release-feature="read-along" id="read-along">
+            <h3>עקוב אחר הטקסט</h3>
+            <p>העתיקו את השורות הראשונות בזמן שהתוכנה מתמללת את השאר. לחצו על <b>עקוב אחר הטקסט</b> בזמן התמלול.</p>
+          </article>
+          <article class="new-card" data-release-feature="correct-by-ear" id="correct-by-ear">
+            <h3>תקן לפי השמיעה</h3>
+            <p>השמיעו שוב שורה, תקנו את המילים ועברו לשורה הבאה בעזרת המקלדת. אם התוכנה קורסת, תוכלו לשחזר תיקונים שנשמרו.</p>
+          </article>
+          <article class="new-card" data-release-feature="show-on-phones" id="show-on-phones">
+            <h3>הצג בטלפונים</h3>
+            <p>בלשונית <b>תמלול בזמן אמת</b> אפשר לתת לאחרים לסרוק קוד QR ולעקוב אחר הכתוביות. כל מי שיש לו קישור יכול לקרוא אותן, אז השתמשו ברשת Wi-Fi שאתם סומכים עליה.</p>
+          </article>
+          <article class="new-card" id="tinyasr">
+            <h3>TinyASR ל-63 שפות</h3>
+            <p>מנוע תמלול קטן שעובד בלי אינטרנט. גודל כל הורדה הוא 33 עד 42 MB. בבדיקות שלנו הוא זיהה היטב דיבור בפרסית ובערבית. Whisper מדייק יותר באנגלית ובגרמנית. התוכנה מציגה את אחוז המילים שזוהו לא נכון בכל אחד משני המנועים.</p>
+          </article>
+          <article class="new-card" id="whole-playlists">
+            <h3>הורידו סרטונים מרשימות השמעה בבת אחת</h3>
+            <p>הדביקו קישור לרשימת השמעה ובחרו עד 200 סרטונים בבת אחת. התוכנה מסמנת את הסרטונים שכבר הורדתם.</p>
+          </article>
+          <article class="new-card" id="whole-folders">
+            <h3>תיקיות שלמות</h3>
+            <p>לחצו על <b>הוסף תיקייה</b> כדי לכלול גם את תיקיות המשנה ולדלג על הקלטות שכבר תומללו.</p>
+          </article>
+          <article class="new-card" id="translate-subtitles">
+            <h3>תרגם כתוביות</h3>
+            <p>הקלידו את התרגום שלכם לצד המקור והמשיכו מהמקום שבו הפסקתם.</p>
+          </article>
+          <article class="new-card" id="fix-the-timing">
+            <h3>תקנו את תזמון הכתוביות</h3>
+            <p>התאימו את תזמון הכתוביות לדיבור בהקלטה, או בקשו מהתוכנה לתמלל קטע מסוים שוב בעזרת מודל אחר.</p>
+          </article>
+          <article class="new-card" id="clear-away-music">
+            <h3>הסירו מוזיקה שמכסה את הקולות</h3>
+            <p>הפרידו תחילה את הקולות מהמוזיקה החזקה, בלי להתקין שום דבר נוסף. התוכנה מורידה פעם אחת מודל בגודל 30 MB.</p>
+          </article>
+          <article class="new-card" id="linux-is-out-of-beta">
+            <h3>גרסת Linux כבר אינה גרסת בטא</h3>
+            <p>קובץ ה-AppImage זמין כעת להורדה רגילה למחשבי x86_64. הוא פועל על ה-CPU בלבד.</p>
+          </article>
+        </div>
+      </div>
+      <div class="release-gap">
         <header class="section-head" id="v2-7">
-          <h2 id="new-title">מה חדש ב-2.7. <span class="h2-soft">לשוניות פשוטות יותר ועזרה רבה יותר בשפה שלכם.</span></h2>
+          <h2 id="previous-release-title">מה חדש ב-2.7. <span class="h2-soft">לשוניות פשוטות יותר ועזרה רבה יותר בשפה שלכם.</span></h2>
         <time class="release-date" dir="ltr" translate="no" datetime="2026-12-24">2026-12-24</time>
         </header>
         <div class="new-grid">
-          <article class="new-card" data-release-feature="caption-window" id="live-captions-above-other-programs">
+          <article class="new-card" id="live-captions-above-other-programs">
             <h3>כתוביות חיות מעל תוכניות אחרות</h3>
             <p>בלשונית <b>תמלול בזמן אמת</b>, לחצו על <b>חלון כתוביות</b> כדי לראות את השורות האחרונות באותיות גדולות בזמן שאתם משתמשים בתוכנית אחרת. סגירת החלון אינה מפסיקה את ההאזנה.</p>
           </article>
-          <article class="new-card" data-release-feature="language-models" id="models-for-13-more-languages">
+          <article class="new-card" id="models-for-13-more-languages">
             <h3>מודלים ל-13 שפות נוספות</h3>
             <p>בחרו רוסית, הינדי, טורקית, קוריאנית או אחת השפות האחרות, והאפליקציה תציע מודל שאומן במיוחד עבורה. בסך הכול, ל-20 שפות יש כעת מודל כזה. נתוני הדיוק נמסרו על ידי מי שפרסמו את המודלים או נלקחו מדירוג ציבורי. לחיצה אחת על <b>חזור ל-Whisper</b> מבטלת את הבחירה.</p>
           </article>
-          <article class="new-card" data-release-feature="reading-view" id="correct-while-you-read">
+          <article class="new-card" id="correct-while-you-read">
             <h3>תקנו תוך כדי קריאה</h3>
             <p>התמליל נפתח כטקסט רציף. לחצו לחיצה כפולה על משפט כדי לתקן אותו. ב-<b>חיפוש והחלפה</b>, סמנו את <b>תקן זאת גם בתמלילים חדשים</b> כדי שאותו תיקון יחול מעתה והלאה.</p>
           </article>
@@ -507,7 +565,7 @@
       </div>
       <div class="release-gap">
         <header class="section-head" id="v2-6">
-          <h2 id="previous-release-title">מה חדש ב-2.6. <span class="h2-soft">מההקלטה ועד לכתוביות הסופיות.</span></h2>
+          <h2>מה חדש ב-2.6. <span class="h2-soft">מההקלטה ועד לכתוביות הסופיות.</span></h2>
         <time class="release-date" dir="ltr" translate="no" datetime="2026-12-16">2026-12-16</time>
         </header>
         <div class="new-grid">

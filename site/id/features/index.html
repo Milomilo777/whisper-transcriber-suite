@@ -272,7 +272,7 @@
         <div><a href="#voice">Alat suara opsional</a></div>
         <div><a href="#comfort">Alat sehari-hari</a></div>
       </div>
-      <div class="versions"><a href="#whats-new">Riwayat pengembangan</a><a translate="no" href="#v2-7">2.7</a><a translate="no" href="#v2-6">2.6</a><a translate="no" href="#v2-5">2.5</a><a translate="no" href="#v2-4">2.4</a><a translate="no" href="#v2-3">2.3</a><a translate="no" href="#v2-2">2.2</a><a translate="no" href="#v2-1">2.1</a><a translate="no" href="#v2-0">2.0</a><a translate="no" href="#v1"><bdi dir="ltr">1.x</bdi></a></div>
+      <div class="versions"><a href="#whats-new">Riwayat pengembangan</a><a translate="no" href="#v2-8">2.8</a><a translate="no" href="#v2-7">2.7</a><a translate="no" href="#v2-6">2.6</a><a translate="no" href="#v2-5">2.5</a><a translate="no" href="#v2-4">2.4</a><a translate="no" href="#v2-3">2.3</a><a translate="no" href="#v2-2">2.2</a><a translate="no" href="#v2-1">2.1</a><a translate="no" href="#v2-0">2.0</a><a translate="no" href="#v1"><bdi dir="ltr">1.x</bdi></a></div>
     </nav>
     <p class="key">“Hanya versi lengkap” berarti fitur ini tidak tersedia di <a href="/store/#editions">edisi Microsoft Store</a>.</p>
     <p class="film-note">Video berbahasa Inggris dengan subtitel. YouTube dimuat saat Anda menekan tombol putar.</p>
@@ -286,6 +286,8 @@
     <li>Tambahkan stempel waktu per kata.</li>
     <li>Pandu ejaan dengan petunjuk dan kata prioritas.</li>
     <li>Lewati bagian hening dan deteksi frasa berulang.</li>
+    <li><a href="#read-along">Ikuti teks</a></li>
+    <li><a href="#clear-away-music">Hilangkan musik yang menutupi suara</a></li>
     <li>Kurangi derau latar (opsional).</li>
   </ul>
 </section>
@@ -294,6 +296,8 @@
   <ul>
     <li><a href="#review-subtitle-quality">Periksa kualitas subtitel</a></li>
     <li><a href="#adjust-subtitle-line-breaks">Atur pemisah baris subtitel</a></li>
+    <li><a href="#translate-subtitles">Terjemahkan subtitel</a></li>
+    <li><a href="#fix-the-timing">Sesuaikan waktu tampil subtitel</a></li>
     <li>Tanamkan subtitel permanen ke salinan video.</li>
     <li>Ekspor ke SRT, VTT, ASS, TXT, TSV, JSON, LRC, Markdown, DOCX, atau PDF.</li>
     <li>Ekspor dalam format oTranscribe, ELAN, InqScribe, atau Express Scribe.</li>
@@ -308,6 +312,7 @@
   <h2>Antrean batch</h2>
   <ul>
     <li>Antrekan beberapa berkas sekaligus.</li>
+    <li><a href="#whole-folders">Seluruh folder</a></li>
     <li>Pantau folder untuk mendeteksi rekaman baru.</li>
     <li>Jeda, lanjutkan, batalkan, atau ulangi proses.</li>
     <li>Pantau kecepatan dan waktu tersisa dengan faster-whisper.</li>
@@ -323,6 +328,7 @@
   <ul>
     <li><a href="#see-why-a-line-is-flagged">Lihat alasan suatu baris ditandai.</a></li>
     <li>Cek tingkat keyakinan model per kata lewat warna.</li>
+    <li><a href="#correct-by-ear">Simak dan koreksi</a></li>
     <li>Cari dan ganti teks.</li>
     <li>Hapus kata pengisi.</li>
     <li>Koreksi stempel waktu.</li>
@@ -346,6 +352,7 @@
   <ul>
     <li>Buat subtitel langsung dari mikrofon.</li>
     <li>Buat subtitel langsung dari audio komputer di Windows.</li>
+    <li><a href="#show-on-phones">Lihat di ponsel</a></li>
     <li>Pilih model khusus transkripsi langsung.</li>
     <li>Simpan teks atau audio WAV.</li>
     <li><a href="#interrupted-recordings">Pulihkan rekaman yang terputus</a></li>
@@ -366,6 +373,7 @@
   <small>Hanya versi lengkap</small>
   <ul>
     <li>Unduh audio atau video dari situs yang didukung.</li>
+    <li><a href="#whole-playlists">Unduh seluruh daftar putar</a></li>
     <li>Pilih kualitas, format, dan rentang waktu.</li>
     <li><a href="#limit-download-speed">Batasi kecepatan unduhan</a></li>
     <li>Gunakan subtitel yang sudah ada.</li>
@@ -393,8 +401,9 @@
     <li>Jalankan faster-whisper di CPU.</li>
     <li>Gunakan CUDA di GPU NVIDIA atau MLX di Apple silicon. <small>Hanya versi lengkap</small></li>
     <li>Coba whisper.cpp atau Parakeet (opsional, tidak tersedia di aplikasi Mac versi paket). <small>Hanya versi lengkap</small></li>
+    <li><a href="#tinyasr">TinyASR untuk 63 bahasa</a></li>
     <li><a href="/id/try/">Coba TinyASR di browser Anda</a>: ucapan menjadi teks dalam 63 bahasa, unduhan 33 hingga 42 MB, tanpa instalasi.</li>
-    <li>Perakurat waktu tiap kata atau pisahkan suara manusia dari suara lain (opsional, di Windows atau saat dijalankan dari kode sumber). <small>Hanya versi lengkap</small></li>
+    <li>Perakurat waktu tiap kata (opsional, di Windows atau saat dijalankan dari kode sumber). <small>Hanya versi lengkap</small></li>
   </ul>
 </section>
 <section class="ability" id="privacy">
@@ -467,21 +476,70 @@
   <section class="section whatsnew" id="whats-new" aria-labelledby="growth">
     <div class="wrap">
       <h2 id="growth">Riwayat pengembangan</h2>
-      <div data-release="2.7.0">
+      <div data-release="2.8.0">
+        <header class="section-head" id="v2-8">
+          <h2 id="new-title">Apa yang baru di 2.8. <span class="h2-soft">Baca, perbaiki, dan bagikan selagi aplikasi mengubah ucapan menjadi teks.</span></h2>
+        <time class="release-date" dir="ltr" translate="no" datetime="2026-12-28">2026-12-28</time>
+          <p class="section-lede">Lebih dari 300 bug sudah diperbaiki.</p>
+        </header>
+        <div class="new-grid">
+          <article class="new-card" data-release-feature="read-along" id="read-along">
+            <h3>Ikuti teks</h3>
+            <p>Salin beberapa baris pertama selagi aplikasi mengubah sisa rekaman menjadi teks. Klik <b>Ikuti teks</b> saat proses berlangsung.</p>
+          </article>
+          <article class="new-card" data-release-feature="correct-by-ear" id="correct-by-ear">
+            <h3>Simak dan koreksi</h3>
+            <p>Putar ulang audio untuk satu baris, perbaiki kata-katanya, lalu lanjut ke baris berikutnya dengan papan ketik. Jika aplikasi tiba-tiba tertutup, Anda bisa memulihkan koreksi yang sudah disimpan.</p>
+          </article>
+          <article class="new-card" data-release-feature="show-on-phones" id="show-on-phones">
+            <h3>Lihat di ponsel</h3>
+            <p>Di <b>Langsung</b>, orang lain bisa memindai kode QR untuk mengikuti teks yang muncul. Siapa pun yang punya tautan bisa membacanya, jadi gunakan Wi-Fi yang Anda percayai.</p>
+          </article>
+          <article class="new-card" id="tinyasr">
+            <h3>TinyASR untuk 63 bahasa</h3>
+            <p>Pengenal ucapan berukuran kecil yang bekerja tanpa internet. Ukuran tiap unduhan 33 hingga 42 MB. Dalam pengujian kami, TinyASR mengenali ucapan bahasa Persia dan Arab dengan baik. Whisper lebih baik untuk bahasa Inggris dan Jerman. Aplikasi menampilkan persentase kata yang salah untuk keduanya.</p>
+          </article>
+          <article class="new-card" id="whole-playlists">
+            <h3>Unduh seluruh daftar putar</h3>
+            <p>Tempel tautan daftar putar dan pilih hingga 200 video sekaligus. Aplikasi menandai video yang pernah Anda unduh.</p>
+          </article>
+          <article class="new-card" id="whole-folders">
+            <h3>Seluruh folder</h3>
+            <p>Klik <b>Tambah folder</b> untuk menyertakan subfolder dan melewati rekaman yang sudah punya transkrip.</p>
+          </article>
+          <article class="new-card" id="translate-subtitles">
+            <h3>Terjemahkan subtitel</h3>
+            <p>Ketik terjemahan Anda di samping teks asli. Anda bisa melanjutkan dari bagian terakhir yang Anda kerjakan.</p>
+          </article>
+          <article class="new-card" id="fix-the-timing">
+            <h3>Sesuaikan waktu tampil subtitel</h3>
+            <p>Sesuaikan waktu tampil subtitel dengan ucapan dalam rekaman, atau minta aplikasi mentranskripsikan ulang satu bagian dengan model pengenal ucapan lain.</p>
+          </article>
+          <article class="new-card" id="clear-away-music">
+            <h3>Hilangkan musik yang menutupi suara</h3>
+            <p>Pisahkan dulu suara orang dari musik yang keras tanpa perlu memasang apa pun lagi. Aplikasi cukup mengunduh model berukuran 30 MB sekali saja.</p>
+          </article>
+          <article class="new-card" id="linux-is-out-of-beta">
+            <h3>Versi Linux sudah keluar dari tahap uji coba</h3>
+            <p>AppImage kini tersedia sebagai unduhan biasa untuk komputer x86_64. Aplikasi hanya berjalan di CPU.</p>
+          </article>
+        </div>
+      </div>
+      <div class="release-gap">
         <header class="section-head" id="v2-7">
-          <h2 id="new-title">Apa yang baru di 2.7. <span class="h2-soft">Tab yang lebih sederhana dan lebih banyak bantuan untuk bahasa Anda.</span></h2>
+          <h2 id="previous-release-title">Apa yang baru di 2.7. <span class="h2-soft">Tab yang lebih sederhana dan lebih banyak bantuan untuk bahasa Anda.</span></h2>
         <time class="release-date" dir="ltr" translate="no" datetime="2026-12-24">2026-12-24</time>
         </header>
         <div class="new-grid">
-          <article class="new-card" data-release-feature="caption-window" id="live-captions-above-other-programs">
+          <article class="new-card" id="live-captions-above-other-programs">
             <h3>Subtitel langsung di atas program lain</h3>
             <p>Di tab <b>Langsung</b>, klik <b>Jendela subtitel</b> untuk melihat baris terbaru dalam teks besar saat Anda memakai program lain. Menutup jendela ini tidak menghentikan proses mendengarkan.</p>
           </article>
-          <article class="new-card" data-release-feature="language-models" id="models-for-13-more-languages">
+          <article class="new-card" id="models-for-13-more-languages">
             <h3>Model untuk 13 bahasa lagi</h3>
             <p>Pilih bahasa Rusia, Hindi, Turki, Korea, atau salah satu bahasa lainnya, dan aplikasi menyarankan model yang dilatih khusus untuk bahasa itu. Secara keseluruhan, kini 20 bahasa memiliki model seperti itu. Angka akurasi berasal dari pihak yang menerbitkan model atau dari daftar peringkat publik. <b>Kembali ke Whisper</b> membatalkan pilihan itu dengan satu klik.</p>
           </article>
-          <article class="new-card" data-release-feature="reading-view" id="correct-while-you-read">
+          <article class="new-card" id="correct-while-you-read">
             <h3>Perbaiki sambil membaca</h3>
             <p>Transkrip terbuka sebagai teks mengalir. Klik dua kali sebuah kalimat untuk memperbaikinya. Di <b>Cari &amp; Ganti</b>, centang <b>Perbaiki ini juga di transkrip baru</b> agar perbaikan yang sama dipakai seterusnya.</p>
           </article>
@@ -509,7 +567,7 @@
       </div>
       <div class="release-gap">
         <header class="section-head" id="v2-6">
-          <h2 id="previous-release-title">Apa yang baru di 2.6. <span class="h2-soft">Dari rekaman hingga subtitel akhir.</span></h2>
+          <h2>Apa yang baru di 2.6. <span class="h2-soft">Dari rekaman hingga subtitel akhir.</span></h2>
         <time class="release-date" dir="ltr" translate="no" datetime="2026-12-16">2026-12-16</time>
         </header>
         <div class="new-grid">

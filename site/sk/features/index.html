@@ -272,7 +272,7 @@
         <div><a href="#voice">Voliteľné hlasové nástroje</a></div>
         <div><a href="#comfort">Nástroje na každý deň</a></div>
       </div>
-      <div class="versions"><a href="#whats-new">Ako sa vyvíjala</a><a translate="no" href="#v2-7">2.7</a><a translate="no" href="#v2-6">2.6</a><a translate="no" href="#v2-5">2.5</a><a translate="no" href="#v2-4">2.4</a><a translate="no" href="#v2-3">2.3</a><a translate="no" href="#v2-2">2.2</a><a translate="no" href="#v2-1">2.1</a><a translate="no" href="#v2-0">2.0</a><a translate="no" href="#v1"><bdi dir="ltr">1.x</bdi></a></div>
+      <div class="versions"><a href="#whats-new">Ako sa vyvíjala</a><a translate="no" href="#v2-8">2.8</a><a translate="no" href="#v2-7">2.7</a><a translate="no" href="#v2-6">2.6</a><a translate="no" href="#v2-5">2.5</a><a translate="no" href="#v2-4">2.4</a><a translate="no" href="#v2-3">2.3</a><a translate="no" href="#v2-2">2.2</a><a translate="no" href="#v2-1">2.1</a><a translate="no" href="#v2-0">2.0</a><a translate="no" href="#v1"><bdi dir="ltr">1.x</bdi></a></div>
     </nav>
     <p class="key">Funkcie označené „Len plná verzia“ nie sú dostupné vo <a href="/store/#editions">verzii z Microsoft Store</a>.</p>
     <p class="film-note">Videá v angličtine s titulkami. YouTube sa načíta až po spustení prehrávania.</p>
@@ -286,6 +286,8 @@
     <li>Pridajte časové značky slov.</li>
     <li>Použite pokyny a kľúčové slová na správny zápis.</li>
     <li>Preskočte ticho a odhaľte opakované frázy.</li>
+    <li><a href="#read-along">Čítať prepis</a></li>
+    <li><a href="#clear-away-music">Odstráňte hudbu, ktorá prekrýva hlasy</a></li>
     <li>Stlmte šum v pozadí (voliteľné).</li>
   </ul>
 </section>
@@ -294,6 +296,8 @@
   <ul>
     <li><a href="#review-subtitle-quality">Skontrolujte kvalitu titulkov</a></li>
     <li><a href="#adjust-subtitle-line-breaks">Upravte zalomenie riadkov titulkov</a></li>
+    <li><a href="#translate-subtitles">Preložiť titulky</a></li>
+    <li><a href="#fix-the-timing">Opravte časovanie titulkov</a></li>
     <li>Vpáľte titulky do kópie videa.</li>
     <li>Exportujte do SRT, VTT, ASS, TXT, TSV, JSON, LRC, Markdown, DOCX alebo PDF.</li>
     <li>Exportujte vo formáte pre oTranscribe, ELAN, InqScribe alebo Express Scribe.</li>
@@ -308,6 +312,7 @@
   <h2>Dávkový front</h2>
   <ul>
     <li>Zaraďte do radu úloh viac súborov naraz.</li>
+    <li><a href="#whole-folders">Celé priečinky</a></li>
     <li>Sledujte priečinok a zachyťte nové nahrávky.</li>
     <li>Pozastavte, obnovte, zrušte alebo znova spustite úlohy.</li>
     <li>Sledujte rýchlosť a zostávajúci čas s faster-whisper.</li>
@@ -323,6 +328,7 @@
   <ul>
     <li><a href="#see-why-a-line-is-flagged">Zistite, prečo je riadok označený.</a></li>
     <li>Podľa farby zistite, ako isto model rozpoznal slová.</li>
+    <li><a href="#correct-by-ear">Opraviť podľa sluchu</a></li>
     <li>Vyhľadajte a nahraďte text.</li>
     <li>Odstráňte výplňové slová.</li>
     <li>Opravte časové značky.</li>
@@ -346,6 +352,7 @@
   <ul>
     <li>Titulkujte zvuk z mikrofónu naživo.</li>
     <li>Titulkujte zvuk prehrávaný vo Windows.</li>
+    <li><a href="#show-on-phones">Na telefónoch</a></li>
     <li>Vyberte samostatný model na živý prepis.</li>
     <li>Uložte text alebo si ponechajte zvuk vo WAV.</li>
     <li><a href="#interrupted-recordings">Obnovte prerušené nahrávky</a></li>
@@ -366,6 +373,7 @@
   <small>Len plná verzia</small>
   <ul>
     <li>Stiahnite zvuk alebo video z podporovaných stránok.</li>
+    <li><a href="#whole-playlists">Celé playlisty</a></li>
     <li>Vyberte kvalitu, formát a časový úsek.</li>
     <li><a href="#limit-download-speed">Obmedzte rýchlosť sťahovania</a></li>
     <li>Použite existujúce titulky.</li>
@@ -393,8 +401,9 @@
     <li>Spustite faster-whisper na CPU.</li>
     <li>Použite CUDA na GPU od NVIDIA alebo MLX na Apple silicon. <small>Len plná verzia</small></li>
     <li>Vyskúšajte voliteľné nástroje whisper.cpp alebo Parakeet (nie sú dostupné v pripravenom balíku pre Mac). <small>Len plná verzia</small></li>
+    <li><a href="#tinyasr">TinyASR pre 63 jazykov</a></li>
     <li><a href="/sk/try/">Vyskúšajte TinyASR v prehliadači</a>: prevod reči na text v 63 jazykoch, stiahnutie 33 až 42 MB, bez inštalácie.</li>
-    <li>Spresnite časovanie slov alebo oddeľte hlas (voliteľné, vo Windows alebo zo zdrojového kódu). <small>Len plná verzia</small></li>
+    <li>Spresnite časovanie slov (voliteľné, vo Windows alebo zo zdrojového kódu). <small>Len plná verzia</small></li>
   </ul>
 </section>
 <section class="ability" id="privacy">
@@ -467,21 +476,70 @@
   <section class="section whatsnew" id="whats-new" aria-labelledby="growth">
     <div class="wrap">
       <h2 id="growth">Ako sa vyvíjala</h2>
-      <div data-release="2.7.0">
+      <div data-release="2.8.0">
+        <header class="section-head" id="v2-8">
+          <h2 id="new-title">Čo je nové vo verzii 2.8. <span class="h2-soft">Čítajte, opravujte a zdieľajte už počas prepisu.</span></h2>
+        <time class="release-date" dir="ltr" translate="no" datetime="2026-12-28">2026-12-28</time>
+          <p class="section-lede">Opravili sme viac ako 300 chýb.</p>
+        </header>
+        <div class="new-grid">
+          <article class="new-card" data-release-feature="read-along" id="read-along">
+            <h3>Čítať prepis</h3>
+            <p>Skopírujte prvé riadky, kým aplikácia prepisuje zvyšok. Počas prepisu kliknite na <b>Čítať prepis</b>.</p>
+          </article>
+          <article class="new-card" data-release-feature="correct-by-ear" id="correct-by-ear">
+            <h3>Opraviť podľa sluchu</h3>
+            <p>Prehrajte si riadok znova, opravte slová a pomocou klávesnice prejdite na ďalší. Ak aplikácia spadne, uložené opravy môžete obnoviť.</p>
+          </article>
+          <article class="new-card" data-release-feature="show-on-phones" id="show-on-phones">
+            <h3>Na telefónoch</h3>
+            <p>V časti <b>Naživo</b> môžu ostatní naskenovať QR kód a sledovať titulky. Prečítať si ich môže každý, kto má odkaz, preto používajte Wi-Fi, ktorej dôverujete.</p>
+          </article>
+          <article class="new-card" id="tinyasr">
+            <h3>TinyASR pre 63 jazykov</h3>
+            <p>Malý nástroj na prepis bez internetu. Každý súbor na stiahnutie má 33 až 42 MB. V našich testoch dobre rozpoznával reč v perzštine a arabčine. V angličtine a nemčine je lepší Whisper. Aplikácia pri oboch ukazuje podiel nesprávne rozpoznaných slov.</p>
+          </article>
+          <article class="new-card" id="whole-playlists">
+            <h3>Celé playlisty</h3>
+            <p>Vložte odkaz na playlist a vyberte naraz až 200 videí. Aplikácia označí tie, ktoré ste už stiahli.</p>
+          </article>
+          <article class="new-card" id="whole-folders">
+            <h3>Celé priečinky</h3>
+            <p>Kliknite na <b>Pridať priečinok</b>. Aplikácia zahrnie aj podpriečinky a preskočí nahrávky, ktoré už majú prepis.</p>
+          </article>
+          <article class="new-card" id="translate-subtitles">
+            <h3>Preložiť titulky</h3>
+            <p>Napíšte svoj preklad vedľa pôvodného textu. Neskôr môžete pokračovať tam, kde ste prestali.</p>
+          </article>
+          <article class="new-card" id="fix-the-timing">
+            <h3>Opravte časovanie titulkov</h3>
+            <p>Zlaďte titulky s rečou v nahrávke alebo nechajte aplikáciu znova prepísať vybraný úsek pomocou iného modelu.</p>
+          </article>
+          <article class="new-card" id="clear-away-music">
+            <h3>Odstráňte hudbu, ktorá prekrýva hlasy</h3>
+            <p>Najprv oddeľte hlasy od hlasnej hudby. Nič ďalšie nemusíte inštalovať. Aplikácia si raz stiahne 30 MB model.</p>
+          </article>
+          <article class="new-card" id="linux-is-out-of-beta">
+            <h3>Verzia pre Linux už nie je testovacia</h3>
+            <p>AppImage sa teraz dá bežne stiahnuť pre počítače s architektúrou x86_64. Beží len na CPU.</p>
+          </article>
+        </div>
+      </div>
+      <div class="release-gap">
         <header class="section-head" id="v2-7">
-          <h2 id="new-title">Čo je nové vo verzii 2.7. <span class="h2-soft">Jednoduchšie karty a viac pomoci s vaším jazykom.</span></h2>
+          <h2 id="previous-release-title">Čo je nové vo verzii 2.7. <span class="h2-soft">Jednoduchšie karty a viac pomoci s vaším jazykom.</span></h2>
         <time class="release-date" dir="ltr" translate="no" datetime="2026-12-24">2026-12-24</time>
         </header>
         <div class="new-grid">
-          <article class="new-card" data-release-feature="caption-window" id="live-captions-above-other-programs">
+          <article class="new-card" id="live-captions-above-other-programs">
             <h3>Živé titulky nad ostatnými programami</h3>
             <p>Na karte <b>Naživo</b> kliknite na <b>Okno s titulkami</b> a uvidíte najnovšie riadky veľkým písmom, aj keď práve používate iný program. Zatvorením okna sa počúvanie nezastaví.</p>
           </article>
-          <article class="new-card" data-release-feature="language-models" id="models-for-13-more-languages">
+          <article class="new-card" id="models-for-13-more-languages">
             <h3>Modely pre ďalších 13 jazykov</h3>
             <p>Vyberte ruštinu, hindčinu, turečtinu, kórejčinu alebo niektorý z ďalších jazykov a aplikácia navrhne model trénovaný priamo preň. Takýto model má teraz celkovo 20 jazykov. Údaje o presnosti pochádzajú od tých, ktorí modely zverejnili, alebo z verejného rebríčka. Tlačidlom <b>Späť na Whisper</b> zrušíte výber jedným kliknutím.</p>
           </article>
-          <article class="new-card" data-release-feature="reading-view" id="correct-while-you-read">
+          <article class="new-card" id="correct-while-you-read">
             <h3>Opravujte priamo pri čítaní</h3>
             <p>Prepis sa otvorí ako súvislý text. Vetu opravíte, keď na ňu dvakrát kliknete. V okne <b>Nájsť a nahradiť</b> začiarknite <b>Opravovať aj v nových prepisoch</b> a rovnaká oprava sa bude používať aj naďalej.</p>
           </article>
@@ -509,7 +567,7 @@
       </div>
       <div class="release-gap">
         <header class="section-head" id="v2-6">
-          <h2 id="previous-release-title">Čo je nové vo verzii 2.6. <span class="h2-soft">Od nahrávania až po hotové titulky.</span></h2>
+          <h2>Čo je nové vo verzii 2.6. <span class="h2-soft">Od nahrávania až po hotové titulky.</span></h2>
         <time class="release-date" dir="ltr" translate="no" datetime="2026-12-16">2026-12-16</time>
         </header>
         <div class="new-grid">

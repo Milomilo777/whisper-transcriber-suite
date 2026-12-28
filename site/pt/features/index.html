@@ -272,7 +272,7 @@
         <div><a href="#voice">Ferramentas de voz opcionais</a></div>
         <div><a href="#comfort">Ferramentas do dia a dia</a></div>
       </div>
-      <div class="versions"><a href="#whats-new">Evolução</a><a translate="no" href="#v2-7">2.7</a><a translate="no" href="#v2-6">2.6</a><a translate="no" href="#v2-5">2.5</a><a translate="no" href="#v2-4">2.4</a><a translate="no" href="#v2-3">2.3</a><a translate="no" href="#v2-2">2.2</a><a translate="no" href="#v2-1">2.1</a><a translate="no" href="#v2-0">2.0</a><a translate="no" href="#v1"><bdi dir="ltr">1.x</bdi></a></div>
+      <div class="versions"><a href="#whats-new">Evolução</a><a translate="no" href="#v2-8">2.8</a><a translate="no" href="#v2-7">2.7</a><a translate="no" href="#v2-6">2.6</a><a translate="no" href="#v2-5">2.5</a><a translate="no" href="#v2-4">2.4</a><a translate="no" href="#v2-3">2.3</a><a translate="no" href="#v2-2">2.2</a><a translate="no" href="#v2-1">2.1</a><a translate="no" href="#v2-0">2.0</a><a translate="no" href="#v1"><bdi dir="ltr">1.x</bdi></a></div>
     </nav>
     <p class="key">«Só na aplicação completa» indica que a funcionalidade não está disponível na <a href="/store/#editions">edição da Microsoft Store</a>.</p>
     <p class="film-note">Vídeos em inglês com legendas. O YouTube carrega quando inicia a reprodução.</p>
@@ -286,6 +286,8 @@
     <li>Adicione marcas temporais por palavra.</li>
     <li>Oriente a grafia com instruções e palavras-chave.</li>
     <li>Salte silêncios e detete frases repetidas.</li>
+    <li><a href="#read-along">Acompanhar</a></li>
+    <li><a href="#clear-away-music">Remova a música que abafa as vozes</a></li>
     <li>Reduza o ruído de fundo (opcional).</li>
   </ul>
 </section>
@@ -294,6 +296,8 @@
   <ul>
     <li><a href="#review-subtitle-quality">Rever a qualidade das legendas</a></li>
     <li><a href="#adjust-subtitle-line-breaks">Ajustar quebras de linha das legendas</a></li>
+    <li><a href="#translate-subtitles">Traduzir legendas</a></li>
+    <li><a href="#fix-the-timing">Ajuste o momento em que as legendas aparecem</a></li>
     <li>Incorpore as legendas na imagem de uma cópia do vídeo.</li>
     <li>Exporte para SRT, VTT, ASS, TXT, TSV, JSON, LRC, Markdown, DOCX ou PDF.</li>
     <li>Exporte para oTranscribe, ELAN, InqScribe ou Express Scribe.</li>
@@ -308,6 +312,7 @@
   <h2>Fila em lote</h2>
   <ul>
     <li>Adicione vários ficheiros à fila de uma vez.</li>
+    <li><a href="#whole-folders">Pastas inteiras</a></li>
     <li>Monitorize uma pasta para detetar novas gravações.</li>
     <li>Pause, retome, cancele ou repita tarefas.</li>
     <li>Veja a velocidade e o tempo restante com faster-whisper.</li>
@@ -323,6 +328,7 @@
   <ul>
     <li><a href="#see-why-a-line-is-flagged">Veja por que motivo uma linha foi assinalada.</a></li>
     <li>Veja pela cor o grau de confiança em cada palavra.</li>
+    <li><a href="#correct-by-ear">Corrigir de ouvido</a></li>
     <li>Localize e substitua texto.</li>
     <li>Remova palavras de preenchimento.</li>
     <li>Corrija marcas temporais.</li>
@@ -346,6 +352,7 @@
   <ul>
     <li>Legende em direto o áudio do microfone.</li>
     <li>Legende o som do computador no Windows.</li>
+    <li><a href="#show-on-phones">Nos telemóveis</a></li>
     <li>Escolha um modelo próprio para a transcrição em direto.</li>
     <li>Guarde o texto ou conserve o áudio em WAV.</li>
     <li><a href="#interrupted-recordings">Recupere gravações interrompidas</a></li>
@@ -366,6 +373,7 @@
   <small>Só na aplicação completa</small>
   <ul>
     <li>Descarregue áudio ou vídeo de sites compatíveis.</li>
+    <li><a href="#whole-playlists">Descarregue listas de reprodução inteiras</a></li>
     <li>Escolha a qualidade, o formato e o intervalo de tempo.</li>
     <li><a href="#limit-download-speed">Limitar a velocidade de transferência</a></li>
     <li>Use as legendas existentes.</li>
@@ -393,8 +401,9 @@
     <li>Execute o faster-whisper no CPU.</li>
     <li>Use CUDA em GPUs NVIDIA ou MLX em processadores Apple. <small>Só na aplicação completa</small></li>
     <li>Experimente os motores opcionais whisper.cpp ou Parakeet fora da versão empacotada para Mac. <small>Só na aplicação completa</small></li>
+    <li><a href="#tinyasr">TinyASR para 63 idiomas</a></li>
     <li><a href="/pt/try/">Experimente o TinyASR no navegador</a>: de voz para texto em 63 idiomas, transferência de 33 a 42 MB, sem instalar nada.</li>
-    <li>Afine as marcas temporais por palavra ou isole as vozes (opcional, no Windows ou a partir do código-fonte). <small>Só na aplicação completa</small></li>
+    <li>Afine as marcas temporais por palavra (opcional, no Windows ou a partir do código-fonte). <small>Só na aplicação completa</small></li>
   </ul>
 </section>
 <section class="ability" id="privacy">
@@ -467,21 +476,70 @@
   <section class="section whatsnew" id="whats-new" aria-labelledby="growth">
     <div class="wrap">
       <h2 id="growth">Evolução</h2>
-      <div data-release="2.7.0">
+      <div data-release="2.8.0">
+        <header class="section-head" id="v2-8">
+          <h2 id="new-title">O que há de novo na versão 2.8? <span class="h2-soft">Leia, corrija e partilhe enquanto a aplicação transcreve.</span></h2>
+        <time class="release-date" dir="ltr" translate="no" datetime="2026-12-28">2026-12-28</time>
+          <p class="section-lede">Mais de 300 falhas corrigidas.</p>
+        </header>
+        <div class="new-grid">
+          <article class="new-card" data-release-feature="read-along" id="read-along">
+            <h3>Acompanhar</h3>
+            <p>Copie as primeiras linhas enquanto a aplicação transcreve o resto. Clique em <b>Acompanhar</b> durante a transcrição.</p>
+          </article>
+          <article class="new-card" data-release-feature="correct-by-ear" id="correct-by-ear">
+            <h3>Corrigir de ouvido</h3>
+            <p>Volte a ouvir uma linha, corrija as palavras e passe à seguinte com o teclado. Se a aplicação fechar inesperadamente, pode recuperar as correções guardadas.</p>
+          </article>
+          <article class="new-card" data-release-feature="show-on-phones" id="show-on-phones">
+            <h3>Nos telemóveis</h3>
+            <p>No separador <b>Em direto</b>, as pessoas podem ler um código QR para acompanhar as legendas. Qualquer pessoa com a ligação pode ler as legendas, por isso utilize uma rede Wi-Fi de confiança.</p>
+          </article>
+          <article class="new-card" id="tinyasr">
+            <h3>TinyASR para 63 idiomas</h3>
+            <p>Um motor leve de reconhecimento de voz que funciona sem Internet. Cada ficheiro tem entre 33 e 42 MB. Nos nossos testes, o TinyASR reconheceu bem a fala em persa e árabe. O Whisper é melhor em inglês e alemão. A aplicação mostra a percentagem de palavras que cada um reconheceu mal.</p>
+          </article>
+          <article class="new-card" id="whole-playlists">
+            <h3>Descarregue listas de reprodução inteiras</h3>
+            <p>Cole a ligação de uma lista de reprodução e escolha até 200 vídeos de uma vez. A aplicação assinala os que já descarregou.</p>
+          </article>
+          <article class="new-card" id="whole-folders">
+            <h3>Pastas inteiras</h3>
+            <p>Clique em <b>Adicionar pasta</b> para incluir as subpastas e ignorar as gravações já transcritas.</p>
+          </article>
+          <article class="new-card" id="translate-subtitles">
+            <h3>Traduzir legendas</h3>
+            <p>Escreva a sua tradução ao lado do texto original. Pode retomar a partir do ponto onde ficou.</p>
+          </article>
+          <article class="new-card" id="fix-the-timing">
+            <h3>Ajuste o momento em que as legendas aparecem</h3>
+            <p>Sincronize as legendas com a fala na gravação ou use outro modelo para voltar a transcrever um excerto.</p>
+          </article>
+          <article class="new-card" id="clear-away-music">
+            <h3>Remova a música que abafa as vozes</h3>
+            <p>Separe primeiro as vozes da música que as abafa, sem instalar mais nada. A aplicação descarrega um modelo de 30 MB uma única vez.</p>
+          </article>
+          <article class="new-card" id="linux-is-out-of-beta">
+            <h3>A versão para Linux saiu da fase de testes</h3>
+            <p>O AppImage está agora disponível como transferência normal para computadores x86_64. Funciona apenas na CPU.</p>
+          </article>
+        </div>
+      </div>
+      <div class="release-gap">
         <header class="section-head" id="v2-7">
-          <h2 id="new-title">O que há de novo na versão 2.7? <span class="h2-soft">Separadores mais simples e mais ajuda com o seu idioma.</span></h2>
+          <h2 id="previous-release-title">O que há de novo na versão 2.7? <span class="h2-soft">Separadores mais simples e mais ajuda com o seu idioma.</span></h2>
         <time class="release-date" dir="ltr" translate="no" datetime="2026-12-24">2026-12-24</time>
         </header>
         <div class="new-grid">
-          <article class="new-card" data-release-feature="caption-window" id="live-captions-above-other-programs">
+          <article class="new-card" id="live-captions-above-other-programs">
             <h3>Legendas em direto por cima de outros programas</h3>
             <p>No separador <b>Em direto</b>, clique em <b>Janela de legendas</b> para ver as linhas mais recentes em letras grandes enquanto utiliza outro programa. Se fechar essa janela, a aplicação continua a ouvir.</p>
           </article>
-          <article class="new-card" data-release-feature="language-models" id="models-for-13-more-languages">
+          <article class="new-card" id="models-for-13-more-languages">
             <h3>Modelos para mais 13 idiomas</h3>
             <p>Escolha russo, hindi, turco, coreano ou um dos outros idiomas e a aplicação sugere um modelo treinado para esse idioma. No total, 20 idiomas já têm um modelo próprio. Os valores de precisão são indicados por quem publicou os modelos ou provêm de uma classificação pública. <b>Voltar ao Whisper</b> anula a escolha com um clique.</p>
           </article>
-          <article class="new-card" data-release-feature="reading-view" id="correct-while-you-read">
+          <article class="new-card" id="correct-while-you-read">
             <h3>Corrija enquanto lê</h3>
             <p>A transcrição abre como texto corrido. Faça duplo clique numa frase para a corrigir. Em <b>Localizar e substituir</b>, assinale <b>Corrigir também em novas transcrições</b> para aplicar a mesma correção daí em diante.</p>
           </article>
@@ -509,7 +567,7 @@
       </div>
       <div class="release-gap">
         <header class="section-head" id="v2-6">
-          <h2 id="previous-release-title">O que há de novo na versão 2.6? <span class="h2-soft">Da gravação às legendas finais.</span></h2>
+          <h2>O que há de novo na versão 2.6? <span class="h2-soft">Da gravação às legendas finais.</span></h2>
         <time class="release-date" dir="ltr" translate="no" datetime="2026-12-16">2026-12-16</time>
         </header>
         <div class="new-grid">

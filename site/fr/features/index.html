@@ -272,7 +272,7 @@
         <div><a href="#voice">Outils vocaux facultatifs</a></div>
         <div><a href="#comfort">Outils du quotidien</a></div>
       </div>
-      <div class="versions"><a href="#whats-new">Évolution</a><a translate="no" href="#v2-7">2.7</a><a translate="no" href="#v2-6">2.6</a><a translate="no" href="#v2-5">2.5</a><a translate="no" href="#v2-4">2.4</a><a translate="no" href="#v2-3">2.3</a><a translate="no" href="#v2-2">2.2</a><a translate="no" href="#v2-1">2.1</a><a translate="no" href="#v2-0">2.0</a><a translate="no" href="#v1"><bdi dir="ltr">1.x</bdi></a></div>
+      <div class="versions"><a href="#whats-new">Évolution</a><a translate="no" href="#v2-8">2.8</a><a translate="no" href="#v2-7">2.7</a><a translate="no" href="#v2-6">2.6</a><a translate="no" href="#v2-5">2.5</a><a translate="no" href="#v2-4">2.4</a><a translate="no" href="#v2-3">2.3</a><a translate="no" href="#v2-2">2.2</a><a translate="no" href="#v2-1">2.1</a><a translate="no" href="#v2-0">2.0</a><a translate="no" href="#v1"><bdi dir="ltr">1.x</bdi></a></div>
     </nav>
     <p class="key">« Version complète uniquement » indique une fonction absente de l’<a href="/store/#editions">édition Microsoft Store</a>.</p>
     <p class="film-note">Vidéos en anglais avec sous-titres. YouTube se charge quand vous lancez la lecture.</p>
@@ -286,6 +286,8 @@
     <li>Ajoutez des horodatages par mot.</li>
     <li>Guidez l’orthographe avec des consignes et des mots-clés.</li>
     <li>Ignorez les silences et repérez les phrases répétées.</li>
+    <li><a href="#read-along">Suivre</a></li>
+    <li><a href="#clear-away-music">Retirez la musique qui couvre les voix</a></li>
     <li>Réduisez le bruit de fond (facultatif).</li>
   </ul>
 </section>
@@ -294,6 +296,8 @@
   <ul>
     <li><a href="#review-subtitle-quality">Vérifier la qualité des sous-titres</a></li>
     <li><a href="#adjust-subtitle-line-breaks">Ajuster les sauts de ligne des sous-titres</a></li>
+    <li><a href="#translate-subtitles">Traduire les sous-titres</a></li>
+    <li><a href="#fix-the-timing">Réglez le moment où les sous-titres s’affichent</a></li>
     <li>Incrustez les sous-titres dans une copie de la vidéo.</li>
     <li>Exportez en SRT, VTT, ASS, TXT, TSV, JSON, LRC, Markdown, DOCX ou PDF.</li>
     <li>Exportez au format oTranscribe, ELAN, InqScribe ou Express Scribe.</li>
@@ -308,6 +312,7 @@
   <h2>File de traitement par lots</h2>
   <ul>
     <li>Mettez plusieurs fichiers en file d’attente.</li>
+    <li><a href="#whole-folders">Des dossiers entiers</a></li>
     <li>Surveillez l’arrivée d’enregistrements dans un dossier.</li>
     <li>Mettez en pause, reprenez, annulez ou relancez les tâches.</li>
     <li>Suivez la vitesse et le temps restant avec faster-whisper.</li>
@@ -323,6 +328,7 @@
   <ul>
     <li><a href="#see-why-a-line-is-flagged">Voyez pourquoi une ligne est signalée.</a></li>
     <li>Vérifiez le niveau de confiance de chaque mot grâce aux couleurs.</li>
+    <li><a href="#correct-by-ear">Corriger à l’oreille</a></li>
     <li>Recherchez et remplacez du texte.</li>
     <li>Supprimez les tics de langage.</li>
     <li>Corrigez les horodatages.</li>
@@ -346,6 +352,7 @@
   <ul>
     <li>Sous-titrez le son du micro en direct.</li>
     <li>Sous-titrez le son de l’ordinateur sous Windows.</li>
+    <li><a href="#show-on-phones">Sur téléphone</a></li>
     <li>Choisissez un modèle dédié au direct.</li>
     <li>Enregistrez le texte ou conservez l’audio en WAV.</li>
     <li><a href="#interrupted-recordings">Récupérez les enregistrements interrompus</a></li>
@@ -366,6 +373,7 @@
   <small>Version complète uniquement</small>
   <ul>
     <li>Téléchargez l’audio ou la vidéo des sites pris en charge.</li>
+    <li><a href="#whole-playlists">Téléchargez des playlists entières</a></li>
     <li>Choisissez la qualité, le format et le passage.</li>
     <li><a href="#limit-download-speed">Limiter la vitesse de téléchargement</a></li>
     <li>Utilisez les sous-titres existants.</li>
@@ -393,8 +401,9 @@
     <li>Exécutez faster-whisper sur le CPU.</li>
     <li>Utilisez CUDA sur les GPU NVIDIA ou MLX sur les Mac à puce Apple. <small>Version complète uniquement</small></li>
     <li>Essayez les moteurs facultatifs whisper.cpp ou Parakeet en dehors de la version Mac prête à installer. <small>Version complète uniquement</small></li>
+    <li><a href="#tinyasr">TinyASR pour 63 langues</a></li>
     <li><a href="/fr/try/">Essayez TinyASR dans votre navigateur</a> : transcription en 63 langues, un téléchargement de 33 à 42 Mo, rien à installer.</li>
-    <li>Affinez l’horodatage des mots ou isolez les voix (facultatif, sous Windows ou depuis le code source). <small>Version complète uniquement</small></li>
+    <li>Affinez l’horodatage des mots (facultatif, sous Windows ou depuis le code source). <small>Version complète uniquement</small></li>
   </ul>
 </section>
 <section class="ability" id="privacy">
@@ -467,21 +476,70 @@
   <section class="section whatsnew" id="whats-new" aria-labelledby="growth">
     <div class="wrap">
       <h2 id="growth">Évolution</h2>
-      <div data-release="2.7.0">
+      <div data-release="2.8.0">
+        <header class="section-head" id="v2-8">
+          <h2 id="new-title">Quoi de neuf dans la version 2.8 ? <span class="h2-soft">Lisez, corrigez et partagez pendant la transcription.</span></h2>
+        <time class="release-date" dir="ltr" translate="no" datetime="2026-12-28">2026-12-28</time>
+          <p class="section-lede">Plus de 300 bugs corrigés.</p>
+        </header>
+        <div class="new-grid">
+          <article class="new-card" data-release-feature="read-along" id="read-along">
+            <h3>Suivre</h3>
+            <p>Copiez les premières lignes pendant que l’application transcrit la suite. Cliquez sur <b>Suivre</b> pendant la transcription.</p>
+          </article>
+          <article class="new-card" data-release-feature="correct-by-ear" id="correct-by-ear">
+            <h3>Corriger à l’oreille</h3>
+            <p>Réécoutez une ligne, corrigez les mots et passez à la suivante au clavier. Si l’application se ferme brusquement, vous pouvez récupérer les corrections enregistrées.</p>
+          </article>
+          <article class="new-card" data-release-feature="show-on-phones" id="show-on-phones">
+            <h3>Sur téléphone</h3>
+            <p>Dans <b>En direct</b>, les autres peuvent scanner un code QR pour suivre les sous-titres. Toute personne qui a le lien peut les lire. Utilisez donc un réseau Wi-Fi de confiance.</p>
+          </article>
+          <article class="new-card" id="tinyasr">
+            <h3>TinyASR pour 63 langues</h3>
+            <p>Un petit moteur de reconnaissance vocale qui fonctionne hors ligne. Chaque téléchargement fait entre 33 et 42 Mo. Lors de nos tests, TinyASR a bien reconnu le persan et l’arabe à l’oral. Whisper est meilleur en anglais et en allemand. L’application affiche le pourcentage de mots mal reconnus par chacun.</p>
+          </article>
+          <article class="new-card" id="whole-playlists">
+            <h3>Téléchargez des playlists entières</h3>
+            <p>Collez le lien d’une playlist et choisissez jusqu’à 200 vidéos à la fois. L’application indique celles que vous avez déjà téléchargées.</p>
+          </article>
+          <article class="new-card" id="whole-folders">
+            <h3>Des dossiers entiers</h3>
+            <p>Cliquez sur <b>Ajouter dossier</b> pour inclure les sous-dossiers et ignorer les enregistrements déjà transcrits.</p>
+          </article>
+          <article class="new-card" id="translate-subtitles">
+            <h3>Traduire les sous-titres</h3>
+            <p>Tapez votre traduction à côté du texte original. Vous pourrez reprendre là où vous en étiez.</p>
+          </article>
+          <article class="new-card" id="fix-the-timing">
+            <h3>Réglez le moment où les sous-titres s’affichent</h3>
+            <p>Calez les sous-titres sur les paroles de votre enregistrement ou faites transcrire à nouveau un passage par un autre modèle.</p>
+          </article>
+          <article class="new-card" id="clear-away-music">
+            <h3>Retirez la musique qui couvre les voix</h3>
+            <p>Séparez d’abord les voix de la musique forte, sans rien installer de plus. L’application télécharge une seule fois un modèle de 30 Mo.</p>
+          </article>
+          <article class="new-card" id="linux-is-out-of-beta">
+            <h3>La phase de test est terminée pour Linux</h3>
+            <p>L’AppImage est désormais disponible en téléchargement standard pour les ordinateurs x86_64. Elle fonctionne uniquement sur le CPU.</p>
+          </article>
+        </div>
+      </div>
+      <div class="release-gap">
         <header class="section-head" id="v2-7">
-          <h2 id="new-title">Quoi de neuf dans la version 2.7 ? <span class="h2-soft">Des onglets plus simples et plus d'aide pour votre langue.</span></h2>
+          <h2 id="previous-release-title">Quoi de neuf dans la version 2.7 ? <span class="h2-soft">Des onglets plus simples et plus d'aide pour votre langue.</span></h2>
         <time class="release-date" dir="ltr" translate="no" datetime="2026-12-24">2026-12-24</time>
         </header>
         <div class="new-grid">
-          <article class="new-card" data-release-feature="caption-window" id="live-captions-above-other-programs">
+          <article class="new-card" id="live-captions-above-other-programs">
             <h3>Sous-titres en direct au-dessus des autres programmes</h3>
             <p>Dans l'onglet <b>En direct</b>, cliquez sur <b>Fenêtre de sous-titres</b> pour voir les dernières lignes en grands caractères pendant que vous utilisez un autre programme. Fermer cette fenêtre n'arrête pas l'écoute.</p>
           </article>
-          <article class="new-card" data-release-feature="language-models" id="models-for-13-more-languages">
+          <article class="new-card" id="models-for-13-more-languages">
             <h3>Des modèles pour 13 langues de plus</h3>
             <p>Choisissez le russe, l'hindi, le turc, le coréen ou l'une des autres langues, et l'application vous propose un modèle entraîné pour cette langue. En tout, 20 langues ont maintenant le leur. Les chiffres de précision viennent de ceux qui ont publié les modèles ou d'un classement public. <b>Revenir à Whisper</b> annule ce choix en un clic.</p>
           </article>
-          <article class="new-card" data-release-feature="reading-view" id="correct-while-you-read">
+          <article class="new-card" id="correct-while-you-read">
             <h3>Corrigez tout en lisant</h3>
             <p>Une transcription s'ouvre sous forme de texte suivi. Double-cliquez sur une phrase pour la corriger. Dans <b>Rechercher et remplacer</b>, cochez <b>Corriger aussi dans les nouvelles transcriptions</b> pour que la même correction s'applique désormais.</p>
           </article>
@@ -509,7 +567,7 @@
       </div>
       <div class="release-gap">
         <header class="section-head" id="v2-6">
-          <h2 id="previous-release-title">Quoi de neuf dans la version 2.6 ? <span class="h2-soft">De l’enregistrement aux sous-titres définitifs.</span></h2>
+          <h2>Quoi de neuf dans la version 2.6 ? <span class="h2-soft">De l’enregistrement aux sous-titres définitifs.</span></h2>
         <time class="release-date" dir="ltr" translate="no" datetime="2026-12-16">2026-12-16</time>
         </header>
         <div class="new-grid">

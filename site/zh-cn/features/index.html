@@ -270,7 +270,7 @@
         <div><a href="#voice">可选语音工具</a></div>
         <div><a href="#comfort">常用工具</a></div>
       </div>
-      <div class="versions"><a href="#whats-new">版本历程</a><a translate="no" href="#v2-7">2.7</a><a translate="no" href="#v2-6">2.6</a><a translate="no" href="#v2-5">2.5</a><a translate="no" href="#v2-4">2.4</a><a translate="no" href="#v2-3">2.3</a><a translate="no" href="#v2-2">2.2</a><a translate="no" href="#v2-1">2.1</a><a translate="no" href="#v2-0">2.0</a><a translate="no" href="#v1"><bdi dir="ltr">1.x</bdi></a></div>
+      <div class="versions"><a href="#whats-new">版本历程</a><a translate="no" href="#v2-8">2.8</a><a translate="no" href="#v2-7">2.7</a><a translate="no" href="#v2-6">2.6</a><a translate="no" href="#v2-5">2.5</a><a translate="no" href="#v2-4">2.4</a><a translate="no" href="#v2-3">2.3</a><a translate="no" href="#v2-2">2.2</a><a translate="no" href="#v2-1">2.1</a><a translate="no" href="#v2-0">2.0</a><a translate="no" href="#v1"><bdi dir="ltr">1.x</bdi></a></div>
     </nav>
     <p class="key">标有“仅完整版”的功能在 <a href="/store/#editions">Microsoft Store 版</a>中不可用。</p>
     <p class="film-note">演示为英语视频，配有字幕。点击播放时才会加载 YouTube。</p>
@@ -284,6 +284,8 @@
     <li>添加逐词时间戳。</li>
     <li>用提示词和热词引导拼写。</li>
     <li>跳过静音，识别重复语句。</li>
+    <li><a href="#read-along">同步阅读</a></li>
+    <li><a href="#clear-away-music">去掉盖过人声的背景音乐</a></li>
     <li>降低背景噪声（可选）。</li>
   </ul>
 </section>
@@ -292,6 +294,8 @@
   <ul>
     <li><a href="#review-subtitle-quality">检查字幕质量</a></li>
     <li><a href="#adjust-subtitle-line-breaks">调整字幕换行</a></li>
+    <li><a href="#translate-subtitles">翻译字幕</a></li>
+    <li><a href="#fix-the-timing">校正字幕时间</a></li>
     <li>将字幕烧录到视频副本中。</li>
     <li>导出为 SRT、VTT、ASS、TXT、TSV、JSON、LRC、Markdown、DOCX 或 PDF。</li>
     <li>导出为 oTranscribe、ELAN、InqScribe 或 Express Scribe 可打开的格式。</li>
@@ -306,6 +310,7 @@
   <h2>批量队列</h2>
   <ul>
     <li>批量将文件加入队列。</li>
+    <li><a href="#whole-folders">添加整个文件夹</a></li>
     <li>监控文件夹中的新录音。</li>
     <li>暂停、恢复、取消或重新运行任务。</li>
     <li>使用 faster-whisper 时可查看速度和剩余时间。</li>
@@ -321,6 +326,7 @@
   <ul>
     <li><a href="#see-why-a-line-is-flagged">查看某一行被标记的原因。</a></li>
     <li>通过颜色查看逐词识别置信度。</li>
+    <li><a href="#correct-by-ear">听音校正</a></li>
     <li>查找并替换文本。</li>
     <li>删除语气填充词。</li>
     <li>修正时间戳。</li>
@@ -344,6 +350,7 @@
   <ul>
     <li>为麦克风输入生成实时字幕。</li>
     <li>在 Windows 上为电脑播放的声音生成实时字幕。</li>
+    <li><a href="#show-on-phones">在手机上显示</a></li>
     <li>为实时转录单独选择模型。</li>
     <li>保存文本或保留 WAV 音频。</li>
     <li><a href="#interrupted-recordings">恢复中断的录音</a></li>
@@ -364,6 +371,7 @@
   <small>仅完整版</small>
   <ul>
     <li>从支持的网站下载音频或视频。</li>
+    <li><a href="#whole-playlists">批量下载播放列表中的视频</a></li>
     <li>选择质量、格式和时间范围。</li>
     <li><a href="#limit-download-speed">限制下载速度</a></li>
     <li>使用已有字幕。</li>
@@ -391,8 +399,9 @@
     <li>用 CPU 运行 faster-whisper。</li>
     <li>在 NVIDIA GPU 上使用 CUDA，或在 Apple 芯片上使用 MLX。<small>仅完整版</small></li>
     <li>可选用 whisper.cpp 或 Parakeet（Mac 安装包版除外）。<small>仅完整版</small></li>
+    <li><a href="#tinyasr">TinyASR 支持 63 种语言</a></li>
     <li><a href="/zh-cn/try/">在浏览器中试用 TinyASR</a>：支持 63 种语言的语音转文字，下载 33 至 42 MB，无需安装。</li>
-    <li>细调逐词时间戳或分离人声（可选，限 Windows 或从源码运行）。<small>仅完整版</small></li>
+    <li>细调逐词时间戳（可选，限 Windows 或从源码运行）。<small>仅完整版</small></li>
   </ul>
 </section>
 <section class="ability" id="privacy">
@@ -465,21 +474,70 @@
   <section class="section whatsnew" id="whats-new" aria-labelledby="growth">
     <div class="wrap">
       <h2 id="growth">版本历程</h2>
-      <div data-release="2.7.0">
+      <div data-release="2.8.0">
+        <header class="section-head" id="v2-8">
+          <h2 id="new-title">2.8 版本有哪些新功能？<span class="h2-soft">转写还在进行，也能边读边改，随时分享。</span></h2>
+        <time class="release-date" dir="ltr" translate="no" datetime="2026-12-28">2026-12-28</time>
+          <p class="section-lede">修复了 300 多个问题。</p>
+        </header>
+        <div class="new-grid">
+          <article class="new-card" data-release-feature="read-along" id="read-along">
+            <h3>同步阅读</h3>
+            <p>应用转写后面的内容时，你就可以复制开头几行。转写时点击<b>同步阅读</b>即可。</p>
+          </article>
+          <article class="new-card" data-release-feature="correct-by-ear" id="correct-by-ear">
+            <h3>听音校正</h3>
+            <p>重听一行，改好文字，再用键盘跳到下一行。如果应用意外退出，可以恢复已保存的修改。</p>
+          </article>
+          <article class="new-card" data-release-feature="show-on-phones" id="show-on-phones">
+            <h3>在手机上显示</h3>
+            <p>在<b>实时</b>里，别人可以扫描 QR 码同步查看字幕。拿到链接的人都能看，请使用你信任的 Wi-Fi。</p>
+          </article>
+          <article class="new-card" id="tinyasr">
+            <h3>TinyASR 支持 63 种语言</h3>
+            <p>小巧的离线语音识别引擎，每个下载文件只需 33 到 42 MB。我们测试时，它能很好地识别波斯语和阿拉伯语。英语和德语则是 Whisper 表现更好。应用会分别显示两种引擎识别错误的词所占的比例。</p>
+          </article>
+          <article class="new-card" id="whole-playlists">
+            <h3>批量下载播放列表中的视频</h3>
+            <p>粘贴播放列表的链接，一次最多可选 200 个视频。应用会标出你之前下载过的视频。</p>
+          </article>
+          <article class="new-card" id="whole-folders">
+            <h3>添加整个文件夹</h3>
+            <p>点击<b>添加文件夹</b>，应用会一并处理子文件夹，并跳过已有转写文本的录音。</p>
+          </article>
+          <article class="new-card" id="translate-subtitles">
+            <h3>翻译字幕</h3>
+            <p>在原文旁边手动输入译文，下次可以接着翻译。</p>
+          </article>
+          <article class="new-card" id="fix-the-timing">
+            <h3>校正字幕时间</h3>
+            <p>让字幕出现的时间和录音里的说话声对上，也可以让应用换一个语音识别模型重新转写其中一段。</p>
+          </article>
+          <article class="new-card" id="clear-away-music">
+            <h3>去掉盖过人声的背景音乐</h3>
+            <p>先把人声从响亮的音乐中分离出来，无需额外安装。应用只需下载一次 30 MB 的模型。</p>
+          </article>
+          <article class="new-card" id="linux-is-out-of-beta">
+            <h3>Linux 版已正式发布</h3>
+            <p>现在可以为 x86_64 电脑下载正式版 AppImage。它仅使用 CPU 运行。</p>
+          </article>
+        </div>
+      </div>
+      <div class="release-gap">
         <header class="section-head" id="v2-7">
-          <h2 id="new-title">2.7 版本有哪些新功能？<span class="h2-soft">标签页更简洁，对你的语言支持更好。</span></h2>
+          <h2 id="previous-release-title">2.7 版本有哪些新功能？<span class="h2-soft">标签页更简洁，对你的语言支持更好。</span></h2>
         <time class="release-date" dir="ltr" translate="no" datetime="2026-12-24">2026-12-24</time>
         </header>
         <div class="new-grid">
-          <article class="new-card" data-release-feature="caption-window" id="live-captions-above-other-programs">
+          <article class="new-card" id="live-captions-above-other-programs">
             <h3>实时字幕显示在其他程序上方</h3>
             <p>在<b>实时</b>中点击<b>字幕窗口</b>，就能一边使用其他程序，一边用大字查看最新几行内容。关闭这个窗口不会停止收听。</p>
           </article>
-          <article class="new-card" data-release-feature="language-models" id="models-for-13-more-languages">
+          <article class="new-card" id="models-for-13-more-languages">
             <h3>新增 13 种语言的专用模型</h3>
             <p>选择俄语、印地语、土耳其语、韩语或其他某种语言，应用就会推荐专门为该语言训练的模型。现在共有 20 种语言有这样的模型。准确率数据来自模型发布方或公开排行榜。点击<b>切换回 Whisper</b>，一下就能撤销这个选择。</p>
           </article>
-          <article class="new-card" data-release-feature="reading-view" id="correct-while-you-read">
+          <article class="new-card" id="correct-while-you-read">
             <h3>边读边改</h3>
             <p>转录文本会以连续成段的文字打开。双击一句话即可更正。在<b>查找和替换</b>中勾选<b>在新的转录文本中也这样更正</b>，以后就会自动使用同样的更正。</p>
           </article>
@@ -507,7 +565,7 @@
       </div>
       <div class="release-gap">
         <header class="section-head" id="v2-6">
-          <h2 id="previous-release-title">2.6 版本有哪些新功能？<span class="h2-soft">从录音到最终字幕。</span></h2>
+          <h2>2.6 版本有哪些新功能？<span class="h2-soft">从录音到最终字幕。</span></h2>
         <time class="release-date" dir="ltr" translate="no" datetime="2026-12-16">2026-12-16</time>
         </header>
         <div class="new-grid">

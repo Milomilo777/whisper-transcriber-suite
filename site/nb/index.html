@@ -131,13 +131,17 @@
         "https://whisper-transcriber-suite.com/assets/shots/web.webp"
       ],
       "description": "Skrivebordsapp som kjører OpenAIs Whisper-modell lokalt via faster-whisper, whisper.cpp eller NVIDIA Parakeet. Transkriberer lyd og video til SRT, VTT, ASS, TSV, TXT, JSON, LRC, Markdown, DOCX og PDF. Lyden din blir værende på datamaskinen, og ingen konto kreves.",
-      "softwareVersion": "2.7.0",
+      "softwareVersion": "2.8.0",
       "datePublished": "2026-05-11",
-      "dateModified": "2026-12-24",
+      "dateModified": "2026-12-28",
       "operatingSystem": "Windows, macOS, Linux",
       "applicationCategory": "MultimediaApplication",
       "applicationSubCategory": "Speech-to-text transcription",
       "featureList": [
+        "Følg teksten",
+        "Rett etter gehør",
+        "TinyASR for 63 språk",
+        "Oversett undertekster",
         "Velg en stasjon for modeller og midlertidige filer.",
         "Se hvorfor en linje er merket.",
         "Forhåndsvis og bruk linjeskift i SRT, WebVTT og ASS uten å endre tidskodene.",
@@ -174,7 +178,7 @@
       "interactionStatistic": {
         "@type": "InteractionCounter",
         "interactionType": "https://schema.org/DownloadAction",
-        "userInteractionCount": 28882
+        "userInteractionCount": 28883
       },
       "license": "https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/LICENSE",
       "downloadUrl": "https://github.com/Milomilo777/whisper-transcriber-suite/releases/latest",
@@ -191,7 +195,7 @@
       "sameAs": [
         "https://github.com/Milomilo777/whisper-transcriber-suite"
       ],
-      "softwareRequirements": "Windows 10 or 11 (64-bit); macOS 12 or later (Intel build) or macOS 14 or later (Apple Silicon build); Linux x86_64 with glibc 2.35 or later (AppImage, beta) or Linux from source with Python 3.11+",
+      "softwareRequirements": "Windows 10 or 11 (64-bit); macOS 12 or later (Intel build) or macOS 14 or later (Apple Silicon build); Linux x86_64 with glibc 2.35 or later (AppImage) or Linux from source with Python 3.11+",
       "memoryRequirements": "8 GB RAM recommended. An NVIDIA GPU with CUDA is optional."
     },
     {
@@ -280,7 +284,7 @@
       "name": "Hvilke plattformer kjører den på?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "Windows, macOS og Linux. Tilgjengelige nedlastinger er et installasjonsprogram for Windows, en portabel ZIP for Windows, en macOS-DMG og en AppImage for Linux (beta). På Linux kan appen også kjøres fra kildekode."
+        "text": "Windows, macOS og Linux. Tilgjengelige nedlastinger er et installasjonsprogram for Windows, en portabel ZIP for Windows, en macOS-DMG og en AppImage for Linux. På Linux kan appen også kjøres fra kildekode."
       }
     },
     {
@@ -578,13 +582,13 @@
 
     <div class="wrap hero-grid">
       <div class="hero-copy">
-        <p class="kicker"><span class="kicker-dot" aria-hidden="true"></span>Gratis og åpen kildekode · BSD-3-Clause · <span data-auto="version">v2.7.0</span></p>
+        <p class="kicker"><span class="kicker-dot" aria-hidden="true"></span>Gratis og åpen kildekode · BSD-3-Clause · <span data-auto="version">v2.8.0</span></p>
         <h1 class="hero-title" id="hero-title">
           <span class="line"><span class="headline">Transkriber med Whisper</span></span> <span class="line"><span class="headline">gratis og uten nett</span></span> <span class="line"><span class="headline grad-text">på din egen maskin</span></span>
         </h1>
         <p class="hero-lede">Gjør om lyd og video til tekst og SRT-undertekster på Windows, macOS eller Linux. Lokal transkribering krever ingen konto og laster ikke opp lyd.</p>
         <div class="hero-actions">
-          <a class="btn btn-primary btn-lg" data-os-cta data-auto-href="installer" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.7.0/WhisperTranscriberSuite-Installer-Windows-v2.7.0.exe" rel="noopener"> <svg class="i" aria-hidden="true"><use href="#i-download"/></svg><span data-os-label>Last ned for Windows</span> </a> <a class="btn btn-ghost btn-lg" href="/example/">Se et ferdig eksempel</a> <a class="try-link" href="/nb/try/">Prøv i nettleseren</a>
+          <a class="btn btn-primary btn-lg" data-os-cta data-auto-href="installer" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.8.0/WhisperTranscriberSuite-Installer-Windows-v2.8.0.exe" rel="noopener"> <svg class="i" aria-hidden="true"><use href="#i-download"/></svg><span data-os-label>Last ned for Windows</span> </a> <a class="btn btn-ghost btn-lg" href="/example/">Se et ferdig eksempel</a> <a class="try-link" href="/nb/try/">Prøv i nettleseren</a>
         </div>
         <p class="installer-note" data-installer-note>Installasjonsprogram <span data-auto="size-installer" dir="ltr">~242&nbsp;MB</span> · talemodellen lastes ned én gang ved første bruk</p>
         <ul class="proof" aria-label="Kort fortalt">
@@ -635,7 +639,7 @@
       <ol class="pipeline">
         <li class="step">
           <span class="step-num" aria-hidden="true">1</span>
-          <p><strong><a href="#download">Last ned appen</a>.</strong> Velg installasjonsprogrammet eller den portable ZIP-filen for Windows, Mac-versjonen eller AppImage-filen for Linux (beta).</p>
+          <p><strong><a href="#download">Last ned appen</a>.</strong> Velg installasjonsprogrammet eller den portable ZIP-filen for Windows, Mac-versjonen eller AppImage-filen for Linux.</p>
         </li>
         <li class="step">
           <span class="step-num" aria-hidden="true">2</span>
@@ -825,6 +829,7 @@
       <div><a class="history-target" id="new-title" href="/nb/features/#new-title">Alle funksjoner</a></div>
       <div><a class="history-target" id="previous-release-title" href="/nb/features/#previous-release-title">Alle funksjoner</a></div>
       <div><a class="history-target" id="release-history-title" href="/nb/features/#release-history-title">Alle funksjoner</a></div>
+      <div><a class="history-target" id="v2-8" href="/nb/features/#v2-8">Alle funksjoner</a></div>
       <div><a class="history-target" id="v2-7" href="/nb/features/#v2-7">Alle funksjoner</a></div>
       <div><a class="history-target" id="v2-6" href="/nb/features/#v2-6">Alle funksjoner</a></div>
       <div><a class="history-target" id="v2-5" href="/nb/features/#v2-5">Alle funksjoner</a></div>
@@ -878,7 +883,7 @@
   <section class="section download" id="download" aria-labelledby="download-title">
     <div class="wrap">
       <header class="section-head sr">
-        <h2 id="download-title">Last ned <span data-auto="version">v2.7.0</span></h2>
+        <h2 id="download-title">Last ned <span data-auto="version">v2.8.0</span></h2>
         <p class="section-lede">Alt appen trenger, følger med. Bare talemodellen lastes ned ved første bruk.</p>
       </header>
 
@@ -888,14 +893,14 @@
           <h3>Installasjonsprogram <code>.exe</code></h3>
           <p class="dl-size"><span data-auto="size-installer" dir="ltr">~242&nbsp;MB</span></p>
           <p class="dl-desc">Legger til en snarvei på Start-menyen og oppdaterer appen der den allerede er installert. Installasjonsprogrammet er ikke digitalt signert, så Windows SmartScreen kan vise en advarsel. Klikk på «Mer informasjon» og deretter «Kjør likevel» for å fortsette.</p>
-          <a class="btn btn-primary" data-auto-href="installer" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.7.0/WhisperTranscriberSuite-Installer-Windows-v2.7.0.exe" rel="noopener"><svg class="i" aria-hidden="true"><use href="#i-download"/></svg>Last ned installasjonsprogrammet</a>
+          <a class="btn btn-primary" data-auto-href="installer" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.8.0/WhisperTranscriberSuite-Installer-Windows-v2.8.0.exe" rel="noopener"><svg class="i" aria-hidden="true"><use href="#i-download"/></svg>Last ned installasjonsprogrammet</a>
         </article>
         <article class="dl-card sr" data-os="windows-portable" data-tilt-card>
           <p class="dl-os"><svg class="i" aria-hidden="true"><use href="#i-windows"/></svg>Windows portabel</p>
           <h3>Portabel <code>.zip</code></h3>
-          <p class="dl-size"><span data-auto="size-portable" dir="ltr">~361&nbsp;MB</span></p>
+          <p class="dl-size"><span data-auto="size-portable" dir="ltr">~362&nbsp;MB</span></p>
           <p class="dl-desc">Pakk ut og kjør. Krever verken installasjon eller administratorrettigheter og kan kjøres fra en USB-minnepinne. Denne utgaven er heller ikke digitalt signert.</p>
-          <a class="btn btn-ghost" data-auto-href="portable" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.7.0/WhisperTranscriberSuite-Portable-Windows-v2.7.0.zip" rel="noopener">Last ned ZIP-filen</a>
+          <a class="btn btn-ghost" data-auto-href="portable" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.8.0/WhisperTranscriberSuite-Portable-Windows-v2.8.0.zip" rel="noopener">Last ned ZIP-filen</a>
         </article>
         <p class="usage-note">Den fullstendige appen sender bruksstatistikk som standard. Statistikken inneholder aldri lyd eller transkripsjoner. Slå den av under Hjelp → Bruksstatistikk.</p>
         <div class="store-edition">
@@ -912,18 +917,18 @@
           </div>
           <p>Kommandoen laster ned appen fra GitHub Releases, kopierer den til Programmer og åpner den. <a href="/install-mac.sh">Les installasjonsskriptet</a>. Nyere versjoner av macOS kan vise en advarsel når du limer inn en kommando i Terminal.</p>
           <h3>Diskbilde <code>.dmg</code></h3>
-          <p class="dl-size"><span data-auto="size-mac-arm64" dir="ltr">~282&nbsp;MB</span> · <span data-auto="size-mac-x64" dir="ltr">~308&nbsp;MB</span></p>
+          <p class="dl-size"><span data-auto="size-mac-arm64" dir="ltr">~283&nbsp;MB</span> · <span data-auto="size-mac-x64" dir="ltr">~309&nbsp;MB</span></p>
           <p class="dl-desc">Apple har verken kontrollert eller godkjent denne utgaven, så macOS blokkerer første oppstart etter installasjon fra diskbildet.</p>
           <p class="dl-desc"><a href="https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/docs/INSTALL.md#on-a-mac" rel="noopener">Slik åpner du appen på Mac</a></p>
-          <div class="dl-pair"><a class="btn btn-ghost" data-auto-href="mac-arm64" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.7.0/WhisperTranscriberSuite-v2.7.0-macOS-arm64.dmg" rel="noopener">Apple Silicon</a><a class="btn btn-ghost" data-auto-href="mac-x64" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.7.0/WhisperTranscriberSuite-v2.7.0-macOS-x64.dmg" rel="noopener">Intel</a></div>
+          <div class="dl-pair"><a class="btn btn-ghost" data-auto-href="mac-arm64" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.8.0/WhisperTranscriberSuite-v2.8.0-macOS-arm64.dmg" rel="noopener">Apple Silicon</a><a class="btn btn-ghost" data-auto-href="mac-x64" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.8.0/WhisperTranscriberSuite-v2.8.0-macOS-x64.dmg" rel="noopener">Intel</a></div>
         </article>
         <article class="dl-card dl-card-source sr" data-os="linux" data-tilt-card>
           <p class="dl-os"><svg class="i" aria-hidden="true"><use href="#i-terminal"/></svg>Linux &amp; kildekode <span class="dl-badge" data-rec-badge hidden>Anbefalt for deg</span></p>
-          <h3>AppImage (beta)</h3>
-          <p class="dl-size"><span data-auto="size-linux-x86_64" dir="ltr">~397&nbsp;MB</span></p>
+          <h3>AppImage</h3>
+          <p class="dl-size"><span data-auto="size-linux-x86_64" dir="ltr">~398&nbsp;MB</span></p>
           <p class="dl-desc">For x86_64-maskiner med glibc 2.35 eller nyere, for eksempel Ubuntu 22.04. Den kjører på CPU-en. Høyreklikk på filen, åpne Egenskaper, tillat at den kjøres som et program, og åpne den.</p>
           <p class="dl-desc"><a href="https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/platform/linux/README.md" rel="noopener">Linux-veiledning og hva som er testet</a></p>
-          <a class="btn btn-ghost" data-auto-href="linux-x86_64" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.7.0/WhisperTranscriberSuite-v2.7.0-linux-x86_64.AppImage" rel="noopener">Last ned AppImage</a>
+          <a class="btn btn-ghost" data-auto-href="linux-x86_64" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.8.0/WhisperTranscriberSuite-v2.8.0-linux-x86_64.AppImage" rel="noopener">Last ned AppImage</a>
           <h3>Bygg fra kildekode</h3>
           <p class="dl-size">Python 3.11+</p>
           <pre class="dl-code" tabindex="0" dir="ltr"><code>git clone https://github.com/Milomilo777/whisper-transcriber-suite.git
@@ -969,7 +974,7 @@ python gui.py</code></pre>
           </thead>
           <tbody>
             <tr><th scope="row">Pris, lisens</th><td>Gratis, BSD-3-Clause</td><td>Gratis, MIT</td><td>Gratis, MIT</td><td>Gratis, MIT</td></tr>
-            <tr><th scope="row">Nedlastinger</th><td>Windows-installasjonsprogram og portabel ZIP, macOS (Apple silicon, Intel); Linux med AppImage (beta) eller fra kildekode</td><td>Windows: installasjonsprogram og ZIP · macOS · Linux</td><td>Windows: installasjonsprogram · macOS · Linux</td><td>Windows: installasjonsprogram · macOS · Linux</td></tr>
+            <tr><th scope="row">Nedlastinger</th><td>Windows-installasjonsprogram og portabel ZIP, macOS (Apple silicon, Intel); Linux med AppImage eller fra kildekode</td><td>Windows: installasjonsprogram og ZIP · macOS · Linux</td><td>Windows: installasjonsprogram · macOS · Linux</td><td>Windows: installasjonsprogram · macOS · Linux</td></tr>
             <tr><th scope="row">GPU-akselerasjon</th><td><bdi dir="ltr" translate="no">NVIDIA (CUDA); Apple Silicon (MLX)</bdi></td><td><bdi dir="ltr" translate="no">NVIDIA (CUDA), Vulkan, Metal</bdi></td><td>NVIDIA, AMD, Intel (Vulkan / CoreML)</td><td>NVIDIA (CUDA), Apple silicon, Vulkan</td></tr>
             <tr><th scope="row">Talermerking</th><td>Ja</td><td>Avhenger av motoren</td><td>Ja</td><td>Ja</td></tr>
             <tr><th scope="row">YouTube som kilde</th><td>Last ned og transkriber</td><td>Spill av fra URL</td><td>Transkriber fra URL</td><td>Transkriber fra URL</td></tr>
@@ -999,7 +1004,7 @@ python gui.py</code></pre>
         <details><summary>Laster den opp lyden eller videoen min noe sted?</summary><div class="faq-a"><p>Ved lokal transkribering lastes ingen lyd opp. Velger du en skytjeneste, sendes lyden dit. Den fullstendige appen sender bruksstatistikk som standard. Statistikken inneholder aldri lyd eller transkripsjoner. Slå den av under Hjelp → Bruksstatistikk.</p></div></details>
         <details><summary>Er det trygt å installere appen?</summary><div class="faq-a"><p>Kildekoden, de registrerte sakene og endringsloggen er offentlige. Automatiske tester kjøres på Windows og Linux. Installasjonsprogrammet for Windows som du laster ned direkte, er ikke digitalt signert, så SmartScreen kan vise en advarsel. Microsoft signerer den mindre utgaven i Microsoft Store.</p></div></details>
         <details><summary>Finnes appen i Microsoft Store?</summary><div class="faq-a"><p>Ja. En gratis utgave for Windows har bestått Microsofts sertifisering for Microsoft Store. Sertifiseringen gjelder bare denne utgaven. Den transkriberer lokale filer og tale i sanntid ved hjelp av CPU. Den har ikke støtte for lenker til nettvideoer, GPU-akselerasjon, talermerking, KI-verktøy eller API. Bruk nedlastingsknappene på dette nettstedet for å få den fullstendige appen.</p></div></details>
-        <details><summary>Hvilke plattformer kjører den på?</summary><div class="faq-a"><p>Windows, macOS og Linux. Tilgjengelige nedlastinger er et installasjonsprogram for Windows, en portabel ZIP for Windows, en macOS-DMG og en AppImage for Linux (beta). På Linux kan appen også kjøres fra kildekode.</p></div></details>
+        <details><summary>Hvilke plattformer kjører den på?</summary><div class="faq-a"><p>Windows, macOS og Linux. Tilgjengelige nedlastinger er et installasjonsprogram for Windows, en portabel ZIP for Windows, en macOS-DMG og en AppImage for Linux. På Linux kan appen også kjøres fra kildekode.</p></div></details>
         <details><summary>Hvilke transkripsjonsformater kan den lage?</summary><div class="faq-a"><p>SRT, VTT, ASS, TSV, TXT, JSON, LRC, Markdown, DOCX og PDF, pluss oTranscribe, ELAN, InqScribe og Express Scribe.</p></div></details>
         <details><summary>Kan den merke hvem som snakker?</summary><div class="faq-a"><p>Ja. Kryss av for «Identifiser talere» for å merke hvem som snakker (talerdiarisering). Du kan også få tidsstempler per ord og klippe ut et tidsintervall.</p></div></details>
         <details><summary>Kan den transkribere direkte fra mikrofon eller systemlyd?</summary><div class="faq-a"><p>Ja, fra fanen «Direkte» — en mikrofon, systemlyden eller, på Windows, begge deler samtidig, transkribert i sanntid.</p></div></details>

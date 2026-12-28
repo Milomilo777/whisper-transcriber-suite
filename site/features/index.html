@@ -271,7 +271,7 @@
 <!-- i18n:en-only -->        <div><a href="#known-limits">Known limits</a></div>
 <!-- i18n:localized
 -->      </div>
-      <div class="versions"><a href="#whats-new">How it grew</a><a translate="no" href="#v2-7">2.7</a><a translate="no" href="#v2-6">2.6</a><a translate="no" href="#v2-5">2.5</a><a translate="no" href="#v2-4">2.4</a><a translate="no" href="#v2-3">2.3</a><a translate="no" href="#v2-2">2.2</a><a translate="no" href="#v2-1">2.1</a><a translate="no" href="#v2-0">2.0</a><a translate="no" href="#v1"><bdi dir="ltr">1.x</bdi></a></div>
+      <div class="versions"><a href="#whats-new">How it grew</a><a translate="no" href="#v2-8">2.8</a><a translate="no" href="#v2-7">2.7</a><a translate="no" href="#v2-6">2.6</a><a translate="no" href="#v2-5">2.5</a><a translate="no" href="#v2-4">2.4</a><a translate="no" href="#v2-3">2.3</a><a translate="no" href="#v2-2">2.2</a><a translate="no" href="#v2-1">2.1</a><a translate="no" href="#v2-0">2.0</a><a translate="no" href="#v1"><bdi dir="ltr">1.x</bdi></a></div>
     </nav>
     <p class="key">“Full app only” means unavailable in the <a href="/store/#editions">Microsoft Store edition</a>.</p>
     <p class="film-note">Videos in English with captions. YouTube loads when you press play.</p>
@@ -285,6 +285,8 @@
     <li>Add word timestamps.</li>
     <li>Guide spelling with prompts and hotwords.</li>
     <li>Skip silence and catch repeated phrases.</li>
+    <li><a href="#read-along">Read along</a></li>
+    <li><a href="#clear-away-music">Clear away music</a></li>
     <li>Reduce background noise (optional).</li>
   </ul>
 </section>
@@ -293,6 +295,8 @@
   <ul>
     <li><a href="#review-subtitle-quality">Review subtitle quality</a></li>
     <li><a href="#adjust-subtitle-line-breaks">Adjust subtitle line breaks</a></li>
+    <li><a href="#translate-subtitles">Translate subtitles</a></li>
+    <li><a href="#fix-the-timing">Fix the timing</a></li>
     <li>Burn subtitles into a video copy.</li>
     <li>Export SRT, VTT, ASS, TXT, TSV, JSON, LRC, Markdown, DOCX or PDF.</li>
     <li>Export for oTranscribe, ELAN, InqScribe or Express Scribe.</li>
@@ -307,6 +311,7 @@
   <h2>Batch queue</h2>
   <ul>
     <li>Queue files together.</li>
+    <li><a href="#whole-folders">Whole folders</a></li>
     <li>Watch a folder for new recordings.</li>
     <li>Pause, resume, cancel or rerun jobs.</li>
     <li>Track speed and time left with faster-whisper.</li>
@@ -322,6 +327,7 @@
   <ul>
     <li><a href="#see-why-a-line-is-flagged">See why a line is flagged.</a></li>
     <li>Check word confidence by colour.</li>
+    <li><a href="#correct-by-ear">Correct by ear</a></li>
     <li>Find and replace text.</li>
     <li>Remove filler words.</li>
     <li>Correct timestamps.</li>
@@ -345,6 +351,7 @@
   <ul>
     <li>Caption a microphone.</li>
     <li>Caption computer audio on Windows.</li>
+    <li><a href="#show-on-phones">Show on phones</a></li>
     <li>Choose a separate live model.</li>
     <li>Save text or keep WAV audio.</li>
     <li><a href="#interrupted-recordings">Recover interrupted recordings</a></li>
@@ -365,6 +372,7 @@
   <small>Full app only</small>
   <ul>
     <li>Download audio or video from supported sites.</li>
+    <li><a href="#whole-playlists">Whole playlists</a></li>
     <li>Choose quality, format and time range.</li>
     <li><a href="#limit-download-speed">Limit download speed</a></li>
     <li>Use existing captions.</li>
@@ -392,8 +400,9 @@
     <li>Run faster-whisper on CPU.</li>
     <li>Use CUDA on NVIDIA GPUs or MLX on Apple silicon. <small>Full app only</small></li>
     <li>Try optional whisper.cpp or Parakeet outside the packaged Mac app. <small>Full app only</small></li>
+    <li><a href="#tinyasr">TinyASR for 63 languages</a></li>
     <li><a href="/try/">Try TinyASR in your browser</a>: speech to text in 63 languages, a download of 33 to 42 MB, nothing to install.</li>
-    <li>Refine word timing or isolate vocals (optional, Windows or source). <small>Full app only</small></li>
+    <li>Refine word timing (optional, Windows or source). <small>Full app only</small></li>
   </ul>
 </section>
 <section class="ability" id="privacy">
@@ -467,10 +476,10 @@
       <ul>
         <li>Windows builds are unsigned and Mac builds are not notarized. Expect a warning on first launch.</li>
         <li>GPU acceleration works with NVIDIA cards through CUDA and on M-series Macs through MLX.</li>
-        <li>The Linux AppImage is a beta for x86_64. It runs on the CPU only and has no voice cloning. It cannot install extra Python packages, so NVIDIA Parakeet, the Persian Nemotron model, Google Cloud Speech-to-Text and the optional word-timing refinement need the source install. Its built-in player needs VLC from your distribution’s packages, not the Snap or Flatpak version. With PipeWire, Live needs the package <code>pipewire-alsa</code>, which most desktops have; on Debian 13 with KDE it must be installed. Persian and Arabic file names appear with unjoined letters in reverse order in the path box and the file dialog, but the files open normally. See <a href="https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/platform/linux/README.md#known-limits-of-the-beta" rel="noopener">all known limits of the beta</a>. Linux also installs from source with a script. There is no .deb, Flatpak or Snap package.</li>
+        <li>The Linux AppImage is for x86_64. It runs on the CPU only and has no voice cloning. It cannot install extra Python packages, so NVIDIA Parakeet, the Persian Nemotron model, Google Cloud Speech-to-Text and the optional word-timing refinement need the source install. Its built-in player plays sound without VLC; for video it needs VLC from your distribution’s packages, not the Snap or Flatpak version. With PipeWire, Live needs the package <code>pipewire-alsa</code>, which most desktops have; on Debian 13 with KDE it must be installed. Persian and Arabic file names appear with unjoined letters in reverse order in the path box and the file dialog, but the files open normally. See <a href="https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/platform/linux/README.md#known-limits" rel="noopener">all known limits</a>. Linux also installs from source with a script. There is no .deb, Flatpak or Snap package.</li>
         <li>Live captures system audio only on Windows. It does not tell individual speakers apart and does not translate.</li>
         <li>Whisper translates only into English. Large v3 Turbo, English-only models and models trained for one language cannot translate. For other target languages, use the optional AI tools.</li>
-        <li>Each link downloads one video, even if it belongs to a playlist.</li>
+        <li>A link to one video downloads only that video, even if it belongs to a playlist. Use the playlist's own link to choose up to 200 videos at once.</li>
         <li>The web page and API handle one job at a time. Use them on trusted networks.</li>
         <li>Whisper can invent or repeat text when speech is very weak, noisy or overlapping. Quality aids reduce these errors but cannot eliminate them.</li>
         <li>The interface translations are machine-made. A native speaker reviewed the earlier Hindi texts.</li>
@@ -482,21 +491,70 @@
   <section class="section whatsnew" id="whats-new" aria-labelledby="growth">
     <div class="wrap">
       <h2 id="growth">How it grew</h2>
-      <div data-release="2.7.0">
+      <div data-release="2.8.0">
+        <header class="section-head" id="v2-8">
+          <h2 id="new-title">What's new in 2.8. <span class="h2-soft">Read, correct and share as you go.</span></h2>
+        <time class="release-date" dir="ltr" translate="no" datetime="2026-12-28">2026-12-28</time>
+          <p class="section-lede">More than 300 bugs fixed.</p>
+        </header>
+        <div class="new-grid">
+          <article class="new-card" data-release-feature="read-along" id="read-along">
+            <h3>Read along</h3>
+            <p>Copy the first lines while the app transcribes the rest. Click <b>Read along</b> during a job.</p>
+          </article>
+          <article class="new-card" data-release-feature="correct-by-ear" id="correct-by-ear">
+            <h3>Correct by ear</h3>
+            <p>Replay a line, fix the words and move on with the keyboard. After a crash you can recover saved corrections.</p>
+          </article>
+          <article class="new-card" data-release-feature="show-on-phones" id="show-on-phones">
+            <h3>Show on phones</h3>
+            <p>In <b>Live</b>, let people scan a QR code and follow the captions. Anyone with the link can read them, so use Wi-Fi you trust.</p>
+          </article>
+          <article class="new-card" id="tinyasr">
+            <h3>TinyASR for 63 languages</h3>
+            <p>A small offline engine. Each download is 33 to 42 MB. It did well in our Persian and Arabic tests. Whisper is better in English and German. The app shows both error rates.</p>
+          </article>
+          <article class="new-card" id="whole-playlists">
+            <h3>Whole playlists</h3>
+            <p>Paste a playlist link and choose up to 200 videos at once. The app marks the ones you downloaded before.</p>
+          </article>
+          <article class="new-card" id="whole-folders">
+            <h3>Whole folders</h3>
+            <p>Click <b>Add a folder</b> to include subfolders and skip recordings that already have transcripts.</p>
+          </article>
+          <article class="new-card" id="translate-subtitles">
+            <h3>Translate subtitles</h3>
+            <p>Type your translation beside the original and pick up where you left off.</p>
+          </article>
+          <article class="new-card" id="fix-the-timing">
+            <h3>Fix the timing</h3>
+            <p>Match subtitles to the speech in your recording, or read one passage again with another model.</p>
+          </article>
+          <article class="new-card" id="clear-away-music">
+            <h3>Clear away music</h3>
+            <p>Separate voices from loud music first, with nothing extra to install. The app downloads a 30 MB model once.</p>
+          </article>
+          <article class="new-card" id="linux-is-out-of-beta">
+            <h3>Linux is out of beta</h3>
+            <p>The AppImage is now a regular download for x86_64 computers. It runs on the CPU only.</p>
+          </article>
+        </div>
+      </div>
+      <div class="release-gap">
         <header class="section-head" id="v2-7">
-          <h2 id="new-title">What's new in 2.7. <span class="h2-soft">Simpler tabs and more help with your language.</span></h2>
+          <h2 id="previous-release-title">What's new in 2.7. <span class="h2-soft">Simpler tabs and more help with your language.</span></h2>
         <time class="release-date" dir="ltr" translate="no" datetime="2026-12-24">2026-12-24</time>
         </header>
         <div class="new-grid">
-          <article class="new-card" data-release-feature="caption-window" id="live-captions-above-other-programs">
+          <article class="new-card" id="live-captions-above-other-programs">
             <h3>Live captions above other programs</h3>
             <p>In <b>Live</b>, click <b>Caption window</b> to see the newest lines in large text while you use another program. Closing it does not stop listening.</p>
           </article>
-          <article class="new-card" data-release-feature="language-models" id="models-for-13-more-languages">
+          <article class="new-card" id="models-for-13-more-languages">
             <h3>Models for 13 more languages</h3>
             <p>Pick Russian, Hindi, Turkish, Korean or one of the others and the app suggests a model trained for it. In all, 20 languages now have one. The accuracy figures come from the publishers or a public leaderboard. <b>Back to Whisper</b> undoes the choice with one click.</p>
           </article>
-          <article class="new-card" data-release-feature="reading-view" id="correct-while-you-read">
+          <article class="new-card" id="correct-while-you-read">
             <h3>Correct while you read</h3>
             <p>A transcript opens as running text. Double-click a sentence to correct it. In <b>Find &amp; Replace</b>, tick <b>Also fix this in new transcripts</b> to use the same correction from then on.</p>
           </article>
@@ -524,7 +582,7 @@
       </div>
       <div class="release-gap">
         <header class="section-head" id="v2-6">
-          <h2 id="previous-release-title">What's new in 2.6. <span class="h2-soft">From recording to final subtitles.</span></h2>
+          <h2>What's new in 2.6. <span class="h2-soft">From recording to final subtitles.</span></h2>
         <time class="release-date" dir="ltr" translate="no" datetime="2026-12-16">2026-12-16</time>
         </header>
         <div class="new-grid">

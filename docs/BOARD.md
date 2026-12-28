@@ -1,22 +1,17 @@
 # Work board and RESUME
 
-2.7.0 is the latest release (2026-12-24, tag `v2.7.0`); its changes are listed in the [changelog](CHANGELOG.md).
+2.8.0 is the latest release (2026-12-28, tag `v2.8.0`); its changes are listed in the [changelog](CHANGELOG.md).
 New work on `master` ships with the next release.
 
-## On master since 2.7.0
+## On master since 2.8.0
 
-- New: TinyASR for 63 languages, **Read along**, **Add a folder**, playlists, **Correct by ear**, **Translate subtitles**,
-  subtitle timing matched to speech, voices separated from music, and Live captions on phones.
-- All systems: resumed transcriptions, converting subtitle files, line times at pauses, questions that stayed
-  hidden while the app was busy, crashes of the whisper.cpp engine, and **Repair audio**.
-- Mac: **Best video** opens in QuickTime Player. Windows: paths that are too long are named as such.
-- Linux: right-to-left transcripts, recording through PipeWire or PulseAudio, menu ticks, launchers and the AppImage.
-- The full list is in the [unreleased changes](CHANGELOG.md#unreleased); new entries go there too.
+- Nothing yet beyond the website and README update for 2.8.0. New entries go to the
+  [unreleased changes](CHANGELOG.md#unreleased).
 
 ## Open
 
-- Linux AppImage (x86_64): the first one is attached to 2.7.0, with the source of its FFmpeg build. It is built from newer
-  code than the tag. Test builds were checked by hand on an Ubuntu 26.04 GNOME laptop and on virtual machines with
+- Linux AppImage (x86_64): a regular download since 2.8.0. The first one is attached to 2.7.0, with the source of its
+  FFmpeg build. Test builds were checked by hand on an Ubuntu 26.04 GNOME laptop and on virtual machines with
   Ubuntu 22.04 and 24.04, Linux Mint 22.3, Debian 13 KDE and Fedora 45. Its
   [known limits](../platform/linux/README.md#known-limits) are open.
 - Mixed-language recordings can still lose some speech in hard cases.

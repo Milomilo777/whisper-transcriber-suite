@@ -272,7 +272,7 @@
         <div><a href="#voice">İsteğe bağlı ses araçları</a></div>
         <div><a href="#comfort">Günlük araçlar</a></div>
       </div>
-      <div class="versions"><a href="#whats-new">Nasıl gelişti?</a><a translate="no" href="#v2-7">2.7</a><a translate="no" href="#v2-6">2.6</a><a translate="no" href="#v2-5">2.5</a><a translate="no" href="#v2-4">2.4</a><a translate="no" href="#v2-3">2.3</a><a translate="no" href="#v2-2">2.2</a><a translate="no" href="#v2-1">2.1</a><a translate="no" href="#v2-0">2.0</a><a translate="no" href="#v1"><bdi dir="ltr">1.x</bdi></a></div>
+      <div class="versions"><a href="#whats-new">Nasıl gelişti?</a><a translate="no" href="#v2-8">2.8</a><a translate="no" href="#v2-7">2.7</a><a translate="no" href="#v2-6">2.6</a><a translate="no" href="#v2-5">2.5</a><a translate="no" href="#v2-4">2.4</a><a translate="no" href="#v2-3">2.3</a><a translate="no" href="#v2-2">2.2</a><a translate="no" href="#v2-1">2.1</a><a translate="no" href="#v2-0">2.0</a><a translate="no" href="#v1"><bdi dir="ltr">1.x</bdi></a></div>
     </nav>
     <p class="key">“Yalnızca tam uygulamada” ibaresi, özelliğin <a href="/store/#editions">Microsoft Store sürümünde</a> bulunmadığını belirtir.</p>
     <p class="film-note">İngilizce, altyazılı videolar. Oynat’a bastığınızda YouTube yüklenir.</p>
@@ -286,6 +286,8 @@
     <li>Kelime başına zaman damgaları ekleyin.</li>
     <li>İstem ve anahtar kelimelerle yazımı yönlendirin.</li>
     <li>Sessizliği atlayın, tekrarlanan ifadeleri yakalayın.</li>
+    <li><a href="#read-along">Metni izle</a></li>
+    <li><a href="#clear-away-music">Arka plandaki müziği kaldırın</a></li>
     <li>Arka plan gürültüsünü azaltın (isteğe bağlı).</li>
   </ul>
 </section>
@@ -294,6 +296,8 @@
   <ul>
     <li><a href="#review-subtitle-quality">Altyazı kalitesini kontrol edin</a></li>
     <li><a href="#adjust-subtitle-line-breaks">Altyazı satır sonlarını ayarlayın</a></li>
+    <li><a href="#translate-subtitles">Altyazıları çevir</a></li>
+    <li><a href="#fix-the-timing">Altyazıların zamanlamasını düzeltin</a></li>
     <li>Altyazıları videonun bir kopyasına gömün.</li>
     <li>SRT, VTT, ASS, TXT, TSV, JSON, LRC, Markdown, DOCX veya PDF olarak dışa aktarın.</li>
     <li>oTranscribe, ELAN, InqScribe veya Express Scribe biçiminde dışa aktarın.</li>
@@ -308,6 +312,7 @@
   <h2>Toplu işlem kuyruğu</h2>
   <ul>
     <li>Dosyaları topluca kuyruğa ekleyin.</li>
+    <li><a href="#whole-folders">Klasörlerin tamamı</a></li>
     <li>Yeni kayıtlar için bir klasörü izleyin.</li>
     <li>İşleri duraklatın, sürdürün, iptal edin veya yeniden çalıştırın.</li>
     <li>faster-whisper ile hızı ve kalan süreyi izleyin.</li>
@@ -323,6 +328,7 @@
   <ul>
     <li><a href="#see-why-a-line-is-flagged">Bir satırın neden işaretlendiğini görün.</a></li>
     <li>Modelin her kelimeden ne kadar emin olduğunu renklerden görün.</li>
+    <li><a href="#correct-by-ear">Dinleyerek düzelt</a></li>
     <li>Metni bulun ve değiştirin.</li>
     <li>Dolgu sözcüklerini kaldırın.</li>
     <li>Zaman damgalarını düzeltin.</li>
@@ -346,6 +352,7 @@
   <ul>
     <li>Mikrofon sesine canlı altyazı ekleyin.</li>
     <li>Windows’ta bilgisayar sesine canlı altyazı ekleyin.</li>
+    <li><a href="#show-on-phones">Telefonda göster</a></li>
     <li>Canlı yazıya dökme için ayrı model seçin.</li>
     <li>Metni kaydedin veya sesi WAV olarak saklayın.</li>
     <li><a href="#interrupted-recordings">Yarım kalan kayıtları kurtarın</a></li>
@@ -366,6 +373,7 @@
   <small>Yalnızca tam uygulamada</small>
   <ul>
     <li>Desteklenen sitelerden ses veya video indirin.</li>
+    <li><a href="#whole-playlists">Tüm oynatma listesini indirin</a></li>
     <li>Kaliteyi, biçimi ve zaman aralığını seçin.</li>
     <li><a href="#limit-download-speed">İndirme hızını sınırlayın</a></li>
     <li>Mevcut altyazıları kullanın.</li>
@@ -393,8 +401,9 @@
     <li>faster-whisper’ı CPU’da çalıştırın.</li>
     <li>NVIDIA GPU’larda CUDA, Apple silicon’da MLX kullanın. <small>Yalnızca tam uygulamada</small></li>
     <li>İsteğe bağlı whisper.cpp veya Parakeet’i Mac uygulama paketi dışında deneyin. <small>Yalnızca tam uygulamada</small></li>
+    <li><a href="#tinyasr">63 dil için TinyASR</a></li>
     <li><a href="/tr/try/">TinyASR’ı tarayıcınızda deneyin</a>: 63 dilde konuşmayı metne dönüştürür, 33 ila 42 MB indirilir, kurulum gerekmez.</li>
-    <li>Kelime zamanlarını hassaslaştırın veya insan sesini ayırın (isteğe bağlı, Windows’ta veya kaynak koddan çalıştırırken). <small>Yalnızca tam uygulamada</small></li>
+    <li>Kelime zamanlarını hassaslaştırın (isteğe bağlı, Windows’ta veya kaynak koddan çalıştırırken). <small>Yalnızca tam uygulamada</small></li>
   </ul>
 </section>
 <section class="ability" id="privacy">
@@ -467,21 +476,70 @@
   <section class="section whatsnew" id="whats-new" aria-labelledby="growth">
     <div class="wrap">
       <h2 id="growth">Nasıl gelişti?</h2>
-      <div data-release="2.7.0">
+      <div data-release="2.8.0">
+        <header class="section-head" id="v2-8">
+          <h2 id="new-title">2.8'de neler yeni? <span class="h2-soft">Kayıt yazıya dökülürken metni okuyun, düzeltin ve paylaşın.</span></h2>
+        <time class="release-date" dir="ltr" translate="no" datetime="2026-12-28">2026-12-28</time>
+          <p class="section-lede">300'den fazla hata düzeltildi.</p>
+        </header>
+        <div class="new-grid">
+          <article class="new-card" data-release-feature="read-along" id="read-along">
+            <h3>Metni izle</h3>
+            <p>Uygulama kaydın geri kalanını yazıya dökerken ilk satırları kopyalayın. İşlem sürerken <b>Metni izle</b> düğmesine tıklayın.</p>
+          </article>
+          <article class="new-card" data-release-feature="correct-by-ear" id="correct-by-ear">
+            <h3>Dinleyerek düzelt</h3>
+            <p>Bir satıra karşılık gelen sesi yeniden dinleyin, kelimeleri düzeltin ve klavyeyle ilerleyin. Uygulama çökerse kaydettiğiniz düzeltmeleri kurtarabilirsiniz.</p>
+          </article>
+          <article class="new-card" data-release-feature="show-on-phones" id="show-on-phones">
+            <h3>Telefonda göster</h3>
+            <p><b>Canlı</b> sekmesinde başkaları QR kodunu tarayıp altyazıları takip edebilir. Bağlantıyı alan herkes altyazıları okuyabilir, bu yüzden güvendiğiniz bir Wi-Fi ağı kullanın.</p>
+          </article>
+          <article class="new-card" id="tinyasr">
+            <h3>63 dil için TinyASR</h3>
+            <p>İnternet olmadan çalışan küçük bir konuşma tanıma modeli. Her indirme 33 ila 42 MB. Testlerimizde Farsça ve Arapça konuşmaları iyi tanıdı. Whisper, İngilizce ve Almancada daha başarılı. Uygulama her iki modelin de kelimelerin yüzde kaçını yanlış tanıdığını gösterir.</p>
+          </article>
+          <article class="new-card" id="whole-playlists">
+            <h3>Tüm oynatma listesini indirin</h3>
+            <p>Bir oynatma listesi bağlantısı yapıştırın ve tek seferde 200'e kadar video seçin. Uygulama daha önce indirdiğiniz videoları işaretler.</p>
+          </article>
+          <article class="new-card" id="whole-folders">
+            <h3>Klasörlerin tamamı</h3>
+            <p>Alt klasörleri de eklemek ve daha önce yazıya dökülmüş kayıtları atlamak için <b>Klasör ekle</b> düğmesine tıklayın.</p>
+          </article>
+          <article class="new-card" id="translate-subtitles">
+            <h3>Altyazıları çevir</h3>
+            <p>Çevirinizi orijinal metnin yanına yazın. Daha sonra kaldığınız yerden devam edebilirsiniz.</p>
+          </article>
+          <article class="new-card" id="fix-the-timing">
+            <h3>Altyazıların zamanlamasını düzeltin</h3>
+            <p>Altyazıların zamanlamasını kayıttaki konuşmaya göre ayarlayın ya da uygulamanın bir bölümü başka bir modelle yeniden yazıya dökmesini sağlayın.</p>
+          </article>
+          <article class="new-card" id="clear-away-music">
+            <h3>Arka plandaki müziği kaldırın</h3>
+            <p>Önce insan seslerini yüksek sesli müzikten ayırın. Ek bir şey yüklemeniz gerekmez. Uygulama 30 MB boyutundaki modeli bir kez indirir.</p>
+          </article>
+          <article class="new-card" id="linux-is-out-of-beta">
+            <h3>Linux sürümü test aşamasından çıktı</h3>
+            <p>x86_64 bilgisayarlar için AppImage artık normal sürüm olarak indirilebilir. Yalnızca CPU üzerinde çalışır.</p>
+          </article>
+        </div>
+      </div>
+      <div class="release-gap">
         <header class="section-head" id="v2-7">
-          <h2 id="new-title">2.7'de neler yeni? <span class="h2-soft">Daha sade sekmeler ve diliniz için daha fazla destek.</span></h2>
+          <h2 id="previous-release-title">2.7'de neler yeni? <span class="h2-soft">Daha sade sekmeler ve diliniz için daha fazla destek.</span></h2>
         <time class="release-date" dir="ltr" translate="no" datetime="2026-12-24">2026-12-24</time>
         </header>
         <div class="new-grid">
-          <article class="new-card" data-release-feature="caption-window" id="live-captions-above-other-programs">
+          <article class="new-card" id="live-captions-above-other-programs">
             <h3>Diğer programların üzerinde canlı altyazı</h3>
             <p>Başka bir program kullanırken en yeni satırları büyük yazıyla görmek için <b>Canlı</b> sekmesinde <b>Altyazı penceresi</b> düğmesine tıklayın. Pencereyi kapatmak dinlemeyi durdurmaz.</p>
           </article>
-          <article class="new-card" data-release-feature="language-models" id="models-for-13-more-languages">
+          <article class="new-card" id="models-for-13-more-languages">
             <h3>13 dil daha için modeller</h3>
             <p>Rusça, Hintçe, Türkçe, Korece veya diğer dillerden birini seçin; uygulama o dil için eğitilmiş bir model önerir. Toplamda 20 dilin artık böyle bir modeli var. Doğruluk oranları modelleri yayımlayanlardan veya herkese açık bir sıralamadan alınmıştır. <b>Whisper'a dön</b> seçimi tek tıkla geri alır.</p>
           </article>
-          <article class="new-card" data-release-feature="reading-view" id="correct-while-you-read">
+          <article class="new-card" id="correct-while-you-read">
             <h3>Okurken düzeltin</h3>
             <p>Transkript, paragraflar hâlinde akan bir metin olarak açılır. Bir cümleyi düzeltmek için ona çift tıklayın. Aynı düzeltmenin bundan sonra da uygulanması için <b>Bul ve değiştir</b> bölümünde <b>Bunu yeni transkriptlerde de düzelt</b> kutusunu işaretleyin.</p>
           </article>
@@ -509,7 +567,7 @@
       </div>
       <div class="release-gap">
         <header class="section-head" id="v2-6">
-          <h2 id="previous-release-title">2.6'da neler yeni? <span class="h2-soft">Kayıttan hazır altyazılara.</span></h2>
+          <h2>2.6'da neler yeni? <span class="h2-soft">Kayıttan hazır altyazılara.</span></h2>
         <time class="release-date" dir="ltr" translate="no" datetime="2026-12-16">2026-12-16</time>
         </header>
         <div class="new-grid">

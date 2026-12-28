@@ -272,7 +272,7 @@
         <div><a href="#voice">Opcionális hangeszközök</a></div>
         <div><a href="#comfort">Mindennapi eszközök</a></div>
       </div>
-      <div class="versions"><a href="#whats-new">Kiadások és újdonságok</a><a translate="no" href="#v2-7">2.7</a><a translate="no" href="#v2-6">2.6</a><a translate="no" href="#v2-5">2.5</a><a translate="no" href="#v2-4">2.4</a><a translate="no" href="#v2-3">2.3</a><a translate="no" href="#v2-2">2.2</a><a translate="no" href="#v2-1">2.1</a><a translate="no" href="#v2-0">2.0</a><a translate="no" href="#v1"><bdi dir="ltr">1.x</bdi></a></div>
+      <div class="versions"><a href="#whats-new">Kiadások és újdonságok</a><a translate="no" href="#v2-8">2.8</a><a translate="no" href="#v2-7">2.7</a><a translate="no" href="#v2-6">2.6</a><a translate="no" href="#v2-5">2.5</a><a translate="no" href="#v2-4">2.4</a><a translate="no" href="#v2-3">2.3</a><a translate="no" href="#v2-2">2.2</a><a translate="no" href="#v2-1">2.1</a><a translate="no" href="#v2-0">2.0</a><a translate="no" href="#v1"><bdi dir="ltr">1.x</bdi></a></div>
     </nav>
     <p class="key">A „Csak a teljes alkalmazásban” jelölés azt jelenti, hogy a funkció nem érhető el a <a href="/store/#editions">Microsoft Store kiadásban</a>.</p>
     <p class="film-note">Angol nyelvű videók felirattal. A YouTube a lejátszás indításakor töltődik be.</p>
@@ -286,6 +286,8 @@
     <li>Adj hozzá szónkénti időbélyegeket.</li>
     <li>Segítsd a helyes írásmódot promptokkal és kiemelt szavakkal.</li>
     <li>Ugorj át a csendes részeken, és szűrd ki az ismétlődő kifejezéseket.</li>
+    <li><a href="#read-along">Szövegkövetés</a></li>
+    <li><a href="#clear-away-music">Távolítsd el a beszédet elnyomó zenét</a></li>
     <li>Csökkentsd a háttérzajt (opcionális).</li>
   </ul>
 </section>
@@ -294,6 +296,8 @@
   <ul>
     <li><a href="#review-subtitle-quality">A feliratok minőségének ellenőrzése</a></li>
     <li><a href="#adjust-subtitle-line-breaks">A feliratok sortöréseinek igazítása</a></li>
+    <li><a href="#translate-subtitles">Feliratok fordítása</a></li>
+    <li><a href="#fix-the-timing">Javítsd a feliratok időzítését</a></li>
     <li>Égesd a feliratot a videó másolatába.</li>
     <li>Exportálj SRT, VTT, ASS, TXT, TSV, JSON, LRC, Markdown, DOCX vagy PDF formátumban.</li>
     <li>Exportálj oTranscribe, ELAN, InqScribe vagy Express Scribe formátumban.</li>
@@ -308,6 +312,7 @@
   <h2>Kötegelt várólista</h2>
   <ul>
     <li>Tegyél több fájlt egyszerre a várólistára.</li>
+    <li><a href="#whole-folders">Teljes mappák</a></li>
     <li>Figyeltesd egy mappában az új felvételeket.</li>
     <li>Szüneteltesd, folytasd, szakítsd meg vagy futtasd újra a feladatokat.</li>
     <li>Kövesd a sebességet és a hátralévő időt a faster-whisper használatakor.</li>
@@ -323,6 +328,7 @@
   <ul>
     <li><a href="#see-why-a-line-is-flagged">Nézd meg, miért van megjelölve egy sor.</a></li>
     <li>Ellenőrizd a szavak felismerési bizonyosságát a színjelölés alapján.</li>
+    <li><a href="#correct-by-ear">Javítás hallásra</a></li>
     <li>Keress és cserélj szöveget.</li>
     <li>Távolítsd el a töltelékszavakat.</li>
     <li>Javítsd az időbélyegeket.</li>
@@ -346,6 +352,7 @@
   <ul>
     <li>Feliratozd élőben a mikrofon hangját.</li>
     <li>Feliratozd a számítógép hangját Windows alatt.</li>
+    <li><a href="#show-on-phones">Telefonon</a></li>
     <li>Válassz külön modellt az élő átíráshoz.</li>
     <li>Mentsd a szöveget, vagy tartsd meg a hangot WAV formátumban.</li>
     <li><a href="#interrupted-recordings">Megszakadt felvételek helyreállítása</a></li>
@@ -366,6 +373,7 @@
   <small>Csak a teljes alkalmazásban</small>
   <ul>
     <li>Tölts le hangot vagy videót a támogatott oldalakról.</li>
+    <li><a href="#whole-playlists">Teljes lejátszási listák</a></li>
     <li>Válassz minőséget, formátumot és időtartományt.</li>
     <li><a href="#limit-download-speed">Letöltési sebesség korlátozása</a></li>
     <li>Használd a meglévő feliratokat.</li>
@@ -393,8 +401,9 @@
     <li>Futtasd a faster-whisper motort CPU-n.</li>
     <li>Használj CUDA-t NVIDIA GPU-kon vagy MLX-et Apple silicon gépen. <small>Csak a teljes alkalmazásban</small></li>
     <li>Próbáld ki az opcionális whisper.cpp vagy Parakeet motort (a csomagolt Mac-alkalmazásban nem érhető el). <small>Csak a teljes alkalmazásban</small></li>
+    <li><a href="#tinyasr">TinyASR 63 nyelvhez</a></li>
     <li><a href="/hu/try/">Próbáld ki a TinyASR-t a böngésződben</a>: beszédből szöveg 63 nyelven, 33–42 MB letöltés, telepítés nélkül.</li>
-    <li>Pontosítsd a szavak időzítését, vagy különítsd el az emberi hangot a háttértől (opcionális, Windows vagy futtatás forráskódból). <small>Csak a teljes alkalmazásban</small></li>
+    <li>Pontosítsd a szavak időzítését (opcionális, Windows vagy futtatás forráskódból). <small>Csak a teljes alkalmazásban</small></li>
   </ul>
 </section>
 <section class="ability" id="privacy">
@@ -467,21 +476,70 @@
   <section class="section whatsnew" id="whats-new" aria-labelledby="growth">
     <div class="wrap">
       <h2 id="growth">Kiadások és újdonságok</h2>
-      <div data-release="2.7.0">
+      <div data-release="2.8.0">
+        <header class="section-head" id="v2-8">
+          <h2 id="new-title">A 2.8-as verzió újdonságai. <span class="h2-soft">Olvasd, javítsd és oszd meg a szöveget már átírás közben is.</span></h2>
+        <time class="release-date" dir="ltr" translate="no" datetime="2026-12-28">2026-12-28</time>
+          <p class="section-lede">Több mint 300 hibát javítottunk.</p>
+        </header>
+        <div class="new-grid">
+          <article class="new-card" data-release-feature="read-along" id="read-along">
+            <h3>Szövegkövetés</h3>
+            <p>Másold ki az első sorokat, miközben az alkalmazás a többit írja át. Átírás közben kattints a <b>Szövegkövetés</b> gombra.</p>
+          </article>
+          <article class="new-card" data-release-feature="correct-by-ear" id="correct-by-ear">
+            <h3>Javítás hallásra</h3>
+            <p>Hallgass meg újra egy sort, javítsd ki a szavakat, és lépj tovább a billentyűzettel. Ha az alkalmazás összeomlik, visszaállíthatod a mentett javításokat.</p>
+          </article>
+          <article class="new-card" data-release-feature="show-on-phones" id="show-on-phones">
+            <h3>Telefonon</h3>
+            <p>Az <b>Élő</b> lapon mások beolvashatnak egy QR-kódot, és követhetik a feliratokat. A link birtokában bárki olvashatja őket, ezért olyan Wi-Fi-hálózatot használj, amelyben megbízol.</p>
+          </article>
+          <article class="new-card" id="tinyasr">
+            <h3>TinyASR 63 nyelvhez</h3>
+            <p>Kis méretű átíró, amely internet nélkül működik. Minden letöltés 33–42 MB. A tesztjeinkben jól felismerte a perzsa és az arab beszédet. Angolul és németül a Whisper jobb. Az alkalmazás mindkettőnél megmutatja a hibásan felismert szavak arányát.</p>
+          </article>
+          <article class="new-card" id="whole-playlists">
+            <h3>Teljes lejátszási listák</h3>
+            <p>Illeszd be a lejátszási lista linkjét, és válassz ki egyszerre akár 200 videót. Az alkalmazás megjelöli a korábban letöltött videókat.</p>
+          </article>
+          <article class="new-card" id="whole-folders">
+            <h3>Teljes mappák</h3>
+            <p>Kattints a <b>Mappa hozzáadása</b> gombra. Az alkalmazás az almappákat is feldolgozza, és kihagyja azokat a felvételeket, amelyekhez már van átirat.</p>
+          </article>
+          <article class="new-card" id="translate-subtitles">
+            <h3>Feliratok fordítása</h3>
+            <p>Gépeld be a fordításodat az eredeti szöveg mellé. Később ott folytathatod, ahol abbahagytad.</p>
+          </article>
+          <article class="new-card" id="fix-the-timing">
+            <h3>Javítsd a feliratok időzítését</h3>
+            <p>Igazítsd a feliratokat a felvételen hallható beszédhez, vagy írass át újra egy részletet az alkalmazással egy másik modell segítségével.</p>
+          </article>
+          <article class="new-card" id="clear-away-music">
+            <h3>Távolítsd el a beszédet elnyomó zenét</h3>
+            <p>Először válaszd külön a beszédet a hangos zenétől. Ehhez semmi mást nem kell telepítened. Az alkalmazás egyszer letölt egy 30 MB-os modellt.</p>
+          </article>
+          <article class="new-card" id="linux-is-out-of-beta">
+            <h3>Véget ért a Linux-verzió tesztidőszaka</h3>
+            <p>Az AppImage mostantól a szokásos módon letölthető x86_64-es számítógépekre. Csak a CPU-n fut.</p>
+          </article>
+        </div>
+      </div>
+      <div class="release-gap">
         <header class="section-head" id="v2-7">
-          <h2 id="new-title">A 2.7-es verzió újdonságai. <span class="h2-soft">Egyszerűbb lapok és több segítség a nyelvedhez.</span></h2>
+          <h2 id="previous-release-title">A 2.7-es verzió újdonságai. <span class="h2-soft">Egyszerűbb lapok és több segítség a nyelvedhez.</span></h2>
         <time class="release-date" dir="ltr" translate="no" datetime="2026-12-24">2026-12-24</time>
         </header>
         <div class="new-grid">
-          <article class="new-card" data-release-feature="caption-window" id="live-captions-above-other-programs">
+          <article class="new-card" id="live-captions-above-other-programs">
             <h3>Élő feliratok a többi program felett</h3>
             <p>Az <b>Élő</b> lapon kattints a <b>Feliratablak</b> gombra, és nagy betűkkel látod a legújabb sorokat, miközben más programot használsz. Ha bezárod az ablakot, az alkalmazás tovább figyeli a hangot.</p>
           </article>
-          <article class="new-card" data-release-feature="language-models" id="models-for-13-more-languages">
+          <article class="new-card" id="models-for-13-more-languages">
             <h3>Modellek további 13 nyelvhez</h3>
             <p>Válaszd az oroszt, a hindit, a törököt, a koreait vagy a többi nyelv egyikét, és az alkalmazás egy kifejezetten arra a nyelvre tanított modellt ajánl. Összesen már 20 nyelvnek van ilyen modellje. A pontossági adatok a modellek közzétevőitől vagy egy nyilvános ranglistáról származnak. A <b>Vissza a Whisperhez</b> gomb egy kattintással visszavonja a választást.</p>
           </article>
-          <article class="new-card" data-release-feature="reading-view" id="correct-while-you-read">
+          <article class="new-card" id="correct-while-you-read">
             <h3>Javíts olvasás közben</h3>
             <p>Az átirat folyó szövegként nyílik meg. Ha javítanál egy mondatot, kattints rá duplán. A <b>Keresés és csere</b> ablakban jelöld be a <b>Javítás az új átiratokban is</b> lehetőséget, hogy a program ezután mindig elvégezze ugyanezt a javítást.</p>
           </article>
@@ -509,7 +567,7 @@
       </div>
       <div class="release-gap">
         <header class="section-head" id="v2-6">
-          <h2 id="previous-release-title">A 2.6-os verzió újdonságai. <span class="h2-soft">A felvételtől a kész feliratokig.</span></h2>
+          <h2>A 2.6-os verzió újdonságai. <span class="h2-soft">A felvételtől a kész feliratokig.</span></h2>
         <time class="release-date" dir="ltr" translate="no" datetime="2026-12-16">2026-12-16</time>
         </header>
         <div class="new-grid">

@@ -16,7 +16,7 @@
 # Everything is in main, called on the last line. If this script arrives
 # incomplete, nothing runs.
 main() {
-  VERSION="v2.7.0"
+  VERSION="v2.8.0"
   APP="Whisper Transcriber Suite.app"
   TARGET="/Applications/$APP"
   LOCK="/Applications/.wts-install-lock"
