@@ -114,6 +114,27 @@ def test_other_content_still_stops_the_job(source, change, said):
     assert changed_source_text(task) == said
 
 
+@pytest.mark.parametrize("lasting", [False, True])
+def test_an_id_that_changes_when_the_file_is_opened(source, monkeypatch, lasting):
+    """As on an SMB share on a Mac, for a name with a composed letter."""
+    worker, before, _guard = _started(_chosen(source))
+    monkeypatch.setattr(tr, "keeps_file_identity", lambda _path: lasting)
+    device, inode, *rest = tr._publication_stamp(str(source))
+    worker.publication_stamp = (device, inode + 1, *rest)
+    size, written, number = source.stat().st_size, source.stat().st_mtime_ns, source.stat().st_ino
+    worker.source_identity = (size, written, number + 1)
+    if lasting:
+        assert "was changed" in tr._source_change(worker)
+        with pytest.raises(RuntimeError):
+            tr._check_processed_source(worker, before)
+        return
+    assert tr._source_change(worker) == ""
+    tr._check_processed_source(worker, before)
+    edit(source)  # other content is still told, whatever the ID
+    os.utime(source, ns=(written, written))
+    assert "was changed" in tr._source_change(worker)
+
+
 def test_the_window_reads_no_content_for_a_new_write_time(source, monkeypatch):
     task = _chosen(source)
     touch(source)

@@ -60,8 +60,8 @@ from ._proc import new_session_kwargs
 from .config import effective_word_timestamps, load_config
 from .model_manager import DownloadCancelled, _is_disk_full, ensure_model
 from .paths import (SOURCE_GROWING, InputStamp, audio_input_guard, bundled_binary, input_growing, input_head,
-                    input_sample, input_stamp, name_excess, render_filename_template as _render_filename_template,
-                    same_input, shorten_stem, stat_when_ready)
+                    input_sample, input_stamp, keeps_file_identity, name_excess,
+                    render_filename_template as _render_filename_template, same_input, shorten_stem, stat_when_ready)
 from .segment_ops import tidy_decoded_times
 from .subtitle_split import subtitle_cues
 from .task import TranscriptionTask, task_output_stem
@@ -2080,8 +2080,10 @@ def _source_change(task: TranscriptionTask) -> str:
     if current[:4] == _NO_RECORDING:
         return "The recording was moved, renamed or deleted during the transcription."
     sample = getattr(task, "run_source_sample", "")
-    if current[:3] == expected[:3] and sample and input_sample(task.file_path) == sample:
-        return ""  # only its write time: a sync program or a mark of the web
+    same_file = (current[0], current[2]) == (expected[0], expected[2]) and (
+        current[1] == expected[1] or not keeps_file_identity(task.file_path))
+    if same_file and sample and input_sample(task.file_path) == sample:
+        return ""  # only its write time (a sync program, a mark of the web) or an ID its volume does not keep
     return "The recording was changed during the transcription; the text is from before that change."
 
 
@@ -2292,9 +2294,17 @@ def _check_processed_source(task: TranscriptionTask, before: os.stat_result | No
     if before is None and not has_selection:
         return
     now = stat_when_ready(task.file_path)
-    moved = has_selection and selected != (now.st_size, now.st_mtime_ns, now.st_ino)
+
+    def is_selection(info: os.stat_result) -> bool:
+        if not isinstance(selected, tuple):
+            return False
+        stamp = (info.st_size, info.st_mtime_ns, info.st_ino)
+        # Some shares give a file another ID once it was opened.
+        return selected == stamp or selected[:2] == stamp[:2] and not keeps_file_identity(task.file_path)
+
+    moved = has_selection and not is_selection(now)
     # The sample is of the start of the run: it speaks for the selection when that was the same then.
-    if moved and (before is None or selected != (before.st_size, before.st_mtime_ns, before.st_ino)):
+    if moved and (before is None or not is_selection(before)):
         raise RuntimeError(_SELECTION_CHANGED)
     if before is None:
         return
