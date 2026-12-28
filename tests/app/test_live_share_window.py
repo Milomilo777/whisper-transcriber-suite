@@ -35,7 +35,7 @@ def test_phone_window_timing_and_shutdown(monkeypatch):
         win._poll()
         assert not win.hint.winfo_manager()
         win.stopped()
-        assert 175 < win.deadline - time.monotonic() <= 180
+        assert 175 < win.deadline - time.monotonic() <= 180 + 1e-6  # float rounding on a coarse clock
         link = win.share.url
         win.window.tk.call(win.window.protocol("WM_DELETE_WINDOW"))
         assert app._live_phones is win and win.window.state() == "withdrawn"
