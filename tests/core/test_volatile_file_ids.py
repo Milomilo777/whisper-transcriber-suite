@@ -213,7 +213,7 @@ def test_a_full_disk_keeps_no_hidden_copy(tmp_path, entry_ids, monkeypatch):
     assert os.listdir(tmp_path) == []
 
 
-@pytest.mark.parametrize("complete", [False, True])
+@pytest.mark.parametrize("complete", [False, "whole length", True])
 def test_a_viewer_export_on_a_full_disk_leaves_nothing(tmp_path, monkeypatch, complete):
     from app.dialogs import viewer_exports
 
@@ -221,8 +221,12 @@ def test_a_viewer_export_on_a_full_disk_leaves_nothing(tmp_path, monkeypatch, co
         raise OSError(errno.ENOSPC, "disk full")
 
     def flush(stream):
-        if not complete:
-            stream.truncate(3)
+        if complete is not True:
+            if complete:  # a share may keep the length without the bytes
+                stream.seek(0)
+                stream.write(bytes(8))
+            else:
+                stream.truncate(3)
             full()
 
     monkeypatch.setattr(_checkpoint, "_flush_to_disk", flush)
@@ -267,3 +271,24 @@ def test_a_disk_too_full_for_the_probe_leaves_nothing(tmp_path, entry_ids, monke
     with pytest.raises(OSError, match="disk full"):
         viewer_exports.write_atomically(str(tmp_path / "talk.srt"), b"complete", create_only=True)
     assert os.listdir(tmp_path) == []
+
+
+def test_a_live_save_where_opening_a_file_changes_its_id(tmp_path, entry_ids, monkeypatch):
+    """As on an SMB share on a Mac: the ID by path was another one after the first read."""
+    from app.widgets import live_tab
+
+    lstat, read = os.lstat, []
+
+    def after_open(path, *args, **kwargs):
+        info = lstat(path, *args, **kwargs)
+        info.st_ino += bool(read)
+        return info
+
+    stamp = live_tab.viewer_exports.file_stamp
+    monkeypatch.setattr(os, "lstat", after_open)
+    monkeypatch.setattr(live_tab.viewer_exports, "file_stamp", lambda path, raw=None: (read.append(path), stamp(path, raw))[1])
+    target = tmp_path / "آب.txt"
+    assert live_tab._save_text_atomically(str(target), "text") == str(target)
+    chosen = live_tab._save_revision(str(target))
+    assert live_tab._save_text_atomically(str(target), "again", previous=chosen) == str(target)
+    assert os.listdir(tmp_path) == [target.name] and target.read_bytes() == b"again"

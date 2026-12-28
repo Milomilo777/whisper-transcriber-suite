@@ -411,6 +411,7 @@ def write_atomically(
         os.path.dirname(os.path.abspath(path)), f".viewer-{uuid.uuid4().hex}.part",
     ))
     created: os.stat_result | None = None
+    written = False
     expected = hashlib.sha256(data).digest()
 
     def staged(*, publishing: bool = True) -> os.stat_result:
@@ -437,6 +438,7 @@ def write_atomically(
             try:
                 f.write(data)
                 _checkpoint._flush_to_disk(f)
+                written = True
             finally:
                 created = os.fstat(f.fileno())
         stamp = (Path(part).lstat().st_mtime_ns, len(data), expected)
@@ -498,7 +500,8 @@ def write_atomically(
         if created is not None:
             try:
                 left = Path(part).lstat()
-                if left.st_size != len(data) and os.path.samestat(created, left):
+                # A full share can report the whole length for a file it could not take.
+                if (not written or left.st_size != len(data)) and os.path.samestat(created, left):
                     os.unlink(part)  # An unfinished write under a name nobody else uses.
                 else:
                     retire_temporary(Path(part), staged(publishing=False), digest=expected)

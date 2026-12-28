@@ -3014,9 +3014,17 @@ def _save_revision(path: str) -> tuple[int, int, viewer_exports.FileStamp] | Non
     except FileNotFoundError:
         return None
     stamp = viewer_exports.file_stamp(path) if stat.S_ISREG(before.st_mode) else None
-    if stamp is None or not os.path.samestat(before, os.lstat(path)):
+    after = os.lstat(path)
+    same = os.path.samestat(before, after)
+    if not same:
+        from core.paths import keeps_file_identity
+
+        # Some shares give a file another ID once it was opened. Its size, time and content decide there.
+        same = (stat.S_ISREG(after.st_mode) and not keeps_file_identity(path)
+                and (before.st_size, before.st_mtime_ns) == (after.st_size, after.st_mtime_ns))
+    if stamp is None or not same:
         raise OSError(_("The selected file changed. Choose it again."))
-    return before.st_dev, before.st_ino, stamp
+    return after.st_dev, after.st_ino, stamp
 
 
 def _save_text_atomically(
