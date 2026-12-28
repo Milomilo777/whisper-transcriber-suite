@@ -214,8 +214,9 @@ PATH = re.compile(
     r"(?<![.,;:!?'\"<>\]«»”])"
     # What may stand between the path and the next word; the last three are the Arabic ones.
     r"(?=[.,;:!?'\")\]»”\u200e\u200f\u060c\u061b\u061f]*(?:\s|$))")
-#: Mac keys and file endings begin with a sign without a direction: "⌘F" came out as "F⌘", ".srt" as "srt.".
-SIGN_FIRST = re.compile(r"[⌃⌥⇧⌘]+[A-Za-z0-9]+|(?<![^\s(/])\.[A-Za-z][A-Za-z0-9]{1,5}\b")
+#: Mac keys, file endings and shifts begin with a sign without a direction: "⌘F" came out as "F⌘",
+#: ".srt" as "srt.", "-2.870" as "2.870-".
+SIGN_FIRST = re.compile(r"[⌃⌥⇧⌘]+[A-Za-z0-9]+|(?<![^\s(/])(?:\.[A-Za-z][A-Za-z0-9]{1,5}\b|[+\-−]\d+(?:[.,:]\d+)*)")
 _LRM, _RLM = chr(0x200E), chr(0x200F)
 _ZWNJ = chr(0x200C)
 _ZWJ = chr(0x200D)

@@ -489,7 +489,9 @@ def test_a_slash_that_begins_no_path_stays_as_it_was_on_linux(line: str, shown: 
 
 
 @pytest.mark.parametrize("line, sign", [("زیرنویس کوتاه (.srt)", "(.srt)"), ("فایل .docx ذخیره شد", " .docx "),
-                                        ("جایگزینی (⇧⌘F)", "(⇧⌘F)")])
+                                        ("جایگزینی (⇧⌘F)", "(⇧⌘F)"),
+                                        ("پیش‌نمایش جابه‌جایی -2.870 ثانیه‌ای", "-2.870"),
+                                        ("جابه‌جایی +0.250 ثانیه", "+0.250")])
 def test_an_ending_and_a_mac_key_keep_their_first_sign_on_linux(line: str, sign: str) -> None:
     pytest.importorskip("arabic_reshaper")
     pytest.importorskip("bidi")
@@ -511,4 +513,6 @@ def test_a_path_keeps_its_slashes_where_marks_are_used():
     assert "\u202a" not in i18n.embed_rtl("و/یا در 1/2 مانده")
     assert "(" + embedded("⇧⌘F") + ")" in i18n.embed_rtl("جستجو و جایگزینی (⇧⌘F)")
     assert "(" + embedded(".srt") + ")" in i18n.embed_rtl("زیرنویس کوتاه (.srt)")
+    assert embedded("-2.870") in i18n.embed_rtl("پیش‌نمایش جابه‌جایی -2.870 ثانیه‌ای")
     assert "\u202a" not in i18n.embed_rtl("فایل talk.srt آماده است.")
+    assert "\u202a" not in i18n.embed_rtl("بین 5-10 ثانیه")

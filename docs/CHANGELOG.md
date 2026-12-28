@@ -553,7 +553,7 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 - On Linux, a transcript chosen in the file dialog opens in the viewer instead of ending in an error, and other windows no longer fail while such a dialog or an open list has the keyboard.
 - The Live text keeps following new lines when a note such as "Some audio may be missing from this recording." takes some of its room.
 - On Linux, a finished transcription shows a desktop notification again, also where the desktop has no tray area.
-- In a right-to-left interface, a path, a file ending such as `.srt` and a Mac shortcut such as `⌘F` keep their first sign in front.
+- In a right-to-left interface, a path, a file ending such as `.srt`, a Mac shortcut such as `⌘F` and a time shift such as `-2.8` keep their first sign in front.
 - On Linux in a right-to-left interface, the time column of the transcript list is no longer cut, and a path shows its first and last slash in their places. A path with a right-to-left name in it is still shown in parts from the right.
 - When a system library is missing, the Linux AppImage names it and shows the command that installs it, instead of advising `python3-tk`.
 - When no NVIDIA card is used, the message and **Advanced → Re-detect hardware…** give the true reason: the driver is missing or too old, no card was found, or this build runs on the processor only. The app blamed the cuBLAS library before.
