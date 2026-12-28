@@ -83,7 +83,7 @@ def test_upgrade_retires_historical_recursive_delete_records():
     assert "UninstallLogMode=overwrite" in _section(_text(), "Setup")
     section = _section(_text(), "UninstallDelete")
     recursive = [line for line in section.splitlines() if line.startswith("Type: filesandordirs;")]
-    assert recursive == ['Type: filesandordirs; Name: "{app}\\__pycache__"']
+    assert recursive == []
 
 
 def test_clone_your_voice_task_and_marker_are_unchanged():

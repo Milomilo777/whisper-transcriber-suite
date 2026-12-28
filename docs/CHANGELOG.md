@@ -8,6 +8,8 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 
 - Opening a relative file path from a terminal now uses the folder where you launched the app, including the Linux AppImage.
 
+- On Windows, the app and its workers no longer write Python bytecode caches into the program folder. Uninstalling leaves untracked files in existing caches alone.
+
 ## [2.8.0] - 2026-12-28
 
 ### Added

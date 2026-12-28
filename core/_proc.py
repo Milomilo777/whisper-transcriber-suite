@@ -37,6 +37,10 @@ def python_command() -> list[str]:
     need the same switch. A source run keeps the variables of its developer.
     """
     if sys.flags.ignore_environment and not getattr(sys, "frozen", False):
+        # Installed shortcuts use -B to keep untracked caches out of the
+        # program folder. This also applies to workers and restarts.
+        if getattr(sys.flags, "dont_write_bytecode", False):
+            return [sys.executable, "-B", "-E"]
         return [sys.executable, "-E"]
     return [sys.executable]
 

@@ -29,13 +29,29 @@ def test_every_launcher_of_the_embedded_python_ignores_foreign_variables():
              and not line.lstrip().startswith((";", "REM"))]
     assert len(lines) == 5
     for line in lines:
-        assert re.search(r'-E "+[^"]*gui\.py', line), line
+        assert re.search(r'-B -E "+[^"]*gui\.py', line), line
+
+
+def test_installed_launchers_and_workers_prevent_untracked_bytecode(tmp_path):
+    script = (ROOT / "installer_embed.iss").read_text(encoding="utf-8")
+    lines = [line for line in script.splitlines() if "gui.py" in line and "pythonw.exe" in line
+             and not line.startswith(";")]
+    assert len(lines) == 4
+    assert all('-B -E ""{app}\\gui.py""' in line for line in lines)
+    assert "CompareText(Arguments, '-B -E " in script
+    (tmp_path / "sample.py").write_text("value = 1", encoding="utf-8")
+    code = ("from core import _proc; import subprocess, sys; "
+            "subprocess.run([*_proc.python_command(), '-c', 'import sample'], "
+            "cwd=sys.argv[1], check=True, creationflags=getattr(subprocess, 'CREATE_NO_WINDOW', 0))")
+    subprocess.run([sys.executable, "-B", "-E", "-c", code, str(tmp_path)], cwd=ROOT,
+                   creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0), check=True, timeout=HANG_TIMEOUT)
+    assert not list(tmp_path.rglob("*.pyc"))
 
 
 def test_an_upgrade_still_recognises_the_old_and_the_new_shortcuts():
     for name in ("installer_embed.iss", "installer.iss"):
         text = (ROOT / name).read_text(encoding="utf-8")
-        for start in ("'\"'", "'-E \"'"):
+        for start in ("'\"'", "'-E \"'", "'-B -E \"'"):
             assert f"CompareText(Arguments, {start} + ExpandConstant('{{app}}\\gui.py')" in text
 
 
