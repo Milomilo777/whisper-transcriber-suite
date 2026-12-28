@@ -272,7 +272,7 @@
         <div><a href="#voice">Pasirenkami balso įrankiai</a></div>
         <div><a href="#comfort">Kasdieniai įrankiai</a></div>
       </div>
-      <div class="versions"><a href="#whats-new">Versijų istorija</a><a translate="no" href="#v2-7">2.7</a><a translate="no" href="#v2-6">2.6</a><a translate="no" href="#v2-5">2.5</a><a translate="no" href="#v2-4">2.4</a><a translate="no" href="#v2-3">2.3</a><a translate="no" href="#v2-2">2.2</a><a translate="no" href="#v2-1">2.1</a><a translate="no" href="#v2-0">2.0</a><a translate="no" href="#v1"><bdi dir="ltr">1.x</bdi></a></div>
+      <div class="versions"><a href="#whats-new">Versijų istorija</a><a translate="no" href="#v2-8">2.8</a><a translate="no" href="#v2-7">2.7</a><a translate="no" href="#v2-6">2.6</a><a translate="no" href="#v2-5">2.5</a><a translate="no" href="#v2-4">2.4</a><a translate="no" href="#v2-3">2.3</a><a translate="no" href="#v2-2">2.2</a><a translate="no" href="#v2-1">2.1</a><a translate="no" href="#v2-0">2.0</a><a translate="no" href="#v1"><bdi dir="ltr">1.x</bdi></a></div>
     </nav>
     <p class="key">Žyma „Tik pilnojoje versijoje“ reiškia, kad funkcijos nėra <a href="/store/#editions">„Microsoft Store“ versijoje</a>.</p>
     <p class="film-note">Vaizdo įrašai anglų kalba su subtitrais. „YouTube“ įkeliama paspaudus paleidimo mygtuką.</p>
@@ -286,6 +286,8 @@
     <li>Pridėkite žodžių laiko žymas.</li>
     <li>Nurodykite rašybą užuominomis ir raktiniais žodžiais.</li>
     <li>Praleiskite tylą ir aptikite pasikartojančias frazes.</li>
+    <li><a href="#read-along">Sekti tekstą</a></li>
+    <li><a href="#clear-away-music">Pašalinkite balsus užgožiančią muziką</a></li>
     <li>Slopinkite foninį triukšmą (pasirenkama).</li>
   </ul>
 </section>
@@ -294,6 +296,8 @@
   <ul>
     <li><a href="#review-subtitle-quality">Patikrinkite subtitrų kokybę</a></li>
     <li><a href="#adjust-subtitle-line-breaks">Keiskite subtitrų eilučių skaidymą</a></li>
+    <li><a href="#translate-subtitles">Versti subtitrus</a></li>
+    <li><a href="#fix-the-timing">Pataisykite subtitrų rodymo laiką</a></li>
     <li>Įdeginkite subtitrus į vaizdo įrašo kopiją.</li>
     <li>Eksportuokite SRT, VTT, ASS, TXT, TSV, JSON, LRC, Markdown, DOCX arba PDF formatu.</li>
     <li>Eksportuokite į oTranscribe, ELAN, InqScribe ar Express Scribe tinkamą formatą.</li>
@@ -308,6 +312,7 @@
   <h2>Paketinė užduočių eilė</h2>
   <ul>
     <li>Į eilę pridėkite kelis failus iškart.</li>
+    <li><a href="#whole-folders">Pridėkite ištisus aplankus</a></li>
     <li>Stebėkite, ar aplanke atsirado naujų įrašų.</li>
     <li>Pristabdykite, tęskite, atšaukite ar kartokite užduotis.</li>
     <li>Sekite greitį ir likusį laiką su faster-whisper.</li>
@@ -323,6 +328,7 @@
   <ul>
     <li><a href="#see-why-a-line-is-flagged">Sužinokite, kodėl eilutė pažymėta.</a></li>
     <li>Pagal spalvą įvertinkite žodžių atpažinimo patikimumą.</li>
+    <li><a href="#correct-by-ear">Taisyti iš klausos</a></li>
     <li>Raskite ir pakeiskite tekstą.</li>
     <li>Pašalinkite kalbos užpildus.</li>
     <li>Taisykite laiko žymas.</li>
@@ -346,6 +352,7 @@
   <ul>
     <li>Kurkite tiesioginius subtitrus iš mikrofono garso.</li>
     <li>Kurkite subtitrus iš kompiuterio garso „Windows“ sistemoje.</li>
+    <li><a href="#show-on-phones">Rodyti telefonuose</a></li>
     <li>Pasirinkite atskirą modelį tiesioginei transkripcijai.</li>
     <li>Išsaugokite tekstą arba WAV įrašą.</li>
     <li><a href="#interrupted-recordings">Atkurkite nutrūkusius įrašus</a></li>
@@ -366,6 +373,7 @@
   <small>Tik pilnojoje versijoje</small>
   <ul>
     <li>Atsisiųskite garso ar vaizdo įrašus iš palaikomų svetainių.</li>
+    <li><a href="#whole-playlists">Atsisiųskite kelis grojaraščio vaizdo įrašus vienu metu</a></li>
     <li>Pasirinkite kokybę, formatą ir laiko intervalą.</li>
     <li><a href="#limit-download-speed">Ribokite atsisiuntimo greitį</a></li>
     <li>Naudokite esamus subtitrus.</li>
@@ -393,8 +401,9 @@
     <li>Paleiskite faster-whisper naudodami CPU.</li>
     <li>Naudokite CUDA su NVIDIA GPU arba MLX su „Apple silicon“. <small>Tik pilnojoje versijoje</small></li>
     <li>Išbandykite pasirenkamą whisper.cpp arba Parakeet (paruoštoje „Mac“ programoje nepasiekiama). <small>Tik pilnojoje versijoje</small></li>
+    <li><a href="#tinyasr">TinyASR 63 kalboms</a></li>
     <li><a href="/lt/try/">Išbandykite „TinyASR“ naršyklėje</a>: kalba paverčiama tekstu 63 kalbomis, atsisiunčiama nuo 33 iki 42 MB, nieko diegti nereikia.</li>
-    <li>Patikslinkite žodžių laiko žymas arba atskirkite balsą (pasirenkama, „Windows“ arba paleidus iš pirminio kodo). <small>Tik pilnojoje versijoje</small></li>
+    <li>Patikslinkite žodžių laiko žymas (pasirenkama, „Windows“ arba paleidus iš pirminio kodo). <small>Tik pilnojoje versijoje</small></li>
   </ul>
 </section>
 <section class="ability" id="privacy">
@@ -467,21 +476,70 @@
   <section class="section whatsnew" id="whats-new" aria-labelledby="growth">
     <div class="wrap">
       <h2 id="growth">Versijų istorija</h2>
-      <div data-release="2.7.0">
+      <div data-release="2.8.0">
+        <header class="section-head" id="v2-8">
+          <h2 id="new-title">Kas naujo 2.8 versijoje. <span class="h2-soft">Skaitykite, taisykite ir dalykitės, kol programa dar perrašo įrašą.</span></h2>
+        <time class="release-date" dir="ltr" translate="no" datetime="2026-12-29">2026-12-29</time>
+          <p class="section-lede">Ištaisyta daugiau nei 300 klaidų.</p>
+        </header>
+        <div class="new-grid">
+          <article class="new-card" data-release-feature="read-along" id="read-along">
+            <h3>Sekti tekstą</h3>
+            <p>Nukopijuokite pirmąsias eilutes, kol programa dar perrašo likusią įrašo dalį. Kol užduotis vykdoma, spustelėkite <b>Sekti tekstą</b>.</p>
+          </article>
+          <article class="new-card" data-release-feature="correct-by-ear" id="correct-by-ear">
+            <h3>Taisyti iš klausos</h3>
+            <p>Dar kartą perklausykite eilutę, pataisykite žodžius ir klaviatūra pereikite prie kitos eilutės. Jei programa netikėtai užsidarys, galėsite atkurti išsaugotus pataisymus.</p>
+          </article>
+          <article class="new-card" data-release-feature="show-on-phones" id="show-on-phones">
+            <h3>Rodyti telefonuose</h3>
+            <p>Skiltyje <b>Tiesiogiai</b> kiti gali nuskaityti QR kodą ir sekti subtitrus. Juos gali skaityti bet kas, kas turi nuorodą, todėl naudokitės patikimu Wi-Fi tinklu.</p>
+          </article>
+          <article class="new-card" id="tinyasr">
+            <h3>TinyASR 63 kalboms</h3>
+            <p>Nedidelis kalbos atpažinimo įrankis, veikiantis be interneto. Kiekvienas atsisiunčiamas failas užima 33–42 MB. Per bandymus jis gerai atpažino persų ir arabų kalbą. Anglų ir vokiečių kalbą geriau atpažįsta Whisper. Programa rodo, kokią žodžių dalį kiekvienas įrankis atpažino neteisingai.</p>
+          </article>
+          <article class="new-card" id="whole-playlists">
+            <h3>Atsisiųskite kelis grojaraščio vaizdo įrašus vienu metu</h3>
+            <p>Įklijuokite grojaraščio nuorodą ir vienu metu pasirinkite iki 200 vaizdo įrašų. Programa pažymi tuos, kuriuos jau atsisiuntėte.</p>
+          </article>
+          <article class="new-card" id="whole-folders">
+            <h3>Pridėkite ištisus aplankus</h3>
+            <p>Spustelėkite <b>Pridėti aplanką</b>, kad programa įtrauktų ir vidinius aplankus bei praleistų jau perrašytus įrašus.</p>
+          </article>
+          <article class="new-card" id="translate-subtitles">
+            <h3>Versti subtitrus</h3>
+            <p>Patys įrašykite vertimą šalia originalo. Vėliau galėsite tęsti nuo ten, kur baigėte.</p>
+          </article>
+          <article class="new-card" id="fix-the-timing">
+            <h3>Pataisykite subtitrų rodymo laiką</h3>
+            <p>Suderinkite subtitrų rodymo laiką su įraše girdima kalba arba leiskite programai dar kartą perrašyti vieną ištrauką kitu kalbos atpažinimo modeliu.</p>
+          </article>
+          <article class="new-card" id="clear-away-music">
+            <h3>Pašalinkite balsus užgožiančią muziką</h3>
+            <p>Pirmiausia atskirkite balsus nuo garsios muzikos. Nieko papildomai diegti nereikia. Programa vieną kartą atsisiunčia 30 MB modelį.</p>
+          </article>
+          <article class="new-card" id="linux-is-out-of-beta">
+            <h3>„Linux“ versijos bandomasis etapas baigtas</h3>
+            <p>AppImage dabar galima atsisiųsti kaip įprastą versiją x86_64 kompiuteriams. Ji veikia tik su CPU.</p>
+          </article>
+        </div>
+      </div>
+      <div class="release-gap">
         <header class="section-head" id="v2-7">
-          <h2 id="new-title">Kas naujo 2.7 versijoje. <span class="h2-soft">Paprastesni skirtukai ir daugiau pagalbos jūsų kalbai.</span></h2>
+          <h2 id="previous-release-title">Kas naujo 2.7 versijoje. <span class="h2-soft">Paprastesni skirtukai ir daugiau pagalbos jūsų kalbai.</span></h2>
         <time class="release-date" dir="ltr" translate="no" datetime="2026-12-24">2026-12-24</time>
         </header>
         <div class="new-grid">
-          <article class="new-card" data-release-feature="caption-window" id="live-captions-above-other-programs">
+          <article class="new-card" id="live-captions-above-other-programs">
             <h3>Tiesioginiai subtitrai virš kitų programų</h3>
             <p>Skirtuke <b>Tiesiogiai</b> spustelėkite <b>Subtitrų langas</b> ir matysite naujausias eilutes dideliu šriftu, kol naudojatės kita programa. Uždarius šį langą, klausymasis nenutrūksta.</p>
           </article>
-          <article class="new-card" data-release-feature="language-models" id="models-for-13-more-languages">
+          <article class="new-card" id="models-for-13-more-languages">
             <h3>Modeliai dar 13 kalbų</h3>
             <p>Pasirinkite rusų, hindi, turkų, korėjiečių ar kurią nors kitą kalbą iš sąrašo, ir programa pasiūlys specialiai tai kalbai išmokytą modelį. Iš viso tokį modelį dabar turi 20 kalbų. Tikslumo duomenys gauti iš tų, kurie paskelbė modelius, arba iš viešo reitingo. Mygtukas <b>Grįžti prie Whisper</b> atšaukia pasirinkimą vienu spustelėjimu.</p>
           </article>
-          <article class="new-card" data-release-feature="reading-view" id="correct-while-you-read">
+          <article class="new-card" id="correct-while-you-read">
             <h3>Taisykite skaitydami</h3>
             <p>Transkripcija atidaroma kaip ištisinis tekstas. Norėdami pataisyti sakinį, dukart jį spustelėkite. Lange <b>Rasti ir pakeisti</b> pažymėkite <b>Taisyti tai ir naujose transkripcijose</b>, kad tas pats pataisymas būtų taikomas ir toliau.</p>
           </article>
@@ -509,7 +567,7 @@
       </div>
       <div class="release-gap">
         <header class="section-head" id="v2-6">
-          <h2 id="previous-release-title">Kas naujo 2.6 versijoje. <span class="h2-soft">Nuo įrašymo iki galutinių subtitrų.</span></h2>
+          <h2>Kas naujo 2.6 versijoje. <span class="h2-soft">Nuo įrašymo iki galutinių subtitrų.</span></h2>
         <time class="release-date" dir="ltr" translate="no" datetime="2026-12-16">2026-12-16</time>
         </header>
         <div class="new-grid">

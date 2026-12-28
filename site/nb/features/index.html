@@ -272,7 +272,7 @@
         <div><a href="#voice">Valgfrie stemmeverktøy</a></div>
         <div><a href="#comfort">Verktøy til daglig bruk</a></div>
       </div>
-      <div class="versions"><a href="#whats-new">Slik har appen utviklet seg</a><a translate="no" href="#v2-7">2.7</a><a translate="no" href="#v2-6">2.6</a><a translate="no" href="#v2-5">2.5</a><a translate="no" href="#v2-4">2.4</a><a translate="no" href="#v2-3">2.3</a><a translate="no" href="#v2-2">2.2</a><a translate="no" href="#v2-1">2.1</a><a translate="no" href="#v2-0">2.0</a><a translate="no" href="#v1"><bdi dir="ltr">1.x</bdi></a></div>
+      <div class="versions"><a href="#whats-new">Slik har appen utviklet seg</a><a translate="no" href="#v2-8">2.8</a><a translate="no" href="#v2-7">2.7</a><a translate="no" href="#v2-6">2.6</a><a translate="no" href="#v2-5">2.5</a><a translate="no" href="#v2-4">2.4</a><a translate="no" href="#v2-3">2.3</a><a translate="no" href="#v2-2">2.2</a><a translate="no" href="#v2-1">2.1</a><a translate="no" href="#v2-0">2.0</a><a translate="no" href="#v1"><bdi dir="ltr">1.x</bdi></a></div>
     </nav>
     <p class="key">«Bare i fullversjonen» betyr at funksjonen mangler i <a href="/store/#editions">utgaven i Microsoft Store</a>.</p>
     <p class="film-note">Videoer på engelsk med undertekster. YouTube lastes inn når du trykker på spill av.</p>
@@ -286,6 +286,8 @@
     <li>Legg til tidsstempler per ord.</li>
     <li>Styr stavemåten med instrukser og nøkkelord.</li>
     <li>Hopp over stillhet og fang opp gjentakelser.</li>
+    <li><a href="#read-along">Følg teksten</a></li>
+    <li><a href="#clear-away-music">Fjern bakgrunnsmusikk</a></li>
     <li>Reduser bakgrunnsstøy (valgfritt).</li>
   </ul>
 </section>
@@ -294,6 +296,8 @@
   <ul>
     <li><a href="#review-subtitle-quality">Sjekk kvaliteten på undertekstene</a></li>
     <li><a href="#adjust-subtitle-line-breaks">Juster linjeskift i undertekster</a></li>
+    <li><a href="#translate-subtitles">Oversett undertekster</a></li>
+    <li><a href="#fix-the-timing">Juster når undertekstene vises</a></li>
     <li>Brenn undertekster inn i en kopi av videoen.</li>
     <li>Eksporter til SRT, VTT, ASS, TXT, TSV, JSON, LRC, Markdown, DOCX eller PDF.</li>
     <li>Eksporter til oTranscribe, ELAN, InqScribe eller Express Scribe.</li>
@@ -308,6 +312,7 @@
   <h2>Batchkø</h2>
   <ul>
     <li>Legg flere filer i kø samtidig.</li>
+    <li><a href="#whole-folders">Hele mapper</a></li>
     <li>Overvåk en mappe for nye opptak.</li>
     <li>Sett jobber på pause, gjenoppta, avbryt eller kjør på nytt.</li>
     <li>Se hastighet og gjenstående tid med faster-whisper.</li>
@@ -323,6 +328,7 @@
   <ul>
     <li><a href="#see-why-a-line-is-flagged">Se hvorfor en linje er merket.</a></li>
     <li>Se på fargen hvor sikker modellen er på hvert ord.</li>
+    <li><a href="#correct-by-ear">Rett etter gehør</a></li>
     <li>Finn og erstatt tekst.</li>
     <li>Fjern fyllord.</li>
     <li>Rett tidsstempler.</li>
@@ -346,6 +352,7 @@
   <ul>
     <li>Lag undertekster i sanntid fra mikrofonen.</li>
     <li>Lag undertekster i sanntid fra lyden på datamaskinen i Windows.</li>
+    <li><a href="#show-on-phones">Vis på telefoner</a></li>
     <li>Velg en egen modell for transkribering i sanntid.</li>
     <li>Lagre tekst eller behold lyden som WAV.</li>
     <li><a href="#interrupted-recordings">Gjenopprett avbrutte opptak</a></li>
@@ -366,6 +373,7 @@
   <small>Bare i fullversjonen</small>
   <ul>
     <li>Last ned lyd eller video fra støttede nettsteder.</li>
+    <li><a href="#whole-playlists">Hele spillelister</a></li>
     <li>Velg kvalitet, format og tidsintervall.</li>
     <li><a href="#limit-download-speed">Begrens nedlastingshastigheten</a></li>
     <li>Bruk eksisterende undertekster.</li>
@@ -393,8 +401,9 @@
     <li>Kjør faster-whisper på CPU.</li>
     <li>Bruk CUDA på NVIDIA-GPU-er eller MLX på Apple silicon. <small>Bare i fullversjonen</small></li>
     <li>Prøv whisper.cpp eller Parakeet som valgfrie alternativer utenfor den ferdigpakkede Mac-appen. <small>Bare i fullversjonen</small></li>
+    <li><a href="#tinyasr">TinyASR for 63 språk</a></li>
     <li><a href="/nb/try/">Prøv TinyASR i nettleseren</a>: tale til tekst på 63 språk, en nedlasting på 33 til 42 MB, ingenting å installere.</li>
-    <li>Finjuster tidsstempler per ord eller isoler stemmer (valgfritt, på Windows eller ved kjøring fra kildekode). <small>Bare i fullversjonen</small></li>
+    <li>Finjuster tidsstempler per ord (valgfritt, på Windows eller ved kjøring fra kildekode). <small>Bare i fullversjonen</small></li>
   </ul>
 </section>
 <section class="ability" id="privacy">
@@ -467,21 +476,70 @@
   <section class="section whatsnew" id="whats-new" aria-labelledby="growth">
     <div class="wrap">
       <h2 id="growth">Slik har appen utviklet seg</h2>
-      <div data-release="2.7.0">
+      <div data-release="2.8.0">
+        <header class="section-head" id="v2-8">
+          <h2 id="new-title">Hva er nytt i 2.8? <span class="h2-soft">Les, rett og del mens appen jobber.</span></h2>
+        <time class="release-date" dir="ltr" translate="no" datetime="2026-12-29">2026-12-29</time>
+          <p class="section-lede">Over 300 feil er rettet.</p>
+        </header>
+        <div class="new-grid">
+          <article class="new-card" data-release-feature="read-along" id="read-along">
+            <h3>Følg teksten</h3>
+            <p>Kopier de første linjene mens appen skriver ned resten. Klikk på <b>Følg teksten</b> mens appen jobber.</p>
+          </article>
+          <article class="new-card" data-release-feature="correct-by-ear" id="correct-by-ear">
+            <h3>Rett etter gehør</h3>
+            <p>Spill av en linje på nytt, rett ordene og gå videre med tastaturet. Hvis appen krasjer, kan du gjenopprette lagrede rettelser.</p>
+          </article>
+          <article class="new-card" data-release-feature="show-on-phones" id="show-on-phones">
+            <h3>Vis på telefoner</h3>
+            <p>På fanen <b>Direkte</b> kan andre skanne en QR-kode og følge med på undertekstene. Alle med lenken kan lese dem, så bruk et Wi-Fi-nettverk du stoler på.</p>
+          </article>
+          <article class="new-card" id="tinyasr">
+            <h3>TinyASR for 63 språk</h3>
+            <p>TinyASR tar liten plass og fungerer uten internett. Hver nedlasting er på 33–42 MB. I testene våre var TinyASR god til å gjenkjenne tale på persisk og arabisk. Whisper er bedre på engelsk og tysk. Appen viser hvor stor andel av ordene hver modell gjenkjenner feil.</p>
+          </article>
+          <article class="new-card" id="whole-playlists">
+            <h3>Hele spillelister</h3>
+            <p>Lim inn en lenke til en spilleliste og velg opptil 200 videoer på én gang. Appen merker dem du har lastet ned før.</p>
+          </article>
+          <article class="new-card" id="whole-folders">
+            <h3>Hele mapper</h3>
+            <p>Klikk på <b>Legg til mappe</b> for å ta med undermapper og hoppe over opptak som allerede er transkribert.</p>
+          </article>
+          <article class="new-card" id="translate-subtitles">
+            <h3>Oversett undertekster</h3>
+            <p>Skriv din egen oversettelse ved siden av originalteksten og fortsett der du slapp.</p>
+          </article>
+          <article class="new-card" id="fix-the-timing">
+            <h3>Juster når undertekstene vises</h3>
+            <p>Tilpass undertekstene til talen i opptaket, eller la appen transkribere en del av opptaket på nytt med en annen talegjenkjenningsmodell.</p>
+          </article>
+          <article class="new-card" id="clear-away-music">
+            <h3>Fjern bakgrunnsmusikk</h3>
+            <p>Skill først stemmene fra høy musikk. Du trenger ikke å installere noe ekstra. Appen laster ned en modell på 30 MB én gang.</p>
+          </article>
+          <article class="new-card" id="linux-is-out-of-beta">
+            <h3>Linux-versjonen er ferdig med testfasen</h3>
+            <p>Du kan nå laste ned AppImage for x86_64-maskiner på vanlig måte. Den kjører bare på CPU.</p>
+          </article>
+        </div>
+      </div>
+      <div class="release-gap">
         <header class="section-head" id="v2-7">
-          <h2 id="new-title">Hva er nytt i 2.7? <span class="h2-soft">Enklere faner og mer hjelp med språket ditt.</span></h2>
+          <h2 id="previous-release-title">Hva er nytt i 2.7? <span class="h2-soft">Enklere faner og mer hjelp med språket ditt.</span></h2>
         <time class="release-date" dir="ltr" translate="no" datetime="2026-12-24">2026-12-24</time>
         </header>
         <div class="new-grid">
-          <article class="new-card" data-release-feature="caption-window" id="live-captions-above-other-programs">
+          <article class="new-card" id="live-captions-above-other-programs">
             <h3>Direkte undertekster over andre programmer</h3>
             <p>I <b>Direkte</b> klikker du på <b>Undertekstvindu</b> for å se de nyeste linjene i stor tekst mens du bruker et annet program. Appen fortsetter å lytte selv om du lukker vinduet.</p>
           </article>
-          <article class="new-card" data-release-feature="language-models" id="models-for-13-more-languages">
+          <article class="new-card" id="models-for-13-more-languages">
             <h3>Modeller for 13 språk til</h3>
             <p>Velg russisk, hindi, tyrkisk, koreansk eller et av de andre språkene, så foreslår appen en modell som er trent for det. I alt 20 språk har nå en slik modell. Tallene for nøyaktighet kommer fra dem som har publisert modellene, eller fra en offentlig rangliste. <b>Tilbake til Whisper</b> angrer valget med ett klikk.</p>
           </article>
-          <article class="new-card" data-release-feature="reading-view" id="correct-while-you-read">
+          <article class="new-card" id="correct-while-you-read">
             <h3>Rett mens du leser</h3>
             <p>En transkripsjon åpnes som løpende tekst. Dobbeltklikk på en setning for å rette den. I <b>Søk og erstatt</b> krysser du av for <b>Rett dette også i nye transkripsjoner</b> for å bruke den samme rettelsen fra da av.</p>
           </article>
@@ -509,7 +567,7 @@
       </div>
       <div class="release-gap">
         <header class="section-head" id="v2-6">
-          <h2 id="previous-release-title">Hva er nytt i 2.6? <span class="h2-soft">Fra opptak til ferdige undertekster.</span></h2>
+          <h2>Hva er nytt i 2.6? <span class="h2-soft">Fra opptak til ferdige undertekster.</span></h2>
         <time class="release-date" dir="ltr" translate="no" datetime="2026-12-16">2026-12-16</time>
         </header>
         <div class="new-grid">

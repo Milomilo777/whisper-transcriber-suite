@@ -270,7 +270,7 @@
         <div><a href="#voice">オプションの音声ツール</a></div>
         <div><a href="#comfort">便利な機能</a></div>
       </div>
-      <div class="versions"><a href="#whats-new">バージョンの歩み</a><a translate="no" href="#v2-7">2.7</a><a translate="no" href="#v2-6">2.6</a><a translate="no" href="#v2-5">2.5</a><a translate="no" href="#v2-4">2.4</a><a translate="no" href="#v2-3">2.3</a><a translate="no" href="#v2-2">2.2</a><a translate="no" href="#v2-1">2.1</a><a translate="no" href="#v2-0">2.0</a><a translate="no" href="#v1"><bdi dir="ltr">1.x</bdi></a></div>
+      <div class="versions"><a href="#whats-new">バージョンの歩み</a><a translate="no" href="#v2-8">2.8</a><a translate="no" href="#v2-7">2.7</a><a translate="no" href="#v2-6">2.6</a><a translate="no" href="#v2-5">2.5</a><a translate="no" href="#v2-4">2.4</a><a translate="no" href="#v2-3">2.3</a><a translate="no" href="#v2-2">2.2</a><a translate="no" href="#v2-1">2.1</a><a translate="no" href="#v2-0">2.0</a><a translate="no" href="#v1"><bdi dir="ltr">1.x</bdi></a></div>
     </nav>
     <p class="key">「フル版のみ」の機能は<a href="/store/#editions">Microsoft Store版</a>では使えません。</p>
     <p class="film-note">動画は英語で、字幕付きです。再生ボタンを押すとYouTubeが読み込まれます。</p>
@@ -284,6 +284,8 @@
     <li>単語ごとのタイムスタンプを追加。</li>
     <li>プロンプトやホットワードで表記を誘導。</li>
     <li>無音部分をスキップし、語句の繰り返しを検出。</li>
+    <li><a href="#read-along">進行中の文を読む</a></li>
+    <li><a href="#clear-away-music">声をかき消すBGMを除去</a></li>
     <li>背景ノイズを低減（オプション）。</li>
   </ul>
 </section>
@@ -292,6 +294,8 @@
   <ul>
     <li><a href="#review-subtitle-quality">字幕の品質をチェック</a></li>
     <li><a href="#adjust-subtitle-line-breaks">字幕の改行位置を調整</a></li>
+    <li><a href="#translate-subtitles">字幕を翻訳</a></li>
+    <li><a href="#fix-the-timing">字幕の表示タイミングを修正</a></li>
     <li>動画のコピーに字幕を焼き込み。</li>
     <li>SRT、VTT、ASS、TXT、TSV、JSON、LRC、Markdown、DOCX、PDFで出力。</li>
     <li>oTranscribe、ELAN、InqScribe、Express Scribe用に出力。</li>
@@ -306,6 +310,7 @@
   <h2>バッチキュー</h2>
   <ul>
     <li>複数のファイルをまとめてキューに追加。</li>
+    <li><a href="#whole-folders">フォルダーごと追加</a></li>
     <li>フォルダーを監視して新しい録音を検出。</li>
     <li>処理を一時停止、再開、キャンセル、再実行。</li>
     <li>faster-whisperで処理速度と残り時間を確認。</li>
@@ -321,6 +326,7 @@
   <ul>
     <li><a href="#see-why-a-line-is-flagged">行に印が付いた理由を確認できます。</a></li>
     <li>単語ごとの認識の確かさを色で確認。</li>
+    <li><a href="#correct-by-ear">聞いて修正</a></li>
     <li>テキストを検索・置換。</li>
     <li>「えー」などのつなぎ言葉を削除。</li>
     <li>タイムスタンプを修正。</li>
@@ -344,6 +350,7 @@
   <ul>
     <li>マイクの音声にリアルタイムで字幕を付ける。</li>
     <li>Windowsで再生中の音声に字幕を付ける。</li>
+    <li><a href="#show-on-phones">スマホに表示</a></li>
     <li>ライブ文字起こし専用のモデルを選択。</li>
     <li>テキストを保存、または音声をWAVで保存。</li>
     <li><a href="#interrupted-recordings">中断した録音を復元</a></li>
@@ -364,6 +371,7 @@
   <small>フル版のみ</small>
   <ul>
     <li>対応サイトから音声や動画をダウンロード。</li>
+    <li><a href="#whole-playlists">プレイリスト内の動画をまとめてダウンロード</a></li>
     <li>品質、形式、時間範囲を選択。</li>
     <li><a href="#limit-download-speed">ダウンロード速度を制限</a></li>
     <li>既存の字幕を利用。</li>
@@ -391,8 +399,9 @@
     <li>CPUでfaster-whisperを実行。</li>
     <li>NVIDIA GPUでCUDAを、Apple SiliconでMLXを使用。<small>フル版のみ</small></li>
     <li>配布パッケージのMac版を除き、オプションのwhisper.cppやParakeetを試せます。<small>フル版のみ</small></li>
+    <li><a href="#tinyasr">TinyASR が63言語に対応</a></li>
     <li><a href="/ja/try/">ブラウザーでTinyASRを試す</a>：63言語の音声を文字に変換します。ダウンロードは33～42 MB、インストールは不要です。</li>
-    <li>単語のタイミングを補正、または声を分離（オプション、Windowsまたはソースコードからの実行時）。<small>フル版のみ</small></li>
+    <li>単語のタイミングを補正（オプション、Windowsまたはソースコードからの実行時）。<small>フル版のみ</small></li>
   </ul>
 </section>
 <section class="ability" id="privacy">
@@ -465,21 +474,70 @@
   <section class="section whatsnew" id="whats-new" aria-labelledby="growth">
     <div class="wrap">
       <h2 id="growth">バージョンの歩み</h2>
-      <div data-release="2.7.0">
+      <div data-release="2.8.0">
+        <header class="section-head" id="v2-8">
+          <h2 id="new-title">2.8 の新機能。<span class="h2-soft">文字起こしの途中でも、読んで、直して、共有できます。</span></h2>
+        <time class="release-date" dir="ltr" translate="no" datetime="2026-12-29">2026-12-29</time>
+          <p class="section-lede">300件を超える不具合を修正しました。</p>
+        </header>
+        <div class="new-grid">
+          <article class="new-card" data-release-feature="read-along" id="read-along">
+            <h3>進行中の文を読む</h3>
+            <p>残りを文字起こししている間に、できあがった最初の数行をコピーできます。処理中に<b>進行中の文を読む</b>をクリックします。</p>
+          </article>
+          <article class="new-card" data-release-feature="correct-by-ear" id="correct-by-ear">
+            <h3>聞いて修正</h3>
+            <p>1行ずつ聞き直して言葉を直し、キーボードで次の行に進めます。アプリが突然終了しても、保存済みの修正は復元できます。</p>
+          </article>
+          <article class="new-card" data-release-feature="show-on-phones" id="show-on-phones">
+            <h3>スマホに表示</h3>
+            <p><b>ライブ</b>では、ほかの人がQRコードを読み取って字幕をリアルタイムで読めます。リンクを知っている人なら誰でも読めるので、信頼できるWi-Fiを使ってください。</p>
+          </article>
+          <article class="new-card" id="tinyasr">
+            <h3>TinyASR が63言語に対応</h3>
+            <p>オフラインで使える小型の音声認識エンジンです。ダウンロード容量は1つあたり33〜42 MBです。テストではペルシャ語とアラビア語の音声をよく認識できました。英語とドイツ語はWhisperのほうが得意です。アプリには、各エンジンが誤って認識した単語の割合が表示されます。</p>
+          </article>
+          <article class="new-card" id="whole-playlists">
+            <h3>プレイリスト内の動画をまとめてダウンロード</h3>
+            <p>プレイリストのリンクを貼り付けると、一度に最大200本の動画を選べます。ダウンロード済みの動画には印が付きます。</p>
+          </article>
+          <article class="new-card" id="whole-folders">
+            <h3>フォルダーごと追加</h3>
+            <p><b>フォルダーを追加</b>をクリックすると、中のフォルダーも対象になり、文字起こし済みの録音はスキップされます。</p>
+          </article>
+          <article class="new-card" id="translate-subtitles">
+            <h3>字幕を翻訳</h3>
+            <p>原文の横に自分で訳文を入力できます。あとから前回の続きに戻れます。</p>
+          </article>
+          <article class="new-card" id="fix-the-timing">
+            <h3>字幕の表示タイミングを修正</h3>
+            <p>字幕の表示タイミングを録音の声に合わせられます。アプリに別の音声認識モデルを使わせて、録音の一部分だけを文字起こしし直すこともできます。</p>
+          </article>
+          <article class="new-card" id="clear-away-music">
+            <h3>声をかき消すBGMを除去</h3>
+            <p>まず、大音量のBGMから声を分離できます。追加のインストールは不要です。アプリが30 MBのモデルを一度だけダウンロードします。</p>
+          </article>
+          <article class="new-card" id="linux-is-out-of-beta">
+            <h3>Linux版が正式リリース</h3>
+            <p>x86_64のパソコン向けに、正式版のAppImageをダウンロードできるようになりました。動作にはCPUのみを使います。</p>
+          </article>
+        </div>
+      </div>
+      <div class="release-gap">
         <header class="section-head" id="v2-7">
-          <h2 id="new-title">2.7 の新機能。<span class="h2-soft">タブがよりシンプルに、使いたい言語のサポートも充実。</span></h2>
+          <h2 id="previous-release-title">2.7 の新機能。<span class="h2-soft">タブがよりシンプルに、使いたい言語のサポートも充実。</span></h2>
         <time class="release-date" dir="ltr" translate="no" datetime="2026-12-24">2026-12-24</time>
         </header>
         <div class="new-grid">
-          <article class="new-card" data-release-feature="caption-window" id="live-captions-above-other-programs">
+          <article class="new-card" id="live-captions-above-other-programs">
             <h3>他のアプリの上にリアルタイム字幕を表示</h3>
             <p><b>ライブ</b>で<b>字幕ウィンドウ</b>をクリックすると、他のアプリを使いながら最新の行を大きな文字で見られます。このウィンドウを閉じても、聞き取りは止まりません。</p>
           </article>
-          <article class="new-card" data-release-feature="language-models" id="models-for-13-more-languages">
+          <article class="new-card" id="models-for-13-more-languages">
             <h3>さらに13言語の専用モデル</h3>
             <p>ロシア語、ヒンディー語、トルコ語、韓国語、またはその他の対応言語を選ぶと、その言語専用に学習されたモデルをアプリが提案します。専用モデルがある言語は、全部で20になりました。精度の数値はモデルの公開元または公開ランキングによるものです。<b>Whisper に戻す</b>をクリックするだけで、選択を取り消せます。</p>
           </article>
-          <article class="new-card" data-release-feature="reading-view" id="correct-while-you-read">
+          <article class="new-card" id="correct-while-you-read">
             <h3>読みながら修正</h3>
             <p>文字起こしは、読みやすい文章の形で開きます。文をダブルクリックすると修正できます。<b>検索と置換</b>で<b>新しい文字起こしでもこれを修正する</b>にチェックを入れると、以降も同じ修正が適用されます。</p>
           </article>
@@ -507,7 +565,7 @@
       </div>
       <div class="release-gap">
         <header class="section-head" id="v2-6">
-          <h2 id="previous-release-title">2.6 の新機能。<span class="h2-soft">録音から字幕の仕上げまで。</span></h2>
+          <h2>2.6 の新機能。<span class="h2-soft">録音から字幕の仕上げまで。</span></h2>
         <time class="release-date" dir="ltr" translate="no" datetime="2026-12-16">2026-12-16</time>
         </header>
         <div class="new-grid">

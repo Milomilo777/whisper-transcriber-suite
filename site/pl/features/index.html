@@ -272,7 +272,7 @@
         <div><a href="#voice">Opcjonalne narzędzia głosowe</a></div>
         <div><a href="#comfort">Narzędzia na co dzień</a></div>
       </div>
-      <div class="versions"><a href="#whats-new">Historia rozwoju</a><a translate="no" href="#v2-7">2.7</a><a translate="no" href="#v2-6">2.6</a><a translate="no" href="#v2-5">2.5</a><a translate="no" href="#v2-4">2.4</a><a translate="no" href="#v2-3">2.3</a><a translate="no" href="#v2-2">2.2</a><a translate="no" href="#v2-1">2.1</a><a translate="no" href="#v2-0">2.0</a><a translate="no" href="#v1"><bdi dir="ltr">1.x</bdi></a></div>
+      <div class="versions"><a href="#whats-new">Historia rozwoju</a><a translate="no" href="#v2-8">2.8</a><a translate="no" href="#v2-7">2.7</a><a translate="no" href="#v2-6">2.6</a><a translate="no" href="#v2-5">2.5</a><a translate="no" href="#v2-4">2.4</a><a translate="no" href="#v2-3">2.3</a><a translate="no" href="#v2-2">2.2</a><a translate="no" href="#v2-1">2.1</a><a translate="no" href="#v2-0">2.0</a><a translate="no" href="#v1"><bdi dir="ltr">1.x</bdi></a></div>
     </nav>
     <p class="key">„Tylko pełna wersja” oznacza, że funkcja jest niedostępna w <a href="/store/#editions">wersji z Microsoft Store</a>.</p>
     <p class="film-note">Filmy po angielsku z napisami. YouTube załaduje się, gdy włączysz odtwarzanie.</p>
@@ -286,6 +286,8 @@
     <li>Dodaj znaczniki czasu dla słów.</li>
     <li>Podpowiadaj pisownię za pomocą wskazówek i słów kluczowych.</li>
     <li>Pomijaj ciszę i wykrywaj powtarzające się frazy.</li>
+    <li><a href="#read-along">Śledź tekst</a></li>
+    <li><a href="#clear-away-music">Usuń muzykę z tła</a></li>
     <li>Redukuj szum tła (opcjonalnie).</li>
   </ul>
 </section>
@@ -294,6 +296,8 @@
   <ul>
     <li><a href="#review-subtitle-quality">Sprawdź jakość napisów</a></li>
     <li><a href="#adjust-subtitle-line-breaks">Dostosuj podział napisów na wiersze</a></li>
+    <li><a href="#translate-subtitles">Przetłumacz napisy</a></li>
+    <li><a href="#fix-the-timing">Popraw czas wyświetlania napisów</a></li>
     <li>Wtop napisy w kopię wideo.</li>
     <li>Eksportuj do SRT, VTT, ASS, TXT, TSV, JSON, LRC, Markdown, DOCX lub PDF.</li>
     <li>Eksportuj do formatów oTranscribe, ELAN, InqScribe lub Express Scribe.</li>
@@ -308,6 +312,7 @@
   <h2>Kolejka wsadowa</h2>
   <ul>
     <li>Dodawaj do kolejki wiele plików naraz.</li>
+    <li><a href="#whole-folders">Całe foldery</a></li>
     <li>Monitoruj folder w poszukiwaniu nowych nagrań.</li>
     <li>Wstrzymuj, wznawiaj, anuluj i ponawiaj zadania.</li>
     <li>Śledź prędkość i pozostały czas w faster-whisper.</li>
@@ -323,6 +328,7 @@
   <ul>
     <li><a href="#see-why-a-line-is-flagged">Sprawdź, dlaczego wiersz został oznaczony.</a></li>
     <li>Sprawdzaj po kolorach pewność rozpoznania słów.</li>
+    <li><a href="#correct-by-ear">Popraw na słuch</a></li>
     <li>Znajduj i zamieniaj tekst.</li>
     <li>Usuwaj wypełniacze z transkrypcji.</li>
     <li>Poprawiaj znaczniki czasu.</li>
@@ -346,6 +352,7 @@
   <ul>
     <li>Twórz napisy na żywo z mikrofonu.</li>
     <li>Twórz napisy na żywo z dźwięku odtwarzanego w Windows.</li>
+    <li><a href="#show-on-phones">Na telefonach</a></li>
     <li>Wybierz osobny model do transkrypcji na żywo.</li>
     <li>Zapisz tekst lub zachowaj nagranie WAV.</li>
     <li><a href="#interrupted-recordings">Odzyskuj przerwane nagrania</a></li>
@@ -366,6 +373,7 @@
   <small>Tylko pełna wersja</small>
   <ul>
     <li>Pobieraj audio i wideo z obsługiwanych serwisów.</li>
+    <li><a href="#whole-playlists">Pobierz całe playlisty</a></li>
     <li>Wybierz jakość, format i zakres czasu.</li>
     <li><a href="#limit-download-speed">Ogranicz prędkość pobierania</a></li>
     <li>Korzystaj z dostępnych napisów.</li>
@@ -393,8 +401,9 @@
     <li>Uruchamiaj faster-whisper na CPU.</li>
     <li>Używaj CUDA na kartach NVIDIA lub MLX na układach Apple silicon. <small>Tylko pełna wersja</small></li>
     <li>Wypróbuj opcjonalne silniki whisper.cpp lub Parakeet (niedostępne w gotowym pakiecie aplikacji na Maca). <small>Tylko pełna wersja</small></li>
+    <li><a href="#tinyasr">TinyASR dla 63 języków</a></li>
     <li><a href="/pl/try/">Wypróbuj TinyASR w przeglądarce</a>: zamiana mowy na tekst w 63 językach, od 33 do 42 MB do pobrania, bez instalacji.</li>
-    <li>Doprecyzuj znaczniki czasu słów lub wyodrębnij głos (opcjonalnie, Windows lub uruchomienie z kodu źródłowego). <small>Tylko pełna wersja</small></li>
+    <li>Doprecyzuj znaczniki czasu słów (opcjonalnie, Windows lub uruchomienie z kodu źródłowego). <small>Tylko pełna wersja</small></li>
   </ul>
 </section>
 <section class="ability" id="privacy">
@@ -467,21 +476,70 @@
   <section class="section whatsnew" id="whats-new" aria-labelledby="growth">
     <div class="wrap">
       <h2 id="growth">Historia rozwoju</h2>
-      <div data-release="2.7.0">
+      <div data-release="2.8.0">
+        <header class="section-head" id="v2-8">
+          <h2 id="new-title">Co nowego w 2.8? <span class="h2-soft">Czytaj, poprawiaj i udostępniaj, gdy aplikacja jeszcze pracuje.</span></h2>
+        <time class="release-date" dir="ltr" translate="no" datetime="2026-12-29">2026-12-29</time>
+          <p class="section-lede">Naprawiliśmy ponad 300 błędów.</p>
+        </header>
+        <div class="new-grid">
+          <article class="new-card" data-release-feature="read-along" id="read-along">
+            <h3>Śledź tekst</h3>
+            <p>Skopiuj pierwsze wiersze, gdy aplikacja jeszcze przepisuje resztę nagrania. W trakcie pracy kliknij <b>Śledź tekst</b>.</p>
+          </article>
+          <article class="new-card" data-release-feature="correct-by-ear" id="correct-by-ear">
+            <h3>Popraw na słuch</h3>
+            <p>Odtwórz ponownie fragment odpowiadający wierszowi, popraw słowa i przejdź dalej za pomocą klawiatury. Po awarii aplikacji możesz odzyskać zapisane poprawki.</p>
+          </article>
+          <article class="new-card" data-release-feature="show-on-phones" id="show-on-phones">
+            <h3>Na telefonach</h3>
+            <p>W zakładce <b>Na żywo</b> inni mogą zeskanować kod QR i śledzić napisy. Każdy, kto ma link, może je czytać, więc korzystaj z sieci Wi-Fi, której ufasz.</p>
+          </article>
+          <article class="new-card" id="tinyasr">
+            <h3>TinyASR dla 63 języków</h3>
+            <p>Mały model rozpoznawania mowy, który działa bez internetu. Każdy plik do pobrania ma od 33 do 42 MB. W naszych testach dobrze rozpoznawał mowę po persku i arabsku. Whisper lepiej radzi sobie z angielskim i niemieckim. Aplikacja pokazuje, jaki odsetek słów każdy z tych modeli rozpoznaje błędnie.</p>
+          </article>
+          <article class="new-card" id="whole-playlists">
+            <h3>Pobierz całe playlisty</h3>
+            <p>Wklej link do playlisty i wybierz do 200 filmów naraz. Aplikacja oznaczy te, które już pobrano.</p>
+          </article>
+          <article class="new-card" id="whole-folders">
+            <h3>Całe foldery</h3>
+            <p>Kliknij <b>Dodaj folder</b>, aby uwzględnić podfoldery i pominąć nagrania, które mają już transkrypcję.</p>
+          </article>
+          <article class="new-card" id="translate-subtitles">
+            <h3>Przetłumacz napisy</h3>
+            <p>Wpisz swoje tłumaczenie obok oryginału. Później możesz wrócić do miejsca, w którym przerwiesz.</p>
+          </article>
+          <article class="new-card" id="fix-the-timing">
+            <h3>Popraw czas wyświetlania napisów</h3>
+            <p>Dopasuj czas wyświetlania napisów do mowy w nagraniu lub poproś aplikację o ponowną transkrypcję fragmentu przy użyciu innego modelu rozpoznawania mowy.</p>
+          </article>
+          <article class="new-card" id="clear-away-music">
+            <h3>Usuń muzykę z tła</h3>
+            <p>Najpierw oddziel głosy od głośnej muzyki. Nie trzeba niczego dodatkowo instalować. Aplikacja tylko raz pobierze model o rozmiarze 30 MB.</p>
+          </article>
+          <article class="new-card" id="linux-is-out-of-beta">
+            <h3>Wersja na Linux już wyszła z fazy testów</h3>
+            <p>AppImage to teraz standardowa wersja do pobrania na komputery x86_64. Działa wyłącznie na CPU.</p>
+          </article>
+        </div>
+      </div>
+      <div class="release-gap">
         <header class="section-head" id="v2-7">
-          <h2 id="new-title">Co nowego w 2.7? <span class="h2-soft">Prostsze zakładki i więcej pomocy dla Twojego języka.</span></h2>
+          <h2 id="previous-release-title">Co nowego w 2.7? <span class="h2-soft">Prostsze zakładki i więcej pomocy dla Twojego języka.</span></h2>
         <time class="release-date" dir="ltr" translate="no" datetime="2026-12-24">2026-12-24</time>
         </header>
         <div class="new-grid">
-          <article class="new-card" data-release-feature="caption-window" id="live-captions-above-other-programs">
+          <article class="new-card" id="live-captions-above-other-programs">
             <h3>Napisy na żywo nad innymi programami</h3>
             <p>W zakładce <b>Na żywo</b> kliknij <b>Okno z napisami</b>, aby widzieć najnowsze wiersze dużą czcionką podczas pracy w innym programie. Zamknięcie tego okna nie przerywa nasłuchiwania.</p>
           </article>
-          <article class="new-card" data-release-feature="language-models" id="models-for-13-more-languages">
+          <article class="new-card" id="models-for-13-more-languages">
             <h3>Modele dla 13 kolejnych języków</h3>
             <p>Wybierz rosyjski, hindi, turecki, koreański lub jeden z pozostałych języków, a aplikacja zaproponuje model wytrenowany specjalnie dla niego. Łącznie taki model ma już 20 języków. Dane o dokładności pochodzą od tych, którzy opublikowali modele, lub z publicznego rankingu. Przycisk <b>Wróć do Whisper</b> cofa ten wybór jednym kliknięciem.</p>
           </article>
-          <article class="new-card" data-release-feature="reading-view" id="correct-while-you-read">
+          <article class="new-card" id="correct-while-you-read">
             <h3>Poprawiaj podczas czytania</h3>
             <p>Transkrypt otwiera się jako ciągły tekst. Kliknij dwukrotnie zdanie, aby je poprawić. W oknie <b>Znajdź i zamień</b> zaznacz <b>Poprawiaj to też w nowych transkryptach</b>, aby ta sama poprawka działała także w przyszłości.</p>
           </article>
@@ -509,7 +567,7 @@
       </div>
       <div class="release-gap">
         <header class="section-head" id="v2-6">
-          <h2 id="previous-release-title">Co nowego w 2.6? <span class="h2-soft">Od nagrania do gotowych napisów.</span></h2>
+          <h2>Co nowego w 2.6? <span class="h2-soft">Od nagrania do gotowych napisów.</span></h2>
         <time class="release-date" dir="ltr" translate="no" datetime="2026-12-16">2026-12-16</time>
         </header>
         <div class="new-grid">

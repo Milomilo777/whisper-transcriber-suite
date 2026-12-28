@@ -129,13 +129,17 @@
         "https://whisper-transcriber-suite.com/assets/shots/web.webp"
       ],
       "description": "faster-whisper, whisper.cpp 또는 NVIDIA Parakeet를 통해 OpenAI의 Whisper 모델을 로컬에서 실행하는 데스크톱 앱입니다. 오디오 및 비디오를 SRT, VTT, ASS, TSV, TXT, JSON, LRC, Markdown, DOCX 및 PDF로 전사합니다. 오디오는 사용자 컴퓨터에 그대로 유지되며 계정이 필요하지 않습니다.",
-      "softwareVersion": "2.7.0",
+      "softwareVersion": "2.8.0",
       "datePublished": "2026-05-11",
-      "dateModified": "2026-12-24",
+      "dateModified": "2026-12-29",
       "operatingSystem": "Windows, macOS, Linux",
       "applicationCategory": "MultimediaApplication",
       "applicationSubCategory": "Speech-to-text transcription",
       "featureList": [
+        "전사 중 읽기",
+        "듣고 수정",
+        "63개 언어를 지원하는 TinyASR",
+        "자막 번역",
         "모델과 임시 파일을 저장할 드라이브를 선택하세요.",
         "줄에 플래그가 지정된 이유를 확인하세요.",
         "SRT, WebVTT, ASS 자막의 줄바꿈을 미리 보고 표시 시간을 바꾸지 않고 적용하세요.",
@@ -189,7 +193,7 @@
       "sameAs": [
         "https://github.com/Milomilo777/whisper-transcriber-suite"
       ],
-      "softwareRequirements": "Windows 10 or 11 (64-bit); macOS 12 or later (Intel build) or macOS 14 or later (Apple Silicon build); Linux x86_64 with glibc 2.35 or later (AppImage, beta) or Linux from source with Python 3.11+",
+      "softwareRequirements": "Windows 10 or 11 (64-bit); macOS 12 or later (Intel build) or macOS 14 or later (Apple Silicon build); Linux x86_64 with glibc 2.35 or later (AppImage) or Linux from source with Python 3.11+",
       "memoryRequirements": "8 GB RAM recommended. An NVIDIA GPU with CUDA is optional."
     },
     {
@@ -278,7 +282,7 @@
       "name": "어떤 플랫폼에서 실행할 수 있나요?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "Windows, macOS 및 Linux를 지원합니다. 배포되는 다운로드 파일은 Windows 설치 프로그램, Windows 포터블 ZIP, macOS DMG, Linux용 AppImage(베타)입니다. Linux에서는 소스 코드에서 실행할 수도 있습니다."
+        "text": "Windows, macOS 및 Linux를 지원합니다. 배포되는 다운로드 파일은 Windows 설치 프로그램, Windows 포터블 ZIP, macOS DMG, Linux용 AppImage입니다. Linux에서는 소스 코드에서 실행할 수도 있습니다."
       }
     },
     {
@@ -576,13 +580,13 @@
 
     <div class="wrap hero-grid">
       <div class="hero-copy">
-        <p class="kicker"><span class="kicker-dot" aria-hidden="true"></span>무료 &amp; 오픈 소스 · BSD-3-Clause · <span data-auto="version">v2.7.0</span></p>
+        <p class="kicker"><span class="kicker-dot" aria-hidden="true"></span>무료 &amp; 오픈 소스 · BSD-3-Clause · <span data-auto="version">v2.8.0</span></p>
         <h1 class="hero-title" id="hero-title">
           <span class="line"><span class="headline">내 컴퓨터에서</span></span> <span class="line"><span class="headline">Whisper로 하는</span></span> <span class="line"><span class="headline grad-text">무료 오프라인 음성 전사</span></span>
         </h1>
         <p class="hero-lede">Windows, macOS 또는 Linux에서 오디오와 동영상을 텍스트와 SRT 자막으로 변환하세요. 내 컴퓨터에서 전사할 때는 계정도 오디오 업로드도 필요 없습니다.</p>
         <div class="hero-actions">
-          <a class="btn btn-primary btn-lg" data-os-cta data-auto-href="installer" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.7.0/WhisperTranscriberSuite-Installer-Windows-v2.7.0.exe" rel="noopener"> <svg class="i" aria-hidden="true"><use href="#i-download"/></svg><span data-os-label>Windows용 다운로드</span> </a> <a class="btn btn-ghost btn-lg" href="/example/">완성 예시 보기</a> <a class="try-link" href="/ko/try/">브라우저에서 체험</a>
+          <a class="btn btn-primary btn-lg" data-os-cta data-auto-href="installer" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.8.0/WhisperTranscriberSuite-Installer-Windows-v2.8.0.exe" rel="noopener"> <svg class="i" aria-hidden="true"><use href="#i-download"/></svg><span data-os-label>Windows용 다운로드</span> </a> <a class="btn btn-ghost btn-lg" href="/example/">완성 예시 보기</a> <a class="try-link" href="/ko/try/">브라우저에서 체험</a>
         </div>
         <p class="installer-note" data-installer-note>설치 파일 <span data-auto="size-installer" dir="ltr">~242&nbsp;MB</span> · 처음 사용할 때 음성 모델을 한 번 다운로드합니다</p>
         <ul class="proof" aria-label="한눈에 보기">
@@ -633,7 +637,7 @@
       <ol class="pipeline">
         <li class="step">
           <span class="step-num" aria-hidden="true">1</span>
-          <p><strong><a href="#download">앱 다운로드</a>.</strong> Windows용 설치 파일이나 무설치 ZIP 파일, Mac 버전 또는 Linux용 AppImage(베타)를 받으세요.</p>
+          <p><strong><a href="#download">앱 다운로드</a>.</strong> Windows용 설치 파일이나 무설치 ZIP 파일, Mac 버전 또는 Linux용 AppImage를 받으세요.</p>
         </li>
         <li class="step">
           <span class="step-num" aria-hidden="true">2</span>
@@ -823,6 +827,7 @@
       <div><a class="history-target" id="new-title" href="/ko/features/#new-title">모든 기능</a></div>
       <div><a class="history-target" id="previous-release-title" href="/ko/features/#previous-release-title">모든 기능</a></div>
       <div><a class="history-target" id="release-history-title" href="/ko/features/#release-history-title">모든 기능</a></div>
+      <div><a class="history-target" id="v2-8" href="/ko/features/#v2-8">모든 기능</a></div>
       <div><a class="history-target" id="v2-7" href="/ko/features/#v2-7">모든 기능</a></div>
       <div><a class="history-target" id="v2-6" href="/ko/features/#v2-6">모든 기능</a></div>
       <div><a class="history-target" id="v2-5" href="/ko/features/#v2-5">모든 기능</a></div>
@@ -876,7 +881,7 @@
   <section class="section download" id="download" aria-labelledby="download-title">
     <div class="wrap">
       <header class="section-head sr">
-        <h2 id="download-title"><span data-auto="version">v2.7.0</span> 다운로드</h2>
+        <h2 id="download-title"><span data-auto="version">v2.8.0</span> 다운로드</h2>
         <p class="section-lede">앱 실행에 필요한 구성 요소가 모두 포함되어 있습니다. 처음 사용할 때는 음성 모델만 다운로드합니다.</p>
       </header>
 
@@ -886,14 +891,14 @@
           <h3>설치 프로그램 <code>.exe</code></h3>
           <p class="dl-size"><span data-auto="size-installer" dir="ltr">~242&nbsp;MB</span></p>
           <p class="dl-desc">시작 메뉴에 바로 가기를 추가하고 기존 설치를 같은 위치에서 업데이트합니다. 이 설치 파일에는 디지털 서명이 없어 Windows SmartScreen 경고가 표시될 수 있습니다. 계속하려면 ‘추가 정보’를 클릭한 뒤 ‘실행’을 클릭하세요.</p>
-          <a class="btn btn-primary" data-auto-href="installer" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.7.0/WhisperTranscriberSuite-Installer-Windows-v2.7.0.exe" rel="noopener"><svg class="i" aria-hidden="true"><use href="#i-download"/></svg>설치 프로그램 다운로드</a>
+          <a class="btn btn-primary" data-auto-href="installer" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.8.0/WhisperTranscriberSuite-Installer-Windows-v2.8.0.exe" rel="noopener"><svg class="i" aria-hidden="true"><use href="#i-download"/></svg>설치 프로그램 다운로드</a>
         </article>
         <article class="dl-card sr" data-os="windows-portable" data-tilt-card>
           <p class="dl-os"><svg class="i" aria-hidden="true"><use href="#i-windows"/></svg>Windows 포터블</p>
           <h3>포터블 <code>.zip</code></h3>
           <p class="dl-size"><span data-auto="size-portable" dir="ltr">~361&nbsp;MB</span></p>
           <p class="dl-desc">압축을 풀고 실행하세요. 설치나 관리자 권한 없이 USB 메모리에서도 실행할 수 있습니다. 이 버전에도 디지털 서명이 없습니다.</p>
-          <a class="btn btn-ghost" data-auto-href="portable" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.7.0/WhisperTranscriberSuite-Portable-Windows-v2.7.0.zip" rel="noopener">ZIP 파일 다운로드</a>
+          <a class="btn btn-ghost" data-auto-href="portable" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.8.0/WhisperTranscriberSuite-Portable-Windows-v2.8.0.zip" rel="noopener">ZIP 파일 다운로드</a>
         </article>
         <p class="usage-note">전체 버전은 기본적으로 사용 통계를 전송합니다. 사용 통계에는 오디오나 전사본이 절대 포함되지 않습니다. 도움말 → 사용 통계에서 끌 수 있습니다.</p>
         <div class="store-edition">
@@ -913,15 +918,15 @@
           <p class="dl-size"><span data-auto="size-mac-arm64" dir="ltr">~282&nbsp;MB</span> · <span data-auto="size-mac-x64" dir="ltr">~308&nbsp;MB</span></p>
           <p class="dl-desc">앱이 Apple의 공증을 받지 않아, 디스크 이미지에서 설치하면 macOS가 첫 실행을 차단합니다.</p>
           <p class="dl-desc"><a href="https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/docs/INSTALL.md#on-a-mac" rel="noopener">Mac에서 앱 여는 방법</a></p>
-          <div class="dl-pair"><a class="btn btn-ghost" data-auto-href="mac-arm64" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.7.0/WhisperTranscriberSuite-v2.7.0-macOS-arm64.dmg" rel="noopener">Apple Silicon</a><a class="btn btn-ghost" data-auto-href="mac-x64" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.7.0/WhisperTranscriberSuite-v2.7.0-macOS-x64.dmg" rel="noopener">Intel</a></div>
+          <div class="dl-pair"><a class="btn btn-ghost" data-auto-href="mac-arm64" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.8.0/WhisperTranscriberSuite-v2.8.0-macOS-arm64.dmg" rel="noopener">Apple Silicon</a><a class="btn btn-ghost" data-auto-href="mac-x64" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.8.0/WhisperTranscriberSuite-v2.8.0-macOS-x64.dmg" rel="noopener">Intel</a></div>
         </article>
         <article class="dl-card dl-card-source sr" data-os="linux" data-tilt-card>
           <p class="dl-os"><svg class="i" aria-hidden="true"><use href="#i-terminal"/></svg>Linux &amp; 소스 <span class="dl-badge" data-rec-badge hidden>권장</span></p>
-          <h3>AppImage(베타)</h3>
+          <h3>AppImage</h3>
           <p class="dl-size"><span data-auto="size-linux-x86_64" dir="ltr">~397&nbsp;MB</span></p>
           <p class="dl-desc">glibc 2.35 이상이 있는 x86_64 컴퓨터용입니다(예: Ubuntu 22.04). CPU에서 실행됩니다. 파일을 마우스 오른쪽 버튼으로 클릭해 속성을 열고 프로그램으로 실행하도록 허용한 다음 여세요.</p>
           <p class="dl-desc"><a href="https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/platform/linux/README.md" rel="noopener">Linux 가이드 및 테스트한 내용</a></p>
-          <a class="btn btn-ghost" data-auto-href="linux-x86_64" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.7.0/WhisperTranscriberSuite-v2.7.0-linux-x86_64.AppImage" rel="noopener">AppImage 받기</a>
+          <a class="btn btn-ghost" data-auto-href="linux-x86_64" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.8.0/WhisperTranscriberSuite-v2.8.0-linux-x86_64.AppImage" rel="noopener">AppImage 받기</a>
           <h3>소스에서 빌드</h3>
           <p class="dl-size">Python 3.11+</p>
           <pre class="dl-code" tabindex="0" dir="ltr"><code>git clone https://github.com/Milomilo777/whisper-transcriber-suite.git
@@ -967,7 +972,7 @@ python gui.py</code></pre>
           </thead>
           <tbody>
             <tr><th scope="row">가격, 라이선스</th><td>무료, BSD-3-Clause</td><td>무료, MIT</td><td>무료, MIT</td><td>무료, MIT</td></tr>
-            <tr><th scope="row">다운로드</th><td>Windows 설치 프로그램 및 포터블 ZIP, macOS(Apple silicon, Intel); Linux는 AppImage(베타) 또는 소스에서 빌드</td><td>Windows: 설치 프로그램 및 ZIP · macOS · Linux</td><td>Windows: 설치 프로그램 · macOS · Linux</td><td>Windows: 설치 프로그램 · macOS · Linux</td></tr>
+            <tr><th scope="row">다운로드</th><td>Windows 설치 프로그램 및 포터블 ZIP, macOS(Apple silicon, Intel); Linux는 AppImage 또는 소스에서 빌드</td><td>Windows: 설치 프로그램 및 ZIP · macOS · Linux</td><td>Windows: 설치 프로그램 · macOS · Linux</td><td>Windows: 설치 프로그램 · macOS · Linux</td></tr>
             <tr><th scope="row">GPU 가속</th><td><bdi dir="ltr" translate="no">NVIDIA (CUDA); Apple Silicon (MLX)</bdi></td><td><bdi dir="ltr" translate="no">NVIDIA (CUDA), Vulkan, Metal</bdi></td><td>NVIDIA, AMD, Intel (Vulkan / CoreML)</td><td>NVIDIA (CUDA), Apple silicon, Vulkan</td></tr>
             <tr><th scope="row">화자 라벨</th><td>지원</td><td>엔진에 따라 다름</td><td>지원</td><td>지원</td></tr>
             <tr><th scope="row">YouTube 입력</th><td>다운로드 후 전사</td><td>URL에서 스트리밍</td><td>URL에서 전사</td><td>URL에서 전사</td></tr>
@@ -997,7 +1002,7 @@ python gui.py</code></pre>
         <details><summary>오디오나 비디오가 외부로 업로드되나요?</summary><div class="faq-a"><p>내 컴퓨터에서 전사할 때는 오디오를 업로드하지 않습니다. 클라우드 엔진을 선택하면 오디오가 해당 엔진으로 전송됩니다. 전체 버전은 기본적으로 사용 통계를 전송합니다. 사용 통계에는 오디오나 전사본이 절대 포함되지 않습니다. 도움말 → 사용 통계에서 끌 수 있습니다.</p></div></details>
         <details><summary>설치해도 안전한가요?</summary><div class="faq-a"><p>소스 코드, 이슈, 변경 내역은 공개되어 있습니다. Windows와 Linux에서 자동 테스트를 실행합니다. 직접 다운로드하는 Windows 설치 파일에는 디지털 서명이 없어 SmartScreen 경고가 표시될 수 있습니다. 기능을 줄인 Microsoft Store 버전에는 Microsoft가 서명합니다.</p></div></details>
         <details><summary>이 앱은 Microsoft Store에서 다운로드할 수 있나요?</summary><div class="faq-a"><p>네. Windows용 무료 에디션은 Microsoft의 스토어 인증을 통과했습니다. 이 인증은 해당 에디션에만 적용됩니다. CPU를 사용해 로컬 파일의 음성과 실시간 음성을 텍스트로 변환합니다. 온라인 동영상 링크를 통한 텍스트 변환, GPU 가속, 화자 라벨, AI 도구, API는 지원하지 않습니다. 모든 기능을 갖춘 앱은 이 웹사이트에서 다운로드하세요.</p></div></details>
-        <details><summary>어떤 플랫폼에서 실행할 수 있나요?</summary><div class="faq-a"><p>Windows, macOS 및 Linux를 지원합니다. 배포되는 다운로드 파일은 Windows 설치 프로그램, Windows 포터블 ZIP, macOS DMG, Linux용 AppImage(베타)입니다. Linux에서는 소스 코드에서 실행할 수도 있습니다.</p></div></details>
+        <details><summary>어떤 플랫폼에서 실행할 수 있나요?</summary><div class="faq-a"><p>Windows, macOS 및 Linux를 지원합니다. 배포되는 다운로드 파일은 Windows 설치 프로그램, Windows 포터블 ZIP, macOS DMG, Linux용 AppImage입니다. Linux에서는 소스 코드에서 실행할 수도 있습니다.</p></div></details>
         <details><summary>어떤 전사 형식을 생성할 수 있나요?</summary><div class="faq-a"><p>SRT, VTT, ASS, TSV, TXT, JSON, LRC, Markdown, DOCX 및 PDF뿐만 아니라 oTranscribe, ELAN, InqScribe 및 Express Scribe도 지원합니다.</p></div></details>
         <details><summary>누가 말하고 있는지 화자를 구분하여 표시할 수 있나요?</summary><div class="faq-a"><p>네. ‘화자 식별’을 켜면 화자 구분(다이어리제이션)이 적용됩니다. 단어별 타임스탬프와 시간 구간 잘라내기도 지원합니다.</p></div></details>
         <details><summary>마이크나 시스템 오디오를 실시간으로 전사할 수 있나요?</summary><div class="faq-a"><p>네, ‘실시간’ 탭에서 마이크나 시스템 오디오를, Windows에서는 둘을 함께 실시간으로 전사할 수 있습니다.</p></div></details>

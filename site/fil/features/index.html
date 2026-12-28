@@ -272,7 +272,7 @@
         <div><a href="#voice">Mga opsyonal na tool sa boses</a></div>
         <div><a href="#comfort">Mga tool sa araw-araw</a></div>
       </div>
-      <div class="versions"><a href="#whats-new">Mga pagbabago sa app</a><a translate="no" href="#v2-7">2.7</a><a translate="no" href="#v2-6">2.6</a><a translate="no" href="#v2-5">2.5</a><a translate="no" href="#v2-4">2.4</a><a translate="no" href="#v2-3">2.3</a><a translate="no" href="#v2-2">2.2</a><a translate="no" href="#v2-1">2.1</a><a translate="no" href="#v2-0">2.0</a><a translate="no" href="#v1"><bdi dir="ltr">1.x</bdi></a></div>
+      <div class="versions"><a href="#whats-new">Mga pagbabago sa app</a><a translate="no" href="#v2-8">2.8</a><a translate="no" href="#v2-7">2.7</a><a translate="no" href="#v2-6">2.6</a><a translate="no" href="#v2-5">2.5</a><a translate="no" href="#v2-4">2.4</a><a translate="no" href="#v2-3">2.3</a><a translate="no" href="#v2-2">2.2</a><a translate="no" href="#v2-1">2.1</a><a translate="no" href="#v2-0">2.0</a><a translate="no" href="#v1"><bdi dir="ltr">1.x</bdi></a></div>
     </nav>
     <p class="key">Ang “Sa buong app lang” ay nangangahulugang wala ito sa <a href="/store/#editions">edisyon sa Microsoft Store</a>.</p>
     <p class="film-note">Mga video sa English na may caption. Maglo-load ang YouTube kapag pinindot mo ang play.</p>
@@ -286,6 +286,8 @@
     <li>Magdagdag ng timestamp kada salita.</li>
     <li>Gabayan ang pagbaybay gamit ang mga prompt at hotword.</li>
     <li>Laktawan ang katahimikan at tukuyin ang mga nauulit na parirala.</li>
+    <li><a href="#read-along">Sundan</a></li>
+    <li><a href="#clear-away-music">Alisin ang musikang tumatabon sa mga boses</a></li>
     <li>Bawasan ang ingay sa background (opsyonal).</li>
   </ul>
 </section>
@@ -294,6 +296,8 @@
   <ul>
     <li><a href="#review-subtitle-quality">Suriin ang kalidad ng mga subtitle</a></li>
     <li><a href="#adjust-subtitle-line-breaks">Ayusin ang mga line break ng subtitle</a></li>
+    <li><a href="#translate-subtitles">Isalin ang mga subtitle</a></li>
+    <li><a href="#fix-the-timing">Ayusin kung kailan lalabas ang mga subtitle</a></li>
     <li>Gawing permanenteng bahagi ng kopya ng video ang mga subtitle.</li>
     <li>Mag-export bilang SRT, VTT, ASS, TXT, TSV, JSON, LRC, Markdown, DOCX o PDF.</li>
     <li>Mag-export sa format na mabubuksan sa oTranscribe, ELAN, InqScribe o Express Scribe.</li>
@@ -308,6 +312,7 @@
   <h2>Pila ng batch</h2>
   <ul>
     <li>Ipila nang sabay-sabay ang mga file.</li>
+    <li><a href="#whole-folders">Buong mga folder</a></li>
     <li>Subaybayan ang folder para sa mga bagong recording.</li>
     <li>I-pause, ituloy, kanselahin o ulitin ang mga job.</li>
     <li>Tingnan ang bilis at natitirang oras gamit ang faster-whisper.</li>
@@ -323,6 +328,7 @@
   <ul>
     <li><a href="#see-why-a-line-is-flagged">Tingnan kung bakit minarkahan ang isang linya.</a></li>
     <li>Tingnan sa kulay kung gaano katiyak ang model sa bawat salita.</li>
+    <li><a href="#correct-by-ear">Iwasto sa pakikinig</a></li>
     <li>Maghanap at magpalit ng teksto.</li>
     <li>Alisin ang mga salitang pampuno.</li>
     <li>Itama ang mga timestamp.</li>
@@ -346,6 +352,7 @@
   <ul>
     <li>Gumawa ng live na caption mula sa mikropono.</li>
     <li>Lagyan ng live na caption ang tunog mula sa computer sa Windows.</li>
+    <li><a href="#show-on-phones">Sa mga telepono</a></li>
     <li>Pumili ng hiwalay na model para sa live na transcription.</li>
     <li>I-save ang teksto o itabi ang WAV audio.</li>
     <li><a href="#interrupted-recordings">I-recover ang mga naputol na recording</a></li>
@@ -366,6 +373,7 @@
   <small>Sa buong app lang</small>
   <ul>
     <li>Mag-download ng audio o video mula sa mga suportadong site.</li>
+    <li><a href="#whole-playlists">Mag-download ng maraming video mula sa isang playlist nang sabay-sabay</a></li>
     <li>Pumili ng kalidad, format at saklaw ng oras.</li>
     <li><a href="#limit-download-speed">Limitahan ang bilis ng pag-download</a></li>
     <li>Gamitin ang mga caption na mayroon na.</li>
@@ -393,8 +401,9 @@
     <li>Patakbuhin ang faster-whisper gamit ang CPU.</li>
     <li>Gamitin ang CUDA sa mga NVIDIA GPU o MLX sa Apple silicon. <small>Sa buong app lang</small></li>
     <li>Subukan ang opsyonal na whisper.cpp o Parakeet (hindi available sa naka-package na Mac app). <small>Sa buong app lang</small></li>
+    <li><a href="#tinyasr">TinyASR para sa 63 wika</a></li>
     <li><a href="/fil/try/">Subukan ang TinyASR sa browser mo</a>: gawing teksto ang pagsasalita sa 63 na wika, 33 hanggang 42 MB ang ida-download, walang kailangang i-install.</li>
-    <li>Ayusin ang timing ng bawat salita o ihiwalay ang boses (opsyonal, sa Windows o kapag pinapatakbo mula sa source code). <small>Sa buong app lang</small></li>
+    <li>Ayusin ang timing ng bawat salita (opsyonal, sa Windows o kapag pinapatakbo mula sa source code). <small>Sa buong app lang</small></li>
   </ul>
 </section>
 <section class="ability" id="privacy">
@@ -467,21 +476,70 @@
   <section class="section whatsnew" id="whats-new" aria-labelledby="growth">
     <div class="wrap">
       <h2 id="growth">Mga pagbabago sa app</h2>
-      <div data-release="2.7.0">
+      <div data-release="2.8.0">
+        <header class="section-head" id="v2-8">
+          <h2 id="new-title">Ano ang bago sa 2.8. <span class="h2-soft">Magbasa, magtama at magbahagi habang gumagawa pa ng transcript ang app.</span></h2>
+        <time class="release-date" dir="ltr" translate="no" datetime="2026-12-29">2026-12-29</time>
+          <p class="section-lede">Naayos ang mahigit 300 bug.</p>
+        </header>
+        <div class="new-grid">
+          <article class="new-card" data-release-feature="read-along" id="read-along">
+            <h3>Sundan</h3>
+            <p>Kopyahin ang mga unang linya habang ginagawa pa ng app ang natitirang transcript. I-click ang <b>Sundan</b> habang gumagawa pa ng transcript ang app.</p>
+          </article>
+          <article class="new-card" data-release-feature="correct-by-ear" id="correct-by-ear">
+            <h3>Iwasto sa pakikinig</h3>
+            <p>Pakinggan ulit ang isang linya, itama ang mga salita at gamitin ang keyboard para lumipat sa susunod. Kapag biglang nagsara ang app, mababawi mo ang mga na-save na pagwawasto.</p>
+          </article>
+          <article class="new-card" data-release-feature="show-on-phones" id="show-on-phones">
+            <h3>Sa mga telepono</h3>
+            <p>Sa <b>Live</b>, puwedeng mag-scan ng QR code ang ibang tao para masundan ang mga subtitle. Mababasa ang mga ito ng sinumang may link, kaya gumamit ng Wi-Fi na pinagkakatiwalaan mo.</p>
+          </article>
+          <article class="new-card" id="tinyasr">
+            <h3>TinyASR para sa 63 wika</h3>
+            <p>Maliit na engine na gumagawa ng transcript kahit walang internet. Nasa 33 hanggang 42 MB ang bawat download. Sa mga pagsubok namin, mahusay nitong nakilala ang sinasalitang Persian at Arabic. Mas mahusay ang Whisper sa English at German. Ipinapakita ng app ang porsiyento ng mga salitang maling nakilala ng bawat engine.</p>
+          </article>
+          <article class="new-card" id="whole-playlists">
+            <h3>Mag-download ng maraming video mula sa isang playlist nang sabay-sabay</h3>
+            <p>I-paste ang link ng playlist at pumili ng hanggang 200 video nang sabay-sabay. Minamarkahan ng app ang mga na-download mo na.</p>
+          </article>
+          <article class="new-card" id="whole-folders">
+            <h3>Buong mga folder</h3>
+            <p>I-click ang <b>Dagdag folder</b> para isama ang mga folder sa loob nito at laktawan ang mga recording na may transcript na.</p>
+          </article>
+          <article class="new-card" id="translate-subtitles">
+            <h3>Isalin ang mga subtitle</h3>
+            <p>I-type ang sarili mong salin sa tabi ng orihinal. Puwede kang magpatuloy kung saan ka huminto.</p>
+          </article>
+          <article class="new-card" id="fix-the-timing">
+            <h3>Ayusin kung kailan lalabas ang mga subtitle</h3>
+            <p>Itugma ang paglabas ng mga subtitle sa pagsasalita sa recording, o ipagawa ulit sa app ang transcript ng isang bahagi gamit ang ibang modelo.</p>
+          </article>
+          <article class="new-card" id="clear-away-music">
+            <h3>Alisin ang musikang tumatabon sa mga boses</h3>
+            <p>Ihiwalay muna ang mga boses sa malakas na musika. Wala ka nang kailangang i-install. Isang beses lang magda-download ang app ng 30 MB na modelo.</p>
+          </article>
+          <article class="new-card" id="linux-is-out-of-beta">
+            <h3>Hindi na beta ang bersyon para sa Linux</h3>
+            <p>Regular na download na ang AppImage para sa mga computer na x86_64. Sa CPU lang ito tumatakbo.</p>
+          </article>
+        </div>
+      </div>
+      <div class="release-gap">
         <header class="section-head" id="v2-7">
-          <h2 id="new-title">Ano ang bago sa 2.7. <span class="h2-soft">Mas simpleng mga tab at mas maraming tulong para sa iyong wika.</span></h2>
+          <h2 id="previous-release-title">Ano ang bago sa 2.7. <span class="h2-soft">Mas simpleng mga tab at mas maraming tulong para sa iyong wika.</span></h2>
         <time class="release-date" dir="ltr" translate="no" datetime="2026-12-24">2026-12-24</time>
         </header>
         <div class="new-grid">
-          <article class="new-card" data-release-feature="caption-window" id="live-captions-above-other-programs">
+          <article class="new-card" id="live-captions-above-other-programs">
             <h3>Mga live caption sa ibabaw ng ibang program</h3>
             <p>Sa <b>Live</b>, i-click ang <b>Window ng caption</b> para makita sa malaking teksto ang mga pinakabagong linya habang gumagamit ka ng ibang program. Hindi humihinto ang pakikinig kapag isinara mo ito.</p>
           </article>
-          <article class="new-card" data-release-feature="language-models" id="models-for-13-more-languages">
+          <article class="new-card" id="models-for-13-more-languages">
             <h3>Mga model para sa 13 pang wika</h3>
             <p>Piliin ang Ruso, Hindi, Turko, Koreano o isa sa iba pang wika at magmumungkahi ang app ng model na sinanay para rito. Sa kabuuan, 20 wika na ang may ganitong model. Galing sa mga naglathala ng mga model o sa isang pampublikong ranking ang mga bilang ng katumpakan. Sa <b>Bumalik sa Whisper</b>, isang click lang at mababawi ang pinili mo.</p>
           </article>
-          <article class="new-card" data-release-feature="reading-view" id="correct-while-you-read">
+          <article class="new-card" id="correct-while-you-read">
             <h3>Magtama habang nagbabasa</h3>
             <p>Bumubukas ang transcript bilang tuloy-tuloy na teksto na nasa mga talata. I-double-click ang isang pangungusap para itama ito. Sa <b>Hanapin at Palitan</b>, lagyan ng tsek ang <b>Itama rin ito sa mga bagong transcript</b> para gamitin ang parehong pagtatama mula sa puntong iyon.</p>
           </article>
@@ -509,7 +567,7 @@
       </div>
       <div class="release-gap">
         <header class="section-head" id="v2-6">
-          <h2 id="previous-release-title">Ano ang bago sa 2.6. <span class="h2-soft">Mula sa pagre-record hanggang sa mga pinal na subtitle.</span></h2>
+          <h2>Ano ang bago sa 2.6. <span class="h2-soft">Mula sa pagre-record hanggang sa mga pinal na subtitle.</span></h2>
         <time class="release-date" dir="ltr" translate="no" datetime="2026-12-16">2026-12-16</time>
         </header>
         <div class="new-grid">

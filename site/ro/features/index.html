@@ -272,7 +272,7 @@
         <div><a href="#voice">Instrumente vocale opționale</a></div>
         <div><a href="#comfort">Instrumente de zi cu zi</a></div>
       </div>
-      <div class="versions"><a href="#whats-new">Cum a evoluat</a><a translate="no" href="#v2-7">2.7</a><a translate="no" href="#v2-6">2.6</a><a translate="no" href="#v2-5">2.5</a><a translate="no" href="#v2-4">2.4</a><a translate="no" href="#v2-3">2.3</a><a translate="no" href="#v2-2">2.2</a><a translate="no" href="#v2-1">2.1</a><a translate="no" href="#v2-0">2.0</a><a translate="no" href="#v1"><bdi dir="ltr">1.x</bdi></a></div>
+      <div class="versions"><a href="#whats-new">Cum a evoluat</a><a translate="no" href="#v2-8">2.8</a><a translate="no" href="#v2-7">2.7</a><a translate="no" href="#v2-6">2.6</a><a translate="no" href="#v2-5">2.5</a><a translate="no" href="#v2-4">2.4</a><a translate="no" href="#v2-3">2.3</a><a translate="no" href="#v2-2">2.2</a><a translate="no" href="#v2-1">2.1</a><a translate="no" href="#v2-0">2.0</a><a translate="no" href="#v1"><bdi dir="ltr">1.x</bdi></a></div>
     </nav>
     <p class="key">„Doar în aplicația completă” înseamnă că funcția lipsește din <a href="/store/#editions">ediția din Microsoft Store</a>.</p>
     <p class="film-note">Videoclipuri în engleză, cu subtitrări. YouTube se încarcă atunci când porniți redarea.</p>
@@ -286,6 +286,8 @@
     <li>Adăugați marcaje temporale pe cuvânt.</li>
     <li>Indicați ortografia prin sugestii și cuvinte-cheie.</li>
     <li>Omiteți tăcerea și detectați frazele repetate.</li>
+    <li><a href="#read-along">Urmăriți textul</a></li>
+    <li><a href="#clear-away-music">Eliminați muzica ce acoperă vocile</a></li>
     <li>Reduceți zgomotul de fond (opțional).</li>
   </ul>
 </section>
@@ -294,6 +296,8 @@
   <ul>
     <li><a href="#review-subtitle-quality">Verificați calitatea subtitrărilor</a></li>
     <li><a href="#adjust-subtitle-line-breaks">Ajustați împărțirea subtitrărilor pe rânduri</a></li>
+    <li><a href="#translate-subtitles">Traduceți subtitrările</a></li>
+    <li><a href="#fix-the-timing">Corectați timpii de afișare a subtitrărilor</a></li>
     <li>Încorporați subtitrările în imaginea unei copii video.</li>
     <li>Exportați în SRT, VTT, ASS, TXT, TSV, JSON, LRC, Markdown, DOCX sau PDF.</li>
     <li>Exportați în formate pentru oTranscribe, ELAN, InqScribe sau Express Scribe.</li>
@@ -308,6 +312,7 @@
   <h2>Coadă de procesare în lot</h2>
   <ul>
     <li>Adăugați mai multe fișiere în coadă deodată.</li>
+    <li><a href="#whole-folders">Dosare întregi</a></li>
     <li>Monitorizați un dosar pentru înregistrări noi.</li>
     <li>Puneți sarcinile pe pauză, reluați-le, anulați-le sau relansați-le.</li>
     <li>Urmăriți viteza și timpul rămas cu faster-whisper.</li>
@@ -323,6 +328,7 @@
   <ul>
     <li><a href="#see-why-a-line-is-flagged">Aflați de ce a fost marcat un rând.</a></li>
     <li>Verificați după culoare cât de sigur a fost recunoscut fiecare cuvânt.</li>
+    <li><a href="#correct-by-ear">Corectați după auz</a></li>
     <li>Căutați și înlocuiți text.</li>
     <li>Eliminați cuvintele de umplutură.</li>
     <li>Corectați marcajele temporale.</li>
@@ -346,6 +352,7 @@
   <ul>
     <li>Subtitrați în timp real sunetul de la microfon.</li>
     <li>Subtitrați sunetul redat de computer pe Windows.</li>
+    <li><a href="#show-on-phones">Pe telefoane</a></li>
     <li>Alegeți un model separat pentru transcrierea în timp real.</li>
     <li>Salvați textul sau păstrați sunetul în WAV.</li>
     <li><a href="#interrupted-recordings">Recuperați înregistrările întrerupte</a></li>
@@ -366,6 +373,7 @@
   <small>Doar în aplicația completă</small>
   <ul>
     <li>Descărcați fișiere audio sau video de pe site-urile acceptate.</li>
+    <li><a href="#whole-playlists">Liste de redare întregi</a></li>
     <li>Alegeți calitatea, formatul și intervalul.</li>
     <li><a href="#limit-download-speed">Limitați viteza de descărcare</a></li>
     <li>Folosiți subtitrările existente.</li>
@@ -393,8 +401,9 @@
     <li>Rulați faster-whisper pe CPU.</li>
     <li>Folosiți CUDA pe plăci video NVIDIA sau MLX pe Apple silicon. <small>Doar în aplicația completă</small></li>
     <li>Încercați motoarele opționale whisper.cpp sau Parakeet (indisponibile în aplicația împachetată pentru Mac). <small>Doar în aplicația completă</small></li>
+    <li><a href="#tinyasr">TinyASR pentru 63 de limbi</a></li>
     <li><a href="/ro/try/">Încearcă TinyASR în browser</a>: din vorbire în text în 63 de limbi, o descărcare de 33 până la 42 MB, nimic de instalat.</li>
-    <li>Reglați mai precis timpii cuvintelor sau izolați vocea (opțional, pe Windows sau la rularea din codul sursă). <small>Doar în aplicația completă</small></li>
+    <li>Reglați mai precis timpii cuvintelor (opțional, pe Windows sau la rularea din codul sursă). <small>Doar în aplicația completă</small></li>
   </ul>
 </section>
 <section class="ability" id="privacy">
@@ -467,21 +476,70 @@
   <section class="section whatsnew" id="whats-new" aria-labelledby="growth">
     <div class="wrap">
       <h2 id="growth">Cum a evoluat</h2>
-      <div data-release="2.7.0">
+      <div data-release="2.8.0">
+        <header class="section-head" id="v2-8">
+          <h2 id="new-title">Ce este nou în 2.8. <span class="h2-soft">Citiți, corectați și partajați în timpul transcrierii.</span></h2>
+        <time class="release-date" dir="ltr" translate="no" datetime="2026-12-29">2026-12-29</time>
+          <p class="section-lede">Am remediat peste 300 de erori.</p>
+        </header>
+        <div class="new-grid">
+          <article class="new-card" data-release-feature="read-along" id="read-along">
+            <h3>Urmăriți textul</h3>
+            <p>Copiați primele rânduri în timp ce aplicația transcrie restul. În timpul transcrierii, faceți clic pe <b>Urmăriți textul</b>.</p>
+          </article>
+          <article class="new-card" data-release-feature="correct-by-ear" id="correct-by-ear">
+            <h3>Corectați după auz</h3>
+            <p>Ascultați din nou un rând, corectați cuvintele și treceți mai departe cu tastatura. Dacă aplicația se închide brusc, puteți recupera corecturile salvate.</p>
+          </article>
+          <article class="new-card" data-release-feature="show-on-phones" id="show-on-phones">
+            <h3>Pe telefoane</h3>
+            <p>În fila <b>Live</b>, ceilalți pot scana un cod QR și urmări subtitrările. Oricine are linkul le poate citi, așa că folosiți o rețea Wi-Fi de încredere.</p>
+          </article>
+          <article class="new-card" id="tinyasr">
+            <h3>TinyASR pentru 63 de limbi</h3>
+            <p>Un motor de transcriere de mici dimensiuni, care funcționează fără internet. Fiecare descărcare are între 33 și 42 MB. În testele noastre, a recunoscut bine vorbirea în persană și arabă. Whisper se descurcă mai bine în engleză și germană. Aplicația arată proporția cuvintelor recunoscute greșit pentru fiecare dintre cele două motoare.</p>
+          </article>
+          <article class="new-card" id="whole-playlists">
+            <h3>Liste de redare întregi</h3>
+            <p>Lipiți linkul unei liste de redare și alegeți până la 200 de videoclipuri odată. Aplicația le marchează pe cele pe care le-ați descărcat deja.</p>
+          </article>
+          <article class="new-card" id="whole-folders">
+            <h3>Dosare întregi</h3>
+            <p>Faceți clic pe <b>Adăugați dosar</b>. Aplicația include și subdosarele și trece peste înregistrările care au deja o transcriere.</p>
+          </article>
+          <article class="new-card" id="translate-subtitles">
+            <h3>Traduceți subtitrările</h3>
+            <p>Tastați traducerea lângă textul original și reluați lucrul de unde ați rămas.</p>
+          </article>
+          <article class="new-card" id="fix-the-timing">
+            <h3>Corectați timpii de afișare a subtitrărilor</h3>
+            <p>Potriviți subtitrările cu vorbirea din înregistrare sau cereți aplicației să transcrie din nou un fragment cu alt model.</p>
+          </article>
+          <article class="new-card" id="clear-away-music">
+            <h3>Eliminați muzica ce acoperă vocile</h3>
+            <p>Separați mai întâi vocile de muzica puternică. Nu trebuie să instalați nimic în plus. Aplicația descarcă o singură dată un model de 30 MB.</p>
+          </article>
+          <article class="new-card" id="linux-is-out-of-beta">
+            <h3>Versiunea pentru Linux a ieșit din faza de testare</h3>
+            <p>AppImage este acum disponibilă ca descărcare obișnuită pentru calculatoarele x86_64. Rulează doar pe CPU.</p>
+          </article>
+        </div>
+      </div>
+      <div class="release-gap">
         <header class="section-head" id="v2-7">
-          <h2 id="new-title">Ce este nou în 2.7. <span class="h2-soft">File mai simple și mai mult ajutor pentru limba dvs.</span></h2>
+          <h2 id="previous-release-title">Ce este nou în 2.7. <span class="h2-soft">File mai simple și mai mult ajutor pentru limba dvs.</span></h2>
         <time class="release-date" dir="ltr" translate="no" datetime="2026-12-24">2026-12-24</time>
         </header>
         <div class="new-grid">
-          <article class="new-card" data-release-feature="caption-window" id="live-captions-above-other-programs">
+          <article class="new-card" id="live-captions-above-other-programs">
             <h3>Subtitrări live deasupra altor programe</h3>
             <p>În fila <b>Live</b>, faceți clic pe <b>Fereastră de subtitrări</b> pentru a vedea cele mai noi rânduri cu litere mari în timp ce folosiți alt program. Dacă închideți fereastra, ascultarea nu se oprește.</p>
           </article>
-          <article class="new-card" data-release-feature="language-models" id="models-for-13-more-languages">
+          <article class="new-card" id="models-for-13-more-languages">
             <h3>Modele pentru încă 13 limbi</h3>
             <p>Alegeți rusa, hindi, turca, coreeana sau una dintre celelalte limbi, iar aplicația vă sugerează un model antrenat pentru ea. În total, 20 de limbi au acum un astfel de model. Cifrele privind acuratețea provin de la cei care au publicat modelele sau dintr-un clasament public. <b>Reveniți la Whisper</b> anulează alegerea cu un singur clic.</p>
           </article>
-          <article class="new-card" data-release-feature="reading-view" id="correct-while-you-read">
+          <article class="new-card" id="correct-while-you-read">
             <h3>Corectați în timp ce citiți</h3>
             <p>Transcrierea se deschide ca text continuu. Faceți dublu clic pe o propoziție pentru a o corecta. În <b>Căutare și înlocuire</b>, bifați <b>Corectați și în transcrierile noi</b> pentru a aplica aceeași corectură de acum înainte.</p>
           </article>
@@ -509,7 +567,7 @@
       </div>
       <div class="release-gap">
         <header class="section-head" id="v2-6">
-          <h2 id="previous-release-title">Ce este nou în 2.6. <span class="h2-soft">De la înregistrare la subtitrările finale.</span></h2>
+          <h2>Ce este nou în 2.6. <span class="h2-soft">De la înregistrare la subtitrările finale.</span></h2>
         <time class="release-date" dir="ltr" translate="no" datetime="2026-12-16">2026-12-16</time>
         </header>
         <div class="new-grid">

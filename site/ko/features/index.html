@@ -270,7 +270,7 @@
         <div><a href="#voice">음성 도구(선택 사항)</a></div>
         <div><a href="#comfort">편의 기능</a></div>
       </div>
-      <div class="versions"><a href="#whats-new">버전별 변화</a><a translate="no" href="#v2-7">2.7</a><a translate="no" href="#v2-6">2.6</a><a translate="no" href="#v2-5">2.5</a><a translate="no" href="#v2-4">2.4</a><a translate="no" href="#v2-3">2.3</a><a translate="no" href="#v2-2">2.2</a><a translate="no" href="#v2-1">2.1</a><a translate="no" href="#v2-0">2.0</a><a translate="no" href="#v1"><bdi dir="ltr">1.x</bdi></a></div>
+      <div class="versions"><a href="#whats-new">버전별 변화</a><a translate="no" href="#v2-8">2.8</a><a translate="no" href="#v2-7">2.7</a><a translate="no" href="#v2-6">2.6</a><a translate="no" href="#v2-5">2.5</a><a translate="no" href="#v2-4">2.4</a><a translate="no" href="#v2-3">2.3</a><a translate="no" href="#v2-2">2.2</a><a translate="no" href="#v2-1">2.1</a><a translate="no" href="#v2-0">2.0</a><a translate="no" href="#v1"><bdi dir="ltr">1.x</bdi></a></div>
     </nav>
     <p class="key">‘전체 버전 전용’ 기능은 <a href="/store/#editions">Microsoft Store 버전</a>에서 사용할 수 없습니다.</p>
     <p class="film-note">자막이 있는 영어 동영상입니다. 재생을 누르면 YouTube가 로드됩니다.</p>
@@ -284,6 +284,8 @@
     <li>단어별 타임스탬프를 추가하세요.</li>
     <li>프롬프트와 핫워드로 원하는 표기를 유도하세요.</li>
     <li>무음 구간을 건너뛰고 반복 문구를 감지하세요.</li>
+    <li><a href="#read-along">전사 중 읽기</a></li>
+    <li><a href="#clear-away-music">목소리를 가리는 배경 음악 제거</a></li>
     <li>배경 소음을 줄이세요(선택 사항).</li>
   </ul>
 </section>
@@ -292,6 +294,8 @@
   <ul>
     <li><a href="#review-subtitle-quality">자막 품질 검토</a></li>
     <li><a href="#adjust-subtitle-line-breaks">자막 줄바꿈 조정</a></li>
+    <li><a href="#translate-subtitles">자막 번역</a></li>
+    <li><a href="#fix-the-timing">자막 표시 시간 맞추기</a></li>
     <li>동영상 사본에 자막을 합성하세요.</li>
     <li>SRT, VTT, ASS, TXT, TSV, JSON, LRC, Markdown, DOCX 또는 PDF로 내보내세요.</li>
     <li>oTranscribe, ELAN, InqScribe 또는 Express Scribe용으로 내보내세요.</li>
@@ -306,6 +310,7 @@
   <h2>일괄 작업 대기열</h2>
   <ul>
     <li>여러 파일을 대기열에 한꺼번에 추가하세요.</li>
+    <li><a href="#whole-folders">폴더 통째로 추가</a></li>
     <li>폴더에 새 녹음 파일이 생기는지 감시하세요.</li>
     <li>작업을 일시 중지, 재개, 취소하거나 다시 실행하세요.</li>
     <li>faster-whisper에서 속도와 남은 시간을 확인하세요.</li>
@@ -321,6 +326,7 @@
   <ul>
     <li><a href="#see-why-a-line-is-flagged">줄에 플래그가 지정된 이유를 확인하세요.</a></li>
     <li>색상으로 단어별 인식 신뢰도를 확인하세요.</li>
+    <li><a href="#correct-by-ear">듣고 수정</a></li>
     <li>텍스트를 찾아 바꾸세요.</li>
     <li>‘음’, ‘어’ 같은 군더더기 말을 제거하세요.</li>
     <li>타임스탬프를 수정하세요.</li>
@@ -344,6 +350,7 @@
   <ul>
     <li>마이크 소리를 실시간 자막으로 표시하세요.</li>
     <li>Windows에서 컴퓨터 소리를 실시간 자막으로 표시하세요.</li>
+    <li><a href="#show-on-phones">휴대전화에 표시</a></li>
     <li>실시간 전사용 모델을 따로 선택하세요.</li>
     <li>텍스트를 저장하거나 WAV 오디오를 보관하세요.</li>
     <li><a href="#interrupted-recordings">중단된 녹음 복구</a></li>
@@ -364,6 +371,7 @@
   <small>전체 버전 전용</small>
   <ul>
     <li>지원 사이트에서 오디오나 동영상을 다운로드하세요.</li>
+    <li><a href="#whole-playlists">재생목록 동영상 한꺼번에 받기</a></li>
     <li>품질, 형식, 시간 구간을 선택하세요.</li>
     <li><a href="#limit-download-speed">다운로드 속도 제한</a></li>
     <li>기존 자막을 사용하세요.</li>
@@ -391,8 +399,9 @@
     <li>CPU에서 faster-whisper를 실행하세요.</li>
     <li>NVIDIA GPU에서는 CUDA를, Apple silicon에서는 MLX를 사용하세요. <small>전체 버전 전용</small></li>
     <li>배포용 Mac 앱을 제외한 환경에서 whisper.cpp 또는 Parakeet를 선택해 써 보세요. <small>전체 버전 전용</small></li>
+    <li><a href="#tinyasr">63개 언어를 지원하는 TinyASR</a></li>
     <li><a href="/ko/try/">브라우저에서 TinyASR 사용해 보기</a>: 63개 언어의 음성을 텍스트로 변환합니다. 다운로드 크기는 33~42 MB이며 설치할 필요가 없습니다.</li>
-    <li>단어의 시간 위치를 보정하거나 목소리만 분리하세요(선택 사항, Windows 또는 소스 코드로 실행 시). <small>전체 버전 전용</small></li>
+    <li>단어의 시간 위치를 보정하세요(선택 사항, Windows 또는 소스 코드로 실행 시). <small>전체 버전 전용</small></li>
   </ul>
 </section>
 <section class="ability" id="privacy">
@@ -465,21 +474,70 @@
   <section class="section whatsnew" id="whats-new" aria-labelledby="growth">
     <div class="wrap">
       <h2 id="growth">버전별 변화</h2>
-      <div data-release="2.7.0">
+      <div data-release="2.8.0">
+        <header class="section-head" id="v2-8">
+          <h2 id="new-title">2.8의 새로운 기능. <span class="h2-soft">전사 중에도 읽고, 고치고, 공유할 수 있어요.</span></h2>
+        <time class="release-date" dir="ltr" translate="no" datetime="2026-12-29">2026-12-29</time>
+          <p class="section-lede">오류를 300개 넘게 고쳤습니다.</p>
+        </header>
+        <div class="new-grid">
+          <article class="new-card" data-release-feature="read-along" id="read-along">
+            <h3>전사 중 읽기</h3>
+            <p>앱이 나머지 내용을 전사하는 동안 앞부분의 몇 줄을 복사할 수 있어요. 작업 중에 <b>전사 중 읽기</b>를 클릭하세요.</p>
+          </article>
+          <article class="new-card" data-release-feature="correct-by-ear" id="correct-by-ear">
+            <h3>듣고 수정</h3>
+            <p>한 줄을 다시 듣고 단어를 고친 뒤 키보드로 다음 줄로 넘어가세요. 앱이 갑자기 종료돼도 저장한 수정 내용은 복구할 수 있어요.</p>
+          </article>
+          <article class="new-card" data-release-feature="show-on-phones" id="show-on-phones">
+            <h3>휴대전화에 표시</h3>
+            <p><b>실시간</b>에서 다른 사람들이 QR 코드를 스캔해 자막을 실시간으로 읽을 수 있어요. 링크가 있는 사람은 누구나 자막을 볼 수 있으니 신뢰할 수 있는 Wi-Fi를 사용하세요.</p>
+          </article>
+          <article class="new-card" id="tinyasr">
+            <h3>63개 언어를 지원하는 TinyASR</h3>
+            <p>인터넷 없이 작동하는 작은 음성 인식 엔진입니다. 다운로드 용량은 각각 33~42 MB예요. 테스트에서 페르시아어와 아랍어 음성을 잘 알아들었습니다. 영어와 독일어는 Whisper가 더 잘 인식합니다. 앱에서 두 엔진이 각각 틀린 단어의 비율을 볼 수 있어요.</p>
+          </article>
+          <article class="new-card" id="whole-playlists">
+            <h3>재생목록 동영상 한꺼번에 받기</h3>
+            <p>재생목록 링크를 붙여넣고 한 번에 동영상 200개까지 선택하세요. 전에 받은 동영상은 앱에 표시됩니다.</p>
+          </article>
+          <article class="new-card" id="whole-folders">
+            <h3>폴더 통째로 추가</h3>
+            <p><b>폴더 추가</b>를 클릭하면 하위 폴더도 포함되고, 이미 전사된 녹음은 건너뜁니다.</p>
+          </article>
+          <article class="new-card" id="translate-subtitles">
+            <h3>자막 번역</h3>
+            <p>원문 옆에 번역을 직접 입력하세요. 다음에 멈췄던 곳부터 이어서 작업할 수 있어요.</p>
+          </article>
+          <article class="new-card" id="fix-the-timing">
+            <h3>자막 표시 시간 맞추기</h3>
+            <p>자막이 나오는 시간을 녹음 속 말소리에 맞추거나, 앱에서 다른 음성 인식 모델로 한 구간을 다시 전사할 수 있어요.</p>
+          </article>
+          <article class="new-card" id="clear-away-music">
+            <h3>목소리를 가리는 배경 음악 제거</h3>
+            <p>큰 음악 소리에서 목소리를 먼저 분리하세요. 따로 설치할 필요 없이 앱이 30 MB 모델을 한 번만 다운로드합니다.</p>
+          </article>
+          <article class="new-card" id="linux-is-out-of-beta">
+            <h3>Linux 버전 정식 출시</h3>
+            <p>이제 x86_64 컴퓨터용 정식 AppImage를 다운로드할 수 있어요. CPU로만 작동합니다.</p>
+          </article>
+        </div>
+      </div>
+      <div class="release-gap">
         <header class="section-head" id="v2-7">
-          <h2 id="new-title">2.7의 새로운 기능. <span class="h2-soft">더 간단해진 탭, 더 든든해진 언어 지원.</span></h2>
+          <h2 id="previous-release-title">2.7의 새로운 기능. <span class="h2-soft">더 간단해진 탭, 더 든든해진 언어 지원.</span></h2>
         <time class="release-date" dir="ltr" translate="no" datetime="2026-12-24">2026-12-24</time>
         </header>
         <div class="new-grid">
-          <article class="new-card" data-release-feature="caption-window" id="live-captions-above-other-programs">
+          <article class="new-card" id="live-captions-above-other-programs">
             <h3>다른 프로그램 위에 표시되는 실시간 자막</h3>
             <p><b>실시간</b>에서 <b>자막 창</b>을 클릭하면 다른 프로그램을 쓰는 동안에도 최신 문장을 큰 글씨로 볼 수 있습니다. 창을 닫아도 듣기는 멈추지 않습니다.</p>
           </article>
-          <article class="new-card" data-release-feature="language-models" id="models-for-13-more-languages">
+          <article class="new-card" id="models-for-13-more-languages">
             <h3>13개 언어용 모델 추가</h3>
             <p>러시아어, 힌디어, 튀르키예어, 한국어 또는 다른 지원 언어 중 하나를 고르면 앱이 그 언어 전용으로 학습된 모델을 추천합니다. 이제 모두 20개 언어에 이런 모델이 있습니다. 정확도 수치는 모델을 공개한 측이 발표했거나 공개 순위표에서 가져온 것입니다. <b>Whisper로 돌아가기</b>를 클릭하면 한 번에 선택을 취소할 수 있습니다.</p>
           </article>
-          <article class="new-card" data-release-feature="reading-view" id="correct-while-you-read">
+          <article class="new-card" id="correct-while-you-read">
             <h3>읽으면서 바로 수정</h3>
             <p>전사본이 이어지는 글 형태로 열립니다. 문장을 두 번 클릭하면 수정할 수 있습니다. <b>찾기 및 바꾸기</b>에서 <b>새 전사본에서도 이 부분 수정</b>을 체크하면 그다음부터 같은 수정이 적용됩니다.</p>
           </article>
@@ -507,7 +565,7 @@
       </div>
       <div class="release-gap">
         <header class="section-head" id="v2-6">
-          <h2 id="previous-release-title">2.6의 새로운 기능. <span class="h2-soft">녹음부터 최종 자막 완성까지.</span></h2>
+          <h2>2.6의 새로운 기능. <span class="h2-soft">녹음부터 최종 자막 완성까지.</span></h2>
         <time class="release-date" dir="ltr" translate="no" datetime="2026-12-16">2026-12-16</time>
         </header>
         <div class="new-grid">

@@ -270,7 +270,7 @@
         <div><a href="#voice">أدوات صوتية اختيارية</a></div>
         <div><a href="#comfort">أدوات يومية</a></div>
       </div>
-      <div class="versions"><a href="#whats-new">تطوّر التطبيق</a><a translate="no" href="#v2-7">2.7</a><a translate="no" href="#v2-6">2.6</a><a translate="no" href="#v2-5">2.5</a><a translate="no" href="#v2-4">2.4</a><a translate="no" href="#v2-3">2.3</a><a translate="no" href="#v2-2">2.2</a><a translate="no" href="#v2-1">2.1</a><a translate="no" href="#v2-0">2.0</a><a translate="no" href="#v1"><bdi dir="ltr">1.x</bdi></a></div>
+      <div class="versions"><a href="#whats-new">تطوّر التطبيق</a><a translate="no" href="#v2-8">2.8</a><a translate="no" href="#v2-7">2.7</a><a translate="no" href="#v2-6">2.6</a><a translate="no" href="#v2-5">2.5</a><a translate="no" href="#v2-4">2.4</a><a translate="no" href="#v2-3">2.3</a><a translate="no" href="#v2-2">2.2</a><a translate="no" href="#v2-1">2.1</a><a translate="no" href="#v2-0">2.0</a><a translate="no" href="#v1"><bdi dir="ltr">1.x</bdi></a></div>
     </nav>
     <p class="key">تعني «التطبيق الكامل فقط» أن الميزة غير متاحة في <a href="/store/#editions">نسخة Microsoft Store</a>.</p>
     <p class="film-note">مقاطع فيديو بالإنجليزية مع ترجمة مصاحبة. يُحمَّل YouTube عند الضغط على التشغيل.</p>
@@ -284,6 +284,8 @@
     <li>أضف طوابع زمنية لكل كلمة.</li>
     <li>وجّه الإملاء بتعليمات وكلمات تلميحية.</li>
     <li>تخطَّ الصمت واكتشف العبارات المتكررة.</li>
+    <li><a href="#read-along">متابعة النص</a></li>
+    <li><a href="#clear-away-music">أزل الموسيقى التي تطغى على الكلام</a></li>
     <li>خفّف ضوضاء الخلفية (اختياري).</li>
   </ul>
 </section>
@@ -292,6 +294,8 @@
   <ul>
     <li><a href="#review-subtitle-quality">مراجعة جودة الترجمة النصية</a></li>
     <li><a href="#adjust-subtitle-line-breaks">ضبط تقسيم أسطر الترجمة النصية</a></li>
+    <li><a href="#translate-subtitles">ترجمة نصوص الفيديو</a></li>
+    <li><a href="#fix-the-timing">صحّح توقيت ظهور نصوص الفيديو</a></li>
     <li>ادمج الترجمة المصاحبة بشكل دائم في نسخة من الفيديو.</li>
     <li>صدّر بصيغة SRT أو VTT أو ASS أو TXT أو TSV أو JSON أو LRC أو Markdown أو DOCX أو PDF.</li>
     <li>صدّر بصيغة يدعمها oTranscribe أو ELAN أو InqScribe أو Express Scribe.</li>
@@ -306,6 +310,7 @@
   <h2>قائمة انتظار الدفعات</h2>
   <ul>
     <li>أضف عدة ملفات إلى قائمة الانتظار دفعة واحدة.</li>
+    <li><a href="#whole-folders">مجلدات كاملة</a></li>
     <li>راقب مجلدًا لرصد التسجيلات الجديدة.</li>
     <li>أوقف المهام مؤقتًا أو استأنفها أو ألغها أو أعد تشغيلها.</li>
     <li>تابع السرعة والوقت المتبقي مع faster-whisper.</li>
@@ -321,6 +326,7 @@
   <ul>
     <li><a href="#see-why-a-line-is-flagged">اطّلع على سبب تمييز السطر.</a></li>
     <li>تحقّق من درجة الثقة في كل كلمة بحسب لونها.</li>
+    <li><a href="#correct-by-ear">تصحيح بالاستماع</a></li>
     <li>ابحث عن نص واستبدله.</li>
     <li>احذف كلمات الحشو.</li>
     <li>صحّح الطوابع الزمنية.</li>
@@ -344,6 +350,7 @@
   <ul>
     <li>حوّل صوت الميكروفون إلى نص مباشر.</li>
     <li>حوّل صوت الحاسوب إلى نص مباشر على Windows.</li>
+    <li><a href="#show-on-phones">العرض على الهواتف</a></li>
     <li>اختر نموذجًا مستقلًا للتفريغ المباشر.</li>
     <li>احفظ النص أو احتفظ بالصوت بصيغة WAV.</li>
     <li><a href="#interrupted-recordings">استعد التسجيلات التي انقطعت</a></li>
@@ -364,6 +371,7 @@
   <small>التطبيق الكامل فقط</small>
   <ul>
     <li>نزّل الصوت أو الفيديو من المواقع المدعومة.</li>
+    <li><a href="#whole-playlists">نزّل قوائم تشغيل كاملة</a></li>
     <li>اختر الجودة والصيغة والنطاق الزمني.</li>
     <li><a href="#limit-download-speed">تحديد سرعة التنزيل</a></li>
     <li>استخدم الترجمة المصاحبة المتوفرة.</li>
@@ -391,8 +399,9 @@
     <li>شغّل faster-whisper على CPU.</li>
     <li>استخدم CUDA مع بطاقات NVIDIA أو MLX مع Apple silicon. <small>التطبيق الكامل فقط</small></li>
     <li>جرّب whisper.cpp أو Parakeet اختياريًا خارج حزمة تطبيق Mac. <small>التطبيق الكامل فقط</small></li>
+    <li><a href="#tinyasr">TinyASR يدعم 63 لغة</a></li>
     <li><a href="/ar/try/">جرّب TinyASR في متصفحك</a>: تحويل الكلام إلى نص بـ 63 لغة، وتنزيل من 33 إلى 42 ميغابايت، دون تثبيت أي شيء.</li>
-    <li>حسّن توقيت الكلمات أو اعزل الأصوات البشرية (اختياري، على Windows أو عند التشغيل من الكود المصدري). <small>التطبيق الكامل فقط</small></li>
+    <li>حسّن توقيت الكلمات (اختياري، على Windows أو عند التشغيل من الكود المصدري). <small>التطبيق الكامل فقط</small></li>
   </ul>
 </section>
 <section class="ability" id="privacy">
@@ -465,21 +474,70 @@
   <section class="section whatsnew" id="whats-new" aria-labelledby="growth">
     <div class="wrap">
       <h2 id="growth">تطوّر التطبيق</h2>
-      <div data-release="2.7.0">
+      <div data-release="2.8.0">
+        <header class="section-head" id="v2-8">
+          <h2 id="new-title">ما الجديد في 2.8؟ <span class="h2-soft">اقرأ وصحّح وشارك النص أثناء تفريغ التسجيل.</span></h2>
+        <time class="release-date" dir="ltr" translate="no" datetime="2026-12-29">2026-12-29</time>
+          <p class="section-lede">أُصلح أكثر من 300 خلل.</p>
+        </header>
+        <div class="new-grid">
+          <article class="new-card" data-release-feature="read-along" id="read-along">
+            <h3>متابعة النص</h3>
+            <p>انسخ الأسطر الأولى بينما يواصل التطبيق تفريغ بقية التسجيل. انقر على <b>متابعة النص</b> أثناء التفريغ.</p>
+          </article>
+          <article class="new-card" data-release-feature="correct-by-ear" id="correct-by-ear">
+            <h3>تصحيح بالاستماع</h3>
+            <p>أعد تشغيل صوت أحد الأسطر، وصحّح كلماته، ثم انتقل إلى السطر التالي بلوحة المفاتيح. إذا تعطل التطبيق، يمكنك استعادة التصحيحات المحفوظة.</p>
+          </article>
+          <article class="new-card" data-release-feature="show-on-phones" id="show-on-phones">
+            <h3>العرض على الهواتف</h3>
+            <p>في <b>مباشر</b>، يمكن للآخرين مسح رمز QR ومتابعة النص. يمكن لأي شخص لديه الرابط قراءته، لذا استخدم شبكة Wi-Fi تثق بها.</p>
+          </article>
+          <article class="new-card" id="tinyasr">
+            <h3>TinyASR يدعم 63 لغة</h3>
+            <p>محرّك صغير للتعرّف على الكلام يعمل بلا إنترنت. يتراوح حجم كل تنزيل بين 33 و42 ميغابايت. تعرّف TinyASR جيدًا على الكلام بالفارسية والعربية في اختباراتنا. أداء Whisper أفضل في الإنجليزية والألمانية. يعرض التطبيق نسبة الكلمات الخاطئة لكل منهما.</p>
+          </article>
+          <article class="new-card" id="whole-playlists">
+            <h3>نزّل قوائم تشغيل كاملة</h3>
+            <p>الصق رابط قائمة تشغيل واختر ما يصل إلى 200 فيديو دفعة واحدة. يضع التطبيق علامة على الفيديوهات التي نزّلتها من قبل.</p>
+          </article>
+          <article class="new-card" id="whole-folders">
+            <h3>مجلدات كاملة</h3>
+            <p>انقر على <b>إضافة مجلد</b> لتضمين المجلدات الفرعية وتخطّي التسجيلات التي لها نصوص مفرّغة بالفعل.</p>
+          </article>
+          <article class="new-card" id="translate-subtitles">
+            <h3>ترجمة نصوص الفيديو</h3>
+            <p>اكتب ترجمتك بجانب النص الأصلي، وتابع لاحقًا من حيث توقّفت.</p>
+          </article>
+          <article class="new-card" id="fix-the-timing">
+            <h3>صحّح توقيت ظهور نصوص الفيديو</h3>
+            <p>اضبط توقيت ظهور نصوص الفيديو ليتوافق مع الكلام في التسجيل، أو اطلب من التطبيق تفريغ مقطع مرة أخرى باستخدام نموذج آخر للتعرّف على الكلام.</p>
+          </article>
+          <article class="new-card" id="clear-away-music">
+            <h3>أزل الموسيقى التي تطغى على الكلام</h3>
+            <p>افصل أصوات المتحدثين عن الموسيقى العالية أولًا. لا حاجة إلى تثبيت أي شيء إضافي. ينزّل التطبيق نموذجًا بحجم 30 ميغابايت مرة واحدة.</p>
+          </article>
+          <article class="new-card" id="linux-is-out-of-beta">
+            <h3>انتهت المرحلة التجريبية لإصدار Linux</h3>
+            <p>أصبح AppImage متاحًا الآن للتنزيل العادي على أجهزة x86_64. يعمل على CPU فقط.</p>
+          </article>
+        </div>
+      </div>
+      <div class="release-gap">
         <header class="section-head" id="v2-7">
-          <h2 id="new-title">ما الجديد في 2.7؟ <span class="h2-soft">تبويبات أبسط ومساعدة أكبر في لغتك.</span></h2>
+          <h2 id="previous-release-title">ما الجديد في 2.7؟ <span class="h2-soft">تبويبات أبسط ومساعدة أكبر في لغتك.</span></h2>
         <time class="release-date" dir="ltr" translate="no" datetime="2026-12-24">2026-12-24</time>
         </header>
         <div class="new-grid">
-          <article class="new-card" data-release-feature="caption-window" id="live-captions-above-other-programs">
+          <article class="new-card" id="live-captions-above-other-programs">
             <h3>ترجمة مصاحبة مباشرة فوق البرامج الأخرى</h3>
             <p>في تبويب <b>مباشر</b>، انقر على <b>نافذة التسميات التوضيحية</b> لترى أحدث الأسطر بخط كبير أثناء استخدامك برنامجًا آخر. إغلاق النافذة لا يوقف الاستماع.</p>
           </article>
-          <article class="new-card" data-release-feature="language-models" id="models-for-13-more-languages">
+          <article class="new-card" id="models-for-13-more-languages">
             <h3>نماذج لـ 13 لغة إضافية</h3>
             <p>اختر الروسية أو الهندية أو التركية أو الكورية أو إحدى اللغات الأخرى، فيقترح التطبيق نموذجًا مدرّبًا خصيصًا لها. وفي المجموع، أصبح لدى 20 لغة الآن نموذج كهذا. أرقام الدقة مصدرها الجهات التي نشرت النماذج أو قائمة عامة لترتيب النماذج. ويلغي زر <b>العودة إلى Whisper</b> هذا الاختيار بنقرة واحدة.</p>
           </article>
-          <article class="new-card" data-release-feature="reading-view" id="correct-while-you-read">
+          <article class="new-card" id="correct-while-you-read">
             <h3>صحّح أثناء القراءة</h3>
             <p>يُفتح النص المُفرَّغ كنص متصل. انقر نقرًا مزدوجًا على جملة لتصحيحها. وفي <b>بحث واستبدال</b>، حدد <b>تصحيح هذا في النصوص المُفرَّغة الجديدة أيضًا</b> ليُطبَّق التصحيح نفسه من الآن فصاعدًا.</p>
           </article>
@@ -507,7 +565,7 @@
       </div>
       <div class="release-gap">
         <header class="section-head" id="v2-6">
-          <h2 id="previous-release-title">ما الجديد في 2.6؟ <span class="h2-soft">من التسجيل إلى الترجمة النصية النهائية.</span></h2>
+          <h2>ما الجديد في 2.6؟ <span class="h2-soft">من التسجيل إلى الترجمة النصية النهائية.</span></h2>
         <time class="release-date" dir="ltr" translate="no" datetime="2026-12-16">2026-12-16</time>
         </header>
         <div class="new-grid">

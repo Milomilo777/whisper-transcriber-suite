@@ -19,9 +19,9 @@ from core.updates import release_headline, release_highlights
 from tools.check_public_release import check_release_notes, release_placeholders
 
 LANGUAGES = "en ar bg bn ca cs da de el es fa fi fil fr he hi hr hu id it ja ko lt lv ms nb nl pl pt pt-br ro ru sk sl sr sv th tr uk vi zh-cn zh-tw".split()
-SITE_VERSION = "2.7.0"
-SITE_RELEASED = "2026-12-24"
-FEATURES = ["caption-window", "language-models", "reading-view"]
+SITE_VERSION = "2.8.0"
+SITE_RELEASED = "2026-12-29"
+FEATURES = ["read-along", "correct-by-ear", "show-on-phones"]
 SITE_SIZES = {
     "size-installer": "242 MB",
     "size-portable": "361 MB",

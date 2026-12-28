@@ -272,7 +272,7 @@
         <div><a href="#voice">Optionele stemtools</a></div>
         <div><a href="#comfort">Handige hulpmiddelen</a></div>
       </div>
-      <div class="versions"><a href="#whats-new">Versiegeschiedenis</a><a translate="no" href="#v2-7">2.7</a><a translate="no" href="#v2-6">2.6</a><a translate="no" href="#v2-5">2.5</a><a translate="no" href="#v2-4">2.4</a><a translate="no" href="#v2-3">2.3</a><a translate="no" href="#v2-2">2.2</a><a translate="no" href="#v2-1">2.1</a><a translate="no" href="#v2-0">2.0</a><a translate="no" href="#v1"><bdi dir="ltr">1.x</bdi></a></div>
+      <div class="versions"><a href="#whats-new">Versiegeschiedenis</a><a translate="no" href="#v2-8">2.8</a><a translate="no" href="#v2-7">2.7</a><a translate="no" href="#v2-6">2.6</a><a translate="no" href="#v2-5">2.5</a><a translate="no" href="#v2-4">2.4</a><a translate="no" href="#v2-3">2.3</a><a translate="no" href="#v2-2">2.2</a><a translate="no" href="#v2-1">2.1</a><a translate="no" href="#v2-0">2.0</a><a translate="no" href="#v1"><bdi dir="ltr">1.x</bdi></a></div>
     </nav>
     <p class="key">‘Alleen in de volledige app’ betekent dat de functie ontbreekt in de <a href="/store/#editions">Microsoft Store-versie</a>.</p>
     <p class="film-note">Engelstalige video's met ondertitels. YouTube laadt zodra je op afspelen drukt.</p>
@@ -286,6 +286,8 @@
     <li>Voeg tijdstempels per woord toe.</li>
     <li>Stuur de spelling met prompts en trefwoorden.</li>
     <li>Sla stiltes over en spoor herhaalde zinnen op.</li>
+    <li><a href="#read-along">Meelezen</a></li>
+    <li><a href="#clear-away-music">Achtergrondmuziek weghalen</a></li>
     <li>Verminder achtergrondruis (optioneel).</li>
   </ul>
 </section>
@@ -294,6 +296,8 @@
   <ul>
     <li><a href="#review-subtitle-quality">Kwaliteit van ondertitels controleren</a></li>
     <li><a href="#adjust-subtitle-line-breaks">Regelafbrekingen van ondertitels aanpassen</a></li>
+    <li><a href="#translate-subtitles">Ondertitels vertalen</a></li>
+    <li><a href="#fix-the-timing">De timing van ondertitels corrigeren</a></li>
     <li>Brand ondertitels in een kopie van de video.</li>
     <li>Exporteer naar SRT, VTT, ASS, TXT, TSV, JSON, LRC, Markdown, DOCX of PDF.</li>
     <li>Exporteer voor oTranscribe, ELAN, InqScribe of Express Scribe.</li>
@@ -308,6 +312,7 @@
   <h2>Batchwachtrij</h2>
   <ul>
     <li>Zet meerdere bestanden tegelijk in de wachtrij.</li>
+    <li><a href="#whole-folders">Hele mappen</a></li>
     <li>Laat de app een map bewaken op nieuwe opnames.</li>
     <li>Pauzeer, hervat, annuleer of herhaal taken.</li>
     <li>Volg snelheid en resterende tijd met faster-whisper.</li>
@@ -323,6 +328,7 @@
   <ul>
     <li><a href="#see-why-a-line-is-flagged">Bekijk waarom een regel is gemarkeerd.</a></li>
     <li>Zie aan de kleur hoe zeker het model is per woord.</li>
+    <li><a href="#correct-by-ear">Op gehoor verbeteren</a></li>
     <li>Zoek en vervang tekst.</li>
     <li>Verwijder stopwoorden.</li>
     <li>Corrigeer tijdstempels.</li>
@@ -346,6 +352,7 @@
   <ul>
     <li>Ondertitel live via je microfoon.</li>
     <li>Ondertitel computergeluid live op Windows.</li>
+    <li><a href="#show-on-phones">Op telefoons</a></li>
     <li>Kies een apart model voor live transcriptie.</li>
     <li>Sla tekst op of bewaar audio als WAV.</li>
     <li><a href="#interrupted-recordings">Onderbroken opnames herstellen</a></li>
@@ -366,6 +373,7 @@
   <small>Alleen in de volledige app</small>
   <ul>
     <li>Download audio of video van ondersteunde sites.</li>
+    <li><a href="#whole-playlists">Hele afspeellijsten downloaden</a></li>
     <li>Kies kwaliteit, formaat en tijdsbereik.</li>
     <li><a href="#limit-download-speed">Downloadsnelheid beperken</a></li>
     <li>Gebruik bestaande ondertitels.</li>
@@ -393,8 +401,9 @@
     <li>Draai faster-whisper op de CPU.</li>
     <li>Gebruik CUDA op NVIDIA-GPU’s of MLX op Apple silicon. <small>Alleen in de volledige app</small></li>
     <li>Probeer desgewenst whisper.cpp of Parakeet buiten de kant-en-klare Mac-app. <small>Alleen in de volledige app</small></li>
+    <li><a href="#tinyasr">TinyASR voor 63 talen</a></li>
     <li><a href="/nl/try/">Probeer TinyASR in je browser</a>: spraak naar tekst in 63 talen, een download van 33 tot 42 MB, niets te installeren.</li>
-    <li>Verfijn tijdstempels per woord of isoleer stemmen (optioneel, op Windows of vanuit de broncode). <small>Alleen in de volledige app</small></li>
+    <li>Verfijn tijdstempels per woord (optioneel, op Windows of vanuit de broncode). <small>Alleen in de volledige app</small></li>
   </ul>
 </section>
 <section class="ability" id="privacy">
@@ -467,21 +476,70 @@
   <section class="section whatsnew" id="whats-new" aria-labelledby="growth">
     <div class="wrap">
       <h2 id="growth">Versiegeschiedenis</h2>
-      <div data-release="2.7.0">
+      <div data-release="2.8.0">
+        <header class="section-head" id="v2-8">
+          <h2 id="new-title">Wat is er nieuw in 2.8? <span class="h2-soft">Lees, verbeter en deel terwijl de app nog bezig is.</span></h2>
+        <time class="release-date" dir="ltr" translate="no" datetime="2026-12-29">2026-12-29</time>
+          <p class="section-lede">Meer dan 300 fouten opgelost.</p>
+        </header>
+        <div class="new-grid">
+          <article class="new-card" data-release-feature="read-along" id="read-along">
+            <h3>Meelezen</h3>
+            <p>Kopieer de eerste regels terwijl de app de rest uitschrijft. Klik tijdens het uitschrijven op <b>Meelezen</b>.</p>
+          </article>
+          <article class="new-card" data-release-feature="correct-by-ear" id="correct-by-ear">
+            <h3>Op gehoor verbeteren</h3>
+            <p>Speel een regel opnieuw af, verbeter de woorden en ga verder met het toetsenbord. Als de app vastloopt, kun je opgeslagen correcties terughalen.</p>
+          </article>
+          <article class="new-card" data-release-feature="show-on-phones" id="show-on-phones">
+            <h3>Op telefoons</h3>
+            <p>In <b>Live</b> kunnen anderen een QR-code scannen en de ondertitels volgen. Iedereen met de link kan ze lezen, dus gebruik een Wi-Fi-netwerk dat je vertrouwt.</p>
+          </article>
+          <article class="new-card" id="tinyasr">
+            <h3>TinyASR voor 63 talen</h3>
+            <p>Een klein spraakmodel dat offline werkt. Elke download is 33 tot 42 MB. In onze tests herkende het Perzische en Arabische spraak goed. Whisper doet het beter in het Engels en Duits. De app laat voor beide modellen zien welk percentage woorden ze verkeerd herkennen.</p>
+          </article>
+          <article class="new-card" id="whole-playlists">
+            <h3>Hele afspeellijsten downloaden</h3>
+            <p>Plak een link naar een afspeellijst en kies tot 200 video's tegelijk. De app markeert welke video's je al hebt gedownload.</p>
+          </article>
+          <article class="new-card" id="whole-folders">
+            <h3>Hele mappen</h3>
+            <p>Klik op <b>Map toevoegen</b> om ook submappen mee te nemen en opnamen over te slaan die al zijn uitgeschreven.</p>
+          </article>
+          <article class="new-card" id="translate-subtitles">
+            <h3>Ondertitels vertalen</h3>
+            <p>Typ je vertaling naast de oorspronkelijke tekst en ga verder waar je gebleven was.</p>
+          </article>
+          <article class="new-card" id="fix-the-timing">
+            <h3>De timing van ondertitels corrigeren</h3>
+            <p>Stem de ondertitels af op de spraak in je opname of laat de app een fragment opnieuw uitschrijven met een ander spraakmodel.</p>
+          </article>
+          <article class="new-card" id="clear-away-music">
+            <h3>Achtergrondmuziek weghalen</h3>
+            <p>Scheid eerst de stemmen van de harde achtergrondmuziek. Je hoeft niets extra's te installeren. De app downloadt één keer een model van 30 MB.</p>
+          </article>
+          <article class="new-card" id="linux-is-out-of-beta">
+            <h3>De Linux-versie is uit de testfase</h3>
+            <p>De AppImage is nu als gewone download beschikbaar voor x86_64-computers. Hij draait alleen op de CPU.</p>
+          </article>
+        </div>
+      </div>
+      <div class="release-gap">
         <header class="section-head" id="v2-7">
-          <h2 id="new-title">Wat is er nieuw in 2.7? <span class="h2-soft">Eenvoudigere tabbladen en meer hulp bij je taal.</span></h2>
+          <h2 id="previous-release-title">Wat is er nieuw in 2.7? <span class="h2-soft">Eenvoudigere tabbladen en meer hulp bij je taal.</span></h2>
         <time class="release-date" dir="ltr" translate="no" datetime="2026-12-24">2026-12-24</time>
         </header>
         <div class="new-grid">
-          <article class="new-card" data-release-feature="caption-window" id="live-captions-above-other-programs">
+          <article class="new-card" id="live-captions-above-other-programs">
             <h3>Liveondertiteling boven andere programma's</h3>
             <p>Klik in <b>Live</b> op <b>Ondertitelvenster</b> om de nieuwste regels in grote letters te zien terwijl je een ander programma gebruikt. Als je het venster sluit, blijft de app luisteren.</p>
           </article>
-          <article class="new-card" data-release-feature="language-models" id="models-for-13-more-languages">
+          <article class="new-card" id="models-for-13-more-languages">
             <h3>Modellen voor nog 13 talen</h3>
             <p>Kies Russisch, Hindi, Turks, Koreaans of een van de andere talen en de app stelt een model voor dat voor die taal is getraind. In totaal hebben nu 20 talen zo’n model. De nauwkeurigheidscijfers komen van degenen die de modellen hebben gepubliceerd of van een openbare ranglijst. Met <b>Terug naar Whisper</b> maak je de keuze met één klik ongedaan.</p>
           </article>
-          <article class="new-card" data-release-feature="reading-view" id="correct-while-you-read">
+          <article class="new-card" id="correct-while-you-read">
             <h3>Corrigeren terwijl je leest</h3>
             <p>Een transcript opent als doorlopende tekst. Dubbelklik op een zin om die te corrigeren. Vink in <b>Zoeken en vervangen</b> de optie <b>Ook in nieuwe transcripten corrigeren</b> aan om dezelfde correctie voortaan steeds toe te passen.</p>
           </article>
@@ -509,7 +567,7 @@
       </div>
       <div class="release-gap">
         <header class="section-head" id="v2-6">
-          <h2 id="previous-release-title">Wat is er nieuw in 2.6? <span class="h2-soft">Van opname tot definitieve ondertitels.</span></h2>
+          <h2>Wat is er nieuw in 2.6? <span class="h2-soft">Van opname tot definitieve ondertitels.</span></h2>
         <time class="release-date" dir="ltr" translate="no" datetime="2026-12-16">2026-12-16</time>
         </header>
         <div class="new-grid">

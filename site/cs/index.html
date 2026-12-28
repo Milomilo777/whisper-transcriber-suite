@@ -131,13 +131,17 @@
         "https://whisper-transcriber-suite.com/assets/shots/web.webp"
       ],
       "description": "Desktopová aplikace, která spouští model Whisper od OpenAI lokálně přes faster-whisper, whisper.cpp nebo NVIDIA Parakeet. Přepisuje zvuk i video do SRT, VTT, ASS, TSV, TXT, JSON, LRC, Markdown, DOCX a PDF. Váš zvuk zůstává na vašem počítači a není potřeba žádný účet.",
-      "softwareVersion": "2.7.0",
+      "softwareVersion": "2.8.0",
       "datePublished": "2026-05-11",
-      "dateModified": "2026-12-24",
+      "dateModified": "2026-12-29",
       "operatingSystem": "Windows, macOS, Linux",
       "applicationCategory": "MultimediaApplication",
       "applicationSubCategory": "Speech-to-text transcription",
       "featureList": [
+        "Číst přepis",
+        "Opravit sluchem",
+        "TinyASR pro 63 jazyků",
+        "Přeložit titulky",
         "Vyberte disk pro modely a dočasné soubory.",
         "Zjistěte, proč je řádek označený.",
         "Prohlédněte si náhled zalomení řádků v titulcích SRT, WebVTT a ASS a použijte je beze změny časování.",
@@ -191,7 +195,7 @@
       "sameAs": [
         "https://github.com/Milomilo777/whisper-transcriber-suite"
       ],
-      "softwareRequirements": "Windows 10 or 11 (64-bit); macOS 12 or later (Intel build) or macOS 14 or later (Apple Silicon build); Linux x86_64 with glibc 2.35 or later (AppImage, beta) or Linux from source with Python 3.11+",
+      "softwareRequirements": "Windows 10 or 11 (64-bit); macOS 12 or later (Intel build) or macOS 14 or later (Apple Silicon build); Linux x86_64 with glibc 2.35 or later (AppImage) or Linux from source with Python 3.11+",
       "memoryRequirements": "8 GB RAM recommended. An NVIDIA GPU with CUDA is optional."
     },
     {
@@ -280,7 +284,7 @@
       "name": "Na jakých platformách aplikace běží?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "Windows, macOS a Linux. Ke stažení je k dispozici instalátor pro Windows, přenosný ZIP pro Windows, DMG pro macOS a AppImage pro Linux (beta). Na Linuxu lze aplikaci spustit i ze zdrojového kódu."
+        "text": "Windows, macOS a Linux. Ke stažení je k dispozici instalátor pro Windows, přenosný ZIP pro Windows, DMG pro macOS a AppImage pro Linux. Na Linuxu lze aplikaci spustit i ze zdrojového kódu."
       }
     },
     {
@@ -578,13 +582,13 @@
 
     <div class="wrap hero-grid">
       <div class="hero-copy">
-        <p class="kicker"><span class="kicker-dot" aria-hidden="true"></span>Zdarma &amp; open-source · BSD-3-Clause · <span data-auto="version">v2.7.0</span></p>
+        <p class="kicker"><span class="kicker-dot" aria-hidden="true"></span>Zdarma &amp; open-source · BSD-3-Clause · <span data-auto="version">v2.8.0</span></p>
         <h1 class="hero-title" id="hero-title">
           <span class="line"><span class="headline">Přepis s modelem Whisper</span></span> <span class="line"><span class="headline">zdarma a offline</span></span> <span class="line"><span class="headline grad-text">na vašem počítači</span></span>
         </h1>
         <p class="hero-lede">Převeďte zvuk a video na text a titulky SRT ve Windows, macOS nebo Linuxu. Přepis na vašem počítači nevyžaduje účet a neodesílá zvuk.</p>
         <div class="hero-actions">
-          <a class="btn btn-primary btn-lg" data-os-cta data-auto-href="installer" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.7.0/WhisperTranscriberSuite-Installer-Windows-v2.7.0.exe" rel="noopener"> <svg class="i" aria-hidden="true"><use href="#i-download"/></svg><span data-os-label>Stáhnout pro Windows</span> </a> <a class="btn btn-ghost btn-lg" href="/example/">Prohlédnout ukázku</a> <a class="try-link" href="/cs/try/">Vyzkoušet v prohlížeči</a>
+          <a class="btn btn-primary btn-lg" data-os-cta data-auto-href="installer" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.8.0/WhisperTranscriberSuite-Installer-Windows-v2.8.0.exe" rel="noopener"> <svg class="i" aria-hidden="true"><use href="#i-download"/></svg><span data-os-label>Stáhnout pro Windows</span> </a> <a class="btn btn-ghost btn-lg" href="/example/">Prohlédnout ukázku</a> <a class="try-link" href="/cs/try/">Vyzkoušet v prohlížeči</a>
         </div>
         <p class="installer-note" data-installer-note>Instalátor <span data-auto="size-installer" dir="ltr">~242&nbsp;MB</span> · model řeči se stáhne jednou při prvním použití</p>
         <ul class="proof" aria-label="Stručný přehled">
@@ -635,7 +639,7 @@
       <ol class="pipeline">
         <li class="step">
           <span class="step-num" aria-hidden="true">1</span>
-          <p><strong><a href="#download">Stáhněte si aplikaci</a>.</strong> Pro Windows je tu instalátor i přenosná verze v ZIPu, pro Mac aplikace a pro Linux AppImage (beta).</p>
+          <p><strong><a href="#download">Stáhněte si aplikaci</a>.</strong> Pro Windows je tu instalátor i přenosná verze v ZIPu, pro Mac aplikace a pro Linux AppImage.</p>
         </li>
         <li class="step">
           <span class="step-num" aria-hidden="true">2</span>
@@ -825,6 +829,7 @@
       <div><a class="history-target" id="new-title" href="/cs/features/#new-title">Všechny funkce</a></div>
       <div><a class="history-target" id="previous-release-title" href="/cs/features/#previous-release-title">Všechny funkce</a></div>
       <div><a class="history-target" id="release-history-title" href="/cs/features/#release-history-title">Všechny funkce</a></div>
+      <div><a class="history-target" id="v2-8" href="/cs/features/#v2-8">Všechny funkce</a></div>
       <div><a class="history-target" id="v2-7" href="/cs/features/#v2-7">Všechny funkce</a></div>
       <div><a class="history-target" id="v2-6" href="/cs/features/#v2-6">Všechny funkce</a></div>
       <div><a class="history-target" id="v2-5" href="/cs/features/#v2-5">Všechny funkce</a></div>
@@ -878,7 +883,7 @@
   <section class="section download" id="download" aria-labelledby="download-title">
     <div class="wrap">
       <header class="section-head sr">
-        <h2 id="download-title">Stáhnout <span data-auto="version">v2.7.0</span></h2>
+        <h2 id="download-title">Stáhnout <span data-auto="version">v2.8.0</span></h2>
         <p class="section-lede">Vše potřebné je součástí balíčku. Při prvním použití se stáhne jen model řeči.</p>
       </header>
 
@@ -888,14 +893,14 @@
           <h3>Instalátor <code>.exe</code></h3>
           <p class="dl-size"><span data-auto="size-installer" dir="ltr">~242&nbsp;MB</span></p>
           <p class="dl-desc">Přidá zástupce do nabídky Start a aktualizuje stávající instalaci na stejném místě. Instalátor nemá digitální podpis, takže Windows SmartScreen může zobrazit varování. Pokud chcete pokračovat, klikněte na „Další informace“ a pak na „Přesto spustit“.</p>
-          <a class="btn btn-primary" data-auto-href="installer" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.7.0/WhisperTranscriberSuite-Installer-Windows-v2.7.0.exe" rel="noopener"><svg class="i" aria-hidden="true"><use href="#i-download"/></svg>Stáhnout instalátor</a>
+          <a class="btn btn-primary" data-auto-href="installer" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.8.0/WhisperTranscriberSuite-Installer-Windows-v2.8.0.exe" rel="noopener"><svg class="i" aria-hidden="true"><use href="#i-download"/></svg>Stáhnout instalátor</a>
         </article>
         <article class="dl-card sr" data-os="windows-portable" data-tilt-card>
           <p class="dl-os"><svg class="i" aria-hidden="true"><use href="#i-windows"/></svg>Přenosná verze pro Windows</p>
           <h3>Přenosná verze <code>.zip</code></h3>
           <p class="dl-size"><span data-auto="size-portable" dir="ltr">~361&nbsp;MB</span></p>
           <p class="dl-desc">Rozbalte a spusťte. Bez instalace i práv správce, funguje i z USB flash disku. Ani tato verze nemá digitální podpis.</p>
-          <a class="btn btn-ghost" data-auto-href="portable" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.7.0/WhisperTranscriberSuite-Portable-Windows-v2.7.0.zip" rel="noopener">Stáhnout ZIP</a>
+          <a class="btn btn-ghost" data-auto-href="portable" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.8.0/WhisperTranscriberSuite-Portable-Windows-v2.8.0.zip" rel="noopener">Stáhnout ZIP</a>
         </article>
         <p class="usage-note">Plná verze ve výchozím nastavení odesílá statistiky používání. Ty nikdy neobsahují zvuk ani přepisy. Vypnete je v nabídce Nápověda → Statistiky používání.</p>
         <div class="store-edition">
@@ -915,15 +920,15 @@
           <p class="dl-size"><span data-auto="size-mac-arm64" dir="ltr">~282&nbsp;MB</span> · <span data-auto="size-mac-x64" dir="ltr">~308&nbsp;MB</span></p>
           <p class="dl-desc">Apple tuto verzi aplikace neověřil, takže macOS po instalaci z obrazu disku zablokuje první spuštění.</p>
           <p class="dl-desc"><a href="https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/docs/INSTALL.md#on-a-mac" rel="noopener">Jak aplikaci otevřít na Macu</a></p>
-          <div class="dl-pair"><a class="btn btn-ghost" data-auto-href="mac-arm64" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.7.0/WhisperTranscriberSuite-v2.7.0-macOS-arm64.dmg" rel="noopener">Apple Silicon</a><a class="btn btn-ghost" data-auto-href="mac-x64" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.7.0/WhisperTranscriberSuite-v2.7.0-macOS-x64.dmg" rel="noopener">Intel</a></div>
+          <div class="dl-pair"><a class="btn btn-ghost" data-auto-href="mac-arm64" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.8.0/WhisperTranscriberSuite-v2.8.0-macOS-arm64.dmg" rel="noopener">Apple Silicon</a><a class="btn btn-ghost" data-auto-href="mac-x64" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.8.0/WhisperTranscriberSuite-v2.8.0-macOS-x64.dmg" rel="noopener">Intel</a></div>
         </article>
         <article class="dl-card dl-card-source sr" data-os="linux" data-tilt-card>
           <p class="dl-os"><svg class="i" aria-hidden="true"><use href="#i-terminal"/></svg>Linux &amp; zdrojový kód <span class="dl-badge" data-rec-badge hidden>Doporučeno pro vás</span></p>
-          <h3>AppImage (beta)</h3>
+          <h3>AppImage</h3>
           <p class="dl-size"><span data-auto="size-linux-x86_64" dir="ltr">~397&nbsp;MB</span></p>
           <p class="dl-desc">Pro počítače x86_64 s glibc 2.35 nebo novější, například Ubuntu 22.04. Běží na procesoru. Klikněte na soubor pravým tlačítkem, otevřete Vlastnosti, povolte jeho spouštění jako programu a pak ho otevřete.</p>
           <p class="dl-desc"><a href="https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/platform/linux/README.md" rel="noopener">Průvodce pro Linux a co bylo otestováno</a></p>
-          <a class="btn btn-ghost" data-auto-href="linux-x86_64" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.7.0/WhisperTranscriberSuite-v2.7.0-linux-x86_64.AppImage" rel="noopener">Stáhnout AppImage</a>
+          <a class="btn btn-ghost" data-auto-href="linux-x86_64" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.8.0/WhisperTranscriberSuite-v2.8.0-linux-x86_64.AppImage" rel="noopener">Stáhnout AppImage</a>
           <h3>Sestavení ze zdrojového kódu</h3>
           <p class="dl-size">Python 3.11+</p>
           <pre class="dl-code" tabindex="0" dir="ltr"><code>git clone https://github.com/Milomilo777/whisper-transcriber-suite.git
@@ -969,7 +974,7 @@ python gui.py</code></pre>
           </thead>
           <tbody>
             <tr><th scope="row">Cena, licence</th><td>Zdarma, BSD-3-Clause</td><td>Zdarma, MIT</td><td>Zdarma, MIT</td><td>Zdarma, MIT</td></tr>
-            <tr><th scope="row">Stahování</th><td>Instalátor a přenosný ZIP pro Windows, macOS (Apple silicon, Intel); Linux jako AppImage (beta) nebo ze zdrojového kódu</td><td>Windows: instalátor a ZIP · macOS · Linux</td><td>Windows: instalátor · macOS · Linux</td><td>Windows: instalátor · macOS · Linux</td></tr>
+            <tr><th scope="row">Stahování</th><td>Instalátor a přenosný ZIP pro Windows, macOS (Apple silicon, Intel); Linux jako AppImage nebo ze zdrojového kódu</td><td>Windows: instalátor a ZIP · macOS · Linux</td><td>Windows: instalátor · macOS · Linux</td><td>Windows: instalátor · macOS · Linux</td></tr>
             <tr><th scope="row">Akcelerace GPU</th><td><bdi dir="ltr" translate="no">NVIDIA (CUDA); Apple Silicon (MLX)</bdi></td><td><bdi dir="ltr" translate="no">NVIDIA (CUDA), Vulkan, Metal</bdi></td><td>NVIDIA, AMD, Intel (Vulkan / CoreML)</td><td>NVIDIA (CUDA), Apple silicon, Vulkan</td></tr>
             <tr><th scope="row">Označení mluvčích</th><td>Ano</td><td>Podle enginu</td><td>Ano</td><td>Ano</td></tr>
             <tr><th scope="row">Zdroj z YouTube</th><td>Stáhnout a přepsat</td><td>Přehrát z URL</td><td>Přepsat z URL</td><td>Přepsat z URL</td></tr>
@@ -999,7 +1004,7 @@ python gui.py</code></pre>
         <details><summary>Nahrává můj zvuk nebo video někam?</summary><div class="faq-a"><p>Při přepisu na vašem počítači se zvuk neodesílá. Volitelné cloudové služby zvuk dostávají. Plná verze ve výchozím nastavení odesílá statistiky používání. Ty nikdy neobsahují zvuk ani přepisy. Vypnete je v nabídce Nápověda → Statistiky používání.</p></div></details>
         <details><summary>Je instalace bezpečná?</summary><div class="faq-a"><p>Zdrojový kód, hlášení i přehled změn jsou veřejné. Automatické testy běží ve Windows a Linuxu. Instalátor pro Windows stažený přímo nemá digitální podpis, takže vás SmartScreen může varovat. Menší verzi z Microsoft Store podepisuje Microsoft.</p></div></details>
         <details><summary>Je aplikace dostupná v obchodě Microsoft Store?</summary><div class="faq-a"><p>Ano. Bezplatná edice pro Windows prošla certifikací společnosti Microsoft pro aplikace v jejím obchodě. Tato certifikace se vztahuje pouze na uvedenou edici. Přepisuje místní soubory a živou řeč pomocí CPU. Nepodporuje odkazy na online videa, akceleraci pomocí GPU, označení mluvčích, nástroje AI ani API. Aplikaci se všemi funkcemi stáhnete pomocí tlačítek na tomto webu.</p></div></details>
-        <details><summary>Na jakých platformách aplikace běží?</summary><div class="faq-a"><p>Windows, macOS a Linux. Ke stažení je k dispozici instalátor pro Windows, přenosný ZIP pro Windows, DMG pro macOS a AppImage pro Linux (beta). Na Linuxu lze aplikaci spustit i ze zdrojového kódu.</p></div></details>
+        <details><summary>Na jakých platformách aplikace běží?</summary><div class="faq-a"><p>Windows, macOS a Linux. Ke stažení je k dispozici instalátor pro Windows, přenosný ZIP pro Windows, DMG pro macOS a AppImage pro Linux. Na Linuxu lze aplikaci spustit i ze zdrojového kódu.</p></div></details>
         <details><summary>Jaké formáty přepisu dokáže vytvořit?</summary><div class="faq-a"><p>SRT, VTT, ASS, TSV, TXT, JSON, LRC, Markdown, DOCX a PDF, a navíc oTranscribe, ELAN, InqScribe a Express Scribe.</p></div></details>
         <details><summary>Dokáže označit, kdo mluví?</summary><div class="faq-a"><p>Ano. Pro označení mluvčích (diarizaci) zaškrtněte „Identifikovat mluvčí“. K dispozici jsou také časové značky jednotlivých slov a vystřižení vybraného časového úseku.</p></div></details>
         <details><summary>Dokáže přepisovat živý vstup z mikrofonu nebo systémový zvuk?</summary><div class="faq-a"><p>Ano, na kartě Živě — mikrofon, systémový zvuk nebo ve Windows obojí najednou, přepisované v reálném čase.</p></div></details>

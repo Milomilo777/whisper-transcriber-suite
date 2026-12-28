@@ -1,11 +1,11 @@
 {
   "name": "Whisper Transcriber Suite",
   "summary": "Free, offline desktop app that transcribes audio and video locally with OpenAI Whisper models.",
-  "version": "v2.7.0",
+  "version": "v2.8.0",
   "complete_interface_catalogs": 42,
-  "released": "2026-12-24",
+  "released": "2026-12-29",
   "release_status": "published",
-  "release_features": ["caption-window", "language-models", "reading-view"],
+  "release_features": ["read-along", "correct-by-ear", "show-on-phones"],
   "artifact_verification": "verified shipping bytes",
   "microsoft_store_edition": {
     "url": "https://apps.microsoft.com/detail/9P2LJD875RBF",
@@ -46,7 +46,7 @@
   "platforms": {
     "windows": "Installer and portable ZIP",
     "macos": "DMG",
-    "linux": "x86_64 AppImage (beta) or build from source"
+    "linux": "x86_64 AppImage or build from source"
   },
   "output_formats": [
     "srt", "vtt", "ass", "tsv", "txt", "json", "lrc", "md", "docx", "pdf",
@@ -55,7 +55,7 @@
   "interface_languages": 42,
   "website_languages": ["en", "de", "fr", "es", "it", "pt-br", "pt", "nl", "pl", "ru", "uk", "tr", "cs", "sk", "hu", "ro", "bg", "el", "sv", "da", "nb", "fi", "hr", "sr", "sl", "lt", "zh-cn", "zh-tw", "ja", "ko", "vi", "th", "id", "ms", "hi", "ar", "fa", "he", "lv", "ca", "bn", "fil"],
   "engines": {
-    "local": ["faster_whisper", "mlx_whisper", "whisper_cpp", "nvidia_asr"],
+    "local": ["faster_whisper", "mlx_whisper", "whisper_cpp", "nvidia_asr", "tinyasr"],
     "cloud_opt_in": ["cloud_stt", "google_cloud_stt"]
   },
   "network": {
@@ -67,20 +67,20 @@
     "scope": "Full desktop app",
     "windows": "Windows 10 or 11 x64, unsigned direct downloads",
     "macos": "Intel macOS 12+ or Apple silicon macOS 14+, not notarized",
-    "linux": "x86_64 AppImage (beta) with glibc 2.35+, or Python 3.11+ from source",
+    "linux": "x86_64 AppImage with glibc 2.35+, or Python 3.11+ from source",
     "linux_appimage": {
-      "status": "beta",
+      "status": "regular download",
       "acceleration": "CPU only",
       "excludes": ["Voice cloning", "NVIDIA Parakeet", "Nemotron ASR Persian", "Google Cloud Speech-to-Text", "Optional word-timing refinement"],
-      "tested": "Automated tests on Ubuntu 22.04, 24.04 and 26.04. Test builds by hand on one Ubuntu 26.04 GNOME laptop and on virtual machines with Ubuntu 22.04 and 24.04 (GNOME), Debian 13 (KDE Plasma) and Fedora 45 (GNOME). The attached file itself by hand on Ubuntu 26.04, Ubuntu 22.04 and Fedora 45.",
-      "known_limits": "https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/platform/linux/README.md#known-limits-of-the-beta",
+      "tested": "Automated tests on Ubuntu 22.04, 24.04 and 26.04. Test builds by hand on one Ubuntu 26.04 GNOME laptop and on virtual machines with Ubuntu 22.04 and 24.04 (GNOME), Debian 13 (KDE Plasma) and Fedora 45 (GNOME). The 2.7.0 file itself by hand on Ubuntu 26.04, Ubuntu 22.04 and Fedora 45.",
+      "known_limits": "https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/platform/linux/README.md#known-limits",
       "microphone": "With PipeWire, Live needs the package pipewire-alsa. Most desktops have it; on Debian 13 with KDE run sudo apt install pipewire-alsa.",
-      "player": "Plays sound without VLC in versions after 2.7.0. Video needs VLC from the distribution's packages (sudo apt install vlc). The Snap and Flatpak versions of VLC do not work with it."
+      "player": "Plays sound without VLC since 2.8.0. Video needs VLC from the distribution's packages (sudo apt install vlc). The Snap and Flatpak versions of VLC do not work with it."
     },
     "recommended_ram_gb": 8,
     "gpu_required": false,
     "acceleration": ["NVIDIA CUDA", "Apple silicon MLX"],
-    "local_engines": ["faster-whisper", "MLX Whisper", "whisper.cpp", "NVIDIA Parakeet"],
+    "local_engines": ["faster-whisper", "MLX Whisper", "whisper.cpp", "NVIDIA Parakeet", "TinyASR"],
     "packaged_mac_excludes": ["whisper.cpp", "NVIDIA Parakeet", "Voice cloning", "Optional word-timing refinement"],
     "speaker_labels": true,
     "speaker_detection": "Offline for recordings, Auto or 2 to 10 speakers. Rename labels manually.",
@@ -92,8 +92,12 @@
       "Persian", "Chinese", "Japanese", "German", "Thai", "Swedish", "Hebrew", "Russian", "Hindi", "Turkish",
       "Korean", "Bengali", "Tamil", "Telugu", "Marathi", "Kannada", "Finnish", "Norwegian", "Danish", "Slovak"
     ],
+    "tinyasr": "Optional offline engine for 63 languages since 2.8.0, 33 to 42 MB each. Good in our Persian and Arabic tests, weaker than Whisper in English and German. The app shows both error rates.",
+    "read_along": "Read and copy the draft while a recording is transcribed.",
+    "captions_on_phones": "Live captions through a QR link on trusted Wi-Fi.",
+    "music_separation": "Optional. Separates voices from loud music after a 30 MB model download.",
     "live_captions": "Caption window above other programs. Microphone on every platform. On Windows also system audio, or both together with lines marked Me or Computer.",
-    "transcript_viewer": "Correct a sentence with a double-click, apply the same correction to new transcripts, save selected lines as an MP3 or MP4 clip, export Word and PDF.",
+    "transcript_viewer": "Correct a sentence with a double-click, apply the same correction to new transcripts, save selected lines as an MP3 or MP4 clip, export Word and PDF. Correct by ear, transcribe a passage again, match subtitle times to the speech and translate subtitles by hand.",
     "offline_ai_tools": "Optional. Summary, action items, questions and bilingual SRT with Qwen3.5 2B after a download of about 1.3 GB. At least 6 GB of memory, on a Mac also macOS 13.3 or newer. Works best in English.",
     "offline_text_to_speech": "Optional Voice tab. Persian and English with tiny-ava after a download of about 46 MB. On Windows an installer choice, hidden in the Portable version.",
     "live_limits": "No identification of individual speakers and no translation; with microphone and computer sound together, lines are only marked Me or Computer. System audio capture requires Windows.",

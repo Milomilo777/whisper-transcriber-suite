@@ -270,7 +270,7 @@
         <div><a href="#voice">Додаткові голосові інструменти</a></div>
         <div><a href="#comfort">Повсякденні інструменти</a></div>
       </div>
-      <div class="versions"><a href="#whats-new">Історія розвитку</a><a translate="no" href="#v2-7">2.7</a><a translate="no" href="#v2-6">2.6</a><a translate="no" href="#v2-5">2.5</a><a translate="no" href="#v2-4">2.4</a><a translate="no" href="#v2-3">2.3</a><a translate="no" href="#v2-2">2.2</a><a translate="no" href="#v2-1">2.1</a><a translate="no" href="#v2-0">2.0</a><a translate="no" href="#v1"><bdi dir="ltr">1.x</bdi></a></div>
+      <div class="versions"><a href="#whats-new">Історія розвитку</a><a translate="no" href="#v2-8">2.8</a><a translate="no" href="#v2-7">2.7</a><a translate="no" href="#v2-6">2.6</a><a translate="no" href="#v2-5">2.5</a><a translate="no" href="#v2-4">2.4</a><a translate="no" href="#v2-3">2.3</a><a translate="no" href="#v2-2">2.2</a><a translate="no" href="#v2-1">2.1</a><a translate="no" href="#v2-0">2.0</a><a translate="no" href="#v1"><bdi dir="ltr">1.x</bdi></a></div>
     </nav>
     <p class="key">Позначка «Лише в повній версії» означає, що функція недоступна у <a href="/store/#editions">версії з Microsoft Store</a>.</p>
     <p class="film-note">Відео англійською із субтитрами. YouTube завантажиться, коли ви натиснете кнопку відтворення.</p>
@@ -284,6 +284,8 @@
     <li>Додавайте часові мітки для кожного слова.</li>
     <li>Уточнюйте написання слів за допомогою підказок і ключових слів.</li>
     <li>Пропускайте тишу й виявляйте повтори фраз.</li>
+    <li><a href="#read-along">Читати разом</a></li>
+    <li><a href="#clear-away-music">Приберіть фонову музику</a></li>
     <li>Зменшуйте фоновий шум (за бажанням).</li>
   </ul>
 </section>
@@ -292,6 +294,8 @@
   <ul>
     <li><a href="#review-subtitle-quality">Перевірка якості субтитрів</a></li>
     <li><a href="#adjust-subtitle-line-breaks">Налаштування перенесення рядків у субтитрах</a></li>
+    <li><a href="#translate-subtitles">Перекласти субтитри</a></li>
+    <li><a href="#fix-the-timing">Виправте час появи субтитрів</a></li>
     <li>Вшивайте субтитри в копію відео.</li>
     <li>Експортуйте у SRT, VTT, ASS, TXT, TSV, JSON, LRC, Markdown, DOCX або PDF.</li>
     <li>Експортуйте у формати oTranscribe, ELAN, InqScribe або Express Scribe.</li>
@@ -306,6 +310,7 @@
   <h2>Пакетна черга</h2>
   <ul>
     <li>Додавайте кілька файлів до черги.</li>
+    <li><a href="#whole-folders">Цілі папки</a></li>
     <li>Відстежуйте нові записи в теці.</li>
     <li>Призупиняйте, відновлюйте, скасовуйте або перезапускайте завдання.</li>
     <li>Стежте за швидкістю й залишком часу у faster-whisper.</li>
@@ -321,6 +326,7 @@
   <ul>
     <li><a href="#see-why-a-line-is-flagged">Дізнайтеся, чому позначено рядок.</a></li>
     <li>Перевіряйте за кольором, наскільки модель упевнена в кожному слові.</li>
+    <li><a href="#correct-by-ear">Правка на слух</a></li>
     <li>Знаходьте й замінюйте текст.</li>
     <li>Видаляйте слова-паразити.</li>
     <li>Виправляйте часові мітки.</li>
@@ -344,6 +350,7 @@
   <ul>
     <li>Створюйте субтитри наживо зі звуку мікрофона.</li>
     <li>Створюйте субтитри наживо для звуку комп’ютера у Windows.</li>
+    <li><a href="#show-on-phones">На телефонах</a></li>
     <li>Вибирайте окрему модель для вкладки «Наживо».</li>
     <li>Зберігайте текст або аудіо у WAV.</li>
     <li><a href="#interrupted-recordings">Відновлюйте перервані записи</a></li>
@@ -364,6 +371,7 @@
   <small>Лише в повній версії</small>
   <ul>
     <li>Завантажуйте аудіо чи відео з підтримуваних сайтів.</li>
+    <li><a href="#whole-playlists">Завантажуйте цілі плейлісти</a></li>
     <li>Вибирайте якість, формат і часовий діапазон.</li>
     <li><a href="#limit-download-speed">Обмеження швидкості завантаження</a></li>
     <li>Використовуйте наявні субтитри.</li>
@@ -391,8 +399,9 @@
     <li>Запускайте faster-whisper на CPU.</li>
     <li>Використовуйте CUDA на GPU NVIDIA або MLX на Apple silicon. <small>Лише в повній версії</small></li>
     <li>Спробуйте додаткові рушії whisper.cpp або Parakeet поза готовою збіркою для Mac. <small>Лише в повній версії</small></li>
+    <li><a href="#tinyasr">TinyASR для 63 мов</a></li>
     <li><a href="/uk/try/">Спробуйте TinyASR у браузері</a>: мовлення в текст 63 мовами, завантаження від 33 до 42 МБ, нічого не треба встановлювати.</li>
-    <li>Уточнюйте часові мітки слів або виділяйте голос (за бажанням, у Windows або під час запуску з вихідного коду). <small>Лише в повній версії</small></li>
+    <li>Уточнюйте часові мітки слів (за бажанням, у Windows або під час запуску з вихідного коду). <small>Лише в повній версії</small></li>
   </ul>
 </section>
 <section class="ability" id="privacy">
@@ -465,21 +474,70 @@
   <section class="section whatsnew" id="whats-new" aria-labelledby="growth">
     <div class="wrap">
       <h2 id="growth">Історія розвитку</h2>
-      <div data-release="2.7.0">
+      <div data-release="2.8.0">
+        <header class="section-head" id="v2-8">
+          <h2 id="new-title">Що нового у 2.8? <span class="h2-soft">Читайте, виправляйте й діліться текстом, поки триває розпізнавання мовлення.</span></h2>
+        <time class="release-date" dir="ltr" translate="no" datetime="2026-12-29">2026-12-29</time>
+          <p class="section-lede">Виправили понад 300 помилок.</p>
+        </header>
+        <div class="new-grid">
+          <article class="new-card" data-release-feature="read-along" id="read-along">
+            <h3>Читати разом</h3>
+            <p>Копіюйте перші рядки, поки програма розпізнає решту мовлення. Під час обробки натисніть <b>Читати разом</b>.</p>
+          </article>
+          <article class="new-card" data-release-feature="correct-by-ear" id="correct-by-ear">
+            <h3>Правка на слух</h3>
+            <p>Прослухайте рядок ще раз, виправте слова й перейдіть далі за допомогою клавіатури. Після збою програми можна відновити збережені виправлення.</p>
+          </article>
+          <article class="new-card" data-release-feature="show-on-phones" id="show-on-phones">
+            <h3>На телефонах</h3>
+            <p>На вкладці <b>Наживо</b> інші можуть відсканувати QR-код і стежити за субтитрами. Їх може читати кожен, хто має посилання, тож користуйтеся мережею Wi-Fi, якій довіряєте.</p>
+          </article>
+          <article class="new-card" id="tinyasr">
+            <h3>TinyASR для 63 мов</h3>
+            <p>Невелика модель розпізнавання мовлення, яка працює без інтернету. Кожен файл для завантаження має розмір від 33 до 42 МБ. У наших тестах модель добре розпізнавала мовлення перською й арабською. Whisper краще працює з англійською та німецькою. Програма показує, яку частку слів кожна модель розпізнає неправильно.</p>
+          </article>
+          <article class="new-card" id="whole-playlists">
+            <h3>Завантажуйте цілі плейлісти</h3>
+            <p>Вставте посилання на плейліст і виберіть до 200 відео за раз. Програма позначить відео, які ви вже завантажили.</p>
+          </article>
+          <article class="new-card" id="whole-folders">
+            <h3>Цілі папки</h3>
+            <p>Натисніть <b>Додати папку</b>, щоб включити вкладені папки й пропустити записи, для яких уже є розшифровка.</p>
+          </article>
+          <article class="new-card" id="translate-subtitles">
+            <h3>Перекласти субтитри</h3>
+            <p>Вводьте свій переклад поруч з оригіналом. Згодом можна продовжити з того самого місця.</p>
+          </article>
+          <article class="new-card" id="fix-the-timing">
+            <h3>Виправте час появи субтитрів</h3>
+            <p>Узгодьте час появи субтитрів із мовленням у записі або доручіть програмі ще раз розпізнати уривок за допомогою іншої моделі.</p>
+          </article>
+          <article class="new-card" id="clear-away-music">
+            <h3>Приберіть фонову музику</h3>
+            <p>Спочатку відокремте голоси від гучної музики. Нічого додатково встановлювати не потрібно. Програма один раз завантажить модель розміром 30 МБ.</p>
+          </article>
+          <article class="new-card" id="linux-is-out-of-beta">
+            <h3>Версія для Linux вийшла зі стадії бета-тестування</h3>
+            <p>Тепер AppImage для комп’ютерів x86_64 можна завантажити як звичайну версію програми. Він працює лише на CPU.</p>
+          </article>
+        </div>
+      </div>
+      <div class="release-gap">
         <header class="section-head" id="v2-7">
-          <h2 id="new-title">Що нового у 2.7? <span class="h2-soft">Простіші вкладки та більше допомоги з вашою мовою.</span></h2>
+          <h2 id="previous-release-title">Що нового у 2.7? <span class="h2-soft">Простіші вкладки та більше допомоги з вашою мовою.</span></h2>
         <time class="release-date" dir="ltr" translate="no" datetime="2026-12-24">2026-12-24</time>
         </header>
         <div class="new-grid">
-          <article class="new-card" data-release-feature="caption-window" id="live-captions-above-other-programs">
+          <article class="new-card" id="live-captions-above-other-programs">
             <h3>Живі субтитри поверх інших програм</h3>
             <p>На вкладці <b>Наживо</b> натисніть <b>Вікно субтитрів</b>, щоб бачити найновіші рядки великим текстом, поки ви працюєте в іншій програмі. Якщо закрити це вікно, прослуховування не припиниться.</p>
           </article>
-          <article class="new-card" data-release-feature="language-models" id="models-for-13-more-languages">
+          <article class="new-card" id="models-for-13-more-languages">
             <h3>Моделі ще для 13 мов</h3>
             <p>Виберіть російську, гінді, турецьку, корейську чи одну з інших мов, і застосунок запропонує модель, навчену спеціально для неї. Загалом таку модель тепер мають 20 мов. Дані про точність надали ті, хто опублікував моделі, або їх узято з публічного рейтингу. Кнопка <b>Повернутися до Whisper</b> скасовує вибір одним клацанням.</p>
           </article>
-          <article class="new-card" data-release-feature="reading-view" id="correct-while-you-read">
+          <article class="new-card" id="correct-while-you-read">
             <h3>Виправляйте просто під час читання</h3>
             <p>Розшифровка відкривається як суцільний текст. Двічі клацніть речення, щоб виправити його. У вікні <b>Знайти й замінити</b> позначте <b>Виправляти це й у нових розшифровках</b>, щоб таке саме виправлення застосовувалося й надалі.</p>
           </article>
@@ -507,7 +565,7 @@
       </div>
       <div class="release-gap">
         <header class="section-head" id="v2-6">
-          <h2 id="previous-release-title">Що нового у 2.6? <span class="h2-soft">Від запису до готових субтитрів.</span></h2>
+          <h2>Що нового у 2.6? <span class="h2-soft">Від запису до готових субтитрів.</span></h2>
         <time class="release-date" dir="ltr" translate="no" datetime="2026-12-16">2026-12-16</time>
         </header>
         <div class="new-grid">

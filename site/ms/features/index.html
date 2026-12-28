@@ -272,7 +272,7 @@
         <div><a href="#voice">Alat suara pilihan</a></div>
         <div><a href="#comfort">Alat harian</a></div>
       </div>
-      <div class="versions"><a href="#whats-new">Sejarah perkembangan</a><a translate="no" href="#v2-7">2.7</a><a translate="no" href="#v2-6">2.6</a><a translate="no" href="#v2-5">2.5</a><a translate="no" href="#v2-4">2.4</a><a translate="no" href="#v2-3">2.3</a><a translate="no" href="#v2-2">2.2</a><a translate="no" href="#v2-1">2.1</a><a translate="no" href="#v2-0">2.0</a><a translate="no" href="#v1"><bdi dir="ltr">1.x</bdi></a></div>
+      <div class="versions"><a href="#whats-new">Sejarah perkembangan</a><a translate="no" href="#v2-8">2.8</a><a translate="no" href="#v2-7">2.7</a><a translate="no" href="#v2-6">2.6</a><a translate="no" href="#v2-5">2.5</a><a translate="no" href="#v2-4">2.4</a><a translate="no" href="#v2-3">2.3</a><a translate="no" href="#v2-2">2.2</a><a translate="no" href="#v2-1">2.1</a><a translate="no" href="#v2-0">2.0</a><a translate="no" href="#v1"><bdi dir="ltr">1.x</bdi></a></div>
     </nav>
     <p class="key">“Aplikasi penuh sahaja” bermaksud ciri itu tiada dalam <a href="/store/#editions">edisi Microsoft Store</a>.</p>
     <p class="film-note">Video dalam bahasa Inggeris dengan sari kata. YouTube dimuatkan apabila anda tekan Main.</p>
@@ -286,6 +286,8 @@
     <li>Tambah cap masa setiap perkataan.</li>
     <li>Pandukan ejaan dengan arahan dan istilah keutamaan.</li>
     <li>Langkau bahagian senyap dan kesan frasa berulang.</li>
+    <li><a href="#read-along">Ikuti teks</a></li>
+    <li><a href="#clear-away-music">Buang muzik yang menenggelamkan suara</a></li>
     <li>Kurangkan hingar latar (pilihan).</li>
   </ul>
 </section>
@@ -294,6 +296,8 @@
   <ul>
     <li><a href="#review-subtitle-quality">Semak kualiti sari kata</a></li>
     <li><a href="#adjust-subtitle-line-breaks">Laraskan pemisah baris sari kata</a></li>
+    <li><a href="#translate-subtitles">Terjemahkan sari kata</a></li>
+    <li><a href="#fix-the-timing">Betulkan masa paparan sari kata</a></li>
     <li>Benamkan sari kata secara kekal ke dalam salinan video.</li>
     <li>Eksport SRT, VTT, ASS, TXT, TSV, JSON, LRC, Markdown, DOCX atau PDF.</li>
     <li>Eksport dalam format oTranscribe, ELAN, InqScribe atau Express Scribe.</li>
@@ -308,6 +312,7 @@
   <h2>Baris gilir kelompok</h2>
   <ul>
     <li>Masukkan beberapa fail ke dalam baris gilir serentak.</li>
+    <li><a href="#whole-folders">Seluruh folder</a></li>
     <li>Pantau folder untuk mengesan rakaman baharu.</li>
     <li>Jeda, sambung, batal atau jalankan semula kerja.</li>
     <li>Pantau kelajuan dan masa berbaki dengan faster-whisper.</li>
@@ -323,6 +328,7 @@
   <ul>
     <li><a href="#see-why-a-line-is-flagged">Lihat mengapa sesuatu baris ditandakan.</a></li>
     <li>Semak tahap keyakinan bagi setiap perkataan mengikut warna.</li>
+    <li><a href="#correct-by-ear">Dengar dan betulkan</a></li>
     <li>Cari dan ganti teks.</li>
     <li>Buang kata pengisi.</li>
     <li>Betulkan cap masa.</li>
@@ -346,6 +352,7 @@
   <ul>
     <li>Jana sari kata langsung daripada mikrofon.</li>
     <li>Jana sari kata langsung daripada audio komputer pada Windows.</li>
+    <li><a href="#show-on-phones">Papar di telefon</a></li>
     <li>Pilih model khas untuk transkripsi langsung.</li>
     <li>Simpan teks atau kekalkan audio WAV.</li>
     <li><a href="#interrupted-recordings">Pulihkan rakaman yang terhenti</a></li>
@@ -366,6 +373,7 @@
   <small>Aplikasi penuh sahaja</small>
   <ul>
     <li>Muat turun audio atau video dari laman yang disokong.</li>
+    <li><a href="#whole-playlists">Muat turun seluruh senarai main</a></li>
     <li>Pilih kualiti, format dan julat masa.</li>
     <li><a href="#limit-download-speed">Hadkan kelajuan muat turun</a></li>
     <li>Gunakan sari kata sedia ada.</li>
@@ -393,8 +401,9 @@
     <li>Jalankan faster-whisper pada CPU.</li>
     <li>Gunakan CUDA pada GPU NVIDIA atau MLX pada Apple silicon. <small>Aplikasi penuh sahaja</small></li>
     <li>Cuba whisper.cpp atau Parakeet (pilihan, tidak tersedia dalam aplikasi Mac siap pakej). <small>Aplikasi penuh sahaja</small></li>
+    <li><a href="#tinyasr">TinyASR untuk 63 bahasa</a></li>
     <li><a href="/ms/try/">Cuba TinyASR dalam pelayar anda</a>: pertuturan kepada teks dalam 63 bahasa, muat turun 33 hingga 42 MB, tanpa pemasangan.</li>
-    <li>Perhalus cap masa perkataan atau asingkan suara manusia daripada bunyi lain (pilihan, Windows atau dijalankan daripada kod sumber). <small>Aplikasi penuh sahaja</small></li>
+    <li>Perhalus cap masa perkataan (pilihan, pada Windows atau apabila dijalankan daripada kod sumber). <small>Aplikasi penuh sahaja</small></li>
   </ul>
 </section>
 <section class="ability" id="privacy">
@@ -467,21 +476,70 @@
   <section class="section whatsnew" id="whats-new" aria-labelledby="growth">
     <div class="wrap">
       <h2 id="growth">Sejarah perkembangan</h2>
-      <div data-release="2.7.0">
+      <div data-release="2.8.0">
+        <header class="section-head" id="v2-8">
+          <h2 id="new-title">Apa yang baharu dalam 2.8. <span class="h2-soft">Baca, betulkan dan kongsi semasa aplikasi masih menukar pertuturan kepada teks.</span></h2>
+        <time class="release-date" dir="ltr" translate="no" datetime="2026-12-29">2026-12-29</time>
+          <p class="section-lede">Lebih daripada 300 pepijat telah dibaiki.</p>
+        </header>
+        <div class="new-grid">
+          <article class="new-card" data-release-feature="read-along" id="read-along">
+            <h3>Ikuti teks</h3>
+            <p>Salin beberapa baris pertama semasa aplikasi masih menukar baki rakaman kepada teks. Klik <b>Ikuti teks</b> ketika proses sedang berjalan.</p>
+          </article>
+          <article class="new-card" data-release-feature="correct-by-ear" id="correct-by-ear">
+            <h3>Dengar dan betulkan</h3>
+            <p>Mainkan semula audio untuk satu baris, betulkan perkataannya dan teruskan ke baris seterusnya dengan papan kekunci. Jika aplikasi tertutup secara tiba-tiba, anda boleh memulihkan pembetulan yang sudah disimpan.</p>
+          </article>
+          <article class="new-card" data-release-feature="show-on-phones" id="show-on-phones">
+            <h3>Papar di telefon</h3>
+            <p>Dalam <b>Langsung</b>, orang lain boleh mengimbas kod QR untuk mengikuti sari kata. Sesiapa yang mempunyai pautan boleh membacanya, jadi gunakan Wi-Fi yang anda percayai.</p>
+          </article>
+          <article class="new-card" id="tinyasr">
+            <h3>TinyASR untuk 63 bahasa</h3>
+            <p>Pengecam pertuturan bersaiz kecil yang berfungsi tanpa internet. Setiap muat turun bersaiz 33 hingga 42 MB. Dalam ujian kami, TinyASR mengecam pertuturan bahasa Parsi dan Arab dengan baik. Whisper lebih baik untuk bahasa Inggeris dan Jerman. Aplikasi menunjukkan peratus perkataan yang tersalah cam bagi kedua-duanya.</p>
+          </article>
+          <article class="new-card" id="whole-playlists">
+            <h3>Muat turun seluruh senarai main</h3>
+            <p>Tampal pautan senarai main dan pilih sehingga 200 video sekali gus. Aplikasi menandakan video yang pernah anda muat turun.</p>
+          </article>
+          <article class="new-card" id="whole-folders">
+            <h3>Seluruh folder</h3>
+            <p>Klik <b>Tambah folder</b> untuk menyertakan subfolder dan melangkau rakaman yang sudah ada transkrip.</p>
+          </article>
+          <article class="new-card" id="translate-subtitles">
+            <h3>Terjemahkan sari kata</h3>
+            <p>Taip terjemahan anda di sebelah teks asal. Anda boleh sambung dari tempat anda berhenti.</p>
+          </article>
+          <article class="new-card" id="fix-the-timing">
+            <h3>Betulkan masa paparan sari kata</h3>
+            <p>Padankan masa paparan sari kata dengan pertuturan dalam rakaman, atau minta aplikasi menukar semula satu bahagian rakaman kepada teks dengan model pengecam pertuturan yang lain.</p>
+          </article>
+          <article class="new-card" id="clear-away-music">
+            <h3>Buang muzik yang menenggelamkan suara</h3>
+            <p>Asingkan suara daripada muzik yang kuat dahulu. Anda tidak perlu memasang apa-apa lagi. Aplikasi memuat turun model bersaiz 30 MB sekali sahaja.</p>
+          </article>
+          <article class="new-card" id="linux-is-out-of-beta">
+            <h3>Versi Linux sudah melepasi peringkat ujian</h3>
+            <p>AppImage kini tersedia sebagai muat turun biasa untuk komputer x86_64. Aplikasi ini berjalan pada CPU sahaja.</p>
+          </article>
+        </div>
+      </div>
+      <div class="release-gap">
         <header class="section-head" id="v2-7">
-          <h2 id="new-title">Apa yang baharu dalam 2.7. <span class="h2-soft">Tab lebih ringkas dan lebih banyak bantuan untuk bahasa anda.</span></h2>
+          <h2 id="previous-release-title">Apa yang baharu dalam 2.7. <span class="h2-soft">Tab lebih ringkas dan lebih banyak bantuan untuk bahasa anda.</span></h2>
         <time class="release-date" dir="ltr" translate="no" datetime="2026-12-24">2026-12-24</time>
         </header>
         <div class="new-grid">
-          <article class="new-card" data-release-feature="caption-window" id="live-captions-above-other-programs">
+          <article class="new-card" id="live-captions-above-other-programs">
             <h3>Kapsyen langsung di atas program lain</h3>
             <p>Dalam tab <b>Langsung</b>, klik <b>Tetingkap kapsyen</b> untuk melihat baris terbaharu dalam tulisan besar sambil anda menggunakan program lain. Aplikasi terus mendengar walaupun tetingkap itu ditutup.</p>
           </article>
-          <article class="new-card" data-release-feature="language-models" id="models-for-13-more-languages">
+          <article class="new-card" id="models-for-13-more-languages">
             <h3>Model untuk 13 bahasa lagi</h3>
             <p>Pilih bahasa Rusia, Hindi, Turki, Korea atau salah satu bahasa yang lain, dan aplikasi akan mencadangkan model yang dilatih khusus untuk bahasa itu. Secara keseluruhan, 20 bahasa kini mempunyai model sebegini. Angka ketepatan datang daripada pihak yang menerbitkan model atau daripada senarai kedudukan awam. <b>Kembali ke Whisper</b> membatalkan pilihan itu dengan satu klik.</p>
           </article>
-          <article class="new-card" data-release-feature="reading-view" id="correct-while-you-read">
+          <article class="new-card" id="correct-while-you-read">
             <h3>Betulkan sambil membaca</h3>
             <p>Transkrip dibuka sebagai teks berperenggan. Klik dua kali pada ayat untuk membetulkannya. Dalam <b>Cari &amp; Ganti</b>, tandakan <b>Betulkan ini dalam transkrip baharu juga</b> untuk menggunakan pembetulan yang sama mulai saat itu.</p>
           </article>
@@ -509,7 +567,7 @@
       </div>
       <div class="release-gap">
         <header class="section-head" id="v2-6">
-          <h2 id="previous-release-title">Apa yang baharu dalam 2.6. <span class="h2-soft">Daripada rakaman hingga sari kata akhir.</span></h2>
+          <h2>Apa yang baharu dalam 2.6. <span class="h2-soft">Daripada rakaman hingga sari kata akhir.</span></h2>
         <time class="release-date" dir="ltr" translate="no" datetime="2026-12-16">2026-12-16</time>
         </header>
         <div class="new-grid">

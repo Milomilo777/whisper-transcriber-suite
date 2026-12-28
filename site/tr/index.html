@@ -131,13 +131,17 @@
         "https://whisper-transcriber-suite.com/assets/shots/web.webp"
       ],
       "description": "OpenAI'ın Whisper modelini faster-whisper, whisper.cpp veya NVIDIA Parakeet aracılığıyla yerel olarak çalıştıran masaüstü uygulaması. Ses ve videoları SRT, VTT, ASS, TSV, TXT, JSON, LRC, Markdown, DOCX ve PDF formatlarında yazıya döker. Sesiniz bilgisayarınızda kalır ve hesap gerekmez.",
-      "softwareVersion": "2.7.0",
+      "softwareVersion": "2.8.0",
       "datePublished": "2026-05-11",
-      "dateModified": "2026-12-24",
+      "dateModified": "2026-12-29",
       "operatingSystem": "Windows, macOS, Linux",
       "applicationCategory": "MultimediaApplication",
       "applicationSubCategory": "Speech-to-text transcription",
       "featureList": [
+        "Metni izle",
+        "Dinleyerek düzelt",
+        "63 dil için TinyASR",
+        "Altyazıları çevir",
         "Modeller ve geçici dosyalar için bir sürücü seçin.",
         "Bir satırın neden işaretlendiğini görün.",
         "SRT, WebVTT ve ASS altyazılarındaki satır sonlarını önizleyin ve zamanlamayı değiştirmeden uygulayın.",
@@ -191,7 +195,7 @@
       "sameAs": [
         "https://github.com/Milomilo777/whisper-transcriber-suite"
       ],
-      "softwareRequirements": "Windows 10 or 11 (64-bit); macOS 12 or later (Intel build) or macOS 14 or later (Apple Silicon build); Linux x86_64 with glibc 2.35 or later (AppImage, beta) or Linux from source with Python 3.11+",
+      "softwareRequirements": "Windows 10 or 11 (64-bit); macOS 12 or later (Intel build) or macOS 14 or later (Apple Silicon build); Linux x86_64 with glibc 2.35 or later (AppImage) or Linux from source with Python 3.11+",
       "memoryRequirements": "8 GB RAM recommended. An NVIDIA GPU with CUDA is optional."
     },
     {
@@ -280,7 +284,7 @@
       "name": "Hangi platformlarda çalışır?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "Windows, macOS ve Linux. Yayınlanan indirmeler bir Windows yükleyicisi, taşınabilir bir Windows ZIP dosyası, bir macOS DMG dosyası ve bir Linux AppImage dosyasıdır (beta). Linux’ta uygulama kaynak koddan da çalışır."
+        "text": "Windows, macOS ve Linux. Yayınlanan indirmeler bir Windows yükleyicisi, taşınabilir bir Windows ZIP dosyası, bir macOS DMG dosyası ve bir Linux AppImage dosyasıdır. Linux’ta uygulama kaynak koddan da çalışır."
       }
     },
     {
@@ -578,13 +582,13 @@
 
     <div class="wrap hero-grid">
       <div class="hero-copy">
-        <p class="kicker"><span class="kicker-dot" aria-hidden="true"></span>Ücretsiz &amp; açık kaynak · BSD-3-Clause · <span data-auto="version">v2.7.0</span></p>
+        <p class="kicker"><span class="kicker-dot" aria-hidden="true"></span>Ücretsiz &amp; açık kaynak · BSD-3-Clause · <span data-auto="version">v2.8.0</span></p>
         <h1 class="hero-title" id="hero-title">
           <span class="line"><span class="headline">Whisper ile sesi</span></span> <span class="line"><span class="headline">ücretsiz ve çevrimdışı</span></span> <span class="line"><span class="headline grad-text">bilgisayarınızda yazıya dökün</span></span>
         </h1>
         <p class="hero-lede">Windows, macOS veya Linux’ta ses ve videoyu metne ve SRT altyazılarına dönüştürün. Bilgisayarınızda yazıya dökmek için hesap gerekmez ve sesiniz karşıya yüklenmez.</p>
         <div class="hero-actions">
-          <a class="btn btn-primary btn-lg" data-os-cta data-auto-href="installer" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.7.0/WhisperTranscriberSuite-Installer-Windows-v2.7.0.exe" rel="noopener"> <svg class="i" aria-hidden="true"><use href="#i-download"/></svg><span data-os-label>Windows için indir</span> </a> <a class="btn btn-ghost btn-lg" href="/example/">Hazır bir örneğe bakın</a> <a class="try-link" href="/tr/try/">Tarayıcınızda deneyin</a>
+          <a class="btn btn-primary btn-lg" data-os-cta data-auto-href="installer" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.8.0/WhisperTranscriberSuite-Installer-Windows-v2.8.0.exe" rel="noopener"> <svg class="i" aria-hidden="true"><use href="#i-download"/></svg><span data-os-label>Windows için indir</span> </a> <a class="btn btn-ghost btn-lg" href="/example/">Hazır bir örneğe bakın</a> <a class="try-link" href="/tr/try/">Tarayıcınızda deneyin</a>
         </div>
         <p class="installer-note" data-installer-note>Yükleyici <span data-auto="size-installer" dir="ltr">~242&nbsp;MB</span> · İlk kullanımda konuşma modeli bir kez indirilir</p>
         <ul class="proof" aria-label="Bir bakışta">
@@ -635,7 +639,7 @@
       <ol class="pipeline">
         <li class="step">
           <span class="step-num" aria-hidden="true">1</span>
-          <p><strong><a href="#download">Uygulamayı indirin</a>.</strong> Windows için yükleyici veya taşınabilir ZIP sürümü, Mac için uygulama, Linux için AppImage (beta) var.</p>
+          <p><strong><a href="#download">Uygulamayı indirin</a>.</strong> Windows için yükleyici veya taşınabilir ZIP sürümü, Mac için uygulama, Linux için AppImage var.</p>
         </li>
         <li class="step">
           <span class="step-num" aria-hidden="true">2</span>
@@ -825,6 +829,7 @@
       <div><a class="history-target" id="new-title" href="/tr/features/#new-title">Tüm özellikler</a></div>
       <div><a class="history-target" id="previous-release-title" href="/tr/features/#previous-release-title">Tüm özellikler</a></div>
       <div><a class="history-target" id="release-history-title" href="/tr/features/#release-history-title">Tüm özellikler</a></div>
+      <div><a class="history-target" id="v2-8" href="/tr/features/#v2-8">Tüm özellikler</a></div>
       <div><a class="history-target" id="v2-7" href="/tr/features/#v2-7">Tüm özellikler</a></div>
       <div><a class="history-target" id="v2-6" href="/tr/features/#v2-6">Tüm özellikler</a></div>
       <div><a class="history-target" id="v2-5" href="/tr/features/#v2-5">Tüm özellikler</a></div>
@@ -878,7 +883,7 @@
   <section class="section download" id="download" aria-labelledby="download-title">
     <div class="wrap">
       <header class="section-head sr">
-        <h2 id="download-title"><span data-auto="version">v2.7.0</span> sürümünü indirin</h2>
+        <h2 id="download-title"><span data-auto="version">v2.8.0</span> sürümünü indirin</h2>
         <p class="section-lede">Uygulamanın ihtiyaç duyduğu her şey pakette bulunur. İlk kullanımda yalnızca konuşma modeli indirilir.</p>
       </header>
 
@@ -888,14 +893,14 @@
           <h3>Yükleyici <code>.exe</code></h3>
           <p class="dl-size"><span data-auto="size-installer" dir="ltr">~242&nbsp;MB</span></p>
           <p class="dl-desc">Başlat menüsüne kısayol ekler ve mevcut kurulumu bulunduğu yerde günceller. Bu yükleyici dijital olarak imzalanmadığından Windows SmartScreen uyarı gösterebilir. Devam etmek için önce “Ek bilgi”, ardından “Yine de çalıştır” seçeneğine tıklayın.</p>
-          <a class="btn btn-primary" data-auto-href="installer" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.7.0/WhisperTranscriberSuite-Installer-Windows-v2.7.0.exe" rel="noopener"><svg class="i" aria-hidden="true"><use href="#i-download"/></svg>Yükleyiciyi indirin</a>
+          <a class="btn btn-primary" data-auto-href="installer" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.8.0/WhisperTranscriberSuite-Installer-Windows-v2.8.0.exe" rel="noopener"><svg class="i" aria-hidden="true"><use href="#i-download"/></svg>Yükleyiciyi indirin</a>
         </article>
         <article class="dl-card sr" data-os="windows-portable" data-tilt-card>
           <p class="dl-os"><svg class="i" aria-hidden="true"><use href="#i-windows"/></svg>Windows taşınabilir</p>
           <h3>Taşınabilir <code>.zip</code></h3>
           <p class="dl-size"><span data-auto="size-portable" dir="ltr">~361&nbsp;MB</span></p>
           <p class="dl-desc">Arşivi açıp çalıştırın. Kurulum ve yönetici yetkisi gerekmez, USB bellekten çalışır. Bu sürüm de dijital olarak imzalanmamıştır.</p>
-          <a class="btn btn-ghost" data-auto-href="portable" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.7.0/WhisperTranscriberSuite-Portable-Windows-v2.7.0.zip" rel="noopener">ZIP dosyasını indirin</a>
+          <a class="btn btn-ghost" data-auto-href="portable" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.8.0/WhisperTranscriberSuite-Portable-Windows-v2.8.0.zip" rel="noopener">ZIP dosyasını indirin</a>
         </article>
         <p class="usage-note">Tam uygulama varsayılan olarak kullanım istatistikleri gönderir. Bu istatistikler hiçbir zaman ses veya yazıya dökülmüş metin içermez. Yardım → Kullanım istatistikleri’nden kapatabilirsiniz.</p>
         <div class="store-edition">
@@ -915,15 +920,15 @@
           <p class="dl-size"><span data-auto="size-mac-arm64" dir="ltr">~282&nbsp;MB</span> · <span data-auto="size-mac-x64" dir="ltr">~308&nbsp;MB</span></p>
           <p class="dl-desc">Uygulama Apple tarafından onaylanmadığından macOS, disk görüntüsünden kurulum yaptıktan sonra uygulamanın ilk açılışını engeller.</p>
           <p class="dl-desc"><a href="https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/docs/INSTALL.md#on-a-mac" rel="noopener">Mac’te nasıl açılır?</a></p>
-          <div class="dl-pair"><a class="btn btn-ghost" data-auto-href="mac-arm64" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.7.0/WhisperTranscriberSuite-v2.7.0-macOS-arm64.dmg" rel="noopener">Apple Silicon</a><a class="btn btn-ghost" data-auto-href="mac-x64" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.7.0/WhisperTranscriberSuite-v2.7.0-macOS-x64.dmg" rel="noopener">Intel</a></div>
+          <div class="dl-pair"><a class="btn btn-ghost" data-auto-href="mac-arm64" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.8.0/WhisperTranscriberSuite-v2.8.0-macOS-arm64.dmg" rel="noopener">Apple Silicon</a><a class="btn btn-ghost" data-auto-href="mac-x64" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.8.0/WhisperTranscriberSuite-v2.8.0-macOS-x64.dmg" rel="noopener">Intel</a></div>
         </article>
         <article class="dl-card dl-card-source sr" data-os="linux" data-tilt-card>
           <p class="dl-os"><svg class="i" aria-hidden="true"><use href="#i-terminal"/></svg>Linux &amp; kaynak kod <span class="dl-badge" data-rec-badge hidden>Sizin için önerilen</span></p>
-          <h3>AppImage (beta)</h3>
+          <h3>AppImage</h3>
           <p class="dl-size"><span data-auto="size-linux-x86_64" dir="ltr">~397&nbsp;MB</span></p>
           <p class="dl-desc">glibc 2.35 veya daha yenisine sahip x86_64 bilgisayarlar için, örneğin Ubuntu 22.04. CPU üzerinde çalışır. Dosyaya sağ tıklayın, Özellikler’i açın, program olarak çalıştırılmasına izin verin ve dosyayı açın.</p>
           <p class="dl-desc"><a href="https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/platform/linux/README.md" rel="noopener">Linux kılavuzu ve nelerin test edildiği</a></p>
-          <a class="btn btn-ghost" data-auto-href="linux-x86_64" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.7.0/WhisperTranscriberSuite-v2.7.0-linux-x86_64.AppImage" rel="noopener">AppImage’ı indirin</a>
+          <a class="btn btn-ghost" data-auto-href="linux-x86_64" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.8.0/WhisperTranscriberSuite-v2.8.0-linux-x86_64.AppImage" rel="noopener">AppImage’ı indirin</a>
           <h3>Kaynaktan derle</h3>
           <p class="dl-size">Python 3.11+</p>
           <pre class="dl-code" tabindex="0" dir="ltr"><code>git clone https://github.com/Milomilo777/whisper-transcriber-suite.git
@@ -969,7 +974,7 @@ python gui.py</code></pre>
           </thead>
           <tbody>
             <tr><th scope="row">Fiyat, lisans</th><td>Ücretsiz, BSD-3-Clause</td><td>Ücretsiz, MIT</td><td>Ücretsiz, MIT</td><td>Ücretsiz, MIT</td></tr>
-            <tr><th scope="row">İndirmeler</th><td>Windows yükleyici ve taşınabilir ZIP, macOS (Apple silicon, Intel); Linux için AppImage (beta) veya kaynaktan</td><td>Windows: kurulum dosyası ve ZIP · macOS · Linux</td><td>Windows: kurulum dosyası · macOS · Linux</td><td>Windows: kurulum dosyası · macOS · Linux</td></tr>
+            <tr><th scope="row">İndirmeler</th><td>Windows yükleyici ve taşınabilir ZIP, macOS (Apple silicon, Intel); Linux için AppImage veya kaynaktan</td><td>Windows: kurulum dosyası ve ZIP · macOS · Linux</td><td>Windows: kurulum dosyası · macOS · Linux</td><td>Windows: kurulum dosyası · macOS · Linux</td></tr>
             <tr><th scope="row">GPU hızlandırma</th><td><bdi dir="ltr" translate="no">NVIDIA (CUDA); Apple Silicon (MLX)</bdi></td><td><bdi dir="ltr" translate="no">NVIDIA (CUDA), Vulkan, Metal</bdi></td><td>NVIDIA, AMD, Intel (Vulkan / CoreML)</td><td>NVIDIA (CUDA), Apple silicon, Vulkan</td></tr>
             <tr><th scope="row">Konuşmacı etiketleri</th><td>Evet</td><td>Motora göre</td><td>Evet</td><td>Evet</td></tr>
             <tr><th scope="row">YouTube kaynağı</th><td>İndir ve yazıya dök</td><td>URL’den oynat</td><td>URL’den yazıya dök</td><td>URL’den yazıya dök</td></tr>
@@ -999,7 +1004,7 @@ python gui.py</code></pre>
         <details><summary>Ses veya videolarımı herhangi bir yere yüklüyor mu?</summary><div class="faq-a"><p>Bilgisayarınızda yazıya dökerken sesiniz karşıya yüklenmez. İsteğe bağlı bulut motorlarına ses gönderilir. Tam uygulama varsayılan olarak kullanım istatistikleri gönderir. Bu istatistikler hiçbir zaman ses veya yazıya dökülmüş metin içermez. Yardım → Kullanım istatistikleri’nden kapatabilirsiniz.</p></div></details>
         <details><summary>Kurmak güvenli mi?</summary><div class="faq-a"><p>Kaynak kod, sorun kayıtları ve değişiklik günlüğü herkese açıktır. Otomatik testler Windows ve Linux’ta çalışır. Doğrudan indirilen Windows yükleyicisi dijital olarak imzalanmadığından SmartScreen uyarı verebilir. Daha az özellikli Microsoft Store sürümünü Microsoft imzalar.</p></div></details>
         <details><summary>Uygulama Microsoft Store'da var mı?</summary><div class="faq-a"><p>Evet. Windows için ücretsiz bir sürüm, Microsoft'un mağaza sertifikasyon sürecinden geçti. Bu sertifikasyon yalnızca söz konusu sürümü kapsar. Bu sürüm, yerel dosyaları ve canlı konuşmayı CPU üzerinde yazıya döker. Çevrimiçi video bağlantıları, GPU hızlandırma, konuşmacı etiketleri, yapay zekâ araçları ve API desteği yoktur. Uygulamanın tam sürümü için bu web sitesindeki indirme düğmelerini kullanın.</p></div></details>
-        <details><summary>Hangi platformlarda çalışır?</summary><div class="faq-a"><p>Windows, macOS ve Linux. Yayınlanan indirmeler bir Windows yükleyicisi, taşınabilir bir Windows ZIP dosyası, bir macOS DMG dosyası ve bir Linux AppImage dosyasıdır (beta). Linux’ta uygulama kaynak koddan da çalışır.</p></div></details>
+        <details><summary>Hangi platformlarda çalışır?</summary><div class="faq-a"><p>Windows, macOS ve Linux. Yayınlanan indirmeler bir Windows yükleyicisi, taşınabilir bir Windows ZIP dosyası, bir macOS DMG dosyası ve bir Linux AppImage dosyasıdır. Linux’ta uygulama kaynak koddan da çalışır.</p></div></details>
         <details><summary>Hangi transkript formatlarını üretebilir?</summary><div class="faq-a"><p>SRT, VTT, ASS, TSV, TXT, JSON, LRC, Markdown, DOCX ve PDF; ayrıca oTranscribe, ELAN, InqScribe ve Express Scribe.</p></div></details>
         <details><summary>Kimin konuştuğunu etiketleyebilir mi?</summary><div class="faq-a"><p>Evet. Konuşmacı etiketleri (diarization) için “Konuşmacıları belirle”yi işaretleyin. Kelime başına zaman damgaları ekleyebilir ve seçtiğiniz zaman aralığını kesip alabilirsiniz.</p></div></details>
         <details><summary>Canlı bir mikrofonu veya sistem sesini yazıya dökebilir mi?</summary><div class="faq-a"><p>Evet, “Canlı” sekmesinden — mikrofon, sistem sesi veya Windows'ta ikisi birden, anında yazıya dökülür.</p></div></details>

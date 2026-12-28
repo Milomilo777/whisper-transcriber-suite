@@ -2,10 +2,10 @@
 
 ## AppImage (x86_64)
 
-The AppImage is one file that holds the app and its Python. The first one is attached to release 2.7.0:
-[download WhisperTranscriberSuite-v2.7.0-linux-x86_64.AppImage](https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.7.0/WhisperTranscriberSuite-v2.7.0-linux-x86_64.AppImage) (about 400 MB).
-It was built on 25 December 2026 from code newer than the 2.7.0 tag, so it already contains the Linux fixes made up to
-that day ([changelog](../../docs/CHANGELOG.md)). The second way is to install [from source](#from-source).
+The AppImage is one file that holds the app and its Python:
+[download WhisperTranscriberSuite-v2.8.0-linux-x86_64.AppImage](https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.8.0/WhisperTranscriberSuite-v2.8.0-linux-x86_64.AppImage) (about 400 MB).
+The first one, attached to release 2.7.0, was built on 25 December 2026 from code newer than the 2.7.0 tag. It has the
+Linux fixes made up to that day ([changelog](../../docs/CHANGELOG.md)). The second way is to install [from source](#from-source).
 
 What was tested: automated tests open it in Ubuntu 22.04, 24.04 and 26.04 containers. Test builds were used by hand on
 one laptop with Ubuntu 26.04 and GNOME (an hour of Live with its own microphone included), and on virtual machines with

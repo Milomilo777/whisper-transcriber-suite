@@ -272,7 +272,7 @@
         <div><a href="#voice">Eines de veu opcionals</a></div>
         <div><a href="#comfort">Eines del dia a dia</a></div>
       </div>
-      <div class="versions"><a href="#whats-new">Com ha evolucionat</a><a translate="no" href="#v2-7">2.7</a><a translate="no" href="#v2-6">2.6</a><a translate="no" href="#v2-5">2.5</a><a translate="no" href="#v2-4">2.4</a><a translate="no" href="#v2-3">2.3</a><a translate="no" href="#v2-2">2.2</a><a translate="no" href="#v2-1">2.1</a><a translate="no" href="#v2-0">2.0</a><a translate="no" href="#v1"><bdi dir="ltr">1.x</bdi></a></div>
+      <div class="versions"><a href="#whats-new">Com ha evolucionat</a><a translate="no" href="#v2-8">2.8</a><a translate="no" href="#v2-7">2.7</a><a translate="no" href="#v2-6">2.6</a><a translate="no" href="#v2-5">2.5</a><a translate="no" href="#v2-4">2.4</a><a translate="no" href="#v2-3">2.3</a><a translate="no" href="#v2-2">2.2</a><a translate="no" href="#v2-1">2.1</a><a translate="no" href="#v2-0">2.0</a><a translate="no" href="#v1"><bdi dir="ltr">1.x</bdi></a></div>
     </nav>
     <p class="key">«Només a la versió completa» vol dir que la funció no està disponible a l’<a href="/store/#editions">edició de Microsoft Store</a>.</p>
     <p class="film-note">Vídeos en anglès amb subtítols. YouTube es carrega quan prems el botó de reproducció.</p>
@@ -286,6 +286,8 @@
     <li>Afegeix marques de temps per paraula.</li>
     <li>Orienta l’ortografia amb instruccions i termes preferents.</li>
     <li>Salta els silencis i detecta frases repetides.</li>
+    <li><a href="#read-along">Llegir alhora</a></li>
+    <li><a href="#clear-away-music">Treu la música de fons que tapa les veus</a></li>
     <li>Redueix el soroll de fons (opcional).</li>
   </ul>
 </section>
@@ -294,6 +296,8 @@
   <ul>
     <li><a href="#review-subtitle-quality">Revisa la qualitat dels subtítols</a></li>
     <li><a href="#adjust-subtitle-line-breaks">Ajusta els salts de línia dels subtítols</a></li>
+    <li><a href="#translate-subtitles">Tradueix els subtítols</a></li>
+    <li><a href="#fix-the-timing">Ajusta quan apareixen els subtítols</a></li>
     <li>Incrusta els subtítols en una còpia del vídeo.</li>
     <li>Exporta a SRT, VTT, ASS, TXT, TSV, JSON, LRC, Markdown, DOCX o PDF.</li>
     <li>Exporta en formats d’oTranscribe, ELAN, InqScribe o Express Scribe.</li>
@@ -308,6 +312,7 @@
   <h2>Cua per lots</h2>
   <ul>
     <li>Afegeix diversos fitxers a la cua alhora.</li>
+    <li><a href="#whole-folders">Carpetes senceres</a></li>
     <li>Supervisa una carpeta per detectar-hi gravacions noves.</li>
     <li>Posa en pausa, reprèn, cancel·la o torna a executar tasques.</li>
     <li>Consulta la velocitat i el temps restant amb faster-whisper.</li>
@@ -323,6 +328,7 @@
   <ul>
     <li><a href="#see-why-a-line-is-flagged">Consulta per què s’ha marcat una línia.</a></li>
     <li>Consulta la confiança de cada paraula pel color.</li>
+    <li><a href="#correct-by-ear">Corregeix d’oïda</a></li>
     <li>Cerca i substitueix text.</li>
     <li>Elimina mots crossa.</li>
     <li>Corregeix les marques de temps.</li>
@@ -346,6 +352,7 @@
   <ul>
     <li>Subtitula l’àudio del micròfon.</li>
     <li>Subtitula l’àudio de l’ordinador a Windows.</li>
+    <li><a href="#show-on-phones">Mostra als mòbils</a></li>
     <li>Tria un model específic per transcriure en directe.</li>
     <li>Desa el text o conserva l’àudio en WAV.</li>
     <li><a href="#interrupted-recordings">Recupera gravacions interrompudes</a></li>
@@ -366,6 +373,7 @@
   <small>Només a la versió completa</small>
   <ul>
     <li>Baixa àudio o vídeo de llocs compatibles.</li>
+    <li><a href="#whole-playlists">Descarrega vídeos de llistes de reproducció de cop</a></li>
     <li>Tria la qualitat, el format i l’interval de temps.</li>
     <li><a href="#limit-download-speed">Limita la velocitat de descàrrega</a></li>
     <li>Fes servir els subtítols existents.</li>
@@ -393,8 +401,9 @@
     <li>Executa faster-whisper amb la CPU.</li>
     <li>Fes servir CUDA amb GPU NVIDIA o MLX amb Apple silicon. <small>Només a la versió completa</small></li>
     <li>Prova els motors opcionals whisper.cpp o Parakeet fora de la versió empaquetada per a Mac. <small>Només a la versió completa</small></li>
+    <li><a href="#tinyasr">TinyASR per a 63 llengües</a></li>
     <li><a href="/ca/try/">Prova TinyASR al navegador</a>: de veu a text en 63 idiomes, una baixada de 33 a 42 MB i res per instal·lar.</li>
-    <li>Afina les marques de temps de les paraules o aïlla la veu (opcional, a Windows o des del codi font). <small>Només a la versió completa</small></li>
+    <li>Afina les marques de temps de les paraules (opcional, a Windows o des del codi font). <small>Només a la versió completa</small></li>
   </ul>
 </section>
 <section class="ability" id="privacy">
@@ -467,21 +476,70 @@
   <section class="section whatsnew" id="whats-new" aria-labelledby="growth">
     <div class="wrap">
       <h2 id="growth">Com ha evolucionat</h2>
-      <div data-release="2.7.0">
+      <div data-release="2.8.0">
+        <header class="section-head" id="v2-8">
+          <h2 id="new-title">Què hi ha de nou a la versió 2.8. <span class="h2-soft">Llegeix, corregeix i comparteix mentre l’aplicació encara transcriu.</span></h2>
+        <time class="release-date" dir="ltr" translate="no" datetime="2026-12-29">2026-12-29</time>
+          <p class="section-lede">S’han corregit més de 300 errors.</p>
+        </header>
+        <div class="new-grid">
+          <article class="new-card" data-release-feature="read-along" id="read-along">
+            <h3>Llegir alhora</h3>
+            <p>Copia les primeres línies mentre l’aplicació transcriu la resta. Fes clic a <b>Llegir alhora</b> durant la transcripció.</p>
+          </article>
+          <article class="new-card" data-release-feature="correct-by-ear" id="correct-by-ear">
+            <h3>Corregeix d’oïda</h3>
+            <p>Torna a escoltar una línia, corregeix les paraules i passa a la següent amb el teclat. Si l’aplicació es tanca de cop, pots recuperar les correccions desades.</p>
+          </article>
+          <article class="new-card" data-release-feature="show-on-phones" id="show-on-phones">
+            <h3>Mostra als mòbils</h3>
+            <p>A <b>En directe</b>, els altres poden escanejar un codi QR i seguir els subtítols. Qualsevol persona amb l’enllaç els pot llegir, així que fes servir una xarxa Wi-Fi de confiança.</p>
+          </article>
+          <article class="new-card" id="tinyasr">
+            <h3>TinyASR per a 63 llengües</h3>
+            <p>Un motor de transcripció petit que funciona sense internet. Cada descàrrega ocupa entre 33 i 42 MB. A les nostres proves va reconèixer bé la parla en persa i àrab. Whisper va millor en anglès i alemany. L’aplicació mostra el percentatge de paraules que ha reconegut malament cada motor.</p>
+          </article>
+          <article class="new-card" id="whole-playlists">
+            <h3>Descarrega vídeos de llistes de reproducció de cop</h3>
+            <p>Enganxa l’enllaç d’una llista de reproducció i tria fins a 200 vídeos de cop. L’aplicació marca els que ja has descarregat.</p>
+          </article>
+          <article class="new-card" id="whole-folders">
+            <h3>Carpetes senceres</h3>
+            <p>Fes clic a <b>Afegeix carpeta</b> per incloure-hi les subcarpetes i saltar-te els enregistraments que ja tenen transcripció.</p>
+          </article>
+          <article class="new-card" id="translate-subtitles">
+            <h3>Tradueix els subtítols</h3>
+            <p>Escriu la teva traducció al costat de l’original i reprèn-la on la vas deixar.</p>
+          </article>
+          <article class="new-card" id="fix-the-timing">
+            <h3>Ajusta quan apareixen els subtítols</h3>
+            <p>Fes que els subtítols apareguin quan es parla a l’enregistrament o fes que l’aplicació torni a transcriure un fragment amb un altre model de reconeixement de veu.</p>
+          </article>
+          <article class="new-card" id="clear-away-music">
+            <h3>Treu la música de fons que tapa les veus</h3>
+            <p>Separa primer les veus de la música forta, sense instal·lar res més. L’aplicació descarrega un model de 30 MB una sola vegada.</p>
+          </article>
+          <article class="new-card" id="linux-is-out-of-beta">
+            <h3>La versió per a Linux deixa d’estar en proves</h3>
+            <p>Ara pots descarregar l’AppImage per a ordinadors amb x86_64 com qualsevol altra versió. Només funciona amb la CPU.</p>
+          </article>
+        </div>
+      </div>
+      <div class="release-gap">
         <header class="section-head" id="v2-7">
-          <h2 id="new-title">Què hi ha de nou a la versió 2.7. <span class="h2-soft">Pestanyes més senzilles i més ajuda amb la teva llengua.</span></h2>
+          <h2 id="previous-release-title">Què hi ha de nou a la versió 2.7. <span class="h2-soft">Pestanyes més senzilles i més ajuda amb la teva llengua.</span></h2>
         <time class="release-date" dir="ltr" translate="no" datetime="2026-12-24">2026-12-24</time>
         </header>
         <div class="new-grid">
-          <article class="new-card" data-release-feature="caption-window" id="live-captions-above-other-programs">
+          <article class="new-card" id="live-captions-above-other-programs">
             <h3>Subtítols en directe per sobre d'altres programes</h3>
             <p>A <b>En directe</b>, fes clic a <b>Finestra de subtítols</b> per veure les línies més noves en lletra gran mentre fas servir un altre programa. Si la tanques, l'aplicació continua escoltant.</p>
           </article>
-          <article class="new-card" data-release-feature="language-models" id="models-for-13-more-languages">
+          <article class="new-card" id="models-for-13-more-languages">
             <h3>Models per a 13 llengües més</h3>
             <p>Tria el rus, l'hindi, el turc, el coreà o una de les altres llengües i l'aplicació et suggereix un model entrenat per a aquella llengua. En total, ara 20 llengües en tenen un. Les xifres de precisió provenen dels qui han publicat els models o d'una classificació pública. <b>Torna a Whisper</b> desfà la tria amb un sol clic.</p>
           </article>
-          <article class="new-card" data-release-feature="reading-view" id="correct-while-you-read">
+          <article class="new-card" id="correct-while-you-read">
             <h3>Corregeix mentre llegeixes</h3>
             <p>Les transcripcions s'obren com a text seguit. Fes doble clic en una frase per corregir-la. A <b>Cerca i substitueix</b>, marca <b>Corregeix-ho també a les transcripcions noves</b> perquè a partir d'aleshores s'apliqui la mateixa correcció.</p>
           </article>
@@ -509,7 +567,7 @@
       </div>
       <div class="release-gap">
         <header class="section-head" id="v2-6">
-          <h2 id="previous-release-title">Què hi ha de nou a la versió 2.6. <span class="h2-soft">De l’enregistrament als subtítols finals.</span></h2>
+          <h2>Què hi ha de nou a la versió 2.6. <span class="h2-soft">De l’enregistrament als subtítols finals.</span></h2>
         <time class="release-date" dir="ltr" translate="no" datetime="2026-12-16">2026-12-16</time>
         </header>
         <div class="new-grid">
