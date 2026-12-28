@@ -565,8 +565,13 @@ def _matching_layout(fmt: str, raw: bytes, segments: list[dict[str, Any]]) -> di
     from core import subtitle_split
     from core.convert import ConvertError, _parse_bytes
 
+    def shown(row: dict[str, Any]) -> str:
+        alone = render_bytes(fmt, [{"start": 0., "end": 9., "text": row["text"]}], "")
+        return " ".join(cue["text"] for cue in _parse_bytes(alone, f"subtitle.{fmt}", keep_lines=True))
+
     try:
-        layout = subtitle_split.read_layout(segments, _parse_bytes(raw, f"subtitle.{fmt}", keep_lines=True))
+        cues = _parse_bytes(raw, f"subtitle.{fmt}", keep_lines=True)
+        layout = subtitle_split.read_layout(segments, cues, shown)
         if any(layout.values()):
             rows, _kept = subtitle_split.apply_layout(segments, layout)
             if signature(fmt, render_bytes(fmt, rows, "")) == signature(fmt, raw):

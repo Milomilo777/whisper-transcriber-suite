@@ -5,8 +5,10 @@ import math
 import re
 import unicodedata
 from bisect import bisect_left, bisect_right
-from dataclasses import dataclass
+from collections.abc import Callable
+from dataclasses import dataclass, replace
 from difflib import SequenceMatcher
+from itertools import accumulate
 
 from core import segment_ops, subtitle_qc as qc
 from core.writers.base import MAX_SECONDS, coerce_seconds, karaoke_tokens, normalize_subtitle_text, speaker_prefix
@@ -463,8 +465,9 @@ class CueLayout:
     breaks: tuple[int, ...]
 
 
+_ESCAPED = re.compile(r"[<>&{}\\\x00-\x1f\x7f-\x9f\u2060]")  # what a subtitle format may write otherwise
 _LAYOUT_TOLERANCE = .006  # ASS keeps hundredths of a second.
-_LAYOUT_MAX_CHARS = 5000
+_LAYOUT_MAX_COMPARISON = 4_000_000  # characters of one text by the other
 
 
 def _layout_key(row: dict) -> tuple[float, float]:
@@ -477,14 +480,14 @@ def _ink(text: str) -> str:
 
 def _can_lay_out(row: dict) -> bool:
     text = row.get("text")
-    return (isinstance(text, str) and bool(text.strip()) and len(text) <= _LAYOUT_MAX_CHARS
+    return (isinstance(text, str) and bool(text.strip())
             and "\n" not in text and "\r" not in text
             and not row.get("translation") and not row.get("unspaced_break"))
 
 
-def _read_segment_layout(row: dict, cues: list[dict], first: int) -> CueLayout | None:
+def _read_segment_layout(row: dict, shown: str, cues: list[dict], first: int) -> CueLayout | None:
     start, end = _layout_key(row)
-    target, prefix = _ink(row["text"]), speaker_prefix(row).strip()
+    target, prefix = _ink(shown), speaker_prefix(row).strip()
     cuts: list[tuple[int, float, float]] = []
     breaks: list[int] = []
     at, previous = 0, None
@@ -507,12 +510,18 @@ def _read_segment_layout(row: dict, cues: list[dict], first: int) -> CueLayout |
             at += len(piece)
         previous = cue
         if at == len(target):
-            return CueLayout(row["text"], _clock(cues[first].get("start")), b, tuple(cuts), tuple(breaks))
+            layout = CueLayout(shown, _clock(cues[first].get("start")), b, tuple(cuts), tuple(breaks))
+            return _follow_edit(layout, row["text"])
     return None
 
 
-def read_layout(segments: list[dict], cues: list[dict]) -> dict[tuple[float, float], CueLayout | None]:
-    """Find the segments that ``cues`` (a parsed subtitle, by time) show divided or wrapped."""
+def read_layout(
+    segments: list[dict], cues: list[dict], shown: Callable[[dict], str] | None = None,
+) -> dict[tuple[float, float], CueLayout | None]:
+    """Find the segments that ``cues`` (a parsed subtitle, by time) show divided or wrapped.
+
+    ``shown`` gives a segment's text as it comes back from that format, which may drop a tag.
+    """
     starts = [_clock(cue.get("start")) for cue in cues]
     found: dict[tuple[float, float], CueLayout | None] = {}
     for row in segments:
@@ -522,8 +531,9 @@ def read_layout(segments: list[dict], cues: list[dict]) -> dict[tuple[float, flo
             continue
         layout = None
         if _can_lay_out(row) and 0 <= key[0] < key[1]:
+            text = shown(row) if shown is not None and _ESCAPED.search(row["text"]) else row["text"]
             for first in range(bisect_left(starts, key[0] - _LAYOUT_TOLERANCE), bisect_left(starts, key[1])):
-                layout = _read_segment_layout(row, cues, first)
+                layout = _read_segment_layout(row, text, cues, first)
                 if layout is not None:
                     break
         found[key] = layout
@@ -535,19 +545,44 @@ def _spaced(text: str) -> list[bool]:
     return [i > 0 and text[i - 1].isspace() for i, char in enumerate(text) if not char.isspace()]
 
 
+def _can_cut(text: str, at: int) -> bool:
+    """May a cue end before character ``at`` of ``text``, which has no spaces?"""
+    left, right = text[at - 1], text[at]
+    return (_safe(left, right) and not _inside_number(text, at)
+            and not (left.isalnum() and right.isalnum() and max(left, right) < "\u0250")
+            and (not "\u0e00" <= left <= "\u0e7f" or not "\u0e00" <= right <= "\u0e7f"
+                 or _THAI_EDGE.match(left + right) is not None))
+
+
 def _follow_edit(layout: CueLayout, text: str) -> CueLayout:
     """Move the divisions to the corrected ``text``; drop those whose place is gone."""
     if text == layout.text:
         return layout
     old, new = _ink(layout.text), _ink(text)
     before, after = _spaced(layout.text), _spaced(text)
-    blocks = SequenceMatcher(None, old, new, autojunk=False).get_matching_blocks()
+    shorter = min(len(old), len(new))
+    head = next((i for i in range(shorter) if old[i] != new[i]), shorter)
+    tail = next((i for i in range(shorter - head) if old[-1 - i] != new[-1 - i]), shorter - head)
+    blocks = [(0, 0, head), (len(old) - tail, len(new) - tail, tail)]
+    middle = old[head:len(old) - tail], new[head:len(new) - tail]
+    if 0 < len(middle[0]) * len(middle[1]) <= _LAYOUT_MAX_COMPARISON:
+        matcher = SequenceMatcher(None, *middle, autojunk=False)
+        blocks += [(a + head, b + head, size) for a, b, size in matcher.get_matching_blocks()]
+    elif middle[0] and middle[1]:
+        # Whole words are quick enough for many corrections in one very long segment.
+        words = layout.text.split(), text.split()
+        if len(words[0]) * len(words[1]) <= _LAYOUT_MAX_COMPARISON:
+            starts = [[0, *accumulate(map(len, side))] for side in words]
+            for a, b, size in SequenceMatcher(None, *words, autojunk=False).get_matching_blocks():
+                blocks.append((starts[0][a], starts[1][b], starts[0][a + size] - starts[0][a]))
 
     def moved(at: int) -> int | None:
         for a, b, size in blocks:
             place = b + at - a
-            if size and a <= at <= a + size and 0 < place < len(new) and (after[place] or not before[at]):
-                return place
+            if size and a <= at <= a + size and 0 < place < len(new):
+                if after[place] or not before[at] and (
+                        old[at - 1:at + 1] == new[place - 1:place + 1] or _can_cut(new, place)):
+                    return place
         return None
 
     cuts: list[tuple[int, float, float]] = []
@@ -558,6 +593,18 @@ def _follow_edit(layout: CueLayout, text: str) -> CueLayout:
     taken = {cut[0] for cut in cuts}
     breaks = {place for at in layout.breaks if (place := moved(at)) is not None and place not in taken}
     return CueLayout(text, layout.start, layout.end, tuple(cuts), tuple(sorted(breaks)))
+
+
+def _follow_clock(layout: CueLayout, old: tuple[float, float], new: tuple[float, float]) -> CueLayout:
+    """Move the cues with their segment, or keep those that still lie inside it."""
+    shift = new[0] - old[0]
+    if abs(shift - (new[1] - old[1])) < .001:
+        cuts = tuple((at, left + shift, right + shift) for at, left, right in layout.cuts)
+        return replace(layout, start=max(new[0], layout.start + shift), end=min(new[1], layout.end + shift), cuts=cuts)
+    start = layout.start if new[0] == old[0] else new[0]
+    end = layout.end if new[1] == old[1] else new[1]
+    cuts = tuple(cut for cut in layout.cuts if start + .1 <= cut[1] <= cut[2] <= end - .1)
+    return replace(layout, start=start, end=end, cuts=cuts)
 
 
 def _lay_out(row: dict, layout: CueLayout) -> list[dict]:
@@ -592,14 +639,26 @@ def apply_layout(
 ) -> tuple[list[dict], dict[tuple[float, float], CueLayout | None]]:
     """Divide ``segments`` as the saved subtitle does, corrected words included.
 
-    A segment with a new clock, or one the subtitle showed whole, stays whole. The second
+    Cues move with their segment. A segment the subtitle showed whole stays whole. The second
     value is the layout of the result, for the next correction.
     """
     rows: list[dict] = []
     kept: dict[tuple[float, float], CueLayout | None] = {}
+    keys = {_layout_key(row) for row in segments}
+    gone: dict[object, tuple[float, float] | None] = {}  # by text, start or end of a clock no longer used
+    for old, saved in layout.items():
+        if old not in keys and saved is not None:
+            for mark in (saved.text, ("start", old[0]), ("end", old[1])):
+                gone[mark] = None if mark in gone else old
     for row in segments:
         key = _layout_key(row)
-        saved = layout.get(key) if key not in kept and _can_lay_out(row) else None
+        saved = None
+        if key not in kept and _can_lay_out(row) and 0 <= key[0] < key[1]:
+            saved = layout.get(key)
+            if key not in layout:
+                old = gone.get(row["text"]) or gone.get(("start", key[0])) or gone.get(("end", key[1]))
+                if old is not None and (found := layout[old]) is not None:
+                    saved = _follow_clock(found, old, key)
         kept[key] = saved = _follow_edit(saved, row["text"]) if saved is not None else None
         rows.extend([row] if saved is None else _lay_out(row, saved))
     return rows, kept

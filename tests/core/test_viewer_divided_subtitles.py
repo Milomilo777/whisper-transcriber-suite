@@ -86,13 +86,105 @@ def test_a_subtitle_with_other_words_is_left_alone(tmp_path):
     assert srt.read_bytes() == theirs
 
 
-def test_a_segment_with_a_new_clock_is_shown_whole(tmp_path):
+def test_a_segment_moved_far_away_is_shown_whole(tmp_path):
     path, opened = saved(tmp_path, [row(TEXTS[0][1].split(), " ")], "en")
     scan = ve.scan_exports(str(path), opened, None)
-    opened[0].update(start=100., end=110.)
+    opened[0].update(start=100., end=103.)
     save(path, opened, scan)
     (cue,), _ = words_of(path, "srt")
-    assert (cue["start"], cue["end"], cue["text"]) == (100., 110., opened[0]["text"])
+    assert (cue["start"], cue["end"], " ".join(cue["text"].split())) == (100., 103., opened[0]["text"])
+
+
+@pytest.mark.parametrize("private", [False, True])
+def test_cues_follow_the_clock_of_their_segment(tmp_path, private):
+    path, opened = saved(tmp_path, [row(TEXTS[1][1].split(), " ", 1., private=private)], "fa")
+    before = {f: [(c["start"], c["end"], c["text"]) for c in words_of(path, f)[0]] for f in FORMATS}
+    scan = ve.scan_exports(str(path), opened, None)
+    opened[0]["end"] += .1
+    save(path, opened, scan)
+    for f in FORMATS:
+        cues = [(c["start"], c["end"], c["text"]) for c in words_of(path, f)[0]]
+        assert cues[:-1] == before[f][:-1] and cues[-1][::2] == before[f][-1][::2]
+    for key in ("start", "end"):
+        opened[0][key] += 20.
+    for w in opened[0].get("words", []):
+        w["start"], w["end"] = w["start"] + 20., w["end"] + 20.
+    assert len(save(path, opened, scan).updated) == 3
+    for f in FORMATS:
+        moved = [(c["start"], c["text"]) for c in words_of(path, f)[0]]
+        assert [t for _, t in moved] == [t for *_, t in before[f]]
+        assert [a for a, _ in moved] == pytest.approx([a + 20. for a, *_ in before[f]], abs=.011)
+    assert len(ve.scan_exports(str(path), opened, None).synced) == 3
+
+
+def test_a_segment_split_in_the_viewer_keeps_its_cues(tmp_path):
+    tokens = TEXTS[0][1].split() * 2
+    path, opened = saved(tmp_path, [row(tokens, " ")], "en")
+    before = words_of(path, "srt")[0]
+    scan = ve.scan_exports(str(path), opened, None)
+    at = len(before) // 2
+    first = " ".join(" ".join(c["text"].split()) for c in before[:at])
+    whole, words = opened[0], opened[0]["words"]
+    n = len(first.split())
+    halves = [dict(whole, end=before[at - 1]["end"], text=first, words=words[:n]),
+              dict(whole, start=before[at]["start"], text=whole["text"][len(first) + 1:], words=words[n:])]
+    save(path, halves, scan)
+    assert words_of(path, "srt")[0] == before
+
+
+def test_a_persons_own_timing_outlives_a_correction(tmp_path):
+    path, opened = saved(tmp_path, [row(TEXTS[0][1].split(), " ")], "en")
+    srt = path.with_suffix(".srt")
+    cue = words_of(path, "srt")[0][0]
+    from core.writers.base import fmt_srt_time
+
+    stamp = fmt_srt_time(cue["end"] - .4).encode()
+    srt.write_bytes(srt.read_bytes().replace(b"--> " + fmt_srt_time(cue["end"]).encode(), b"--> " + stamp, 1))
+    scan = ve.scan_exports(str(path), opened, None)
+    opened[0]["text"] = opened[0]["text"].replace("rain", "snow")
+    opened[0]["end"] += .1
+    save(path, opened, scan)
+    assert b"--> " + stamp in srt.read_bytes() and b"snow" in srt.read_bytes()
+
+
+@pytest.mark.parametrize("text,marks", [
+    ("我们 今天 早上 一起 去 市场 买 新的 iPhone 然后 我们 又 回到 家里 吃饭 休息 聊天", "。，s"),
+    ("私 たち は 今日 の 朝 市場 へ 行き まし た それから 家 に 帰り とても 楽しかっ た です", "。、"),
+    ("เรา ไป ตลาด ตอน เช้า แล้ว กลับ บ้าน ฝน หนัก มาก เพราะ อากาศ เย็น วัน นี้ ดี มาก", "่้"),
+])
+def test_a_mark_typed_at_a_division_stays_with_the_cue_before(tmp_path, text, marks):
+    lang = {"。，s": "zh", "。、": "ja"}.get(marks, "th")
+    path, opened = saved(tmp_path, [row(text.split() * 2, "", 1.)], lang)
+    whole, before = opened[0]["text"], words_of(path, "srt")[0]
+    assert len(before) > 1
+    at = 0
+    for cue in before[:-1]:
+        at += len("".join(cue["text"].split()))
+        for mark in marks:
+            if mark == "s" and not whole[at - 1].isascii():
+                continue
+            scan = ve.scan_exports(str(path), opened, None)
+            old = {f: path.with_suffix("." + f).read_bytes() for f in FORMATS}
+            save(path, [dict(opened[0], text=whole[:at] + mark + whole[at:])], scan)
+            for f in FORMATS:
+                assert not any(c["text"].startswith(mark) for c in words_of(path, f)[0])
+                path.with_suffix("." + f).write_bytes(old[f])
+
+
+@pytest.mark.parametrize("odd", ["-->", "<i>x</i>", "<b>", "a\\b", "&amp;", "a\x07b"])
+def test_text_a_format_writes_differently(tmp_path, odd):
+    tokens = TEXTS[0][1].split()
+    path, opened = saved(tmp_path, [row([*tokens[:4], odd, *tokens[4:]], " ")], "en")
+    assert len(ve.scan_exports(str(path), opened, None).synced) == 3
+
+
+def test_a_very_long_segment(tmp_path):
+    path, opened = saved(tmp_path, [row(TEXTS[0][1].split() * 80, " ", step=.4)], "en")
+    scan = ve.scan_exports(str(path), opened, None)
+    count = len(words_of(path, "srt")[0])
+    opened[0]["text"] = opened[0]["text"].replace("rain", "snow")
+    assert len(save(path, opened, scan).updated) == 3
+    assert len(words_of(path, "srt")[0]) == count
 
 
 TOKEN = st.text(st.sampled_from("abcdeآبپته我们.,"), min_size=1, max_size=7)
