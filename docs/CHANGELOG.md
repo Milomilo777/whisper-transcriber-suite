@@ -12,6 +12,8 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 
 - On Windows, the local server stops waiting for upload data when the remaining timeout is shorter than its polling interval.
 
+- When a saved checkpoint does not match the current settings, the app still explains how to start again without offering to report a crash.
+
 ## [2.8.0] - 2026-12-28
 
 ### Added

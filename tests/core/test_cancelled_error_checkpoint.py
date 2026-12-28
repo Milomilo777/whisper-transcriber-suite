@@ -407,6 +407,7 @@ def test_worker_rejects_stale_selected_checkpoint_without_starting_fresh(
     errors = [event for event in events if event["event"] == "error"]
     assert len(errors) == 1
     assert "Choose Re-run" in errors[0]["message"]
+    assert "diag" not in errors[0]
     assert "resume_checkpoint_id" not in errors[0]
     assert sentinel.read_bytes() == b"previous completed output"
 

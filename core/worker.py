@@ -1056,6 +1056,10 @@ def _emit_stderr_failure(event: str, fallback: dict[str, Any]) -> bool:
         return False
 
 
+class _ResumeRefused(RuntimeError):
+    """Expected refusal to replace previous work with a fresh transcription."""
+
+
 def _report_error(
     exc: BaseException, task: TranscriptionTask | None = None, *,
     file_path: str = "", task_id: str = "", event: str = "error",
@@ -1108,13 +1112,14 @@ def _report_error(
         clue: dict[str, Any] = worker_clue(exc, task, site=failure_site, device=value)
     except BaseException:
         clue = dict(minimal)
-    try:
-        from .diagnostic import build
+    if not isinstance(exc, _ResumeRefused):
+        try:
+            from .diagnostic import build
 
-        clue["diag"] = build(exc)
-    except BaseException:
-        cls = type(exc).__name__ if type(exc) in (SystemExit, KeyboardInterrupt) else family
-        clue["diag"] = {"cls": cls}
+            clue["diag"] = build(exc)
+        except BaseException:
+            cls = type(exc).__name__ if type(exc) in (SystemExit, KeyboardInterrupt) else family
+            clue["diag"] = {"cls": cls}
     try:
         payload: dict[str, Any] = {"message": _job_error_message(exc), **clue}
         if event == "live_error":
@@ -1154,7 +1159,9 @@ def _report_error(
     try:
         cls = type(exc).__name__ if type(exc) in (SystemExit, KeyboardInterrupt) else family
         fallback = {"message": OUT_OF_MEMORY_NOTE if family == "MemoryError" else family,
-                    "diag": {"cls": cls}, **minimal}
+                    **minimal}
+        if not isinstance(exc, _ResumeRefused):
+            fallback["diag"] = {"cls": cls}
         for key in ("observed_code", "last_stage"):
             if key in clue:
                 fallback[key] = clue[key]
@@ -1779,7 +1786,7 @@ def _main() -> int:
                         task, progress_cb, log_cb, language_cb=language_cb,
                     ):
                         if task.resume_from_checkpoint or task.resume_offer_token:
-                            raise RuntimeError(RESUME_REFUSED)
+                            raise _ResumeRefused(RESUME_REFUSED)
                         transcribe(task, progress_cb, log_cb, language_cb=language_cb)
             except Exception:
                 # The first CPU retry can fail before even one progress tick.

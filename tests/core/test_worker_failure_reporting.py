@@ -43,6 +43,27 @@ def test_unprintable_exception_still_reports_original_family(monkeypatch, capsys
     assert errors[0]["failure_site"] == "worker.prepare"
 
 
+def test_refused_resume_stays_out_of_stderr_diagnostics(monkeypatch, capsys):
+    from core.task import RESUME_REFUSED
+
+    monkeypatch.setattr(worker, "_try_emit_failure", lambda *args: False)
+    worker._report_error(worker._ResumeRefused(RESUME_REFUSED), file_path="input.wav", site="worker.prepare")
+    fallback = json.loads(capsys.readouterr().err)
+    assert fallback["event"] == "error" and fallback["file_path"] == "input.wav"
+    assert "diag" not in fallback
+
+
+def test_unexpected_prepare_failure_still_has_a_diagnostic(monkeypatch, capsys):
+    from core.task import RESUME_REFUSED
+
+    def fail(task, *args, **kwargs):
+        task._failure_site = "worker.prepare"
+        raise RuntimeError("unexpected: " + RESUME_REFUSED)
+
+    errors = [e for e in _run(monkeypatch, capsys, fail) if e["event"] == "error"]
+    assert errors[0]["diag"]["cls"] == "RuntimeError"
+
+
 def test_top_level_failure_is_reported(monkeypatch, capsys):
     def fail():
         raise MemoryError("UserUniqueName.wav")
