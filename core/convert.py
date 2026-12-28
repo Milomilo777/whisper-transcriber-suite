@@ -1577,6 +1577,9 @@ _IS_WINDOWS = os.name == "nt"
 _LINK_UNAVAILABLE = {errno.EPERM, errno.EXDEV, errno.ENOSYS, errno.ENOTSUP, errno.EOPNOTSUPP}
 
 
+_DISK_FULL = {errno.ENOSPC, getattr(errno, "EDQUOT", errno.ENOSPC)}
+
+
 def _retire_unchanged(path: str, owned: os.stat_result, digest: bytes | None = None) -> None:
     """Recheck the entry away from its public name before deleting it.
 
@@ -1835,6 +1838,8 @@ def _stage_output_chunks(target: str, payload: Iterable[bytes]) -> str:
 
 
 def _copied_output_matches(path: str, owned: os.stat_result, expected: bytes) -> bool:
+    from .paths import keeps_file_identity
+
     try:
         fd = os.open(path, os.O_RDONLY | getattr(os, "O_BINARY", 0)
                      | getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_NONBLOCK", 0))
@@ -1846,9 +1851,12 @@ def _copied_output_matches(path: str, owned: os.stat_result, expected: bytes) ->
         raise
     with os.fdopen(fd, "rb") as stream:
         current = os.fstat(stream.fileno())
-        if not stat.S_ISREG(current.st_mode) or (
-            current.st_dev, current.st_ino,
-        ) != (owned.st_dev, owned.st_ino):
+        if not stat.S_ISREG(current.st_mode):
+            return False
+        same_id = (current.st_dev, current.st_ino) == (owned.st_dev, owned.st_ino)
+        # A share may derive the ID from the name and give two for one Persian or
+        # accented name. There the size and the whole content decide.
+        if not same_id and keeps_file_identity(path):
             return False
         if current.st_size != owned.st_size:
             return False
@@ -1871,7 +1879,7 @@ def _copied_output_matches(path: str, owned: os.stat_result, expected: bytes) ->
     except FileNotFoundError:
         return False
     return (
-        stat.S_ISREG(final.st_mode) and os.path.samestat(current, final)
+        stat.S_ISREG(final.st_mode) and (os.path.samestat(current, final) or not keeps_file_identity(path))
         and final.st_size == current.st_size and final.st_mtime_ns == current.st_mtime_ns
     )
 
@@ -1917,7 +1925,12 @@ def _copy_new_output(staged: str, target: str) -> os.stat_result:
                 try:
                     current = os.lstat(path)
                     if os.path.samestat(current, created):
-                        _retire_unchanged(path, current)
+                        try:
+                            _retire_unchanged(path, current)
+                        except OSError as error:
+                            if error.errno not in _DISK_FULL or not os.path.samestat(os.lstat(path), created):
+                                raise
+                            os.unlink(path)  # No room for the holding folder; this name is ours alone.
                 except OSError:
                     logger.warning("Could not retire temporary output", exc_info=True)
     owned = _settled(target, owned)

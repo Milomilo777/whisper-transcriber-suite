@@ -159,3 +159,72 @@ def test_a_trusted_volume_really_keeps_the_id(tmp_path):
     os.rename(before, after)
     if paths.keeps_file_identity(str(after)):
         assert os.stat(after).st_ino == number
+
+
+@pytest.mark.skipif(os.name != "posix", reason="Windows publishes with a rename")
+@pytest.mark.parametrize("name", ["آب.srt", "é.txt", "plain.txt"])
+def test_a_share_with_two_ids_for_one_name_gets_one_output(tmp_path, entry_ids, monkeypatch, name):
+    """An SMB share on a Mac named an open Persian file by another ID than the same file by path."""
+    fstat = os.fstat
+
+    def second_id(fd):
+        info = fstat(fd)
+        info.st_ino += not os.path.basename(opened_path(fd)).isascii()
+        return info
+
+    monkeypatch.setattr(os, "fstat", second_id)
+    target = tmp_path / name
+    owned = {}
+    assert convert._publish_new_output(str(target), b"complete", ownership=owned) == str(target)
+    assert os.listdir(tmp_path) == [name] and target.read_bytes() == b"complete"
+
+
+@pytest.mark.skipif(os.name != "posix", reason="Windows publishes with a rename")
+def test_a_full_disk_keeps_no_hidden_copy(tmp_path, entry_ids, monkeypatch):
+    def full(*_args, **_kwargs):
+        raise OSError(errno.ENOSPC, "disk full")
+
+    monkeypatch.setattr(paths, "publish_new_file", full)
+    monkeypatch.setattr(convert.tempfile, "mkdtemp", full)
+    with pytest.raises(OSError, match="disk full"):
+        convert._publish_new_output(str(tmp_path / "talk.srt"), b"complete")
+    assert os.listdir(tmp_path) == []
+
+
+@pytest.mark.parametrize("complete", [False, True])
+def test_a_viewer_export_on_a_full_disk_leaves_nothing(tmp_path, monkeypatch, complete):
+    from app.dialogs import viewer_exports
+
+    def full(*_args, **_kwargs):
+        raise OSError(errno.ENOSPC, "disk full")
+
+    def flush(stream):
+        if not complete:
+            stream.truncate(3)
+            full()
+
+    monkeypatch.setattr(_checkpoint, "_flush_to_disk", flush)
+    monkeypatch.setattr(viewer_exports.tempfile, "mkdtemp", full)
+    monkeypatch.setattr(os, "link", full)
+    monkeypatch.setattr(os, "rename", full)
+    with pytest.raises(OSError, match="disk full"):
+        viewer_exports.write_atomically(str(tmp_path / "talk.srt"), b"complete", create_only=True)
+    assert os.listdir(tmp_path) == []
+
+
+def test_a_viewer_export_leaves_nothing_where_a_rename_changes_the_id(tmp_path, entry_ids):
+    from app.dialogs import viewer_exports
+
+    part = tmp_path / ".viewer-1.part"
+    part.write_bytes(b"complete")
+    viewer_exports.retire_temporary(part, os.lstat(part), digest=viewer_exports.hashlib.sha256(b"complete").digest())
+    assert os.listdir(tmp_path) == []
+
+
+def test_a_foreign_file_goes_back_where_links_do_not_exist(tmp_path, entry_ids):
+    from app.dialogs import viewer_exports
+
+    part = tmp_path / ".viewer-1.part"
+    part.write_bytes(b"stranger")
+    viewer_exports.retire_temporary(part, os.lstat(part), digest=viewer_exports.hashlib.sha256(b"complete").digest())
+    assert os.listdir(tmp_path) == [part.name] and part.read_bytes() == b"stranger"

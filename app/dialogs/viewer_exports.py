@@ -13,6 +13,7 @@ quietly, and is left exactly as it is.
 """
 from __future__ import annotations
 
+import errno
 import glob
 import hashlib
 import io
@@ -315,12 +316,30 @@ class _SourceChanged(ChangedWhileBuilding):
     """The saved transcript revision no longer matches the export."""
 
 
+def _move_changes_id(folder: Path) -> bool:
+    """Try it with an own file: FAT volumes and some shares give a moved file another ID."""
+    inner = folder / "probe"
+    inner.mkdir()
+    before, after = folder / "own", inner / "moved"
+    try:
+        before.write_bytes(b"x")
+        first = before.lstat()
+        before.rename(after)
+        return not os.path.samestat(first, after.lstat())
+    finally:
+        before.unlink(missing_ok=True)
+        after.unlink(missing_ok=True)
+        inner.rmdir()
+
+
 def retire_temporary(path: Path, owned: os.stat_result, *, digest: bytes | None = None) -> None:
     """Check the file again away from the name that another writer can reuse.
 
     Equal size and rounded times alone cannot authorize deletion, even on a
     volume where a rename sometimes changes the file ID.
     """
+    from core.paths import publish_new_file, settled_stat
+
     if not owned.st_ino:
         return
     folder = Path(tempfile.mkdtemp(prefix=".hold-", dir=path.parent))
@@ -328,14 +347,15 @@ def retire_temporary(path: Path, owned: os.stat_result, *, digest: bytes | None 
     try:
         path.rename(held)
         current = held.lstat()
-        if (not stat.S_ISREG(current.st_mode) or not os.path.samestat(owned, current)
-                or current.st_size != owned.st_size or current.st_mtime_ns != owned.st_mtime_ns
-                or (digest is not None and file_stamp(str(held)) != (owned.st_mtime_ns, owned.st_size, digest))):
+        same = (stat.S_ISREG(current.st_mode) and os.path.samestat(owned, current)
+                and current.st_size == owned.st_size and current.st_mtime_ns == owned.st_mtime_ns)
+        if not same and digest is not None:
+            same = settled_stat(str(held), owned) is not None and _move_changes_id(folder)
+        if not same or (digest is not None
+                        and file_stamp(str(held)) != (current.st_mtime_ns, owned.st_size, digest)):
             # Restore a late arrival without overwriting a newer file at either name.
-            if os.name == "nt":
-                held.rename(path)
-                return
-            os.link(held, path, follow_symlinks=False)
+            publish_new_file(held, path)
+            return
         held.unlink()
     finally:
         try:
@@ -469,9 +489,21 @@ def write_atomically(
     finally:
         if created is not None:
             try:
-                retire_temporary(Path(part), staged(publishing=False), digest=expected)
-            except (OSError, ChangedWhileBuilding):
+                left = Path(part).lstat()
+                if left.st_size != len(data) and os.path.samestat(created, left):
+                    os.unlink(part)  # An unfinished write under a name nobody else uses.
+                else:
+                    retire_temporary(Path(part), staged(publishing=False), digest=expected)
+            except ChangedWhileBuilding:
                 pass
+            except OSError as error:
+                # A full disk has no room for the holding folder either.
+                if error.errno in {errno.ENOSPC, getattr(errno, "EDQUOT", errno.ENOSPC)}:
+                    try:
+                        staged()
+                        os.unlink(part)
+                    except (OSError, ChangedWhileBuilding):
+                        pass
         locks.close()
 
 
