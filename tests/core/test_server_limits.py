@@ -869,6 +869,27 @@ class _FakeSock:
         raise TimeoutError("timed out")
 
 
+@pytest.mark.parametrize("limit", [0.125, 0.625])
+def test_windows_eviction_poll_respects_short_remaining_budget(monkeypatch, limit):
+    from types import SimpleNamespace
+    from tests.timing import ManualClock
+
+    clock = ManualClock()
+    reader = httpd._DeadlineReader(_FakeSock(limit))
+    reader.evicted = lambda: False
+
+    def idle(read, write, errors, seconds):
+        assert 0 < seconds <= httpd._EVICTION_CHECK_S
+        clock.sleep(seconds)
+        return [], [], []
+
+    monkeypatch.setattr(httpd, "time", clock)
+    monkeypatch.setattr(httpd, "select", SimpleNamespace(select=idle))
+    with pytest.raises(TimeoutError):
+        reader._wait_unless_evicted()
+    assert clock.now == limit
+
+
 def test_a_socket_timeout_set_by_the_deadline_is_always_a_budget_error():
     """The socket timer may fire before time.monotonic() reaches the deadline
     (coarse clocks on Windows, select rounding under load). The timeout the

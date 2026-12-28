@@ -10,6 +10,8 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 
 - On Windows, the app and its workers no longer write Python bytecode caches into the program folder. Uninstalling leaves untracked files in existing caches alone.
 
+- On Windows, the local server stops waiting for upload data when the remaining timeout is shorter than its polling interval.
+
 ## [2.8.0] - 2026-12-28
 
 ### Added

@@ -1315,7 +1315,12 @@ class _DeadlineReader(io.RawIOBase):
             return
         limit = sock.gettimeout()
         end = None if limit is None else time.monotonic() + limit
-        while not select.select([sock], [], [], _EVICTION_CHECK_S)[0]:
+        while True:
+            wait = _EVICTION_CHECK_S
+            if end is not None:
+                wait = min(wait, max(0.0, end - time.monotonic()))
+            if select.select([sock], [], [], wait)[0]:
+                return
             if self.evicted():
                 raise _BudgetExceeded("connection evicted")
             if end is not None and time.monotonic() >= end:

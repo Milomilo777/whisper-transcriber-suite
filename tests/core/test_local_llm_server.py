@@ -388,7 +388,7 @@ def test_stop_all_stops_every_server_of_this_process(model, tmp_path):
 def _spawn_fake(tmp_path: Path) -> subprocess.Popen[bytes]:
     env = dict(os.environ, LLAMA_API_KEY="k")
     proc = subprocess.Popen(
-        [sys.executable, str(FAKE), "--host", "127.0.0.1", "--port", "0"],
+        [sys._base_executable, str(FAKE), "--host", "127.0.0.1", "--port", "0"],
         stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
         env=env, creationflags=NO_WINDOW)
     deadline = time.monotonic() + HANG_TIMEOUT
@@ -413,22 +413,26 @@ def other_app():
         proc.wait()
 
 
-def _dead_owner() -> tuple[int, float]:
-    p = subprocess.Popen([sys.executable, "-c", "pass"], creationflags=NO_WINDOW)
-    created = psutil.Process(p.pid).create_time() if psutil.pid_exists(p.pid) else 1.0
-    p.wait()
-    return p.pid, created
+@pytest.fixture
+def record(tmp_path):
+    # Keep the exited owner's process handle until teardown. Closing the last
+    # handle lets Windows recycle its PID inside the reaper's two-second slack.
+    with subprocess.Popen([sys._base_executable, "-c", "import sys; sys.stdin.read()"],
+                          stdin=subprocess.PIPE, creationflags=NO_WINDOW) as owner:
+        created = psutil.Process(owner.pid).create_time()
+        owner.communicate(timeout=HANG_TIMEOUT)
 
+        def write(proc_pid: int, **overrides) -> Path:
+            p = psutil.Process(proc_pid)
+            rec = {"pid": proc_pid, "created": p.create_time(), "exe": p.exe(),
+                   "owner_pid": owner.pid, "owner_created": created, **overrides}
+            folder = tmp_path / "run"
+            folder.mkdir(parents=True, exist_ok=True)
+            path = folder / f"llama-server-{proc_pid}.json"
+            path.write_text(json.dumps(rec), encoding="utf-8")
+            return path
 
-def _record(folder: Path, proc_pid: int, **overrides) -> Path:
-    p = psutil.Process(proc_pid)
-    owner_pid, owner_created = _dead_owner()
-    rec = {"pid": proc_pid, "created": p.create_time(), "exe": p.exe(),
-           "owner_pid": owner_pid, "owner_created": owner_created, **overrides}
-    folder.mkdir(parents=True, exist_ok=True)
-    path = folder / f"llama-server-{proc_pid}.json"
-    path.write_text(json.dumps(rec), encoding="utf-8")
-    return path
+        yield write
 
 
 @pytest.fixture
@@ -437,23 +441,26 @@ def fake_is_server(monkeypatch):
     monkeypatch.setattr(lls, "_is_managed_exe", lambda exe: True)
 
 
-def test_reaper_kills_a_server_whose_app_is_gone(tmp_path, fake_is_server):
+def test_reaper_kills_a_server_whose_app_is_gone(tmp_path, record, fake_is_server):
     proc = _spawn_fake(tmp_path)
     try:
-        path = _record(tmp_path / "run", proc.pid)
+        path = record(proc.pid)
+        assert gone(json.loads(path.read_text(encoding="utf-8"))["owner_pid"])
+        assert proc.poll() is None
         assert lls.reap_stale_servers(tmp_path / "run") == [proc.pid]
         assert proc.wait(timeout=HANG_TIMEOUT) is not None
         assert not path.exists()
     finally:
         proc.kill()
+        proc.wait()
 
 
 @pytest.mark.parametrize("change", ["exe", "created"])
-def test_reaper_never_kills_a_recycled_pid(tmp_path, change, fake_is_server):
+def test_reaper_never_kills_a_recycled_pid(tmp_path, record, change, fake_is_server):
     proc = _spawn_fake(tmp_path)
     try:
         overrides = {"exe": str(tmp_path / "other.exe")} if change == "exe" else {"created": 12345.0}
-        path = _record(tmp_path / "run", proc.pid, **overrides)
+        path = record(proc.pid, **overrides)
         assert lls.reap_stale_servers(tmp_path / "run") == []
         assert proc.poll() is None
         assert not path.exists()  # the record is stale either way
@@ -462,10 +469,10 @@ def test_reaper_never_kills_a_recycled_pid(tmp_path, change, fake_is_server):
         proc.wait()
 
 
-def test_reaper_leaves_the_server_of_another_running_app(tmp_path, fake_is_server, other_app):
+def test_reaper_leaves_the_server_of_another_running_app(tmp_path, record, fake_is_server, other_app):
     proc = _spawn_fake(tmp_path)
     try:
-        path = _record(tmp_path / "run", proc.pid, owner_pid=other_app.pid, owner_created=other_app.create_time())
+        path = record(proc.pid, owner_pid=other_app.pid, owner_created=other_app.create_time())
         assert lls.reap_stale_servers(tmp_path / "run") == []
         assert proc.poll() is None
         assert path.exists()
@@ -474,11 +481,11 @@ def test_reaper_leaves_the_server_of_another_running_app(tmp_path, fake_is_serve
         proc.wait()
 
 
-def test_reaper_never_kills_a_program_that_is_not_the_runtime_server(tmp_path):
+def test_reaper_never_kills_a_program_that_is_not_the_runtime_server(tmp_path, record):
     """A planted record (right pid, start time and exe) still cannot kill python."""
     proc = _spawn_fake(tmp_path)
     try:
-        path = _record(tmp_path / "run", proc.pid)
+        path = record(proc.pid)
         assert lls.reap_stale_servers(tmp_path / "run") == []
         assert proc.poll() is None
         assert not path.exists()
@@ -495,10 +502,10 @@ def test_only_the_runtime_folders_llama_server_counts_as_managed(tmp_path):
     assert not lls._is_managed_exe(str(root.parent / (root.name + "x") / lls.llama_runtime.server_exe_name()))
 
 
-def test_reaper_keeps_the_record_of_a_live_but_unreadable_process(tmp_path, fake_is_server, monkeypatch):
+def test_reaper_keeps_the_record_of_a_live_but_unreadable_process(tmp_path, record, fake_is_server, monkeypatch):
     proc = _spawn_fake(tmp_path)
     try:
-        path = _record(tmp_path / "run", proc.pid)
+        path = record(proc.pid)
         real = lls._lookup
         monkeypatch.setattr(lls, "_lookup", lambda pid: lls._DENIED if pid == proc.pid else real(pid))
         assert lls.reap_stale_servers(tmp_path / "run") == []
@@ -510,11 +517,11 @@ def test_reaper_keeps_the_record_of_a_live_but_unreadable_process(tmp_path, fake
 
 
 def test_reaper_drops_the_record_of_a_server_that_was_unreadable_only_while_ending(
-        tmp_path, fake_is_server, monkeypatch):
+        tmp_path, record, fake_is_server, monkeypatch):
     """A process being torn down answers "denied" for a moment, then is gone."""
     proc = _spawn_fake(tmp_path)
     try:
-        path = _record(tmp_path / "run", proc.pid)
+        path = record(proc.pid)
         real = lls._lookup
         answers = [lls._DENIED, lls._DENIED]
 
@@ -532,10 +539,10 @@ def test_reaper_drops_the_record_of_a_server_that_was_unreadable_only_while_endi
         proc.wait()
 
 
-def test_reaper_tolerates_a_slightly_different_owner_start_time(tmp_path, fake_is_server, other_app):
+def test_reaper_tolerates_a_slightly_different_owner_start_time(tmp_path, record, fake_is_server, other_app):
     proc = _spawn_fake(tmp_path)
     try:
-        _record(tmp_path / "run", proc.pid, owner_pid=other_app.pid, owner_created=other_app.create_time() + 0.5)
+        record(proc.pid, owner_pid=other_app.pid, owner_created=other_app.create_time() + 0.5)
         assert lls.reap_stale_servers(tmp_path / "run") == []
         assert proc.poll() is None
     finally:

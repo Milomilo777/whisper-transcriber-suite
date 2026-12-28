@@ -555,17 +555,47 @@ def test_unauthenticated_post_is_answered_when_the_client_pauses(tmp_path, monke
             s.close()
 
 
+def test_discard_stops_at_total_budget_even_with_no_idle_reads(monkeypatch):
+    from unittest.mock import Mock
+    from tests.timing import ManualClock
+
+    clock = ManualClock()
+    handler = object.__new__(JobRequestHandler)
+    handler.connection = Mock()
+    handler.rfile = Mock()
+
+    def trickle(size):
+        clock.sleep(0.125)
+        return b"x"
+
+    handler.rfile.read1.side_effect = trickle
+    monkeypatch.setattr(httpd, "time", clock)
+    assert not handler._discard_body(100, 0.5, 0.3)
+    assert clock.now == 0.5
+    assert handler._discard_body(2, 0.5, 0.3)
+    assert clock.now == 0.75
+
+
 def test_drain_before_a_reject_has_a_time_budget(tmp_path, monkeypatch):
     """A client that trickles its body cannot hold the reject open."""
     monkeypatch.setattr(httpd, "_EARLY_REJECT_DRAIN_S", 0.5)
     monkeypatch.setattr(httpd, "_EARLY_REJECT_IDLE_S", 0.3)
+    # Exclude handler startup, but keep the time to receive the actual reply.
+    started = []
+    discard = JobRequestHandler._discard_body
+
+    def timed(handler, length, total_s, idle_s):
+        started.append((total_s, time.monotonic()))
+        return discard(handler, length, total_s, idle_s)
+
+    monkeypatch.setattr(JobRequestHandler, "_discard_body", timed)
     with _RunningServer(tmp_path, token=_SHARED) as srv:
-        s = socket.create_connection(("127.0.0.1", srv.port), timeout=5)
+        s = socket.create_connection(("127.0.0.1", srv.port), timeout=HANG_TIMEOUT)
         stop = threading.Event()
 
         def _trickle():
             # Small chunks without pauses: every read returns at once, so
-            # only the budget (not the 2 s idle stop) can end the drain.
+            # only the budget (not the 0.3 s idle stop) can end the drain.
             try:
                 while not stop.is_set():
                     s.sendall(b"x" * 1024)
@@ -573,19 +603,23 @@ def test_drain_before_a_reject_has_a_time_budget(tmp_path, monkeypatch):
             except OSError:
                 pass
 
+        sender = threading.Thread(target=_trickle, daemon=True)
         try:
             s.sendall(
                 b"POST /api/jobs HTTP/1.1\r\nHost: 127.0.0.1\r\n"
                 b"Content-Type: multipart/form-data; boundary=B\r\n"
                 b"Content-Length: 104857600\r\n\r\n")
-            threading.Thread(target=_trickle, daemon=True).start()
-            t0 = time.time()
+            sender.start()
             head = s.recv(200)
             assert head.startswith(b"HTTP/1.1 401"), head
-            assert time.time() - t0 < 3
+            assert started and started[0][0] == 0.5
+            assert time.monotonic() - started[0][1] < 3
         finally:
             stop.set()
             s.close()
+            if sender.ident is not None:
+                sender.join(HANG_TIMEOUT)
+                assert not sender.is_alive()
 
 
 @pytest.mark.parametrize("size", [70 * 1024, 1024 * 1024, 8 * 1024 * 1024])
