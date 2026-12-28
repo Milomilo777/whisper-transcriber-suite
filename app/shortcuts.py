@@ -106,6 +106,14 @@ def bind_shortcut(widget: tk.Misc, key: str, func: Callable[[], Any]) -> None:
     actions[ord(key.upper())] = invoke
 
 
+def bind_shift_shortcut(widget: tk.Misc, key: str, func: Callable[[], Any]) -> None:
+    """Bind Ctrl+Shift+letter (Cmd+Shift+letter on macOS).
+
+    Without it the capital of :func:`bind_shortcut`, meant for Caps Lock, answers with Shift too."""
+    for seq in bind_sequences(key):
+        widget.bind(seq.replace("-", "-Shift-", 1), lambda _event: func())
+
+
 def menu_accelerator(key: str) -> str:
     """The ``accelerator`` of a menu item: Tk on macOS draws the symbol itself, from the word."""
     return f"Command-{_key_name(key)}" if is_mac() else accel_text(key)

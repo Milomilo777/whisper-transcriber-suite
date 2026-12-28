@@ -112,6 +112,30 @@ def test_text_field_owns_undo_redo():
         root.destroy()
 
 
+def test_shift_redoes_where_the_letter_alone_undoes():
+    import tkinter as tk
+
+    try:
+        root = tk.Tk()
+    except tk.TclError:
+        pytest.skip("no display")
+    try:
+        calls = []
+        shortcuts.bind_shortcut(root, "z", lambda: calls.append("undo"))
+        shortcuts.bind_shift_shortcut(root, "z", lambda: calls.append("redo"))
+        root.update()
+        root.focus_force()
+        root.update()
+        mod = "Command" if sys.platform == "darwin" else "Control"
+        for event in (f"<{mod}-z>", f"<{mod}-Shift-Z>", f"<{mod}-Shift-z>"):
+            root.event_generate(event, when="now")
+        if not calls:
+            pytest.skip("window could not take keyboard focus here")
+        assert calls == ["undo", "redo", "redo"]
+    finally:
+        root.destroy()
+
+
 def test_menu_item_windows_keeps_exact_legacy_labels(monkeypatch):
     _platform(monkeypatch, "win32")
     assert shortcuts.menu_item("Browse...", "o", gap=26) == {

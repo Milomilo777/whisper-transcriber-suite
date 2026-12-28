@@ -1570,6 +1570,7 @@ class TranscriptViewer(tk.Toplevel):
         shortcuts.bind_shortcut(self, "s", self._save_changes)
         shortcuts.bind_shortcut(self, "z", lambda: self._history_shortcut(self._undo_edit))
         shortcuts.bind_shortcut(self, "y", lambda: self._history_shortcut(self._redo_edit))
+        shortcuts.bind_shift_shortcut(self, "z", lambda: self._history_shortcut(self._redo_edit))
 
         # Transport keyboard niceties — bound to THIS Toplevel only (not
         # bind_all) so they don't leak into the main app window. Left /

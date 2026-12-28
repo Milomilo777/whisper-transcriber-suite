@@ -252,7 +252,7 @@ Turn the check off under **Advanced → App behaviour**.
 Keyboard: `Ctrl+O` browse · `Ctrl+Enter` transcribe · `Esc` cancel ·
 `Ctrl+Q` exit.
 In the transcript viewer, use `Ctrl+F` to find and replace, `Ctrl+S` to save, `Ctrl+Z` to undo a cue edit,
-and `Ctrl+Y` to redo it. On a Mac, use `Cmd` in place of `Ctrl`.
+and `Ctrl+Y` or `Ctrl+Shift+Z` to redo it. On a Mac, use `Cmd` in place of `Ctrl`.
 Tick **Also fix this in new transcripts** in Find and replace to have the same words corrected in every later
 transcript, whatever engine makes it. The list is in **Advanced settings… → Names and unusual words**, one
 `wrong = right` per line; only whole words change.
