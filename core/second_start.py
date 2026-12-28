@@ -69,7 +69,9 @@ def _ask(file: Path, paths: list[str]) -> bool:
         there = json.loads(file.read_text(encoding="utf-8"))
         if {key: there[key] for key in ("program", "display")} != _identity():
             return False
-        request = {"secret": there["secret"], "paths": [os.path.abspath(path) for path in paths]}
+        # Do not collapse symlink/.. or missing/.. in the caller's absolute path.
+        absolute = [p if os.path.isabs(p) else os.path.abspath(p) for p in paths]
+        request = {"secret": there["secret"], "paths": absolute}
         try:
             link = socket.create_connection(("127.0.0.1", int(there["port"])), timeout=_NOBODY_S)
         except (ConnectionRefusedError, TimeoutError):

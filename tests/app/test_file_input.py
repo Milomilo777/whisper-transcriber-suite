@@ -263,6 +263,7 @@ def test_clean_pasted_path_leaves_inner_quotes_alone() -> None:
 
 @pytest.mark.parametrize(("argv", "cli", "files"), [
     ([], [], []),
+    ([""], [""], []),
     (["-psn_0_12345"], [], []),
     (["{a}"], [], ["{a}"]),
     (["{a}", "{b}"], [], ["{a}", "{b}"]),
@@ -284,6 +285,57 @@ def test_split_launch_args(tmp_path, argv: list[str], cli: list[str], files: lis
         return [item.format(**names) for item in items]
 
     assert gui._split_launch_args(fill(argv)) == (fill(cli), fill(files))
+
+
+@pytest.mark.parametrize("image,owd", [(True, "caller"), (False, "caller"), (True, "relative"), (True, "")])
+def test_launch_resolves_files_before_handoff_and_first_window(tmp_path, monkeypatch, image, owd):
+    import app
+    from core import second_start
+
+    caller = tmp_path / "caller"
+    caller.mkdir()
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.delenv("APPIMAGE", raising=False)
+    if image:
+        monkeypatch.setenv("APPIMAGE", "/opt/App.AppImage")
+    monkeypatch.setenv("OWD", str(caller) if owd == "caller" else owd)
+    base = caller if image and owd == "caller" else tmp_path
+    names = ["گفت‌وگو 1.wav", "中文.mp3", str(tmp_path / "absolute.wav")]
+    for name in names:
+        (base / name).touch()
+    monkeypatch.setattr(gui, "sys", types.SimpleNamespace(platform="linux", argv=["gui.py", *names]))
+    monkeypatch.setattr(gui, "_gui_ran", False)
+    monkeypatch.setattr(gui, "_tkinter_ready", lambda: True)
+    monkeypatch.setattr(gui, "_hold_app_mutex", lambda: None)
+    seen = []
+    monkeypatch.setattr(second_start, "hand_over", seen.append)
+    monkeypatch.setattr(app, "run", seen.append)
+    assert gui._run_frontend(False) == 0
+    expected = [str(base / name) for name in names]
+    assert seen == [expected, expected]
+    assert gui._split_launch_args(["transcribe", names[0]]) == (["transcribe", names[0]], [])
+
+
+@pytest.mark.skipif(sys.platform != "win32", reason="drive-relative paths")
+@pytest.mark.parametrize("path", [r"\audio\sound.wav", "/audio/sound.wav"])
+def test_windows_launch_includes_the_current_drive(path, tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+    assert gui._launch_path(path) == tmp_path.drive + r"\audio\sound.wav"
+
+
+@pytest.mark.skipif(sys.platform == "win32", reason="POSIX symlink traversal")
+def test_launch_preserves_parent_after_a_directory_symlink(tmp_path, monkeypatch):
+    from pathlib import Path
+
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.delenv("APPIMAGE", raising=False)
+    (tmp_path / "other/sub").mkdir(parents=True)
+    (tmp_path / "link").symlink_to("other/sub")
+    (tmp_path / "other/voice.wav").write_bytes(b"selected")
+    (tmp_path / "voice.wav").write_bytes(b"different")
+    path = gui._launch_path("link/../voice.wav")
+    assert Path(path).is_absolute()
+    assert Path(path).read_bytes() == b"selected"
 
 
 def test_subcommand_list_matches_the_parser() -> None:

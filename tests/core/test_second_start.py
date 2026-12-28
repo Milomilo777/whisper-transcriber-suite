@@ -51,6 +51,18 @@ def test_the_open_window_gets_the_files_with_their_full_path(window, tmp_path, m
     assert window.shown == [[], [str(tmp_path / "گفتار (1).mp3"), str(tmp_path / "b.wav")]]
 
 
+@pytest.mark.skipif(sys.platform != "linux", reason="POSIX traversal")
+def test_launch_keeps_missing_parent_missing_in_both_windows(window, tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.delenv("APPIMAGE", raising=False)
+    (tmp_path / "voice.wav").touch()
+    assert gui._split_launch_args(["missing/.."]) == (["missing/.."], [])
+    path = gui._launch_path("missing/../voice.wav")
+    assert not os.path.exists(path)
+    assert second_start.hand_over([str(tmp_path / "missing/../voice.wav")])
+    assert not os.path.exists(window.shown[0][0])
+
+
 def test_a_closing_a_stuck_or_a_closed_app_lets_the_second_start_open(window, monkeypatch):
     monkeypatch.setattr(second_start, "_ANSWER_S", 0.2)
     window.closing = True

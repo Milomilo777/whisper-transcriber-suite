@@ -458,6 +458,20 @@ def _port_number(value: str) -> int:
 _SUBCOMMANDS = ("transcribe", "serve", "mcp")
 
 
+def _launch_path(path: str) -> str:
+    """Anchor bare GUI arguments before another instance or worker changes cwd."""
+    import os
+
+    if sys.platform == "win32":
+        # A single leading slash still depends on the current drive.
+        return path if os.path.isabs(path) and os.path.splitdrive(path)[0] else os.path.abspath(path)
+    if os.path.isabs(path):
+        return path
+    caller = os.environ.get("OWD", "") if sys.platform == "linux" and os.environ.get("APPIMAGE") else ""
+    # Keep symlink/.. and missing/.. for the filesystem to interpret.
+    return os.path.join(caller if os.path.isabs(caller) else os.getcwd(), path)
+
+
 def _split_launch_args(argv: list[str]) -> tuple[list[str], list[str]]:
     """``(arguments for the parser, files to open in the app)``.
 
@@ -474,8 +488,8 @@ def _split_launch_args(argv: list[str]) -> tuple[list[str], list[str]]:
     from core.media_types import MEDIA_EXTENSIONS
 
     def file_argument(arg: str) -> bool:
-        return not arg.startswith("-") and (
-            os.path.isabs(arg) or os.path.exists(arg)
+        return bool(arg) and not arg.startswith("-") and (
+            os.path.isabs(arg) or os.path.exists(_launch_path(arg))
             or ("://" not in arg and arg.lower().endswith(MEDIA_EXTENSIONS))
         )
 
@@ -882,6 +896,7 @@ def _run_frontend(stdio_mcp: bool, restarted: bool = False) -> int:
         return _cli_serve(args)
 
     # Default: launch the Tk app.
+    open_paths = [_launch_path(path) for path in open_paths]
     if second_copy:
         second_start.answers = False
     elif not safe_mode and not restarted and second_start.hand_over(open_paths):

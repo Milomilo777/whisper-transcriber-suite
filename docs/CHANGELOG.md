@@ -4,6 +4,10 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 
 ## [Unreleased]
 
+### Fixed
+
+- Opening a relative file path from a terminal now uses the folder where you launched the app, including the Linux AppImage.
+
 ## [2.8.0] - 2026-12-28
 
 ### Added
