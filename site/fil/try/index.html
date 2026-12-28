@@ -157,7 +157,7 @@
       "description": "I-transcribe ang audio o video gamit ang TinyASR o Whisper sa browser. Walang upload o pagpaparehistro. I-save bilang TXT, SRT o VTT. Hanggang 10 minuto sa computer o 5 sa telepono.",
       "featureList": [
         "I-transcribe ang isang MP3, WAV, M4A, OGG o MP4 file na hanggang 10 minuto (5 sa isang telepono)",
-        "TinyASR (default, ≈35 MB) · Whisper Small (250 MB, WebAssembly) · Large v3 Turbo (730 MB, WebGPU)",
+        "TinyASR (default, 33–42 MB) · Whisper Small (250 MB, WebAssembly) · Large v3 Turbo (730 MB, WebGPU)",
         "I-download ang TXT, SRT o VTT",
         "Walang upload: hindi kailanman umaalis ang audio sa iyong device",
         "Walang pag-sign up at walang bayad"
@@ -207,7 +207,7 @@
           "name": "Magagamit ko ba ang Whisper online nang walang account?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Oo. Sa libreng demo na ito, tumatakbo ang TinyASR o ang modelong Whisper ng OpenAI sa device mo. Pumili sa 16 na wikang sinasalita."
+            "text": "Oo. Sa libreng demo na ito, tumatakbo ang TinyASR o ang modelong Whisper ng OpenAI sa device mo. Pumili sa 63 na wikang sinasalita."
           }
         },
         {
@@ -231,7 +231,7 @@
           "name": "Aling modelo ang pipiliin ko?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "TinyASR (default, ≈35 MB) · Whisper Small (250 MB, WebAssembly) · Large v3 Turbo (730 MB, WebGPU)"
+            "text": "TinyASR (default, 33–42 MB) · Whisper Small (250 MB, WebAssembly) · Large v3 Turbo (730 MB, WebGPU)"
           }
         },
         {
@@ -255,7 +255,7 @@
     {
       "@type": "WebPage",
       "datePublished": "2026-10-26",
-      "dateModified": "2026-12-27",
+      "dateModified": "2026-12-28",
       "name": "Whisper online – Libreng transkripsiyon nang walang upload",
       "url": "https://whisper-transcriber-suite.com/fil/try/",
       "inLanguage": "fil"
@@ -361,7 +361,7 @@
         <section class="try-step" aria-labelledby="try-model-title">
           <h2 id="try-model-title">2. Piliin ang speech model at wika</h2>
           <div class="try-row">
-            <label><input type="radio" name="model" value="tinyasr" checked> TinyASR · ≈35 MB</label>
+            <label><input type="radio" name="model" value="tinyasr" checked> TinyASR · 33–42 MB</label>
             <label><input type="radio" name="model" value="small"> Whisper Small · WebAssembly · 250 MB</label>
             <label><input type="radio" name="model" value="large"> Whisper Large v3 Turbo · WebGPU · 730 MB</label>
           </div>
@@ -370,20 +370,67 @@
             <label>Wikang sinasalita sa file
               <select data-language>
                 <option value="english">Ingles</option>
+                <option value="afrikaans" data-i18n-skip>Afrikaans</option>
+                <option value="amharic" data-i18n-skip>Amharic</option>
                 <option value="arabic">Arabe</option>
+                <option value="armenian" data-i18n-skip>Armenian</option>
+                <option value="azerbaijani" data-i18n-skip>Azerbaijani</option>
+                <option value="belarusian" data-i18n-skip>Belarusian</option>
+                <option value="bengali" data-i18n-skip>Bengali</option>
+                <option value="bosnian" data-i18n-skip>Bosnian</option>
+                <option value="bulgarian" data-i18n-skip>Bulgarian</option>
+                <option value="myanmar" data-i18n-skip>Burmese</option>
                 <option value="chinese">Tsino</option>
+                <option value="croatian" data-i18n-skip>Croatian</option>
+                <option value="czech" data-i18n-skip>Czech</option>
+                <option value="danish" data-i18n-skip>Danish</option>
+                <option value="dutch" data-i18n-skip>Dutch</option>
+                <option value="estonian" data-i18n-skip>Estonian</option>
+                <option value="finnish" data-i18n-skip>Finnish</option>
                 <option value="french">Pranses</option>
+                <option value="georgian" data-i18n-skip>Georgian</option>
                 <option value="german">Aleman</option>
+                <option value="greek" data-i18n-skip>Greek</option>
+                <option value="gujarati" data-i18n-skip>Gujarati</option>
+                <option value="hebrew" data-i18n-skip>Hebrew</option>
                 <option value="hindi">Wikang Hindi</option>
+                <option value="hungarian" data-i18n-skip>Hungarian</option>
+                <option value="icelandic" data-i18n-skip>Icelandic</option>
                 <option value="indonesian">Indones</option>
                 <option value="italian">Italyano</option>
                 <option value="japanese">Hapones</option>
+                <option value="kannada" data-i18n-skip>Kannada</option>
+                <option value="kazakh" data-i18n-skip>Kazakh</option>
+                <option value="khmer" data-i18n-skip>Khmer</option>
                 <option value="korean">Koreano</option>
+                <option value="kyrgyz" data-i18n-skip>Kyrgyz</option>
+                <option value="lao" data-i18n-skip>Lao</option>
+                <option value="latvian" data-i18n-skip>Latvian</option>
+                <option value="lithuanian" data-i18n-skip>Lithuanian</option>
+                <option value="macedonian" data-i18n-skip>Macedonian</option>
+                <option value="malay" data-i18n-skip>Malay</option>
+                <option value="malayalam" data-i18n-skip>Malayalam</option>
+                <option value="marathi" data-i18n-skip>Marathi</option>
+                <option value="mongolian" data-i18n-skip>Mongolian</option>
+                <option value="norwegian" data-i18n-skip>Norwegian</option>
                 <option value="persian">Persiyano</option>
+                <option value="polish" data-i18n-skip>Polish</option>
                 <option value="portuguese">Portuges</option>
+                <option value="punjabi" data-i18n-skip>Punjabi</option>
+                <option value="romanian" data-i18n-skip>Romanian</option>
                 <option value="russian">Ruso</option>
+                <option value="serbian" data-i18n-skip>Serbian</option>
+                <option value="slovak" data-i18n-skip>Slovak</option>
+                <option value="slovenian" data-i18n-skip>Slovenian</option>
                 <option value="spanish">Espanyol</option>
+                <option value="swedish" data-i18n-skip>Swedish</option>
+                <option value="tajik" data-i18n-skip>Tajik</option>
+                <option value="tamil" data-i18n-skip>Tamil</option>
+                <option value="telugu" data-i18n-skip>Telugu</option>
+                <option value="thai" data-i18n-skip>Thai</option>
                 <option value="turkish">Turko</option>
+                <option value="ukrainian" data-i18n-skip>Ukrainian</option>
+                <option value="urdu" data-i18n-skip>Urdu</option>
                 <option value="vietnamese">Biyetnames</option>
               </select>
             </label>
@@ -434,10 +481,10 @@
 
       <h2>Mga tanong</h2>
       <div class="faq-list">
-        <article class="qa"><h3>Magagamit ko ba ang Whisper online nang walang account?</h3><div class="faq-a"><p>Oo. Sa libreng demo na ito, tumatakbo ang TinyASR o ang modelong Whisper ng OpenAI sa device mo. Pumili sa 16 na wikang sinasalita.</p></div></article>
+        <article class="qa"><h3>Magagamit ko ba ang Whisper online nang walang account?</h3><div class="faq-a"><p>Oo. Sa libreng demo na ito, tumatakbo ang TinyASR o ang modelong Whisper ng OpenAI sa device mo. Pumili sa 63 na wikang sinasalita.</p></div></article>
         <article class="qa"><h3>Ina-upload ba ang aking audio?</h3><div class="faq-a"><p>Hindi. Nananatili sa device mo ang audio. Mga download — TinyASR (GitHub) · Whisper (Hugging Face + jsDelivr).</p></div></article>
         <article class="qa"><h3>Ano ang puwede kong i-save?</h3><div class="faq-a"><p>Kopyahin ang teksto o mag-download ng TXT, SRT o VTT. Gamitin ang desktop app para markahan ang mga nagsasalita o magproseso ng maraming file nang sabay-sabay.</p></div></article>
-        <article class="qa"><h3>Aling modelo ang pipiliin ko?</h3><div class="faq-a"><p>TinyASR (default, ≈35 MB) · Whisper Small (250 MB, WebAssembly) · Large v3 Turbo (730 MB, WebGPU)</p></div></article>
+        <article class="qa"><h3>Aling modelo ang pipiliin ko?</h3><div class="faq-a"><p>TinyASR (default, 33–42 MB) · Whisper Small (250 MB, WebAssembly) · Large v3 Turbo (730 MB, WebGPU)</p></div></article>
         <article class="qa"><h3>Aling mga file ang gumagana?</h3><div class="faq-a"><p>Subukan ang MP3, WAV, M4A, OGG, MP4 o WebM. Depende sa browser ang mga format na puwede. Hanggang 10 minuto sa computer o 5 sa telepono.</p></div></article>
         <article class="qa"><h3>Pinapanatili ba ang model, at maaari ko ba itong tanggalin?</h3><div class="faq-a"><p>Puwedeng i-cache ng browser ang modelo. Piliin ang <strong>Alisin ang mga na-download na model</strong> sa hakbang 2 o burahin ang data ng site.</p></div></article>
       </div>
@@ -465,11 +512,11 @@
   "Keep this page open and the screen on until it finishes: a phone pauses pages in the background.": "Panatilihing nakabukas ang page na ito at ang screen hanggang sa matapos ito: pina-pause ng isang telepono ang mga page sa background.",
   "This page was in the background for {time}. A phone may pause a page in the background; the transcription goes on now. Keep this page open until it finishes.": "Ang page na ito ay nasa background nang {time}. Maaaring i-pause ng isang telepono ang isang page sa background; nagpapatuloy ang transcription ngayon. Panatilihing nakabukas ang page na ito hanggang sa matapos ito.",
   "Our test": "Pagsubok namin",
-  "Author’s test": "Pagsubok ng gumawa",
   "About {n} errors per 100 characters": "Mga {n} mali sa bawat 100 karakter",
   "About {n} errors per 100 words": "Mga {n} mali sa bawat 100 salita",
   "Read speech": "Pagbasa nang malakas",
   "About 20 per 100 in media speech.": "Mga 20 sa bawat 100 salita sa media.",
+  "Whisper does not support {language}.": "Hindi sinusuportahan ng Whisper ang wikang ito: {language}.",
   "Small makes many mistakes in {language}. Pick Large for a much better result, or use the free desktop app.": "Maraming ginagawang pagkakamali ang Small sa {language}. Piliin ang Large para sa mas mahusay na resulta, o gamitin ang libreng desktop app.",
   "Could not remove all model files. Try again.": "Hindi naalis ang lahat ng file ng model. Subukang muli.",
   "Model files removed from this browser: {n}.": "Inalis ang mga model file sa browser na ito: {n}.",
@@ -491,6 +538,6 @@
 }
 </script>
 <script src="/js/lang.js?v=20261020a" defer></script>
-<script type="module" src="/try/try.js?v=20261227a"></script>
+<script type="module" src="/try/try.js?v=20261228b"></script>
 </body>
 </html>

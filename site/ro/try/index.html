@@ -157,7 +157,7 @@
       "description": "Transcrie fișiere audio sau video cu TinyASR sau Whisper în browser, fără a le încărca și fără înscriere. Salvează în TXT, SRT sau VTT. Până la 10 minute pe computer sau 5 pe telefon.",
       "featureList": [
         "Transcrieți un fișier MP3, WAV, M4A, OGG sau MP4 de până la 10 minute (5 pe telefon)",
-        "TinyASR (implicit, ≈35 MB) · Whisper Small (250 MB, WebAssembly) · Large v3 Turbo (730 MB, WebGPU)",
+        "TinyASR (implicit, 33–42 MB) · Whisper Small (250 MB, WebAssembly) · Large v3 Turbo (730 MB, WebGPU)",
         "Descărcați TXT, SRT sau VTT",
         "Fără încărcare: conținutul audio nu părăsește niciodată dispozitivul",
         "Fără înregistrare și fără costuri"
@@ -207,7 +207,7 @@
           "name": "Pot folosi Whisper online fără cont?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Da. Această demonstrație gratuită rulează TinyASR sau modelul Whisper de la OpenAI pe dispozitivul tău. Alege una dintre cele 16 limbi vorbite."
+            "text": "Da. Această demonstrație gratuită rulează TinyASR sau modelul Whisper de la OpenAI pe dispozitivul tău. Alege una dintre cele 63 de limbi vorbite."
           }
         },
         {
@@ -231,7 +231,7 @@
           "name": "Ce model să aleg?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "TinyASR (implicit, ≈35 MB) · Whisper Small (250 MB, WebAssembly) · Large v3 Turbo (730 MB, WebGPU)"
+            "text": "TinyASR (implicit, 33–42 MB) · Whisper Small (250 MB, WebAssembly) · Large v3 Turbo (730 MB, WebGPU)"
           }
         },
         {
@@ -255,7 +255,7 @@
     {
       "@type": "WebPage",
       "datePublished": "2026-10-26",
-      "dateModified": "2026-12-27",
+      "dateModified": "2026-12-28",
       "name": "Whisper online – Transcriere gratuită fără a trimite fișiere",
       "url": "https://whisper-transcriber-suite.com/ro/try/",
       "inLanguage": "ro"
@@ -361,7 +361,7 @@
         <section class="try-step" aria-labelledby="try-model-title">
           <h2 id="try-model-title">2. Alegeți modelul de vorbire și limba</h2>
           <div class="try-row">
-            <label><input type="radio" name="model" value="tinyasr" checked> TinyASR · ≈35 MB</label>
+            <label><input type="radio" name="model" value="tinyasr" checked> TinyASR · 33–42 MB</label>
             <label><input type="radio" name="model" value="small"> Whisper Small · WebAssembly · 250 MB</label>
             <label><input type="radio" name="model" value="large"> Whisper Large v3 Turbo · WebGPU · 730 MB</label>
           </div>
@@ -370,20 +370,67 @@
             <label>Limba vorbită în fișier
               <select data-language>
                 <option value="english">Engleză</option>
+                <option value="afrikaans" data-i18n-skip>Afrikaans</option>
+                <option value="amharic" data-i18n-skip>Amharic</option>
                 <option value="arabic">Arabă</option>
+                <option value="armenian" data-i18n-skip>Armenian</option>
+                <option value="azerbaijani" data-i18n-skip>Azerbaijani</option>
+                <option value="belarusian" data-i18n-skip>Belarusian</option>
+                <option value="bengali" data-i18n-skip>Bengali</option>
+                <option value="bosnian" data-i18n-skip>Bosnian</option>
+                <option value="bulgarian" data-i18n-skip>Bulgarian</option>
+                <option value="myanmar" data-i18n-skip>Burmese</option>
                 <option value="chinese">Chineză</option>
+                <option value="croatian" data-i18n-skip>Croatian</option>
+                <option value="czech" data-i18n-skip>Czech</option>
+                <option value="danish" data-i18n-skip>Danish</option>
+                <option value="dutch" data-i18n-skip>Dutch</option>
+                <option value="estonian" data-i18n-skip>Estonian</option>
+                <option value="finnish" data-i18n-skip>Finnish</option>
                 <option value="french">Franceză</option>
+                <option value="georgian" data-i18n-skip>Georgian</option>
                 <option value="german">Germană</option>
+                <option value="greek" data-i18n-skip>Greek</option>
+                <option value="gujarati" data-i18n-skip>Gujarati</option>
+                <option value="hebrew" data-i18n-skip>Hebrew</option>
                 <option value="hindi">Hindi</option>
+                <option value="hungarian" data-i18n-skip>Hungarian</option>
+                <option value="icelandic" data-i18n-skip>Icelandic</option>
                 <option value="indonesian">Indoneziană</option>
                 <option value="italian">Italiană</option>
                 <option value="japanese">Japoneză</option>
+                <option value="kannada" data-i18n-skip>Kannada</option>
+                <option value="kazakh" data-i18n-skip>Kazakh</option>
+                <option value="khmer" data-i18n-skip>Khmer</option>
                 <option value="korean">Coreeană</option>
+                <option value="kyrgyz" data-i18n-skip>Kyrgyz</option>
+                <option value="lao" data-i18n-skip>Lao</option>
+                <option value="latvian" data-i18n-skip>Latvian</option>
+                <option value="lithuanian" data-i18n-skip>Lithuanian</option>
+                <option value="macedonian" data-i18n-skip>Macedonian</option>
+                <option value="malay" data-i18n-skip>Malay</option>
+                <option value="malayalam" data-i18n-skip>Malayalam</option>
+                <option value="marathi" data-i18n-skip>Marathi</option>
+                <option value="mongolian" data-i18n-skip>Mongolian</option>
+                <option value="norwegian" data-i18n-skip>Norwegian</option>
                 <option value="persian">Persană</option>
+                <option value="polish" data-i18n-skip>Polish</option>
                 <option value="portuguese">Portugheză</option>
+                <option value="punjabi" data-i18n-skip>Punjabi</option>
+                <option value="romanian" data-i18n-skip>Romanian</option>
                 <option value="russian">Rusă</option>
+                <option value="serbian" data-i18n-skip>Serbian</option>
+                <option value="slovak" data-i18n-skip>Slovak</option>
+                <option value="slovenian" data-i18n-skip>Slovenian</option>
                 <option value="spanish">Spaniolă</option>
+                <option value="swedish" data-i18n-skip>Swedish</option>
+                <option value="tajik" data-i18n-skip>Tajik</option>
+                <option value="tamil" data-i18n-skip>Tamil</option>
+                <option value="telugu" data-i18n-skip>Telugu</option>
+                <option value="thai" data-i18n-skip>Thai</option>
                 <option value="turkish">Turcă</option>
+                <option value="ukrainian" data-i18n-skip>Ukrainian</option>
+                <option value="urdu" data-i18n-skip>Urdu</option>
                 <option value="vietnamese">Vietnameză</option>
               </select>
             </label>
@@ -434,10 +481,10 @@
 
       <h2>Întrebări</h2>
       <div class="faq-list">
-        <article class="qa"><h3>Pot folosi Whisper online fără cont?</h3><div class="faq-a"><p>Da. Această demonstrație gratuită rulează TinyASR sau modelul Whisper de la OpenAI pe dispozitivul tău. Alege una dintre cele 16 limbi vorbite.</p></div></article>
+        <article class="qa"><h3>Pot folosi Whisper online fără cont?</h3><div class="faq-a"><p>Da. Această demonstrație gratuită rulează TinyASR sau modelul Whisper de la OpenAI pe dispozitivul tău. Alege una dintre cele 63 de limbi vorbite.</p></div></article>
         <article class="qa"><h3>Conținutul meu audio este încărcat?</h3><div class="faq-a"><p>Nu. Sunetul rămâne pe dispozitivul tău. Descărcări — TinyASR (GitHub) · Whisper (Hugging Face + jsDelivr).</p></div></article>
         <article class="qa"><h3>Ce pot salva?</h3><div class="faq-a"><p>Copiază textul sau descarcă un fișier TXT, SRT sau VTT. Pentru marcarea vorbitorilor sau procesarea în loturi folosește aplicația desktop.</p></div></article>
-        <article class="qa"><h3>Ce model să aleg?</h3><div class="faq-a"><p>TinyASR (implicit, ≈35 MB) · Whisper Small (250 MB, WebAssembly) · Large v3 Turbo (730 MB, WebGPU)</p></div></article>
+        <article class="qa"><h3>Ce model să aleg?</h3><div class="faq-a"><p>TinyASR (implicit, 33–42 MB) · Whisper Small (250 MB, WebAssembly) · Large v3 Turbo (730 MB, WebGPU)</p></div></article>
         <article class="qa"><h3>Ce fișiere funcționează?</h3><div class="faq-a"><p>Încearcă MP3, WAV, M4A, OGG, MP4 sau WebM. Formatele acceptate depind de browser. Până la 10 minute pe computer sau 5 pe telefon.</p></div></article>
         <article class="qa"><h3>Modelul este păstrat și îl pot șterge?</h3><div class="faq-a"><p>Browserul poate salva modelul în memoria cache. Alege <strong>Eliminați modelele descărcate</strong> la pasul 2 sau șterge datele site-ului.</p></div></article>
       </div>
@@ -465,11 +512,11 @@
   "Keep this page open and the screen on until it finishes: a phone pauses pages in the background.": "Mențineți această pagină deschisă și ecranul pornit până când se termină: un telefon întrerupe paginile în fundal.",
   "This page was in the background for {time}. A phone may pause a page in the background; the transcription goes on now. Keep this page open until it finishes.": "Această pagină a fost în fundal timp de {time}. Un telefon poate întrerupe o pagină în fundal; transcrierea continuă acum. Mențineți această pagină deschisă până când se termină.",
   "Our test": "Testul nostru",
-  "Author’s test": "Testul autorului",
   "About {n} errors per 100 characters": "Aproximativ {n} erori la 100 de caractere",
   "About {n} errors per 100 words": "Aproximativ {n} erori la 100 de cuvinte",
   "Read speech": "Citire cu voce tare",
   "About 20 per 100 in media speech.": "În mass-media, aproximativ 20 la 100 de cuvinte.",
+  "Whisper does not support {language}.": "Whisper nu acceptă această limbă: {language}.",
   "Small makes many mistakes in {language}. Pick Large for a much better result, or use the free desktop app.": "Small face multe greșeli în {language}. Alegeți Large pentru un rezultat mult mai bun sau folosiți aplicația desktop gratuită.",
   "Could not remove all model files. Try again.": "Nu s-au putut elimina toate fișierele modelului. Încercați din nou.",
   "Model files removed from this browser: {n}.": "Fișiere de model eliminate din acest browser: {n}.",
@@ -491,6 +538,6 @@
 }
 </script>
 <script src="/js/lang.js?v=20261020a" defer></script>
-<script type="module" src="/try/try.js?v=20261227a"></script>
+<script type="module" src="/try/try.js?v=20261228b"></script>
 </body>
 </html>

@@ -155,7 +155,7 @@
       "description": "TinyASRまたはWhisperで音声や動画をブラウザ上で文字起こし。アップロードも登録も不要。TXT、SRT、VTT形式で保存できます。パソコンでは最大10分、スマートフォンでは最大5分です。",
       "featureList": [
         "最大10分（スマートフォンでは5分）のMP3、WAV、M4A、OGG、またはMP4ファイルの文字起こし",
-        "TinyASR (既定, ≈35 MB) · Whisper Small (250 MB, WebAssembly) · Large v3 Turbo (730 MB, WebGPU)",
+        "TinyASR (既定, 33–42 MB) · Whisper Small (250 MB, WebAssembly) · Large v3 Turbo (730 MB, WebGPU)",
         "TXT、SRT、またはVTTをダウンロード",
         "アップロード不要：音声がデバイスの外部に送信されることはありません",
         "登録不要、完全無料"
@@ -205,7 +205,7 @@
           "name": "アカウントなしでWhisperをオンラインで使えますか？",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "はい。この無料デモではTinyASRまたはOpenAIのWhisperモデルがお使いの端末で動作します。音声の言語は16言語から選べます。"
+            "text": "はい。この無料デモではTinyASRまたはOpenAIのWhisperモデルがお使いの端末で動作します。音声の言語は63言語から選べます。"
           }
         },
         {
@@ -229,7 +229,7 @@
           "name": "どのモデルを選べばよいですか？",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "TinyASR (既定, ≈35 MB) · Whisper Small (250 MB, WebAssembly) · Large v3 Turbo (730 MB, WebGPU)"
+            "text": "TinyASR (既定, 33–42 MB) · Whisper Small (250 MB, WebAssembly) · Large v3 Turbo (730 MB, WebGPU)"
           }
         },
         {
@@ -253,7 +253,7 @@
     {
       "@type": "WebPage",
       "datePublished": "2026-10-26",
-      "dateModified": "2026-12-27",
+      "dateModified": "2026-12-28",
       "name": "Whisperオンライン – アップロード不要の無料文字起こし",
       "url": "https://whisper-transcriber-suite.com/ja/try/",
       "inLanguage": "ja"
@@ -359,7 +359,7 @@
         <section class="try-step" aria-labelledby="try-model-title">
           <h2 id="try-model-title">2. 音声モデルと言語を選択</h2>
           <div class="try-row">
-            <label><input type="radio" name="model" value="tinyasr" checked> TinyASR · ≈35 MB</label>
+            <label><input type="radio" name="model" value="tinyasr" checked> TinyASR · 33–42 MB</label>
             <label><input type="radio" name="model" value="small"> Whisper Small · WebAssembly · 250 MB</label>
             <label><input type="radio" name="model" value="large"> Whisper Large v3 Turbo · WebGPU · 730 MB</label>
           </div>
@@ -368,20 +368,67 @@
             <label>ファイルで話されている言語
               <select data-language>
                 <option value="english">英語</option>
+                <option value="afrikaans" data-i18n-skip>Afrikaans</option>
+                <option value="amharic" data-i18n-skip>Amharic</option>
                 <option value="arabic">アラビア語</option>
+                <option value="armenian" data-i18n-skip>Armenian</option>
+                <option value="azerbaijani" data-i18n-skip>Azerbaijani</option>
+                <option value="belarusian" data-i18n-skip>Belarusian</option>
+                <option value="bengali" data-i18n-skip>Bengali</option>
+                <option value="bosnian" data-i18n-skip>Bosnian</option>
+                <option value="bulgarian" data-i18n-skip>Bulgarian</option>
+                <option value="myanmar" data-i18n-skip>Burmese</option>
                 <option value="chinese">中国語</option>
+                <option value="croatian" data-i18n-skip>Croatian</option>
+                <option value="czech" data-i18n-skip>Czech</option>
+                <option value="danish" data-i18n-skip>Danish</option>
+                <option value="dutch" data-i18n-skip>Dutch</option>
+                <option value="estonian" data-i18n-skip>Estonian</option>
+                <option value="finnish" data-i18n-skip>Finnish</option>
                 <option value="french">フランス語</option>
+                <option value="georgian" data-i18n-skip>Georgian</option>
                 <option value="german">ドイツ語</option>
+                <option value="greek" data-i18n-skip>Greek</option>
+                <option value="gujarati" data-i18n-skip>Gujarati</option>
+                <option value="hebrew" data-i18n-skip>Hebrew</option>
                 <option value="hindi">ヒンディー語</option>
+                <option value="hungarian" data-i18n-skip>Hungarian</option>
+                <option value="icelandic" data-i18n-skip>Icelandic</option>
                 <option value="indonesian">インドネシア語</option>
                 <option value="italian">イタリア語</option>
                 <option value="japanese">日本語</option>
+                <option value="kannada" data-i18n-skip>Kannada</option>
+                <option value="kazakh" data-i18n-skip>Kazakh</option>
+                <option value="khmer" data-i18n-skip>Khmer</option>
                 <option value="korean">韓国語</option>
+                <option value="kyrgyz" data-i18n-skip>Kyrgyz</option>
+                <option value="lao" data-i18n-skip>Lao</option>
+                <option value="latvian" data-i18n-skip>Latvian</option>
+                <option value="lithuanian" data-i18n-skip>Lithuanian</option>
+                <option value="macedonian" data-i18n-skip>Macedonian</option>
+                <option value="malay" data-i18n-skip>Malay</option>
+                <option value="malayalam" data-i18n-skip>Malayalam</option>
+                <option value="marathi" data-i18n-skip>Marathi</option>
+                <option value="mongolian" data-i18n-skip>Mongolian</option>
+                <option value="norwegian" data-i18n-skip>Norwegian</option>
                 <option value="persian">ペルシャ語</option>
+                <option value="polish" data-i18n-skip>Polish</option>
                 <option value="portuguese">ポルトガル語</option>
+                <option value="punjabi" data-i18n-skip>Punjabi</option>
+                <option value="romanian" data-i18n-skip>Romanian</option>
                 <option value="russian">ロシア語</option>
+                <option value="serbian" data-i18n-skip>Serbian</option>
+                <option value="slovak" data-i18n-skip>Slovak</option>
+                <option value="slovenian" data-i18n-skip>Slovenian</option>
                 <option value="spanish">スペイン語</option>
+                <option value="swedish" data-i18n-skip>Swedish</option>
+                <option value="tajik" data-i18n-skip>Tajik</option>
+                <option value="tamil" data-i18n-skip>Tamil</option>
+                <option value="telugu" data-i18n-skip>Telugu</option>
+                <option value="thai" data-i18n-skip>Thai</option>
                 <option value="turkish">トルコ語</option>
+                <option value="ukrainian" data-i18n-skip>Ukrainian</option>
+                <option value="urdu" data-i18n-skip>Urdu</option>
                 <option value="vietnamese">ベトナム語</option>
               </select>
             </label>
@@ -432,10 +479,10 @@
 
       <h2>よくある質問</h2>
       <div class="faq-list">
-        <article class="qa"><h3>アカウントなしでWhisperをオンラインで使えますか？</h3><div class="faq-a"><p>はい。この無料デモではTinyASRまたはOpenAIのWhisperモデルがお使いの端末で動作します。音声の言語は16言語から選べます。</p></div></article>
+        <article class="qa"><h3>アカウントなしでWhisperをオンラインで使えますか？</h3><div class="faq-a"><p>はい。この無料デモではTinyASRまたはOpenAIのWhisperモデルがお使いの端末で動作します。音声の言語は63言語から選べます。</p></div></article>
         <article class="qa"><h3>音声はアップロードされますか？</h3><div class="faq-a"><p>いいえ。音声は端末に残ります。 ダウンロード元 — TinyASR (GitHub) · Whisper (Hugging Face + jsDelivr).</p></div></article>
         <article class="qa"><h3>何を保存できますか？</h3><div class="faq-a"><p>テキストのコピーやTXT、SRT、VTTのダウンロードができます。話者の区別や一括処理にはデスクトップアプリをご利用ください。</p></div></article>
-        <article class="qa"><h3>どのモデルを選べばよいですか？</h3><div class="faq-a"><p>TinyASR (既定, ≈35 MB) · Whisper Small (250 MB, WebAssembly) · Large v3 Turbo (730 MB, WebGPU)</p></div></article>
+        <article class="qa"><h3>どのモデルを選べばよいですか？</h3><div class="faq-a"><p>TinyASR (既定, 33–42 MB) · Whisper Small (250 MB, WebAssembly) · Large v3 Turbo (730 MB, WebGPU)</p></div></article>
         <article class="qa"><h3>どのファイルが使えますか？</h3><div class="faq-a"><p>MP3、WAV、M4A、OGG、MP4、WebM をお試しください。対応形式はブラウザによって異なります。パソコンでは最長 10 分、スマートフォンでは最長 5 分です。</p></div></article>
         <article class="qa"><h3>モデルは保存されますか？削除はできますか？</h3><div class="faq-a"><p>ブラウザがモデルをキャッシュすることがあります。手順 2 で<strong>ダウンロードしたモデルを削除</strong>を選ぶか、サイトデータを消去してください。</p></div></article>
       </div>
@@ -463,11 +510,11 @@
   "Keep this page open and the screen on until it finishes: a phone pauses pages in the background.": "完了するまでこのページを開いたままにし、画面をオンにしておいてください：スマートフォンはバックグラウンドのページを一時停止します。",
   "This page was in the background for {time}. A phone may pause a page in the background; the transcription goes on now. Keep this page open until it finishes.": "このページは {time} 間バックグラウンドにありました。スマートフォンではバックグラウンドのページを一時停止する場合があります。文字起こしは現在進行中です。完了するまでこのページを開いたままにしてください。",
   "Our test": "当サイトのテスト",
-  "Author’s test": "開発者のテスト",
   "About {n} errors per 100 characters": "100文字あたり約{n}件の誤り",
   "About {n} errors per 100 words": "100語あたり約{n}件の誤り",
   "Read speech": "読み上げ音声",
   "About 20 per 100 in media speech.": "メディアの発話では100語あたり約20件です。",
+  "Whisper does not support {language}.": "Whisperはこの言語に対応していません：{language}。",
   "Small makes many mistakes in {language}. Pick Large for a much better result, or use the free desktop app.": "Smallは {language} で多くの間違いをします。より良い結果を得るにはLargeを選択するか、無料のデスクトップアプリを使用してください。",
   "Could not remove all model files. Try again.": "一部のモデルファイルを削除できませんでした。もう一度お試しください。",
   "Model files removed from this browser: {n}.": "このブラウザから削除されたモデルファイル：{n} 個。",
@@ -489,6 +536,6 @@
 }
 </script>
 <script src="/js/lang.js?v=20261020a" defer></script>
-<script type="module" src="/try/try.js?v=20261227a"></script>
+<script type="module" src="/try/try.js?v=20261228b"></script>
 </body>
 </html>

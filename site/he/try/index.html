@@ -155,7 +155,7 @@
       "description": "תמללו שמע או וידאו עם TinyASR או Whisper בדפדפן ללא העלאה או הרשמה. שמרו בפורמט TXT, SRT או VTT. עד 10 דקות במחשב או 5 בטלפון.",
       "featureList": [
         "תמלל קובץ MP3, WAV, M4A, OGG או MP4 של עד 10 דקות (5 בטלפון)",
-        "TinyASR (ברירת מחדל, ≈35 מ״ב) · Whisper Small (250 מ״ב, WebAssembly) · Large v3 Turbo (730 מ״ב, WebGPU)",
+        "TinyASR (ברירת מחדל, 33 עד 42 מ״ב) · Whisper Small (250 מ״ב, WebAssembly) · Large v3 Turbo (730 מ״ב, WebGPU)",
         "הורד TXT, SRT או VTT",
         "ללא העלאה: האודיו אף פעם לא עוזב את המכשיר שלך",
         "ללא הרשמה וללא עלות"
@@ -205,7 +205,7 @@
           "name": "אפשר להשתמש ב־Whisper ברשת בלי חשבון?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "כן. ההדגמה החינמית מפעילה את TinyASR או את מודל Whisper של OpenAI במכשיר שלכם. בחרו אחת מ־16 שפות דיבור."
+            "text": "כן. ההדגמה החינמית מפעילה את TinyASR או את מודל Whisper של OpenAI במכשיר שלכם. בחרו אחת מ־63 שפות דיבור."
           }
         },
         {
@@ -229,7 +229,7 @@
           "name": "באיזה מודל לבחור?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "TinyASR (ברירת מחדל, ≈35 מ״ב) · Whisper Small (250 מ״ב, WebAssembly) · Large v3 Turbo (730 מ״ב, WebGPU)"
+            "text": "TinyASR (ברירת מחדל, 33 עד 42 מ״ב) · Whisper Small (250 מ״ב, WebAssembly) · Large v3 Turbo (730 מ״ב, WebGPU)"
           }
         },
         {
@@ -253,7 +253,7 @@
     {
       "@type": "WebPage",
       "datePublished": "2026-10-26",
-      "dateModified": "2026-12-27",
+      "dateModified": "2026-12-28",
       "name": "Whisper ברשת – תמלול חינם בלי להעלות קבצים",
       "url": "https://whisper-transcriber-suite.com/he/try/",
       "inLanguage": "he"
@@ -359,29 +359,76 @@
         <section class="try-step" aria-labelledby="try-model-title">
           <h2 id="try-model-title">2. בחר את מודל הדיבור והשפה</h2>
           <div class="try-row">
-            <label><input type="radio" name="model" value="tinyasr" checked> TinyASR · ≈35 מ״ב</label>
-            <label><input type="radio" name="model" value="small"> Whisper Small · WebAssembly · 250 מ״ב</label>
-            <label><input type="radio" name="model" value="large"> Whisper Large v3 Turbo · WebGPU · 730 מ״ב</label>
+            <label><input type="radio" name="model" value="tinyasr" checked> TinyASR · ‏33 עד 42 מ״ב</label>
+            <label><input type="radio" name="model" value="small"> Whisper Small · WebAssembly · ‏250 מ״ב</label>
+            <label><input type="radio" name="model" value="large"> Whisper Large v3 Turbo · WebGPU · ‏730 מ״ב</label>
           </div>
           <p class="try-note" data-large-note hidden>לדפדפן זה אין WebGPU, לו מודל ה-Large זקוק. בחר Small.</p>
           <div class="try-row">
             <label>השפה המדוברת בקובץ
               <select data-language>
                 <option value="english">אנגלית</option>
+                <option value="afrikaans" data-i18n-skip>Afrikaans</option>
+                <option value="amharic" data-i18n-skip>Amharic</option>
                 <option value="arabic">ערבית</option>
+                <option value="armenian" data-i18n-skip>Armenian</option>
+                <option value="azerbaijani" data-i18n-skip>Azerbaijani</option>
+                <option value="belarusian" data-i18n-skip>Belarusian</option>
+                <option value="bengali" data-i18n-skip>Bengali</option>
+                <option value="bosnian" data-i18n-skip>Bosnian</option>
+                <option value="bulgarian" data-i18n-skip>Bulgarian</option>
+                <option value="myanmar" data-i18n-skip>Burmese</option>
                 <option value="chinese">סינית</option>
+                <option value="croatian" data-i18n-skip>Croatian</option>
+                <option value="czech" data-i18n-skip>Czech</option>
+                <option value="danish" data-i18n-skip>Danish</option>
+                <option value="dutch" data-i18n-skip>Dutch</option>
+                <option value="estonian" data-i18n-skip>Estonian</option>
+                <option value="finnish" data-i18n-skip>Finnish</option>
                 <option value="french">צרפתית</option>
+                <option value="georgian" data-i18n-skip>Georgian</option>
                 <option value="german">גרמנית</option>
+                <option value="greek" data-i18n-skip>Greek</option>
+                <option value="gujarati" data-i18n-skip>Gujarati</option>
+                <option value="hebrew" data-i18n-skip>Hebrew</option>
                 <option value="hindi">הינדי</option>
+                <option value="hungarian" data-i18n-skip>Hungarian</option>
+                <option value="icelandic" data-i18n-skip>Icelandic</option>
                 <option value="indonesian">אינדונזית</option>
                 <option value="italian">איטלקית</option>
                 <option value="japanese">יפנית</option>
+                <option value="kannada" data-i18n-skip>Kannada</option>
+                <option value="kazakh" data-i18n-skip>Kazakh</option>
+                <option value="khmer" data-i18n-skip>Khmer</option>
                 <option value="korean">קוריאנית</option>
+                <option value="kyrgyz" data-i18n-skip>Kyrgyz</option>
+                <option value="lao" data-i18n-skip>Lao</option>
+                <option value="latvian" data-i18n-skip>Latvian</option>
+                <option value="lithuanian" data-i18n-skip>Lithuanian</option>
+                <option value="macedonian" data-i18n-skip>Macedonian</option>
+                <option value="malay" data-i18n-skip>Malay</option>
+                <option value="malayalam" data-i18n-skip>Malayalam</option>
+                <option value="marathi" data-i18n-skip>Marathi</option>
+                <option value="mongolian" data-i18n-skip>Mongolian</option>
+                <option value="norwegian" data-i18n-skip>Norwegian</option>
                 <option value="persian">פרסית</option>
+                <option value="polish" data-i18n-skip>Polish</option>
                 <option value="portuguese">פורטוגזית</option>
+                <option value="punjabi" data-i18n-skip>Punjabi</option>
+                <option value="romanian" data-i18n-skip>Romanian</option>
                 <option value="russian">רוסית</option>
+                <option value="serbian" data-i18n-skip>Serbian</option>
+                <option value="slovak" data-i18n-skip>Slovak</option>
+                <option value="slovenian" data-i18n-skip>Slovenian</option>
                 <option value="spanish">ספרדית</option>
+                <option value="swedish" data-i18n-skip>Swedish</option>
+                <option value="tajik" data-i18n-skip>Tajik</option>
+                <option value="tamil" data-i18n-skip>Tamil</option>
+                <option value="telugu" data-i18n-skip>Telugu</option>
+                <option value="thai" data-i18n-skip>Thai</option>
                 <option value="turkish">טורקית</option>
+                <option value="ukrainian" data-i18n-skip>Ukrainian</option>
+                <option value="urdu" data-i18n-skip>Urdu</option>
                 <option value="vietnamese">וייטנאמית</option>
               </select>
             </label>
@@ -432,10 +479,10 @@
 
       <h2>שאלות</h2>
       <div class="faq-list">
-        <article class="qa"><h3>אפשר להשתמש ב־Whisper ברשת בלי חשבון?</h3><div class="faq-a"><p>כן. ההדגמה החינמית מפעילה את TinyASR או את מודל Whisper של OpenAI במכשיר שלכם. בחרו אחת מ־16 שפות דיבור.</p></div></article>
+        <article class="qa"><h3>אפשר להשתמש ב־Whisper ברשת בלי חשבון?</h3><div class="faq-a"><p>כן. ההדגמה החינמית מפעילה את TinyASR או את מודל Whisper של OpenAI במכשיר שלכם. בחרו אחת מ־63 שפות דיבור.</p></div></article>
         <article class="qa"><h3>האם האודיו שלי מועלה?</h3><div class="faq-a"><p>לא. השמע נשאר במכשיר שלכם. הורדות — TinyASR (GitHub) · Whisper (Hugging Face + jsDelivr).</p></div></article>
         <article class="qa"><h3>מה אפשר לשמור?</h3><div class="faq-a"><p>העתיקו את הטקסט או הורידו קובץ TXT, SRT או VTT. לסימון דוברים או לעיבוד קבוצת קבצים השתמשו ביישום למחשב.</p></div></article>
-        <article class="qa"><h3>באיזה מודל לבחור?</h3><div class="faq-a"><p>TinyASR (ברירת מחדל, ≈35 מ״ב) · Whisper Small (250 מ״ב, WebAssembly) · Large v3 Turbo (730 מ״ב, WebGPU)</p></div></article>
+        <article class="qa"><h3>באיזה מודל לבחור?</h3><div class="faq-a"><p>TinyASR (ברירת מחדל, 33 עד 42 מ״ב) · Whisper Small (250 מ״ב, WebAssembly) · Large v3 Turbo (730 מ״ב, WebGPU)</p></div></article>
         <article class="qa"><h3>אילו קבצים עובדים?</h3><div class="faq-a"><p>אפשר לנסות MP3, WAV, M4A, OGG, MP4 או WebM. התמיכה משתנה מדפדפן לדפדפן. עד 10 דקות במחשב או 5 בטלפון.</p></div></article>
         <article class="qa"><h3>האם המודל נשמר, והאם אוכל למחוק אותו?</h3><div class="faq-a"><p>הדפדפן עשוי לשמור את המודל במטמון. אפשר לבחור באפשרות <strong>הסר מודלים שהורדו</strong> בשלב 2 או לנקות את נתוני האתר.</p></div></article>
       </div>
@@ -463,11 +510,11 @@
   "Keep this page open and the screen on until it finishes: a phone pauses pages in the background.": "השאר דף זה פתוח והמסך דולק עד שיסיים: טלפון משהה דפים ברקע.",
   "This page was in the background for {time}. A phone may pause a page in the background; the transcription goes on now. Keep this page open until it finishes.": "דף זה היה ברקע במשך {time}. טלפון עשוי להשהות דף ברקע; התמלול ממשיך כעת. השאר דף זה פתוח עד שיסיים.",
   "Our test": "הבדיקה שלנו",
-  "Author’s test": "בדיקת המפתח",
   "About {n} errors per 100 characters": "כ־{n} שגיאות לכל 100 תווים",
   "About {n} errors per 100 words": "כ־{n} שגיאות לכל 100 מילים",
   "Read speech": "הקראה בקול",
   "About 20 per 100 in media speech.": "כ־20 לכל 100 מילים בתקשורת.",
+  "Whisper does not support {language}.": "Whisper אינו תומך בשפה הזאת: {language}.",
   "Small makes many mistakes in {language}. Pick Large for a much better result, or use the free desktop app.": "Small עושה טעויות רבות ב-{language}. בחר Large לתוצאה טובה בהרבה, או השתמש באפליקציית שולחן העבודה החינמית.",
   "Could not remove all model files. Try again.": "לא ניתן היה להסיר את כל קובצי המודל. נסו שוב.",
   "Model files removed from this browser: {n}.": "קובצי מודל הוסרו מדפדפן זה: {n}.",
@@ -489,6 +536,6 @@
 }
 </script>
 <script src="/js/lang.js?v=20261020a" defer></script>
-<script type="module" src="/try/try.js?v=20261227a"></script>
+<script type="module" src="/try/try.js?v=20261228b"></script>
 </body>
 </html>

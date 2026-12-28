@@ -157,7 +157,7 @@
       "description": "TinyASR veya Whisper ile sesi veya videoyu tarayıcıda yazıya dökün. Dosya yüklemeniz veya üye olmanız gerekmez. TXT, SRT veya VTT olarak kaydedin. Bilgisayarda en fazla 10, telefonda 5 dakika.",
       "featureList": [
         "10 dakikaya (telefonda 5) kadar olan bir MP3, WAV, M4A, OGG veya MP4 dosyasını transkribe edin",
-        "TinyASR (varsayılan, ≈35 MB) · Whisper Small (250 MB, WebAssembly) · Large v3 Turbo (730 MB, WebGPU)",
+        "TinyASR (varsayılan, 33–42 MB) · Whisper Small (250 MB, WebAssembly) · Large v3 Turbo (730 MB, WebGPU)",
         "TXT, SRT veya VTT indir",
         "Yükleme yok: ses cihazınızdan asla ayrılmaz",
         "Kayıt yok ve ücretsiz"
@@ -207,7 +207,7 @@
           "name": "Whisper’ı çevrimiçi olarak hesapsız kullanabilir miyim?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Evet. Bu ücretsiz demo, TinyASR’ı veya OpenAI’ın Whisper modelini cihazınızda çalıştırır. 16 konuşma dilinden birini seçin."
+            "text": "Evet. Bu ücretsiz demo, TinyASR’ı veya OpenAI’ın Whisper modelini cihazınızda çalıştırır. 63 konuşma dilinden birini seçin."
           }
         },
         {
@@ -231,7 +231,7 @@
           "name": "Hangi modeli seçmeliyim?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "TinyASR (varsayılan, ≈35 MB) · Whisper Small (250 MB, WebAssembly) · Large v3 Turbo (730 MB, WebGPU)"
+            "text": "TinyASR (varsayılan, 33–42 MB) · Whisper Small (250 MB, WebAssembly) · Large v3 Turbo (730 MB, WebGPU)"
           }
         },
         {
@@ -255,7 +255,7 @@
     {
       "@type": "WebPage",
       "datePublished": "2026-10-26",
-      "dateModified": "2026-12-27",
+      "dateModified": "2026-12-28",
       "name": "Whisper çevrimiçi – Dosya yüklemeden ücretsiz deşifre",
       "url": "https://whisper-transcriber-suite.com/tr/try/",
       "inLanguage": "tr"
@@ -361,7 +361,7 @@
         <section class="try-step" aria-labelledby="try-model-title">
           <h2 id="try-model-title">2. Konuşma modelini ve dili seçin</h2>
           <div class="try-row">
-            <label><input type="radio" name="model" value="tinyasr" checked> TinyASR · ≈35 MB</label>
+            <label><input type="radio" name="model" value="tinyasr" checked> TinyASR · 33–42 MB</label>
             <label><input type="radio" name="model" value="small"> Whisper Small · WebAssembly · 250 MB</label>
             <label><input type="radio" name="model" value="large"> Whisper Large v3 Turbo · WebGPU · 730 MB</label>
           </div>
@@ -370,20 +370,67 @@
             <label>Dosyada konuşulan dil
               <select data-language>
                 <option value="english">İngilizce</option>
+                <option value="afrikaans" data-i18n-skip>Afrikaans</option>
+                <option value="amharic" data-i18n-skip>Amharic</option>
                 <option value="arabic">Arapça</option>
+                <option value="armenian" data-i18n-skip>Armenian</option>
+                <option value="azerbaijani" data-i18n-skip>Azerbaijani</option>
+                <option value="belarusian" data-i18n-skip>Belarusian</option>
+                <option value="bengali" data-i18n-skip>Bengali</option>
+                <option value="bosnian" data-i18n-skip>Bosnian</option>
+                <option value="bulgarian" data-i18n-skip>Bulgarian</option>
+                <option value="myanmar" data-i18n-skip>Burmese</option>
                 <option value="chinese">Çince</option>
+                <option value="croatian" data-i18n-skip>Croatian</option>
+                <option value="czech" data-i18n-skip>Czech</option>
+                <option value="danish" data-i18n-skip>Danish</option>
+                <option value="dutch" data-i18n-skip>Dutch</option>
+                <option value="estonian" data-i18n-skip>Estonian</option>
+                <option value="finnish" data-i18n-skip>Finnish</option>
                 <option value="french">Fransızca</option>
+                <option value="georgian" data-i18n-skip>Georgian</option>
                 <option value="german">Almanca</option>
+                <option value="greek" data-i18n-skip>Greek</option>
+                <option value="gujarati" data-i18n-skip>Gujarati</option>
+                <option value="hebrew" data-i18n-skip>Hebrew</option>
                 <option value="hindi">Hintçe</option>
+                <option value="hungarian" data-i18n-skip>Hungarian</option>
+                <option value="icelandic" data-i18n-skip>Icelandic</option>
                 <option value="indonesian">Endonezce</option>
                 <option value="italian">İtalyanca</option>
                 <option value="japanese">Japonca</option>
+                <option value="kannada" data-i18n-skip>Kannada</option>
+                <option value="kazakh" data-i18n-skip>Kazakh</option>
+                <option value="khmer" data-i18n-skip>Khmer</option>
                 <option value="korean">Korece</option>
+                <option value="kyrgyz" data-i18n-skip>Kyrgyz</option>
+                <option value="lao" data-i18n-skip>Lao</option>
+                <option value="latvian" data-i18n-skip>Latvian</option>
+                <option value="lithuanian" data-i18n-skip>Lithuanian</option>
+                <option value="macedonian" data-i18n-skip>Macedonian</option>
+                <option value="malay" data-i18n-skip>Malay</option>
+                <option value="malayalam" data-i18n-skip>Malayalam</option>
+                <option value="marathi" data-i18n-skip>Marathi</option>
+                <option value="mongolian" data-i18n-skip>Mongolian</option>
+                <option value="norwegian" data-i18n-skip>Norwegian</option>
                 <option value="persian">Farsça</option>
+                <option value="polish" data-i18n-skip>Polish</option>
                 <option value="portuguese">Portekizce</option>
+                <option value="punjabi" data-i18n-skip>Punjabi</option>
+                <option value="romanian" data-i18n-skip>Romanian</option>
                 <option value="russian">Rusça</option>
+                <option value="serbian" data-i18n-skip>Serbian</option>
+                <option value="slovak" data-i18n-skip>Slovak</option>
+                <option value="slovenian" data-i18n-skip>Slovenian</option>
                 <option value="spanish">İspanyolca</option>
+                <option value="swedish" data-i18n-skip>Swedish</option>
+                <option value="tajik" data-i18n-skip>Tajik</option>
+                <option value="tamil" data-i18n-skip>Tamil</option>
+                <option value="telugu" data-i18n-skip>Telugu</option>
+                <option value="thai" data-i18n-skip>Thai</option>
                 <option value="turkish">Türkçe</option>
+                <option value="ukrainian" data-i18n-skip>Ukrainian</option>
+                <option value="urdu" data-i18n-skip>Urdu</option>
                 <option value="vietnamese">Vietnamca</option>
               </select>
             </label>
@@ -434,10 +481,10 @@
 
       <h2>Sorular</h2>
       <div class="faq-list">
-        <article class="qa"><h3>Whisper’ı çevrimiçi olarak hesapsız kullanabilir miyim?</h3><div class="faq-a"><p>Evet. Bu ücretsiz demo, TinyASR’ı veya OpenAI’ın Whisper modelini cihazınızda çalıştırır. 16 konuşma dilinden birini seçin.</p></div></article>
+        <article class="qa"><h3>Whisper’ı çevrimiçi olarak hesapsız kullanabilir miyim?</h3><div class="faq-a"><p>Evet. Bu ücretsiz demo, TinyASR’ı veya OpenAI’ın Whisper modelini cihazınızda çalıştırır. 63 konuşma dilinden birini seçin.</p></div></article>
         <article class="qa"><h3>Sesim yükleniyor mu?</h3><div class="faq-a"><p>Hayır. Ses cihazınızda kalır. İndirmeler — TinyASR (GitHub) · Whisper (Hugging Face + jsDelivr).</p></div></article>
         <article class="qa"><h3>Neleri kaydedebilirim?</h3><div class="faq-a"><p>Metni kopyalayın veya TXT, SRT ya da VTT indirin. Konuşmacı etiketleri veya toplu işlem için masaüstü uygulamasını kullanın.</p></div></article>
-        <article class="qa"><h3>Hangi modeli seçmeliyim?</h3><div class="faq-a"><p>TinyASR (varsayılan, ≈35 MB) · Whisper Small (250 MB, WebAssembly) · Large v3 Turbo (730 MB, WebGPU)</p></div></article>
+        <article class="qa"><h3>Hangi modeli seçmeliyim?</h3><div class="faq-a"><p>TinyASR (varsayılan, 33–42 MB) · Whisper Small (250 MB, WebAssembly) · Large v3 Turbo (730 MB, WebGPU)</p></div></article>
         <article class="qa"><h3>Hangi dosyalar çalışır?</h3><div class="faq-a"><p>MP3, WAV, M4A, OGG, MP4 veya WebM deneyin. Desteklenen biçimler tarayıcıya göre değişir. Bilgisayarda en fazla 10 dakika, telefonda 5 dakika.</p></div></article>
         <article class="qa"><h3>Model saklanıyor mu ve silebilir miyim?</h3><div class="faq-a"><p>Tarayıcı modeli önbelleğe alabilir. 2. adımda <strong>İndirilen modelleri kaldır</strong> seçeneğini kullanın veya site verilerini temizleyin.</p></div></article>
       </div>
@@ -465,11 +512,11 @@
   "Keep this page open and the screen on until it finishes: a phone pauses pages in the background.": "Bitene kadar bu sayfayı açık ve ekranı açık tutun: telefon arka plandaki sayfaları duraklatır.",
   "This page was in the background for {time}. A phone may pause a page in the background; the transcription goes on now. Keep this page open until it finishes.": "Bu sayfa {time} süresince arka plandaydı. Bir telefon arka plandaki bir sayfayı duraklatabilir; transkripsiyon şimdi devam ediyor. Bitene kadar bu sayfayı açık tutun.",
   "Our test": "Testimiz",
-  "Author’s test": "Geliştiricinin testi",
   "About {n} errors per 100 characters": "100 karakterde yaklaşık {n} hata",
   "About {n} errors per 100 words": "100 kelimede yaklaşık {n} hata",
   "Read speech": "Sesli okuma",
   "About 20 per 100 in media speech.": "Medyadaki konuşmalarda 100 kelimede yaklaşık 20 hata.",
+  "Whisper does not support {language}.": "Whisper bu dili desteklemiyor: {language}.",
   "Small makes many mistakes in {language}. Pick Large for a much better result, or use the free desktop app.": "Small {language} dilinde birçok hata yapıyor. Çok daha iyi bir sonuç için Large'ı seçin veya ücretsiz masaüstü uygulamasını kullanın.",
   "Could not remove all model files. Try again.": "Tüm model dosyaları kaldırılamadı. Tekrar deneyin.",
   "Model files removed from this browser: {n}.": "Bu tarayıcıdan kaldırılan model dosyaları: {n}.",
@@ -491,6 +538,6 @@
 }
 </script>
 <script src="/js/lang.js?v=20261020a" defer></script>
-<script type="module" src="/try/try.js?v=20261227a"></script>
+<script type="module" src="/try/try.js?v=20261228b"></script>
 </body>
 </html>

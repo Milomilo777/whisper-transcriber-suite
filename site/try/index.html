@@ -164,7 +164,7 @@
       "description": "Transcribe audio or video in your browser with TinyASR or Whisper. No upload or sign-up. Save TXT, SRT or VTT. Up to 10 minutes on a computer, 5 on a phone.",
       "featureList": [
         "Transcribe an MP3, WAV, M4A, OGG or MP4 file of up to 10 minutes (5 on a phone)",
-        "TinyASR (default, about 35 MB), Whisper Small (250 MB) or Large v3 Turbo (730 MB, WebGPU) runs in the browser tab",
+        "TinyASR (default, 33 to 42 MB), Whisper Small (250 MB) or Large v3 Turbo (730 MB, WebGPU) runs in the browser tab",
         "Download TXT, SRT or VTT",
         "No upload: the audio never leaves your device",
         "No sign-up and no cost"
@@ -214,7 +214,7 @@
           "name": "Can I use Whisper online without an account?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Yes. This free demo runs TinyASR or OpenAI’s Whisper model on your device. Choose one of 16 spoken languages."
+            "text": "Yes. This free demo runs TinyASR or OpenAI’s Whisper model on your device. Choose one of 63 spoken languages."
           }
         },
         {
@@ -238,7 +238,7 @@
           "name": "Which model should I choose?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Start with TinyASR (about 35 MB). Whisper Small (250 MB) uses WebAssembly. Large v3 Turbo (730 MB) needs WebGPU."
+            "text": "Start with TinyASR (33 to 42 MB). Whisper Small (250 MB) uses WebAssembly. Large v3 Turbo (730 MB) needs WebGPU."
           }
         },
         {
@@ -262,7 +262,7 @@
     {
       "@type": "WebPage",
       "datePublished": "2026-10-20",
-      "dateModified": "2026-12-27",
+      "dateModified": "2026-12-28",
       "name": "Whisper Online – Free Transcription Without Uploads",
       "url": "https://whisper-transcriber-suite.com/try/",
       "inLanguage": "en"
@@ -285,7 +285,7 @@
       "description": "Transcribe audio or video in your browser with TinyASR or Whisper. No upload or sign-up. Save TXT, SRT or VTT. Up to 10 minutes on a computer, 5 on a phone.",
       "featureList": [
         "Transcribe an MP3, WAV, M4A, OGG or MP4 file of up to 10 minutes (5 on a phone)",
-        "TinyASR (default, about 35 MB), Whisper Small (250 MB) or Large v3 Turbo (730 MB, WebGPU) runs in the browser tab",
+        "TinyASR (default, 33 to 42 MB), Whisper Small (250 MB) or Large v3 Turbo (730 MB, WebGPU) runs in the browser tab",
         "Download TXT, SRT or VTT",
         "No upload: the audio never leaves your device",
         "No sign-up and no cost"
@@ -335,7 +335,7 @@
           "name": "Can I use Whisper online without an account?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Yes. This free demo runs TinyASR or OpenAI’s Whisper model on your device. Choose one of 16 spoken languages."
+            "text": "Yes. This free demo runs TinyASR or OpenAI’s Whisper model on your device. Choose one of 63 spoken languages."
           }
         },
         {
@@ -359,7 +359,7 @@
           "name": "Which model should I choose?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Start with TinyASR (about 35 MB). Whisper Small (250 MB) uses WebAssembly. Large v3 Turbo (730 MB) needs WebGPU."
+            "text": "Start with TinyASR (33 to 42 MB). Whisper Small (250 MB) uses WebAssembly. Large v3 Turbo (730 MB) needs WebGPU."
           }
         },
         {
@@ -383,7 +383,7 @@
     {
       "@type": "WebPage",
       "datePublished": "2026-10-20",
-      "dateModified": "2026-12-27",
+      "dateModified": "2026-12-28",
       "name": "Whisper Online – Free Transcription Without Uploads",
       "url": "https://whisper-transcriber-suite.com/try/",
       "inLanguage": "en"
@@ -504,7 +504,7 @@ Transcribe audio online with TinyASR or Whisper for free--></h1>
         <section class="try-step" aria-labelledby="try-model-title">
           <h2 id="try-model-title">2. Choose the speech model and language</h2>
           <div class="try-row">
-            <label><input type="radio" name="model" value="tinyasr" checked> TinyASR · ≈35 MB</label>
+            <label><input type="radio" name="model" value="tinyasr" checked> TinyASR · 33–42 MB</label>
             <label><input type="radio" name="model" value="small"> <!-- i18n:en-only -->Whisper Small: uses WebAssembly (about 250 MB)<!-- i18n:localized
 Whisper Small · WebAssembly · 250 MB--></label>
             <label><input type="radio" name="model" value="large"> <!-- i18n:en-only -->Whisper Large v3 Turbo: requires WebGPU (about 730 MB)<!-- i18n:localized
@@ -516,27 +516,74 @@ This browser has no WebGPU, which the Large model needs. Pick Small.--></p>
             <label>Language spoken in the file
               <select data-language>
                 <option value="english">English</option>
+                <option value="afrikaans" data-i18n-skip>Afrikaans</option>
+                <option value="amharic" data-i18n-skip>Amharic</option>
                 <option value="arabic">Arabic</option>
+                <option value="armenian" data-i18n-skip>Armenian</option>
+                <option value="azerbaijani" data-i18n-skip>Azerbaijani</option>
+                <option value="belarusian" data-i18n-skip>Belarusian</option>
+                <option value="bengali" data-i18n-skip>Bengali</option>
+                <option value="bosnian" data-i18n-skip>Bosnian</option>
+                <option value="bulgarian" data-i18n-skip>Bulgarian</option>
+                <option value="myanmar" data-i18n-skip>Burmese</option>
                 <option value="chinese">Chinese</option>
+                <option value="croatian" data-i18n-skip>Croatian</option>
+                <option value="czech" data-i18n-skip>Czech</option>
+                <option value="danish" data-i18n-skip>Danish</option>
+                <option value="dutch" data-i18n-skip>Dutch</option>
+                <option value="estonian" data-i18n-skip>Estonian</option>
+                <option value="finnish" data-i18n-skip>Finnish</option>
                 <option value="french">French</option>
+                <option value="georgian" data-i18n-skip>Georgian</option>
                 <option value="german">German</option>
+                <option value="greek" data-i18n-skip>Greek</option>
+                <option value="gujarati" data-i18n-skip>Gujarati</option>
+                <option value="hebrew" data-i18n-skip>Hebrew</option>
                 <option value="hindi">Hindi</option>
+                <option value="hungarian" data-i18n-skip>Hungarian</option>
+                <option value="icelandic" data-i18n-skip>Icelandic</option>
                 <option value="indonesian">Indonesian</option>
                 <option value="italian">Italian</option>
                 <option value="japanese">Japanese</option>
+                <option value="kannada" data-i18n-skip>Kannada</option>
+                <option value="kazakh" data-i18n-skip>Kazakh</option>
+                <option value="khmer" data-i18n-skip>Khmer</option>
                 <option value="korean">Korean</option>
+                <option value="kyrgyz" data-i18n-skip>Kyrgyz</option>
+                <option value="lao" data-i18n-skip>Lao</option>
+                <option value="latvian" data-i18n-skip>Latvian</option>
+                <option value="lithuanian" data-i18n-skip>Lithuanian</option>
+                <option value="macedonian" data-i18n-skip>Macedonian</option>
+                <option value="malay" data-i18n-skip>Malay</option>
+                <option value="malayalam" data-i18n-skip>Malayalam</option>
+                <option value="marathi" data-i18n-skip>Marathi</option>
+                <option value="mongolian" data-i18n-skip>Mongolian</option>
+                <option value="norwegian" data-i18n-skip>Norwegian</option>
                 <option value="persian">Persian</option>
+                <option value="polish" data-i18n-skip>Polish</option>
                 <option value="portuguese">Portuguese</option>
+                <option value="punjabi" data-i18n-skip>Punjabi</option>
+                <option value="romanian" data-i18n-skip>Romanian</option>
                 <option value="russian">Russian</option>
+                <option value="serbian" data-i18n-skip>Serbian</option>
+                <option value="slovak" data-i18n-skip>Slovak</option>
+                <option value="slovenian" data-i18n-skip>Slovenian</option>
                 <option value="spanish">Spanish</option>
+                <option value="swedish" data-i18n-skip>Swedish</option>
+                <option value="tajik" data-i18n-skip>Tajik</option>
+                <option value="tamil" data-i18n-skip>Tamil</option>
+                <option value="telugu" data-i18n-skip>Telugu</option>
+                <option value="thai" data-i18n-skip>Thai</option>
                 <option value="turkish">Turkish</option>
+                <option value="ukrainian" data-i18n-skip>Ukrainian</option>
+                <option value="urdu" data-i18n-skip>Urdu</option>
                 <option value="vietnamese">Vietnamese</option>
               </select>
             </label>
           </div>
           <p class="try-warn" data-fallback hidden>TinyASR is unavailable here. Use Whisper Small (250 MB).</p>
           <p class="try-note" data-lang-note aria-live="polite" hidden></p>
-<!-- i18n:en-only -->          <p class="try-note" data-model-info data-model-info-static>Your browser downloads TinyASR from GitHub (34–42 MB) or Whisper from Hugging Face and caches it when storage is available.</p><!-- i18n:localized
+<!-- i18n:en-only -->          <p class="try-note" data-model-info data-model-info-static>Your browser downloads TinyASR from GitHub (33–42 MB) or Whisper from Hugging Face and caches it when storage is available.</p><!-- i18n:localized
           <p class="try-note" data-model-info></p>-->
           <p class="try-note" translate="no" dir="ltr"><a href="https://github.com/dkaraush/tinyasr#readme">TinyASR · dkaraush · GPL-3.0-or-later</a> · Whisper · Hugging Face + jsDelivr</p>
           <p class="try-note"><button class="btn btn-ghost" type="button" data-remove-models>Remove downloaded models</button> <span data-remove-note aria-live="polite" hidden></span></p>
@@ -581,18 +628,18 @@ This browser has no WebGPU, which the Large model needs. Pick Small.--></p>
 
       <h2>Questions</h2>
       <!-- i18n:en-only --><div class="faq-list">
-        <article class="qa"><h3>Can I use Whisper online without an account?</h3><div class="faq-a"><p>Yes. This free demo runs TinyASR or OpenAI’s Whisper model on your device. Choose one of 16 spoken languages.</p></div></article>
+        <article class="qa"><h3>Can I use Whisper online without an account?</h3><div class="faq-a"><p>Yes. This free demo runs TinyASR or OpenAI’s Whisper model on your device. Choose one of 63 spoken languages.</p></div></article>
         <article class="qa"><h3>Is my audio uploaded?</h3><div class="faq-a"><p>No. Your audio stays on your device. Downloads for TinyASR come from GitHub, for Whisper from Hugging Face and jsDelivr.</p></div></article>
         <article class="qa"><h3>What can I save?</h3><div class="faq-a"><p>Copy the text or download TXT, SRT or VTT. For speaker labels or batches, use the desktop app.</p></div></article>
-        <article class="qa"><h3>Which model should I choose?</h3><div class="faq-a"><p>Start with TinyASR (about 35 MB). Whisper Small (250 MB) uses WebAssembly. Large v3 Turbo (730 MB) needs WebGPU.</p></div></article>
+        <article class="qa"><h3>Which model should I choose?</h3><div class="faq-a"><p>Start with TinyASR (33 to 42 MB). Whisper Small (250 MB) uses WebAssembly. Large v3 Turbo (730 MB) needs WebGPU.</p></div></article>
         <article class="qa"><h3>Which files work?</h3><div class="faq-a"><p>Try MP3, WAV, M4A, OGG, or MP4 and WebM videos with audio. Supported codecs depend on your browser. The limit is 10 minutes on a computer or 5 minutes on a phone.</p></div></article>
         <article class="qa"><h3>Is the model kept, and can I delete it?</h3><div class="faq-a"><p>If the browser keeps the model in its cache, your next file can reuse it. <strong>Remove downloaded models</strong>, under step 2, deletes it. Clearing this site's data in the browser does too.</p></div></article>
       </div><!-- i18n:localized
 <div class="faq-list">
-        <article class="qa"><h3>Can I use Whisper online without an account?</h3><div class="faq-a"><p>Yes. This free demo runs TinyASR or OpenAI’s Whisper model on your device. Choose one of 16 spoken languages.</p></div></article>
+        <article class="qa"><h3>Can I use Whisper online without an account?</h3><div class="faq-a"><p>Yes. This free demo runs TinyASR or OpenAI’s Whisper model on your device. Choose one of 63 spoken languages.</p></div></article>
         <article class="qa"><h3>Is my audio uploaded?</h3><div class="faq-a"><p>No. Your audio stays on your device. Downloads for TinyASR come from GitHub, for Whisper from Hugging Face and jsDelivr.</p></div></article>
         <article class="qa"><h3>What can I save?</h3><div class="faq-a"><p>Copy the text or download TXT, SRT or VTT. For speaker labels or batches, use the desktop app.</p></div></article>
-        <article class="qa"><h3>Which model should I choose?</h3><div class="faq-a"><p>Start with TinyASR (about 35 MB). Whisper Small (250 MB) uses WebAssembly. Large v3 Turbo (730 MB) needs WebGPU.</p></div></article>
+        <article class="qa"><h3>Which model should I choose?</h3><div class="faq-a"><p>Start with TinyASR (33 to 42 MB). Whisper Small (250 MB) uses WebAssembly. Large v3 Turbo (730 MB) needs WebGPU.</p></div></article>
         <article class="qa"><h3>Which files work?</h3><div class="faq-a"><p>Try MP3, WAV, M4A, OGG, MP4 or WebM. Support varies by browser. Up to 10 minutes on a computer or 5 on a phone.</p></div></article>
         <article class="qa"><h3>Is the model kept, and can I delete it?</h3><div class="faq-a"><p>The browser may cache the model. Use <strong>Remove downloaded models</strong> in step 2 or clear site data.</p></div></article>
       </div>-->
@@ -629,11 +676,11 @@ This browser has no WebGPU, which the Large model needs. Pick Small.--></p>
  "Keep this page open and the screen on until it finishes: a phone pauses pages in the background.": "Keep this page open and the screen on until it finishes: a phone pauses pages in the background.",
  "This page was in the background for {time}. A phone may pause a page in the background; the transcription goes on now. Keep this page open until it finishes.": "This page was in the background for {time}. A phone may pause a page in the background; the transcription goes on now. Keep this page open until it finishes.",
  "Our test": "Our test",
- "Author’s test": "Author’s test",
  "About {n} errors per 100 characters": "About {n} errors per 100 characters",
  "About {n} errors per 100 words": "About {n} errors per 100 words",
  "Read speech": "Read speech",
  "About 20 per 100 in media speech.": "About 20 per 100 in media speech.",
+ "Whisper does not support {language}.": "Whisper does not support {language}.",
  "Small makes many mistakes in {language}. Pick Large for a much better result, or use the free desktop app.": "Small makes many mistakes in {language}. Pick Large for a much better result, or use the free desktop app.",
  "Could not remove all model files. Try again.": "Could not remove all model files. Try again.",
  "Model files removed from this browser: {n}.": "Model files removed from this browser: {n}.",
@@ -655,6 +702,6 @@ This browser has no WebGPU, which the Large model needs. Pick Small.--></p>
 }
 </script>
 <script src="../js/lang.js?v=20261020a" defer></script>
-<script type="module" src="try.js?v=20261227a"></script>
+<script type="module" src="try.js?v=20261228b"></script>
 </body>
 </html>

@@ -155,7 +155,7 @@
       "description": "Претворите звук или видео у текст помоћу модела TinyASR или Whisper у прегледачу, без слања датотеке и регистрације. Сачувајте као TXT, SRT или VTT. До 10 минута на рачунару или 5 на телефону.",
       "featureList": [
         "Транскрибујте MP3, WAV, M4A, OGG или MP4 датотеку од највише 10 минута (5 на телефону)",
-        "TinyASR (подразумевано, ≈35 MB) · Whisper Small (250 MB, WebAssembly) · Large v3 Turbo (730 MB, WebGPU)",
+        "TinyASR (подразумевано, 33–42 MB) · Whisper Small (250 MB, WebAssembly) · Large v3 Turbo (730 MB, WebGPU)",
         "Преузми TXT, SRT или VTT",
         "Без отпремања: аудио никада не напушта ваш уређај",
         "Без регистрације и бесплатно"
@@ -205,7 +205,7 @@
           "name": "Могу ли да користим Whisper онлајн без налога?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Да. Овај бесплатни демо покреће TinyASR или модел Whisper компаније OpenAI на вашем уређају. Изаберите један од 16 језика говора."
+            "text": "Да. Овај бесплатни демо покреће TinyASR или модел Whisper компаније OpenAI на вашем уређају. Изаберите један од 63 језика говора."
           }
         },
         {
@@ -229,7 +229,7 @@
           "name": "Који модел да изаберем?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "TinyASR (подразумевано, ≈35 MB) · Whisper Small (250 MB, WebAssembly) · Large v3 Turbo (730 MB, WebGPU)"
+            "text": "TinyASR (подразумевано, 33–42 MB) · Whisper Small (250 MB, WebAssembly) · Large v3 Turbo (730 MB, WebGPU)"
           }
         },
         {
@@ -253,7 +253,7 @@
     {
       "@type": "WebPage",
       "datePublished": "2026-10-26",
-      "dateModified": "2026-12-27",
+      "dateModified": "2026-12-28",
       "name": "Whisper онлајн – Бесплатна транскрипција без слања датотека",
       "url": "https://whisper-transcriber-suite.com/sr/try/",
       "inLanguage": "sr"
@@ -359,7 +359,7 @@
         <section class="try-step" aria-labelledby="try-model-title">
           <h2 id="try-model-title">2. Изаберите модел говора и језик</h2>
           <div class="try-row">
-            <label><input type="radio" name="model" value="tinyasr" checked> TinyASR · ≈35 MB</label>
+            <label><input type="radio" name="model" value="tinyasr" checked> TinyASR · 33–42 MB</label>
             <label><input type="radio" name="model" value="small"> Whisper Small · WebAssembly · 250 MB</label>
             <label><input type="radio" name="model" value="large"> Whisper Large v3 Turbo · WebGPU · 730 MB</label>
           </div>
@@ -368,20 +368,67 @@
             <label>Језик који се говори у датотеци
               <select data-language>
                 <option value="english">Енглески</option>
+                <option value="afrikaans" data-i18n-skip>Afrikaans</option>
+                <option value="amharic" data-i18n-skip>Amharic</option>
                 <option value="arabic">Арапски</option>
+                <option value="armenian" data-i18n-skip>Armenian</option>
+                <option value="azerbaijani" data-i18n-skip>Azerbaijani</option>
+                <option value="belarusian" data-i18n-skip>Belarusian</option>
+                <option value="bengali" data-i18n-skip>Bengali</option>
+                <option value="bosnian" data-i18n-skip>Bosnian</option>
+                <option value="bulgarian" data-i18n-skip>Bulgarian</option>
+                <option value="myanmar" data-i18n-skip>Burmese</option>
                 <option value="chinese">Кинески</option>
+                <option value="croatian" data-i18n-skip>Croatian</option>
+                <option value="czech" data-i18n-skip>Czech</option>
+                <option value="danish" data-i18n-skip>Danish</option>
+                <option value="dutch" data-i18n-skip>Dutch</option>
+                <option value="estonian" data-i18n-skip>Estonian</option>
+                <option value="finnish" data-i18n-skip>Finnish</option>
                 <option value="french">Француски</option>
+                <option value="georgian" data-i18n-skip>Georgian</option>
                 <option value="german">Немачки</option>
+                <option value="greek" data-i18n-skip>Greek</option>
+                <option value="gujarati" data-i18n-skip>Gujarati</option>
+                <option value="hebrew" data-i18n-skip>Hebrew</option>
                 <option value="hindi">Хинди</option>
+                <option value="hungarian" data-i18n-skip>Hungarian</option>
+                <option value="icelandic" data-i18n-skip>Icelandic</option>
                 <option value="indonesian">Индонежански</option>
                 <option value="italian">Италијански</option>
                 <option value="japanese">Јапански</option>
+                <option value="kannada" data-i18n-skip>Kannada</option>
+                <option value="kazakh" data-i18n-skip>Kazakh</option>
+                <option value="khmer" data-i18n-skip>Khmer</option>
                 <option value="korean">Корејски</option>
+                <option value="kyrgyz" data-i18n-skip>Kyrgyz</option>
+                <option value="lao" data-i18n-skip>Lao</option>
+                <option value="latvian" data-i18n-skip>Latvian</option>
+                <option value="lithuanian" data-i18n-skip>Lithuanian</option>
+                <option value="macedonian" data-i18n-skip>Macedonian</option>
+                <option value="malay" data-i18n-skip>Malay</option>
+                <option value="malayalam" data-i18n-skip>Malayalam</option>
+                <option value="marathi" data-i18n-skip>Marathi</option>
+                <option value="mongolian" data-i18n-skip>Mongolian</option>
+                <option value="norwegian" data-i18n-skip>Norwegian</option>
                 <option value="persian">Персијски</option>
+                <option value="polish" data-i18n-skip>Polish</option>
                 <option value="portuguese">Португалски</option>
+                <option value="punjabi" data-i18n-skip>Punjabi</option>
+                <option value="romanian" data-i18n-skip>Romanian</option>
                 <option value="russian">Руски</option>
+                <option value="serbian" data-i18n-skip>Serbian</option>
+                <option value="slovak" data-i18n-skip>Slovak</option>
+                <option value="slovenian" data-i18n-skip>Slovenian</option>
                 <option value="spanish">Шпански</option>
+                <option value="swedish" data-i18n-skip>Swedish</option>
+                <option value="tajik" data-i18n-skip>Tajik</option>
+                <option value="tamil" data-i18n-skip>Tamil</option>
+                <option value="telugu" data-i18n-skip>Telugu</option>
+                <option value="thai" data-i18n-skip>Thai</option>
                 <option value="turkish">Турски</option>
+                <option value="ukrainian" data-i18n-skip>Ukrainian</option>
+                <option value="urdu" data-i18n-skip>Urdu</option>
                 <option value="vietnamese">Вијетнамски</option>
               </select>
             </label>
@@ -432,10 +479,10 @@
 
       <h2>Питања</h2>
       <div class="faq-list">
-        <article class="qa"><h3>Могу ли да користим Whisper онлајн без налога?</h3><div class="faq-a"><p>Да. Овај бесплатни демо покреће TinyASR или модел Whisper компаније OpenAI на вашем уређају. Изаберите један од 16 језика говора.</p></div></article>
+        <article class="qa"><h3>Могу ли да користим Whisper онлајн без налога?</h3><div class="faq-a"><p>Да. Овај бесплатни демо покреће TinyASR или модел Whisper компаније OpenAI на вашем уређају. Изаберите један од 63 језика говора.</p></div></article>
         <article class="qa"><h3>Да ли се мој аудио отпрема?</h3><div class="faq-a"><p>Не. Звук остаје на вашем уређају. Преузимања — TinyASR (GitHub) · Whisper (Hugging Face + jsDelivr).</p></div></article>
         <article class="qa"><h3>Шта могу да сачувам?</h3><div class="faq-a"><p>Копирајте текст или преузмите TXT, SRT или VTT. За означавање говорника или групну обраду користите апликацију за рачунар.</p></div></article>
-        <article class="qa"><h3>Који модел да изаберем?</h3><div class="faq-a"><p>TinyASR (подразумевано, ≈35 MB) · Whisper Small (250 MB, WebAssembly) · Large v3 Turbo (730 MB, WebGPU)</p></div></article>
+        <article class="qa"><h3>Који модел да изаберем?</h3><div class="faq-a"><p>TinyASR (подразумевано, 33–42 MB) · Whisper Small (250 MB, WebAssembly) · Large v3 Turbo (730 MB, WebGPU)</p></div></article>
         <article class="qa"><h3>Које датотеке раде?</h3><div class="faq-a"><p>Испробајте MP3, WAV, M4A, OGG, MP4 или WebM. Подршка зависи од прегледача. До 10 минута на рачунару или 5 на телефону.</p></div></article>
         <article class="qa"><h3>Да ли се модел чува и могу ли га избрисати?</h3><div class="faq-a"><p>Прегледач може да сачува модел у кешу. У 2. кораку изаберите <strong>Уклони преузете моделе</strong> или обришите податке сајта.</p></div></article>
       </div>
@@ -463,11 +510,11 @@
   "Keep this page open and the screen on until it finishes: a phone pauses pages in the background.": "Држите ову страницу отвореном и екран укљученим док не заврши: телефон паузира странице у позадини.",
   "This page was in the background for {time}. A phone may pause a page in the background; the transcription goes on now. Keep this page open until it finishes.": "Ова страница је била у позадини {time}. Телефон може паузирати страницу у позадини; транскрипција се сада наставља. Држите ову страницу отвореном док не заврши.",
   "Our test": "Наш тест",
-  "Author’s test": "Тест аутора",
   "About {n} errors per 100 characters": "Око {n} грешака на 100 знакова",
   "About {n} errors per 100 words": "Око {n} грешака на 100 речи",
   "Read speech": "Читање наглас",
   "About 20 per 100 in media speech.": "У медијима око 20 на 100 речи.",
+  "Whisper does not support {language}.": "Whisper не подржава овај језик: {language}.",
   "Small makes many mistakes in {language}. Pick Large for a much better result, or use the free desktop app.": "Small прави много грешака за {language} језик. Изаберите Large за много бољи резултат, или користите бесплатну десктоп апликацију.",
   "Could not remove all model files. Try again.": "Није могуће уклонити све датотеке модела. Покушајте поново.",
   "Model files removed from this browser: {n}.": "Датотеке модела су уклоњене из овог прегледача: {n}.",
@@ -489,6 +536,6 @@
 }
 </script>
 <script src="/js/lang.js?v=20261020a" defer></script>
-<script type="module" src="/try/try.js?v=20261227a"></script>
+<script type="module" src="/try/try.js?v=20261228b"></script>
 </body>
 </html>

@@ -155,7 +155,7 @@
       "description": "TinyASR বা Whisper দিয়ে ব্রাউজারে অডিও বা ভিডিওর কথা লেখায় রূপান্তর করুন। আপলোড বা নিবন্ধনের প্রয়োজন নেই। TXT, SRT বা VTT হিসেবে সংরক্ষণ করুন। কম্পিউটারে সর্বোচ্চ 10 মিনিট বা ফোনে 5 মিনিট।",
       "featureList": [
         "১০ মিনিট পর্যন্ত (ফোনে ৫ মিনিট) একটি MP3, WAV, M4A, OGG বা MP4 ফাইল ট্রান্সক্রাইব করুন",
-        "TinyASR (ডিফল্ট, ≈35 এমবি) · Whisper Small (250 এমবি, WebAssembly) · Large v3 Turbo (730 এমবি, WebGPU)",
+        "TinyASR (ডিফল্ট, 33–42 এমবি) · Whisper Small (250 এমবি, WebAssembly) · Large v3 Turbo (730 এমবি, WebGPU)",
         "TXT, SRT বা VTT ডাউনলোড করুন",
         "কোনো আপলোড নেই: অডিও কখনো আপনার ডিভাইস থেকে বাইরে যায় না",
         "কোনো সাইন-আপ এবং খরচের প্রয়োজন নেই"
@@ -205,7 +205,7 @@
           "name": "অ্যাকাউন্ট ছাড়া কি অনলাইনে Whisper ব্যবহার করা যায়?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "হ্যাঁ। এই বিনামূল্যের ডেমো আপনার ডিভাইসে TinyASR বা OpenAI-এর Whisper মডেল চালায়। 16টি ভাষা থেকে কথার ভাষা বেছে নিন।"
+            "text": "হ্যাঁ। এই বিনামূল্যের ডেমো আপনার ডিভাইসে TinyASR বা OpenAI-এর Whisper মডেল চালায়। 63টি ভাষা থেকে কথার ভাষা বেছে নিন।"
           }
         },
         {
@@ -229,7 +229,7 @@
           "name": "কোন মডেল বেছে নেব?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "TinyASR (ডিফল্ট, ≈35 এমবি) · Whisper Small (250 এমবি, WebAssembly) · Large v3 Turbo (730 এমবি, WebGPU)"
+            "text": "TinyASR (ডিফল্ট, 33–42 এমবি) · Whisper Small (250 এমবি, WebAssembly) · Large v3 Turbo (730 এমবি, WebGPU)"
           }
         },
         {
@@ -253,7 +253,7 @@
     {
       "@type": "WebPage",
       "datePublished": "2026-10-26",
-      "dateModified": "2026-12-27",
+      "dateModified": "2026-12-28",
       "name": "Whisper অনলাইনে – আপলোড ছাড়াই বিনামূল্যে প্রতিলিপি",
       "url": "https://whisper-transcriber-suite.com/bn/try/",
       "inLanguage": "bn"
@@ -359,7 +359,7 @@
         <section class="try-step" aria-labelledby="try-model-title">
           <h2 id="try-model-title">2. স্পিচ মডেল এবং ভাষা বেছে নিন</h2>
           <div class="try-row">
-            <label><input type="radio" name="model" value="tinyasr" checked> TinyASR · ≈35 এমবি</label>
+            <label><input type="radio" name="model" value="tinyasr" checked> TinyASR · 33–42 এমবি</label>
             <label><input type="radio" name="model" value="small"> Whisper Small · WebAssembly · 250 এমবি</label>
             <label><input type="radio" name="model" value="large"> Whisper Large v3 Turbo · WebGPU · 730 এমবি</label>
           </div>
@@ -368,20 +368,67 @@
             <label>ফাইলে বলা ভাষা
               <select data-language>
                 <option value="english">ইংরেজি</option>
+                <option value="afrikaans" data-i18n-skip>Afrikaans</option>
+                <option value="amharic" data-i18n-skip>Amharic</option>
                 <option value="arabic">আরবি</option>
+                <option value="armenian" data-i18n-skip>Armenian</option>
+                <option value="azerbaijani" data-i18n-skip>Azerbaijani</option>
+                <option value="belarusian" data-i18n-skip>Belarusian</option>
+                <option value="bengali" data-i18n-skip>Bengali</option>
+                <option value="bosnian" data-i18n-skip>Bosnian</option>
+                <option value="bulgarian" data-i18n-skip>Bulgarian</option>
+                <option value="myanmar" data-i18n-skip>Burmese</option>
                 <option value="chinese">চীনা</option>
+                <option value="croatian" data-i18n-skip>Croatian</option>
+                <option value="czech" data-i18n-skip>Czech</option>
+                <option value="danish" data-i18n-skip>Danish</option>
+                <option value="dutch" data-i18n-skip>Dutch</option>
+                <option value="estonian" data-i18n-skip>Estonian</option>
+                <option value="finnish" data-i18n-skip>Finnish</option>
                 <option value="french">ফরাসি</option>
+                <option value="georgian" data-i18n-skip>Georgian</option>
                 <option value="german">জার্মান</option>
+                <option value="greek" data-i18n-skip>Greek</option>
+                <option value="gujarati" data-i18n-skip>Gujarati</option>
+                <option value="hebrew" data-i18n-skip>Hebrew</option>
                 <option value="hindi">হিন্দি</option>
+                <option value="hungarian" data-i18n-skip>Hungarian</option>
+                <option value="icelandic" data-i18n-skip>Icelandic</option>
                 <option value="indonesian">ইন্দোনেশীয়</option>
                 <option value="italian">ইতালীয়</option>
                 <option value="japanese">জাপানি</option>
+                <option value="kannada" data-i18n-skip>Kannada</option>
+                <option value="kazakh" data-i18n-skip>Kazakh</option>
+                <option value="khmer" data-i18n-skip>Khmer</option>
                 <option value="korean">কোরীয়</option>
+                <option value="kyrgyz" data-i18n-skip>Kyrgyz</option>
+                <option value="lao" data-i18n-skip>Lao</option>
+                <option value="latvian" data-i18n-skip>Latvian</option>
+                <option value="lithuanian" data-i18n-skip>Lithuanian</option>
+                <option value="macedonian" data-i18n-skip>Macedonian</option>
+                <option value="malay" data-i18n-skip>Malay</option>
+                <option value="malayalam" data-i18n-skip>Malayalam</option>
+                <option value="marathi" data-i18n-skip>Marathi</option>
+                <option value="mongolian" data-i18n-skip>Mongolian</option>
+                <option value="norwegian" data-i18n-skip>Norwegian</option>
                 <option value="persian">ফারসি</option>
+                <option value="polish" data-i18n-skip>Polish</option>
                 <option value="portuguese">পর্তুগিজ</option>
+                <option value="punjabi" data-i18n-skip>Punjabi</option>
+                <option value="romanian" data-i18n-skip>Romanian</option>
                 <option value="russian">রুশ</option>
+                <option value="serbian" data-i18n-skip>Serbian</option>
+                <option value="slovak" data-i18n-skip>Slovak</option>
+                <option value="slovenian" data-i18n-skip>Slovenian</option>
                 <option value="spanish">স্প্যানিশ</option>
+                <option value="swedish" data-i18n-skip>Swedish</option>
+                <option value="tajik" data-i18n-skip>Tajik</option>
+                <option value="tamil" data-i18n-skip>Tamil</option>
+                <option value="telugu" data-i18n-skip>Telugu</option>
+                <option value="thai" data-i18n-skip>Thai</option>
                 <option value="turkish">তুর্কি</option>
+                <option value="ukrainian" data-i18n-skip>Ukrainian</option>
+                <option value="urdu" data-i18n-skip>Urdu</option>
                 <option value="vietnamese">ভিয়েতনামি</option>
               </select>
             </label>
@@ -432,10 +479,10 @@
 
       <h2>প্রশ্ন</h2>
       <div class="faq-list">
-        <article class="qa"><h3>অ্যাকাউন্ট ছাড়া কি অনলাইনে Whisper ব্যবহার করা যায়?</h3><div class="faq-a"><p>হ্যাঁ। এই বিনামূল্যের ডেমো আপনার ডিভাইসে TinyASR বা OpenAI-এর Whisper মডেল চালায়। 16টি ভাষা থেকে কথার ভাষা বেছে নিন।</p></div></article>
+        <article class="qa"><h3>অ্যাকাউন্ট ছাড়া কি অনলাইনে Whisper ব্যবহার করা যায়?</h3><div class="faq-a"><p>হ্যাঁ। এই বিনামূল্যের ডেমো আপনার ডিভাইসে TinyASR বা OpenAI-এর Whisper মডেল চালায়। 63টি ভাষা থেকে কথার ভাষা বেছে নিন।</p></div></article>
         <article class="qa"><h3>আমার অডিও কি সার্ভারে আপলোড হয়?</h3><div class="faq-a"><p>না। অডিও আপনার ডিভাইসেই থাকে। ডাউনলোড — TinyASR (GitHub) · Whisper (Hugging Face + jsDelivr).</p></div></article>
         <article class="qa"><h3>কী সংরক্ষণ করতে পারি?</h3><div class="faq-a"><p>লেখা কপি করুন বা TXT, SRT বা VTT ডাউনলোড করুন। বক্তাদের চিহ্নিত করতে বা একসঙ্গে একাধিক ফাইল প্রক্রিয়া করতে ডেস্কটপ অ্যাপ ব্যবহার করুন।</p></div></article>
-        <article class="qa"><h3>কোন মডেল বেছে নেব?</h3><div class="faq-a"><p>TinyASR (ডিফল্ট, ≈35 এমবি) · Whisper Small (250 এমবি, WebAssembly) · Large v3 Turbo (730 এমবি, WebGPU)</p></div></article>
+        <article class="qa"><h3>কোন মডেল বেছে নেব?</h3><div class="faq-a"><p>TinyASR (ডিফল্ট, 33–42 এমবি) · Whisper Small (250 এমবি, WebAssembly) · Large v3 Turbo (730 এমবি, WebGPU)</p></div></article>
         <article class="qa"><h3>কোন ফাইলগুলি কাজ করে?</h3><div class="faq-a"><p>MP3, WAV, M4A, OGG, MP4 বা WebM ব্যবহার করে দেখুন। কোন ফরম্যাট চলবে তা ব্রাউজারের ওপর নির্ভর করে। কম্পিউটারে সর্বোচ্চ ১০ মিনিট বা ফোনে ৫ মিনিট।</p></div></article>
         <article class="qa"><h3>মডেলটি কি রাখা হয়, এবং আমি কি এটি মুছতে পারি?</h3><div class="faq-a"><p>ব্রাউজার মডেলটি ক্যাশে রাখতে পারে। ধাপ ২-এ <strong>ডাউনলোড করা মডেলগুলি সরান</strong> বেছে নিন অথবা সাইটের ডেটা মুছুন।</p></div></article>
       </div>
@@ -463,11 +510,11 @@
   "Keep this page open and the screen on until it finishes: a phone pauses pages in the background.": "এই পেজটি খোলা রাখুন এবং এটি শেষ না হওয়া পর্যন্ত স্ক্রিনটি চালু রাখুন: একটি ফোন ব্যাকগ্রাউন্ডে পেজগুলিকে পজ করে রাখে।",
   "This page was in the background for {time}. A phone may pause a page in the background; the transcription goes on now. Keep this page open until it finishes.": "এই পেজটি {time} ধরে ব্যাকগ্রাউন্ডে ছিল। একটি ফোন ব্যাকগ্রাউন্ডে পেজটিকে পজ করে রাখতে পারে; ট্রান্সক্রিপশনটি এখন চলছে। এটি শেষ না হওয়া পর্যন্ত এই পেজটি খোলা রাখুন।",
   "Our test": "আমাদের পরীক্ষা",
-  "Author’s test": "নির্মাতার পরীক্ষা",
   "About {n} errors per 100 characters": "প্রতি ১০০ অক্ষরে প্রায় {n}টি ভুল",
   "About {n} errors per 100 words": "প্রতি ১০০ শব্দে প্রায় {n}টি ভুল",
   "Read speech": "পড়ে শোনানো লেখা",
   "About 20 per 100 in media speech.": "গণমাধ্যমের কথায় প্রতি ১০০ শব্দে প্রায় ২০টি ভুল।",
+  "Whisper does not support {language}.": "Whisper এই ভাষা সমর্থন করে না: {language}।",
   "Small makes many mistakes in {language}. Pick Large for a much better result, or use the free desktop app.": "Small {language}-এ অনেক ভুল করে। অনেক ভালো ফলাফলের জন্য Large বেছে নিন, অথবা বিনামূল্যের ডেস্কটপ অ্যাপ ব্যবহার করুন।",
   "Could not remove all model files. Try again.": "মডেলের সব ফাইল সরানো যায়নি। আবার চেষ্টা করুন।",
   "Model files removed from this browser: {n}.": "এই ব্রাউজার থেকে মুছে ফেলা মডেল ফাইলগুলি: {n}।",
@@ -489,6 +536,6 @@
 }
 </script>
 <script src="/js/lang.js?v=20261020a" defer></script>
-<script type="module" src="/try/try.js?v=20261227a"></script>
+<script type="module" src="/try/try.js?v=20261228b"></script>
 </body>
 </html>

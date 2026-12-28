@@ -155,7 +155,7 @@
       "description": "使用 TinyASR 或 Whisper 在浏览器中转写音频或视频，无需上传或注册。可保存为 TXT、SRT 或 VTT。电脑上最长10分钟，手机上最长5分钟。",
       "featureList": [
         "转写最长 10 分钟（手机上为 5 分钟）的 MP3、WAV、M4A、OGG 或 MP4 文件",
-        "TinyASR (默认, ≈35 MB) · Whisper Small (250 MB, WebAssembly) · Large v3 Turbo (730 MB, WebGPU)",
+        "TinyASR (默认, 33–42 MB) · Whisper Small (250 MB, WebAssembly) · Large v3 Turbo (730 MB, WebGPU)",
         "下载 TXT、SRT 或 VTT",
         "无需上传：音频绝不会离开您的设备",
         "免注册，完全免费"
@@ -205,7 +205,7 @@
           "name": "没有账号也能在线使用 Whisper 吗？",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "可以。此免费演示在您的设备上运行 TinyASR 或 OpenAI 的 Whisper 模型。录音语言有 16 种可选。"
+            "text": "可以。此免费演示在您的设备上运行 TinyASR 或 OpenAI 的 Whisper 模型。录音语言有 63 种可选。"
           }
         },
         {
@@ -229,7 +229,7 @@
           "name": "该选哪个模型？",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "TinyASR (默认, ≈35 MB) · Whisper Small (250 MB, WebAssembly) · Large v3 Turbo (730 MB, WebGPU)"
+            "text": "TinyASR (默认, 33–42 MB) · Whisper Small (250 MB, WebAssembly) · Large v3 Turbo (730 MB, WebGPU)"
           }
         },
         {
@@ -253,7 +253,7 @@
     {
       "@type": "WebPage",
       "datePublished": "2026-10-26",
-      "dateModified": "2026-12-27",
+      "dateModified": "2026-12-28",
       "name": "Whisper 在线转写 – 免费，无需上传文件",
       "url": "https://whisper-transcriber-suite.com/zh-cn/try/",
       "inLanguage": "zh-CN"
@@ -359,7 +359,7 @@
         <section class="try-step" aria-labelledby="try-model-title">
           <h2 id="try-model-title">2. 选择语音模型和语言</h2>
           <div class="try-row">
-            <label><input type="radio" name="model" value="tinyasr" checked> TinyASR · ≈35 MB</label>
+            <label><input type="radio" name="model" value="tinyasr" checked> TinyASR · 33–42 MB</label>
             <label><input type="radio" name="model" value="small"> Whisper Small · WebAssembly · 250 MB</label>
             <label><input type="radio" name="model" value="large"> Whisper Large v3 Turbo · WebGPU · 730 MB</label>
           </div>
@@ -368,20 +368,67 @@
             <label>文件中使用的语言
               <select data-language>
                 <option value="english">英语</option>
+                <option value="afrikaans" data-i18n-skip>Afrikaans</option>
+                <option value="amharic" data-i18n-skip>Amharic</option>
                 <option value="arabic">阿拉伯语</option>
+                <option value="armenian" data-i18n-skip>Armenian</option>
+                <option value="azerbaijani" data-i18n-skip>Azerbaijani</option>
+                <option value="belarusian" data-i18n-skip>Belarusian</option>
+                <option value="bengali" data-i18n-skip>Bengali</option>
+                <option value="bosnian" data-i18n-skip>Bosnian</option>
+                <option value="bulgarian" data-i18n-skip>Bulgarian</option>
+                <option value="myanmar" data-i18n-skip>Burmese</option>
                 <option value="chinese">中文</option>
+                <option value="croatian" data-i18n-skip>Croatian</option>
+                <option value="czech" data-i18n-skip>Czech</option>
+                <option value="danish" data-i18n-skip>Danish</option>
+                <option value="dutch" data-i18n-skip>Dutch</option>
+                <option value="estonian" data-i18n-skip>Estonian</option>
+                <option value="finnish" data-i18n-skip>Finnish</option>
                 <option value="french">法语</option>
+                <option value="georgian" data-i18n-skip>Georgian</option>
                 <option value="german">德语</option>
+                <option value="greek" data-i18n-skip>Greek</option>
+                <option value="gujarati" data-i18n-skip>Gujarati</option>
+                <option value="hebrew" data-i18n-skip>Hebrew</option>
                 <option value="hindi">印地语</option>
+                <option value="hungarian" data-i18n-skip>Hungarian</option>
+                <option value="icelandic" data-i18n-skip>Icelandic</option>
                 <option value="indonesian">印度尼西亚语</option>
                 <option value="italian">意大利语</option>
                 <option value="japanese">日语</option>
+                <option value="kannada" data-i18n-skip>Kannada</option>
+                <option value="kazakh" data-i18n-skip>Kazakh</option>
+                <option value="khmer" data-i18n-skip>Khmer</option>
                 <option value="korean">韩语</option>
+                <option value="kyrgyz" data-i18n-skip>Kyrgyz</option>
+                <option value="lao" data-i18n-skip>Lao</option>
+                <option value="latvian" data-i18n-skip>Latvian</option>
+                <option value="lithuanian" data-i18n-skip>Lithuanian</option>
+                <option value="macedonian" data-i18n-skip>Macedonian</option>
+                <option value="malay" data-i18n-skip>Malay</option>
+                <option value="malayalam" data-i18n-skip>Malayalam</option>
+                <option value="marathi" data-i18n-skip>Marathi</option>
+                <option value="mongolian" data-i18n-skip>Mongolian</option>
+                <option value="norwegian" data-i18n-skip>Norwegian</option>
                 <option value="persian">波斯语</option>
+                <option value="polish" data-i18n-skip>Polish</option>
                 <option value="portuguese">葡萄牙语</option>
+                <option value="punjabi" data-i18n-skip>Punjabi</option>
+                <option value="romanian" data-i18n-skip>Romanian</option>
                 <option value="russian">俄语</option>
+                <option value="serbian" data-i18n-skip>Serbian</option>
+                <option value="slovak" data-i18n-skip>Slovak</option>
+                <option value="slovenian" data-i18n-skip>Slovenian</option>
                 <option value="spanish">西班牙语</option>
+                <option value="swedish" data-i18n-skip>Swedish</option>
+                <option value="tajik" data-i18n-skip>Tajik</option>
+                <option value="tamil" data-i18n-skip>Tamil</option>
+                <option value="telugu" data-i18n-skip>Telugu</option>
+                <option value="thai" data-i18n-skip>Thai</option>
                 <option value="turkish">土耳其语</option>
+                <option value="ukrainian" data-i18n-skip>Ukrainian</option>
+                <option value="urdu" data-i18n-skip>Urdu</option>
                 <option value="vietnamese">越南语</option>
               </select>
             </label>
@@ -432,10 +479,10 @@
 
       <h2>常见问题</h2>
       <div class="faq-list">
-        <article class="qa"><h3>没有账号也能在线使用 Whisper 吗？</h3><div class="faq-a"><p>可以。此免费演示在您的设备上运行 TinyASR 或 OpenAI 的 Whisper 模型。录音语言有 16 种可选。</p></div></article>
+        <article class="qa"><h3>没有账号也能在线使用 Whisper 吗？</h3><div class="faq-a"><p>可以。此免费演示在您的设备上运行 TinyASR 或 OpenAI 的 Whisper 模型。录音语言有 63 种可选。</p></div></article>
         <article class="qa"><h3>我的音频会被上传吗？</h3><div class="faq-a"><p>不会。音频只保留在您的设备上。 下载来源 — TinyASR (GitHub) · Whisper (Hugging Face + jsDelivr).</p></div></article>
         <article class="qa"><h3>可以保存什么？</h3><div class="faq-a"><p>复制文字或下载 TXT、SRT 或 VTT 文件。如需标注说话人或批量处理，请使用桌面应用。</p></div></article>
-        <article class="qa"><h3>该选哪个模型？</h3><div class="faq-a"><p>TinyASR (默认, ≈35 MB) · Whisper Small (250 MB, WebAssembly) · Large v3 Turbo (730 MB, WebGPU)</p></div></article>
+        <article class="qa"><h3>该选哪个模型？</h3><div class="faq-a"><p>TinyASR (默认, 33–42 MB) · Whisper Small (250 MB, WebAssembly) · Large v3 Turbo (730 MB, WebGPU)</p></div></article>
         <article class="qa"><h3>哪些文件可用？</h3><div class="faq-a"><p>请尝试 MP3、WAV、M4A、OGG、MP4 或 WebM。支持的格式因浏览器而异。电脑上最长 10 分钟，手机上最长 5 分钟。</p></div></article>
         <article class="qa"><h3>模型会被保留吗？我可以删除它吗？</h3><div class="faq-a"><p>浏览器可能会缓存模型。请在第 2 步选择<strong>移除已下载的模型</strong>，或清除网站数据。</p></div></article>
       </div>
@@ -463,11 +510,11 @@
   "Keep this page open and the screen on until it finishes: a phone pauses pages in the background.": "请保持此页面打开并保持屏幕常亮直至完成：手机会暂停后台运行的页面。",
   "This page was in the background for {time}. A phone may pause a page in the background; the transcription goes on now. Keep this page open until it finishes.": "此页面已在后台运行了 {time}。手机可能会暂停后台运行的页面；转写过程现在继续。请保持此页面打开直至完成。",
   "Our test": "本站测试",
-  "Author’s test": "作者测试",
   "About {n} errors per 100 characters": "每 100 个字符约有 {n} 处错误",
   "About {n} errors per 100 words": "每 100 个词约有 {n} 处错误",
   "Read speech": "朗读语音",
   "About 20 per 100 in media speech.": "媒体语音中每 100 个词约有 20 处错误。",
+  "Whisper does not support {language}.": "Whisper 不支持此语言：{language}。",
   "Small makes many mistakes in {language}. Pick Large for a much better result, or use the free desktop app.": "Small 模型在识别{language}时会犯许多错误。请选择 Large 模型以获得好得多的结果，或者使用免费桌面应用。",
   "Could not remove all model files. Try again.": "未能移除所有模型文件。请重试。",
   "Model files removed from this browser: {n}.": "已从此浏览器移除模型文件：{n}。",
@@ -489,6 +536,6 @@
 }
 </script>
 <script src="/js/lang.js?v=20261020a" defer></script>
-<script type="module" src="/try/try.js?v=20261227a"></script>
+<script type="module" src="/try/try.js?v=20261228b"></script>
 </body>
 </html>

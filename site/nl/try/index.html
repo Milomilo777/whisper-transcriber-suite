@@ -157,7 +157,7 @@
       "description": "Transcribeer audio of video met TinyASR of Whisper in je browser. Geen upload of registratie. Sla op als TXT, SRT of VTT. Tot 10 minuten op een computer of 5 op een telefoon.",
       "featureList": [
         "Transcribeer een MP3, WAV, M4A, OGG of MP4-bestand van maximaal 10 minuten (5 op een telefoon)",
-        "TinyASR (standaard, ≈35 MB) · Whisper Small (250 MB, WebAssembly) · Large v3 Turbo (730 MB, WebGPU)",
+        "TinyASR (standaard, 33–42 MB) · Whisper Small (250 MB, WebAssembly) · Large v3 Turbo (730 MB, WebGPU)",
         "TXT, SRT of VTT downloaden",
         "Geen upload: de audio verlaat uw apparaat nooit",
         "Geen registratie en geen kosten"
@@ -207,7 +207,7 @@
           "name": "Kan ik Whisper online gebruiken zonder account?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Ja. Deze gratis demo draait TinyASR of het Whisper-model van OpenAI op je apparaat. Kies een van de 16 gesproken talen."
+            "text": "Ja. Deze gratis demo draait TinyASR of het Whisper-model van OpenAI op je apparaat. Kies een van de 63 gesproken talen."
           }
         },
         {
@@ -231,7 +231,7 @@
           "name": "Welk model kies ik?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "TinyASR (standaard, ≈35 MB) · Whisper Small (250 MB, WebAssembly) · Large v3 Turbo (730 MB, WebGPU)"
+            "text": "TinyASR (standaard, 33–42 MB) · Whisper Small (250 MB, WebAssembly) · Large v3 Turbo (730 MB, WebGPU)"
           }
         },
         {
@@ -255,7 +255,7 @@
     {
       "@type": "WebPage",
       "datePublished": "2026-10-26",
-      "dateModified": "2026-12-27",
+      "dateModified": "2026-12-28",
       "name": "Whisper online – Gratis transcriberen zonder upload",
       "url": "https://whisper-transcriber-suite.com/nl/try/",
       "inLanguage": "nl"
@@ -361,7 +361,7 @@
         <section class="try-step" aria-labelledby="try-model-title">
           <h2 id="try-model-title">2. Kies het spraakmodel en de taal</h2>
           <div class="try-row">
-            <label><input type="radio" name="model" value="tinyasr" checked> TinyASR · ≈35 MB</label>
+            <label><input type="radio" name="model" value="tinyasr" checked> TinyASR · 33–42 MB</label>
             <label><input type="radio" name="model" value="small"> Whisper Small · WebAssembly · 250 MB</label>
             <label><input type="radio" name="model" value="large"> Whisper Large v3 Turbo · WebGPU · 730 MB</label>
           </div>
@@ -370,20 +370,67 @@
             <label>Gesproken taal in het bestand
               <select data-language>
                 <option value="english">Engels</option>
+                <option value="afrikaans" data-i18n-skip>Afrikaans</option>
+                <option value="amharic" data-i18n-skip>Amharic</option>
                 <option value="arabic">Arabisch</option>
+                <option value="armenian" data-i18n-skip>Armenian</option>
+                <option value="azerbaijani" data-i18n-skip>Azerbaijani</option>
+                <option value="belarusian" data-i18n-skip>Belarusian</option>
+                <option value="bengali" data-i18n-skip>Bengali</option>
+                <option value="bosnian" data-i18n-skip>Bosnian</option>
+                <option value="bulgarian" data-i18n-skip>Bulgarian</option>
+                <option value="myanmar" data-i18n-skip>Burmese</option>
                 <option value="chinese">Chinees</option>
+                <option value="croatian" data-i18n-skip>Croatian</option>
+                <option value="czech" data-i18n-skip>Czech</option>
+                <option value="danish" data-i18n-skip>Danish</option>
+                <option value="dutch" data-i18n-skip>Dutch</option>
+                <option value="estonian" data-i18n-skip>Estonian</option>
+                <option value="finnish" data-i18n-skip>Finnish</option>
                 <option value="french">Frans</option>
+                <option value="georgian" data-i18n-skip>Georgian</option>
                 <option value="german">Duits</option>
+                <option value="greek" data-i18n-skip>Greek</option>
+                <option value="gujarati" data-i18n-skip>Gujarati</option>
+                <option value="hebrew" data-i18n-skip>Hebrew</option>
                 <option value="hindi">Hindi</option>
+                <option value="hungarian" data-i18n-skip>Hungarian</option>
+                <option value="icelandic" data-i18n-skip>Icelandic</option>
                 <option value="indonesian">Indonesisch</option>
                 <option value="italian">Italiaans</option>
                 <option value="japanese">Japans</option>
+                <option value="kannada" data-i18n-skip>Kannada</option>
+                <option value="kazakh" data-i18n-skip>Kazakh</option>
+                <option value="khmer" data-i18n-skip>Khmer</option>
                 <option value="korean">Koreaans</option>
+                <option value="kyrgyz" data-i18n-skip>Kyrgyz</option>
+                <option value="lao" data-i18n-skip>Lao</option>
+                <option value="latvian" data-i18n-skip>Latvian</option>
+                <option value="lithuanian" data-i18n-skip>Lithuanian</option>
+                <option value="macedonian" data-i18n-skip>Macedonian</option>
+                <option value="malay" data-i18n-skip>Malay</option>
+                <option value="malayalam" data-i18n-skip>Malayalam</option>
+                <option value="marathi" data-i18n-skip>Marathi</option>
+                <option value="mongolian" data-i18n-skip>Mongolian</option>
+                <option value="norwegian" data-i18n-skip>Norwegian</option>
                 <option value="persian">Perzisch</option>
+                <option value="polish" data-i18n-skip>Polish</option>
                 <option value="portuguese">Portugees</option>
+                <option value="punjabi" data-i18n-skip>Punjabi</option>
+                <option value="romanian" data-i18n-skip>Romanian</option>
                 <option value="russian">Russisch</option>
+                <option value="serbian" data-i18n-skip>Serbian</option>
+                <option value="slovak" data-i18n-skip>Slovak</option>
+                <option value="slovenian" data-i18n-skip>Slovenian</option>
                 <option value="spanish">Spaans</option>
+                <option value="swedish" data-i18n-skip>Swedish</option>
+                <option value="tajik" data-i18n-skip>Tajik</option>
+                <option value="tamil" data-i18n-skip>Tamil</option>
+                <option value="telugu" data-i18n-skip>Telugu</option>
+                <option value="thai" data-i18n-skip>Thai</option>
                 <option value="turkish">Turks</option>
+                <option value="ukrainian" data-i18n-skip>Ukrainian</option>
+                <option value="urdu" data-i18n-skip>Urdu</option>
                 <option value="vietnamese">Vietnamees</option>
               </select>
             </label>
@@ -434,10 +481,10 @@
 
       <h2>Vragen</h2>
       <div class="faq-list">
-        <article class="qa"><h3>Kan ik Whisper online gebruiken zonder account?</h3><div class="faq-a"><p>Ja. Deze gratis demo draait TinyASR of het Whisper-model van OpenAI op je apparaat. Kies een van de 16 gesproken talen.</p></div></article>
+        <article class="qa"><h3>Kan ik Whisper online gebruiken zonder account?</h3><div class="faq-a"><p>Ja. Deze gratis demo draait TinyASR of het Whisper-model van OpenAI op je apparaat. Kies een van de 63 gesproken talen.</p></div></article>
         <article class="qa"><h3>Wordt mijn audio geüpload?</h3><div class="faq-a"><p>Nee. De audio blijft op je apparaat. Downloads — TinyASR (GitHub) · Whisper (Hugging Face + jsDelivr).</p></div></article>
         <article class="qa"><h3>Wat kan ik opslaan?</h3><div class="faq-a"><p>Kopieer de tekst of download TXT, SRT of VTT. Gebruik de desktopapp voor sprekerlabels of batchverwerking.</p></div></article>
-        <article class="qa"><h3>Welk model kies ik?</h3><div class="faq-a"><p>TinyASR (standaard, ≈35 MB) · Whisper Small (250 MB, WebAssembly) · Large v3 Turbo (730 MB, WebGPU)</p></div></article>
+        <article class="qa"><h3>Welk model kies ik?</h3><div class="faq-a"><p>TinyASR (standaard, 33–42 MB) · Whisper Small (250 MB, WebAssembly) · Large v3 Turbo (730 MB, WebGPU)</p></div></article>
         <article class="qa"><h3>Welke bestanden werken?</h3><div class="faq-a"><p>Probeer MP3, WAV, M4A, OGG, MP4 of WebM. De ondersteuning verschilt per browser. Maximaal 10 minuten op een computer of 5 op een telefoon.</p></div></article>
         <article class="qa"><h3>Wordt het model bewaard, en kan ik het verwijderen?</h3><div class="faq-a"><p>De browser kan het model in de cache opslaan. Kies in stap 2 <strong>Gedownloade modellen verwijderen</strong> of wis de sitegegevens.</p></div></article>
       </div>
@@ -465,11 +512,11 @@
   "Keep this page open and the screen on until it finishes: a phone pauses pages in the background.": "Houd deze pagina open en het scherm aan totdat het klaar is: een telefoon pauzeert pagina's op de achtergrond.",
   "This page was in the background for {time}. A phone may pause a page in the background; the transcription goes on now. Keep this page open until it finishes.": "Deze pagina stond {time} op de achtergrond. Een telefoon pauzeert mogelijk pagina's op de achtergrond; de transcriptie gaat nu verder. Houd deze pagina open totdat het klaar is.",
   "Our test": "Onze test",
-  "Author’s test": "Test van de maker",
   "About {n} errors per 100 characters": "Ongeveer {n} fouten per 100 tekens",
   "About {n} errors per 100 words": "Ongeveer {n} fouten per 100 woorden",
   "Read speech": "Voorgelezen tekst",
   "About 20 per 100 in media speech.": "In de media ongeveer 20 per 100 woorden.",
+  "Whisper does not support {language}.": "Whisper ondersteunt deze taal niet: {language}.",
   "Small makes many mistakes in {language}. Pick Large for a much better result, or use the free desktop app.": "Small maakt veel fouten in de taal {language}. Kies Large voor een veel beter resultaat, of gebruik de gratis desktop-app.",
   "Could not remove all model files. Try again.": "Niet alle modelbestanden konden worden verwijderd. Probeer het opnieuw.",
   "Model files removed from this browser: {n}.": "Modelbestanden verwijderd uit deze browser: {n}.",
@@ -491,6 +538,6 @@
 }
 </script>
 <script src="/js/lang.js?v=20261020a" defer></script>
-<script type="module" src="/try/try.js?v=20261227a"></script>
+<script type="module" src="/try/try.js?v=20261228b"></script>
 </body>
 </html>
