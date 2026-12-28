@@ -13,16 +13,20 @@ Choosing a row never happens on its own: the Transcribe tab offers it, and "Use 
 """
 from __future__ import annotations
 
+from collections.abc import Mapping
 from dataclasses import dataclass
-from typing import Any
+from typing import Any, NamedTuple
 
 ENGINE_WHISPER = "faster_whisper"
 ENGINE_TRANSFORMERS = "nvidia_asr"
+ENGINE_TINY = "tinyasr"
 
 #: Config key holding the engine/model in use before "Use it" switched to a language model.
 PREVIOUS_KEY = "language_model_previous"
 #: Config key listing the models (``LanguageModel.model``) whose offer the user dismissed.
 DISMISSED_KEY = "language_model_dismissed"
+#: Config key: the language TinyASR was last chosen for (a :data:`TINY_LANGUAGES` key).
+TINY_LANGUAGE_KEY = "tinyasr_language"
 
 
 @dataclass(frozen=True)
@@ -46,12 +50,112 @@ class LanguageModel:
     files: tuple[tuple[str, int, str], ...] = ()
 
 
+class TinyLanguage(NamedTuple):
+    """One language of TinyASR. The two rates are ours: wrong words (characters for Chinese, Japanese,
+    Thai, Khmer, Lao and Burmese) in per cent on the same 50 FLEURS test clips, docs/evaluations/tinyasr."""
+    model: str        # models/<model>.tzf.gz of the pinned release; some languages share one
+    errors: float
+    whisper: float | None  # Whisper Large v3 Turbo; None: Whisper does not know the language
+    code: str = ""    # the model's own code where it is not the Whisper one
+
+
+TINY_LANGUAGES: dict[str, TinyLanguage] = {
+    "fa": TinyLanguage("fa", 7.3, 19.7),
+    "af": TinyLanguage("nl-sv-no-da-is-af", 17.2, 30.7),
+    "am": TinyLanguage("am", 18.2, 121.2),
+    "ar": TinyLanguage("ar", 5.1, 10.3),
+    "az": TinyLanguage("tr-az", 9.8, 21.1),
+    "be": TinyLanguage("be", 12.2, 51.6),
+    "bg": TinyLanguage("bg-sr-hr-bs-sl-mk", 7.8, 10.5),
+    "bn": TinyLanguage("bn", 13.6, 88.4),
+    "bs": TinyLanguage("bg-sr-hr-bs-sl-mk", 6.0, 13.1),
+    "cs": TinyLanguage("pl-cs-sk", 8.3, 11.1),
+    "da": TinyLanguage("nl-sv-no-da-is-af", 16.9, 13.5),
+    "de": TinyLanguage("fr-de", 7.7, 3.3),
+    "el": TinyLanguage("el", 8.5, 11.6),
+    "en": TinyLanguage("en-ru-uk", 6.4, 4.5),
+    "es": TinyLanguage("en-es-it-pt", 5.1, 3.0),
+    "et": TinyLanguage("hu-fi-et", 12.0, 19.2),
+    "fi": TinyLanguage("hu-fi-et", 8.5, 6.6),
+    "fr": TinyLanguage("fr-de", 8.8, 6.8),
+    "gu": TinyLanguage("gu-bn-pa-si-or-as", 19.4, 79.9),
+    "he": TinyLanguage("he", 22.1, 29.9),
+    "hi": TinyLanguage("hi-mr-ur", 10.2, 31.1),
+    "hr": TinyLanguage("bg-sr-hr-bs-sl-mk", 8.3, 11.4),
+    "hu": TinyLanguage("hu-fi-et", 14.0, 14.8),
+    "hy": TinyLanguage("ka-hy", 6.7, 46.1),
+    "id": TinyLanguage("id-ms", 4.7, 6.7),
+    "is": TinyLanguage("nl-sv-no-da-is-af", 10.6, 21.0),
+    "it": TinyLanguage("en-es-it-pt", 4.8, 2.9),
+    "ja": TinyLanguage("ja", 6.9, 4.8),
+    "ka": TinyLanguage("ka-hy", 13.5, 103.2),
+    "kk": TinyLanguage("kk-ky", 11.6, 19.9),
+    "km": TinyLanguage("en-km", 8.0, 93.0),
+    "kn": TinyLanguage("ta-te-kn-ml", 17.0, 70.2),
+    "ko": TinyLanguage("ko", 3.7, 3.8),
+    "ky": TinyLanguage("kk-ky", 10.8, None),
+    "lo": TinyLanguage("th-lo", 12.8, 134.8),
+    "lt": TinyLanguage("lt-lv", 9.9, 26.3),
+    "lv": TinyLanguage("lt-lv", 6.0, 19.6),
+    "mk": TinyLanguage("bg-sr-hr-bs-sl-mk", 5.6, 19.6),
+    "ml": TinyLanguage("ta-te-kn-ml", 19.6, 97.9),
+    "mn": TinyLanguage("mn", 13.9, 93.6),
+    "mr": TinyLanguage("hi-mr-ur", 19.2, 81.4),
+    "ms": TinyLanguage("id-ms", 8.6, 6.9),
+    "my": TinyLanguage("my", 5.7, 97.2),
+    "nl": TinyLanguage("nl-sv-no-da-is-af", 12.9, 6.8),
+    "no": TinyLanguage("nl-sv-no-da-is-af", 13.6, 10.7, "no-Bokmål"),
+    "pa": TinyLanguage("gu-bn-pa-si-or-as", 17.5, 88.7),
+    "pl": TinyLanguage("pl-cs-sk", 8.5, 6.7),
+    "pt": TinyLanguage("en-es-it-pt", 6.3, 4.3),
+    "ro": TinyLanguage("ro-sq", 11.8, 11.5),
+    "ru": TinyLanguage("en-ru-uk", 7.7, 5.7),
+    "sk": TinyLanguage("pl-cs-sk", 5.5, 10.0),
+    "sl": TinyLanguage("bg-sr-hr-bs-sl-mk", 11.6, 23.0),
+    "sr": TinyLanguage("bg-sr-hr-bs-sl-mk", 6.8, 11.9),
+    "sv": TinyLanguage("nl-sv-no-da-is-af", 15.1, 8.7),
+    "ta": TinyLanguage("ta-te-kn-ml", 24.9, 67.6),
+    "te": TinyLanguage("ta-te-kn-ml", 20.4, 83.0),
+    "tg": TinyLanguage("tg", 8.7, 125.7),
+    "th": TinyLanguage("th-lo", 11.4, 14.8),
+    "tr": TinyLanguage("tr-az", 5.6, 5.8),
+    "uk": TinyLanguage("en-ru-uk", 6.5, 6.4),
+    "ur": TinyLanguage("hi-mr-ur", 14.2, 21.7),
+    "vi": TinyLanguage("vi", 6.0, 10.1),
+    "zh": TinyLanguage("zh", 10.1, 9.3, "zh-Hans"),
+}
+
 # Explicit desktop choice only. Never a primary model, even if a feed withdraws
-# the primary Persian model. The user obtains the files separately.
-TINY_PERSIAN = LanguageModel(
-    "fa", "TinyASR", "tinyasr", "tinyasr-fa", 0.039, "GPL-3.0-or-later", "",
-    "https://github.com/dkaraush/tinyasr",
-)
+# the primary model of the language. The user obtains the files separately.
+TINY_MODELS = {
+    code: LanguageModel(code, "TinyASR", ENGINE_TINY, f"tinyasr-{code}", 0.04, "GPL-3.0-or-later", "",
+                        "https://github.com/dkaraush/tinyasr")
+    for code in TINY_LANGUAGES
+}
+
+
+def tiny_language(tag: str | None) -> str:
+    """The :data:`TINY_LANGUAGES` key for a picker or media language tag, "" for Auto or another language."""
+    from .language_prior import normalize_whisper_language
+
+    if (tag or "").lower().replace("_", "-").startswith(("zh-hant", "zh-tw", "zh-hk")):
+        return ""  # the row is for the simplified script
+    # Whisper's own list lacks a few languages TinyASR writes (Kyrgyz).
+    code = normalize_whisper_language(tag) or normalize(tag)
+    return code if code in TINY_LANGUAGES else ""
+
+
+def tiny_row(cfg: Mapping[str, Any]) -> LanguageModel:
+    """The TinyASR row the config names; Persian, the first one, when it names none."""
+    return TINY_MODELS.get(tiny_language(str(cfg.get(TINY_LANGUAGE_KEY) or "")), TINY_MODELS["fa"])
+
+
+def tiny_suggested(code: str) -> bool:
+    """Whether the Transcribe tab offers TinyASR for ``code``: only where it made no more mistakes than
+    Whisper Large v3 Turbo. The other languages are in Advanced settings, with both rates."""
+    row = TINY_LANGUAGES.get(code)
+    return row is not None and (row.whisper is None or row.errors <= row.whisper)
+
 
 # One primary per language for the existing web/LAN and quick-start policies.
 LANGUAGE_MODELS: dict[str, LanguageModel] = {
@@ -357,7 +461,7 @@ def quick_start_best(language: str | None, ram_gb: float = 0.0, *, instead_of: s
 
 
 def can_offer(row: LanguageModel) -> bool:
-    if row == TINY_PERSIAN:
+    if row.engine == ENGINE_TINY:
         from .distribution import is_store_build
         return not is_store_build()
     if row.engine == ENGINE_WHISPER:
@@ -389,8 +493,8 @@ def for_language(language: str | None) -> LanguageModel | None:
 def active(cfg: dict[str, Any]) -> LanguageModel | None:
     """The row whose model the config runs now, or None when a general model is in use."""
     engine = str(cfg.get("transcribe_backend") or ENGINE_WHISPER).strip().lower()
-    if engine == TINY_PERSIAN.engine:
-        return TINY_PERSIAN
+    if engine == ENGINE_TINY:
+        return tiny_row(cfg)
     for row in desktop_models():
         if row.engine != engine:
             continue
@@ -430,7 +534,12 @@ def _migrate_previous_path(cfg: dict[str, Any]) -> None:
 def startup_language(cfg: dict[str, Any]) -> str:
     """The Language box after a launch: Auto, unless the saved engine knows one language only."""
     engine = str(cfg.get("transcribe_backend") or "").strip().lower()
-    return "Persian" if engine == TINY_PERSIAN.engine else "Auto"
+    if engine != ENGINE_TINY:
+        return "Auto"
+    from app.domain.languages import SUBTITLE_LANGUAGES
+
+    wanted = tiny_row(cfg).language
+    return next(name for name, tag in SUBTITLE_LANGUAGES if tag and tiny_language(tag) == wanted)
 
 
 def suggestions(cfg: dict[str, Any], language: str | None) -> list[tuple[str, LanguageModel]]:
@@ -448,9 +557,13 @@ def suggestions(cfg: dict[str, Any], language: str | None) -> list[tuple[str, La
     dismissed = dismissed if isinstance(dismissed, list) else []
     actions = [("leave" if row == current else "offer", row) for row in offered_models()
                if row.language == code and (row == current or (row.model not in dismissed and can_offer(row)))]
-    if (code == "fa" and current is None and TINY_PERSIAN.model not in dismissed
-            and len(actions) < 2 and can_offer(TINY_PERSIAN)):
-        actions.append(("offer", TINY_PERSIAN))
+    tiny = TINY_MODELS.get(tiny_language(language))
+    if (tiny is not None and tiny != current and can_offer(tiny) and tiny.model not in dismissed
+            and tiny_suggested(tiny.language)):
+        if current is not None and current.engine == ENGINE_TINY:
+            actions = [("offer", tiny)]  # already the engine in use: the other language, then the way back
+        elif current is None and len(actions) < 2:
+            actions.append(("offer", tiny))
     if current is not None and ("leave", current) not in actions:
         actions.insert(1, ("leave", current))
     return actions
@@ -477,7 +590,7 @@ def apply_language_model(cfg: dict[str, Any], row: LanguageModel) -> dict[str, A
     """
     from .model_manager import DEFAULT_MODEL_SLUG
 
-    if row not in desktop_models() and not (row == TINY_PERSIAN and can_offer(row)):
+    if row not in desktop_models() and not (row.engine == ENGINE_TINY and can_offer(row)):
         raise ValueError("This language model is not offered")
     remembered = cfg.get(PREVIOUS_KEY)
     if active(cfg) is not None and isinstance(remembered, dict):
@@ -510,6 +623,8 @@ def apply_language_model(cfg: dict[str, Any], row: LanguageModel) -> dict[str, A
         _set_whisper_model(cfg, row.model)
     elif row.engine == ENGINE_TRANSFORMERS:
         cfg["nvidia_asr_model_id"] = row.model
+    elif row.engine == ENGINE_TINY:
+        cfg[TINY_LANGUAGE_KEY] = row.language
     return cfg
 
 
@@ -585,9 +700,9 @@ def installed_here(row: LanguageModel, cfg: dict[str, Any] | None = None) -> boo
     (an older copy would be upgraded on load, a download) and the model's files are in the Hugging
     Face cache (config plus weights). Never downloads, never raises.
     """
-    if row == TINY_PERSIAN:
+    if row.engine == ENGINE_TINY:
         from .backends.tinyasr import TinyASR
-        return TinyASR().is_ready()
+        return TinyASR(row.language).is_ready()
     if row.engine == ENGINE_WHISPER:
         try:
             from pathlib import Path

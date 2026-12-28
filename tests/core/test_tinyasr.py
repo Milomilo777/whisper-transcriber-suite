@@ -20,24 +20,35 @@ def engine(tmp_path, monkeypatch):
     target = tmp_path / "فایل تست"
     target.mkdir()
     monkeypatch.setattr(ta, "folder", lambda: target)
-    monkeypatch.setattr(ta, "FILES", {"LICENSE": (3, hashlib.sha256(b"abc").hexdigest())})
-    (target / "LICENSE").write_bytes(b"abc")
+    pin = (3, hashlib.sha256(b"abc").hexdigest())
+    monkeypatch.setattr(ta, "SHARED", {"LICENSE": pin})
+    monkeypatch.setattr(ta, "MODELS", dict.fromkeys(ta.MODELS, pin))
+    for name in ("LICENSE", "fa.tzf.gz"):
+        (target / name).write_bytes(b"abc")
     monkeypatch.setattr(ta, "find_deno", lambda: sys.executable)
     return ta
 
 
 def test_altered(engine):
-    assert engine.verified()
+    assert engine.verified("fa")
     (engine.folder() / "LICENSE").write_bytes(b"abd")
-    assert not engine.verified()
+    assert not engine.verified("fa")
     with pytest.raises(RuntimeError, match="TinyASR"):
         get_backend("tinyasr").load()
 
 
-@pytest.mark.parametrize("lang", [None, "", "auto", "ar", "en", "fa,en", "zh", "th", "vi"])
-def test_requires_persian(engine, lang):
-    with pytest.raises(ValueError, match="Persian"):
+@pytest.mark.parametrize("lang", [None, "", "auto", "eu", "ku", "yi", "xx", "zh-Hant,zh-TW", "zh-TW"])
+def test_requires_a_language_it_writes(engine, lang):
+    with pytest.raises(ValueError, match="Select a language TinyASR supports"):
         get_backend("tinyasr").transcribe_to_segments("unused", language=lang)
+
+
+@pytest.mark.parametrize("lang", ["ar", "en", "zh-Hans,zh-CN", "th", "vi", "iw", "ky"])
+def test_a_language_without_its_files_is_refused(engine, lang):
+    """The Persian model being there never lets another language run on it."""
+    with pytest.raises(RuntimeError, match="missing or damaged"):
+        get_backend("tinyasr").transcribe_to_segments("unused", language=lang)
+
 
 @pytest.fixture
 def process(engine, monkeypatch):
@@ -118,14 +129,15 @@ def test_model(engine, monkeypatch):
     backend=get_backend("tinyasr")
     assert backend.load()
     with engine._lock(), pytest.raises(RuntimeError,match="in use"):
-        engine.remove()
-    engine.remove()
+        engine.remove("fa")
+    engine.remove("fa")
     assert not backend.is_ready()
     calls=[]
     monkeypatch.setattr(engine.downloads,"download_verified",lambda *a,**kw:calls.append((a,kw)))
-    engine.install()
-    assert calls==[(("https://raw.githubusercontent.com/dkaraush/tinyasr/"+engine.PIN+"/LICENSE",engine.folder()/"LICENSE"),
-                    dict(size=3,sha256=engine.FILES["LICENSE"][1],what="downloading TinyASR"))]
+    engine.install("fa")
+    assert calls==[(("https://raw.githubusercontent.com/dkaraush/tinyasr/"+engine.PIN+"/"+name,engine.folder()/Path(name).name),
+                    dict(size=3,sha256=engine.SHARED["LICENSE"][1],what="downloading TinyASR"))
+                   for name in ("LICENSE", "models/fa.tzf.gz")]
     monkeypatch.setattr(engine,"find_deno",lambda:None)
     with pytest.raises(RuntimeError,match="Deno"):
         backend.load()
@@ -135,27 +147,38 @@ def test_engine_readiness(engine):
     from core.backends import availability as a
     from core import language_models as lm, stats
     assert lm.for_language("fa").name == "Nemotron ASR Persian"
-    assert lm.TINY_PERSIAN not in lm.offered_models()
-    assert lm.installed_here(lm.TINY_PERSIAN)
+    assert lm.TINY_MODELS["fa"] not in lm.offered_models()
+    assert lm.installed_here(lm.TINY_MODELS["fa"])
     assert a.normalise_engine("tinyasr") == "tinyasr"
     assert a.engine_status("tinyasr", {}).ready
     assert a._PROBES["tinyasr"]({}).ready
     assert not a.engine_status("tinyasr", {}, deep=False).blocked
     assert get_backend("tinyasr").device == "cpu"
     assert stats.public_model_name("tinyasr") == stats.LOCAL_MODEL_LABEL
-    engine.remove()
+    assert a.engine_status("tinyasr", {"tinyasr_language": "de"}).blocked
+    engine.remove("fa")
     assert a.engine_status("tinyasr", {}).blocked
-    assert not lm.installed_here(lm.TINY_PERSIAN)
+    assert not lm.installed_here(lm.TINY_MODELS["fa"])
+
+
+def test_a_japanese_phrase_becomes_short_lines(engine):
+    """The Japanese model times whole phrases, not words, and ends each one with two full stops."""
+    first, second = "約半数がカタルーニャ語を好み、大多数が理解しています。", "ほぼ全員がスペイン語を知っています。"
+    rows = engine._segments([[dict(text=first + second + ".", start=2.0, end=10.4)]], 100, 12, "ja")
+    assert "".join(r["text"] for r in rows) == first + second
+    assert len(rows) > 1 and all(r["end"] - r["start"] < 7 and "words" not in r for r in rows)
+    assert (rows[0]["start"], rows[-1]["end"]) == (102.0, 110.4)
+    assert all(a["end"] <= b["start"] for a, b in zip(rows, rows[1:]))
 
 
 def test_model_data_and_clock(engine):
     with pytest.raises(RuntimeError):
-        engine._segments([[dict(start=1,end=.1,text="not valid")]],0,5)
+        engine._segments([[dict(start=1,end=.1,text="not valid")]],0,5,"fa")
     with pytest.raises(RuntimeError):
-        engine._segments([[dict(start=1,end=8,text="outside")]],0,5)
+        engine._segments([[dict(start=1,end=8,text="outside")]],0,5,"fa")
     text = " ".join(["می‌شود", "کتاب", "۱", "你好", "ไทย", "Việt", "عربي"] * 4)
     words = [dict(text=w,start=i,end=i+.8) for i,w in enumerate(text.split())]
-    rows=engine._segments([words],30,28)
+    rows=engine._segments([words],30,28,"fa")
     assert len(rows)>1 and " ".join(r["text"] for r in rows)==text
     assert [w["word"].strip() for r in rows for w in r["words"]]==text.split()
     assert rows[0]["start"]==30 and rows[-1]["end"]==57.8
@@ -169,28 +192,30 @@ def test_fixed_download_set(monkeypatch, tmp_path):
     monkeypatch.setattr(ta, "cache_root", lambda path: path)
     assert ta.PIN == "39021c5372df3d311c9968583c60331e03ab097b"
     assert ta.folder() == tmp_path / "tinyasr" / ta.PIN
-    assert set(ta.FILES) == {"web/tinyasr.wasm", "models/fa.tzf.gz", "models/silero_vad.onnx.gz", "LICENSE"}
-    assert sum(i[0] for i in ta.FILES.values()) == 38673687
+    assert set(ta.files("fa")) == {"web/tinyasr.wasm", "models/fa.tzf.gz", "models/silero_vad.onnx.gz", "LICENSE"}
+    assert sum(i[0] for i in ta.files("fa").values()) == 38673687
     monkeypatch.setattr(offline, "is_offline", lambda *a, **k: True)
     with pytest.raises(offline.OfflineModeError):
-        ta.install()
-    assert not ta.verified()
+        ta.install("fa")
+    assert not ta.verified("fa")
 
 
 def test_command_and_nonowned_file(engine, monkeypatch):
     import base64
     monkeypatch.setattr(engine, "find_deno", lambda: None)
     with pytest.raises(RuntimeError, match="Deno"):
-        engine._command()
+        engine._command("no")
     monkeypatch.setattr(engine, "find_deno", lambda: "deno")
-    args = engine._command()
-    assert args[:-2] == ["deno", "run", "--no-config", "--no-lock", "--no-prompt", "--cached-only",
+    args = engine._command("no")
+    assert args[:-4] == ["deno", "run", "--no-config", "--no-lock", "--no-prompt", "--cached-only",
                          "--no-npm", "--allow-read=."]
-    assert base64.b64decode(args[-2].split(",")[1]).decode() == engine._HOST
-    assert json.loads(args[-1]) == {"LICENSE": list(engine.FILES["LICENSE"])}
+    assert base64.b64decode(args[-4].split(",")[1]).decode() == engine._HOST
+    pin = list(engine.SHARED["LICENSE"])
+    assert json.loads(args[-3]) == {"LICENSE": pin, "nl-sv-no-da-is-af.tzf.gz": pin}
+    assert args[-2:] == ["nl-sv-no-da-is-af.tzf.gz", "no-Bokmål"]
     path = engine.folder() / "LICENSE"
     path.write_bytes(b"new")
-    engine.remove()
+    engine.remove("fa")
     assert path.read_bytes() == b"new"
 
 
@@ -258,7 +283,7 @@ def test_transfers_have_backpressure(engine, monkeypatch):
         snapshots.append((host.stdin.sends, host.stdin.flushes))
         times[0] += 125
 
-    engine.TinyASR._read(pcm, host, [], 0, 15, None, lambda: next(pauses,False), step, None)
+    engine.TinyASR._read(pcm, host, [], 0, 15, None, lambda: next(pauses,False), step, None, "fa")
     assert sleeps == [.1,.1]
     assert snapshots == [(1,1),(2,2),(3,3)]
     assert host.stdin.closed and host.killed and pcm.killed
@@ -292,7 +317,7 @@ def test_io_cleanup_and_reaping(engine, monkeypatch):
     clock = iter([0,121])
     monkeypatch.setattr(engine, "time", types.SimpleNamespace(monotonic=lambda:next(clock)))
     with pytest.raises(RuntimeError, match="SIMD") as failure:
-        engine.TinyASR._read(decoder,child,[],0,10,None,None,None,None)
+        engine.TinyASR._read(decoder,child,[],0,10,None,None,None,None,"fa")
     assert isinstance(failure.value.__cause__, EOFError)
 
 
@@ -326,7 +351,7 @@ def test_cancel_releases_the_reader(engine, monkeypatch):
         return False
 
     try:
-        engine.TinyASR._read(decoder,child,[],0,15,cancel,None,snapshots.append,None)
+        engine.TinyASR._read(decoder,child,[],0,15,cancel,None,snapshots.append,None,"fa")
         assert len(events) == 2 and events[1].is_set()
         assert not threads[0].is_alive()
         assert decoder.stdout.read.call_count <= 2
@@ -351,7 +376,7 @@ def test_timeout_budget_restarts_after_each_chunk_and_pause(engine, monkeypatch)
     decoder.stdout.read.return_value = b""
     child.stdout.readline.return_value = b'[90000,[],true]'
     pauses = iter([True,False])
-    engine.TinyASR._read(decoder,child,[],0,10,None,lambda:next(pauses,False),None,None)
+    engine.TinyASR._read(decoder,child,[],0,10,None,lambda:next(pauses,False),None,None,"fa")
     assert replies.get.call_count==4
 
 
@@ -369,7 +394,7 @@ def test_final_frame_retires_reader_and_signals_shutdown(engine, monkeypatch):
     decoder.stdout.read.return_value = bytes(64000)
     child.stdout.readline.return_value = b'[16000,[],true]'
     decoder.wait.return_value = child.wait.return_value = 0
-    engine.TinyASR._read(decoder, child, [], 0, 1, None, None, None, None)
+    engine.TinyASR._read(decoder, child, [], 0, 1, None, None, None, None, "fa")
     advance.wait.assert_called_once()
     assert advance.set.call_count == 2
     stopped.set.assert_called_once()
@@ -414,10 +439,10 @@ def test_tinyasr_errors(engine):
     previous = i18n.current_language()
     try:
         i18n.set_language("de")
-        engine.remove()
+        engine.remove("fa")
         assert "beschädigt" in engine_status("tinyasr", {}).detail
         for msg in (engine._BUSY, engine._RUNTIME, engine._MISSING,
-                    "TinyASR needs Persian. Select Persian or switch to another engine.",
+                    "Select a language TinyASR supports, or switch to another engine.",
                     "TinyASR stopped. Check Deno and CPU SIMD support or use another engine.",
                     "TinyASR stopped responding. Check the recording and try again.",
                     "TinyASR returned invalid word times. Try another engine.",
@@ -435,3 +460,86 @@ def test_missing_file_refuses_before_decode(engine):
     (engine.folder() / "LICENSE").unlink()
     with pytest.raises(RuntimeError, match="missing"):
         backend.load()
+
+
+def test_every_language_has_one_pinned_model():
+    from app.domain.languages import SUBTITLE_LANGUAGES
+    from core import language_models as lm
+    from core.backends import tinyasr as ta
+
+    assert {row.model for row in lm.TINY_LANGUAGES.values()} == set(ta.MODELS)
+    # The file names its languages, so a row can never point at a model that does not write it.
+    for code, row in lm.TINY_LANGUAGES.items():
+        assert code in row.model.split("-"), code
+        assert 0 < row.errors < 40, code
+        assert row.whisper is not None or code == "ky"
+        assert lm.TINY_MODELS[code].model == "tinyasr-" + code
+        assert [tag for _name, tag in SUBTITLE_LANGUAGES if tag and lm.tiny_language(tag) == code]
+    assert all(size > 30_000_000 and len(digest) == 64 for size, digest in ta.MODELS.values())
+    assert len(set(ta.MODELS.values())) == len(ta.MODELS)
+
+
+def test_shared_files_leave_with_the_last_model(engine):
+    (engine.folder() / "fr-de.tzf.gz").write_bytes(b"abc")
+    assert engine.same_model("de") == ["de", "fr"]
+    engine.remove("de")
+    assert sorted(p.name for p in engine.folder().glob("*[!k]")) == ["LICENSE", "fa.tzf.gz"]
+    assert engine.verified("fa") and get_backend("tinyasr").is_ready()
+    engine.remove("fa")
+    assert not list(engine.folder().glob("*[!k]"))
+
+
+def test_a_job_runs_on_the_model_of_its_language(engine, process, monkeypatch):
+    seen = []
+    real = engine._command
+    monkeypatch.setattr(engine, "_command", lambda code: seen.append(real(code)) or seen[-1])
+    (engine.folder() / "fr-de.tzf.gz").write_bytes(b"abc")
+    rows, info = get_backend("tinyasr").transcribe_to_segments("test", language="de")
+    assert rows and info.language == "de"
+    assert seen[0][-2:] == ["fr-de.tzf.gz", "de"]
+
+
+def test_joined_units_get_no_space(engine):
+    words = [dict(text=t, start=i, end=i + .5, join=j) for i, (t, j) in enumerate(
+        [("你", False), ("好", True), ("TinyASR", False), ("。", True)])]
+    row, = engine._segments([words], 0, 5, "zh")
+    assert row["text"] == "你好 TinyASR。"
+    assert "".join(w["word"] for w in row["words"]).strip() == row["text"]
+
+
+def test_server_takes_tinyasr_languages(monkeypatch):
+    from core.server import httpd
+
+    with httpd.submission_engine({"transcribe_backend": "tinyasr"}):
+        assert [httpd.normalize_language(x) for x in ("ky", "zh-TW", "zh-Hant", "zh-CN", "fa-IR", "", None)] \
+            == ["ky", "", "", "zh", "fa", "", ""]
+    with httpd.submission_engine({"transcribe_backend": "faster_whisper"}):
+        assert [httpd.normalize_language(x) for x in ("ky", "zh-TW")] == ["", "zh"]
+
+
+@pytest.mark.parametrize(("engine", "language", "refused"), [
+    ("tinyasr", "ky", False), ("tinyasr", "zh-TW", True), ("tinyasr", "persian", False),
+    ("faster_whisper", "ky", True), ("faster_whisper", "zh-TW", False), ("faster_whisper", "xx", True),
+])
+def test_cli_checks_the_language_against_the_engine(monkeypatch, tmp_path, capsys, engine, language, refused):
+    import gui
+    from core import config, transcriber
+
+    class Reached(Exception):
+        pass
+
+    def load(*_args):
+        raise Reached
+
+    source = tmp_path / "a.wav"
+    source.write_bytes(b"RIFF")
+    monkeypatch.setattr(gui, "_wait_for_cli_turn", lambda: None)
+    monkeypatch.setattr(config, "load_config", lambda **_kw: {"transcribe_backend": engine})
+    monkeypatch.setattr(transcriber, "config", {})
+    monkeypatch.setattr(transcriber, "load_existing_model", load)
+    args = gui._build_argparser().parse_args(["transcribe", str(source), "-l", language])
+    if refused:
+        assert gui._cli_transcribe(args) == 2 and "error:" in capsys.readouterr().err
+    else:
+        with pytest.raises(Reached):
+            gui._cli_transcribe(args)

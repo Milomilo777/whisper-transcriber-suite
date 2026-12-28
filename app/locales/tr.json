@@ -9,9 +9,7 @@
   "messages": {
     "TinyASR files are missing or damaged. Download TinyASR again in Advanced settings.": "TinyASR dosyaları eksik veya bozuk. Gelişmiş ayarlardan yeniden indirin.",
     "TinyASR is in use. Wait for the other job to finish.": "TinyASR kullanımda. Diğer işin bitmesini bekleyin.",
-    "TinyASR is small and fast. Use it only for Persian speech.": "TinyASR küçük ve hızlıdır. Yalnızca Farsça konuşmalar için kullanın.",
     "TinyASR needs Deno. Install Deno from the Download tab.": "TinyASR için Deno gerekir. İndirme sekmesinden yükleyin.",
-    "TinyASR needs Persian. Select Persian or switch to another engine.": "Farsçayı seçin veya motoru değiştirin.",
     "TinyASR returned invalid word times. Try another engine.": "TinyASR geçersiz sözcük zamanları döndürdü. Başka bir motor deneyin.",
     "TinyASR stopped. Check Deno and CPU SIMD support or use another engine.": "TinyASR durdu. Deno’yu ve işlemcinin SIMD desteğini kontrol edin veya motoru değiştirin.",
     "whisper.cpp cannot run on this processor. Use Faster-Whisper.": "whisper.cpp bu işlemcide çalışmaz. Faster-Whisper kullanın.",
@@ -2445,6 +2443,8 @@
     "Regroup selected lines…": "Seçili satırları yeniden gruplandır…",
     "Select a subtitle file.": "Bir altyazı dosyası seçin.",
     "Space before punctuation": "Noktalama işaretinden önce boşluk",
-    "Your spelling hints may be repeated here. Listen.": "Listenizdeki adlar veya sözcükler burada tekrarlanmış olabilir. Kaydı dinleyin."
+    "Your spelling hints may be repeated here. Listen.": "Listenizdeki adlar veya sözcükler burada tekrarlanmış olabilir. Kaydı dinleyin.",
+    "Small and fast. Errors in clearly read speech:": "Küçük ve hızlı. Açıkça okunan konuşmadaki hatalar:",
+    "Select a language TinyASR supports, or switch to another engine.": "TinyASR'nin desteklediği bir dil seçin veya başka bir motora geçin."
   }
 }

@@ -69,7 +69,7 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 - Report unexpected speech or a failed download with [two short forms](TESTING.md#recognition-report) that need no recordings or links.
 - [Check where interview copies remain](WORK_OFFLINE.md#where-copies-can-remain) after clearing a list or leaving Live.
 - When you select a language, the log can flag a passage in an unexpected writing system. The transcript stays unchanged.
-- Choose TinyASR for offline Persian transcription with a 39 MB download and word times.
+- Choose TinyASR, a small offline engine for 63 languages such as Persian, Arabic, Hindi and Vietnamese. Each download is 33 to 42 MB, and the app shows its error rate beside Whisper's.
 - Advanced settings shows which spelling hints the selected engine will ignore.
 - **Read along** shows the draft as a recording is transcribed. You can copy text before the job finishes.
 - **Add a folder** lets you include subfolders and skip recordings that already have transcripts.

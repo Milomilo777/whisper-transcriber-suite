@@ -2002,7 +2002,7 @@ def _current_backend_and_model() -> tuple[str, str]:
         )
     if backend == "tinyasr":
         from .backends.tinyasr import PIN
-        return backend, "fa-" + PIN
+        return backend, PIN
     model_info = config.get("model") or {}
     model_name = ""
     if isinstance(model_info, dict):
@@ -5975,14 +5975,20 @@ def _transcribe_via_alt_backend(
     try:
         try:
             extra: dict[str, Any] = {}
-            if backend_name == "tinyasr" and not is_clipped:
-                extra["prior"] = prior
-                extra["checkpoint"] = lambda rows: _write_periodic_checkpoint(
-                    task, rows, rows[-1]["end"], "fa", 0.0, log_cb, periodic=True)
+            spoken = _normalize_language(getattr(task, "language", None))
+            if backend_name == "tinyasr":
+                from .language_models import tiny_language
+
+                # As picked: it also writes languages Whisper does not know.
+                spoken = getattr(task, "language", None) or None
+                if not is_clipped:
+                    extra["prior"] = prior
+                    extra["checkpoint"] = lambda rows: _write_periodic_checkpoint(
+                        task, rows, rows[-1]["end"], tiny_language(spoken), 0.0, log_cb, periodic=True)
             segments_data, lang_info = backend.transcribe_to_segments(
                 transcribe_path,
                 **extra,
-                language=_normalize_language(getattr(task, "language", None)),
+                language=spoken,
                 want_words=want_words,
                 vad_parameters=vad_params,
                 initial_prompt=config.get("initial_prompt") or None,

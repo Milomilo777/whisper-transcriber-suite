@@ -169,9 +169,7 @@
     "▶ Preview selection": "▶ Pakinggan ang napili",
     "TinyASR files are missing or damaged. Download TinyASR again in Advanced settings.": "May kulang o sirang file ang TinyASR. I-download muli sa mga advanced na setting.",
     "TinyASR is in use. Wait for the other job to finish.": "Ginagamit ang TinyASR. Hintaying matapos ang ibang gawain.",
-    "TinyASR is small and fast. Use it only for Persian speech.": "Maliit at mabilis ang TinyASR. Gamitin lang sa pagsasalita sa wikang Persiano.",
     "TinyASR needs Deno. Install Deno from the Download tab.": "Kailangan ng TinyASR ang Deno. I-install ito sa tab na Download.",
-    "TinyASR needs Persian. Select Persian or switch to another engine.": "Piliin ang Persiano o gumamit ng ibang engine.",
     "TinyASR returned invalid word times. Try another engine.": "Mali ang oras ng mga salita mula sa TinyASR. Subukan ang ibang engine.",
     "TinyASR stopped. Check Deno and CPU SIMD support or use another engine.": "Huminto ang TinyASR. Suriin ang Deno at ang suporta ng CPU sa SIMD o gumamit ng ibang engine.",
     "whisper.cpp cannot run on this processor. Use Faster-Whisper.": "Hindi gumagana ang whisper.cpp sa processor na ito. Gumamit ng Faster-Whisper.",
@@ -2445,6 +2443,8 @@
     "Regroup selected lines…": "Muling pangkatin ang mga napiling linya…",
     "Select a subtitle file.": "Pumili ng subtitle file.",
     "Space before punctuation": "Espasyo bago ang bantas",
-    "Your spelling hints may be repeated here. Listen.": "Maaaring naulit dito ang mga pangalan o salita mula sa listahan mo. Pakinggan ang audio."
+    "Your spelling hints may be repeated here. Listen.": "Maaaring naulit dito ang mga pangalan o salita mula sa listahan mo. Pakinggan ang audio.",
+    "Small and fast. Errors in clearly read speech:": "Maliit at mabilis. Mga mali sa malinaw na pagbasa:",
+    "Select a language TinyASR supports, or switch to another engine.": "Pumili ng wikang suportado ng TinyASR o gumamit ng ibang engine."
   }
 }

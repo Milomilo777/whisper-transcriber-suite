@@ -46,7 +46,7 @@ def engine_choices(apple_silicon: bool) -> list[tuple[str, str]]:
 _BASE_CHOICES: list[tuple[str, str]] = [
     ("Faster-Whisper — offline, default", "faster_whisper"),
     ("whisper.cpp — offline, low-end CPUs", "whisper_cpp"),
-    ("TinyASR (fa)", "tinyasr"),
+    ("TinyASR", "tinyasr"),
     (
         "NVIDIA Parakeet TDT v3 — local, multilingual (transformers)",
         "nvidia_asr",
@@ -397,10 +397,11 @@ def google_cloud_runtime_status(have_key: bool) -> EngineStatus:
 
 
 def _tinyasr_status(cfg: Mapping[str, Any]) -> EngineStatus:
+    from ..language_models import tiny_row
     from .tinyasr import TinyASR
 
     try:
-        TinyASR().load()
+        TinyASR(tiny_row(cfg).language).load()
     except (OSError, RuntimeError) as e:
         from app.offline_text import shown_error
         return EngineStatus("tinyasr", False, shown_error(e), blocked=True)
@@ -474,7 +475,7 @@ def isolated_engine_status(
     model = cfg.get("model")
     probe_cfg: dict[str, Any] = {
         key: str(cfg.get(key) or "")
-        for key in ("model_path", "whisper_model", "hub_folder")
+        for key in ("model_path", "whisper_model", "hub_folder", "tinyasr_language")
     }
     if isinstance(model, dict):
         probe_cfg["model"] = {"name": str(model.get("name") or "")}

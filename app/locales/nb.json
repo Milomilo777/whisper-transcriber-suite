@@ -9,9 +9,7 @@
   "messages": {
     "TinyASR files are missing or damaged. Download TinyASR again in Advanced settings.": "TinyASR-filer mangler eller er skadet. Last dem ned på nytt i avanserte innstillinger.",
     "TinyASR is in use. Wait for the other job to finish.": "TinyASR er i bruk. Vent til den andre jobben er ferdig.",
-    "TinyASR is small and fast. Use it only for Persian speech.": "TinyASR er liten og rask. Bruk den bare til persisk tale.",
     "TinyASR needs Deno. Install Deno from the Download tab.": "TinyASR trenger Deno. Installer Deno fra nedlastingsfanen.",
-    "TinyASR needs Persian. Select Persian or switch to another engine.": "Velg persisk eller bytt motor.",
     "TinyASR returned invalid word times. Try another engine.": "TinyASR ga ugyldige tidsstempler for ordene. Prøv en annen motor.",
     "TinyASR stopped. Check Deno and CPU SIMD support or use another engine.": "TinyASR stoppet. Sjekk Deno og prosessorens SIMD-støtte eller bytt motor.",
     "whisper.cpp cannot run on this processor. Use Faster-Whisper.": "whisper.cpp kan ikke kjøre på denne prosessoren. Bruk Faster-Whisper.",
@@ -2445,6 +2443,8 @@
     "Regroup selected lines…": "Del inn de valgte linjene på nytt…",
     "Select a subtitle file.": "Velg en undertekstfil.",
     "Space before punctuation": "Mellomrom før skilletegn",
-    "Your spelling hints may be repeated here. Listen.": "Navn eller ord fra listen din kan ha blitt gjentatt her. Lytt til opptaket."
+    "Your spelling hints may be repeated here. Listen.": "Navn eller ord fra listen din kan ha blitt gjentatt her. Lytt til opptaket.",
+    "Small and fast. Errors in clearly read speech:": "Liten og rask. Feil i tydelig opplest tale:",
+    "Select a language TinyASR supports, or switch to another engine.": "Velg et språk TinyASR støtter, eller bytt motor."
   }
 }

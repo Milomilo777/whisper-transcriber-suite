@@ -182,9 +182,7 @@
     "▶ Preview selection": "▶ Kijelölés előnézete",
     "TinyASR files are missing or damaged. Download TinyASR again in Advanced settings.": "A TinyASR fájljai hiányoznak vagy sérültek. Töltse le őket újra a speciális beállításokban.",
     "TinyASR is in use. Wait for the other job to finish.": "A TinyASR foglalt. Várja meg a másik feladat végét.",
-    "TinyASR is small and fast. Use it only for Persian speech.": "A TinyASR kis méretű és gyors. Csak perzsa beszédhez használja.",
     "TinyASR needs Deno. Install Deno from the Download tab.": "A TinyASR használatához Deno szükséges. Telepítse a Letöltés lapon.",
-    "TinyASR needs Persian. Select Persian or switch to another engine.": "Válassza a perzsa nyelvet vagy másik motort.",
     "TinyASR returned invalid word times. Try another engine.": "A TinyASR hibás időbélyegeket adott a szavakhoz. Próbáljon másik motort.",
     "TinyASR stopped. Check Deno and CPU SIMD support or use another engine.": "A TinyASR leállt. Ellenőrizze a Denót és a processzor SIMD-támogatását, vagy váltson motort.",
     "whisper.cpp cannot run on this processor. Use Faster-Whisper.": "A whisper.cpp nem fut ezen a processzoron. Használja a Faster-Whispert.",
@@ -2445,6 +2443,8 @@
     "No NVIDIA CUDA GPU was found.": "Nem található CUDA-képes NVIDIA GPU.",
     "This build runs on the processor only.": "Ez a változat csak a processzoron fut.",
     "The disk is full. Progress cannot be saved.": "Megtelt a lemez. A folyamat állása nem menthető.",
-    "The disk is full.": "Megtelt a lemez."
+    "The disk is full.": "Megtelt a lemez.",
+    "Small and fast. Errors in clearly read speech:": "Kicsi és gyors. Hibák tisztán felolvasott beszédben:",
+    "Select a language TinyASR supports, or switch to another engine.": "Válasszon a TinyASR által támogatott nyelvet vagy másik motort."
   }
 }

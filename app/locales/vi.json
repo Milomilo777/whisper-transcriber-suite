@@ -9,9 +9,7 @@
   "messages": {
     "TinyASR files are missing or damaged. Download TinyASR again in Advanced settings.": "Tệp TinyASR bị thiếu hoặc hỏng. Hãy tải lại trong phần cài đặt nâng cao.",
     "TinyASR is in use. Wait for the other job to finish.": "TinyASR đang được sử dụng. Hãy đợi tác vụ kia hoàn tất.",
-    "TinyASR is small and fast. Use it only for Persian speech.": "TinyASR nhỏ gọn và nhanh. Chỉ dùng cho lời nói bằng tiếng Ba Tư.",
     "TinyASR needs Deno. Install Deno from the Download tab.": "TinyASR cần Deno. Hãy cài đặt từ thẻ Tải xuống.",
-    "TinyASR needs Persian. Select Persian or switch to another engine.": "Chọn tiếng Ba Tư hoặc đổi công cụ nhận dạng.",
     "TinyASR returned invalid word times. Try another engine.": "TinyASR trả về mốc thời gian không hợp lệ cho từ. Hãy thử công cụ khác.",
     "TinyASR stopped. Check Deno and CPU SIMD support or use another engine.": "TinyASR đã dừng. Hãy kiểm tra Deno và khả năng hỗ trợ SIMD của CPU hoặc đổi công cụ.",
     "whisper.cpp cannot run on this processor. Use Faster-Whisper.": "whisper.cpp không chạy được trên bộ xử lý này. Hãy dùng Faster-Whisper.",
@@ -2375,6 +2373,8 @@
     "Regroup selected lines…": "Chia lại các dòng đã chọn…",
     "Select a subtitle file.": "Chọn tệp phụ đề.",
     "Space before punctuation": "Khoảng trắng trước dấu câu",
-    "Your spelling hints may be repeated here. Listen.": "Tên hoặc từ trong danh sách gợi ý chính tả của bạn có thể bị lặp ở đây. Hãy nghe lại."
+    "Your spelling hints may be repeated here. Listen.": "Tên hoặc từ trong danh sách gợi ý chính tả của bạn có thể bị lặp ở đây. Hãy nghe lại.",
+    "Small and fast. Errors in clearly read speech:": "Nhỏ và nhanh. Lỗi khi giọng đọc rõ ràng:",
+    "Select a language TinyASR supports, or switch to another engine.": "Hãy chọn ngôn ngữ mà TinyASR hỗ trợ hoặc đổi công cụ nhận dạng."
   }
 }

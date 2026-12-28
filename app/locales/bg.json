@@ -169,9 +169,7 @@
     "▶ Preview selection": "▶ Прослушай избраното",
     "TinyASR files are missing or damaged. Download TinyASR again in Advanced settings.": "Файлове на TinyASR липсват или са повредени. Изтеглете ги отново от разширените настройки.",
     "TinyASR is in use. Wait for the other job to finish.": "TinyASR се използва. Изчакайте другата задача да завърши.",
-    "TinyASR is small and fast. Use it only for Persian speech.": "TinyASR е малък и бърз. Използвайте го само за персийска реч.",
     "TinyASR needs Deno. Install Deno from the Download tab.": "TinyASR изисква Deno. Инсталирайте го от раздела за изтегляне.",
-    "TinyASR needs Persian. Select Persian or switch to another engine.": "Изберете персийски или друг механизъм за разпознаване.",
     "TinyASR returned invalid word times. Try another engine.": "TinyASR върна невалидни времена за думите. Опитайте друг механизъм.",
     "TinyASR stopped. Check Deno and CPU SIMD support or use another engine.": "TinyASR спря. Проверете Deno и поддръжката на SIMD от процесора или сменете механизма.",
     "whisper.cpp cannot run on this processor. Use Faster-Whisper.": "whisper.cpp не работи на този процесор. Използвайте Faster-Whisper.",
@@ -2445,6 +2443,8 @@
     "Regroup selected lines…": "Прегрупирай избраните редове…",
     "Select a subtitle file.": "Изберете файл със субтитри.",
     "Space before punctuation": "Интервал преди препинателен знак",
-    "Your spelling hints may be repeated here. Listen.": "Тук може да се повтарят вашите подсказки за правописа. Прослушайте записа."
+    "Your spelling hints may be repeated here. Listen.": "Тук може да се повтарят вашите подсказки за правописа. Прослушайте записа.",
+    "Small and fast. Errors in clearly read speech:": "Малък и бърз. Грешки при ясно прочетена реч:",
+    "Select a language TinyASR supports, or switch to another engine.": "Изберете език, който TinyASR поддържа, или друг механизъм за разпознаване."
   }
 }

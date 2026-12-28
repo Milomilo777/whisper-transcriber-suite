@@ -9,9 +9,7 @@
   "messages": {
     "TinyASR files are missing or damaged. Download TinyASR again in Advanced settings.": "Súbory TinyASR chýbajú alebo sú poškodené. Stiahnite ich znova v rozšírených nastaveniach.",
     "TinyASR is in use. Wait for the other job to finish.": "TinyASR sa používa. Počkajte na dokončenie druhej úlohy.",
-    "TinyASR is small and fast. Use it only for Persian speech.": "TinyASR je malý a rýchly. Používajte ho iba na reč v perzštine.",
     "TinyASR needs Deno. Install Deno from the Download tab.": "TinyASR vyžaduje Deno. Nainštalujte ho na karte sťahovania.",
-    "TinyASR needs Persian. Select Persian or switch to another engine.": "Vyberte perzštinu alebo iný modul rozpoznávania.",
     "TinyASR returned invalid word times. Try another engine.": "TinyASR vrátil neplatné časy slov. Skúste iný modul.",
     "TinyASR stopped. Check Deno and CPU SIMD support or use another engine.": "TinyASR sa zastavil. Skontrolujte Deno a podporu SIMD procesorom alebo zmeňte modul.",
     "whisper.cpp cannot run on this processor. Use Faster-Whisper.": "Na tomto procesore nemožno spustiť whisper.cpp. Použite Faster-Whisper.",
@@ -2515,6 +2513,8 @@
     "Regroup selected lines…": "Preskupiť vybrané riadky…",
     "Select a subtitle file.": "Vyberte súbor titulkov.",
     "Space before punctuation": "Medzera pred interpunkčným znamienkom",
-    "Your spelling hints may be repeated here. Listen.": "Možno sa tu opakuje váš text zadaný na spresnenie pravopisu. Vypočujte si nahrávku."
+    "Your spelling hints may be repeated here. Listen.": "Možno sa tu opakuje váš text zadaný na spresnenie pravopisu. Vypočujte si nahrávku.",
+    "Small and fast. Errors in clearly read speech:": "Malý a rýchly. Chyby v zreteľne čítanej reči:",
+    "Select a language TinyASR supports, or switch to another engine.": "Vyberte jazyk, ktorý TinyASR podporuje, alebo iný modul rozpoznávania."
   }
 }

@@ -9,9 +9,7 @@
   "messages": {
     "TinyASR files are missing or damaged. Download TinyASR again in Advanced settings.": "Faltan archivos de TinyASR o están dañados. Vuelve a descargarlos desde los ajustes avanzados.",
     "TinyASR is in use. Wait for the other job to finish.": "TinyASR está en uso. Espera a que termine la otra tarea.",
-    "TinyASR is small and fast. Use it only for Persian speech.": "TinyASR es pequeño y rápido. Úsalo solo para voces en persa.",
     "TinyASR needs Deno. Install Deno from the Download tab.": "TinyASR necesita Deno. Instálalo desde la pestaña de descargas.",
-    "TinyASR needs Persian. Select Persian or switch to another engine.": "Elige persa o cambia de motor.",
     "TinyASR returned invalid word times. Try another engine.": "TinyASR devolvió tiempos de palabra incorrectos. Prueba otro motor.",
     "TinyASR stopped. Check Deno and CPU SIMD support or use another engine.": "TinyASR se detuvo. Comprueba Deno y la compatibilidad del procesador con SIMD o cambia de motor.",
     "whisper.cpp cannot run on this processor. Use Faster-Whisper.": "whisper.cpp no funciona en este procesador. Usa Faster-Whisper.",
@@ -2445,6 +2443,8 @@
     "Regroup selected lines…": "Reagrupar líneas seleccionadas…",
     "Select a subtitle file.": "Seleccione un archivo de subtítulos.",
     "Space before punctuation": "Espacio antes de un signo de puntuación",
-    "Your spelling hints may be repeated here. Listen.": "Es posible que aquí se repitan nombres o palabras de su lista. Escuche el audio."
+    "Your spelling hints may be repeated here. Listen.": "Es posible que aquí se repitan nombres o palabras de su lista. Escuche el audio.",
+    "Small and fast. Errors in clearly read speech:": "Pequeño y rápido. Errores en voz leída con claridad:",
+    "Select a language TinyASR supports, or switch to another engine.": "Elige un idioma compatible con TinyASR o cambia de motor."
   }
 }

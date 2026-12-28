@@ -176,9 +176,7 @@
     "▶ Preview selection": "▶ 선택 영역 미리 듣기",
     "TinyASR files are missing or damaged. Download TinyASR again in Advanced settings.": "TinyASR 파일이 없거나 손상되었습니다. 고급 설정에서 다시 다운로드하세요.",
     "TinyASR is in use. Wait for the other job to finish.": "TinyASR을 사용 중입니다. 다른 작업이 끝날 때까지 기다리세요.",
-    "TinyASR is small and fast. Use it only for Persian speech.": "TinyASR은 가볍고 빠릅니다. 페르시아어 음성에만 사용하세요.",
     "TinyASR needs Deno. Install Deno from the Download tab.": "TinyASR에는 Deno가 필요합니다. 다운로드 탭에서 설치하세요.",
-    "TinyASR needs Persian. Select Persian or switch to another engine.": "페르시아어를 선택하거나 다른 엔진으로 전환하세요.",
     "TinyASR returned invalid word times. Try another engine.": "TinyASR에서 잘못된 단어 시간을 반환했습니다. 다른 엔진을 사용해 보세요.",
     "TinyASR stopped. Check Deno and CPU SIMD support or use another engine.": "TinyASR이 중지되었습니다. Deno와 CPU의 SIMD 지원 여부를 확인하거나 엔진을 바꾸세요.",
     "whisper.cpp cannot run on this processor. Use Faster-Whisper.": "이 프로세서에서는 whisper.cpp를 실행할 수 없습니다. Faster-Whisper를 사용하세요.",
@@ -2375,6 +2373,8 @@
     "No NVIDIA CUDA GPU was found.": "CUDA를 지원하는 NVIDIA GPU를 찾을 수 없습니다.",
     "This build runs on the processor only.": "이 빌드는 프로세서에서만 실행됩니다.",
     "The disk is full. Progress cannot be saved.": "디스크가 가득 찼습니다. 진행 상황을 저장할 수 없습니다.",
-    "The disk is full.": "디스크가 가득 찼습니다."
+    "The disk is full.": "디스크가 가득 찼습니다.",
+    "Small and fast. Errors in clearly read speech:": "가볍고 빠릅니다. 또렷하게 읽은 음성의 오류:",
+    "Select a language TinyASR supports, or switch to another engine.": "TinyASR이 지원하는 언어를 선택하거나 다른 엔진으로 전환하세요."
   }
 }

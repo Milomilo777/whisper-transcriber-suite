@@ -150,9 +150,7 @@
     "Timing already matches.": "タイミングはすでに一致しています。",
     "TinyASR files are missing or damaged. Download TinyASR again in Advanced settings.": "TinyASR のファイルが見つからないか、破損しています。詳細設定から再ダウンロードしてください。",
     "TinyASR is in use. Wait for the other job to finish.": "TinyASR は使用中です。別の処理が終わるまでお待ちください。",
-    "TinyASR is small and fast. Use it only for Persian speech.": "TinyASR は軽量で高速です。ペルシャ語の音声にのみ使用してください。",
     "TinyASR needs Deno. Install Deno from the Download tab.": "TinyASR には Deno が必要です。ダウンロードタブからインストールしてください。",
-    "TinyASR needs Persian. Select Persian or switch to another engine.": "ペルシャ語を選ぶか、別のエンジンに切り替えてください。",
     "TinyASR returned invalid word times. Try another engine.": "TinyASR が返した単語の時刻が無効です。別のエンジンをお試しください。",
     "TinyASR stopped. Check Deno and CPU SIMD support or use another engine.": "TinyASR が停止しました。Deno と CPU の SIMD 対応を確認するか、別のエンジンに切り替えてください。",
     "To skip a folder, put a .wts-skip file in it.": "フォルダーをスキップするには、その中に .wts-skip ファイルを置いてください。",
@@ -2375,6 +2373,8 @@
     "No NVIDIA CUDA GPU was found.": "CUDA 対応の NVIDIA GPU が見つかりませんでした。",
     "This build runs on the processor only.": "このビルドはプロセッサのみで動作します。",
     "The disk is full. Progress cannot be saved.": "ディスクがいっぱいです。進行状況を保存できません。",
-    "The disk is full.": "ディスクがいっぱいです。"
+    "The disk is full.": "ディスクがいっぱいです。",
+    "Small and fast. Errors in clearly read speech:": "軽量で高速です。はっきり読み上げた音声の誤り:",
+    "Select a language TinyASR supports, or switch to another engine.": "TinyASR が対応する言語を選ぶか、別のエンジンに切り替えてください。"
   }
 }

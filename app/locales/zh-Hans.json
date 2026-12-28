@@ -9,9 +9,7 @@
   "messages": {
     "TinyASR files are missing or damaged. Download TinyASR again in Advanced settings.": "TinyASR 文件缺失或损坏。请在高级设置中重新下载。",
     "TinyASR is in use. Wait for the other job to finish.": "TinyASR 正在使用中。请等待另一项任务完成。",
-    "TinyASR is small and fast. Use it only for Persian speech.": "TinyASR 小巧快速，仅适用于波斯语语音。",
     "TinyASR needs Deno. Install Deno from the Download tab.": "TinyASR 需要 Deno。请在“下载”选项卡中安装。",
-    "TinyASR needs Persian. Select Persian or switch to another engine.": "请选择波斯语或更换引擎。",
     "TinyASR returned invalid word times. Try another engine.": "TinyASR 返回的单词时间戳无效。请尝试其他引擎。",
     "TinyASR stopped. Check Deno and CPU SIMD support or use another engine.": "TinyASR 已停止。请检查 Deno 和 CPU 对 SIMD 的支持，或更换引擎。",
     "whisper.cpp cannot run on this processor. Use Faster-Whisper.": "此处理器无法运行 whisper.cpp。请使用 Faster-Whisper。",
@@ -2375,6 +2373,8 @@
     "Regroup selected lines…": "为所选内容重新分行…",
     "Select a subtitle file.": "请选择字幕文件。",
     "Space before punctuation": "标点符号前有空格",
-    "Your spelling hints may be repeated here. Listen.": "此处可能重复了你在列表中填写的人名或词语。请试听核对。"
+    "Your spelling hints may be repeated here. Listen.": "此处可能重复了你在列表中填写的人名或词语。请试听核对。",
+    "Small and fast. Errors in clearly read speech:": "体积小、速度快。清晰朗读语音的错误率：",
+    "Select a language TinyASR supports, or switch to another engine.": "请选择 TinyASR 支持的语言，或改用其他引擎。"
   }
 }

@@ -432,7 +432,7 @@ def _not_ours() -> set[str]:
     texts |= {name.upper() for name in supported_formats() if name not in adv._FORMAT_LABELS}
     texts |= {adv._FORMAT_LABELS[n] for n in adv._UNTRANSLATED_FORMAT_LABELS}
     texts.add(adv._FORMAT_HELP["smtv_docx"])
-    texts |= {"TinyASR", adv.tinyasr_source()}  # name, author, licence, size, address
+    texts |= {"TinyASR", *(adv.tinyasr_source(code) for code in adv.tinyasr_labels())}  # name, author, licence, size, address
     texts |= {MODEL_INFO["label"], MODEL_INFO["info"], "Bare", CORE_USAGE}
     return texts
 

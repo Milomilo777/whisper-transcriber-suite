@@ -28,7 +28,7 @@ _TINY_ERRORS = (
     N_("TinyASR is in use. Wait for the other job to finish."),
     N_("TinyASR files are missing or damaged. Download TinyASR again in Advanced settings."),
     N_("TinyASR needs Deno. Install Deno from the Download tab."),
-    N_("TinyASR needs Persian. Select Persian or switch to another engine."),
+    N_("Select a language TinyASR supports, or switch to another engine."),
     N_("TinyASR stopped. Check Deno and CPU SIMD support or use another engine."),
     N_("TinyASR returned invalid word times. Try another engine."),
 )

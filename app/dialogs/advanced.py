@@ -45,6 +45,7 @@ from core.config import (
 )
 from core.corrections import parse as parse_corrections
 from core.paths import typed_folder
+from core.language_models import TINY_LANGUAGE_KEY, tiny_row
 from core.stats import forget_install_id
 from core.model_manager import (
     DEFAULT_MODEL_SLUG,
@@ -95,25 +96,42 @@ def _start_model_job(worker: Callable[[], None], name: str) -> None:
 
 
 def tinyasr_offer() -> str:
-    return _("TinyASR is small and fast. Use it only for Persian speech.")
+    """The sentence above :func:`tinyasr_source`, whose first line completes it."""
+    return _("Small and fast. Errors in clearly read speech:")
 
 
-def tinyasr_source() -> str:
-    from core.language_models import TINY_PERSIAN
+def tinyasr_source(language: str) -> str:
+    """Rates, then name, author, licence, size and address: names and numbers, the same in every language.
+    The rates have their own line because they changed places inside a right-to-left sentence."""
+    from core.backends.tinyasr import size_mb
+    from core.language_models import TINY_LANGUAGES, TINY_MODELS
 
-    return f"TinyASR · Dmytro Karaush · {TINY_PERSIAN.licence} · 39 MB\n{TINY_PERSIAN.source}"
+    rates, row = TINY_LANGUAGES[language], TINY_MODELS[language]
+    turbo = "–" if rates.whisper is None else f"{rates.whisper:.0f}%"
+    return (f"TinyASR {rates.errors:.0f}% · Whisper Turbo {turbo}\n"
+            f"TinyASR · Dmytro Karaush · {row.licence} · {size_mb(language)} MB\n{row.source}")
 
 
-def tinyasr_files(app: "App", refresh: Callable[[], None], *, remove: bool = False) -> None:
+def tinyasr_labels() -> dict[str, str]:
+    """The languages TinyASR is offered for, with their names in the interface language, sorted by name."""
+    from app.domain.languages import SUBTITLE_LANGUAGES, subtitle_language_label
+    from core.language_models import tiny_language
+
+    names = {code: subtitle_language_label(name) for name, tag in SUBTITLE_LANGUAGES
+             if tag and (code := tiny_language(tag))}
+    return dict(sorted(names.items(), key=lambda item: item[1].casefold()))
+
+
+def tinyasr_files(app: "App", language: str, refresh: Callable[[], None], *, remove: bool = False) -> None:
     from core.backends import tinyasr
 
     def work() -> None:
         try:
             if remove:
-                tinyasr.remove()
+                tinyasr.remove(language)
             else:
-                tinyasr.install()
-                app.log_threadsafe(_("Downloaded: {name}", name="TinyASR"))
+                tinyasr.install(language)
+                app.log_threadsafe(_("Downloaded: {name}", name="TinyASR · " + tinyasr_labels()[language]))
         except Exception as exc:
             if str(exc) == tinyasr._BUSY or offline.is_refusal(exc):
                 message = shown_error(exc)
@@ -522,6 +540,7 @@ class AdvancedDialog(tk.Toplevel):
     # Set by _build_prompt_section; None keeps a partly built dialog working (tests).
     _corrections: tk.Text | None = None
     _hint_note: ttk.Label | None = None
+    _tiny_language: tk.StringVar | None = None
     _pointer_used = False  # the last input was a mouse press, not a key
     _corrections_shown: str = ""
     #: Tk variables that show something instead of holding a setting (see _edits).
@@ -609,6 +628,7 @@ class AdvancedDialog(tk.Toplevel):
         self._nvidia_model_id = tk.StringVar(
             value=str(cfg.get("nvidia_asr_model_id") or "")
         )
+        self._tiny_language = tk.StringVar(value=tiny_row(cfg).language)
         # Backend picker uses a human label internally; map back on save.
         self._backend_display = tk.StringVar(
             value=_BACKEND_VALUE_TO_LABEL.get(
@@ -938,11 +958,7 @@ class AdvancedDialog(tk.Toplevel):
         )
         self._build_gcloud_frame(gcloud_holder).pack(fill="x")
         nvidia = self._build_nvidia_frame(body)
-        tiny = ttk.LabelFrame(body, text="TinyASR", padding=12)
-        ttk.Label(tiny, text=tinyasr_offer(), wraplength=560).pack(anchor="w")
-        ttk.Label(tiny, text=tinyasr_source(), wraplength=560).pack(anchor="w")
-        ttk.Button(tiny, text=_("Download"), command=lambda: self._tinyasr_files(False)).pack(side="left")
-        ttk.Button(tiny, text=_("Remove"), command=lambda: self._tinyasr_files(True)).pack(side="left", padx=8)
+        tiny = self._build_tinyasr_frame(body)
         noise = self._build_noise_section(body)
         watch = self._build_watch_section(body)
         prompt = self._build_prompt_section(body)
@@ -1210,6 +1226,9 @@ class AdvancedDialog(tk.Toplevel):
         cfg = dict(self.app.app_config)
         cfg["cloud_stt_api_key"] = self._cloud_api_key.get().strip()
         cfg["gcloud_stt_credentials_json"] = self._gcloud_credentials.get().strip()
+        tiny_language = getattr(self, "_tiny_language", None)
+        if tiny_language is not None:
+            cfg[TINY_LANGUAGE_KEY] = tiny_language.get()
         return cfg
 
     def _on_credential_field_changed(self, *_args: object) -> None:
@@ -1681,6 +1700,40 @@ class AdvancedDialog(tk.Toplevel):
         link.bind("<Button-1>", lambda _e: self._open_billing_console())
         cloud.columnconfigure(1, weight=1)
         return cloud
+
+    def _build_tinyasr_frame(self, body: ttk.Frame) -> ttk.LabelFrame:
+        """The TinyASR language: how often it is wrong, its files, and which one a start opens with."""
+        from app.widgets.tabs import translated_choice_var
+
+        tiny = ttk.LabelFrame(body, text="TinyASR", padding=12)
+        stored = self._tiny_language
+        assert stored is not None
+        labels = tinyasr_labels()
+        row = ttk.Frame(tiny)
+        ttk.Label(row, text=_("Language:")).pack(side="left")
+        ttk.Combobox(row, textvariable=translated_choice_var(tiny, stored, labels), state="readonly",
+                     values=list(labels.values()), width=24).pack(side="left", padx=8)
+        row.pack(anchor="w", pady=(0, 6))
+        offer = ttk.Label(tiny, text=tinyasr_offer(), wraplength=560)
+        source = ttk.Label(tiny, wraplength=560)
+        for label in (offer, source):
+            label.pack(anchor="w")
+
+        def show(*_args: object) -> None:
+            source.configure(text=tinyasr_source(stored.get()))
+            if _args:
+                self._recheck_tinyasr()
+
+        show()
+        stored.trace_add("write", show)
+        ttk.Button(tiny, text=_("Download"), command=lambda: self._tinyasr_files(False)).pack(side="left")
+        ttk.Button(tiny, text=_("Remove"), command=lambda: self._tinyasr_files(True)).pack(side="left", padx=8)
+        return tiny
+
+    def _recheck_tinyasr(self) -> None:
+        """The files or the language changed: the last verdict on the engine no longer counts."""
+        self._engine_deep_statuses.pop("tinyasr", None)
+        self._probe_selected_engine()
 
     def _build_nvidia_frame(self, body: ttk.Frame) -> ttk.LabelFrame:
         """Build the NVIDIA Parakeet (local transformers) engine's setup frame.
@@ -3192,6 +3245,9 @@ class AdvancedDialog(tk.Toplevel):
         cfg["gcloud_stt_diarization"] = bool(self._gcloud_diarization.get())
         # NVIDIA Parakeet / FastConformer (local transformers) settings.
         cfg["nvidia_asr_model_id"] = self._nvidia_model_id.get().strip()
+        tiny_language = getattr(self, "_tiny_language", None)
+        if tiny_language is not None and (cfg["transcribe_backend"] == "tinyasr" or TINY_LANGUAGE_KEY in cfg):
+            cfg[TINY_LANGUAGE_KEY] = tiny_language.get()
         alignment = "stable_ts" if self._alignment_enabled.get() else "none"
         # Missing means off. Materializing it in a merged save would undo
         # another window's later choice even when the box was untouched.
@@ -3592,16 +3648,23 @@ class AdvancedDialog(tk.Toplevel):
     def _tinyasr_files(self, remove: bool) -> None:
         from tkinter import messagebox
 
-        if remove and not messagebox.askyesno(_("Remove"), "TinyASR · 39 MB", default="no", parent=self):
-            return
+        assert self._tiny_language is not None
+        language = self._tiny_language.get()
+        if remove:
+            from core.backends.tinyasr import same_model, size_mb
+
+            labels = tinyasr_labels()
+            what = " · ".join(("TinyASR", ", ".join(labels[code] for code in same_model(language)),
+                               f"{size_mb(language)} MB"))
+            if not messagebox.askyesno(_("Remove"), what, default="no", parent=self):
+                return
 
         def refresh() -> None:
             self.app._refresh_engine_selector()
             if self.winfo_exists():
-                self._engine_deep_statuses.pop("tinyasr", None)
-                self._probe_selected_engine()
+                self._recheck_tinyasr()
 
-        tinyasr_files(self.app, refresh, remove=remove)
+        tinyasr_files(self.app, language, refresh, remove=remove)
 
     def _download_whisper_cpp_model(self) -> None:
         """Kick off the whisper.cpp model download in a daemon thread.

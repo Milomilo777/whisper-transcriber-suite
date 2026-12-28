@@ -188,9 +188,7 @@
     "▶ Preview selection": "▶ תצוגה מקדימה של הבחירה",
     "TinyASR files are missing or damaged. Download TinyASR again in Advanced settings.": "קובצי TinyASR חסרים או פגומים. יש להוריד אותם שוב בהגדרות המתקדמות.",
     "TinyASR is in use. Wait for the other job to finish.": "TinyASR בשימוש. יש להמתין לסיום המשימה האחרת.",
-    "TinyASR is small and fast. Use it only for Persian speech.": "TinyASR קטן ומהיר. הוא מיועד לדיבור בפרסית בלבד.",
     "TinyASR needs Deno. Install Deno from the Download tab.": "לפעולת TinyASR דרוש Deno. יש להתקין אותו בכרטיסיית ההורדות.",
-    "TinyASR needs Persian. Select Persian or switch to another engine.": "יש לבחור פרסית או לעבור למנוע אחר.",
     "TinyASR returned invalid word times. Try another engine.": "TinyASR החזיר זמני מילים שגויים. כדאי לנסות מנוע אחר.",
     "TinyASR stopped. Check Deno and CPU SIMD support or use another engine.": "TinyASR נעצר. יש לבדוק את Deno ואת תמיכת המעבד ב־SIMD או לעבור למנוע אחר.",
     "whisper.cpp cannot run on this processor. Use Faster-Whisper.": "לא ניתן להפעיל את whisper.cpp במעבד הזה. יש להשתמש ב־Faster-Whisper.",
@@ -2515,6 +2513,8 @@
     "No NVIDIA CUDA GPU was found.": "לא נמצא GPU של NVIDIA עם CUDA.",
     "This build runs on the processor only.": "הגרסה הזו פועלת על המעבד בלבד.",
     "The disk is full. Progress cannot be saved.": "הדיסק מלא. לא ניתן לשמור את ההתקדמות.",
-    "The disk is full.": "הדיסק מלא."
+    "The disk is full.": "הדיסק מלא.",
+    "Small and fast. Errors in clearly read speech:": "קטן ומהיר. שגיאות בדיבור מוקרא בבירור:",
+    "Select a language TinyASR supports, or switch to another engine.": "יש לבחור שפה ש-TinyASR תומך בה או לעבור למנוע אחר."
   }
 }

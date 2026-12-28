@@ -769,6 +769,10 @@ def normalize_language(raw: Any) -> str:
     """
     if not isinstance(raw, str):
         return ""
+    if running_backend() == "tinyasr":
+        from core.language_models import tiny_language
+
+        return tiny_language(raw.strip())  # its own list: no traditional Chinese, but Kyrgyz
     return normalize_whisper_language(raw.strip()) or ""
 
 

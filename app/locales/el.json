@@ -14,9 +14,7 @@
     "(a 2-line break fits)": "(το κείμενο χωρά σε 2 γραμμές)",
     "TinyASR files are missing or damaged. Download TinyASR again in Advanced settings.": "Λείπουν αρχεία του TinyASR ή έχουν καταστραφεί. Κατεβάστε τα ξανά από τις ρυθμίσεις για προχωρημένους.",
     "TinyASR is in use. Wait for the other job to finish.": "Το TinyASR χρησιμοποιείται. Περιμένετε να ολοκληρωθεί η άλλη εργασία.",
-    "TinyASR is small and fast. Use it only for Persian speech.": "Το TinyASR είναι μικρό και γρήγορο. Χρησιμοποιήστε το μόνο για ομιλία στα περσικά.",
     "TinyASR needs Deno. Install Deno from the Download tab.": "Το TinyASR απαιτεί Deno. Εγκαταστήστε το από την καρτέλα λήψεων.",
-    "TinyASR needs Persian. Select Persian or switch to another engine.": "Επιλέξτε περσικά ή αλλάξτε μηχανή.",
     "TinyASR returned invalid word times. Try another engine.": "Το TinyASR έδωσε μη έγκυρους χρόνους λέξεων. Δοκιμάστε άλλη μηχανή.",
     "TinyASR stopped. Check Deno and CPU SIMD support or use another engine.": "Το TinyASR σταμάτησε. Ελέγξτε το Deno και την υποστήριξη SIMD του επεξεργαστή ή αλλάξτε μηχανή.",
     "whisper.cpp cannot run on this processor. Use Faster-Whisper.": "Το whisper.cpp δεν λειτουργεί σε αυτόν τον επεξεργαστή. Χρησιμοποιήστε το Faster-Whisper.",
@@ -2445,6 +2443,8 @@
     "Regroup selected lines…": "Νέα ομαδοποίηση επιλεγμένων γραμμών…",
     "Select a subtitle file.": "Επιλέξτε αρχείο υποτίτλων.",
     "Space before punctuation": "Διάστημα πριν από σημείο στίξης",
-    "Your spelling hints may be repeated here. Listen.": "Εδώ ίσως επαναλαμβάνονται οι υποδείξεις σας για την ορθογραφία. Ακούστε το απόσπασμα."
+    "Your spelling hints may be repeated here. Listen.": "Εδώ ίσως επαναλαμβάνονται οι υποδείξεις σας για την ορθογραφία. Ακούστε το απόσπασμα.",
+    "Small and fast. Errors in clearly read speech:": "Μικρό και γρήγορο. Λάθη σε καθαρή ανάγνωση:",
+    "Select a language TinyASR supports, or switch to another engine.": "Επιλέξτε μια γλώσσα που υποστηρίζει το TinyASR ή αλλάξτε μηχανή."
   }
 }

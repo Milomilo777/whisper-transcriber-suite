@@ -9,9 +9,7 @@
   "messages": {
     "TinyASR files are missing or damaged. Download TinyASR again in Advanced settings.": "TinyASR-এর ফাইল নেই বা নষ্ট হয়েছে। উন্নত সেটিংস থেকে আবার ডাউনলোড করুন।",
     "TinyASR is in use. Wait for the other job to finish.": "TinyASR এখন ব্যবহৃত হচ্ছে। অন্য কাজটি শেষ হওয়া পর্যন্ত অপেক্ষা করুন।",
-    "TinyASR is small and fast. Use it only for Persian speech.": "TinyASR ছোট ও দ্রুত। শুধু ফারসি কথার জন্য ব্যবহার করুন।",
     "TinyASR needs Deno. Install Deno from the Download tab.": "TinyASR চালাতে Deno দরকার। ডাউনলোড ট্যাব থেকে এটি ইনস্টল করুন।",
-    "TinyASR needs Persian. Select Persian or switch to another engine.": "ফারসি বেছে নিন বা অন্য ইঞ্জিন ব্যবহার করুন।",
     "TinyASR returned invalid word times. Try another engine.": "TinyASR শব্দের সময় ভুল দিয়েছে। অন্য ইঞ্জিন দিয়ে চেষ্টা করুন।",
     "TinyASR stopped. Check Deno and CPU SIMD support or use another engine.": "TinyASR থেমে গেছে। Deno এবং প্রসেসরের SIMD সমর্থন যাচাই করুন বা অন্য ইঞ্জিন ব্যবহার করুন।",
     "whisper.cpp cannot run on this processor. Use Faster-Whisper.": "এই প্রসেসরে whisper.cpp চলে না। Faster-Whisper ব্যবহার করুন।",
@@ -2445,6 +2443,8 @@
     "Regroup selected lines…": "নির্বাচিত লাইনগুলো নতুন করে ভাগ করুন…",
     "Select a subtitle file.": "একটি সাবটাইটেল ফাইল বেছে নিন।",
     "Space before punctuation": "বিরামচিহ্নের আগে ফাঁক",
-    "Your spelling hints may be repeated here. Listen.": "আপনার তালিকার নাম বা শব্দ এখানে পুনরাবৃত্তি হয়ে থাকতে পারে। শুনে দেখুন।"
+    "Your spelling hints may be repeated here. Listen.": "আপনার তালিকার নাম বা শব্দ এখানে পুনরাবৃত্তি হয়ে থাকতে পারে। শুনে দেখুন।",
+    "Small and fast. Errors in clearly read speech:": "ছোট ও দ্রুত। স্পষ্ট করে পড়া কথায় ভুল:",
+    "Select a language TinyASR supports, or switch to another engine.": "TinyASR চেনে এমন ভাষা বেছে নিন বা অন্য ইঞ্জিন ব্যবহার করুন।"
   }
 }

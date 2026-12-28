@@ -159,9 +159,7 @@
     "Timing already matches.": "Laiki jau sakrīt.",
     "TinyASR files are missing or damaged. Download TinyASR again in Advanced settings.": "Trūkst TinyASR failu vai tie ir bojāti. Lejupielādējiet tos vēlreiz papildu iestatījumos.",
     "TinyASR is in use. Wait for the other job to finish.": "TinyASR tiek lietots. Pagaidiet, līdz beidzas otrs uzdevums.",
-    "TinyASR is small and fast. Use it only for Persian speech.": "TinyASR ir neliels un ātrs. Lietojiet to tikai persiešu runas atpazīšanai.",
     "TinyASR needs Deno. Install Deno from the Download tab.": "TinyASR nepieciešams Deno. Instalējiet to lejupielāžu cilnē.",
-    "TinyASR needs Persian. Select Persian or switch to another engine.": "Izvēlieties persiešu valodu vai citu dzini.",
     "TinyASR returned invalid word times. Try another engine.": "TinyASR atgrieza nederīgas vārdu laika atzīmes. Izmēģiniet citu dzini.",
     "TinyASR stopped. Check Deno and CPU SIMD support or use another engine.": "TinyASR apstājās. Pārbaudiet Deno un procesora SIMD atbalstu vai mainiet dzini.",
     "To skip a folder, put a .wts-skip file in it.": "Lai izlaistu mapi, ievietojiet tajā failu .wts-skip.",
@@ -2515,6 +2513,8 @@
     "No NVIDIA CUDA GPU was found.": "Nav atrasts NVIDIA GPU ar CUDA.",
     "This build runs on the processor only.": "Šī versija darbojas tikai procesorā.",
     "The disk is full. Progress cannot be saved.": "Disks ir pilns. Progresu nevar saglabāt.",
-    "The disk is full.": "Disks ir pilns."
+    "The disk is full.": "Disks ir pilns.",
+    "Small and fast. Errors in clearly read speech:": "Neliels un ātrs. Kļūdas skaidri lasītā runā:",
+    "Select a language TinyASR supports, or switch to another engine.": "Izvēlieties valodu, ko TinyASR atbalsta, vai citu dzini."
   }
 }

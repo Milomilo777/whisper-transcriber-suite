@@ -5462,14 +5462,14 @@ class App(tk.Tk):
                 continue
             kind, model = actions[slot]
             language = self._language_label(model.language)
-            if model == lm.TINY_PERSIAN:
+            if model.engine == lm.ENGINE_TINY:
                 from .dialogs.advanced import tinyasr_offer, tinyasr_source
 
                 if kind == "offer":
-                    var.set(display(tinyasr_offer() + "\n" + tinyasr_source()))
+                    var.set(display(tinyasr_offer() + "\n" + tinyasr_source(model.language)))
                     button.configure(text=_("Use it"))
                 else:
-                    var.set(display("TinyASR · " + _("Persian")))
+                    var.set(display("TinyASR · " + language))
                     button.configure(text=self._switch_back_text())
             elif kind == "offer":
                 var.set(_("A better model for {language} is available: {name} (about {size} GB).",
@@ -5485,7 +5485,8 @@ class App(tk.Tk):
                 button.configure(text=self._switch_back_text())
             if slot < len(dismiss_buttons):
                 if kind == "offer":
-                    dismiss_buttons[slot].pack(side="left", padx=(6, 0))
+                    dismiss = dismiss_buttons[slot]
+                    dismiss.pack(**rtl_layout.pack_kw(dismiss, side="left", padx=(6, 0)))
                 else:
                     dismiss_buttons[slot].pack_forget()
             if not row.winfo_manager():
@@ -5502,8 +5503,8 @@ class App(tk.Tk):
         language = self._selected_transcribe_language()
         actions = lm.suggestions(self.app_config, language or _inst_attr(self, "_finished_language"))
         # TinyASR cannot detect the language. Never offer it on Auto, even after Persian.
-        if not language and ("offer", lm.TINY_PERSIAN) in actions:
-            actions.remove(("offer", lm.TINY_PERSIAN))
+        if not language:
+            actions = [(kind, row) for kind, row in actions if kind == "leave" or row.engine != lm.ENGINE_TINY]
         return actions
 
     def note_finished_language(self, task: Any) -> None:
@@ -5544,16 +5545,16 @@ class App(tk.Tk):
             return
         kind, model = actions[slot]
         language = self._language_label(model.language)
-        if kind == "offer" and model == lm.TINY_PERSIAN and not prepared:
+        if kind == "offer" and model.engine == lm.ENGINE_TINY and not prepared:
             from .dialogs.advanced import tinyasr_files
 
             def select_download() -> None:
                 if actions == _inst_attr(self, "_language_model_actions"):
                     self._on_language_model_button(slot, prepared=True)
 
-            tinyasr_files(self, select_download)
+            tinyasr_files(self, model.language, select_download)
             return
-        if kind == "offer" and model != lm.TINY_PERSIAN:
+        if kind == "offer" and model.engine != lm.ENGINE_TINY:
             # Only the first paragraph, the question: the figures, their address and the licence are
             # English expert text and stand in README.md (the table of language models).
             text = _(
@@ -5594,7 +5595,7 @@ class App(tk.Tk):
             show_error(self, _("Settings not saved"), str(e))
             return
         for key in ("transcribe_backend", "whisper_model", "model", "model_path",
-                    "nvidia_asr_model_id", "model_choice", lm.PREVIOUS_KEY):
+                    "nvidia_asr_model_id", lm.TINY_LANGUAGE_KEY, "model_choice", lm.PREVIOUS_KEY):
             if key in candidate:
                 self.app_config[key] = candidate[key]
             else:

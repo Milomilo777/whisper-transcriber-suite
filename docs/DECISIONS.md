@@ -1467,3 +1467,12 @@ meaning of communication. Ordinary audio and transcript pipes support separate p
 Review again before bundling or mirroring anything, sharing engine state or linking the app to the engine.
 Conveying a combined work would require GPL terms for the whole and distribution of binaries would raise
 [corresponding source obligations](https://www.gnu.org/licenses/gpl-3.0.html#section6).
+
+**Update, 2026-12-28, more languages:** The engine is offered for 63 languages from 32 model files instead of Persian alone.
+Each language was measured on up to 50 FLEURS clips, the same ones as Whisper Large v3 Turbo
+(Turbo does not write Kyrgyz) ([rates](evaluations/tinyasr/README.md)).
+The Transcribe tab offers it only where its rate is not above Turbo's; Advanced settings lists every language with both rates.
+It is never chosen on Auto: its own language detector was right in 91 % of the clips and unsure in 45 %.
+Languages above 25 % errors, or without a clear entry in the app's list, are left out.
+Because the engine can return nothing for a whole sentence of a long file, the host reads such a stretch once more and keeps
+text only at the pace of speech.
