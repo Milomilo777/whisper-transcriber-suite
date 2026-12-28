@@ -250,6 +250,33 @@ def test_the_idle_tick_does_not_touch_the_box_file(app, tmp_path, monkeypatch) -
     assert calls == [""]
 
 
+def test_a_share_that_went_away_does_not_hold_the_window(app, tmp_path, monkeypatch) -> None:
+    """After Cancel the box file is looked at again; on a frozen share that answer takes minutes."""
+    from core import watcher
+
+    monkeypatch.setattr(watcher, "cached_media_duration", lambda _path: None)
+    media = tmp_path / "talk.mp3"
+    media.write_bytes(b"x" * 1024)
+    app.fv.set(str(media))
+    job = _task(str(media), progress=22)
+    app.queue.append(job)
+    app.sync_transcribe_ready()
+    back, touched, read = threading.Event(), [], []
+    real = tabs.file_ready_state
+    monkeypatch.setattr(tabs, "_touch", lambda path: (touched.append(path), back.wait(HANG_TIMEOUT)))
+    monkeypatch.setattr(tabs, "file_ready_state", lambda text, *a, **k: read.append(text) or real(text, *a, **k))
+    job.status = "cancelled"
+    for _i in range(3):
+        app.sync_transcribe_ready()
+    assert touched == [str(media)] and read == []
+    back.set()
+    for thread in threading.enumerate():
+        if thread.name == "ready-file-touch":
+            thread.join(HANG_TIMEOUT)
+    app.sync_transcribe_ready()
+    assert read and set(read) == {str(media)}
+
+
 def test_a_stand_in_without_a_queue_list_shows_nothing() -> None:
     """Window tests stub App attributes with functions; the line must not iterate one."""
     assert running_job_line("", lambda: None) == (None, "")  # type: ignore[arg-type]

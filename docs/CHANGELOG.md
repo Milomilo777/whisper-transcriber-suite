@@ -117,6 +117,10 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 
 ### Fixed
 
+- Cancelling a file on a network share that went away no longer freezes the window.
+- Live saves and other new files reach exFAT disks and network drives on a Mac, which offer neither hard links nor an exclusive rename.
+- `Ctrl+Shift+Z` in the transcript window redoes an edit. It used to undo one more.
+- No second copy of Deno (97 MB) stays in the user profile after the app is removed.
 - Pause now holds while VLC selects the requested audio track.
 - Starting playback in another transcript viewer pauses the first viewer.
 - Retrying a failed caption download reuses verified transcript files already saved in the requested formats.
