@@ -1,7 +1,7 @@
-"""Run one deterministic, duration-balanced third of the hermetic test files.
+"""Run one deterministic, duration-balanced fifth of the hermetic test files.
 
-The timing snapshot records approximate file wall times from Windows Python 3.11
-CI on 2026-11-17. New files receive a small default weight automatically. Greedy
+The timing snapshot records approximate file wall times from Windows
+CI on 2026-12-28. New files receive a small default weight automatically. Greedy
 longest-first assignment balances time; execution keeps pytest's path ordering.
 Refresh the snapshot from shard JUnit reports when CI timings drift.
 """
@@ -13,7 +13,7 @@ from pathlib import Path
 import sys
 
 ROOT = Path(__file__).resolve().parents[1]
-SHARD_COUNT = 3
+SHARD_COUNT = 5
 DEFAULT_SECONDS = 1.0
 
 

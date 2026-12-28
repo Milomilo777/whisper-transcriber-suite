@@ -19,9 +19,9 @@ def load_sharder():
     return module
 
 
-def test_windows_workflow_uses_three_named_shards():
+def test_windows_workflow_uses_five_named_shards():
     text = (ROOT / ".github/workflows/ci.yml").read_text(encoding="utf-8")
-    assert "shard: [1, 2, 3]" in text
+    assert "shard: [1, 2, 3, 4, 5]" in text
     assert "python tools/ci_shards.py --shard ${{ matrix.shard }}" in text
     assert "name: ${{ matrix.os }}" in text and "shard ${{ matrix.shard }}" in text
 
@@ -38,7 +38,7 @@ def test_workflow_retains_release_and_integration_coverage():
     assert "python-version: [\"3.11\", \"3.12\"]" in text
     matrix = text.split("      matrix:", 1)[1].split("    steps:", 1)[0]
     assert "exclude:" not in matrix
-    assert "shard: [1, 2, 3]" in matrix
+    assert "shard: [1, 2, 3, 4, 5]" in matrix
     assert "xvfb-run -a python tools/ci_shards.py --shard ${{ matrix.shard }}" in text
     assert "PYTEST_ADDOPTS:" in text and "--cov=app --cov=core" in text
     assert "coverage combine" in text and "coverage xml" in text
@@ -47,18 +47,18 @@ def test_workflow_retains_release_and_integration_coverage():
     choices = re.findall(r"'(\[.*?\])'", include)
     assert json.loads(choices[0]) == [
         {"os": "windows-latest", "python-version": "3.11", "shard": n}
-        for n in (1, 2, 3)
+        for n in range(1, 6)
     ]
     assert json.loads(choices[1]) == []
 
 
-@pytest.mark.parametrize("shard", [1, 2, 3])
+@pytest.mark.parametrize("shard", range(1, 6))
 def test_runner_executes_real_pytest_in_a_small_repository(tmp_path, shard):
     (tmp_path / "tools").mkdir()
     (tmp_path / "tests").mkdir()
     (tmp_path / "tools/ci_shards.py").write_bytes((ROOT / "tools/ci_shards.py").read_bytes())
     (tmp_path / "tools/ci_test_durations.json").write_text("{}", encoding="utf-8")
-    for i in range(6):
+    for i in range(10):
         (tmp_path / f"tests/test_{i}.py").write_text("def test_ok():\n    assert True\n", encoding="utf-8")
     result = subprocess.run(
         [sys.executable, str(tmp_path / "tools/ci_shards.py"), "--shard", str(shard)],
@@ -108,7 +108,7 @@ def test_recorded_windows_durations_are_balanced():
     assert max(totals) / min(totals) < 1.05
 
 
-@pytest.mark.parametrize("shard", [1, 2, 3])
+@pytest.mark.parametrize("shard", range(1, 6))
 def test_runner_passes_only_its_files_and_preserves_pytest_status(monkeypatch, shard):
     sharder = load_sharder()
     calls = []
@@ -121,7 +121,7 @@ def test_runner_passes_only_its_files_and_preserves_pytest_status(monkeypatch, s
     assert not calls
 
 
-@pytest.mark.parametrize("shard", ["0", "4"])
+@pytest.mark.parametrize("shard", ["0", "6"])
 def test_invalid_shard_fails_before_running_tests(shard):
     with pytest.raises(SystemExit) as error:
         load_sharder().main(["--shard", shard])

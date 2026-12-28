@@ -44,8 +44,8 @@ jobs:
       matrix:
         os: ${{ fromJSON(github.event_name == 'push' && (startsWith(github.ref, 'refs/heads/release/') || github.ref == 'refs/heads/codex/integration-2.4.x') && '["ubuntu-latest"]' || '["windows-latest","ubuntu-latest"]') }}
         python-version: ["3.11", "3.12"]
-        shard: [1, 2, 3]
-        include: ${{ fromJSON(github.event_name == 'push' && github.ref == 'refs/heads/codex/integration-2.4.x' && '[{"os":"windows-latest","python-version":"3.11","shard":1},{"os":"windows-latest","python-version":"3.11","shard":2},{"os":"windows-latest","python-version":"3.11","shard":3}]' || '[]') }}
+        shard: [1, 2, 3, 4, 5]
+        include: ${{ fromJSON(github.event_name == 'push' && github.ref == 'refs/heads/codex/integration-2.4.x' && '[{"os":"windows-latest","python-version":"3.11","shard":1},{"os":"windows-latest","python-version":"3.11","shard":2},{"os":"windows-latest","python-version":"3.11","shard":3},{"os":"windows-latest","python-version":"3.11","shard":4},{"os":"windows-latest","python-version":"3.11","shard":5}]' || '[]') }}
     steps:
       - name: Check out repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -84,7 +84,7 @@ jobs:
         run: python -m pyright app core
         continue-on-error: false
 
-      - name: Pytest (unit suite, no smoke) - Windows shard ${{ matrix.shard }}/3
+      - name: Pytest (unit suite, no smoke) - Windows shard ${{ matrix.shard }}/5
         if: runner.os == 'Windows'
         env:
           # Make sure the live SMTV smokes skip â€” CI is offline-only
@@ -92,7 +92,7 @@ jobs:
           WHISPER_OFFLINE_TESTS: "1"
         run: python tools/ci_shards.py --shard ${{ matrix.shard }}
 
-      - name: Pytest via xvfb - Linux shard ${{ matrix.shard }}/3
+      - name: Pytest via xvfb - Linux shard ${{ matrix.shard }}/5
         if: runner.os == 'Linux'
         env:
           WHISPER_OFFLINE_TESTS: "1"
@@ -134,11 +134,11 @@ jobs:
           pattern: linux-coverage-*
           merge-multiple: true
           path: reports
-      - name: Combine all three shards before reporting coverage
+      - name: Combine all shards before reporting coverage
         run: |
           python -m pip install coverage
-          for shard in 1 2 3; do test -s "reports/coverage.shard-$shard"; done
-          python -m coverage combine reports/coverage.shard-{1,2,3}
+          for shard in 1 2 3 4 5; do test -s "reports/coverage.shard-$shard"; done
+          python -m coverage combine reports/coverage.shard-{1,2,3,4,5}
           python -m coverage report
           python -m coverage xml
 
