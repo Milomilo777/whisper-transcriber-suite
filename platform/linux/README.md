@@ -2,16 +2,17 @@
 
 ## AppImage (x86_64)
 
-The AppImage is one file that holds the app and its Python. It is a beta. The first one is attached to release 2.7.0:
+The AppImage is one file that holds the app and its Python. The first one is attached to release 2.7.0:
 [download WhisperTranscriberSuite-v2.7.0-linux-x86_64.AppImage](https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.7.0/WhisperTranscriberSuite-v2.7.0-linux-x86_64.AppImage) (about 400 MB).
 It was built on 25 December 2026 from code newer than the 2.7.0 tag, so it already contains the Linux fixes made up to
 that day ([changelog](../../docs/CHANGELOG.md)). The second way is to install [from source](#from-source).
 
 What was tested: automated tests open it in Ubuntu 22.04, 24.04 and 26.04 containers. Test builds were used by hand on
-one laptop with Ubuntu 26.04 and GNOME, and on virtual machines with Ubuntu 22.04 and 24.04 (GNOME), Debian 13 (KDE
-Plasma) and Fedora 45 (GNOME): transcription, export, Live with a virtual microphone, the player with the system's VLC,
-and downloads. The attached file itself was used by hand on Ubuntu 26.04, Ubuntu 22.04 and Fedora 45. A real microphone, graphics cards, screen scaling and other distributions, Linux Mint among them, have
-not been tested. See the [known limits](#known-limits-of-the-beta). If something goes wrong on your
+one laptop with Ubuntu 26.04 and GNOME (an hour of Live with its own microphone included), and on virtual machines with
+Ubuntu 22.04 and 24.04 (GNOME), Linux Mint 22.3 (Cinnamon), Debian 13 (KDE Plasma) and Fedora 45 (GNOME): transcription,
+export, Live with a virtual microphone, the tray, the player with the system's VLC, downloads, and closing or shutting
+down during a job. The file attached to 2.7.0 was used by hand on Ubuntu 26.04, Ubuntu 22.04 and Fedora 45. Other
+distributions have not been tested. See the [known limits](#known-limits). If something goes wrong on your
 system, please [open an issue](https://github.com/Milomilo777/whisper-transcriber-suite/issues/new/choose).
 
 In the directory containing the image:
@@ -83,15 +84,18 @@ to the user's cache. Choose a writable output directory for read-only media.
 Update notices open the download in a browser. Close the app and make
 the replacement executable yourself. Removing the image keeps your data.
 
-### Known limits of the beta
+<a id="known-limits-of-the-beta"></a>
 
-- In the path box, the details log and the file dialog, Persian and Arabic file names appear
-  with unjoined letters in reverse order. The files open normally.
+### Known limits
+
+- In the path box, the details log, the file dialog and, in the English interface, some status lines, Persian and Arabic
+  file names appear with unjoined letters in reverse order. The files open normally.
 - The dock of Ubuntu 24.04 can show a grey gear instead of the app's icon.
 - After a start with `--appimage-extract-and-run`, about 1.1 GB stays in `/tmp`.
 - `transcribe ... --model tiny` also changes the model that the window uses.
-- The **System** theme is always dark. Choose **Light** or **Dark** instead.
-- On a system with few fonts, some symbols appear as empty boxes.
+- In the 2.7.0 image the **System** theme is always dark: choose **Light** or **Dark** instead. Later images follow the
+  desktop when the app starts.
+- In the 2.7.0 image some symbols appear as empty boxes on a system with few fonts.
 
 ### Building and checking the image
 

@@ -72,7 +72,7 @@ silicon (MLX)**. It needs a supported model. Intel Macs use the CPU.
 
 ### On Linux
 
-There is an AppImage for x86_64 computers with glibc 2.35 or newer, such as Ubuntu 22.04. It is a beta.
+There is an AppImage for x86_64 computers with glibc 2.35 or newer, such as Ubuntu 22.04.
 
 1. Download `WhisperTranscriberSuite-vX.Y.Z-linux-x86_64.AppImage` from the releases page.
 2. Right-click the file → **Properties** → allow it to run as a program (**Executable**; the name differs between
@@ -97,7 +97,7 @@ and Flatpak versions of VLC do not work with it. Restart the app after installin
 Debian 13 with KDE, run `sudo apt install pipewire-alsa`.
 
 If the window is hidden in the tray, use the tray icon or start the app again to bring it back. The
-other [known limits of the beta](../platform/linux/README.md#known-limits-of-the-beta), what was tested, the
+other [known limits](../platform/linux/README.md#known-limits), what was tested, the
 command line and the installation from source: [platform/linux/README.md](../platform/linux/README.md).
 
 ### If you picked Portable

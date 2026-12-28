@@ -61,7 +61,7 @@ link downloads, phone upload over Wi-Fi and live captions. Chapters and subtitle
 | [Phone and LAN](#from-your-phone-the-local-network-and-the-api) | Send a file over Wi-Fi or automate jobs with the [API](#the-api). |
 | [Privacy](#what-leaves-your-computer) | Download a model once, then [work offline](#work-offline). |
 | [Languages](#languages) | Whisper accepts 100 languages. The app has 42 interface languages. |
-| [Platforms](#install) | Install on Windows or macOS, use the AppImage (beta) or run from source on Linux, or [try a short file in your browser](#try-it-in-your-browser-no-install). |
+| [Platforms](#install) | Install on Windows or macOS, use the AppImage or run from source on Linux, or [try a short file in your browser](#try-it-in-your-browser-no-install). |
 
 ## Contents
 
@@ -98,9 +98,9 @@ Latest release: **[releases page](https://github.com/Milomilo777/whisper-transcr
 | `WhisperTranscriberSuite-Portable-Windows-vX.Y.Z.zip` | Windows without installing: unzip and run. |
 | `WhisperTranscriberSuite-vX.Y.Z-macOS-arm64.dmg` | Apple-silicon Mac 14+ |
 | `WhisperTranscriberSuite-vX.Y.Z-macOS-x64.dmg` | Intel Mac 12+ |
-| `WhisperTranscriberSuite-vX.Y.Z-linux-x86_64.AppImage` | Linux x86_64 with glibc 2.35 or newer, such as Ubuntu 22.04 (beta) |
+| `WhisperTranscriberSuite-vX.Y.Z-linux-x86_64.AppImage` | Linux x86_64 with glibc 2.35 or newer, such as Ubuntu 22.04 |
 
-The Linux AppImage is new and still a beta: [download it for version 2.7.0](https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.7.0/WhisperTranscriberSuite-v2.7.0-linux-x86_64.AppImage).
+The Linux AppImage: [download it for version 2.7.0](https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.7.0/WhisperTranscriberSuite-v2.7.0-linux-x86_64.AppImage).
 It contains Linux fixes made after 2.7.0. See [how to open it and what was tested](#linux).
 Linux also runs from source: [platform/linux/README.md](platform/linux/README.md).
 
@@ -135,6 +135,7 @@ release — older versions stay published and their counts are never
 reset):
 
 [![all versions](https://raw.githubusercontent.com/Milomilo777/whisper-transcriber-suite/master/docs/badges/total-all-versions.svg)](https://github.com/Milomilo777/whisper-transcriber-suite/releases)
+[![v2.8.0](https://raw.githubusercontent.com/Milomilo777/whisper-transcriber-suite/master/docs/badges/v2.8.0.svg)](https://github.com/Milomilo777/whisper-transcriber-suite/releases/tag/v2.8.0)
 [![v2.7.0](https://raw.githubusercontent.com/Milomilo777/whisper-transcriber-suite/master/docs/badges/v2.7.0.svg)](https://github.com/Milomilo777/whisper-transcriber-suite/releases/tag/v2.7.0)
 [![v2.6.0](https://raw.githubusercontent.com/Milomilo777/whisper-transcriber-suite/master/docs/badges/v2.6.0.svg)](https://github.com/Milomilo777/whisper-transcriber-suite/releases/tag/v2.6.0)
 [![v2.5.1](https://raw.githubusercontent.com/Milomilo777/whisper-transcriber-suite/master/docs/badges/v2.5.1.svg)](https://github.com/Milomilo777/whisper-transcriber-suite/releases/tag/v2.5.1)
@@ -181,7 +182,7 @@ reset):
 
 ### Linux
 
-**AppImage (beta, x86_64):**
+**AppImage (x86_64):**
 
 - Download the `.AppImage` file from the [latest release](https://github.com/Milomilo777/whisper-transcriber-suite/releases/latest).
 - Right-click it → **Properties** → allow it to run as a program (**Executable**), then double-click it. In a terminal, if
@@ -194,8 +195,8 @@ reset):
   ```
 
 - It needs glibc 2.35 or newer. Automated tests open it on Ubuntu 22.04, 24.04 and 26.04. Test builds were used by hand on one laptop
-  with Ubuntu 26.04 and GNOME, and on virtual machines with Ubuntu 22.04 and 24.04 (GNOME), Debian 13 (KDE Plasma) and
-  Fedora 45 (GNOME). Other distributions, graphics cards, a real microphone and screen scaling have not been tested.
+  with Ubuntu 26.04, GNOME and its own microphone, and on virtual machines with Ubuntu 22.04 and 24.04 (GNOME), Linux Mint
+  22.3 (Cinnamon), Debian 13 (KDE Plasma) and Fedora 45 (GNOME). Other distributions have not been tested.
 - It runs on the CPU only and has no voice cloning. It cannot install extra Python packages, so NVIDIA Parakeet, the
   Persian Nemotron model, Google Cloud Speech-to-Text and the optional word-timing refinement need the install from source.
 - To see video in the built-in player, install VLC from your distribution's packages, on Ubuntu, Debian and Mint `sudo apt install vlc`.
@@ -206,7 +207,7 @@ reset):
 - The tray icon works in KDE Plasma and in Ubuntu's GNOME; plain GNOME needs the AppIndicator extension. If the window is
   hidden in the tray, use the icon or start the app again to bring it back. `--second-copy` opens a second window on purpose.
 - Persian and Arabic file names appear with unjoined letters in reverse order in the path box and the file dialog; the
-  files open normally. More: [known limits of the beta](platform/linux/README.md#known-limits-of-the-beta) and the
+  files open normally. More: [known limits](platform/linux/README.md#known-limits) and the
   [packages for a minimal system](platform/linux/README.md#appimage-x86_64).
 
 **From source** (also for NVIDIA GPUs, Parakeet and voice cloning):
@@ -252,7 +253,7 @@ Two short tutorials: [install it on Windows without Python](https://youtu.be/psP
 |---|---|---|
 | **Windows** | Windows 10 or 11, 64-bit | |
 | **macOS** | 12 (Intel) or 14 (Apple silicon) | |
-| **Linux** | AppImage (beta): x86_64 with glibc 2.35 or newer. From source: Python 3.11 or newer with Tk (`python3-tk`) | |
+| **Linux** | AppImage: x86_64 with glibc 2.35 or newer. From source: Python 3.11 or newer with Tk (`python3-tk`) | |
 | **Memory** | below 5 GB the app picks Small | 8 GB or more; Large v3 needs at least 6.5 GB |
 | **Disk** | about 2 GB (app and a Small model) | about 5 GB (app, Large v3 and working space) |
 | **Processor** | any 64-bit CPU | 4 cores or more |
@@ -1084,7 +1085,7 @@ and what was not checked are in [docs/COMPARISON.md](docs/COMPARISON.md)):
 | Licence | BSD-3-Clause | MIT | MIT | MIT | GPL-3.0 | AGPL-3.0 |
 | Windows | installer and portable ZIP | installer and ZIP | installer | yes | installers | Microsoft Store |
 | macOS | Apple silicon and Intel, not notarized | notarized | Apple silicon and Intel, notarized | Apple silicon | Apple silicon | Apple silicon |
-| Linux | AppImage (beta) or from source with a script | Flatpak, tar.gz | .deb, .rpm | Flatpak, Snap, AppImage | tar.gz or source | Flathub |
+| Linux | AppImage or from source with a script | Flatpak, tar.gz | .deb, .rpm | Flatpak, Snap, AppImage | tar.gz or source | Flathub |
 | GPU | NVIDIA CUDA, Apple silicon (MLX) | CUDA, Vulkan | NVIDIA, AMD, Intel, CoreML | CUDA, Apple silicon, Vulkan | CUDA | CUDA |
 
 **Pick this app** for one tool that combines file transcription, a live microphone (and system audio on
@@ -1099,7 +1100,7 @@ output for MAXQDA, ATLAS.ti or NVivo (aTrain), or a full subtitle editor with ma
 
 - Windows builds are not code-signed and Mac builds are not notarized, so the first launch shows a warning.
 - GPU acceleration works with NVIDIA graphics cards (CUDA) and, on M-series Macs, with the Apple-silicon GPU (MLX).
-- The Linux AppImage is a beta: x86_64 only, on the CPU only and without voice cloning, Parakeet, the Persian Nemotron
+- The Linux AppImage is for x86_64 only, runs on the CPU only and comes without voice cloning, Parakeet, the Persian Nemotron
   model, Google Cloud Speech-to-Text and the optional word-timing refinement. There is no .deb, Flatpak or
   Snap package; the other way is to install from source with a script.
 - Capturing the system audio in Live works on Windows only. Live does not tell individual speakers apart (with
@@ -1254,7 +1255,7 @@ On Apple silicon it can use the GPU through MLX or run on the CPU.
 
 ### Does it work on Linux?
 
-Yes. There is an AppImage for x86_64 desktops with glibc 2.35 or newer, such as Ubuntu 22.04. It is still a beta and runs on
+Yes. There is an AppImage for x86_64 desktops with glibc 2.35 or newer, such as Ubuntu 22.04. It runs on
 the CPU, without the [features that need extra Python packages](#linux). You can also install from source with a script that adds the app and a headless command. There is no .deb, Flatpak or
 Snap package.
 

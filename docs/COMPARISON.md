@@ -16,7 +16,7 @@ Vibe, Buzz, noScribe and aTrain.
   website, release files and GitHub API, all read on the date above for the
   versions in the table. Every fact has a source
   link in [Sources for the other apps](#sources-for-the-other-apps).
-- Facts about WTS describe the direct edition of v2.7.0 and were checked against this
+- Facts about WTS describe the direct edition of v2.8.0 and were checked against this
   repository's code and docs; the file behind each one is in
   [Where the WTS facts come from](#where-the-wts-facts-come-from).
 - "Not stated" means the cited source was read and says nothing on the point.
@@ -80,8 +80,8 @@ Vibe, Buzz, noScribe and aTrain.
   with some native-speaker edits, including in Hindi. Subtitle Edit, Vibe,
   Buzz and noScribe have 36, 22, 15 and 9 interface language files or folders
   (English included).
-- **You want a tested Linux package.** The WTS AppImage (x86_64) is a beta that runs
-  on the CPU only. Test builds were used by hand on Ubuntu, Debian 13 KDE and
+- **You want a tested Linux package.** The WTS AppImage (x86_64) runs
+  on the CPU only. Test builds were used by hand on Ubuntu, Linux Mint, Debian 13 KDE and
   Fedora 45, mostly in virtual machines. There is no .deb,
   .rpm, Flatpak or Snap; the other way is from source, set up by an install script.
 - **You want no data sent by default.** The direct edition sends a usage-statistics
@@ -94,13 +94,13 @@ Vibe, Buzz, noScribe and aTrain.
 
 | | Whisper Transcriber Suite | Subtitle Edit | Vibe | Buzz | noScribe | aTrain |
 |---|---|---|---|---|---|---|
-| Latest stable version | v2.7.0 (2026-12-24) | v5.5.0 (2026-12-19) | v3.4.0 (2026-12-01) | v1.4.5 (2026-08-23) | v0.8 (2026-10-06) | v1.5.0 (2026-12-11) |
-| Source version | v2.7.0 (2026-12-24) | — | — | — | — | — |
+| Latest stable version | v2.8.0 (2026-12-29) | v5.5.0 (2026-12-19) | v3.4.0 (2026-12-01) | v1.4.5 (2026-08-23) | v0.8 (2026-10-06) | v1.5.0 (2026-12-11) |
+| Source version | v2.8.0 (2026-12-29) | — | — | — | — | — |
 | Licence | BSD-3-Clause | MIT | MIT | MIT | GPL-3.0 | AGPL-3.0 |
 | Price | Free, no paid tier | Free; donations | Free; support link, no paid tier stated | Free, no paid tier stated | Free; donations | Free, also in the Microsoft Store |
 | Windows | 10 or 11, 64-bit: installer and portable ZIP | 10 22H2 or newer: x64 installer and zip, ARM64 zip | x64 installer | Yes (README sends Windows users to SourceForge) | Standard and CUDA installers | 10 and 11 (64-bit): Microsoft Store, or an MSIX package on Zenodo |
 | macOS | Apple silicon (macOS 14+) and Intel (macOS 12+) | Apple silicon (macOS 13+) and Intel (macOS 12+); macOS 14 or newer recommended | Apple silicon and Intel | Apple silicon; 1.4.5 is the last version for Intel | Apple Silicon (macOS 14+); Intel gets 0.6 | Apple silicon disk image on Zenodo (macOS 14+) |
-| Linux | AppImage (x86_64, beta), or from source with an install script | Flatpak (x64), tar.gz (x64, ARM64) | .deb, .rpm (x64, ARM64) | Flatpak, Snap, AppImage, PyPI | tar.gz (CPU or CUDA) or from source | Flathub |
+| Linux | AppImage (x86_64), or from source with an install script | Flatpak (x64), tar.gz (x64, ARM64) | .deb, .rpm (x64, ARM64) | Flatpak, Snap, AppImage, PyPI | tar.gz (CPU or CUDA) or from source | Flathub |
 | Speech engines | faster-whisper, MLX Whisper, whisper.cpp, NVIDIA Parakeet TDT v3, TinyASR for 63 languages (local), with optional models for 20 single languages; Gemini API and Google Cloud Speech-to-Text (opt-in cloud) | Whisper builds (whisper.cpp, Faster-Whisper-XXL, CTranslate2, Const-me, WhisperX, OpenAI), Crisp ASR models (Parakeet, Canary, Cohere, GigaAM, Voxtral and more), Qwen3-ASR, OpenAI-compatible servers, OpenRouter, Google Cloud, Azure Speech; speaker detection with most Crisp ASR models | Whisper, Nemotron 3.5, Parakeet TDT, Zipformer2 (Hebrew, Slovak), custom models; speaker diarization | Several Whisper backends, Hugging Face Whisper-type models; speaker identification | Whisper via faster-whisper; pyannote speaker detection | Whisper via faster-whisper, CrisperWhisper v2 for verbatim text, Swedish and Norwegian models; pyannote.audio speaker detection |
 | GPU acceleration | NVIDIA (CUDA), Apple silicon (MLX) | NVIDIA (CUDA), Vulkan (whisper.cpp on Windows, Crisp ASR on Linux), ROCm (Crisp ASR on Linux) | NVIDIA, AMD, Intel (Vulkan); CoreML; Intel Macs use the CPU | NVIDIA (CUDA), Apple silicon, Vulkan | NVIDIA (CUDA) build, RTX 20xx or newer with 6 GB VRAM | NVIDIA (CUDA) on Windows and Linux; otherwise CPU |
 | Live audio | Live transcription of the microphone; on Windows also system audio, or both together; caption window | Microphone dictation into the text box, off by default | Records the microphone and system audio, then transcribes | Live microphone transcription; presentation window | Not stated | Not stated |
@@ -112,12 +112,12 @@ Vibe, Buzz, noScribe and aTrain.
 
 | Fact | Source in this repository |
 |---|---|
-| Version 2.7.0 | [`core/__init__.py`](../core/__init__.py), [`pyproject.toml`](../pyproject.toml), [CHANGELOG](CHANGELOG.md) |
+| Version 2.8.0 | [`core/__init__.py`](../core/__init__.py), [`pyproject.toml`](../pyproject.toml), [CHANGELOG](CHANGELOG.md) |
 | BSD-3-Clause licence, free | [`LICENSE`](../LICENSE) |
 | Windows 10 or 11, 64-bit; not code-signed (SmartScreen warning) | [INSTALL.md](INSTALL.md) |
 | Windows installer and portable ZIP | [BUILD.md](BUILD.md) |
 | macOS builds for Apple silicon (macOS 14+) and Intel (macOS 12+), ad-hoc signed, not notarized | [MACOS_BUILD_NOTES.md](MACOS_BUILD_NOTES.md) |
-| Linux AppImage (beta), or from source with an install script | [`platform/linux/README.md`](../platform/linux/README.md) |
+| Linux AppImage, or from source with an install script | [`platform/linux/README.md`](../platform/linux/README.md) |
 | Speech engines: faster-whisper, MLX Whisper on Apple silicon, whisper.cpp, NVIDIA Parakeet TDT v3 (any Hugging Face transformers speech model can replace it), TinyASR for 63 languages (a separate download from its author), Gemini API, Google Cloud Speech-to-Text | [`core/backends/availability.py`](../core/backends/availability.py), [`core/backends/nvidia_asr.py`](../core/backends/nvidia_asr.py), [`core/backends/tinyasr.py`](../core/backends/tinyasr.py) |
 | NVIDIA CUDA for faster-whisper and Parakeet, and Apple-silicon acceleration for MLX Whisper | [`core/hardware.py`](../core/hardware.py), [`core/backends/faster_whisper_be.py`](../core/backends/faster_whisper_be.py), [`core/backends/nvidia_asr.py`](../core/backends/nvidia_asr.py), [`core/backends/mlx_whisper_be.py`](../core/backends/mlx_whisper_be.py) |
 | 14 output formats (the registry also holds a 15th entry, a project-specific layout of the DOCX output) | [`core/writers/__init__.py`](../core/writers/__init__.py) |

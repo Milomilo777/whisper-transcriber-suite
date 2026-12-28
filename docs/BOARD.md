@@ -5,6 +5,8 @@ New work on `master` ships with the next release.
 
 ## On master since 2.7.0
 
+- New: TinyASR for 63 languages, **Read along**, **Add a folder**, playlists, **Correct by ear**, **Translate subtitles**,
+  subtitle timing matched to speech, voices separated from music, and Live captions on phones.
 - All systems: resumed transcriptions, converting subtitle files, line times at pauses, questions that stayed
   hidden while the app was busy, crashes of the whisper.cpp engine, and **Repair audio**.
 - Mac: **Best video** opens in QuickTime Player. Windows: paths that are too long are named as such.
@@ -13,10 +15,10 @@ New work on `master` ships with the next release.
 
 ## Open
 
-- Linux AppImage: a beta for x86_64 is attached to 2.7.0, with the source of its FFmpeg build. It is built from newer
+- Linux AppImage (x86_64): the first one is attached to 2.7.0, with the source of its FFmpeg build. It is built from newer
   code than the tag. Test builds were checked by hand on an Ubuntu 26.04 GNOME laptop and on virtual machines with
-  Ubuntu 22.04 and 24.04, Debian 13 KDE and Fedora 45; GPUs, a real microphone and screen scaling are untested. Its
-  [known limits](../platform/linux/README.md#known-limits-of-the-beta) are open.
+  Ubuntu 22.04 and 24.04, Linux Mint 22.3, Debian 13 KDE and Fedora 45. Its
+  [known limits](../platform/linux/README.md#known-limits) are open.
 - Mixed-language recordings can still lose some speech in hard cases.
 - Language-model jobs on the local server do not report a GPU-to-CPU fallback (deliberate for now: they are not
   judged by the Whisper device settings).

@@ -4,6 +4,8 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 
 ## [Unreleased]
 
+## [2.8.0] - 2026-12-29
+
 ### Added
 
 - The transcript viewer flags possible repeats of spelling hints for review and keeps the full line.
@@ -92,7 +94,7 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 - Save a single-source Live transcript as Word, PDF, SRT or JSON.
 - Press **F7** during Live to mark a moment, even before the words appear.
 - **Show on phones** lets nearby listeners follow Live captions through a temporary QR link on trusted Wi-Fi in the full edition.
-- A Linux AppImage for x86_64 (beta) is now attached to the 2.7.0 release. It was built on 25 December 2026 and contains the Linux fixes made up to that day.
+- The Linux AppImage for x86_64 is now a regular download, no longer a beta. The first one, attached to 2.7.0, was built on 25 December 2026.
 
 ### Changed
 
