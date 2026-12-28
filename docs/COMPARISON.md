@@ -94,8 +94,8 @@ Vibe, Buzz, noScribe and aTrain.
 
 | | Whisper Transcriber Suite | Subtitle Edit | Vibe | Buzz | noScribe | aTrain |
 |---|---|---|---|---|---|---|
-| Latest stable version | v2.8.0 (2026-12-29) | v5.5.0 (2026-12-19) | v3.4.0 (2026-12-01) | v1.4.5 (2026-08-23) | v0.8 (2026-10-06) | v1.5.0 (2026-12-11) |
-| Source version | v2.8.0 (2026-12-29) | — | — | — | — | — |
+| Latest stable version | v2.8.0 (2026-12-28) | v5.5.0 (2026-12-19) | v3.4.0 (2026-12-01) | v1.4.5 (2026-08-23) | v0.8 (2026-10-06) | v1.5.0 (2026-12-11) |
+| Source version | v2.8.0 (2026-12-28) | — | — | — | — | — |
 | Licence | BSD-3-Clause | MIT | MIT | MIT | GPL-3.0 | AGPL-3.0 |
 | Price | Free, no paid tier | Free; donations | Free; support link, no paid tier stated | Free, no paid tier stated | Free; donations | Free, also in the Microsoft Store |
 | Windows | 10 or 11, 64-bit: installer and portable ZIP | 10 22H2 or newer: x64 installer and zip, ARM64 zip | x64 installer | Yes (README sends Windows users to SourceForge) | Standard and CUDA installers | 10 and 11 (64-bit): Microsoft Store, or an MSIX package on Zenodo |

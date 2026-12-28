@@ -4,7 +4,7 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 
 ## [Unreleased]
 
-## [2.8.0] - 2026-12-29
+## [2.8.0] - 2026-12-28
 
 ### Added
 
