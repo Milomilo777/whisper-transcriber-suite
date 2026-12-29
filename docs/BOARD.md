@@ -5,8 +5,8 @@ New work on `master` ships with the next release.
 
 ## On master since 2.8.0
 
-- Nothing yet beyond the website and README update for 2.8.0. New entries go to the
-  [unreleased changes](CHANGELOG.md#unreleased).
+- Five small repairs, not in the 2.8.0 downloads: see the [unreleased changes](CHANGELOG.md#unreleased). New entries go there.
+- The Microsoft Store edition 2.8.0 is live and already has the clipboard-shortcut and "Identify speakers…" repairs.
 
 ## Open
 
