@@ -256,8 +256,10 @@ def test_temp_replacement(call, monkeypatch):
         decode(task, *args, **kwargs)
         if len(seen) == 1:
             other, = [p for p in path.parent.glob("audio-copy-*.wav") if str(p) != task._prepared_audio]
-            other.unlink()
-            other.write_bytes(b"replacement")
+            # Linux can hand a freed inode straight back, so make the new file first.
+            new = path.parent / "new"
+            new.write_bytes(b"replacement")
+            new.replace(other)
             swapped.append(other)
     monkeypatch.setattr(t, "_whisper_pass", replace)
     with pytest.raises(OSError):

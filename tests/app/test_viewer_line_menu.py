@@ -12,7 +12,8 @@ from app.dialogs import transcript_viewer as tv
 class Menu:
     def __init__(self):
         self.rows = [("Undo", "normal", None), ("Redo", "normal", None),
-                     ("Remove fillers", "normal", None), ("-", "", None)]
+                     ("Remove fillers", "normal", None), ("Check for missing words", "normal", None),
+                     ("-", "", None)]
 
     def add_command(self, label, command, state="normal", accelerator=""):
         self.rows.append((label, state, command))
@@ -59,6 +60,8 @@ def test_the_menu_follows_the_selection(viewer):
     viewer.tree.selection.return_value = ("0",)
     viewer._refresh_history_menu()
     assert len(viewer._edit_menu.rows) == size + 1
+    labels = [r[0] for r in viewer._edit_menu.rows]
+    assert len(labels) == len(set(labels))
     viewer._edit_menu.run("Rename 'Ana' (everywhere)...")
     viewer._rename_speaker.assert_called_once_with("Ana")
     viewer.tree.selection.return_value = ("2",)
@@ -81,7 +84,9 @@ def test_without_one_visible_line_the_commands_are_off(viewer, selected, reading
     rows = viewer._edit_menu.rows
     assert [r[0] for r in rows[:2]] == ["Undo", "Redo"]
     several = len(selected) == 2 and not reading
-    assert [name for name, state, _c in rows[3:] if state == "normal"] == (["Copy text", "Mark or unmark"] if several else [])
+    assert [name for name, state, _c in rows[4:] if state == "normal"] == (
+        # Naming voices is about the whole transcript, not a line.
+        ["Suggest names", *(["Copy text", "Mark or unmark"] if several else [])])
 
 @pytest.mark.parametrize("metadata", [{"translation": "نعم"}, {"id": 0}, {"cue_id": "a"}, {}])
 def test_regroup_menu_requires_editable_words(viewer, metadata):
