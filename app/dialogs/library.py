@@ -177,7 +177,7 @@ class LibraryBar:
 
         def finish(found: lib.Scan) -> None:
             self.scan = found if not self.cancel.is_set() else lib.Scan()
-            self.count.configure(text=ngettext("{n} without transcript", "{n} without transcript",
+            self.count.configure(text=ngettext("{n} file without transcript", "{n} files without transcript",
                                                len(self.scan.missing)))
             reasons = {"unreadable": _("Unreadable"), "untimed": _("No times")}
             self.skipped.delete(*self.skipped.get_children())

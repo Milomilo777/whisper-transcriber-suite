@@ -411,7 +411,7 @@ def offer_subtitles(app: Any, task: TranscriptionTask, submit: Any, current: Any
                     language=t.language or _("Unknown language"), codec=t.codec) for t in options]
         labels.extend(_("Track {number} · {language} · {codec}", number=t.index,
                         language=name(pic.language(t.language)) if t.language not in ("", "und") else _("Unknown language"),
-                        codec=_("Picture subtitles") + (" · " + _("Forced only") if t.forced else ""))
+                        codec=_("Picture subtitles") + (" · " + _("Forced subtitles only") if t.forced else ""))
                       for t in pictures)
         first_file = len(labels)
         labels.extend(file.path.name for file in files)
@@ -423,7 +423,7 @@ def offer_subtitles(app: Any, task: TranscriptionTask, submit: Any, current: Any
         note.pack(pady=10)
         settings = ttk.Frame(frame)
         forced = tk.BooleanVar(dlg)
-        only = ttk.Checkbutton(settings, text=_("Forced only"), variable=forced)
+        only = ttk.Checkbutton(settings, text=_("Forced subtitles only"), variable=forced)
         ttk.Label(settings, text=_("Language:")).pack(side="left")
         codes: list[str] = []
         language = ttk.Combobox(settings, width=21, state="readonly")

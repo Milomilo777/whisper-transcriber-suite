@@ -315,7 +315,7 @@ class Review(tk.Toplevel):
                 text.grid(row=0,column=2,sticky="w",padx=(36,0))
                 text.bind("<Button-1>", lambda e, c=check: c.invoke())
                 if result.mixed:
-                    ttk.Label(row, text=_("Possible mix. Rename {matched} of {total} lines.",
+                    ttk.Label(row, text=_("Possible mix. Renames {matched} of {total} lines.",
                                          matched=len(result.lines), total=len(label.lines)),
                               wraplength=px(400)).grid(row=1,column=0,columnspan=4,sticky="w")
             elif result.vector is not None and voices.valid(name) and name not in names.values():

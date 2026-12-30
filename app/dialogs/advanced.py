@@ -100,7 +100,7 @@ def _start_model_job(worker: Callable[[], None], name: str) -> None:
 def tinyasr_offer(*, kirinki: bool = False) -> str:
     """The sentence above :func:`tinyasr_source`, whose first line completes it."""
     if kirinki:
-        return _("Errors in clearly read speech:")
+        return _("Error rate in clearly read speech:")
     return _("Small and fast. Errors in clearly read speech:")
 
 

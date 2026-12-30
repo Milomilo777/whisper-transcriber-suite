@@ -153,7 +153,7 @@ Under `/api/speech/`, send `X-Auth-Token` on every request and
 
 | Request | Success |
 | --- | --- |
-| `POST start` | Optionally append `?language=fa`. Use one lowercase Whisper or TinyASR language code. TinyASR-only languages need that engine and have no Whisper fallback. Unknown or repeated codes return 400. 202 with `key`, recovery folder `id` and `keep`. Recording requires both `X-Keep-Recording: 1` and **Keep recording** on the host. |
+| `POST start` | Optionally append `?language=fa`. Use one lowercase Whisper or TinyASR language code. TinyASR-only languages need that engine and have no Whisper fallback. Unknown or repeated codes return 400. 202 with `key`, recovery folder `id` and `keep`. Recording requires both `X-Keep-Recording: 1` and **Save the recording** on the host. |
 | `POST audio?seq=0` | 200 with `next`. Number frames from zero. Send 2–8,000 bytes in whole samples as `application/octet-stream`. Limit 72,000 frames or two hours. |
 | `GET read?cursor=0` | 200 with `state`, `error`, `warning`, `id`, `journal`, `next`, `samples`, `cursor`, `more`, `finals` and nullable `draft`. Use the returned cursor for the next read. |
 | `POST finish?seq=N` | 200 with `state`. Use the next expected sequence. Idle streams automatically finish after 60 seconds. |

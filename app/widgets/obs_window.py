@@ -47,7 +47,7 @@ class ObsWindow:
         self.send = ttk.Button(actions, text=_("Send captions to OBS"), command=self.start, style="Accent.TButton")
         self.send.pack(side="left")
         actions.pack(pady=tokens.SPACE_XS)
-        note(_("CC supports basic Latin. For Persian, Arabic, Chinese, Japanese or other scripts, "
+        note(_("CC shows only basic Latin letters. For Persian, Arabic, Chinese, Japanese or other scripts, "
                "start the overlay and paste its link into an OBS Browser Source. Everyone sees it."))
         self.browser = ttk.Button(frame, text=_("Start overlay and copy link"), command=lambda: self.start(overlay=True))
         self.browser.pack(pady=tokens.SPACE_XS)
@@ -83,7 +83,7 @@ class ObsWindow:
                 self._copy()
             return
         if getattr(self.app, "_live_draining", False) or getattr(self.app, "_live_startup", None):
-            self.status.configure(text=_("Wait for Live, then try again."))
+            self.status.configure(text=_("Live is busy. Wait, then try again."))
             return
         out = self.sender = Sender()
         session = self.app.live_session

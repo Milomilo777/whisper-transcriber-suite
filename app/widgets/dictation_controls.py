@@ -122,9 +122,9 @@ class Controls:
                   "reason": _("{reason} · Copy"),
                   "password": _("Password field"), "readonly": _("Read-only field"),
                   "disabled": _("Field disabled"), "rights": _("That program runs as administrator"),
-                  "focus": _("Focus changed"), "locked": _("Screen locked"),
-                  "timeout": _("The other program did not answer"), "interrupted": _("Dictation interrupted"),
-                  "incomplete": _("Text may be incomplete"), "unsupported": _("Some characters cannot be typed here")}
+                  "focus": _("Another window is active"), "locked": _("Screen locked"),
+                  "timeout": _("No answer from that program"), "interrupted": _("Dictation interrupted"),
+                  "incomplete": _("Text may be incomplete"), "unsupported": _("Characters not accepted here")}
         self.error = ""
         self.preferred = self.key.get()
         self.session = Session(KEYS[self.preferred], mic, load, {k: plain(v) for k, v in labels.items()})

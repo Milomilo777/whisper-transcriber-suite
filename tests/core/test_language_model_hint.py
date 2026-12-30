@@ -611,7 +611,7 @@ def test_kirinki_switch_waits_for_the_same_offer(App, monkeypatch):
     a = _bare_app(App, "English", tinyasr_language="fa")
     a._refresh_language_model_hint()
     text = a.language_model_hint_var.get()
-    assert text.startswith("Errors in clearly read speech:")
+    assert text.startswith("Error rate in clearly read speech:")
     assert all(word in text for word in ("Kirinki · Feanor Labs", "133 MB", "4.9%", "Apache-2.0"))
     a._on_language_model_button()
     lang, kirinki, finish = pending.pop()

@@ -3436,7 +3436,7 @@ def _server_speech_controls(app: "App", opts: ttk.Frame) -> None:
         row, text=_("Accept live audio"), variable=enabled, command=apply)
     accept.pack(side="left")
     record = app.server_keep_check = ttk.Checkbutton(
-        row, text=_("Keep recording"), variable=keep, command=apply)
+        row, text=_("Save the recording"), variable=keep, command=apply)
     record.pack(side="left", padx=tokens.SPACE_MD)
     stop = app.server_speech_stop = ttk.Button(row, text=_("Stop receiving"), command=disable)
     stop.pack(side="left")
