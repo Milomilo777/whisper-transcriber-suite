@@ -8,9 +8,13 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 
 - With word timing on, the Apple-silicon engine no longer analyses each stretch of audio twice. In our test on an M2 Pro, Turbo took about a third less time and gave the same text.
 
+- The app and the Try page now show that TinyASR comes from Telegram, which made these small models free and open source.
+
 ### Fixed
 
 - The Apple-silicon Mac download now contains the engine that uses the Mac's GPU. Earlier downloads left it out and transcribed on the processor.
+
+- A fresh install no longer takes python-bidi 0.7, which changed how Persian, Arabic and Hebrew marks are ordered in PDF files and on Linux.
 
 - Opening a relative file path from a terminal now uses the folder where you launched the app, including the Linux AppImage.
 

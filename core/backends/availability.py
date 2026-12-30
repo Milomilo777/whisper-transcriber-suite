@@ -46,7 +46,7 @@ def engine_choices(apple_silicon: bool) -> list[tuple[str, str]]:
 _BASE_CHOICES: list[tuple[str, str]] = [
     ("Faster-Whisper — offline, default", "faster_whisper"),
     ("whisper.cpp — offline, low-end CPUs", "whisper_cpp"),
-    ("TinyASR", "tinyasr"),
+    ("TinyASR · Telegram", "tinyasr"),
     (
         "NVIDIA Parakeet TDT v3 — local, multilingual (transformers)",
         "nvidia_asr",

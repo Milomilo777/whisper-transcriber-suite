@@ -39,7 +39,7 @@ ALLOWED: dict[str, str] = {
     "Download all parts of this series (SMTV)": "the video-site option on the Download tab "
                                                 "(English-only by design)",
     "oTranscribe": "the name of another program (File menu)",
-    "TinyASR": "the name of another program (Advanced settings)",
+    "TinyASR · Telegram": "the name of another program and its publisher (Advanced settings)",
 }
 # Texts allowed because they are values from core/, names or the person's data, computed at run
 # time by _dynamic_allowed / _allowed_shape. core/ is not translated; the ones a person reads as

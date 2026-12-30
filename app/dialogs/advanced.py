@@ -109,7 +109,7 @@ def tinyasr_source(language: str) -> str:
     rates, row = TINY_LANGUAGES[language], TINY_MODELS[language]
     turbo = "–" if rates.whisper is None else f"{rates.whisper:.0f}%"
     return (f"TinyASR {rates.errors:.0f}% · Whisper Turbo {turbo}\n"
-            f"TinyASR · Dmytro Karaush · {row.licence} · {size_mb(language)} MB\n{row.source}")
+            f"TinyASR · Telegram · Dmytro Karaush · {row.licence} · {size_mb(language)} MB\n{row.source}")
 
 
 def tinyasr_labels() -> dict[str, str]:
@@ -1705,7 +1705,7 @@ class AdvancedDialog(tk.Toplevel):
         """The TinyASR language: how often it is wrong, its files, and which one a start opens with."""
         from app.widgets.tabs import translated_choice_var
 
-        tiny = ttk.LabelFrame(body, text="TinyASR", padding=12)
+        tiny = ttk.LabelFrame(body, text="TinyASR · Telegram", padding=12)
         stored = self._tiny_language
         assert stored is not None
         labels = tinyasr_labels()

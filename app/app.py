@@ -5485,7 +5485,7 @@ class App(tk.Tk):
                     var.set(display(tinyasr_offer() + "\n" + tinyasr_source(model.language)))
                     button.configure(text=_("Use it"))
                 else:
-                    var.set(display("TinyASR · " + language))
+                    var.set(display("TinyASR · Telegram · " + language))
                     button.configure(text=self._switch_back_text())
             elif kind == "offer":
                 var.set(_("A better model for {language} is available: {name} (about {size} GB).",

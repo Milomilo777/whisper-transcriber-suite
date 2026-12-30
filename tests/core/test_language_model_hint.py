@@ -567,7 +567,7 @@ def test_tinyasr_offer_states_both_rates(monkeypatch):
 
     monkeypatch.setitem(lm.TINY_LANGUAGES, "el", lm.TinyLanguage("el", 9.6, 14.2))
     assert tinyasr_offer().endswith(":")  # the rates follow on the first line of the source
-    assert tinyasr_source("el").startswith("TinyASR 10% · Whisper Turbo 14%\nTinyASR · Dmytro Karaush")
+    assert tinyasr_source("el").startswith("TinyASR 10% · Whisper Turbo 14%\nTinyASR · Telegram · Dmytro Karaush")
     monkeypatch.setitem(lm.TINY_LANGUAGES, "ky", lm.TinyLanguage("kk-ky", 9.6, None))
     assert tinyasr_source("ky").startswith("TinyASR 10% · Whisper Turbo –\n")
     assert "39 MB" in tinyasr_source("fa") and "34 MB" in tinyasr_source("ar")
