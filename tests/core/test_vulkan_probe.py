@@ -74,6 +74,40 @@ def test_clamp_and_skip_blank(profile, monkeypatch, end):
     profile._model.transcribe.assert_not_called()
 
 
+def test_silence_keeps_prior_failure(profile, monkeypatch):
+    vk._save("Intel test", 1)
+    monkeypatch.setattr(vk, "_run", Mock(return_value=("Intel test", [], "en", 0)))
+    assert decode(profile) == []
+    assert vk._read() == ("Intel test", 1)
+
+
+@pytest.mark.parametrize("failure", ["load", "decode"])
+def test_native_error_latches(profile, monkeypatch, tmp_path, failure):
+    import sys
+    import numpy as np
+    from core.backends import vulkan_runner as runner
+
+    lib = Mock()
+    lib.whisper_version.return_value = b"1.9.6-dev"
+    lib.whisper_init_from_file_with_params.return_value = int(failure != "load")
+    lib.whisper_full.return_value = -1
+    pcm = np.zeros(16000, "f")
+    monkeypatch.setattr(wc, "_decode_audio", lambda _: pcm)
+    monkeypatch.setattr(runner, "_library", lambda _: lib)
+    monkeypatch.setattr(runner, "worker", lambda folder: runner._gpu(
+        folder, tmp_path / "مدل.bin", pcm, "fa", "می‌روم"))
+    monkeypatch.setattr(sys, "argv", ["probe", "cpp-decode", str(tmp_path)])
+    with pytest.raises(SystemExit) as exc:
+        vk.hardware_probe.worker_main()
+    assert lib.whisper_full.called == (failure == "decode")
+    process = Mock(returncode=exc.value.code)
+    process.communicate.return_value = (b"", b"")
+    child = Mock(return_value=process)
+    monkeypatch.setattr(vk.subprocess, "Popen", child)
+    assert [decode(profile)[0]["text"] for _ in range(3)] == ["cpu"] * 3
+    assert child.call_count == 2 and not vk.enabled()
+
+
 def test_success_resets_failures(profile, monkeypatch):
     monkeypatch.setattr(vk, "_run", Mock(side_effect=[
         TimeoutError(), ("Intel test", [[0, 100, "done"]], "en", 0), TimeoutError()]))

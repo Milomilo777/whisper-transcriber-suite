@@ -251,7 +251,7 @@ def attempt(path: Path, audio: Any, language: str, prompt: str, stop: Callable[[
                     raise ValueError("Graphics device or language unavailable")
                 rows = _validate(rows, len(audio) // 160)
                 result = [SimpleNamespace(t0=a, t1=b, text=t) for a, b, t in rows]
-                restore = 0
+                restore = 0 if result else prior
             except (_GraphicsFailure, TimeoutError):
                 raise
             except Exception:

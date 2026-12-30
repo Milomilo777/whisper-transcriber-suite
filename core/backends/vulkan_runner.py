@@ -49,6 +49,7 @@ def _library(folder: Path) -> Any:
 
 
 def _gpu(folder: Path, path: Path, pcm: Any, language: str, prompt: str) -> tuple[list[Any], str]:
+    from ..hardware_probe import NativeDecodeError
     from .whisper_cpp import _usable_path
 
     path = _usable_path(path)
@@ -67,7 +68,7 @@ def _gpu(folder: Path, path: Path, pcm: Any, language: str, prompt: str) -> tupl
     context.use_gpu = True
     model = bind("init_from_file_with_params", ptr, string, _Context)(str(path).encode(), context)
     if not model:
-        raise RuntimeError("Model could not load")
+        raise NativeDecodeError("Model could not load")
     params = bind("full_default_params", _Params, integer)(0)
     params.language = language.encode()
     params.initial_prompt = prompt.encode()
@@ -79,7 +80,7 @@ def _gpu(folder: Path, path: Path, pcm: Any, language: str, prompt: str) -> tupl
     params.progress = c.cast(progress, ptr)
     full = bind("full", integer, ptr, _Params, ptr, integer)
     if full(model, params, pcm.ctypes.data, len(pcm)):
-        raise RuntimeError("Decode failed")
+        raise NativeDecodeError("Decode failed")
     count = bind("full_n_segments", integer, ptr)(model)
     start = bind("full_get_segment_t0", c.c_int64, ptr, integer)
     end = bind("full_get_segment_t1", c.c_int64, ptr, integer)

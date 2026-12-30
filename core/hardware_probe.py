@@ -192,6 +192,10 @@ def _native_component_report() -> dict[str, Any]:
 DECODE_ERROR = 73  # Handled failure, distinct from a native process crash.
 
 
+class NativeDecodeError(RuntimeError):
+    """The graphics engine itself rejected model loading or decoding."""
+
+
 def worker_main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("operation", choices=("cuda", "snapshot", "diagnostics", "native-components", "engine", "device", "cpp-load", "cpp-decode"))
@@ -201,6 +205,8 @@ def worker_main() -> None:
         try:
             from .backends.vulkan_runner import worker
             worker(args.result)
+        except NativeDecodeError:
+            raise SystemExit(1) from None
         except Exception:
             raise SystemExit(DECODE_ERROR) from None
         return
