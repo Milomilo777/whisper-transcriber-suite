@@ -40,6 +40,7 @@ from tkinter import messagebox, ttk
 from typing import TYPE_CHECKING, Callable, Optional
 
 from app.domain.log_line import for_details, for_person
+from app import rtl_layout
 from app.dpi import place_over, px
 from app.i18n import N_, _, pgettext, translate
 from app.theme import fonts, tokens
@@ -87,14 +88,20 @@ def _run_reprobe_worker(lock: threading.Lock, box: _ProbeBox, seq: int) -> None:
             box.result = (seq, tiers, status)
 
 
+def graphics_offer() -> str:
+    return _("Use the graphics chip (AMD, Intel) · 39 MB · experimental")
+
+
 class HardwareWizard(tk.Toplevel):
     """Modal wizard for picking the acceleration tier."""
 
     PROBE_TIMEOUT_S = 60.0
 
-    def __init__(self, master: "tk.Tk | tk.Toplevel", *, app: "App | None" = None) -> None:
+    def __init__(self, master: "tk.Tk | tk.Toplevel", *, app: "App | None" = None,
+                 graphics: Callable[[], None] | None = None) -> None:
         super().__init__(master)
         self.app = app
+        self._graphics = graphics
         self.title(_("Hardware autodetect"))
         self.transient(master)
         # Tk keeps a single grab per display and does not stack them, so
@@ -185,6 +192,7 @@ class HardwareWizard(tk.Toplevel):
         tools.pack(fill="x", pady=(8, 4))
         self.reprobe_btn = ttk.Button(tools, text=_("Re-probe"), command=self._reprobe)
         self.reprobe_btn.pack(side="left")
+        self.graphics_btn = ttk.Button(body, text=graphics_offer(), command=self._try_graphics)
         self.diag_btn = ttk.Button(
             tools, text=_("Copy diagnostics"), command=self._copy_diagnostics,
         )
@@ -204,6 +212,12 @@ class HardwareWizard(tk.Toplevel):
             self.save_btn, ttk.Button(actions, text=_("Cancel"), command=self._on_close))
 
     # ---------- behaviour ----------------------------------------------
+
+    def _try_graphics(self) -> None:
+        # Advanced owns the engine choice and the only pending preference.
+        if self._graphics is not None:
+            self._on_close()
+            self._graphics()
 
     @property
     def _probe_seq(self) -> int:
@@ -354,6 +368,7 @@ class HardwareWizard(tk.Toplevel):
             getattr(self, "reprobe_btn", None),
             getattr(self, "save_btn", None),
             getattr(self, "install_btn", None),
+            getattr(self, "graphics_btn", None),
             getattr(self, "diag_btn", None),
         ):
             if btn is None:
@@ -416,6 +431,14 @@ class HardwareWizard(tk.Toplevel):
                          summary=status.summary())
         elif status is not None and sys.platform != "darwin":  # a Mac has no CUDA to explain
             text = translate(status.summary())
+        if getattr(self, "_graphics", None) is not None:
+            if (status is not None and not status.inconclusive and not status.usable
+                    and not status.gpu_present and any(t.device == "cpu" for t in self._tiers)):
+                text = _("Faster-Whisper uses the processor here.")
+                self.graphics_btn.pack(**rtl_layout.pack_kw(
+                    self.graphics_btn, anchor="w", before=self.reprobe_btn.master, pady=4))
+            else:
+                self.graphics_btn.pack_forget()
         self.cuda_var.set(text)
         try:
             if status is not None and status.can_install_runtime:

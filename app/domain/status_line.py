@@ -71,6 +71,8 @@ def problem_line(message: str) -> str | None:
             "Saved {n} output file in {folder}", "Saved {n} output files in {folder}",
             int(saved[3]), folder=saved[2],
         )
+    if text == "Using CPU after graphics failed.":
+        text = _("Using CPU after graphics failed.")
     if text == "Some PDF characters could not be drawn.":
         text = font_warning()
     if skipped := re.fullmatch(r"([\d:]+-[\d:]+) may be missing speech \(.+\); check it by ear", text):

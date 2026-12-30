@@ -172,6 +172,8 @@
         "core.backends.parakeet",
         "core.backends.scribe",
         "core.backends.tinyasr",
+        "core.backends.vulkan_probe",
+        "core.backends.vulkan_runner",
         "core.backends.whisper_cpp",
         "core.burn_subs",
         "core.channel_transcription",

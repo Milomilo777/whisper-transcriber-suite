@@ -24,6 +24,7 @@ DESTRUCTIVE = {
     ("app/dialogs/voice_note.py", "'Retry transcript'"): "no",
     ("app/dialogs/library.py", "'Add files'"): "no",  # start transcription jobs
     ("app/dialogs/advanced.py", "'Remove'"): "no",  # optional model files
+    ("app/dialogs/advanced.py", "'Use the graphics chip (AMD, Intel)'"): "no",  # optional download
     ("app/dialogs/viewer_ear.py", "'Correct by ear'"): "cancel",  # retain the open draft
     ("app/dialogs/viewer_ear.py", "'Unsaved transcript edits'"): "no",  # discard the typing
     ("app/app.py", "title"): "no",                    # switch engine; exit with queued tasks

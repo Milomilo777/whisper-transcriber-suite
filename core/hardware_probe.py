@@ -191,9 +191,13 @@ def _native_component_report() -> dict[str, Any]:
 
 def worker_main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("operation", choices=("cuda", "snapshot", "diagnostics", "native-components", "engine", "device", "cpp-load"))
+    parser.add_argument("operation", choices=("cuda", "snapshot", "diagnostics", "native-components", "engine", "device", "cpp-load", "cpp-decode"))
     parser.add_argument("result", type=Path)
     args = parser.parse_args()
+    if args.operation == "cpp-decode":
+        from .backends.vulkan_runner import worker
+        worker(args.result)
+        return
     if args.operation == "cpp-load":
         # Here the argument is the input model, never a result file.
         from . import optional_deps, worker_exit

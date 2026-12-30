@@ -439,6 +439,7 @@ class WhisperCppBackend(Backend):
                 status_cb(self._error)
             return False
 
+        self._model_path = model_path
         self._ready = True
         if status_cb:
             status_cb("whisper.cpp model loaded")
@@ -503,7 +504,14 @@ class WhisperCppBackend(Backend):
                 if log_cb:
                     log_cb("Task cancelled")
                 return [], LanguageInfo(language=language or "", probability=0.0)
-            segments = self._model.transcribe(audio, **kwargs)
+            accelerated = None
+            if cancelled is not None and self._model_path is not None:  # file jobs only, never Live
+                from .vulkan_probe import attempt
+
+                accelerated = attempt(self._model_path, audio, language or "", initial_prompt or "", cancelled, log_cb)
+            if cancelled and cancelled():
+                return [], LanguageInfo(language=language or "", probability=0.0)
+            segments = accelerated[0] if accelerated else self._model.transcribe(audio, **kwargs)
             del audio
 
         from ..segment_ops import remember_edge_spaces
@@ -556,6 +564,8 @@ class WhisperCppBackend(Backend):
             if isinstance(v, str) and v:
                 detected = v
                 break
+        if accelerated:
+            detected = accelerated[1]
         if not detected and language:
             detected = language
         return segments_data, LanguageInfo(language=detected, probability=1.0 if language and detected == language else 0.0)

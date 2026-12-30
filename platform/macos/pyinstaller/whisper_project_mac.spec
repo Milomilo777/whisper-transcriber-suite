@@ -572,6 +572,8 @@ a = Analysis(
         'core.backends',
         'core.backends.base',
         'core.backends.faster_whisper_be',
+        'core.backends.vulkan_probe',
+        'core.backends.vulkan_runner',
         'core.backends.whisper_cpp',
         'core.backends.cloud_stt',
         'core.backends.scribe',

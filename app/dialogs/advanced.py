@@ -1238,6 +1238,10 @@ class AdvancedDialog(tk.Toplevel):
                 self._whisper_cpp_btn.grid()
             else:
                 self._whisper_cpp_btn.grid_remove()
+            if selected == "whisper_cpp" and self._graphics_supported:
+                self._graphics_row.grid()
+            else:
+                self._graphics_row.grid_remove()
             self._refresh_engine_combo_values()
             self._refresh_engine_warning()
             self._refresh_model_picker_labels()
@@ -1594,6 +1598,26 @@ class AdvancedDialog(tk.Toplevel):
         )
         self._engine_warning.grid_remove()
 
+        from app.widgets.hardware_wizard import graphics_offer
+        from core.backends import vulkan_probe
+
+        self._graphics_supported = vulkan_probe.supported()
+        self._graphics_original = self._graphics_supported and vulkan_probe.enabled()
+        self._graphics = tk.BooleanVar(value=self._graphics_original)
+        self._graphics_progress: tk.Toplevel | None = None
+        self._graphics_row = ttk.Frame(options)
+        self._graphics_row.grid(row=4, column=0, columnspan=4, sticky="ew", padx=8, pady=4)
+        self._graphics_btn = ttk.Button(
+            self._graphics_row, command=self._try_graphics,
+            text=_("Use the processor instead") if self._graphics_original else graphics_offer(),
+        )
+        self._graphics_btn.pack(anchor="w")
+        self._graphics_note = ttk.Label(
+            self._graphics_row, wraplength=px(560), justify="left",
+            text=_("Graphics chip on (experimental)") if self._graphics_original else "",
+        )
+        self._graphics_note.pack(anchor="w")
+
         ttk.Label(engine, text=_("Hardware")).grid(row=1, column=0, sticky="w", padx=8, pady=4)
         hardware_row = ttk.Frame(engine)
         hardware_row.grid(row=1, column=1, columnspan=3, sticky="w", padx=8, pady=4)
@@ -1633,6 +1657,7 @@ class AdvancedDialog(tk.Toplevel):
                                                 textvariable=self._gpu_temperature_c)
         self._gpu_temperature_box.pack(side="left")
         ttk.Label(temperature_row, text=_("°C")).pack(side="left", padx=4)
+        ttk.Label(temperature_row, text=_("NVIDIA only")).pack(side="left", padx=4)
         storage_row = ttk.Frame(options)
         storage_row.grid(row=7, column=0, columnspan=4, sticky="ew", padx=8, pady=4)
         ttk.Label(storage_row, text=_("Models, optional components and temporary media"),
@@ -3416,6 +3441,22 @@ class AdvancedDialog(tk.Toplevel):
         sync_offline = getattr(self.app, "_sync_offline_menu", None)
         if callable(sync_offline):
             sync_offline()
+        graphics = getattr(self, "_graphics", None)
+        graphics_changed = (graphics is not None and graphics.get() != self._graphics_original
+                            and (not graphics.get() or cfg["transcribe_backend"] == "whisper_cpp"))
+        if graphics_changed:
+            from core.backends import vulkan_probe
+
+            try:
+                if self._graphics.get():
+                    vulkan_probe.enable()
+                else:
+                    vulkan_probe.disable()
+            except (OSError, RuntimeError):
+                from tkinter import messagebox
+                messagebox.showerror(_("Advanced settings"), _("Could not save your hardware preference."),
+                                     parent=self)
+                graphics_changed = False
         if download and offline.flag_from(cfg):
             download = False
             self.app.log(for_person(
@@ -3493,7 +3534,7 @@ class AdvancedDialog(tk.Toplevel):
                 "cloud_stt": ("cloud_stt_model", "cloud_stt_api_key"),
                 "nvidia_asr": ("nvidia_asr_model_id",),
             }.get(cfg["transcribe_backend"], ())
-            if any(before.get(key) != cfg[key] for key in cached_keys):
+            if graphics_changed or any(before.get(key) != cfg[key] for key in cached_keys):
                 self.app.transcription_service.restart_when_idle()
         # Refresh the Transcribe-tab engine + model pickers to match what was
         # just saved (backend, model, and/or model folder may have changed).
@@ -3597,9 +3638,113 @@ class AdvancedDialog(tk.Toplevel):
                                     detail=f"Hardware wizard unavailable: {e}"))
             return
         try:
-            HardwareWizard(self, app=self.app)
+            offer = (self._graphics_supported and not self._graphics.get()
+                     and self._selected_backend() in ("faster_whisper", "whisper_cpp"))
+            HardwareWizard(self, app=self.app, graphics=self._try_graphics if offer else None)
         except Exception as e:  # noqa: BLE001
             self.app.log(f"Hardware wizard failed to launch: {e}")
+
+    def _try_graphics(self) -> None:
+        """Stage only a tested choice. Closing either dialog never enables it."""
+        from queue import SimpleQueue
+        from tkinter import messagebox
+        from app.widgets.hardware_wizard import graphics_offer
+        from core.backends import vulkan_probe, whisper_cpp
+
+        if self._graphics.get():
+            self._graphics.set(False)
+            self._graphics_btn.configure(text=graphics_offer())
+            self._graphics_note.configure(text="")
+            return
+        # An empty preference means whisper.cpp's own cache. The displayed
+        # default is the Faster-Whisper hub, a different folder.
+        hub = str(self.app.app_config.get("hub_folder") or "")
+        cancel = threading.Event()
+        events: SimpleQueue[str | float | Path] = SimpleQueue()
+
+        def run(*, check_folder: bool = False) -> None:
+            try:
+                if check_folder:
+                    events.put(whisper_cpp.model_path_for_load(hub).parent)
+                else:
+                    events.put(float(vulkan_probe.benchmark(hub, cancel, events.put)))
+            except Exception as exc:  # a driver or download can fail independently
+                events.put("offline" if offline.is_refusal(exc) else "failed")
+
+        def start(*, check_folder: bool = False) -> None:
+            try:
+                _start_model_job(lambda: run(check_folder=check_folder), "graphics-test")
+            except RuntimeError:
+                events.put("failed")
+
+        progress = self._graphics_progress = tk.Toplevel(self)
+        progress.transient(self)
+        progress.title(_("Use the graphics chip (AMD, Intel)"))
+        label = ttk.Label(progress, text=_("Checking…"), width=44, anchor="center")
+        label.pack(padx=16, pady=12)
+        bar = ttk.Progressbar(progress, mode="indeterminate")
+        bar.pack(fill="x", padx=16)
+        bar.start()
+        ttk.Button(progress, text=_("Cancel"), command=progress.destroy).pack(pady=12)
+        progress.bind("<Escape>", lambda _e: progress.destroy())
+
+        def closed(event: tk.Event) -> None:
+            if event.widget is progress:
+                cancel.set()
+                self._graphics_progress = None
+
+        progress.bind("<Destroy>", closed)
+        place_over(progress, self)
+        take_grab_over(self, progress)
+
+        def poll() -> None:
+            while not events.empty():
+                result = events.get()
+                if isinstance(result, Path):
+                    if not messagebox.askyesno(
+                        _("Use the graphics chip (AMD, Intel)"),
+                        _("Test whisper.cpp on a sample with the processor and graphics chip? "
+                          "Save uses the chip if at least 15% faster.\n\n"
+                          "Missing files: 39 MB from NuGet (MIT) to the app cache, "
+                          "1.1 GB model to {folder}.", folder=str(result)),
+                        default="no", parent=progress,
+                    ):
+                        progress.destroy()
+                        return
+                    if cancel.is_set():
+                        return
+                    start()
+                    continue
+                if result in ("model", "runtime", "test"):
+                    label.configure(text=_("Testing speed…") if result == "test" else _("Downloading…"))
+                    continue
+                progress.destroy()
+                if isinstance(result, float) and result >= 1.15:
+                    self._graphics.set(True)
+                    self._graphics_btn.configure(text=_("Use the processor instead"))
+                    self._backend_display.set(_BACKEND_VALUE_TO_LABEL["whisper_cpp"])
+                    note = _("Graphics chip: {speed}× the processor speed. Choose Save to use it.",
+                             speed=f"{result:.2f}")
+                elif isinstance(result, float):
+                    note = _("Graphics chip: {speed}× the processor speed. Keeping the processor.",
+                             speed=f"{result:.2f}")
+                else:
+                    note = (refusal_text() if result == "offline" else
+                            _("The graphics test failed. Try again or use the processor."))
+                self._engine_deep_statuses.pop("whisper_cpp", None)
+                self._sync_engine_sections()
+                if self._selected_backend() == "whisper_cpp":
+                    if isinstance(result, float):
+                        self._whisper_cpp_btn.grid_remove()
+                    self._graphics_note.configure(text=note)
+                    self._show(self._engine_combo)
+                else:
+                    notify(self, note)
+                return
+            progress.after(100, poll)
+
+        start(check_folder=True)
+        progress.after(100, poll)
 
     def _sync_vad_controls_state(self) -> None:
         """Grey out the three VAD sliders while VAD itself is off.
