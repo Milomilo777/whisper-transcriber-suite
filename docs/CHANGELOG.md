@@ -30,6 +30,8 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 
 - Remember voices for one project. In the next recording the app suggests the names of returning speakers, and you confirm them once for the whole transcript. It stores a voice profile, not the audio, on your computer.
 
+- Dictate into other programs on Windows. Turn on Hold to dictate on the Live tab, hold F9 and speak, and the text appears at your cursor. It works offline and never types into password fields it can recognize.
+
 - Save marked lines or chapters as timeline markers for LosslessCut, DaVinci Resolve or Final Cut Pro.
 
 - ElevenLabs Scribe is available as an optional online engine with your own API key. The app asks before it sends a recording, for files of up to four hours, with word times and speaker labels.
