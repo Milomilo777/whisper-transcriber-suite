@@ -152,6 +152,7 @@
         "core.backends.mlx_whisper_be",
         "core.backends.nvidia_asr",
         "core.backends.parakeet",
+        "core.backends.scribe",
         "core.backends.tinyasr",
         "core.backends.whisper_cpp",
         "core.burn_subs",

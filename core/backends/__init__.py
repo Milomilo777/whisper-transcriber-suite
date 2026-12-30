@@ -57,6 +57,9 @@ def get_backend(name: str) -> Backend:
     if name == "tinyasr":
         from .tinyasr import TinyASR
         return TinyASR()
+    if name == "scribe":
+        from .scribe import ScribeBackend
+        return ScribeBackend()
     if name == "cloud_stt":
         from .cloud_stt import CloudSttBackend
         return CloudSttBackend()

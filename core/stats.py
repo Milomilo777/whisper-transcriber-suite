@@ -89,7 +89,7 @@ LOCAL_MODEL_LABEL = "local-model"
 # Hub ids the Advanced settings help names as examples for nvidia_asr_model_id.
 _DOCUMENTED_MODEL_IDS = frozenset({"nvidia/nemotron-3.5-asr-streaming-0.6b"})
 _ENGINE_IDS = frozenset(
-    {"faster_whisper", "whisper_cpp", "nvidia_asr", "cloud_stt", "google_cloud_stt"}
+    {"faster_whisper", "whisper_cpp", "nvidia_asr", "scribe", "cloud_stt", "google_cloud_stt"}
 )
 _ENGINE_PREFIX_RE = re.compile(r"([a-z][a-z0-9_]+):(.*)", re.DOTALL)
 _PUBLIC_MODEL_RE = re.compile(

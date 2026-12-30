@@ -48,7 +48,9 @@ def model_selection(cfg: Mapping[str, Any]) -> str:
     from .backends.availability import normalise_engine
 
     engine = normalise_engine(cfg.get("transcribe_backend"))
-    if engine in ("cloud_stt", "google_cloud_stt", "nvidia_asr"):
+    if engine == "scribe":
+        name, folder = "scribe_v2", ""
+    elif engine in ("cloud_stt", "google_cloud_stt", "nvidia_asr"):
         key = {"cloud_stt": "cloud_stt_model", "google_cloud_stt": "gcloud_stt_model",
                "nvidia_asr": "nvidia_asr_model_id"}[engine]
         name = str(cfg.get(key) or DEFAULT_CONFIG.get(key) or "")

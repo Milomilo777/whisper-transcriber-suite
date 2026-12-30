@@ -51,6 +51,7 @@ _BASE_CHOICES: list[tuple[str, str]] = [
         "NVIDIA Parakeet TDT v3 — local, multilingual (transformers)",
         "nvidia_asr",
     ),
+    ("ElevenLabs Scribe", "scribe"),
     ("Gemini cloud — simple API key", "cloud_stt"),
     (
         "Google Cloud Speech-to-Text — service account (60 min/mo free)",
@@ -276,6 +277,13 @@ def _whisper_cpp_status(cfg: Mapping[str, Any], *, deep: bool = True) -> EngineS
         return EngineStatus("whisper_cpp", False, str(e) or "unavailable", blocked=True)
 
 
+def _scribe_status(cfg: Mapping[str, Any]) -> EngineStatus:
+    from app.i18n import _
+    if str(cfg.get("scribe_api_key") or "").strip():
+        return EngineStatus("scribe", True, "")
+    return EngineStatus("scribe", False, _("Enter your ElevenLabs API key in Advanced settings."), blocked=True)
+
+
 def _cloud_stt_status(cfg: Mapping[str, Any]) -> EngineStatus:
     if str(cfg.get("cloud_stt_api_key") or "").strip():
         return EngineStatus("cloud_stt", True, "")
@@ -413,6 +421,7 @@ _PROBES: dict[str, Callable[[Mapping[str, Any]], EngineStatus]] = {
     "faster_whisper": _faster_whisper_status_deep,
     "mlx_whisper": _mlx_status_deep,
     "whisper_cpp": _whisper_cpp_status,
+    "scribe": _scribe_status,
     "cloud_stt": _cloud_stt_status,
     "google_cloud_stt": _google_cloud_stt_status,
     "nvidia_asr": _nvidia_asr_status,
@@ -442,6 +451,8 @@ def engine_status(value: Any, cfg: Mapping[str, Any], *, deep: bool = True) -> E
                 "add a service-account JSON in Advanced settings",
                 blocked=True,
             )
+        if engine == "scribe":
+            return _scribe_status(cfg)
         if engine == "cloud_stt":
             return _cloud_stt_status(cfg)
         if engine == "faster_whisper":
@@ -469,6 +480,8 @@ def isolated_engine_status(
     from ..hardware_probe import query
 
     engine = normalise_engine(value)
+    if engine == "scribe":
+        return _scribe_status(cfg)
     if engine == "cloud_stt":
         # This engine only checks that a key was entered. Keep it in memory.
         return _cloud_stt_status(cfg)

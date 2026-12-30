@@ -315,7 +315,7 @@ def changed_source_text(task: Any) -> str:
 
 
 # Engines that send the audio to a web service (core.backends): they report no device.
-CLOUD_BACKENDS = frozenset({"cloud_stt", "google_cloud_stt"})
+CLOUD_BACKENDS = frozenset({"cloud_stt", "google_cloud_stt", "scribe"})
 
 # Closed failure codes indicating the worker ran out of RAM or GPU VRAM.
 MEMORY_FAILURE_CODES = frozenset({
@@ -1931,9 +1931,10 @@ class TranscriptionService:
         from core.backends import availability as _eng
         cfg = self.app.app_config
         model = cfg.get("model") or {}
+        engine = _eng.normalise_engine(cfg.get("transcribe_backend"))
         return {
-            "spawn_backend": _eng.normalise_engine(cfg.get("transcribe_backend")),
-            "model_name": str(
+            "spawn_backend": engine,
+            "model_name": "scribe_v2" if engine == "scribe" else str(
                 (model.get("name") if isinstance(model, dict) else "")
                 or cfg.get("whisper_model")
                 or ""
@@ -3680,7 +3681,7 @@ class TranscriptionService:
     def _cancel_limit(self, worker: dict[str, Any]) -> float:
         pace = worker.get("pace")
         step = pace["longest"] if pace is not None and pace["task"] is worker["task"] else 0.0
-        paid = worker.get("spawn_backend") in ("cloud_stt", "google_cloud_stt")
+        paid = worker.get("spawn_backend") in CLOUD_BACKENDS
         floor = self.CANCEL_FINISH_S if step and not paid else self.CANCEL_FINISH_UNMEASURED_S
         return min(max(floor, step * self.CANCEL_STEP_FACTOR), self.CANCEL_FINISH_MAX_S)
 
@@ -3828,7 +3829,7 @@ class TranscriptionService:
             if wait is None or wait["task"] is not task or wait["process"] is not process:
                 worker["cancel_wait"] = {"task": task, "process": process, "at": now}
                 continue
-            paid = worker.get("spawn_backend") in ("cloud_stt", "google_cloud_stt")
+            paid = worker.get("spawn_backend") in CLOUD_BACKENDS
             state = worker.get("work") or {}
             blind_write = state.get("last_stage") == "write" and (
                 worker.get("late_sample") is not None or (state.get("sample") or (None, None))[1] is None)
@@ -3937,11 +3938,33 @@ class TranscriptionService:
         )
         self.restart_worker(w)
 
+    def _confirm_scribe(self, path: str, track: int | None, start: float | None, end: float | None) -> bool:
+        from tkinter import messagebox
+        from core import offline
+
+        if offline.is_offline(self.app.app_config):
+            return False
+        self._asking_scribe = True
+        try:
+            if track is not None:
+                path += "\n" + _("Track {n}", n=track + 1)
+            if start or end:
+                path += f"\n{start or 0:g} s – " + (f"{end:g} s" if end else "…")
+            return messagebox.askyesno(
+                _("ElevenLabs Scribe"),
+                _("Send this recording to ElevenLabs? Charges may apply.\n\n{path}", path=path),
+                default="no", parent=self.app,
+            )
+        finally:
+            self._asking_scribe = False
+
     def dispatch_waiting(self) -> None:
         """Spawn temporary workers as needed and hand them waiting tasks."""
         app = self.app
         # Don't spawn new workers once shutdown has begun (Audit P2-5).
         if getattr(app, "_closing", False):
+            return
+        if getattr(self, "_asking_scribe", False):
             return
         # A worker left running after a declined model / engine change is
         # replaced here, before any job can be handed to it.
@@ -4024,6 +4047,26 @@ class TranscriptionService:
                 app.log(_failed_line(t, f"{t.file_path}: {t.error_reason}"))
                 app.refresh()
                 continue
+            # Completed checkpoints only need export. A failed resume must
+            # never authorize a fresh paid run.
+            scribe = worker.get("spawn_backend") == "scribe" and not getattr(t, "resume", False)
+            if scribe:
+                scope = (t.file_path, t.audio_track, t.clip_start, t.clip_end)
+                confirmed = self._confirm_scribe(*scope)
+                # A modal dialog pumps Tk events. Recheck the job and worker.
+                if (getattr(app, "_closing", False) or t not in app.queue or t.status != "waiting"
+                        or (t.file_path, t.audio_track, t.clip_start, t.clip_end) != scope
+                        or worker not in self.idle_workers()
+                        or app.app_config.get("transcribe_backend") != "scribe"):
+                    return
+                if not confirmed:
+                    t.status = "error"
+                    t.end_time = _time.time()
+                    t.error_reason = _("Not started: this engine uploads the audio.")
+                    _end_unstarted(app, t)
+                    app.log(_failed_line(t, f"{t.file_path}: {t.error_reason}"))
+                    app.refresh()
+                    return
             if not source_unchanged(t, quick=True):
                 t.status = "error"
                 t.end_time = _time.time()
@@ -4192,6 +4235,8 @@ class TranscriptionService:
             # now and keeps it (a later resume reuses it).
             task_settings.stamp(t, self.app.app_config)
             command = transcribe_command(t)
+            if scribe:
+                command["scribe_consent"] = True
             wants_text = app.app_config.get("finish_webhook_url") and app.app_config.get("finish_webhook_include_text")
             if not getattr(t, "open_when_done", False) and (app.app_config.get("obsidian_vault_dir") or wants_text):
                 command["pdf_handoff"] = True

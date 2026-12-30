@@ -246,6 +246,7 @@ DEFAULT_CONFIG = {
     # cloud_stt_minutes_used is tracked LOCALLY (the $ free credit is
     # NOT readable from an API key); cloud_stt_free_minutes_cap is just
     # the informational free-tier figure shown in the UI.
+    "scribe_api_key": "",
     "cloud_stt_api_key": "",
     "cloud_stt_model": "gemini-3.5-flash",
     "cloud_stt_minutes_used": 0.0,

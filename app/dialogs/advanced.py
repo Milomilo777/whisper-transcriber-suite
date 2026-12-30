@@ -527,7 +527,7 @@ def _with_term(term: str, help_text: str) -> str:
 
 
 def _hint_warning(engine: str | None, prompt: str, names: str) -> str:
-    ignores_both = engine in ("nvidia_asr", "tinyasr", "google_cloud_stt")
+    ignores_both = engine in ("nvidia_asr", "tinyasr", "google_cloud_stt", "scribe")
     ignored = []
     if ignores_both and prompt.strip():
         ignored.append(_("What it is about (helps with spelling)"))
@@ -601,6 +601,7 @@ class AdvancedDialog(tk.Toplevel):
         self._hub_folder_display = tk.StringVar(value=self._resolved_hub_folder())
         self._storage_display = tk.StringVar(value=cfg.get("storage_folder") or _("Default"))
         # Cloud Speech-to-Text (Google Gemini API) — opt-in, uploads audio.
+        self._scribe_key = tk.StringVar(value=str(cfg.get("scribe_api_key") or ""))
         self._cloud_api_key = tk.StringVar(
             value=str(cfg.get("cloud_stt_api_key") or "")
         )
@@ -643,6 +644,7 @@ class AdvancedDialog(tk.Toplevel):
         self._engine_deep_statuses: dict[str, EngineStatus] = {}
         # A credential typed here but not yet Saved must still be reflected
         # live -- see _effective_config() and _on_credential_field_changed().
+        self._scribe_key.trace_add("write", self._on_credential_field_changed)
         self._cloud_api_key.trace_add("write", self._on_credential_field_changed)
         self._gcloud_credentials.trace_add("write", self._on_credential_field_changed)
         self._hallucination_detect = tk.BooleanVar(
@@ -946,9 +948,14 @@ class AdvancedDialog(tk.Toplevel):
     def _build_full_sections(
         self, body: ttk.Frame, misc: ttk.LabelFrame, outputs: ttk.LabelFrame, engine: ttk.LabelFrame,
     ) -> None:
-        # The two cloud engines are optional extras almost nobody uses (they
+        # The cloud engines are optional extras almost nobody uses (they
         # upload audio): their setup is a single pale, collapsed line that
         # opens on click, even while that engine is picked (owner request).
+        scribe, holder = collapsible_section(body, _("ElevenLabs Scribe"))
+        ttk.Label(holder, text=_("API key")).pack(side="left", padx=8, pady=4)
+        ttk.Entry(holder, textvariable=self._scribe_key, show="*", width=52).pack(
+            side="left", fill="x", expand=True, padx=8, pady=4,
+        )
         gemini, gemini_holder = collapsible_section(
             body, _("Gemini cloud setup (optional — uploads audio to Google)"),
         )
@@ -967,6 +974,7 @@ class AdvancedDialog(tk.Toplevel):
 
         self._engine_section = engine
         self._engine_setup_frames = {
+            "scribe": scribe,
             "cloud_stt": gemini,
             "google_cloud_stt": gcloud,
             "nvidia_asr": nvidia,
@@ -979,6 +987,7 @@ class AdvancedDialog(tk.Toplevel):
             (N_("App behaviour"), misc),
             (N_("Output formats"), outputs),
             (N_("Model & engine"), engine),
+            (N_("ElevenLabs Scribe"), scribe),
             (N_("Gemini setup"), gemini),
             (N_("Google Cloud setup"), gcloud),
             (N_("Parakeet setup"), nvidia),
@@ -1224,6 +1233,8 @@ class AdvancedDialog(tk.Toplevel):
         which already reads these fields live.
         """
         cfg = dict(self.app.app_config)
+        if (scribe_key := getattr(self, "_scribe_key", None)) is not None:
+            cfg["scribe_api_key"] = scribe_key.get().strip()
         cfg["cloud_stt_api_key"] = self._cloud_api_key.get().strip()
         cfg["gcloud_stt_credentials_json"] = self._gcloud_credentials.get().strip()
         tiny_language = getattr(self, "_tiny_language", None)
@@ -1240,6 +1251,7 @@ class AdvancedDialog(tk.Toplevel):
         next dialog interaction re-triggers a fresh deep probe if needed).
         """
         try:
+            self._engine_deep_statuses.pop("scribe", None)
             self._engine_deep_statuses.pop("cloud_stt", None)
             self._engine_deep_statuses.pop("google_cloud_stt", None)
             self._refresh_engine_combo_values()
@@ -3232,6 +3244,8 @@ class AdvancedDialog(tk.Toplevel):
             if mlx_whisper_be.is_apple_silicon():
                 # The opt-out from (or back into) the automatic Apple-silicon engine.
                 cfg["apple_silicon_engine"] = cfg["transcribe_backend"] == "mlx_whisper"
+        if (scribe_key := getattr(self, "_scribe_key", None)) is not None:
+            cfg["scribe_api_key"] = scribe_key.get().strip()
         cfg["cloud_stt_api_key"] = self._cloud_api_key.get().strip()
         cfg["cloud_stt_model"] = (
             self._cloud_model.get().strip() or "gemini-3.5-flash"
@@ -3447,6 +3461,7 @@ class AdvancedDialog(tk.Toplevel):
                     "gcloud_stt_credentials_json", "gcloud_stt_bucket",
                     "gcloud_stt_batch_mode", "gcloud_stt_diarization",
                 ),
+                "scribe": ("scribe_api_key",),
                 "cloud_stt": ("cloud_stt_model", "cloud_stt_api_key"),
                 "nvidia_asr": ("nvidia_asr_model_id",),
             }.get(cfg["transcribe_backend"], ())

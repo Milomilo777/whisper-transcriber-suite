@@ -2000,6 +2000,8 @@ def _current_backend_and_model() -> tuple[str, str]:
             str(getattr(lm_slot, "backend", "") or backend),
             str(getattr(lm_slot, "model_id", "") or ""),
         )
+    if backend == "scribe":
+        return backend, "scribe_v2"
     if backend == "tinyasr":
         from .backends.tinyasr import PIN
         return backend, PIN
@@ -3972,6 +3974,7 @@ def _run_post_pipeline(
     detected_lang: str,
     log_cb: Callable[[str], None] | None,
     progress_cb: Callable[[float], None] | None = None,
+    *, native_speakers: bool = False,
 ) -> int:
     """Diarisation + alignment + speaker_count for the writer.
 
@@ -3986,7 +3989,10 @@ def _run_post_pipeline(
     task.speaker_shortfall = None
     requested = None
     check_input = getattr(task, "_check_post_audio", None) or audio_input_guard(_audio_input(task))
-    if config.get("diarization_enabled", False) and not task.cancelled:
+    if native_speakers:
+        # Scribe already supplied labels. Avoid replacing them with a second pass.
+        requested = 0
+    elif config.get("diarization_enabled", False) and not task.cancelled:
         _check_mac_import(needs_binary=True)
         try:
             from . import diarization as _diar
@@ -5986,6 +5992,10 @@ def _transcribe_via_alt_backend(
         try:
             extra: dict[str, Any] = {}
             spoken = _normalize_language(getattr(task, "language", None))
+            if backend_name == "scribe":
+                extra["consent"] = task.scribe_consent
+                extra["check_source"] = lambda: _check_processed_source(task, source_before_processing)
+                task.scribe_consent = False
             if backend_name == "tinyasr":
                 from .language_models import tiny_language
 
@@ -6072,7 +6082,7 @@ def _transcribe_via_alt_backend(
     def keep_stopped_cloud_text(*, corrected: bool = False) -> bool:
         # Both chunked cloud engines can stop by returning normally.
         # Their prefixes cannot resume, and clips never get checkpoints.
-        if backend_name not in ("cloud_stt", "google_cloud_stt"):
+        if backend_name not in ("cloud_stt", "google_cloud_stt", "scribe"):
             return False
         if segments_data:
             _save_partial_subtitles(
@@ -6127,7 +6137,8 @@ def _transcribe_via_alt_backend(
     _guard_publication(task, segments_data, detected_lang)
     if prior is None or checkpoint is not None:
         _review_script(task, segments_data, log_cb, backend_name, checkpoint)
-    speaker_count = _run_post_pipeline(task, segments_data, detected_lang, log_cb, progress.diarization)
+    speaker_count = _run_post_pipeline(task, segments_data, detected_lang, log_cb, progress.diarization,
+                                       native_speakers=backend_name == "scribe")
 
     # Cancellation can arrive while the post-pipeline runs — diarisation on
     # a long file takes minutes, which is exactly why a checkpoint is
@@ -6843,7 +6854,8 @@ def resume_transcription(
             _clue_phase(task, "worker.postprocess")
             _review_script(task, done_segments, log_cb, backend, data)
             speaker_count = _run_post_pipeline(
-                task, done_segments, done_language, log_cb, progress.diarization
+                task, done_segments, done_language, log_cb, progress.diarization,
+                native_speakers=data.get("backend") == "scribe",
             )
             if task.cancelled:
                 # The completed checkpoint stays as it is.
