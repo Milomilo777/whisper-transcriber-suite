@@ -91,6 +91,8 @@ el("start").onclick = async () => {
         reply = null;
       }
       if (reply && reply.status !== 429) throw Error(path + " · HTTP " + reply.status);
+      // A host pause acknowledges contact. Keep the same bounded queue and frame.
+      if (reply?.status === 429 && body) i = -1;
       await sleep(500);
     }
     throw Error("No acknowledgement");
@@ -141,6 +143,7 @@ el("start").onclick = async () => {
       queue.push(event.data);
       if (queue.length >= 80) {
         notice = "Microphone stopped. Sender fell behind.";
+        report(notice);
         finish();
       }
     };

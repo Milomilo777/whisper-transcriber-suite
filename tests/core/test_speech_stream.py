@@ -740,6 +740,104 @@ def test_sole_model_yields_and_resumes(tmp_path, monkeypatch):
     assert len(starts) == 3
 
 
+@pytest.mark.parametrize("waiting", [True, False])
+def test_backpressure_is_activity(tmp_path, waiting):
+    s = speech.Stream(tmp_path, False)
+    s.state = "open"
+    s.waiting = waiting
+    if not waiting:
+        s.accepted = speech.WINDOW
+    start = s.last
+    for _ in range(3):
+        s.last -= 55
+        previous = s.last
+        assert s.feed(1, b"ab")[0] == 409 and s.last == previous
+        assert s.feed(0, b"ab")[0] == 429 and s.sequence == 0
+        assert s.last >= start
+    s.waiting = False
+    s.processed = s.accepted
+    assert s.feed(0, b"ab")[0] == 200
+    s.started -= 7201
+    assert s.feed(1, b"ab")[0] == 409
+
+
+@pytest.mark.parametrize("model", ["kirinki-de", "tinyasr-fa"])
+@pytest.mark.parametrize("timeouts", [1, 2])
+def test_sole_deno_timeout_drains_queue(tmp_path, monkeypatch, model, timeouts):
+    from contextlib import nullcontext
+    s = speech.Stream(tmp_path / "صدا", False)
+    monkeypatch.setattr(speech, "fits", lambda _: True)
+    heard = []
+
+    def decode(pcm, final):
+        assert final
+        heard.append(pcm)
+        if len(heard) <= timeouts:
+            raise TimeoutError
+        return "می‌روم"
+
+    monkeypatch.setattr(s, "_decoder", lambda *_: nullcontext(decode))
+    s.state = "open"
+    for i in range(49):
+        assert s.feed(i, b"ab" * 4000)[0] == 200
+    s.stop(False)
+    s.worker(speech.Choice(model), None)
+    page = s.read(0)[1]
+    assert page["state"] == "done" and s.processed == s.accepted
+    assert len(heard) == 3 and heard[0] == heard[1] != heard[2]
+    assert bool(page["warning"]) == (timeouts == 2)
+    assert [x["start"] for x in page["finals"]] == ([0, 192000] if timeouts == 1 else [192000])
+    assert Path(s.session.journal_path).read_text(encoding="utf8") == "می‌روم\n" * (3 - timeouts)
+
+
+def test_deno_cold_start_allowance(monkeypatch):
+    from contextlib import nullcontext
+    from types import SimpleNamespace
+    from core.backends import tinyasr
+    engine = tinyasr.TinyASR("fa")
+    monkeypatch.setattr(engine, "_prepare", lambda _: ("fa", None, ".", lambda _: []))
+    monkeypatch.setattr(engine, "load", lambda: True)
+    monkeypatch.setattr(speech.subprocess, "Popen", lambda *a, **kw: nullcontext())
+    clock = [0]
+    monkeypatch.setattr(tinyasr, "time", SimpleNamespace(monotonic=lambda: clock[0]))
+
+    def cold(source, child, rows, offset, duration, check, *args):
+        clock[0] = 8
+        assert not check()
+        clock[0] = 30
+        with pytest.raises(TimeoutError):
+            check()
+
+    monkeypatch.setattr(engine, "_read", cold)
+    engine.live_text(b"ab", lambda: False)
+
+
+@pytest.mark.parametrize("failure", ["cancel", "crash", "interrupt"])
+def test_sole_deno_retry_is_bounded(tmp_path, monkeypatch, failure):
+    from contextlib import nullcontext
+    s = speech.Stream(tmp_path / "test", False)
+    monkeypatch.setattr(speech, "fits", lambda _: True)
+    calls = []
+
+    def decode(pcm, final):
+        calls.append(pcm)
+        if failure == "crash" or len(calls) > 2:
+            raise RuntimeError
+        if failure == "interrupt":
+            raise InterruptedError
+        s.cancel.set()
+        raise TimeoutError
+
+    monkeypatch.setattr(s, "_decoder", lambda *_: nullcontext(decode))
+    s.state = "open"
+    assert s.feed(0, b"ab" * 4000)[0] == 200
+    s.stop(False)
+    s.worker(speech.Choice("tinyasr-fa"), None)
+    assert s.state == ("cancelled" if failure == "cancel" else "failed")
+    assert len(calls) == (2 if failure == "interrupt" else 1)
+    assert not s.finals
+
+
 def test_use_tiny_when_base_will_not_fit(tmp_path, monkeypatch):
     from contextlib import nullcontext
     from core import hardware

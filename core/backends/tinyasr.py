@@ -316,7 +316,10 @@ class DenoASR(Backend):
         with subprocess.Popen(command(code), cwd=cwd, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
                               stderr=subprocess.DEVNULL, env={**os.environ, "DENO_NO_UPDATE_CHECK": "1"},
                               creationflags=subprocess.CREATE_NO_WINDOW if os.name == "nt" else 0) as child:
-            deadline = time.monotonic() + max(5., len(pcm) / 32000)
+            # Both hosts finish on EOF. Each line pays for a fresh model
+            # load, with no ready signal to separate it from recognition.
+            load_timeout = 15.
+            deadline = time.monotonic() + load_timeout + max(5., len(pcm) / 32000)
 
             def check() -> bool:
                 if time.monotonic() >= deadline:

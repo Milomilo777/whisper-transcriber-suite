@@ -151,6 +151,8 @@ class Stream:
                 if self.accepted + len(block) > LIMIT or number >= 72000:
                     return error(413, "Finish this session")
                 if self.waiting or self.state == "starting" or self.accepted + len(block) - self.processed > WINDOW:
+                    # A sender retrying the next frame during backpressure is active.
+                    self.last = time.monotonic()
                     return error(429, "Retry this frame")
                 if self.state != "open":
                     return error(409, "Stream unavailable")
@@ -344,19 +346,28 @@ class Stream:
                 nonlocal primary, small
                 if final and choice and not backup and not primary:
                     primary = resume(choice)
-                if primary and choice and final:
+                retried_timeout = retried_interrupt = False
+                while primary and choice and final:
                     try:
                         self.model = choice.name
                         return primary(pcm, True)
                     except Exception as exc:
                         release()
                         if self.cancel.is_set():
+                            raise InterruptedError from exc
+                        if backup:
+                            break
+                        if not choice.folder and isinstance(exc, TimeoutError):
+                            if retried_timeout:
+                                # Preserve the gap in the final warning and drain later audio.
+                                self.session._failed_chunks += 1
+                                return ""
+                            retried_timeout = True
+                        elif isinstance(exc, InterruptedError) and not retried_interrupt:
+                            retried_interrupt = True
+                        else:
                             raise
-                        if not backup:
-                            if not isinstance(exc, InterruptedError):
-                                raise
-                            primary = resume(choice)
-                            return primary(pcm, True)
+                        primary = resume(choice)
                 if not backup or self.cancel.is_set():
                     if final:
                         raise InterruptedError
