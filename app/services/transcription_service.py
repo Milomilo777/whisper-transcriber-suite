@@ -3638,7 +3638,7 @@ class TranscriptionService:
         )
 
     def _expire_blocked_cancels(self, now: float) -> None:
-        """Retire a worker whose command pipe cannot accept its cancellation.
+        """Retire a worker whose pipe cannot accept a cancellation or Scribe answer.
 
         Use the existing background stop path; never wait on the blocked pipe
         in Tk. Keep the last checkpoint and the caller's cancelled state.
@@ -3665,6 +3665,8 @@ class TranscriptionService:
                 "Cancellation could not reach the worker; stopped the blocked "
                 "transport. Any existing checkpoint was retained."
             )
+            if pending.get("action") == "scribe_answer":
+                task.recovery_note = _("The answer could not reach the worker.")
             worker["ready"] = False
             self.app.log(task.recovery_note)
             self.retire_worker(worker)
@@ -4016,8 +4018,10 @@ class TranscriptionService:
                 if measured and worker.get("task") is task and task.run_id == run:
                     seconds = approved if valid() else 0
                     worker["scribe_seconds"] = seconds
-                    self._send_command_async(worker, dict(action="scribe_answer", run_id=run,
-                                             task_id=task_correlation_id(task), seconds=seconds))
+                    self._send_command_async(worker, {
+                        "action": "scribe_answer", "run_id": run,
+                        "task_id": task_correlation_id(task), "seconds": seconds,
+                    })
             if not measured and valid():
                 self.dispatch_waiting(approval=(task, approved))
 
@@ -4055,9 +4059,12 @@ class TranscriptionService:
             if tid in waiting_ids
         }
         occupied = [w["task"] for w in app.workers if w.get("task") is not None]
-        if asking := getattr(self, "_asking_scribe", None):
-            waiting = [t for t in waiting if t is not asking]
         waiting = _dispatchable_sources(waiting, occupied)
+        if asking := getattr(self, "_asking_scribe", None):
+            scribe_selected = app.app_config.get("transcribe_backend") == "scribe"
+            waiting = [t for t in waiting if t is not asking and (
+                not scribe_selected or getattr(t, "resume", False) or getattr(t, "sample_model", "")
+            )]
         if not waiting:
             return
         # A sample has a private loader. Never lend it to a real file, even
@@ -4526,14 +4533,14 @@ class TranscriptionService:
                 worker["pause_requests"] = {-1: command["action"] == "resume"}
             worker["pause_requests"][ticket] = command["action"] == "pause"
         pending = None
-        if command.get("action") == "cancel":
+        if command.get("action") in ("cancel", "scribe_answer"):
             import time as _time
             pending = {
                 "process": worker.get("process"), "task": worker.get("task"),
-                "started": _time.monotonic(), "sent": threading.Event(),
+                "started": _time.monotonic(), "sent": threading.Event(), "action": command["action"],
             }
             current = worker.get("pending_cancel_send")
-            if (current is None or current["process"] is not pending["process"]
+            if (current is None or current["sent"].is_set() or current["process"] is not pending["process"]
                     or current["task"] is not pending["task"]):
                 worker["pending_cancel_send"] = pending
 

@@ -740,7 +740,8 @@ def _clear_parked_controls() -> None:
         _parked_order.clear()
 
 
-_TRANSITIONS = frozenset({"ready", "done", "pdf_cues", "live_result", "error", "startup_error", "live_error"})
+_TRANSITIONS = frozenset({"ready", "done", "scribe_length", "text_kept", "pdf_cues", "live_result",
+                          "error", "startup_error", "live_error"})
 
 
 def emit(event: str, **payload: Any) -> None:

@@ -243,6 +243,7 @@ def test_dispatch(api, monkeypatch, answer):
     app.after_idle = callbacks.append
     app.transcription_service = svc
     app._loop_errors = {}
+    app._log_loop_error = lambda name, error: pytest.fail(f"{name}: {type(error).__name__}")
     app.download_service = SimpleNamespace(process_queue=lambda: ticks.append("download"))
     app.refresh = lambda: ticks.append("refresh")
     monkeypatch.setattr(svc, "_retire_stale_idle_workers", lambda: None)
@@ -713,6 +714,7 @@ def test_measured_consent(api, monkeypatch, answer):
     monkeypatch.setattr(messagebox, "askyesno", ask)
     monkeypatch.setattr(worker, "emit", emit)
     api.seconds = 60.024
+
     def send():
         api.run(consent=True, approved_seconds=24, reconfirm=lambda n: worker._ask_scribe(task, n))
 
@@ -724,3 +726,29 @@ def test_measured_consent(api, monkeypatch, answer):
     assert len(prompts) == (answer != "stale")
     assert len(api.calls) == (answer == "yes")
     assert not api.encoded.exists()
+
+
+def test_length_question_survives_native_output(api, monkeypatch, capsys):
+    from core import worker
+
+    monkeypatch.setattr(worker, "_stdout_is_process_fd1", lambda: True)
+    print("decoder output", end="")
+    worker.emit("scribe_length", seconds=61)
+    assert json.loads(capsys.readouterr().out.splitlines()[-1])["seconds"] == 61
+
+
+def test_lost_answer_retires_only_waiting_worker(api, monkeypatch):
+    from app.services.transcription_service import TranscriptionService
+    from core.task import TranscriptionTask
+
+    task = TranscriptionTask(str(api.source))
+    task.status = "running"
+    slot = dict(task=task, process=object(), ready=True)
+    retired = []
+    svc = TranscriptionService(SimpleNamespace(workers=[slot], log=lambda line: None))
+    monkeypatch.setattr(svc, "retire_worker", retired.append)
+    monkeypatch.setattr(svc, "_ordered_stdin_write", lambda *a: (_ for _ in ()).throw(BrokenPipeError()))
+    monkeypatch.setattr("threading.Thread.start", lambda thread: thread.run())
+    svc._send_command_async(slot, dict(action="scribe_answer", seconds=61))
+    svc._expire_blocked_cancels(float("inf"))
+    assert retired == [slot] and task.cancelled and not api.calls
