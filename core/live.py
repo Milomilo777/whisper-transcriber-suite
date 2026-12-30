@@ -638,6 +638,7 @@ class LiveSession:
     recording_path: str = ""
 
     generation: str = field(default_factory=lambda: uuid.uuid4().hex, init=False)
+    draft_status: str = field(default="", init=False)
     _draft_answered: bool = field(default=False, init=False, repr=False)
     _dismissed_start: int = field(default=-1, init=False, repr=False)
     _draft_request: LiveEvent | None = field(default=None, init=False, repr=False)

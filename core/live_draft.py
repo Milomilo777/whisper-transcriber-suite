@@ -23,12 +23,52 @@ def _small_model(folder: Path) -> bool:
             and 0 < (folder / "model.bin").stat().st_size <= 160 * 1024**2)
 
 
+def draft_config(config: dict[str, Any], slug: str) -> dict[str, Any] | None:
+    """Never offer a replacement catalog entry under a built-in name."""
+    from .live_model import live_model_config
+
+    target = live_model_config(config, slug)
+    name = "faster-whisper-" + slug
+    if target and target["model"] == {"name": name, "hf_repo": "Systran/" + name}:
+        return target
+    return None
+
+
+def installed_model(config: dict[str, Any]) -> str | None:
+    """Prefer multilingual Base even when a different model writes finals."""
+    from .hub import model_weights_present
+    from .model_download import load_manifest, weights_match
+
+    manifest = load_manifest()
+    for slug in ("base", "tiny"):
+        target = draft_config(config, slug)
+        if not target:
+            continue
+        folders = [Path(target["model_path"])]
+        # Legacy profiles can point directly at the selected model.
+        if (config.get("whisper_model") == slug and config.get("model") == target["model"]
+                and config.get("model_path")):
+            folders.append(Path(config["model_path"]))
+        for folder in dict.fromkeys(folders):
+            try:
+                if (_small_model(folder) and model_weights_present(folder)
+                        and weights_match(folder, manifest.get(target["model"]["hf_repo"]))):
+                    return str(folder)
+            except OSError:
+                continue
+    return None
+
+
+def enough_cores() -> bool:
+    return (os.cpu_count() or 0) >= 8
+
+
 def spare_capacity() -> bool:
     """Unknown capacity is a reason to keep listening without previews."""
     try:
         import psutil
 
-        return ((os.cpu_count() or 0) >= 8
+        return (enough_cores()
                 and psutil.virtual_memory().available >= 3 * 1024**3
                 and psutil.cpu_percent(interval=.05) < 80)
     except Exception:
@@ -81,6 +121,7 @@ def _run(session: LiveSession, model: str, language: Callable[[], str | None],
                OMP_NUM_THREADS="3", OPENBLAS_NUM_THREADS="1")
     while active():
         if not spare_capacity() or session.pending_chunks() or not active():
+            session.draft_status = "busy"
             time.sleep(.25)
             continue
         with subprocess.Popen(command, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
@@ -91,6 +132,7 @@ def _run(session: LiveSession, model: str, language: Callable[[], str | None],
                                  lambda: active() and not session.pending_chunks(), 15.)
                 if ready != "ready":
                     return
+                session.draft_status = ""
                 while active():
                     if child.poll() is not None:
                         return
@@ -99,8 +141,12 @@ def _run(session: LiveSession, model: str, language: Callable[[], str | None],
                         time.sleep(.04)
                         continue
                     ticket, audio = work
-                    if not spare_capacity() or not session.draft_current(ticket):
+                    if not spare_capacity():
+                        session.draft_status = "busy"
                         continue
+                    if not session.draft_current(ticket):
+                        continue
+                    session.draft_status = ""
                     message = {"pcm": base64.b64encode(audio).decode("ascii"), "language": language()}
                     text = _request(child, message,
                                     lambda: running() and session.draft_current(ticket), 2.4)
@@ -116,29 +162,32 @@ def _run(session: LiveSession, model: str, language: Callable[[], str | None],
 def start(session: LiveSession, config: dict[str, Any], device: str,
           language: Callable[[], str | None], running: Callable[[], bool]) -> None:
     """Called after capture starts. No preview failure can fail the recording."""
-    if (device != "cuda" or not session.draft_active()
-            or config.get("transcribe_backend", "faster_whisper") != "faster_whisper"
-            or config.get("whisper_model") not in ("tiny", "base")):
+    if not session.draft_active():
+        return
+    if device != "cuda" or config.get("transcribe_backend", "faster_whisper") != "faster_whisper":
+        session.draft_status = "unsupported"
         return
 
     def supervise() -> None:
         try:
-            folder = Path(config["model_path"])
-            name = "faster-whisper-" + config["whisper_model"]
-            entry = config.get("model") or {}
-            if (entry.get("name") == name and entry.get("hf_repo") == "Systran/" + name
-                    and _small_model(folder)):
-                _run(session, str(folder), language, running)
+            folder = installed_model(config)
+            if not folder:
+                session.draft_status = "missing"
+                return
+            _run(session, folder, language, running)
+            if session.draft_active():
+                session.draft_status = "failed"
+        except TimeoutError:
+            session.draft_status = "busy"
         except Exception:
-            # A slow, unavailable or crashed preview stays off for this session.
-            pass
+            session.draft_status = "failed"
         finally:
             session.clear_draft()
 
     try:
         threading.Thread(target=supervise, name="live-previews", daemon=True).start()
     except RuntimeError:
-        pass
+        session.draft_status = "failed"
 
 
 def main() -> int:

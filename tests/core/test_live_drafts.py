@@ -179,9 +179,9 @@ def test_only_supported_local_models_can_start(tmp_path, monkeypatch):
         live_draft.start(s, {**config, **changes}, device, lambda: "fa", lambda: True)
 
     config["model"] = {"name": "faster-whisper-base", "hf_repo": "Systran/faster-whisper-base"}
-    (tmp_path / "model.bin").write_bytes(b"model")
+    (tmp_path / "model.bin").write_bytes(b"\x07\0\0\0model")
     begin()
-    (tmp_path / "tokenizer.json").touch()
+    (tmp_path / "tokenizer.json").write_text("{}")
     begin("cpu")
     begin(whisper_model="large")
     begin(transcribe_backend="other")
@@ -339,7 +339,7 @@ def test_remapped_and_oversized_weights_stay_off(tmp_path, monkeypatch):
     monkeypatch.setattr(live_draft.threading.Thread, "start", lambda thread: thread.run())
     (tmp_path / "tokenizer.json").write_text("{}")
     weights = tmp_path / "model.bin"
-    weights.write_bytes(b"model")
+    weights.write_bytes(b"\x07\0\0\0model")
 
     def start(name):
         config = {"whisper_model": "base", "model_path": str(tmp_path),
@@ -391,3 +391,145 @@ def test_clear_revision_and_final_order(tmp_path):
     assert not clear.text and clear.revision > first.revision
     s.publish_draft(second, "duplicate")
     assert not s.drain_events()
+
+
+@pytest.mark.parametrize("name", ["می‌روم", "میروم", "你好", "السَّلَام", "ภาษาไทย", "tiếng Việt"])
+def test_draft_weights_independent_of_finals(tmp_path, monkeypatch, name):
+    from core import live_draft, live_model
+
+    cfg = {"hub_folder": str(tmp_path / name), "whisper_model": "large-v3-turbo"}
+    folders = [Path(live_model.live_model_config(cfg, k)["model_path"]) for k in ("base", "tiny")]
+    started = []
+    monkeypatch.setattr(live_draft, "_run", lambda s, path, *args: started.append(Path(path)))
+    monkeypatch.setattr(live_draft.threading.Thread, "start", lambda thread: thread.run())
+    s = session(tmp_path)
+    def begin():
+        live_draft.start(s, cfg, "cuda", lambda: "fa", lambda: True)
+
+    begin()
+    assert s.draft_status == "missing" and not started
+    for folder in reversed(folders):
+        folder.mkdir(parents=True)
+        (folder / "model.bin").write_bytes(b"\x07\0\0\0weights")
+        (folder / "tokenizer.json").write_text("{}")
+        begin()
+        assert started and started[-1] == folder
+    (folders[0] / "tokenizer.json").write_text("{")
+    begin()
+    assert started == [folders[1], folders[0], folders[1]]
+    assert cfg["whisper_model"] == "large-v3-turbo" and "model_path" not in cfg
+
+
+def test_draft_status_when_busy_and_after_crash(tmp_path, monkeypatch):
+    from core import live_draft
+    s = session(tmp_path)
+    monkeypatch.setattr(live_draft, "spare_capacity", lambda: False)
+    seen = []
+    monkeypatch.setattr(live_draft.time, "sleep", lambda _: seen.append(s.draft_status))
+    live_draft._run(s, "unused", lambda: "en", lambda: not seen)
+    assert seen == ["busy"]
+    monkeypatch.setattr(live_draft, "installed_model", lambda cfg: "valid")
+    monkeypatch.setattr(live_draft.threading.Thread, "start", lambda thread: thread.run())
+    def timeout(*args):
+        raise TimeoutError
+    monkeypatch.setattr(live_draft, "_run", timeout)
+    s.draft_status = ""
+    live_draft.start(s, {}, "cuda", lambda: None, lambda: True)
+    assert s.draft_status == "busy"
+
+
+@pytest.mark.parametrize("cancel", [False, True])
+def test_draft_download_from_fake_server(tmp_path, monkeypatch, cancel):
+    import io
+    import threading
+    from types import SimpleNamespace
+    from app.dialogs import model_download as modal
+    from core import live_draft, model_download, offline
+    from tests.core.test_model_download import entry
+
+    config = {"whisper_model": "large-v3-turbo", "hub_folder": str(tmp_path / "می‌روم")}
+    repo = "Systran/faster-whisper-tiny"
+    files = {"model.bin": b"\x07\0\0\0weights", "tokenizer.json": b"{}", "config.json": b"{}"}
+    manifest = entry(files["model.bin"], **{k: v for k, v in files.items() if k != "model.bin"})
+    monkeypatch.setattr(model_download, "load_manifest", lambda: {repo: manifest})
+    monkeypatch.setattr(modal, "load_config", lambda: config)
+    monkeypatch.setattr(offline, "is_offline", lambda: False)
+    seen = []
+    dialog = SimpleNamespace(_draft=True, events=queue.Queue(), cancel_event=threading.Event(), success=False)
+
+    def server(self, url, headers, event, *, probe=False):
+        assert event is dialog.cancel_event
+        assert f"/{repo}/resolve/{manifest.commit}/" in url
+        name = url.split("/")[-1]
+        if not probe:
+            seen.append(name)
+            if cancel:
+                event.set()
+        response = io.BytesIO(files[name])
+        response.status = 200
+        response.headers = {}
+        response.download_reader = SimpleNamespace(poll=lambda _: None)
+        return response
+
+    monkeypatch.setattr(model_download.ModelDownloader, "_open", server)
+    modal.ModelDownloadDialog._worker(dialog)
+    assert seen and dialog.success is not cancel, getattr(dialog, "error", None)
+    assert config["whisper_model"] == "large-v3-turbo" and "model_path" not in config
+    if cancel:
+        assert not live_draft.installed_model(config) and not getattr(dialog, "error", None)
+    else:
+        assert set(seen) == set(files)
+        assert Path(live_draft.installed_model(config)).name.endswith("whisper-tiny")
+
+
+def test_draft_catalog_replacement_is_not_offered(tmp_path):
+    from core import live_draft
+    cfg = {"hub_folder": str(tmp_path), "model_catalog": {
+        "tiny": {"name": "faster-whisper-tiny", "hf_repo": "another/repo"}}}
+    assert live_draft.draft_config(cfg, "tiny") is None
+    assert live_draft.draft_config(cfg, "base") is not None
+
+
+def test_incomplete_legacy_path_does_not_hide_installed_model(tmp_path):
+    from core import live_draft
+    cfg = live_draft.draft_config({"hub_folder": str(tmp_path)}, "base")
+    folder = Path(cfg["model_path"])
+    folder.mkdir()
+    (folder / "model.bin").write_bytes(b"\x07\0\0\0weights")
+    (folder / "tokenizer.json").write_text("{}")
+    cfg["model_path"] = str(tmp_path / "旧")
+    assert live_draft.installed_model(cfg) == str(folder)
+    (folder / "model.bin").write_bytes(b"\x01\0\0\0")
+    assert not live_draft.installed_model(cfg)
+
+
+def test_missing_tokenizer_cannot_count_as_draft_download(tmp_path, monkeypatch):
+    from types import SimpleNamespace
+    from app.dialogs import model_download as modal
+    from core import live_draft
+    cfg = {"hub_folder": str(tmp_path)}
+    target = Path(live_draft.draft_config(cfg, "tiny")["model_path"])
+    target.mkdir()
+    (target / "model.bin").write_bytes(b"\x07\0\0\0weights")
+    monkeypatch.setattr(modal, "load_config", lambda: cfg)
+    monkeypatch.setattr(modal, "ensure_model", lambda *a: str(target))
+    dialog = SimpleNamespace(_draft=True, events=queue.Queue(), cancel_event=None)
+    modal.ModelDownloadDialog._worker(dialog)
+    assert not dialog.success and dialog.error
+
+
+def test_draft_rejects_stock_english_swap(tmp_path, monkeypatch):
+    from core import live_draft, model_download
+    from tests.core.test_model_download import entry
+
+    cfg = {"hub_folder": str(tmp_path)}
+    wrong = b"\x07\0\0\0english"
+    pins = {"Systran/faster-whisper-base": entry(b"multilingual"),
+            "Systran/faster-whisper-base.en": entry(wrong)}
+    monkeypatch.setattr(model_download, "load_manifest", lambda: pins)
+    for slug in ("base", "tiny"):
+        folder = Path(live_draft.draft_config(cfg, slug)["model_path"])
+        folder.mkdir()
+        (folder / "model.bin").write_bytes(wrong if slug == "base" else b"\x07\0\0\0tiny")
+        (folder / "tokenizer.json").write_text("{}")
+    assert live_draft.installed_model(cfg) == str(folder)
