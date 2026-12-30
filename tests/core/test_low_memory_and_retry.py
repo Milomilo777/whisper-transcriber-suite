@@ -191,6 +191,7 @@ def test_worker_checks_memory_again_when_the_length_is_known(
     free = iter([2000])
     monkeypatch.setattr(hw, "available_ram_mb", lambda: next(free, 1000))
     monkeypatch.setattr(transcriber, "get_duration", lambda path: 3 * 3600.0)
+    monkeypatch.setattr(transcriber.media_audio, "track_and_duration", lambda path: (None, 0.0))
     monkeypatch.setattr(transcriber, "MODEL", Model())
     transcriber.config.update(model={"name": "faster-whisper-small"}, device="cpu")
     monkeypatch.setattr(worker, "load_existing_model", lambda cb: True)

@@ -87,8 +87,8 @@ class SessionTests(WindowlessTests):
                         patch.object(win, "automation", return_value=nullcontext()), patch.object(win, "_call"), \
                         patch.object(win, "_property", side_effect=[False, True, False]), \
                         patch.object(win, "_runtime", return_value=(7,)):
-                    stamp, _ = win.field((1, 2, active))
-                    self.assertEqual(stamp is not None, allowed)
+                    stamp, reason = win.field((1, 2, active))
+                    self.assertEqual((stamp is not None, reason == "own"), (allowed, not allowed))
 
     def test_stop_keeps_queued_speech(self):
         from app.services.dictation import Session

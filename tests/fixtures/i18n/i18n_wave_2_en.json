@@ -522,11 +522,19 @@
   ],
   [
    ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe3.!disclosure.!frame.!combobox:values",
+   "Kirinki · Feanor Labs"
+  ],
+  [
+   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe3.!disclosure.!frame.!combobox:values",
    "TinyASR · Telegram"
   ],
   [
    ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe3.!disclosure.!frame.!combobox:values",
    "NVIDIA Parakeet TDT v3 — local, multilingual (transformers)"
+  ],
+  [
+   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe3.!disclosure.!frame.!combobox:values",
+   "ElevenLabs Scribe"
   ],
   [
    ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe3.!disclosure.!frame.!combobox:values",
@@ -545,6 +553,10 @@
    "ⓘ"
   ],
   [
+   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe3.!disclosure.!frame.!frame2.!button",
+   "Use the graphics chip (AMD, Intel) · 39 MB · experimental"
+  ],
+  [
    ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe3.!disclosure.!frame.!checkbutton",
    "More exact word times (slower)"
   ],
@@ -557,72 +569,40 @@
    "Limit GPU temperature"
   ],
   [
-   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe3.!disclosure.!frame.!frame2.!label",
+   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe3.!disclosure.!frame.!frame3.!label",
    "°C"
   ],
   [
-   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe3.!disclosure.!frame.!frame3.!label",
+   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe3.!disclosure.!frame.!frame3.!label2",
+   "NVIDIA only"
+  ],
+  [
+   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe3.!disclosure.!frame.!frame4.!label",
    "Models, optional components and temporary media"
   ],
   [
-   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe3.!disclosure.!frame.!frame3.!button",
+   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe3.!disclosure.!frame.!frame4.!button",
    "Move files…"
   ],
   [
-   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe3.!disclosure.!frame.!frame3.!button2",
+   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe3.!disclosure.!frame.!frame4.!button2",
    "Use default"
   ],
   [
    ".!advanceddialog.!frame.!frame.!canvas.!frame.!frame.!label",
-   "▸ Gemini cloud setup (optional — uploads audio to Google)"
+   "▸ ElevenLabs Scribe"
   ],
   [
-   ".!advanceddialog.!frame.!frame.!canvas.!frame.!frame.!frame.!labelframe.!frame.!label",
-   "Cloud Speech-to-Text (Gemini)"
-  ],
-  [
-   ".!advanceddialog.!frame.!frame.!canvas.!frame.!frame.!frame.!labelframe.!frame.!label2",
-   "ⓘ"
-  ],
-  [
-   ".!advanceddialog.!frame.!frame.!canvas.!frame.!frame.!frame.!labelframe.!label",
-   "PRIVACY: the Gemini engine UPLOADS your audio to Google for transcription. This BREAKS the offline guarantee — only use it for content you may send to a cloud service. The default engines stay fully offline."
-  ],
-  [
-   ".!advanceddialog.!frame.!frame.!canvas.!frame.!frame.!frame.!labelframe.!label2",
-   "Google API key"
-  ],
-  [
-   ".!advanceddialog.!frame.!frame.!canvas.!frame.!frame.!frame.!labelframe.!button",
-   "Test key"
-  ],
-  [
-   ".!advanceddialog.!frame.!frame.!canvas.!frame.!frame.!frame.!labelframe.!label4",
-   "Get a free key at aistudio.google.com (paste it above)."
-  ],
-  [
-   ".!advanceddialog.!frame.!frame.!canvas.!frame.!frame.!frame.!labelframe.!label5",
-   "Model"
-  ],
-  [
-   ".!advanceddialog.!frame.!frame.!canvas.!frame.!frame.!frame.!labelframe.!label6",
-   "Default: gemini-3.5-flash (a current Gemini audio model)."
-  ],
-  [
-   ".!advanceddialog.!frame.!frame.!canvas.!frame.!frame.!frame.!labelframe.!label7",
-   "Cloud minutes used so far: 0.0 (counted on this computer). Real usage and any charges are only visible in Google's billing console:"
-  ],
-  [
-   ".!advanceddialog.!frame.!frame.!canvas.!frame.!frame.!frame.!labelframe.!label8",
-   "https://console.cloud.google.com/billing"
+   ".!advanceddialog.!frame.!frame.!canvas.!frame.!frame.!frame.!label",
+   "API key"
   ],
   [
    ".!advanceddialog.!frame.!frame.!canvas.!frame.!frame2.!label",
-   "▸ Google Cloud Speech-to-Text setup (optional — uploads audio)"
+   "▸ Gemini cloud setup (optional — uploads audio to Google)"
   ],
   [
    ".!advanceddialog.!frame.!frame.!canvas.!frame.!frame2.!frame.!labelframe.!frame.!label",
-   "Google Cloud Speech-to-Text (service account)"
+   "Cloud Speech-to-Text (Gemini)"
   ],
   [
    ".!advanceddialog.!frame.!frame.!canvas.!frame.!frame2.!frame.!labelframe.!frame.!label2",
@@ -630,66 +610,110 @@
   ],
   [
    ".!advanceddialog.!frame.!frame.!canvas.!frame.!frame2.!frame.!labelframe.!label",
-   "This is the FULL Google Cloud Speech-to-Text service. It signs in with a service-account JSON file you download from the Google Cloud console (NOT the simple API key the separate Gemini engine uses). New Google Cloud customers get 60 free minutes every month plus a $300 / 90-day credit.\n\nIt is the only engine here that combines all three: real word-level timestamps, speaker diarization, and a cheap Batch mode for long files — Batch costs about $0.004/minute (~75% less than Standard's ~$0.016/minute) and is usually ready within 24 hours."
+   "PRIVACY: the Gemini engine UPLOADS your audio to Google for transcription. This BREAKS the offline guarantee — only use it for content you may send to a cloud service. The default engines stay fully offline."
   ],
   [
    ".!advanceddialog.!frame.!frame.!canvas.!frame.!frame2.!frame.!labelframe.!label2",
-   "Service-account JSON file:"
-  ],
-  [
-   ".!advanceddialog.!frame.!frame.!canvas.!frame.!frame2.!frame.!labelframe.!label3",
-   "(none selected)"
+   "Google API key"
   ],
   [
    ".!advanceddialog.!frame.!frame.!canvas.!frame.!frame2.!frame.!labelframe.!button",
-   "Browse..."
+   "Test key"
   ],
   [
-   ".!advanceddialog.!frame.!frame.!canvas.!frame.!frame2.!frame.!labelframe.!frame2.!button",
-   "How do I get this file?"
-  ],
-  [
-   ".!advanceddialog.!frame.!frame.!canvas.!frame.!frame2.!frame.!labelframe.!frame2.!button2",
-   "Test connection"
-  ],
-  [
-   ".!advanceddialog.!frame.!frame.!canvas.!frame.!frame2.!frame.!labelframe.!checkbutton",
-   "Batch mode (cheaper, slower)"
+   ".!advanceddialog.!frame.!frame.!canvas.!frame.!frame2.!frame.!labelframe.!label4",
+   "Get a free key at aistudio.google.com (paste it above)."
   ],
   [
    ".!advanceddialog.!frame.!frame.!canvas.!frame.!frame2.!frame.!labelframe.!label5",
-   "Batch is ~75% cheaper (~$0.004/min vs ~$0.016/min) but can take up to ~24 hours and needs a Google Cloud Storage bucket you own."
+   "Model"
   ],
   [
    ".!advanceddialog.!frame.!frame.!canvas.!frame.!frame2.!frame.!labelframe.!label6",
-   "Cloud Storage bucket:"
+   "Default: gemini-3.5-flash (a current Gemini audio model)."
   ],
   [
    ".!advanceddialog.!frame.!frame.!canvas.!frame.!frame2.!frame.!labelframe.!label7",
-   "ⓘ"
-  ],
-  [
-   ".!advanceddialog.!frame.!frame.!canvas.!frame.!frame2.!frame.!labelframe.!checkbutton2",
-   "Identify speakers"
+   "Cloud minutes used so far: 0.0 (counted on this computer). Real usage and any charges are only visible in Google's billing console:"
   ],
   [
    ".!advanceddialog.!frame.!frame.!canvas.!frame.!frame2.!frame.!labelframe.!label8",
+   "https://console.cloud.google.com/billing"
+  ],
+  [
+   ".!advanceddialog.!frame.!frame.!canvas.!frame.!frame3.!label",
+   "▸ Google Cloud Speech-to-Text setup (optional — uploads audio)"
+  ],
+  [
+   ".!advanceddialog.!frame.!frame.!canvas.!frame.!frame3.!frame.!labelframe.!frame.!label",
+   "Google Cloud Speech-to-Text (service account)"
+  ],
+  [
+   ".!advanceddialog.!frame.!frame.!canvas.!frame.!frame3.!frame.!labelframe.!frame.!label2",
    "ⓘ"
   ],
   [
-   ".!advanceddialog.!frame.!frame.!canvas.!frame.!frame2.!frame.!labelframe.!label9",
+   ".!advanceddialog.!frame.!frame.!canvas.!frame.!frame3.!frame.!labelframe.!label",
+   "This is the FULL Google Cloud Speech-to-Text service. It signs in with a service-account JSON file you download from the Google Cloud console (NOT the simple API key the separate Gemini engine uses). New Google Cloud customers get 60 free minutes every month plus a $300 / 90-day credit.\n\nIt is the only engine here that combines all three: real word-level timestamps, speaker diarization, and a cheap Batch mode for long files — Batch costs about $0.004/minute (~75% less than Standard's ~$0.016/minute) and is usually ready within 24 hours."
+  ],
+  [
+   ".!advanceddialog.!frame.!frame.!canvas.!frame.!frame3.!frame.!labelframe.!label2",
+   "Service-account JSON file:"
+  ],
+  [
+   ".!advanceddialog.!frame.!frame.!canvas.!frame.!frame3.!frame.!labelframe.!label3",
+   "(none selected)"
+  ],
+  [
+   ".!advanceddialog.!frame.!frame.!canvas.!frame.!frame3.!frame.!labelframe.!button",
+   "Browse..."
+  ],
+  [
+   ".!advanceddialog.!frame.!frame.!canvas.!frame.!frame3.!frame.!labelframe.!frame2.!button",
+   "How do I get this file?"
+  ],
+  [
+   ".!advanceddialog.!frame.!frame.!canvas.!frame.!frame3.!frame.!labelframe.!frame2.!button2",
+   "Test connection"
+  ],
+  [
+   ".!advanceddialog.!frame.!frame.!canvas.!frame.!frame3.!frame.!labelframe.!checkbutton",
+   "Batch mode (cheaper, slower)"
+  ],
+  [
+   ".!advanceddialog.!frame.!frame.!canvas.!frame.!frame3.!frame.!labelframe.!label5",
+   "Batch is ~75% cheaper (~$0.004/min vs ~$0.016/min) but can take up to ~24 hours and needs a Google Cloud Storage bucket you own."
+  ],
+  [
+   ".!advanceddialog.!frame.!frame.!canvas.!frame.!frame3.!frame.!labelframe.!label6",
+   "Cloud Storage bucket:"
+  ],
+  [
+   ".!advanceddialog.!frame.!frame.!canvas.!frame.!frame3.!frame.!labelframe.!label7",
+   "ⓘ"
+  ],
+  [
+   ".!advanceddialog.!frame.!frame.!canvas.!frame.!frame3.!frame.!labelframe.!checkbutton2",
+   "Identify speakers"
+  ],
+  [
+   ".!advanceddialog.!frame.!frame.!canvas.!frame.!frame3.!frame.!labelframe.!label8",
+   "ⓘ"
+  ],
+  [
+   ".!advanceddialog.!frame.!frame.!canvas.!frame.!frame3.!frame.!labelframe.!label9",
    "Core usage text (core.backends.google_cloud_stt.format_usage)"
   ],
   [
-   ".!advanceddialog.!frame.!frame.!canvas.!frame.!frame2.!frame.!labelframe.!label10",
+   ".!advanceddialog.!frame.!frame.!canvas.!frame.!frame3.!frame.!labelframe.!label10",
    "(local estimate — see Google Cloud Console for the real figure)"
   ],
   [
-   ".!advanceddialog.!frame.!frame.!canvas.!frame.!frame2.!frame.!labelframe.!label11",
+   ".!advanceddialog.!frame.!frame.!canvas.!frame.!frame3.!frame.!labelframe.!label11",
    "Open billing/usage console"
   ],
   [
-   ".!advanceddialog.!frame.!frame.!canvas.!frame.!frame2.!frame.!labelframe.!label12",
+   ".!advanceddialog.!frame.!frame.!canvas.!frame.!frame3.!frame.!labelframe.!label12",
    "Cloud transcription uploads your audio to Google (it is not offline)."
   ],
   [
@@ -997,108 +1021,68 @@
    "Remove"
   ],
   [
+   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe6",
+   "Kirinki · Feanor Labs"
+  ],
+  [
    ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe6.!frame.!label",
-   "Silence & noise"
+   "Language:"
   ],
   [
-   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe6.!frame.!label2",
-   "ⓘ"
+   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe6.!frame.!combobox:values",
+   "English"
   ],
   [
-   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe6.!checkbutton",
-   "Reduce background noise before transcribing"
+   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe6.!frame.!combobox:values",
+   "French"
+  ],
+  [
+   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe6.!frame.!combobox:values",
+   "German"
+  ],
+  [
+   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe6.!frame.!combobox:values",
+   "Italian"
+  ],
+  [
+   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe6.!frame.!combobox:values",
+   "Japanese"
+  ],
+  [
+   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe6.!frame.!combobox:values",
+   "Korean"
+  ],
+  [
+   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe6.!frame.!combobox:values",
+   "Polish"
+  ],
+  [
+   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe6.!frame.!combobox:values",
+   "Portuguese (Portugal, Brazil)"
+  ],
+  [
+   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe6.!frame.!combobox:values",
+   "Spanish"
   ],
   [
    ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe6.!label",
-   "ⓘ"
+   "Error rate in clearly read speech:"
   ],
   [
    ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe6.!label2",
-   "Strength:"
+   "Kirinki 4.9% · Whisper Turbo 4% · FLEURS\nKirinki · Feanor Labs · Apache-2.0 · 133 MB\nhttps://huggingface.co/FeanorLabs/Kirinki-Global"
   ],
   [
-   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe6.!combobox:values",
-   "auto"
+   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe6.!button",
+   "Download"
   ],
   [
-   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe6.!combobox:values",
-   "light"
-  ],
-  [
-   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe6.!combobox:values",
-   "medium"
-  ],
-  [
-   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe6.!combobox:values",
-   "strong"
-  ],
-  [
-   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe6.!label3",
-   "ⓘ"
-  ],
-  [
-   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe6.!disclosure.!label",
-   "▸ More options"
-  ],
-  [
-   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe6.!disclosure.!frame.!checkbutton",
-   "Skip silent parts"
-  ],
-  [
-   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe6.!disclosure.!frame.!label",
-   "ⓘ"
-  ],
-  [
-   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe6.!disclosure.!frame.!label2",
-   "Min silence (ms)"
-  ],
-  [
-   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe6.!disclosure.!frame.!label3",
-   "500"
-  ],
-  [
-   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe6.!disclosure.!frame.!label4",
-   "Threshold"
-  ],
-  [
-   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe6.!disclosure.!frame.!label5",
-   "0.50"
-  ],
-  [
-   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe6.!disclosure.!frame.!label6",
-   "Speech pad (ms)"
-  ],
-  [
-   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe6.!disclosure.!frame.!label7",
-   "400"
-  ],
-  [
-   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe6.!disclosure.!frame.!checkbutton2",
-   "Separate voices from music first (slow)"
-  ],
-  [
-   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe6.!disclosure.!frame.!label8",
-   "ⓘ"
-  ],
-  [
-   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe6.!disclosure.!frame.!checkbutton3",
-   "Flag doubtful lines"
-  ],
-  [
-   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe6.!disclosure.!frame.!label9",
-   "ⓘ"
-  ],
-  [
-   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe6.!disclosure.!frame.!button",
-   "Apply noisy-audio preset"
-  ],
-  [
-   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe6.!disclosure.!frame.!label10",
-   "ⓘ"
+   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe6.!button2",
+   "Remove"
   ],
   [
    ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe7.!frame.!label",
-   "Watched folder"
+   "Silence & noise"
   ],
   [
    ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe7.!frame.!label2",
@@ -1106,14 +1090,114 @@
   ],
   [
    ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe7.!checkbutton",
-   "Auto-transcribe new files dropped here"
+   "Reduce background noise before transcribing"
   ],
   [
    ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe7.!label",
+   "ⓘ"
+  ],
+  [
+   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe7.!label2",
+   "Strength:"
+  ],
+  [
+   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe7.!combobox:values",
+   "auto"
+  ],
+  [
+   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe7.!combobox:values",
+   "light"
+  ],
+  [
+   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe7.!combobox:values",
+   "medium"
+  ],
+  [
+   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe7.!combobox:values",
+   "strong"
+  ],
+  [
+   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe7.!label3",
+   "ⓘ"
+  ],
+  [
+   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe7.!disclosure.!label",
+   "▸ More options"
+  ],
+  [
+   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe7.!disclosure.!frame.!checkbutton",
+   "Skip silent parts"
+  ],
+  [
+   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe7.!disclosure.!frame.!label",
+   "ⓘ"
+  ],
+  [
+   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe7.!disclosure.!frame.!label2",
+   "Min silence (ms)"
+  ],
+  [
+   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe7.!disclosure.!frame.!label3",
+   "500"
+  ],
+  [
+   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe7.!disclosure.!frame.!label4",
+   "Threshold"
+  ],
+  [
+   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe7.!disclosure.!frame.!label5",
+   "0.50"
+  ],
+  [
+   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe7.!disclosure.!frame.!label6",
+   "Speech pad (ms)"
+  ],
+  [
+   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe7.!disclosure.!frame.!label7",
+   "400"
+  ],
+  [
+   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe7.!disclosure.!frame.!checkbutton2",
+   "Separate voices from music first (slow)"
+  ],
+  [
+   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe7.!disclosure.!frame.!label8",
+   "ⓘ"
+  ],
+  [
+   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe7.!disclosure.!frame.!checkbutton3",
+   "Flag doubtful lines"
+  ],
+  [
+   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe7.!disclosure.!frame.!label9",
+   "ⓘ"
+  ],
+  [
+   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe7.!disclosure.!frame.!button",
+   "Apply noisy-audio preset"
+  ],
+  [
+   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe7.!disclosure.!frame.!label10",
+   "ⓘ"
+  ],
+  [
+   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe8.!frame.!label",
+   "Watched folder"
+  ],
+  [
+   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe8.!frame.!label2",
+   "ⓘ"
+  ],
+  [
+   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe8.!checkbutton",
+   "Auto-transcribe new files dropped here"
+  ],
+  [
+   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe8.!label",
    "Folder"
   ],
   [
-   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe7.!button",
+   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe8.!button",
    "Browse..."
   ],
   [

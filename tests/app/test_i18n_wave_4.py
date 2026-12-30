@@ -526,14 +526,27 @@ def capture_all(mp: pytest.MonkeyPatch, root: tk.Tk, tmp_path: Path) -> dict[str
 # ----------------------------------------------------------------- tests
 
 
+_DICTATION_KEYS = ("F9", "F8", "Scroll Lock", "F13", "F14")
+
+
 def _expected_for_platform(expected: dict[str, Rows]) -> dict[str, Rows]:
-    """Account for Windows microphone settings and the macOS Safari cookies entry."""
+    """Account for Windows microphone settings and dictation, and the macOS Safari cookies entry."""
     if sys.platform == "win32":
         source = ".!frame7.!labelframe.!wraprow."
         for state in ("live_built", "live_menu_after"):
             rows = expected[state]
             language = rows.index([source + "!frame2.!label", "Language:"])
             rows.insert(language, [source + "!frame.!button", "Open System Settings"])
+            # Hold to dictate exists on Windows only.
+            row = ".!frame7.!labelframe.!frame2."
+            start = [path for path, _text in rows].index(".!frame7.!frame.!frame.!button")
+            rows[start:start] = [
+                [row + "!checkbutton", "Hold to dictate"],
+                *([row + "!combobox:values", key] for key in _DICTATION_KEYS),
+                [row + "!button", "Copy last"], [row + "!button2", "Copy unsent"]]
+            device = rows.index([".!frame7.!labelframe.!disclosure.!frame.!frame.!combobox:current",
+                                 "Default input device"])
+            rows.insert(device + 1, [row + "!combobox:current", "F9"])
         return expected
     if sys.platform != "darwin":
         return expected
@@ -595,6 +608,8 @@ def _outside_texts() -> dict[str, str]:
     for text in _VIDEO_SITE_TEXTS:
         allowed[text] = "video-site feature: English only by design"
     allowed["mp4"] = "a file format id"
+    for key in _DICTATION_KEYS:
+        allowed[key] = "a key name, as printed on the keyboard"
     allowed["CORE WARNING"] = "a warning the core live session sends"
     allowed["unknown-status"] = "a status value the table does not know is shown as it is"
     return allowed

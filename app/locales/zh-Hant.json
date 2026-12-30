@@ -261,7 +261,6 @@
     "Change...": "變更...",
     "Chapter {number}": "第 {number} 章",
     "Chapters": "章節",
-    "Characters not accepted here": "部分字元無法在此輸入",
     "Check Microsoft Store for updates to this app.": "請前往 Microsoft Store 檢查此應用程式的更新。",
     "Check for missing words": "檢查遺漏的字詞",
     "Check for updates": "檢查更新",
@@ -351,6 +350,7 @@
     "Clear list": "清除清單",
     "Clear machine drafts": "清除機器翻譯草稿",
     "Clear selection": "清除選擇",
+    "Click in another program": "請點選其他程式",
     "Click-to-seek on any segment": "按一下任一片段即可跳轉",
     "Clone my voice / a recording": "複製我的聲音 / 一段錄音",
     "Close": "關閉",
@@ -621,7 +621,7 @@
     "Enter start and end times.": "請輸入開始和結束時間。",
     "Enter your ElevenLabs API key in Advanced settings.": "請在進階設定中輸入你的 ElevenLabs API 金鑰。",
     "Error": "錯誤",
-    "Error rate in clearly read speech:": "清晰朗讀語音中的錯誤：",
+    "Error rate in clearly read speech:": "清晰朗讀時的語音辨識錯誤率：",
     "Esc — Cancel running job": "Esc — 取消執行中的任務",
     "Esperanto": "世界語",
     "Estimated word time": "估算的詞語時間",
@@ -635,6 +635,7 @@
     "Every transcription job you start is tracked here. Use the buttons above the list (or right-click a row) to pause, resume, cancel, re-run, or remove it; double-click a finished row to open its transcript. Speed: 4.8x means 4.8 seconds of audio were transcribed per second of work; below 1x is slower than the recording plays. The time left is a rough estimate.": "你啟動的所有轉錄任務都會在此顯示。使用清單上方的按鈕或在資料列上按右鍵，即可暫停、繼續、取消、重新執行或移除任務。按兩下已完成的任務即可開啟逐字稿。速度為 4.8x 表示每秒可轉錄 4.8 秒的音訊，低於 1x 則表示轉錄速度比錄音播放速度慢。剩餘時間僅供參考。",
     "Exit": "結束",
     "Exit with queued tasks": "佇列中仍有任務，是否結束程式？",
+    "Exiting discards unfinished and unsent dictation. To keep it, choose No, then use Copy unsent on the Live tab.\n\nExit anyway?": "結束程式會捨棄未完成和未輸入的聽寫內容。若要保留，請選擇「否」，然後在「即時」索引標籤中使用「複製未輸入的文字」。\n\n仍要結束嗎？",
     "Export": "匯出",
     "Export failed": "匯出失敗",
     "Export one word per subtitle…": "匯出字幕，每則一個詞…",
@@ -958,7 +959,7 @@
     "Listening… the microphone is very quiet. Move closer or raise its level in the sound settings.": "正在聆聽… 麥克風聲音很小。請靠近一點，或在音效設定中調高麥克風音量。",
     "Lithuanian": "立陶宛語",
     "Live audio level while listening. The waves move with the sound coming in; the bar underneath is a peak meter (green = normal speech, yellow = loud, red = close to clipping) with the level in dB at the top right. When nothing moves, nothing is being captured.": "擷取音訊時的即時音量。波形隨傳入的聲音而變化；下方的長條是峰值表（綠色 = 正常說話，黃色 = 大聲，紅色 = 接近削波），右上角顯示以 dB 為單位的音量。如果什麼都沒動，表示沒有擷取到任何聲音。",
-    "Live is busy. Wait, then try again.": "請等待「即時」工作結束後再試一次。",
+    "Live is busy. Wait, then try again.": "「即時」功能忙碌中。請稍後再試一次。",
     "Live text only keeps up if the model transcribes faster than you speak. Tiny (the default) keeps up on any computer; bigger models are more accurate but several times too slow on a computer without a supported graphics card. Models already on this computer are shown in bold; greyed ones still need a one-time download -- use the Download button next to the picker.": "只有模型的轉錄速度比你說話快，即時文字才能跟上。Tiny（預設）在任何電腦上都能跟上；更大的模型更準確，但在沒有受支援顯示卡的電腦上會慢好幾倍。已在這台電腦上的模型以粗體顯示；灰色的模型仍需一次性下載——請使用選擇器旁的「下載」按鈕。",
     "Live transcript": "即時逐字稿",
     "Live transcription stopped": "即時轉錄已停止",
@@ -1114,7 +1115,7 @@
     "No NVIDIA CUDA GPU was found.": "找不到支援 CUDA 的 NVIDIA GPU。",
     "No SRT found": "找不到 SRT",
     "No Whisper model is available. Download one and try again.": "沒有可用的 Whisper 模型。請下載一個模型後重試。",
-    "No answer from that program": "另一個程式沒有回應",
+    "No answer from that program": "該程式沒有回應",
     "No app is set to open this kind of file, and its folder could not be opened either.": "沒有設定用來開啟此類檔案的應用程式，也無法開啟其所在資料夾。",
     "No app is set to open this kind of file; the file is shown in its folder.": "沒有設定用來開啟此類檔案的應用程式；已在資料夾中顯示該檔案。",
     "No app is set to open {ext} files, and its folder could not be opened either.": "沒有設定用來開啟 {ext} 檔案的應用程式，也無法開啟其所在資料夾。",
@@ -1527,7 +1528,7 @@
     "Save shareable page": "儲存可分享的頁面",
     "Save subtitles": "儲存字幕",
     "Save text copy": "儲存文字副本",
-    "Save the recording": "保留錄音",
+    "Save the recording": "儲存錄音",
     "Save the transcript as a web page you can share": "將逐字稿儲存為可分享的網頁",
     "Save the transcript first.": "請先儲存逐字稿。",
     "Save timeline markers…": "儲存時間軸標記…",
@@ -1653,6 +1654,8 @@
     "Some audio may be missing from this recording.": "這段錄音可能缺少部分音訊。",
     "Some captions skipped. Save the transcript as SRT.": "部分字幕已略過。請將逐字稿儲存為 SRT。",
     "Some characters may appear as boxes. Install a font for this language and try again.": "部分字元可能顯示為方框。請安裝支援此語言的字型，然後再試一次。",
+    "Some characters not accepted": "部分字元無法在此輸入",
+    "Some dictation was lost. Use Copy unsent for any recovered text.": "部分聽寫內容已遺失。如有復原的文字，請使用「複製未輸入的文字」取得。",
     "Some downloads could not be restored. Check History for details.": "部分下載無法還原。請查看歷史紀錄了解詳情。",
     "Some file names cannot be saved for restart.": "有些檔名無法儲存供重新啟動後使用。",
     "Some files were not updated": "部分檔案未更新",
@@ -2288,7 +2291,7 @@
     "Work offline (also in the File menu)": "離線工作（也在「檔案」選單中）",
     "Work offline is on, so the app makes no network connection.": "「離線工作」已開啟，應用程式不會建立任何網路連線。",
     "Work offline is on.": "已開啟離線模式。",
-    "Work offline is on. Missing files: {files}": "已開啟離線模式。缺少的檔案：{files}",
+    "Work offline is on. Missing files: {files}": "已開啟「離線工作」。缺少的檔案：{files}",
     "Work offline: Network log of this window since {time}": "離線工作：本視窗自 {time} 起的網路記錄",
     "Work offline: WARNING, this app has {n} open connection to another computer ({connection}). See the Network log.": [
       "離線工作：警告，本應用程式有 {n} 個與另一台電腦的已開啟連線（{connection}）。請查看網路記錄。"
@@ -2557,7 +2560,7 @@
       "{n} 個聲道"
     ],
     "{n} file without transcript": [
-      "{n} 個沒有逐字稿"
+      "{n} 個檔案沒有逐字稿"
     ],
     "{n} job": [
       "{n} 個任務"

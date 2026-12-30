@@ -154,7 +154,7 @@ def _native(focus: int, pid: int) -> str:
     if not user.GetWindowThreadProcessId(handle, ref(owner)):
         return "focus"
     if owner.value == os.getpid():
-        return "focus"
+        return "own"
     if owner.value != pid and not _ordinary(owner.value):
         return "rights"
     return native_reason(_class_name(handle), user.GetWindowLongW(handle, -16))
@@ -166,7 +166,7 @@ def field(window: Window) -> tuple[tuple[int, ...] | None, str]:
     # Our masked Tk entries can report IsPassword=False. Neither the active
     # window nor a separately owned focus control may belong to this app.
     if pid == os.getpid():
-        return None, "focus"
+        return None, "own"
     if not _ordinary(pid):
         return None, "rights"
     reason = _native(focus, pid)

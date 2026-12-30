@@ -261,7 +261,6 @@
     "Change...": "เปลี่ยน...",
     "Chapter {number}": "บทที่ {number}",
     "Chapters": "บท",
-    "Characters not accepted here": "พิมพ์อักขระบางตัวที่นี่ไม่ได้",
     "Check Microsoft Store for updates to this app.": "ตรวจสอบการอัปเดตสำหรับแอปนี้ใน Microsoft Store",
     "Check for missing words": "ตรวจหาคำที่ขาดหาย",
     "Check for updates": "ตรวจหาอัปเดต",
@@ -351,6 +350,7 @@
     "Clear list": "ล้างรายการ",
     "Clear machine drafts": "ล้างฉบับร่างจากเครื่องแปล",
     "Clear selection": "ยกเลิกการเลือก",
+    "Click in another program": "คลิกในโปรแกรมอื่น",
     "Click-to-seek on any segment": "คลิกที่ช่วงใดก็ได้เพื่อข้ามไปตำแหน่งนั้น",
     "Clone my voice / a recording": "โคลนเสียงของฉัน / ไฟล์บันทึกเสียง",
     "Close": "ปิด",
@@ -621,7 +621,7 @@
     "Enter start and end times.": "ป้อนเวลาเริ่มต้นและเวลาสิ้นสุด",
     "Enter your ElevenLabs API key in Advanced settings.": "ป้อนคีย์ API ของ ElevenLabs ในการตั้งค่าขั้นสูง",
     "Error": "ข้อผิดพลาด",
-    "Error rate in clearly read speech:": "ข้อผิดพลาดในเสียงที่อ่านชัดเจน:",
+    "Error rate in clearly read speech:": "อัตราข้อผิดพลาดในการอ่านออกเสียงอย่างชัดเจน:",
     "Esc — Cancel running job": "Esc — ยกเลิกงานที่กำลังทำงาน",
     "Esperanto": "เอสเปรันโต",
     "Estimated word time": "เวลาของคำโดยประมาณ",
@@ -635,6 +635,7 @@
     "Every transcription job you start is tracked here. Use the buttons above the list (or right-click a row) to pause, resume, cancel, re-run, or remove it; double-click a finished row to open its transcript. Speed: 4.8x means 4.8 seconds of audio were transcribed per second of work; below 1x is slower than the recording plays. The time left is a rough estimate.": "ทุกงานถอดเสียงที่คุณเริ่มจะได้รับการติดตามที่นี่ ใช้ปุ่มเหนือรายการ (หรือคลิกขวาที่แถว) เพื่อหยุดชั่วคราว ทำต่อ ยกเลิก เรียกใช้ซ้ำ หรือนำออก; ดับเบิลคลิกแถวที่เสร็จแล้วเพื่อเปิดข้อความถอดเสียง ความเร็ว: 4.8x หมายถึงถอดเสียงได้ 4.8 วินาทีต่อการทำงาน 1 วินาที; หากต่ำกว่า 1x จะช้ากว่าเวลาเล่นของไฟล์บันทึก เวลาที่เหลือเป็นการประมาณการคร่าวๆ",
     "Exit": "ออก",
     "Exit with queued tasks": "ออกทั้งที่มีงานอยู่ในคิว",
+    "Exiting discards unfinished and unsent dictation. To keep it, choose No, then use Copy unsent on the Live tab.\n\nExit anyway?": "หากออกจากโปรแกรม ข้อความที่พูดซึ่งยังไม่เสร็จหรือยังไม่ได้พิมพ์จะหายไป หากต้องการเก็บไว้ ให้เลือก “ไม่ใช่” แล้วใช้ “คัดลอกข้อความที่ยังไม่ได้พิมพ์” ในแท็บ “สด”\n\nยังต้องการออกหรือไม่",
     "Export": "ส่งออก",
     "Export failed": "ส่งออกล้มเหลว",
     "Export one word per subtitle…": "ส่งออกคำบรรยายช่วงละหนึ่งคำ…",
@@ -898,7 +899,7 @@
     "Kind of voice:": "ประเภทเสียงพูด:",
     "Kirinki files are missing or damaged. Download them in Advanced settings.": "ไฟล์ Kirinki หายไปหรือเสียหาย ดาวน์โหลดได้ในการตั้งค่าขั้นสูง",
     "Kirinki is in use. Wait for the other job to finish.": "Kirinki กำลังถูกใช้งาน รอให้งานอื่นเสร็จก่อน",
-    "Kirinki needs Deno. Install Deno from the Download tab.": "Kirinki ต้องใช้ Deno ติดตั้งจากแท็บดาวน์โหลด",
+    "Kirinki needs Deno. Install Deno from the Download tab.": "Kirinki ต้องใช้ Deno ให้ติดตั้ง Deno จากแท็บดาวน์โหลด",
     "Kirinki returned invalid cue times. Try another engine.": "Kirinki ส่งเวลาคำบรรยายที่ไม่ถูกต้องกลับมา ลองใช้เอนจินอื่น",
     "Kirinki stopped. Check Deno and CPU SIMD support or use another engine.": "Kirinki หยุดทำงาน ตรวจสอบ Deno และการรองรับ SIMD ของ CPU หรือใช้เอนจินอื่น",
     "Kokoro-82M (Apache-2.0), runs locally -- downloaded.": "Kokoro-82M (Apache-2.0) ทำงานในเครื่อง -- ดาวน์โหลดแล้ว",
@@ -958,7 +959,7 @@
     "Listening… the microphone is very quiet. Move closer or raise its level in the sound settings.": "กำลังฟัง… เสียงจากไมโครโฟนเบามาก ขยับเข้าใกล้ขึ้นหรือเพิ่มระดับเสียงไมโครโฟนในการตั้งค่าเสียง",
     "Lithuanian": "ลิทัวเนีย",
     "Live audio level while listening. The waves move with the sound coming in; the bar underneath is a peak meter (green = normal speech, yellow = loud, red = close to clipping) with the level in dB at the top right. When nothing moves, nothing is being captured.": "ระดับเสียงสดขณะฟัง คลื่นจะเคลื่อนไหวตามเสียงที่เข้ามา แถบด้านล่างเป็นมาตรวัดค่าสูงสุด (เขียว = เสียงพูดปกติ เหลือง = ดัง แดง = ใกล้แตก) โดยมีระดับเป็น dB ที่มุมขวาบน เมื่อไม่มีอะไรเคลื่อนไหว แสดงว่าไม่ได้รับเสียงใด ๆ",
-    "Live is busy. Wait, then try again.": "รอให้งานในแท็บ “สด” เสร็จ แล้วลองอีกครั้ง",
+    "Live is busy. Wait, then try again.": "แท็บ “สด” ไม่ว่างในขณะนี้ โปรดรอสักครู่แล้วลองอีกครั้ง",
     "Live text only keeps up if the model transcribes faster than you speak. Tiny (the default) keeps up on any computer; bigger models are more accurate but several times too slow on a computer without a supported graphics card. Models already on this computer are shown in bold; greyed ones still need a one-time download -- use the Download button next to the picker.": "ข้อความแบบสดจะตามทันก็ต่อเมื่อโมเดลถอดเสียงได้เร็วกว่าที่คุณพูด Tiny (ค่าเริ่มต้น) ตามทันบนทุกคอมพิวเตอร์ โมเดลที่ใหญ่กว่าแม่นยำกว่าแต่ช้าเกินไปหลายเท่าบนคอมพิวเตอร์ที่ไม่มีการ์ดจอที่รองรับ โมเดลที่อยู่ในคอมพิวเตอร์นี้แล้วจะแสดงเป็นตัวหนา โมเดลสีเทายังต้องดาวน์โหลดครั้งเดียว -- ใช้ปุ่มดาวน์โหลดข้างตัวเลือก",
     "Live transcript": "ข้อความถอดเสียงแบบสด",
     "Live transcription stopped": "การถอดเสียงแบบสดหยุดแล้ว",
@@ -1342,8 +1343,8 @@
     "Portuguese": "โปรตุเกส",
     "Portuguese (Portugal, Brazil)": "โปรตุเกส (โปรตุเกส, บราซิล)",
     "Portuguese accent": "สำเนียงโปรตุเกส",
-    "Possible mix. Rename manually.": "อาจมีผู้พูดหลายคนปนกัน โปรดเปลี่ยนชื่อเอง",
-    "Possible mix. Renames {matched} of {total} lines.": "อาจมีผู้พูดหลายคนปนกัน จะเปลี่ยนชื่อ {matched} จาก {total} บรรทัด",
+    "Possible mix. Rename manually.": "ผู้พูดสองคนอาจถูกระบุเป็นคนเดียวกัน โปรดเปลี่ยนชื่อเอง",
+    "Possible mix. Renames {matched} of {total} lines.": "ผู้พูดสองคนอาจถูกระบุเป็นคนเดียวกัน จะเปลี่ยนชื่อผู้พูดใน {matched} จากทั้งหมด {total} บรรทัด",
     "Post-processing": "การประมวลผลภายหลัง",
     "Powered by tiny-ava (Mehdi Allahyari / OncillaAI)": "Powered by tiny-ava (Mehdi Allahyari / OncillaAI)",
     "Prefer new": "เลือกฉบับใหม่",
@@ -1527,7 +1528,7 @@
     "Save shareable page": "บันทึกหน้าที่แชร์ได้",
     "Save subtitles": "บันทึกคำบรรยาย",
     "Save text copy": "บันทึกสำเนาข้อความ",
-    "Save the recording": "เก็บไฟล์เสียงที่บันทึก",
+    "Save the recording": "บันทึกไฟล์เสียงที่อัดไว้",
     "Save the transcript as a web page you can share": "บันทึกข้อความถอดเสียงเป็นหน้าเว็บที่แชร์ได้",
     "Save the transcript first.": "บันทึกข้อความถอดเสียงก่อน",
     "Save timeline markers…": "บันทึกเครื่องหมายไทม์ไลน์…",
@@ -1653,6 +1654,8 @@
     "Some audio may be missing from this recording.": "เสียงบางส่วนในบันทึกนี้อาจหายไป",
     "Some captions skipped. Save the transcript as SRT.": "ข้ามคำบรรยายบางส่วน บันทึกข้อความถอดเสียงเป็น SRT",
     "Some characters may appear as boxes. Install a font for this language and try again.": "อักขระบางตัวอาจแสดงเป็นสี่เหลี่ยม โปรดติดตั้งแบบอักษรสำหรับภาษานี้แล้วลองอีกครั้ง",
+    "Some characters not accepted": "พิมพ์อักขระบางตัวที่นี่ไม่ได้",
+    "Some dictation was lost. Use Copy unsent for any recovered text.": "ข้อความที่พูดบางส่วนสูญหาย หากมีข้อความที่กู้คืนได้ ให้ใช้ “คัดลอกข้อความที่ยังไม่ได้พิมพ์”",
     "Some downloads could not be restored. Check History for details.": "กู้คืนรายการดาวน์โหลดบางรายการไม่ได้ ดูรายละเอียดในประวัติ",
     "Some file names cannot be saved for restart.": "บันทึกชื่อไฟล์บางชื่อไว้ใช้เมื่อเริ่มใหม่ไม่ได้",
     "Some files were not updated": "บางไฟล์ไม่ได้อัปเดต",
@@ -2288,7 +2291,7 @@
     "Work offline (also in the File menu)": "ทำงานออฟไลน์ (อยู่ในเมนูไฟล์ด้วย)",
     "Work offline is on, so the app makes no network connection.": "เปิดทำงานออฟไลน์อยู่ แอปจึงไม่เชื่อมต่อเครือข่ายใดๆ",
     "Work offline is on.": "เปิดโหมดออฟไลน์อยู่",
-    "Work offline is on. Missing files: {files}": "เปิดโหมดออฟไลน์อยู่ ไฟล์ที่ขาด: {files}",
+    "Work offline is on. Missing files: {files}": "เปิด “ทำงานออฟไลน์” อยู่ ไฟล์ที่ขาด: {files}",
     "Work offline: Network log of this window since {time}": "ทำงานออฟไลน์: บันทึกการใช้งานเครือข่ายของหน้าต่างนี้ตั้งแต่ {time}",
     "Work offline: WARNING, this app has {n} open connection to another computer ({connection}). See the Network log.": [
       "ทำงานออฟไลน์: คำเตือน แอปนี้มีการเชื่อมต่อที่เปิดอยู่ {n} รายการไปยังคอมพิวเตอร์อื่น ({connection}) ดูบันทึกการใช้งานเครือข่าย"
@@ -2557,7 +2560,7 @@
       "{n} ช่องเสียง"
     ],
     "{n} file without transcript": [
-      "ไม่มีข้อความถอดเสียง {n} รายการ"
+      "มีไฟล์ที่ไม่มีข้อความถอดเสียง {n} ไฟล์"
     ],
     "{n} job": [
       "{n} งาน"

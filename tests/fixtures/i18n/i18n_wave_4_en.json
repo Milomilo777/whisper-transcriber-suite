@@ -573,6 +573,14 @@
    "ⓘ"
   ],
   [
+   ".!frame.!frame4.!frame.!label3",
+   "Run on"
+  ],
+  [
+   ".!frame.!frame4.!frame.!combobox2:values",
+   "This computer"
+  ],
+  [
    ".!frame.!frame4.!frame2.!frame.!label",
    "Accuracy:"
   ],
@@ -1045,6 +1053,14 @@
    "Presets…"
   ],
   [
+   ".!frame.!frame4.!disclosure.!frame.!frame5.!button",
+   "Pair computer…"
+  ],
+  [
+   ".!frame.!frame4.!disclosure.!frame.!frame5.!button2",
+   "Forget"
+  ],
+  [
    ".!frame.!frame4.!disclosure.!frame.!label",
    "Mixed-language audio needs the first language picked in Language (not Auto)."
   ],
@@ -1103,6 +1119,10 @@
   [
    ".!frame.!frame4.!frame.!combobox:current",
    "Auto"
+  ],
+  [
+   ".!frame.!frame4.!frame.!combobox2:current",
+   "This computer"
   ],
   [
    ".!frame.!frame4.!disclosure.!frame.!frame2.!combobox:current",
@@ -1743,6 +1763,14 @@
    "ⓘ"
   ],
   [
+   ".!frame2.!frame4.!frame.!label3",
+   "Run on"
+  ],
+  [
+   ".!frame2.!frame4.!frame.!combobox2:values",
+   "This computer"
+  ],
+  [
    ".!frame2.!frame4.!frame2.!frame.!label",
    "Accuracy:"
   ],
@@ -2215,6 +2243,14 @@
    "Presets…"
   ],
   [
+   ".!frame2.!frame4.!disclosure.!frame.!frame5.!button",
+   "Pair computer…"
+  ],
+  [
+   ".!frame2.!frame4.!disclosure.!frame.!frame5.!button2",
+   "Forget"
+  ],
+  [
    ".!frame2.!frame4.!disclosure.!frame.!label",
    "Mixed-language audio needs the first language picked in Language (not Auto)."
   ],
@@ -2273,6 +2309,10 @@
   [
    ".!frame2.!frame4.!frame.!combobox:current",
    "Auto"
+  ],
+  [
+   ".!frame2.!frame4.!frame.!combobox2:current",
+   "This computer"
   ],
   [
    ".!frame2.!frame4.!disclosure.!frame.!frame2.!combobox:current",
@@ -2909,6 +2949,14 @@
    "ⓘ"
   ],
   [
+   ".!frame3.!frame4.!frame.!label3",
+   "Run on"
+  ],
+  [
+   ".!frame3.!frame4.!frame.!combobox2:values",
+   "This computer"
+  ],
+  [
    ".!frame3.!frame4.!frame2.!frame.!label",
    "Accuracy:"
   ],
@@ -3381,6 +3429,14 @@
    "Presets…"
   ],
   [
+   ".!frame3.!frame4.!disclosure.!frame.!frame5.!button",
+   "Pair computer…"
+  ],
+  [
+   ".!frame3.!frame4.!disclosure.!frame.!frame5.!button2",
+   "Forget"
+  ],
+  [
    ".!frame3.!frame4.!disclosure.!frame.!label",
    "Mixed-language audio needs the first language picked in Language (not Auto)."
   ],
@@ -3439,6 +3495,10 @@
   [
    ".!frame3.!frame4.!frame.!combobox:current",
    "Auto"
+  ],
+  [
+   ".!frame3.!frame4.!frame.!combobox2:current",
+   "This computer"
   ],
   [
    ".!frame3.!frame4.!disclosure.!frame.!frame2.!combobox:current",
@@ -4367,47 +4427,79 @@
  ],
  "server": [
   [
-   ".!frame6.!frame.!label",
-   "Phone access"
+   ".!frame6.!frame.!frame.!label",
+   "Computer pairing"
+  ],
+  [
+   ".!frame6.!frame.!frame.!frame.!button",
+   "Let my other computer use this one"
+  ],
+  [
+   ".!frame6.!frame.!frame.!frame.!button2",
+   "Stop incoming transcription"
+  ],
+  [
+   ".!frame6.!frame.!frame.!frame.!button3",
+   "Forget"
+  ],
+  [
+   ".!frame6.!frame.!frame.!frame.!button4",
+   "New code"
+  ],
+  [
+   ".!frame6.!frame.!frame.!label2",
+   "If your system asks to allow the connection, click Allow."
+  ],
+  [
+   ".!frame6.!frame.!frame.!label3",
+   "Your paired computer can send audio here over an encrypted connection without starting web access."
+  ],
+  [
+   ".!frame6.!frame.!frame.!frame2.!button",
+   "Copy private code"
+  ],
+  [
+   ".!frame6.!frame.!frame.!label4",
+   "Phone and browser access"
   ],
   [
    ".!frame6.!frame.!checkbutton",
    "Share on local network (other devices can use it)"
   ],
   [
-   ".!frame6.!frame.!label2",
+   ".!frame6.!frame.!label",
    "Off: only this computer can use it (no firewall prompt).\nOn: your system may ask to allow it through the firewall — click Allow. Anyone on your network will be able to use it."
   ],
   [
-   ".!frame6.!frame.!frame.!label",
+   ".!frame6.!frame.!frame2.!label",
    "Access password (optional):"
   ],
   [
-   ".!frame6.!frame.!label3",
+   ".!frame6.!frame.!label2",
    "Leave blank for no password. If you set one, share it with the people you want to let in: they type it into the page's password box, or open the address with  ?token=YOURPASSWORD  added (letters and digits only; the page then removes it from the address bar)."
   ],
   [
-   ".!frame6.!frame.!label4",
+   ".!frame6.!frame.!label3",
    "Turn this on to open a simple web page that uses this app to transcribe. Open it in a browser on this computer, or share it with phones and other PCs on your network. It stays off until you start it, and there is nothing to install on the other devices."
   ],
   [
-   ".!frame6.!frame.!frame2.!button",
+   ".!frame6.!frame.!frame3.!button",
    "Start web access"
   ],
   [
-   ".!frame6.!frame.!frame2.!button2",
+   ".!frame6.!frame.!frame3.!button2",
    "Open in browser"
   ],
   [
-   ".!frame6.!frame.!label5",
+   ".!frame6.!frame.!label4",
    "Off"
   ],
   [
-   ".!frame6.!frame.!frame3.!frame.!label",
+   ".!frame6.!frame.!frame4.!frame.!label",
    "Use it from your phone"
   ],
   [
-   ".!frame6.!frame.!frame3.!frame.!button",
+   ".!frame6.!frame.!frame4.!frame.!button",
    "Copy phone link"
   ],
   [
@@ -4415,11 +4507,27 @@
    "▸ More options"
   ],
   [
-   ".!frame6.!frame.!disclosure.!frame.!frame.!label",
+   ".!frame6.!frame.!disclosure.!frame.!frame.!checkbutton",
+   "Accept live audio"
+  ],
+  [
+   ".!frame6.!frame.!disclosure.!frame.!frame.!checkbutton2",
+   "Save the recording"
+  ],
+  [
+   ".!frame6.!frame.!disclosure.!frame.!frame.!button",
+   "Stop receiving"
+  ],
+  [
+   ".!frame6.!frame.!disclosure.!frame.!label",
+   "Password required. Sharing requires HTTPS."
+  ],
+  [
+   ".!frame6.!frame.!disclosure.!frame.!frame2.!label",
    "Port:"
   ],
   [
-   ".!frame6.!frame.!disclosure.!frame.!frame.!label2",
+   ".!frame6.!frame.!disclosure.!frame.!frame2.!label2",
    "(the number after the address; leave the default if unsure)"
   ],
   [
@@ -4427,23 +4535,23 @@
    "Use HTTPS (self-signed certificate)"
   ],
   [
-   ".!frame6.!frame.!disclosure.!frame.!label",
+   ".!frame6.!frame.!disclosure.!frame.!label2",
    "Off by default. When on, the address starts with https:// and the browser will warn that the certificate is not trusted the first time — that is expected; accept it once."
   ],
   [
-   ".!frame6.!frame.!disclosure.!frame.!frame2.!label",
+   ".!frame6.!frame.!disclosure.!frame.!frame3.!label",
    "Webhook URL (optional):"
   ],
   [
-   ".!frame6.!frame.!disclosure.!frame.!label2",
+   ".!frame6.!frame.!disclosure.!frame.!label3",
    "Leave blank for none. When set, the server POSTs a small JSON summary to this URL each time a job finishes (or fails). Loopback and private cloud-metadata addresses are refused."
   ],
   [
-   ".!frame6.!frame.!disclosure.!frame.!frame3.!label",
+   ".!frame6.!frame.!disclosure.!frame.!frame4.!label",
    "Webhook secret (optional):"
   ],
   [
-   ".!frame6.!frame.!disclosure.!frame.!label3",
+   ".!frame6.!frame.!disclosure.!frame.!label4",
    "Sent in plain text when the URL starts with http://"
   ],
   [
@@ -4451,7 +4559,7 @@
    "Copy MCP setup"
   ],
   [
-   ".!frame6.!frame.!label7",
+   ".!frame6.!frame.!label6",
    "Use this only on a network you trust (your home or office Wi-Fi). It has no accounts, and unless you turn on HTTPS above it is not encrypted — anyone who can reach the address (and knows the password, if you set one) can use it. The first time you turn it on it may need to download the speech model; jobs will wait for that."
   ]
  ],
@@ -5099,6 +5207,22 @@
    "ⓘ"
   ],
   [
+   ".!frame7.!labelframe.!disclosure.!frame.!frame.!checkbutton",
+   "Show words as I speak"
+  ],
+  [
+   ".!frame7.!labelframe.!disclosure.!frame.!frame.!button2",
+   "Send captions to OBS"
+  ],
+  [
+   ".!frame7.!labelframe.!disclosure.!frame.!frame.!frame2.!checkbutton",
+   "Label speakers (keep microphone audio)"
+  ],
+  [
+   ".!frame7.!labelframe.!disclosure.!frame.!frame.!voicemenu",
+   "Create voice note"
+  ],
+  [
    ".!frame7.!frame.!frame.!button",
    "Start listening"
   ],
@@ -5119,6 +5243,10 @@
    "Idle."
   ],
   [
+   ".!frame7.!frame.!button",
+   "Cancel"
+  ],
+  [
    ".!frame7.!frame2.!label",
    "ⓘ"
   ],
@@ -5133,6 +5261,10 @@
   [
    ".!frame7.!labelframe2.!frame.!label2",
    "ⓘ"
+  ],
+  [
+   ".!frame7.!labelframe2.!frame2.!label",
+   "Draft"
   ],
   [
    ".!frame7.!wraprow.!button",
@@ -5163,7 +5295,11 @@
    "Clear"
   ],
   [
-   ".!frame7.!button",
+   ".!frame7.!frame3.!button",
+   "Create voice note"
+  ],
+  [
+   ".!frame7.!frame3.!button2",
    "Save recording and transcribe again"
   ],
   [
@@ -6087,6 +6223,22 @@
    "ⓘ"
   ],
   [
+   ".!frame7.!labelframe.!disclosure.!frame.!frame.!checkbutton",
+   "Show words as I speak"
+  ],
+  [
+   ".!frame7.!labelframe.!disclosure.!frame.!frame.!button2",
+   "Send captions to OBS"
+  ],
+  [
+   ".!frame7.!labelframe.!disclosure.!frame.!frame.!frame2.!checkbutton",
+   "Label speakers (keep microphone audio)"
+  ],
+  [
+   ".!frame7.!labelframe.!disclosure.!frame.!frame.!voicemenu",
+   "Create voice note"
+  ],
+  [
    ".!frame7.!frame.!frame.!button",
    "Start listening"
   ],
@@ -6107,6 +6259,10 @@
    "Downloading the live model (tiny) — one time only…"
   ],
   [
+   ".!frame7.!frame.!button",
+   "Cancel"
+  ],
+  [
    ".!frame7.!frame2.!label",
    "ⓘ"
   ],
@@ -6121,6 +6277,10 @@
   [
    ".!frame7.!labelframe2.!frame.!label2",
    "ⓘ"
+  ],
+  [
+   ".!frame7.!labelframe2.!frame2.!label",
+   "Draft"
   ],
   [
    ".!frame7.!wraprow.!button",
@@ -6151,7 +6311,11 @@
    "Clear"
   ],
   [
-   ".!frame7.!button",
+   ".!frame7.!frame3.!button",
+   "Create voice note"
+  ],
+  [
+   ".!frame7.!frame3.!button2",
    "Save recording and transcribe again"
   ],
   [

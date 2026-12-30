@@ -119,43 +119,51 @@
    "Remove fillers"
   ],
   [
-   ".!transcriptviewer.!frame.!frame2.!menubutton.!menu#4",
-   "Change speaker on this line…"
+   ".!transcriptviewer.!frame.!frame2.!menubutton.!menu#3",
+   "Check for missing words"
   ],
   [
    ".!transcriptviewer.!frame.!frame2.!menubutton.!menu#5",
-   "Edit text…"
+   "Change speaker on this line…"
   ],
   [
    ".!transcriptviewer.!frame.!frame2.!menubutton.!menu#6",
-   "Correct by ear"
+   "Suggest names"
   ],
   [
    ".!transcriptviewer.!frame.!frame2.!menubutton.!menu#7",
-   "Edit timestamp..."
+   "Edit text…"
   ],
   [
    ".!transcriptviewer.!frame.!frame2.!menubutton.!menu#8",
-   "Split subtitle…"
+   "Correct by ear"
   ],
   [
    ".!transcriptviewer.!frame.!frame2.!menubutton.!menu#9",
-   "Join with next"
+   "Edit timestamp..."
   ],
   [
    ".!transcriptviewer.!frame.!frame2.!menubutton.!menu#10",
-   "Copy text"
+   "Split subtitle…"
   ],
   [
    ".!transcriptviewer.!frame.!frame2.!menubutton.!menu#11",
-   "Mark or unmark"
+   "Join with next"
   ],
   [
    ".!transcriptviewer.!frame.!frame2.!menubutton.!menu#12",
-   "Save as clip…"
+   "Copy text"
   ],
   [
    ".!transcriptviewer.!frame.!frame2.!menubutton.!menu#13",
+   "Mark or unmark"
+  ],
+  [
+   ".!transcriptviewer.!frame.!frame2.!menubutton.!menu#14",
+   "Save as clip…"
+  ],
+  [
+   ".!transcriptviewer.!frame.!frame2.!menubutton.!menu#15",
    "Transcribe this part again…"
   ],
   [
@@ -200,42 +208,58 @@
   ],
   [
    ".!transcriptviewer.!frame.!panedwindow.!frame.!frame.!menubutton.!menu#3",
-   "Short subtitles for video (.srt)"
+   "Time a script"
   ],
   [
    ".!transcriptviewer.!frame.!panedwindow.!frame.!frame.!menubutton.!menu#4",
-   "Export one word per subtitle…"
+   "Short subtitles for video (.srt)"
   ],
   [
    ".!transcriptviewer.!frame.!panedwindow.!frame.!frame.!menubutton.!menu#5",
-   "Export timed words (.tsv)"
+   "Export one word per subtitle…"
   ],
   [
    ".!transcriptviewer.!frame.!panedwindow.!frame.!frame.!menubutton.!menu#6",
-   "WebVTT — .vtt"
+   "Export timed words (.tsv)"
   ],
   [
    ".!transcriptviewer.!frame.!panedwindow.!frame.!frame.!menubutton.!menu#7",
-   "Plain text (.txt)"
+   "WebVTT — .vtt"
   ],
   [
    ".!transcriptviewer.!frame.!panedwindow.!frame.!frame.!menubutton.!menu#8",
-   "Markdown (.md)"
+   "Plain text (.txt)"
+  ],
+  [
+   ".!transcriptviewer.!frame.!panedwindow.!frame.!frame.!menubutton.!menu#9",
+   "Review private details"
   ],
   [
    ".!transcriptviewer.!frame.!panedwindow.!frame.!frame.!menubutton.!menu#10",
+   "Markdown (.md)"
+  ],
+  [
+   ".!transcriptviewer.!frame.!panedwindow.!frame.!frame.!menubutton.!menu#12",
    "Copy all marked lines with times"
   ],
   [
-   ".!transcriptviewer.!frame.!panedwindow.!frame.!frame.!menubutton.!menu#11",
-   "Copy full transcript"
-  ],
-  [
    ".!transcriptviewer.!frame.!panedwindow.!frame.!frame.!menubutton.!menu#13",
-   "Open in Subtitle Edit"
+   "Make a rough cut"
   ],
   [
    ".!transcriptviewer.!frame.!panedwindow.!frame.!frame.!menubutton.!menu#14",
+   "Save timeline markers…"
+  ],
+  [
+   ".!transcriptviewer.!frame.!panedwindow.!frame.!frame.!menubutton.!menu#15",
+   "Copy full transcript"
+  ],
+  [
+   ".!transcriptviewer.!frame.!panedwindow.!frame.!frame.!menubutton.!menu#17",
+   "Open in Subtitle Edit"
+  ],
+  [
+   ".!transcriptviewer.!frame.!panedwindow.!frame.!frame.!menubutton.!menu#18",
    "Open folder"
   ],
   [
@@ -542,6 +566,54 @@
   ],
   [
    "menu#2",
+   "Suggest names"
+  ],
+  [
+   "menu#3",
+   "Edit text…"
+  ],
+  [
+   "menu#4",
+   "Correct by ear"
+  ],
+  [
+   "menu#5",
+   "Edit timestamp..."
+  ],
+  [
+   "menu#6",
+   "Split subtitle…"
+  ],
+  [
+   "menu#7",
+   "Join with next"
+  ],
+  [
+   "menu#8",
+   "Copy text"
+  ],
+  [
+   "menu#9",
+   "Mark or unmark"
+  ],
+  [
+   "menu#10",
+   "Save as clip…"
+  ],
+  [
+   "menu#11",
+   "Transcribe this part again…"
+  ],
+  [
+   "menu#0",
+   "Change speaker on this line…"
+  ],
+  [
+   "menu#1",
+   "Suggest names"
+  ],
+  [
+   "menu#2",
    "Edit text…"
   ],
   [
@@ -574,46 +646,6 @@
   ],
   [
    "menu#10",
-   "Transcribe this part again…"
-  ],
-  [
-   "menu#0",
-   "Change speaker on this line…"
-  ],
-  [
-   "menu#1",
-   "Edit text…"
-  ],
-  [
-   "menu#2",
-   "Correct by ear"
-  ],
-  [
-   "menu#3",
-   "Edit timestamp..."
-  ],
-  [
-   "menu#4",
-   "Split subtitle…"
-  ],
-  [
-   "menu#5",
-   "Join with next"
-  ],
-  [
-   "menu#6",
-   "Copy text"
-  ],
-  [
-   "menu#7",
-   "Mark or unmark"
-  ],
-  [
-   "menu#8",
-   "Save as clip…"
-  ],
-  [
-   "menu#9",
    "Transcribe this part again…"
   ]
  ],
@@ -939,47 +971,55 @@
    "Remove fillers"
   ],
   [
-   ".!transcriptviewer2.!frame.!frame2.!menubutton.!menu#4",
-   "Change speaker on this line…"
+   ".!transcriptviewer2.!frame.!frame2.!menubutton.!menu#3",
+   "Check for missing words"
   ],
   [
    ".!transcriptviewer2.!frame.!frame2.!menubutton.!menu#5",
-   "Edit text…"
+   "Change speaker on this line…"
   ],
   [
    ".!transcriptviewer2.!frame.!frame2.!menubutton.!menu#6",
-   "Correct by ear"
+   "Suggest names"
   ],
   [
    ".!transcriptviewer2.!frame.!frame2.!menubutton.!menu#7",
-   "Edit timestamp..."
+   "Edit text…"
   ],
   [
    ".!transcriptviewer2.!frame.!frame2.!menubutton.!menu#8",
-   "Split subtitle…"
+   "Correct by ear"
   ],
   [
    ".!transcriptviewer2.!frame.!frame2.!menubutton.!menu#9",
-   "Join with next"
+   "Edit timestamp..."
   ],
   [
    ".!transcriptviewer2.!frame.!frame2.!menubutton.!menu#10",
-   "Copy text"
+   "Split subtitle…"
   ],
   [
    ".!transcriptviewer2.!frame.!frame2.!menubutton.!menu#11",
-   "Mark or unmark"
+   "Join with next"
   ],
   [
    ".!transcriptviewer2.!frame.!frame2.!menubutton.!menu#12",
-   "Save as clip…"
+   "Copy text"
   ],
   [
    ".!transcriptviewer2.!frame.!frame2.!menubutton.!menu#13",
-   "Transcribe this part again…"
+   "Mark or unmark"
   ],
   [
    ".!transcriptviewer2.!frame.!frame2.!menubutton.!menu#14",
+   "Save as clip…"
+  ],
+  [
+   ".!transcriptviewer2.!frame.!frame2.!menubutton.!menu#15",
+   "Transcribe this part again…"
+  ],
+  [
+   ".!transcriptviewer2.!frame.!frame2.!menubutton.!menu#16",
    "Identify speakers…"
   ],
   [
@@ -1024,42 +1064,58 @@
   ],
   [
    ".!transcriptviewer2.!frame.!panedwindow.!frame.!frame.!menubutton.!menu#3",
-   "Short subtitles for video (.srt)"
+   "Time a script"
   ],
   [
    ".!transcriptviewer2.!frame.!panedwindow.!frame.!frame.!menubutton.!menu#4",
-   "Export one word per subtitle…"
+   "Short subtitles for video (.srt)"
   ],
   [
    ".!transcriptviewer2.!frame.!panedwindow.!frame.!frame.!menubutton.!menu#5",
-   "Export timed words (.tsv)"
+   "Export one word per subtitle…"
   ],
   [
    ".!transcriptviewer2.!frame.!panedwindow.!frame.!frame.!menubutton.!menu#6",
-   "WebVTT — .vtt"
+   "Export timed words (.tsv)"
   ],
   [
    ".!transcriptviewer2.!frame.!panedwindow.!frame.!frame.!menubutton.!menu#7",
-   "Plain text (.txt)"
+   "WebVTT — .vtt"
   ],
   [
    ".!transcriptviewer2.!frame.!panedwindow.!frame.!frame.!menubutton.!menu#8",
-   "Markdown (.md)"
+   "Plain text (.txt)"
+  ],
+  [
+   ".!transcriptviewer2.!frame.!panedwindow.!frame.!frame.!menubutton.!menu#9",
+   "Review private details"
   ],
   [
    ".!transcriptviewer2.!frame.!panedwindow.!frame.!frame.!menubutton.!menu#10",
+   "Markdown (.md)"
+  ],
+  [
+   ".!transcriptviewer2.!frame.!panedwindow.!frame.!frame.!menubutton.!menu#12",
    "Copy all marked lines with times"
   ],
   [
-   ".!transcriptviewer2.!frame.!panedwindow.!frame.!frame.!menubutton.!menu#11",
-   "Copy full transcript"
-  ],
-  [
    ".!transcriptviewer2.!frame.!panedwindow.!frame.!frame.!menubutton.!menu#13",
-   "Open in Subtitle Edit"
+   "Make a rough cut"
   ],
   [
    ".!transcriptviewer2.!frame.!panedwindow.!frame.!frame.!menubutton.!menu#14",
+   "Save timeline markers…"
+  ],
+  [
+   ".!transcriptviewer2.!frame.!panedwindow.!frame.!frame.!menubutton.!menu#15",
+   "Copy full transcript"
+  ],
+  [
+   ".!transcriptviewer2.!frame.!panedwindow.!frame.!frame.!menubutton.!menu#17",
+   "Open in Subtitle Edit"
+  ],
+  [
+   ".!transcriptviewer2.!frame.!panedwindow.!frame.!frame.!menubutton.!menu#18",
    "Open folder"
   ],
   [

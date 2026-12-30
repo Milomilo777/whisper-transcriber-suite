@@ -25,6 +25,8 @@ def test_long_decode_progress_tracks_the_known_audio_span(endpoint_case, monkeyp
         raise RuntimeError("duration probe timed out") from subprocess.TimeoutExpired("ffprobe", 60)
 
     monkeypatch.setattr(tr, "get_duration", probe)
+    # No length from the track probe, so the stub above is what counts.
+    monkeypatch.setattr(tr.media_audio, "track_and_duration", lambda path: (None, 0.0))
     offset = 0.0
     if mode == "clip_past_end":
         task.clip_start = offset = hour

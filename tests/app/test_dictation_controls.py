@@ -55,7 +55,7 @@ def test_switch(built, app, root, monkeypatch):
     assert isinstance(session, Session)
     assert session.vk == 0x78
     assert session.labels["reason"] == "{reason} · Copy"
-    for reason in ("password", "readonly", "disabled", "rights", "focus", "locked",
+    for reason in ("password", "readonly", "disabled", "rights", "own", "focus", "locked",
                    "timeout", "interrupted", "incomplete", "unsupported"):
         assert 0 < len(session.labels[reason].split()) <= 5
     assert app.live_start_btn.instate(["disabled"])

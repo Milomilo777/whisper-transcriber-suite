@@ -122,9 +122,10 @@ class Controls:
                   "reason": _("{reason} · Copy"),
                   "password": _("Password field"), "readonly": _("Read-only field"),
                   "disabled": _("Field disabled"), "rights": _("That program runs as administrator"),
+                  "own": _("Click in another program"),
                   "focus": _("Another window is active"), "locked": _("Screen locked"),
                   "timeout": _("No answer from that program"), "interrupted": _("Dictation interrupted"),
-                  "incomplete": _("Text may be incomplete"), "unsupported": _("Characters not accepted here")}
+                  "incomplete": _("Text may be incomplete"), "unsupported": _("Some characters not accepted")}
         self.error = ""
         self.preferred = self.key.get()
         self.session = Session(KEYS[self.preferred], mic, load, {k: plain(v) for k, v in labels.items()})
