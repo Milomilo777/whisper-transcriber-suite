@@ -355,6 +355,59 @@ can exceed the highest deployment target among the bundled binaries.
 `macos-app.yml` runs on manual dispatch or a push to its own build branches,
 which are listed in the workflow. Pushes to `master` do not trigger it.
 
+## Optional native Kirinki worker
+
+Release workflows currently build with WebAssembly (WASM). For a native candidate,
+use a separate clean checkout per target and the SDK source archive pinned by
+`tools/kirinki/build.py`. Use LLVM-MinGW 20250613 UCRT x86_64 (Clang 20.1.7)
+on Windows, GCC 15.2.0 on Linux and LLVM 20.1.7 on macOS. From the repository root, run
+
+```text
+python tools/kirinki/native.py <SDK.tar.gz> <path-to-clang++-or-g++> <fresh-build-directory>
+```
+
+Before packaging, copy only the target library into `core/backends/kirinki/`
+beside `run.mjs`. Keep the WASM files and notices. The Windows, Linux and Mac
+specs collect this directory. Record the library SHA-256 before and after
+packaging and investigate any changes beyond expected rewriting or signing.
+Use a clean build directory and the same toolchain and target OS for a repeat
+build. The source checkout needs no compiler to run. On x86 without AVX2,
+FMA or F16C the worker uses WASM. The AVX-512 VNNI tier widens floating-point
+products without quantizing the input to integers.
+
+To check the staged build, set `KIRINKI_TEST_ARCHIVE` to the local Global ZIP
+and run the following from the project root. Substitute the staged filename
+for `<library>`. Use a path without commas for the permission list.
+
+```text
+deno test --no-config --no-lock --allow-read --allow-env=KIRINKI_TEST_ARCHIVE --allow-ffi=./core/backends/kirinki/<library> tools/kirinki/native_test.mjs
+```
+
+* **Windows x64** — Stage `kirinki.dll` before `build_embed_installer.bat`,
+  including the embed step of `windows-installer.yml`.
+  Its recursive copy feeds both Setup and Portable. Check DLL imports with
+  `python tools/check_embed_tree.py embed_build`, then verify the installed and
+  unzipped copies. For Compact and onefile, stage before running the root specs
+  and check the onedir tree or the running onefile extraction directory.
+* **Store** — Use a separate checkout without any native Kirinki library. The
+  Store spec inherits onedir collection under both policies. Check the MSIX
+  inventory for accidental inclusion, including ignored local build outputs.
+* **Linux x86_64** — Build and stage `libkirinki.so` on Ubuntu 22.04 before
+  `platform/linux/build_appimage.sh` in `linux-appimage.yml`. Check under `squashfs-root/usr/bin/core/backends/kirinki/`
+  and run `python3 platform/linux/glibc_floor.py squashfs-root` after extraction.
+* **macOS** — Keep both DMGs in `macos-app.yml` on WASM and verify neither contains a Kirinki
+  library. For a supervised trial only, stage the matching `libkirinki.dylib`
+  before the Mac spec runs. Check architecture, deployment floor and ad-hoc
+  signing after bundling. Verify loading on real hardware before enabling it.
+
+Keep the library out of the Python process. Only the separate Deno worker
+may load it. Pass
+`--allow-ffi=<absolute-library-path>` for that file alone. Native code can
+access OS resources beyond Deno's permissions. Reusing the worker avoids
+another executable and IPC protocol, but an unsigned library still carries
+antivirus and signing risks. Scan the packaged files. Verify native execution
+on a real clip, then repeat with an unstaged build to check WASM fallback.
+
 ## llama.cpp runtime pins
 
 The engine of the offline AI tools is not part of any build: the app downloads llama.cpp's

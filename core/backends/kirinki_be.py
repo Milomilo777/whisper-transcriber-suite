@@ -1,6 +1,8 @@
 """Offline Kirinki-Global in a read-only Deno host. All languages share one verified archive."""
 from __future__ import annotations
 
+import os
+import sys
 from pathlib import Path
 from typing import Any
 
@@ -20,6 +22,7 @@ ENGINE = Path(__file__).resolve().with_name("kirinki")
 _BUSY = "Kirinki is in use. Wait for the other job to finish."
 _MISSING = "Kirinki files are missing or damaged. Download them in Advanced settings."
 _RUNTIME = "Kirinki needs Deno. Install Deno from the Download tab."
+_PATH = "Deno cannot read both paths. Choose a model folder without a comma."
 _LANGUAGE = "Select a language Kirinki supports, or switch to another engine."
 
 
@@ -53,14 +56,33 @@ def remove(language: str) -> None:
             path.unlink()
 
 
+def _working_dir() -> Path:
+    # Deno splits permission lists at every comma, including doubled commas.
+    return ENGINE if "," in str(ENGINE) else folder()
+
+
 def _command(language: str) -> list[str]:
     deno = find_deno()
     if not deno:
         raise RuntimeError(_RUNTIME)
-    # A comma in Deno's permission list is escaped by doubling it.
-    read = str(ENGINE).replace(",", ",,")
+    model = (folder() / FILE).absolute()
+    local = _working_dir() == ENGINE
+    read = str(model if local else ENGINE)
+    if "," in read:
+        try:
+            read = os.path.relpath(read, ENGINE)
+        except ValueError:
+            raise RuntimeError(_PATH) from None
+        if "," in read:
+            raise RuntimeError(_PATH)
+    ffi = []
+    name = {"win32": "kirinki.dll", "linux": "libkirinki.so"}.get(sys.platform)
+    if name:
+        library = ENGINE / name
+        if library.is_file() and not library.is_symlink():
+            ffi.append("--allow-ffi=" + ("./" + name if local else str(library)))
     return [deno, "run", "--no-config", "--no-lock", "--no-prompt", "--cached-only", "--no-npm",
-            f"--allow-read=.,{read}", str(ENGINE / "run.mjs"), str((folder() / FILE).absolute()), language]
+            f"--allow-read=.,{read}", *ffi, str(ENGINE / "run.mjs"), str(model), language]
 
 
 class Kirinki(DenoASR):
@@ -86,7 +108,7 @@ class Kirinki(DenoASR):
         code = kirinki_language(language)
         if not code:
             raise ValueError(_LANGUAGE)
-        return code, _lock(), folder(), _command
+        return code, _lock(), _working_dir(), _command
 
     @staticmethod
     def parse(pieces: list[dict[str, Any]], offset: float, seconds: float, language: str) -> list[dict[str, Any]]:

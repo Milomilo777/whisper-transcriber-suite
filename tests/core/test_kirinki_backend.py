@@ -65,6 +65,7 @@ def test_pin_and_offline(model, monkeypatch):
 
 
 def test_readiness_and_safe_removal(model, monkeypatch):
+    monkeypatch.setattr(model, "ENGINE", model.folder().parent / "engine")
     path = model.folder() / model.FILE
     path.parent.mkdir()
     path.write_bytes(b"abc")
@@ -213,3 +214,74 @@ def test_forced_boundary_persists_only_the_replay_tail(model):
     assert rows[-1]["kirinki_tail"] == "今日は東京"
     plain = model.Kirinki.parse([dict(text="今日は東京", start=0, end=21)], 12, 21, "ja")
     assert "kirinki_tail" not in plain[-1]
+
+
+@pytest.mark.parametrize("platform,name", [("win32", "kirinki.dll"), ("linux", "libkirinki.so"),
+                                           ("darwin", "libkirinki.dylib")])
+def test_optional_kirinki_library(model, monkeypatch, tmp_path, platform, name):
+    import sys
+    root = tmp_path / "فارسی‌زبان, 中文"
+    root.mkdir()
+    monkeypatch.setattr(model, "folder", lambda: root / "模型")
+    monkeypatch.setattr(model, "ENGINE", root)
+    monkeypatch.setattr(sys, "platform", platform)
+    assert model._working_dir() == root
+
+    def permissions():
+        return [arg for arg in model._command("ja") if arg.startswith("--allow-ffi")]
+
+    assert not permissions()
+    library = root / name
+    library.write_bytes(b"test")
+    assert permissions() == ([] if platform == "darwin" else ["--allow-ffi=./" + name])
+    library.unlink()
+    try:
+        library.symlink_to(root / "run.mjs")
+    except OSError:
+        return
+    (root / "run.mjs").write_bytes(b"test")
+    assert not permissions()
+
+
+def test_kirinki_shutdown_failure_keeps_last_cue(model):
+    decoder, child = MagicMock(), MagicMock()
+    decoder.stdout = io.BytesIO(bytes(64000))
+    child.stdout = io.BytesIO(b'[16000,[{"text":"yes","start":0,"end":1}],true]\n')
+    decoder.wait.return_value = 0
+    child.wait.return_value = 1
+    saved = []
+    with pytest.raises(RuntimeError, match="stopped"):
+        model.Kirinki._read(decoder, child, [], 0, 1, None, None, None, saved.append, "en")
+    assert saved == [[dict(start=0, end=1, text="yes")]]
+
+
+def test_kirinki_shutdown_timeout_at_exact_eof(model):
+    import subprocess
+    decoder, child = MagicMock(), MagicMock()
+    decoder.stdout = io.BytesIO(bytes(64000))
+    decoder.wait.return_value = 0
+    child.stdout = io.BytesIO(b'[16000,[{"text":"yes","start":0,"end":1}],true]\n')
+    child.wait.side_effect = subprocess.TimeoutExpired("engine", 10)
+    saved = []
+    with pytest.raises(RuntimeError, match="stopped"):
+        model.Kirinki._read(decoder, child, [], 0, 1, None, None, None, saved.append, "en")
+    assert saved[0][-1]["text"] == "yes"
+
+
+def test_kirinki_resume_at_exact_eof(model):
+    decoder, child = MagicMock(), MagicMock()
+    decoder.stdout = io.BytesIO()
+    decoder.wait.return_value = child.wait.return_value = 0
+    child.stdout = io.BytesIO(b'[0,[],true]\n')
+    rows = [dict(start=0, end=1, text="yes")]
+    model.Kirinki._read(decoder, child, rows, 1, 1, None, None, None, None, "en")
+    assert rows == [dict(start=0, end=1, text="yes")]
+    child.stdout = io.BytesIO(b'[0,[],true]\n')
+    with pytest.raises(RuntimeError, match="decode"):
+        model.Kirinki._read(decoder, child, [], 0, 1, None, None, None, None, "en")
+
+
+def test_kirinki_two_unrelated_comma_paths(model, tmp_path, monkeypatch):
+    monkeypatch.setattr(model, "ENGINE", tmp_path / "engine,1")
+    with pytest.raises(RuntimeError, match="comma"):
+        model._command("en")

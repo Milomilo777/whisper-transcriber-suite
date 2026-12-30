@@ -392,9 +392,18 @@ class DenoASR(Backend):
                 samples, pieces, done = reply
                 rows.extend(cls.parse(pieces, offset, samples / 16000, language))
                 if done:
-                    if decoder.wait(10) or not samples:
+                    # A saved last cue can end exactly at EOF. A successful
+                    # trim then supplies no new PCM on the next attempt.
+                    resumed = cls.name == "kirinki" and rows and offset > 0 and rows[-1]["end"] == offset
+                    if decoder.wait(10) or (not samples and not resumed):
                         raise RuntimeError("Could not decode the audio. Check the file and selected track.")
-                    if child.wait(10):
+                    try:
+                        failed = child.wait(10)
+                    except subprocess.TimeoutExpired:
+                        failed = True
+                    if failed:
+                        if cls.name == "kirinki" and checkpoint and pieces:
+                            checkpoint(rows)
                         raise RuntimeError(f"{cls.label} stopped before finishing. Try another engine.")
                     break
                 if checkpoint and pieces:

@@ -1,16 +1,31 @@
-import { languages, load, relaxed } from "./host.mjs";
+import { expected, languages, load, relaxed } from "./host.mjs";
+import { audio, native } from "./native.mjs";
 import { speech } from "./speech.mjs";
 const [model, code] = Deno.args;
 if (!languages.includes(code)) throw Error("Invalid language");
 const count = relaxed() ? Math.min(5, navigator.hardwareConcurrency) : 1;
-const decode = await load(
-  (name) =>
-    Deno.readFile(
-      name.endsWith(".zip") ? model : new URL(name, import.meta.url),
-    ),
-  count,
-  relaxed(),
-);
+
+async function read(name) {
+  if (!name.endsWith(".zip")) {
+    return Deno.readFile(new URL(name, import.meta.url));
+  }
+  const file = await Deno.open(model, { read: true });
+  try {
+    const [size] = expected[name];
+    if ((await file.stat()).size !== size) throw Error("Wrong archive size");
+    const data = new Uint8Array(size);
+    for (let offset = 0; offset < size;) {
+      const n = await file.read(data.subarray(offset));
+      if (!n) throw Error("Short archive");
+      offset += n;
+    }
+    return data;
+  } finally {
+    file.close();
+  }
+}
+
+const decode = await native(read) ?? await load(read, count, relaxed());
 try {
   async function readExact(size) {
     const bytes = new Uint8Array(size);
@@ -28,7 +43,7 @@ try {
     const text = new TextDecoder("utf8", { fatal: true }).decode(
       await readExact(size),
     );
-    prior = { text, audio: new Float32Array((await readExact(128000)).buffer) };
+    prior = { text, audio: audio(await readExact(128000)) };
   }
   const push = speech((pcm) => decode(pcm, code), prior);
   const buf = new Uint8Array(320000);
@@ -40,13 +55,12 @@ try {
       if (n === null) break;
       used += n;
     }
-    if (used % 4) throw Error("Incomplete sample");
     const done = used < buf.length;
     samples += used / 4;
     console.log(
       JSON.stringify([
         samples,
-        push(new Float32Array(buf.buffer, 0, used / 4), done),
+        push(audio(buf.subarray(0, used)), done),
         done,
       ]),
     );
