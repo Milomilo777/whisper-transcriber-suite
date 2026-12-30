@@ -2149,3 +2149,80 @@ def test_waiting_audio_poll(built):
     live_tab._show_waiting_audio(built, 4.1)
     assert not label.grid_info()
     assert built.live_status_var.get() == "Warning"
+
+
+def test_replaceable_words_stay_out_of_finals_and_phones(built, root):
+    from core.live import LiveEvent
+
+    assert not built.live_drafts_var.get()
+    phones = built._live_phones = Mock()
+    events = [LiveEvent("text", text="Confirmed"), LiveEvent("draft", text="می‌روم")]
+    built.live_session = _fake_session(events)
+    live_tab._poll_once(built)
+    live_tab._check_health(built)
+    assert built._live_draft == "می‌روم"
+    assert built.live_lines == ["Confirmed"]
+    assert [s["text"] for s in built._live_segments] == ["Confirmed"]
+    assert "می‌روم" not in live_tab._transcript_text(built)
+    phones.publish.assert_called_once_with("Confirmed", "und")
+    events[:] = [LiveEvent("draft", text="今天" * 64)]
+    live_tab._poll_once(built)
+    live_tab._open_captions(built)
+    try:
+        _update(root)
+        window = built._live_captions
+        window._draw()
+        lines = [window.canvas.itemcget(i, "text") for i in window.canvas.find_all()]
+        assert any("Confirmed" in line for line in lines)
+        assert any("Draft" in line for line in lines)
+        assert built._live_draft == "今天" * 64
+        events[:] = [LiveEvent("draft")]
+        live_tab._poll_once(built)
+        assert not built._live_draft
+        assert not built.live_draft_row.winfo_manager()
+        assert built.live_lines == ["Confirmed"]
+        assert phones.publish.call_count == 1
+    finally:
+        built._live_captions.close()
+
+
+def test_clear_dismisses_draft_and_blocks_old_audio(built):
+    from core.live import LiveEvent
+
+    built.live_session = _fake_session([LiveEvent("draft", text="Live فارسی")])
+    built.live_session.clear_draft = Mock()
+    live_tab._poll_once(built)
+    live_tab._clear(built)
+    assert not built._live_draft
+    built.live_session.clear_draft.assert_called_once()
+
+
+def test_no_phone_publication_until_verified_journal(built, monkeypatch):
+    from core.live import LiveEvent
+
+    phones = built._live_phones = Mock()
+    events = [LiveEvent("text", text="می‌روم", journal_line=1)]
+    built.live_session = _fake_session(events)
+    live_tab._poll_once(built)
+    assert built.live_lines == ["می‌روم"]
+    phones.publish.assert_not_called()
+    from app.widgets import live_share_window
+    monkeypatch.setattr(live_share_window, "PhoneWindow", lambda app: phones)
+    monkeypatch.setattr(live_tab.distribution, "is_store_build", lambda: False)
+    built._live_phones = None
+    live_tab._open_phones(built)
+    phones.publish.assert_not_called()
+    events[:] = [LiveEvent("text", text="第二行", journal_line=2, durable=True)]
+    live_tab._poll_once(built)
+    assert [c.args[0] for c in phones.publish.call_args_list] == ["می‌روم", "第二行"]
+
+
+def test_draft_cleanup_failure_cannot_cost_a_final(built, monkeypatch):
+    from core.live import LiveEvent
+
+    built._live_draft = "وقت"
+    built.live_session = _fake_session([LiveEvent("text", text="final")])
+    monkeypatch.setattr(built.live_draft_label, "configure", Mock(side_effect=RuntimeError()))
+    live_tab._poll_once(built)
+    assert built.live_lines == ["final"]
+    assert not built.live_draft_row.winfo_manager()

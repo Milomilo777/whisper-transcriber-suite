@@ -795,6 +795,10 @@ def main() -> int:
         from core.sound_player import main as sound_main
         return sound_main()
 
+    if sys.argv[1:] == ["--live-draft"]:
+        from core.live_draft import main as draft_main
+        return draft_main()
+
     if sys.argv[1:] == ["--reread-worker"]:
         from core.reread import main as reread_main
         return reread_main()

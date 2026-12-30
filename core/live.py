@@ -43,6 +43,7 @@ import shutil
 import tempfile
 import threading
 import time
+import uuid
 import wave
 from collections import deque
 from dataclasses import dataclass, field, replace
@@ -514,7 +515,7 @@ def _write_pcm_wav(target: Any, pcm: bytes, sample_rate: int) -> None:
 class LiveEvent:
     """Something the UI should react to. ``kind`` drives the handling."""
 
-    kind: str          # "text" | "warning" | "error" | "state"
+    kind: str          # "text" is final. "draft" replaces the previous preview only.
     text: str = ""
     start: float = 0.0     # seconds since session start
     end: float = 0.0
@@ -523,6 +524,14 @@ class LiveEvent:
     speaker: str = ""
     raw_text: str = ""
     journal_line: int = 0
+    generation: str = ""
+    source: str = ""
+    start_sample: int = 0
+    end_sample: int = 0
+    turn: int = 0  # first sample + 1, scoped by generation and source
+    revision: int = 0
+    durable: bool = False
+    gap: bool = False
 
 
 # --------------------------------------------------------------- session
@@ -628,6 +637,12 @@ class LiveSession:
     dropped_chunks: int = 0
     recording_path: str = ""
 
+    generation: str = field(default_factory=lambda: uuid.uuid4().hex, init=False)
+    _draft_answered: bool = field(default=False, init=False, repr=False)
+    _dismissed_start: int = field(default=-1, init=False, repr=False)
+    _draft_request: LiveEvent | None = field(default=None, init=False, repr=False)
+    _draft: LiveEvent | None = field(default=None, init=False, repr=False)
+    _shown_draft: LiveEvent | None = field(default=None, init=False, repr=False)
     _segmenter: Segmenter = field(init=False, repr=False)
     _chunks: _AudioQueue = field(
         init=False, repr=False
@@ -661,6 +676,7 @@ class LiveSession:
     _mark_lock: Any = field(default_factory=threading.Lock, init=False, repr=False)
     _written_marks: int = field(default=0, init=False)
     _mark_events: queue.SimpleQueue[LiveEvent] = field(default_factory=queue.SimpleQueue, init=False, repr=False)
+    _speech_lines: list[int] = field(default_factory=list, init=False, repr=False)
     _journal_spans: list[tuple[float, float]] = field(default_factory=list, init=False, repr=False)
     _resampler: Optional[RateConverter] = field(default=None, repr=False)
     _consecutive_errors: int = 0
@@ -864,6 +880,7 @@ class LiveSession:
             self._journal_spans.append((start, end))
             cue = len(self._journal_spans)
             marked = any(start <= t < end and self.cue_for_mark(t) == cue for t in self.marks)
+            self._speech_lines.append(len(self._journal_lines) + 1)
             self._journal(("★ " if marked else "") + text)
             return cue
 
@@ -1361,6 +1378,9 @@ class LiveSession:
         with self._lock:
             if self._capture_done.is_set():
                 return
+            if (self._draft_request and self._segmenter.buffered_seconds
+                    and now - self._last_frames_at >= self.config.silence_hold_s):
+                self.clear_draft()
             if now - self._last_frames_at >= 1.0 or has_signal:
                 self._silent_seconds = 0.0
             if not has_signal:
@@ -1412,12 +1432,13 @@ class LiveSession:
         # audio is what the user is watching for, and silently growing
         # the backlog would drift further behind with every chunk.
         try:
-            if self._chunks.get_nowait() is not None:
+            lost = self._chunks.get_nowait()
+            if lost is not None:
                 self.dropped_chunks += 1
                 with self._lock:
                     self._queued = max(0, self._queued - 1)
         except queue.Empty:
-            pass
+            lost = None
         try:
             self._chunks.put_nowait(item)
         except queue.Full:
@@ -1426,9 +1447,11 @@ class LiveSession:
             self.dropped_chunks += 1
             with self._lock:
                 self._queued = max(0, self._queued - 1)
-            return
+            lost = item
         self._emit(LiveEvent(
-            kind="warning",
+            kind="warning", gap=lost is not None, source=self.mode,
+            start_sample=round(lost[2] * lost[3]) if lost else 0,
+            end_sample=round(lost[2] * lost[3]) + len(lost[1]) // 2 if lost else 0,
             detail=(
                 f"Transcription is behind the audio; {self.dropped_chunks} "
                 f"chunk(s) skipped. Pick a faster model in the Model list."
@@ -1539,7 +1562,7 @@ class LiveSession:
         self._publish_text(result, text, language, start_s, captured)
 
     def _publish_text(self, result: Any, text: str, language: str, start_s: float,
-                      size: int, speaker: str = "", *, journaled: int = 0) -> None:
+                      size: int, speaker: str = "", *, journaled: int = 0, source: str = "") -> None:
         raw = text
         if speaker:
             raw = " ".join(text.splitlines()).strip()
@@ -1554,8 +1577,11 @@ class LiveSession:
                 self.on_result(result)
             except Exception:
                 logger.exception("Could not apply the verified live language")
+        first = round(start_s * self.config.sample_rate)
         self._emit(LiveEvent(
-            kind="text",
+            kind="text", source=source or self.mode, turn=first + 1,
+            start_sample=first, end_sample=first + size // 2,
+            revision=5, durable=self.journal_durable(journaled),
             text=text,
             start=start_s,
             end=start_s + (size / float(self.config.bytes_per_second())),
@@ -1715,6 +1741,19 @@ class LiveSession:
             self._pending_lines.append(line)
             self.retry_journal()
 
+    def journal_durable(self, cue: int) -> bool:
+        """A line number alone does not prove its append succeeded."""
+        with self._artifact_lock:
+            stamp = self._owned.get(self.journal_path)
+            if not stamp or not 0 < cue <= len(self._speech_lines):
+                return False
+            if self._speech_lines[cue - 1] > len(self._journal_lines) - len(self._pending_lines):
+                return False
+            try:
+                return _same_version(stamp, os.stat(self.journal_path, follow_symlinks=False))
+            except OSError:
+                return False
+
     def retry_journal(self) -> bool:
         """Keep failed lines in order until the recovery file accepts them."""
         with self._artifact_lock:
@@ -1769,6 +1808,14 @@ class LiveSession:
         stamp = os.stat(path, follow_symlinks=False)
         if not os.path.samestat(identity, stamp):
             raise OSError("The live journal changed while writing")
+        # A bookmark occupies a real line too. Verify just this append so
+        # verification cost stays linear across a long recording.
+        expected = "".join(line + "\n" for line in lines).encode("utf-8", errors="replace")
+        with open(path, "rb") as check:
+            check.seek(current.st_size if current else 0)
+            if (check.read(len(expected) + 1) != expected
+                    or not _same_version(stamp, os.fstat(check.fileno()))):
+                raise OSError("Could not verify the live journal append")
         self._owned[path] = stamp
         if current is None or not current.st_size:
             try:
@@ -1794,9 +1841,79 @@ class LiveSession:
             self._fatal_emitted = True
             self._emit(LiveEvent(kind="fatal", detail=detail))
 
+    # ---------- replaceable previews --------------------------------
+
+    def draft_active(self) -> bool:
+        return (self.mode in ("mic", "loopback") and self.config.sample_rate == 16000
+                and not self._stopping.is_set() and not self._discard.is_set()
+                and not self.startup_cancel.is_set() and not self._fatal_emitted
+                and not self._capture_done.is_set())
+
+    def _can_preview(self) -> bool:
+        return (self.draft_active() and self._elapsed_bytes != self._dismissed_start
+                and not self._queued and not self._busy
+                and self._segmenter._voiced
+                and time.monotonic() - self._last_frames_at < self.config.silence_hold_s)
+
+    def take_draft(self) -> tuple[LiveEvent, bytes] | None:
+        """Idle worker only. Copy at most 7.5 seconds, never advance the cut."""
+        with self._lock:
+            if not self._can_preview():
+                return None
+            first = self._elapsed_bytes // 2
+            buf = self._segmenter._buf
+            # Leave room for a pause and for the final. Interrupting a late
+            # preview can cost the next turn its first words during reload.
+            if self._segmenter._silence_bytes >= 6400 or len(buf) < 80000:
+                return None
+            # Odd revisions carry words, even revisions withdraw them.
+            # Revision 5 is always final, including turns with no preview.
+            revision = 3 if len(buf) >= 240000 else 1
+            previous = self._draft_request
+            if previous and previous.start_sample == first and previous.revision >= revision:
+                return None
+            end = first + (40000 if revision == 1 else 120000)
+            self._draft_answered = False
+            self._draft_request = LiveEvent(
+                "draft", generation=self.generation, source=self.mode, turn=first + 1,
+                start=first / 16000, end=end / 16000, start_sample=first, end_sample=end,
+                revision=revision,
+            )
+            return self._draft_request, bytes(memoryview(buf)[:(end - first) * 2])
+
+    def draft_current(self, request: LiveEvent) -> bool:
+        with self._lock:
+            return (self._can_preview() and not self._draft_answered and request is self._draft_request
+                    and request.start_sample == self._elapsed_bytes // 2)
+
+    def publish_draft(self, request: LiveEvent, text: str) -> None:
+        with self._lock:
+            if self.draft_current(request):
+                self._draft_answered = True
+                self._draft = replace(request, text=text) if text else None
+
+    def clear_draft(self) -> None:
+        with self._lock:
+            self._dismissed_start = self._elapsed_bytes
+            self._draft = self._draft_request = None
+
+    def _drain_draft(self) -> LiveEvent | None:
+        with self._lock:
+            if self._draft and (not self._can_preview()
+                                or self._draft.start_sample != self._elapsed_bytes // 2):
+                self._draft = None
+            old = self._shown_draft
+            if old is self._draft:
+                return None
+            self._shown_draft = self._draft
+            if old and self._draft is None:
+                return replace(old, text="", revision=old.revision + 1)
+            return self._draft
+
     # ---------- events ----------------------------------------------
 
     def _emit(self, event: LiveEvent) -> None:
+        event = replace(event, generation=self.generation, source=event.source or self.mode)
         try:
             self.events.put_nowait(event)
         except queue.Full:
@@ -1817,7 +1934,7 @@ class LiveSession:
             self._pending_fatal = None
         while len(out) < limit:
             try:
-                out.append(self._mark_events.get_nowait())
+                out.append(replace(self._mark_events.get_nowait(), generation=self.generation, source=self.mode))
             except queue.Empty:
                 break
         for _ in range(max(0, limit - len(out))):
@@ -1826,6 +1943,13 @@ class LiveSession:
             except queue.Empty:
                 break
             out.append(event)
+            if (event.kind == "text" and self._shown_draft
+                    and self._shown_draft.turn == event.turn):
+                self._shown_draft = None
+        if len(out) < limit and (self._draft or self._shown_draft):
+            draft = self._drain_draft()
+            if draft is not None:
+                out.append(draft)
         return out
 
 
