@@ -25,6 +25,8 @@ DESTRUCTIVE = {
     ("app/dialogs/library.py", "'Add files'"): "no",  # start transcription jobs
     ("app/dialogs/advanced.py", "'Remove'"): "no",  # optional model files
     ("app/dialogs/advanced.py", "'Use the graphics chip (AMD, Intel)'"): "no",  # optional download
+    ("app/dialogs/script_timing.py", "'Time a script'"): "no",  # accept unchecked times
+    ("app/dialogs/viewer_voices.py", "'Rename speaker'"): "no",  # merge speaker identities
     ("app/dialogs/viewer_ear.py", "'Correct by ear'"): "cancel",  # retain the open draft
     ("app/dialogs/viewer_ear.py", "'Unsaved transcript edits'"): "no",  # discard the typing
     ("app/app.py", "title"): "no",                    # switch engine; exit with queued tasks
@@ -50,6 +52,7 @@ DESTRUCTIVE = {
 
 # "Yes" is the helpful, harmless answer (open, save, download, show, continue).
 HARMLESS = {
+    ("app/dialogs/picture_review.py", "'Unsaved transcript edits'"),  # recover corrections
     ("app/widgets/live_tab.py", "'Show words as I speak'"),  # optional model download
     ("app/dialogs/timed_words.py", "title"),  # regrouping, one edit with undo
     ("app/dialogs/viewer_speakers.py", "title"),  # speaker labels, one edit with undo
