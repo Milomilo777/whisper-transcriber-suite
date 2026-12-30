@@ -152,6 +152,7 @@ a = Analysis(
     ],
     datas=[
         ('core/telemetry_registry.json', 'core'),
+        ('core/opencc.zip', 'core'),
         ('LICENSE', '.'),
         ('THIRD_PARTY_NOTICES.md', '.'),
         ('core/model_manifest.json', 'core'),
@@ -226,6 +227,7 @@ a = Analysis(
         'app.dialogs.advanced',
         'app.dialogs.presets',
         'app.dialogs.caption_choice',
+        'app.dialogs.chinese_script',
         'app.dialogs.media_audio',
         'app.dialogs.english_only_model',
         'app.dialogs.hub_setup',
@@ -342,6 +344,7 @@ a = Analysis(
         'core.backends.mlx_whisper_be',
         'core.backends.availability',
         'core.chapters',
+        'core.chinese_script',
         'core.llm',
         'core.llama_runtime',
         'core.local_llm_server',

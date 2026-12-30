@@ -337,6 +337,7 @@ a = Analysis(
     ],
     datas=[
         (os.path.join(_REPO_ROOT, 'core', 'telemetry_registry.json'), 'core'),
+        (os.path.join(_REPO_ROOT, 'core', 'opencc.zip'), 'core'),
         (os.path.join(_REPO_ROOT, 'core', 'model_manifest.json'), 'core'),
         *bin_datas,
         (os.path.join(_REPO_ROOT, 'assets'), 'assets'),
@@ -416,6 +417,7 @@ a = Analysis(
         'app.dialogs.advanced',
         'app.dialogs.presets',
         'app.dialogs.caption_choice',
+        'app.dialogs.chinese_script',
         'app.dialogs.media_audio',
         'app.dialogs.english_only_model',
         'app.dialogs.hub_setup',
@@ -549,6 +551,7 @@ a = Analysis(
         'core.backends.mlx_whisper_be',
         'core.backends.availability',
         'core.chapters',
+        'core.chinese_script',
         'core.llm',
         'core.llama_runtime',
         'core.local_llm_server',

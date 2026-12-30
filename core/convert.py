@@ -1990,7 +1990,7 @@ def _publish_new_output(
 
 def _publish_staged_output(
     staged: str, path: str, *, ownership: dict[str, os.stat_result] | None = None,
-    require_atomic: bool = False,
+    require_atomic: bool = False, before_publish: Callable[[], None] | None = None,
 ) -> str:
     """Publish the complete private file *staged* as *path*, or as the first free ``name (N).ext``.
 
@@ -2020,7 +2020,12 @@ def _publish_staged_output(
 
                     stamp = os.lstat(staged) if ownership is not None else None
                     public = Path(windows_io_path(target))
-                    _wait_out_scanner(lambda: publish_new_file(Path(staged), public))
+                    def publish() -> None:
+                        if before_publish:
+                            before_publish()
+                        publish_new_file(Path(staged), public)
+
+                    _wait_out_scanner(publish)
                     moved = True
                     if ownership is not None and stamp is not None:
                         ownership[target] = _settled(target, stamp)

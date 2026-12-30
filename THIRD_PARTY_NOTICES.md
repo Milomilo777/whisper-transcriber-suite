@@ -586,3 +586,10 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 [GPL-3.0-or-later](https://github.com/dkaraush/tinyasr/blob/39021c5372df3d311c9968583c60331e03ab097b/LICENSE).
 The application distributes none of its code, WebAssembly or model files. A user who chooses it downloads
 them directly from the author. Its LICENSE stays in the model folder.
+
+## Chinese writing dictionaries
+
+`core/opencc.zip` contains the unmodified ST and TS character and phrase
+tables from [OpenCC](https://github.com/BYVoid/OpenCC), distributed in
+[opencc-python-reimplemented 0.1.7](https://pypi.org/project/opencc-python-reimplemented/0.1.7/)
+under Apache-2.0. The archive includes LICENSE.txt and NOTICE.txt.
