@@ -33,7 +33,7 @@ def test_clip_past_eof_counts_only_available_audio(tmp_path, monkeypatch, source
     monkeypatch.setattr(tr._checkpoint, "partials_dir", lambda: tmp_path)
     monkeypatch.setattr(tr, "_prepare_transcription_audio", lambda *args: source_duration)
     monkeypatch.setattr(tr, "_slice_audio_from", lambda *args, **kwargs: str(tail))
-    monkeypatch.setattr(tr, "_run_post_pipeline", lambda *args: 0)
+    monkeypatch.setattr(tr, "_run_post_pipeline", lambda *args, **kwargs: 0)
     monkeypatch.setattr(config, "update_config", lambda update: update(totals))
     task = TranscriptionTask(str(source))
     task.clip_start, task.clip_end = 10.0, 1210.0

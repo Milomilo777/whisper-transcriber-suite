@@ -246,7 +246,8 @@ def test_alternate_backend_uses_same_slices(t, monkeypatch, tmp_path):
                 progress_cb(percent)
             return [{"start": 0, "end": 600, "text": "hello"}], LanguageInfo("en", 0.9)
 
-    def post(task, segs, lang, log_cb, progress_cb):
+    def post(task, segs, lang, log_cb, progress_cb, *, native_speakers):
+        assert native_speakers is False
         assert seen == [85, 85, 85]
         for fraction in [0, 0.5, 0.1, 1]:
             progress_cb(fraction)

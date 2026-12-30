@@ -267,7 +267,7 @@ def test_a_cancel_after_the_corrections_does_not_apply_them_again(endpoint_case,
     task.clip_start = 0.5
     correct = tr._apply_corrections
 
-    def post(task, segments, lang, log_cb, *args):
+    def post(task, segments, lang, log_cb, *args, **kwargs):
         segments[:] = correct(segments, log_cb)
         task.cancelled = True
         return 0

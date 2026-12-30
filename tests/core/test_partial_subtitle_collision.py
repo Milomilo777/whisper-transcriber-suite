@@ -204,7 +204,7 @@ def test_cloud_stop_during_clip_postprocessing_keeps_paid_text(endpoint_case, mo
         def transcribe_to_segments(self, *args, **kwargs):
             return [{"start": 0, "end": .5, "text": "paid clip"}], LanguageInfo("en", 1.)
 
-    def stop(*args):
+    def stop(*args, **kwargs):
         task.cancelled = True
         return 0
 

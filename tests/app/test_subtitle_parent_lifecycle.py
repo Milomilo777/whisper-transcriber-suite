@@ -43,7 +43,7 @@ def test_delayed_language_picker_cannot_open_on_closing_window(editor, monkeypat
     draft = SimpleNamespace(damaged=where == "warning", carried=1 if where == "notice" else None, empty=0)
     editor._closing = where == "loaded"
     jobs.pop()(draft, None)
-    assert opened == ([(editor, draft, None)] if where == "open" else [])
+    assert opened == ([(editor, draft, None, None)] if where == "open" else [])
 
 
 @pytest.mark.parametrize("late", [False, True])
