@@ -44,6 +44,25 @@ def test_protected(word):
         f"Ana: <i>{word}</i> ١۲.3 https://x.org/1\n{word}")
 
 
+@pytest.mark.parametrize("sentence", [
+    "He told me: run away", "Remember this one thing my friend: never go back there",
+    "او گفت: فرار کن", "他说：快跑",
+])
+def test_colon_is_dialogue(sentence):
+    seen = []
+    assert tt.translate_line(sentence, lambda s: seen.append(s) or "translated") == "translated"
+    assert seen == [sentence]
+
+
+def test_repeated_speaker_across_cues(tmp_path):
+    d = Draft.open(tmp_path / "x.json", "fa", folder=tmp_path, segments=[
+        dict(start=i, end=i+1, text=text) for i, text in enumerate(
+            ["مریم: Go", "- مریم: Run", "SPEAKER_00: Stop", "Speaker 1: Listen", "- John: Here"])])
+    seen = []
+    tt.fill(d, "en", lambda s: seen.append(s) or "سلام", threading.Event(), lambda *_: None)
+    assert seen == ["Go", "Run", "Stop", "Listen", "Here"]
+
+
 def test_clear_machine_preserves_human_work_and_unlocks_source(tmp_path):
     def reopen():
         return Draft.open(tmp_path / "x.json", "fa", folder=tmp_path, segments=[

@@ -9,6 +9,7 @@ import subprocess
 import threading
 import time
 import unicodedata
+from collections import Counter
 from collections.abc import Callable
 from pathlib import Path
 
@@ -386,11 +387,13 @@ def install(root: Path, source: str, target: str, approved: list[str],
 
 
 # Keep boundaries outside the model. Even emoji placeholders can disappear.
+_LABEL = re.compile(r"^[ \t]*(?:[-–—][ \t]*)?([\w.'’ -]{1,48})[:：](?!//|\d)[ \t]*", re.M)
+_SPEAKER = re.compile(r"(?:speaker|گوینده)[ _]\d+", re.I)
 _PROTECTED = re.compile(
-    r"(^[ \t]*(?:[-–—]\s*)?[^\n:：<>]{1,48}[:：](?!//|\d)[ \t]*|"
+    r"("
     r"</?[^<>\n]+>|\{\\[^{}\n]*\}|&(?:#\d+|#x[\da-f]+|[a-z]+);|"
     r"(?:https?://|www\.)[^\s<>]+|(?<![\w.+-])[\w.+-]+@[\w.-]+\.\w+|"
-    r"[+−-]?\d+(?:[.,:/،٫٬-]\d+)*[%٪]?|\n)", re.I | re.M)
+    r"[+−-]?\d+(?:[.,:/،٫٬-]\d+)*[%٪]?)", re.I)
 _NUMBER = re.compile(r"[+−-]?\d+(?:[.,:/،٫٬-]\d+)*[%٪]?")
 _LOOP = re.compile(r"(.{1,40}?)\1{3,}", re.I)
 
@@ -412,10 +415,21 @@ def valid_output(body: str, result: str, target: str, *, numbers_allowed: bool =
                 and (not result.endswith(("…", "...")) or body.endswith(("…", "..."))))
 
 
-def translate_line(text: str, infer: Callable[[str], str], target: str = "") -> str:
+def translate_line(text: str, infer: Callable[[str], str], target: str = "",
+                   speakers: frozenset[str] = frozenset()) -> str:
     if len(text) > 4096:
         return ""
-    parts = _PROTECTED.split(text)
+    parts: list[str] = []
+    for row in text.split("\n"):
+        if parts:
+            parts.append("\n")
+        if match := _LABEL.match(row):
+            name = match[1].strip()
+            short_name = name.isalpha() and len(name) <= 16 and (name.istitle() or name.isupper())
+            if name in speakers or _SPEAKER.fullmatch(name) or short_name:
+                parts.extend(("", match[0]))
+                row = row[match.end():]
+        parts.extend(_PROTECTED.split(row))
     # Keep number context when the decoder accounts for every digit. Restore
     # the original script even when the translation moves the number.
     numbers = parts[1::2]
@@ -451,13 +465,16 @@ def fill(draft: Draft, source: str, infer: Callable[[str], str],
     if any(line.machine and line.machine != source for line in draft.lines):
         raise ValueError("Different source language")
     total = draft.empty
+    labels = Counter(m[1].strip() for line in draft.lines
+                     for m in _LABEL.finditer(line.payload or line.original))
+    speakers = frozenset(name for name, count in labels.items() if count > 1 and any(c.isalpha() for c in name))
     done = 0
     for i, line in enumerate(draft.lines):
         if cancel.is_set():
             break
         if line.translation:
             continue
-        text = translate_line(line.payload or line.original, infer, language(draft.target))
+        text = translate_line(line.payload or line.original, infer, language(draft.target), speakers)
         if cancel.is_set():
             break
         if i and text == draft.lines[i-1].translation and line.original != draft.lines[i-1].original:
