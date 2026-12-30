@@ -31,7 +31,7 @@ def test_move_and_retry(recording, folder, text):
     assert note.audio.read_bytes() == recording.read_bytes()
     before = note.path.read_bytes()
     assert (b'./' + note.audio.name.encode()) in before
-    assert (b'./' + note.transcript.name.encode()) in before
+    assert (b'./' + note.transcript.name.replace(" ", "%20").encode()) in before
     with pytest.raises(InterruptedError):
         note.fill(lambda: (_ for _ in ()).throw(InterruptedError()), Event())
     moved = folder.rename(folder.with_name("نقل"))
@@ -98,9 +98,11 @@ def test_wrong_target(recording, folder, damage):
     if damage == "audio":
         note.audio.write_bytes(b"wrong")
     elif damage == "receipt":
-        note.receipt.write_bytes(b"../../other")
+        with note.receipt.open("r+b") as stream:
+            stream.write(b"../../other")
+            stream.truncate()
     elif damage == "link":
-        note.path.write_bytes(note.path.read_bytes().replace(b"./Recording", b"../Recording"))
+        note.path.write_bytes(note.path.read_bytes().replace(b'src="./', b'src="../'))
     with pytest.raises(ValueError):
         note.fill(read, Event())
     assert not note.transcript.exists()
@@ -260,10 +262,10 @@ def test_invalid_audio_and_unowned_target(recording, folder):
     with pytest.raises(ValueError):
         vn.create(damaged, folder, Event())
     assert not list(folder.iterdir())
-    note = vn.Note(folder, vn._digest(recording, Event()), ".wav", folder.stat())
+    note = vn.Note(folder, vn._digest(recording, Event()), ".wav", folder.stat(), "Taken")
     note.path.write_bytes("می‌ماند".encode())
-    with pytest.raises(FileExistsError):
-        vn.create(recording, folder, Event())
+    other = vn.create(recording, folder, Event(), title="Taken")
+    assert other.path.name == "Taken (2).md"
     assert note.path.read_bytes() == "می‌ماند".encode()
     assert not note.audio.exists()
 
@@ -278,4 +280,126 @@ def test_damage_after_rename(recording, folder, monkeypatch):
     monkeypatch.setattr(vn, "publish_new_file", swap)
     with pytest.raises(FileExistsError):
         vn.create(recording, folder, Event())
-    assert not list(folder.glob("Voice-*.md"))
+    assert not list(folder.glob("*.md"))
+
+def test_names_and_minute(recording, folder):
+    first = vn.create(recording, folder, Event())
+    assert first.path.stem == first.audio.stem == recording.stem
+    assert first.transcript.stem == recording.stem + " transcript"
+    assert first.path.read_bytes().startswith(("# " + recording.stem + "\n").encode())
+    title = "2026-12-30 18.55 Voice note"
+    for n in (1, 2):
+        recording.write_bytes(recording.read_bytes() + bytes([n]))
+        note = vn.create(recording, folder, Event(), title=title)
+        assert note.path.stem == title + (" (2)" if n == 2 else "")
+        assert note.path.stem == note.audio.stem
+        assert vn.create(recording, folder, Event(), title="Other").path == note.path
+        assert vn.open_note(note.path, Event()).audio == note.audio
+        assert b"%20" in note.path.read_bytes()
+
+
+def test_edit_title_and_links(recording, folder):
+    note = vn.create(recording, folder, Event(), title='A # [a] " <b> %20 !')
+    renamed = note.path.rename(folder / "یادداشت.md")
+    data = renamed.read_bytes()
+    assert b"<b>" not in data and b"%2520" not in data
+    renamed.write_bytes(b"# New\n" + data.partition(b"\n")[2])
+    assert vn.create(recording, folder, Event()).path == renamed
+    assert vn.open_note(renamed, Event()).path == renamed
+    with note.receipt.open("r+b") as stream:
+        stream.write(note.receipt.read_bytes().replace(b"A", b"/"))
+    with pytest.raises(ValueError):
+        vn.open_note(renamed, Event())
+
+
+@pytest.mark.parametrize("name", ["OneDrive - Work", "Dropbox", "iCloud Drive", "Google Drive",
+                                  "GoogleDrive-me", "com~apple~CloudDocs", "syncthing", "local"])
+def test_sync(folder, name, monkeypatch):
+    place = folder / name / "ไทย"
+    place.mkdir(parents=True)
+    if name == "syncthing":
+        (place.parent / ".stfolder").mkdir()
+    assert vn.sync_risk(place) == (name != "local")
+    if name == "local":
+        monkeypatch.setenv("OneDriveCommercial", str(folder))
+        assert vn.sync_risk(place)
+
+
+def test_unsafe_markup():
+    result = vn.render([dict(start=2, text="![عَرَبِيّ](https://example.invalid) <img>", speaker="**")])
+    assert "**00:00:02**" in result and "![" not in result and "<img>" not in result
+
+
+def test_reserved_before_audio(recording, folder, monkeypatch):
+    original = recording.read_bytes()
+    publish = vn.publish_new_file
+
+    def crash(part, path):
+        publish(part, path)
+        raise SystemExit
+
+    with monkeypatch.context() as patch:
+        patch.setattr(vn, "publish_new_file", crash)
+        with pytest.raises(SystemExit):
+            vn.create(recording, folder, Event(), title="A)")
+    recording.write_bytes(original + b"new")
+    second = vn.create(recording, folder, Event(), title="A)")
+    assert second.path.stem == "A) (2)"
+    assert b"%29" in second.path.read_bytes()
+    recording.write_bytes(original)
+    assert vn.create(recording, folder, Event()).audio.read_bytes() == original
+
+
+def test_renamed_broken_embed(recording, folder):
+    note = vn.create(recording, folder, Event())
+    other = note.path.rename(folder / "新.md")
+    other.write_bytes(other.read_bytes().replace(b"![[", b"[["))
+    with pytest.raises(ValueError):
+        vn.create(recording, folder, Event())
+    assert not note.path.exists()
+
+
+def test_legacy(recording, folder):
+    note = vn.Note(folder, vn._digest(recording, Event()), ".wav", folder.stat())
+    note.receipt.write_bytes(note._intent())
+    note.audio.write_bytes(recording.read_bytes())
+    note.path.write_bytes(note._markdown())
+    assert vn.open_note(note.path, Event()).audio == note.audio
+    assert vn.create(recording, folder, Event()).path == note.path
+
+
+def test_receipt_and_unknown_sync(recording, folder, monkeypatch):
+    import stat
+    import sys
+
+    note = vn.create(recording, folder, Event())
+    if sys.platform == "win32":
+        assert note.receipt.stat().st_file_attributes & stat.FILE_ATTRIBUTE_HIDDEN
+    assert vn.sync_risk(Path("relative"))
+    old = Path.lstat
+
+    def unknown(self, *args, **kw):
+        if self.name == ".stfolder":
+            raise PermissionError
+        return old(self, *args, **kw)
+
+    monkeypatch.setattr(Path, "lstat", unknown)
+    assert vn.sync_risk(folder)
+
+
+def test_very_long_name(recording, folder):
+    title = "می‌روم 錄音 " * 30
+    for number in range(2):
+        recording.write_bytes(recording.read_bytes() + bytes([number]))
+        note = vn.create(recording, folder, Event(), title=title)
+        assert vn.open_note(note.path, Event()).audio == note.audio
+        assert note.path.stem.startswith("می‌روم 錄音")
+        assert note.path.stem.endswith(" (2)") == bool(number)
+
+
+def test_other_corrupt_receipt(recording, folder):
+    (folder / (".voice-" + "0" * 24 + ".txt")).write_bytes(b"broken")
+    note = vn.create(recording, folder, Event())
+    renamed = note.path.rename(folder / "حرف.MD")
+    assert vn.create(recording, folder, Event()).path == renamed
+    assert not note.path.exists()

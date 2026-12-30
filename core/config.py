@@ -547,6 +547,7 @@ DEFAULT_CONFIG = {
     #     Markdown note is written there (core.finish_hooks), never overwriting
     #     one. "" = off. Local only.
     "obsidian_vault_dir": "",
+    "voice_note_folder": "",
     #   finish_webhook_url / finish_webhook_secret / finish_webhook_include_text
     #     — Advanced > App behaviour, "Notify a web address when a job
     #     finishes". A POST of a small JSON (core.finish_hooks); https, or http
@@ -671,6 +672,7 @@ LOCAL_ONLY_KEYS: frozenset[str] = frozenset({
     "prevent_idle_sleep",
     "tts_no_text_limit",
     "subtitle_edit_path",
+    "voice_note_folder",
     "obsidian_vault_dir",
     "finish_webhook_url",
     "finish_webhook_secret",

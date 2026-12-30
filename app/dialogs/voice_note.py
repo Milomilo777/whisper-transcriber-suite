@@ -1,6 +1,7 @@
 """The Live action for one stopped take or an existing local recording."""
 from __future__ import annotations
 
+from datetime import datetime
 import os
 from pathlib import Path
 import queue
@@ -14,6 +15,16 @@ from app.widgets.error_dialog import show_error
 from app.widgets.notice import notify
 
 
+def _live_rows(app: Any, take: Any) -> list[dict]:
+    if (getattr(take, "incomplete_reason", "") or getattr(take, "cleared_unsaved_text", False)
+            or getattr(take, "unreported_text_events", 0)):
+        return []
+    rows = getattr(app, "_live_segments", [])[getattr(app, "_live_session_start_line", 0):]
+    if not rows or len(rows) != getattr(take, "_text_events", 0):
+        return []
+    return [dict(row, start=max(0., row["start"] - app._live_offset)) for row in rows]
+
+
 class VoiceMenu(ttk.Menubutton):
     def __init__(self, parent: tk.Misc, app: Any, language: Callable[[], str | None]):
         super().__init__(parent, text=_("Create voice note"), takefocus=True)
@@ -21,9 +32,15 @@ class VoiceMenu(ttk.Menubutton):
         self.menu = tk.Menu(self, tearoff=False, postcommand=self._choices)
         self.configure(menu=self.menu)
         self.cancel: threading.Event | None = None
+        self._risk = True
         self.player: Any = None
         self.bind("<Destroy>", self._stop, add="+")
         self.bind("<Return>", lambda e: self.event_generate("<space>"))
+
+    def _shortcut(self, active: bool) -> None:
+        button = getattr(self.app, "live_note_btn", None)
+        if button is not None:
+            button.configure(text=_("Cancel") if active else _("Create voice note"))
 
     def _stop(self, event: object = None) -> None:
         if self.cancel:
@@ -44,17 +61,21 @@ class VoiceMenu(ttk.Menubutton):
         self.menu.add_command(label=_("Retry transcript"), command=lambda: self._choose("retry"))
         self.menu.add_command(label=_("Play recording"), command=lambda: self._choose("play"))
 
-    def _choose(self, action: str, take: Any = None) -> None:
-        from .viewer_reread import busy
+    def from_take(self) -> None:
+        if self.cancel or self.player:
+            self._stop()
+        elif getattr(self.app, "_live_take", None) is not None:
+            self._choose("live", self.app._live_take)
 
-        if action != "play" and busy(self.app):
-            notify(self, _("Wait for the queue to finish, then try again."))
-            return
+    def _choose(self, action: str, take: Any = None) -> None:
+        from core.media_types import MEDIA_EXTENSIONS
+
         create = action in ("file", "live")
         source = None
         if take is None:
             selected = filedialog.askopenfilename(
-                parent=self.app, filetypes=[(_("Audio"), "*.wav *.mp3")] if create else [(_("Open file"), "*.md")])
+                parent=self.app, filetypes=[(_("Audio and video"), " ".join("*" + ext for ext in MEDIA_EXTENSIONS))]
+                if create else [(_("Open file"), "*.md")])
             if not selected:
                 return
             source = Path(selected)
@@ -65,14 +86,21 @@ class VoiceMenu(ttk.Menubutton):
 
     def _inspect(self, path: Path, directory: bool, done: Callable[[os.stat_result], None]) -> None:
         """Bind each choice before opening the next dialog, off the Tk thread."""
-        from core.voice_note import selection
+        from core.voice_note import selection, sync_risk
 
         cancel = self.cancel = threading.Event()
+        self._shortcut(True)
         results: queue.SimpleQueue[os.stat_result | None] = queue.SimpleQueue()
 
+        risk = True
+
         def inspect() -> None:
+            nonlocal risk
             try:
-                results.put(selection(path, directory=directory))
+                info = selection(path, directory=directory)
+                if directory:
+                    risk = sync_risk(path)
+                results.put(info)
             except (OSError, ValueError):
                 results.put(None)
 
@@ -83,11 +111,13 @@ class VoiceMenu(ttk.Menubutton):
                 self.after(40, poll)
                 return
             self.cancel = None
+            self._shortcut(False)
             if cancel.is_set() or getattr(self.app, "_closing", False):
                 return
             if result is None:
                 show_error(self.app, _("Open failed"), _("Check the files and choose a local, unwatched folder."))
             else:
+                self._risk = risk
                 done(result)
 
         try:
@@ -98,7 +128,8 @@ class VoiceMenu(ttk.Menubutton):
 
     def _destination(self, action: str, take: Any, source: Path | None, stamp: os.stat_result | None) -> None:
         if action in ("file", "live"):
-            folder = filedialog.askdirectory(parent=self.app, mustexist=True, title=_("Create voice note"))
+            folder = filedialog.askdirectory(parent=self.app, mustexist=True, title=_("Create voice note"),
+                                             initialdir=self.app.app_config.get("voice_note_folder") or None)
             if not folder:
                 return
             destination = Path(folder)
@@ -110,7 +141,7 @@ class VoiceMenu(ttk.Menubutton):
 
     def _confirm(self, action: str, take: Any, source: Path | None, stamp: os.stat_result | None,
                  destination: Path, directory: os.stat_result) -> None:
-        if action != "play" and not messagebox.askyesno(
+        if action != "play" and self._risk and not messagebox.askyesno(
             _("Create voice note"),
             _("Synced folders may share audio and text. Save here?\n\n{folder}", folder=str(destination)),
             parent=self.app, default="no",
@@ -125,17 +156,51 @@ class VoiceMenu(ttk.Menubutton):
         self._run(source, destination, action, directory, stamp=stamp, take=take)
 
     def _run(self, source: Path | None, folder: Path, action: str, directory: os.stat_result, *,
-             stamp: os.stat_result | None = None, take: Any = None, confirmed: Any = None) -> None:
+             stamp: os.stat_result | None = None, take: Any = None, confirmed: Any = None,
+             reuse: tuple[list[dict], str | None] | None = None) -> None:
         from core import voice_note as vn
 
         app = self.app
         config = dict(app.app_config)
-        language = self.language()
+        if reuse is not None:
+            rows, language = reuse
+        elif take:
+            rows = _live_rows(app, take)
+            language = getattr(take, "language", self.language())
+        else:
+            rows = []
+            language = getattr(app, "_selected_transcribe_language", lambda: None)()
+        history = getattr(app, "history", None)
         watcher = getattr(app, "_folder_watcher", None)
         watched = [config.get("watched_folder"), watcher.folder if watcher and watcher.is_running() else ""]
         cancel = self.cancel = threading.Event()
+        self._shortcut(True)
         events: queue.SimpleQueue[tuple[str, Any]] = queue.SimpleQueue()
         self.configure(text=_("Saving…") if action != "play" else _("Play recording"))
+
+        gate = threading.Event()
+
+        def text(audio: Path) -> str:
+            if rows:
+                return vn.render(rows)
+            if source and stamp and source.suffix.lower() != ".md":
+                existing = vn.beside(source, stamp, history)
+                if existing:
+                    return existing
+            # Only missing speech needs an idle engine. Recheck on Tk after the copy.
+            events.put(("engine", None))
+            while not gate.wait(.1):
+                vn._check(cancel)
+            vn._check(cancel)
+            from .viewer_reread import _slot
+            if not _slot.acquire(blocking=False):
+                events.put(("busy", None))
+                raise InterruptedError
+            try:
+                return vn.transcribe(audio, config, language, cancel,
+                                     report=lambda label: events.put(("model", label)))
+            finally:
+                _slot.release()
 
         def work() -> None:
             note = None
@@ -147,7 +212,9 @@ class VoiceMenu(ttk.Menubutton):
                     saved = take.delivered_files(".wav")
                     path = saved[0] if saved else take.recording_path
                     held = take.delivery_stamps()[path] if saved else take._take_stamps[path]
-                    note = vn.create(Path(path), folder, cancel, expected=held, directory=directory, watched=watched)
+                    start = datetime.fromtimestamp(getattr(take, "started_wall", 0) or held.st_mtime)
+                    note = vn.create(Path(path), folder, cancel, expected=held, directory=directory,
+                                     watched=watched, title=start.strftime("%Y-%m-%d %H.%M Voice note"))
                     take.note_pending = False
                 elif source is not None and action == "file":
                     note = vn.create(source, folder, cancel, expected=stamp, directory=directory, watched=watched)
@@ -162,7 +229,7 @@ class VoiceMenu(ttk.Menubutton):
                     events.put(("play", note.audio))
                     return
                 events.put(("ready", note.path))
-                output = note.fill(lambda: vn.transcribe(note.audio, config, language, cancel),
+                output = note.fill(lambda: text(note.audio),
                                    cancel, revision=action == "revision")
                 events.put(("saved", output if action == "revision" else note.path))
             except InterruptedError:
@@ -181,14 +248,31 @@ class VoiceMenu(ttk.Menubutton):
             except queue.Empty:
                 self.after(120, poll)
                 return
-            if state == "ready":
-                app.log(_("Saved {name}", name=str(value)))
-                self.configure(text=_("Transcribing on {device}", device="CPU"))
-                self.after(120, poll)
+            if state in ("ready", "engine", "model"):
+                if state == "ready":
+                    app.log(_("Saved {name}", name=str(value)))
+                    if action in ("file", "live") and confirmed is None:
+                        from app.widgets.live_tab import _save_config
+                        app.app_config["voice_note_folder"] = str(folder)
+                        _save_config(app)
+                elif state == "engine":
+                    from .viewer_reread import busy
+                    if busy(app):
+                        cancel.set()
+                        notify(self, _("Wait for the queue to finish, then try again."))
+                    gate.set()
+                else:
+                    message = _("Transcribing on {device}", device=value)
+                    app.log(message)
+                    notify(self, message)
+                self.after(1, poll)
                 return
             self.cancel = None
+            self._shortcut(False)
             self.configure(text=_("Create voice note"))
-            if state == "saved":
+            if state == "busy":
+                notify(self, _("Wait for the queue to finish, then try again."))
+            elif state == "saved":
                 notify(self, _("Saved {name}", name=str(value)))
                 app.log(_("Saved {name}", name=str(value)))
             elif state == "cancel" or cancel.is_set():
@@ -200,15 +284,16 @@ class VoiceMenu(ttk.Menubutton):
                     _("Retry transcript"), _("Text exists. Save separately and link manually?"),
                     parent=app, default="no",
                 ):
-                    self._run(value.path, folder, "revision", directory, confirmed=value)
+                    self._run(source, folder, "revision", directory, confirmed=value, stamp=stamp,
+                              reuse=(rows, language))
             elif value is not None:
                 if messagebox.askyesno(
                     _("Create voice note"),
-                    _("Recording saved. Check free space and the Live model. Retry?\n\n{path}", path=str(value.path)),
+                    _("Recording saved. Check free space and the local model. Retry?\n\n{path}", path=str(value.path)),
                     parent=app, default="no",
                 ):
-                    self._run(value.path, folder, action if action == "revision" else "retry",
-                              directory, confirmed=value)
+                    self._run(source, folder, action, directory, confirmed=value, stamp=stamp,
+                              reuse=(rows, language))
             else:
                 show_error(app, _("Open failed") if action == "play" else _("Could not save the file"),
                            _("Check the files and choose a local, unwatched folder."))
@@ -222,6 +307,7 @@ class VoiceMenu(ttk.Menubutton):
     def _play(self, path: Path) -> None:
         from core.sound_player import SoundPlayer
 
+        self._shortcut(True)
         player = self.player = SoundPlayer()
         player.open(str(path), 0)
         player.play()
@@ -234,6 +320,7 @@ class VoiceMenu(ttk.Menubutton):
             error = player.error
             player.close()
             self.player = None
+            self._shortcut(False)
             self.configure(text=_("Create voice note"))
             if error:
                 show_error(self.app, _("Play recording"), _("Could not play this recording."))

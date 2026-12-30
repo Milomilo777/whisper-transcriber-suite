@@ -715,6 +715,7 @@ class LiveSession:
     cleared_unsaved_text: bool = field(default=False, init=False)
     #: time.monotonic() of start(), of the last block and of the last
     #: block holding any non-zero sample (0.0 = never).
+    started_wall: float = 0.0
     _started_at: float = 0.0
     _last_frames_at: float = 0.0
     _last_signal_at: float = 0.0
@@ -748,6 +749,7 @@ class LiveSession:
         self._claim_failed = False
         self._stopping.clear()
         self._capture_done.clear()
+        self.started_wall = time.time()
         self._started_at = time.monotonic()
         rec = _rec.Recorder(
             output_path=self.recording_path,

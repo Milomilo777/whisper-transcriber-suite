@@ -1,0 +1,157 @@
+"""Voice notes use the ordinary local engine, never cloud or the Live preset."""
+from pathlib import Path
+from threading import Event
+from types import SimpleNamespace
+
+import pytest
+
+from core import hardware, live_model, offline, reread, voice_note as vn
+from core.media_types import MEDIA_EXTENSIONS
+
+
+@pytest.fixture
+def job(monkeypatch):
+    monkeypatch.setattr(reread, "fits", lambda slug: True)
+    monkeypatch.setattr(live_model, "is_downloaded", lambda cfg: True)
+    monkeypatch.setattr(hardware, "detect_device_for", lambda cfg: ("cuda", "float16"))
+    monkeypatch.setattr(reread, "_run", lambda *args: pytest.fail("unexpected job"))
+    return dict(whisper_model="medium", model_path="regular", live_model="tiny",
+                device="auto", finish_webhook_url="unused", nvidia_asr_device="cuda:1")
+
+
+def test_disk_uses_main_model_and_selected_device(job, monkeypatch, tmp_path):
+    import av
+    import faster_whisper
+    import numpy as np
+
+    path = tmp_path / "中文.flac"
+    with av.open(str(path), "w") as out:
+        audio = out.add_stream("flac", rate=16000)
+        audio.layout = "mono"
+        frame = av.AudioFrame.from_ndarray(np.zeros((1, 16000), dtype=np.int16), format="s16", layout="mono")
+        frame.sample_rate = 16000
+        out.mux(audio.encode(frame))
+        out.mux(audio.encode(None))
+    job["model_path"] = str(tmp_path)
+    calls = []
+    monkeypatch.setattr(hardware, "prepare_cuda_runtime", lambda: calls.append("cuda"))
+
+    class Decoder:
+        def __init__(self, model, **kw):
+            assert model == str(tmp_path) and kw["local_files_only"]
+            assert (kw["device"], kw["compute_type"]) == ("cuda", "float16")
+
+        def transcribe(self, samples, **kw):
+            assert kw["language"] == "fa" and len(samples) == 16000
+            return [SimpleNamespace(start=0, end=1, text="سلام")], None
+
+    monkeypatch.setattr(faster_whisper, "WhisperModel", Decoder)
+    _simulate_child(monkeypatch)
+    assert "سلام" in vn.transcribe(path, job, "fa", Event(), report=calls.append)
+    assert calls == ["Faster-Whisper · medium · CUDA", "cuda"]
+
+
+def _simulate_child(monkeypatch):
+    monkeypatch.setattr(offline, "_override", False)
+    guarded = []
+    monkeypatch.setattr(offline, "install_network_guard", lambda: guarded.append(True))
+
+    def run(request, cancel):
+        assert request.pop("voice_note") and request.pop("parent_pid")
+        assert "unused" not in str(request)
+        rows = vn.recognize(**request)
+        assert guarded
+        return rows
+
+    monkeypatch.setattr(reread, "_run", run)
+
+
+@pytest.mark.parametrize("engine,module,cls,model,device", [
+    ("whisper_cpp", "whisper_cpp", "WhisperCppBackend", "ggml-large-v3-q5_0.bin", "CPU"),
+    ("mlx_whisper", "mlx_whisper_be", "MlxWhisperBackend", "medium", "MLX"),
+    ("nvidia_asr", "nvidia_asr", "NvidiaAsrBackend", "chosen", "CUDA:1"),
+    ("tinyasr", "tinyasr", "TinyASR", "fa", "CPU"),
+])
+def test_alt_local_engine(job, monkeypatch, engine, module, cls, model, device):
+    _simulate_child(monkeypatch)
+    job.update(transcribe_backend=engine, nvidia_asr_model_id="chosen")
+    calls = []
+
+    class Local:
+        def __init__(self, *args, **kwargs):
+            assert model in str((args, kwargs)) and offline.is_offline()
+            if engine == "nvidia_asr":
+                assert "cuda:1" in str((args, kwargs))
+
+        def load(self):
+            return True
+
+        def transcribe_to_segments(self, path, *, language):
+            assert language == "fa" and path == "recording.m4a"
+            return [dict(start=0, end=1, text="سلام")], None
+
+    monkeypatch.setattr(f"core.backends.{module}.{cls}", Local)
+    assert "سلام" in vn.transcribe(Path("recording.m4a"), job, "fa", Event(), report=calls.append)
+    assert model in calls[0] and device in calls[0]
+    monkeypatch.setattr(Local, "load", lambda self: False)
+    with pytest.raises(ValueError):
+        vn.transcribe(Path("recording.m4a"), job, "fa", Event())
+
+
+@pytest.mark.parametrize("name", ["cloud_stt", "google_cloud_stt", "scribe", "unknown"])
+def test_refuse_remote_or_unknown(job, name):
+    job["transcribe_backend"] = name
+    with pytest.raises(ValueError):
+        vn.transcribe(Path("memo.wav"), job, "fa", Event())
+
+
+def test_all_containers_are_explicit():
+    import av
+
+    for ext in MEDIA_EXTENSIONS:
+        assert av.format.ContainerFormat(vn._media_format("clip" + ext.upper())).is_input
+    with pytest.raises(ValueError):
+        vn._media_format("playlist.m3u8")
+
+
+def test_cancel_and_missing_weights(job, monkeypatch):
+    cancel = Event()
+    cancel.set()
+    with pytest.raises(InterruptedError):
+        vn.transcribe(Path("memo.wav"), job, "fa", cancel)
+    monkeypatch.setattr(live_model, "is_downloaded", lambda cfg: False)
+    with pytest.raises(ValueError):
+        vn.transcribe(Path("memo.wav"), job, "fa", Event())
+
+
+def test_store_and_missing_language(job, monkeypatch):
+    from core import distribution
+
+    job["transcribe_backend"] = "tinyasr"
+    with pytest.raises(ValueError):
+        vn.transcribe(Path("recording.wav"), job, None, Event())
+    _simulate_child(monkeypatch)
+    monkeypatch.setattr(distribution, "is_store_build", lambda: True)
+    with pytest.raises(ValueError):
+        vn.transcribe(Path("recording.wav"), job, "fa", Event())
+
+
+def test_child_rejects_unknown(job, monkeypatch):
+    _simulate_child(monkeypatch)
+    with pytest.raises(ValueError):
+        vn.recognize("recording.wav", "unused", None, backend="cloud_stt")
+
+
+def test_memory_floor_and_cancelled_result(job, monkeypatch):
+    monkeypatch.setattr(reread, "fits", lambda slug: False)
+    with pytest.raises(ValueError):
+        vn.transcribe(Path("memo.wav"), job, "fa", Event())
+
+    def cancelled(request, cancel):
+        cancel.set()
+        return [(0, 1, "interrupted")]
+
+    monkeypatch.setattr(reread, "fits", lambda slug: True)
+    monkeypatch.setattr(reread, "_run", cancelled)
+    with pytest.raises(InterruptedError):
+        vn.transcribe(Path("memo.wav"), job, "fa", Event())

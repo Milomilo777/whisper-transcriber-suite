@@ -1275,11 +1275,19 @@ def build_live_tab(app: Any, parent: Any) -> None:
     row.grid_remove()
 
     actions = WrapRow(parent, gap=tokens.SPACE_SM)
+    from app.dialogs.voice_note import VoiceMenu
+    voice = VoiceMenu(more, app, lambda: _selected_language_code(app))
+    voice.grid(row=4, column=1, sticky="w", pady=tokens.SPACE_XS)
+    result = ttk.Frame(parent)
+    result.grid(row=5, column=0)
+    app.live_note_btn = ttk.Button(result, text=_("Create voice note"), command=voice.from_take)
+    app.live_note_btn.grid(row=0, column=0, padx=tokens.SPACE_SM, pady=(0, tokens.SPACE_SM))
+    app.live_note_btn.grid_remove()
     app.live_accurate_btn = ttk.Button(
-        parent, text=_("Save recording and transcribe again"),
+        result, text=_("Save recording and transcribe again"),
         command=lambda: _accurate(app),
     )
-    app.live_accurate_btn.grid(row=5, column=0, padx=15, pady=(0, 8))
+    app.live_accurate_btn.grid(row=0, column=1, pady=(0, tokens.SPACE_SM))
     app.live_accurate_btn.grid_remove()
     actions.grid(row=4, column=0, sticky="ew", padx=15, pady=(0, 15))
     actions.add(ttk.Button(actions, text=_("Save transcript…"), command=lambda: _save(app)))
@@ -1287,8 +1295,6 @@ def build_live_tab(app: Any, parent: Any) -> None:
     app.live_mark_btn = ttk.Button(actions, text="★ " + _("Mark") + "  F7", state="disabled",
                                    command=lambda: _mark(app))
     actions.add(app.live_mark_btn)
-    from app.dialogs.voice_note import VoiceMenu
-    actions.add(VoiceMenu(actions, app, lambda: _selected_language_code(app)))
 
     def shortcut(_event: Any) -> str | None:
         if parent.winfo_ismapped() and app.live_session is not None:
@@ -2253,6 +2259,8 @@ def _finish_take(app: Any, session: Any, keep: bool) -> str:
             app._live_preparing = None
             button.configure(state="normal")
             button.grid()
+            if session.mode != "dual" and getattr(app, "live_note_btn", None) is not None:
+                app.live_note_btn.grid()
     return _finish_recording(session, keep)
 
 
@@ -2262,6 +2270,8 @@ def _expire_take(app: Any) -> None:
         return
     app._live_take = None
     app.live_accurate_btn.grid_remove()
+    if getattr(app, "live_note_btn", None) is not None:
+        app.live_note_btn.grid_remove()
     if session.hold_for_transcription:
         _protect_saved(app, session)
         session.expire_recording()
