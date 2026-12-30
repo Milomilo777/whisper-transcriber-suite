@@ -27,6 +27,10 @@ _pending = ""
 _TIMEOUT = 180
 
 
+class _GraphicsFailure(RuntimeError):
+    """A crashed decoder or a missing or changed graphics device."""
+
+
 def supported() -> bool:
     return (sys.platform in ("win32", "linux") and sys.maxsize > 2**32
             and platform.machine().lower() in ("amd64", "x86_64") and not distribution.is_store_build())
@@ -88,7 +92,7 @@ def _device(log: bytes) -> str:
         if re.search("AMD|Radeon|Intel|NVIDIA", device, re.I) and not re.search(
                 "llvmpipe|lavapipe|swiftshader|software", device, re.I):
             return device
-    raise RuntimeError("No hardware Vulkan decode")
+    raise _GraphicsFailure("No hardware Vulkan decode")
 
 
 def _run(path: Path, audio: Any, language: str, prompt: str,
@@ -130,8 +134,10 @@ def _run(path: Path, audio: Any, language: str, prompt: str,
             if child.poll() is None:
                 child.kill()
                 child.communicate(timeout=5)
+        if child.returncode == hardware_probe.DECODE_ERROR:
+            raise ValueError("Invalid graphics decode")
         if child.returncode:
-            raise RuntimeError("Isolated decoder stopped")
+            raise _GraphicsFailure("Isolated decoder stopped")
         if gpu:
             rows, detected = json.loads(output)
             return _device(log), rows, detected, 0.0
@@ -139,15 +145,28 @@ def _run(path: Path, audio: Any, language: str, prompt: str,
         return "CPU", rows, detected, elapsed
 
 
-def _validate(rows: list[Any], duration: float) -> None:
+def _validate(rows: list[Any], ticks: int, *, benchmark: bool = False) -> list[Any]:
     last = 0
-    if not rows:
-        raise ValueError("Empty decode")
+    if not isinstance(rows, list) or (benchmark and not rows):
+        raise ValueError("Invalid graphics decode")
+    result = []
     for start, end, text in rows:
-        if (type(start) is not int or type(end) is not int or not last <= start <= end <= duration * 100 + 10
-                or not isinstance(text, str) or not text.strip()):
+        if not benchmark and isinstance(text, str) and not text.strip():
+            continue
+        if (type(start) is not int or type(end) is not int or not last <= start <= end
+                or not isinstance(text, str)):
             raise ValueError("Invalid graphics decode")
+        if benchmark:
+            # Keep the known speech clip strict, including its original timing tolerance.
+            if end > ticks + 10 or not text.strip():
+                raise ValueError("Invalid graphics decode")
+        elif start > ticks:
+            raise ValueError("Invalid graphics decode")
+        else:
+            end = min(end, ticks)
+        result.append((start, end, text))
         last = start
+    return result
 
 
 def _agrees(rows: list[Any], reference: list[Any]) -> bool:
@@ -186,8 +205,7 @@ def benchmark(hub_folder: str, cancel: threading.Event, status: Callable[[str], 
         device, rows, _, cpu_seconds = _run(path, audio, "en", "", cancel.is_set, gpu)
         wall = time.monotonic() - start
         elapsed = wall if gpu else cpu_seconds
-        _validate(rows, len(audio) / 16000)
-        return elapsed, device, rows
+        return elapsed, device, _validate(rows, len(audio) // 160, benchmark=True)
 
     # First use compiles shaders. Time two further independent processes,
     # including model loading, against the already loaded CPU model.
@@ -224,21 +242,31 @@ def attempt(path: Path, audio: Any, language: str, prompt: str, stop: Callable[[
                 # Reserve before launch. A dead worker cannot loop on restart.
                 _save(device, prior + 1)
                 reserved = True
-            complete = False
+            restore = None
             try:
                 actual, rows, detected, _ = _run(path, audio, language, prompt, stop)
-                if device != actual or not isinstance(detected, str) or not detected:
+                if device != actual:
+                    raise _GraphicsFailure("Graphics device or language unavailable")
+                if not isinstance(detected, str) or not detected:
                     raise ValueError("Graphics device or language unavailable")
-                _validate(rows, len(audio) / 16000)
+                rows = _validate(rows, len(audio) // 160)
                 result = [SimpleNamespace(t0=a, t1=b, text=t) for a, b, t in rows]
-                complete = True
+                restore = 0
+            except (_GraphicsFailure, TimeoutError):
+                raise
+            except Exception:
+                # Bad data and local setup errors say nothing about device health.
+                restore = prior
+                raise
             finally:
-                if complete or stop():
+                if restore is None and stop():
+                    restore = prior
+                if restore is not None:
                     # Never discard a finished decode or undo a newer preference.
                     with suppress(OSError, downloads.DownloadError, ValueError), _lock():
                         state = json.loads(_state().read_text("utf-8"))
                         if state == dict(device=device, failures=prior + 1):
-                            _save(device, prior)
+                            _save(device, restore)
             return result, detected
     except Exception:
         if reserved and not stop() and log:

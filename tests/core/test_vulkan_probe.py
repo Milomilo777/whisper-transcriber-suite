@@ -25,10 +25,19 @@ def decode(be, stop=lambda: False, log=None):
     return be.transcribe_to_segments("x.wav", cancelled=stop, log_cb=log, duration=1)[0]
 
 
-@pytest.mark.parametrize("error", [OSError(), MemoryError(), TimeoutError(), RuntimeError()])
-def test_retry_once_then_latch(profile, monkeypatch, error):
-    child = Mock(side_effect=error)
-    monkeypatch.setattr(vk, "_run", child)
+@pytest.mark.parametrize("failure", ["crash", "timeout", "wrong_device", "no_gpu"])
+def test_retry_once_then_latch(profile, monkeypatch, failure):
+    import numpy as np
+    monkeypatch.setattr(wc, "_decode_audio", lambda _: np.zeros(16000, "f"))
+    if failure in ("crash", "no_gpu"):
+        process = Mock(returncode=int(failure == "crash"))
+        process.communicate.return_value = (b'[[], "en"]', b"")
+        child = Mock(return_value=process)
+        monkeypatch.setattr(vk.subprocess, "Popen", child)
+    else:
+        child = Mock(side_effect=TimeoutError() if failure == "timeout" else None,
+                     return_value=("Changed", [], "en", 0))
+        monkeypatch.setattr(vk, "_run", child)
     messages = []
     for _ in range(3):
         assert [r["text"] for r in decode(profile, log=messages.append)] == ["cpu"]
@@ -48,23 +57,88 @@ def test_only_verified_result(profile, monkeypatch, text):
     assert vk.enabled()
 
 
-@pytest.mark.parametrize("bad", [[], [[0, 10]], [[1, 0, "文"]], [[0, 900, "ع"]], [[0, 10, ""]], [[0, float("nan"), "a"]]])
+@pytest.mark.parametrize("rows", [[], [[0, 10, ""]], [[0, 100, " \t"]]])
+def test_silence_preserves_gpu(profile, monkeypatch, rows):
+    monkeypatch.setattr(vk, "_run", Mock(return_value=("Intel test", rows, "en", 0)))
+    for _ in range(3):
+        assert decode(profile) == []
+        assert vk._read() == ("Intel test", 0)
+    profile._model.transcribe.assert_not_called()
+
+
+@pytest.mark.parametrize("end", [105, 150, 900])
+def test_clamp_and_skip_blank(profile, monkeypatch, end):
+    rows = [[0, 20, "می‌روم"], [20, 30, " "], [30, end, "ع"]]
+    monkeypatch.setattr(vk, "_run", Mock(return_value=("Intel test", rows, "fa", 0)))
+    assert [(r["text"], r["end"]) for r in decode(profile)] == [("می‌روم", 0.2), ("ع", 1)]
+    profile._model.transcribe.assert_not_called()
+
+
+def test_success_resets_failures(profile, monkeypatch):
+    monkeypatch.setattr(vk, "_run", Mock(side_effect=[
+        TimeoutError(), ("Intel test", [[0, 100, "done"]], "en", 0), TimeoutError()]))
+    assert [decode(profile)[0]["text"] for _ in range(3)] == ["cpu", "done", "cpu"]
+    assert vk._read() == ("Intel test", 1)
+
+
+@pytest.mark.parametrize("error", [OSError(), MemoryError(), RuntimeError(), ValueError()])
+def test_non_device_error_keeps_prior_count(profile, monkeypatch, error):
+    vk._save("Intel test", 1)
+    monkeypatch.setattr(vk, "_run", Mock(side_effect=error))
+    assert decode(profile)[0]["text"] == "cpu"
+    assert vk._read() == ("Intel test", 1)
+
+
+def test_missing_language_is_not_a_crash(profile, monkeypatch):
+    monkeypatch.setattr(vk, "_run", Mock(return_value=("Intel test", [[0, 10, "hi"]], "", 0)))
+    assert decode(profile)[0]["text"] == "cpu"
+    assert vk._read() == ("Intel test", 0)
+
+
+def test_helper_storage_error(profile, monkeypatch, tmp_path):
+    import sys
+    import numpy as np
+    from core.backends import vulkan_runner
+    monkeypatch.setattr(sys, "argv", ["probe", "cpp-decode", str(tmp_path)])
+    monkeypatch.setattr(vulkan_runner, "worker", Mock(side_effect=OSError("disk full")))
+    with pytest.raises(SystemExit) as exc:
+        vk.hardware_probe.worker_main()
+    process = Mock(returncode=exc.value.code)
+    process.communicate.return_value = (b"", b"")
+    monkeypatch.setattr(vk.subprocess, "Popen", Mock(return_value=process))
+    monkeypatch.setattr(wc, "_decode_audio", lambda _: np.zeros(16000, "f"))
+    assert decode(profile)[0]["text"] == "cpu"
+    assert vk._read() == ("Intel test", 0)
+
+
+@pytest.mark.parametrize("rows", [[], [[0, 50, " "]], [[0, 150, "words"]]])
+def test_benchmark_stays_strict(rows):
+    with pytest.raises(ValueError):
+        vk._validate(rows, 100, benchmark=True)
+
+
+@pytest.mark.parametrize("bad", [[[0, 10]], [[1, 0, "文"]], [[101, 150, "ع"]], [[0, float("nan"), "a"]],
+                                 [[0, 10, None]], [[20, 30, "a"], [10, 40, "b"]], {}, None])
 def test_bad_rows(profile, monkeypatch, bad):
     monkeypatch.setattr(vk, "_run", Mock(return_value=("Intel test", bad, "fa", 0)))
     assert decode(profile)[0]["text"] == "cpu"
+    assert vk._read() == ("Intel test", 0)
 
 
-def test_cancel_no_retry(profile, monkeypatch):
+@pytest.mark.parametrize("error", [RuntimeError, TimeoutError])
+def test_cancel_no_retry(profile, monkeypatch, error):
     stop = threading.Event()
+    vk._save("Intel test", 1)
 
     def crash(*args):
         stop.set()
-        raise RuntimeError()
+        raise error()
 
     monkeypatch.setattr(vk, "_run", crash)
     assert decode(profile, stop.is_set) == []
     profile._model.transcribe.assert_not_called()
     assert vk.enabled()
+    assert vk._read() == ("Intel test", 1)
 
 
 def test_no_publication_retry(profile, monkeypatch):

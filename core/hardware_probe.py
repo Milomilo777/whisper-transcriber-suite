@@ -189,14 +189,20 @@ def _native_component_report() -> dict[str, Any]:
     return {"native_components": list(NATIVE_COMPONENT_MODULES)}
 
 
+DECODE_ERROR = 73  # Handled failure, distinct from a native process crash.
+
+
 def worker_main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("operation", choices=("cuda", "snapshot", "diagnostics", "native-components", "engine", "device", "cpp-load", "cpp-decode"))
     parser.add_argument("result", type=Path)
     args = parser.parse_args()
     if args.operation == "cpp-decode":
-        from .backends.vulkan_runner import worker
-        worker(args.result)
+        try:
+            from .backends.vulkan_runner import worker
+            worker(args.result)
+        except Exception:
+            raise SystemExit(DECODE_ERROR) from None
         return
     if args.operation == "cpp-load":
         # Here the argument is the input model, never a result file.
