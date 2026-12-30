@@ -34,7 +34,7 @@ def test_dialog(tmp_path, monkeypatch):
     monkeypatch.setattr(ui.voices, "user_data_dir", lambda: tmp_path)
     edits = []
     monkeypatch.setattr(ui.messagebox, "askyesno", lambda *a, **k: True)
-    viewer._apply_speaker_names = lambda names: edits.append(names) or True
+    viewer._apply_speaker_names = lambda names, **kw: edits.append(names) or True
     a, b = [1., 0.] + [0.]*510, [0., 1.] + [0.]*510
     c, d = [.99,.1] + [0.]*510, [.1,.99] + [0.]*510
     pairs = [(a,a),(a,c),(c,a),(b,b),(b,d),(d,b),(a,a),(b,b),None,(a,a),None,(a,c)]
@@ -81,7 +81,7 @@ def test_dialog(tmp_path, monkeypatch):
         dlg.refresh()
         dlg.save.invoke()
         wait_for(lambda: not dlg.winfo_exists())
-        assert edits == [{0:"می‌نا",1:"می‌نا",2:"می‌نا",3:"Lina",4:"Lina",5:"Lina",9:"می‌نا",11:"می‌نا"}]
+        assert edits == [{0:"می‌نا",1:"می‌نا",2:"می‌نا",3:"Lina",4:"Lina",5:"Lina",9:"می‌نا",10:"می‌نا",11:"می‌نا"}]
         assert viewer.segments == json.loads(path.read_bytes())
         dlg = open_dialog()
         assert dlg.forget.instate(["disabled"])

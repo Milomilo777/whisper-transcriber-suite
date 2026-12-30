@@ -300,7 +300,8 @@ def _seg_words(seg: dict[str, Any]) -> list[Any]:
     return words if isinstance(words, list) else []
 
 
-def _with_speaker(seg: dict[str, Any], current: str, new: str) -> dict[str, Any] | None:
+def _with_speaker(seg: dict[str, Any], current: str, new: str, *,
+                  preserve_foreign: bool = False) -> dict[str, Any] | None:
     """Copy matching labels together, leaving mixed speakers and undo history intact."""
     changed = {**seg, "speaker": new}
     words = _seg_words(seg)
@@ -308,6 +309,8 @@ def _with_speaker(seg: dict[str, Any], current: str, new: str) -> dict[str, Any]
         if not isinstance(word, dict) or word.get("speaker") in (None, ""):
             continue
         if _seg_text(word, "speaker").strip() != current:
+            if preserve_foreign:
+                continue
             return None
         if changed["words"] is words:
             changed["words"] = words.copy()
@@ -5230,11 +5233,12 @@ class TranscriptViewer(tk.Toplevel):
         self._apply_speaker_names({i: new_clean for i, seg in enumerate(self.segments)
                                    if _seg_text(seg, "speaker").strip() == current})
 
-    def _apply_speaker_names(self, names: dict[int, str]) -> bool:
+    def _apply_speaker_names(self, names: dict[int, str], *, preserve_foreign: bool = False) -> bool:
         segments = self.segments.copy()
         for index, name in names.items():
             seg = segments[index]
-            changed = _with_speaker(seg, _seg_text(seg, "speaker").strip(), name)
+            changed = _with_speaker(seg, _seg_text(seg, "speaker").strip(), name,
+                                    preserve_foreign=preserve_foreign)
             if changed is None:
                 notify(self, _("The words and the line have different speakers. Nothing was renamed."),
                        "warning")

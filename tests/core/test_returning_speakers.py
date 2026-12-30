@@ -62,7 +62,7 @@ def test_spans():
     rows = [cue(0), cue(4), cue(7), cue(12, words=[{"speaker":"T"}]), cue(16)]
     labels, spans = rs.plan(rows)
     assert [r["start"] for r in spans] == [0, 16]
-    assert labels["S"].conflict
+    assert labels["S"].lines == set(range(5)) and labels["S"].samples == {0: (0,), 1: (4,)}
     assert not rs.plan([cue(0), cue(1)])[1]
     assert len(rs.plan([cue(i*4) for i in range(900)])[1]) == 900
 
@@ -168,7 +168,7 @@ def test_agreement():
     for pairs in ([a,a,b],[a,None,b]):
         result = rs.assess(label,pairs,bank)
         assert result.mixed and not result.lines and result.key is None and result.vector is None
-    for other in (None,b):
+    for other in (b, (v(0), v(0))):
         result = rs.assess(label,[a,other,c],{1:v()})
         assert result.mixed and result.lines == {0,2}
     assert not rs.assess(label,[None,a,None],bank).lines
@@ -176,7 +176,7 @@ def test_agreement():
     assert rs.assess(label,[a,b,b],{}).vector is None
     assert rs.assess(label,[a,c,b],{}).mixed
     long = rs.plan([cue(0),cue(4),dict(cue(8),end=21)])[0]["S"]
-    assert rs.assess(long,[a,c,a,None],bank).lines == {0,1}
+    assert rs.assess(long,[a,c,a,b],bank).lines == {0,1}
 
 
 def test_shared_mount(tmp_path, monkeypatch):
@@ -203,7 +203,7 @@ def test_duplicate_or_rejected_sample():
     assert rs.assess(label,[a,a],{}).vector is None
     assert rs.assess(label,[a,other],bank).lines == {0,1}
     split = rs.plan([dict(cue(0),end=13),cue(13)])[0]["S"]
-    assert not rs.assess(split,[a,None,other],bank).lines
+    assert not rs.assess(split,[a,(v(0),v(0)),other],bank).lines
     assert not rs.plan([cue(0,words={})])[1]
 
 
@@ -213,7 +213,7 @@ def test_large_recording():
 
 
 @pytest.mark.parametrize("name", ["می‌نا", "عَلِيّ", "汉字", "ไทย", "Việt", "Mina"])
-def test_conflicted_label_abstains(name):
+def test_skipped_cues_are_not_votes(name):
     rows = [dict(cue(t), speaker=name) for t in (0,4,8)]
     a, c = (v(), v()), (v(.9), v())
     label = rs.plan(rows)[0][name]
@@ -221,5 +221,105 @@ def test_conflicted_label_abstains(name):
     for damaged in (rows+[cue(9)], [*rows[:2],dict(rows[2],words=[dict(speaker="Other")])]):
         label = rs.plan(damaged)[0][name]
         result = rs.assess(label, [a,c], {1:v()})
-        assert result.mixed and not result.lines and result.key is None
-        assert rs.assess(label, [a,c], {}).vector is None
+        assert len(label.samples) == 2
+        assert not result.mixed and result.lines == {0,1,2} and result.key == 1
+        assert rs.assess(label, [a,c], {}).vector == v()
+
+
+@pytest.mark.parametrize("name", ["می‌نا", "عَلِيّ", "汉字", "ไทย", "Việt", "Mina"])
+def test_label_evidence(name):
+    rows = [dict(cue(t), speaker=name) for t in range(0,40,4)]
+    rows.append(dict(cue(50), speaker=name, end=50.2))
+    label = rs.plan(rows)[0][name]
+    a, other = (v(),v()), (v(0,1),v(0,1))
+    c = (v(.98),v())
+    weak = (v(.48,.8), v(.65,-.7))  # Incoherent halves, even with a new reference.
+    pairs = [a,weak,None,a,a,c,c,a,c,c]
+    bank = {1:v()}
+    for book in (bank, {}):
+        clean = rs.assess(label,pairs,book)
+        assert not clean.mixed
+        if book:
+            assert clean.lines == set(range(11)) and clean.key == 1
+        else:
+            assert clean.vector is not None
+        mixed = rs.assess(label,[other]+pairs[1:],book)
+        assert mixed.mixed and mixed.vector is None
+        assert mixed.lines == (set(range(3,10)) if book else set())
+    assert not rs.assess(label,[a,c]+[weak]*8,bank).lines
+    assert not rs.assess(label,[a,c]+[weak]*8,{}).vector
+    for book in (bank, {}):
+        empty = rs.assess(label,[None]*10,book)
+        assert not empty.mixed and not empty.lines and not empty.vector
+    # A rival can be close to the main voice and still win by the frozen margin.
+    rival = v(.60,.80)
+    known = rs.assess(label,[(rival,rival)]+pairs[1:],{1:v(),2:rival})
+    assert known.mixed and 0 not in known.lines and known.key == 1
+    assert not rs.assess(label,[(rival,rival)]+pairs[1:],bank).mixed
+
+
+def test_two_seconds_per_half(tmp_path, monkeypatch):
+    import sys
+    from types import SimpleNamespace
+    import numpy as np
+
+    path = tmp_path / "model"
+    path.write_bytes(b"fake")
+    monkeypatch.setattr(rs.diarization, "_model_path", lambda _: path)
+    monkeypatch.setattr(rs, "_MODEL", rs.hashlib.sha256(b"fake").hexdigest())
+    chunks = []
+    stream = SimpleNamespace(accept_waveform=lambda rate, data: chunks.append((rate,len(data),data[0])),
+                             input_finished=lambda: None)
+    model = SimpleNamespace(create_stream=lambda: stream, compute=lambda _: v())
+    monkeypatch.setitem(sys.modules, "sherpa_onnx", SimpleNamespace(
+        SpeakerEmbeddingExtractor=lambda _: model, SpeakerEmbeddingExtractorConfig=lambda **kw: None))
+    audio = np.arange(12*16000, dtype="<f4")
+    monkeypatch.setattr(rs.subprocess, "run", lambda *a, **k: SimpleNamespace(stdout=audio.tobytes()))
+    assert rs.extract("sample", [[0.,8.],[8.,12.]]) == [(v(),v()),(v(),v())]
+    assert sorted(chunks, key=lambda item: item[2]) == [(16000,32000,t*16000) for t in (0,4,8,10)]
+
+
+def test_repeat_and_tail():
+    label = rs.plan([cue(i*4) for i in range(11)])[0]["S"]
+    a, b, c = (v(),v()), (v(0,1),v(0,1)), (v(.9),v())
+    for book in ({}, {1:v(),2:v(0,1)}):
+        mix = rs.assess(label,[a]*9+[b,c],book)
+        assert mix.mixed and 9 not in mix.lines and mix.vector is None
+        repeat = rs.assess(label,[a,c]+[None]*8+[a],book)
+        assert not repeat.lines and repeat.vector is None
+        repeat = rs.assess(label,[a,c]+[None]*8+[c],book)
+        assert not repeat.lines and repeat.vector is None
+        tail = rs.plan([cue(0),cue(4),dict(cue(500),end=501)])[0]["S"]
+        sparse = rs.assess(tail,[a,c],book)
+        assert not sparse.lines and sparse.vector is None and not sparse.mixed
+
+
+def test_no_unheard_mixed_reply():
+    rows = [dict(cue(a),end=b) for a,b in [(0,3),(3,3.25),(3.25,8),(8,12),(12,16)]]
+    label = rs.plan(rows)[0]["S"]
+    pairs = [(v(),v()), (v(.9),v()), (v(0,1),v(0,1))]
+    result = rs.assess(label,pairs,{1:v()})
+    assert result.mixed and result.lines == {0,2,3}
+
+
+@pytest.mark.parametrize("angles", [(0,2,45,88,90), (0,90,45,2,88)])
+def test_ambiguous_enrolment(angles):
+    label = rs.plan([cue(i*4) for i in range(5)])[0]["S"]
+    pairs = [(v(math.cos(math.radians(x))),)*2 for x in angles]
+    result = rs.assess(label,pairs,{})
+    assert result.vector is None and result.mixed
+
+
+def test_vote_boundaries():
+    # Unlike repeated audio, independent probes all contribute to speech share.
+    same = [(v(1-i/1000),v()) for i in range(10)]
+    def decide(n, score):
+        label = rs.plan([cue(i*4) for i in range(n)])[0]["S"]
+        return rs.assess(label, same[:n-1]+[(v(score,.8),)*2], {1:v()})
+    assert decide(10,.40).mixed
+    assert not decide(11,.40).mixed
+    assert decide(10,.47).mixed
+    assert not decide(10,.51).mixed
+    label = rs.plan([cue(i*4) for i in range(10)])[0]["S"]
+    near = (v(.47,.8),v(.51,.8))
+    assert not rs.assess(label,same[:9]+[near],{1:v()}).mixed

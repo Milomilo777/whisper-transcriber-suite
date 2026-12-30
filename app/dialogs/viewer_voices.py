@@ -386,7 +386,13 @@ class Review(tk.Toplevel):
         names = {i: self.suggestions[k] for k, tick in self.ticks.items() if tick.get()
                  for i in self.results[k].lines}
         selected = [self.suggestions[k] for k, tick in self.ticks.items() if tick.get()]
-        for target in {n for n in selected if n in self.labels or selected.count(n) > 1}:
+        occupied = set(self.labels)
+        for row in self.cues:
+            words = row.get("words")
+            if isinstance(words, list):
+                occupied.update(w["speaker"].strip() for w in words
+                                if isinstance(w, dict) and isinstance(w.get("speaker"), str))
+        for target in {n for n in selected if n in occupied or selected.count(n) > 1}:
             if not messagebox.askyesno(_("Rename speaker"), _("Merge with {name}?", name=target),
                                        parent=self, default="no"):
                 return
@@ -399,7 +405,7 @@ class Review(tk.Toplevel):
                 raise ValueError
 
         def checked(_result: Any) -> None:
-            if self.current() and self.viewer._apply_speaker_names(names):
+            if self.current() and self.viewer._apply_speaker_names(names, preserve_foreign=True):
                 self.destroy()
 
         self.run(check, checked)

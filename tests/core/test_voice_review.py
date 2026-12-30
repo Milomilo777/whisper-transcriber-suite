@@ -1,3 +1,4 @@
+from pathlib import Path
 import json
 from threading import Event
 from types import SimpleNamespace
@@ -137,7 +138,7 @@ def test_apply_guards(tmp_path, monkeypatch):
     src, cues = source(tmp_path)
     review = fake_review(src, cues)
     edits = []
-    review.viewer = SimpleNamespace(_apply_speaker_names=lambda names: edits.append(names))
+    review.viewer = SimpleNamespace(_apply_speaker_names=lambda names, *, preserve_foreign: edits.append(names) if preserve_foreign else None)
     review.suggestions = {"S": "Name"}
     review.results = {"S": SimpleNamespace(lines={0,1})}
     review.ticks = {"S": SimpleNamespace(get=lambda: True)}
@@ -162,3 +163,20 @@ def test_apply_guards(tmp_path, monkeypatch):
     with pytest.raises(ValueError):
         ui.Review.apply(review)
     assert len(edits) == 1
+
+
+def test_word_only_merge(tmp_path, monkeypatch):
+    src, cues = source(tmp_path)
+    cues[1]["words"].append({"speaker":" می‌نا "})
+    Path(src.path).write_text(json.dumps(cues), encoding="utf8")
+    src = ui.Source(src.audio, src.path, ui.viewer_exports.file_stamp(src.path), src.history)
+    review = fake_review(src, cues)
+    review.suggestions = {"S": "می‌نا"}
+    review.results = {"S": SimpleNamespace(lines={0,1})}
+    review.ticks = {"S": SimpleNamespace(get=lambda: True)}
+    review.labels = {"S": object()}
+    review.viewer = SimpleNamespace(_apply_speaker_names=lambda *a, **k: pytest.fail("merged"))
+    asked = []
+    monkeypatch.setattr(ui.messagebox, "askyesno", lambda *a, **kw: asked.append(kw["default"]))
+    ui.Review.apply(review)
+    assert asked == ["no"]

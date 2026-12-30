@@ -1,6 +1,7 @@
 """Explicit project voices. No global profiles, media references or automatic edits."""
 from __future__ import annotations
 
+from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field
 from contextlib import closing
@@ -132,11 +133,13 @@ class Label:
     seconds: float = 0.
     lines: set[int] = field(default_factory=set)
     samples: dict[int, tuple[int, ...]] = field(default_factory=dict)
-    conflict: bool = False
+    times: dict[int, float] = field(default_factory=dict)
+    start: float = math.inf
+    end: float = 0.
 
 
 def plan(rows: list[dict]) -> tuple[dict[str, Label], list[dict]]:
-    """Cover the timeline, never extrapolating to a skipped or overlapping cue."""
+    """Keep every labelled cue. Only clean spans can contribute evidence."""
     labels: dict[str, Label] = {}
     spans: list[dict] = []
     blocked: set[int] = set()
@@ -159,6 +162,8 @@ def plan(rows: list[dict]) -> tuple[dict[str, Label], list[dict]]:
             continue
         name = name.strip()
         label = labels.setdefault(name, Label())
+        label.start = min(label.start, row["start"])
+        label.end = max(label.end, row["end"])
         label.lines.add(i)
         label.seconds += row["end"] - row["start"]
         words = row.get("words")
@@ -166,7 +171,6 @@ def plan(rows: list[dict]) -> tuple[dict[str, Label], list[dict]]:
             words = []
         if (i in blocked or not isinstance(words, list)
                 or any(not isinstance(w, dict) or w.get("speaker") not in (None, "", name) for w in words)):
-            label.conflict = True
             previous = ""
             continue
         if previous != name or row["start"] - rows[i-1]["end"] > .25:
@@ -179,8 +183,15 @@ def plan(rows: list[dict]) -> tuple[dict[str, Label], list[dict]]:
         count = math.ceil((end-start)/8)
         if len(spans)+count > _LIMIT:
             raise OverflowError
+        # A mixed decision must never credit a reply between the two
+        # measured slices. A split group still needs every window to agree.
+        step = (end-start)/(2*count)
+        heard = tuple(n for n in range(first, i+1)
+                      if (rows[n]["start"]-start) % step < 2
+                      or rows[n]["end"] > start + (1 + int((rows[n]["start"]-start)/step))*step)
         for j in range(count):
-            label.samples[len(spans)] = tuple(range(first, i+1))
+            label.times[len(spans)] = start+(end-start)*(j+.5)/count
+            label.samples[len(spans)] = heard
             spans.append(dict(start=start+(end-start)*j/count, end=end if j+1 == count else start+(end-start)*(j+1)/count))
     return labels, spans
 
@@ -194,53 +205,77 @@ class Decision:
     previews: list[int]
 
 
-def assess(label: Label, pairs: list[Pair | None], bank: dict[int, Vector]) -> Decision:
-    """Two independent windows minimum. A split cue needs every part."""
-    if label.conflict:
-        return Decision(None, set(), True, None, list(label.samples))
-    hits: dict[int, int] = {}
-    anchor = None
-    vector = None
-    for i in label.samples:
-        if (pair := pairs[i]) is None:
-            continue
-        key = match(pair, bank)
-        if key is not None:
-            hits[i] = key
-        if vector is None and (vector := reference(pair)) is not None:
-            anchor = i
+_FAR = .50
+_SHARE = .10
+_SPREAD = 1/3
 
-    rivals = len(set(hits.values())) > 1
-    mixed = rivals or bool(hits and len(hits) < len(label.samples))
-    key = next(iter(hits.values())) if not rivals and len(hits) >= 2 else None
+
+def assess(label: Label, pairs: list[Pair | None], bank: dict[int, Vector]) -> Decision:
+    """Vote on independent samples. Only mixed labels need line-by-line proof."""
+    previews = list(label.samples)
+    probes = {i: pair for i in previews if (pair := pairs[i]) is not None}
+    # Count a repeated clip once, but retain all its occurrences for edits.
+    unique: dict[tuple[float, ...], int] = {}
+    source = {i: unique.setdefault((*a, *b), i) for i, (a, b) in probes.items()}
+    votes = {i: probes[i] for i in unique.values()}
+    hits = {i: k for i, p in votes.items() if (k := match(p, bank)) is not None}
+    key = Counter(hits.values()).most_common(1)[0][0] if hits else None
+    anchor = vector = None
+    if not hits:
+        # Enrol a real, playable sample near the centre of this label.
+        refs = {i: v for i, p in votes.items() if (v := reference(p)) is not None}
+        if not refs:
+            return Decision(None, set(), False, None, previews)
+        centre = [sum(column, 0.) for column in zip(*refs.values())]
+        anchor = max(refs, key=lambda i: round(_dot(refs[i], centre), 12))
+        vector = refs[anchor]
+        hits = {i: 0 for i, p in votes.items() if match(p, {0: vector}) is not None}
+
+    agreed = [i for i in hits if key is None or hits[i] == key]
+
+    def direction(indices: list[int]) -> Vector:
+        return _unit(list(map(sum, zip(*(half for i in indices for half in probes[i])))))
+
+    main = direction(agreed)
+    # Each probe contributes four seconds. Missing audio supplies no vote.
+    supporters = set(agreed)
+    against = sum(i in hits or max(_dot(half, main) for half in p) < _FAR
+                  for i, p in votes.items() if i not in supporters)
+    mixed = against >= _SHARE * len(votes)
+    if anchor is not None and len(agreed) >= 2:
+        # A central sample can match two different voices. Compare the
+        # groups nearest and farthest from an outlier, in any time order.
+        extreme = min((h for i in agreed for h in votes[i]), key=lambda h: _dot(main, h))
+        ranked = sorted(agreed, key=lambda i: sum(_dot(extreme, h) for h in votes[i]))
+        size = len(ranked)//2
+        mixed |= _dot(direction(ranked[:size]), direction(ranked[-size:])) < _FAR
+    agreed = [i for i in probes if source[i] in supporters]
     lines: set[int] = set()
-    if key is not None:
-        for i in hits:
+    if mixed and key is not None:
+        for i in agreed:
             lines.update(label.samples[i])
-        for i in label.samples.keys() - hits.keys():
+        for i in label.samples.keys() - set(agreed):
             lines.difference_update(label.samples[i])
-        mixed |= lines != label.lines
-    previews = [i for i in hits if lines.issuperset(label.samples[i])]
-    # A repeated clip (for example, the show's intro) is only one observation.
-    if not previews or all(pairs[i] == pairs[previews[0]] for i in previews):
-        lines.clear()
-        previews = list(label.samples)
-    elif len(previews) > 2:
-        previews.insert(1, previews.pop())
-    if vector is not None and anchor is not None and not hits:
-        # The stored reference is the first preview. Require independent
-        # corroboration, as far away from it as the clean samples permit.
-        other = next((i for i in reversed(previews) if pairs[i] != pairs[anchor]
-                      and (probe := pairs[i]) is not None and match(probe, {1: vector}) == 1), None)
-        mixed |= any((candidate := pairs[i]) is not None and reference(candidate) is not None
-                     and match(candidate, {1: vector}) is None for i in previews)
-        if other is None or mixed:
-            vector = None
-        else:
-            previews = [anchor, other]
-    else:
-        vector = None
-    return Decision(key if lines else None, lines, mixed, vector, previews)
+        agreed = [i for i in agreed if lines.issuperset(label.samples[i])]
+
+    # Repeated audio counts once. A short run at one end cannot name the file.
+    times = label.times
+    last = next((i for i in reversed(agreed) if source[i] != source[agreed[0]]), None)
+    if last is None:
+        return Decision(None, set(), mixed, None, previews)
+    if not mixed:
+        # A single replay cannot supply the only late evidence.
+        cutoff = times[agreed[0]] + _SPREAD * (label.end - label.start) - 4
+        late = {source[i] for i in agreed if times[i] >= cutoff}
+        if times[last] < cutoff or (times[source[last]] < cutoff and len(late) < 2):
+            return Decision(None, set(), False, None, previews)
+    if anchor is not None:
+        other = max((i for i in agreed if probes[i] != probes[anchor]),
+                    key=lambda i: abs(times[i]-times[anchor]))
+        return Decision(None, set(), mixed, None if mixed else vector, [anchor, other])
+    agreed.remove(last)
+    agreed.insert(1, last)
+    return Decision(key, lines if mixed else label.lines.copy(), mixed, None, agreed)
 
 
 def analyse(source: str, rows: list[dict], cancel: Event) -> list[Pair | None]:
@@ -295,6 +330,8 @@ def extract(source: str, spans: list[list[float]]) -> list[Pair | None]:
     def embed(x: np.ndarray) -> Pair | None:
         halves = []
         for part in np.array_split(x, 2):
+            # Match the two-second inputs used to calibrate the frozen scores.
+            part = part[:32000]
             if not signal_ok(part.tolist()):
                 return None
             stream_in = extractor.create_stream()

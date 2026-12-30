@@ -307,3 +307,17 @@ def test_confirmed_speakers_share_undo(viewer):
     assert viewer.segments is before
     viewer._redo_edit()
     assert viewer.segments[2]["speaker"] == "王"
+
+
+@pytest.mark.parametrize("name", ["می‌نا", "عَلِيّ", "汉字", "ไทย", "Việt", "Mina"])
+def test_suggested_names_preserve_other_speakers(viewer, name):
+    before = viewer.segments
+    words = [{"speaker": " A "}, {"speaker": "B"}, {"word": "ok"}]
+    before[1]["words"] = words
+    assert not viewer._apply_speaker_names({0:name,1:name})
+    assert viewer.segments is before
+    assert viewer._apply_speaker_names({0:name,1:name}, preserve_foreign=True)
+    assert viewer.segments[1]["speaker"] == name
+    assert viewer.segments[1]["words"] == [{"speaker":name}, words[1], words[2]]
+    viewer._undo_edit()
+    assert viewer.segments is before and words[0]["speaker"] == " A "
