@@ -528,15 +528,19 @@ def _installed_local(config: dict[str, Any], language: str | None) -> dict[str, 
             return dict(candidate, transcribe_backend="mlx_whisper")
     if alternate:
         from .backends import tinyasr, whisper_cpp
-        from .language_models import tiny_language
+        from . import language_models as lm
 
-        code = tiny_language(language)
-        if code and tinyasr.verified(code) and reread.fits("tiny"):
+        code = lm.tiny_language(language)
+        if code and tinyasr.find_deno() and tinyasr.verified(code) and reread.fits("tiny"):
             return dict(config, transcribe_backend="tinyasr")
         path = whisper_cpp.model_path_for_load(str(config.get("hub_folder") or ""))
         if (whisper_cpp.default_model_present(path) and not whisper_cpp.processor_blocked()
                 and whisper_cpp.is_available() and reread.fits(path.name)):
             return dict(config, transcribe_backend="whisper_cpp")
+        row = lm.for_language(language)
+        if (row and row.engine == lm.ENGINE_TRANSFORMERS and lm.installed_here(row, config)
+                and reread.fits(Path(row.model).name)):
+            return dict(config, transcribe_backend="nvidia_asr", nvidia_asr_model_id=row.model)
     raise LocalEngineNeeded
 
 

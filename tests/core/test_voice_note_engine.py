@@ -13,6 +13,8 @@ from core.media_types import MEDIA_EXTENSIONS
 def job(monkeypatch):
     from core.backends import mlx_whisper_be as mlx, tinyasr, whisper_cpp
 
+    from core import language_models
+    monkeypatch.setattr(language_models, "installed_here", lambda *a: False)
     monkeypatch.setattr(tinyasr, "verified", lambda language: False)
     monkeypatch.setattr(whisper_cpp, "default_model_present", lambda path: False)
     monkeypatch.setattr(mlx, "model_present", lambda cfg: False)
@@ -220,7 +222,9 @@ def test_cloud_selection_with_other_installed_engine(job, monkeypatch, engine):
 
     job["transcribe_backend"] = "cloud_stt"
     monkeypatch.setattr(live_model, "is_downloaded", lambda cfg: False)
-    monkeypatch.setattr(tinyasr, "verified", lambda language: engine == "tinyasr" and language == "fa")
+    # Weights alone cannot start TinyASR without its runtime.
+    monkeypatch.setattr(tinyasr, "verified", lambda language: language == "fa")
+    monkeypatch.setattr(tinyasr, "find_deno", lambda: "deno" if engine == "tinyasr" else "")
     monkeypatch.setattr(whisper_cpp, "default_model_present", lambda path: engine == "whisper_cpp")
     monkeypatch.setattr(whisper_cpp, "processor_blocked", lambda: False)
     monkeypatch.setattr(whisper_cpp, "is_available", lambda: True)
@@ -231,3 +235,13 @@ def test_cloud_selection_with_other_installed_engine(job, monkeypatch, engine):
 
     monkeypatch.setattr(reread, "_run", run)
     assert "متن" in vn.transcribe(Path("memo.wav"), job, "fa", Event())
+
+
+def test_cloud_selection_with_installed_language_model(job, monkeypatch):
+    from core import language_models as lm
+
+    monkeypatch.setattr(live_model, "is_downloaded", lambda cfg: False)
+    monkeypatch.setattr(lm, "installed_here", lambda row, cfg: row == lm.LANGUAGE_MODELS["fa"])
+    config = vn._installed_local(job, "fa")
+    assert config["transcribe_backend"] == "nvidia_asr"
+    assert config["nvidia_asr_model_id"] == lm.LANGUAGE_MODELS["fa"].model
