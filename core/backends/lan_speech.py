@@ -15,7 +15,7 @@ import subprocess
 import tempfile
 import threading
 import time
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import Any, BinaryIO, Callable, cast
 
 from core import distribution, offline
@@ -49,6 +49,29 @@ def parse_code(code: str) -> Peer:
 
 class Refused(RuntimeError):
     """Only locally defined messages may reach the queue."""
+
+
+class _Busy(Refused):
+    pass
+
+
+class _WrongPeer(Refused):
+    pass
+
+
+class _BeforeAudio(Exception):
+    """The server declined the upload headers before accepting a body."""
+
+
+def model_problem(options: dict[str, Any]) -> str:
+    from app.i18n import _
+    from core.model_manager import MODEL_REGISTRY
+    english = MODEL_REGISTRY[options["model"]].get("english_only")
+    if english and options["language"] != "en":
+        return _("This model needs English selected. Choose English or run locally.")
+    if options["translate"] and (english or "turbo" in options["model"]):
+        return _("This model cannot translate. Choose another model or run locally.")
+    return ""
 
 
 def _require(ok: Any) -> None:
@@ -123,9 +146,9 @@ def _reply(sock: ssl.SSLSocket, limit: int) -> dict[str, Any]:
     with http.client.HTTPResponse(sock) as response:
         response.begin()
         if response.status == 409:
-            raise Refused(_("Speech server busy. Try later."))
+            raise _Busy(_("Speech server busy. Try later."))
         if response.status == 422:
-            raise Refused(_("Check the model on the faster computer and pair again."))
+            raise Refused(_("Check the model on the faster computer and try again."))
         if response.status == 403:
             raise Refused(_("Pair again with a new code from Phone access."))
         _require(response.status == 200 and not response.headers.defects
@@ -145,11 +168,12 @@ def _check_pin(sock: ssl.SSLSocket, peer: Peer) -> None:
     from app.i18n import _
     cert = sock.getpeercert(binary_form=True)
     if not cert or hashlib.sha256(cert).hexdigest() != peer.pin:
-        raise Refused(_("The certificate changed. Pair again on both computers."))
+        raise _WrongPeer(_("The certificate changed. Pair again on both computers."))
 
 
 def _request(peer: Peer, options: dict[str, Any], stream: BinaryIO, size: int,
-             revision: str, cancelled: Callable[[], bool], progress: Callable[[int], None]) -> dict[str, Any]:
+             revision: str, cancelled: Callable[[], bool], progress: Callable[[int], None],
+             *, ready: bool = False) -> dict[str, Any]:
     upload = bool(revision)
     route = SEND if upload else CHECK
     deadline = time.monotonic() + (12 * 3600 if upload else 15)
@@ -160,14 +184,12 @@ def _request(peer: Peer, options: dict[str, Any], stream: BinaryIO, size: int,
     _require(not cancelled())
     with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as raw:
         raw.settimeout(6)
-        raw.connect((peer.host, peer.port))
         with ctx.wrap_socket(raw) as sock:
-            _check_pin(sock, peer)
             done = threading.Event()
 
             def watch() -> None:
                 while not done.wait(.2):
-                    if cancelled() or time.monotonic() >= deadline:
+                    if cancelled() or offline.is_offline() or time.monotonic() >= deadline:
                         try:
                             sock.shutdown(socket.SHUT_RDWR)
                         except OSError:
@@ -176,12 +198,24 @@ def _request(peer: Peer, options: dict[str, Any], stream: BinaryIO, size: int,
 
             threading.Thread(target=watch, daemon=True).start()
             try:
+                sock.connect((peer.host, peer.port))
+                _check_pin(sock, peer)
                 settings = json.dumps(options, ensure_ascii=True, separators=(",", ":"))
                 offline.require_online("Speech server")
+                _require(not cancelled())
+                negotiate = "X-WTS-Ready: 1\r\n" if size and (not upload or ready) else ""
                 sock.sendall((f"POST {route} HTTP/1.1\r\nHost: {peer.host}:{peer.port}\r\n"
-                              f"X-WTS-Key: {peer.key}\r\nX-WTS-Options: {settings}\r\n"
+                              f"{negotiate}X-WTS-Key: {peer.key}\r\nX-WTS-Options: {settings}\r\n"
                               f"X-WTS-Size: {size}\r\nX-WTS-Revision: {revision or '-'}\r\n"
                               f"Content-Length: {size if upload else 0}\r\nConnection: close\r\n\r\n").encode("ascii"))
+                if ready:
+                    # Only a refusal *here* is retryable. Never retry an
+                    # ambiguous write, a lost reply or a final busy status.
+                    with sock.makefile("rb", buffering=0) as interim:
+                        status = interim.readline(64)
+                        if status.startswith(b"HTTP/1.1 409 "):
+                            raise _BeforeAudio
+                        _require(status == b"HTTP/1.1 100 Continue\r\n" and interim.readline(3) == b"\r\n")
                 if upload:
                     sent = last = 0
                     while sent < size:
@@ -196,7 +230,6 @@ def _request(peer: Peer, options: dict[str, Any], stream: BinaryIO, size: int,
                             last = percent
                     sock.settimeout(12 * 3600)
                 elif size:
-                    # A cold model may need the whole preflight deadline.
                     sock.settimeout(15)
                 result = _reply(sock, MAX_RESULT if upload else 1024)
                 _require(not cancelled() and time.monotonic() < deadline)
@@ -205,17 +238,124 @@ def _request(peer: Peer, options: dict[str, Any], stream: BinaryIO, size: int,
                 done.set()
 
 
-def send(code: str, options: dict[str, Any], stream: BinaryIO, size: int,
-         cancelled: Callable[[], bool], progress: Callable[[int], None]) -> dict[str, Any]:
+def _online(cancelled: Callable[[], bool]) -> None:
     from app.i18n import _
+    if cancelled():
+        raise Refused(_("Cancelled"))
+    offline.require_online("Speech server")
+
+
+def _resolve(name: str, cancelled: Callable[[], bool]) -> list[str]:
+    from core.lan_pair import private
+    # Some system resolvers block through several DNS timeouts. No thread
+    # performing a lookup ever owns the audio stream or connects to a peer.
+    done = threading.Event()
+    hosts: list[str] = []
+
+    def lookup() -> None:
+        try:
+            _online(cancelled)
+            for _, _, _, _, addr in socket.getaddrinfo(name, None, socket.AF_INET, socket.SOCK_STREAM):
+                host = str(addr[0])
+                if private(host) and host not in hosts:
+                    hosts.append(host)
+        except (OSError, UnicodeError, Refused, offline.OfflineModeError):
+            pass
+        finally:
+            done.set()
+
+    threading.Thread(target=lookup, daemon=True).start()
+    for _ in range(100):
+        _online(cancelled)
+        if done.wait(.1):
+            _online(cancelled)
+            return hosts
+    return []
+
+
+def _check(peer: Peer, name: str, options: dict[str, Any], stream: BinaryIO, size: int,
+           cancelled: Callable[[], bool], progress: Callable[[int], None]) -> tuple[Peer, dict[str, Any]]:
+    from app.i18n import _
+    from core.lan_pair import _name
+    tried = {peer.host}
+    try:
+        return peer, _request(peer, options, stream, size, "", cancelled, progress)
+    except (OSError, http.client.RemoteDisconnected, _WrongPeer):
+        if not name:
+            raise
+    plain = re.sub(r"(?i)\.local$", "", _name(name))
+    for label in (plain, plain + ".local"):
+        _online(cancelled)
+        for host in _resolve(label, cancelled):
+            if host in tried:
+                continue
+            tried.add(host)
+            candidate = replace(peer, host=host)
+            _online(cancelled)
+            try:
+                return candidate, _request(candidate, options, stream, size, "", cancelled, progress)
+            except (OSError, http.client.RemoteDisconnected, _WrongPeer):
+                continue
+    raise Refused(_("Pair again with a new code from Phone access."))
+
+
+def send(code: str, options: dict[str, Any], stream: BinaryIO, size: int,
+         cancelled: Callable[[], bool], progress: Callable[[int], None], *,
+         name: str = "", notify: Callable[[str, str], None] | None = None) -> dict[str, Any]:
+    from app.i18n import _
+    from core.lan_pair import _model
     try:
         _require(not distribution.is_store_build())
         peer = parse_code(code)
         _require(44 < size <= MAX_AUDIO)
-        check = _request(peer, options, stream, size, "", cancelled, progress)
-        revision = check["revision"]
-        _require(set(check) == {"revision"} and re.fullmatch("[a-f0-9]{64}", revision))
-        reply = _request(peer, options, stream, size, revision, cancelled, progress)
+        options = options.copy()
+        deadline, delay = time.monotonic() + 12 * 3600, 1.
+        revision = ""
+        loading_until = None
+        if name:
+            progress(-1)
+        while True:
+            _online(cancelled)
+            if time.monotonic() >= deadline:
+                raise Refused(_("Speech server busy. Try later."))
+            try:
+                peer, check = _check(peer, name, options, stream, size, cancelled, progress)
+            except _Busy:
+                check = None
+            if check is not None:
+                ready = "model" in check
+                if ready:
+                    options["model"] = _model(check.pop("model"))
+                problem = model_problem(options)
+                loading = ready and set(check) == {"loading"} and check["loading"] is True
+                if ready and set(check) == {"unsupported"} and check["unsupported"] is True:
+                    _require(problem)
+                elif not loading:
+                    revision = check["revision"]
+                    _require(set(check) == {"revision"} and re.fullmatch("[a-f0-9]{64}", revision))
+                _online(cancelled)
+                if notify:
+                    notify(peer.host, options["model"])
+                if problem:
+                    raise Refused(problem)
+                if loading:
+                    if loading_until is None:
+                        loading_until = time.monotonic() + 600
+                    if time.monotonic() >= loading_until:
+                        raise Refused(_("Check the model on the faster computer and try again."))
+                else:
+                    _online(cancelled)
+                    try:
+                        args = (peer, options, stream, size, revision, cancelled, progress)
+                        reply = _request(*args, ready=True) if ready else _request(*args)
+                        break
+                    except _BeforeAudio:
+                        pass
+            end = time.monotonic() + delay
+            while (left := end - time.monotonic()) > 0:
+                _online(cancelled)
+                time.sleep(min(.2, left))
+            delay = min(15., delay * 2)
         stream.seek(0)
         _require(not cancelled() and reply.pop("revision") == revision and
                  reply.pop("sha256") == hashlib.file_digest(cast(Any, stream), "sha256").hexdigest())
@@ -223,6 +363,7 @@ def send(code: str, options: dict[str, Any], stream: BinaryIO, size: int,
     except (offline.OfflineModeError, Refused):
         raise
     except Exception:
+        _online(cancelled)
         raise Refused(_("Check the connection or pair again with a new code.")) from None
 
 
@@ -256,7 +397,14 @@ def run(task: Any, options: dict[str, Any], progress: Callable[[int], None]) -> 
         audio.write(struct.pack("<4sI4s4sIHHIIHH4sI", b"RIFF", size-8, b"WAVE", b"fmt ", 16,
                                 1, 1, 16000, 32000, 2, 16, b"data", size-44))
         audio.seek(0)
-        return send(task.lan_code, options, cast(BinaryIO, audio), size, lambda: task.cancelled, progress)
+        def update(host: str, model: str) -> None:
+            if (host, model) != (task.lan_address, task.lan_model):
+                task.lan_address, task.lan_model = host, model
+                progress(-1)
+
+        task.lan_address = parse_code(task.lan_code).host
+        return send(task.lan_code, options, cast(BinaryIO, audio), size, lambda: task.cancelled, progress,
+                    name=task.lan_host, notify=update)
 
 
 def refusal(task: Any, config: dict[str, Any]) -> str:
@@ -270,7 +418,7 @@ def refusal(task: Any, config: dict[str, Any]) -> str:
     from core.language_prior import normalize_whisper_language
 
     model = MODEL_REGISTRY.get(getattr(task, "lan_model", ""), {})
-    if model.get("english_only") and normalize_whisper_language(task.language) != "en":
+    if not task.lan_host and model.get("english_only") and normalize_whisper_language(task.language) != "en":
         return _("This model needs English selected. Choose English or run locally.")
     if config.get("diarization_enabled"):
         return _("Turn off speaker identification or run on this computer.")
@@ -285,3 +433,27 @@ def refusal(task: Any, config: dict[str, Any]) -> str:
                 "loop_guard_repeats", "batch_size"))):
         return _("Use the default speech settings or retry locally.")
     return ""
+
+
+def safe_reason(reason: str) -> str:
+    """Share only closed, local messages between a failed row and its log."""
+    from app.i18n import _
+    if reason == offline.message("Speech server"):
+        return _("Offline mode is on")
+    if reason in (
+        _("Check the private code."), _("Offline mode is on"), _("Speech server busy. Try later."),
+        _("This model needs English selected. Choose English or run locally."),
+        _("This model cannot translate. Choose another model or run locally."),
+        _("Check the model on the faster computer and try again."),
+        _("Pair again with a new code from Phone access."),
+        _("The certificate changed. Pair again on both computers."),
+        _("Check the connection or pair again with a new code."),
+        _("Check the audio file. The limit is two hours."),
+        _("Turn off speaker identification or run on this computer."),
+        _("Choose a whole file and one language."),
+        _("Use the default speech settings or retry locally."),
+        _("Not enough free disk space for this text."),
+        _("The selected file changed. Choose it again."),
+    ):
+        return reason
+    return _("Check your network and free disk space.")

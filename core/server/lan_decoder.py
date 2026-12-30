@@ -8,6 +8,7 @@ import hashlib
 import json
 import logging
 import math
+import threading
 import time
 import wave
 from contextlib import contextmanager
@@ -72,7 +73,7 @@ def _engine(manager: JobManager, options: dict[str, Any],
         _ENGINE_LOCK.release()
 
 
-def prepare(manager: JobManager, options: dict[str, Any]) -> None:
+def prepare(manager: JobManager, options: dict[str, Any], polling: bool = True) -> bool:
     """Load only on an authenticated preflight, never at desktop startup."""
     from core import transcriber
     from core.lan_pair import selected_model
@@ -81,13 +82,45 @@ def prepare(manager: JobManager, options: dict[str, Any]) -> None:
     manager.check_lan()
     if options["model"] != selected_model():
         raise ValueError
+    if manager.lan_loading.is_set():
+        if not polling:
+            raise RuntimeError
+        return False
     if not _ENGINE_LOCK.acquire(blocking=False):
         raise RuntimeError
-    try:
-        if not transcriber.MODEL_READY or transcriber.config.get("whisper_model") != options["model"]:
+    # Transfer this plain lock to the loader. Polls never queue another
+    # load, and a failed load is reported on the next authenticated check.
+    slug = options["model"]
+
+    def load() -> None:
+        try:
             _ensure_model_loaded(allow_download=False, speech_only=True)
+            if not transcriber.MODEL_READY:
+                manager.lan_load_failed = slug
+        except Exception:
+            manager.lan_load_failed = slug
+        finally:
+            manager.lan_loading.clear()
+            _ENGINE_LOCK.release()
+
+    handed_off = False
+    try:
+        failed, manager.lan_load_failed = manager.lan_load_failed, ""
+        if transcriber.MODEL_READY and transcriber.config.get("whisper_model") == slug:
+            return True
+        if failed == slug:
+            raise ValueError
+        if not polling:  # Older clients only understand a final revision.
+            _ensure_model_loaded(allow_download=False, speech_only=True)
+            return True
+        manager.lan_loading.set()
+        threading.Thread(target=load, daemon=True).start()
+        handed_off = True
+        return False
     finally:
-        _ENGINE_LOCK.release()
+        if not handed_off:
+            manager.lan_loading.clear()
+            _ENGINE_LOCK.release()
 
 
 def capabilities(manager: JobManager, options: dict[str, Any]) -> str:

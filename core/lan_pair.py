@@ -88,6 +88,20 @@ def save_target(target: Target, selected: bool) -> None:
     _save("speech-target", dict(asdict(target), selected=selected) if target.code else {})
 
 
+def refresh_target(code: str, address: str, model: str) -> Target | None:
+    """A late worker update must never restore a forgotten or replaced grant."""
+    current = destination()
+    if not code or current.code != code or not private(address):
+        return None
+    peer = lan.parse_code(code)
+    updated = Target(f"wts1:{address}:{peer.port}:{peer.pin}:{peer.key}",
+                     current.name, _model(model), current.selected)
+    if current == updated:
+        return None
+    save_target(updated, current.selected)
+    return updated
+
+
 def unpack(invite: str) -> lan.Peer:
     if not re.fullmatch(r"[A-Za-z0-9_-]{94}", invite):
         raise ValueError

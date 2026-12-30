@@ -377,7 +377,21 @@ def test_invalid_destination_never_falls_back(queue, monkeypatch, change):
     else:
         q.app.fv.get = lambda: "https://example.invalid/video"
     q.ui.App.add(q.app)
-    assert q.errors and not q.app.queue and not q.sent
+    if change == "translate":
+        # Never downgrade translation. Only the live model can refuse it.
+        from core.backends import lan_speech
+        import io
+        assert q.app.queue[0].whisper_task == "translate"
+        assert q.app.queue[0].lan_code == CODE
+        def check(peer, options, stream, size, revision, *args):
+            assert not revision
+            return dict(model="large-v3-turbo", unsupported=True)
+        monkeypatch.setattr(lan_speech, "_request", check)
+        with pytest.raises(lan_speech.Refused, match="cannot translate"):
+            lan_speech.send(CODE, dict(model="tiny", language="fa", words=False, translate=True),
+                            io.BytesIO(), 100, lambda: False, lambda _: None)
+    else:
+        assert q.errors and not q.app.queue and not q.sent
 
 
 def test_disabled_destination_has_no_effect(queue):
@@ -422,3 +436,101 @@ def test_lan_normalizes_chinese_language(queue, monkeypatch):
 
     monkeypatch.setattr(lan_speech, "run", capture)
     tr._lan_pass(queue.row, None, None)
+
+
+def test_remote_reason_only(queue):
+    q = queue
+    assign(q, q.row)
+    q.row.error_reason = "Check the private code."
+    assert q.service._failed_line(q.row, CODE).shown == q.row.error_reason
+    q.row.error_reason = CODE
+    assert CODE not in str(q.service._failed_line(q.row, CODE))
+
+
+def test_refresh_pending_only(queue, monkeypatch, tmp_path):
+    from core import lan_pair
+    q = queue
+    assign(q, q.row)
+    monkeypatch.setattr(lan_pair, "user_data_dir", lambda: tmp_path)
+    lan_pair.save_target(lan_pair.Target(CODE, "Office", "tiny"), False)
+    pending = q.task.TranscriptionTask(str(q.path))
+    assign(q, pending)
+    q.row.status = "running"
+    q.app.queue.append(pending)
+    q.worker["task"] = q.row
+    seen = []
+    q.app._lan_refresh = seen.append
+    update = dict(lan_address="10.1.2.3", lan_model="base")
+    q.service._lan_update(q.app, q.worker, update)
+    target = lan_pair.destination()
+    assert target == lan_pair.Target(CODE.replace("192.168.1.22", "10.1.2.3"), "Office", "base", False)
+    assert seen == [target] and q.row.lan_model == q.worker["model_name"] == pending.lan_model == "base"
+    assert pending.lan_code == target.code
+    q.app._lan_code = target.code
+    q.app._lan_epoch += 1
+    q.service._lan_update(q.app, q.worker, dict(update, lan_model="small"))
+    assert seen == [target] and lan_pair.destination() == target
+    lan_pair.save_target(lan_pair.Target(), False)
+    assert lan_pair.refresh_target(target.code, "10.1.2.3", "tiny") is None
+    assert not lan_pair.destination().code
+
+
+def test_local_wait_requires_cancel_ack(queue):
+    q = queue
+    assign(q, q.row)
+    q.row.status, q.row.lan_waiting = "running", True
+    cancelled, retried = [], []
+    q.app.cancel, q.app._rerun_task = cancelled.append, retried.append
+    q.app.app_config["transcribe_backend"] = "scribe"
+    q.ui.App._retry_locally(q.app, q.row)
+    assert q.errors and not cancelled
+    q.app.app_config["transcribe_backend"] = "faster_whisper"
+    q.ui.App._retry_locally(q.app, q.row)
+    assert q.row.lan_retry_local and cancelled == [q.row] and not retried
+    q.row.status = "cancelled"
+    q.ui.App._retry_locally(q.app, q.row)
+    assert retried == [q.row]
+
+
+@pytest.mark.parametrize("reason", ["Pair again with a new code from Phone access.",
+                                    "This model cannot translate. Choose another model or run locally.", CODE])
+def test_remote_worker_events(queue, monkeypatch, reason):
+    import queue as events
+    q = queue
+    assign(q, q.row)
+    q.row.status = "running"
+    q.worker["task"] = q.row
+    q.app.worker_events = events.Queue()
+    q.app.worker_events.put(dict(event="progress", percent=-1, lan_address="192.168.1.22", lan_model="tiny"))
+    q.app.worker_events.put(dict(event="error", message=reason))
+    monkeypatch.setattr(q.svc, "worker_for_event", lambda event: q.worker)
+    monkeypatch.setattr(q.svc, "_adopt_owned_checkpoint", lambda *a: None)
+    monkeypatch.setattr(q.svc, "_salvage_error_with_outputs", lambda *a: False)
+    monkeypatch.setattr(q.svc, "_note_pace", lambda *a: None)
+    from core import lan_pair
+    monkeypatch.setattr(lan_pair, "refresh_target", lambda *a: None)
+    lines = []
+    q.app.log = lines.append
+    class Finished(BaseException):
+        pass
+    def finish(*a, **kw):
+        raise Finished
+    monkeypatch.setattr(q.svc, "finish_task", finish)
+    with pytest.raises(Finished):
+        q.svc._poll_once()
+    assert q.row.progress == 0 and q.row.lan_waiting
+    expected = reason if reason != CODE else "Check your network and free disk space."
+    assert q.row.error_reason == lines[-1].shown == expected
+    assert CODE not in str(lines) and str(q.path) not in str(lines)
+
+
+def test_refresh_during_file_checks(queue):
+    q = queue
+    choices = q.ui.batch_choices(q.app)
+    q.app._lan_model = "small"
+    assert q.app._apply_task_options(q.row, choices) and q.row.lan_model == "small"
+    q.app._lan_model = "base"
+    q.app._lan_code = CODE.replace("192.168.1.22", "10.1.2.3")
+    q.app.queue.clear()
+    q.ui._queue_approved(q.app, q.row, sample=False, persist=False)
+    assert q.row.lan_code == q.app._lan_code and q.row.lan_model == "base"

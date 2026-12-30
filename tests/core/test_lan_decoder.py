@@ -316,7 +316,63 @@ def test_cold_load_requires_matching_local_model(engine, monkeypatch):
     with pytest.raises(ValueError):
         e.decoder.prepare(e.manager, e.opts | dict(model="small"))
     assert not loaded
-    e.decoder.prepare(e.manager, e.opts)
+    assert not e.decoder.prepare(e.manager, e.opts)
+    assert e.server._ENGINE_LOCK.acquire(timeout=2)
+    e.server._ENGINE_LOCK.release()
     assert loaded == [dict(allow_download=False, speech_only=True)]
     with e.server._ENGINE_LOCK, pytest.raises(RuntimeError):
         e.decoder.prepare(e.manager, e.opts)
+
+
+def test_one_cold_loader(engine, monkeypatch):
+    from core import lan_pair
+    e = engine
+    started, finish = threading.Event(), threading.Event()
+    loads = []
+    def load(**kwargs):
+        loads.append(kwargs)
+        started.set()
+        finish.wait(3)
+        e.transcriber.MODEL_READY = True
+
+    monkeypatch.setattr(lan_pair, "selected_model", lambda: "tiny")
+    monkeypatch.setattr(e.transcriber, "MODEL_READY", False)
+    monkeypatch.setattr(e.server, "_ensure_model_loaded", load)
+    try:
+        assert e.decoder.prepare(e.manager, e.opts) is False
+        assert started.wait(1)
+        with pytest.raises(RuntimeError):
+            e.decoder.prepare(e.manager, e.opts, False)
+        assert e.decoder.prepare(e.manager, e.opts) is False
+        assert loads == [dict(allow_download=False, speech_only=True)]
+    finally:
+        finish.set()
+        assert e.server._ENGINE_LOCK.acquire(timeout=4)
+        e.server._ENGINE_LOCK.release()
+    assert e.decoder.prepare(e.manager, e.opts) is True
+
+
+def test_failed_load_is_reported_then_recoverable(engine, monkeypatch):
+    from core import lan_pair
+    e = engine
+    monkeypatch.setattr(lan_pair, "selected_model", lambda: "tiny")
+    monkeypatch.setattr(e.transcriber, "MODEL_READY", False)
+    monkeypatch.setattr(e.server, "_ensure_model_loaded", lambda **kw: None)
+    assert not e.decoder.prepare(e.manager, e.opts)
+    assert e.server._ENGINE_LOCK.acquire(timeout=3)
+    e.server._ENGINE_LOCK.release()
+    with pytest.raises(ValueError):
+        e.decoder.prepare(e.manager, e.opts)
+    e.transcriber.MODEL_READY = True
+    assert e.decoder.prepare(e.manager, e.opts)
+
+
+def test_previous_client_gets_a_revision_on_cold_start(engine, monkeypatch):
+    from core import lan_pair
+    e = engine
+    monkeypatch.setattr(lan_pair, "selected_model", lambda: "tiny")
+    monkeypatch.setattr(e.transcriber, "MODEL_READY", False)
+    monkeypatch.setattr(e.server, "_ensure_model_loaded",
+                        lambda **kw: setattr(e.transcriber, "MODEL_READY", True))
+    assert e.decoder.prepare(e.manager, e.opts, False)
+    assert e.decoder.capabilities(e.manager, e.opts)

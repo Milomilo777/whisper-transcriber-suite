@@ -829,6 +829,8 @@ class JobManager:
         # The private speech upload never enters the public job list, history
         # or completion machinery. Its HTTP handler owns the decoder slot.
         self._lan: tuple[int, threading.Event] | None = None
+        self.lan_loading = threading.Event()
+        self.lan_load_failed = ""
         self._lan_model: weakref.ReferenceType[Any] | None = None
         self._lan_revision = ""
         self._worker: threading.Thread | None = None

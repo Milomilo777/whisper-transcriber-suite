@@ -511,6 +511,10 @@ def _queue_approved(app: App, task: TranscriptionTask, *, checked_download: str 
                     sample: bool = True, persist: bool = True) -> None:
     """Remember the loader approved before a waiting task can change hands.
     With ``sample=False`` the caller ends its loop with :func:`_sample_sources`."""
+    # The track picker can span another file's successful preflight.
+    if (getattr(task, "lan_code", "") and task.lan_epoch == vars(app).get("_lan_epoch", 0)
+            and task.lan_host == vars(app).get("_lan_name") and vars(app).get("_lan_code")):
+        task.lan_code, task.lan_model = vars(app)["_lan_code"], vars(app)["_lan_model"]
     task.queue_selection = ("" if getattr(task, "lan_host", "") else
                             task_settings.model_selection(_inst_attr(app, "app_config", {}) or {}))
     if sample:
@@ -5516,11 +5520,9 @@ class App(tk.Tk):
         return translate(reason) if reason else ""
 
     def _transcribe_translation_warning(self) -> str:
-        if dest := _lan_destination(self):
-            from core.translate_task import unsupported_reason
-
-            reason = unsupported_reason({"whisper_model": dest[2]})
-            return translate(reason) if reason else ""
+        if _lan_destination(self):
+            # The last known model may have changed. Check the live selection before upload.
+            return ""
         return self._translate_unsupported_reason()
 
     def _sync_translate_option(self) -> None:
@@ -7381,10 +7383,11 @@ class App(tk.Tk):
         if choices is None:
             return True
         if choices.lan_destination is not None:
-            epoch, host, model = choices.lan_destination
+            epoch, host, _cached_model = choices.lan_destination
+            model = vars(self).get("_lan_model", "")
             code = vars(self).get("_lan_code", "")
             if (not code or not host or not model or distribution.is_store_build()
-                    or choices.lan_destination != _lan_destination(self)):
+                    or (epoch, host, model) != _lan_destination(self)):
                 show_error(self, _("Speech server"), _("Check the private code."))
                 return False
             if choices.translation_warning or choices.pair_warning:
@@ -8098,6 +8101,8 @@ class App(tk.Tk):
             m.add_command(label=_("Resume"), command=lambda: self.resume(task))
         if states["cancel"]:
             m.add_command(label=_("Cancel"), command=lambda: self.cancel(task))
+            if getattr(task, "lan_host", "") and task.lan_waiting:
+                m.add_command(label=_("Retry locally"), command=lambda: self._retry_locally(task))
         if task.status == "waiting":
             m.add_command(label=_("Do next"), command=lambda: self.move_waiting(0, task))
         if task.status == "waiting" and states["remove"]:
@@ -8613,7 +8618,15 @@ class App(tk.Tk):
         _open_folder_helper(folder, parent=self, select=select)
 
     def _retry_locally(self, task: TranscriptionTask) -> None:
-        if task in self.queue and task.status in ("cancelled", "error") and task.lan_host:
+        if task not in self.queue or not task.lan_host:
+            return
+        if task.status == "running" and task.lan_waiting:
+            # Wait for the worker to acknowledge cancellation before rerunning.
+            if not _allow_local_retry(self, task):
+                return
+            task.lan_retry_local = True
+            self.cancel(task)
+        elif task.status in ("cancelled", "error"):
             self._rerun_task(task)
 
     def _rerun_task(self, task: TranscriptionTask) -> None:

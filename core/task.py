@@ -106,6 +106,9 @@ class TranscriptionTask:
         self.lan_host = ""
         self.lan_epoch = 0
         self.lan_model = ""
+        self.lan_address = ""
+        self.lan_retry_local = False
+        self.lan_waiting = False
         self.follows_model_picker = False
         self.waiting_model = ""
         self.sample_model = ""

@@ -5375,12 +5375,14 @@ def _lan_pass(task: TranscriptionTask, progress_cb: Callable[[int], None] | None
 
     if reason := lan_speech.refusal(task, config):
         raise lan_speech.Refused(reason)
-    _checked_whisper_task(task, "faster_whisper")
     options = dict(model=config["whisper_model"], language=_normalize_language(task.language) or "",
                    translate=task.whisper_task == "translate", words=effective_word_timestamps(config))
     result = lan_speech.run(task, options, progress_cb or (lambda _: None))
     if task.cancelled:
         return
+    # The runtime override context restores both keys after this job.
+    if slug := result.get("model"):
+        config.update(whisper_model=slug, model={"name": slug})
     rows, language = result["segments"], result["language"]
     task.detected_language = language
     task._audio_end = result["duration"]

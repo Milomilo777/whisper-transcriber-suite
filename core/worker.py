@@ -304,7 +304,7 @@ def _emit_done(task: "TranscriptionTask", file_path: str, task_id: str, *, pdf_h
                                    and not getattr(task, "has_speaker_labels", False)),
         speaker_labels_missing=bool(getattr(task, "speaker_labels_missing", False)),
         speaker_shortfall=getattr(task, "speaker_shortfall", None),
-        **{**facts, **_speed_fields(task)},
+        **{**facts, **({"model": task.lan_model} if getattr(task, "lan_code", "") else _speed_fields(task))},
     )
     record()
 
@@ -1405,6 +1405,8 @@ def _main() -> int:
         extra: dict[str, Any] = {}
         task = _current_task
         if task is not None:
+            if task.lan_code and percent == -1:
+                extra.update(lan_address=task.lan_address, lan_model=task.lan_model)
             task.progress = int(max(0, min(100, percent)))
             try:
                 from .failure_clue import sanitise_clue
@@ -1727,6 +1729,7 @@ def _main() -> int:
             task = TranscriptionTask(file_path)
             task.lan_code = command.get("lan_code", "")
             task.lan_model = command.get("lan_model", "")
+            task.lan_host = command.get("lan_host", "")
             if bool(task.lan_code) != lan_worker or bool(task.lan_model) != lan_worker:
                 raise ValueError("Wrong speech worker")
             task.scribe_consent = command.get("scribe_consent") is True

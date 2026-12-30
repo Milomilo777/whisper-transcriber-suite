@@ -10,7 +10,7 @@ import tempfile
 from contextlib import ExitStack
 from typing import Any, BinaryIO, cast
 
-from core.backends.lan_speech import CHECK, MAX_AUDIO, MAX_RESULT, SEND, unique_fields
+from core.backends.lan_speech import CHECK, MAX_AUDIO, MAX_RESULT, SEND, model_problem, unique_fields
 from core.server import lan_decoder
 
 
@@ -46,15 +46,31 @@ def _process(h: Any, stack: ExitStack) -> dict[str, Any]:
     if not 44 < size <= min(server.max_upload_bytes, MAX_AUDIO):
         raise ValueError
     manager = server.manager
+    from core.lan_pair import selected_model
+    negotiated = "X-WTS-Ready" in h.headers
+    if negotiated and _header(h, "X-WTS-Ready") != "1":
+        raise ValueError
     if not upload:
-        lan_decoder.prepare(manager, options)
+        info = {}
+        if negotiated:
+            options["model"] = selected_model()
+            info["model"] = options["model"]
+            if model_problem(options):
+                return dict(info, unsupported=True)
+        if lan_decoder.prepare(manager, options, negotiated) is False:
+            return dict(info, loading=True)
         access.check(key)
-        return {"revision": lan_decoder.capabilities(manager, options)}
+        return dict(info, revision=lan_decoder.capabilities(manager, options))
     stopped = stack.enter_context(manager.lan_job())
     access.check(key)
     with tempfile.TemporaryFile() as audio:
+        if negotiated and selected_model() != options["model"]:
+            raise RuntimeError  # Recheck before accepting any audio.
         if revision != lan_decoder.capabilities(manager, options):
             raise ValueError
+        if negotiated:
+            h.send_response_only(100)
+            h.end_headers()
         h._set_deadline(900)
         digest = hashlib.sha256()
         left = size

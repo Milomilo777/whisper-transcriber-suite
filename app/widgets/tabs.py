@@ -536,14 +536,17 @@ def queue_status_cell(task: object) -> str:
     from app.domain.speed_text import time_left_text
 
     status = str(getattr(task, "status", "") or "")
+    progress = getattr(task, "progress", 0)
     try:
-        percent = max(0, min(100, int(float(getattr(task, "progress", 0) or 0))))
+        percent = max(0, min(100, int(float(progress or 0))))
     except (TypeError, ValueError, OverflowError):
         percent = 0
     if status in ("waiting", "running") and getattr(task, "waiting_scribe", False) is True:
         return _("Waiting for your answer")
-    if status == "running" and getattr(task, "lan_host", ""):
-        return _("Waiting for server") if percent == 100 else _("Uploading {percent}%", percent=percent)
+    if status == "running" and (host := getattr(task, "lan_host", "")):
+        if getattr(task, "lan_waiting", False) or percent == 100:
+            return _("Waiting for {host}", host=host)
+        return _("Uploading {percent}%", percent=percent)
     if status == "running":
         if percent <= 0:
             return _opening_stage(task) or status_label("transcribing")
@@ -1326,36 +1329,43 @@ def _pair_work(app: Any, work: Callable[[], Any], done: Callable[[Any], None],
     threading.Thread(target=run, daemon=True).start()
 
 
-def _build_destination(app: Any, row: ttk.Frame, local: ttk.Frame) -> None:
+def _build_destination(app: Any, row: ttk.Frame, local: ttk.Frame, options: ttk.Frame) -> None:
     from app.dialogs.ask_text import ask_text
     from core import lan_pair as pair, offline
     from core.backends.lan_speech import Refused
 
-    target = pair.destination()
-    ttk.Label(row, text=_("Run on")).pack(side="left", padx=(12, 6))
+    target = pair.Target()
+    label = ttk.Label(row, text=_("Run on"))
     choice = ttk.Combobox(row, state="readonly", width=17)
-    choice.pack(side="left")
-    action = ttk.Button(row, text=_("Pair computer…"))
-    action.pack(side="left", padx=6)
-    forget = ttk.Button(row, text=_("Forget"))
+    pairing = ttk.Frame(options)
+    pairing.pack(fill="x", pady=(tokens.SPACE_SM, 0))
+    action = ttk.Button(pairing, text=_("Pair computer…"))
+    action.pack(side="left")
+    forget = ttk.Button(pairing, text=_("Forget"))
     remote = ttk.Label(local.master, text="", anchor="w", wraplength=px(800))
 
-    def show(*, initial: bool = False) -> None:
+    def show(updated: pair.Target | None = None, *, initial: bool = False) -> None:
         nonlocal target
-        if not initial:
-            target = pair.destination()
+        target = updated if updated is not None else pair.destination()
         app._lan_selected, app._lan_code = target.selected, target.code
         app._lan_name, app._lan_model = target.name, target.model
         values = [_("This computer")]
         if target.name:
             values.append(target.name)
-            forget.pack(side="left")
+            label.pack(**rtl_layout.pack_kw(label, side="left", padx=(tokens.SPACE_MD, tokens.SPACE_SM)))
+            choice.pack(**rtl_layout.pack_kw(choice, side="left"))
+            forget.pack(**rtl_layout.pack_kw(forget, side="left", padx=tokens.SPACE_SM))
         else:
+            label.pack_forget()
+            choice.pack_forget()
             forget.pack_forget()
-        choice.configure(values=values, state="readonly")
+        choice.configure(values=values)
         choice.current(int(target.selected))
-        action.configure(state="normal")
-        forget.configure(state="normal")
+        # A running job may refresh its destination while a pairing request is pending.
+        if updated is None:
+            choice.configure(state="readonly")
+            action.configure(state="normal")
+            forget.configure(state="normal")
         if target.selected:
             local.pack_forget()
             remote.configure(text=_("Transcribe sends audio to {host} (Faster-Whisper · {model}). Results are saved here.", host=target.name, model=target.model))
@@ -1384,10 +1394,10 @@ def _build_destination(app: Any, row: ttk.Frame, local: ttk.Frame) -> None:
     def error(exc: Exception) -> None:
         show()
         reason = str(exc) if isinstance(exc, Refused) else _("Check the private code.")
-        if offline.is_offline():
+        if offline.is_offline() or isinstance(exc, offline.OfflineModeError):
             reason = _("Offline mode is on")
-        if isinstance(exc, OSError):
-            reason = _("Check the connection or pair again with a new code.")
+        elif isinstance(exc, OSError):
+            reason = _("Could not connect. Check that both computers are on the same network and the firewall allows the connection.")
         messagebox.showerror(_("Speech server"), reason, parent=app)
 
     def choose(event: Any) -> None:
@@ -1437,6 +1447,7 @@ def _build_destination(app: Any, row: ttk.Frame, local: ttk.Frame) -> None:
     choice.bind("<<ComboboxSelected>>", choose)
     action.configure(command=enter)
     forget.configure(command=remove)
+    app._lan_refresh = show
     show(initial=True)
 
 
@@ -1459,6 +1470,8 @@ def _build_sharing(app: Any, parent: ttk.Frame) -> None:
                       command=lambda: sharing.server and sharing.server.manager.cancel_lan())
     forget = ttk.Button(row, text=_("Forget"), command=lambda: change(sharing.forget))
     new = ttk.Button(row, text=_("New code"), command=sharing.new_code)
+    ttk.Label(parent, text=_("If your system asks to allow the connection, click Allow."),
+              wraplength=px(800), justify="left").pack(anchor="w", pady=(tokens.SPACE_XS, 0))
     note = ttk.Label(parent, wraplength=px(800), justify="left")
     note.pack(anchor="w", pady=4)
     code = ttk.Frame(parent)
@@ -1483,7 +1496,7 @@ def _build_sharing(app: Any, parent: ttk.Frame) -> None:
             else:
                 button.pack_forget()
         if sharing.invite:
-            note.configure(text=_("Copy the code into a private message to your laptop. There, open Transcribe → Pair computer… and paste it."))
+            note.configure(text=_("Send the code privately to your laptop. Paste it in Transcribe → More options → Pair computer…"))
             if value.get() != sharing.invite:
                 value.set(sharing.invite)
             code.pack(fill="x", after=note, pady=(0, 8))
@@ -1871,8 +1884,6 @@ def build_transcribe_tab(app: "App", parent: ttk.Frame) -> None:
     app._accuracy_choice = None
     accuracy_frame = ttk.Frame(quick_opts)
     accuracy_frame.pack(fill="x", pady=(tokens.SPACE_SM, 0))
-    if not store:
-        _build_destination(app, opts_line1, accuracy_frame)
     app.transcribe_accuracy_pick = ttk.Frame(accuracy_frame)
     ttk.Label(app.transcribe_accuracy_pick, text=_("Accuracy:")).pack(side="left", anchor="n", pady=(4, 0))
     app._transcribe_accuracy_label_to_level = {
@@ -1916,6 +1927,8 @@ def build_transcribe_tab(app: "App", parent: ttk.Frame) -> None:
     opts_line3.pack(fill="x", pady=(6, 0))
     note_row = ttk.Frame(more.body)
     note_row.pack(fill="x", pady=(6, 0))
+    if not store:
+        _build_destination(app, opts_line1, accuracy_frame, more.body)
     app.transcribe_accuracy_note_var = tk.StringVar(master=note_row, value="")
     accuracy_note = ttk.Label(
         note_row, textvariable=app.transcribe_accuracy_note_var,

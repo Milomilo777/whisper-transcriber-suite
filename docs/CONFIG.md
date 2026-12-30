@@ -597,7 +597,7 @@ goes to the app log.
 1. On the faster computer, choose an installed Faster-Whisper model. In **Phone access** choose
    **Let my other computer use this one**. Keep the app open. Leave the phone and browser settings alone.
 2. Use **Copy private code** and transfer it privately to the laptop. Anyone with the unused code can pair.
-   On the laptop open **Transcribe → Pair computer…**, paste the code and verify the computer name and model.
+   On the laptop open **Transcribe → More options → Pair computer…**, paste the code and verify the computer name and model.
    Accept **Send audio** only for a computer you trust. Clear the code from clipboard history and messages.
 3. **Run on** remembers the destination for new files. Browse, drop files, add a folder or press **Transcribe**
    as usual. The laptop needs no model. Choose **This computer** to switch back. Previously queued files keep
@@ -610,8 +610,10 @@ in its own data directory. The laptop stores a private key for this connection i
 stores its verifier in `speech-access`. Protect your profile and backups. These files are separate from shared
 settings. Access resumes when the app reopens. **Stop sharing this computer** closes the listener until you
 turn it back on. **Forget** removes the pairing. If the laptop cannot contact the other computer, also choose
-**Forget** there to invalidate any copied key. After a move or model change, choose **New code** and pair
-again. If the certificate changes, check with the other person first.
+**Forget** there to invalidate any copied key. If the saved address stops working, the laptop asks the system
+for the computer name and its .local address. It tries only private IPv4 addresses on the same port and checks
+the saved certificate before sending anything private. If the address changed while the app was open,
+restart sharing on the faster computer. If the certificate still differs, check with the other person and pair again.
 
 Jobs are sent one at a time. Each whole file can be up to two hours or the server's upload limit, whichever is
 smaller. The faster computer's own jobs take priority. **Stop incoming transcription** cancels the current job.
@@ -620,8 +622,9 @@ computer. Temporary audio is discarded. Fixed temperature and section boundaries
 Only installed general Faster-Whisper models are supported. Select English explicitly for an English-only model.
 Speaker identification, clips, separate channels, mixed language and custom speech settings require a local run.
 The laptop applies corrections, detects chapters and writes the chosen formats. Lines without usable word times
-keep their line times. There are no job webhooks or usage statistics. If the server is busy or unreachable,
-right-click the failed or cancelled row and choose **Retry locally** to use this computer's local engine.
+keep their line times. There are no job webhooks or usage statistics. The laptop checks the current model
+for every file and waits while it loads or the server is busy. Only the checks repeat. Audio is sent once.
+Right-click a waiting, failed or cancelled remote job and choose **Retry locally** to use this computer's local engine.
 
 ### Web / LAN access (optional local HTTP job server)
 

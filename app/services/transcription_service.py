@@ -629,12 +629,35 @@ def display_resume_refusal(reason: str) -> str:
     return reason
 
 
+def _lan_update(app: Any, worker: dict[str, Any], event: dict[str, Any]) -> None:
+    from core import lan_pair
+
+    task = worker["task"]
+    if not task.lan_host or task.cancelled or task.lan_epoch != vars(app).get("_lan_epoch", 0):
+        return
+    old = vars(app).get("_lan_code", "")
+    try:
+        model = lan_pair._model(event["lan_model"])
+        worker["model_name"] = task.lan_model = model
+        updated = lan_pair.refresh_target(old, event["lan_address"], model)
+    except (KeyError, TypeError, ValueError, OSError):
+        app.log(for_person(_("Could not save your choice."), problem=True))
+        return
+    if updated:
+        for row in app.queue:
+            if row.status == "waiting" and row.lan_epoch == task.lan_epoch and row.lan_code == old:
+                row.lan_code, row.lan_model = updated.code, updated.model
+        app._lan_refresh(updated)
+
+
 def _failed_line(task: Any, log_text: str) -> LogLine:
     """The log line of a job that failed: its file and the reason its Queue row gives."""
     reason = str(getattr(task, "error_reason", "") or "")
     shown = display_resume_refusal(translate(reason)) if reason else _("Failed.")
     if getattr(task, "lan_host", ""):
-        return for_person(_("Speech server"), problem=True)
+        from core.backends.lan_speech import safe_reason
+        task.error_reason = safe_reason(reason)
+        return for_person(task.error_reason, problem=True)
     line = for_person(
         about_file(str(getattr(task, "file_path", "") or ""), shown),
         detail=log_text, problem=True, path=str(getattr(task, "file_path", "") or ""))
@@ -965,7 +988,7 @@ def transcribe_command(t: Any) -> dict[str, Any]:
                 else bool(getattr(t, "implicit_language", False) or getattr(t, "download_id", 0)))
     return {
         "action": "transcribe",
-        **({"lan_code": code, "lan_model": t.lan_model} if (code := getattr(t, "lan_code", "")) else {}),
+        **({"lan_code": code, "lan_model": t.lan_model, "lan_host": t.lan_host} if (code := getattr(t, "lan_code", "")) else {}),
         **({"implicit_language": True} if implicit else {}),
         "file_path": t.file_path,
         **input_identities(t),
@@ -3313,7 +3336,12 @@ class TranscriptionService:
                             )
                         else:
                             p = event.get("percent", 0)
-                            worker["task"].progress = p
+                            if worker.get("lan_worker"):
+                                worker["task"].lan_waiting = p == -1
+                            worker["task"].progress = 0 if p == -1 and worker.get("lan_worker") else p
+                            if p == -1 and worker.get("lan_worker"):
+                                _lan_update(app, worker, event)
+                                app.refresh()
                             self._note_pace(worker, now)
                             apply_live_speed(worker["task"], event)
                             app.update_overall_progress()
@@ -3426,13 +3454,16 @@ class TranscriptionService:
                                     message = _("File not found: check the path, or click Browse files...")
                                 elif event.get("observed_code") == "audio_input_changed":
                                     message = "The selected file changed. Choose it again."
+                            if getattr(failed, "lan_host", ""):
+                                from core.backends.lan_speech import safe_reason
+                                message = safe_reason(message)
                             if _user_cancelled(failed):
                                 # The user's Cancel wins over a failure that follows
                                 # it (a backend raising while it stops): the task
                                 # stays "cancelled"; the text is only logged.
                                 logger.info(
                                     "Worker error after the user cancelled %r: %s",
-                                    getattr(failed, "file_path", "?"), message,
+                                    "Speech server" if getattr(failed, "lan_host", "") else getattr(failed, "file_path", "?"), message,
                                 )
                                 app.log(for_details(message))
                                 outs = event.get("outputs")
@@ -3481,7 +3512,9 @@ class TranscriptionService:
                                 failed.failed_backend = str(worker.get("spawn_backend") or "")
                                 # Kept for the Queue row and the history row; both
                                 # said only "error" before.
-                                if is_memory_failure(failed):
+                                if getattr(failed, "lan_host", ""):
+                                    failed.error_reason = message
+                                elif is_memory_failure(failed):
                                     failed.error_reason = OUT_OF_MEMORY_NOTE
                                 else:
                                     failed.error_reason = (
@@ -3816,6 +3849,7 @@ class TranscriptionService:
     def _quiet_seconds(self, w: dict[str, Any], task: Any, now: float) -> float:
         loading = w.get("task") is None
         if (task is None or w.get("process") is None or w.get("shutdown_process") is w["process"]
+                or getattr(task, "lan_waiting", False) is True
                 or getattr(task, "waiting_scribe", False) is True or getattr(task, "status", None) == "paused"):
             self._clear_stall(w)
             w.pop("work", None)
@@ -5071,6 +5105,10 @@ class TranscriptionService:
             and not any(t.status == "waiting" for t in app.queue)
         ):
             self.retire_worker(worker)
+
+        if getattr(task, "lan_retry_local", False) and task.status == "cancelled" and not app._closing:
+            task.lan_retry_local = False
+            app._retry_locally(task)
 
     def _note_failure_for_offer(self, task: Any) -> None:
         """Hand a failed task's diagnostic record to the (consent-based) offer; never raises into task handling."""

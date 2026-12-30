@@ -63,7 +63,9 @@ class Socket:
         self.response = response
         self.writes = []
 
-    def makefile(self, *args):
+    def makefile(self, *args, **kwargs):
+        if kwargs.get("buffering") == 0:
+            return io.BytesIO(self.interim)
         return io.BytesIO(self.response)
 
     def getpeercert(self, binary_form):
@@ -275,3 +277,168 @@ def test_english_only_warning(lang, monkeypatch):
     task.language = lang
     assert not lan.refusal(task, {})
     assert "speaker" in lan.refusal(task, {"diarization_enabled": True})
+
+
+@pytest.mark.parametrize("state", ["busy", "loading"])
+@pytest.mark.parametrize("stop", ["cancel", "offline", "ready", "timeout"])
+def test_wait_for_peer(monkeypatch, state, stop):
+    elapsed, calls, ticks = [0.], [], []
+    data = bytes(32044)
+    rev = "a"*64
+
+    def request(peer, opts, stream, size, revision, *args, **kwargs):
+        calls.append((elapsed[0], revision))
+        if revision:
+            assert opts["model"] == "base"
+            return dict(result(), model="base", revision=rev, sha256=hashlib.sha256(data).hexdigest())
+        if elapsed[0] >= 60 and stop != "timeout":
+            return dict(model="base", revision=rev)
+        if state == "busy":
+            return lan._reply(http(status=409), 1024)
+        return dict(model="base", loading=True)
+
+    monkeypatch.setattr(lan, "_request", request)
+    monkeypatch.setattr(lan, "time", SimpleNamespace(monotonic=lambda: elapsed[0],
+                        sleep=lambda n: elapsed.__setitem__(0, elapsed[0]+n)))
+    monkeypatch.setattr(lan.offline, "is_offline", lambda: stop == "offline" and elapsed[0] >= .3)
+    def send():
+        return lan.send(CODE, OPTIONS, io.BytesIO(data), len(data),
+                        lambda: stop == "cancel" and elapsed[0] >= .3, ticks.append, name="Office")
+
+    if stop == "ready":
+        assert send()["model"] == "base"
+        assert 60 <= elapsed[0] <= 80 and calls[-1][1] == rev
+        assert calls[2][0]-calls[1][0] > calls[1][0]
+        assert all(not revision for _, revision in calls[:-1])
+    else:
+        with pytest.raises(lan.offline.OfflineModeError if stop == "offline" else lan.Refused):
+            send()
+        assert all(not revision for _, revision in calls)
+        assert 240 <= elapsed[0] <= 43201 if stop == "timeout" else elapsed[0] <= .6
+    assert -1 in ticks
+
+
+@pytest.mark.parametrize("case", ["right", "wrong", "public", "offline", "cancel"])
+def test_moved_peer(monkeypatch, case):
+    old, new, upload = http(), http(), http()
+    code = connection(monkeypatch, old)
+    old.getpeercert = lambda **kw: b"other"
+    if case == "wrong":
+        new.getpeercert = old.getpeercert
+    data, rev = bytes(32044), "a"*64
+    new.response = http(data=lan.json.dumps(dict(revision=rev, model="base")).encode()).response
+    upload.response = http(data=lan.json.dumps(dict(result(), model="base", revision=rev,
+                           sha256=hashlib.sha256(data).hexdigest())).encode()).response
+    upload.interim = b"HTTP/1.1 100 Continue\r\n\r\n"
+    sockets = iter([old, new, upload])
+    names, connections, updates = [], [], []
+    for sock in (old, new, upload):
+        sock.connect = connections.append
+    monkeypatch.setattr(lan.socket, "socket", lambda *a: next(sockets))
+    monkeypatch.setattr(lan.ssl.SSLContext, "wrap_socket", lambda ctx, raw: raw)
+    def resolve(name, *args):
+        names.append(name)
+        ip = "8.8.8.8" if case == "public" or name == "Office" else "10.1.2.3"
+        return [(2, 1, 6, "", (ip, 123))]
+    monkeypatch.setattr(lan.socket, "getaddrinfo", resolve)
+    monkeypatch.setattr(lan.offline, "is_offline", lambda: bool(names) and case == "offline")
+    def send():
+        return lan.send(code, OPTIONS, io.BytesIO(data), len(data), lambda: bool(names) and case == "cancel",
+                        lambda n: None, name="Office", notify=lambda *a: updates.append(a))
+    if case == "right":
+        assert send()["model"] == "base" and updates[-1] == ("10.1.2.3", "base")
+        assert upload.writes[1:] == [data]
+    else:
+        with pytest.raises(lan.offline.OfflineModeError if case == "offline" else lan.Refused):
+            send()
+        assert not new.writes and not upload.writes and not updates
+    assert not old.writes
+    assert connections == [("192.168.1.2", 8765)] + [("10.1.2.3", 8765)] * {"right": 2, "wrong": 1}.get(case, 0)
+    assert names == (["Office"] if case in ("offline", "cancel") else ["Office", "Office.local"])
+
+
+@pytest.mark.parametrize("bad", [dict(model="tiny", loading=1), dict(model="base", revision="bad"),
+    dict(model="base", revision="a"*64, extra=True), dict(model=["tiny"]), dict(model="全角"),
+    dict(model="tiny", unsupported=True), dict(model="tiny", loading=True, revision="a"*64)])
+def test_bad_check_cannot_change_pair(monkeypatch, bad):
+    calls, changes = [], []
+    def request(*args, **kwargs):
+        calls.append(args[4])
+        return bad.copy()
+    monkeypatch.setattr(lan, "_request", request)
+    with pytest.raises(lan.Refused):
+        lan.send(CODE, OPTIONS, io.BytesIO(), 100, lambda: False, lambda _: None, name="Office",
+                 notify=lambda *a: changes.append(a))
+    assert calls == [""] and not changes
+
+
+@pytest.mark.parametrize("end", ["changed", "busy_after", "lost", "cancel", "offline"])
+def test_switch_before_body(monkeypatch, end):
+    rev, data = "a"*64, bytes(32044)
+    def response(**fields):
+        return http(data=lan.json.dumps(fields).encode())
+    first = response(model="tiny", revision=rev)
+    declined = http()
+    declined.interim = b"HTTP/1.1 409 Conflict\r\n"
+    again = response(model="base", revision=rev)
+    upload = response(**dict(result(), model="base"), revision=rev, sha256=hashlib.sha256(data).hexdigest())
+    upload.interim = b"HTTP/1.1 100 Continue\r\n\r\n"
+    if end == "busy_after":
+        upload.response = http(status=409).response
+    if end == "lost":
+        upload.response = b""
+    attempts, clock = [], [0.]
+    code = connection(monkeypatch, first)
+    def connect(*args):
+        attempts.append(1)
+        return [first, declined, again, upload][len(attempts)-1]
+    monkeypatch.setattr(lan.socket, "socket", connect)
+    monkeypatch.setattr(lan.ssl.SSLContext, "wrap_socket", lambda ctx, raw: raw)
+    monkeypatch.setattr(lan, "time", SimpleNamespace(monotonic=lambda: clock[0],
+                        sleep=lambda n: clock.__setitem__(0, clock[0]+n)))
+    monkeypatch.setattr(lan.offline, "is_offline", lambda: end == "offline" and clock[0] > 0)
+    def run():
+        return lan.send(code, OPTIONS, io.BytesIO(data), len(data),
+                        lambda: end == "cancel" and clock[0] > 0, lambda _: None, name="Office")
+    if end == "changed":
+        assert run()["model"] == "base"
+    else:
+        with pytest.raises(lan.offline.OfflineModeError if end == "offline" else lan.Refused):
+            run()
+    assert len(declined.writes) == 1 and b"X-WTS-Ready: 1" in declined.writes[0]
+    if end in ("cancel", "offline"):
+        assert len(attempts) == 2 and not upload.writes
+    else:
+        assert len(attempts) == 4 and upload.writes[1:] == [data]
+        assert b'"model":"base"' in upload.writes[0]
+
+
+@pytest.mark.parametrize("language", ["fa", "ar", "zh", "th", "vi", "en"])
+def test_server_selection_before_continue(monkeypatch, language):
+    from contextlib import nullcontext
+    from core import lan_pair
+    options = dict(OPTIONS, language=language, model="tiny")
+    manager = SimpleNamespace(lan_job=lambda: nullcontext(lambda: False))
+    srv = SimpleNamespace(token="configured", ssl_context=True, manager=manager, max_upload_bytes=9999,
+                          speech_access=SimpleNamespace(check=lambda k: None))
+    h = SimpleNamespace(_srv=srv, connection=Socket(), headers=Message(), path=lan.CHECK,
+                        requestline="POST " + lan.CHECK + " HTTP/1.1")
+    monkeypatch.setattr(ssl, "SSLSocket", Socket)
+    monkeypatch.setattr(lan_pair, "selected_model", lambda: "tiny.en")
+    monkeypatch.setattr(lan_queue.lan_decoder, "prepare", lambda *a: True)
+    monkeypatch.setattr(lan_queue.lan_decoder, "capabilities", lambda m, opts: opts["model"]*2)
+    for key, value in {"X-WTS-Key": "test", "X-WTS-Options": lan.json.dumps(options), "X-WTS-Size": "500",
+                       "X-WTS-Revision": "-", "X-WTS-Ready": "1", "Content-Length": "0"}.items():
+        h.headers[key] = value
+    with ExitStack() as stack:
+        checked = lan_queue._process(h, stack)
+        assert checked == (dict(model="tiny.en", revision="tiny.entiny.en") if language == "en"
+                           else dict(model="tiny.en", unsupported=True))
+        monkeypatch.setattr(lan_pair, "selected_model", lambda: "base")
+        assert lan_queue._process(h, stack) == dict(model="base", revision="basebase")
+        h.path, h.requestline = lan.SEND, "POST " + lan.SEND + " HTTP/1.1"
+        h.headers.replace_header("Content-Length", "500")
+        h.headers.replace_header("X-WTS-Revision", "tinytiny")
+        h.send_response_only = lambda status: pytest.fail("Accepted changed model")
+        with pytest.raises(RuntimeError):
+            lan_queue._process(h, stack)
