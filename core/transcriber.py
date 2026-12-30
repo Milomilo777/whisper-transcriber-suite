@@ -48,7 +48,7 @@ from .job_progress import JobProgress
 from .keep_awake import set_job_paused
 from . import loop_guard as _loop_guard
 from . import mel_blocks as _mel_blocks
-from . import media_audio
+from . import channel_transcription, media_audio
 from . import corrections as _corrections
 from . import resume_seam as _resume_seam
 from . import speech_collect as _speech_collect
@@ -1928,6 +1928,8 @@ def _record_transcript_stats(
 
         task.word_count = count_words_in_segments(segments_data)
         task.audio_duration = audio_duration_from_segments(segments_data)
+        if getattr(task, "separate_channels", False) and segments_data:
+            task.audio_duration = max(float(row["end"]) for row in segments_data)
         if getattr(task, "no_speech", False):
             # Segment ends cannot measure silence. The finished speed meter
             # already knows the processed span (including a selected clip),
@@ -2415,6 +2417,8 @@ def _write_periodic_checkpoint(
     a permanently stuck target does not stall every few segments; the
     cancel and final writes still try.
     """
+    if getattr(task, "separate_channels", False):
+        return  # Even a rescue retry must never offer one side as a mono transcript.
     if periodic and task.checkpoint_failures >= _CHECKPOINT_MAX_CONSECUTIVE_FAILURES:
         return
     if not getattr(task, "identity_noted", False):
@@ -2530,6 +2534,8 @@ def _display_cues(rows: list[dict], language: str) -> list[dict]:
                 pass  # An old checkpoint without usable alignment still has a complete cue.
         display.append(row)
     cues = subtitle_cues(display, language)
+    if cues and "_channel" in cues[0]:
+        cues.sort(key=lambda row: (row["start"], row.get("_channel", 0)))
     return [{k: v for k, v in cue.items() if k not in ("words", "_subtitle_words")}
             if "_subtitle_words" in cue else cue for cue in cues]
 
@@ -2787,7 +2793,8 @@ def _publish_task_outputs(
         kwargs["audio_track"] = ordinal
     if getattr(task, "repair_name", None):
         kwargs["audio_repaired"] = True
-    if getattr(task, "resume_from_checkpoint", "") or _preserves_earlier_run(task):
+    if (getattr(task, "resume_from_checkpoint", "") or _preserves_earlier_run(task)
+            or getattr(task, "separate_channels", False)):
         kwargs["preserve_existing"] = True
     if getattr(task, "retry_output_id", ""):
         # A custom template can omit the source stem entirely.
@@ -2862,6 +2869,7 @@ def _write_outputs(
     template: str | None = None,
     publication_stamp: tuple[int, ...] | None = None,
     publication_run: str = "",
+    channel_receipt: Callable[[str, bytes], None] | None = None,
 ) -> list[str]:
     """Keep the completed transcript if normal output publication fails.
 
@@ -2876,6 +2884,7 @@ def _write_outputs(
             speaker_count=speaker_count, chapters=chapters, audio_end=audio_end,
             audio_track=audio_track, audio_repaired=audio_repaired,
             preserve_existing=preserve_existing, template=template, publication_stamp=publication_stamp,
+            **({"channel_receipt": channel_receipt} if channel_receipt else {}),
         )
         if isinstance(written, _WrittenOutputs) and written.failure is None:
             from . import output_receipt
@@ -3017,6 +3026,7 @@ def _write_outputs_impl(
     template: str | None = None,
     preserve_existing: bool = False,
     publication_stamp: tuple[int, ...] | None = None,
+    channel_receipt: Callable[[str, bytes], None] | None = None,
 ) -> _WrittenOutputs:
     """Write each requested format atomically.
 
@@ -3409,6 +3419,10 @@ def _write_outputs_impl(
                 if allocation_error is None and _caused_by_memory_error(e):
                     allocation_error = e
                 continue
+            if channel_receipt:
+                if not still_ours(path):
+                    raise OSError("The channel transcript changed during export.")
+                channel_receipt(path, digests[path])
             written.append(path)
             written.by_format[fmt_name] = path
             if requested_known == ["pdf"]:
@@ -4169,7 +4183,8 @@ def _run_post_pipeline(
     # writers (SRT / VTT / TXT / JSON) keep their shape and the
     # viewer / external tools can read chapters independently.
     task._chapters_for_writer = []  # type: ignore[attr-defined]
-    if config.get("auto_chapters_enabled", True) and not task.cancelled:
+    if (not getattr(task, "separate_channels", False) and config.get("auto_chapters_enabled", True)
+            and not task.cancelled):
         try:
             from contextlib import nullcontext
 
@@ -5287,7 +5302,8 @@ def transcribe(
     # remember which media this run starts on, so a later stat blip cannot
     # blank the identity stored in its checkpoints.
     _choose_default_track(task, log_cb)
-    _protect_existing_checkpoint(task, log_cb)
+    if not getattr(task, "separate_channels", False):
+        _protect_existing_checkpoint(task, log_cb)
     task._audio_end = None
     task._audio_delay = 0.0
     # Wrap the per-file work in ``_runtime_overrides_scope`` so any
@@ -5312,6 +5328,12 @@ def transcribe(
             "transcribe_backend=%s file=%s",
             backend_name, task.file_path,
         )
+        if getattr(task, "separate_channels", False):
+            if backend_name != "faster_whisper":
+                raise ValueError("Separate channels require faster-whisper.")
+            _checked_whisper_task(task, backend_name)
+            channel_transcription.transcribe(task, runtime_cfg, progress_cb, log_cb, language_cb, media)
+            return
         _checked_whisper_task(task, backend_name or "faster_whisper")
         if not _prepare_task_input(task, media):
             return
@@ -5321,6 +5343,15 @@ def transcribe(
             )
             return
 
+        _whisper_pass(task, runtime_cfg, backend_name, progress_cb, log_cb, language_cb)
+
+
+def _whisper_pass(
+    task: TranscriptionTask, runtime_cfg: dict[str, Any], backend_name: str,
+    progress_cb: Callable[[int], None] | None, log_cb: Callable[[str], None] | None,
+    language_cb: Callable[[str, float], None] | None, *, side: channel_transcription.Side | None = None,
+) -> None:
+    with ExitStack() as media:
         progress = JobProgress(progress_cb, diarization=bool(config.get("diarization_enabled", False)))
         progress_cb = progress.transcription
 
@@ -5362,7 +5393,8 @@ def transcribe(
                 return
         _note_input_origin(task, _audio_input(task), audio_path, "vocals")
 
-        duration = _prepare_transcription_audio(audio_path, log_cb)
+        duration = (task._input_duration if side and audio_path == _audio_input(task) else None) or (
+            _prepare_transcription_audio(audio_path, log_cb))
         if duration > 0:
             task._input_duration = duration
         start = time.time()
@@ -5601,7 +5633,9 @@ def transcribe(
             _cancel_point(task, None)  # retry owns the checkpoint and may start ffmpeg
             task.empty_hint = ""  # The first pass no longer describes the whole decode.
             draft.restart()
-            if segments_data and clip is None:
+            if side is not None and segments_data:
+                side.prefix(segments_data, decode_cursor)
+            elif segments_data and clip is None:
                 _write_periodic_checkpoint(
                     task, segments_data, decode_cursor,
                     detected_lang_so_far, lang_prob_so_far, log_cb,
@@ -5615,7 +5649,9 @@ def transcribe(
             # A cancellation can arrive after the final segment, or an empty
             # iterator can finish after cancellation. Preserve resumable work
             # and never turn that request into a successful empty output.
-            if segments_data and clip is None:
+            if side is not None and segments_data:
+                side.prefix(segments_data, decode_cursor)
+            elif segments_data and clip is None:
                 _write_periodic_checkpoint(
                     task,
                     segments_data if recognised is None else recognised,
@@ -5625,6 +5661,8 @@ def transcribe(
                     log_cb,
                     transcription_completed=transcript_complete,
                 )
+            if side is not None:
+                return True
             _keep_interrupted_text(task, segments_data, detected_lang_so_far, log_cb,
                                    clipped=clip is not None, corrected=transcript_complete)
             log("Task cancelled", log_cb)
@@ -5681,19 +5719,17 @@ def transcribe(
                 # No checkpoints for a clipped run: the checkpoint is keyed to
                 # the whole file with no clip marker, so a later resume would
                 # transcribe past clip_end. Clips are short — no resume needed.
-                if clip is None and (
+                if (side or clip is None) and (
                     segments_since_checkpoint >= _CHECKPOINT_EVERY_N_SEGMENTS
                     or (now - last_checkpoint_time) >= _CHECKPOINT_EVERY_N_SECONDS
                 ):
-                    _write_periodic_checkpoint(
-                        task,
-                        segments_data,
-                        decode_cursor,
-                        detected_lang_so_far,
-                        lang_prob_so_far,
-                        log_cb,
-                        periodic=True,
-                    )
+                    if side:
+                        side.prefix(segments_data, decode_cursor)
+                    else:
+                        _write_periodic_checkpoint(
+                            task, segments_data, decode_cursor, detected_lang_so_far,
+                            lang_prob_so_far, log_cb, periodic=True,
+                        )
                     last_checkpoint_time = time.monotonic()
                     segments_since_checkpoint = 0
             draft.flush()
@@ -5722,7 +5758,9 @@ def transcribe(
             # A decoder error mid-file: keep what was decoded since the last
             # periodic checkpoint before the error reaches the worker, including
             # when cancellation arrived while that error was being raised.
-            if segments_data and clip is None:
+            if side is not None and segments_data:
+                side.prefix(segments_data, decode_cursor)
+            elif segments_data and clip is None:
                 _write_periodic_checkpoint(
                     task,
                     segments_data,
@@ -5731,6 +5769,8 @@ def transcribe(
                     lang_prob_so_far,
                     log_cb,
                 )
+            if side is not None:
+                raise
             if clip is not None and not task.cancelled:
                 _keep_finished_text(task, segments_data, detected_lang_so_far, log_cb)
             else:
@@ -5757,6 +5797,12 @@ def transcribe(
         _finish_speed(task, meter)
         deferred: list[BaseException] = []
         segments_data = _tidy_for_corrections(segments_data, deferred)
+
+        if side is not None:
+            side.save(segments_data, lang_code, lang_prob)
+            if deferred:
+                _check_mac_import(deferred[0])
+            return
 
         # Save first: the post steps (diarisation, alignment) run native code
         # that can crash the process, so persist the finished transcript as a
@@ -6595,6 +6641,8 @@ def resume_transcription(
     A completed transcript can resume
     post-processing and output writing without another decoder call.
     """
+    if getattr(task, "separate_channels", False):
+        return False  # Never load a mono prefix into a stereo job.
     task.empty_hint = ""
     task.resume_checkpoint_id = ""
     task.published_checkpoint_id = ""
@@ -6863,7 +6911,7 @@ def resume_transcription(
             _review_script(task, done_segments, log_cb, backend, data)
             speaker_count = _run_post_pipeline(
                 task, done_segments, done_language, log_cb, progress.diarization,
-                native_speakers=data.get("backend") == "scribe",
+                **({"native_speakers": True} if data.get("backend") == "scribe" else {}),
             )
             if task.cancelled:
                 # The completed checkpoint stays as it is.

@@ -115,7 +115,7 @@ def _discard_copy(copy: RepairedAudio) -> None:
         logger.warning("Could not discard repaired audio", exc_info=True)
 
 
-def choose_queued_audio(master: tk.Tk, task: TranscriptionTask) -> bool:
+def choose_queued_audio(master: tk.Tk, task: TranscriptionTask, *, explicit: bool = False) -> bool:
     if task.audio_check is not None:
         tracks = task.audio_check[1]
     elif isinstance(master, tk.Tk):
@@ -124,9 +124,16 @@ def choose_queued_audio(master: tk.Tk, task: TranscriptionTask) -> bool:
         tracks = probe_audio_tracks(task.file_path)
     if tracks is None:
         return False
-    if len(tracks) < 2:
+    if not explicit and len(tracks) < 2:
         return True
-    task.audio_track = choose_audio_track(master, basename(task.file_path), tracks)
+    name = basename(task.file_path)
+    if not tracks:
+        notify(master, _("Cannot open the selected audio track in {name}.", name=name), "warning")
+        return False
+    if explicit or any(getattr(track, "channels", 0) == 2 for track in tracks):
+        task.audio_track = choose_audio_track(master, name, tracks, task=task)
+    else:
+        task.audio_track = choose_audio_track(master, name, tracks)
     return task.audio_track is not None
 
 
@@ -163,7 +170,9 @@ def _probe_without_blocking_tk(master: tk.Tk, source: str) -> list[AudioTrack] |
         return None
 
 
-def choose_audio_track(master: tk.Tk, name: str, tracks: list[AudioTrack]) -> int | None:
+def choose_audio_track(
+    master: tk.Tk, name: str, tracks: list[AudioTrack], *, task: TranscriptionTask | None = None,
+) -> int | None:
     dialog = tk.Toplevel(master)
     dialog.title(_("Choose audio track"))
     dialog.transient(master)
@@ -189,9 +198,35 @@ def choose_audio_track(master: tk.Tk, name: str, tracks: list[AudioTrack]) -> in
     choice.current(default_audio_track(tracks))
     choice.pack(fill="x", pady=(px(8), px(12)))
     selected = None
+    split = tk.BooleanVar(dialog, False)
+    if task is not None:  # A shared folder decision must never opt in other recordings.
+        backend = vars(master).get("app_config", {}).get("transcribe_backend") or "faster_whisper"
+        check = ttk.Checkbutton(body, text=_("Transcribe left and right separately"), variable=split)
+        check.pack(anchor="w")
+        hint = ttk.Label(body, wraplength=px(440))
+        hint.pack(anchor="w", pady=(px(4), px(12)))
+
+        def update_choice(_event: Any = None) -> None:
+            reason = (_("Separate channels require Faster-Whisper.") if backend != "faster_whisper"
+                      else _("Requires stereo.") if tracks[choice.current()].channels != 2 else "")
+            check.state(["disabled"] if reason else ["!disabled"])
+            if reason:
+                split.set(False)
+            hint.configure(text=reason or _("For separate microphones."))
+
+        def toggle(_event: Any) -> str:
+            check.invoke()
+            return "break"
+
+        check.bind("<Return>", toggle)
+        choice.bind("<<ComboboxSelected>>", update_choice)
+        update_choice()
 
     def accept() -> None:
         nonlocal selected
+        if task is not None:
+            update_choice()
+            task.separate_channels = split.get()
         selected = tracks[choice.current()].ordinal
         dialog.destroy()
 

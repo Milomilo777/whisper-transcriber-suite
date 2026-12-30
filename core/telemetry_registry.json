@@ -160,6 +160,7 @@
         "core.backends.tinyasr",
         "core.backends.whisper_cpp",
         "core.burn_subs",
+        "core.channel_transcription",
         "core.chapters",
         "core.chinese_script",
         "core.clip_export",

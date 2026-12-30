@@ -341,6 +341,7 @@ a = Analysis(
         'core.backends.tinyasr',
         'core.backends.mlx_whisper_be',
         'core.backends.availability',
+        'core.channel_transcription',
         'core.chapters',
         'core.chinese_script',
         'core.llm',

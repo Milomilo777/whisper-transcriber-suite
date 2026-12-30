@@ -953,6 +953,7 @@ def transcribe_command(t: Any) -> dict[str, Any]:
         "file_path": t.file_path,
         **input_identities(t),
         "audio_track": getattr(t, "audio_track", None),
+        **({"separate_channels": True} if getattr(t, "separate_channels", False) else {}),
         "repair_name": getattr(t, "repair_name", None),
         "language": getattr(t, "language", None),
         **({"live_marks": list(marks)} if (marks := getattr(t, "live_marks", None)) else {}),
@@ -3008,7 +3009,13 @@ class TranscriptionService:
                 worker["task"].output_paths = event["outputs"]
         elif event_type == "text_kept":
             if worker["task"] and not self._is_stale_task_event(worker, event):
-                worker["task"].kept_text = str(event.get("path") or "")
+                task = worker["task"]
+                if "channel_saved" in event:
+                    if getattr(task, "separate_channels", False) and event.get("run_id") == task.run_id:
+                        task.channel_saved = event["channel_saved"] is True
+                        task.partial_model = worker.get("model_name") or ""
+                else:
+                    task.kept_text = str(event.get("path") or "")
 
     def _poll_once(self, opens_no_window: bool = False) -> None:
         app = self.app
@@ -3425,6 +3432,7 @@ class TranscriptionService:
                                     failed.audio_track = track
                                 failed.can_repair_audio = (
                                     not getattr(failed, "repair_name", None)
+                                    and not getattr(failed, "separate_channels", False)
                                     and event.get("failure_site") in ("worker.prepare", "worker.decode")
                                     and event.get("observed_code") in (
                                         "av_invalid_data", "codec_unsupported", "corrupt_media",
@@ -4065,6 +4073,14 @@ class TranscriptionService:
                 continue
             # Completed checkpoints only need export. A failed resume must
             # never authorize a fresh paid run.
+            if getattr(t, "separate_channels", False) and worker.get("spawn_backend") != "faster_whisper":
+                t.status = "error"
+                t.end_time = _time.time()
+                t.error_reason = _("Separate channels require Faster-Whisper.")
+                _end_unstarted(app, t)
+                app.log(_failed_line(t, f"{t.file_path}: {t.error_reason}"))
+                app.refresh()
+                continue
             scribe = worker.get("spawn_backend") == "scribe" and not getattr(t, "resume", False)
             approved_seconds = 0
             if scribe:
@@ -4092,7 +4108,8 @@ class TranscriptionService:
                 app.log(_failed_line(t, f"{t.file_path}: {t.error_reason}"))
                 app.refresh()
                 continue
-            if (part := getattr(t, "saved_part", None)) and getattr(t, "resume", False):
+            if (not getattr(t, "separate_channels", False) and (part := getattr(t, "saved_part", None))
+                    and getattr(t, "resume", False)):
                 from core._checkpoint import newest_part
                 if (newest := newest_part(t.file_path, part)) is not None:
                     t.resume_from_checkpoint, t.audio_track = newest
@@ -4215,6 +4232,7 @@ class TranscriptionService:
             t.recovery_note = ""
             t.error_reason = ""
             t.kept_text = ""
+            t.channel_saved = False
             t.output_paths = None
             t.no_speech = False
             t.empty_hint = ""
@@ -4727,6 +4745,9 @@ class TranscriptionService:
                         history.defer_finish(task.history_id, receipt=output_receipt.retain(task), **fields,
                                              audio_track=getattr(task, "audio_track", None))
                     raise
+                if persisted and newly_finished and getattr(task, "separate_channels", False):
+                    from core.channel_transcription import history_saved
+                    history_saved(task.run_id)
                 if not persisted:
                     # Surfaced, not swallowed: the transcript FILES are
                     # still safely on disk (the worker wrote them before

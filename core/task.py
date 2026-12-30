@@ -24,6 +24,9 @@ class TranscriptionTask:
         self.source_sample: str = ""
         self.source_head: str = ""
         self.audio_track: int | None = None
+        self.separate_channels = False
+        self.channel_saved = False
+        self.channel_saved_cb: Callable[[bool], None] | None = None
         # core.media_audio.check_audio()'s answer from the moment the file was added.
         self.audio_check: tuple[str, list[Any]] | None = None
         self.repair_name: str | None = None
@@ -277,6 +280,8 @@ def task_run_options(task: TranscriptionTask, *, dispatched: bool = False) -> di
     ordinal = getattr(task, "audio_track", None)
     if ordinal is not None:
         out["audio_track"] = ordinal
+    if getattr(task, "separate_channels", False):
+        out["separate_channels"] = True
     repair_name = getattr(task, "repair_name", None)
     if repair_name:
         out["repair_name"] = repair_name
@@ -359,6 +364,7 @@ def apply_run_options(task: TranscriptionTask, options: Any) -> None:
 
     task.implicit_language = options.get("implicit_language") is True
     task.audio_track = audio_ordinal(options.get("audio_track"))
+    task.separate_channels = options.get("separate_channels") is True
     task.preserve_existing_run = options.get("preserve_existing_run") is True
     task.retry_output_id = valid_retry_output_id(options.get("retry_output_id"))
     repair_name = options.get("repair_name")
@@ -540,6 +546,7 @@ def relocate_task(old_task: TranscriptionTask, new_path: str) -> TranscriptionTa
 
     fresh = TranscriptionTask(new_path)
     fresh.audio_track = old_task.audio_track
+    fresh.separate_channels = old_task.separate_channels
     fresh.language = old_task.language
     fresh.implicit_language = getattr(old_task, "implicit_language", False)
     fresh.languages = old_task.languages

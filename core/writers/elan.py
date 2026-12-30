@@ -2,7 +2,7 @@
 
 Produces a minimal but schema-valid EAF 3.0 document: a ``TIME_ORDER``
 holding one ``TIME_SLOT`` per distinct segment boundary (millisecond
-``TIME_VALUE``s), and a single ``TIER`` of ``ALIGNABLE_ANNOTATION``s that
+``TIME_VALUE``s), and one or more ``TIER`` elements of ``ALIGNABLE_ANNOTATION``s that
 reference those slots and carry the segment text.
 
 ELAN (https://archive.mpi.nl/tla/elan) opens this directly: File -> Open.
@@ -48,7 +48,7 @@ def write(segments: list[dict], audio_path: str = "") -> str:
     """Return the ``.eaf`` XML body for *segments*.
 
     Each segment becomes one ``TIME_SLOT`` pair (start/end) and one
-    ``ALIGNABLE_ANNOTATION`` in a single tier. Empty-text segments are
+    ``ALIGNABLE_ANNOTATION`` in the corresponding tier. Empty-text segments are
     skipped (mirroring the other writers' treatment of blank cues).
     """
     root = ET.Element("ANNOTATION_DOCUMENT", {
@@ -79,6 +79,7 @@ def write(segments: list[dict], audio_path: str = "") -> str:
         "LINGUISTIC_TYPE_REF": LINGUISTIC_TYPE_REF,
     })
 
+    tiers = {0: tier}
     slot_index = 0
     annotation_index = 0
     for seg in segments:
@@ -108,7 +109,13 @@ def write(segments: list[dict], audio_path: str = "") -> str:
         })
 
         annotation_index += 1
-        annotation = ET.SubElement(tier, "ANNOTATION")
+        # Simultaneous microphones cannot share one alignable tier.
+        channel = 1 if seg.get("_channel") == 1 else 0
+        if channel not in tiers:
+            tiers[channel] = ET.SubElement(root, "TIER", {
+                "TIER_ID": "channel-2", "LINGUISTIC_TYPE_REF": LINGUISTIC_TYPE_REF,
+            })
+        annotation = ET.SubElement(tiers[channel], "ANNOTATION")
         aligned = ET.SubElement(annotation, "ALIGNABLE_ANNOTATION", {
             "ANNOTATION_ID": f"a{annotation_index}",
             "TIME_SLOT_REF1": ts1,
@@ -116,6 +123,9 @@ def write(segments: list[dict], audio_path: str = "") -> str:
         })
         value = ET.SubElement(aligned, "ANNOTATION_VALUE")
         value.text = text
+
+    if len(tiers) > 1:
+        time_order[:] = sorted(time_order, key=lambda slot: int(slot.attrib["TIME_VALUE"]))
 
     # Minimal type / language / constraint scaffolding so ELAN's schema
     # validation and "Linguistic Type" panel are happy on open.

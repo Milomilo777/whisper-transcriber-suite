@@ -214,6 +214,8 @@ def write_bytes(segments: list[dict], audio_path: str = "", *, old_count: bool =
         last_end = coerce_seconds(
             nonempty[-1].get("end"), coerce_seconds(nonempty[-1].get("start"))
         )
+        if "_channel" in nonempty[0]:
+            last_end = max(coerce_seconds(s.get("end"), coerce_seconds(s.get("start"))) for s in nonempty)
         plural = "(s)" if old_count else "" if len(nonempty) == 1 else "s"
         story.append(
             Paragraph(

@@ -1104,7 +1104,8 @@ def _same_path(a: str, b: str) -> bool:
 def can_resume(task: Any) -> bool:
     """Whether an ended job left saved work behind: the worker names it once it has stopped."""
     return getattr(task, "status", "") in ("error", "cancelled") and bool(
-        getattr(task, "resume_checkpoint_id", "") or getattr(task, "resume_legacy_digest", ""))
+        getattr(task, "resume_checkpoint_id", "") or getattr(task, "resume_legacy_digest", "")
+        or (getattr(task, "separate_channels", False) and getattr(task, "channel_saved", False)))
 
 
 def show_transcribe_resume(task: Any) -> bool:

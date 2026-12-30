@@ -674,7 +674,8 @@ def _offer_saved_parts(app: App, tasks: list[TranscriptionTask]) -> None:
 
     After No they start at the beginning; the worker keeps the saved part.
     """
-    found = [t for t in tasks if t.saved_part and (t.audio_track is None or t.audio_track == t.saved_part[1])
+    found = [t for t in tasks if t.saved_part and not t.separate_channels
+             and (t.audio_track is None or t.audio_track == t.saved_part[1])
              and not app._same_job_active(t)]
     if not found:
         return
@@ -773,11 +774,16 @@ def _index_new_arrivals(
     return True
 
 
+_RecoveryKey = tuple[str, tuple[float, float], tuple[int | None, bool], str]
+
+
 def _failed_checkpoint(row: dict[str, Any]) -> tuple[str, str] | None:
     """Keep strict receipt selection separate from verified legacy progress."""
     from core import _checkpoint
 
     options = row["run_options"]
+    if options.get("separate_channels") is True:
+        return None
     if receipt := options.get("resume_checkpoint_id"):
         return (receipt, "") if _checkpoint.has_resume_checkpoint(row["file_path"], receipt) else None
     digest = options.get("resume_legacy_digest", "")
@@ -793,6 +799,12 @@ def _interrupted_checkpoint(row: dict[str, Any], task: TranscriptionTask | None 
     options = row.get("run_options")
     if not isinstance(options, dict):
         return None
+    if options.get("separate_channels") is True:
+        dispatch = options.get("checkpoint_dispatch")
+        if isinstance(dispatch, dict) and isinstance(dispatch.get("owner"), str):
+            from core.channel_transcription import require_unpublished
+            require_unpublished(dispatch["owner"])
+        return ""  # The channel worker verifies its own saved sides.
     dispatch = options.get("checkpoint_dispatch")
     if options.get("queued_only") is True and not (
         isinstance(dispatch, dict) and (dispatch.get("selected") or dispatch.get("offer"))
@@ -939,8 +951,9 @@ def _task_kind(task: Any) -> str:
 
 
 def job_choices(task: Any) -> tuple[tuple[float, float], Any, str]:
-    """What tells two jobs of one file apart: time range, audio track, transcribe or translate."""
-    return _task_bounds(task), getattr(task, "audio_track", None), _task_kind(task)
+    """Time range, audio track and channel mode, transcribe or translate."""
+    track = getattr(task, "audio_track", None)
+    return _task_bounds(task), (track, bool(getattr(task, "separate_channels", False))), _task_kind(task)
 
 
 def _only_other_kind_active(queue: list[Any], task: Any) -> bool:
@@ -2738,6 +2751,7 @@ class App(tk.Tk):
         f.add_cascade(label=_("Recent files"), menu=self._recent_menu)
         f.add_command(label=_("Open transcript viewer..."), command=self._open_transcript_viewer_picker)
         f.add_command(label=_("Search transcripts..."), command=self._open_search_dialog)
+        f.add_command(label=_("Choose audio track"), command=lambda: self.browse(choose_track=True))
         f.add_separator()
         f.add_command(label=_("Convert transcript..."), command=self.convert_transcript)
         from app.dialogs.translate_subtitles import open_translation
@@ -5722,7 +5736,7 @@ class App(tk.Tk):
         # discovers ffmpeg itself instead of failing on an empty bin dir.
         return _resource_bin_dir() if os.path.dirname(_bundled_binary("ffmpeg")) else ""
 
-    def browse(self, *, start_transcription: bool = False) -> None:
+    def browse(self, *, start_transcription: bool = False, choose_track: bool = False) -> None:
         """Pick one or more files.
 
         The dialog supports multi-select; if the user picks several
@@ -5733,11 +5747,15 @@ class App(tk.Tk):
         """
         from core.media_types import MEDIA_EXTENSIONS
 
-        chosen = filedialog.askopenfilenames(
-            parent=self,
-            filetypes=[(_("Audio and video"), " ".join("*" + ext for ext in MEDIA_EXTENSIONS)),
-                       (_("All files"), "*.*")],
-        )
+        types = [(_("Audio and video"), " ".join("*" + ext for ext in MEDIA_EXTENSIONS)),
+                 (_("All files"), "*.*")]
+        if choose_track:
+            path = filedialog.askopenfilename(parent=self, filetypes=types)
+            if path and not _inst_attr(self, "_closing", False):
+                _show_file_in_box(self, path)
+                self.add(choose_track=True)
+            return
+        chosen = filedialog.askopenfilenames(parent=self, filetypes=types)
         if not chosen or _inst_attr(self, "_closing", False):
             return
         if len(chosen) == 1:
@@ -6377,7 +6395,7 @@ class App(tk.Tk):
         return False
 
     # Adding tasks ------------------------------------------------------------
-    def add(self) -> None:
+    def add(self, *, choose_track: bool = False) -> None:
         text = _clean_pasted_path(self.fv.get())
         if not text:
             # Nothing to transcribe yet: open the file picker instead of a log line the user may
@@ -6455,12 +6473,12 @@ class App(tk.Tk):
         if self._apply_task_options(task) is False:
             return
         def submit() -> None:
-            self._check_task_destinations([task], lambda: self._enqueue_checked_file(task))
+            self._check_task_destinations([task], lambda: self._enqueue_checked_file(task, choose_track=choose_track))
 
         from app.dialogs.media_audio import offer_subtitles
         offer_subtitles(self, task, submit, lambda: _clean_pasted_path(self.fv.get()) == text)
 
-    def _enqueue_checked_file(self, task: TranscriptionTask) -> None:
+    def _enqueue_checked_file(self, task: TranscriptionTask, *, choose_track: bool = False) -> None:
         from app.dialogs.media_audio import choose_queued_audio
 
         if not _set_aside_silent_files(self, [task]):
@@ -6468,7 +6486,7 @@ class App(tk.Tk):
         selection = _model_selection(self)
         missing = App._needs_model_download(self)
         # The questions come before the load: when the model does not load, the row has the answers.
-        if not choose_queued_audio(self, task):
+        if not (choose_queued_audio(self, task, explicit=True) if choose_track else choose_queued_audio(self, task)):
             return
         _offer_saved_parts(self, [task])
         # The picker's wait_window can span the app teardown (the exit runs
@@ -6586,11 +6604,13 @@ class App(tk.Tk):
                 audio_track = audio_ordinal(saved["audio_track"])
             bounds = {key: saved.get(key) for key in ("clip_start", "clip_end")}
             apply_run_options(task, bounds)
+            task.separate_channels = saved.get("separate_channels") is True
             if any(isinstance(value, bool) or getattr(task, key) != value for key, value in bounds.items()):
                 show_error(self, _("Transcribe again"), _("Invalid time range"))
                 return False
         elif previous is not None:
             task.clip_start, task.clip_end = previous.clip_start, previous.clip_end
+            task.separate_channels = previous.separate_channels
         task.audio_track = audio_track
         if repair_path:
             task.repair_name = os.path.basename(repair_path)
@@ -8284,6 +8304,7 @@ class App(tk.Tk):
             nt.missing_parts = getattr(t, "missing_parts", 0)
             nt.download_id = getattr(t, "download_id", 0)
             nt.audio_track = getattr(t, "audio_track", None)
+            nt.separate_channels = getattr(t, "separate_channels", False)
             nt.repair_name = getattr(t, "repair_name", None)
             nt.repair_identity = getattr(t, "repair_identity", None)
             nt.repair_digest = getattr(t, "repair_digest", "")
@@ -8376,6 +8397,7 @@ class App(tk.Tk):
                 continue
             nt = TranscriptionTask(t.file_path)
             nt.audio_track = getattr(t, "audio_track", None)
+            nt.separate_channels = getattr(t, "separate_channels", False)
             nt.repair_name = getattr(t, "repair_name", None)
             nt.repair_identity = getattr(t, "repair_identity", None)
             nt.repair_digest = getattr(t, "repair_digest", "")
@@ -9517,7 +9539,8 @@ class App(tk.Tk):
 
         tasks = self._selected_tasks()
         failed = tasks[0] if line and len(tasks) == 1 else None
-        can_repair = failed is not None and bool(getattr(failed, "can_repair_audio", False))
+        can_repair = (failed is not None and bool(getattr(failed, "can_repair_audio", False))
+                      and not getattr(failed, "separate_channels", False))
         can_shrink = failed is not None and plan_smaller_model_retry(failed, self.app_config) is not None
         show_in_order([(repair, can_repair), (smaller, can_shrink)])
         if (can_repair or can_shrink) != bool(row.winfo_manager()):
@@ -9581,7 +9604,7 @@ class App(tk.Tk):
         if len(tasks) != 1:
             return
         failed = tasks[0]
-        if (failed.status != "error" or not failed.can_repair_audio
+        if (failed.status != "error" or not failed.can_repair_audio or getattr(failed, "separate_channels", False)
                 or self._active_dup_in_queue(failed.file_path)
                 and not _only_other_kind_active(_including_reruns(self), failed)):
             return
@@ -12004,18 +12027,22 @@ class App(tk.Tk):
                 return (0.0, 0.0)
             return _clip_bounds(options.get("clip_start"), options.get("clip_end"))
 
-        def clipped(row: dict[str, Any]) -> bool:
-            return any(bounds(row))
+        def separate_channels(row: dict[str, Any]) -> bool:
+            options = row.get("run_options")
+            return isinstance(options, dict) and options.get("separate_channels") is True
+
+        def independent_progress(row: dict[str, Any]) -> bool:
+            return any(bounds(row)) or separate_channels(row)
 
         def kind(row: dict[str, Any]) -> str:
             return "translate" if row.get("task") == "translate" else "transcribe"
 
-        def recovery_key(row: dict[str, Any]) -> tuple[str, tuple[float, float], int | None, str]:
+        def recovery_key(row: dict[str, Any]) -> _RecoveryKey:
             from core.media_audio import audio_ordinal
 
             options = row.get("run_options")
             track = audio_ordinal(options.get("audio_track")) if isinstance(options, dict) else None
-            return os.path.normcase(os.path.abspath(row["file_path"])), bounds(row), track, ""
+            return os.path.normcase(os.path.abspath(row["file_path"])), bounds(row), (track, separate_channels(row)), ""
 
         def waiting_order(row: dict[str, Any]) -> int:
             options = row.get("run_options")
@@ -12077,7 +12104,7 @@ class App(tk.Tk):
             try:
                 failed = [
                     r for r in history.list_resumable_transcription_failures()
-                    if not staged(r) and not clipped(r) and _failed_checkpoint(r) is not None
+                    if not staged(r) and not independent_progress(r) and _failed_checkpoint(r) is not None
                 ]
             except Exception:
                 failed = []
@@ -12093,7 +12120,7 @@ class App(tk.Tk):
                 eligible = []
                 for r in interrupted:
                     try:
-                        receipt = "" if clipped(r) else _interrupted_checkpoint(r)
+                        receipt = "" if independent_progress(r) else _interrupted_checkpoint(r)
                     except OSError:
                         logger.warning("Cannot verify the interrupted run yet", exc_info=True)
                         warnings.append(r)
@@ -12111,8 +12138,8 @@ class App(tk.Tk):
                 logger.debug("Could not check for remaining interrupted work", exc_info=True)
             # The failed row identifies the saved generation. An older interrupted
             # row for that file must not claim or quarantine the same checkpoint.
-            candidates = [r for r in failed if os.path.isfile(r["file_path"])] + sorted(interrupted, key=clipped)
-            by_source: dict[tuple[str, tuple[float, float], int | None, str], dict[str, Any]] = {}
+            candidates = [r for r in failed if os.path.isfile(r["file_path"])] + sorted(interrupted, key=independent_progress)
+            by_source: dict[_RecoveryKey, dict[str, Any]] = {}
             for r in candidates:
                 key = recovery_key(r)
                 # Whole-file progress takes priority. Leave distinct settings and
@@ -12134,7 +12161,7 @@ class App(tk.Tk):
             # open, even when this is again the only window by the time it closes.
             offered_tokens.update({
                 r["id"]: _checkpoint.checkpoint_offer_token(r["file_path"])
-                for r in unique if r["status"] == "interrupted" and not clipped(r)
+                for r in unique if r["status"] == "interrupted" and not independent_progress(r)
             })
             return still_solo()
 
@@ -12228,7 +12255,7 @@ class App(tk.Tk):
             # by the age-based startup sweep; the user removes them by hand.
             for r in unique:
                 forget_receipt(r)
-                if r["status"] == "error" or clipped(r):
+                if r["status"] == "error" or independent_progress(r):
                     continue
                 try:
                     if not _checkpoint.has_checkpoint(r["file_path"]):
@@ -12297,7 +12324,7 @@ class App(tk.Tk):
                         has_checkpoint = True
                     else:
                         offered_token = offered_tokens.get(r["id"], "")
-                        if not clipped(r) and (
+                        if not independent_progress(r) and (
                             offered_token is None or _checkpoint.checkpoint_offer_token(r["file_path"]) != offered_token
                         ) and not _same_run_saved_again(r):
                             warnings.append(r)
@@ -12305,7 +12332,7 @@ class App(tk.Tk):
                         # Also restores settings for separate runs, even
                         # when a clip must start without a checkpoint.
                         receipt = _interrupted_checkpoint(r, task)
-                        if clipped(r):
+                        if independent_progress(r):
                             receipt = ""
                         selected = receipt or ""
                         has_checkpoint = (_checkpoint.has_checkpoint(r["file_path"])

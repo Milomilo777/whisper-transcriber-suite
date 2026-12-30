@@ -1206,6 +1206,11 @@ def _report_cues(task: TranscriptionTask, first: int, items: list[tuple[float, f
     emit("cues", task_id=task.task_id, run_id=task.run_id, first=first, items=items)
 
 
+def _report_saved_channel(task: TranscriptionTask, saved: bool) -> None:
+    emit("text_kept", channel_saved=saved, path="", run_id=task.run_id,
+         file_path=task.file_path, task_id=task.task_id)
+
+
 def _report_kept_text(task: TranscriptionTask, path: str) -> None:
     emit("text_kept", path=path, file_path=task.file_path, task_id=task.task_id)
 
@@ -1715,6 +1720,11 @@ def _main() -> int:
                     raise ValueError("The recovery selection is invalid.")
                 task.resume_offer_token = offer
             task.audio_track = audio_ordinal(command.get("audio_track"))
+            task.separate_channels = command.get("separate_channels") is True
+            if task.separate_channels:
+                if task.resume_from_checkpoint or task.resume_offer_token:
+                    raise _ResumeRefused(RESUME_REFUSED)
+                task.resume = False  # Separate sides have their own recovery files.
             repair_name = command.get("repair_name")
             if isinstance(repair_name, str) and repair_name:
                 task.repair_name = repair_name
@@ -1733,6 +1743,8 @@ def _main() -> int:
             # by transcriber._runtime_overrides_scope; None = older parent.
             task.task_settings = task_settings.from_command(command.get("settings"))
             task.kept_text_cb = partial(_report_kept_text, task)
+            if task.separate_channels:
+                task.channel_saved_cb = partial(_report_saved_channel, task)
             task.cue_cb = partial(_report_cues, task)
             if _SESSION_TOKEN:
                 task.audio_length_cb = partial(_report_low_memory, task)

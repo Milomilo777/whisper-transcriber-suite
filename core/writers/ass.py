@@ -210,6 +210,8 @@ def write(segments: list[dict], audio_path: str = "", *, video_fps: float | None
         payload = _karaoke_payload(dict(seg, start=start, end=end), fill_end=healed or start_only)
         if not payload:
             continue
+        if "_channel" in seg:
+            payload = escape_ass_text(_speaker_name(seg)) + ": " + payload
         out.append(
             "Dialogue: 0,"
             f"{fmt_ass_time(start)},{fmt_ass_time(end)},"
