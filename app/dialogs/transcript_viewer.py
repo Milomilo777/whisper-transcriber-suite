@@ -1388,6 +1388,7 @@ class TranscriptViewer(tk.Toplevel):
     _speed = 1.0
     _clock: tuple[int, float] | None = None  # (time libvlc reported last, when it was new)
     _sound: viewer_sound.Playback | None = None
+    _library_pair: str | None = None
     _ear: viewer_ear.Ear | None = None
     _recovery: viewer_recovery.Watch | None = None
     _vlc_media: Any = None
@@ -7526,6 +7527,17 @@ def open_viewer(
             alive = False
         if alive:
             if prepared is not None:
+                # A folder hit may seek a matching session, never retarget an editor.
+                if search_hit is not None:
+                    if (getattr(existing, "_library_pair", None) != getattr(search_hit, "pair_id", None)
+                            or existing._disk_stamp != prepared.stamp or existing.media_path != prepared.media
+                            or existing._dirty):
+                        notify(existing, _("Close transcript first."), "warning")
+                    else:
+                        seconds, index = _locate_hit(existing, search_hit)
+                        if seconds is not None and (not existing._ear or existing._ear.leave(seconds)):
+                            existing._seek_to(seconds)
+                            existing._select_segment_near(seconds, index)
                 # Never change the source of an existing editing session.
                 if activate and isinstance(master, tk.Misc):
                     _focus_on_open(existing, existing)
@@ -7584,6 +7596,8 @@ def open_viewer(
         **({"prepared": prepared} if prepared is not None else {}),
     )
     if search_hit is not None:
+        if prepared is not None:
+            viewer._library_pair = getattr(search_hit, "pair_id", None)
         seconds, index = _locate_hit(viewer, search_hit)
         if seconds is not None:
             viewer._seek_to(seconds)
