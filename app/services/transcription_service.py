@@ -1033,6 +1033,22 @@ def transcribe_command(t: Any) -> dict[str, Any]:
     }
 
 
+def _short_recording(task: Any) -> bool:
+    from pathlib import Path
+    from core.history import _on_windows_share
+
+    seconds = getattr(task, "media_seconds", None)
+    if not isinstance(seconds, (int, float)) or not 0 < seconds <= 30:
+        return False
+    if any(getattr(task, key, None) for key in (
+            "separate_channels", "sample_model", "source_download", "download_id", "lan_host", "resume", "cancelled")):
+        return False
+    try:
+        return not str(task.file_path).startswith(("//", "\\\\")) and not _on_windows_share(Path(task.file_path))
+    except (OSError, ValueError):
+        return False  # A drive check must never stop the worker event timer.
+
+
 def _dispatchable_sources(waiting: list[Any], occupied: list[Any]) -> list[Any]:
     """One worker per path while checkpoints are keyed by the source."""
     busy = {
@@ -1155,12 +1171,27 @@ class TranscriptionService:
         # Show at most one pre-load advisory per batch, even with multiple workers.
         self._low_memory_warned_batch: bool = False
 
+    def _short_queue_allowed(self) -> bool:
+        from core.hardware import available_ram_mb
+
+        app = self.app
+        return (not getattr(app, "_exit_waiting", False) and not getattr(app, "_closing", False)
+                and getattr(app, "live_session", None) is None and getattr(app, "_live_startup", None) is None
+                and app.app_config.get("transcribe_backend") == "faster_whisper"
+                and (available_ram_mb() or 0) >= 2048)
+
     def _ensure_poll_scheduled(self) -> None:
         """Schedule poll() at most once; coalesces all callers."""
         if self._poll_scheduled:
             return
+        # Keep a single timer. Only shorten it while a short queue job is active.
+        queue = getattr(self.app, "queue", None)
+        quick = isinstance(queue, list) and len(queue) > 1 and any(
+            w.get("spawn_backend") == "faster_whisper" and getattr(w.get("task"), "status", "") == "running"
+            and _short_recording(w["task"])
+            for w in self.app.workers) and self._short_queue_allowed()
         self._poll_scheduled = True
-        self.app.after(100, self.poll)
+        self.app.after(25 if quick else 100, self.poll)
 
     def _release_pending_load(self, worker: dict[str, Any], *, success: bool) -> None:
         """Release an ensure_worker_ready() waiter for ``worker``, if it is the
@@ -4110,12 +4141,40 @@ class TranscriptionService:
 
         app.after_idle(ask)
 
-    def dispatch_waiting(self, *, approval: tuple[Any, int] | None = None) -> None:
+    _refill_pending = False
+
+    def _refill_short_queue(self) -> None:
+        """Use an idle slot without waiting for the next half-second app loop."""
+        self._refill_pending = False
+        app = self.app
+        if self._polling or getattr(app, "_in_loop", False) or not self._short_queue_allowed():
+            return
+        # A modal can pump timers. Share the app loop's guard, and let the
+        # ordinary dispatcher take a fresh snapshot of order and settings.
+        app._in_loop = True
+        try:
+            self.dispatch_waiting(short_only=True)
+        finally:
+            app._in_loop = False
+
+    def dispatch_waiting(
+        self, *, approval: tuple[Any, int] | None = None, short_only: bool = False,
+    ) -> None:
         """Spawn temporary workers as needed and hand them waiting tasks."""
         app = self.app
         # Don't spawn new workers once shutdown has begun (Audit P2-5).
         if getattr(app, "_closing", False):
             return
+        if short_only:
+            if any(w.get("lan_worker") for w in app.workers) or any(
+                    _task_loader(t)[1] for t in app.queue if t.status == "waiting"):
+                return
+            if getattr(self, "_asking_scribe", None) or any(w.get("scribe_question") for w in app.workers):
+                return
+            idle = self.idle_workers()
+            if not idle or any(w.get("stale") or w.get("sample_model") or w.get("spawn_backend") != "faster_whisper"
+                               for w in idle):
+                return
         for worker in app.workers:
             if not getattr(self, "_asking_scribe", None) and (question := worker.pop("scribe_question", None)):
                 if worker.get("task") is question[0]:
@@ -4154,6 +4213,11 @@ class TranscriptionService:
             waiting = [t for t in waiting if t is not asking and (
                 not scribe_selected or getattr(t, "resume", False) or any(_task_loader(t))
             )]
+        if short_only:
+            waiting = waiting[:len(self.idle_workers())]
+            # A locked history row gets its retry budget at the ordinary cadence.
+            if not waiting or any(id(t) in self._history_insert_failures or not _short_recording(t) for t in waiting):
+                return
         # Reserve each source once across both destinations. A busy server
         # must not block the first local file behind it, or vice versa.
         remote = [t for t in waiting if _task_loader(t)[1]]
@@ -4165,9 +4229,11 @@ class TranscriptionService:
                 if worker.get("lan_worker"):
                     self.retire_worker(worker)
         if local and not getattr(app, "_closing", False):
-            self._dispatch_pool(local, approval)
+            self._dispatch_pool(local, approval, short_only=short_only)
 
-    def _dispatch_pool(self, waiting: list[Any], approval: tuple[Any, int] | None) -> None:
+    def _dispatch_pool(
+        self, waiting: list[Any], approval: tuple[Any, int] | None, *, short_only: bool = False,
+    ) -> None:
         app = self.app
         loader = _task_loader(waiting[0])
         sample_model, lan_worker = loader
@@ -4184,7 +4250,7 @@ class TranscriptionService:
         waiting = waiting[:max(0, limit - occupied)]
         if not waiting:
             return
-        needed = len(waiting) - idle_count
+        needed = 0 if short_only else len(waiting) - idle_count
         # A picker change can invalidate the presence check made at enqueue.
         # Do not spend the startup retry budget on an absent model.
         if (not sample_model and not lan_worker and needed > 0 and active_count < limit
@@ -5153,6 +5219,11 @@ class TranscriptionService:
                         for t in app.queue)
         ):
             self.retire_worker(worker)
+        elif (newly_finished and persisted and origin is None and _short_recording(task)
+              and worker.get("spawn_backend") == "faster_whisper"
+              and not self._refill_pending and any(t.status == "waiting" for t in app.queue)):
+            self._refill_pending = True
+            app.after_idle(self._refill_short_queue)
 
         if getattr(task, "lan_retry_local", False) and task.status == "cancelled" and not app._closing:
             task.lan_retry_local = False

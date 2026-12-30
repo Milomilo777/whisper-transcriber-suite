@@ -178,13 +178,40 @@ def _tracks(streams: list[dict]) -> list[AudioTrack]:
 
 
 def track_to_decode(source: str) -> int | None:
-    """The default track of a file with several; None for one track.
+    return track_and_duration(source)[0]
+
+
+def probe_stamp(source: str) -> tuple[int, ...] | None:
+    """Include Windows change time even if a writer restores the modification time."""
+    from .paths import change_time, input_stamp
+
+    try:
+        info = os.stat(source)
+        changed = change_time(Path(source), info)
+        if info.st_ino and changed:
+            return (*input_stamp(info), changed)
+    except OSError:
+        pass
+    return None
+
+
+def track_and_duration(source: str) -> tuple[int | None, float | None]:
+    """The default track of a file with several, or a short single stream's duration.
 
     Raises when FFprobe gives no answer: that is not the same as one track.
     The limit suits a slow network folder, unlike the short one of the picker.
     """
-    streams = _probe(source, 60).get("streams") or []
-    return default_audio_track(_tracks(streams)) if len(streams) > 1 else None
+    data = _probe(source, 60)
+    streams = data.get("streams") or []
+    if len(streams) > 1:
+        return default_audio_track(_tracks(streams)), None
+    # Standalone recordings only. A playlist can change behind an unchanged file.
+    fmt = data.get("format")
+    if streams and isinstance(fmt, dict) and fmt.get("format_name") in ("wav", "flac", "mp3", "ogg", "aac"):
+        seconds = _number(fmt.get("duration"))
+        if seconds and seconds <= 30:
+            return None, seconds
+    return None, None
 
 
 def check_added_files(tasks: Iterable[TranscriptionTask]) -> None:

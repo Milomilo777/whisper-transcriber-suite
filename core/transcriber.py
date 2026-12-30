@@ -2254,15 +2254,25 @@ def _checkpoint_track_problem(task: TranscriptionTask, data: dict[str, Any]) -> 
     return ""
 
 
-def _choose_default_track(task: TranscriptionTask, log_cb: Callable[[str], None] | None) -> None:
+def _choose_default_track(
+    task: TranscriptionTask, log_cb: Callable[[str], None] | None,
+) -> tuple[str, tuple[int, ...], float] | None:
     if getattr(task, "audio_track", None) is None and not getattr(task, "repair_name", None):
         try:
-            task.audio_track = media_audio.track_to_decode(task.file_path)
+            path = task.file_path
+            # FFprobe's absolute name can resolve ".." differently from the
+            # decoder on a path through a symlink. Only reuse identical names.
+            exact = os.path.normcase(path) == os.path.normcase(os.path.abspath(path))
+            stamp = media_audio.probe_stamp(path) if exact else None
+            task.audio_track, duration = media_audio.track_and_duration(path)
+            if duration and stamp and keeps_file_identity(path):
+                return path, stamp, duration
         except (OSError, ValueError, subprocess.SubprocessError) as error:
             if is_memory_os_error(error):
                 raise
             logger.warning("Could not read the audio tracks: %s", type(error).__name__)
             log("Note: could not read the audio tracks of this file; using the first one.", log_cb)
+    return None
 
 
 def _audio_input(task: TranscriptionTask) -> str:
@@ -5319,7 +5329,7 @@ def transcribe(
     # An earlier run's checkpoint of other media is kept aside first; then
     # remember which media this run starts on, so a later stat blip cannot
     # blank the identity stored in its checkpoints.
-    _choose_default_track(task, log_cb)
+    probe = _choose_default_track(task, log_cb)
     if not getattr(task, "separate_channels", False):
         _protect_existing_checkpoint(task, log_cb)
     task._audio_end = None
@@ -5364,7 +5374,7 @@ def transcribe(
             )
             return
 
-        _whisper_pass(task, runtime_cfg, backend_name, progress_cb, log_cb, language_cb)
+        _whisper_pass(task, runtime_cfg, backend_name, progress_cb, log_cb, language_cb, probe=probe)
 
 
 def _lan_pass(task: TranscriptionTask, progress_cb: Callable[[int], None] | None,
@@ -5422,6 +5432,7 @@ def _whisper_pass(
     task: TranscriptionTask, runtime_cfg: dict[str, Any], backend_name: str,
     progress_cb: Callable[[int], None] | None, log_cb: Callable[[str], None] | None,
     language_cb: Callable[[str, float], None] | None, *, side: channel_transcription.Side | None = None,
+    probe: tuple[str, tuple[int, ...], float] | None = None,
 ) -> None:
     with ExitStack() as media:
         progress = JobProgress(progress_cb, diarization=bool(config.get("diarization_enabled", False)))
@@ -5465,8 +5476,13 @@ def _whisper_pass(
                 return
         _note_input_origin(task, _audio_input(task), audio_path, "vocals")
 
-        duration = (task._input_duration if side and audio_path == _audio_input(task) else None) or (
-            _prepare_transcription_audio(audio_path, log_cb))
+        # The track probe also established that this exact input has audio.
+        # Never carry an estimate over to a processed copy or another job.
+        duration = task._input_duration if side and audio_path == _audio_input(task) else None
+        if probe and audio_path == probe[0] and media_audio.probe_stamp(audio_path) == probe[1]:
+            duration = probe[2]
+        if not duration:
+            duration = _prepare_transcription_audio(audio_path, log_cb)
         if duration > 0:
             task._input_duration = duration
         start = time.time()
