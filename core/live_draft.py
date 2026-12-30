@@ -209,10 +209,19 @@ def main() -> int:
         return 1
     model = WhisperModel(folder, device="cpu", compute_type="int8", cpu_threads=3, local_files_only=True)
     print(json.dumps("ready"), flush=True)
-    while line := sys.stdin.readline(450000):
+    while line := sys.stdin.readline(600000):
         request = json.loads(line)
         pcm = base64.b64decode(request["pcm"], validate=True)
         samples = np.frombuffer(pcm, dtype="<i2").astype(np.float32) / 32768
+        if request.get("final"):
+            # The HTTP stream shares this local worker. Never apply preview
+            # length or repetition filters to a finished utterance.
+            segments, _ = model.transcribe(
+                samples, language=request["language"], beam_size=5, temperature=0.,
+                without_timestamps=True,
+            )
+            print(json.dumps(" ".join("".join(s.text for s in segments).split())), flush=True)
+            continue
         segments, _ = model.transcribe(
             samples, language=request["language"], beam_size=1, temperature=0.,
             without_timestamps=True, max_new_tokens=48,

@@ -1,0 +1,187 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>Live speech API · Whisper Transcriber Suite</title>
+<style>
+  :root {color-scheme:light dark; font:1rem/1.5 system-ui}
+  body {max-width:45rem; margin:auto; padding:1rem}
+  button {padding:.5rem 1rem; font:inherit}
+  #draft {opacity:.75}
+  #text {white-space:pre-wrap; unicode-bidi:plaintext}
+</style>
+<h1>Live speech API</h1>
+<p>Try these requests with this browser’s microphone. The desktop app saves
+finished text. This example does not keep audio.</p>
+<button id="start">Start microphone</button>
+<button id="finish" disabled>Finish</button>
+<button id="cancel" disabled>Cancel</button>
+<p role="status" id="status"></p>
+<small id="saved"></small>
+<div id="text"></div>
+<div id="draft"><span id="label"></span><bdi id="words"></bdi></div>
+<h2><code>/api/speech/</code></h2>
+<p>Use the server login. Send the private key in <code>X-Speech-Key</code>
+after start. Never put it in a URL.</p>
+<ol>
+<li><code>POST start</code> returns a key. Wait for <code>open</code>.</li>
+<li><code>POST audio?seq=0</code> sends up to 250 ms of mono 16 kHz PCM16
+(little-endian, application/octet-stream). Increment after a 200 reply.
+Retry identical frames on 429 or lost replies.</li>
+<li><code>GET read?cursor=0</code> returns finals and a replaceable draft.
+Continue from the returned cursor until terminal and no more pages.</li>
+<li><code>POST finish?seq=N</code> drains through frame N−1.</li>
+<li><code>POST cancel</code> ends early. Saved text stays.</li>
+</ol>
+<script>
+"use strict";
+const el = id => document.getElementById(id);
+const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
+const report = message => { el("status").textContent = message; };
+const processor = `
+class Frames extends AudioWorkletProcessor {
+  constructor() {
+    super();
+    this.bytes = new DataView(new ArrayBuffer(8000));
+    this.n = 0;
+    this.port.onmessage = () => {
+      if (this.n) this.port.postMessage(this.bytes.buffer.slice(0, this.n));
+      this.port.postMessage(null);
+      this.closed = true;
+    };
+  }
+  process(inputs) {
+    if (this.closed) return false;
+    for (const x of inputs[0][0] || []) {
+      this.bytes.setInt16(this.n, Math.max(-32768, Math.min(32767, x * 32768)), true);
+      this.n += 2;
+      if (this.n === 8000) {
+        this.port.postMessage(this.bytes.buffer);
+        this.n = 0;
+      }
+    }
+    return true;
+  }
+}
+registerProcessor("frames", Frames);`;
+el("start").onclick = async () => {
+  el("start").disabled = true;
+  el("cancel").disabled = false;
+  const queue = [];
+  let key, mic, ctx, node, cancelled = false, ended = false, finishing = false;
+  let seq = 0, cursor = 0, finished = false, notice, acknowledged = 0;
+  const stopMic = () => mic?.getTracks().forEach(track => track.stop());
+  el("cancel").onclick = () => { cancelled = true; stopMic(); };
+  async function request(path, body) {
+    const headers = key ? {"X-Speech-Key": key} : {};
+    if (body) headers["Content-Type"] = "application/octet-stream";
+    for (let i = 0; i < 40; i++) {
+      if (cancelled && path !== "cancel") throw Error("Cancelled");
+      let reply;
+      try {
+        reply = await fetch("/api/speech/" + path, {
+          method: path.startsWith("read") ? "GET" : "POST", body, headers,
+          signal: AbortSignal.timeout(6000), redirect: "error", cache: "no-store"
+        });
+        if (reply.ok) return await reply.json();
+      } catch (e) {
+        if (path === "start" || path === "cancel") throw e;
+        reply = null;
+      }
+      if (reply && reply.status !== 429) throw Error(path + " · HTTP " + reply.status);
+      await sleep(500);
+    }
+    throw Error("No acknowledgement");
+  }
+  async function read() {
+    const r = await request("read?cursor=" + cursor);
+    acknowledged = r.next;
+    cursor = r.cursor;
+    for (const line of r.finals) el("text").append(line.text + "\n");
+    el("label").textContent = r.draft ? "Draft · " : "";
+    el("words").textContent = r.draft?.text || "";
+    if (cursor) el("saved").textContent = "speech/" + r.id + "/" + r.journal;
+    if (r.warning) notice = r.warning;
+    if (r.error && !r.more) throw Error(r.error);
+    if (r.state === "cancelled") throw Error("Cancelled");
+    if (r.state === "done" && !r.more && !finished) throw Error("Host stopped receiving");
+    return r.more ? "reading" : r.state;
+  }
+  try {
+    report("Loading…");
+    ctx = new AudioContext({sampleRate: 16000});
+    await ctx.resume();
+    if (ctx.sampleRate !== 16000) throw Error("16 kHz audio unavailable");
+    const url = URL.createObjectURL(new Blob([processor], {type:"text/javascript"}));
+    try { await ctx.audioWorklet.addModule(url); } finally { URL.revokeObjectURL(url); }
+    const session = await request("start");
+    key = session.key;
+    el("saved").textContent = "speech/" + session.id;
+    el("text").textContent = "";
+    while (await read() !== "open") await sleep(250);
+    mic = await navigator.mediaDevices.getUserMedia({audio:true});
+    if (cancelled) throw Error("Cancelled");
+    node = new AudioWorkletNode(ctx, "frames", {channelCount:1, channelCountMode:"explicit"});
+    const finish = () => {
+      if (finishing) return;
+      finishing = true;
+      el("finish").disabled = true;
+      node.port.postMessage("finish");
+      stopMic();
+    };
+    node.port.onmessage = event => {
+      if (!event.data) { ended = true; return; }
+      queue.push(event.data);
+      if (queue.length >= 80) {
+        notice = "Microphone stopped. Sender fell behind.";
+        finish();
+      }
+    };
+    ctx.createMediaStreamSource(mic).connect(node).connect(ctx.destination);
+    mic.getAudioTracks()[0].onended = finish;
+    el("finish").onclick = finish;
+    el("finish").disabled = false;
+    report("Listening…");
+    while (!ended || queue.length) {
+      if (queue.length) {
+        const ack = await request("audio?seq=" + seq, queue[0]);
+        if (ack.next !== seq + 1) throw Error("Unexpected sequence");
+        queue.shift();
+        seq++;
+      } else await sleep(100);
+      await read();
+      if (finishing) report(notice || "Finishing…");
+    }
+    await request("finish?seq=" + seq);
+    finished = true;
+    while (await read() !== "done") await sleep(250);
+    report(notice || "Done");
+  } catch (error) {
+    stopMic();
+    report(error.message);
+    if (key && cancelled) {
+      try { await request("cancel"); } catch { report("Stop unconfirmed. Check Phone access."); }
+    } else if (key) {
+      // Never turn a host stop or a failed acknowledgement into a discard.
+      el("cancel").disabled = true;
+      el("finish").disabled = true;
+      finished = true;
+      try {
+        const state = await read();
+        if (state === "open" || state === "starting") await request("finish?seq=" + acknowledged);
+        while (state !== "done" && await read() !== "done") await sleep(250);
+        report(error.message + (queue.length ? " Some audio may be unsent." : ""));
+      } catch (problem) { report(problem.message + " Check the saved transcript."); }
+    }
+  } finally {
+    stopMic();
+    node?.disconnect();
+    await ctx?.close();
+    el("label").textContent = el("words").textContent = "";
+    el("cancel").disabled = el("finish").disabled = true;
+    el("start").disabled = false;
+  }
+};
+</script>
+</html>

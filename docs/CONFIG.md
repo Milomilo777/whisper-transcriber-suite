@@ -962,6 +962,7 @@ The app keeps these in `config.json` to remember what was on screen. They are no
 | `minimise_to_tray` | bool | `false` | Minimising hides the window to the tray. |
 | `window_geometry` | string | `""` | Last window size and position; `maximised` after a Linux window was closed maximised. |
 | `server_https_enabled` | bool | `false` | Phone access tab: serve over HTTPS. |
+| Accept live audio | session only | off | [Incoming speech](API.md) uses the same listener and requires an access password. LAN starts also require network sharing, HTTPS and Work offline off. Stop receiving closes input. No outbound service. |
 | `server_webhook_url` | string | `""` | Phone access tab: URL told about finished jobs (skipped while Work offline is on). |
 | `server_webhook_secret` | string | `""` | Phone access tab: optional secret sent in a header on every completion webhook; empty sends no header. Stored in CLEARTEXT like `server_token`; never logged. |
 | `server_webhook_header_name` | string | `"X-Whisper-Webhook-Secret"` | Name of the header that carries `server_webhook_secret` (config file and `--webhook-header` only). |

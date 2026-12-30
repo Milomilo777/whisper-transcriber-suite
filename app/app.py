@@ -1987,6 +1987,12 @@ class App(tk.Tk):
     server_share_lan_var: tk.BooleanVar
     server_token_var: tk.StringVar
     server_https_enabled_var: tk.BooleanVar
+    server_speech_var: tk.BooleanVar
+    server_keep_var: tk.BooleanVar
+    server_speech_check: "ttk.Checkbutton"
+    server_keep_check: "ttk.Checkbutton"
+    server_speech_stop: "ttk.Button"
+    refresh_server_speech: Callable[[], None]
     server_webhook_url_var: tk.StringVar
     server_webhook_secret_var: tk.StringVar
     server_status_var: tk.StringVar
@@ -9914,6 +9920,10 @@ class App(tk.Tk):
         """Grey the fields the server read at its start: a change would do nothing until the next one."""
         for widget in self.__dict__.get("server_setting_widgets", ()):
             widget.state(["disabled" if locked else "!disabled"])
+        if refresh := _inst_attr(self, "refresh_server_speech"):
+            if not locked:
+                self.server_speech_var.set(False)
+            refresh()
 
     def _start_server_async(self) -> None:
         import threading as _t
@@ -9925,6 +9935,8 @@ class App(tk.Tk):
         # one, not whatever is typed into the field later.
         self._server_token_in_use = token
         https = bool(self.server_https_enabled_var.get())
+        speech = bool(_inst_attr(self, "server_speech_var") and self.server_speech_var.get())
+        keep = speech and self.server_keep_var.get()
         webhook_url = self.server_webhook_url_var.get().strip()
         webhook_secret = str(self.app_config.get("server_webhook_secret") or "")
         webhook_header = str(
@@ -9944,6 +9956,8 @@ class App(tk.Tk):
                 # The GUI already handled downloads with consent. The saved
                 # model may have changed in another window since that check.
                 handle = ServerHandle(allow_model_download=False)
+                if speech:
+                    handle.configure_speech(True, keep)
                 # Register the handle BEFORE start(). start() can block on a
                 # model load ("Starting…"); if the user quits during that
                 # window, _shutdown_server_on_exit must already see the handle
@@ -9995,9 +10009,11 @@ class App(tk.Tk):
         self._server_busy = True
         self.server_toggle_btn.config(state="disabled")
         self.server_status_var.set(_("Stopping..."))
+        App._lock_server_settings(self, True)
 
         def _still_running() -> None:
             self._server_busy = False
+            App._lock_server_settings(self, True)
             self.server_toggle_btn.config(text=_("Stop web access"), state="normal")
             self.server_open_btn.config(state="normal")
             self.server_status_var.set(_("Running on this computer."))
@@ -10039,6 +10055,7 @@ class App(tk.Tk):
         self, urls: list[str], port: int, share_lan: bool
     ) -> None:
         self._server_busy = False
+        App._lock_server_settings(self, True)
         # Reflect the port the server actually bound (auto-port fallback).
         # save_config can raise OSError/PermissionError (disk full, an
         # antivirus lock on config.json, a read-only profile); that must NOT

@@ -23,6 +23,9 @@ class _Variable:
     def get(self):
         return self.value
 
+    def trace_add(self, *_args):
+        pass
+
 
 @pytest.fixture
 def widgets(monkeypatch):

@@ -3377,6 +3377,74 @@ def build_download_tab(app: "App", parent: ttk.Frame) -> None:
     app.after(300, app.download_service.poll)
 
 
+def _server_speech_controls(app: "App", opts: ttk.Frame) -> None:
+    """Audio and recording are separate permissions, valid only for this server run."""
+    enabled = app.server_speech_var = tk.BooleanVar(value=False)
+    keep = app.server_keep_var = tk.BooleanVar(value=False)
+    recording = tk.BooleanVar(value=False)
+    timer: str | None = None
+
+    def refresh(*_args: object) -> None:
+        nonlocal timer
+        if timer is not None:
+            app.after_cancel(timer)
+            timer = None
+        allowed = bool(app.server_token_var.get().strip()) and (
+            not app.server_share_lan_var.get() or app.server_https_enabled_var.get())
+        if not allowed and enabled.get():
+            enabled.set(False)
+        if not enabled.get() and keep.get():
+            keep.set(False)
+        busy = app.__dict__.get("_server_busy", False)
+        handle = app.__dict__.get("_server_handle")
+        listening = enabled.get() and not busy and handle is not None
+        active = handle is not None and listening and handle.speech_active()
+        # While a client is connected, show the decision of both ends without
+        # overwriting the host's permission for the next session.
+        if active and handle is not None:
+            recording.set(handle.speech_recording())
+        record.configure(variable=recording if active else keep)
+        accept.state(["!disabled" if allowed and not busy else "disabled"])
+        record.state(["!disabled" if enabled.get() and not busy and not active else "disabled"])
+        stop.state(["!disabled" if listening else "disabled"])
+        if active:
+            hint.config(text=_("Recording audio") if recording.get() else _("Receiving audio"))
+        elif listening:
+            hint.config(text=_("Waiting for audio"))
+        else:
+            hint.config(text="" if allowed else _("Password required. Sharing requires HTTPS."))
+        # A stop confirmation can run a nested Tk loop and be declined.
+        if enabled.get() and handle is not None:
+            timer = app.after(500, refresh)
+
+    def apply() -> None:
+        refresh()
+        handle = app.__dict__.get("_server_handle")
+        if handle is not None and not app._server_busy:
+            handle.configure_speech(enabled.get(), keep.get())
+
+    def disable() -> None:
+        enabled.set(False)
+        apply()
+
+    row = ttk.Frame(opts)
+    row.pack(fill="x")
+    accept = app.server_speech_check = ttk.Checkbutton(
+        row, text=_("Accept live audio"), variable=enabled, command=apply)
+    accept.pack(side="left")
+    record = app.server_keep_check = ttk.Checkbutton(
+        row, text=_("Keep recording"), variable=keep, command=apply)
+    record.pack(side="left", padx=tokens.SPACE_MD)
+    stop = app.server_speech_stop = ttk.Button(row, text=_("Stop receiving"), command=disable)
+    stop.pack(side="left")
+    hint = ttk.Label(opts, wraplength=px(720), justify="left", foreground=tokens.themed(tokens.TEXT_MUTED))
+    hint.pack(anchor="w", pady=(tokens.SPACE_XS, tokens.SPACE_SM))
+    app.refresh_server_speech = refresh
+    for var in (app.server_token_var, app.server_share_lan_var, app.server_https_enabled_var):
+        var.trace_add("write", refresh)
+    refresh()
+
+
 def build_server_tab(app: "App", parent: ttk.Frame) -> None:
     """Phone access: a one-click toggle to let a browser transcribe.
 
@@ -3509,6 +3577,10 @@ def build_server_tab(app: "App", parent: ttk.Frame) -> None:
     more.pack(fill="x")
     app.server_more_options = more
     opts = more.body
+    app.server_https_enabled_var = tk.BooleanVar(
+        value=bool(cfg.get("server_https_enabled", False))
+    )
+    _server_speech_controls(app, opts)
 
     # Port.
     port_row = ttk.Frame(opts)
@@ -3537,9 +3609,6 @@ def build_server_tab(app: "App", parent: ttk.Frame) -> None:
     ).pack(side="left", padx=(8, 0))
 
     # HTTPS (self-signed certificate).
-    app.server_https_enabled_var = tk.BooleanVar(
-        value=bool(cfg.get("server_https_enabled", False))
-    )
     https_check = ttk.Checkbutton(
         opts, text=_("Use HTTPS (self-signed certificate)"),
         variable=app.server_https_enabled_var,

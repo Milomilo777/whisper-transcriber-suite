@@ -592,6 +592,7 @@ class ServerHandle:
         self._start_done = threading.Condition(self._lock)
         self._manager: JobManager | None = None
         self._server: JobHTTPServer | None = None
+        self._speech_options = (False, False)
         self._thread: threading.Thread | None = None
         # start() is between its guard and publishing the server; stop()
         # during that window sets _start_cancelled (see start()).
@@ -607,6 +608,21 @@ class ServerHandle:
         self.webhook_secret_set = False
         self.webhook_header = ""
 
+    def configure_speech(self, enabled: bool, keep: bool) -> None:
+        with self._lock:
+            self._speech_options = (enabled, keep)
+            if self._server:
+                self._server.speech.configure(enabled, keep)
+
+    def speech_active(self) -> bool:
+        with self._lock:
+            return self._server is not None and self._server.speech.active()
+
+    def speech_recording(self) -> bool:
+        with self._lock:
+            stream = self._server.speech.current if self._server else None
+            return bool(stream and stream.keep and stream.state == "open")
+
     def is_running(self) -> bool:
         with self._lock:
             return self._server is not None and self._thread is not None \
@@ -620,7 +636,7 @@ class ServerHandle:
             return 0
         try:
             counts = manager.queue_counts()
-            return int(counts.get("queued", 0)) + int(counts.get("running", 0))
+            return int(counts.get("queued", 0)) + int(counts.get("running", 0)) + int(self.speech_active())
         except Exception:  # noqa: BLE001 - a status probe must never block the exit prompt
             logger.exception("Could not count the active server jobs")
             return 0
@@ -629,12 +645,24 @@ class ServerHandle:
         """Return the active count, closing admission if idle, or None if busy."""
         with self._lock:
             manager = self._manager
+            if self._server and self._server.speech.active():
+                return None
+            if self._server and self._speech_options[0]:
+                receiver = self._server.speech
+                with receiver.lock:
+                    if receiver.active():
+                        return None
+                    count = manager.prepare_stop() if manager else 0
+                    receiver.paused = count == 0
+                    return count
         return manager.prepare_stop() if manager is not None else 0
 
     def abandon_stop(self) -> None:
         """Reopen an idle queue if the desktop could not start the stop thread."""
         with self._lock:
             manager = self._manager
+            if self._server and self._speech_options[0]:
+                self._server.speech.paused = False
         if manager is not None:
             manager.abandon_stop()
 
@@ -741,6 +769,8 @@ class ServerHandle:
                     if self._start_cancelled:
                         logger.info("server: start cancelled by stop() while starting")
                         return
+                    if self._speech_options[0]:
+                        server.speech.configure(*self._speech_options)
                     thread = threading.Thread(
                         target=server.serve_forever,
                         name="server-http", daemon=True,
@@ -792,10 +822,13 @@ class ServerHandle:
                     # Nothing has stopped. Keep the handles for a later retry.
                     if manager is not None:
                         manager.abandon_stop()
+                    if self._speech_options[0]:
+                        server.speech.paused = False
                     raise
             self._server = None
             self._manager = None
             self._thread = None
+            self._speech_options = (False, False)
         if server is not None and shutdown_thread is not None:
             shutdown_thread.join(timeout=timeout)
             if shutdown_thread.is_alive():

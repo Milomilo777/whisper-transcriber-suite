@@ -283,6 +283,7 @@
         "core.server.mcp_files",
         "core.server.mcp_stdio",
         "core.server.netguard",
+        "core.server.speech",
         "core.server.tls",
         "core.soft_subs",
         "core.sound_player",

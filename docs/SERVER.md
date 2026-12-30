@@ -6,10 +6,11 @@ desktop app. It reuses the same engine the desktop app uses
 (`core.transcriber`) and adds no third-party dependency: it is built on the
 Python standard library (`http.server`).
 
-It offers three things:
+It offers:
 
 - a **browser page** (Submit / Jobs / Result),
 - a **JSON job API** (`/api/...`) for scripts,
+- an optional [live speech API](API.md) for sending audio as you speak,
 - an **OpenAI-compatible** speech-to-text route (`/v1/audio/transcriptions`)
   so tools such as Open WebUI and the `openai` SDKs can use it as a drop-in
   backend.

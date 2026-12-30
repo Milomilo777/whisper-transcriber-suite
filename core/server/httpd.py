@@ -316,6 +316,10 @@ def parse_route(method: str, raw_path: str) -> Route:
         return Route(m, "formats", "", query)
     if parts == ["api", "options"]:
         return Route(m, "options", "", query)
+    if len(parts) == 3 and parts[:2] == ["api", "speech"]:
+        if (m == "GET" and parts[2] in ("read", "docs")) or (
+                m == "POST" and parts[2] in ("start", "audio", "finish", "cancel")):
+            return Route(m, "speech", parts[2], query)
     if parts == ["api", "jobs"]:
         # GET = list, POST = create — the handler dispatches on method.
         return Route(m, "jobs", "", query)
@@ -1357,6 +1361,8 @@ class JobHTTPServer(ThreadingHTTPServer):
         if server_address[0] and ":" in server_address[0]:
             self.address_family = socket.AF_INET6
         self.manager = manager
+        from .speech import Receiver
+        self.speech = Receiver()
         self.token = token
         # Slows down repeated wrong access passwords per client address.
         self.auth_throttle = AuthThrottle()
@@ -1404,6 +1410,10 @@ class JobHTTPServer(ThreadingHTTPServer):
         """How many connections currently hold a handler thread."""
         with self._active_lock:
             return self._active
+
+    def server_close(self) -> None:
+        self.speech.shutdown()
+        super().server_close()
 
     def sync_wait_full(self) -> bool:
         """True when no more synchronous requests may wait for their job."""
@@ -1772,6 +1782,9 @@ class JobRequestHandler(BaseHTTPRequestHandler):
         super().send_response_only(code, message)
 
     def end_headers(self) -> None:
+        if getattr(self, "_private_response", False):
+            self.send_header("Cache-Control", "no-store")
+            self.send_header("Content-Security-Policy", "frame-ancestors 'none'")
         # Only a final response may announce the end of the connection: on the
         # interim 100 Continue it would switch keep-alive off for the real
         # reply that follows. send_header() also sets close_connection for it.
@@ -2047,6 +2060,59 @@ class JobRequestHandler(BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(body)
 
+    def _speech(self, route: Route) -> None:
+        from .speech import allowed_peer
+
+        srv = self._srv
+        receiver = srv.speech
+        action = route.job_id
+        tls = srv.ssl_context is not None
+        self._private_response = True
+        self.close_connection = True
+        if (not srv.token.strip() or "token" in route.query
+                or len(self.headers.get_all("Origin", [])) > 1
+                or not origin_allowed(self.headers.get("Origin"), self.headers.get("Host"), https=tls)
+                or not allowed_peer(self.client_address[0], srv.server_address[0] == "0.0.0.0",
+                                    tls, action == "start")):
+            self._send_error_json_close(403, "Password and local access required")
+            return
+        if not receiver.slots.acquire(blocking=False):
+            self._send_error_json_close(429, "Retry this request", retry_after=1)
+            return
+        try:
+            length = self.headers.get("Content-Length", "0")
+            if ("Transfer-Encoding" in self.headers or len(self.headers.get_all("Content-Length", [])) > 1
+                    or not re.fullmatch(r"[0-9]{1,4}", length)
+                    or int(length) > (8000 if action == "audio" else 0)):
+                self._send_error_json_close(400, "Invalid body length")
+                return
+            if action == "docs":
+                with open(os.path.join(_STATIC_DIR, "speech.html"), "rb") as page:
+                    self._send_body(200, page.read(), "text/html; charset=utf-8")
+                return
+            if action == "start":
+                status, result = receiver.start(self.headers.get("X-Keep-Recording") == "1")
+            else:
+                value = route.query.get("cursor" if action == "read" else "seq",
+                                        "0" if action in ("read", "cancel") else "")
+                if not re.fullmatch(r"[0-9]{1,9}", value):
+                    self._send_error_json_close(400, "Invalid cursor or sequence")
+                    return
+                if action == "audio" and self.headers.get_content_type() != "application/octet-stream":
+                    self._send_error_json_close(415, "Expected application/octet-stream")
+                    return
+                block = self._read_exact(int(length))
+                if block is None:
+                    return
+                if len(block) != int(length):
+                    self._send_error_json_close(400, "Incomplete frame")
+                    return
+                status, result = receiver.request(
+                    action, self.headers.get("X-Speech-Key", ""), int(value), block)
+            self._send_json_close(status, result, retry_after=1 if status == 429 else None)
+        finally:
+            receiver.slots.release()
+
     # --- GET -----------------------------------------------------------------
 
     def do_GET(self) -> None:  # noqa: N802
@@ -2066,6 +2132,9 @@ class JobRequestHandler(BaseHTTPRequestHandler):
             else:
                 self._send_error_json(HTTPStatus.UNAUTHORIZED, "auth required")
             return
+        if route.name == "speech":
+            self._speech(route)
+            return
         if route.name == "health":
             payload: dict[str, Any] = {
                 "status": "ok",
@@ -2083,7 +2152,10 @@ class JobRequestHandler(BaseHTTPRequestHandler):
         elif route.name == "formats":
             self._send_json(HTTPStatus.OK, {"formats": supported_formats()})
         elif route.name == "options":
-            self._send_json(HTTPStatus.OK, self._options_payload())
+            options = self._options_payload()
+            if self._srv.speech.enabled:
+                options["live_audio"] = True
+            self._send_json(HTTPStatus.OK, options)
         elif route.name == "openai_models":
             self._send_json(HTTPStatus.OK, self._openai_models_payload())
         elif route.name == "jobs":
@@ -2282,7 +2354,9 @@ class JobRequestHandler(BaseHTTPRequestHandler):
                 self._reject_post_early(
                     HTTPStatus.UNAUTHORIZED, "auth required")
             return
-        if route.name == "mcp":
+        if route.name == "speech":
+            self._speech(route)
+        elif route.name == "mcp":
             self._mcp_dispatch()
         elif route.name == "jobs":
             self._create_job()

@@ -516,6 +516,7 @@ a = Analysis(
         'core.server.lanfetch',
         'core.server.auth_throttle',
         'core.server.netguard',
+        'core.server.speech',
         'core.server.dlproxy',
         'core.writers',
         'core.writers.base',

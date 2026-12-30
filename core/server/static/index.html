@@ -141,6 +141,7 @@
 
   <!-- ============ Submit view ============ -->
   <section id="view-submit">
+    <p id="speech-link" hidden><a href="/api/speech/docs">Live speech</a></p>
     <fieldset>
       <legend>Source
         <span class="help" tabindex="0">?<span class="tip">Upload a file, or paste a link (YouTube, etc.) and the server fetches it itself — no need to download it first.</span></span>
@@ -529,6 +530,8 @@
       })
       .then(function (d) {
         if (version !== optionsVersion) { return; }
+        var speechLink = document.getElementById("speech-link");
+        if (speechLink) speechLink.hidden = !d.live_audio;
         if (!Array.isArray(d.languages) || !Array.isArray(d.formats)) {
           throw new Error("Incomplete server options");
         }
