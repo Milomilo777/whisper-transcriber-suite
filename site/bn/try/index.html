@@ -151,11 +151,11 @@
       "url": "https://whisper-transcriber-suite.com/bn/try/",
       "applicationCategory": "MultimediaApplication",
       "operatingSystem": "Any (a current web browser)",
-      "browserRequirements": "WebAssembly · TinyASR (SIMD + gzip) · Whisper Large v3 Turbo (WebGPU)",
+      "browserRequirements": "WebAssembly · Kirinki, TinyASR (SIMD + gzip) · Whisper Large v3 Turbo (WebGPU)",
       "description": "TinyASR বা Whisper দিয়ে ব্রাউজারে অডিও বা ভিডিওর কথা লেখায় রূপান্তর করুন। আপলোড বা নিবন্ধনের প্রয়োজন নেই। TXT, SRT বা VTT হিসেবে সংরক্ষণ করুন। কম্পিউটারে সর্বোচ্চ 10 মিনিট বা ফোনে 5 মিনিট।",
       "featureList": [
         "১০ মিনিট পর্যন্ত (ফোনে ৫ মিনিট) একটি MP3, WAV, M4A, OGG বা MP4 ফাইল ট্রান্সক্রাইব করুন",
-        "TinyASR (ডিফল্ট, 33–42 এমবি) · Whisper Small (250 এমবি, WebAssembly) · Large v3 Turbo (730 এমবি, WebGPU)",
+        "Kirinki (133 এমবি) · TinyASR (ডিফল্ট, 33–42 এমবি) · Whisper Small (250 এমবি, WebAssembly) · Large v3 Turbo (730 এমবি, WebGPU)",
         "TXT, SRT বা VTT ডাউনলোড করুন",
         "কোনো আপলোড নেই: অডিও কখনো আপনার ডিভাইস থেকে বাইরে যায় না",
         "কোনো সাইন-আপ এবং খরচের প্রয়োজন নেই"
@@ -205,7 +205,7 @@
           "name": "অ্যাকাউন্ট ছাড়া কি অনলাইনে Whisper ব্যবহার করা যায়?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "হ্যাঁ। এই বিনামূল্যের ডেমো আপনার ডিভাইসে TinyASR বা OpenAI-এর Whisper মডেল চালায়। 63টি ভাষা থেকে কথার ভাষা বেছে নিন।"
+            "text": "হ্যাঁ। এই বিনামূল্যের ডেমো আপনার ডিভাইসে Kirinki, TinyASR বা OpenAI-এর Whisper মডেল চালায়। 63টি ভাষা থেকে কথার ভাষা বেছে নিন।"
           }
         },
         {
@@ -213,7 +213,7 @@
           "name": "আমার অডিও কি সার্ভারে আপলোড হয়?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "না। অডিও আপনার ডিভাইসেই থাকে। ডাউনলোড — TinyASR (GitHub) · Whisper (Hugging Face + jsDelivr)."
+            "text": "না। অডিও আপনার ডিভাইসেই থাকে। ডাউনলোড — Kirinki (Hugging Face) · TinyASR (GitHub) · Whisper (Hugging Face + jsDelivr)."
           }
         },
         {
@@ -229,7 +229,7 @@
           "name": "কোন মডেল বেছে নেব?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "TinyASR (ডিফল্ট, 33–42 এমবি) · Whisper Small (250 এমবি, WebAssembly) · Large v3 Turbo (730 এমবি, WebGPU)"
+            "text": "Kirinki (133 এমবি) · TinyASR (ডিফল্ট, 33–42 এমবি) · Whisper Small (250 এমবি, WebAssembly) · Large v3 Turbo (730 এমবি, WebGPU)"
           }
         },
         {
@@ -436,7 +436,7 @@
           <p class="try-warn" data-fallback hidden>এখানে TinyASR ব্যবহার করা যায় না। বেছে নিন Whisper Small (250 এমবি).</p>
           <p class="try-note" data-lang-note aria-live="polite" hidden></p>
           <p class="try-note" data-model-info></p>
-          <p class="try-note" translate="no" dir="ltr"><a href="https://github.com/dkaraush/tinyasr#readme">TinyASR · dkaraush · GPL-3.0-or-later</a> · Whisper · Hugging Face + jsDelivr</p>
+          <p class="try-note" translate="no" dir="ltr"><a href="https://huggingface.co/FeanorLabs/Kirinki-Global">Kirinki · Feanor Labs · Apache-2.0</a> · <a href="https://github.com/dkaraush/tinyasr#readme">TinyASR · dkaraush · GPL-3.0-or-later</a> · Whisper · Hugging Face + jsDelivr</p>
           <p class="try-note"><button class="btn btn-ghost" type="button" data-remove-models>ডাউনলোড করা মডেলগুলি সরান</button> <span data-remove-note aria-live="polite" hidden></span></p>
           <p class="try-warn" data-net-warn hidden>মনে হচ্ছে আপনি মোবাইল ডেটা বা ডেটা-সেভার মোডে আছেন। মডেল ডাউনলোড বড়; Wi-Fi ভালো।</p>
         </section>
@@ -479,10 +479,10 @@
 
       <h2>প্রশ্ন</h2>
       <div class="faq-list">
-        <article class="qa"><h3>অ্যাকাউন্ট ছাড়া কি অনলাইনে Whisper ব্যবহার করা যায়?</h3><div class="faq-a"><p>হ্যাঁ। এই বিনামূল্যের ডেমো আপনার ডিভাইসে TinyASR বা OpenAI-এর Whisper মডেল চালায়। 63টি ভাষা থেকে কথার ভাষা বেছে নিন।</p></div></article>
-        <article class="qa"><h3>আমার অডিও কি সার্ভারে আপলোড হয়?</h3><div class="faq-a"><p>না। অডিও আপনার ডিভাইসেই থাকে। ডাউনলোড — TinyASR (GitHub) · Whisper (Hugging Face + jsDelivr).</p></div></article>
+        <article class="qa"><h3>অ্যাকাউন্ট ছাড়া কি অনলাইনে Whisper ব্যবহার করা যায়?</h3><div class="faq-a"><p>হ্যাঁ। এই বিনামূল্যের ডেমো আপনার ডিভাইসে Kirinki, TinyASR বা OpenAI-এর Whisper মডেল চালায়। 63টি ভাষা থেকে কথার ভাষা বেছে নিন।</p></div></article>
+        <article class="qa"><h3>আমার অডিও কি সার্ভারে আপলোড হয়?</h3><div class="faq-a"><p>না। অডিও আপনার ডিভাইসেই থাকে। ডাউনলোড — Kirinki (Hugging Face) · TinyASR (GitHub) · Whisper (Hugging Face + jsDelivr).</p></div></article>
         <article class="qa"><h3>কী সংরক্ষণ করতে পারি?</h3><div class="faq-a"><p>লেখা কপি করুন বা TXT, SRT বা VTT ডাউনলোড করুন। বক্তাদের চিহ্নিত করতে বা একসঙ্গে একাধিক ফাইল প্রক্রিয়া করতে ডেস্কটপ অ্যাপ ব্যবহার করুন।</p></div></article>
-        <article class="qa"><h3>কোন মডেল বেছে নেব?</h3><div class="faq-a"><p>TinyASR (ডিফল্ট, 33–42 এমবি) · Whisper Small (250 এমবি, WebAssembly) · Large v3 Turbo (730 এমবি, WebGPU)</p></div></article>
+        <article class="qa"><h3>কোন মডেল বেছে নেব?</h3><div class="faq-a"><p>Kirinki (133 এমবি) · TinyASR (ডিফল্ট, 33–42 এমবি) · Whisper Small (250 এমবি, WebAssembly) · Large v3 Turbo (730 এমবি, WebGPU)</p></div></article>
         <article class="qa"><h3>কোন ফাইলগুলি কাজ করে?</h3><div class="faq-a"><p>MP3, WAV, M4A, OGG, MP4 বা WebM ব্যবহার করে দেখুন। কোন ফরম্যাট চলবে তা ব্রাউজারের ওপর নির্ভর করে। কম্পিউটারে সর্বোচ্চ ১০ মিনিট বা ফোনে ৫ মিনিট।</p></div></article>
         <article class="qa"><h3>মডেলটি কি রাখা হয়, এবং আমি কি এটি মুছতে পারি?</h3><div class="faq-a"><p>ব্রাউজার মডেলটি ক্যাশে রাখতে পারে। ধাপ ২-এ <strong>ডাউনলোড করা মডেলগুলি সরান</strong> বেছে নিন অথবা সাইটের ডেটা মুছুন।</p></div></article>
       </div>
@@ -532,10 +532,13 @@
   "This browser may have cached the model.": "এই ব্রাউজার হয়তো মডেলটি ক্যাশে রেখেছে।",
   "Download size for this model from Hugging Face: {size}.": "Hugging Face থেকে এই মডেলটি ডাউনলোডের আকার: {size}।",
   "This browser cannot run the speech model. Try a current Chrome, Edge, Firefox or Safari, or the free desktop app.": "এই ব্রাউজারটি স্পিচ মডেলটি চালাতে পারে না। একটি বর্তমান Chrome, Edge, Firefox বা Safari, অথবা বিনামূল্যের ডেস্কটপ অ্যাপ ব্যবহার করে দেখুন।",
-  "Limit of {max} min per file.": "প্রতি ফাইলে সর্বোচ্চ {max} মিনিট।"
+  "Limit of {max} min per file.": "প্রতি ফাইলে সর্বোচ্চ {max} মিনিট।",
+  "Cancel": "বাতিল করুন",
+  "Slower than real time. Switch to TinyASR · Telegram (33–42 MB)": "অডিওর দৈর্ঘ্যের চেয়ে বেশি সময় লাগছে। এবার বেছে নিন TinyASR · Telegram (33–42 এমবি)",
+  "Kirinki · Feanor Labs could not run. Try TinyASR · Telegram (33–42 MB).": "Kirinki · Feanor Labs চালানো যায়নি। TinyASR · Telegram (33–42 এমবি) ব্যবহার করে দেখুন।"
 }
 </script>
 <script src="/js/lang.js?v=20261020a" defer></script>
-<script type="module" src="/try/try.js?v=20261228b"></script>
+<script type="module" src="/try/try.js?v=20261231"></script>
 </body>
 </html>

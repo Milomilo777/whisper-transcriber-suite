@@ -279,8 +279,8 @@ the page decodes and transcribes the file on your device.
 | | |
 |---|---|
 | **What it does** | Pick or drop a file, press Transcribe, then save TXT, SRT or VTT, or copy the text. |
-| **Models** | **TinyASR** (the default, 33 to 42 MB download for one language or a small group), Whisper **Small** (250 MB download, works in every current browser) or Whisper **Large v3 Turbo** (the better of the two Whisper models, 730 MB, needs WebGPU: current Chrome or Edge on a computer). The model stays in the browser for the next file; **Remove downloaded models** deletes it. |
-| **How it runs** | [TinyASR](https://github.com/dkaraush/tinyasr) (by dkaraush, GPL-3.0-or-later) in WebAssembly; Whisper with [Transformers.js](https://github.com/huggingface/transformers.js) in a Web Worker: Small on ONNX Runtime WebAssembly with 8-bit weights, Large on WebGPU with 4-bit weights. |
+| **Models** | **Kirinki** by Feanor Labs (the default for English, Spanish, French, German, Italian, Portuguese, Polish, Japanese and Korean, one 133 MB download), **TinyASR** (the default for the other languages, 33 to 42 MB download for one language or a small group), Whisper **Small** (250 MB download, works in every current browser) or Whisper **Large v3 Turbo** (the better of the two Whisper models, 730 MB, needs WebGPU: current Chrome or Edge on a computer). The model stays in the browser for the next file; **Remove downloaded models** deletes it. |
+| **How it runs** | [Kirinki](https://huggingface.co/FeanorLabs/Kirinki-Global) (Apache-2.0) and [TinyASR](https://github.com/dkaraush/tinyasr) (by dkaraush, GPL-3.0-or-later) in WebAssembly; if Kirinki is too slow on your device, the page offers TinyASR; Whisper with [Transformers.js](https://github.com/huggingface/transformers.js) in a Web Worker: Small on ONNX Runtime WebAssembly with 8-bit weights, Large on WebGPU with 4-bit weights. |
 | **Length** | Up to 10 minutes per file (5 minutes on a phone). One file at a time. |
 | **Files** | Most audio files (MP3, WAV, M4A, OGG) and MP4 or WebM videos with sound; what a browser can open varies. |
 | **Languages** | You pick one of 63 (English, Afrikaans, Amharic, Arabic, Armenian, Azerbaijani, Belarusian, Bengali, Bosnian, Bulgarian, Burmese, Chinese, Croatian, Czech, Danish, Dutch, Estonian, Finnish, French, Georgian, German, Greek, Gujarati, Hebrew, Hindi, Hungarian, Icelandic, Indonesian, Italian, Japanese, Kannada, Kazakh, Khmer, Korean, Kyrgyz, Lao, Latvian, Lithuanian, Macedonian, Malay, Malayalam, Marathi, Mongolian, Norwegian, Persian, Polish, Portuguese, Punjabi, Romanian, Russian, Serbian, Slovak, Slovenian, Spanish, Swedish, Tajik, Tamil, Telugu, Thai, Turkish, Ukrainian, Urdu, Vietnamese); Kyrgyz works with TinyASR only; the page starts from your browser's language. |
@@ -1235,7 +1235,7 @@ The 10-minute limit is only for the browser version.
 ### Is there a version that runs in the browser?
 
 Yes: [whisper-transcriber-suite.com/try/](https://whisper-transcriber-suite.com/try/). It transcribes files of up
-to 10 minutes (5 on a phone) inside the browser tab with TinyASR, Whisper Small or Large v3 Turbo, and saves TXT, SRT or VTT. The audio
+to 10 minutes (5 on a phone) inside the browser tab with Kirinki, TinyASR, Whisper Small or Large v3 Turbo, and saves TXT, SRT or VTT. The audio
 never leaves your device. The desktop app is far more accurate and has every other feature.
 
 ### Can I use it from my phone?

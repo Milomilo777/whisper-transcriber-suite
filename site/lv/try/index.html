@@ -153,11 +153,11 @@
       "url": "https://whisper-transcriber-suite.com/lv/try/",
       "applicationCategory": "MultimediaApplication",
       "operatingSystem": "Any (a current web browser)",
-      "browserRequirements": "WebAssembly · TinyASR (SIMD + gzip) · Whisper Large v3 Turbo (WebGPU)",
+      "browserRequirements": "WebAssembly · Kirinki, TinyASR (SIMD + gzip) · Whisper Large v3 Turbo (WebGPU)",
       "description": "Pārvērtiet audio vai video tekstā ar TinyASR vai Whisper pārlūkā bez augšupielādes un reģistrācijas. Saglabājiet TXT, SRT vai VTT formātā. Līdz 10 minūtēm datorā vai 5 tālrunī.",
       "featureList": [
         "Transkribējiet MP3, WAV, M4A, OGG vai MP4 failu, kura garums ir līdz 10 minūtēm (5 tālrunī)",
-        "TinyASR (noklusējums, 33–42 MB) · Whisper Small (250 MB, WebAssembly) · Large v3 Turbo (730 MB, WebGPU)",
+        "Kirinki (133 MB) · TinyASR (noklusējums, 33–42 MB) · Whisper Small (250 MB, WebAssembly) · Large v3 Turbo (730 MB, WebGPU)",
         "Lejupielādēt TXT, SRT vai VTT",
         "Bez augšupielādes: audio nekad nepamet jūsu ierīci",
         "Bez reģistrēšanās un bez maksas"
@@ -207,7 +207,7 @@
           "name": "Vai varu lietot Whisper tiešsaistē bez konta?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Jā. Šī bezmaksas demonstrācija darbina TinyASR vai OpenAI modeli Whisper jūsu ierīcē. Izvēlieties vienu no 63 ieraksta valodām."
+            "text": "Jā. Šī bezmaksas demonstrācija darbina Kirinki, TinyASR vai OpenAI modeli Whisper jūsu ierīcē. Izvēlieties vienu no 63 ieraksta valodām."
           }
         },
         {
@@ -215,7 +215,7 @@
           "name": "Vai mans audio tiek augšupielādēts?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Nē. Audio paliek jūsu ierīcē. Lejupielādes — TinyASR (GitHub) · Whisper (Hugging Face + jsDelivr)."
+            "text": "Nē. Audio paliek jūsu ierīcē. Lejupielādes — Kirinki (Hugging Face) · TinyASR (GitHub) · Whisper (Hugging Face + jsDelivr)."
           }
         },
         {
@@ -231,7 +231,7 @@
           "name": "Kuru modeli izvēlēties?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "TinyASR (noklusējums, 33–42 MB) · Whisper Small (250 MB, WebAssembly) · Large v3 Turbo (730 MB, WebGPU)"
+            "text": "Kirinki (133 MB) · TinyASR (noklusējums, 33–42 MB) · Whisper Small (250 MB, WebAssembly) · Large v3 Turbo (730 MB, WebGPU)"
           }
         },
         {
@@ -438,7 +438,7 @@
           <p class="try-warn" data-fallback hidden>TinyASR šeit nav pieejams. Izvēlieties Whisper Small (250 MB).</p>
           <p class="try-note" data-lang-note aria-live="polite" hidden></p>
           <p class="try-note" data-model-info></p>
-          <p class="try-note" translate="no" dir="ltr"><a href="https://github.com/dkaraush/tinyasr#readme">TinyASR · dkaraush · GPL-3.0-or-later</a> · Whisper · Hugging Face + jsDelivr</p>
+          <p class="try-note" translate="no" dir="ltr"><a href="https://huggingface.co/FeanorLabs/Kirinki-Global">Kirinki · Feanor Labs · Apache-2.0</a> · <a href="https://github.com/dkaraush/tinyasr#readme">TinyASR · dkaraush · GPL-3.0-or-later</a> · Whisper · Hugging Face + jsDelivr</p>
           <p class="try-note"><button class="btn btn-ghost" type="button" data-remove-models>Noņemt lejupielādētos modeļus</button> <span data-remove-note aria-live="polite" hidden></span></p>
           <p class="try-warn" data-net-warn hidden>Šķiet, ka izmantojat mobilos datus vai datu taupīšanas režīmu. Modeļa lejupielāde ir liela; labāk izmantot Wi-Fi.</p>
         </section>
@@ -481,10 +481,10 @@
 
       <h2>Jautājumi</h2>
       <div class="faq-list">
-        <article class="qa"><h3>Vai varu lietot Whisper tiešsaistē bez konta?</h3><div class="faq-a"><p>Jā. Šī bezmaksas demonstrācija darbina TinyASR vai OpenAI modeli Whisper jūsu ierīcē. Izvēlieties vienu no 63 ieraksta valodām.</p></div></article>
-        <article class="qa"><h3>Vai mans audio tiek augšupielādēts?</h3><div class="faq-a"><p>Nē. Audio paliek jūsu ierīcē. Lejupielādes — TinyASR (GitHub) · Whisper (Hugging Face + jsDelivr).</p></div></article>
+        <article class="qa"><h3>Vai varu lietot Whisper tiešsaistē bez konta?</h3><div class="faq-a"><p>Jā. Šī bezmaksas demonstrācija darbina Kirinki, TinyASR vai OpenAI modeli Whisper jūsu ierīcē. Izvēlieties vienu no 63 ieraksta valodām.</p></div></article>
+        <article class="qa"><h3>Vai mans audio tiek augšupielādēts?</h3><div class="faq-a"><p>Nē. Audio paliek jūsu ierīcē. Lejupielādes — Kirinki (Hugging Face) · TinyASR (GitHub) · Whisper (Hugging Face + jsDelivr).</p></div></article>
         <article class="qa"><h3>Ko varu saglabāt?</h3><div class="faq-a"><p>Kopējiet tekstu vai lejupielādējiet TXT, SRT vai VTT failu. Runātāju marķēšanai vai pakešapstrādei izmantojiet datora lietotni.</p></div></article>
-        <article class="qa"><h3>Kuru modeli izvēlēties?</h3><div class="faq-a"><p>TinyASR (noklusējums, 33–42 MB) · Whisper Small (250 MB, WebAssembly) · Large v3 Turbo (730 MB, WebGPU)</p></div></article>
+        <article class="qa"><h3>Kuru modeli izvēlēties?</h3><div class="faq-a"><p>Kirinki (133 MB) · TinyASR (noklusējums, 33–42 MB) · Whisper Small (250 MB, WebAssembly) · Large v3 Turbo (730 MB, WebGPU)</p></div></article>
         <article class="qa"><h3>Kuri faili darbojas?</h3><div class="faq-a"><p>Izmēģiniet MP3, WAV, M4A, OGG, MP4 vai WebM. Atbalstītie formāti ir atkarīgi no pārlūkprogrammas. Līdz 10 minūtēm datorā vai 5 minūtēm tālrunī.</p></div></article>
         <article class="qa"><h3>Vai modelis tiek saglabāts, un vai es varu to izdzēst?</h3><div class="faq-a"><p>Pārlūkprogramma var saglabāt modeli kešatmiņā. 2. darbībā izvēlieties <strong>Noņemt lejupielādētos modeļus</strong> vai notīriet vietnes datus.</p></div></article>
       </div>
@@ -534,10 +534,13 @@
   "This browser may have cached the model.": "Iespējams, šī pārlūkprogramma ir saglabājusi modeli kešatmiņā.",
   "Download size for this model from Hugging Face: {size}.": "Šī modeļa lejupielādes lielums no Hugging Face: {size}.",
   "This browser cannot run the speech model. Try a current Chrome, Edge, Firefox or Safari, or the free desktop app.": "Šī pārlūkprogramma nevar palaist runas modeli. Izmēģiniet jaunāko Chrome, Edge, Firefox vai Safari versiju, vai bezmaksas darbvirsmas lietotni.",
-  "Limit of {max} min per file.": "Līdz {max} min vienam failam."
+  "Limit of {max} min per file.": "Līdz {max} min vienam failam.",
+  "Cancel": "Atcelt",
+  "Slower than real time. Switch to TinyASR · Telegram (33–42 MB)": "Lēnāk nekā reāllaikā. Pārslēdzieties uz TinyASR · Telegram (33–42 MB)",
+  "Kirinki · Feanor Labs could not run. Try TinyASR · Telegram (33–42 MB).": "Neizdevās palaist Kirinki · Feanor Labs. Izmēģiniet TinyASR · Telegram (33–42 MB)."
 }
 </script>
 <script src="/js/lang.js?v=20261020a" defer></script>
-<script type="module" src="/try/try.js?v=20261228b"></script>
+<script type="module" src="/try/try.js?v=20261231"></script>
 </body>
 </html>

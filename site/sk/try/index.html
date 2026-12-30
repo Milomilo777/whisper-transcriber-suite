@@ -153,11 +153,11 @@
       "url": "https://whisper-transcriber-suite.com/sk/try/",
       "applicationCategory": "MultimediaApplication",
       "operatingSystem": "Any (a current web browser)",
-      "browserRequirements": "WebAssembly · TinyASR (SIMD + gzip) · Whisper Large v3 Turbo (WebGPU)",
+      "browserRequirements": "WebAssembly · Kirinki, TinyASR (SIMD + gzip) · Whisper Large v3 Turbo (WebGPU)",
       "description": "Prepíšte zvuk alebo video cez TinyASR alebo Whisper v prehliadači bez odosielania súborov a registrácie. Uložte výsledok ako TXT, SRT alebo VTT. Najviac 10 minút na počítači alebo 5 na telefóne.",
       "featureList": [
         "Prepíšte súbor MP3, WAV, M4A, OGG alebo MP4 s dĺžkou do 10 minút (5 na telefóne)",
-        "TinyASR (predvolené, 33–42 MB) · Whisper Small (250 MB, WebAssembly) · Large v3 Turbo (730 MB, WebGPU)",
+        "Kirinki (133 MB) · TinyASR (predvolené, 33–42 MB) · Whisper Small (250 MB, WebAssembly) · Large v3 Turbo (730 MB, WebGPU)",
         "Stiahnuť TXT, SRT alebo VTT",
         "Žiadne nahrávanie: zvuk nikdy neopustí vaše zariadenie",
         "Bez registrácie a zadarmo"
@@ -207,7 +207,7 @@
           "name": "Môžem používať Whisper online bez účtu?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Áno. Táto bezplatná ukážka spúšťa TinyASR alebo model Whisper od OpenAI na vašom zariadení. Vyberte jeden zo 63 jazykov nahrávky."
+            "text": "Áno. Táto bezplatná ukážka spúšťa Kirinki, TinyASR alebo model Whisper od OpenAI na vašom zariadení. Vyberte jeden zo 63 jazykov nahrávky."
           }
         },
         {
@@ -215,7 +215,7 @@
           "name": "Nahráva sa môj zvuk na server?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Nie. Zvuk zostáva vo vašom zariadení. Sťahovanie — TinyASR (GitHub) · Whisper (Hugging Face + jsDelivr)."
+            "text": "Nie. Zvuk zostáva vo vašom zariadení. Sťahovanie — Kirinki (Hugging Face) · TinyASR (GitHub) · Whisper (Hugging Face + jsDelivr)."
           }
         },
         {
@@ -231,7 +231,7 @@
           "name": "Ktorý model si vybrať?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "TinyASR (predvolené, 33–42 MB) · Whisper Small (250 MB, WebAssembly) · Large v3 Turbo (730 MB, WebGPU)"
+            "text": "Kirinki (133 MB) · TinyASR (predvolené, 33–42 MB) · Whisper Small (250 MB, WebAssembly) · Large v3 Turbo (730 MB, WebGPU)"
           }
         },
         {
@@ -438,7 +438,7 @@
           <p class="try-warn" data-fallback hidden>TinyASR tu nie je dostupný. Vyberte Whisper Small (250 MB).</p>
           <p class="try-note" data-lang-note aria-live="polite" hidden></p>
           <p class="try-note" data-model-info></p>
-          <p class="try-note" translate="no" dir="ltr"><a href="https://github.com/dkaraush/tinyasr#readme">TinyASR · dkaraush · GPL-3.0-or-later</a> · Whisper · Hugging Face + jsDelivr</p>
+          <p class="try-note" translate="no" dir="ltr"><a href="https://huggingface.co/FeanorLabs/Kirinki-Global">Kirinki · Feanor Labs · Apache-2.0</a> · <a href="https://github.com/dkaraush/tinyasr#readme">TinyASR · dkaraush · GPL-3.0-or-later</a> · Whisper · Hugging Face + jsDelivr</p>
           <p class="try-note"><button class="btn btn-ghost" type="button" data-remove-models>Odstrániť stiahnuté modely</button> <span data-remove-note aria-live="polite" hidden></span></p>
           <p class="try-warn" data-net-warn hidden>Zdá sa, že používate mobilné dáta alebo šetrič dát. Sťahovanie modelu je veľké; lepšie je použiť Wi-Fi.</p>
         </section>
@@ -481,10 +481,10 @@
 
       <h2>Otázky</h2>
       <div class="faq-list">
-        <article class="qa"><h3>Môžem používať Whisper online bez účtu?</h3><div class="faq-a"><p>Áno. Táto bezplatná ukážka spúšťa TinyASR alebo model Whisper od OpenAI na vašom zariadení. Vyberte jeden zo 63 jazykov nahrávky.</p></div></article>
-        <article class="qa"><h3>Nahráva sa môj zvuk na server?</h3><div class="faq-a"><p>Nie. Zvuk zostáva vo vašom zariadení. Sťahovanie — TinyASR (GitHub) · Whisper (Hugging Face + jsDelivr).</p></div></article>
+        <article class="qa"><h3>Môžem používať Whisper online bez účtu?</h3><div class="faq-a"><p>Áno. Táto bezplatná ukážka spúšťa Kirinki, TinyASR alebo model Whisper od OpenAI na vašom zariadení. Vyberte jeden zo 63 jazykov nahrávky.</p></div></article>
+        <article class="qa"><h3>Nahráva sa môj zvuk na server?</h3><div class="faq-a"><p>Nie. Zvuk zostáva vo vašom zariadení. Sťahovanie — Kirinki (Hugging Face) · TinyASR (GitHub) · Whisper (Hugging Face + jsDelivr).</p></div></article>
         <article class="qa"><h3>Čo si môžem uložiť?</h3><div class="faq-a"><p>Skopírujte text alebo stiahnite TXT, SRT či VTT. Na označenie rečníkov alebo dávkové spracovanie použite aplikáciu pre počítač.</p></div></article>
-        <article class="qa"><h3>Ktorý model si vybrať?</h3><div class="faq-a"><p>TinyASR (predvolené, 33–42 MB) · Whisper Small (250 MB, WebAssembly) · Large v3 Turbo (730 MB, WebGPU)</p></div></article>
+        <article class="qa"><h3>Ktorý model si vybrať?</h3><div class="faq-a"><p>Kirinki (133 MB) · TinyASR (predvolené, 33–42 MB) · Whisper Small (250 MB, WebAssembly) · Large v3 Turbo (730 MB, WebGPU)</p></div></article>
         <article class="qa"><h3>Ktoré súbory fungujú?</h3><div class="faq-a"><p>Vyskúšajte MP3, WAV, M4A, OGG, MP4 alebo WebM. Podpora závisí od prehliadača. Až 10 minút na počítači alebo 5 na telefóne.</p></div></article>
         <article class="qa"><h3>Uchováva sa model a môžem ho odstrániť?</h3><div class="faq-a"><p>Prehliadač môže uložiť model do vyrovnávacej pamäte. V kroku 2 vyberte <strong>Odstrániť stiahnuté modely</strong> alebo vymažte údaje webu.</p></div></article>
       </div>
@@ -534,10 +534,13 @@
   "This browser may have cached the model.": "Tento prehliadač už možno uložil model do vyrovnávacej pamäte.",
   "Download size for this model from Hugging Face: {size}.": "Veľkosť modelu na stiahnutie z Hugging Face: {size}.",
   "This browser cannot run the speech model. Try a current Chrome, Edge, Firefox or Safari, or the free desktop app.": "Tento prehliadač nedokáže spustiť rečový model. Skúste aktuálny Chrome, Edge, Firefox alebo Safari, alebo bezplatnú desktopovú aplikáciu.",
-  "Limit of {max} min per file.": "Limit {max} min na súbor."
+  "Limit of {max} min per file.": "Limit {max} min na súbor.",
+  "Cancel": "Zrušiť",
+  "Slower than real time. Switch to TinyASR · Telegram (33–42 MB)": "Prepis trvá dlhšie ako nahrávka. Prepnite na TinyASR · Telegram (33–42 MB)",
+  "Kirinki · Feanor Labs could not run. Try TinyASR · Telegram (33–42 MB).": "Nepodarilo sa spustiť Kirinki · Feanor Labs. Skúste TinyASR · Telegram (33–42 MB)."
 }
 </script>
 <script src="/js/lang.js?v=20261020a" defer></script>
-<script type="module" src="/try/try.js?v=20261228b"></script>
+<script type="module" src="/try/try.js?v=20261231"></script>
 </body>
 </html>

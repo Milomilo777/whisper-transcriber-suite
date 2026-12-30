@@ -153,11 +153,11 @@
       "url": "https://whisper-transcriber-suite.com/id/try/",
       "applicationCategory": "MultimediaApplication",
       "operatingSystem": "Any (a current web browser)",
-      "browserRequirements": "WebAssembly · TinyASR (SIMD + gzip) · Whisper Large v3 Turbo (WebGPU)",
+      "browserRequirements": "WebAssembly · Kirinki, TinyASR (SIMD + gzip) · Whisper Large v3 Turbo (WebGPU)",
       "description": "Transkripsikan audio atau video dengan TinyASR atau Whisper di browser tanpa mengunggah berkas atau mendaftar. Simpan sebagai TXT, SRT, atau VTT. Maksimal 10 menit di komputer atau 5 menit di ponsel.",
       "featureList": [
         "Transkripsikan file MP3, WAV, M4A, OGG atau MP4 hingga 10 menit (5 di ponsel)",
-        "TinyASR (bawaan, 33–42 MB) · Whisper Small (250 MB, WebAssembly) · Large v3 Turbo (730 MB, WebGPU)",
+        "Kirinki (133 MB) · TinyASR (bawaan, 33–42 MB) · Whisper Small (250 MB, WebAssembly) · Large v3 Turbo (730 MB, WebGPU)",
         "Unduh TXT, SRT atau VTT",
         "Tanpa unggahan: audio tidak pernah meninggalkan perangkat Anda",
         "Tanpa pendaftaran dan tanpa biaya"
@@ -207,7 +207,7 @@
           "name": "Bisakah saya memakai Whisper online tanpa akun?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Ya. Demo gratis ini menjalankan TinyASR atau model Whisper dari OpenAI di perangkat Anda. Pilih satu dari 63 bahasa lisan."
+            "text": "Ya. Demo gratis ini menjalankan Kirinki, TinyASR atau model Whisper dari OpenAI di perangkat Anda. Pilih satu dari 63 bahasa lisan."
           }
         },
         {
@@ -215,7 +215,7 @@
           "name": "Apakah audio saya diunggah?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Tidak. Audio tetap di perangkat Anda. Unduhan — TinyASR (GitHub) · Whisper (Hugging Face + jsDelivr)."
+            "text": "Tidak. Audio tetap di perangkat Anda. Unduhan — Kirinki (Hugging Face) · TinyASR (GitHub) · Whisper (Hugging Face + jsDelivr)."
           }
         },
         {
@@ -231,7 +231,7 @@
           "name": "Model mana yang harus saya pilih?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "TinyASR (bawaan, 33–42 MB) · Whisper Small (250 MB, WebAssembly) · Large v3 Turbo (730 MB, WebGPU)"
+            "text": "Kirinki (133 MB) · TinyASR (bawaan, 33–42 MB) · Whisper Small (250 MB, WebAssembly) · Large v3 Turbo (730 MB, WebGPU)"
           }
         },
         {
@@ -438,7 +438,7 @@
           <p class="try-warn" data-fallback hidden>TinyASR tidak tersedia di sini. Pilih Whisper Small (250 MB).</p>
           <p class="try-note" data-lang-note aria-live="polite" hidden></p>
           <p class="try-note" data-model-info></p>
-          <p class="try-note" translate="no" dir="ltr"><a href="https://github.com/dkaraush/tinyasr#readme">TinyASR · dkaraush · GPL-3.0-or-later</a> · Whisper · Hugging Face + jsDelivr</p>
+          <p class="try-note" translate="no" dir="ltr"><a href="https://huggingface.co/FeanorLabs/Kirinki-Global">Kirinki · Feanor Labs · Apache-2.0</a> · <a href="https://github.com/dkaraush/tinyasr#readme">TinyASR · dkaraush · GPL-3.0-or-later</a> · Whisper · Hugging Face + jsDelivr</p>
           <p class="try-note"><button class="btn btn-ghost" type="button" data-remove-models>Hapus model yang diunduh</button> <span data-remove-note aria-live="polite" hidden></span></p>
           <p class="try-warn" data-net-warn hidden>Anda sepertinya menggunakan data seluler atau mode penghemat data. Unduhan model berukuran besar; Wi-Fi lebih baik.</p>
         </section>
@@ -481,10 +481,10 @@
 
       <h2>Pertanyaan</h2>
       <div class="faq-list">
-        <article class="qa"><h3>Bisakah saya memakai Whisper online tanpa akun?</h3><div class="faq-a"><p>Ya. Demo gratis ini menjalankan TinyASR atau model Whisper dari OpenAI di perangkat Anda. Pilih satu dari 63 bahasa lisan.</p></div></article>
-        <article class="qa"><h3>Apakah audio saya diunggah?</h3><div class="faq-a"><p>Tidak. Audio tetap di perangkat Anda. Unduhan — TinyASR (GitHub) · Whisper (Hugging Face + jsDelivr).</p></div></article>
+        <article class="qa"><h3>Bisakah saya memakai Whisper online tanpa akun?</h3><div class="faq-a"><p>Ya. Demo gratis ini menjalankan Kirinki, TinyASR atau model Whisper dari OpenAI di perangkat Anda. Pilih satu dari 63 bahasa lisan.</p></div></article>
+        <article class="qa"><h3>Apakah audio saya diunggah?</h3><div class="faq-a"><p>Tidak. Audio tetap di perangkat Anda. Unduhan — Kirinki (Hugging Face) · TinyASR (GitHub) · Whisper (Hugging Face + jsDelivr).</p></div></article>
         <article class="qa"><h3>Apa yang bisa saya simpan?</h3><div class="faq-a"><p>Salin teks atau unduh TXT, SRT, atau VTT. Untuk memberi label pembicara atau memproses banyak berkas sekaligus, gunakan aplikasi desktop.</p></div></article>
-        <article class="qa"><h3>Model mana yang harus saya pilih?</h3><div class="faq-a"><p>TinyASR (bawaan, 33–42 MB) · Whisper Small (250 MB, WebAssembly) · Large v3 Turbo (730 MB, WebGPU)</p></div></article>
+        <article class="qa"><h3>Model mana yang harus saya pilih?</h3><div class="faq-a"><p>Kirinki (133 MB) · TinyASR (bawaan, 33–42 MB) · Whisper Small (250 MB, WebAssembly) · Large v3 Turbo (730 MB, WebGPU)</p></div></article>
         <article class="qa"><h3>File mana yang berfungsi?</h3><div class="faq-a"><p>Coba MP3, WAV, M4A, OGG, MP4, atau WebM. Dukungan format bergantung pada peramban. Maksimal 10 menit di komputer atau 5 menit di ponsel.</p></div></article>
         <article class="qa"><h3>Apakah model disimpan, dan bisakah saya menghapusnya?</h3><div class="faq-a"><p>Peramban mungkin menyimpan model di cache. Pilih <strong>Hapus model yang diunduh</strong> pada langkah 2 atau hapus data situs.</p></div></article>
       </div>
@@ -534,10 +534,13 @@
   "This browser may have cached the model.": "Peramban ini mungkin sudah menyimpan model di cache.",
   "Download size for this model from Hugging Face: {size}.": "Ukuran unduhan model ini dari Hugging Face: {size}.",
   "This browser cannot run the speech model. Try a current Chrome, Edge, Firefox or Safari, or the free desktop app.": "Browser ini tidak dapat menjalankan model ucapan. Coba Chrome, Edge, Firefox atau Safari versi terbaru, atau aplikasi desktop gratis.",
-  "Limit of {max} min per file.": "Maksimal {max} menit per berkas."
+  "Limit of {max} min per file.": "Maksimal {max} menit per berkas.",
+  "Cancel": "Batal",
+  "Slower than real time. Switch to TinyASR · Telegram (33–42 MB)": "Prosesnya lebih lama daripada durasi audio. Beralih ke TinyASR · Telegram (33–42 MB)",
+  "Kirinki · Feanor Labs could not run. Try TinyASR · Telegram (33–42 MB).": "Kirinki · Feanor Labs tidak dapat dijalankan. Coba TinyASR · Telegram (33–42 MB)."
 }
 </script>
 <script src="/js/lang.js?v=20261020a" defer></script>
-<script type="module" src="/try/try.js?v=20261228b"></script>
+<script type="module" src="/try/try.js?v=20261231"></script>
 </body>
 </html>

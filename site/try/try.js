@@ -497,6 +497,7 @@ async function run() {
 
 async function cacheNote() {
   removeBtn.disabled = busy || removing;
+  if (modelInfo.hasAttribute('data-model-info-static')) return;
   if (model() === 'kirinki') {
     modelInfo.textContent = '\u2066Kirinki · Feanor Labs · Hugging Face · 133 MB · Apache-2.0\u2069. ' + t('This browser may have cached the model.');
     return;

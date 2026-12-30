@@ -6,10 +6,12 @@ export function home({ nodes = {}, lists = {}, localStorage, fetch, navigator = 
     documentElement: { dataset: { motion: 'off' } },
     addEventListener() {},
     querySelector: key => nodes[key] || null,
+    getElementById: () => null,
     querySelectorAll: key => lists[key] || [],
   };
   return loadSite('js/main.js', {
     document, navigator, localStorage, fetch, window: fetch ? { fetch } : {},
+    location: { hash: '', search: '', pathname: '/' },
     matchMedia: () => ({ matches: false }), addEventListener() {},
     ...extra,
   });

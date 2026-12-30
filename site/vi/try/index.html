@@ -153,11 +153,11 @@
       "url": "https://whisper-transcriber-suite.com/vi/try/",
       "applicationCategory": "MultimediaApplication",
       "operatingSystem": "Any (a current web browser)",
-      "browserRequirements": "WebAssembly · TinyASR (SIMD + gzip) · Whisper Large v3 Turbo (WebGPU)",
+      "browserRequirements": "WebAssembly · Kirinki, TinyASR (SIMD + gzip) · Whisper Large v3 Turbo (WebGPU)",
       "description": "Chép lời âm thanh hoặc video bằng TinyASR hoặc Whisper trong trình duyệt mà không cần tải tệp lên hay đăng ký. Lưu dạng TXT, SRT hoặc VTT. Tối đa 10 phút trên máy tính hoặc 5 phút trên điện thoại.",
       "featureList": [
         "Phiên âm tệp MP3, WAV, M4A, OGG hoặc MP4 dài tối đa 10 phút (5 phút trên điện thoại)",
-        "TinyASR (mặc định, 33–42 MB) · Whisper Small (250 MB, WebAssembly) · Large v3 Turbo (730 MB, WebGPU)",
+        "Kirinki (133 MB) · TinyASR (mặc định, 33–42 MB) · Whisper Small (250 MB, WebAssembly) · Large v3 Turbo (730 MB, WebGPU)",
         "Tải xuống TXT, SRT hoặc VTT",
         "Không cần tải lên: âm thanh không bao giờ rời khỏi thiết bị của bạn",
         "Không cần đăng ký và không mất phí"
@@ -207,7 +207,7 @@
           "name": "Tôi có thể dùng Whisper trực tuyến mà không cần tài khoản không?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Có. Bản dùng thử miễn phí này chạy TinyASR hoặc mô hình Whisper của OpenAI trên thiết bị của bạn. Chọn một trong 63 ngôn ngữ nói."
+            "text": "Có. Bản dùng thử miễn phí này chạy Kirinki, TinyASR hoặc mô hình Whisper của OpenAI trên thiết bị của bạn. Chọn một trong 63 ngôn ngữ nói."
           }
         },
         {
@@ -215,7 +215,7 @@
           "name": "Âm thanh của tôi có bị tải lên không?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Không. Âm thanh vẫn ở trên thiết bị của bạn. Nguồn tải xuống — TinyASR (GitHub) · Whisper (Hugging Face + jsDelivr)."
+            "text": "Không. Âm thanh vẫn ở trên thiết bị của bạn. Nguồn tải xuống — Kirinki (Hugging Face) · TinyASR (GitHub) · Whisper (Hugging Face + jsDelivr)."
           }
         },
         {
@@ -231,7 +231,7 @@
           "name": "Nên chọn mô hình nào?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "TinyASR (mặc định, 33–42 MB) · Whisper Small (250 MB, WebAssembly) · Large v3 Turbo (730 MB, WebGPU)"
+            "text": "Kirinki (133 MB) · TinyASR (mặc định, 33–42 MB) · Whisper Small (250 MB, WebAssembly) · Large v3 Turbo (730 MB, WebGPU)"
           }
         },
         {
@@ -438,7 +438,7 @@
           <p class="try-warn" data-fallback hidden>Không dùng được TinyASR tại đây. Hãy chọn Whisper Small (250 MB).</p>
           <p class="try-note" data-lang-note aria-live="polite" hidden></p>
           <p class="try-note" data-model-info></p>
-          <p class="try-note" translate="no" dir="ltr"><a href="https://github.com/dkaraush/tinyasr#readme">TinyASR · dkaraush · GPL-3.0-or-later</a> · Whisper · Hugging Face + jsDelivr</p>
+          <p class="try-note" translate="no" dir="ltr"><a href="https://huggingface.co/FeanorLabs/Kirinki-Global">Kirinki · Feanor Labs · Apache-2.0</a> · <a href="https://github.com/dkaraush/tinyasr#readme">TinyASR · dkaraush · GPL-3.0-or-later</a> · Whisper · Hugging Face + jsDelivr</p>
           <p class="try-note"><button class="btn btn-ghost" type="button" data-remove-models>Xóa các mô hình đã tải xuống</button> <span data-remove-note aria-live="polite" hidden></span></p>
           <p class="try-warn" data-net-warn hidden>Có vẻ như bạn đang dùng mạng dữ liệu di động hoặc đang ở chế độ tiết kiệm dữ liệu. Bản tải xuống mô hình có kích thước lớn; sẽ tốt hơn nếu dùng Wi-Fi.</p>
         </section>
@@ -481,10 +481,10 @@
 
       <h2>Câu hỏi</h2>
       <div class="faq-list">
-        <article class="qa"><h3>Tôi có thể dùng Whisper trực tuyến mà không cần tài khoản không?</h3><div class="faq-a"><p>Có. Bản dùng thử miễn phí này chạy TinyASR hoặc mô hình Whisper của OpenAI trên thiết bị của bạn. Chọn một trong 63 ngôn ngữ nói.</p></div></article>
-        <article class="qa"><h3>Âm thanh của tôi có bị tải lên không?</h3><div class="faq-a"><p>Không. Âm thanh vẫn ở trên thiết bị của bạn. Nguồn tải xuống — TinyASR (GitHub) · Whisper (Hugging Face + jsDelivr).</p></div></article>
+        <article class="qa"><h3>Tôi có thể dùng Whisper trực tuyến mà không cần tài khoản không?</h3><div class="faq-a"><p>Có. Bản dùng thử miễn phí này chạy Kirinki, TinyASR hoặc mô hình Whisper của OpenAI trên thiết bị của bạn. Chọn một trong 63 ngôn ngữ nói.</p></div></article>
+        <article class="qa"><h3>Âm thanh của tôi có bị tải lên không?</h3><div class="faq-a"><p>Không. Âm thanh vẫn ở trên thiết bị của bạn. Nguồn tải xuống — Kirinki (Hugging Face) · TinyASR (GitHub) · Whisper (Hugging Face + jsDelivr).</p></div></article>
         <article class="qa"><h3>Tôi có thể lưu những gì?</h3><div class="faq-a"><p>Sao chép văn bản hoặc tải TXT, SRT hay VTT xuống. Để gắn nhãn người nói hoặc xử lý hàng loạt, hãy dùng ứng dụng máy tính.</p></div></article>
-        <article class="qa"><h3>Nên chọn mô hình nào?</h3><div class="faq-a"><p>TinyASR (mặc định, 33–42 MB) · Whisper Small (250 MB, WebAssembly) · Large v3 Turbo (730 MB, WebGPU)</p></div></article>
+        <article class="qa"><h3>Nên chọn mô hình nào?</h3><div class="faq-a"><p>Kirinki (133 MB) · TinyASR (mặc định, 33–42 MB) · Whisper Small (250 MB, WebAssembly) · Large v3 Turbo (730 MB, WebGPU)</p></div></article>
         <article class="qa"><h3>Những loại tệp nào được hỗ trợ?</h3><div class="faq-a"><p>Hãy thử MP3, WAV, M4A, OGG, MP4 hoặc WebM. Định dạng được hỗ trợ tùy thuộc vào trình duyệt. Tối đa 10 phút trên máy tính hoặc 5 phút trên điện thoại.</p></div></article>
         <article class="qa"><h3>Mô hình có được giữ lại không và tôi có thể xóa không?</h3><div class="faq-a"><p>Trình duyệt có thể lưu mô hình vào bộ nhớ đệm. Chọn <strong>Xóa các mô hình đã tải xuống</strong> ở bước 2 hoặc xóa dữ liệu trang web.</p></div></article>
       </div>
@@ -534,10 +534,13 @@
   "This browser may have cached the model.": "Trình duyệt này có thể đã lưu mô hình vào bộ nhớ đệm.",
   "Download size for this model from Hugging Face: {size}.": "Dung lượng tải xuống của mô hình này từ Hugging Face là {size}.",
   "This browser cannot run the speech model. Try a current Chrome, Edge, Firefox or Safari, or the free desktop app.": "Trình duyệt này không thể chạy mô hình giọng nói. Vui lòng dùng thử phiên bản Chrome, Edge, Firefox hoặc Safari hiện tại hoặc tải ứng dụng miễn phí dành cho máy tính.",
-  "Limit of {max} min per file.": "Tối đa {max} phút mỗi tệp."
+  "Limit of {max} min per file.": "Tối đa {max} phút mỗi tệp.",
+  "Cancel": "Hủy",
+  "Slower than real time. Switch to TinyASR · Telegram (33–42 MB)": "Chậm hơn thời gian thực. Hãy chuyển sang TinyASR · Telegram (33–42 MB)",
+  "Kirinki · Feanor Labs could not run. Try TinyASR · Telegram (33–42 MB).": "Không chạy được Kirinki · Feanor Labs. Hãy thử TinyASR · Telegram (33–42 MB)."
 }
 </script>
 <script src="/js/lang.js?v=20261020a" defer></script>
-<script type="module" src="/try/try.js?v=20261228b"></script>
+<script type="module" src="/try/try.js?v=20261231"></script>
 </body>
 </html>

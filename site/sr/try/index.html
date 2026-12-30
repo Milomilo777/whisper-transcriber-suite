@@ -151,11 +151,11 @@
       "url": "https://whisper-transcriber-suite.com/sr/try/",
       "applicationCategory": "MultimediaApplication",
       "operatingSystem": "Any (a current web browser)",
-      "browserRequirements": "WebAssembly · TinyASR (SIMD + gzip) · Whisper Large v3 Turbo (WebGPU)",
+      "browserRequirements": "WebAssembly · Kirinki, TinyASR (SIMD + gzip) · Whisper Large v3 Turbo (WebGPU)",
       "description": "Претворите звук или видео у текст помоћу модела TinyASR или Whisper у прегледачу, без слања датотеке и регистрације. Сачувајте као TXT, SRT или VTT. До 10 минута на рачунару или 5 на телефону.",
       "featureList": [
         "Транскрибујте MP3, WAV, M4A, OGG или MP4 датотеку од највише 10 минута (5 на телефону)",
-        "TinyASR (подразумевано, 33–42 MB) · Whisper Small (250 MB, WebAssembly) · Large v3 Turbo (730 MB, WebGPU)",
+        "Kirinki (133 MB) · TinyASR (подразумевано, 33–42 MB) · Whisper Small (250 MB, WebAssembly) · Large v3 Turbo (730 MB, WebGPU)",
         "Преузми TXT, SRT или VTT",
         "Без отпремања: аудио никада не напушта ваш уређај",
         "Без регистрације и бесплатно"
@@ -205,7 +205,7 @@
           "name": "Могу ли да користим Whisper онлајн без налога?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Да. Овај бесплатни демо покреће TinyASR или модел Whisper компаније OpenAI на вашем уређају. Изаберите један од 63 језика говора."
+            "text": "Да. Овај бесплатни демо покреће Kirinki, TinyASR или модел Whisper компаније OpenAI на вашем уређају. Изаберите један од 63 језика говора."
           }
         },
         {
@@ -213,7 +213,7 @@
           "name": "Да ли се мој аудио отпрема?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Не. Звук остаје на вашем уређају. Преузимања — TinyASR (GitHub) · Whisper (Hugging Face + jsDelivr)."
+            "text": "Не. Звук остаје на вашем уређају. Преузимања — Kirinki (Hugging Face) · TinyASR (GitHub) · Whisper (Hugging Face + jsDelivr)."
           }
         },
         {
@@ -229,7 +229,7 @@
           "name": "Који модел да изаберем?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "TinyASR (подразумевано, 33–42 MB) · Whisper Small (250 MB, WebAssembly) · Large v3 Turbo (730 MB, WebGPU)"
+            "text": "Kirinki (133 MB) · TinyASR (подразумевано, 33–42 MB) · Whisper Small (250 MB, WebAssembly) · Large v3 Turbo (730 MB, WebGPU)"
           }
         },
         {
@@ -436,7 +436,7 @@
           <p class="try-warn" data-fallback hidden>TinyASR овде није доступан. Изаберите Whisper Small (250 MB).</p>
           <p class="try-note" data-lang-note aria-live="polite" hidden></p>
           <p class="try-note" data-model-info></p>
-          <p class="try-note" translate="no" dir="ltr"><a href="https://github.com/dkaraush/tinyasr#readme">TinyASR · dkaraush · GPL-3.0-or-later</a> · Whisper · Hugging Face + jsDelivr</p>
+          <p class="try-note" translate="no" dir="ltr"><a href="https://huggingface.co/FeanorLabs/Kirinki-Global">Kirinki · Feanor Labs · Apache-2.0</a> · <a href="https://github.com/dkaraush/tinyasr#readme">TinyASR · dkaraush · GPL-3.0-or-later</a> · Whisper · Hugging Face + jsDelivr</p>
           <p class="try-note"><button class="btn btn-ghost" type="button" data-remove-models>Уклони преузете моделе</button> <span data-remove-note aria-live="polite" hidden></span></p>
           <p class="try-warn" data-net-warn hidden>Изгледа да користите мобилне податке или сте у режиму уштеде података. Преузимање модела је велико; Wi-Fi је бољи.</p>
         </section>
@@ -479,10 +479,10 @@
 
       <h2>Питања</h2>
       <div class="faq-list">
-        <article class="qa"><h3>Могу ли да користим Whisper онлајн без налога?</h3><div class="faq-a"><p>Да. Овај бесплатни демо покреће TinyASR или модел Whisper компаније OpenAI на вашем уређају. Изаберите један од 63 језика говора.</p></div></article>
-        <article class="qa"><h3>Да ли се мој аудио отпрема?</h3><div class="faq-a"><p>Не. Звук остаје на вашем уређају. Преузимања — TinyASR (GitHub) · Whisper (Hugging Face + jsDelivr).</p></div></article>
+        <article class="qa"><h3>Могу ли да користим Whisper онлајн без налога?</h3><div class="faq-a"><p>Да. Овај бесплатни демо покреће Kirinki, TinyASR или модел Whisper компаније OpenAI на вашем уређају. Изаберите један од 63 језика говора.</p></div></article>
+        <article class="qa"><h3>Да ли се мој аудио отпрема?</h3><div class="faq-a"><p>Не. Звук остаје на вашем уређају. Преузимања — Kirinki (Hugging Face) · TinyASR (GitHub) · Whisper (Hugging Face + jsDelivr).</p></div></article>
         <article class="qa"><h3>Шта могу да сачувам?</h3><div class="faq-a"><p>Копирајте текст или преузмите TXT, SRT или VTT. За означавање говорника или групну обраду користите апликацију за рачунар.</p></div></article>
-        <article class="qa"><h3>Који модел да изаберем?</h3><div class="faq-a"><p>TinyASR (подразумевано, 33–42 MB) · Whisper Small (250 MB, WebAssembly) · Large v3 Turbo (730 MB, WebGPU)</p></div></article>
+        <article class="qa"><h3>Који модел да изаберем?</h3><div class="faq-a"><p>Kirinki (133 MB) · TinyASR (подразумевано, 33–42 MB) · Whisper Small (250 MB, WebAssembly) · Large v3 Turbo (730 MB, WebGPU)</p></div></article>
         <article class="qa"><h3>Које датотеке раде?</h3><div class="faq-a"><p>Испробајте MP3, WAV, M4A, OGG, MP4 или WebM. Подршка зависи од прегледача. До 10 минута на рачунару или 5 на телефону.</p></div></article>
         <article class="qa"><h3>Да ли се модел чува и могу ли га избрисати?</h3><div class="faq-a"><p>Прегледач може да сачува модел у кешу. У 2. кораку изаберите <strong>Уклони преузете моделе</strong> или обришите податке сајта.</p></div></article>
       </div>
@@ -532,10 +532,13 @@
   "This browser may have cached the model.": "Овај прегледач је можда сачувао модел у кешу.",
   "Download size for this model from Hugging Face: {size}.": "Величина модела за преузимање са платформе Hugging Face: {size}.",
   "This browser cannot run the speech model. Try a current Chrome, Edge, Firefox or Safari, or the free desktop app.": "Овај прегледач не може да покрене модел говора. Пробајте актуелни Chrome, Edge, Firefox или Safari, или бесплатну десктоп апликацију.",
-  "Limit of {max} min per file.": "До {max} мин по датотеци."
+  "Limit of {max} min per file.": "До {max} мин по датотеци.",
+  "Cancel": "Откажи",
+  "Slower than real time. Switch to TinyASR · Telegram (33–42 MB)": "Транскрипција траје дуже од снимка. Пређите на TinyASR · Telegram (33–42 MB)",
+  "Kirinki · Feanor Labs could not run. Try TinyASR · Telegram (33–42 MB).": "Покретање модела Kirinki · Feanor Labs није успело. Испробајте TinyASR · Telegram (33–42 MB)."
 }
 </script>
 <script src="/js/lang.js?v=20261020a" defer></script>
-<script type="module" src="/try/try.js?v=20261228b"></script>
+<script type="module" src="/try/try.js?v=20261231"></script>
 </body>
 </html>

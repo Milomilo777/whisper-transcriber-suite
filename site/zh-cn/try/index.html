@@ -151,11 +151,11 @@
       "url": "https://whisper-transcriber-suite.com/zh-cn/try/",
       "applicationCategory": "MultimediaApplication",
       "operatingSystem": "Any (a current web browser)",
-      "browserRequirements": "WebAssembly · TinyASR (SIMD + gzip) · Whisper Large v3 Turbo (WebGPU)",
+      "browserRequirements": "WebAssembly · Kirinki, TinyASR (SIMD + gzip) · Whisper Large v3 Turbo (WebGPU)",
       "description": "使用 TinyASR 或 Whisper 在浏览器中转写音频或视频，无需上传或注册。可保存为 TXT、SRT 或 VTT。电脑上最长10分钟，手机上最长5分钟。",
       "featureList": [
         "转写最长 10 分钟（手机上为 5 分钟）的 MP3、WAV、M4A、OGG 或 MP4 文件",
-        "TinyASR (默认, 33–42 MB) · Whisper Small (250 MB, WebAssembly) · Large v3 Turbo (730 MB, WebGPU)",
+        "Kirinki (133 MB) · TinyASR (默认, 33–42 MB) · Whisper Small (250 MB, WebAssembly) · Large v3 Turbo (730 MB, WebGPU)",
         "下载 TXT、SRT 或 VTT",
         "无需上传：音频绝不会离开您的设备",
         "免注册，完全免费"
@@ -205,7 +205,7 @@
           "name": "没有账号也能在线使用 Whisper 吗？",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "可以。此免费演示在您的设备上运行 TinyASR 或 OpenAI 的 Whisper 模型。录音语言有 63 种可选。"
+            "text": "可以。此免费演示在您的设备上运行 Kirinki、TinyASR 或 OpenAI 的 Whisper 模型。录音语言有 63 种可选。"
           }
         },
         {
@@ -213,7 +213,7 @@
           "name": "我的音频会被上传吗？",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "不会。音频只保留在您的设备上。 下载来源 — TinyASR (GitHub) · Whisper (Hugging Face + jsDelivr)."
+            "text": "不会。音频只保留在您的设备上。 下载来源 — Kirinki (Hugging Face) · TinyASR (GitHub) · Whisper (Hugging Face + jsDelivr)."
           }
         },
         {
@@ -229,7 +229,7 @@
           "name": "该选哪个模型？",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "TinyASR (默认, 33–42 MB) · Whisper Small (250 MB, WebAssembly) · Large v3 Turbo (730 MB, WebGPU)"
+            "text": "Kirinki (133 MB) · TinyASR (默认, 33–42 MB) · Whisper Small (250 MB, WebAssembly) · Large v3 Turbo (730 MB, WebGPU)"
           }
         },
         {
@@ -436,7 +436,7 @@
           <p class="try-warn" data-fallback hidden>此处无法使用 TinyASR。请选择 Whisper Small（250 MB）。</p>
           <p class="try-note" data-lang-note aria-live="polite" hidden></p>
           <p class="try-note" data-model-info></p>
-          <p class="try-note" translate="no" dir="ltr"><a href="https://github.com/dkaraush/tinyasr#readme">TinyASR · dkaraush · GPL-3.0-or-later</a> · Whisper · Hugging Face + jsDelivr</p>
+          <p class="try-note" translate="no" dir="ltr"><a href="https://huggingface.co/FeanorLabs/Kirinki-Global">Kirinki · Feanor Labs · Apache-2.0</a> · <a href="https://github.com/dkaraush/tinyasr#readme">TinyASR · dkaraush · GPL-3.0-or-later</a> · Whisper · Hugging Face + jsDelivr</p>
           <p class="try-note"><button class="btn btn-ghost" type="button" data-remove-models>移除已下载的模型</button> <span data-remove-note aria-live="polite" hidden></span></p>
           <p class="try-warn" data-net-warn hidden>您似乎正在使用移动数据或处于流量节省模式。模型下载文件较大；建议使用 Wi-Fi。</p>
         </section>
@@ -479,10 +479,10 @@
 
       <h2>常见问题</h2>
       <div class="faq-list">
-        <article class="qa"><h3>没有账号也能在线使用 Whisper 吗？</h3><div class="faq-a"><p>可以。此免费演示在您的设备上运行 TinyASR 或 OpenAI 的 Whisper 模型。录音语言有 63 种可选。</p></div></article>
-        <article class="qa"><h3>我的音频会被上传吗？</h3><div class="faq-a"><p>不会。音频只保留在您的设备上。 下载来源 — TinyASR (GitHub) · Whisper (Hugging Face + jsDelivr).</p></div></article>
+        <article class="qa"><h3>没有账号也能在线使用 Whisper 吗？</h3><div class="faq-a"><p>可以。此免费演示在您的设备上运行 Kirinki、TinyASR 或 OpenAI 的 Whisper 模型。录音语言有 63 种可选。</p></div></article>
+        <article class="qa"><h3>我的音频会被上传吗？</h3><div class="faq-a"><p>不会。音频只保留在您的设备上。 下载来源 — Kirinki (Hugging Face) · TinyASR (GitHub) · Whisper (Hugging Face + jsDelivr).</p></div></article>
         <article class="qa"><h3>可以保存什么？</h3><div class="faq-a"><p>复制文字或下载 TXT、SRT 或 VTT 文件。如需标注说话人或批量处理，请使用桌面应用。</p></div></article>
-        <article class="qa"><h3>该选哪个模型？</h3><div class="faq-a"><p>TinyASR (默认, 33–42 MB) · Whisper Small (250 MB, WebAssembly) · Large v3 Turbo (730 MB, WebGPU)</p></div></article>
+        <article class="qa"><h3>该选哪个模型？</h3><div class="faq-a"><p>Kirinki (133 MB) · TinyASR (默认, 33–42 MB) · Whisper Small (250 MB, WebAssembly) · Large v3 Turbo (730 MB, WebGPU)</p></div></article>
         <article class="qa"><h3>哪些文件可用？</h3><div class="faq-a"><p>请尝试 MP3、WAV、M4A、OGG、MP4 或 WebM。支持的格式因浏览器而异。电脑上最长 10 分钟，手机上最长 5 分钟。</p></div></article>
         <article class="qa"><h3>模型会被保留吗？我可以删除它吗？</h3><div class="faq-a"><p>浏览器可能会缓存模型。请在第 2 步选择<strong>移除已下载的模型</strong>，或清除网站数据。</p></div></article>
       </div>
@@ -532,10 +532,13 @@
   "This browser may have cached the model.": "此浏览器可能已缓存该模型。",
   "Download size for this model from Hugging Face: {size}.": "从 Hugging Face 下载的此模型大小为 {size}。",
   "This browser cannot run the speech model. Try a current Chrome, Edge, Firefox or Safari, or the free desktop app.": "此浏览器无法运行该语音模型。请尝试使用当前版本的 Chrome、Edge、Firefox 或 Safari，或者使用免费的桌面应用。",
-  "Limit of {max} min per file.": "每个文件最长 {max} 分钟。"
+  "Limit of {max} min per file.": "每个文件最长 {max} 分钟。",
+  "Cancel": "取消",
+  "Slower than real time. Switch to TinyASR · Telegram (33–42 MB)": "转写用时超过音频时长。请切换到 TinyASR · Telegram（33–42 MB）",
+  "Kirinki · Feanor Labs could not run. Try TinyASR · Telegram (33–42 MB).": "Kirinki · Feanor Labs 运行失败。请尝试 TinyASR · Telegram（33–42 MB）。"
 }
 </script>
 <script src="/js/lang.js?v=20261020a" defer></script>
-<script type="module" src="/try/try.js?v=20261228b"></script>
+<script type="module" src="/try/try.js?v=20261231"></script>
 </body>
 </html>

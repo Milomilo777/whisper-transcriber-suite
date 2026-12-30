@@ -151,11 +151,11 @@
       "url": "https://whisper-transcriber-suite.com/he/try/",
       "applicationCategory": "MultimediaApplication",
       "operatingSystem": "Any (a current web browser)",
-      "browserRequirements": "WebAssembly · TinyASR (SIMD + gzip) · Whisper Large v3 Turbo (WebGPU)",
+      "browserRequirements": "WebAssembly · Kirinki, TinyASR (SIMD + gzip) · Whisper Large v3 Turbo (WebGPU)",
       "description": "תמללו שמע או וידאו עם TinyASR או Whisper בדפדפן ללא העלאה או הרשמה. שמרו בפורמט TXT, SRT או VTT. עד 10 דקות במחשב או 5 בטלפון.",
       "featureList": [
         "תמלל קובץ MP3, WAV, M4A, OGG או MP4 של עד 10 דקות (5 בטלפון)",
-        "TinyASR (ברירת מחדל, 33 עד 42 מ״ב) · Whisper Small (250 מ״ב, WebAssembly) · Large v3 Turbo (730 מ״ב, WebGPU)",
+        "Kirinki (133 מ״ב) · TinyASR (ברירת מחדל, 33 עד 42 מ״ב) · Whisper Small (250 מ״ב, WebAssembly) · Large v3 Turbo (730 מ״ב, WebGPU)",
         "הורד TXT, SRT או VTT",
         "ללא העלאה: האודיו אף פעם לא עוזב את המכשיר שלך",
         "ללא הרשמה וללא עלות"
@@ -205,7 +205,7 @@
           "name": "אפשר להשתמש ב־Whisper ברשת בלי חשבון?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "כן. ההדגמה החינמית מפעילה את TinyASR או את מודל Whisper של OpenAI במכשיר שלכם. בחרו אחת מ־63 שפות דיבור."
+            "text": "כן. ההדגמה החינמית מפעילה את Kirinki, TinyASR או את מודל Whisper של OpenAI במכשיר שלכם. בחרו אחת מ־63 שפות דיבור."
           }
         },
         {
@@ -213,7 +213,7 @@
           "name": "האם האודיו שלי מועלה?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "לא. השמע נשאר במכשיר שלכם. הורדות — TinyASR (GitHub) · Whisper (Hugging Face + jsDelivr)."
+            "text": "לא. השמע נשאר במכשיר שלכם. הורדות — Kirinki (Hugging Face) · TinyASR (GitHub) · Whisper (Hugging Face + jsDelivr)."
           }
         },
         {
@@ -229,7 +229,7 @@
           "name": "באיזה מודל לבחור?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "TinyASR (ברירת מחדל, 33 עד 42 מ״ב) · Whisper Small (250 מ״ב, WebAssembly) · Large v3 Turbo (730 מ״ב, WebGPU)"
+            "text": "Kirinki (133 מ״ב) · TinyASR (ברירת מחדל, 33 עד 42 מ״ב) · Whisper Small (250 מ״ב, WebAssembly) · Large v3 Turbo (730 מ״ב, WebGPU)"
           }
         },
         {
@@ -436,7 +436,7 @@
           <p class="try-warn" data-fallback hidden>TinyASR אינו זמין כאן. בחרו ב־Whisper Small (250 מ״ב).</p>
           <p class="try-note" data-lang-note aria-live="polite" hidden></p>
           <p class="try-note" data-model-info></p>
-          <p class="try-note" translate="no" dir="ltr"><a href="https://github.com/dkaraush/tinyasr#readme">TinyASR · dkaraush · GPL-3.0-or-later</a> · Whisper · Hugging Face + jsDelivr</p>
+          <p class="try-note" translate="no" dir="ltr"><a href="https://huggingface.co/FeanorLabs/Kirinki-Global">Kirinki · Feanor Labs · Apache-2.0</a> · <a href="https://github.com/dkaraush/tinyasr#readme">TinyASR · dkaraush · GPL-3.0-or-later</a> · Whisper · Hugging Face + jsDelivr</p>
           <p class="try-note"><button class="btn btn-ghost" type="button" data-remove-models>הסר מודלים שהורדו</button> <span data-remove-note aria-live="polite" hidden></span></p>
           <p class="try-warn" data-net-warn hidden>נראה שאתה משתמש בנתונים סלולריים או במצב חיסכון בנתונים. הורדת המודל גדולה; Wi-Fi עדיף.</p>
         </section>
@@ -479,10 +479,10 @@
 
       <h2>שאלות</h2>
       <div class="faq-list">
-        <article class="qa"><h3>אפשר להשתמש ב־Whisper ברשת בלי חשבון?</h3><div class="faq-a"><p>כן. ההדגמה החינמית מפעילה את TinyASR או את מודל Whisper של OpenAI במכשיר שלכם. בחרו אחת מ־63 שפות דיבור.</p></div></article>
-        <article class="qa"><h3>האם האודיו שלי מועלה?</h3><div class="faq-a"><p>לא. השמע נשאר במכשיר שלכם. הורדות — TinyASR (GitHub) · Whisper (Hugging Face + jsDelivr).</p></div></article>
+        <article class="qa"><h3>אפשר להשתמש ב־Whisper ברשת בלי חשבון?</h3><div class="faq-a"><p>כן. ההדגמה החינמית מפעילה את Kirinki, TinyASR או את מודל Whisper של OpenAI במכשיר שלכם. בחרו אחת מ־63 שפות דיבור.</p></div></article>
+        <article class="qa"><h3>האם האודיו שלי מועלה?</h3><div class="faq-a"><p>לא. השמע נשאר במכשיר שלכם. הורדות — Kirinki (Hugging Face) · TinyASR (GitHub) · Whisper (Hugging Face + jsDelivr).</p></div></article>
         <article class="qa"><h3>מה אפשר לשמור?</h3><div class="faq-a"><p>העתיקו את הטקסט או הורידו קובץ TXT, SRT או VTT. לסימון דוברים או לעיבוד קבוצת קבצים השתמשו ביישום למחשב.</p></div></article>
-        <article class="qa"><h3>באיזה מודל לבחור?</h3><div class="faq-a"><p>TinyASR (ברירת מחדל, 33 עד 42 מ״ב) · Whisper Small (250 מ״ב, WebAssembly) · Large v3 Turbo (730 מ״ב, WebGPU)</p></div></article>
+        <article class="qa"><h3>באיזה מודל לבחור?</h3><div class="faq-a"><p>Kirinki (133 מ״ב) · TinyASR (ברירת מחדל, 33 עד 42 מ״ב) · Whisper Small (250 מ״ב, WebAssembly) · Large v3 Turbo (730 מ״ב, WebGPU)</p></div></article>
         <article class="qa"><h3>אילו קבצים עובדים?</h3><div class="faq-a"><p>אפשר לנסות MP3, WAV, M4A, OGG, MP4 או WebM. התמיכה משתנה מדפדפן לדפדפן. עד 10 דקות במחשב או 5 בטלפון.</p></div></article>
         <article class="qa"><h3>האם המודל נשמר, והאם אוכל למחוק אותו?</h3><div class="faq-a"><p>הדפדפן עשוי לשמור את המודל במטמון. אפשר לבחור באפשרות <strong>הסר מודלים שהורדו</strong> בשלב 2 או לנקות את נתוני האתר.</p></div></article>
       </div>
@@ -532,10 +532,13 @@
   "This browser may have cached the model.": "ייתכן שהדפדפן הזה שמר את המודל במטמון.",
   "Download size for this model from Hugging Face: {size}.": "גודל ההורדה של המודל הזה מ־Hugging Face הוא {size}.",
   "This browser cannot run the speech model. Try a current Chrome, Edge, Firefox or Safari, or the free desktop app.": "דפדפן זה אינו יכול להריץ את מודל הדיבור. נסה Chrome, Edge, Firefox או Safari נוכחיים, או את אפליקציית שולחן העבודה החינמית.",
-  "Limit of {max} min per file.": "עד {max} דקות לקובץ."
+  "Limit of {max} min per file.": "עד {max} דקות לקובץ.",
+  "Cancel": "ביטול",
+  "Slower than real time. Switch to TinyASR · Telegram (33–42 MB)": "התמלול נמשך יותר מההקלטה. עברו ל־TinyASR · Telegram (33–42 מ״ב)",
+  "Kirinki · Feanor Labs could not run. Try TinyASR · Telegram (33–42 MB).": "הפעלת Kirinki · Feanor Labs נכשלה. נסו את TinyASR · Telegram (33–42 מ״ב)."
 }
 </script>
 <script src="/js/lang.js?v=20261020a" defer></script>
-<script type="module" src="/try/try.js?v=20261228b"></script>
+<script type="module" src="/try/try.js?v=20261231"></script>
 </body>
 </html>

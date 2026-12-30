@@ -153,11 +153,11 @@
       "url": "https://whisper-transcriber-suite.com/tr/try/",
       "applicationCategory": "MultimediaApplication",
       "operatingSystem": "Any (a current web browser)",
-      "browserRequirements": "WebAssembly · TinyASR (SIMD + gzip) · Whisper Large v3 Turbo (WebGPU)",
+      "browserRequirements": "WebAssembly · Kirinki, TinyASR (SIMD + gzip) · Whisper Large v3 Turbo (WebGPU)",
       "description": "TinyASR veya Whisper ile sesi veya videoyu tarayıcıda yazıya dökün. Dosya yüklemeniz veya üye olmanız gerekmez. TXT, SRT veya VTT olarak kaydedin. Bilgisayarda en fazla 10, telefonda 5 dakika.",
       "featureList": [
         "10 dakikaya (telefonda 5) kadar olan bir MP3, WAV, M4A, OGG veya MP4 dosyasını transkribe edin",
-        "TinyASR (varsayılan, 33–42 MB) · Whisper Small (250 MB, WebAssembly) · Large v3 Turbo (730 MB, WebGPU)",
+        "Kirinki (133 MB) · TinyASR (varsayılan, 33–42 MB) · Whisper Small (250 MB, WebAssembly) · Large v3 Turbo (730 MB, WebGPU)",
         "TXT, SRT veya VTT indir",
         "Yükleme yok: ses cihazınızdan asla ayrılmaz",
         "Kayıt yok ve ücretsiz"
@@ -207,7 +207,7 @@
           "name": "Whisper’ı çevrimiçi olarak hesapsız kullanabilir miyim?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Evet. Bu ücretsiz demo, TinyASR’ı veya OpenAI’ın Whisper modelini cihazınızda çalıştırır. 63 konuşma dilinden birini seçin."
+            "text": "Evet. Bu ücretsiz demo, Kirinki, TinyASR’ı veya OpenAI’ın Whisper modelini cihazınızda çalıştırır. 63 konuşma dilinden birini seçin."
           }
         },
         {
@@ -215,7 +215,7 @@
           "name": "Sesim yükleniyor mu?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Hayır. Ses cihazınızda kalır. İndirmeler — TinyASR (GitHub) · Whisper (Hugging Face + jsDelivr)."
+            "text": "Hayır. Ses cihazınızda kalır. İndirmeler — Kirinki (Hugging Face) · TinyASR (GitHub) · Whisper (Hugging Face + jsDelivr)."
           }
         },
         {
@@ -231,7 +231,7 @@
           "name": "Hangi modeli seçmeliyim?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "TinyASR (varsayılan, 33–42 MB) · Whisper Small (250 MB, WebAssembly) · Large v3 Turbo (730 MB, WebGPU)"
+            "text": "Kirinki (133 MB) · TinyASR (varsayılan, 33–42 MB) · Whisper Small (250 MB, WebAssembly) · Large v3 Turbo (730 MB, WebGPU)"
           }
         },
         {
@@ -438,7 +438,7 @@
           <p class="try-warn" data-fallback hidden>TinyASR burada kullanılamıyor. Diğer seçenek: Whisper Small (250 MB).</p>
           <p class="try-note" data-lang-note aria-live="polite" hidden></p>
           <p class="try-note" data-model-info></p>
-          <p class="try-note" translate="no" dir="ltr"><a href="https://github.com/dkaraush/tinyasr#readme">TinyASR · dkaraush · GPL-3.0-or-later</a> · Whisper · Hugging Face + jsDelivr</p>
+          <p class="try-note" translate="no" dir="ltr"><a href="https://huggingface.co/FeanorLabs/Kirinki-Global">Kirinki · Feanor Labs · Apache-2.0</a> · <a href="https://github.com/dkaraush/tinyasr#readme">TinyASR · dkaraush · GPL-3.0-or-later</a> · Whisper · Hugging Face + jsDelivr</p>
           <p class="try-note"><button class="btn btn-ghost" type="button" data-remove-models>İndirilen modelleri kaldır</button> <span data-remove-note aria-live="polite" hidden></span></p>
           <p class="try-warn" data-net-warn hidden>Mobil veride veya veri tasarrufu modunda görünüyorsunuz. Model indirmesi büyüktür; Wi-Fi daha iyidir.</p>
         </section>
@@ -481,10 +481,10 @@
 
       <h2>Sorular</h2>
       <div class="faq-list">
-        <article class="qa"><h3>Whisper’ı çevrimiçi olarak hesapsız kullanabilir miyim?</h3><div class="faq-a"><p>Evet. Bu ücretsiz demo, TinyASR’ı veya OpenAI’ın Whisper modelini cihazınızda çalıştırır. 63 konuşma dilinden birini seçin.</p></div></article>
-        <article class="qa"><h3>Sesim yükleniyor mu?</h3><div class="faq-a"><p>Hayır. Ses cihazınızda kalır. İndirmeler — TinyASR (GitHub) · Whisper (Hugging Face + jsDelivr).</p></div></article>
+        <article class="qa"><h3>Whisper’ı çevrimiçi olarak hesapsız kullanabilir miyim?</h3><div class="faq-a"><p>Evet. Bu ücretsiz demo, Kirinki, TinyASR’ı veya OpenAI’ın Whisper modelini cihazınızda çalıştırır. 63 konuşma dilinden birini seçin.</p></div></article>
+        <article class="qa"><h3>Sesim yükleniyor mu?</h3><div class="faq-a"><p>Hayır. Ses cihazınızda kalır. İndirmeler — Kirinki (Hugging Face) · TinyASR (GitHub) · Whisper (Hugging Face + jsDelivr).</p></div></article>
         <article class="qa"><h3>Neleri kaydedebilirim?</h3><div class="faq-a"><p>Metni kopyalayın veya TXT, SRT ya da VTT indirin. Konuşmacı etiketleri veya toplu işlem için masaüstü uygulamasını kullanın.</p></div></article>
-        <article class="qa"><h3>Hangi modeli seçmeliyim?</h3><div class="faq-a"><p>TinyASR (varsayılan, 33–42 MB) · Whisper Small (250 MB, WebAssembly) · Large v3 Turbo (730 MB, WebGPU)</p></div></article>
+        <article class="qa"><h3>Hangi modeli seçmeliyim?</h3><div class="faq-a"><p>Kirinki (133 MB) · TinyASR (varsayılan, 33–42 MB) · Whisper Small (250 MB, WebAssembly) · Large v3 Turbo (730 MB, WebGPU)</p></div></article>
         <article class="qa"><h3>Hangi dosyalar çalışır?</h3><div class="faq-a"><p>MP3, WAV, M4A, OGG, MP4 veya WebM deneyin. Desteklenen biçimler tarayıcıya göre değişir. Bilgisayarda en fazla 10 dakika, telefonda 5 dakika.</p></div></article>
         <article class="qa"><h3>Model saklanıyor mu ve silebilir miyim?</h3><div class="faq-a"><p>Tarayıcı modeli önbelleğe alabilir. 2. adımda <strong>İndirilen modelleri kaldır</strong> seçeneğini kullanın veya site verilerini temizleyin.</p></div></article>
       </div>
@@ -534,10 +534,13 @@
   "This browser may have cached the model.": "Bu tarayıcı modeli önbelleğe almış olabilir.",
   "Download size for this model from Hugging Face: {size}.": "Bu modelin Hugging Face’ten indirme boyutu: {size}.",
   "This browser cannot run the speech model. Try a current Chrome, Edge, Firefox or Safari, or the free desktop app.": "Bu tarayıcı konuşma modelini çalıştıramıyor. Güncel bir Chrome, Edge, Firefox veya Safari, veya ücretsiz masaüstü uygulamasını deneyin.",
-  "Limit of {max} min per file.": "Dosya başına en fazla {max} dakika."
+  "Limit of {max} min per file.": "Dosya başına en fazla {max} dakika.",
+  "Cancel": "İptal",
+  "Slower than real time. Switch to TinyASR · Telegram (33–42 MB)": "Gerçek zamandan daha yavaş. TinyASR · Telegram (33–42 MB) modeline geçin",
+  "Kirinki · Feanor Labs could not run. Try TinyASR · Telegram (33–42 MB).": "Kirinki · Feanor Labs çalıştırılamadı. TinyASR · Telegram (33–42 MB) modelini deneyin."
 }
 </script>
 <script src="/js/lang.js?v=20261020a" defer></script>
-<script type="module" src="/try/try.js?v=20261228b"></script>
+<script type="module" src="/try/try.js?v=20261231"></script>
 </body>
 </html>

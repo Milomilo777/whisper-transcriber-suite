@@ -153,11 +153,11 @@
       "url": "https://whisper-transcriber-suite.com/da/try/",
       "applicationCategory": "MultimediaApplication",
       "operatingSystem": "Any (a current web browser)",
-      "browserRequirements": "WebAssembly · TinyASR (SIMD + gzip) · Whisper Large v3 Turbo (WebGPU)",
+      "browserRequirements": "WebAssembly · Kirinki, TinyASR (SIMD + gzip) · Whisper Large v3 Turbo (WebGPU)",
       "description": "Transskriber lyd eller video med TinyASR eller Whisper i browseren. Ingen upload eller tilmelding. Gem som TXT, SRT eller VTT. Op til 10 minutter på en computer eller 5 på en telefon.",
       "featureList": [
         "Transskriber en MP3, WAV, M4A, OGG eller MP4-fil på op til 10 minutter (5 på en telefon)",
-        "TinyASR (standardvalg, 33–42 MB) · Whisper Small (250 MB, WebAssembly) · Large v3 Turbo (730 MB, WebGPU)",
+        "Kirinki (133 MB) · TinyASR (standardvalg, 33–42 MB) · Whisper Small (250 MB, WebAssembly) · Large v3 Turbo (730 MB, WebGPU)",
         "Hent TXT, SRT eller VTT",
         "Ingen upload: lyden forlader aldrig din enhed",
         "Ingen tilmelding og gratis"
@@ -207,7 +207,7 @@
           "name": "Kan jeg bruge Whisper online uden en konto?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Ja. Denne gratis demo kører TinyASR eller OpenAI’s Whisper-model på din enhed. Vælg mellem 63 talesprog."
+            "text": "Ja. Denne gratis demo kører Kirinki, TinyASR eller OpenAI’s Whisper-model på din enhed. Vælg mellem 63 talesprog."
           }
         },
         {
@@ -215,7 +215,7 @@
           "name": "Bliver min lyd uploadet?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Nej. Lyden bliver på din enhed. Downloads — TinyASR (GitHub) · Whisper (Hugging Face + jsDelivr)."
+            "text": "Nej. Lyden bliver på din enhed. Downloads — Kirinki (Hugging Face) · TinyASR (GitHub) · Whisper (Hugging Face + jsDelivr)."
           }
         },
         {
@@ -231,7 +231,7 @@
           "name": "Hvilken model skal jeg vælge?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "TinyASR (standardvalg, 33–42 MB) · Whisper Small (250 MB, WebAssembly) · Large v3 Turbo (730 MB, WebGPU)"
+            "text": "Kirinki (133 MB) · TinyASR (standardvalg, 33–42 MB) · Whisper Small (250 MB, WebAssembly) · Large v3 Turbo (730 MB, WebGPU)"
           }
         },
         {
@@ -438,7 +438,7 @@
           <p class="try-warn" data-fallback hidden>TinyASR er ikke tilgængelig her. Vælg Whisper Small (250 MB).</p>
           <p class="try-note" data-lang-note aria-live="polite" hidden></p>
           <p class="try-note" data-model-info></p>
-          <p class="try-note" translate="no" dir="ltr"><a href="https://github.com/dkaraush/tinyasr#readme">TinyASR · dkaraush · GPL-3.0-or-later</a> · Whisper · Hugging Face + jsDelivr</p>
+          <p class="try-note" translate="no" dir="ltr"><a href="https://huggingface.co/FeanorLabs/Kirinki-Global">Kirinki · Feanor Labs · Apache-2.0</a> · <a href="https://github.com/dkaraush/tinyasr#readme">TinyASR · dkaraush · GPL-3.0-or-later</a> · Whisper · Hugging Face + jsDelivr</p>
           <p class="try-note"><button class="btn btn-ghost" type="button" data-remove-models>Fjern downloadede modeller</button> <span data-remove-note aria-live="polite" hidden></span></p>
           <p class="try-warn" data-net-warn hidden>Du ser ud til at være på mobildata eller i datasparetilstand. Modeldownloadet er stort; Wi-Fi er bedre.</p>
         </section>
@@ -481,10 +481,10 @@
 
       <h2>Spørgsmål</h2>
       <div class="faq-list">
-        <article class="qa"><h3>Kan jeg bruge Whisper online uden en konto?</h3><div class="faq-a"><p>Ja. Denne gratis demo kører TinyASR eller OpenAI’s Whisper-model på din enhed. Vælg mellem 63 talesprog.</p></div></article>
-        <article class="qa"><h3>Bliver min lyd uploadet?</h3><div class="faq-a"><p>Nej. Lyden bliver på din enhed. Downloads — TinyASR (GitHub) · Whisper (Hugging Face + jsDelivr).</p></div></article>
+        <article class="qa"><h3>Kan jeg bruge Whisper online uden en konto?</h3><div class="faq-a"><p>Ja. Denne gratis demo kører Kirinki, TinyASR eller OpenAI’s Whisper-model på din enhed. Vælg mellem 63 talesprog.</p></div></article>
+        <article class="qa"><h3>Bliver min lyd uploadet?</h3><div class="faq-a"><p>Nej. Lyden bliver på din enhed. Downloads — Kirinki (Hugging Face) · TinyASR (GitHub) · Whisper (Hugging Face + jsDelivr).</p></div></article>
         <article class="qa"><h3>Hvad kan jeg gemme?</h3><div class="faq-a"><p>Kopiér teksten, eller hent TXT, SRT eller VTT. Brug computerappen til at markere talere eller behandle flere filer ad gangen.</p></div></article>
-        <article class="qa"><h3>Hvilken model skal jeg vælge?</h3><div class="faq-a"><p>TinyASR (standardvalg, 33–42 MB) · Whisper Small (250 MB, WebAssembly) · Large v3 Turbo (730 MB, WebGPU)</p></div></article>
+        <article class="qa"><h3>Hvilken model skal jeg vælge?</h3><div class="faq-a"><p>Kirinki (133 MB) · TinyASR (standardvalg, 33–42 MB) · Whisper Small (250 MB, WebAssembly) · Large v3 Turbo (730 MB, WebGPU)</p></div></article>
         <article class="qa"><h3>Hvilke filer virker?</h3><div class="faq-a"><p>Prøv MP3, WAV, M4A, OGG, MP4 eller WebM. Understøttelsen afhænger af browseren. Op til 10 minutter på computer eller 5 på telefon.</p></div></article>
         <article class="qa"><h3>Gemmes modellen, og kan jeg slette den?</h3><div class="faq-a"><p>Browseren kan gemme modellen i cachen. Vælg <strong>Fjern downloadede modeller</strong> i trin 2, eller ryd webstedsdata.</p></div></article>
       </div>
@@ -534,10 +534,13 @@
   "This browser may have cached the model.": "Denne browser har muligvis gemt modellen i cachen.",
   "Download size for this model from Hugging Face: {size}.": "Downloadstørrelse for denne model fra Hugging Face: {size}.",
   "This browser cannot run the speech model. Try a current Chrome, Edge, Firefox or Safari, or the free desktop app.": "Denne browser kan ikke køre talemodellen. Prøv en nuværende Chrome, Edge, Firefox eller Safari, eller den gratis desktop-app.",
-  "Limit of {max} min per file.": "Højst {max} min. pr. fil."
+  "Limit of {max} min per file.": "Højst {max} min. pr. fil.",
+  "Cancel": "Annuller",
+  "Slower than real time. Switch to TinyASR · Telegram (33–42 MB)": "Langsommere end realtid. Skift til TinyASR · Telegram (33–42 MB)",
+  "Kirinki · Feanor Labs could not run. Try TinyASR · Telegram (33–42 MB).": "Kunne ikke køre Kirinki · Feanor Labs. Prøv TinyASR · Telegram (33–42 MB)."
 }
 </script>
 <script src="/js/lang.js?v=20261020a" defer></script>
-<script type="module" src="/try/try.js?v=20261228b"></script>
+<script type="module" src="/try/try.js?v=20261231"></script>
 </body>
 </html>

@@ -153,11 +153,11 @@
       "url": "https://whisper-transcriber-suite.com/fi/try/",
       "applicationCategory": "MultimediaApplication",
       "operatingSystem": "Any (a current web browser)",
-      "browserRequirements": "WebAssembly · TinyASR (SIMD + gzip) · Whisper Large v3 Turbo (WebGPU)",
+      "browserRequirements": "WebAssembly · Kirinki, TinyASR (SIMD + gzip) · Whisper Large v3 Turbo (WebGPU)",
       "description": "Litteroi ääntä tai videota TinyASR:llä tai Whisperillä selaimessa. Tiedostoa ei lähetetä eikä rekisteröitymistä tarvita. Tallenna TXT-, SRT- tai VTT-muodossa. Tietokoneella enintään 10 minuuttia, puhelimella 5 minuuttia.",
       "featureList": [
         "Litteroi MP3-, WAV-, M4A-, OGG- tai MP4-tiedosto, joka on enintään 10 minuuttia pitkä (5 puhelimella)",
-        "TinyASR (oletus, 33–42 Mt) · Whisper Small (250 Mt, WebAssembly) · Large v3 Turbo (730 Mt, WebGPU)",
+        "Kirinki (133 Mt) · TinyASR (oletus, 33–42 Mt) · Whisper Small (250 Mt, WebAssembly) · Large v3 Turbo (730 Mt, WebGPU)",
         "Lataa TXT, SRT tai VTT",
         "Ei latausta: ääni ei koskaan poistu laitteeltasi",
         "Ei rekisteröitymistä eikä maksua"
@@ -207,7 +207,7 @@
           "name": "Voinko käyttää Whisperiä verkossa ilman tiliä?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Kyllä. Tämä ilmainen demo suorittaa TinyASR-mallin tai OpenAI:n Whisper-mallin laitteellasi. Valitse yksi 63 puhutusta kielestä."
+            "text": "Kyllä. Tämä ilmainen demo suorittaa Kirinki, TinyASR-mallin tai OpenAI:n Whisper-mallin laitteellasi. Valitse yksi 63 puhutusta kielestä."
           }
         },
         {
@@ -215,7 +215,7 @@
           "name": "Ladataanko ääneni palvelimelle?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Ei. Ääni pysyy laitteellasi. Lataukset — TinyASR (GitHub) · Whisper (Hugging Face + jsDelivr)."
+            "text": "Ei. Ääni pysyy laitteellasi. Lataukset — Kirinki (Hugging Face) · TinyASR (GitHub) · Whisper (Hugging Face + jsDelivr)."
           }
         },
         {
@@ -231,7 +231,7 @@
           "name": "Mikä malli kannattaa valita?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "TinyASR (oletus, 33–42 Mt) · Whisper Small (250 Mt, WebAssembly) · Large v3 Turbo (730 Mt, WebGPU)"
+            "text": "Kirinki (133 Mt) · TinyASR (oletus, 33–42 Mt) · Whisper Small (250 Mt, WebAssembly) · Large v3 Turbo (730 Mt, WebGPU)"
           }
         },
         {
@@ -438,7 +438,7 @@
           <p class="try-warn" data-fallback hidden>TinyASR ei ole käytettävissä täällä. Valitse Whisper Small (250 Mt).</p>
           <p class="try-note" data-lang-note aria-live="polite" hidden></p>
           <p class="try-note" data-model-info></p>
-          <p class="try-note" translate="no" dir="ltr"><a href="https://github.com/dkaraush/tinyasr#readme">TinyASR · dkaraush · GPL-3.0-or-later</a> · Whisper · Hugging Face + jsDelivr</p>
+          <p class="try-note" translate="no" dir="ltr"><a href="https://huggingface.co/FeanorLabs/Kirinki-Global">Kirinki · Feanor Labs · Apache-2.0</a> · <a href="https://github.com/dkaraush/tinyasr#readme">TinyASR · dkaraush · GPL-3.0-or-later</a> · Whisper · Hugging Face + jsDelivr</p>
           <p class="try-note"><button class="btn btn-ghost" type="button" data-remove-models>Poista ladatut mallit</button> <span data-remove-note aria-live="polite" hidden></span></p>
           <p class="try-warn" data-net-warn hidden>Näytät olevan mobiilidatassa tai tiedonsäästötilassa. Mallin lataus on suuri; Wi-Fi on parempi.</p>
         </section>
@@ -481,10 +481,10 @@
 
       <h2>Kysymykset</h2>
       <div class="faq-list">
-        <article class="qa"><h3>Voinko käyttää Whisperiä verkossa ilman tiliä?</h3><div class="faq-a"><p>Kyllä. Tämä ilmainen demo suorittaa TinyASR-mallin tai OpenAI:n Whisper-mallin laitteellasi. Valitse yksi 63 puhutusta kielestä.</p></div></article>
-        <article class="qa"><h3>Ladataanko ääneni palvelimelle?</h3><div class="faq-a"><p>Ei. Ääni pysyy laitteellasi. Lataukset — TinyASR (GitHub) · Whisper (Hugging Face + jsDelivr).</p></div></article>
+        <article class="qa"><h3>Voinko käyttää Whisperiä verkossa ilman tiliä?</h3><div class="faq-a"><p>Kyllä. Tämä ilmainen demo suorittaa Kirinki, TinyASR-mallin tai OpenAI:n Whisper-mallin laitteellasi. Valitse yksi 63 puhutusta kielestä.</p></div></article>
+        <article class="qa"><h3>Ladataanko ääneni palvelimelle?</h3><div class="faq-a"><p>Ei. Ääni pysyy laitteellasi. Lataukset — Kirinki (Hugging Face) · TinyASR (GitHub) · Whisper (Hugging Face + jsDelivr).</p></div></article>
         <article class="qa"><h3>Mitä voin tallentaa?</h3><div class="faq-a"><p>Kopioi teksti tai lataa TXT-, SRT- tai VTT-tiedosto. Käytä työpöytäsovellusta puhujien merkitsemiseen tai eräkäsittelyyn.</p></div></article>
-        <article class="qa"><h3>Mikä malli kannattaa valita?</h3><div class="faq-a"><p>TinyASR (oletus, 33–42 Mt) · Whisper Small (250 Mt, WebAssembly) · Large v3 Turbo (730 Mt, WebGPU)</p></div></article>
+        <article class="qa"><h3>Mikä malli kannattaa valita?</h3><div class="faq-a"><p>Kirinki (133 Mt) · TinyASR (oletus, 33–42 Mt) · Whisper Small (250 Mt, WebAssembly) · Large v3 Turbo (730 Mt, WebGPU)</p></div></article>
         <article class="qa"><h3>Mitkä tiedostot toimivat?</h3><div class="faq-a"><p>Kokeile muotoja MP3, WAV, M4A, OGG, MP4 tai WebM. Tuki vaihtelee selaimen mukaan. Enintään 10 minuuttia tietokoneella tai 5 puhelimella.</p></div></article>
         <article class="qa"><h3>Säilytetäänkö malli, ja voinko poistaa sen?</h3><div class="faq-a"><p>Selain voi tallentaa mallin välimuistiin. Valitse vaiheessa 2 <strong>Poista ladatut mallit</strong> tai tyhjennä sivuston tiedot.</p></div></article>
       </div>
@@ -534,10 +534,13 @@
   "This browser may have cached the model.": "Selain on saattanut tallentaa mallin välimuistiin.",
   "Download size for this model from Hugging Face: {size}.": "Hugging Face -palvelusta ladattavan mallin koko on {size}.",
   "This browser cannot run the speech model. Try a current Chrome, Edge, Firefox or Safari, or the free desktop app.": "Tämä selain ei voi suorittaa puhemallia. Kokeile nykyistä Chromea, Edgeä, Firefoxia tai Safaria tai ilmaista työpöytäsovellusta.",
-  "Limit of {max} min per file.": "Enintään {max} min tiedostoa kohti."
+  "Limit of {max} min per file.": "Enintään {max} min tiedostoa kohti.",
+  "Cancel": "Peruuta",
+  "Slower than real time. Switch to TinyASR · Telegram (33–42 MB)": "Litterointi on reaaliaikaa hitaampaa. Vaihda malliin TinyASR · Telegram (33–42 Mt)",
+  "Kirinki · Feanor Labs could not run. Try TinyASR · Telegram (33–42 MB).": "Mallia Kirinki · Feanor Labs ei voitu suorittaa. Kokeile mallia TinyASR · Telegram (33–42 Mt)."
 }
 </script>
 <script src="/js/lang.js?v=20261020a" defer></script>
-<script type="module" src="/try/try.js?v=20261228b"></script>
+<script type="module" src="/try/try.js?v=20261231"></script>
 </body>
 </html>

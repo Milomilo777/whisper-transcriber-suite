@@ -151,11 +151,11 @@
       "url": "https://whisper-transcriber-suite.com/ja/try/",
       "applicationCategory": "MultimediaApplication",
       "operatingSystem": "Any (a current web browser)",
-      "browserRequirements": "WebAssembly · TinyASR (SIMD + gzip) · Whisper Large v3 Turbo (WebGPU)",
+      "browserRequirements": "WebAssembly · Kirinki, TinyASR (SIMD + gzip) · Whisper Large v3 Turbo (WebGPU)",
       "description": "TinyASRまたはWhisperで音声や動画をブラウザ上で文字起こし。アップロードも登録も不要。TXT、SRT、VTT形式で保存できます。パソコンでは最大10分、スマートフォンでは最大5分です。",
       "featureList": [
         "最大10分（スマートフォンでは5分）のMP3、WAV、M4A、OGG、またはMP4ファイルの文字起こし",
-        "TinyASR (既定, 33–42 MB) · Whisper Small (250 MB, WebAssembly) · Large v3 Turbo (730 MB, WebGPU)",
+        "Kirinki (133 MB) · TinyASR (既定, 33–42 MB) · Whisper Small (250 MB, WebAssembly) · Large v3 Turbo (730 MB, WebGPU)",
         "TXT、SRT、またはVTTをダウンロード",
         "アップロード不要：音声がデバイスの外部に送信されることはありません",
         "登録不要、完全無料"
@@ -205,7 +205,7 @@
           "name": "アカウントなしでWhisperをオンラインで使えますか？",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "はい。この無料デモではTinyASRまたはOpenAIのWhisperモデルがお使いの端末で動作します。音声の言語は63言語から選べます。"
+            "text": "はい。この無料デモではKirinki、TinyASRまたはOpenAIのWhisperモデルがお使いの端末で動作します。音声の言語は63言語から選べます。"
           }
         },
         {
@@ -213,7 +213,7 @@
           "name": "音声はアップロードされますか？",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "いいえ。音声は端末に残ります。 ダウンロード元 — TinyASR (GitHub) · Whisper (Hugging Face + jsDelivr)."
+            "text": "いいえ。音声は端末に残ります。 ダウンロード元 — Kirinki (Hugging Face) · TinyASR (GitHub) · Whisper (Hugging Face + jsDelivr)."
           }
         },
         {
@@ -229,7 +229,7 @@
           "name": "どのモデルを選べばよいですか？",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "TinyASR (既定, 33–42 MB) · Whisper Small (250 MB, WebAssembly) · Large v3 Turbo (730 MB, WebGPU)"
+            "text": "Kirinki (133 MB) · TinyASR (既定, 33–42 MB) · Whisper Small (250 MB, WebAssembly) · Large v3 Turbo (730 MB, WebGPU)"
           }
         },
         {
@@ -436,7 +436,7 @@
           <p class="try-warn" data-fallback hidden>ここではTinyASRを使用できません。Whisper Small（250 MB）を選んでください。</p>
           <p class="try-note" data-lang-note aria-live="polite" hidden></p>
           <p class="try-note" data-model-info></p>
-          <p class="try-note" translate="no" dir="ltr"><a href="https://github.com/dkaraush/tinyasr#readme">TinyASR · dkaraush · GPL-3.0-or-later</a> · Whisper · Hugging Face + jsDelivr</p>
+          <p class="try-note" translate="no" dir="ltr"><a href="https://huggingface.co/FeanorLabs/Kirinki-Global">Kirinki · Feanor Labs · Apache-2.0</a> · <a href="https://github.com/dkaraush/tinyasr#readme">TinyASR · dkaraush · GPL-3.0-or-later</a> · Whisper · Hugging Face + jsDelivr</p>
           <p class="try-note"><button class="btn btn-ghost" type="button" data-remove-models>ダウンロードしたモデルを削除</button> <span data-remove-note aria-live="polite" hidden></span></p>
           <p class="try-warn" data-net-warn hidden>モバイルデータ通信またはデータセーバーモードを使用しているようです。モデルのダウンロードには大きなデータ通信が必要なため、Wi-Fi環境をおすすめします。</p>
         </section>
@@ -479,10 +479,10 @@
 
       <h2>よくある質問</h2>
       <div class="faq-list">
-        <article class="qa"><h3>アカウントなしでWhisperをオンラインで使えますか？</h3><div class="faq-a"><p>はい。この無料デモではTinyASRまたはOpenAIのWhisperモデルがお使いの端末で動作します。音声の言語は63言語から選べます。</p></div></article>
-        <article class="qa"><h3>音声はアップロードされますか？</h3><div class="faq-a"><p>いいえ。音声は端末に残ります。 ダウンロード元 — TinyASR (GitHub) · Whisper (Hugging Face + jsDelivr).</p></div></article>
+        <article class="qa"><h3>アカウントなしでWhisperをオンラインで使えますか？</h3><div class="faq-a"><p>はい。この無料デモではKirinki、TinyASRまたはOpenAIのWhisperモデルがお使いの端末で動作します。音声の言語は63言語から選べます。</p></div></article>
+        <article class="qa"><h3>音声はアップロードされますか？</h3><div class="faq-a"><p>いいえ。音声は端末に残ります。 ダウンロード元 — Kirinki (Hugging Face) · TinyASR (GitHub) · Whisper (Hugging Face + jsDelivr).</p></div></article>
         <article class="qa"><h3>何を保存できますか？</h3><div class="faq-a"><p>テキストのコピーやTXT、SRT、VTTのダウンロードができます。話者の区別や一括処理にはデスクトップアプリをご利用ください。</p></div></article>
-        <article class="qa"><h3>どのモデルを選べばよいですか？</h3><div class="faq-a"><p>TinyASR (既定, 33–42 MB) · Whisper Small (250 MB, WebAssembly) · Large v3 Turbo (730 MB, WebGPU)</p></div></article>
+        <article class="qa"><h3>どのモデルを選べばよいですか？</h3><div class="faq-a"><p>Kirinki (133 MB) · TinyASR (既定, 33–42 MB) · Whisper Small (250 MB, WebAssembly) · Large v3 Turbo (730 MB, WebGPU)</p></div></article>
         <article class="qa"><h3>どのファイルが使えますか？</h3><div class="faq-a"><p>MP3、WAV、M4A、OGG、MP4、WebM をお試しください。対応形式はブラウザによって異なります。パソコンでは最長 10 分、スマートフォンでは最長 5 分です。</p></div></article>
         <article class="qa"><h3>モデルは保存されますか？削除はできますか？</h3><div class="faq-a"><p>ブラウザがモデルをキャッシュすることがあります。手順 2 で<strong>ダウンロードしたモデルを削除</strong>を選ぶか、サイトデータを消去してください。</p></div></article>
       </div>
@@ -532,10 +532,13 @@
   "This browser may have cached the model.": "このブラウザにモデルがキャッシュされている可能性があります。",
   "Download size for this model from Hugging Face: {size}.": "このモデルを Hugging Face からダウンロードする際のサイズは {size} です。",
   "This browser cannot run the speech model. Try a current Chrome, Edge, Firefox or Safari, or the free desktop app.": "このブラウザでは音声モデルを実行できません。最新のChrome、Edge、Firefox、Safari、または無料のデスクトップアプリをお試しください。",
-  "Limit of {max} min per file.": "ファイルごとに最大{max}分です。"
+  "Limit of {max} min per file.": "ファイルごとに最大{max}分です。",
+  "Cancel": "キャンセル",
+  "Slower than real time. Switch to TinyASR · Telegram (33–42 MB)": "文字起こしに音声の長さよりも時間がかかっています。TinyASR · Telegram（33–42 MB）に切り替えてください",
+  "Kirinki · Feanor Labs could not run. Try TinyASR · Telegram (33–42 MB).": "Kirinki · Feanor Labsを実行できませんでした。TinyASR · Telegram（33–42 MB）をお試しください。"
 }
 </script>
 <script src="/js/lang.js?v=20261020a" defer></script>
-<script type="module" src="/try/try.js?v=20261228b"></script>
+<script type="module" src="/try/try.js?v=20261231"></script>
 </body>
 </html>

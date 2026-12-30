@@ -151,11 +151,11 @@
       "url": "https://whisper-transcriber-suite.com/th/try/",
       "applicationCategory": "MultimediaApplication",
       "operatingSystem": "Any (a current web browser)",
-      "browserRequirements": "WebAssembly · TinyASR (SIMD + gzip) · Whisper Large v3 Turbo (WebGPU)",
+      "browserRequirements": "WebAssembly · Kirinki, TinyASR (SIMD + gzip) · Whisper Large v3 Turbo (WebGPU)",
       "description": "ใช้ TinyASR หรือ Whisper ถอดเสียงจากไฟล์เสียงหรือวิดีโอในเบราว์เซอร์ ไม่ต้องอัปโหลดหรือสมัครสมาชิก บันทึกเป็น TXT, SRT หรือ VTT สูงสุด 10 นาทีบนคอมพิวเตอร์หรือ 5 นาทีบนโทรศัพท์",
       "featureList": [
         "ถอดเสียงไฟล์ MP3, WAV, M4A, OGG หรือ MP4 ความยาวสูงสุด 10 นาที (5 นาทีบนโทรศัพท์)",
-        "TinyASR (ค่าเริ่มต้น, 33–42 MB) · Whisper Small (250 MB, WebAssembly) · Large v3 Turbo (730 MB, WebGPU)",
+        "Kirinki (133 MB) · TinyASR (ค่าเริ่มต้น, 33–42 MB) · Whisper Small (250 MB, WebAssembly) · Large v3 Turbo (730 MB, WebGPU)",
         "ดาวน์โหลด TXT, SRT หรือ VTT",
         "ไม่ต้องอัปโหลด: เสียงจะไม่ออกจากอุปกรณ์ของคุณ",
         "ไม่ต้องสมัครสมาชิกและไม่มีค่าใช้จ่าย"
@@ -205,7 +205,7 @@
           "name": "ใช้ Whisper ออนไลน์โดยไม่มีบัญชีได้ไหม",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "ได้ รุ่นสาธิตฟรีนี้ใช้ TinyASR หรือโมเดล Whisper ของ OpenAI บนอุปกรณ์ของคุณ เลือกภาษาที่พูดได้จาก 63 ภาษา"
+            "text": "ได้ รุ่นสาธิตฟรีนี้ใช้ Kirinki, TinyASR หรือโมเดล Whisper ของ OpenAI บนอุปกรณ์ของคุณ เลือกภาษาที่พูดได้จาก 63 ภาษา"
           }
         },
         {
@@ -213,7 +213,7 @@
           "name": "เสียงของฉันถูกอัปโหลดหรือไม่?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "ไม่ ไฟล์เสียงยังอยู่ในอุปกรณ์ของคุณ แหล่งดาวน์โหลด — TinyASR (GitHub) · Whisper (Hugging Face + jsDelivr)."
+            "text": "ไม่ ไฟล์เสียงยังอยู่ในอุปกรณ์ของคุณ แหล่งดาวน์โหลด — Kirinki (Hugging Face) · TinyASR (GitHub) · Whisper (Hugging Face + jsDelivr)."
           }
         },
         {
@@ -229,7 +229,7 @@
           "name": "ควรเลือกโมเดลใด",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "TinyASR (ค่าเริ่มต้น, 33–42 MB) · Whisper Small (250 MB, WebAssembly) · Large v3 Turbo (730 MB, WebGPU)"
+            "text": "Kirinki (133 MB) · TinyASR (ค่าเริ่มต้น, 33–42 MB) · Whisper Small (250 MB, WebAssembly) · Large v3 Turbo (730 MB, WebGPU)"
           }
         },
         {
@@ -436,7 +436,7 @@
           <p class="try-warn" data-fallback hidden>ใช้ TinyASR ที่นี่ไม่ได้ ให้เลือก Whisper Small (250 MB).</p>
           <p class="try-note" data-lang-note aria-live="polite" hidden></p>
           <p class="try-note" data-model-info></p>
-          <p class="try-note" translate="no" dir="ltr"><a href="https://github.com/dkaraush/tinyasr#readme">TinyASR · dkaraush · GPL-3.0-or-later</a> · Whisper · Hugging Face + jsDelivr</p>
+          <p class="try-note" translate="no" dir="ltr"><a href="https://huggingface.co/FeanorLabs/Kirinki-Global">Kirinki · Feanor Labs · Apache-2.0</a> · <a href="https://github.com/dkaraush/tinyasr#readme">TinyASR · dkaraush · GPL-3.0-or-later</a> · Whisper · Hugging Face + jsDelivr</p>
           <p class="try-note"><button class="btn btn-ghost" type="button" data-remove-models>นำโมเดลที่ดาวน์โหลดออก</button> <span data-remove-note aria-live="polite" hidden></span></p>
           <p class="try-warn" data-net-warn hidden>คุณดูเหมือนจะใช้ข้อมูลมือถือหรือโหมดประหยัดข้อมูล ไฟล์โมเดลมีขนาดใหญ่; ควรใช้ Wi-Fi</p>
         </section>
@@ -479,10 +479,10 @@
 
       <h2>คำถาม</h2>
       <div class="faq-list">
-        <article class="qa"><h3>ใช้ Whisper ออนไลน์โดยไม่มีบัญชีได้ไหม</h3><div class="faq-a"><p>ได้ รุ่นสาธิตฟรีนี้ใช้ TinyASR หรือโมเดล Whisper ของ OpenAI บนอุปกรณ์ของคุณ เลือกภาษาที่พูดได้จาก 63 ภาษา</p></div></article>
-        <article class="qa"><h3>เสียงของฉันถูกอัปโหลดหรือไม่?</h3><div class="faq-a"><p>ไม่ ไฟล์เสียงยังอยู่ในอุปกรณ์ของคุณ แหล่งดาวน์โหลด — TinyASR (GitHub) · Whisper (Hugging Face + jsDelivr).</p></div></article>
+        <article class="qa"><h3>ใช้ Whisper ออนไลน์โดยไม่มีบัญชีได้ไหม</h3><div class="faq-a"><p>ได้ รุ่นสาธิตฟรีนี้ใช้ Kirinki, TinyASR หรือโมเดล Whisper ของ OpenAI บนอุปกรณ์ของคุณ เลือกภาษาที่พูดได้จาก 63 ภาษา</p></div></article>
+        <article class="qa"><h3>เสียงของฉันถูกอัปโหลดหรือไม่?</h3><div class="faq-a"><p>ไม่ ไฟล์เสียงยังอยู่ในอุปกรณ์ของคุณ แหล่งดาวน์โหลด — Kirinki (Hugging Face) · TinyASR (GitHub) · Whisper (Hugging Face + jsDelivr).</p></div></article>
         <article class="qa"><h3>บันทึกอะไรได้บ้าง</h3><div class="faq-a"><p>คัดลอกข้อความหรือดาวน์โหลด TXT, SRT หรือ VTT หากต้องการระบุผู้พูดหรือประมวลผลหลายไฟล์เป็นชุด ให้ใช้แอปเดสก์ท็อป</p></div></article>
-        <article class="qa"><h3>ควรเลือกโมเดลใด</h3><div class="faq-a"><p>TinyASR (ค่าเริ่มต้น, 33–42 MB) · Whisper Small (250 MB, WebAssembly) · Large v3 Turbo (730 MB, WebGPU)</p></div></article>
+        <article class="qa"><h3>ควรเลือกโมเดลใด</h3><div class="faq-a"><p>Kirinki (133 MB) · TinyASR (ค่าเริ่มต้น, 33–42 MB) · Whisper Small (250 MB, WebAssembly) · Large v3 Turbo (730 MB, WebGPU)</p></div></article>
         <article class="qa"><h3>ไฟล์ประเภทใดที่ใช้งานได้?</h3><div class="faq-a"><p>ลองใช้ MP3, WAV, M4A, OGG, MP4 หรือ WebM รูปแบบที่รองรับขึ้นอยู่กับเบราว์เซอร์ ความยาวสูงสุด 10 นาทีบนคอมพิวเตอร์ หรือ 5 นาทีบนโทรศัพท์</p></div></article>
         <article class="qa"><h3>โมเดลจะถูกเก็บไว้หรือไม่ และฉันสามารถลบมันได้ไหม?</h3><div class="faq-a"><p>เบราว์เซอร์อาจเก็บโมเดลไว้ในแคช เลือก <strong>นำโมเดลที่ดาวน์โหลดออก</strong> ในขั้นตอนที่ 2 หรือล้างข้อมูลเว็บไซต์</p></div></article>
       </div>
@@ -532,10 +532,13 @@
   "This browser may have cached the model.": "เบราว์เซอร์นี้อาจเก็บโมเดลไว้ในแคชแล้ว",
   "Download size for this model from Hugging Face: {size}.": "ขนาดดาวน์โหลดโมเดลนี้จาก Hugging Face คือ {size}",
   "This browser cannot run the speech model. Try a current Chrome, Edge, Firefox or Safari, or the free desktop app.": "เบราว์เซอร์นี้ไม่สามารถเรียกใช้โมเดลเสียงได้ โปรดลองใช้ Chrome, Edge, Firefox หรือ Safari ปัจจุบัน หรือแอปเดสก์ท็อปฟรี",
-  "Limit of {max} min per file.": "สูงสุด {max} นาทีต่อไฟล์"
+  "Limit of {max} min per file.": "สูงสุด {max} นาทีต่อไฟล์",
+  "Cancel": "ยกเลิก",
+  "Slower than real time. Switch to TinyASR · Telegram (33–42 MB)": "การถอดเสียงใช้เวลานานกว่าความยาวของเสียง เปลี่ยนไปใช้ TinyASR · Telegram (33–42 MB)",
+  "Kirinki · Feanor Labs could not run. Try TinyASR · Telegram (33–42 MB).": "ไม่สามารถเรียกใช้ Kirinki · Feanor Labs ได้ โปรดลองใช้ TinyASR · Telegram (33–42 MB)"
 }
 </script>
 <script src="/js/lang.js?v=20261020a" defer></script>
-<script type="module" src="/try/try.js?v=20261228b"></script>
+<script type="module" src="/try/try.js?v=20261231"></script>
 </body>
 </html>

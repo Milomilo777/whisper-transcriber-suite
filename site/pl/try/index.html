@@ -153,11 +153,11 @@
       "url": "https://whisper-transcriber-suite.com/pl/try/",
       "applicationCategory": "MultimediaApplication",
       "operatingSystem": "Any (a current web browser)",
-      "browserRequirements": "WebAssembly · TinyASR (SIMD + gzip) · Whisper Large v3 Turbo (WebGPU)",
+      "browserRequirements": "WebAssembly · Kirinki, TinyASR (SIMD + gzip) · Whisper Large v3 Turbo (WebGPU)",
       "description": "Zamień nagranie audio lub wideo na tekst w przeglądarce za pomocą modelu TinyASR lub Whisper. Bez wysyłania pliku i rejestracji. Zapisz jako TXT, SRT lub VTT. Do 10 minut na komputerze lub 5 na telefonie.",
       "featureList": [
         "Transkrybuj plik MP3, WAV, M4A, OGG lub MP4 o długości do 10 minut (5 na telefonie)",
-        "TinyASR (domyślnie, 33–42 MB) · Whisper Small (250 MB, WebAssembly) · Large v3 Turbo (730 MB, WebGPU)",
+        "Kirinki (133 MB) · TinyASR (domyślnie, 33–42 MB) · Whisper Small (250 MB, WebAssembly) · Large v3 Turbo (730 MB, WebGPU)",
         "Pobierz TXT, SRT lub VTT",
         "Bez przesyłania: dźwięk nigdy nie opuszcza urządzenia",
         "Bez rejestracji i za darmo"
@@ -207,7 +207,7 @@
           "name": "Czy mogę używać Whisper online bez konta?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Tak. Ta bezpłatna wersja demonstracyjna uruchamia TinyASR lub model Whisper od OpenAI na Twoim urządzeniu. Wybierz jeden z 63 języków nagrania."
+            "text": "Tak. Ta bezpłatna wersja demonstracyjna uruchamia Kirinki, TinyASR lub model Whisper od OpenAI na Twoim urządzeniu. Wybierz jeden z 63 języków nagrania."
           }
         },
         {
@@ -215,7 +215,7 @@
           "name": "Czy mój dźwięk jest przesyłany?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Nie. Dźwięk pozostaje na Twoim urządzeniu. Pobieranie — TinyASR (GitHub) · Whisper (Hugging Face + jsDelivr)."
+            "text": "Nie. Dźwięk pozostaje na Twoim urządzeniu. Pobieranie — Kirinki (Hugging Face) · TinyASR (GitHub) · Whisper (Hugging Face + jsDelivr)."
           }
         },
         {
@@ -231,7 +231,7 @@
           "name": "Który model wybrać?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "TinyASR (domyślnie, 33–42 MB) · Whisper Small (250 MB, WebAssembly) · Large v3 Turbo (730 MB, WebGPU)"
+            "text": "Kirinki (133 MB) · TinyASR (domyślnie, 33–42 MB) · Whisper Small (250 MB, WebAssembly) · Large v3 Turbo (730 MB, WebGPU)"
           }
         },
         {
@@ -438,7 +438,7 @@
           <p class="try-warn" data-fallback hidden>TinyASR jest tu niedostępny. Wybierz Whisper Small (250 MB).</p>
           <p class="try-note" data-lang-note aria-live="polite" hidden></p>
           <p class="try-note" data-model-info></p>
-          <p class="try-note" translate="no" dir="ltr"><a href="https://github.com/dkaraush/tinyasr#readme">TinyASR · dkaraush · GPL-3.0-or-later</a> · Whisper · Hugging Face + jsDelivr</p>
+          <p class="try-note" translate="no" dir="ltr"><a href="https://huggingface.co/FeanorLabs/Kirinki-Global">Kirinki · Feanor Labs · Apache-2.0</a> · <a href="https://github.com/dkaraush/tinyasr#readme">TinyASR · dkaraush · GPL-3.0-or-later</a> · Whisper · Hugging Face + jsDelivr</p>
           <p class="try-note"><button class="btn btn-ghost" type="button" data-remove-models>Usuń pobrane modele</button> <span data-remove-note aria-live="polite" hidden></span></p>
           <p class="try-warn" data-net-warn hidden>Wygląda na to, że korzystasz z danych mobilnych lub trybu oszczędzania danych. Plik modelu jest duży; zalecane jest użycie Wi-Fi.</p>
         </section>
@@ -481,10 +481,10 @@
 
       <h2>Pytania</h2>
       <div class="faq-list">
-        <article class="qa"><h3>Czy mogę używać Whisper online bez konta?</h3><div class="faq-a"><p>Tak. Ta bezpłatna wersja demonstracyjna uruchamia TinyASR lub model Whisper od OpenAI na Twoim urządzeniu. Wybierz jeden z 63 języków nagrania.</p></div></article>
-        <article class="qa"><h3>Czy mój dźwięk jest przesyłany?</h3><div class="faq-a"><p>Nie. Dźwięk pozostaje na Twoim urządzeniu. Pobieranie — TinyASR (GitHub) · Whisper (Hugging Face + jsDelivr).</p></div></article>
+        <article class="qa"><h3>Czy mogę używać Whisper online bez konta?</h3><div class="faq-a"><p>Tak. Ta bezpłatna wersja demonstracyjna uruchamia Kirinki, TinyASR lub model Whisper od OpenAI na Twoim urządzeniu. Wybierz jeden z 63 języków nagrania.</p></div></article>
+        <article class="qa"><h3>Czy mój dźwięk jest przesyłany?</h3><div class="faq-a"><p>Nie. Dźwięk pozostaje na Twoim urządzeniu. Pobieranie — Kirinki (Hugging Face) · TinyASR (GitHub) · Whisper (Hugging Face + jsDelivr).</p></div></article>
         <article class="qa"><h3>Co mogę zapisać?</h3><div class="faq-a"><p>Skopiuj tekst lub pobierz plik TXT, SRT albo VTT. Do oznaczania mówców lub przetwarzania wsadowego użyj aplikacji na komputer.</p></div></article>
-        <article class="qa"><h3>Który model wybrać?</h3><div class="faq-a"><p>TinyASR (domyślnie, 33–42 MB) · Whisper Small (250 MB, WebAssembly) · Large v3 Turbo (730 MB, WebGPU)</p></div></article>
+        <article class="qa"><h3>Który model wybrać?</h3><div class="faq-a"><p>Kirinki (133 MB) · TinyASR (domyślnie, 33–42 MB) · Whisper Small (250 MB, WebAssembly) · Large v3 Turbo (730 MB, WebGPU)</p></div></article>
         <article class="qa"><h3>Jakie pliki działają?</h3><div class="faq-a"><p>Wypróbuj MP3, WAV, M4A, OGG, MP4 lub WebM. Obsługiwane formaty zależą od przeglądarki. Do 10 minut na komputerze lub 5 na telefonie.</p></div></article>
         <article class="qa"><h3>Czy model jest zachowywany i czy mogę go usunąć?</h3><div class="faq-a"><p>Przeglądarka może zapisać model w pamięci podręcznej. W kroku 2 wybierz <strong>Usuń pobrane modele</strong> lub wyczyść dane witryny.</p></div></article>
       </div>
@@ -534,10 +534,13 @@
   "This browser may have cached the model.": "Ta przeglądarka mogła już zapisać model w pamięci podręcznej.",
   "Download size for this model from Hugging Face: {size}.": "Rozmiar tego modelu do pobrania z Hugging Face: {size}.",
   "This browser cannot run the speech model. Try a current Chrome, Edge, Firefox or Safari, or the free desktop app.": "Ta przeglądarka nie potrafi uruchomić modelu mowy. Wypróbuj aktualną wersję przeglądarki Chrome, Edge, Firefox lub Safari, albo skorzystaj z darmowej aplikacji komputerowej.",
-  "Limit of {max} min per file.": "Limit {max} min na plik."
+  "Limit of {max} min per file.": "Limit {max} min na plik.",
+  "Cancel": "Anuluj",
+  "Slower than real time. Switch to TinyASR · Telegram (33–42 MB)": "Transkrypcja trwa dłużej niż nagranie. Przełącz się na TinyASR · Telegram (33–42 MB)",
+  "Kirinki · Feanor Labs could not run. Try TinyASR · Telegram (33–42 MB).": "Nie udało się uruchomić Kirinki · Feanor Labs. Wypróbuj TinyASR · Telegram (33–42 MB)."
 }
 </script>
 <script src="/js/lang.js?v=20261020a" defer></script>
-<script type="module" src="/try/try.js?v=20261228b"></script>
+<script type="module" src="/try/try.js?v=20261231"></script>
 </body>
 </html>

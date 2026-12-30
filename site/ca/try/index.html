@@ -153,11 +153,11 @@
       "url": "https://whisper-transcriber-suite.com/ca/try/",
       "applicationCategory": "MultimediaApplication",
       "operatingSystem": "Any (a current web browser)",
-      "browserRequirements": "WebAssembly · TinyASR (SIMD + gzip) · Whisper Large v3 Turbo (WebGPU)",
+      "browserRequirements": "WebAssembly · Kirinki, TinyASR (SIMD + gzip) · Whisper Large v3 Turbo (WebGPU)",
       "description": "Transcriu àudio o vídeo amb TinyASR o Whisper al navegador sense pujar fitxers ni registrar-te. Desa el resultat en TXT, SRT o VTT. Fins a 10 minuts a l’ordinador o 5 al mòbil.",
       "featureList": [
         "Transcriu un arxiu MP3, WAV, M4A, OGG o MP4 de fins a 10 minuts (5 en un telèfon)",
-        "TinyASR (per defecte, 33–42 MB) · Whisper Small (250 MB, WebAssembly) · Large v3 Turbo (730 MB, WebGPU)",
+        "Kirinki (133 MB) · TinyASR (per defecte, 33–42 MB) · Whisper Small (250 MB, WebAssembly) · Large v3 Turbo (730 MB, WebGPU)",
         "Baixa TXT, SRT o VTT",
         "Sense pujada: l'àudio mai surt del teu dispositiu",
         "Sense registre i sense cost"
@@ -207,7 +207,7 @@
           "name": "Puc fer servir Whisper en línia sense compte?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Sí. Aquesta demostració gratuïta executa TinyASR o el model Whisper d’OpenAI al teu dispositiu. Tria un dels 63 idiomes de l’àudio."
+            "text": "Sí. Aquesta demostració gratuïta executa Kirinki, TinyASR o el model Whisper d’OpenAI al teu dispositiu. Tria un dels 63 idiomes de l’àudio."
           }
         },
         {
@@ -215,7 +215,7 @@
           "name": "Es puja el meu àudio?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "No. L’àudio es queda al dispositiu. Descàrregues — TinyASR (GitHub) · Whisper (Hugging Face + jsDelivr)."
+            "text": "No. L’àudio es queda al dispositiu. Descàrregues — Kirinki (Hugging Face) · TinyASR (GitHub) · Whisper (Hugging Face + jsDelivr)."
           }
         },
         {
@@ -231,7 +231,7 @@
           "name": "Quin model trio?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "TinyASR (per defecte, 33–42 MB) · Whisper Small (250 MB, WebAssembly) · Large v3 Turbo (730 MB, WebGPU)"
+            "text": "Kirinki (133 MB) · TinyASR (per defecte, 33–42 MB) · Whisper Small (250 MB, WebAssembly) · Large v3 Turbo (730 MB, WebGPU)"
           }
         },
         {
@@ -438,7 +438,7 @@
           <p class="try-warn" data-fallback hidden>TinyASR no està disponible aquí. Tria Whisper Small (250 MB).</p>
           <p class="try-note" data-lang-note aria-live="polite" hidden></p>
           <p class="try-note" data-model-info></p>
-          <p class="try-note" translate="no" dir="ltr"><a href="https://github.com/dkaraush/tinyasr#readme">TinyASR · dkaraush · GPL-3.0-or-later</a> · Whisper · Hugging Face + jsDelivr</p>
+          <p class="try-note" translate="no" dir="ltr"><a href="https://huggingface.co/FeanorLabs/Kirinki-Global">Kirinki · Feanor Labs · Apache-2.0</a> · <a href="https://github.com/dkaraush/tinyasr#readme">TinyASR · dkaraush · GPL-3.0-or-later</a> · Whisper · Hugging Face + jsDelivr</p>
           <p class="try-note"><button class="btn btn-ghost" type="button" data-remove-models>Suprimeix els models baixats</button> <span data-remove-note aria-live="polite" hidden></span></p>
           <p class="try-warn" data-net-warn hidden>Sembla que utilitzes dades mòbils o un mode d'estalvi de dades. La descàrrega del model és gran; amb Wi-Fi és millor.</p>
         </section>
@@ -481,10 +481,10 @@
 
       <h2>Preguntes</h2>
       <div class="faq-list">
-        <article class="qa"><h3>Puc fer servir Whisper en línia sense compte?</h3><div class="faq-a"><p>Sí. Aquesta demostració gratuïta executa TinyASR o el model Whisper d’OpenAI al teu dispositiu. Tria un dels 63 idiomes de l’àudio.</p></div></article>
-        <article class="qa"><h3>Es puja el meu àudio?</h3><div class="faq-a"><p>No. L’àudio es queda al dispositiu. Descàrregues — TinyASR (GitHub) · Whisper (Hugging Face + jsDelivr).</p></div></article>
+        <article class="qa"><h3>Puc fer servir Whisper en línia sense compte?</h3><div class="faq-a"><p>Sí. Aquesta demostració gratuïta executa Kirinki, TinyASR o el model Whisper d’OpenAI al teu dispositiu. Tria un dels 63 idiomes de l’àudio.</p></div></article>
+        <article class="qa"><h3>Es puja el meu àudio?</h3><div class="faq-a"><p>No. L’àudio es queda al dispositiu. Descàrregues — Kirinki (Hugging Face) · TinyASR (GitHub) · Whisper (Hugging Face + jsDelivr).</p></div></article>
         <article class="qa"><h3>Què puc desar?</h3><div class="faq-a"><p>Copia el text o baixa un fitxer TXT, SRT o VTT. Per identificar els parlants o processar fitxers per lots, fes servir l’aplicació d’escriptori.</p></div></article>
-        <article class="qa"><h3>Quin model trio?</h3><div class="faq-a"><p>TinyASR (per defecte, 33–42 MB) · Whisper Small (250 MB, WebAssembly) · Large v3 Turbo (730 MB, WebGPU)</p></div></article>
+        <article class="qa"><h3>Quin model trio?</h3><div class="faq-a"><p>Kirinki (133 MB) · TinyASR (per defecte, 33–42 MB) · Whisper Small (250 MB, WebAssembly) · Large v3 Turbo (730 MB, WebGPU)</p></div></article>
         <article class="qa"><h3>Quins arxius funcionen?</h3><div class="faq-a"><p>Prova amb MP3, WAV, M4A, OGG, MP4 o WebM. La compatibilitat depèn del navegador. Fins a 10 minuts a l’ordinador o 5 al mòbil.</p></div></article>
         <article class="qa"><h3>Es manté el model, i puc esborrar-lo?</h3><div class="faq-a"><p>El navegador pot desar el model a la memòria cau. Tria <strong>Suprimeix els models baixats</strong> al pas 2 o esborra les dades del lloc web.</p></div></article>
       </div>
@@ -534,10 +534,13 @@
   "This browser may have cached the model.": "És possible que aquest navegador hagi desat el model a la memòria cau.",
   "Download size for this model from Hugging Face: {size}.": "Mida de la baixada d’aquest model de Hugging Face: {size}.",
   "This browser cannot run the speech model. Try a current Chrome, Edge, Firefox or Safari, or the free desktop app.": "Aquest navegador no pot executar el model de veu. Prova una versió actual de Chrome, Edge, Firefox o Safari, o l'aplicació d'escriptori gratuïta.",
-  "Limit of {max} min per file.": "Límit de {max} min per fitxer."
+  "Limit of {max} min per file.": "Límit de {max} min per fitxer.",
+  "Cancel": "Cancel·la",
+  "Slower than real time. Switch to TinyASR · Telegram (33–42 MB)": "La transcripció dura més que l’àudio. Canvia a TinyASR · Telegram (33–42 MB)",
+  "Kirinki · Feanor Labs could not run. Try TinyASR · Telegram (33–42 MB).": "No s’ha pogut executar Kirinki · Feanor Labs. Prova TinyASR · Telegram (33–42 MB)."
 }
 </script>
 <script src="/js/lang.js?v=20261020a" defer></script>
-<script type="module" src="/try/try.js?v=20261228b"></script>
+<script type="module" src="/try/try.js?v=20261231"></script>
 </body>
 </html>

@@ -22,6 +22,8 @@ export function control(value = '') {
   return {
     value, textContent: '', hidden: false, disabled: false,
     classList: { add() {}, remove() {} },
+    append() {}, before() {}, replaceChildren() {}, dispatchEvent() {},
+    closest() { return control(); },
     hasAttribute() { return false; },
     removeAttribute(name) { delete this[name]; },
     addEventListener(name, callback) { events.set(name, callback); },

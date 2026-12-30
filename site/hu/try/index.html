@@ -153,11 +153,11 @@
       "url": "https://whisper-transcriber-suite.com/hu/try/",
       "applicationCategory": "MultimediaApplication",
       "operatingSystem": "Any (a current web browser)",
-      "browserRequirements": "WebAssembly · TinyASR (SIMD + gzip) · Whisper Large v3 Turbo (WebGPU)",
+      "browserRequirements": "WebAssembly · Kirinki, TinyASR (SIMD + gzip) · Whisper Large v3 Turbo (WebGPU)",
       "description": "Írj át hangot vagy videót a TinyASR-rel vagy a Whisperrel a böngésződben, feltöltés és regisztráció nélkül. Ments TXT, SRT vagy VTT formátumban. Számítógépen legfeljebb 10 perc, telefonon 5 perc.",
       "featureList": [
         "Egy legfeljebb 10 perces (telefonon 5 perces) MP3, WAV, M4A, OGG vagy MP4 fájl átírása",
-        "TinyASR (alapértelmezett, 33–42 MB) · Whisper Small (250 MB, WebAssembly) · Large v3 Turbo (730 MB, WebGPU)",
+        "Kirinki (133 MB) · TinyASR (alapértelmezett, 33–42 MB) · Whisper Small (250 MB, WebAssembly) · Large v3 Turbo (730 MB, WebGPU)",
         "TXT, SRT vagy VTT letöltése",
         "Nincs feltöltés: a hang soha nem hagyja el az eszközét",
         "Regisztráció nélkül és ingyenes"
@@ -207,7 +207,7 @@
           "name": "Használhatom a Whispert online fiók nélkül?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Igen. Ez az ingyenes bemutató a TinyASR-t vagy az OpenAI Whisper modelljét futtatja az eszközödön. 63 beszélt nyelv közül választhatsz."
+            "text": "Igen. Ez az ingyenes bemutató a Kirinki, TinyASR-t vagy az OpenAI Whisper modelljét futtatja az eszközödön. 63 beszélt nyelv közül választhatsz."
           }
         },
         {
@@ -215,7 +215,7 @@
           "name": "Feltöltik a hangfájlomat?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Nem. A hang az eszközödön marad. Letöltések — TinyASR (GitHub) · Whisper (Hugging Face + jsDelivr)."
+            "text": "Nem. A hang az eszközödön marad. Letöltések — Kirinki (Hugging Face) · TinyASR (GitHub) · Whisper (Hugging Face + jsDelivr)."
           }
         },
         {
@@ -231,7 +231,7 @@
           "name": "Melyik modellt válasszam?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "TinyASR (alapértelmezett, 33–42 MB) · Whisper Small (250 MB, WebAssembly) · Large v3 Turbo (730 MB, WebGPU)"
+            "text": "Kirinki (133 MB) · TinyASR (alapértelmezett, 33–42 MB) · Whisper Small (250 MB, WebAssembly) · Large v3 Turbo (730 MB, WebGPU)"
           }
         },
         {
@@ -438,7 +438,7 @@
           <p class="try-warn" data-fallback hidden>A TinyASR itt nem érhető el. Válaszd ezt: Whisper Small (250 MB).</p>
           <p class="try-note" data-lang-note aria-live="polite" hidden></p>
           <p class="try-note" data-model-info></p>
-          <p class="try-note" translate="no" dir="ltr"><a href="https://github.com/dkaraush/tinyasr#readme">TinyASR · dkaraush · GPL-3.0-or-later</a> · Whisper · Hugging Face + jsDelivr</p>
+          <p class="try-note" translate="no" dir="ltr"><a href="https://huggingface.co/FeanorLabs/Kirinki-Global">Kirinki · Feanor Labs · Apache-2.0</a> · <a href="https://github.com/dkaraush/tinyasr#readme">TinyASR · dkaraush · GPL-3.0-or-later</a> · Whisper · Hugging Face + jsDelivr</p>
           <p class="try-note"><button class="btn btn-ghost" type="button" data-remove-models>Letöltött modellek eltávolítása</button> <span data-remove-note aria-live="polite" hidden></span></p>
           <p class="try-warn" data-net-warn hidden>Úgy tűnik, mobiladatot vagy adatforgalom-csökkentő módot használ. A modell letöltése nagy; a Wi-Fi jobb.</p>
         </section>
@@ -481,10 +481,10 @@
 
       <h2>Kérdések</h2>
       <div class="faq-list">
-        <article class="qa"><h3>Használhatom a Whispert online fiók nélkül?</h3><div class="faq-a"><p>Igen. Ez az ingyenes bemutató a TinyASR-t vagy az OpenAI Whisper modelljét futtatja az eszközödön. 63 beszélt nyelv közül választhatsz.</p></div></article>
-        <article class="qa"><h3>Feltöltik a hangfájlomat?</h3><div class="faq-a"><p>Nem. A hang az eszközödön marad. Letöltések — TinyASR (GitHub) · Whisper (Hugging Face + jsDelivr).</p></div></article>
+        <article class="qa"><h3>Használhatom a Whispert online fiók nélkül?</h3><div class="faq-a"><p>Igen. Ez az ingyenes bemutató a Kirinki, TinyASR-t vagy az OpenAI Whisper modelljét futtatja az eszközödön. 63 beszélt nyelv közül választhatsz.</p></div></article>
+        <article class="qa"><h3>Feltöltik a hangfájlomat?</h3><div class="faq-a"><p>Nem. A hang az eszközödön marad. Letöltések — Kirinki (Hugging Face) · TinyASR (GitHub) · Whisper (Hugging Face + jsDelivr).</p></div></article>
         <article class="qa"><h3>Mit menthetek el?</h3><div class="faq-a"><p>Másold a szöveget vagy tölts le TXT, SRT vagy VTT fájlt. A beszélők jelöléséhez vagy kötegelt feldolgozáshoz használd az asztali alkalmazást.</p></div></article>
-        <article class="qa"><h3>Melyik modellt válasszam?</h3><div class="faq-a"><p>TinyASR (alapértelmezett, 33–42 MB) · Whisper Small (250 MB, WebAssembly) · Large v3 Turbo (730 MB, WebGPU)</p></div></article>
+        <article class="qa"><h3>Melyik modellt válasszam?</h3><div class="faq-a"><p>Kirinki (133 MB) · TinyASR (alapértelmezett, 33–42 MB) · Whisper Small (250 MB, WebAssembly) · Large v3 Turbo (730 MB, WebGPU)</p></div></article>
         <article class="qa"><h3>Milyen fájlok működnek?</h3><div class="faq-a"><p>Próbálja ki az MP3, WAV, M4A, OGG, MP4 vagy WebM formátumot. A támogatás böngészőnként eltér. Számítógépen legfeljebb 10 perc, telefonon 5 perc.</p></div></article>
         <article class="qa"><h3>A modellt megtartja a rendszer, és törölhetem?</h3><div class="faq-a"><p>A böngésző a gyorsítótárba mentheti a modellt. A 2. lépésben válassza a <strong>Letöltött modellek eltávolítása</strong> lehetőséget, vagy törölje a webhely adatait.</p></div></article>
       </div>
@@ -534,10 +534,13 @@
   "This browser may have cached the model.": "Lehet, hogy ez a böngésző már a gyorsítótárba mentette a modellt.",
   "Download size for this model from Hugging Face: {size}.": "A Hugging Face oldaláról letöltendő modell mérete: {size}.",
   "This browser cannot run the speech model. Try a current Chrome, Edge, Firefox or Safari, or the free desktop app.": "Ez a böngésző nem tudja futtatni a beszédmodellt. Próbáljon meg egy aktuális Chrome, Edge, Firefox vagy Safari böngészőt, vagy az ingyenes asztali alkalmazást.",
-  "Limit of {max} min per file.": "Fájlonként legfeljebb {max} perc."
+  "Limit of {max} min per file.": "Fájlonként legfeljebb {max} perc.",
+  "Cancel": "Mégse",
+  "Slower than real time. Switch to TinyASR · Telegram (33–42 MB)": "Az átírás tovább tart, mint a felvétel. Válts a TinyASR · Telegram modellre (33–42 MB)",
+  "Kirinki · Feanor Labs could not run. Try TinyASR · Telegram (33–42 MB).": "Nem sikerült futtatni a Kirinki · Feanor Labs modellt. Próbáld ki a TinyASR · Telegram modellt (33–42 MB)."
 }
 </script>
 <script src="/js/lang.js?v=20261020a" defer></script>
-<script type="module" src="/try/try.js?v=20261228b"></script>
+<script type="module" src="/try/try.js?v=20261231"></script>
 </body>
 </html>

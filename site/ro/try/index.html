@@ -153,11 +153,11 @@
       "url": "https://whisper-transcriber-suite.com/ro/try/",
       "applicationCategory": "MultimediaApplication",
       "operatingSystem": "Any (a current web browser)",
-      "browserRequirements": "WebAssembly · TinyASR (SIMD + gzip) · Whisper Large v3 Turbo (WebGPU)",
+      "browserRequirements": "WebAssembly · Kirinki, TinyASR (SIMD + gzip) · Whisper Large v3 Turbo (WebGPU)",
       "description": "Transcrie fișiere audio sau video cu TinyASR sau Whisper în browser, fără a le încărca și fără înscriere. Salvează în TXT, SRT sau VTT. Până la 10 minute pe computer sau 5 pe telefon.",
       "featureList": [
         "Transcrieți un fișier MP3, WAV, M4A, OGG sau MP4 de până la 10 minute (5 pe telefon)",
-        "TinyASR (implicit, 33–42 MB) · Whisper Small (250 MB, WebAssembly) · Large v3 Turbo (730 MB, WebGPU)",
+        "Kirinki (133 MB) · TinyASR (implicit, 33–42 MB) · Whisper Small (250 MB, WebAssembly) · Large v3 Turbo (730 MB, WebGPU)",
         "Descărcați TXT, SRT sau VTT",
         "Fără încărcare: conținutul audio nu părăsește niciodată dispozitivul",
         "Fără înregistrare și fără costuri"
@@ -207,7 +207,7 @@
           "name": "Pot folosi Whisper online fără cont?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Da. Această demonstrație gratuită rulează TinyASR sau modelul Whisper de la OpenAI pe dispozitivul tău. Alege una dintre cele 63 de limbi vorbite."
+            "text": "Da. Această demonstrație gratuită rulează Kirinki, TinyASR sau modelul Whisper de la OpenAI pe dispozitivul tău. Alege una dintre cele 63 de limbi vorbite."
           }
         },
         {
@@ -215,7 +215,7 @@
           "name": "Conținutul meu audio este încărcat?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Nu. Sunetul rămâne pe dispozitivul tău. Descărcări — TinyASR (GitHub) · Whisper (Hugging Face + jsDelivr)."
+            "text": "Nu. Sunetul rămâne pe dispozitivul tău. Descărcări — Kirinki (Hugging Face) · TinyASR (GitHub) · Whisper (Hugging Face + jsDelivr)."
           }
         },
         {
@@ -231,7 +231,7 @@
           "name": "Ce model să aleg?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "TinyASR (implicit, 33–42 MB) · Whisper Small (250 MB, WebAssembly) · Large v3 Turbo (730 MB, WebGPU)"
+            "text": "Kirinki (133 MB) · TinyASR (implicit, 33–42 MB) · Whisper Small (250 MB, WebAssembly) · Large v3 Turbo (730 MB, WebGPU)"
           }
         },
         {
@@ -438,7 +438,7 @@
           <p class="try-warn" data-fallback hidden>TinyASR nu este disponibil aici. Alege Whisper Small (250 MB).</p>
           <p class="try-note" data-lang-note aria-live="polite" hidden></p>
           <p class="try-note" data-model-info></p>
-          <p class="try-note" translate="no" dir="ltr"><a href="https://github.com/dkaraush/tinyasr#readme">TinyASR · dkaraush · GPL-3.0-or-later</a> · Whisper · Hugging Face + jsDelivr</p>
+          <p class="try-note" translate="no" dir="ltr"><a href="https://huggingface.co/FeanorLabs/Kirinki-Global">Kirinki · Feanor Labs · Apache-2.0</a> · <a href="https://github.com/dkaraush/tinyasr#readme">TinyASR · dkaraush · GPL-3.0-or-later</a> · Whisper · Hugging Face + jsDelivr</p>
           <p class="try-note"><button class="btn btn-ghost" type="button" data-remove-models>Eliminați modelele descărcate</button> <span data-remove-note aria-live="polite" hidden></span></p>
           <p class="try-warn" data-net-warn hidden>Se pare că sunteți pe date mobile sau în modul de economisire a datelor. Descărcarea modelului este mare; Wi-Fi este mai bun.</p>
         </section>
@@ -481,10 +481,10 @@
 
       <h2>Întrebări</h2>
       <div class="faq-list">
-        <article class="qa"><h3>Pot folosi Whisper online fără cont?</h3><div class="faq-a"><p>Da. Această demonstrație gratuită rulează TinyASR sau modelul Whisper de la OpenAI pe dispozitivul tău. Alege una dintre cele 63 de limbi vorbite.</p></div></article>
-        <article class="qa"><h3>Conținutul meu audio este încărcat?</h3><div class="faq-a"><p>Nu. Sunetul rămâne pe dispozitivul tău. Descărcări — TinyASR (GitHub) · Whisper (Hugging Face + jsDelivr).</p></div></article>
+        <article class="qa"><h3>Pot folosi Whisper online fără cont?</h3><div class="faq-a"><p>Da. Această demonstrație gratuită rulează Kirinki, TinyASR sau modelul Whisper de la OpenAI pe dispozitivul tău. Alege una dintre cele 63 de limbi vorbite.</p></div></article>
+        <article class="qa"><h3>Conținutul meu audio este încărcat?</h3><div class="faq-a"><p>Nu. Sunetul rămâne pe dispozitivul tău. Descărcări — Kirinki (Hugging Face) · TinyASR (GitHub) · Whisper (Hugging Face + jsDelivr).</p></div></article>
         <article class="qa"><h3>Ce pot salva?</h3><div class="faq-a"><p>Copiază textul sau descarcă un fișier TXT, SRT sau VTT. Pentru marcarea vorbitorilor sau procesarea în loturi folosește aplicația desktop.</p></div></article>
-        <article class="qa"><h3>Ce model să aleg?</h3><div class="faq-a"><p>TinyASR (implicit, 33–42 MB) · Whisper Small (250 MB, WebAssembly) · Large v3 Turbo (730 MB, WebGPU)</p></div></article>
+        <article class="qa"><h3>Ce model să aleg?</h3><div class="faq-a"><p>Kirinki (133 MB) · TinyASR (implicit, 33–42 MB) · Whisper Small (250 MB, WebAssembly) · Large v3 Turbo (730 MB, WebGPU)</p></div></article>
         <article class="qa"><h3>Ce fișiere funcționează?</h3><div class="faq-a"><p>Încearcă MP3, WAV, M4A, OGG, MP4 sau WebM. Formatele acceptate depind de browser. Până la 10 minute pe computer sau 5 pe telefon.</p></div></article>
         <article class="qa"><h3>Modelul este păstrat și îl pot șterge?</h3><div class="faq-a"><p>Browserul poate salva modelul în memoria cache. Alege <strong>Eliminați modelele descărcate</strong> la pasul 2 sau șterge datele site-ului.</p></div></article>
       </div>
@@ -534,10 +534,13 @@
   "This browser may have cached the model.": "Este posibil ca acest browser să fi salvat modelul în memoria cache.",
   "Download size for this model from Hugging Face: {size}.": "Dimensiunea modelului de descărcat de pe Hugging Face: {size}.",
   "This browser cannot run the speech model. Try a current Chrome, Edge, Firefox or Safari, or the free desktop app.": "Acest browser nu poate rula modelul de vorbire. Încercați un Chrome, Edge, Firefox sau Safari actual sau aplicația desktop gratuită.",
-  "Limit of {max} min per file.": "Maximum {max} min pe fișier."
+  "Limit of {max} min per file.": "Maximum {max} min pe fișier.",
+  "Cancel": "Anulați",
+  "Slower than real time. Switch to TinyASR · Telegram (33–42 MB)": "Transcrierea durează mai mult decât înregistrarea. Treci la TinyASR · Telegram (33–42 MB)",
+  "Kirinki · Feanor Labs could not run. Try TinyASR · Telegram (33–42 MB).": "Nu s-a putut rula Kirinki · Feanor Labs. Încearcă TinyASR · Telegram (33–42 MB)."
 }
 </script>
 <script src="/js/lang.js?v=20261020a" defer></script>
-<script type="module" src="/try/try.js?v=20261228b"></script>
+<script type="module" src="/try/try.js?v=20261231"></script>
 </body>
 </html>

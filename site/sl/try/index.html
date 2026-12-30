@@ -153,11 +153,11 @@
       "url": "https://whisper-transcriber-suite.com/sl/try/",
       "applicationCategory": "MultimediaApplication",
       "operatingSystem": "Any (a current web browser)",
-      "browserRequirements": "WebAssembly · TinyASR (SIMD + gzip) · Whisper Large v3 Turbo (WebGPU)",
+      "browserRequirements": "WebAssembly · Kirinki, TinyASR (SIMD + gzip) · Whisper Large v3 Turbo (WebGPU)",
       "description": "Prepišite zvok ali video z modelom TinyASR ali Whisper v brskalniku brez pošiljanja datoteke in registracije. Shranite kot TXT, SRT ali VTT. Do 10 minut v računalniku ali 5 na telefonu.",
       "featureList": [
         "Prepiši datoteko MP3, WAV, M4A, OGG ali MP4 do 10 minut (5 na telefonu)",
-        "TinyASR (privzeto, 33–42 MB) · Whisper Small (250 MB, WebAssembly) · Large v3 Turbo (730 MB, WebGPU)",
+        "Kirinki (133 MB) · TinyASR (privzeto, 33–42 MB) · Whisper Small (250 MB, WebAssembly) · Large v3 Turbo (730 MB, WebGPU)",
         "Prenesi TXT, SRT ali VTT",
         "Brez nalaganja: zvok nikoli ne zapusti vaše naprave",
         "Brez registracije in brezplačno"
@@ -207,7 +207,7 @@
           "name": "Ali lahko uporabljam Whisper na spletu brez računa?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Da. Ta brezplačna predstavitev zažene TinyASR ali model Whisper podjetja OpenAI v vaši napravi. Izberite enega od 63 jezikov govora."
+            "text": "Da. Ta brezplačna predstavitev zažene Kirinki, TinyASR ali model Whisper podjetja OpenAI v vaši napravi. Izberite enega od 63 jezikov govora."
           }
         },
         {
@@ -215,7 +215,7 @@
           "name": "Ali se moj zvok pošlje v strežnik?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Ne. Zvok ostane v vaši napravi. Prenosi — TinyASR (GitHub) · Whisper (Hugging Face + jsDelivr)."
+            "text": "Ne. Zvok ostane v vaši napravi. Prenosi — Kirinki (Hugging Face) · TinyASR (GitHub) · Whisper (Hugging Face + jsDelivr)."
           }
         },
         {
@@ -231,7 +231,7 @@
           "name": "Kateri model naj izberem?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "TinyASR (privzeto, 33–42 MB) · Whisper Small (250 MB, WebAssembly) · Large v3 Turbo (730 MB, WebGPU)"
+            "text": "Kirinki (133 MB) · TinyASR (privzeto, 33–42 MB) · Whisper Small (250 MB, WebAssembly) · Large v3 Turbo (730 MB, WebGPU)"
           }
         },
         {
@@ -438,7 +438,7 @@
           <p class="try-warn" data-fallback hidden>TinyASR tukaj ni na voljo. Izberite Whisper Small (250 MB).</p>
           <p class="try-note" data-lang-note aria-live="polite" hidden></p>
           <p class="try-note" data-model-info></p>
-          <p class="try-note" translate="no" dir="ltr"><a href="https://github.com/dkaraush/tinyasr#readme">TinyASR · dkaraush · GPL-3.0-or-later</a> · Whisper · Hugging Face + jsDelivr</p>
+          <p class="try-note" translate="no" dir="ltr"><a href="https://huggingface.co/FeanorLabs/Kirinki-Global">Kirinki · Feanor Labs · Apache-2.0</a> · <a href="https://github.com/dkaraush/tinyasr#readme">TinyASR · dkaraush · GPL-3.0-or-later</a> · Whisper · Hugging Face + jsDelivr</p>
           <p class="try-note"><button class="btn btn-ghost" type="button" data-remove-models>Odstrani prenesene modele</button> <span data-remove-note aria-live="polite" hidden></span></p>
           <p class="try-warn" data-net-warn hidden>Zdi se, da uporabljate mobilne podatke ali način varčevanja s podatki. Prenos modela je velik; Wi-Fi je boljši.</p>
         </section>
@@ -481,10 +481,10 @@
 
       <h2>Vprašanja</h2>
       <div class="faq-list">
-        <article class="qa"><h3>Ali lahko uporabljam Whisper na spletu brez računa?</h3><div class="faq-a"><p>Da. Ta brezplačna predstavitev zažene TinyASR ali model Whisper podjetja OpenAI v vaši napravi. Izberite enega od 63 jezikov govora.</p></div></article>
-        <article class="qa"><h3>Ali se moj zvok pošlje v strežnik?</h3><div class="faq-a"><p>Ne. Zvok ostane v vaši napravi. Prenosi — TinyASR (GitHub) · Whisper (Hugging Face + jsDelivr).</p></div></article>
+        <article class="qa"><h3>Ali lahko uporabljam Whisper na spletu brez računa?</h3><div class="faq-a"><p>Da. Ta brezplačna predstavitev zažene Kirinki, TinyASR ali model Whisper podjetja OpenAI v vaši napravi. Izberite enega od 63 jezikov govora.</p></div></article>
+        <article class="qa"><h3>Ali se moj zvok pošlje v strežnik?</h3><div class="faq-a"><p>Ne. Zvok ostane v vaši napravi. Prenosi — Kirinki (Hugging Face) · TinyASR (GitHub) · Whisper (Hugging Face + jsDelivr).</p></div></article>
         <article class="qa"><h3>Kaj lahko shranim?</h3><div class="faq-a"><p>Kopirajte besedilo ali prenesite TXT, SRT ali VTT. Za označevanje govorcev ali paketno obdelavo uporabite namizno aplikacijo.</p></div></article>
-        <article class="qa"><h3>Kateri model naj izberem?</h3><div class="faq-a"><p>TinyASR (privzeto, 33–42 MB) · Whisper Small (250 MB, WebAssembly) · Large v3 Turbo (730 MB, WebGPU)</p></div></article>
+        <article class="qa"><h3>Kateri model naj izberem?</h3><div class="faq-a"><p>Kirinki (133 MB) · TinyASR (privzeto, 33–42 MB) · Whisper Small (250 MB, WebAssembly) · Large v3 Turbo (730 MB, WebGPU)</p></div></article>
         <article class="qa"><h3>Katere datoteke delujejo?</h3><div class="faq-a"><p>Poskusite MP3, WAV, M4A, OGG, MP4 ali WebM. Podpora je odvisna od brskalnika. Do 10 minut v računalniku ali 5 na telefonu.</p></div></article>
         <article class="qa"><h3>Ali se model ohrani in ali ga lahko izbrišem?</h3><div class="faq-a"><p>Brskalnik lahko model shrani v predpomnilnik. V 2. koraku izberite <strong>Odstrani prenesene modele</strong> ali počistite podatke spletnega mesta.</p></div></article>
       </div>
@@ -534,10 +534,13 @@
   "This browser may have cached the model.": "Ta brskalnik je morda shranil model v predpomnilnik.",
   "Download size for this model from Hugging Face: {size}.": "Velikost modela za prenos s spletnega mesta Hugging Face: {size}.",
   "This browser cannot run the speech model. Try a current Chrome, Edge, Firefox or Safari, or the free desktop app.": "Ta brskalnik ne more izvajati govornega modela. Poskusite s trenutnim Chromom, Edgeom, Firefoxom ali Safarijem ali z brezplačno namizno aplikacijo.",
-  "Limit of {max} min per file.": "Do {max} min na datoteko."
+  "Limit of {max} min per file.": "Do {max} min na datoteko.",
+  "Cancel": "Prekliči",
+  "Slower than real time. Switch to TinyASR · Telegram (33–42 MB)": "Prepis traja dlje kot posnetek. Preklopite na TinyASR · Telegram (33–42 MB)",
+  "Kirinki · Feanor Labs could not run. Try TinyASR · Telegram (33–42 MB).": "Modela Kirinki · Feanor Labs ni bilo mogoče zagnati. Poskusite z modelom TinyASR · Telegram (33–42 MB)."
 }
 </script>
 <script src="/js/lang.js?v=20261020a" defer></script>
-<script type="module" src="/try/try.js?v=20261228b"></script>
+<script type="module" src="/try/try.js?v=20261231"></script>
 </body>
 </html>
