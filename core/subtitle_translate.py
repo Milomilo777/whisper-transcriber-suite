@@ -503,6 +503,18 @@ class Draft:
         self.revision += 1
         line.machine, line.translation = source, text
 
+    def clear_machine(self) -> None:
+        """Drop only unreviewed suggestions, including failed attempts."""
+        with closing(sqlite3.connect(self.database)) as db, db:
+            db.execute("BEGIN IMMEDIATE")
+            self._restore(db, verify=True)
+            db.execute("DELETE FROM suggestions")
+            db.execute("UPDATE state SET revision=revision+1")
+        self.revision += 1
+        for line in self.lines:
+            if line.machine:
+                line.machine = line.translation = ""
+
     def keep(self, index: int, text: str, position: int, *, accept: bool = True) -> None:
         if not 0 <= position < len(self.lines) or not 0 <= index < len(self.lines):
             raise IndexError

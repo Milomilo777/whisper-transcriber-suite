@@ -242,6 +242,9 @@ class Editor(tk.Toplevel):
         keep = _("Keep and continue ({shortcut})", shortcut=shortcuts.accel_text("Return"))
         ttk.Button(footer, text=keep, command=self.advance,
                    style="Accent.TButton").pack(side="right", padx=8)
+        if hasattr(self, "fill"):
+            self.clear_machine = ttk.Button(footer, text=_("Clear machine drafts"), command=self._clear_machine)
+            self.clear_machine.pack(side="left")
         fields = ttk.Frame(body)
         fields.pack(side="bottom", fill="x", pady=(8, 0))
         self.original = ReadingText(fields, width=1, height=2, wrap="word", takefocus=False)
@@ -316,6 +319,33 @@ class Editor(tk.Toplevel):
         self.fill = ttk.Button(row, text=_("Translate missing lines"), command=self._translate)
         self.fill.pack(side="right")
         ttk.Label(row, text=_("TinyTranslate · Telegram")).pack(side="right", padx=8)
+
+    def _clear_machine(self) -> None:
+        def cleared(unused: Any, error: Exception | None) -> None:
+            self.busy = False
+            self.box.configure(state="normal")
+            if error:
+                messagebox.showerror(_("Could not save the draft"), _error(error), parent=self)
+                return
+            self._show()
+            self._refresh(0)
+
+        def confirm() -> None:
+            if self._closing:
+                return
+            if not any(line.machine for line in self.draft.lines):
+                self.status.set(_("No machine drafts."))
+                return
+            if messagebox.askyesno(_("Clear machine drafts"),
+                    _("Clear all machine drafts? Lines you wrote, edited or kept will stay."),
+                    parent=self, default="no"):
+                self.busy = True
+                self.box.configure(state="disabled")
+                _worker(self, self.draft.clear_machine,
+                        lambda result, error: self._respond(cleared, result, error))
+
+        if not self.busy and not self._closing:
+            self._keep(self.current, confirm)
 
     def _translate(self) -> None:
         if self.cancel:

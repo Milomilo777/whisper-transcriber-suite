@@ -32,6 +32,7 @@ DESTRUCTIVE = {
     ("app/dialogs/advanced.py", "title"): "no",       # move storage folder
     ("app/dialogs/advanced.py", "'Advanced settings'"): "no",          # close without saving the changes
     ("app/dialogs/translate_subtitles.py", "'Discard changes?'"): "no",
+    ("app/dialogs/translate_subtitles.py", "'Clear machine drafts'"): "no",
     ("app/dialogs/transcript_viewer.py", "'Discard changes?'"): "no",  # text being typed
     ("app/dialogs/transcript_viewer.py", "'Transcript changed on disk'"): "no",   # overwrite
     ("app/dialogs/transcript_viewer.py", "'Open in Subtitle Edit'"): "no",        # outdated subtitle

@@ -345,6 +345,20 @@ def test_machine_review(editor, monkeypatch):
     assert not editor.draft.lines[1].machine
 
 
+def test_clear_machine_keeps_current_edit(editor, monkeypatch):
+    editor.draft.suggest(0, "en", "First draft")
+    editor.draft.suggest(1, "en", "Second draft")
+    editor._show()
+    editor.box.insert("end", " edited")
+    questions = []
+    monkeypatch.setattr(ui.messagebox, "askyesno", lambda *a, **kw: questions.append(kw["default"]) or True)
+    editor.clear_machine.invoke()
+    wait(editor)
+    assert questions == ["no"]
+    assert [line.translation for line in editor.draft.lines] == ["First draft edited", ""]
+    assert not any(line.machine for line in editor.draft.lines)
+
+
 def test_offline_and_decline(editor, monkeypatch):
     monkeypatch.setattr(ui.tt, "missing", lambda *a: ["models/en.ttpack.gz"])
     monkeypatch.setattr(ui.tt, "install", lambda *a: pytest.fail("unexpected download"))

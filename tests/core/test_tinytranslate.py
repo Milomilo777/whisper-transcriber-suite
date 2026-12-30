@@ -44,6 +44,28 @@ def test_protected(word):
         f"Ana: <i>{word}</i> ١۲.3 https://x.org/1\n{word}")
 
 
+def test_clear_machine_preserves_human_work_and_unlocks_source(tmp_path):
+    def reopen():
+        return Draft.open(tmp_path / "x.json", "fa", folder=tmp_path, segments=[
+            dict(start=i, end=i+1, text=str(i)) for i in range(5)])
+    d = reopen()
+    d.keep(0, "Written", 0)
+    for i in range(1, 5):
+        d.suggest(i, "en", "Draft" if i != 4 else "")
+    d.keep(1, "Edited", 1, accept=False)
+    stale = reopen()
+    d.keep(2, "Draft", 2)
+    with pytest.raises(StaleDraft):
+        stale.clear_machine()
+    assert reopen().lines[3].translation == "Draft"
+    d.clear_machine()
+    again = reopen()
+    assert [line.translation for line in again.lines] == ["Written", "Edited", "Draft", "", ""]
+    assert not any(line.machine for line in again.lines)
+    tt.fill(again, "ar", lambda _: "سلام", threading.Event(), lambda *_: None)
+    assert [line.machine for line in reopen().lines] == ["", "", "", "ar", "ar"]
+
+
 def test_cancel_reopen(tmp_path):
     d = draft(tmp_path)
     cancel = threading.Event()
