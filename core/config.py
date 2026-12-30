@@ -474,6 +474,8 @@ DEFAULT_CONFIG = {
     "mcp_language": "",  # Default language code for assistant jobs; empty = automatic.
     "server_share_lan": False,
     "server_token": "",
+    "obs_password": "",
+    "obs_overlay_key": "",
     #   server_https_enabled — when True the server wraps its socket in TLS
     #     using a self-signed certificate generated once under
     #     user_data_dir()/server/ (see core.server.tls). OFF by default,

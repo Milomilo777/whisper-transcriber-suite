@@ -1176,6 +1176,9 @@ def build_live_tab(app: Any, parent: Any) -> None:
         command=lambda: _toggle_drafts(app), state="disabled",
     )
     app.live_drafts_check.grid(row=2, column=1, sticky="w", pady=4)
+    if not distribution.is_store_build():
+        app.live_obs_btn = ttk.Button(more, text=_("Send captions to OBS"), command=lambda: _open_obs(app))
+        app.live_obs_btn.grid(row=3, column=1, sticky="w", pady=tokens.SPACE_XS)
     app.live_drafts_check.bind("<Map>", lambda _e: _check_drafts(app))
     app.live_draft_hint = wrap_to_width(ttk.Label(src, foreground=tokens.themed(tokens.TEXT_MUTED)))
     app.live_draft_hint.grid(row=3, column=0, columnspan=3, sticky="ew", padx=8, pady=(0, 4))
@@ -2057,6 +2060,8 @@ def _started(app: Any, transcriber: Any, session: Any) -> None:
     app.live_transcriber = transcriber
     app.live_session = session
     app._live_listening_at = time.monotonic()
+    if (panel := getattr(app, "_live_obs", None)) and panel.sender:
+        panel.sender.arm(session.generation, 0.)
     if getattr(app, "live_mark_btn", None) is not None:
         app.live_mark_btn.configure(state="normal")
     app.live_status_var.set(_("Listening…"))
@@ -2071,6 +2076,7 @@ def _started(app: Any, transcriber: Any, session: Any) -> None:
 
 
 def _start_failed(app: Any, error: Exception, mode: str = "") -> None:
+    _stop_obs(app)
     app._live_cancel_pending = False
     if getattr(app, "_live_phones", None) is not None:
         app._live_phones.stopped()
@@ -2108,7 +2114,25 @@ _COPY_AT_EXIT_S = 30.0
 _STOP_DEBOUNCE_S = 2.0
 
 
+def _open_obs(app: Any) -> None:
+    from app.widgets.obs_window import ObsWindow
+    if panel := getattr(app, "_live_obs", None):
+        panel.window.deiconify()
+        panel.window.lift()
+    else:
+        app._live_obs = ObsWindow(app)
+
+
+def _stop_obs(app: Any) -> None:
+    if panel := getattr(app, "_live_obs", None):
+        try:
+            panel.stop()
+        except tk.TclError:
+            logger.debug("OBS controls closed")
+
+
 def _stop(app: Any) -> None:
+    _stop_obs(app)
     app._live_language_check = None
     session = app.live_session
     transcriber = app.live_transcriber
@@ -2596,6 +2620,7 @@ def _release_all(app: Any, *, discard: bool = True) -> None:
 
 
 def _stopped(app: Any, kept: str = "") -> None:
+    _stop_obs(app)
     session = app.live_session
     _show_draft(app, "")
     _show_capture_gap(app, session)
@@ -2657,6 +2682,7 @@ def _incomplete_note(session: Any) -> str:
 
 def stop_live_session(app: Any) -> None:
     """Tear the session down on app exit. Safe when nothing is running."""
+    _stop_obs(app)
     if getattr(app, "dictation", None):
         app.dictation.close()
     live_speakers.cancel(app)
@@ -3085,6 +3111,11 @@ def _poll_once(app: Any) -> int:
                 acknowledge = getattr(session, "text_reported", None)
                 if callable(acknowledge):
                     acknowledge()
+                if (panel := getattr(app, "_live_obs", None)) and panel.sender:
+                    try:
+                        panel.sender.offer(ev, session.elapsed())
+                    except Exception:
+                        panel.sender.missed = True
             elif ev.kind == "mark":
                 _place_mark(app, ev.start)
             elif ev.kind == "warning":
@@ -3642,6 +3673,7 @@ def _clear(app: Any) -> None:
     _show_draft(app, "")
     if session is not None and callable(clear := getattr(session, "clear_draft", None)):
         clear()
+    _stop_obs(app)
     _close_phones(app)
     app._live_languages = []
     if session is not None:

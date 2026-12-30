@@ -48,6 +48,7 @@ def _store_local_inputs(kwargs):
         "app.widgets.voice_clone_tab",
         "app.services.voice_clone_service", "core.server", "core.phone_link", "segno",
         "app.widgets.live_share_window", "core.live_share",
+        "app.widgets.obs_window", "core.obs_captions",
         "core.voice_clone", "core.voice_clone_worker", "core.tts_job", "core.tts_kokoro",
         "core.llama_runtime", "core.local_llm_server", "core.diarization_worker", "core.vocal_split",
         "core.tts_tinyava",

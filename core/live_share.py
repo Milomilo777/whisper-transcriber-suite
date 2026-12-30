@@ -115,7 +115,8 @@ class _Reader(socketserver.StreamRequestHandler):
                     break
                 nonce = secrets.token_urlsafe(16)
                 if not route:
-                    body = _PAGE.replace("NONCE", nonce).encode()
+                    page = _OVERLAY if self.server.share.overlay else _PAGE
+                    body = page.replace("NONCE", nonce).encode()
                     mime = "text/html"
                 elif cursor := re.fullmatch(rb"lines\?after=([0-9]{1,10})", route):
                     body = self.server.share.read(int(cursor[1]))
@@ -153,7 +154,8 @@ class _Server(socketserver.ThreadingTCPServer):
         self.lock = threading.Lock()
         self.clients: dict[socket.socket, str] = {}
         self.recent: dict[str, float] = {}
-        super().__init__((address, 0), _Reader)
+        self.allow_reuse_address = share.overlay and sys.platform != "win32"
+        super().__init__((address, 4456 if share.overlay else 0), _Reader)
         ip, port = self.server_address[:2]
         self.host = f"{ip}:{port}".encode()
 
@@ -166,7 +168,8 @@ class _Server(socketserver.ThreadingTCPServer):
     def verify_request(self, request: socket.socket, client_address: Any) -> bool:
         ip = client_address[0]
         with self.lock:
-            if self.closing.is_set() or len(self.clients) >= 100 or not _private(ip):
+            allowed = ip == "127.0.0.1" if self.share.overlay else _private(ip)
+            if self.closing.is_set() or len(self.clients) >= 100 or not allowed:
                 return False
             if sum(peer == ip for peer in self.clients.values()) >= 8:
                 return False
@@ -184,6 +187,10 @@ class _Server(socketserver.ThreadingTCPServer):
 
 class CaptionShare:
     def __init__(self) -> None:
+        self.overlay = False
+        self._expires = 0.
+        self.last_read = 0.
+        self.disconnected = threading.Event()
         self.url = ""
         self.addresses: list[str] = []
         self._base = 0
@@ -206,7 +213,15 @@ class CaptionShare:
             self._base += len(self._lines) + 1
             self._lines.clear()
 
-    def start(self, address: str = "") -> None:
+    def start_overlay(self, key: str) -> None:
+        if not re.fullmatch("[a-zA-Z0-9_-]{24,64}", key):
+            raise ValueError
+        self.overlay = True
+        self.addresses = ["127.0.0.1"]
+        self._base = secrets.randbelow(1_000_000_000) + 1
+        self.start("127.0.0.1", overlay_key=key)
+
+    def start(self, address: str = "", *, overlay_key: str = "") -> None:
         if self._server is not None:
             return
         if not self.addresses:
@@ -222,6 +237,8 @@ class CaptionShare:
         else:
             raise OSError("No usable private network address")
         self.connected.clear()
+        if self.overlay:
+            server.key = overlay_key.encode("ascii")
         self.url = f"http://{server.host.decode()}/{server.key.decode()}/"
         try:
             threading.Thread(target=server.serve_forever, args=(.05,), daemon=True,
@@ -253,16 +270,57 @@ class CaptionShare:
         strong = next((d for c in text if (d := unicodedata.bidirectional(c)) in ("L", "R", "AL")), "L")
         rtl = language.split("-")[0] in {"ar", "fa", "he", "ur", "ps", "yi", "sd"} or strong != "L"
         with self._lock:
+            if self.overlay:
+                self._base += len(self._lines)
+                self._lines.clear()
+                self._expires = time.monotonic() + 5
             self._lines.append((text, language or "und", "rtl" if rtl else "ltr"))
 
     def read(self, after: int) -> bytes:
         with self._lock:
+            if self.overlay:
+                now = time.monotonic()
+                if self.last_read and (not after or now - self.last_read > 2):
+                    self.disconnected.set()
+                self.last_read = now
+            if self.overlay and self._lines and (self.disconnected.is_set() or time.monotonic() >= self._expires):
+                self._lines.clear()
+                self._base += 1
+            if self.overlay and after > self._base + len(self._lines):
+                after = 0
             index = max(0, after - self._base)
             lines = self._lines[index:index + 200]
             result = {"next": self._base + index + len(lines), "lines": lines}
             if after < self._base:
                 result["reset"] = True
         return json.dumps(result, ensure_ascii=False).encode()
+
+
+_OVERLAY = """<!doctype html><html lang="und"><meta charset="utf-8">
+<title>CC</title><style nonce="NONCE">
+html,body{background:transparent;margin:0;color:white}
+main{position:fixed;bottom:5%;width:100%;text-align:center;font:600 min(5vw,20vh)/1.4 system-ui;
+white-space:pre-line;overflow-wrap:anywhere;unicode-bidi:plaintext}
+span{background:rgba(0,0,0,.8);padding:0 .2em;box-decoration-break:clone}
+</style><main><span></span></main><script nonce="NONCE">
+const box=document.querySelector('span');
+let after=0,timer;
+async function poll(){
+ const ctl=new AbortController(),timeout=setTimeout(()=>ctl.abort(),1500);
+ try{
+  const r=await fetch('lines?after='+after,{signal:ctl.signal,cache:'no-store'});
+  if(!r.ok)throw Error();
+  const data=await r.json();
+  if(data.reset)box.textContent='';
+  for(const [text,lang,dir] of data.lines){
+   box.lang=lang;box.parentNode.dir=dir;box.textContent=text;
+   clearTimeout(timer);timer=setTimeout(()=>box.textContent='',5000)
+  }
+  after=data.next
+ }catch{box.textContent=''}
+ clearTimeout(timeout);setTimeout(poll,200)
+}
+poll()</script></html>"""
 
 
 _PAGE = """<!doctype html><html lang="und"><meta charset="utf-8">

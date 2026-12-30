@@ -1056,3 +1056,24 @@ the app settings and the job, not from a project file. Example:
   "diarization_num_speakers": 2
 }
 ```
+
+## Live captions in OBS
+
+In the desktop edition, open **Live → More options → Send captions to OBS**. In OBS, enable the WebSocket
+server under Tools on port 4455 and start streaming. Enter its password. **Test captions** puts a sample
+on the stream. Check the player's CC switch. Support depends on the encoder, service and player.
+Use **Send captions to OBS**, keep the window open and start listening. Only new, saved lines go to OBS.
+Stop sending, close the window, clear the transcript or stop Live to end sharing. After a disconnect,
+start sending again. No backlog is replayed. Already transmitted captions can still appear on delayed video.
+
+The app connects only to 127.0.0.1, including in Work Offline. OBS can still broadcast your words.
+The WebSocket password and overlay link key are saved unencrypted in the per-user config.json.
+The app never starts a stream or changes OBS settings. With delayed video it reads OBS Stream Delay
+and times captions from the recorded audio. Recognition and reading time vary. In one local test,
+English captions took about 9 seconds from the start of speech. Try 14 seconds of delay before streaming.
+
+Basic Latin CC simplifies accents and skips unsupported text. For other scripts or a player without CC,
+choose **Start overlay and copy link** instead. Add a Browser Source in OBS and paste the address.
+This transparent page on 127.0.0.1:4456 supports right-to-left text. Keep the link private.
+Everyone sees it. Reuse the source next time, refreshing it if needed. If captions fall behind,
+some can be skipped. Use **Save transcript…** for a local SRT copy.
