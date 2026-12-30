@@ -359,6 +359,7 @@ def offer_repaired_audio(
 
 def offer_subtitles(app: Any, task: TranscriptionTask, submit: Any, current: Any) -> None:
     from tkinter import messagebox
+    from core import offline
     from core import embedded_subtitles as sub
     from core import picture_subtitles as pic
     from core._threads import safe_thread
@@ -442,7 +443,10 @@ def offer_subtitles(app: Any, task: TranscriptionTask, submit: Any, current: Any
             if valid():
                 submit()
 
-        def done(result: str | pic.Result, error: str = "") -> None:
+        pending: tuple[int, str, int, str] | None = None
+
+        def done(result: str | pic.Result, error: str = "", size: int = 0, folder: str = "") -> None:
+            nonlocal pending
             if cancel.is_set():
                 return
             if isinstance(result, pic.Result):
@@ -466,8 +470,20 @@ def offer_subtitles(app: Any, task: TranscriptionTask, submit: Any, current: Any
             save.configure(state="normal")
             transcribe.configure(state="normal")
             selector.configure(state="readonly")
+            if size:
+                if offline.is_offline():
+                    note.configure(text=_("Not downloaded yet, and Work offline is on: turn it off to download this model."))
+                    return
+                details = _("PaddleOCR (Apache 2.0)\n{folder}", folder=ltr_base(folder))
+                note.configure(text="\n".join(filter(None, (error, details))))
+                pending = selector.current(), codes[language.current()], size, folder
+                save.configure(text=_("Download reader ({size} MB)", size=size))
 
         def extract() -> None:
+            nonlocal pending
+            if cancel.is_set():
+                return
+            offer, pending = pending, None
             index = selector.current()
             if index < 0:
                 return
@@ -489,7 +505,18 @@ def offer_subtitles(app: Any, task: TranscriptionTask, submit: Any, current: Any
             code = codes[language.current()] if language.current() >= 0 else ""
             forced_only = forced.get()
             started = time.monotonic()
-            note.configure(text=_("Saving…"))
+            note.configure(text=_("Downloading…") if offer else _("Saving…"))
+            last_percent = -1
+
+            def downloaded(count: int, total: int) -> None:
+                nonlocal last_percent
+                if not total or cancel.is_set():
+                    return
+                percent = min(100, count * 100 // total)
+                if percent > last_percent:
+                    last_percent = percent
+                    app.post_to_main(lambda: None if cancel.is_set() else
+                                     note.configure(text=_("{percent}% done", percent=percent)))
 
             def progress(count: int, fraction: float) -> None:
                 eta = int((time.monotonic() - started) * (1-fraction) / fraction) if 0 < fraction < 1 else 0
@@ -499,6 +526,22 @@ def offer_subtitles(app: Any, task: TranscriptionTask, submit: Any, current: Any
             def worker() -> None:
                 result: str | pic.Result = ""
                 error = ""
+                size, folder = 0, ""
+                if offer:
+                    if offer[:2] != (index, code):
+                        app.post_to_main(lambda: done(""))
+                        return
+                    try:
+                        from core import picture_reader
+                        if not offline.is_offline() and not cancel.is_set():
+                            picture_reader.install(code, cancel, downloaded)
+                            app.post_to_main(extract)
+                            return
+                    except Exception:
+                        pass
+                    size, folder = offer[2:]
+                    app.post_to_main(lambda: done("", _("Download failed."), size, folder))
+                    return
                 try:
                     if index < len(options):
                         result = sub.save(path, identity, options[index], cancel)
@@ -507,20 +550,41 @@ def offer_subtitles(app: Any, task: TranscriptionTask, submit: Any, current: Any
                                              progress, forced_only, code)
                 except pic.MissingOCR:
                     error = _("Install Tesseract with this language to read subtitles offline.")
+                    try:
+                        from core import picture_reader
+                        if mb := picture_reader.download_mb(code):
+                            folder = str(picture_reader.model_dir())
+                            size, error = mb, ""
+                    except Exception:
+                        pass
                 except pic.NoObjects:
                     error = _("No forced subtitles.") if forced_only else ""
                 except Exception:
                     pass
-                app.post_to_main(lambda: done(result, error))
+                app.post_to_main(lambda: done(result, error, size, folder))
 
-            safe_thread(worker, name="save-subtitles", daemon=False)
+            try:
+                safe_thread(worker, name="save-subtitles", daemon=False)
+            except (RuntimeError, OSError):
+                if offer:
+                    done("", _("Download failed."), offer[2], offer[3])
+                else:
+                    done("")
 
         transcribe = ttk.Button(frame, text=_("Transcribe"), command=proceed, default="active")
         transcribe.pack(side="left")
         save = ttk.Button(frame, text=_("Save subtitles"), command=extract)
         save.pack(side="left", padx=8)
 
+        def invoke_save(event: Any) -> str:
+            save.invoke()
+            return "break"
+
+        save.bind("<Return>", invoke_save)
+
         def selected(event: Any = None) -> None:
+            nonlocal pending
+            pending = None
             index = selector.current()
             external = index >= first_file
             picture = len(options) <= index < first_file
@@ -541,6 +605,13 @@ def offer_subtitles(app: Any, task: TranscriptionTask, submit: Any, current: Any
             note.configure(text=_("Select a subtitle file.") if index < 0 else
                            "" if external or picture else _("SRT keeps text and timing only."))
 
+        def change_language(event: Any) -> None:
+            nonlocal pending
+            pending = None
+            save.configure(text=_("Save subtitles"))
+            note.configure(text="")
+
+        language.bind("<<ComboboxSelected>>", change_language)
         selector.bind("<<ComboboxSelected>>", selected)
         selected()
         ttk.Button(frame, text=_("Cancel"), command=close).pack(side="left")

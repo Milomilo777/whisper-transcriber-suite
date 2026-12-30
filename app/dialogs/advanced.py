@@ -1671,6 +1671,14 @@ class AdvancedDialog(tk.Toplevel):
         self._default_storage_button.pack(side="right", padx=4)
         ttk.Entry(storage_row, textvariable=self._storage_display, state="readonly",
                   width=18).pack(side="left", padx=6, fill="x", expand=True)
+        from core import picture_reader
+
+        if any(path.is_file() for path in picture_reader.model_files()):
+            reader_row = ttk.Frame(options)
+            reader_row.grid(row=8, column=0, columnspan=4, sticky="ew", padx=8, pady=4)
+            ttk.Label(reader_row, text=_("Picture subtitles") + " · " + _("Models")).pack(side="left")
+            ttk.Button(reader_row, text=_("Remove"),
+                       command=lambda: self._remove_picture_models(reader_row)).pack(side="right")
         if self._selected_backend() not in _WHISPER_CATALOG_ENGINES:
             more.set_open(True)  # the engine in use, and what it still needs
         more.lift()  # last in the section, and in the Tab order
@@ -2991,6 +2999,35 @@ class AdvancedDialog(tk.Toplevel):
             and optional_deps.wait_until_idle(0)
             and history is not None and history.claim_instance_lock() and history._instance_lock is not None
         )
+
+    def _remove_picture_models(self, row: ttk.Frame) -> None:
+        from tkinter import messagebox
+
+        from core import picture_reader as reader
+        from core.verified_download import DownloadError, exclusive_lock
+
+        title = _("Picture subtitles") + " · " + _("Models")
+        if not messagebox.askyesno(_("Remove"), title, default="no", parent=self):
+            return
+        busy = _("Stop active jobs and close other app windows.")
+        try:
+            if not reader.MODEL_LOCK.acquire(blocking=False):
+                raise DownloadError(busy)
+            try:
+                folder = reader.model_dir()
+                if folder.is_symlink() or getattr(folder, "is_junction", lambda: False)():
+                    raise OSError("Unexpected reader folder link")
+                with exclusive_lock(folder / ".lock", "Reader busy", strict=True):
+                    for path in reader.model_files(folder):
+                        path.unlink(missing_ok=True)
+            finally:
+                reader.MODEL_LOCK.release()
+        except DownloadError:
+            messagebox.showwarning(title, busy, parent=self)
+        except OSError:
+            messagebox.showwarning(title, _("Failed."), parent=self)
+        else:
+            row.grid_remove()
 
     def _use_default_storage(self) -> None:
         from tkinter import messagebox

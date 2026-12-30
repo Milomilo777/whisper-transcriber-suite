@@ -246,6 +246,7 @@
         "core.page_audio",
         "core.paths",
         "core.phone_link",
+        "core.picture_reader",
         "core.picture_subtitles",
         "core.playlist",
         "core.presets",

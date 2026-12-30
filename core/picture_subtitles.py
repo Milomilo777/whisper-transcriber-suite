@@ -1,4 +1,4 @@
-"""Recover bitmap subtitle tracks with local libavcodec and Tesseract."""
+"""Recover bitmap subtitle tracks with local libavcodec and local OCR."""
 from __future__ import annotations
 
 import hashlib
@@ -169,12 +169,14 @@ def stage(target: Path, data: bytes) -> None:
         path.unlink(missing_ok=True)
 
 
-def recognize(folder: Path, exe: str, langs: list[str], lang: str, rows: list[dict], stop: Event) -> None:
+def recognize(folder: Path, exe: str, langs: list[str], lang: str, rows: list[dict], stop: Event,
+              reader: Callable[[dict], tuple[str, bool]] | None = None) -> None:
     groups: dict[tuple[str, str], dict[Path, list[dict]]] = {}
     for row in rows:
         model = lang + "_vert" if row["vertical"] and lang + "_vert" in langs else lang
         psm = "5" if model.endswith("_vert") else "6" if row["multi"] else "7"
-        key = hashlib.sha256(("v1:" + model + psm).encode() + row["png"]).hexdigest()
+        engine = f"pp5-v2:{lang}:{row['vertical']}:" if reader else "v1:"
+        key = hashlib.sha256((engine + model + psm).encode() + row["png"]).hexdigest()
         record = folder / (key + ".json")
         if record.is_file():
             try:
@@ -187,6 +189,13 @@ def recognize(folder: Path, exe: str, langs: list[str], lang: str, rows: list[di
                 pass  # Leave damaged records alone and read the image again.
         groups.setdefault((model, psm), {}).setdefault(record, []).append(row)
     for (model, psm), group in groups.items():
+        if reader:
+            for record, copies in group.items():
+                if stop.is_set():
+                    raise InterruptedError
+                text, doubtful = reader(copies[0])
+                _remember(record, copies, text, doubtful)
+            continue
         args = [exe, "stdin", "stdout", "-l", model, "--psm", psm, "-c", "tessedit_create_tsv=1"]
         with tempfile.TemporaryDirectory() as tmp:
             names = []
@@ -211,13 +220,17 @@ def recognize(folder: Path, exe: str, langs: list[str], lang: str, rows: list[di
                     png = output.getvalue()
                 args[6] = "13"
                 text, _ = words(command(args, stop, png), model)
-            try:
-                stage(record, json.dumps([text, doubtful]).encode())
-            except FileExistsError:
-                pass
-            for row in copies:
-                row["text"] = text
-                row["doubtful"] |= doubtful
+            _remember(record, copies, text, doubtful)
+
+
+def _remember(record: Path, copies: list[dict], text: str, doubtful: bool) -> None:
+    try:
+        stage(record, json.dumps([text, doubtful]).encode())
+    except FileExistsError:
+        pass
+    for row in copies:
+        row["text"] = text
+        row["doubtful"] |= doubtful
 
 
 class Composition:
@@ -359,10 +372,35 @@ def extract(path: Path, identity: tuple[int, int, int], track: Track, stop: Even
     result.check()
     if track not in tracks(probe(path, stop, 10)["streams"]):
         raise ValueError
-    exe, langs = installed(stop)
     lang = lang or language(track.language)
-    if lang not in langs:
-        raise MissingOCR
+    try:
+        exe, langs = installed(stop)
+    except (MissingOCR, subprocess.TimeoutExpired):
+        exe, langs = "", []
+
+    def load_reader():
+        from .picture_reader import Reader, verified
+        if stop.is_set():
+            raise InterruptedError
+        data = verified(lang)
+        if not data:
+            raise MissingOCR
+        return Reader(data, lang, stop)
+
+    reader = None if lang in langs else load_reader()
+
+    def read_batch() -> None:
+        nonlocal reader
+        if lang in langs and reader is None:
+            try:
+                recognize(folder, exe, langs, lang, batch, stop)
+                return
+            except (MissingOCR, subprocess.TimeoutExpired, ValueError):
+                # A listed language may fail to load or produce malformed TSV.
+                reader = load_reader()
+        assert reader is not None
+        recognize(folder, "", [], lang, batch, stop, reader)
+
     folder = result.cache()
     active: list[dict] = []
     batch: list[dict] = []
@@ -383,7 +421,7 @@ def extract(path: Path, identity: tuple[int, int, int], track: Track, stop: Even
                 raise ValueError
             vertical = h > 1.6*w and lang.startswith(("chi_", "jpn"))
             if batch and (len(batch) >= 24 or pixels + w*h > 9_000_000):
-                recognize(folder, exe, langs, lang, batch, stop)
+                read_batch()
                 progress(len(result.rows), start / duration if duration else 0)
                 batch.clear()
                 pixels = 0
@@ -398,7 +436,7 @@ def extract(path: Path, identity: tuple[int, int, int], track: Track, stop: Even
             active.append(row)
             result.rows.append(row)
             batch.append(row)
-    recognize(folder, exe, langs, lang, batch, stop)
+    read_batch()
     if not result.rows:
         raise NoObjects
     for row in active:

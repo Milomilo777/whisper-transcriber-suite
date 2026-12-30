@@ -101,6 +101,18 @@ The merge itself is pure and testable: `core.config.merge_config_sources(hardcod
 | `stats_url` | string | `https://stats.whisper-transcriber-suite.com/v1/runs` | Usage-stats POST endpoint. The desktop app POSTs one row here per ended transcription while `telemetry_opt_in` is true; see **Usage statistics (P4-4)** below. An online value must use HTTPS, have no user info, use the default port, and have host `whisper-transcriber-suite.com` or one of its subdomains. Invalid online values fall back to the built-in default. A local `config.json` value is not subject to these online restrictions; an empty or non-http(s) value disables posting. This key is removed when the app saves `config.json`. The startup log records the effective source and host. |
 | `latest_version` | string | `""` | Newest published version string (informational; complements the GitHub update check). An online value must have three numeric components of 1–3 digits each, such as `2.3.1`; other values are ignored. |
 
+### Picture subtitle readers
+
+The desktop subtitle picker uses installed Tesseract when it has the selected language.
+Otherwise **Download reader** offers a supported language model and shows its size and destination.
+Only that button contacts ModelScope (`www.modelscope.cn` and its HTTPS download hosts).
+The file is a PaddleOCR PP-OCRv5 mobile recognition model converted to ONNX by RapidAI
+(Apache-2.0). The app checks the pinned size and SHA-256. Recognition stays on this computer.
+**Cancel** stops the job. Choose **Download reader** again to resume a partial download.
+**Work offline** allows local readers and blocks downloads.
+**Advanced → More options → Picture subtitles · Models → Remove** removes all downloaded readers
+and partial downloads under `models/picture-subtitles` in the app's storage folder.
+
 ## Where things live (Phase 1.2)
 
 [Where copies can remain](WORK_OFFLINE.md#where-copies-can-remain) · [Before sharing an interview](WORK_OFFLINE.md#before-sharing-an-interview)

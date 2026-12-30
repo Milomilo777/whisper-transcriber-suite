@@ -427,6 +427,7 @@ a = Analysis(
         'core.config',
         'core.distribution',
         'core.embedded_subtitles',
+        'core.picture_reader',
         'core.picture_subtitles',
         'core.presets',
         'core.private_text',
