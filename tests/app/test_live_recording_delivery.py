@@ -430,3 +430,13 @@ def test_failed_launch_before_transcript_save_can_retry(session, tmp_path, monke
         thread.join(HANG_TIMEOUT)
     assert not Path(session.work_dir).exists()
     assert next(tmp_path.glob("live-recording-*.wav")).read_bytes()[44:] == PCM
+
+
+@pytest.mark.parametrize("pending", [False, True])
+def test_voice_note_copy_at_clear(session, tmp_path, pending):
+    session.keep_recording = False
+    session.hold_for_transcription = True
+    session.note_pending = pending
+    session.expire_recording()
+    assert Path(session.recording_path).exists() == pending
+    assert len(recovery.find_recordings(tmp_path)) == int(pending)

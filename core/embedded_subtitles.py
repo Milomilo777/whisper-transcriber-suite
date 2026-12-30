@@ -110,7 +110,7 @@ def _plain(path: Path) -> os.stat_result:
     return info
 
 
-def local_video_or_subtitle(path: Path) -> bool:
+def local_video_or_subtitle(path: Path, *, directory: bool = False) -> bool:
     if str(path).startswith(("//", "\\\\")):
         return False
     if os.name == "nt":
@@ -120,8 +120,10 @@ def local_video_or_subtitle(path: Path) -> bool:
     for parent in reversed(path.absolute().parents):
         _plain(parent)
     info = _plain(path)
-    if not stat.S_ISREG(info.st_mode):
+    if not (stat.S_ISDIR if directory else stat.S_ISREG)(info.st_mode):
         return False
+    if sys.platform == "darwin":
+        return bool(os.statvfs(path).f_flag & 0x1000)  # MNT_LOCAL
     if sys.platform == "linux":
         device = f"{os.major(info.st_dev)}:{os.minor(info.st_dev)}".encode()
         with open("/proc/self/mountinfo", "rb") as mounts:

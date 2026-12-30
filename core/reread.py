@@ -454,7 +454,11 @@ def main() -> int:
     pid = request.pop("parent_pid", None)
     if pid is not None:
         Thread(target=_watch_parent, args=(pid,), daemon=True).start()
-    json.dump(recognize(**request), sys.stdout, ensure_ascii=True)
+    if request.pop("voice_note", False):
+        from .voice_note import recognize as read_note
+        json.dump(read_note(**request), sys.stdout, ensure_ascii=True)
+    else:
+        json.dump(recognize(**request), sys.stdout, ensure_ascii=True)
     return 0
 
 

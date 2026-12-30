@@ -603,6 +603,7 @@ class LiveSession:
     #: in the cache forever. See :meth:`finish_recording`.
     keep_recording: bool = False
     hold_for_transcription: bool = field(default=False, init=False)
+    note_pending: bool = field(default=False, init=False)
     #: Set by the caller once the transcript of this session is safely
     #: on disk (or the user chose to throw it away). Until then the
     #: session audio and the text journal stay: they are the only copy.
@@ -1310,7 +1311,8 @@ class LiveSession:
                 and _same_version(self._recording_identity, recording)):
             self._remove_own(self.recording_path)
             own_audio = False
-        elif self._lease is not None and (self._capture_failed or self.last_error or self._failed_chunks):
+        elif self._lease is not None and (
+                self.note_pending or self._capture_failed or self.last_error or self._failed_chunks):
             # A disk, device or worker failure can leave the only copy of
             # speech in the WAV, even without any text.
             self._lease.release()

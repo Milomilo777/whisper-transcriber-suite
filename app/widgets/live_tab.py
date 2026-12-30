@@ -1287,6 +1287,8 @@ def build_live_tab(app: Any, parent: Any) -> None:
     app.live_mark_btn = ttk.Button(actions, text="★ " + _("Mark") + "  F7", state="disabled",
                                    command=lambda: _mark(app))
     actions.add(app.live_mark_btn)
+    from app.dialogs.voice_note import VoiceMenu
+    actions.add(VoiceMenu(actions, app, lambda: _selected_language_code(app)))
 
     def shortcut(_event: Any) -> str | None:
         if parent.winfo_ismapped() and app.live_session is not None:
