@@ -79,3 +79,117 @@ def test_uncertain_interior():
 def test_invalid_script(raw):
     with pytest.raises(ValueError):
         parse(raw)
+
+@pytest.mark.parametrize("line,heard", [
+    ("The twenty five people will arrive here before noon", "The 25 people will arrive here before noon"),
+    ("بیست و پنج کتاب‌های کوچک روی میز بود", "٢٥ كتاب هاي كوچك روي ميز بود"),
+    ("أهلاً بكم في مدينة القاهرة ١٢", "اهلا بكم في مدينة القاهرة 12"),
+    ("这次我们一起去公园看看花", "这时我们一起去公园看看花"),
+    ("Hôm nay chúng ta cùng đến thăm trường", "Hôm nay chúng tôi cùng đến thăm trường"),
+    ("วันนี้เรากำลังพูดถึงการเดินทาง", "วันนี้เรากำลังพูดถึงการเดีนทาง"),
+])
+def test_ordered_noisy_lines(line, heard):
+    before, after = "Welcome to the opening address", "Thank you all for listening"
+    w = words([before, heard, after])
+    assert match([before, line, after], w)[1] == (1.25, w[-6]["end"])
+    assert match([before, line, after], words([before, after]))[1] is None
+
+
+def test_false_friend_and_proposal():
+    from core.script_timing import align
+
+    line = "Welcome to the annual gathering here in London"
+    last = "This time we will cover a different subject"
+    assert not any(match([line, last] + SAMPLES, words([line, "Unrelated material " * 50])))
+    w = words([line, last])
+    for word in w[:8]:
+        word["probability"] = .01
+    out = align([line, last], w)
+    assert out[0].span == (0., 2.) and not out[0].accepted
+    assert out[1].accepted
+
+
+def test_context_carries_a_changed_sentence_but_does_not_accept_it():
+    from core.script_timing import align
+    a, b, c = SAMPLES[:3]
+    results = align([a, "این جمله را عوض کردیم", c], words([a, b, c]))
+    assert results[1].span == (1.25, 2.25) and not results[1].accepted
+    assert results[0].accepted and results[2].accepted
+
+
+def test_almost_identical_refrain_and_wrong_recording():
+    a, b, c = SAMPLES[:3]
+    assert match([a, a+" encore", b], words([a, b])) == [None, None, (1.25, 2.25)]
+    assert not any(match([a, b, c], words([a, "different words "*42])))
+    assert match([a, b, c], words([a, b, c]))[0] == (0., 1.25)
+
+
+def test_german_number():
+    assert match(["Wir kamen mit 25 Kindern"], words(["Wir kamen mit fünfundzwanzig Kindern"])) == [(0., 1.25)]
+
+
+def test_acoustic_clock_and_confidence():
+    from core.script_timing import Placement, refine
+    items = [Placement((i, i+1), True) for i in range(4)]
+    refine(items, SAMPLES[:4], lambda windows: [
+        (.1, .8, SAMPLES[0], .9), (1., 2., SAMPLES[1], .02),
+        (1.1, 2.9, SAMPLES[2], .9), (3., float("nan"), SAMPLES[3], .9)])
+    assert items[0].span == (.1, .8) and items[0].accepted
+    assert not any(o.accepted for o in items[1:])
+
+
+def test_inserted_refrain_does_not_invalidate_unrelated_lines():
+    a, b, c, d = SAMPLES[:4]
+    assert match([a, b, c, a, d], words([a, b, c, d])) == [
+        None, (1.25, 2.25), (2.25, 2.5), None, (2.5, 3.75)]
+
+
+def test_short_reversed_passages():
+    a, b = "책을읽으러갑니다", "春天到了花儿开放"
+    assert not any(match([a, b], words([b, a])))
+    assert all(match([a, b], words([a, b])))
+
+
+def test_cancel_before_comparison():
+    from threading import Event
+    from core.script_timing import align
+    cancel = Event()
+    cancel.set()
+    with pytest.raises(InterruptedError):
+        align(SAMPLES, words(SAMPLES), cancel)
+
+
+def test_inserted_word_needs_review():
+    line = "I will attend the meeting"
+    assert match([line], words(["I will not attend the meeting"])) == [None]
+    assert match([line], words([line])) == [(0, 1.25)]
+
+
+def test_shared_intro_is_not_enough():
+    script = ["Welcome to today's lecture", "Black bears hunt salmon", "Bears sleep in winter"]
+    other = [script[0], "Quantum fields and photons", "Wave functions in physics"]
+    assert not any(match(script, words(other)))
+    assert all(match(script, words(script)))
+
+
+def test_cancel_during_alignment():
+    from core.script_timing import align
+    from unittest.mock import Mock
+    event = Mock()
+    event.is_set.side_effect = [False, True]
+    with pytest.raises(InterruptedError):
+        align(SAMPLES, words(SAMPLES[:-1]), event)
+
+
+def test_added_script_word_and_short_wrong_recording():
+    a = "I will attend the meeting"
+    b = "I will not attend the meeting"
+    assert not any(match([b], words([a])))
+    assert not any(match([a, "Black bears hunt salmon"], words([a, "Quantum fields and photons"])))
+    assert match([a, b], words([a, b])) == [(0., 1.25), (1.25, 2.75)]
+
+
+def test_reversed_passages_with_surrounding_agreement():
+    a, b, c, d = SAMPLES[:4]
+    assert not any(match([a, c, b, d], words([a, b, c, d])))
+    assert all(match([a, b, c, d], words([a, b, c, d])))

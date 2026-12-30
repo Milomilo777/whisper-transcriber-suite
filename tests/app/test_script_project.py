@@ -214,3 +214,31 @@ def test_cancel_at_each_stage(inputs, done):
         recovered = load(inputs)
         assert recovered.marks == job.marks
         assert recovered.marks[done] == (None, None)
+
+
+def test_proposal_survives_restart_without_approval(inputs):
+    job = load(inputs)
+    words = [dict(word=line, start=i, end=i+.5, probability=.1 if i == 1 else .9)
+             for i, line in enumerate(job.lines)]
+    job.place(words)
+    restored = load(inputs)
+    assert restored.marks[1] == (None, None)
+    assert restored.proposals[1] == (1000, 1500)
+    with pytest.raises(ValueError):
+        restored.publish(str(inputs[0]/"unconfirmed.srt"))
+    restored.edit(1, restored.proposals[1])
+    assert load(inputs).marks[1] == (1000, 1500)
+
+
+def test_all_proposals_persist(inputs):
+    job = load(inputs)
+    job.place([dict(word=s, start=i, end=i+.5, probability=.1) for i, s in enumerate(job.lines)])
+    assert load(inputs).proposals and not load(inputs).retryable()
+
+
+def test_wrong_greeting_no_state(inputs):
+    Path(inputs[1]).write_text("Good morning", encoding="utf8")
+    job = load(inputs)
+    with pytest.raises(subject.NoMatch):
+        job.place([dict(word="Good evening", start=0, end=.5)])
+    assert not job.state.exists()

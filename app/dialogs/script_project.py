@@ -68,19 +68,26 @@ class Project:
         self.stamp = files.file_stamp(str(self.state))
         self.changed = self.stamp is None and folder.exists() and any(folder.glob("*.json"))
         self.marks: list[timing.Mark] = []
+        self.proposals: dict[int, tuple[int, int]] = {}
         self.receipt = ""
         self.saved = False
         self.manual = False
         self.omitted: dict[str, timing.Mark] = {}
         if self.stamp:
-            raw = _read(self.state)
+            raw = _read(self.state, 12_000_000)
             if sha256(raw).digest() != self.stamp[2]:
                 raise Changed
             obj = json.loads(raw)
             payload = obj["payload"]
             if _digest(payload.encode()) != obj["digest"]:
                 raise Changed
-            key, marks, self.receipt, self.saved, self.manual, self.omitted = json.loads(payload)
+            key, marks, self.receipt, self.saved, self.manual, self.omitted, *extra = json.loads(payload)
+            if extra:
+                for index, (a, b) in extra[0].items():
+                    if not (type(a) is int and type(b) is int and 0 <= a < b <= duration
+                            and 0 <= int(index) < len(self.lines)):
+                        raise Changed
+                    self.proposals[int(index)] = a, b
             if key != self.key or len(marks) != len(self.lines):
                 raise Changed
             for pair in marks:
@@ -113,29 +120,33 @@ class Project:
         if self.cancel.is_set() or self.ids != tuple(map(_identity, self.paths)):
             raise Changed
 
-    def place(self, words: list[dict]) -> None:
+    def place(self, words: list[dict], force=None) -> None:
         if self.marks and not self.retryable():
             return
-        spans = timing.match(self.lines, words)
-        if words and not any(spans):
-            # Repeated or short lyrics still need manual timing. Refuse unrelated audio.
+        items = timing.align(self.lines, words, self.cancel)
+        if words and not any(item.span for item in items):
             heard = "".join(timing.key(w["word"]) for w in words)
-            keys = set(timing.phrases(heard))
-            if not any(p in keys for s in self.lines for p in timing.phrases(timing.key(s))):
-                if not any(0 < len(k) < timing.K and k in heard for k in map(timing.key, self.lines)):
-                    raise NoMatch
-        self.manual = not any(spans)
+            if not any(0 < len(k) < 8 and k in heard for k in map(timing.key, self.lines)):
+                raise NoMatch
+        if force:
+            timing.refine(items, self.lines, force)
         marks: list[timing.Mark] = []
-        for span in spans:
-            if span and round(span[1]*1000) <= self.duration:
-                marks.append((round(span[0]*1000), round(span[1]*1000)))
-            else:
-                marks.append((None, None))
+        self.proposals.clear()
+        for i, item in enumerate(items):
+            if item.span:
+                a, b = (round(t*1000) for t in item.span)
+                if 0 <= a < b <= self.duration:
+                    if item.accepted:
+                        marks.append((a, b))
+                        continue
+                    self.proposals[i] = a, b
+            marks.append((None, None))
+        self.manual = not any(item.accepted for item in items)
         self.verify(full=True)
         self._store(marks)
 
     def retryable(self) -> bool:
-        return self.manual and all(mark == (None, None) for mark in self.marks)
+        return self.manual and not self.proposals and all(mark == (None, None) for mark in self.marks)
 
     def restore(self, index: int) -> timing.Mark:
         old = self.omitted.get(str(index))
@@ -149,7 +160,7 @@ class Project:
                 omitted[str(i)] = before
             elif after is not None:
                 omitted.pop(str(i), None)
-        payload = json.dumps([self.key, marks, receipt, saved, self.manual, omitted])
+        payload = json.dumps([self.key, marks, receipt, saved, self.manual, omitted, self.proposals])
         data = json.dumps(dict(payload=payload, digest=_digest(payload.encode()))).encode()
         self.state.parent.mkdir(parents=True, exist_ok=True)
         stamp = files.write_atomically(str(self.state), data, self.stamp, check_missing=True)
@@ -210,5 +221,5 @@ def prepare(root: Path, script: str, media: str, transcript: str, track: int | N
             words = [word for row in rows for word in row["words"]]
     if not words:
         words = script_asr.transcribe(media, model, track, cancel)
-    project.place(words)
+    project.place(words, lambda windows: script_asr.refine(media, model, track, cancel, windows))
     return project
