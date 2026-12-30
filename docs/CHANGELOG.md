@@ -20,6 +20,8 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 
 - Transcribe the left and right channel separately when two people have a microphone each, so that both are written down when they speak at the same time. Choose File, then Audio track or channels….
 
+- Time a script you already have. Choose Export, then Time a script, and pick a text file: the app finds each line in the recording, shows the doubtful ones and saves subtitles in your own words.
+
 - Save marked lines or chapters as timeline markers for LosslessCut, DaVinci Resolve or Final Cut Pro.
 
 - ElevenLabs Scribe is available as an optional online engine with your own API key. The app asks before it sends a recording, for files of up to four hours, with word times and speaker labels.

@@ -5,13 +5,13 @@ import os
 from queue import Empty, SimpleQueue
 from threading import Event, Thread
 import tkinter as tk
-from tkinter import filedialog, simpledialog, ttk
+from tkinter import filedialog, messagebox, simpledialog, ttk
 from typing import Any, Callable
 
 from app import rtl_layout
 from app.dialogs import script_project as project, viewer_exports
 from app.dpi import place_over, px
-from app.i18n import _
+from app.i18n import _, ngettext
 from app.theme import script_fonts, tokens
 from app.widgets.notice import notify
 from app.widgets.reading_text import ReadingText, begins_rtl
@@ -55,7 +55,7 @@ class Review(tk.Toplevel):
         self.bind("<Destroy>", lambda e: self.stop.set() if e.widget is self else None)
         body = ttk.Frame(self, padding=tokens.SPACE_MD)
         body.pack(fill="both", expand=True)
-        header = ttk.Frame(body)
+        header = self.header = ttk.Frame(body)
         header.pack(fill="x")
         self.count = ttk.Label(header, font="TkHeadingFont")
         self.count.pack(fill="x")
@@ -65,7 +65,6 @@ class Review(tk.Toplevel):
         self.status = ttk.Label(header, wraplength=px(370))
         self.status.pack(fill="x")
         self.progress = ttk.Progressbar(body, mode="indeterminate")
-        self.progress.pack(fill="x", pady=4)
         self.controls: list[ttk.Button] = []
 
         def action(row, label, call, style="TButton"):
@@ -144,6 +143,7 @@ class Review(tk.Toplevel):
         for button in self.controls:
             button.state(["disabled"])
         self.cancel.state(["disabled" if writing else "!disabled"])
+        self.progress.pack(fill="x", pady=4, after=self.header)
         self.progress.start()
         results: SimpleQueue = SimpleQueue()
 
@@ -160,6 +160,7 @@ class Review(tk.Toplevel):
                 self.after(60, poll)
                 return
             self.progress.stop()
+            self.progress.pack_forget()
             self.locked = self.busy = False
             self.cancel.state(["!disabled"])
             if not self.current() or result in (project.Changed, viewer_exports.ChangedWhileBuilding):
@@ -204,12 +205,12 @@ class Review(tk.Toplevel):
 
     def suggestion(self) -> tuple[int, int] | None:
         assert self.batch
-        mark = self.batch.marks[self.index]
-        proposal = self.batch.proposals.get(self.index)
-        if mark and proposal and None in mark:
-            a, b = mark
-            return (proposal[0] if a is None else a, proposal[1] if b is None else b)
-        return None
+        return self.batch.suggested(self.index)
+
+    def blocked(self) -> bool:
+        """True while a line has no usable time at all, not even a suggested one."""
+        assert self.batch
+        return any(self.batch.suggested(i) is None for i in self.pending)
 
     def show(self, i: int) -> None:
         batch = self.batch
@@ -227,7 +228,7 @@ class Review(tk.Toplevel):
         for button, disable in ((self.accept, not proposal), (self.prev, i == 0), (self.next, i+1 == len(batch.lines)),
                                 (self.flag, not self.pending or self.pending == [i]),
                                 (self.play, not self.viewer.vlc_player),
-                                (self.save, self.pending or not any(batch.marks) or batch.saved)):
+                                (self.save, self.blocked() or not any(batch.marks) or batch.saved)):
             if disable:
                 button.state(["disabled"])
         total = len(batch.lines)
@@ -273,13 +274,16 @@ class Review(tk.Toplevel):
             self.playing = self.index
             self.play.configure(text=_("⏸ Pause"))
 
-    def change(self, mark: timing.Mark) -> None:
+    def change(self, mark: timing.Mark, *, advance: bool = False) -> None:
         batch, i = self.batch, self.index
         assert batch
 
         def updated(_: Any) -> None:
             self.refresh()
-            self.show(i)
+            if advance and self.pending and i not in self.pending:
+                self.flagged()
+            else:
+                self.show(i)
 
         self.work(lambda: batch.edit(i, mark), updated, writing=True)
 
@@ -287,7 +291,7 @@ class Review(tk.Toplevel):
         assert self.batch
         proposal = self.suggestion()
         if proposal and proposal[0] < proposal[1]:
-            self.change(proposal)
+            self.change(proposal, advance=True)
         else:
             self.status.configure(text=_("Invalid time range"))
 
@@ -315,7 +319,21 @@ class Review(tk.Toplevel):
 
     def export(self) -> None:
         batch = self.batch
-        if not batch or not self.current() or self.pending:
+
+        def adopted(_: Any) -> None:
+            self.refresh()
+            self.show(self.pending[0] if self.pending else self.index)
+            if not self.pending:
+                self.export()
+
+        if not batch or not self.current() or self.blocked():
+            return
+        if self.pending:
+            n = len(self.pending)
+            if messagebox.askyesno(_("Time a script"), ngettext(
+                    "{n} suggested time is not checked. Use it as it is?",
+                    "{n} suggested times are not checked. Use them as they are?", n), parent=self, default="no"):
+                self.work(batch.adopt, adopted, writing=True)
             return
         path = filedialog.asksaveasfilename(
             parent=self, title=_("Time a script"), initialdir=os.path.dirname(self.path),

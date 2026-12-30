@@ -176,6 +176,18 @@ class Project:
         marks[i] = mark
         self._store(marks)
 
+    def suggested(self, i: int) -> tuple[int, int] | None:
+        """The proposed times of a line that is still open, with an edge the person set kept."""
+        mark, proposal = self.marks[i], self.proposals.get(i)
+        if mark and proposal and None in mark:
+            a, b = mark
+            return (proposal[0] if a is None else a, proposal[1] if b is None else b)
+        return None
+
+    def adopt(self) -> None:
+        """Take every remaining suggestion in one stored step."""
+        self._store([self.suggested(i) or mark for i, mark in enumerate(self.marks)])
+
     def publish(self, path: str) -> None:
         if not path.lower().endswith(".srt") or not os.path.isabs(path):
             raise ValueError

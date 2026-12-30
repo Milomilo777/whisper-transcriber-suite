@@ -88,6 +88,30 @@ def test_script_dialog(tmp_path, monkeypatch, locale, scale, theme):
         wait(dialog)
         assert target.read_text(encoding="utf8").splitlines() == [
             "1", "00:00:00,125 --> 00:00:01,234", "یادداشت‌های امروز"]
+
+        # Unchecked suggestions: refused by default, taken only after a yes, and the next open line follows.
+        target.unlink()
+        script.write_text("one line\ntwo line\nthree line", encoding="utf8")
+        viewer._script_dialog = None
+        ui.run(viewer)
+        dialog = viewer._script_dialog
+        wait(dialog)
+        assert "disabled" in dialog.save.state()
+        dialog.batch.proposals.update({0: (100, 900), 1: (1000, 1900), 2: (2000, 2900)})
+        dialog.show(0)
+        dialog.accept.invoke()
+        wait(dialog)
+        assert dialog.index == 1 and dialog.pending == [1, 2]
+        assert "disabled" not in dialog.save.state()
+        answers = []
+        monkeypatch.setattr(ui.messagebox, "askyesno", lambda *a, **kw: bool(answers.append(a) or len(answers) > 1))
+        dialog.save.invoke()
+        wait(dialog)
+        assert not target.exists() and dialog.pending == [1, 2]
+        dialog.save.invoke()
+        for _i in range(3):
+            wait(dialog)
+        assert "00:00:02,000 --> 00:00:02,900" in target.read_text(encoding="utf8")
     finally:
         i18n.set_language(before[0])
         tokens.set_theme(before[1])
