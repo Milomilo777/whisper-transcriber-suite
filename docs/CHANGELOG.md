@@ -10,6 +10,8 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 
 ### Fixed
 
+- The Apple-silicon Mac download now contains the engine that uses the Mac's GPU. Earlier downloads left it out and transcribed on the processor.
+
 - Opening a relative file path from a terminal now uses the folder where you launched the app, including the Linux AppImage.
 
 - On Windows, the app and its workers no longer write Python bytecode caches into the program folder. Uninstalling leaves untracked files in existing caches alone.

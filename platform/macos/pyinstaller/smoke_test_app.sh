@@ -76,6 +76,10 @@ entry = resolve_model_entry(sys.argv[1])
 p = c.config_path()
 cfg = {"whisper_model": sys.argv[1]}
 cfg["model"] = {k: entry[k] for k in ("name", "hf_repo")}
+from core.backends import mlx_whisper_be as mlx
+if mlx.is_available():
+    cfg["word_timestamps"] = True  # also runs the word aligner (numba) inside the bundle
+    open(os.path.join(os.path.dirname(os.environ["WTS_PROFILE_DIR"]), "expect-mlx"), "w").close()
 os.makedirs(os.path.dirname(p), exist_ok=True)
 with open(p, "w", encoding="utf-8") as stream:
     json.dump(cfg, stream, indent=2)
@@ -106,6 +110,14 @@ for media in sample.wav sample.mp4; do
     rm -f "$srt" "$pdf"
   else
     echo "FAIL $media: CLI exit $?"; tail -30 "$WORK/$media.log"; fail=1
+  fi
+  # An arm64 build must use its GPU engine, not fall back to the CPU without a word.
+  if [ -f "$WORK/expect-mlx" ]; then
+    if grep -rqs "Apple-silicon engine: transcribing" "$WORK/$media.log" "$LOG_DIR"; then
+      echo "OK   $media -> Apple-silicon engine"
+    else
+      echo "FAIL $media: the Apple-silicon engine was not used"; tail -30 "$WORK/$media.log"; fail=1
+    fi
   fi
   if grep -q "invalid choice" "$WORK/$media.log"; then
     echo "FAIL $media: a helper process re-entered the CLI parser"; fail=1

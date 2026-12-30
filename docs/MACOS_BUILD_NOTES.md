@@ -181,9 +181,9 @@ python -m pip install -r platform/macos/pyinstaller/requirements-apple-silicon.t
 python -m pip install --no-deps mlx-whisper==0.4.3     # --no-deps keeps torch out of the bundle
 ```
 
-`macos-app.yml` and `build_mac.sh` do not install these yet: add the two lines to the arm64 leg
-before the next release build. Without the
-packages the app is built as before and uses faster-whisper. When they are installed,
+`macos-app.yml` and `build_mac.sh` install them for arm64, and `smoke_test_app.sh` fails when the built
+app does not use the engine. The arm64 `.dmg` files up to v2.8.0 were built without these packages and
+use faster-whisper on the CPU. When they are installed,
 `whisper_project_mac.spec` collects MLX (dylibs and `mlx.metallib`), numba, llvmlite, scipy and tiktoken;
 an Intel build skips the block.
 

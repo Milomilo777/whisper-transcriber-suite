@@ -94,6 +94,12 @@ if [ "$ARCH" = x86_64 ] && [ "${MACOS%%.*}" = 10 ]; then
 fi
 python -m pip install --prefer-binary -c platform/macos/pyinstaller/constraints-macos.txt \
   -r .buildenv/requirements-slim.txt pyinstaller
+if [ "$ARCH" = arm64 ]; then
+  # The GPU engine (ADR 0020). --no-deps: mlx-whisper needs torch only to convert models.
+  python -m pip install --prefer-binary -c platform/macos/pyinstaller/constraints-macos.txt \
+    -r platform/macos/pyinstaller/requirements-apple-silicon.txt
+  python -m pip install --no-deps mlx-whisper==0.4.3
+fi
 
 say_step "3. self-contained tools into bin/"
 bash platform/macos/pyinstaller/fetch_mac_binaries.sh "$ARCH"

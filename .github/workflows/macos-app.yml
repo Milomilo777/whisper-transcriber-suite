@@ -135,6 +135,16 @@ jobs:
             -r requirements.slim.txt pyinstaller
           pip freeze | grep -iE '^(numpy|onnxruntime|ctranslate2|av|tokenizers|sherpa|faster|pyinstaller)'
 
+      # The GPU engine of the arm64 app (ADR 0020). mlx-whisper asks for torch, which it only
+      # needs to convert models, hence --no-deps. The spec bundles what is installed here.
+      - name: Install the Apple-silicon engine
+        if: matrix.arch == 'arm64'
+        run: |
+          pip install --prefer-binary -c platform/macos/pyinstaller/constraints-macos.txt \
+            -r platform/macos/pyinstaller/requirements-apple-silicon.txt
+          pip install --no-deps mlx-whisper==0.4.3
+          python -c "import mlx.core, mlx_whisper"
+
       # Extra check, never a gate: which native hooks this runner's Python/Tk
       # really supports (app menu, Window/Help menus, OpenDocument, Dock click).
       # The app's macOS integration (app/mac_native.py) is built on the result
