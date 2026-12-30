@@ -34,11 +34,15 @@ def test_stalled_decoder(tmp_path):
     thread.start()
     wait_for(lambda: stream.state == "open")
     block = b"\x23\x40" * 4000
-    for index, gate in enumerate(gates):
+    def fill():
         for _ in range(200):
             if stream.feed(stream.sequence, block)[0] != 200:
                 break
+
+    for index, gate in enumerate(gates):
+        fill()
         wait_for(lambda: len(heard) > index)
+        fill()  # the decoder took some audio before it stalled
         assert 0 < stream.accepted - stream.processed <= speech.WINDOW
         assert stream.feed(stream.sequence, block)[0] == 429
         gate.set()

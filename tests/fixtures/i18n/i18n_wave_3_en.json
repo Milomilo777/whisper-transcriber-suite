@@ -208,58 +208,58 @@
   ],
   [
    ".!transcriptviewer.!frame.!panedwindow.!frame.!frame.!menubutton.!menu#3",
-   "Time a script"
-  ],
-  [
-   ".!transcriptviewer.!frame.!panedwindow.!frame.!frame.!menubutton.!menu#4",
-   "Short subtitles for video (.srt)"
-  ],
-  [
-   ".!transcriptviewer.!frame.!panedwindow.!frame.!frame.!menubutton.!menu#5",
-   "Export one word per subtitle…"
-  ],
-  [
-   ".!transcriptviewer.!frame.!panedwindow.!frame.!frame.!menubutton.!menu#6",
-   "Export timed words (.tsv)"
-  ],
-  [
-   ".!transcriptviewer.!frame.!panedwindow.!frame.!frame.!menubutton.!menu#7",
    "WebVTT — .vtt"
   ],
   [
-   ".!transcriptviewer.!frame.!panedwindow.!frame.!frame.!menubutton.!menu#8",
+   ".!transcriptviewer.!frame.!panedwindow.!frame.!frame.!menubutton.!menu#4",
    "Plain text (.txt)"
   ],
   [
-   ".!transcriptviewer.!frame.!panedwindow.!frame.!frame.!menubutton.!menu#9",
-   "Review private details"
-  ],
-  [
-   ".!transcriptviewer.!frame.!panedwindow.!frame.!frame.!menubutton.!menu#10",
+   ".!transcriptviewer.!frame.!panedwindow.!frame.!frame.!menubutton.!menu#5",
    "Markdown (.md)"
   ],
   [
-   ".!transcriptviewer.!frame.!panedwindow.!frame.!frame.!menubutton.!menu#12",
-   "Copy all marked lines with times"
+   ".!transcriptviewer.!frame.!panedwindow.!frame.!frame.!menubutton.!menu#7",
+   "Short subtitles for video (.srt)"
   ],
   [
-   ".!transcriptviewer.!frame.!panedwindow.!frame.!frame.!menubutton.!menu#13",
+   ".!transcriptviewer.!frame.!panedwindow.!frame.!frame.!menubutton.!menu#8",
+   "Export one word per subtitle…"
+  ],
+  [
+   ".!transcriptviewer.!frame.!panedwindow.!frame.!frame.!menubutton.!menu#9",
+   "Export timed words (.tsv)"
+  ],
+  [
+   ".!transcriptviewer.!frame.!panedwindow.!frame.!frame.!menubutton.!menu#10",
+   "Time a script"
+  ],
+  [
+   ".!transcriptviewer.!frame.!panedwindow.!frame.!frame.!menubutton.!menu#12",
    "Make a rough cut"
   ],
   [
-   ".!transcriptviewer.!frame.!panedwindow.!frame.!frame.!menubutton.!menu#14",
+   ".!transcriptviewer.!frame.!panedwindow.!frame.!frame.!menubutton.!menu#13",
    "Save timeline markers…"
   ],
   [
-   ".!transcriptviewer.!frame.!panedwindow.!frame.!frame.!menubutton.!menu#15",
-   "Copy full transcript"
+   ".!transcriptviewer.!frame.!panedwindow.!frame.!frame.!menubutton.!menu#14",
+   "Review private details"
+  ],
+  [
+   ".!transcriptviewer.!frame.!panedwindow.!frame.!frame.!menubutton.!menu#16",
+   "Copy all marked lines with times"
   ],
   [
    ".!transcriptviewer.!frame.!panedwindow.!frame.!frame.!menubutton.!menu#17",
+   "Copy full transcript"
+  ],
+  [
+   ".!transcriptviewer.!frame.!panedwindow.!frame.!frame.!menubutton.!menu#19",
    "Open in Subtitle Edit"
   ],
   [
-   ".!transcriptviewer.!frame.!panedwindow.!frame.!frame.!menubutton.!menu#18",
+   ".!transcriptviewer.!frame.!panedwindow.!frame.!frame.!menubutton.!menu#20",
    "Open folder"
   ],
   [
@@ -1064,58 +1064,58 @@
   ],
   [
    ".!transcriptviewer2.!frame.!panedwindow.!frame.!frame.!menubutton.!menu#3",
-   "Time a script"
-  ],
-  [
-   ".!transcriptviewer2.!frame.!panedwindow.!frame.!frame.!menubutton.!menu#4",
-   "Short subtitles for video (.srt)"
-  ],
-  [
-   ".!transcriptviewer2.!frame.!panedwindow.!frame.!frame.!menubutton.!menu#5",
-   "Export one word per subtitle…"
-  ],
-  [
-   ".!transcriptviewer2.!frame.!panedwindow.!frame.!frame.!menubutton.!menu#6",
-   "Export timed words (.tsv)"
-  ],
-  [
-   ".!transcriptviewer2.!frame.!panedwindow.!frame.!frame.!menubutton.!menu#7",
    "WebVTT — .vtt"
   ],
   [
-   ".!transcriptviewer2.!frame.!panedwindow.!frame.!frame.!menubutton.!menu#8",
+   ".!transcriptviewer2.!frame.!panedwindow.!frame.!frame.!menubutton.!menu#4",
    "Plain text (.txt)"
   ],
   [
-   ".!transcriptviewer2.!frame.!panedwindow.!frame.!frame.!menubutton.!menu#9",
-   "Review private details"
-  ],
-  [
-   ".!transcriptviewer2.!frame.!panedwindow.!frame.!frame.!menubutton.!menu#10",
+   ".!transcriptviewer2.!frame.!panedwindow.!frame.!frame.!menubutton.!menu#5",
    "Markdown (.md)"
   ],
   [
-   ".!transcriptviewer2.!frame.!panedwindow.!frame.!frame.!menubutton.!menu#12",
-   "Copy all marked lines with times"
+   ".!transcriptviewer2.!frame.!panedwindow.!frame.!frame.!menubutton.!menu#7",
+   "Short subtitles for video (.srt)"
   ],
   [
-   ".!transcriptviewer2.!frame.!panedwindow.!frame.!frame.!menubutton.!menu#13",
+   ".!transcriptviewer2.!frame.!panedwindow.!frame.!frame.!menubutton.!menu#8",
+   "Export one word per subtitle…"
+  ],
+  [
+   ".!transcriptviewer2.!frame.!panedwindow.!frame.!frame.!menubutton.!menu#9",
+   "Export timed words (.tsv)"
+  ],
+  [
+   ".!transcriptviewer2.!frame.!panedwindow.!frame.!frame.!menubutton.!menu#10",
+   "Time a script"
+  ],
+  [
+   ".!transcriptviewer2.!frame.!panedwindow.!frame.!frame.!menubutton.!menu#12",
    "Make a rough cut"
   ],
   [
-   ".!transcriptviewer2.!frame.!panedwindow.!frame.!frame.!menubutton.!menu#14",
+   ".!transcriptviewer2.!frame.!panedwindow.!frame.!frame.!menubutton.!menu#13",
    "Save timeline markers…"
   ],
   [
-   ".!transcriptviewer2.!frame.!panedwindow.!frame.!frame.!menubutton.!menu#15",
-   "Copy full transcript"
+   ".!transcriptviewer2.!frame.!panedwindow.!frame.!frame.!menubutton.!menu#14",
+   "Review private details"
+  ],
+  [
+   ".!transcriptviewer2.!frame.!panedwindow.!frame.!frame.!menubutton.!menu#16",
+   "Copy all marked lines with times"
   ],
   [
    ".!transcriptviewer2.!frame.!panedwindow.!frame.!frame.!menubutton.!menu#17",
+   "Copy full transcript"
+  ],
+  [
+   ".!transcriptviewer2.!frame.!panedwindow.!frame.!frame.!menubutton.!menu#19",
    "Open in Subtitle Edit"
   ],
   [
-   ".!transcriptviewer2.!frame.!panedwindow.!frame.!frame.!menubutton.!menu#18",
+   ".!transcriptviewer2.!frame.!panedwindow.!frame.!frame.!menubutton.!menu#20",
    "Open folder"
   ],
   [
