@@ -1389,6 +1389,9 @@ def _main() -> int:
         _activate_extras()
     except Exception:  # noqa: BLE001
         pass
+    if os.environ.get("WTS_LAN_WORKER") == "1":
+        # Dedicated, model-free process. Even writer errors may contain local paths.
+        logging.disable(logging.CRITICAL)
     logger.info("Worker starting (pid=%d)", os.getpid())
 
     def log_cb(message: str) -> None:
@@ -1493,7 +1496,8 @@ def _main() -> int:
         except Exception:  # The advisory must never prevent model loading.
             logger.debug("Could not check available memory", exc_info=True)
     try:
-        model_loaded = load_existing_model(log_cb)
+        lan_worker = os.environ.get("WTS_LAN_WORKER") == "1"
+        model_loaded = lan_worker or load_existing_model(log_cb)
     except BaseException as e:  # model libraries can raise SystemExit too
         if isinstance(e, SystemExit) and e.code in (None, 0):
             return 0
@@ -1720,6 +1724,9 @@ def _main() -> int:
         task: TranscriptionTask | None = None
         try:
             task = TranscriptionTask(file_path)
+            task.lan_code = command.get("lan_code", "")
+            if bool(task.lan_code) != lan_worker:
+                raise ValueError("Wrong speech worker")
             task.scribe_consent = command.get("scribe_consent") is True
             if task.scribe_consent:
                 task.scribe_reconfirm = partial(_ask_scribe, task)
@@ -1841,7 +1848,11 @@ def _main() -> int:
                         pending_retry = "retry_model" in command and not task.source_digest
                         if not source_unchanged(task, refresh=not pending_retry):
                             raise RuntimeError("The selected file changed. Choose it again.")
-                    if "retry_model" in command:
+                    if lan_worker:
+                        if task.resume or "retry_model" in command:
+                            raise ValueError("Choose a whole file and one language.")
+                        transcribe(task, progress_cb, None, language_cb=language_cb)
+                    elif "retry_model" in command:
                         if not task.cancelled:
                             _guard_smaller_model_retry(task, command)
                         if not task.cancelled:

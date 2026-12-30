@@ -826,6 +826,11 @@ class JobManager:
         self._queue: deque[str] = deque()
         self._ready = threading.Condition(self._lock)
         self._stop = threading.Event()
+        # The private speech upload never enters the public job list, history
+        # or completion machinery. Its HTTP handler owns the decoder slot.
+        self._lan: tuple[int, threading.Event] | None = None
+        self._lan_model: weakref.ReferenceType[Any] | None = None
+        self._lan_revision = ""
         self._worker: threading.Thread | None = None
 
     # --- lifecycle -----------------------------------------------------------
@@ -1187,6 +1192,63 @@ class JobManager:
                 "results without a copy in %s: %s",
                 job.job_id, e, job.work_dir, ", ".join(names))
 
+    def _lan_busy_locked(self) -> bool:
+        return (self.stopped or self._idle_stop_pending.is_set() or self._lan is not None
+                or any(job.status not in _TERMINAL for job in self._jobs.values()))
+
+    def lan_model_revision(self, model: Any) -> str:
+        """Called under the engine lock. Never pin weights or reuse a freed object's id."""
+        if self._lan_model is None or self._lan_model() is not model:
+            self._lan_model = weakref.ref(model)
+            self._lan_revision = uuid.uuid4().hex
+        return self._lan_revision
+
+    def check_lan(self, *, require_owner: bool = False) -> None:
+        """Allow an idle preflight or the current upload handler only."""
+        if offline.is_offline() or not self._lock.acquire(blocking=False):
+            raise RuntimeError("Speech server unavailable")
+        try:
+            if self._lan and self._lan[0] == threading.get_ident():
+                if not self._lan[1].is_set() and not self.stopped:
+                    return
+            if require_owner or self._lan_busy_locked():
+                raise RuntimeError("Speech server busy")
+        finally:
+            self._lock.release()
+
+    @contextmanager
+    def lan_job(self) -> Iterator[Callable[[], bool]]:
+        """Reserve from before upload through reply, including during shutdown."""
+        cancel = threading.Event()
+        if offline.is_offline() or not self._lock.acquire(blocking=False):
+            raise RuntimeError("Speech server unavailable")
+        try:
+            if self._lan_busy_locked():
+                raise RuntimeError("Speech server busy")
+            self._lan = threading.get_ident(), cancel
+        finally:
+            self._lock.release()
+        try:
+            yield lambda: cancel.is_set() or self.stopped or offline.is_offline()
+        finally:
+            with self._ready:
+                self._lan = None
+                self._ready.notify_all()
+
+    def lan_active(self) -> bool:
+        return self._lan is not None
+
+    def lan_stopped(self) -> bool:
+        current = self._lan
+        return current is None or current[1].is_set() or self.stopped or offline.is_offline()
+
+    def cancel_lan(self) -> bool:
+        current = self._lan
+        if current is None:
+            return False
+        current[1].set()
+        return True
+
     def prepare_stop(self) -> int | None:
         """Count active jobs without blocking Tk on a folder copy.
 
@@ -1198,6 +1260,7 @@ class JobManager:
             return None
         try:
             active = sum(job.status not in _TERMINAL for job in self._jobs.values())
+            active += int(self.lan_active())
             if not active:
                 self._idle_stop_pending.set()
             return active
@@ -1233,6 +1296,7 @@ class JobManager:
         """
         with self._lock:
             self._stop.set()
+            self.cancel_lan()
             self._queue.clear()
             self._ready.notify_all()
             for job in self._jobs.values():
@@ -1596,7 +1660,7 @@ class JobManager:
                     r += 1
                 elif job.status in _TERMINAL:
                     f += 1
-            return {"queued": q, "running": r, "finished": f}
+            return {"queued": q, "running": r + int(self.lan_active()), "finished": f}
 
     def _queued_ids(self) -> list[str]:
         return [jid for jid, j in self._jobs.items()
@@ -1636,6 +1700,8 @@ class JobManager:
         A paused one keeps its place, cancellable, until it is resumed (a
         metered download must not start meanwhile); the jobs behind it run.
         """
+        if self._lan is not None:
+            return None
         for job_id in self._queue:
             job = self._jobs.get(job_id)
             if job is None or not job.paused:

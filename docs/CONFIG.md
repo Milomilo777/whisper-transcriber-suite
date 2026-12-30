@@ -143,6 +143,7 @@ Every outbound connection the app can make. Transcription with a local engine wo
 | Cloud engines | A job started with a cloud engine selected in **Advanced → Backend**, and the Gemini **Test key** button. The Google Cloud connection test (it also runs by itself when the Advanced dialog opens with that engine selected and a key file set) only reads the key file and builds the client; its one network use is the library install under **Optional components** | Gemini: `generativelanguage.googleapis.com`. Google Cloud Speech-to-Text: `speech.googleapis.com` (or `<region>-speech.googleapis.com`), `oauth2.googleapis.com` for the service-account sign-in, plus Cloud Storage in batch mode | Jobs: **the audio**. Every request: the API key / service-account credentials | Pick a local engine (the default). | Yes: a job with a cloud engine fails with the offline message before any audio is sent; **Test key** says the same. |
 | Remote AI provider | Only when the AI Layer is on (`ai_enabled`) and `llm_provider` is `remote` | `llm_remote_base_url` (default `https://api.openai.com/v1`) | **Transcript text** in the prompt, with `llm_remote_api_key` | Keep `llm_provider: "local"` (the default) or leave the AI Layer off (the default). | Yes, unless `llm_remote_base_url` is on this computer (a local Ollama or LM Studio): each request fails with the offline message, and a bilingual translation stops at the first one. |
 | Web / LAN server | Only while the server runs (`gui.py serve` or the **Phone access** tab) | Inbound: loopback by default, the LAN when sharing is on. Outbound: the URLs clients submit, and the webhook URL when set (`server_webhook_url`, or `serve --webhook`) | Webhook: a small JSON job summary | Stop the server; leave the webhook unset (the default). | Outbound only: link jobs are refused (HTTP 400, also one queued earlier) and no webhook is sent. The server still answers clients on this computer, and on the LAN while sharing is on. |
+| Speech server | Only for a file you choose and confirm | HTTPS to one paired private IPv4 address, with an exact certificate check and no redirects or proxy | Local speech settings and mono audio without the file name. The transcript comes back to the local writers. | Cancel the row or use **Stop incoming transcription** on the other computer. No automatic retry. | Blocks sending and accepting these jobs. |
 | Live captions | Only after **Live → Show on phones** | Inbound HTTP on one private IPv4 interface, random port | This session's caption text and language to readers with the link | **Stop sharing**, **Clear** or quit. Switching tabs leaves sharing on. After **Stop**, the link expires within three minutes or as soon as a new session starts. | Outbound only. The page uses no external resources. Readers on the local network can still follow the captions. |
 | Launch ping, Sentry | Only when `$WHISPER_TELEMETRY_URL` / `$SENTRY_DSN` are set (published builds set neither) and `telemetry_opt_in` is on | The URL / DSN in those variables | See **Launch ping and crash reports** | Leave the variables unset. | Yes: neither starts. |
 
@@ -591,6 +592,24 @@ goes to the app log.
 | `engine` | `omnivoice`. |
 | `app_version` | App version that generated the file. |
 
+### Speech server
+
+On the faster computer, select an installed Faster-Whisper model. In **Phone access** enable local network sharing,
+HTTPS and a password, start web access and select **Copy private code**. Transfer the code privately to the laptop.
+Anyone with this code can use the speech server while web access runs. Verify the destination against the address
+shown on that computer. Stop web access to invalidate the code.
+
+On the laptop select the same model. Choose **File → Speech server…** or right-click a waiting file in the queue.
+Paste the code from the other computer and confirm the file. Pairing lasts only for this session.
+If the certificate changes, check with the other computer before using **File → Forget speech server** and pairing again.
+
+Send one whole file at a time, up to two hours or the server's upload limit, whichever comes first.
+Audio uses about 115 MB per hour on each computer. The server decodes five-minute sections with a fixed
+temperature and returns text and timestamps. Results may differ from the desktop's usual local decoding.
+Only local corrections and automatic chapter detection run after recognition. No webhooks or usage statistics
+are sent for these jobs. If the connection breaks, the server may still be finishing a section.
+Right-click the failed or cancelled row and choose **Retry locally** to use a model installed on this computer.
+
 ### Web / LAN access (optional local HTTP job server)
 
 Backs both the `gui.py serve` CLI and the one-click **Phone access**
@@ -619,7 +638,7 @@ See [Connect an AI assistant](AI_ASSISTANTS.md) for setup and file permissions.
 
 ### Usage statistics (P4-4)
 
-**On by default.** This holds for every edition from the first start, without a question; untick **Help → Usage statistics** to stop them at once. The Microsoft Store edition kept them off up to 2.6.0, and an "off" saved by it stays off. After each transcription that ends in the desktop app, the app POSTs one form-encoded row to `stats_url`. A failed or cancelled job can send a row too, with `status` `error` or `cancelled`, 0 words and 0 s of audio (no error text, no file name); a job that is only requeued sends nothing. A failed model or video download sends a short row of its own (see below). The CLI, the Web / LAN server and the Live tab never send stats. Nothing is sent while `telemetry_opt_in` is false or `stats_url` is empty.
+**On by default.** This holds for every edition from the first start, without a question; untick **Help → Usage statistics** to stop them at once. The Microsoft Store edition kept them off up to 2.6.0, and an "off" saved by it stays off. After each transcription that ends in the desktop app (except paired speech server jobs), the app POSTs one form-encoded row to `stats_url`. A failed or cancelled job can send a row too, with `status` `error` or `cancelled`, 0 words and 0 s of audio (no error text, no file name); a job that is only requeued sends nothing. A failed model or video download sends a short row of its own (see below). The CLI, the Web / LAN server and the Live tab never send stats. Nothing is sent while `telemetry_opt_in` is false or `stats_url` is empty.
 
 | Field | Type | Default | Description |
 |---|---|---|---|

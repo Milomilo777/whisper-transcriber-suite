@@ -101,6 +101,10 @@ class TranscriptionTask:
         self.scribe_answer: int | None = None
         self.waiting_scribe = False
         self.scribe_consent = False  # One dispatch only, never serialized for recovery.
+        # Session-only. Consume the private code on dispatch. Keep the numeric address for the row.
+        self.lan_code = ""
+        self.lan_host = ""
+        self.lan_prompting = False
         self.follows_model_picker = False
         self.waiting_model = ""
         self.sample_model = ""

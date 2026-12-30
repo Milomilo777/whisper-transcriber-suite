@@ -317,6 +317,20 @@ def changed_source_text(task: Any) -> str:
 # Engines that send the audio to a web service (core.backends): they report no device.
 CLOUD_BACKENDS = frozenset({"cloud_stt", "google_cloud_stt", "scribe"})
 
+
+def speech_server_refusal(task: TranscriptionTask, config: dict[str, Any]) -> str:
+    from core.backends.lan_speech import refusal
+
+    return refusal(task, {**config, **(task.task_settings or {})})
+
+
+def _task_loader(task: Any) -> tuple[str, bool]:
+    return getattr(task, "sample_model", ""), bool(getattr(task, "lan_host", ""))
+
+
+def _worker_loader(worker: dict[str, Any]) -> tuple[str, bool]:
+    return worker.get("sample_model") or "", bool(worker.get("lan_worker"))
+
 # Closed failure codes indicating the worker ran out of RAM or GPU VRAM.
 MEMORY_FAILURE_CODES = frozenset({
     "worker_os_memory_exhausted",
@@ -619,6 +633,8 @@ def _failed_line(task: Any, log_text: str) -> LogLine:
     """The log line of a job that failed: its file and the reason its Queue row gives."""
     reason = str(getattr(task, "error_reason", "") or "")
     shown = display_resume_refusal(translate(reason)) if reason else _("Failed.")
+    if getattr(task, "lan_host", ""):
+        return for_person(_("Speech server"), problem=True)
     line = for_person(
         about_file(str(getattr(task, "file_path", "") or ""), shown),
         detail=log_text, problem=True, path=str(getattr(task, "file_path", "") or ""))
@@ -949,6 +965,7 @@ def transcribe_command(t: Any) -> dict[str, Any]:
                 else bool(getattr(t, "implicit_language", False) or getattr(t, "download_id", 0)))
     return {
         "action": "transcribe",
+        **({"lan_code": code} if (code := getattr(t, "lan_code", "")) else {}),
         **({"implicit_language": True} if implicit else {}),
         "file_path": t.file_path,
         **input_identities(t),
@@ -1231,11 +1248,12 @@ class TranscriptionService:
         return 2 if gpu and (len(gpu) > 1 or not gpu[0].get("single_gpu_worker")) else 1
 
     def update_model_state(self) -> None:
-        ready = self.ready_workers()
+        all_ready = self.ready_workers()
+        ready = [w for w in all_ready if not w.get("lan_worker")]
         ready_count = len(ready)
         self.app.worker_ready = any(not w.get("sample_model") for w in ready)
         self.app.model_ready = self.app.worker_ready
-        self.app.model_loading = not ready
+        self.app.model_loading = not all_ready
         if ready_count and not any(w.get("task") for w in ready):
             self.app.status_var.set(
                 ngettext("Model ready ({n} worker)", "Model ready ({n} workers)", ready_count)
@@ -1254,7 +1272,7 @@ class TranscriptionService:
         ``_handle_worker_warning``).
         """
         app = self.app
-        ready = self.ready_workers()
+        ready = [w for w in self.ready_workers() if not w.get("lan_worker")]
         if not ready:
             return
         # Prefer a worker that reported real device info; among those, a
@@ -1466,7 +1484,7 @@ class TranscriptionService:
         self.load_failure = None
         # A sample worker is private to its clip, including while it loads.
         def main_ready() -> bool:
-            return any(not w.get("sample_model") for w in self.ready_workers())
+            return any(_worker_loader(w) == ("", False) for w in self.ready_workers())
 
         if main_ready():
             return True
@@ -1477,7 +1495,7 @@ class TranscriptionService:
         # RAM, and the extra worker was never retired. Such an adopted
         # worker belongs to whoever started it, so a cancel or timeout
         # here leaves it running.
-        loading = [w for w in self.loading_workers() if not w.get("sample_model")]
+        loading = [w for w in self.loading_workers() if _worker_loader(w) == ("", False)]
         if loading:
             new_id = loading[0]["id"]
             spawned = False
@@ -1628,7 +1646,8 @@ class TranscriptionService:
             self.app.log(for_person(_("The app was moved or updated. Reopen it to continue."), problem=True))
         return self._app_moved
 
-    def start_worker(self, worker: dict[str, Any] | None = None, temporary: bool = False, *, sample_model: str = "") -> None:
+    def start_worker(self, worker: dict[str, Any] | None = None, temporary: bool = False, *,
+                     sample_model: str = "", lan_worker: bool = False) -> None:
         if self._hold_moved_app():
             return
         app = self.app
@@ -1647,6 +1666,7 @@ class TranscriptionService:
                 "task": None,
                 "temporary": temporary,
                 "sample_model": sample_model,
+                "lan_worker": lan_worker,
                 # R3: effective device reported by the worker's "ready"
                 # event. Defaults cover an OLD worker that omits the fields.
                 "device": "",
@@ -1697,7 +1717,8 @@ class TranscriptionService:
         self._clear_stall(worker)
         worker.pop("work", None)
         worker["task"] = None
-        app.status_var.set(_("Loading model worker {number}...", number=worker["id"]))
+        app.status_var.set(_("Speech server") if worker.get("lan_worker") else
+                           _("Loading model worker {number}...", number=worker["id"]))
 
         if getattr(sys, "frozen", False):
             cmd = [sys.executable, "--worker"]
@@ -1706,6 +1727,9 @@ class TranscriptionService:
         from core.hardware import transcription_worker_env
 
         env = transcription_worker_env()
+        env.pop("WTS_LAN_WORKER", None)
+        if worker.get("lan_worker"):
+            env["WTS_LAN_WORKER"] = "1"
         env["WHISPER_WORKER_TOKEN"] = worker["token"]
         env[task_settings.SELECTION_ENV] = task_settings.model_selection(getattr(app, "app_config", {}) or {})
         if slug := worker.get("sample_model"):
@@ -3162,10 +3186,10 @@ class TranscriptionService:
                     # the loading modal's ready-routing would be dead forever.
                     self._note_load_failure(worker, event)
                     self._release_pending_load(worker, success=False)
-                    if worker.get("sample_model") and worker.get("task") is None:
+                    if any(_worker_loader(worker)) and worker.get("task") is None:
                         # Downloading the user's main model cannot fix this private loader.
                         for task in app.queue:
-                            if task.status == "waiting" and getattr(task, "sample_model", "") == worker["sample_model"]:
+                            if task.status == "waiting" and _task_loader(task) == _worker_loader(worker):
                                 task.status = "error"
                                 task.error_reason = (OUT_OF_MEMORY_NOTE if memory_failure else
                                                      str(event.get("message") or _("Model setup failed")))
@@ -3838,7 +3862,7 @@ class TranscriptionService:
                 # to a distinct waiting file without marking it dispatched.
                 task = next((t for t in getattr(self.app, "queue", ()) if id(t) not in claimed
                              and getattr(t, "status", None) == "waiting"
-                             and getattr(t, "sample_model", "") == worker.get("sample_model", "")), None)
+                             and _task_loader(t) == _worker_loader(worker)), None)
                 claimed.add(id(task))
             quiet = self._quiet_seconds(worker, task, now)
             pace = worker.get("pace")
@@ -4040,11 +4064,11 @@ class TranscriptionService:
         # A worker left running after a declined model / engine change is
         # replaced here, before any job can be handed to it.
         self._retire_stale_idle_workers()
-        waiting = [t for t in app.queue if t.status == "waiting"]
+        waiting = [t for t in app.queue if t.status == "waiting" and not getattr(t, "lan_prompting", False)]
         if not waiting:
             self._missing_model_notice = False
             for worker in self.idle_workers():
-                if worker.get("sample_model"):
+                if any(_worker_loader(worker)):
                     self.retire_worker(worker)
             self._history_insert_failures.clear()
             return
@@ -4067,12 +4091,16 @@ class TranscriptionService:
             )]
         if not waiting:
             return
-        # A sample has a private loader. Never lend it to a real file, even
-        # when a second request arrives during the worker's startup.
-        sample_model = getattr(waiting[0], "sample_model", "")
-        waiting = [t for t in waiting if getattr(t, "sample_model", "") == sample_model]
+        # Neither a sample loader nor a model-free speech server worker can run a local file.
+        loader = _task_loader(waiting[0])
+        sample_model, lan_worker = loader
+        waiting = [t for t in waiting if _task_loader(t) == loader]
+        if lan_worker:
+            if any(getattr(row, "lan_host", "") for row in occupied):
+                return
+            waiting = waiting[:1]
         for worker in self.idle_workers():
-            if (worker.get("sample_model") or "") != sample_model:
+            if _worker_loader(worker) != loader:
                 self.retire_worker(worker)
         active_count = len(self.active_workers())
         idle_count = len(self.idle_workers())
@@ -4085,7 +4113,7 @@ class TranscriptionService:
         needed = len(waiting) - idle_count
         # A picker change can invalidate the presence check made at enqueue.
         # Do not spend the startup retry budget on an absent model.
-        if (not sample_model and needed > 0 and active_count < limit
+        if (not sample_model and not lan_worker and needed > 0 and active_count < limit
                 and getattr(app, "_needs_model_download", lambda: False)() is True):
             if not self._missing_model_notice:
                 app.log(for_person(_("Model is required"), detail="Waiting for the selected Whisper model."))
@@ -4099,18 +4127,33 @@ class TranscriptionService:
                 break
             if active_count > 0 and _t.monotonic() < self._spawn_hold_until:
                 break
-            if sample_model:
+            if lan_worker:
+                self.start_worker(temporary=True, lan_worker=True)
+            elif sample_model:
                 if any(w.get("sample_model") for w in self.active_workers()):
                     break
                 self.start_worker(temporary=True, sample_model=sample_model)
             else:
                 self.start_worker(temporary=True)
             active_count += 1
-        idle = [w for w in self.idle_workers() if (w.get("sample_model") or "") == sample_model]
+        idle = [w for w in self.idle_workers() if _worker_loader(w) == loader]
         if not idle:
             return
         import time as _time
         for worker, t in zip(idle, waiting):
+            if lan_worker:
+                # Include the same file-only tuning that will cross the pipe.
+                task_settings.stamp(t, app.app_config)
+                reason = speech_server_refusal(t, app.app_config)
+                if (reason or not t.lan_code or t.lan_code != vars(app).get("_lan_code")
+                        or worker.get("spawn_backend") != "faster_whisper"):
+                    t.status, t.end_time = "error", _time.time()
+                    t.lan_code = ""
+                    t.error_reason = reason or _("Check the private code.")
+                    _end_unstarted(app, t)
+                    app.log(_failed_line(t, t.error_reason))
+                    app.refresh()
+                    continue
             approved = getattr(t, "queue_selection", "")
             if approved and approved != task_settings.model_selection(app.app_config):
                 # Never silently reinterpret a waiting file with an English-only
@@ -4319,6 +4362,8 @@ class TranscriptionService:
             # now and keeps it (a later resume reuses it).
             task_settings.stamp(t, self.app.app_config)
             command = transcribe_command(t)
+            if lan_worker:
+                t.lan_code = ""
             if scribe:
                 command["scribe_consent"] = True
                 command["scribe_seconds"] = approved_seconds
@@ -4453,6 +4498,7 @@ class TranscriptionService:
         the wedge.
         """
         app = self.app
+        epoch = vars(app).get("_lan_epoch", 0)
         msg = _dispatch_lines(command)
         worker_id = worker.get("id", "?")
         target = self._send_target(worker)
@@ -4473,6 +4519,10 @@ class TranscriptionService:
                     # The directory may be on a slow share. Snapshot before
                     # sending the command, without blocking the Tk thread.
                     task._pre_dispatch_outputs = self._snapshot_previous_outputs(task)
+                if command.get("lan_code") and (
+                        epoch != vars(app).get("_lan_epoch", 0) or getattr(task, "cancelled", False)
+                        or command["lan_code"] != vars(app).get("_lan_code")):
+                    raise RuntimeError(_("Check the private code."))
                 sending = True
                 self._ordered_stdin_write(target, ticket, outgoing)
             except Exception as e:
@@ -4606,8 +4656,8 @@ class TranscriptionService:
                 )
                 return True
         if action == "cancel" and getattr(task, "cancelled", False):
-            sample = getattr(task, "sample_model", "")
-            if any(row is not task and row.status == "waiting" and getattr(row, "sample_model", "") == sample
+            sample = _task_loader(task)
+            if any(row is not task and row.status == "waiting" and _task_loader(row) == sample
                    for row in getattr(self.app, "queue", ())):
                 # Another file needs a model, but not from a loader that already
                 # stopped moving: end that one, the queue starts a new one.
@@ -4622,7 +4672,7 @@ class TranscriptionService:
                 # Before the first poll only a queue-spawned loader belongs to this file.
                 owns = (state["task"] is task and state.get("process") is process if state
                         else worker.get("temporary") and task in getattr(self.app, "queue", ()))
-                if (not owns or worker.get("sample_model", "") != sample or worker.get("task") is not None
+                if (not owns or _worker_loader(worker) != sample or worker.get("task") is not None
                         or worker.get("ready") or worker.get("loaded") or self._others_wait_for(worker["id"])
                         or process is None or process.poll() is not None or worker.get("shutdown_process") is process):
                     continue
@@ -4868,7 +4918,7 @@ class TranscriptionService:
                     self.app.open_sample_result(task, automatic=True)
                 except Exception:  # noqa: BLE001
                     logger.exception("Could not open the sample clip result")
-            else:
+            elif not getattr(task, "lan_host", ""):
                 # Saved and reported: now the optional Obsidian note / webhook.
                 self._run_finish_hooks(task, audio_duration, worker)
         if was_cancelling:
@@ -5204,6 +5254,8 @@ class TranscriptionService:
         Gated inside ``core.stats.post_stats_async`` on
         ``telemetry_opt_in`` + a non-empty ``stats_url`` — a no-op otherwise.
         """
+        if getattr(task, "lan_host", ""):
+            return False
         app = self.app
         try:
             from core import stats as _stats

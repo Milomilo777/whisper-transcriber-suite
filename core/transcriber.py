@@ -2949,7 +2949,8 @@ def _keep_finished_text(
     a whole-file save can fail. The post steps run native code for minutes.
     """
     task._finished_copy = ""
-    if not segments or (_clip_timestamps_arg(task) is None and not task.checkpoint_failures):
+    if not segments or (not getattr(task, "lan_code", "") and _clip_timestamps_arg(task) is None
+                        and not task.checkpoint_failures):
         return
     try:
         source = _source_before_processing(task)
@@ -4418,7 +4419,7 @@ def _apply_runtime_overrides(
     side-effects on ``config`` preserves backwards compat with
     tests that monkeypatch ``transcriber.config``.
     """
-    runtime_cfg = load_config()
+    runtime_cfg = load_config(fetch_online=False) if getattr(task, "lan_code", "") else load_config()
     if project_overrides is None:
         project_overrides = _project_overrides(task)
     for k, v in project_overrides.items():
@@ -5334,6 +5335,9 @@ def transcribe(
                 or runtime_cfg.get("transcribe_backend")
                 or "faster_whisper").strip().lower()
         )
+        if getattr(task, "lan_code", ""):
+            _lan_pass(task, progress_cb, language_cb)
+            return
         logger.info(
             "transcribe_backend=%s file=%s",
             backend_name, task.file_path,
@@ -5354,6 +5358,49 @@ def transcribe(
             return
 
         _whisper_pass(task, runtime_cfg, backend_name, progress_cb, log_cb, language_cb)
+
+
+def _lan_pass(task: TranscriptionTask, progress_cb: Callable[[int], None] | None,
+              language_cb: Callable[[str, float], None] | None) -> None:
+    from core.backends import lan_speech
+    from core.task import source_unchanged
+
+    if reason := lan_speech.refusal(task, config):
+        raise lan_speech.Refused(reason)
+    _checked_whisper_task(task, "faster_whisper")
+    options = dict(model=config["whisper_model"], language=task.language or "",
+                   translate=task.whisper_task == "translate", words=effective_word_timestamps(config))
+    result = lan_speech.run(task, options, progress_cb or (lambda _: None))
+    if task.cancelled:
+        return
+    rows, language = result["segments"], result["language"]
+    task.detected_language = language
+    task._audio_end = result["duration"]
+    _keep_finished_text(task, rows, language, None)
+    _report_audio_length(task, result["duration"])
+    if not source_unchanged(task):
+        raise RuntimeError("The selected file changed. Choose it again.")
+    _guard_publication(task, rows, language)
+    rows = _apply_corrections(rows, None)
+    chapters: list[dict[str, Any]] = []
+    if config.get("auto_chapters_enabled", True):
+        from . import chapters as local_chapters
+        chapters = local_chapters.build_chapters(
+            rows, runner=None, cancelled=lambda: task.cancelled,
+            min_chapter_seconds=float(config.get("chapter_min_seconds", 60.0)),
+            gap_seconds=float(config.get("chapter_gap_seconds", 2.5)))
+    if task.cancelled:
+        return
+    _clue_phase(task, "worker.output")
+    task.no_speech = False
+    _write_task_outputs(task, _task_output_base(task), rows, task.file_path, task.output_formats,
+                        lang=_task_output_lang(task, language), audio_end=result["duration"], chapters=chapters)
+    _note_no_speech(task, rows, None)
+    _drop_finished_text(task)
+    _record_transcript_stats(task, rows)
+    if language_cb:
+        with suppress(Exception):
+            language_cb(language, 0.0)
 
 
 def _whisper_pass(

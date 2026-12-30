@@ -10,7 +10,8 @@ from app.widgets.grab import take_grab_over
 from app.widgets.platform import pack_dialog_buttons
 
 
-def ask_text(parent: tk.Tk | tk.Toplevel, title: str, prompt: str, *, initial: str = "") -> str | None:
+def ask_text(parent: tk.Tk | tk.Toplevel, title: str, prompt: str, *, initial: str = "",
+             private: bool = False) -> str | None:
     """The typed text, or ``None`` when the window was cancelled."""
     answer: list[str] = []
     dialog = tk.Toplevel(parent)
@@ -22,6 +23,8 @@ def ask_text(parent: tk.Tk | tk.Toplevel, title: str, prompt: str, *, initial: s
     ttk.Label(body, text=prompt, wraplength=px(360), justify="left").pack(anchor="w")
     text = tk.StringVar(dialog, value=initial)
     entry = ttk.Entry(body, textvariable=text, width=40)
+    if private:
+        entry.configure(show="*", exportselection=False)
     entry.pack(fill="x", pady=(8, 14))
 
     def accept(_event: object = None) -> None:

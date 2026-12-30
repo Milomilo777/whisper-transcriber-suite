@@ -542,6 +542,8 @@ def queue_status_cell(task: object) -> str:
         percent = 0
     if status in ("waiting", "running") and getattr(task, "waiting_scribe", False) is True:
         return _("Waiting for your answer")
+    if status == "running" and getattr(task, "lan_host", ""):
+        return _("Waiting for server") if percent == 100 else _("Uploading {percent}%", percent=percent)
     if status == "running":
         if percent <= 0:
             return _opening_stage(task) or status_label("transcribing")
@@ -3241,6 +3243,41 @@ def build_server_tab(app: "App", parent: ttk.Frame) -> None:
     ttk.Button(
         qr_side, text=_("Copy phone link"), command=app.copy_phone_link,
     ).pack(anchor="w", pady=(8, 0))
+
+    def pair_or_stop() -> None:
+        from core.server.lan_queue import pairing_code
+
+        server = getattr(app._server_handle, "_server", None)
+        if server and server.manager.lan_active():
+            server.manager.cancel_lan()
+            return
+        try:
+            code = pairing_code(server, getattr(app, "_phone_link", ""))
+        except ValueError:
+            messagebox.showerror(_("Speech server"), _("Use HTTPS, a password and a private network."), parent=app)
+            return
+        app.clipboard_clear()
+        app.clipboard_append(code)
+        observe_server()
+
+    pairing = ttk.Button(qr_side, text=_("Copy private code"), command=pair_or_stop)
+    pairing.pack(anchor="w", pady=(4, 0))
+    watching = False
+
+    def observe_server() -> None:
+        nonlocal watching
+        server = getattr(app._server_handle, "_server", None)
+        active = server and server.manager.lan_active()
+        pairing.configure(text=_("Stop incoming transcription") if active else _("Copy private code"))
+        if server and server.lan_key and not watching:
+            watching = True
+
+            def tick() -> None:
+                nonlocal watching
+                watching = False
+                observe_server()
+
+            pairing.after(500, tick)
 
     # --- More options: what a phone or another computer does not need -----------
     more = Disclosure(

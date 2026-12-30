@@ -1374,6 +1374,8 @@ class JobHTTPServer(ThreadingHTTPServer):
         # handshake inside accept() on the single serve thread, with no
         # timeout, so one idle TCP connection froze the whole server.
         self.ssl_context = ssl_context
+        self.lan_key = ""
+        self.lan_pin = getattr(ssl_context, "lan_pin", "")
         self.own_names = own_host_names()
         self._max_connections = max(1, max_connections)
         self._max_pending = max(1, max_pending if max_pending is not None
@@ -1651,8 +1653,7 @@ class JobHTTPServer(ThreadingHTTPServer):
             # A plain-HTTP request, a port scan or a client that never spoke
             # TLS. wrap_socket closed its own socket; the caller closes the
             # (now detached) plain one.
-            logger.info("server: TLS handshake with %s failed: %s",
-                        client_address[0] if client_address else "?", e)
+            logger.info("server: TLS handshake failed (%s)", type(e).__name__)
             return
         try:
             super().finish_request(tls_sock, client_address)
@@ -1668,8 +1669,7 @@ class JobHTTPServer(ThreadingHTTPServer):
         """
         exc = sys.exc_info()[1]
         if isinstance(exc, (ConnectionError, TimeoutError, ssl.SSLError)):
-            logger.info("server: connection from %s ended early: %s",
-                        client_address[0] if client_address else "?", exc)
+            logger.info("server: connection ended early (%s)", type(exc).__name__)
             return
         super().handle_error(request, client_address)
 
@@ -1690,6 +1690,8 @@ class JobRequestHandler(BaseHTTPRequestHandler):
         return srv
 
     def log_message(self, format: str, *args: Any) -> None:  # noqa: A002
+        if getattr(self, "path", "").startswith("/api/speech/"):
+            return
         # The request line can carry ?token= (download links do).
         logger.info("%s - %s", self.address_string(),
                     redact_secrets(format % args))
@@ -2211,6 +2213,10 @@ class JobRequestHandler(BaseHTTPRequestHandler):
     # --- POST ----------------------------------------------------------------
 
     def do_POST(self) -> None:  # noqa: N802
+        if self.path.startswith("/api/speech/"):
+            from .lan_queue import handle
+            handle(self)
+            return
         route = self._route()
         problem = self._browser_guard_problem()
         if (not problem and route.name == "mcp"

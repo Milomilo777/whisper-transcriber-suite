@@ -424,6 +424,9 @@ def build_server_ssl_context(
     context.minimum_version = ssl.TLSVersion.TLSv1_2
     try:
         context.load_cert_chain(certfile=cert, keyfile=key)
+        import hashlib
+        der = ssl.PEM_cert_to_DER_cert(Path(cert).read_text(encoding="ascii"))
+        setattr(context, "lan_pin", hashlib.sha256(der).hexdigest())
     except (OSError, ssl.SSLError) as e:  # pragma: no cover - ensure_certificate ran
         raise RuntimeError(f"could not load the HTTPS certificate: {e}") from e
     return context
