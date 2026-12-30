@@ -32,7 +32,7 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 
 - Dictate into other programs on Windows. Turn on Hold to dictate on the Live tab, hold F9 and speak, and the text appears at your cursor. It works offline and never types into password fields it can recognize.
 
-- Turn picture subtitles inside a film, as found on discs, into text subtitles. The app reads the whole track on your computer and marks doubtful lines, which you check beside their picture.
+- Turn picture subtitles inside a film, as found on discs, into text subtitles. The app reads the whole track on your computer and marks doubtful lines, which you check beside their picture. A small reader for your language (8 to 17 MB, by PaddleOCR) downloads with one click.
 
 - Pair two computers at home once, then run files from the weaker one on the faster one. The results are saved where you started, and nothing leaves your home network. Local files go on beside it, and the other computer's own work comes first.
 
