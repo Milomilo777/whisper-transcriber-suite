@@ -97,13 +97,15 @@ def test_old_workers_cannot_rebind(scope):
 def test_ambiguous_invalid_and_missing(scope):
     media, _ = make(scope.root)
     media.with_suffix(".mp3").write_bytes(b"second")
+    media.with_suffix(".srt").write_text("1\n00:00:04,000 --> 00:00:05,000\nother")
     _, bad = make(scope.root / "bad")
     bad.write_text('[{"text":"unbound"}]')
     missing, gone = make(scope.root / "missing")
     gone.unlink()
     scan = lib.refresh(scope, Event())
     assert scan.indexed == 1 and [p.media for p in scan.missing] == [missing]
-    assert scan.skipped[bad] == "untimed"
+    # The other formats of an indexed recording are no problem to report.
+    assert scan.skipped == {bad: "untimed"}
     assert lib.search(scope, "میروم")[0].pair.media == media
 
 

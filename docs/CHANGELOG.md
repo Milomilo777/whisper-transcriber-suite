@@ -4,6 +4,20 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 
 ## [Unreleased]
 
+### Added
+
+- Translate subtitles on your own computer with TinyTranslate, a small free model from Telegram. After a transcription, choose Translate subtitles…, then Translate missing lines. You can edit every line before you save.
+
+- Search a folder of recordings by the words spoken in them. The app reads the JSON, WebVTT and SubRip files beside the recordings, also on a network drive, and opens a result at its line.
+
+- Convert transcript can write a Chinese transcript in Simplified or Traditional characters. You see each change first and can keep single lines as they are.
+
+- Hide private details before you share a transcript. The app suggests e-mail addresses, phone and account numbers and your own search terms, and saves a separate text copy. The original stays as it is.
+
+- Save marked lines or chapters as timeline markers for LosslessCut, DaVinci Resolve or Final Cut Pro.
+
+- ElevenLabs Scribe is available as an optional online engine with your own API key. The app asks before it sends a recording, for files of up to four hours, with word times and speaker labels.
+
 ### Changed
 
 - With word timing on, the Apple-silicon engine no longer analyses each stretch of audio twice. In our test on an M2 Pro, Turbo took about a third less time and gave the same text.

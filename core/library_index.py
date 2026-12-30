@@ -336,13 +336,10 @@ def refresh(scope: Scope, cancel: Event) -> Scan:
                         scan.skipped[media] = "unreadable"
                 else:
                     continue
-                for alternate in recordings:
-                    if alternate != media:
-                        scan.skipped.setdefault(alternate, "alternate")
                 if not sides:
                     scan.missing.append(File(media, stamp))
                     continue
-                for n, side in enumerate(sides):
+                for side in sides:
                     if cancel.is_set():
                         return scan
                     side_stamp = ""
@@ -367,8 +364,6 @@ def refresh(scope: Scope, cancel: Event) -> Scan:
                             if not ready(pair, scope.root):
                                 raise OSError
                             scan.indexed += _store(db, scope, pair, recordings, rows, cancel)
-                        for alternate in sides[n + 1:]:
-                            scan.skipped[alternate] = "alternate"
                         break
                     except OSError:
                         scan.skipped[side] = "unreadable"

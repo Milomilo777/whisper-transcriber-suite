@@ -179,8 +179,7 @@ class LibraryBar:
             self.scan = found if not self.cancel.is_set() else lib.Scan()
             self.count.configure(text=ngettext("{n} without transcript", "{n} without transcript",
                                                len(self.scan.missing)))
-            reasons = {"unreadable": _("Unreadable"), "untimed": _("No times"),
-                       "alternate": _("Lower priority")}
+            reasons = {"unreadable": _("Unreadable"), "untimed": _("No times")}
             self.skipped.delete(*self.skipped.get_children())
             width = 440
             for i, (path, reason) in enumerate(self.scan.skipped.items()):
