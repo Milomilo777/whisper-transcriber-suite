@@ -47,6 +47,11 @@ def main() -> int:
         audio_path = request["audio_path"]
         from core import diarization
 
+        if "voice_windows" in request:
+            from core.returning_speakers import extract
+            _emit({"pairs": extract(audio_path, request["voice_windows"])})
+            return 0
+
         clip = request.get("clip")
         segments = diarization._diarize_impl(
             audio_path,

@@ -1,0 +1,115 @@
+import json
+from threading import Event
+from types import SimpleNamespace
+
+import pytest
+
+from app.dialogs import viewer_exports, viewer_voices as ui
+
+
+def source(tmp_path):
+    a = tmp_path / "پادکست.wav"
+    a.write_bytes(b"input")
+    p = tmp_path / "نسخه.json"
+    cues = [dict(start=i*4, end=i*4+4, text=t, speaker="S", words=[dict(speaker="S")])
+            for i,t in enumerate(["می‌روم", "ไทย", "عَلِيّ ٢", "你好", "Việt"])]
+    p.write_text(json.dumps([None, *cues]), encoding="utf8")
+    return ui.Source(str(a), str(p), viewer_exports.file_stamp(str(p)),
+                     SimpleNamespace(original_recording=lambda a,p: 3)), cues
+
+
+def test_mixed_copy(tmp_path):
+    src, cues = source(tmp_path)
+    target = tmp_path / "新.json"
+    identity = src.check()
+    ui.publish(src, identity, cues, {0: "می‌نا"}, str(target))
+    copy = json.loads(target.read_bytes())
+    assert copy[0] is None and copy[1]["speaker"] == copy[1]["words"][0]["speaker"] == "می‌نا"
+    assert copy[1]["text"] == cues[0]["text"] and copy[2:] == cues[1:]
+    assert json.loads(open(src.path, "rb").read()) == [None, *cues]
+    with pytest.raises(OSError):
+        ui.publish(src, identity, cues, {1: "Other"}, str(target))
+    assert json.loads(target.read_bytes()) == copy
+
+
+@pytest.mark.parametrize("what", ["audio", "transcript", "history", "cue"])
+def test_stale(tmp_path, what):
+    src, cues = source(tmp_path)
+    identity = src.check()
+    if what == "history":
+        src.history.original_recording = lambda a,p: None
+    elif what == "cue":
+        cues[0]["text"] += "X"
+    else:
+        with open(src.audio if what == "audio" else src.path, "ab") as f:
+            f.write(b" ")
+    target = tmp_path / "new.json"
+    with pytest.raises((ValueError, OSError)):
+        ui.publish(src, identity, cues, {0: "New"}, str(target))
+    assert not target.exists()
+
+
+def test_missing_and_offline(tmp_path, monkeypatch):
+    src, cues = source(tmp_path)
+    monkeypatch.setattr(ui.diarization, "is_available", lambda: False)
+    with pytest.raises(FileNotFoundError):
+        ui.prepare(src, cues, [0], Event())
+    monkeypatch.setattr(ui.diarization, "is_available", lambda: True)
+    monkeypatch.setattr(ui.media_audio, "probe_audio_tracks", lambda path: [0, 1])
+    with pytest.raises(ValueError):
+        ui.prepare(src, cues, [0], Event())
+    monkeypatch.setattr(ui.media_audio, "probe_audio_tracks", lambda path: [0])
+    monkeypatch.setattr(ui.media_audio, "audio_delay", lambda path: 0)
+    monkeypatch.setattr(ui.speech_collect, "_read_packet_clock", lambda *a, **kw: (False, False))
+    monkeypatch.setattr(ui.voices, "analyse", lambda *a: ["offline"])
+    assert ui.prepare(src, cues, [0], Event())[2] == ["offline"]
+
+
+def test_disk_full(tmp_path, monkeypatch):
+    src, cues = source(tmp_path)
+    def full(*args, **kwargs):
+        raise OSError
+    monkeypatch.setattr(viewer_exports, "write_atomically", full)
+    with pytest.raises(OSError):
+        ui.publish(src, src.check(), cues, {0:"X"}, str(tmp_path/"target.json"))
+    assert json.loads(open(src.path, "rb").read()) == [None, *cues]
+
+
+def test_commit_needs_no_reload(monkeypatch, tmp_path):
+    monkeypatch.setattr(ui.voices, "user_data_dir", lambda: tmp_path)
+    monkeypatch.setattr(ui.voices, "catalog", lambda: pytest.fail("reload after commit"))
+    src, cues = source(tmp_path)
+    review = SimpleNamespace(source=src, identity=src.check(), current=lambda: True,
+                             project=SimpleNamespace(get=lambda: "A"), vector=[1.]+[0.]*511,
+                             saved=SimpleNamespace(current=lambda: 0), catalog={})
+    review.update_book = lambda book: setattr(review, "catalog", book)
+    review.run = lambda job, done, **kw: done(job())
+    monkeypatch.setattr(ui, "ask_text", lambda *a: "Name")
+    ui.Review.enrol(review)
+    assert review.catalog["A"][0].name == "Name"
+    ui.Review.remove(review)
+    assert not review.catalog
+
+
+def test_exit_stops_analysis():
+    stop = Event()
+    finished = Event()
+    finished.set()
+    ui._analyses[stop] = finished
+    try:
+        ui.stop_for_exit(1)
+        assert stop.is_set()
+    finally:
+        ui._analyses.pop(stop, None)
+
+
+def test_bad_clock(tmp_path, monkeypatch):
+    src, cues = source(tmp_path)
+    monkeypatch.setattr(ui.diarization, "is_available", lambda: True)
+    monkeypatch.setattr(ui.media_audio, "probe_audio_tracks", lambda path: [0])
+    monkeypatch.setattr(ui.media_audio, "audio_delay", lambda path: 0)
+    monkeypatch.setitem(ui.speech_collect._clocks, src.audio, (False, False))
+    monkeypatch.setattr(ui.speech_collect, "_read_packet_clock", lambda *a, **kw: (True, False))
+    monkeypatch.setattr(ui.voices, "analyse", lambda *a: pytest.fail("stale clock"))
+    with pytest.raises(ValueError):
+        ui.prepare(src, cues, [0], Event())

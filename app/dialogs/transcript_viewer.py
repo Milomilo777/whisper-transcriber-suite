@@ -4547,6 +4547,12 @@ class TranscriptViewer(tk.Toplevel):
                 label=_("Rename '{speaker}' (everywhere)...", speaker=speaker),
                 command=lambda s=speaker: self._rename_speaker(s),
             )
+        if not distribution.is_store_build():
+            def review() -> None:
+                if self.segments is revision:
+                    from app.dialogs.viewer_voices import Review
+                    Review(self, lines)
+            menu.add_command(label=_("Suggest names"), command=review)
         if idx >= 0 and self._word_preview():
             menu.add_command(label=_("Repair word timing…"), command=lambda: self._repair_word_timing(seg))
         menu.add_command(label=_("Edit text…"), command=lambda: on_line(self._edit_cue_text),
@@ -7404,6 +7410,9 @@ def finish_exports_before_exit(
     deadline = time.monotonic() + timeout
     from app.dialogs import viewer_speakers
     viewer_speakers.stop_for_exit(timeout)
+    if "app.dialogs.viewer_voices" in sys.modules:
+        from app.dialogs import viewer_voices
+        viewer_voices.stop_for_exit(timeout)
     while True:
         # Read again each time: a new document that a Save overtook is rebuilt afterwards. With
         # an event loop a job counts until its result was told (and that rebuild was started).

@@ -215,7 +215,7 @@ def _packet_clock(
 
 
 def _read_packet_clock(
-    path: str, check: Callable[[], None], progress: Callable[[float], None] | None,
+    path: str, check: Callable[[], None], progress: Callable[[float], None] | None = None, *, strict: bool = False,
 ) -> tuple[bool, bool]:
     from faster_whisper import audio
 
@@ -263,6 +263,8 @@ def _read_packet_clock(
                 length = 0.0 if by_frame else float((packet.duration or 0) * packet.time_base)
                 end = at + max(length, frame)
     except (av.error.FFmpegError, IndexError) as error:
+        if strict:
+            raise
         logger.warning("Could not look for gaps in the audio: %s", type(error).__name__)
     return gaps, own
 
