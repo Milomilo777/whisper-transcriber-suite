@@ -245,7 +245,7 @@ def begin(app: Any, session: Any, *, previous: Review | None = None) -> None:
             app.live_status_var.set(job.message or message)
             if [r["text"] for r in job.rows] == app.live_lines[job.first:]:
                 for i, row in enumerate(job.rows, job.first):
-                    app._live_segments[i]["speaker"] = row["speaker"]
+                    app._live_segments[i]["speaker"] = row.get("speaker")
                     app.live_lines[i] = line(row)
                 app._live_speaker_count = job.speaker_count
                 _redraw_review(app)
