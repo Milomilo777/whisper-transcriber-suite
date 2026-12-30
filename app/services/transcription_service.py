@@ -3778,7 +3778,7 @@ class TranscriptionService:
                 "transport. Any existing checkpoint was retained."
             )
             if pending.get("action") == "scribe_answer":
-                task.recovery_note = _("The answer could not reach the worker.")
+                task.recovery_note = _("Your answer did not arrive. Try again.")
             worker["ready"] = False
             self.app.log(task.recovery_note)
             self.retire_worker(worker)

@@ -439,9 +439,9 @@ def _live_device(config: dict[str, Any]) -> str:
 def _draft_hint(app: Any, status: str) -> None:
     hint = app.live_draft_hint
     if status == "unsupported":
-        text = _("Drafts need one source, faster-whisper and NVIDIA graphics.")
+        text = _("Drafts need one sound source, Faster-Whisper and an NVIDIA graphics card.")
     elif status == "cores":
-        text = _("Drafts need eight CPU threads.")
+        text = _("This computer is too slow for drafts.")
     elif status == "missing":
         text = _("Drafts need Base or Tiny.")
     elif status == "busy":

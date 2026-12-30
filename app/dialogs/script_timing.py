@@ -175,7 +175,7 @@ class Review(tk.Toplevel):
                 elif self.batch:
                     message = _("Could not save the file")
                 else:
-                    message = _("Check recording and UTF-8 text.")
+                    message = _("Could not read the recording or the text file.")
                 self.status.configure(text=message)
             else:
                 done(result)

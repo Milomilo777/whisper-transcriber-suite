@@ -141,7 +141,7 @@ class Review(tk.Toplevel):
         bar.grid(row=3, columnspan=2, sticky="ew", padx=8, pady=8)
         self.play_btn = ttk.Button(bar, text=_("▶ Play"), command=self.play)
         self.edit_btn = ttk.Button(bar, text=_("Edit text"), command=self.edit)
-        self.take = ttk.Button(bar, text=_("Take"), command=self.accept, style="Accent.TButton")
+        self.take = ttk.Button(bar, text=_("Use this text"), command=self.accept, style="Accent.TButton")
         self.keep = ttk.Button(bar, text=_("Keep"), command=self.advance)
         for button in (self.play_btn, self.edit_btn, self.take, self.keep):
             button.pack(side="left", padx=3)
