@@ -630,3 +630,11 @@ def test_sample_limit(api):
     api.seconds = 14400
     with api.module.prepare(str(api.source), 0, None) as (stream, seconds):
         assert seconds == 14400 and stream.tell() == 0
+
+
+def test_documented_duration_limit(api):
+    from pathlib import Path
+
+    config = (Path(__file__).parents[2] / "docs/CONFIG.md").read_text(encoding="utf-8")
+    row, = (line for line in config.splitlines() if line.startswith("| ElevenLabs Scribe |"))
+    assert f"0.1 seconds to {api.module.MAX_SECONDS // 3600} hours" in row
