@@ -188,7 +188,7 @@ packages the app is built as before and uses faster-whisper. When they are insta
 an Intel build skips the block.
 
 Tested without a physical Mac: `.github/workflows/apple-silicon-engine.yml` ("Apple-silicon engine
-check", manual or a push to `apple-silicon-*`) runs on a `macos-14` arm64 runner, installs the engine
+check", manual or a push to `apple-silicon-*`) runs on a `macos-15` arm64 runner, installs the engine
 with the release pins and with the latest packages, and runs `tools/apple_silicon_engine_check.py`.
 Check these when the release build runs, on the frozen app:
 

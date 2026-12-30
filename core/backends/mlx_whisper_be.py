@@ -26,8 +26,9 @@ import math
 import platform
 import threading
 import time
+from contextlib import contextmanager
 from pathlib import Path
-from typing import Any, Callable, Mapping
+from typing import Any, Callable, Iterator, Mapping
 
 from .. import offline
 from .._gc_import_guard import gc_disabled_import
@@ -315,6 +316,40 @@ def _decode_audio(path: str) -> Any:
     return np.asarray(decode_audio(path))
 
 
+class _EncoderReuse:
+    """Encoder wrapper that keeps the last window's output.
+
+    mlx-whisper encodes a window once to decode it, again for each retry and again to time its
+    words. The input is the same every time, so only the first call has to compute anything.
+    """
+
+    def __init__(self, encoder: Any) -> None:
+        self._encoder = encoder
+        self._mel: Any = None
+        self._features: Any = None
+
+    def __call__(self, mel: Any) -> Any:
+        import mlx.core as mx  # type: ignore[import-not-found]
+
+        last = self._mel
+        if (last is None or last.shape != mel.shape or last.dtype != mel.dtype
+                or not mx.array_equal(last, mel).item()):
+            self._features = self._encoder(mel)
+            self._mel = mel
+        return self._features
+
+
+@contextmanager
+def _reused_encoder(model: Any) -> Iterator[None]:
+    """Encode each window once while the block runs, then put the model's encoder back."""
+    encoder = model.encoder
+    model.encoder = _EncoderReuse(encoder)
+    try:
+        yield
+    finally:
+        model.encoder = encoder
+
+
 class MlxWhisperBackend(Backend):
     """Runs Whisper on the Apple GPU. One model per worker process."""
 
@@ -433,7 +468,9 @@ class MlxWhisperBackend(Backend):
         if not math.isfinite(duration):
             duration = 0.0
 
+        import mlx.core as mx  # type: ignore[import-not-found]
         import mlx_whisper  # type: ignore[import-not-found]
+        from mlx_whisper.transcribe import ModelHolder  # type: ignore[import-not-found]
 
         audio = _decode_audio(audio_path)
         kwargs: dict[str, Any] = {
@@ -452,7 +489,9 @@ class MlxWhisperBackend(Backend):
             log_cb("Apple-silicon engine: transcribing (no per-segment progress)")
         if progress_cb:
             progress_cb(0)
-        with liveness_tick(log_cb, "Apple-silicon transcribe"):
+        # The same loaded model transcribe() fetches by this path.
+        model = ModelHolder.get_model(self._model_dir, mx.float16)
+        with liveness_tick(log_cb, "Apple-silicon transcribe"), _reused_encoder(model):
             result = mlx_whisper.transcribe(audio, **kwargs)
             # Inference is indivisible. Honor a pending Pause before the
             # result reaches the export pipeline, and let Stop release it.

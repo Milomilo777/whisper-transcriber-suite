@@ -4,6 +4,10 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 
 ## [Unreleased]
 
+### Changed
+
+- With word timing on, the Apple-silicon engine no longer analyses each stretch of audio twice. In our test on an M2 Pro, Turbo took about a third less time and gave the same text.
+
 ### Fixed
 
 - Opening a relative file path from a terminal now uses the folder where you launched the app, including the Linux AppImage.

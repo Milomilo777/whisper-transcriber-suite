@@ -358,7 +358,8 @@ def _fake_mlx_modules(monkeypatch, result: dict, seen: dict):
         @classmethod
         def get_model(cls, path, dtype):
             seen["warm"] = (path, dtype)
-            cls.model, cls.model_path = object(), path
+            if cls.model is None or cls.model_path != path:
+                cls.model, cls.model_path = types.SimpleNamespace(encoder=lambda mel: mel), path
             return cls.model
 
     def transcribe(audio, **kwargs):
@@ -436,6 +437,54 @@ def test_load_and_transcribe_with_fakes(monkeypatch, cfg):
     assert any("[0.00 --> 1.50]" in line for line in logs)
     be.unload()
     assert not be.is_ready() and holder.model is None
+
+
+class _Mel:
+    """Just enough of an MLX array for the encoder cache."""
+
+    def __init__(self, data, dtype="float16"):
+        self.data, self.dtype, self.shape = tuple(data), dtype, (len(data),)
+
+
+def _count_encodes(monkeypatch, cfg, windows, boom=False):
+    be, _seen, holder = _loaded_backend(monkeypatch, cfg)
+    assert be.load()
+    encoded: list = []
+
+    def encoder(mel):
+        encoded.append(mel.data)
+        return ("features", mel.data, mel.dtype)
+
+    holder.model.encoder = encoder
+    same = types.SimpleNamespace(item=lambda: True), types.SimpleNamespace(item=lambda: False)
+    monkeypatch.setattr(sys.modules["mlx.core"], "array_equal",
+                        lambda a, b: same[0] if a.data == b.data else same[1], raising=False)
+    outputs: list = []
+
+    def transcribe(audio, **kwargs):
+        outputs.extend(holder.model.encoder(m) for m in windows)
+        if boom:
+            raise RuntimeError("boom")
+        return RESULT
+
+    monkeypatch.setattr(sys.modules["mlx_whisper"], "transcribe", transcribe)
+    return be, holder, encoder, encoded, outputs
+
+
+def test_each_window_is_encoded_once(monkeypatch, cfg):
+    windows = [_Mel([1, 2]), _Mel([1, 2]), _Mel([1, 3]), _Mel([1, 3]), _Mel([1, 3], "float32"), _Mel([1, 2])]
+    be, holder, encoder, encoded, outputs = _count_encodes(monkeypatch, cfg, windows)
+    be.transcribe_to_segments("a.wav", want_words=True)
+    assert encoded == [(1, 2), (1, 3), (1, 3), (1, 2)]
+    assert outputs == [("features", m.data, m.dtype) for m in windows]
+    assert holder.model.encoder is encoder
+
+
+def test_the_encoder_is_put_back_after_an_error(monkeypatch, cfg):
+    be, holder, encoder, _encoded, _outputs = _count_encodes(monkeypatch, cfg, [_Mel([1])], boom=True)
+    with pytest.raises(RuntimeError, match="boom"):
+        be.transcribe_to_segments("a.wav")
+    assert holder.model.encoder is encoder
 
 
 def test_auto_language_when_none_given(monkeypatch, cfg):

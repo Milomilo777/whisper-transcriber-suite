@@ -2,7 +2,7 @@ name: Apple-silicon engine check
 
 # TEST job, not a build: no .app, no .dmg, nothing is uploaded or published.
 # Runs the MLX transcription engine (core/backends/mlx_whisper_be.py) on a REAL M-series chip,
-# the only Apple silicon we have access to (macos-14 is an arm64 runner). It installs the engine
+# the only Apple silicon we have access to (macos-15 is an arm64 runner). It installs the engine
 # like the arm64 macOS build would, downloads the smallest model through the app's own download
 # code, transcribes a spoken sentence made with the Mac's `say`, and checks the transcript, the
 # segment times and the word times. The wall time is printed next to faster-whisper (CPU, int8)
@@ -20,7 +20,7 @@ permissions:
 jobs:
   engine:
     name: MLX engine on Apple silicon (${{ matrix.label }})
-    runs-on: macos-14
+    runs-on: macos-15
     timeout-minutes: 40
     strategy:
       fail-fast: false
