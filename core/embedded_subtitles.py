@@ -20,7 +20,8 @@ from .language_prior import normalize_whisper_language
 from .media_audio import repair_identity
 from .paths import bundled_binary, keeps_file_identity
 
-FORMATS = {".mp4": "mov", ".mov": "mov", ".m4v": "mov", ".mkv": "matroska", ".webm": "matroska"}
+FORMATS = {".mp4": "mov", ".mov": "mov", ".m4v": "mov", ".mkv": "matroska", ".webm": "matroska",
+           ".m2ts": "mpegts", ".mts": "mpegts", ".ts": "mpegts", ".vob": "mpeg"}
 
 
 class Track(NamedTuple):

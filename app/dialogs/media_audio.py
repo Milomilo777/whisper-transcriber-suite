@@ -360,6 +360,7 @@ def offer_repaired_audio(
 def offer_subtitles(app: Any, task: TranscriptionTask, submit: Any, current: Any) -> None:
     from tkinter import messagebox
     from core import embedded_subtitles as sub
+    from core import picture_subtitles as pic
     from core._threads import safe_thread
     from core.media_audio import repair_identity
 
@@ -382,6 +383,7 @@ def offer_subtitles(app: Any, task: TranscriptionTask, submit: Any, current: Any
             return False
 
     options: list[sub.Track] = []
+    pictures: list[pic.Track] = []
 
     def finish(files: list[sub.Subtitle]) -> None:
         if stop.is_set():
@@ -389,7 +391,7 @@ def offer_subtitles(app: Any, task: TranscriptionTask, submit: Any, current: Any
         stop.set()
         if not valid():
             return
-        if not options and not files:
+        if not options and not files and not pictures:
             submit()
             return
         dlg = tk.Toplevel(app)
@@ -397,15 +399,35 @@ def offer_subtitles(app: Any, task: TranscriptionTask, submit: Any, current: Any
         dlg.title(_("This video has subtitles."))
         frame = ttk.Frame(dlg, padding=16)
         frame.pack()
+
+        def name(code: str) -> str:
+            from app.domain.languages import SUBTITLE_LANGUAGES, subtitle_language_label
+            tag = pic.OCR_LANGUAGES.get(code, code)
+            return next((subtitle_language_label(label) for label, tags in SUBTITLE_LANGUAGES
+                         if tag in tags.split(",")), code)
+
         labels = [_("Track {number} · {language} · {codec}", number=t.index,
                     language=t.language or _("Unknown language"), codec=t.codec) for t in options]
+        labels.extend(_("Track {number} · {language} · {codec}", number=t.index,
+                        language=name(pic.language(t.language)) if t.language not in ("", "und") else _("Unknown language"),
+                        codec=_("Picture subtitles") + (" · " + _("Forced only") if t.forced else ""))
+                      for t in pictures)
+        first_file = len(labels)
         labels.extend(file.path.name for file in files)
         selector = ttk.Combobox(frame, values=labels, width=42, state="readonly")
         if len(files) <= 1:
             selector.current(0)
         selector.pack(fill="x")
-        note = ttk.Label(frame, text=_("SRT keeps text and timing only."))
+        note = ttk.Label(frame, text=_("SRT keeps text and timing only."), wraplength=px(360))
         note.pack(pady=10)
+        settings = ttk.Frame(frame)
+        forced = tk.BooleanVar(dlg)
+        only = ttk.Checkbutton(settings, text=_("Forced only"), variable=forced)
+        ttk.Label(settings, text=_("Language:")).pack(side="left")
+        codes: list[str] = []
+        language = ttk.Combobox(settings, width=21, state="readonly")
+        language.pack(side="left", padx=8)
+        only.pack(side="left")
         cancel = Event()
         dlg.bind("<Destroy>", lambda e: cancel.set() if e.widget is dlg else None)
 
@@ -420,14 +442,27 @@ def offer_subtitles(app: Any, task: TranscriptionTask, submit: Any, current: Any
             if valid():
                 submit()
 
-        def done(result: str) -> None:
+        def done(result: str | pic.Result, error: str = "") -> None:
             if cancel.is_set():
+                return
+            if isinstance(result, pic.Result):
+                close()
+                from app.dialogs.picture_review import open_review
+                try:
+                    open_review(app, result)
+                except Exception:
+                    messagebox.showinfo(_("Save subtitles"), "\n".join(map(str, result.paths)), parent=app)
                 return
             if result:
                 close()
                 messagebox.showinfo(_("Save subtitles"), result, parent=app)
                 return
-            note.configure(text=_("Could not read this subtitle track."))
+            previous = language.current(), forced.get()
+            selected()
+            if previous[0] >= 0:
+                language.current(previous[0])
+                forced.set(previous[1])
+            note.configure(text=error or _("Could not read this subtitle track."))
             save.configure(state="normal")
             transcribe.configure(state="normal")
             selector.configure(state="readonly")
@@ -439,25 +474,44 @@ def offer_subtitles(app: Any, task: TranscriptionTask, submit: Any, current: Any
             if not valid():
                 close()
                 return
-            if index >= len(options):
+            if index >= first_file:
                 from app.dialogs.translate_subtitles import open_translation
 
-                file = files[index - len(options)]
+                file = files[index - first_file]
                 if not file.current():
                     note.configure(text=_("Could not read this subtitle track."))
                     return
                 close()
                 open_translation(app, str(file.path), current=file.current)
                 return
-            for widget in (transcribe, save, selector):
+            for widget in (transcribe, save, selector, language, only):
                 widget.configure(state="disabled")
+            code = codes[language.current()] if language.current() >= 0 else ""
+            forced_only = forced.get()
+            started = time.monotonic()
+            note.configure(text=_("Saving…"))
+
+            def progress(count: int, fraction: float) -> None:
+                eta = int((time.monotonic() - started) * (1-fraction) / fraction) if 0 < fraction < 1 else 0
+                info = f"{count}   {fraction:.0%}   ~{eta//60:02}:{eta%60:02}" if eta else str(count)
+                app.post_to_main(lambda: None if cancel.is_set() else note.configure(text=info))
 
             def worker() -> None:
+                result: str | pic.Result = ""
+                error = ""
                 try:
-                    result = sub.save(path, identity, options[index], cancel)
+                    if index < len(options):
+                        result = sub.save(path, identity, options[index], cancel)
+                    else:
+                        result = pic.extract(path, identity, pictures[index-len(options)], cancel,
+                                             progress, forced_only, code)
+                except pic.MissingOCR:
+                    error = _("Install Tesseract with this language to read subtitles offline.")
+                except pic.NoObjects:
+                    error = _("No forced subtitles.") if forced_only else ""
                 except Exception:
-                    result = ""
-                app.post_to_main(lambda: done(result))
+                    pass
+                app.post_to_main(lambda: done(result, error))
 
             safe_thread(worker, name="save-subtitles", daemon=False)
 
@@ -468,11 +522,24 @@ def offer_subtitles(app: Any, task: TranscriptionTask, submit: Any, current: Any
 
         def selected(event: Any = None) -> None:
             index = selector.current()
-            external = index >= len(options)
+            external = index >= first_file
+            picture = len(options) <= index < first_file
+            if picture:
+                track = pictures[index-len(options)]
+                code = pic.language(track.language)
+                codes[:] = sorted({code, *pic.OCR_LANGUAGES}, key=name)
+                language.configure(values=[name(item) for item in codes], state="readonly")
+                language.current(codes.index(code))
+                forced.set(track.forced)
+                only.configure(state="normal" if not track.forced and track.codec != "dvb_subtitle"
+                               else "disabled")
+                settings.pack(before=note, pady=(8, 0))
+            else:
+                settings.pack_forget()
             save.configure(text=_("Translate subtitles…") if external else _("Save subtitles"),
                            state="disabled" if index < 0 else "normal")
             note.configure(text=_("Select a subtitle file.") if index < 0 else
-                           "" if external else _("SRT keeps text and timing only."))
+                           "" if external or picture else _("SRT keeps text and timing only."))
 
         selector.bind("<<ComboboxSelected>>", selected)
         selected()
@@ -480,12 +547,15 @@ def offer_subtitles(app: Any, task: TranscriptionTask, submit: Any, current: Any
         dlg.protocol("WM_DELETE_WINDOW", close)
         dlg.bind("<Escape>", lambda e: close())
         transcribe.bind("<Return>", lambda e: proceed())
+        if pictures:
+            from app import rtl_layout
+            rtl_layout.mirror_window(dlg)
         place_over(dlg, app)
         dlg.grab_set()
         transcribe.focus_set()
 
     def inspect() -> None:
-        nonlocal options
+        nonlocal options, pictures
         files = []
         try:
             if stop.is_set() or not sub.local_video_or_subtitle(path):
@@ -495,6 +565,8 @@ def offer_subtitles(app: Any, task: TranscriptionTask, submit: Any, current: Any
             if any(s["codec_type"] == "video" and not s.get("disposition", {}).get("attached_pic")
                    for s in streams):
                 options = sub.tracks(streams)
+                from core.distribution import is_store_build
+                pictures = [] if is_store_build() else pic.tracks(streams)
                 target = "en" if task.whisper_task == "translate" else task.language
                 app.post_to_main(lambda: app.after(1000, lambda: finish([])))
                 files = sub.siblings(path, target, stop)

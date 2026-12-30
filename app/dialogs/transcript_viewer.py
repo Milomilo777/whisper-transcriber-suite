@@ -82,6 +82,8 @@ from core.writers import extension_for, supported_formats
 from core.writers.base import MAX_SECONDS, coerce_seconds, karaoke_tokens_with_breaks, unwrapped_text, words_match_text
 
 if TYPE_CHECKING:
+    from app.dialogs.picture_review import PictureReview
+    from core.picture_subtitles import Result as PictureResult
     from core.history import HistoryDB
     from core.writers.bilingual_srt import SavedBilingual
 
@@ -1378,6 +1380,7 @@ class TranscriptViewer(tk.Toplevel):
     _output_paths: tuple[str, ...] | None = None
     _confirm_legacy_exports = False
     _registry_key: str | None = None
+    _pictures: PictureReview | None = None
     # Defaults for a viewer built without __init__ (tests drive _load_segments that way).
     media_path: str | None = None
     _scan_generation: int = 0
@@ -1429,6 +1432,7 @@ class TranscriptViewer(tk.Toplevel):
         output_paths: list[str] | None = None,
         confirm_legacy_exports: bool = False,
         prepared: PreparedTranscript | None = None,
+        pictures: PictureResult | None = None,
     ) -> None:
         super().__init__(master)
         self._title = _("Transcript — {name}", name=os.path.basename(json_path))
@@ -1515,7 +1519,7 @@ class TranscriptViewer(tk.Toplevel):
         self._row_menu: tk.Menu | None = None
 
         self.vlc_mod, self.vlc_unavailable_reason = (
-            (None, "") if distribution.is_store_build() else _try_load_vlc()
+            (None, "") if pictures is not None or distribution.is_store_build() else _try_load_vlc()
         )
         self.vlc_instance: Any = None
         self.vlc_player: Any = None
@@ -1541,6 +1545,19 @@ class TranscriptViewer(tk.Toplevel):
         self._llm_runner_cache_key: tuple[Any, ...] | None = None
         self._ai_busy = False
         self._bilingual_cancel: threading.Event | None = None
+
+        if pictures is not None:
+            # Bitmap cues may share times. Keep their exact order and expose
+            # only edits that retain the one-to-one link to a source image.
+            from app.dialogs.picture_review import PictureReview
+            self._pictures = PictureReview(self, pictures)
+            self._pictures.refresh()
+            shortcuts.bind_shortcut(self, "s", self._save_changes)
+            rtl_layout.mirror_window(self)
+            self._align_columns()
+            self._registry_key = f"picture:{id(self)}"
+            _OPEN_VIEWERS[self._registry_key] = self
+            return
 
         self._build_widgets()
         self._load_segments(prepared)
@@ -1596,6 +1613,46 @@ class TranscriptViewer(tk.Toplevel):
         _OPEN_VIEWERS[self._registry_key] = self
 
     # -- widgets ---------------------------------------------------------
+
+    def _build_cue_tree(self, left: ttk.Frame) -> ttk.Scrollbar:
+        cols = ("time", "speaker", "text")
+        # sv_ttk's selected row is nearly the list's own colour on the dark theme, and its text
+        # colour would replace the confidence colour: an empty map leaves the row's own.
+        ttk.Style(self).map("Transcript.Treeview", foreground=[],
+                            background=[("selected", tokens.themed(tokens.ROW_SELECTED))])
+        self.tree = ttk.Treeview(left, columns=cols, show="headings", style="Transcript.Treeview")
+        self.tree.heading("time", text=pgettext("column", "Time"))
+        self.tree.heading("speaker", text=pgettext("column", "Speaker"))
+        self.tree.heading("text", text=pgettext("column", "Segment"))
+        # Only the text takes the room that is left. Wider columns than the pane are cut at the
+        # right, which in a right-to-left window is where the time and the speaker stand.
+        self.tree.column("time", width=px(78), anchor="w", stretch=False)
+        self.tree.column("speaker", width=px(128), anchor="w", stretch=False)
+        # Start narrow. Tk can retain this width when first mapped from reading view.
+        self.tree.column("text", width=px(78))
+        # Confidence colour tags. The cell text becomes the colour;
+        # background stays unchanged so the row's highlight tag
+        # (for karaoke) layers cleanly on top.
+        self.tree.tag_configure("conf_high", foreground=tokens.themed(tokens.SUCCESS_STRONG))     # green
+        self.tree.tag_configure("conf_med", foreground=tokens.themed(tokens.WARNING_STRONG))      # amber
+        self.tree.tag_configure("conf_low", foreground=tokens.themed(tokens.DANGER_STRONG))      # red
+        self.tree.tag_configure("active", background=tokens.themed(tokens.ROW_ACTIVE))        # karaoke
+        # v0.8 — segments the hallucination detector flagged as suspect.
+        # Light-red background so the row stands out at a glance; the
+        # confidence foreground colour layers on top normally.
+        self.tree.tag_configure("suspect", background=tokens.themed(tokens.ROW_SUSPECT))
+        # Light-orange background for a segment that overlaps the
+        # previous one or is under 1s long — set after a manual
+        # "Edit timestamp..." edit produces something odd. "suspect"
+        # (hallucination) takes visual priority when both apply, since
+        # tags earlier in the applied tuple win ties in ttk.Treeview.
+        self.tree.tag_configure("ts_warn", background=tokens.themed(tokens.ROW_WARN))
+        vsb = ttk.Scrollbar(left, orient="vertical", command=self.tree.yview)
+        self.tree.grid(row=0, column=0, sticky="nsew")
+        vsb.grid(row=0, column=1, sticky="ns")
+        left.rowconfigure(0, weight=1)
+        left.columnconfigure(0, weight=1)
+        return vsb
 
     def _build_widgets(self) -> None:
         outer = ttk.Frame(self, padding=8)
@@ -1689,43 +1746,7 @@ class TranscriptViewer(tk.Toplevel):
         left = ttk.Frame(body)
         body.add(left, weight=3)
 
-        cols = ("time", "speaker", "text")
-        # sv_ttk's selected row is nearly the list's own colour on the dark theme, and its text
-        # colour would replace the confidence colour: an empty map leaves the row's own.
-        ttk.Style(self).map("Transcript.Treeview", foreground=[],
-                            background=[("selected", tokens.themed(tokens.ROW_SELECTED))])
-        self.tree = ttk.Treeview(left, columns=cols, show="headings", style="Transcript.Treeview")
-        self.tree.heading("time", text=pgettext("column", "Time"))
-        self.tree.heading("speaker", text=pgettext("column", "Speaker"))
-        self.tree.heading("text", text=pgettext("column", "Segment"))
-        # Only the text takes the room that is left. Wider columns than the pane are cut at the
-        # right, which in a right-to-left window is where the time and the speaker stand.
-        self.tree.column("time", width=px(78), anchor="w", stretch=False)
-        self.tree.column("speaker", width=px(128), anchor="w", stretch=False)
-        # Start narrow. Tk can retain this width when first mapped from reading view.
-        self.tree.column("text", width=px(78))
-        # Confidence colour tags. The cell text becomes the colour;
-        # background stays unchanged so the row's highlight tag
-        # (for karaoke) layers cleanly on top.
-        self.tree.tag_configure("conf_high", foreground=tokens.themed(tokens.SUCCESS_STRONG))     # green
-        self.tree.tag_configure("conf_med", foreground=tokens.themed(tokens.WARNING_STRONG))      # amber
-        self.tree.tag_configure("conf_low", foreground=tokens.themed(tokens.DANGER_STRONG))      # red
-        self.tree.tag_configure("active", background=tokens.themed(tokens.ROW_ACTIVE))        # karaoke
-        # v0.8 — segments the hallucination detector flagged as suspect.
-        # Light-red background so the row stands out at a glance; the
-        # confidence foreground colour layers on top normally.
-        self.tree.tag_configure("suspect", background=tokens.themed(tokens.ROW_SUSPECT))
-        # Light-orange background for a segment that overlaps the
-        # previous one or is under 1s long — set after a manual
-        # "Edit timestamp..." edit produces something odd. "suspect"
-        # (hallucination) takes visual priority when both apply, since
-        # tags earlier in the applied tuple win ties in ttk.Treeview.
-        self.tree.tag_configure("ts_warn", background=tokens.themed(tokens.ROW_WARN))
-        vsb = ttk.Scrollbar(left, orient="vertical", command=self.tree.yview)
-        self.tree.grid(row=0, column=0, sticky="nsew")
-        vsb.grid(row=0, column=1, sticky="ns")
-        left.rowconfigure(0, weight=1)
-        left.columnconfigure(0, weight=1)
+        vsb = self._build_cue_tree(left)
         # Reserve the five lines only when there is a selection to read.
         # Keep the existing widget paths of the reading controls stable.
         self._line_panel = ttk.Frame(left, name="line_preview")
@@ -3534,6 +3555,8 @@ class TranscriptViewer(tk.Toplevel):
             self._ai_settings_btn.pack(anchor="w", pady=(0, 8), after=self._ai_status_label)
 
     def _refresh_ai_status(self) -> None:
+        if self.__dict__.get("_pictures") is not None:
+            return
         cfg = getattr(self, "_ai_request_config", None)
         if cfg is None:
             cfg = self._app_config()
@@ -5305,6 +5328,9 @@ class TranscriptViewer(tk.Toplevel):
         )
 
     def _save_changes(self) -> None:
+        if (pictures := self.__dict__.get("_pictures")) is not None:
+            pictures.save()
+            return
         if (ear := self.__dict__.get("_ear")) and ear.has_changes():
             self._keep_open_for_cue_draft()
             return
@@ -6159,6 +6185,8 @@ class TranscriptViewer(tk.Toplevel):
         font = script_fonts.tree_row_tags(
             self.tree, _seg_text(seg), language=self.language,
         )
+        if self.__dict__.get("_pictures") is not None:
+            return (("conf_med",) if seg["doubtful"] else ()) + font
         return _cue_flags(self.segments, idx).tags() + font
 
     def _update_karaoke(self, t_seconds: float) -> None:
@@ -6222,6 +6250,9 @@ class TranscriptViewer(tk.Toplevel):
     # -- cleanup ---------------------------------------------------------
 
     def _keep_open_for_cue_draft(self) -> bool:
+        if (pictures := self.__dict__.get("_pictures")) is not None:
+            pictures.capture()
+            return self._file_jobs > 0
         for draft in self.__dict__.get("_cue_drafts", ()):
             if draft.has_changes():
                 self._bring_forward()
@@ -7641,7 +7672,7 @@ def open_viewer(
         initial_segment_index=initial_segment_index,
         output_paths=output_paths,
         confirm_legacy_exports=manual_selection and output_paths is None,
-        **({"prepared": prepared} if prepared is not None else {}),
+        prepared=prepared,
     )
     if search_hit is not None:
         if prepared is not None:

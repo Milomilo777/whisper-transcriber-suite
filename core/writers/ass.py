@@ -252,3 +252,25 @@ def write_bilingual(segments: list[dict], translations: list[str]) -> str:
                                  for line in text.split("\n"))
             out.append(f"Dialogue: 0,{clock},{style},{speaker},0,0,0,,{payload}\n")
     return "".join(out)
+
+
+def write_positioned(rows: list[dict]) -> str:
+    """Keep each object centred on its source box, even for simultaneous cues."""
+    width, height = rows[0]["width"], rows[0]["height"]
+    info = _SCRIPT_INFO.replace(f"PlayResX: {PLAY_RES_X}", f"PlayResX: {width}").replace(
+        f"PlayResY: {PLAY_RES_Y}", f"PlayResY: {height}")
+    out = [info, "\n", _STYLES, "\n", _EVENTS_HEADER]
+    for row in rows:
+        start = time_ticks(row["start"], 100)
+        end = max(start + 1, time_ticks(row["end"], 100))
+        text = normalize_subtitle_text(row["text"])
+        x = round((row["x"] + row["w"]/2) * width / row["width"])
+        y = round((row["y"] + row["h"]/2) * height / row["height"])
+        if row.get("vertical"):
+            text = "\n".join(text.replace("\n", ""))
+        lines = text.splitlines()
+        size = max(1, round(row["h"] * height / row["height"] / len(lines)))
+        payload = r"\N".join(escape_ass_text(line).replace("\\\\", "\\\u2060") for line in lines)
+        out.append(f"Dialogue: 0,{fmt_ass_time(start/100)},{fmt_ass_time(end/100)},Default,,0,0,0,,"
+                   rf"{{\an5\pos({x},{y})\q2\fs{size}}}" + payload + "\n")
+    return "".join(out)
