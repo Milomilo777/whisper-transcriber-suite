@@ -1374,7 +1374,7 @@ class JobHTTPServer(ThreadingHTTPServer):
         # handshake inside accept() on the single serve thread, with no
         # timeout, so one idle TCP connection froze the whole server.
         self.ssl_context = ssl_context
-        self.lan_key = ""
+        self.speech_access: Any = None
         self.lan_pin = getattr(ssl_context, "lan_pin", "")
         self.own_names = own_host_names()
         self._max_connections = max(1, max_connections)
@@ -1429,6 +1429,12 @@ class JobHTTPServer(ThreadingHTTPServer):
         """
         return self.active_connections() >= max(
             2, self._max_connections * 3 // 4)
+
+    def verify_request(self, request: Any, client_address: Any) -> bool:
+        if self.speech_access is not None:
+            from core.lan_pair import private
+            return private(client_address[0])
+        return super().verify_request(request, client_address)
 
     def process_request(self, request: Any, client_address: Any) -> None:
         """Start a handler thread, unless too many connections are open.
@@ -1569,7 +1575,7 @@ class JobHTTPServer(ThreadingHTTPServer):
         the accept thread), so the socket is just closed.
         """
         now = time.monotonic()
-        if now - self._last_busy_log >= 10.0:  # one line per 10 s, not per flood hit
+        if self.speech_access is None and now - self._last_busy_log >= 10.0:  # one line per 10 s, not per flood hit
             self._last_busy_log = now
             logger.info("server: %d connections open, refusing new ones "
                         "(latest from %s)", self.active_connections(),
@@ -1690,7 +1696,7 @@ class JobRequestHandler(BaseHTTPRequestHandler):
         return srv
 
     def log_message(self, format: str, *args: Any) -> None:  # noqa: A002
-        if getattr(self, "path", "").startswith("/api/speech/"):
+        if self._srv.speech_access is not None or getattr(self, "path", "").startswith("/api/speech/"):
             return
         # The request line can carry ?token= (download links do).
         logger.info("%s - %s", self.address_string(),
@@ -1710,6 +1716,8 @@ class JobRequestHandler(BaseHTTPRequestHandler):
             None if seconds is None else time.monotonic() + seconds)
 
     def log_error(self, format: str, *args: Any) -> None:  # noqa: A002
+        if self._srv.speech_access is not None:
+            return
         # An idle keep-alive connection that ends at its budget is routine.
         if args and isinstance(args[0], _BudgetExceeded):
             logger.debug("server: %s - connection ended at its time budget",
@@ -1727,7 +1735,13 @@ class JobRequestHandler(BaseHTTPRequestHandler):
 
     def parse_request(self) -> bool:
         try:
-            return super().parse_request()
+            if not super().parse_request():
+                return False
+            if self._srv.speech_access is not None and (
+                    self.command != "POST" or not self.path.startswith("/api/speech/")):
+                self.close_connection = True
+                return False
+            return True
         finally:
             # The headers are in: the handler sets its own body budget, and
             # the connection no longer counts as pending.

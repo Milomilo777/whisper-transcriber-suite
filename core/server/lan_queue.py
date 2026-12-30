@@ -1,32 +1,17 @@
-"""Private, synchronous queue requests on the existing Web/LAN listener."""
+"""Private, synchronous queue requests on a dedicated HTTPS listener."""
 from __future__ import annotations
 
 import hashlib
-import hmac
 import json
 import re
-import secrets
 import select
 import ssl
 import tempfile
 from contextlib import ExitStack
 from typing import Any, BinaryIO, cast
-from urllib.parse import urlsplit
 
-from core.backends.lan_speech import CHECK, MAX_AUDIO, MAX_RESULT, SEND, parse_code, unique_fields
+from core.backends.lan_speech import CHECK, MAX_AUDIO, MAX_RESULT, SEND, unique_fields
 from core.server import lan_decoder
-
-
-def pairing_code(server: Any, network_url: str) -> str:
-    """Explicitly enable queue access until Web/LAN stops. Never export the web password."""
-    url = urlsplit(network_url)
-    if not server or not server.token or not server.ssl_context or url.scheme != "https":
-        raise ValueError
-    key = server.lan_key or secrets.token_hex(32)
-    code = f"wts1:{url.hostname}:{server.server_port}:{server.lan_pin}:{key}"
-    parse_code(code)
-    server.lan_key = key
-    return code
 
 
 def _header(handler: Any, name: str) -> str:
@@ -39,25 +24,34 @@ def _header(handler: Any, name: str) -> str:
 def _process(h: Any, stack: ExitStack) -> dict[str, Any]:
     server = h._srv
     if (not server.token or not server.ssl_context or not isinstance(h.connection, ssl.SSLSocket)
-            or not server.lan_key or not hmac.compare_digest(_header(h, "X-WTS-Key"), server.lan_key)
+            or server.speech_access is None
             or h.headers.defects or any(name in h.headers for name in (
                 "Origin", "Transfer-Encoding", "Content-Encoding", "Expect", "Cookie"))):
         raise PermissionError
+    access = server.speech_access
+    key = _header(h, "X-WTS-Key")
     raw_size = _header(h, "X-WTS-Size")
-    if not re.fullmatch("[1-9][0-9]{0,8}", raw_size):
+    if not re.fullmatch("0|[1-9][0-9]{0,8}", raw_size):
         raise ValueError
     size = int(raw_size)
     upload = h.path == SEND
     if (getattr(h, "requestline", "").split()[1:2] != [h.path] or h.path not in (CHECK, SEND)
-            or not 44 < size <= min(server.max_upload_bytes, MAX_AUDIO)
             or _header(h, "Content-Length") != str(size if upload else 0)):
         raise ValueError
     options = json.loads(_header(h, "X-WTS-Options"), object_pairs_hook=unique_fields)
     revision = _header(h, "X-WTS-Revision")
+    if not upload and not size and revision == "-":
+        return access.exchange(key, options)
+    access.check(key)
+    if not 44 < size <= min(server.max_upload_bytes, MAX_AUDIO):
+        raise ValueError
     manager = server.manager
     if not upload:
+        lan_decoder.prepare(manager, options)
+        access.check(key)
         return {"revision": lan_decoder.capabilities(manager, options)}
     stopped = stack.enter_context(manager.lan_job())
+    access.check(key)
     with tempfile.TemporaryFile() as audio:
         if revision != lan_decoder.capabilities(manager, options):
             raise ValueError
@@ -65,7 +59,7 @@ def _process(h: Any, stack: ExitStack) -> dict[str, Any]:
         digest = hashlib.sha256()
         left = size
         while left:
-            if stopped():
+            if stopped() or access.busy():
                 raise RuntimeError
             block = h.rfile.read(min(131072, left))
             if not block:
@@ -76,7 +70,7 @@ def _process(h: Any, stack: ExitStack) -> dict[str, Any]:
 
         def cancelled() -> bool:
             # This protocol never pipelines or half-closes.
-            return stopped() or bool(select.select([h.connection], [], [], 0)[0])
+            return stopped() or access.busy() or bool(select.select([h.connection], [], [], 0)[0])
 
         result = lan_decoder.decode(manager, cast(BinaryIO, audio), options, revision, cancelled)
         if cancelled() or result["duration"] != (size - 44) / 32000:

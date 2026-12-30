@@ -463,6 +463,17 @@ def _model_selection(app: App) -> tuple[str, str]:
     return str(cfg.get("transcribe_backend") or "faster_whisper"), str(cfg.get("whisper_model") or "")
 
 
+def _allow_local_retry(app: App, task: Any) -> bool:
+    if getattr(task, "lan_host", ""):
+        from app.services.transcription_service import CLOUD_BACKENDS
+        from core.backends.availability import normalise_engine
+
+        if normalise_engine(_model_selection(app)[0]) in CLOUD_BACKENDS:
+            show_error(app, _("Retry locally"), _("Select Faster-Whisper first."))
+            return False
+    return True
+
+
 def _sample_sources(tasks: list[TranscriptionTask]) -> None:
     """Sample the waiting files that the check of added files did not see (a repeated job, a download),
     all of them in one thread."""
@@ -500,7 +511,8 @@ def _queue_approved(app: App, task: TranscriptionTask, *, checked_download: str 
                     sample: bool = True, persist: bool = True) -> None:
     """Remember the loader approved before a waiting task can change hands.
     With ``sample=False`` the caller ends its loop with :func:`_sample_sources`."""
-    task.queue_selection = task_settings.model_selection(_inst_attr(app, "app_config", {}) or {})
+    task.queue_selection = ("" if getattr(task, "lan_host", "") else
+                            task_settings.model_selection(_inst_attr(app, "app_config", {}) or {}))
     if sample:
         _sample_sources([task])
     bar = _inst_attr(app, "status_bar")
@@ -1297,22 +1309,32 @@ class BatchChoices(NamedTuple):
     formats: tuple[str, ...]
     model: tuple[str, str]
     template: str | None
+    lan_destination: tuple[int, str, str] | None = None
 
 
-def batch_choices(app: Any) -> BatchChoices | None:
+def _lan_destination(app: Any) -> tuple[int, str, str] | None:
+    if not vars(app).get("_lan_selected"):
+        return None
+    return (vars(app).get("_lan_epoch", 0), vars(app).get("_lan_name", ""), vars(app).get("_lan_model", ""))
+
+
+def batch_choices(app: Any, *, manual: bool = True) -> BatchChoices | None:
     # Startup and file-only hosts can accept paths without a Transcribe tab.
     if not callable(getattr(app, "_selected_transcribe_language", None)):
         return None
     bounds = ((app.transcribe_start_time_var.get(), app.transcribe_end_time_var.get())
               if hasattr(app, "transcribe_start_time_var") else None)
-    pair, warning = (app._selected_language_pair() if app.__dict__.get("mixed_lang_var") is not None
+    pair, pair_warning = (app._selected_language_pair() if app.__dict__.get("mixed_lang_var") is not None
                      else (None, ""))
     cfg = _inst_attr(app, "app_config", {})
     translate = bool(cfg.get("translate_to_english", False))
-    return BatchChoices(bounds, app._selected_transcribe_language(), pair, warning, translate,
-                        app._translate_unsupported_reason() if translate else "",
-                        tuple(cfg.get("output_formats") or ()), _model_selection(app),
-                        cfg.get("output_filename_template"))
+    destination = _lan_destination(app) if manual else None
+    warning = ""
+    if translate:
+        warning = App._transcribe_translation_warning(app) if destination else app._translate_unsupported_reason()
+    return BatchChoices(bounds, app._selected_transcribe_language(), pair, pair_warning, translate,
+                        warning, tuple(cfg.get("output_formats") or ()), _model_selection(app),
+                        cfg.get("output_filename_template"), destination)
 
 
 class _OpenedPaths(NamedTuple):
@@ -2755,9 +2777,6 @@ class App(tk.Tk):
         f.add_command(label=_("Open transcript viewer..."), command=self._open_transcript_viewer_picker)
         f.add_command(label=_("Search transcripts..."), command=self._open_search_dialog)
         f.add_command(label=_("Audio track or channels…"), command=lambda: self.browse(choose_track=True))
-        if not distribution.is_store_build():
-            f.add_command(label=_("Speech server…"), command=lambda: self.browse(speech_server=True))
-            f.add_command(label=_("Forget speech server"), command=self._forget_speech_server)
         f.add_separator()
         f.add_command(label=_("Convert transcript..."), command=self.convert_transcript)
         from app.dialogs.translate_subtitles import open_translation
@@ -5496,6 +5515,14 @@ class App(tk.Tk):
         reason = unsupported_reason(dict(self.app_config, transcribe_backend=value))
         return translate(reason) if reason else ""
 
+    def _transcribe_translation_warning(self) -> str:
+        if dest := _lan_destination(self):
+            from core.translate_task import unsupported_reason
+
+            reason = unsupported_reason({"whisper_model": dest[2]})
+            return translate(reason) if reason else ""
+        return self._translate_unsupported_reason()
+
     def _sync_translate_option(self) -> None:
         """Grey out the "English translation" checkbox where Whisper cannot
         translate (other engines, turbo and English-only models); the reason
@@ -5504,7 +5531,7 @@ class App(tk.Tk):
         if check is None:
             return
         try:
-            check.state(["disabled"] if self._translate_unsupported_reason() else ["!disabled"])
+            check.state(["disabled"] if App._transcribe_translation_warning(self) else ["!disabled"])
         except Exception:  # noqa: BLE001
             logger.debug("Could not sync the translate option", exc_info=True)
 
@@ -5752,8 +5779,7 @@ class App(tk.Tk):
         # discovers ffmpeg itself instead of failing on an empty bin dir.
         return _resource_bin_dir() if os.path.dirname(_bundled_binary("ffmpeg")) else ""
 
-    def browse(self, *, start_transcription: bool = False, choose_track: bool = False,
-               speech_server: bool = False) -> None:
+    def browse(self, *, start_transcription: bool = False, choose_track: bool = False) -> None:
         """Pick one or more files.
 
         The dialog supports multi-select; if the user picks several
@@ -5766,14 +5792,11 @@ class App(tk.Tk):
 
         types = [(_("Audio and video"), " ".join("*" + ext for ext in MEDIA_EXTENSIONS)),
                  (_("All files"), "*.*")]
-        if choose_track or speech_server:
+        if choose_track:
             path = filedialog.askopenfilename(parent=self, filetypes=types)
             if path and not _inst_attr(self, "_closing", False):
                 _show_file_in_box(self, path)
-                if speech_server:
-                    self.add(speech_server=True)
-                else:
-                    self.add(choose_track=True)
+                self.add(choose_track=True)
             return
         chosen = filedialog.askopenfilenames(parent=self, filetypes=types)
         if not chosen or _inst_attr(self, "_closing", False):
@@ -6415,7 +6438,7 @@ class App(tk.Tk):
         return False
 
     # Adding tasks ------------------------------------------------------------
-    def add(self, *, choose_track: bool = False, speech_server: bool = False) -> None:
+    def add(self, *, choose_track: bool = False) -> None:
         text = _clean_pasted_path(self.fv.get())
         if not text:
             # Nothing to transcribe yet: open the file picker instead of a log line the user may
@@ -6428,6 +6451,9 @@ class App(tk.Tk):
         # download flow is the established way to fetch network
         # media; we just connect the dots.
         if text.startswith(("http://", "https://")):
+            if _lan_destination(self):
+                show_error(self, _("Speech server"), _("Choose an audio or video file."))
+                return
             if distribution.is_store_build():
                 self.browse()
                 return
@@ -6493,28 +6519,23 @@ class App(tk.Tk):
         if self._apply_task_options(task) is False:
             return
         def submit() -> None:
-            if speech_server:
-                self._check_task_destinations([task], lambda: self._enqueue_checked_file(task, speech_server=True))
-                return
             self._check_task_destinations([task], lambda: self._enqueue_checked_file(task, choose_track=choose_track))
 
         from app.dialogs.media_audio import offer_subtitles
         offer_subtitles(self, task, submit, lambda: _clean_pasted_path(self.fv.get()) == text)
 
-    def _enqueue_checked_file(self, task: TranscriptionTask, *, choose_track: bool = False,
-                              speech_server: bool = False) -> None:
+    def _enqueue_checked_file(self, task: TranscriptionTask, *, choose_track: bool = False) -> None:
         from app.dialogs.media_audio import choose_queued_audio
 
         if not _set_aside_silent_files(self, [task]):
             return
         selection = _model_selection(self)
-        missing = not speech_server and App._needs_model_download(self)
+        missing = not task.lan_host and App._needs_model_download(self)
         # The questions come before the load: when the model does not load, the row has the answers.
         if not (choose_queued_audio(self, task, explicit=True) if choose_track else choose_queued_audio(self, task)):
             return
-        if speech_server:
-            if App._choose_speech_server(self, task, queued=False):
-                App._commit_checked_file(self, task, selection, False)
+        if task.lan_host:
+            App._commit_checked_file(self, task, selection, False)
             return
         _offer_saved_parts(self, [task])
         # The picker's wait_window can span the app teardown (the exit runs
@@ -7359,6 +7380,17 @@ class App(tk.Tk):
         choices = choices or batch_choices(self)
         if choices is None:
             return True
+        if choices.lan_destination is not None:
+            epoch, host, model = choices.lan_destination
+            code = vars(self).get("_lan_code", "")
+            if (not code or not host or not model or distribution.is_store_build()
+                    or choices.lan_destination != _lan_destination(self)):
+                show_error(self, _("Speech server"), _("Check the private code."))
+                return False
+            if choices.translation_warning or choices.pair_warning:
+                show_error(self, _("Speech server"), choices.translation_warning or choices.pair_warning)
+                return False
+            task.lan_code, task.lan_host, task.lan_model, task.lan_epoch = code, host, model, epoch
         if choices.bounds is not None:
             from app.services.download_service import _parse_time_range
 
@@ -7445,6 +7477,9 @@ class App(tk.Tk):
 
         if not paths or self._closing:
             return
+        if still_selected is not None and choices is None:
+            # Library scans are independent of the Transcribe tab's destination.
+            choices = batch_choices(self, manual=False)
         if choices and not _model_still_ready(self, choices.model):
             return
         # Read the controls before returning to the event loop. While the
@@ -7541,7 +7576,7 @@ class App(tk.Tk):
     ) -> None:
         # Each submitted batch shares the language selection. A model
         # switch here is allowed before we prepare a worker.
-        if not _confirm_task_model(self, tasks[0]):
+        if not tasks[0].lan_host and not _confirm_task_model(self, tasks[0]):
             return
         selection = _model_selection(self)
         cfg = dict(self.app_config)
@@ -7594,7 +7629,8 @@ class App(tk.Tk):
             if result[0]:
                 check_added_files(tasks)
                 for task in tasks:
-                    _find_saved_part(task, cfg, projects[task.file_path])
+                    if not task.lan_host:
+                        _find_saved_part(task, cfg, projects[task.file_path])
             if result[0] and validate_source is not None and not validate_source():
                 return None
             return result
@@ -7617,7 +7653,7 @@ class App(tk.Tk):
             if selection[0] != _model_selection(self)[0]:
                 _model_still_ready(self, selection)
                 return
-            if selection != _model_selection(self) and not _confirm_task_model(self, tasks[0]):
+            if not tasks[0].lan_host and selection != _model_selection(self) and not _confirm_task_model(self, tasks[0]):
                 return
             on_success()
 
@@ -7630,7 +7666,8 @@ class App(tk.Tk):
         if not tasks:
             return
         selection = _model_selection(self)
-        missing = App._needs_model_download(self)
+        remote = bool(tasks[0].lan_host)
+        missing = not remote and App._needs_model_download(self)
         # The track picker runs the event loop. Keep the whole batch out of the live queue
         # until every selection is settled and the model is loaded: a load that fails keeps the answers.
         multi = [t for t in tasks if t.audio_check and len(t.audio_check[1]) > 1]
@@ -7657,6 +7694,10 @@ class App(tk.Tk):
                 return
             if accepted:
                 selected.append(task)
+        if remote:
+            if selected:
+                App._commit_checked_batch(self, selected, selection)
+            return
         _offer_saved_parts(self, selected)
         if not _model_still_ready(self, selection):
             return
@@ -7694,7 +7735,7 @@ class App(tk.Tk):
                 continue
             active_keys.add(identity)
             active_paths.add(name)
-            task.follows_model_picker = True
+            task.follows_model_picker = not task.lan_host
             _queue_approved(self, task, persist=False)
             count += 1
         if count and not self._closing:
@@ -8041,59 +8082,6 @@ class App(tk.Tk):
         else:
             self._post_task_menu(task, x, y, False)
 
-    def _forget_speech_server(self) -> None:
-        self._lan_epoch = vars(self).get("_lan_epoch", 0) + 1
-        self._lan_code = ""
-        for task in self.queue:
-            task.lan_code = ""
-
-    def _choose_speech_server(self, task: TranscriptionTask, *, queued: bool = True) -> bool:
-        from app.dialogs.ask_text import ask_text
-        from app.services.transcription_service import speech_server_refusal
-        from core.backends.lan_speech import parse_code
-
-        if (task.status != "waiting" or task.lan_prompting or task.lan_host
-                or (queued and task not in self.queue) or self._closing):
-            return False
-        if reason := speech_server_refusal(task, self.app_config):
-            show_error(self, _("Speech server"), reason)
-            return False
-        # Modal dialogs pump Tk. Hold this row out of dispatch while the user decides.
-        task.lan_prompting = True
-        try:
-            epoch = vars(self).get("_lan_epoch", 0)
-            previous = vars(self).get("_lan_code", "")
-            selection = task_settings.model_selection(self.app_config)
-            scope = (task.file_path, task.source_identity, task.audio_track)
-            code = previous or ask_text(self, _("Speech server"), _("Paste the private code from Phone access."),
-                                        private=True)
-            if not code or self._closing:
-                return False
-            try:
-                host = parse_code(code.strip()).host
-            except ValueError:
-                show_error(self, _("Speech server"), _("Check the private code."))
-                return False
-            if not messagebox.askyesno(_("Speech server"), _("Send audio to {host}?", host=host),
-                                       detail=os.path.basename(task.file_path), parent=self, default="no"):
-                return False
-            if (self._closing or task.status != "waiting" or (queued and task not in self.queue)
-                    or epoch != vars(self).get("_lan_epoch", 0)
-                    or previous != vars(self).get("_lan_code", "")
-                    or selection != task_settings.model_selection(self.app_config)
-                    or speech_server_refusal(task, self.app_config)
-                    or scope != (task.file_path, task.source_identity, task.audio_track)
-                    or not source_unchanged(task, quick=True)):
-                return False
-            self._lan_code = task.lan_code = code.strip()
-            task.lan_host = host
-            task.follows_model_picker = False
-            if queued:
-                self.refresh()
-            return True
-        finally:
-            task.lan_prompting = False
-
     def _post_task_menu(self, task: TranscriptionTask, x: int, y: int, missing: bool) -> None:
         # Drive the menu entries from the SAME pure helper the always-visible
         # action bar uses (button_states_for_status), so the two can never
@@ -8112,8 +8100,6 @@ class App(tk.Tk):
             m.add_command(label=_("Cancel"), command=lambda: self.cancel(task))
         if task.status == "waiting":
             m.add_command(label=_("Do next"), command=lambda: self.move_waiting(0, task))
-            if not distribution.is_store_build() and not getattr(task, "lan_host", ""):
-                m.add_command(label=_("Speech server…"), command=lambda: self._choose_speech_server(task))
         if task.status == "waiting" and states["remove"]:
             m.add_command(label=_("Remove"), command=lambda: self.remove_task(task))
         if task.status in ("finished", "cancelled", "error"):
@@ -8166,7 +8152,8 @@ class App(tk.Tk):
             if states["rerun"]:
                 if getattr(task, "lan_host", "") and task.status in ("cancelled", "error"):
                     m.add_command(label=_("Retry locally"), command=lambda: self._retry_locally(task))
-                m.add_command(label=_("Re-run"), command=lambda: self._rerun_task(task))
+                else:
+                    m.add_command(label=_("Re-run"), command=lambda: self._rerun_task(task))
             if states["remove"]:
                 m.add_command(label=_("Remove"), command=lambda: self.remove_task(task))
         m.tk_popup(x, y)
@@ -8358,7 +8345,13 @@ class App(tk.Tk):
         if not all(_confirm_task_model(self, task) for task in tasks):
             return
         selection = _model_selection(self)
-        if not App._load_worker(self, "Re-run"):
+        paired = any(getattr(t, "lan_host", "") for t in tasks)
+        if paired and not all(_allow_local_retry(self, t) for t in tasks):
+            return
+        if paired and App._needs_model_download(self):
+            if not App._ensure_transcribe_ready(self):
+                return
+        elif not App._load_worker(self, "Re-run"):
             _say_unloaded(self, tasks)
             return
         if not _model_still_ready(self, selection):
@@ -8411,6 +8404,9 @@ class App(tk.Tk):
             nt.clip_start = getattr(t, "clip_start", None)
             nt.clip_end = getattr(t, "clip_end", None)
             nt.whisper_task = getattr(t, "whisper_task", "transcribe")
+            if getattr(t, "lan_host", ""):
+                nt.output_formats = t.output_formats
+                nt.checked_output_template = t.checked_output_template
             pending[id(t)] = nt
             accepted.append((t, nt))
 
@@ -8617,9 +8613,6 @@ class App(tk.Tk):
         _open_folder_helper(folder, parent=self, select=select)
 
     def _retry_locally(self, task: TranscriptionTask) -> None:
-        if _model_selection(self)[0] != "faster_whisper":
-            show_error(self, _("Retry locally"), _("Select Faster-Whisper first."))
-            return
         if task in self.queue and task.status in ("cancelled", "error") and task.lan_host:
             self._rerun_task(task)
 
@@ -8631,7 +8624,7 @@ class App(tk.Tk):
         from core.media_audio import probe_replacement_audio, repair_identity
         from core.media_types import MEDIA_EXTENSIONS
 
-        if self._closing or task.status != "error":
+        if self._closing or task.status != "error" or not _allow_local_retry(self, task):
             return
         chosen = filedialog.askopenfilename(
             parent=self,
@@ -8693,7 +8686,7 @@ class App(tk.Tk):
             return
 
         def current() -> bool:
-            if self._closing or task.status != "error" or task not in self.queue:
+            if self._closing or task.status != "error" or task not in self.queue or not _allow_local_retry(self, task):
                 return False
             if self._same_job_active(fresh):
                 show_error(self, _("Locate file…"), _("Already in the queue: {name}", name=name))
@@ -10194,16 +10187,23 @@ class App(tk.Tk):
     def active_server_jobs(self) -> int:
         """Waiting or running jobs that came in through the built-in server (0 without one)."""
         handle = self.__dict__.get("_server_handle")
-        if handle is None:
-            return 0
+        sharing = vars(self).get("_lan_sharing")
+        incoming = 0
         try:
-            return int(handle.active_jobs())
+            if sharing is not None:
+                incoming = int(sharing.active())
+            return incoming + (int(handle.active_jobs()) if handle is not None else 0)
         except Exception:  # noqa: BLE001 - a failed probe must not block the exit
             logger.exception("Could not count the active server jobs")
-            return 0
+            return incoming
 
     def _shutdown_server_on_exit(self) -> None:
         """Best-effort synchronous stop of the server during app exit."""
+        if (sharing := vars(self).get("_lan_sharing")) is not None:
+            try:
+                sharing.close()
+            except Exception:  # noqa: BLE001
+                logger.exception("Error stopping speech server on exit")
         handle = self._server_handle
         if handle is None:
             return
@@ -12782,7 +12782,10 @@ class App(tk.Tk):
                 items = list(self.tk.splitlist(raw))
             except Exception:  # noqa: BLE001
                 items = [raw]
-        self.open_paths(items, empty_payload=not raw.strip())
+        if _lan_destination(self):
+            self.open_paths(items, empty_payload=not raw.strip(), manual=True)
+        else:
+            self.open_paths(items, empty_payload=not raw.strip())
 
     def show_again(self, paths: list[str]) -> None:
         """The app was started a second time: come to the front, also out of the tray."""
@@ -12798,7 +12801,7 @@ class App(tk.Tk):
             self.open_paths(paths)
 
     def open_paths(
-        self, items: list[str], *, empty_payload: bool = False, require_media: bool = False,
+        self, items: list[str], *, empty_payload: bool = False, require_media: bool = False, manual: bool = False,
     ) -> None:
         """Handle dropped items, or files passed on the command line.
 
@@ -12817,7 +12820,7 @@ class App(tk.Tk):
                 self.after(mac_native.DRAIN_POLL_MS, lambda: self.open_paths(
                     items, empty_payload=empty_payload, require_media=require_media))
             return
-        choices = batch_choices(self)
+        choices = batch_choices(self, manual=manual)
         # A batch queues independently and cannot supersede a pending single pick.
         local_count = sum(1 for item in map(str.strip, items)
                           if item and not item.startswith(("http://", "https://")))

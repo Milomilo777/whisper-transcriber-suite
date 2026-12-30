@@ -395,6 +395,7 @@ a = Analysis(
         'core.keep_awake',
         'core.vad_window',
         'core.gpu_temperature',
+        'core.lan_pair',
         'core.language_defaults',
         'core.accuracy',
         'core.language_model_feed',

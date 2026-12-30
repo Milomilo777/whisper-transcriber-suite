@@ -1313,6 +1313,217 @@ def _build_speaker_controls(
     app._sync_diarization_speakers_option()
 
 
+def _pair_work(app: Any, work: Callable[[], Any], done: Callable[[Any], None],
+               failed: Callable[[Exception], None]) -> None:
+    def run() -> None:
+        try:
+            result = work()
+        except Exception as error:
+            app.post_to_main(lambda reason=error: failed(reason))
+        else:
+            app.post_to_main(lambda: done(result))
+
+    threading.Thread(target=run, daemon=True).start()
+
+
+def _build_destination(app: Any, row: ttk.Frame, local: ttk.Frame) -> None:
+    from app.dialogs.ask_text import ask_text
+    from core import lan_pair as pair, offline
+    from core.backends.lan_speech import Refused
+
+    target = pair.destination()
+    ttk.Label(row, text=_("Run on")).pack(side="left", padx=(12, 6))
+    choice = ttk.Combobox(row, state="readonly", width=17)
+    choice.pack(side="left")
+    action = ttk.Button(row, text=_("Pair computer…"))
+    action.pack(side="left", padx=6)
+    forget = ttk.Button(row, text=_("Forget"))
+    remote = ttk.Label(local.master, text="", anchor="w", wraplength=px(800))
+
+    def show(*, initial: bool = False) -> None:
+        nonlocal target
+        if not initial:
+            target = pair.destination()
+        app._lan_selected, app._lan_code = target.selected, target.code
+        app._lan_name, app._lan_model = target.name, target.model
+        values = [_("This computer")]
+        if target.name:
+            values.append(target.name)
+            forget.pack(side="left")
+        else:
+            forget.pack_forget()
+        choice.configure(values=values, state="readonly")
+        choice.current(int(target.selected))
+        action.configure(state="normal")
+        forget.configure(state="normal")
+        if target.selected:
+            local.pack_forget()
+            remote.configure(text=_("Transcribe sends audio to {host} (Faster-Whisper · {model}). Results are saved here.", host=target.name, model=target.model))
+            remote.pack(fill="x", after=row, pady=(8, 0))
+        else:
+            remote.pack_forget()
+            local.pack(fill="x", after=row, pady=(8, 0))
+        if not initial or target.selected:
+            app.sync_transcribe_languages()
+        if not initial:
+            app._sync_translate_option()
+
+    def lock() -> None:
+        for widget in (choice, action, forget):
+            widget.configure(state="disabled")
+
+    def invalidate() -> None:
+        app._lan_epoch = vars(app).get("_lan_epoch", 0) + 1
+        app._lan_code = ""
+        for task in list(app.queue):
+            if getattr(task, "lan_host", ""):
+                task.lan_code = ""
+                if task.status in ("running", "waiting"):
+                    app.cancel(task)
+
+    def error(exc: Exception) -> None:
+        show()
+        reason = str(exc) if isinstance(exc, Refused) else _("Check the private code.")
+        if offline.is_offline():
+            reason = _("Offline mode is on")
+        if isinstance(exc, OSError):
+            reason = _("Check the connection or pair again with a new code.")
+        messagebox.showerror(_("Speech server"), reason, parent=app)
+
+    def choose(event: Any) -> None:
+        try:
+            pair.save_target(target, choice.current() == 1)
+        except OSError:
+            messagebox.showerror(_("Speech server"), _("Could not save your choice."), parent=app)
+        show()
+
+    def enter() -> None:
+        invite = ask_text(app, _("Pair computer…"),
+                          _("On the faster computer, open Phone access and choose Let my other computer use this one. Paste its private code here."), private=True)
+        if not invite:
+            return
+        lock()
+
+        def confirm(identity: tuple[str, str]) -> None:
+            host, model = identity
+            if not messagebox.askyesno(
+                    _("Speech server"), _("Send audio to {host}?", host=host),
+                    detail=_("Faster-Whisper · {model}\nNew files will go there until you choose This computer.",
+                             model=model), default="no", parent=app):
+                show()
+                return
+            invalidate()
+            _pair_work(app, lambda: pair.connect(invite.strip(), host, model), lambda result: show(), error)
+
+        _pair_work(app, lambda: pair.preview(invite.strip()), confirm, error)
+
+    def remove() -> None:
+        lock()
+        invalidate()
+
+        def warn(exc: Exception) -> None:
+            show()
+            if target.code:
+                app._lan_selected = False
+                app._lan_code = ""
+                choice.current(0)
+                reason = _("Could not forget this pairing. Check file permissions and try again.")
+            else:
+                reason = _("Also choose Forget on the other computer.")
+            messagebox.showerror(_("Speech server"), reason, parent=app)
+
+        _pair_work(app, lambda: pair.disconnect(target), lambda result: show(), warn)
+
+    choice.bind("<<ComboboxSelected>>", choose)
+    action.configure(command=enter)
+    forget.configure(command=remove)
+    show(initial=True)
+
+
+def _build_sharing(app: Any, parent: ttk.Frame) -> None:
+    from core import lan_pair as pair, offline
+
+    sharing = app._lan_sharing = pair.Sharing(
+        lambda: any(t.status in ("waiting", "running", "paused", "cancelling")
+                    for t in list(vars(app).get("queue", ())) if not getattr(t, "lan_host", "")))
+    ttk.Label(parent, text=_("Computer pairing"), font=fonts.font(parent, "title")).pack(anchor="w")
+    row = ttk.Frame(parent)
+    row.pack(fill="x", pady=(4, 0))
+    start = _("Let my other computer use this one")
+    toggle = ttk.Button(row, text=start, command=lambda: change(
+        (lambda: sharing.close(disable=True)) if sharing.server else sharing.start))
+    toggle.pack(side="left")
+    status = ttk.Label(row)
+    status.pack(side="left", padx=8)
+    stop = ttk.Button(row, text=_("Stop incoming transcription"),
+                      command=lambda: sharing.server and sharing.server.manager.cancel_lan())
+    forget = ttk.Button(row, text=_("Forget"), command=lambda: change(sharing.forget))
+    new = ttk.Button(row, text=_("New code"), command=sharing.new_code)
+    note = ttk.Label(parent, wraplength=px(800), justify="left")
+    note.pack(anchor="w", pady=4)
+    code = ttk.Frame(parent)
+    value = tk.StringVar(value="")
+    ttk.Label(code, textvariable=value, wraplength=px(580), justify="left").pack(side="left")
+
+    def copy() -> None:
+        if sharing.invite:
+            app.clipboard_clear()
+            app.clipboard_append(sharing.invite)
+
+    ttk.Button(code, text=_("Copy private code"), command=copy).pack(side="left", padx=8)
+
+    def show() -> None:
+        running = sharing.server is not None
+        toggle.configure(text=_("Stop sharing this computer") if running else start)
+        status.configure(text=sharing.name)
+        for button, visible in ((stop, sharing.active()), (forget, bool(sharing.name)),
+                                (new, running and not sharing.invite)):
+            if visible:
+                button.pack(side="left", padx=4)
+            else:
+                button.pack_forget()
+        if sharing.invite:
+            note.configure(text=_("Copy the code into a private message to your laptop. There, open Transcribe → Pair computer… and paste it."))
+            if value.get() != sharing.invite:
+                value.set(sharing.invite)
+            code.pack(fill="x", after=note, pady=(0, 8))
+        else:
+            if value.get():
+                value.set("")
+            code.pack_forget()
+            note.configure(text=_("Your paired computer can send audio here over an encrypted connection without starting web access.")
+                           if not running or sharing.name else _("Choose New code to pair a computer."))
+
+    def tick() -> None:
+        show()
+        row.after(750, tick)
+
+    def change(work: Callable[[], Any]) -> None:
+        toggle.configure(state="disabled")
+        forget.configure(state="disabled")
+        new.configure(state="disabled")
+
+        def finish(result: Any) -> None:
+            for button in (toggle, forget, new):
+                button.configure(state="normal")
+            show()
+
+        def fail(error: Exception) -> None:
+            finish(None)
+            reason = _("Connect to your home network and select an installed Faster-Whisper model.")
+            if offline.is_offline():
+                reason = _("Offline mode is on")
+            elif isinstance(error, OSError):
+                reason = _("Check your network and free disk space.")
+            messagebox.showerror(_("Speech server"), reason, parent=app)
+
+        _pair_work(app, work, finish, fail)
+
+    tick()
+    if sharing.enabled and not offline.is_offline():
+        change(sharing.start)
+
+
 def build_transcribe_tab(app: "App", parent: ttk.Frame) -> None:
     """Beginner-friendly Transcribe tab.
 
@@ -1626,7 +1837,7 @@ def build_transcribe_tab(app: "App", parent: ttk.Frame) -> None:
     )
 
     def sync_languages() -> None:
-        names = ["Auto", *transcribe_language_names(app.app_config.get("transcribe_backend"))]
+        names = ["Auto", *transcribe_language_names("faster_whisper" if vars(app).get("_lan_selected") else app.app_config.get("transcribe_backend"))]
         lang_combo.configure(values=[lang_labels[name] for name in names])
         previous = app.transcribe_lang_var.get()
         if previous not in names:
@@ -1660,6 +1871,8 @@ def build_transcribe_tab(app: "App", parent: ttk.Frame) -> None:
     app._accuracy_choice = None
     accuracy_frame = ttk.Frame(quick_opts)
     accuracy_frame.pack(fill="x", pady=(tokens.SPACE_SM, 0))
+    if not store:
+        _build_destination(app, opts_line1, accuracy_frame)
     app.transcribe_accuracy_pick = ttk.Frame(accuracy_frame)
     ttk.Label(app.transcribe_accuracy_pick, text=_("Accuracy:")).pack(side="left", anchor="n", pady=(4, 0))
     app._transcribe_accuracy_label_to_level = {
@@ -1866,7 +2079,7 @@ def build_transcribe_tab(app: "App", parent: ttk.Frame) -> None:
     app.translate_check.pack(side="left", padx=(24, 0))
     bind_tooltip(
         app.translate_check,
-        lambda: app._translate_unsupported_reason()
+        lambda: app._transcribe_translation_warning()
         or _(
             "Writes English text straight from the speech in one pass, using "
             "Whisper's own translate task (no extra AI model). Output files "
@@ -2061,7 +2274,7 @@ def build_transcribe_tab(app: "App", parent: ttk.Frame) -> None:
                 app.transcribe_start_time_var.get(), app.transcribe_end_time_var.get())
         except ValueError:
             return None
-        if app.app_config.get("translate_to_english") and not app._translate_unsupported_reason():
+        if app.app_config.get("translate_to_english") and not app._transcribe_translation_warning():
             task.whisper_task = "translate"
         return task
 
@@ -3136,8 +3349,12 @@ def build_server_tab(app: "App", parent: ttk.Frame) -> None:
     frame = ttk.Frame(parent, padding=16)
     frame.pack(fill="both", expand=True)
 
+    header = ttk.Frame(frame)
+    header.pack(fill="x")
+    _build_sharing(app, header)
+    ttk.Frame(header).pack(fill="x", pady=8)
     ttk.Label(
-        frame, text=_("Phone access"), font=fonts.font(frame, "title"),
+        header, text=_("Phone and browser access"), font=fonts.font(frame, "title"),
     ).pack(anchor="w")
 
     # --- who may use it: this computer only, or phones and other computers too ---
@@ -3243,41 +3460,6 @@ def build_server_tab(app: "App", parent: ttk.Frame) -> None:
     ttk.Button(
         qr_side, text=_("Copy phone link"), command=app.copy_phone_link,
     ).pack(anchor="w", pady=(8, 0))
-
-    def pair_or_stop() -> None:
-        from core.server.lan_queue import pairing_code
-
-        server = getattr(app._server_handle, "_server", None)
-        if server and server.manager.lan_active():
-            server.manager.cancel_lan()
-            return
-        try:
-            code = pairing_code(server, getattr(app, "_phone_link", ""))
-        except ValueError:
-            messagebox.showerror(_("Speech server"), _("Use HTTPS, a password and a private network."), parent=app)
-            return
-        app.clipboard_clear()
-        app.clipboard_append(code)
-        observe_server()
-
-    pairing = ttk.Button(qr_side, text=_("Copy private code"), command=pair_or_stop)
-    pairing.pack(anchor="w", pady=(4, 0))
-    watching = False
-
-    def observe_server() -> None:
-        nonlocal watching
-        server = getattr(app._server_handle, "_server", None)
-        active = server and server.manager.lan_active()
-        pairing.configure(text=_("Stop incoming transcription") if active else _("Copy private code"))
-        if server and server.lan_key and not watching:
-            watching = True
-
-            def tick() -> None:
-                nonlocal watching
-                watching = False
-                observe_server()
-
-            pairing.after(500, tick)
 
     # --- More options: what a phone or another computer does not need -----------
     more = Disclosure(

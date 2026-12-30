@@ -965,7 +965,7 @@ def transcribe_command(t: Any) -> dict[str, Any]:
                 else bool(getattr(t, "implicit_language", False) or getattr(t, "download_id", 0)))
     return {
         "action": "transcribe",
-        **({"lan_code": code} if (code := getattr(t, "lan_code", "")) else {}),
+        **({"lan_code": code, "lan_model": t.lan_model} if (code := getattr(t, "lan_code", "")) else {}),
         **({"implicit_language": True} if implicit else {}),
         "file_path": t.file_path,
         **input_identities(t),
@@ -1710,7 +1710,11 @@ class TranscriptionService:
         worker["stdin_lock"] = threading.Lock()
         # What this process is about to load, for labels: the config can change
         # while the worker lives on.
-        worker.update(self._engine_snapshot())
+        if worker.get("lan_worker"):
+            worker.update(spawn_backend="faster_whisper", model_name=vars(app).get("_lan_model", ""),
+                          spawn_nvidia_model_id="")
+        else:
+            worker.update(self._engine_snapshot())
         worker["spawn_model_choice"] = str(app.app_config.get("model_choice") or "")
         app.model_loading = True
         worker["ready"] = False
@@ -1728,10 +1732,12 @@ class TranscriptionService:
 
         env = transcription_worker_env()
         env.pop("WTS_LAN_WORKER", None)
+        env["WHISPER_WORKER_TOKEN"] = worker["token"]
         if worker.get("lan_worker"):
             env["WTS_LAN_WORKER"] = "1"
-        env["WHISPER_WORKER_TOKEN"] = worker["token"]
-        env[task_settings.SELECTION_ENV] = task_settings.model_selection(getattr(app, "app_config", {}) or {})
+            env.pop(task_settings.SELECTION_ENV, None)
+        else:
+            env[task_settings.SELECTION_ENV] = task_settings.model_selection(getattr(app, "app_config", {}) or {})
         if slug := worker.get("sample_model"):
             from core import live_model
             target = live_model.live_model_config(app.app_config, slug)
@@ -4064,7 +4070,7 @@ class TranscriptionService:
         # A worker left running after a declined model / engine change is
         # replaced here, before any job can be handed to it.
         self._retire_stale_idle_workers()
-        waiting = [t for t in app.queue if t.status == "waiting" and not getattr(t, "lan_prompting", False)]
+        waiting = [t for t in app.queue if t.status == "waiting"]
         if not waiting:
             self._missing_model_notice = False
             for worker in self.idle_workers():
@@ -4146,6 +4152,8 @@ class TranscriptionService:
                 task_settings.stamp(t, app.app_config)
                 reason = speech_server_refusal(t, app.app_config)
                 if (reason or not t.lan_code or t.lan_code != vars(app).get("_lan_code")
+                        or t.lan_epoch != vars(app).get("_lan_epoch", 0)
+                        or not t.lan_model or t.lan_model != vars(app).get("_lan_model")
                         or worker.get("spawn_backend") != "faster_whisper"):
                     t.status, t.end_time = "error", _time.time()
                     t.lan_code = ""
@@ -4155,7 +4163,7 @@ class TranscriptionService:
                     app.refresh()
                     continue
             approved = getattr(t, "queue_selection", "")
-            if approved and approved != task_settings.model_selection(app.app_config):
+            if not lan_worker and approved and approved != task_settings.model_selection(app.app_config):
                 # Never silently reinterpret a waiting file with an English-only
                 # model, or move a local job to a paid engine. Leave saved
                 # progress and any interrupted predecessor available for retry.
@@ -4233,7 +4241,7 @@ class TranscriptionService:
                         # The model this worker really loaded (its spawn-time
                         # snapshot), not whatever the config says now.
                         model=str(
-                            worker["model_name"] if "model_name" in worker
+                            t.lan_model if lan_worker else worker["model_name"] if "model_name" in worker
                             else app.app_config.get("model", {}).get("name", "")
                         ),
                         language=getattr(t, "language", "") or "",
@@ -4371,8 +4379,9 @@ class TranscriptionService:
             wants_text = app.app_config.get("finish_webhook_url") and app.app_config.get("finish_webhook_include_text")
             if not getattr(t, "open_when_done", False) and (app.app_config.get("obsidian_vault_dir") or wants_text):
                 command["pdf_handoff"] = True
-            command["model_selection"] = (worker.get("sample_selection") if sample_model
-                                          else task_settings.model_selection(self.app.app_config))
+            if not lan_worker:
+                command["model_selection"] = (worker.get("sample_selection") if sample_model
+                                              else task_settings.model_selection(self.app.app_config))
             try:
                 self._dispatch_command_async(worker, t, command)
             except Exception as exc:
@@ -4498,7 +4507,7 @@ class TranscriptionService:
         the wedge.
         """
         app = self.app
-        epoch = vars(app).get("_lan_epoch", 0)
+        epoch = getattr(task, "lan_epoch", 0)
         msg = _dispatch_lines(command)
         worker_id = worker.get("id", "?")
         target = self._send_target(worker)
@@ -4521,7 +4530,8 @@ class TranscriptionService:
                     task._pre_dispatch_outputs = self._snapshot_previous_outputs(task)
                 if command.get("lan_code") and (
                         epoch != vars(app).get("_lan_epoch", 0) or getattr(task, "cancelled", False)
-                        or command["lan_code"] != vars(app).get("_lan_code")):
+                        or command["lan_code"] != vars(app).get("_lan_code")
+                        or command["lan_model"] != vars(app).get("_lan_model")):
                     raise RuntimeError(_("Check the private code."))
                 sending = True
                 self._ordered_stdin_write(target, ticket, outgoing)

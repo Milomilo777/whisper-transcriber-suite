@@ -93,6 +93,9 @@ def validate(data: dict[str, Any], options: dict[str, Any], seconds: float) -> d
         text = _text(row["text"])
         if options["words"]:
             words = row["words"]
+            if words is None:
+                row["words"] = []
+                continue
             _require(type(words) is list)
             count += len(words)
             _require(count <= 150000)
@@ -122,7 +125,9 @@ def _reply(sock: ssl.SSLSocket, limit: int) -> dict[str, Any]:
         if response.status == 409:
             raise Refused(_("Speech server busy. Try later."))
         if response.status == 422:
-            raise Refused(_("Check the model and speech settings on both computers."))
+            raise Refused(_("Check the model on the faster computer and pair again."))
+        if response.status == 403:
+            raise Refused(_("Pair again with a new code from Phone access."))
         _require(response.status == 200 and not response.headers.defects
                  and response.headers.get_all("Transfer-Encoding") is None
                  and response.headers.get_all("Content-Encoding") is None
@@ -190,6 +195,9 @@ def _request(peer: Peer, options: dict[str, Any], stream: BinaryIO, size: int,
                             progress(percent)
                             last = percent
                     sock.settimeout(12 * 3600)
+                elif size:
+                    # A cold model may need the whole preflight deadline.
+                    sock.settimeout(15)
                 result = _reply(sock, MAX_RESULT if upload else 1024)
                 _require(not cancelled() and time.monotonic() < deadline)
                 return result
@@ -215,7 +223,7 @@ def send(code: str, options: dict[str, Any], stream: BinaryIO, size: int,
     except (offline.OfflineModeError, Refused):
         raise
     except Exception:
-        raise Refused(_("Speech server did not finish. Check the connection and private code.")) from None
+        raise Refused(_("Check the connection or pair again with a new code.")) from None
 
 
 def run(task: Any, options: dict[str, Any], progress: Callable[[int], None]) -> dict[str, Any]:
@@ -258,15 +266,21 @@ def refusal(task: Any, config: dict[str, Any]) -> str:
 
     if offline.is_offline() or offline.flag_from(config):
         return _("Offline mode is on")
-    if (config.get("transcribe_backend") or "faster_whisper") != "faster_whisper":
-        return _("Select Faster-Whisper first.")
+    from core.model_manager import MODEL_REGISTRY
+    from core.language_prior import normalize_whisper_language
+
+    model = MODEL_REGISTRY.get(getattr(task, "lan_model", ""), {})
+    if model.get("english_only") and normalize_whisper_language(task.language) != "en":
+        return _("This model needs English selected. Choose English or run locally.")
+    if config.get("diarization_enabled"):
+        return _("Turn off speaker identification or run on this computer.")
     if (not task.source_identity or task.resume or task.repair_name or task.sample_model
             or task.languages or task.separate_channels or task.retry_model or task.live_marks
             or task.clip_start is not None or task.clip_end is not None):
         return _("Choose a whole file and one language.")
     if (config.get("alignment") not in (None, "", "none")
             or any(key in config and config[key] != DEFAULT_CONFIG.get(key) for key in (
-                "diarization_enabled", "demucs_enabled", "denoise_enabled", "initial_prompt", "hotwords",
+                "demucs_enabled", "denoise_enabled", "initial_prompt", "hotwords",
                 "vad_enabled", "vad_min_silence_ms", "vad_threshold", "vad_speech_pad_ms", "vad_window_s",
                 "loop_guard_repeats", "batch_size"))):
         return _("Use the default speech settings or retry locally.")

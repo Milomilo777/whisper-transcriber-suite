@@ -1482,8 +1482,10 @@ def _main() -> int:
         from . import transcriber as _transcriber
         from .live_model import prepare_worker_model
 
-        task_settings.require_model_selection(os.environ.get(task_settings.SELECTION_ENV), _transcriber.config)
-        live_slug = prepare_worker_model(_transcriber.config)
+        lan_worker = os.environ.get("WTS_LAN_WORKER") == "1"
+        if not lan_worker:
+            task_settings.require_model_selection(os.environ.get(task_settings.SELECTION_ENV), _transcriber.config)
+            live_slug = prepare_worker_model(_transcriber.config)
         if live_slug:
             logger.info("Live worker using model %s", live_slug)
     except Exception as error:
@@ -1496,7 +1498,6 @@ def _main() -> int:
         except Exception:  # The advisory must never prevent model loading.
             logger.debug("Could not check available memory", exc_info=True)
     try:
-        lan_worker = os.environ.get("WTS_LAN_WORKER") == "1"
         model_loaded = lan_worker or load_existing_model(log_cb)
     except BaseException as e:  # model libraries can raise SystemExit too
         if isinstance(e, SystemExit) and e.code in (None, 0):
@@ -1725,7 +1726,8 @@ def _main() -> int:
         try:
             task = TranscriptionTask(file_path)
             task.lan_code = command.get("lan_code", "")
-            if bool(task.lan_code) != lan_worker:
+            task.lan_model = command.get("lan_model", "")
+            if bool(task.lan_code) != lan_worker or bool(task.lan_model) != lan_worker:
                 raise ValueError("Wrong speech worker")
             task.scribe_consent = command.get("scribe_consent") is True
             if task.scribe_consent:
@@ -1835,7 +1837,8 @@ def _main() -> int:
                            "of it can be read. Transcribe the recordings one by one.")
                 # No idle sleep mid-job: see core/keep_awake.py.
                 with keep_awake():
-                    task_settings.require_model_selection(command.get("model_selection"), _transcriber.config)
+                    if not lan_worker:
+                        task_settings.require_model_selection(command.get("model_selection"), _transcriber.config)
                     if "source_identity" in command or "repair_identity" in command:
                         from .task import restore_input_identities, source_unchanged
 
@@ -1851,7 +1854,7 @@ def _main() -> int:
                     if lan_worker:
                         if task.resume or "retry_model" in command:
                             raise ValueError("Choose a whole file and one language.")
-                        transcribe(task, progress_cb, None, language_cb=language_cb)
+                        transcribe(task, progress_cb, log_cb, language_cb=language_cb)
                     elif "retry_model" in command:
                         if not task.cancelled:
                             _guard_smaller_model_retry(task, command)

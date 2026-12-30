@@ -427,7 +427,7 @@ def _download_url(url: str, dest_dir: str,
     return candidates[0]
 
 
-def _ensure_model_loaded(*, allow_download: bool = True) -> None:
+def _ensure_model_loaded(*, allow_download: bool = True, speech_only: bool = False) -> None:
     """Make sure the model is present + loaded before serving.
 
     The CLI can download on first run. The GUI already offered its download
@@ -438,7 +438,9 @@ def _ensure_model_loaded(*, allow_download: bool = True) -> None:
     from core.config import load_config
     from core.model_manager import ensure_model
 
-    cfg = load_config()
+    cfg = load_config(fetch_online=False) if speech_only else load_config()
+    if speech_only and cfg.get("transcribe_backend") != "faster_whisper":
+        raise ValueError
     if not allow_download:
         from core.hub import model_weights_present
 
@@ -639,6 +641,7 @@ class ServerHandle:
         webhook_url: str = "",
         webhook_secret: str = "",
         webhook_header: str = "",
+        speech_access: Any = None,
     ) -> None:
         """Bind + start serving on a daemon thread (idempotent).
 
@@ -712,6 +715,7 @@ class ServerHandle:
                     token=token, max_upload_mb=max_upload_mb,
                     ssl_context=ssl_context,
                 )
+                server.speech_access = speech_access
                 cleanup.callback(server.server_close)
                 with self._lock:
                     if self._start_cancelled:

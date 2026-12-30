@@ -208,6 +208,7 @@
         "core.job_progress",
         "core.js_runtime",
         "core.keep_awake",
+        "core.lan_pair",
         "core.language_defaults",
         "core.language_model_feed",
         "core.language_model_fetch",

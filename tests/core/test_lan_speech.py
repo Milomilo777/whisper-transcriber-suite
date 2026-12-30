@@ -171,7 +171,12 @@ def test_only_one_send(monkeypatch, fault):
 def test_private_check(monkeypatch, fault):
     srv = SimpleNamespace(token="configured", ssl_context=True, lan_key="b"*64, manager=None,
                           server_port=8765, lan_pin="a"*64, max_upload_bytes=9999)
-    assert lan_queue.pairing_code(srv, "https://192.168.1.2/") == CODE
+    def check(key):
+        if key != srv.lan_key:
+            raise PermissionError
+
+    srv.speech_access = SimpleNamespace(check=check)
+    monkeypatch.setattr(lan_queue.lan_decoder, "prepare", lambda *a: None)
     monkeypatch.setattr(lan_queue.lan_decoder, "capabilities", lambda *a: "rev")
     headers = Message()
     for key, value in {"X-WTS-Key": srv.lan_key, "X-WTS-Options": "{}", "X-WTS-Size": "500",
@@ -234,3 +239,39 @@ def test_store_route_unavailable(monkeypatch):
     monkeypatch.setattr(lan, "_request", lambda *a: pytest.fail("network attempted"))
     with pytest.raises(lan.Refused):
         lan.send(CODE, OPTIONS, io.BytesIO(), 100, lambda: False, lambda n: None)
+
+
+@pytest.mark.parametrize("text", ["می‌روم", "عَرَبي٢", "中文", "ไทย", "Tiếng Việt"])
+def test_preserve_line_without_words(text):
+    data = result(text)
+    data["segments"][0]["words"] = None
+    assert lan.validate(data, OPTIONS, 1)["segments"] == [dict(start=0, end=1, text=text, words=[])]
+
+
+def test_cold_preflight(monkeypatch):
+    sock = http()
+    delays = []
+    sock.settimeout = delays.append
+    peer = lan.parse_code(connection(monkeypatch, sock))
+    lan._request(peer, OPTIONS, io.BytesIO(), 50, "", lambda: False, lambda n: None)
+    assert delays == [6, 15]
+    delays.clear()
+    lan._request(peer, {"action": "preview"}, io.BytesIO(), 0, "", lambda: False, lambda n: None)
+    assert delays == [6]
+
+
+@pytest.mark.parametrize("lang", ["fa", "ar", "zh-Hans,zh-CN", "th", "vi", None])
+def test_english_only_warning(lang, monkeypatch):
+    from core.task import TranscriptionTask
+    monkeypatch.setattr(lan.offline, "is_offline", lambda: False)
+    task = TranscriptionTask("sample.wav")
+    task.source_identity = (1, 2, 3)
+    task.lan_model = "tiny.en"
+    task.language = lang
+    assert "English" in lan.refusal(task, {})
+    task.language = "en"
+    assert not lan.refusal(task, {})
+    task.lan_model = "tiny"
+    task.language = lang
+    assert not lan.refusal(task, {})
+    assert "speaker" in lan.refusal(task, {"diarization_enabled": True})

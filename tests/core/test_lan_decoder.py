@@ -243,11 +243,20 @@ def test_reserved_upload_required(engine):
     assert not e.calls
 
 
-@pytest.mark.parametrize("fault", ["missing", "nan", "mismatch", "backwards"])
+def test_line_only(engine):
+    e = engine
+    e.segment.words = []
+    rev = e.decoder.capabilities(e.manager, e.opts)
+    with e.manager.lan_job() as stopped:
+        rows = e.decoder.decode(e.manager, audio(), e.opts, rev, stopped)["segments"]
+    assert rows == [dict(start=0, end=1, text=e.word.word, words=None)]
+
+
+@pytest.mark.parametrize("fault", ["missing_clock", "nan", "mismatch", "backwards"])
 def test_incomplete_result(engine, fault):
     e = engine
-    if fault == "missing":
-        e.segment.words = []
+    if fault == "missing_clock":
+        e.word.end = float("inf")
     elif fault == "nan":
         e.word.start = float("nan")
     elif fault == "backwards":
@@ -265,3 +274,49 @@ def test_padding_is_not_next_block(engine):
     rev = e.decoder.capabilities(e.manager, e.opts)
     with e.manager.lan_job() as stopped:
         assert e.decoder.decode(e.manager, audio(), e.opts, rev, stopped)["segments"] == []
+
+
+def test_word_past_own_line(engine):
+    e = engine
+    e.word.end = 1.06
+    rev = e.decoder.capabilities(e.manager, e.opts)
+    with e.manager.lan_job() as stopped:
+        rows = e.decoder.decode(e.manager, audio(frames=32000), e.opts, rev, stopped)["segments"]
+    assert rows == [dict(start=0, end=1, text=e.word.word, words=None)]
+
+
+def test_english_only_requires_explicit_english(engine):
+    from core.model_manager import resolve_model_entry
+    e = engine
+    model = resolve_model_entry("tiny.en")
+    e.cfg.update(whisper_model="tiny.en", model=model, model_path="models/" + model["name"])
+    e.opts.update(model="tiny.en")
+    with pytest.raises(ValueError):
+        e.decoder.capabilities(e.manager, e.opts)
+    assert e.decoder.capabilities(e.manager, e.opts | dict(language="en"))
+
+
+def test_full_result_size_limit(engine):
+    e = engine
+    e.segment.text = "x" * (16 << 20)
+    rev = e.decoder.capabilities(e.manager, e.opts)
+    with e.manager.lan_job() as stopped, pytest.raises(ValueError):
+        e.decoder.decode(e.manager, audio(), e.opts, rev, stopped)
+
+
+def test_cold_load_requires_matching_local_model(engine, monkeypatch):
+    from core import lan_pair
+    e = engine
+    loaded = []
+    monkeypatch.setattr(lan_pair, "selected_model", lambda: "tiny")
+    monkeypatch.setattr(e.server, "_ensure_model_loaded", lambda **kw: loaded.append(kw))
+    e.decoder.prepare(e.manager, e.opts)
+    assert not loaded
+    monkeypatch.setattr(e.transcriber, "MODEL_READY", False)
+    with pytest.raises(ValueError):
+        e.decoder.prepare(e.manager, e.opts | dict(model="small"))
+    assert not loaded
+    e.decoder.prepare(e.manager, e.opts)
+    assert loaded == [dict(allow_download=False, speech_only=True)]
+    with e.server._ENGINE_LOCK, pytest.raises(RuntimeError):
+        e.decoder.prepare(e.manager, e.opts)

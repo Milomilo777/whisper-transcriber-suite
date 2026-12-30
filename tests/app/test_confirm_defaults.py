@@ -18,7 +18,7 @@ APP = pathlib.Path(__file__).resolve().parents[2] / "app"
 # "Yes" (or the dialog's first button) stops, discards, overwrites or quits: the safe answer
 # must be the default. The value is what ``default=`` has to be.
 DESTRUCTIVE = {
-    ("app/app.py", "'Speech server'"): "no",  # upload one recording
+    ("app/widgets/tabs.py", "'Speech server'"): "no",  # consent to sending files
     ("app/services/transcription_service.py", "'ElevenLabs Scribe'"): "no",
     ("app/dialogs/voice_note.py", "'Create voice note'"): "no",
     ("app/dialogs/voice_note.py", "'Retry transcript'"): "no",

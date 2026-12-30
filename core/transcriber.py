@@ -4554,6 +4554,11 @@ def _runtime_overrides_scope(
             overrides = {k: v for k, v in overrides.items() if k not in limits}
             task_layer = {k: v for k, v in task_layer.items() if k not in limits}
 
+        # Scope the paired decoder's identity to this job, including translation
+        # checks and the metadata used for recovery and output naming.
+        if getattr(task, "lan_code", "") and (slug := getattr(task, "lan_model", "")):
+            task_layer.update(transcribe_backend="faster_whisper", whisper_model=slug, model={"name": slug})
+
         keys_to_track = (
             set(overrides)
             | {k for k, _ in _RUNTIME_OVERRIDE_DEFAULTS}
@@ -5302,7 +5307,9 @@ def transcribe(
     # prefix without each call site having to manage it.
     _remember_task_device(task)
     _clue_phase(task, "worker.prepare")
-    log_cb = _with_task_prefix(log_cb, task)
+    # The paired worker forwards only the generic timing notice, never file details.
+    lan_notice = log_cb if getattr(task, "lan_code", "") else None
+    log_cb = None if getattr(task, "lan_code", "") else _with_task_prefix(log_cb, task)
     if getattr(task, "cancelled", False):
         # Cancelled before it started (a control that overtook the dispatch,
         # or a lost parent): skip the model wait, vocal separation, ffprobe
@@ -5336,7 +5343,7 @@ def transcribe(
                 or "faster_whisper").strip().lower()
         )
         if getattr(task, "lan_code", ""):
-            _lan_pass(task, progress_cb, language_cb)
+            _lan_pass(task, progress_cb, language_cb, lan_notice)
             return
         logger.info(
             "transcribe_backend=%s file=%s",
@@ -5361,14 +5368,15 @@ def transcribe(
 
 
 def _lan_pass(task: TranscriptionTask, progress_cb: Callable[[int], None] | None,
-              language_cb: Callable[[str, float], None] | None) -> None:
+              language_cb: Callable[[str, float], None] | None,
+              log_cb: Callable[[str], None] | None = None) -> None:
     from core.backends import lan_speech
     from core.task import source_unchanged
 
     if reason := lan_speech.refusal(task, config):
         raise lan_speech.Refused(reason)
     _checked_whisper_task(task, "faster_whisper")
-    options = dict(model=config["whisper_model"], language=task.language or "",
+    options = dict(model=config["whisper_model"], language=_normalize_language(task.language) or "",
                    translate=task.whisper_task == "translate", words=effective_word_timestamps(config))
     result = lan_speech.run(task, options, progress_cb or (lambda _: None))
     if task.cancelled:
@@ -5398,6 +5406,11 @@ def _lan_pass(task: TranscriptionTask, progress_cb: Callable[[int], None] | None
     _note_no_speech(task, rows, None)
     _drop_finished_text(task)
     _record_transcript_stats(task, rows)
+    if options["words"] and any(row.get("text") and not row.get("words") for row in rows):
+        from app.i18n import _
+
+        with suppress(Exception):
+            log(_("Unavailable: {reason}", reason=_("Per-word timestamps")), log_cb)
     if language_cb:
         with suppress(Exception):
             language_cb(language, 0.0)

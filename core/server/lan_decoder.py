@@ -60,7 +60,7 @@ def _engine(manager: JobManager, options: dict[str, Any],
         english = MODEL_REGISTRY[slug].get("english_only")
         if (language and (language not in model.supported_languages
                           or not english and model.hf_tokenizer.token_to_id(f"<|{language}|>") is None)
-                or english and language not in ("", "en")
+                or english and language != "en"
                 or options["translate"] and (english or "turbo" in slug)):
             raise ValueError("Unsupported language or translation")
         # A server restart, model reload, device change or any changed request
@@ -68,6 +68,24 @@ def _engine(manager: JobManager, options: dict[str, Any],
         state = (__version__, manager.lan_model_revision(model), id(model.model), path,
                  model.model.device, model.model.compute_type, cfg.get("device"), cfg.get("compute_type"), options)
         yield model, hashlib.sha256(json.dumps(state, sort_keys=True).encode()).hexdigest()
+    finally:
+        _ENGINE_LOCK.release()
+
+
+def prepare(manager: JobManager, options: dict[str, Any]) -> None:
+    """Load only on an authenticated preflight, never at desktop startup."""
+    from core import transcriber
+    from core.lan_pair import selected_model
+    from core.server import _ENGINE_LOCK, _ensure_model_loaded
+
+    manager.check_lan()
+    if options["model"] != selected_model():
+        raise ValueError
+    if not _ENGINE_LOCK.acquire(blocking=False):
+        raise RuntimeError
+    try:
+        if not transcriber.MODEL_READY or transcriber.config.get("whisper_model") != options["model"]:
+            _ensure_model_loaded(allow_download=False, speech_only=True)
     finally:
         _ENGINE_LOCK.release()
 
@@ -144,16 +162,22 @@ def decode(manager: JobManager, file: BinaryIO, options: dict[str, Any], revisio
                     start, end = _span(item, offset)
                     segment: dict[str, Any] = dict(start=start, end=end, text=item.text)
                     if options["words"]:
-                        if start < offset + length and item.text.strip() and not item.words:
-                            raise ValueError("Missing speech word times")
-                        segment["words"] = []
+                        # Explicit null distinguishes unavailable alignment from a
+                        # truncated list of clocks. Preserve the full line and span.
+                        aligned: list[dict[str, Any]] = []
                         for word in item.words or ():
                             words += 1
                             if words > _MAX_WORDS:
                                 raise ValueError("Speech result too large")
                             a, b = _span(word, offset)
-                            segment["words"].append(dict(start=a, end=b, word=word.word,
-                                                         probability=float(word.probability)))
+                            aligned.append(dict(start=a, end=b, word=word.word,
+                                                probability=float(word.probability)))
+                        # Whisper can align a word beyond its own line. Keep
+                        # the line instead of stretching it or inventing a clock.
+                        segment["words"] = aligned or None
+                        if any(w["start"] < start - 1e-9 or w["end"] > end + 1e-9
+                               for w in aligned):
+                            segment["words"] = None
                     # Discard only the model's padding, just as a local run does.
                     capped = _cap_segment(segment, offset + length)
                     if capped is None:
