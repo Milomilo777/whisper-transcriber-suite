@@ -22,6 +22,8 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 
 - Time a script you already have. Choose Export, then Time a script, and pick a text file: the app finds each line in the recording, shows the doubtful ones and saves subtitles in your own words.
 
+- Choose Kirinki, a small free offline model from Feanor Labs, for nine languages such as English, Spanish, German and Japanese. One download of 133 MB covers them all, and the Try page offers it first for these languages.
+
 - Save marked lines or chapters as timeline markers for LosslessCut, DaVinci Resolve or Final Cut Pro.
 
 - ElevenLabs Scribe is available as an optional online engine with your own API key. The app asks before it sends a recording, for files of up to four hours, with word times and speaker labels.
