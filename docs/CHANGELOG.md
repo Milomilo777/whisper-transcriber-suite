@@ -44,6 +44,8 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 
 - Phone access can take live speech from a browser or from your own script and send the text back while you speak. Finished lines come from the model you chose for Live, or from Base or Tiny when the computer is busy. It is off until you allow it, and a recording is kept only when both sides agree. See docs/API.md.
 
+- Live can send captions to your own stream in OBS on the same computer. Viewers switch them on or off in the player. For Persian, Arabic, Chinese and other scripts, a transparent overlay shows them in the picture.
+
 - Save marked lines or chapters as timeline markers for LosslessCut, DaVinci Resolve or Final Cut Pro.
 
 - ElevenLabs Scribe is available as an optional online engine with your own API key. The app asks before it sends a recording, for files of up to four hours, with word times and speaker labels.
