@@ -26,7 +26,8 @@ const langNote = document.querySelector('[data-lang-note]');
 const awakeNote = document.querySelector('[data-awake]');
 const tinyRadio = document.querySelector('input[name="model"][value="tinyasr"]');
 // Also works with the previous static HTML while translated pages roll out.
-const rates = {en:8.9, es:3.15, fr:5.93, de:4.92, it:2.44, pt:4.36, pl:7.85, ja:5.01, ko:2.7};
+// FLEURS, 50 clips per language. Try uses 110M for English and Global elsewhere.
+const rates = {en: 8.9, es: 3.3, fr: 6.1, de: 4.5, it: 3.3, pt: 4.9, pl: 10.5, ja: 6.0, ko: 3.4};
 const kirinkiRadio = document.querySelector('input[name="model"][value="kirinki"]') || document.createElement('input');
 let preferred = '';
 try { preferred = localStorage.getItem('try-small-model') || ''; } catch { /* session only */ }
@@ -202,7 +203,7 @@ function languageNote() {
     const n = rates[row[0]].toLocaleString(document.documentElement.lang || 'en');
     langNote.textContent = (characters.has(langSel.value)
       ? t('About {n} errors per 100 characters', {n}) : t('About {n} errors per 100 words', {n}))
-      + ' · ' + t('Read speech') + ' (FLEURS) · ' + (row[0] === 'en' ? t('Our test') : 'Feanor Labs');
+      + ' · ' + t('Read speech') + ' (FLEURS) · ' + t('Our test');
     show(langNote, true);
     return;
   }

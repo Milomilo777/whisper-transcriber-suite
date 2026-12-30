@@ -138,9 +138,11 @@ TINY_MODELS = {
 }
 
 
-# Feanor Labs' FLEURS model card (CER for Japanese and Korean, WER otherwise).
-KIRINKI_RATES = {"en": 4.80, "es": 3.15, "fr": 5.93, "de": 4.92, "it": 2.44,
-                 "pt": 4.36, "pl": 7.85, "ja": 5.01, "ko": 2.70}
+# Our paired 50-clip FLEURS test (CER for Japanese and Korean, WER otherwise).
+KIRINKI_RATES = {
+    "en": 4.9, "es": 3.3, "fr": 6.1, "de": 4.5, "it": 3.3,
+    "pt": 4.9, "pl": 10.5, "ja": 6.0, "ko": 3.4,
+}
 KIRINKI_MODELS = {
     code: LanguageModel(code, KIRINKI_LABEL, ENGINE_KIRINKI, f"kirinki-{code}", 0.133, "Apache-2.0",
                         "", "https://huggingface.co/FeanorLabs/Kirinki-Global")

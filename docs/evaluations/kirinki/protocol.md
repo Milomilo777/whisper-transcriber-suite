@@ -13,13 +13,26 @@ alongside our [TinyASR results](../tinyasr/README.md). The card covers 8,897 rec
 | French | 1,295 words | 8.8% | 6.1% | 5.93% |
 | German | 1,160 words | 7.7% | 4.5% | 4.92% |
 | Italian | 1,279 words | 4.8% | 3.3% | 2.44% |
-| Portuguese | 1,245 words | 6.3% | pending | 4.36% |
-| Polish | 886 words | 8.5% | pending | 7.85% |
-| Japanese | 2,461 characters | 6.9% | pending | 5.01% |
-| Korean | 2,266 characters | 3.7% | pending | 2.70% |
+| Portuguese | 1,245 words | 6.3% | 4.9% | 4.36% |
+| Polish | 886 words | 8.5% | 10.5% | 7.85% |
+| Japanese | 2,461 characters | 6.9% | 6.0% | 5.01% |
+| Korean | 2,266 characters | 3.7% | 3.4% | 2.70% |
 
-Lower is better. These short readings do not measure noise, overlapping voices or long recordings.
-With 50 clips, even a few names or numbers can change the ranking.
+Lower is better. Kirinki made fewer errors in eight of the nine paired samples. In Polish,
+TinyASR made 75 errors and Kirinki made 93 across 886 reference words. With 50 clips, even
+a few names or numbers can change the ranking. These short readings do not measure noise,
+overlapping voices or long recordings.
+
+### English in the browser
+
+The 76 MB [Kirinki-110M v2 model](https://huggingface.co/FeanorLabs/Kirinki-110M/tree/8ac5740cafdc1a3b3dbb1d7af26cead32ed9e716)
+trades accuracy for speed. On those same 1,070 English words it made 95 errors
+(8.9%), against 69 for TinyASR (6.4%) and 52 for Global (4.9%). The smaller
+English model is only used on Try. Its weights are CC BY 4.0.
+To reproduce this row, use the `english` build as `english.wasm` alongside
+`portable/kirinki-110m-v2-719d142a0191ac46.zip` (copy the ZIP beside the WASM).
+Append `110m` to the English measurement command below and score the result
+as a separate English run. Both variants use verbatim mode without text cleanup.
 
 ## Method
 

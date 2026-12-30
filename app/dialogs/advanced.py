@@ -117,11 +117,13 @@ def tinyasr_source(language: str) -> str:
 
 
 def kirinki_source(language: str) -> str:
-    """Both figures from Feanor Labs' FLEURS table. The Turbo scores use a different sample."""
-    whisper = {"en": 3.95, "es": 2.53, "fr": 5.01, "de": 3.77, "it": 2.09,
-               "pt": 3.37, "pl": 4.49, "ja": 4.61, "ko": 2.69}
+    """Error rates on the same FLEURS sample as the lighter model."""
+    from core.language_models import TINY_LANGUAGES
+
     row = KIRINKI_MODELS[language]
-    return (f"Kirinki {KIRINKI_RATES[language]:.2f}% · Whisper Large v3 {whisper[language]:.2f}%\n"
+    rate = TINY_LANGUAGES[language].whisper
+    turbo = "–" if rate is None else f"{rate:.0f}%"
+    return (f"Kirinki {KIRINKI_RATES[language]:.1f}% · Whisper Turbo {turbo} · FLEURS\n"
             f"{KIRINKI_LABEL} · {row.licence} · 133 MB\n{row.source}")
 
 
