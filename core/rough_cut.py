@@ -82,15 +82,38 @@ class Clock:
 
 class Script:
     def __init__(self, rows: list[Row], duration: float):
-        self.rows = rows
+        self.rows = list(rows)
         self.duration = duration
         self.items: list[Item] = []
         self.lines: list[list[int]] = []
-        groups = [_items(row, i) for i, row in enumerate(rows)]
+        groups: list[list[Item]] = []
+        self.repaired: set[int] = set()
+        for i, row in enumerate(rows):
+            if not isinstance(row, dict):
+                row = {}
+            try:
+                group = _items(row, i)
+                if group[-1].end > duration + .1 or group[-1].start >= duration:
+                    raise ValueError
+            except ValueError:
+                # Preserve an isolated line for review, without trusting its word clock.
+                a, b = row.get("start"), row.get("end")
+                previous = groups[-1][-1].end if groups else 0.
+                if not isinstance(a, (int, float)) or isinstance(a, bool) or not -math.inf < a < duration:
+                    a = min(previous, max(0., duration - 1.))
+                a = max(0., a)
+                if not isinstance(b, (int, float)) or isinstance(b, bool) or not a < b < math.inf:
+                    b = a + 2.
+                text = row.get("text")
+                fixed = dict(row, start=a, end=min(duration, b), marked=True, words=None,
+                             text=text if isinstance(text, str) else "?")
+                self.rows[i] = fixed
+                self.repaired.add(i)
+                group = _items(fixed, i)
+            groups.append(group)
         # Only suggest silence in the complement of ALL voices, including overlaps.
         occupied = merge([(w.start, w.end) for group in groups for w in group])
-        if (not occupied or occupied[-1][1] > duration + .1
-                or any(w.start >= duration for group in groups for w in group)):
+        if len(self.repaired) == len(rows):
             raise ValueError("Transcript does not fit the recording")
         gaps = {a: Item(a, b, f"[{b-a:.2f} s]") for a, b in zip(
             [0.] + [b for _, b in occupied], [a for a, _ in occupied] + [duration]
@@ -108,18 +131,35 @@ class Script:
 
     def fillers(self, words: str, language: str = "") -> set[int]:
         """A cue marked with another language keeps its words: "um" is a filler in English only."""
-        wanted = {_key(w) for w in re.split(r"[,،;\s]+", words)} - {""}
-        def own(row: Row) -> bool:
+        wanted: dict[str, set[tuple[str, ...]]] = {}
+        for entry in re.split("[,،，、]", words):
+            phrase = tuple(_key(w) for w in entry.split())
+            if phrase and all(phrase):
+                wanted.setdefault(phrase[0], set()).add(phrase)
+        matches = set()
+        for i, indices in enumerate(self.lines):
+            row = self.rows[i]
             tag = str(row.get("language") or "").lower().replace("_", "-").split("-")[0]
-            return not language or not tag or tag == language
-        return {i for i, w in enumerate(self.items)
-                if w.row >= 0 and _key(w.text) in wanted and own(self.rows[w.row])}
+            if i in self.repaired or language and tag and tag != language:
+                continue
+            if self.items[indices[0]].word < 0:
+                line = tuple(_key(w) for w in row["text"].split())
+                if line and line in wanted.get(line[0], ()):
+                    matches.update(indices)
+                continue
+            keys = tuple(_key(self.items[j].text) for j in indices)
+            for pos, key in enumerate(keys):
+                for phrase in wanted.get(key, ()):
+                    if keys[pos:pos + len(phrase)] == phrase:
+                        matches.update(indices[pos:pos + len(phrase)])
+        return matches
 
     def pauses(self, length: float) -> set[int]:
         return {i for i, w in enumerate(self.items) if w.row < 0 and w.end-w.start >= length}
 
     def cuts(self, omitted: set[int]) -> list[Interval]:
-        return merge([(self.items[i].start, min(self.duration, self.items[i].end)) for i in omitted])
+        return merge([(self.items[i].start, min(self.duration, self.items[i].end))
+                      for i in omitted if self.items[i].row not in self.repaired])
 
     def adjust(self, omitted: set[int], snapped: list[Interval], rate: int) -> list[Interval]:
         """Snap without erasing a short neighbour. Use the encoder's exact sample clock."""
@@ -147,7 +187,7 @@ class Script:
         clock = Clock(cuts)
         result = []
         for row, indices in zip(self.rows, self.lines):
-            kept = [self.items[i] for i in indices if i not in omitted and
+            kept = [self.items[i] for i in indices if (i not in omitted or self.items[i].row in self.repaired) and
                     clock(self.items[i].start) < clock(min(self.duration, self.items[i].end))]
             if not kept:
                 continue

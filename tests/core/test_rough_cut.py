@@ -93,3 +93,54 @@ def test_a_filler_of_one_language_is_a_word_in_another():
     script = Script([cue("um", "acht", language="de"), cue("Um,", "yes", start=2)], 4)
     assert [script.items[i].row for i in script.fillers("um", "en")] == [1]
     assert len(script.fillers("um")) == 2
+
+
+@pytest.mark.parametrize("phrase,first,last", [
+    ("you know", "you", "know"), ("می‌روم خانه", "می‌روم", "خانه"),
+    ("是 的", "是", "的"), ("أنت تعرف", "أنت", "تعرف"),
+])
+def test_filler_phrase(phrase, first, last):
+    s = Script([cue(first, last + "!", first, "x", last, "um", "uh", "oh")], 8)
+    ids = s.fillers(f"{phrase}, um،uh，oh")
+    assert ids == {0, 1, 5, 6, 7}
+    assert s.transcript(ids, s.cuts(ids))[0]["text"] == f"{first} x {last}"
+    assert not s.fillers(f"{first};{last}")
+
+
+def test_phrase_boundaries():
+    s = Script([cue("you", "know", language="de"), cue("you", start=2, speaker="a"),
+                cue("know", start=3, speaker="b"), cue("you", "know", start=4)], 6)
+    assert s.fillers("you know", "en") == {4, 5}
+    assert not s.fillers("you know him")
+    whole = Script([dict(start=0, end=1, text="you know!"),
+                    dict(start=1, end=2, text="you know him")], 2)
+    assert whole.fillers("you know") == {0}
+
+
+@pytest.mark.parametrize("bad", [dict(start=-.04, end=.5), dict(start=1, end=None),
+                                  dict(start=float("nan"), end=2), dict(start=2, end=10)])
+def test_isolated_bad_line(bad):
+    row = dict(bad, text="می‌روم")
+    s = Script([cue("hello"), row, cue("你好", start=3)], 4)
+    first, repaired, last = s.transcript(set(), [])
+    assert (first["text"], first["start"], last["text"], last["end"]) == ("hello", 0, "你好", 4)
+    assert repaired["marked"] and repaired["text"] == "می‌روم"
+    assert 0 <= repaired["start"] < repaired["end"] <= 4
+    assert s.items[s.lines[1][0]].end == repaired["end"]
+    if bad["start"] != bad["start"]:
+        assert repaired["start"] == first["end"]
+    assert not s.fillers("می‌روم")
+    assert "marked" not in row
+
+
+@pytest.mark.parametrize("bad", [None, dict(start=1, end=2, text=None)])
+def test_bad_shape_is_not_an_audio_cut(bad):
+    s = Script([cue("hello"), bad, cue("你好", start=3)], 4)
+    first, unknown, last = s.transcript(set(), [])
+    assert (first["text"], unknown["text"], last["text"]) == ("hello", "?", "你好")
+    assert unknown["marked"] and s.cuts(set(s.lines[1])) == []
+    assert s.transcript(set(s.lines[1]), []) == [first, unknown, last]
+
+
+def test_chinese_list_comma():
+    assert Script([cue("嗯", "啊", "呀")], 3).fillers("嗯、啊") == {0, 1}

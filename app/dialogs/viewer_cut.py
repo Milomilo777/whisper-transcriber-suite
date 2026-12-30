@@ -228,6 +228,7 @@ class CutView(ttk.Frame):
         job = self.job
         if self.busy or not job:
             return
+        picked = {i for i in picked if job.script.items[i].row not in job.script.repaired}
         old = job.omitted
         ids = old ^ picked if undo else old - picked if restore else old | picked
         if old == ids:
