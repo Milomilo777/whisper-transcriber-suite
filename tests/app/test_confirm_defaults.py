@@ -48,6 +48,7 @@ DESTRUCTIVE = {
     ("app/services/integrations_service.py", "'Replace .otr file?'"): "cancel",   # Yes replaces
     ("app/services/integrations_service.py", "'Some files were not updated'"): "no",  # stale SRT
     ("app/widgets/live_tab.py", "'Watched folder'"): "no",                        # auto-transcribes saved copy
+    ("app/widgets/live_tab.py", "'Hold to dictate'"): "no",                      # discards unsent speech
 }
 
 # "Yes" is the helpful, harmless answer (open, save, download, show, continue).

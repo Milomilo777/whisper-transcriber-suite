@@ -153,6 +153,8 @@ def _native(focus: int, pid: int) -> str:
     handle, owner = P(focus), w.DWORD()
     if not user.GetWindowThreadProcessId(handle, ref(owner)):
         return "focus"
+    if owner.value == os.getpid():
+        return "focus"
     if owner.value != pid and not _ordinary(owner.value):
         return "rights"
     return native_reason(_class_name(handle), user.GetWindowLongW(handle, -16))
@@ -161,6 +163,10 @@ def _native(focus: int, pid: int) -> str:
 def field(window: Window) -> tuple[tuple[int, ...] | None, str]:
     """None means refused. An empty tuple means the provider has no runtime ID."""
     _, focus, pid = window
+    # Our masked Tk entries can report IsPassword=False. Neither the active
+    # window nor a separately owned focus control may belong to this app.
+    if pid == os.getpid():
+        return None, "focus"
     if not _ordinary(pid):
         return None, "rights"
     reason = _native(focus, pid)

@@ -82,6 +82,7 @@ class Session:
                  labels: dict[str, str]):
         self.vk, self.mic, self.load, self.labels = vk, microphone, load, labels
         self.stop = threading.Event()
+        self._capturing = self._lost = False
         self.events: queue.SimpleQueue[tuple[str, Any]] = queue.SimpleQueue()
         self._jobs: queue.Queue[tuple[win.Target, bytes]] = queue.Queue(2)
         self._answers: queue.SimpleQueue[tuple[str, object]] = queue.SimpleQueue()
@@ -120,26 +121,40 @@ class Session:
             with win.Desktop(self.vk) as desk:
                 error = "mic"
                 with self.mic:
+                    self._capturing = True
                     consumer = threading.Thread(target=self._decode, args=(decoder, desk), daemon=True)
                     consumer.start()
                     self.events.put(("key", desk.vk))
                     self.events.put(("ready", decoder.memory_mb()))
-                    self._listen(decoder, desk)
-                    error = "model"
+                    try:
+                        self._listen(decoder, desk)
+                        error = "failed"
+                    finally:
+                        if not self.stop.is_set():
+                            self.events.put(("error", error))
+                        self.stop.set()
+                        if self.mic.recording:
+                            try:
+                                data = self.mic.finish()
+                                if data:
+                                    self._jobs.put_nowait((win.Target(None, -1), data))
+                            except Exception:
+                                self._lost = True
         except Exception:
             pass  # Native diagnostics can contain private device or document data.
         finally:
             if not self.stop.is_set():
                 self.events.put(("error", error))
             self.stop.set()
-            try:
-                if decoder is not None:
-                    decoder.stop()
-            finally:
-                # Keep Tk polling the queue until the last completed response
-                # has been published, even after a worker exit.
-                if consumer and consumer.is_alive():
-                    consumer.join()
+            # The listener can enqueue a final partial hold after stop.
+            # Keep the worker alive until all recoverable text reaches Tk.
+            self._capturing = False
+            if consumer and consumer.is_alive():
+                consumer.join()
+            if self._lost or not self._jobs.empty():
+                self.events.put(("error", "lost"))
+            if decoder is not None:
+                decoder.stop()
 
     def _inspect(self, target: win.Target) -> None:
         if target.generation < 0 or not target.window:
@@ -192,7 +207,7 @@ class Session:
     def _decode(self, decoder: Any, desk: win.Desktop) -> None:
         from core.live import RateConverter
 
-        while not self.stop.is_set():
+        while self._capturing or not self.stop.is_set() or not self._jobs.empty():
             try:
                 target, data = self._jobs.get(timeout=.1)
             except queue.Empty:
@@ -216,6 +231,7 @@ class Session:
                     self._answers.put(("empty", ""))
             except Exception:
                 self._last = None
+                self._lost = True
                 self._answers.put(("failed", ""))
             finally:
                 del data

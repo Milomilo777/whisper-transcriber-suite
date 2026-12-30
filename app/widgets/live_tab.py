@@ -3586,10 +3586,20 @@ def save_before_exit(app: Any) -> bool:
     """
     app._live_exit_discard = False
     app._live_exit_prefix = None
-    if not has_unsaved_transcript(app):
-        return True
     from tkinter import messagebox
 
+    dictation = getattr(app, "dictation", None)
+    if dictation and (dictation.session or dictation.unsent):
+        dictation.close()
+        if not messagebox.askyesno(
+            _("Hold to dictate"),
+            _("Exiting discards unfinished and unsent dictation. To keep it, choose No, "
+              "then use Copy unsent on the Live tab.\n\nExit anyway?"),
+            parent=app, default="no",
+        ):
+            return False
+    if not has_unsaved_transcript(app):
+        return True
     visible = (app.live_lines, len(app.live_lines))
     answer = messagebox.askyesnocancel(
         _("Unsaved live transcript"),

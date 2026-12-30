@@ -30,6 +30,21 @@ Implemented in `core/live.py` and `core/live_dual.py` (Tk-free engines),
    text at exit in the download folder or the app's data folder. Check
    the log for the file location.
 
+### Hold to dictate (Windows)
+
+To type in another program, turn on **Hold to dictate**, put the cursor in a
+text box, hold **F9** and speak. Release the key to finish. Dictation skips
+this app's own windows and fields Windows identifies as password fields.
+Other programs can hide a field's contents without reporting that it is
+masked. Check the destination before speaking.
+
+Turning dictation off stops listening. The app finishes transcribing any
+remaining speech without typing it. Use **Copy unsent** for those words and
+any earlier text it could not type. If the speech worker stops unexpectedly,
+only text it already returned can be recovered. Unsent text stays in memory
+until you copy it or exit. Choose **No** at the exit warning to give the
+app time to finish, then copy the text from the Live tab.
+
 ### Caption window
 
 **Caption window** opens a small dark window that stays above other

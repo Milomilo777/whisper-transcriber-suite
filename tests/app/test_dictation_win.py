@@ -1,4 +1,5 @@
 """No desktop, microphone or speech worker is used here."""
+import queue
 import unittest
 from unittest.mock import Mock, patch
 
@@ -69,6 +70,117 @@ class TargetTests(WindowlessTests):
 
 
 class SessionTests(WindowlessTests):
+    def test_own_windows(self):
+        from contextlib import nullcontext
+        import os
+
+        own = os.getpid()
+        for active, focus, allowed in [(own, own + 1, False), (own + 1, own, False),
+                                       (own, own, False), (own + 1, own + 1, True)]:
+            with self.subTest(active=active, focus=focus):
+                user = Mock()
+                user.GetWindowThreadProcessId.side_effect = lambda h, p: setattr(p._obj, "value", focus) or 1
+                user.GetWindowLongW.return_value = 0
+                with patch.object(win.c, "windll", Mock(user32=user), create=True), \
+                        patch.object(win, "_class_name", return_value="TkChild"), \
+                        patch.object(win, "_ordinary", return_value=True), \
+                        patch.object(win, "automation", return_value=nullcontext()), patch.object(win, "_call"), \
+                        patch.object(win, "_property", side_effect=[False, True, False]), \
+                        patch.object(win, "_runtime", return_value=(7,)):
+                    stamp, _ = win.field((1, 2, active))
+                    self.assertEqual(stamp is not None, allowed)
+
+    def test_stop_keeps_queued_speech(self):
+        from app.services.dictation import Session
+        session = Session(120, Mock(rate=16000), Mock(), {})
+        for block in [b"ab", b"cd"]:
+            session._jobs.put((win.Target(None, 1), block))
+
+        def decode(pcm):
+            session.stop.set()
+            return {b"ab": "می‌روم", b"cd": "عربي"}[pcm]
+
+        session._decode(Mock(transcribe_pcm=decode), Mock())
+        events = list(iter(lambda: session.events.get() if not session.events.empty() else None, None))
+        self.assertEqual([value[1] for kind, value in events if kind == "unsent"], ["می‌روم", "عربي"])
+        self.assertEqual(session._jobs.unfinished_tasks, 0)
+
+    def _end_session(self, crash=False, fault=None):
+        from app.services.dictation import Session
+        from unittest.mock import MagicMock
+
+        decoder = Mock()
+        mic = MagicMock(rate=16000, recording=True)
+        mic.finish.return_value = b"cd"
+        session = Session(120, mic, lambda: decoder, {})
+
+        def listen(*_):
+            session._jobs.put((win.Target(None, 1), b"ab"))
+            if fault == "full":
+                session._jobs.put_nowait = Mock(side_effect=queue.Full)
+            if fault == "mic":
+                mic.finish.side_effect = OSError("private")
+            if not crash:
+                session.stop.set()
+
+        def decode(pcm):
+            session.stop.wait(2)
+            if crash and pcm == b"cd":
+                raise OSError("private")
+            return "" if decoder.stop.called else {b"ab": "می‌روم", b"cd": "عربي"}[pcm]
+
+        decoder.transcribe_pcm.side_effect = decode
+        with patch.object(win, "Desktop"), patch.object(session, "_listen", listen):
+            session.run()
+        decoder.stop.assert_called_once()
+        return list(iter(lambda: session.events.get() if not session.events.empty() else None, None))
+
+    def test_stop_drains_in_order(self):
+        events = self._end_session(crash=False)
+        self.assertEqual([value[1] for kind, value in events if kind == "unsent"], ["می‌روم", "عربي"])
+        self.assertNotIn("error", dict(events))
+
+    def test_crash_preserves_text_and_reports_loss(self):
+        events = self._end_session(crash=True)
+        self.assertEqual([value[1] for kind, value in events if kind == "unsent"], ["می‌روم"])
+        self.assertIn(("error", "lost"), events)
+        self.assertNotIn("private", repr(events))
+
+    def test_failed_final_capture(self):
+        for fault in ("mic", "full"):
+            with self.subTest(fault=fault):
+                events = self._end_session(fault=fault)
+                self.assertIn(("error", "lost"), events)
+                self.assertIn(("text", "می‌روم"), events)
+
+    def test_exit_protects_dictation(self):
+        from app.widgets import live_tab
+        from app.widgets.dictation_controls import Controls
+        session = Mock(events=queue.SimpleQueue())
+        app = Mock(live_lines=[], dictation=Mock(session=session, unsent={}))
+        controls = app.dictation
+        controls.close.side_effect = lambda: Controls.close(controls)
+        controls.app = app
+        with patch("tkinter.messagebox.askyesno", return_value=False) as ask, \
+                patch.object(live_tab, "_sync_device_state"):
+            self.assertFalse(live_tab.save_before_exit(app))
+            session.stop.set.assert_called_once()
+            self.assertEqual(ask.call_args.kwargs["default"], "no")
+            session.thread.is_alive.return_value = False
+            session.events.put(("unsent", (1, "می‌روم")))
+            session.events.put(("error", "lost"))
+            Controls.poll(controls)
+            self.assertIn("Copy unsent", app.live_status_var.set.call_args.args[0])
+            self.assertFalse(live_tab.save_before_exit(app))
+            ask.return_value = True
+            self.assertTrue(live_tab.save_before_exit(app))
+            controls.copy_text.assert_not_called()
+            Controls.copy_unsent(controls)
+            controls.copy_text.assert_called_once_with("می‌روم")
+            ask.reset_mock()
+            self.assertTrue(live_tab.save_before_exit(app))
+            ask.assert_not_called()
+
     def test_capture_bounds(self):
         for event, duration, gap, active, expected in [
             ("up", 10, .02, True, "finish"), ("down", 59.9, .02, True, "listen"),

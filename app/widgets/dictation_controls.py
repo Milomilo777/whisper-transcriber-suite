@@ -171,9 +171,15 @@ class Controls:
                 status.set(_("Hold {key} and speak. The text appears at your cursor.", key=self.key.get()))
             elif event == "error":
                 self.error = {"model": _("Choose a downloaded Whisper model in More options."),
+                              "failed": _("Dictation failed."),
+                              "lost": _("Some dictation was lost. Use Copy unsent for any recovered text."),
                               "key": _("{key} unavailable. No free key found.", key=self.preferred),
                               "mic": _("Check your microphone.")}[value]
         if alive:
+            if session.stop.is_set():
+                self.check.configure(state="disabled")
+                self.enabled.set(False)
+                status.set(_("Transcribing…"))
             self.frame.after(80, self.poll)
         else:
             self.session = None
