@@ -32,6 +32,8 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 
 - Dictate into other programs on Windows. Turn on Hold to dictate on the Live tab, hold F9 and speak, and the text appears at your cursor. It works offline and never types into password fields it can recognize.
 
+- Turn picture subtitles inside a film, as found on discs, into text subtitles. The app reads the whole track on your computer and marks doubtful lines, which you check beside their picture.
+
 - Save marked lines or chapters as timeline markers for LosslessCut, DaVinci Resolve or Final Cut Pro.
 
 - ElevenLabs Scribe is available as an optional online engine with your own API key. The app asks before it sends a recording, for files of up to four hours, with word times and speaker labels.
