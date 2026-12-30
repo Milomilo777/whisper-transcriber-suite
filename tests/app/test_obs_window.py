@@ -40,3 +40,8 @@ def test_obs_startup(built, monkeypatch):
     sender = panel.sender
     live_tab._clear(built)
     assert sender.closed.is_set()
+
+def test_obs_has_its_own_place(built):
+    button = built.live_obs_btn
+    slot = button.grid_info()
+    assert button.master.grid_slaves(row=slot["row"], column=slot["column"]) == [button]

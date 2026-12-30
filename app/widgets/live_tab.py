@@ -1178,7 +1178,7 @@ def build_live_tab(app: Any, parent: Any) -> None:
     app.live_drafts_check.grid(row=2, column=1, sticky="w", pady=4)
     if not distribution.is_store_build():
         app.live_obs_btn = ttk.Button(more, text=_("Send captions to OBS"), command=lambda: _open_obs(app))
-        app.live_obs_btn.grid(row=3, column=1, sticky="w", pady=tokens.SPACE_XS)
+        app.live_obs_btn.grid(row=5, column=1, sticky="w", pady=tokens.SPACE_XS)
     app.live_drafts_check.bind("<Map>", lambda _e: _check_drafts(app))
     app.live_draft_hint = wrap_to_width(ttk.Label(src, foreground=tokens.themed(tokens.TEXT_MUTED)))
     app.live_draft_hint.grid(row=3, column=0, columnspan=3, sticky="ew", padx=8, pady=(0, 4))
