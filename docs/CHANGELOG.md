@@ -28,7 +28,7 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 
 - Check a transcript for missing words. The app listens again to speech that has no text and to lines in the wrong language, and suggests text you can play, take or edit.
 
-- Remember voices for one project. In the next recording the app suggests the names of returning speakers, and you confirm them once for the whole transcript. Voice samples stay on your computer.
+- Remember voices for one project. In the next recording the app suggests the names of returning speakers, and you confirm them once for the whole transcript. It stores a voice profile, not the audio, on your computer.
 
 - Save marked lines or chapters as timeline markers for LosslessCut, DaVinci Resolve or Final Cut Pro.
 
