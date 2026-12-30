@@ -454,7 +454,10 @@ def main() -> int:
     pid = request.pop("parent_pid", None)
     if pid is not None:
         Thread(target=_watch_parent, args=(pid,), daemon=True).start()
-    if request.pop("voice_note", False):
+    if request.pop("script_timing", False):
+        from .script_asr import recognize as read_script
+        json.dump(read_script(**request), sys.stdout, ensure_ascii=True)
+    elif request.pop("voice_note", False):
         from .voice_note import recognize as read_note
         json.dump(read_note(**request), sys.stdout, ensure_ascii=True)
     else:

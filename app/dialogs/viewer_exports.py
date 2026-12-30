@@ -397,6 +397,7 @@ def write_atomically(
     path: str, data: bytes, expect_stamp: FileStamp | None = None,
     *, check_missing: bool = False, create_only: bool = False,
     source: tuple[str, FileStamp] | None = None,
+    before_create: Callable[[], None] | None = None,
 ) -> FileStamp:
     """Write ``data`` to a temp sibling of ``path``, then move it into place.
 
@@ -459,6 +460,8 @@ def write_atomically(
             create_only = True
         if create_only:
             staged()
+            if before_create:
+                before_create()
         if create_only and os.name != "nt":
             try:
                 os.link(part, path)  # publish atomically without replacing an existing name

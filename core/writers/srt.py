@@ -26,8 +26,14 @@ def escape_literal_tags(line: str) -> str:
     )
 
 
-def write(segments: list[dict], audio_path: str = "") -> str:
+def write(segments: list[dict], audio_path: str = "", *, literal: bool = False) -> str:
     def render_text(seg: dict) -> str:
+        if literal:
+            # One prevalidated script line. Even whitespace belongs to the author.
+            line = seg["text"]
+            if not line.strip() or any(ch in line for ch in "\r\n\x00"):
+                raise ValueError
+            return line
         # escape_cue_separator: literal "-->" in the payload would
         # collide with SRT's own time-code separator and confuse
         # downstream parsers.

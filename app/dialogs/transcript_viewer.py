@@ -1881,6 +1881,8 @@ class TranscriptViewer(tk.Toplevel):
         menu.add_command(label=_("Microsoft Word — .docx"), command=lambda: self._export_document("docx"))
         menu.add_command(label=_("PDF — .pdf"), command=lambda: self._export_document("pdf"))
         menu.add_command(label=_("SubRip — .srt"), command=lambda: self._export_document("srt"))
+        from app.dialogs import script_timing
+        menu.add_command(label=_("Time a script"), command=lambda: script_timing.run(self))
         menu.add_command(label=_("Short subtitles for video (.srt)"),
                          command=lambda: short_subtitles.run(self, _language_code(self.language), export=True))
         menu.add_command(label=_("Export one word per subtitle…"), command=lambda: timed_words.export(self, srt=True))
