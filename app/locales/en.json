@@ -265,6 +265,8 @@
   "Check for updates...  ● {version} available": "Check for updates...  ● {version} available",
   "Check privacy": "Check privacy",
   "Check privacy…": "Check privacy…",
+  "Check recording and UTF-8 text.": "Check recording and UTF-8 text.",
+  "Check start and end.": "Check start and end.",
   "Check that every subtitle has text and valid start and end times.": "Check that every subtitle has text and valid start and end times.",
   "Check that the audio device is connected and selected.": "Check that the audio device is connected and selected.",
   "Check that the recording has sound. If the speech is quiet or in another language, choose that language and transcribe it again.": "Check that the recording has sound. If the speech is quiet or in another language, choose that language and transcribe it again.",
@@ -278,6 +280,7 @@
   "Check your computer's clock or ask your network administrator about certificate errors.": "Check your computer's clock or ask your network administrator about certificate errors.",
   "Check your network connection.": "Check your network connection.",
   "Check your sound output, then press Play.": "Check your sound output, then press Play.",
+  "Check {path} before saving again.": "Check {path} before saving again.",
   "Checking files…": "Checking files…",
   "Checking for updates needs the internet, and Work offline is on, so the app makes no network connection.\n\nTurn Work offline off now?": "Checking for updates needs the internet, and Work offline is on, so the app makes no network connection.\n\nTurn Work offline off now?",
   "Checking history…": "Checking history…",
@@ -567,6 +570,7 @@
   "Edit timestamp": "Edit timestamp",
   "Edit timestamp...": "Edit timestamp...",
   "Editing": "Editing",
+  "Edits autosave. Time each line or leave it out of the SRT.": "Edits autosave. Time each line or leave it out of the SRT.",
   "Elapsed: {time}": "Elapsed: {time}",
   "Elderly": "Elderly",
   "ElevenLabs Scribe": "ElevenLabs Scribe",
@@ -589,6 +593,7 @@
   "Enjoying it? A star on GitHub helps other people find it.": "Enjoying it? A star on GitHub helps other people find it.",
   "Enter a valid time: HH:MM:SS.mmm, MM:SS.mmm, or plain seconds.": "Enter a valid time: HH:MM:SS.mmm, MM:SS.mmm, or plain seconds.",
   "Enter some text first.": "Enter some text first.",
+  "Enter start and end times.": "Enter start and end times.",
   "Enter your ElevenLabs API key in Advanced settings.": "Enter your ElevenLabs API key in Advanced settings.",
   "Error": "Error",
   "Esc — Cancel running job": "Esc — Cancel running job",
@@ -880,7 +885,9 @@
   "Leave empty to turn off. Each finished job adds a Markdown note here; existing notes are never replaced.": "Leave empty to turn off. Each finished job adds a Markdown note here; existing notes are never replaced.",
   "Leave empty to turn off. Sends the job's name, language, length and saved files when it finishes. https only (or http on this computer); Work offline stops it.": "Leave empty to turn off. Sends the job's name, language, length and saved files when it finishes. https only (or http on this computer); Work offline stops it.",
   "Leave empty to use an installed Subtitle Edit (found automatically). Choose SubtitleEdit.exe here only for a portable copy. The \"Open in Subtitle Edit\" button after a job uses it.": "Leave empty to use an installed Subtitle Edit (found automatically). Choose SubtitleEdit.exe here only for a portable copy. The \"Open in Subtitle Edit\" button after a job uses it.",
+  "Leave out": "Leave out",
   "Left channel": "Left channel",
+  "Left out": "Left out",
   "Left {n} subtitle unchanged.": [
    "Left {n} subtitle unchanged.",
    "Left {n} subtitles unchanged."
@@ -1064,6 +1071,7 @@
   "No changes.": "No changes.",
   "No chapters detected for this transcript.": "No chapters detected for this transcript.",
   "No chapters detected for this transcript.\n\nTurn on 'Make chapters automatically' in Advanced Settings' AI Tools section before transcribing to get chapters here.": "No chapters detected for this transcript.\n\nTurn on 'Make chapters automatically' in Advanced Settings' AI Tools section before transcribing to get chapters here.",
+  "No clear match": "No clear match",
   "No cues have room to extend.": "No cues have room to extend.",
   "No cues to check.": "No cues to check.",
   "No description available.": "No description available.",
@@ -1415,6 +1423,7 @@
   "Save": "Save",
   "Save & try English sample": "Save & try English sample",
   "Save As...": "Save As...",
+  "Save SRT": "Save SRT",
   "Save SRT as...": "Save SRT as...",
   "Save a new MP4 copy. Subtitle styling will be removed.": "Save a new MP4 copy. Subtitle styling will be removed.",
   "Save and download": "Save and download",
@@ -1507,6 +1516,9 @@
   "Serbian": "Serbian",
   "Service-account JSON file:": "Service-account JSON file:",
   "Sesotho": "Sesotho",
+  "Set end": "Set end",
+  "Set start": "Set start",
+  "Set start and end at the playhead.": "Set start and end at the playhead.",
   "Settings not saved": "Settings not saved",
   "Several languages / not sure": "Several languages / not sure",
   "Severity": "Severity",
@@ -1642,6 +1654,8 @@
   "Subtitles only (no video)": "Subtitles only (no video)",
   "Subtitles updated. Use Undo to restore the previous lines.": "Subtitles updated. Use Undo to restore the previous lines.",
   "Suggested break:\n{preview}": "Suggested break:\n{preview}",
+  "Suggested timing": "Suggested timing",
+  "Suggested timing. Play to check, then choose Use timing.": "Suggested timing. Play to check, then choose Use timing.",
   "Summaries, Q&A, AI-generated chapter titles": "Summaries, Q&A, AI-generated chapter titles",
   "Summarise": "Summarise",
   "Summarise failed: {error}": "Summarise failed: {error}",
@@ -1891,6 +1905,7 @@
   "Tibetan": "Tibetan",
   "Tick the permission box under the reference clips first.": "Tick the permission box under the reference clips first.",
   "Time": "Time",
+  "Time a script": "Time a script",
   "Time left for the {n} unfinished pieces on this computer: {time} (measured on this computer).": [
    "Time left for the {n} unfinished pieces on this computer: {time} (measured on this computer).",
    "Time left for the {n} unfinished pieces on this computer: {time} (measured on this computer)."
@@ -2047,6 +2062,7 @@
   "Use these keys while typing.": "Use these keys while typing.",
   "Use this model": "Use this model",
   "Use this only on a network you trust (your home or office Wi-Fi). It has no accounts, and unless you turn on HTTPS above it is not encrypted — anyone who can reach the address (and knows the password, if you set one) can use it. The first time you turn it on it may need to download the speech model; jobs will wait for that.": "Use this only on a network you trust (your home or office Wi-Fi). It has no accounts, and unless you turn on HTTPS above it is not encrypted — anyone who can reach the address (and knows the password, if you set one) can use it. The first time you turn it on it may need to download the speech model; jobs will wait for that.",
+  "Use timing": "Use timing",
   "Use {language}": "Use {language}",
   "Use {language} for this app?": "Use {language} for this app?",
   "Use {name} for {language}?\n\nThese results were measured outside this app.\n{claim}\n{source}\n\nThe next transcription downloads about {size} GB from huggingface.co/{repo}. The licence is {licence}.": "Use {name} for {language}?\n\nThese results were measured outside this app.\n{claim}\n{source}\n\nThe next transcription downloads about {size} GB from huggingface.co/{repo}. The licence is {licence}.",
@@ -2473,6 +2489,10 @@
    "{n} segment(s) could not be translated (the AI provider kept refusing or timed out) and are left empty in the file. Run it again to fill them.",
    "{n} segment(s) could not be translated (the AI provider kept refusing or timed out) and are left empty in the file. Run it again to fill them."
   ],
+  "{n} suggested time is not checked. Use it as it is?": [
+   "{n} suggested time is not checked. Use it as it is?",
+   "{n} suggested times are not checked. Use them as they are?"
+  ],
   "{n} transcription is running right now. Applying the new hardware setting now stops it immediately -- more abruptly than a normal Cancel, so more progress may be lost.\n\nApply it now? Choose No to let it finish; the setting is then used after the app is restarted.": [
    "{n} transcription is running right now. Applying the new hardware setting now stops it immediately -- more abruptly than a normal Cancel, so more progress may be lost.\n\nApply it now? Choose No to let it finish; the setting is then used after the app is restarted.",
    "{n} transcriptions are running right now. Applying the new hardware setting now stops them immediately -- more abruptly than a normal Cancel, so more progress may be lost.\n\nApply it now? Choose No to let it finish; the setting is then used after the app is restarted."
@@ -2499,6 +2519,7 @@
   ],
   "{page} / {total}": "{page} / {total}",
   "{percent}% done": "{percent}% done",
+  "{placed} of {total} lines placed": "{placed} of {total} lines placed",
   "{process} (pid {pid}) {protocol} incoming {remote}": "{process} (pid {pid}) {protocol} incoming {remote}",
   "{process} (pid {pid}) {protocol} outgoing {remote}": "{process} (pid {pid}) {protocol} outgoing {remote}",
   "{progress} — “{words}”": "{progress} — “{words}”",
