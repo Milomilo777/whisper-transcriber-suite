@@ -51,6 +51,8 @@ def endpoint_case(monkeypatch, tmp_path):
     monkeypatch.setattr(tr, "_runtime_overrides_scope", lambda task: nullcontext(cfg))
     monkeypatch.setattr(cp, "user_data_dir", lambda: tmp_path)
     monkeypatch.setattr(tr, "get_duration", lambda path: duration)
+    # Its length counts only on a trusted volume, so it would depend on where the temporary folder is.
+    monkeypatch.setattr(tr.media_audio, "track_and_duration", lambda path: (None, None))
     monkeypatch.setattr(tr, "require_audio_stream", lambda path: None)
     monkeypatch.setattr(tr, "MODEL_READY", True)
     monkeypatch.setattr(tr, "MODEL_ERROR", None)

@@ -6,7 +6,7 @@ from unittest.mock import Mock
 import pytest
 
 from app.dialogs import voice_note
-from app.widgets import audio_visualizer, live_speakers, live_tab
+from app.widgets import audio_visualizer, dictation_controls, live_speakers, live_tab
 from core import hardware, live, live_model
 
 
@@ -52,6 +52,7 @@ def test_retired_model_does_not_display_tiny_and_start_large(tmp_path, monkeypat
     monkeypatch.setattr(audio_visualizer, "AudioVisualizer", Mock())
     monkeypatch.setattr(voice_note, "VoiceMenu", Mock())
     monkeypatch.setattr(live_speakers, "controls", Mock())
+    monkeypatch.setattr(dictation_controls, "Controls", Mock())
     monkeypatch.setattr(live, "is_available", lambda mode: False)
     monkeypatch.setattr(live, "list_input_devices", lambda: [])
     monkeypatch.setattr(hardware, "detect_device_for", lambda config: ("cpu", "int8"))

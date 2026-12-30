@@ -445,6 +445,12 @@ set, except `GET /` (the page itself).
 | POST | `/api/jobs/<id>/resume` | resume a paused job |
 | POST | `/api/language-models/<language>/download` | download the model trained for that language to this PC (below) |
 | GET  | `/v1/models` | OpenAI-compatible model list |
+| POST | `/api/speech/start` | start a [live speech](API.md) session |
+| POST | `/api/speech/audio` | send the next piece of sound |
+| POST | `/api/speech/finish` | end the sound and keep the text |
+| POST | `/api/speech/cancel` | stop the session |
+| GET  | `/api/speech/read` | read the recognised text |
+| GET  | `/api/speech/docs` | interactive reference of these routes |
 | POST | `/v1/audio/transcriptions` | OpenAI-compatible transcription (above) |
 | POST | `/mcp` | Model Context Protocol endpoint |
 

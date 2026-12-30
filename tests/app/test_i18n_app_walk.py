@@ -71,6 +71,7 @@ def _dynamic_allowed() -> set[str]:
     from app.dialogs import advanced as adv
     from app.dialogs import ui_language
     from app.domain.cookies import cookie_browser_choices
+    from app.services import dictation_win
     from app.theme import bidi_display
     from core import tts_kokoro
     from core.backends.availability import ENGINE_CHOICES, UNAVAILABLE_MARK
@@ -82,6 +83,7 @@ def _dynamic_allowed() -> set[str]:
     texts |= {label for _slug, label in catalog_models({})}
     texts |= {voice.label for voice in tts_kokoro.VOICES}
     texts.add(CORE_USAGE)
+    texts |= set(dictation_win.KEYS)  # names of keys
     texts |= {adv.tinyasr_source(code) for code in adv.tinyasr_labels()}  # name, author, licence, size, address
     texts |= {adv.kirinki_source(code) for code in adv.KIRINKI_MODELS}  # rates, names, licence and address
     texts |= {lang.endonym for lang in i18n.SUPPORTED_LANGUAGES}
