@@ -22,7 +22,7 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 
 - Time a script you already have. Choose Export, then Time a script, and pick a text file: the app finds each line in the recording, shows the doubtful ones and saves subtitles in your own words.
 
-- Choose Kirinki, a small free offline model from Feanor Labs, for nine languages such as English, Spanish, German and Japanese. One download of 133 MB covers them all, and the Try page offers it first for these languages.
+- Choose Kirinki, a small free offline model from Feanor Labs, for nine languages such as English, Spanish, German and Japanese. One download of 133 MB covers them all, and the Try page offers it first for these languages. The Windows and Linux downloads run it with a faster native build; the Store and Mac editions use WebAssembly.
 
 - Make a rough cut from the transcript: leave out words, filler words or long pauses, listen to the joins, and save a new recording with a transcript that fits it. The original recording stays as it is.
 

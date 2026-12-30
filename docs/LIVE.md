@@ -339,10 +339,12 @@ win. Tuning lives in `core.live.SegmenterConfig`.
 
 ## Limitations
 
-- **Not a dictation tool.** Words appear per utterance, not per word.
+- **Words appear per utterance**, not per word, unless drafts are on. To type into other
+  programs, use **Hold to dictate**.
 - **No live translation.** The transcript is in the spoken language.
-- **Source labels only.** To distinguish several people on one track,
-  use diarisation in the Transcribe tab on that WAV.
+- **No speaker names while you speak.** With **Keep the audio** on and the microphone as the
+  only source, **Label speakers after Stop** saves an estimate in a separate file. For the best
+  labels, use diarisation in the Transcribe tab on that WAV.
 - **System audio is Windows-only** — macOS and Linux have no equivalent
   loopback device without a third-party virtual audio driver.
 - **System audio may deliver no frames while nothing is playing.**
