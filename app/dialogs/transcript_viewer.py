@@ -1654,6 +1654,8 @@ class TranscriptViewer(tk.Toplevel):
             self._edit_menu.add_command(label=label, accelerator=shortcuts.menu_accelerator(key),
                                         command=command, state="disabled")
         self._edit_menu.add_command(label=_("Remove fillers"), command=self._remove_fillers)
+        from app.dialogs import viewer_missing
+        self._edit_menu.add_command(label=_("Check for missing words"), command=lambda: viewer_missing.show(self))
         self._edit_menu.add_separator()
         self._add_line_commands(self._edit_menu, [])
         edit.pack(side="left", padx=(0, 4))
@@ -5015,7 +5017,7 @@ class TranscriptViewer(tk.Toplevel):
             1, label=_("Redo {action}", action=redo) if redo else _("Redo"),
             state="normal" if redo else "disabled",
         )
-        self._edit_menu.delete(4, "end")  # what follows the separator is about the selected line
+        self._edit_menu.delete(5, "end")  # what follows the separator is about the selected line
         self._add_line_commands(self._edit_menu, self._selected_lines())
 
     def _history_shortcut(self, action: Callable[[], None]) -> str | None:
