@@ -3753,6 +3753,12 @@ class App(tk.Tk):
         if getattr(self, "_closing", False):
             return
 
+        if fmt in ("Hans", "Hant"):
+            from pathlib import Path
+            from app.dialogs.chinese_script import review
+            review(self, Path(in_path), fmt)
+            return
+
         try:
             with _convert.track_skipped_entries() as skipped:
                 out_path = _convert.convert_file(in_path, fmt)
@@ -3835,10 +3841,44 @@ class App(tk.Tk):
         ).pack(anchor="w", pady=(0, 8))
         ttk.Label(body, text=_("Convert to format:")).pack(anchor="w")
         fmt_var = tk.StringVar(value=labels[default])
-        ttk.Combobox(
+        formats = ttk.Combobox(
             body, textvariable=fmt_var, state="readonly",
             values=choices, width=max(26, max(map(len, choices))),
-        ).pack(anchor="w", pady=(4, 12))
+        )
+        formats.pack(anchor="w", pady=(4, 12))
+        writing: ttk.Combobox | None = None
+        detected: Queue[bool] = Queue()
+
+        def _probe() -> None:
+            from app.dialogs.chinese_script import has_chinese
+            detected.put(has_chinese(Path(in_path)))
+
+        def _offer_script() -> None:
+            nonlocal writing
+            if not dlg.winfo_exists():
+                return
+            try:
+                if not detected.get_nowait():
+                    return
+            except Empty:
+                self.after(40, _offer_script)
+                return
+            anchor = hint.pack_info()["anchor"]
+            ttk.Label(body, text=_("Chinese writing")).pack(before=hint, anchor=anchor)
+            writing = ttk.Combobox(body, state="readonly", values=(
+                _("Keep original"), _("Simplified"), _("Traditional")))
+            writing.current(0)
+            writing.pack(before=hint, anchor=anchor, pady=4)
+
+            def _script_changed(_event: tk.Event) -> None:
+                if writing is None:
+                    return
+                active = writing.current() > 0
+                fmt_var.set(labels[src_ext if active else default])
+                formats.configure(state="disabled" if active else "readonly")
+
+            writing.bind("<<ComboboxSelected>>", _script_changed)
+
         hint = ttk.Label(body)
         hint.pack(anchor="w")
         fmt_var.trace_add("write", lambda *_args: hint.configure(
@@ -3846,7 +3886,10 @@ class App(tk.Tk):
             if label_to_fmt.get(fmt_var.get()) == "audacity" else ""))
 
         def _ok() -> None:
-            result["fmt"] = label_to_fmt.get(fmt_var.get(), fmt_var.get())
+            if writing is not None and writing.current() > 0:
+                result["fmt"] = ("Hans", "Hant")[writing.current() - 1]
+            else:
+                result["fmt"] = label_to_fmt.get(fmt_var.get(), fmt_var.get())
             dlg.destroy()
 
         def _cancel() -> None:
@@ -3864,6 +3907,9 @@ class App(tk.Tk):
         dlg.bind("<Escape>", lambda _e: _cancel())
         place_over(dlg, self)
         dlg.grab_set()
+        if src_ext in ("txt", "srt", "vtt"):
+            threading.Thread(target=_probe, daemon=True).start()
+            self.after(40, _offer_script)
         self.wait_window(dlg)
         return result["fmt"]
 
