@@ -1883,6 +1883,7 @@ class TranscriptViewer(tk.Toplevel):
         menu.add_command(label=_("Export timed words (.tsv)"), command=lambda: timed_words.export(self))
         menu.add_command(label=_("WebVTT — .vtt"), command=lambda: self._export_document("vtt"))
         menu.add_command(label=_("Plain text (.txt)"), command=lambda: self._export_paragraphs("txt"))
+        menu.add_command(label=_("Review private details"), command=self._review_private)
         menu.add_command(label=_("Markdown (.md)"), command=lambda: self._export_paragraphs("md"))
         menu.add_separator()
         menu.add_command(label=_("Copy all marked lines with times"), command=self._copy_marked_lines)
@@ -5104,6 +5105,24 @@ class TranscriptViewer(tk.Toplevel):
             return
         self._apply_edit([*self.segments[:index], joined, *self.segments[index + 2:]],
                          _("Join cues"))
+
+    def _review_private(self) -> None:
+        from app.dialogs.private_review import PrivateReview
+
+        path, stamp, cues = self.json_path, self._disk_stamp, self.segments
+        if not stamp or not cues:
+            return
+
+        def snapshot() -> str:
+            return "\n".join(_seg_text(cue, subtitle=True) for cue in cues)
+
+        text = snapshot()
+
+        def current() -> bool:
+            return (self.json_path == path and self._disk_stamp == stamp
+                    and self.segments is cues and snapshot() == text)
+
+        PrivateReview(self, text, (path, stamp), current)
 
     def _open_find_replace(self) -> None:
         if self._find_dialog is not None:
