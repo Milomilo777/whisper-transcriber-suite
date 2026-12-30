@@ -47,7 +47,7 @@ dependencies = [
     "reportlab>=4.0",
     # Arabic-script shaping + bidi for PDF output (see requirements.txt).
     "arabic-reshaper>=3.0",
-    "python-bidi>=0.6",
+    "python-bidi>=0.6,<0.7",
     "truststore>=0.10.0; sys_platform == 'darwin'",
     "watchdog>=3.0",
     "pystray>=0.19",

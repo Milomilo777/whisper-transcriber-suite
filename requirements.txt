@@ -62,7 +62,9 @@ reportlab>=4.0
 # LGPL-3.0, used unmodified as a separate package. The PDF writer
 # still works without them, drawing those scripts unjoined.
 arabic-reshaper>=3.0
-python-bidi>=0.6
+# 0.7 orders combining marks and brackets differently; pdf_bidi.py and rtl_shaping.py are written
+# for 0.6.
+python-bidi>=0.6,<0.7
 
 # Speaker diarisation (sherpa-onnx + pyannote-3.0 ONNX). No HF
 # token required. Lazy-imported — absence disables the feature
