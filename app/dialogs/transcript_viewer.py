@@ -1894,6 +1894,8 @@ class TranscriptViewer(tk.Toplevel):
         menu.add_separator()
         menu.add_command(label=_("Copy all marked lines with times"), command=self._copy_marked_lines)
         marked_index = menu.index("end")
+        from app.dialogs import viewer_cut
+        menu.add_command(label=_("Make a rough cut"), command=lambda: viewer_cut.open_cut(self))
         menu.add_command(label=_("Save timeline markers…"), command=lambda: viewer_markers.open_dialog(self))
         menu.add_command(label=_("Copy full transcript"), command=self._copy_full_transcript)
         copy_index = menu.index("end")
