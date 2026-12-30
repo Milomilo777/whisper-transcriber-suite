@@ -79,6 +79,10 @@ class Socket:
     def getpeercert(self, binary_form):
         return b"cert"
 
+    def send(self, block):
+        self.writes.append(bytes(block))
+        return len(block)
+
     def sendall(self, block):
         self.writes.append(block)
 
@@ -143,7 +147,8 @@ def test_stream_cancel(monkeypatch, at):
     with pytest.raises(ValueError):
         lan._request(peer, OPTIONS, audio, 131072 * 10, "a"*64, lambda: at in ticks, ticks.append)
     assert ticks[-1] == at
-    assert len(sock.writes) == at // 10 + 1
+    assert len(sock.writes) == at // 5 + 1
+    assert sum(map(len, sock.writes[1:])) == len(audio.getvalue()) * at // 100
 
 
 def test_offline(monkeypatch):
@@ -226,6 +231,18 @@ def test_private_check(monkeypatch, fault):
         lan_queue._process(h, stack)
 
 
+def test_web_listener_keeps_normal_routing_and_logs(monkeypatch):
+    handler = SimpleNamespace(_srv=SimpleNamespace(speech_access=None), path=lan.CHECK,
+                              _route=Mock(side_effect=RuntimeError("normal route")),
+                              address_string=lambda: "127.0.0.1")
+    log = Mock()
+    monkeypatch.setattr(httpd.logger, "info", log)
+    httpd.JobRequestHandler.log_message(handler, "request")
+    log.assert_called_once()
+    with pytest.raises(RuntimeError, match="normal route"):
+        httpd.JobRequestHandler.do_POST(handler)
+
+
 def test_auto_language_and_timeline():
     data = result()
     opts = dict(OPTIONS, language="")
@@ -262,6 +279,49 @@ def test_preserve_line_without_words(text):
     data = result(text)
     data["segments"][0]["words"] = None
     assert lan.validate(data, OPTIONS, 1)["segments"] == [dict(start=0, end=1, text=text, words=[])]
+
+
+@pytest.mark.parametrize("case", ["slow", "cancel", "stall"])
+def test_upload_slices(monkeypatch, case):
+    sock = http()
+    peer = lan.parse_code(connection(monkeypatch, sock))
+    clock, sent = [0.], bytearray()
+    monkeypatch.setattr(lan, "time", SimpleNamespace(monotonic=lambda: clock[0]))
+    sock.settimeout = Mock()
+    def send(block):
+        if sent and (clock[0] < 9 or case != "slow"):
+            delay = sock.settimeout.call_args.args[0]
+            assert 0 < delay <= .5 and clock[0] <= 60
+            clock[0] += delay
+            raise TimeoutError
+        n = len(block) if sent else 7
+        sent.extend(block[:n])
+        return n
+    sock.send = send
+    data = bytes(range(256)) * 512
+    with (pytest.raises(TimeoutError) if case == "stall" else
+          pytest.raises(lan.Refused) if case == "cancel" else nullcontext()):
+        lan._request(peer, OPTIONS, io.BytesIO(data), len(data), "a"*64,
+                     lambda: case == "cancel" and clock[0] >= 1, lambda _: None)
+    assert sent == (data if case == "slow" else data[:7])
+    assert clock[0] == {"slow": 9, "cancel": 1, "stall": httpd._UPLOAD_STALL_S}[case]
+
+
+def test_slow_upload_renews_per_server_block(monkeypatch):
+    sock = http()
+    peer = lan.parse_code(connection(monkeypatch, sock))
+    clock = [0.]
+    monkeypatch.setattr(lan, "time", SimpleNamespace(monotonic=lambda: clock[0]))
+    def send(block):
+        if clock[0] % 40 != 39.5:
+            clock[0] += .5
+            raise TimeoutError
+        clock[0] += .5
+        return min(len(block), httpd._UPLOAD_BLOCK)
+    sock.send = send
+    size = 3 * httpd._UPLOAD_BLOCK
+    lan._request(peer, OPTIONS, io.BytesIO(bytes(size)), size, "a"*64, lambda: False, lambda _: None)
+    assert clock[0] == 120
 
 
 def test_cold_preflight(monkeypatch):
@@ -471,6 +531,33 @@ def test_finished_text(text):
     assert output.count("-->") == 1 and "\x00" not in output and "\n\n" not in output.strip()
 
 
+@pytest.mark.parametrize("text", ["می‌روم", "中文", "ไทย", "Việt", "عَرَبي"])
+def test_overlapping_lines(text):
+    data = result(text)
+    data["segments"].append(dict(text="好", start=.6, end=1))
+    for end in (1, .5):
+        data["segments"][0]["words"][0]["end"] = end
+        a, b = lan.validate(data, OPTIONS, 1)["segments"]
+        assert a["end"] == b["start"] == .6 and a["text"] == text and b["text"] == "好"
+        assert bool(a["words"]) == (end == .5)
+
+
+def test_trailing_mark_does_not_shorten_speech():
+    data = result()
+    data["segments"].append(dict(text="?", start=0, end=0))
+    row, = lan.validate(data, OPTIONS, 1)["segments"]
+    assert row["end"] == 1 and row["text"] == "می‌روم?"
+
+
+def test_mark_exposing_reversed_starts():
+    data = result()
+    data.update(duration=10, segments=[dict(text=t, start=a, end=b) for t, a, b in
+                [("A", 8, 10), (".", 0, 1), ("B", 2, 3)]])
+    rows = lan.validate(data, OPTIONS, 10)["segments"]
+    assert "".join(r["text"] for r in rows) == "A.B"
+    assert all(0 <= r["start"] <= r["end"] <= 10 for r in rows)
+
+
 def test_displaced_mark():
     from core.writers import srt
     data = result("Hello")
@@ -487,7 +574,8 @@ def test_displaced_mark():
 
 @pytest.mark.parametrize("fault", ["bad_time", "wrong_hash", "cancel", "valid", "bad_word"])
 def test_verified_recovery(fault, tmp_path, monkeypatch):
-    from core import config
+    from core import config, convert, _checkpoint
+    monkeypatch.setattr(_checkpoint, "user_data_dir", lambda: tmp_path)
     monkeypatch.setattr(config, "user_data_dir", lambda: tmp_path)
     data, rev = bytes(32044), "a"*64
     calls = []
@@ -503,14 +591,19 @@ def test_verified_recovery(fault, tmp_path, monkeypatch):
         return dict(reply, revision=rev,
                     sha256="bad" if fault == "wrong_hash" else hashlib.sha256(data).hexdigest())
     monkeypatch.setattr(lan, "_request", request)
-    with pytest.raises(lan.Refused) if fault not in ("valid", "bad_word") else nullcontext():
+    with pytest.raises(lan.Refused) if fault not in ("valid", "bad_word") else nullcontext() as error:
         rows = lan.send(CODE, OPTIONS, io.BytesIO(data), len(data),
                         lambda: fault == "cancel" and len(calls) == 2, lambda _: None)["segments"]
         assert rows[0]["text"] == "می‌روم -> 中文"
         assert bool(rows[0]["words"]) == (fault == "valid")
-    files = list((tmp_path / "transcript-recovery").glob("*.txt"))
+    files = list((tmp_path / "transcript-recovery").glob("*"))
     if fault in ("bad_time", "cancel"):
-        assert len(files) == 1 and "می‌روم -> 中文" in files[0].read_text(encoding="utf8")
+        assert "recovery copy was saved" in lan.safe_reason(str(error.value))
+        assert len(files) == 1 and files[0].suffix == ".json"
+        row, = convert.parse_to_segments(str(files[0]))
+        assert row["text"] == "می‌روم -> 中文" and row["start"] == 0
+        if fault == "cancel":
+            assert row["end"] == 1
     else:
         assert not files
 

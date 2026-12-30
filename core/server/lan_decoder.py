@@ -62,11 +62,12 @@ def _engine(manager: JobManager, options: dict[str, Any],
     from core.server import _ENGINE_LOCK, _real_transcribe
 
     manager.check_lan(require_owner=decoding)
-    if not _ENGINE_LOCK.acquire(blocking=False):
-        raise RuntimeError("Speech server busy")
-    try:
+    with server._LAN_ADMISSION:
+        if not _ENGINE_LOCK.acquire(blocking=False):
+            raise RuntimeError("Speech server busy")
         if decoding:
             server._LAN_OWNER = manager
+    try:
         if server._WEB_PRIORITY.locked():
             raise RuntimeError("Speech server busy")
         if manager._transcribe is not _real_transcribe:

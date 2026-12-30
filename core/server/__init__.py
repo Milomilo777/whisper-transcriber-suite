@@ -66,6 +66,8 @@ HOST_LAN = "0.0.0.0"
 # still owns the process-wide model and temporary per-job settings.
 _ENGINE_LOCK = threading.Lock()
 _WEB_PRIORITY = threading.Lock()
+# Publish the paired owner atomically with claiming the engine.
+_LAN_ADMISSION = threading.Lock()
 _LAN_OWNER: JobManager | None = None
 
 
@@ -697,7 +699,16 @@ class ServerHandle:
                 ssl_context = (build_server_ssl_context(speech=True) if speech_access is not None
                                else build_server_ssl_context())
             if self._load_model:
-                if not _ENGINE_LOCK.acquire(blocking=False):
+                with _LAN_ADMISSION:
+                    acquired = _ENGINE_LOCK.acquire(blocking=False)
+                    owner = _LAN_OWNER
+                if not acquired and owner is not None and _WEB_PRIORITY.acquire(blocking=False):
+                    try:
+                        owner.cancel_lan()
+                        acquired = _ENGINE_LOCK.acquire(timeout=2)
+                    finally:
+                        _WEB_PRIORITY.release()
+                if not acquired:
                     raise RuntimeError("The transcription engine is still busy. Try again shortly.")
                 try:
                     if self._allow_model_download:

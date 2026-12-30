@@ -65,6 +65,43 @@ def assign(q, row):
     assert row.lan_host == "Office"
 
 
+def test_unpaired_retries_in_app_loop(queue, monkeypatch):
+    q = queue
+    q.app._lan_selected, q.app._lan_code = False, ""
+    q.app.workers.clear()
+    q.app.status_var = SimpleNamespace(set=lambda *_: None)
+    monkeypatch.setattr(q.svc, "_refresh_device_badge", lambda: None)
+    q.svc.update_model_state()
+    assert q.app.model_loading
+    other = _queued(q, "second.wav")
+    def blocked(**kw):
+        raise PermissionError(13, "worker blocked")
+    monkeypatch.setattr(q.svc, "start_worker", blocked)
+    for _ in range(2):
+        with pytest.raises(PermissionError, match="worker blocked"):
+            q.svc.dispatch_waiting()
+        assert q.row.status == other.status == "waiting"
+    q.app.workers.append(dict(q.worker, lan_worker=False))
+    q.svc.dispatch_waiting()
+    assert q.row.status == "running" and other.status == "waiting"
+
+
+@pytest.mark.parametrize("temporary", [True, False])
+def test_idle_local_beside_remote(queue, monkeypatch, temporary):
+    q = queue
+    assign(q, q.row)
+    local = dict(q.worker, id=2, temporary=temporary, lan_worker=False)
+    q.app.workers.append(local)
+    monkeypatch.setattr(q.svc, "retire_worker", q.app.workers.remove)
+    q.svc.dispatch_waiting()
+    assert (local in q.app.workers) is not temporary
+    late = dict(local, id=3)
+    q.app.workers.append(late)
+    q.svc.dispatch_waiting()
+    assert (late in q.app.workers) is not temporary
+    assert q.worker["task"] is q.row
+
+
 def test_code_once_per_row_not_persisted(queue):
     q = queue
     assign(q, q.row)

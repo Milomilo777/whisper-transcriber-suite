@@ -1277,7 +1277,9 @@ class TranscriptionService:
         ready_count = len(ready)
         self.app.worker_ready = any(not w.get("sample_model") for w in ready)
         self.app.model_ready = self.app.worker_ready
-        self.app.model_loading = not ready and self.model_load_pending()
+        self.app.model_loading = not ready and (
+            not any(w.get("lan_worker") for w in self.app.workers) or self.model_load_pending()
+        )
         if ready_count and not any(w.get("task") for w in ready):
             self.app.status_var.set(
                 ngettext("Model ready ({n} worker)", "Model ready ({n} workers)", ready_count)
@@ -4122,6 +4124,12 @@ class TranscriptionService:
         # replaced here, before any job can be handed to it.
         self._retire_stale_idle_workers()
         waiting = [t for t in app.queue if t.status == "waiting"]
+        # A temporary loader can become ready after its last row was cancelled.
+        if (any(w.get("lan_worker") for w in app.workers) or any(_task_loader(t)[1] for t in waiting)):
+            if not any(not _task_loader(t)[1] for t in waiting):
+                for worker in self.idle_workers():
+                    if worker.get("temporary") and not worker.get("lan_worker"):
+                        self.retire_worker(worker)
         if not waiting:
             self._missing_model_notice = False
             for worker in self.idle_workers():
@@ -4203,6 +4211,10 @@ class TranscriptionService:
                 else:
                     self.start_worker(temporary=True)
             except (OSError, subprocess.SubprocessError):
+                # Preserve the local queue pump's private log and 500 ms retry.
+                if not lan_worker and not vars(app).get("_lan_selected") and not any(
+                        w.get("lan_worker") for w in app.workers):
+                    raise
                 # No process means no worker_exit to charge the retry budget.
                 # Still dispatch to warm workers here and in the other pool.
                 if active_count:
@@ -5137,7 +5149,8 @@ class TranscriptionService:
             self._low_memory_warned_batch = False
         if worker.get("sample_model") or worker.get("transport_failed") or (
             worker.get("temporary") and worker.get("restart_after_exit") is None
-            and not any(t.status == "waiting" for t in app.queue)
+            and not any(t.status == "waiting" and _task_loader(t)[1] == _worker_loader(worker)[1]
+                        for t in app.queue)
         ):
             self.retire_worker(worker)
 

@@ -130,13 +130,26 @@ def validate(data: dict[str, Any], options: dict[str, Any], seconds: float) -> d
         prev, cur = clean[i-1:i+1]
         if prev["end"] <= cur["start"] + 1e-9:
             continue
-        _require(mark(prev) or mark(cur))
+        if not mark(prev) and not mark(cur):
+            if prev["start"] < cur["start"]:
+                continue
+            _require(prev != cur)
+        # A reversed cue has no room of its own. Keep the earlier start.
         kept = cur if mark(prev) else prev
+        if not mark(prev) and prev["start"] >= cur["start"]:
+            kept["start"] = cur["start"]
+            kept["end"] = max(prev["end"], cur["end"])
         _require(len(prev["text"]) + len(cur["text"]) <= 16384)
         kept["text"] = prev["text"] + cur["text"]
         if options["words"]:
             kept["words"] = []
         clean[i-1:i+1] = [kept]
+    # A displaced mark can expose an overlap with the line to its right.
+    for prev, cur in zip(clean, clean[1:]):
+        if prev["end"] > cur["start"] + 1e-9:
+            prev["end"] = cur["start"]
+            if prev.get("words") and prev["words"][-1]["end"] > prev["end"]:
+                prev["words"] = []
     return dict(data, segments=clean)
 
 
@@ -164,25 +177,29 @@ def _alignment(row: dict[str, Any]) -> list[dict[str, Any]]:
 
 def _keep_reply(data: dict[str, Any], kept: Callable[[str], None] | None) -> None:
     """Keep verified text even when no usable cue sheet can be built."""
-    from core.config import user_data_dir
+    from core.transcriber import _keep_output_recovery
     from core.writers.base import replace_lone_surrogates
 
     rows = data.get("segments")
     if not rows:
-        return
-    folder = user_data_dir() / "transcript-recovery"
-    folder.mkdir(mode=0o700, parents=True, exist_ok=True)
-    with tempfile.NamedTemporaryFile(dir=folder, prefix="speech-", suffix=".txt", delete=False,
-                                     mode="w", encoding="utf-8") as out:
-        for row in rows if isinstance(rows, list) else [rows]:
-            text = row.get("text") if isinstance(row, dict) else row
-            if not isinstance(text, str):
-                text = json.dumps(row, ensure_ascii=False)
-            out.write(replace_lone_surrogates(text).replace("\0", "\ufffd") + "\n")
-        out.flush()
-        os.fsync(out.fileno())
+        raise ValueError
+    segments = []
+    for row in rows if isinstance(rows, list) else [rows]:
+        cue = row if isinstance(row, dict) else {}
+        text = cue.get("text", row)
+        if not isinstance(text, str):
+            text = json.dumps(row, ensure_ascii=False)
+        start = cue.get("start", 0)
+        start = start if _number(start, 7200) else 0
+        end = cue.get("end", start)
+        end = max(start, end) if _number(end, 7200) else start
+        segments.append(dict(start=start, end=end, text=replace_lone_surrogates(text).replace("\0", "\ufffd")))
+    language = data.get("language")
+    if not isinstance(language, str) or language not in WHISPER_LANGUAGE_CODES:
+        language = ""
+    path = _keep_output_recovery("", segments, language, None, "Speech server result could not be used.")
     if kept:
-        kept(out.name)
+        kept(path)
 
 
 def unique_fields(items: list[tuple[str, Any]]) -> dict[str, Any]:
@@ -302,14 +319,26 @@ def _request(peer: Peer, options: dict[str, Any], stream: BinaryIO, size: int,
                     line = interim.readline(64)
                     pulse = line == b"X-WTS-Pulse: 1\r\n"
                     _require((interim.readline(3) if pulse else line) == b"\r\n")
-                sock.settimeout(6)
             if upload:
+                from core.server.httpd import _UPLOAD_BLOCK, _UPLOAD_STALL_S
+                sock.settimeout(.5)
                 sent = last = 0
                 while sent < size:
-                    block = stream.read(min(131072, size - sent))
+                    block = stream.read(min(_UPLOAD_BLOCK, size - sent))
                     _require(block and not cancelled())
-                    check()
-                    sock.sendall(block)
+                    # sendall cannot tell us which prefix a timed-out write sent.
+                    until = time.monotonic() + _UPLOAD_STALL_S
+                    pending = memoryview(block)
+                    while pending:
+                        check()
+                        if time.monotonic() >= until:
+                            raise TimeoutError
+                        try:
+                            n = sock.send(pending)
+                        except TimeoutError:
+                            continue
+                        _require(n > 0)
+                        pending = pending[n:]
                     sent += len(block)
                     percent = sent * 100 // size
                     if percent > last:
@@ -452,7 +481,7 @@ def send(code: str, options: dict[str, Any], stream: BinaryIO, size: int,
             return validate(reply, options, (size - 44) / 32000)
         except Exception:
             _keep_reply(reply, kept)
-            raise
+            raise Refused(_("The speech server result could not be used. A recovery copy was saved.")) from None
     except (offline.OfflineModeError, Refused):
         raise
     except Exception:
@@ -534,6 +563,7 @@ def safe_reason(reason: str) -> str:
     if reason == offline.message("Speech server"):
         return _("Offline mode is on")
     if reason in (
+        _("The speech server result could not be used. A recovery copy was saved."),
         _("Check the private code."), _("Offline mode is on"), _("Speech server busy. Try later."),
         _("This model needs English selected. Choose English or run locally."),
         _("This model cannot translate. Choose another model or run locally."),

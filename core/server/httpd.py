@@ -1704,7 +1704,7 @@ class JobRequestHandler(BaseHTTPRequestHandler):
         return srv
 
     def log_message(self, format: str, *args: Any) -> None:  # noqa: A002
-        if self._srv.speech_access is not None or getattr(self, "path", "").startswith("/api/speech/"):
+        if self._srv.speech_access is not None:
             return
         # The request line can carry ?token= (download links do).
         logger.info("%s - %s", self.address_string(),
@@ -2235,7 +2235,7 @@ class JobRequestHandler(BaseHTTPRequestHandler):
     # --- POST ----------------------------------------------------------------
 
     def do_POST(self) -> None:  # noqa: N802
-        if self.path.startswith("/api/speech/"):
+        if self._srv.speech_access is not None and self.path.startswith("/api/speech/"):
             from .lan_queue import handle
             handle(self)
             return

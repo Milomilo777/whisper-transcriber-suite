@@ -84,6 +84,45 @@ def test_language_job_eviction_reloads_in_background(env):
     assert e.decoder.capabilities(e.manager, e.opts)
 
 
+def test_web_start_racing_decode(env, monkeypatch):
+    e = env
+    owner = Mock()
+    lock = Mock()
+    def acquire(**kw):
+        if kw.get("blocking") is False:
+            monkeypatch.setattr(e.server, "_LAN_OWNER", owner)
+            return False
+        return owner.cancel_lan.called and 0 < kw["timeout"] <= 3
+    lock.acquire.side_effect = acquire
+    monkeypatch.setattr(e.server, "_ENGINE_LOCK", lock)
+    monkeypatch.setattr(e.server, "_ensure_model_loaded", Mock(side_effect=RuntimeError("before bind")))
+    with pytest.raises(RuntimeError, match="before bind"):
+        e.server.ServerHandle().start(auto_port=False)
+
+
+def test_web_start_interrupts_decode(env, monkeypatch):
+    e = env
+    e.tr.MODEL = e.model
+    started = threading.Event()
+    def decode():
+        with e.manager.lan_job(), e.decoder._engine(e.manager, e.opts, decoding=True):
+            started.set()
+            assert e.manager._lan[1].wait(3)
+    worker = threading.Thread(target=decode)
+    worker.start()
+    assert started.wait(2)
+    load = Mock(side_effect=RuntimeError("stop before bind"))
+    monkeypatch.setattr(e.server, "_ensure_model_loaded", load)
+    try:
+        with pytest.raises(RuntimeError, match="stop before bind"):
+            e.server.ServerHandle(load_model=True).start(auto_port=False)
+    finally:
+        e.manager.cancel_lan()
+        worker.join(4)
+    load.assert_called_once()
+    assert not worker.is_alive()
+
+
 def test_web_worker_interrupts_decode_before_waiting(env, monkeypatch):
     e = env
     e.tr.MODEL = e.model
@@ -165,7 +204,8 @@ def test_paired_listener_never_changes_ports(env, monkeypatch):
     assert sharing.port == 8766 and sharing.enabled and sharing.handle is None
 
 
-def test_startup_recovers_quietly_and_prioritizes_owner(env, monkeypatch):
+@pytest.mark.parametrize("winerror", [None, 10013, 5])
+def test_startup_recovers_quietly_and_prioritizes_owner(env, monkeypatch, winerror):
     e = env
     app = NS(queue=[])
     saved = e.pair.Sharing(lambda: False)
@@ -191,7 +231,9 @@ def test_startup_recovers_quietly_and_prioritizes_owner(env, monkeypatch):
         if len(attempts) == 1:
             return fail(ValueError())
         if len(attempts) == 2:
-            return fail(OSError(errno.EADDRINUSE, "busy"))
+            error = OSError(errno.EADDRINUSE if winerror is None else errno.EACCES, "busy")
+            error.winerror = winerror
+            return fail(error)
         app._lan_sharing.server = NS(manager=e.manager)
         done(None)
 
@@ -219,7 +261,7 @@ def test_startup_recovers_quietly_and_prioritizes_owner(env, monkeypatch):
         callbacks.pop()()
         if len(attempts) == 2:
             callbacks.pop()()
-            assert any("port" in line for line in notices[-3:])
+            assert any("port" in line for line in notices[-3:]) == (winerror != 5)
     assert len(attempts) == 3 and sharing.server is not None
     app._closing = True
     sharing.server = None
