@@ -115,6 +115,14 @@ def test_choices():
     assert review.preview() == "x […] | ١٢٣٤٥٦٧٨ y"
 
 
+def test_hide_all_leaves_earlier_keeps_visible():
+    review = Review("12345678 | sam met sam | sam")
+    review.decide(False)
+    review.add(scan(review.text, "sam"))
+    review.hide_all()
+    assert review.preview() == "12345678 | […] met […] | […]"
+
+
 def test_copies(tmp_path, monkeypatch, caplog):
     source = tmp_path / "مسیر.json"
     original = b'{"media":"file:///source.wav","text":"hidden"}'

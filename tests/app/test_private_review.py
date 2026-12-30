@@ -179,3 +179,12 @@ def test_busy_cancel(viewer, tmp_path, monkeypatch):
     dlg.cancel.invoke()
     assert stopped.wait(2) and dlg.review is None
     assert not list(tmp_path.glob("*.txt"))
+
+
+def test_hide_all_button(viewer):
+    dlg = opened(viewer)
+    assert dlg.review.pending and not dlg.hide_all.instate(["disabled"])
+    dlg.hide_all.invoke()
+    assert not dlg.review.pending and dlg.hide_all.instate(["disabled"])
+    assert dlg.toggle.instate(["!disabled"])
+    dlg.destroy()

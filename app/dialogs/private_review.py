@@ -104,6 +104,8 @@ class PrivateReview(tk.Toplevel):
         self.keep.pack(side="right")
         self.hide = ttk.Button(row, text=_("Hide"), command=lambda: self._decide(True))
         self.hide.pack(side="right")
+        self.hide_all = ttk.Button(row, text=_("Hide all"), command=self._hide_all)
+        self.hide_all.pack(side="right")
         self.count = ttk.Label(row)
         self.count.pack(side="right", padx=tokens.SPACE_SM)
         scroll = ttk.Scrollbar(body)
@@ -194,7 +196,7 @@ class PrivateReview(tk.Toplevel):
         for control, enabled in (
             (self.term, editing and ready), (self.search, editing and ready),
             (self.mark, editing and ready), (self.hide, pending and ready),
-            (self.keep, pending and ready), (self.toggle, ready and not pending),
+            (self.keep, pending and ready), (self.hide_all, pending and ready), (self.toggle, ready and not pending),
             (self.save, ready and not editing), (self.cancel, not self.saving),
             (self.prev, ready and self.offset > first),
             (self.next_page, ready and self.offset + _PAGE < last),
@@ -269,6 +271,11 @@ class PrivateReview(tk.Toplevel):
     def _decide(self, hide: bool) -> None:
         assert self.review
         self.review.decide(hide)
+        self._advance()
+
+    def _hide_all(self) -> None:
+        assert self.review
+        self.review.hide_all()
         self._advance()
 
     def _toggle(self) -> None:

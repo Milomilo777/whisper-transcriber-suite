@@ -165,6 +165,10 @@ class Review:
         if hide:
             self.hidden.append(span)
 
+    def hide_all(self) -> None:
+        self.hidden.extend(self.pending)
+        self.pending.clear()
+
     def preview(self) -> str:
         if self.pending:
             raise ValueError("Unresolved suggestions")
