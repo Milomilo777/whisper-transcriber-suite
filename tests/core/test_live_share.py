@@ -91,6 +91,64 @@ def test_restart_changes_key_and_discards_old_lines(service):
     assert json.loads(service.read(0))["lines"] == []
 
 
+@pytest.fixture
+def overlay(monkeypatch):
+    captions = share.CaptionShare()
+    captions.overlay = True
+    captions._base = 12
+    clock = Mock(return_value=10.)
+    monkeypatch.setattr(share, "time", SimpleNamespace(monotonic=clock))
+    return captions, clock
+
+
+def test_overlay_readers_start_blank_without_interrupting_each_other(overlay):
+    captions, clock = overlay
+    first = json.loads(captions.read(0))["next"]
+    captions.publish("می‌روم", "fa")
+    clock.return_value = 11.5
+    second = json.loads(captions.read(0))
+    assert second == {"next": first + 1, "lines": [], "reset": True}
+    assert not captions.disconnected.is_set()
+    assert not json.loads(captions.read(second["next"]))["lines"]
+    clock.return_value = 13.
+    received = json.loads(captions.read(first))
+    assert received["lines"] == [["می‌روم", "fa", "rtl"]]
+    captions.publish("next", "en")
+    for page in (received, second):
+        assert json.loads(captions.read(page["next"]))["lines"] == [["next", "en", "ltr"]]
+    assert not captions.disconnected.is_set()
+
+
+def test_overlay_cursor_ahead_of_stream_starts_blank(overlay):
+    captions, _ = overlay
+    first = json.loads(captions.read(0))["next"]
+    captions.publish("current")
+    assert json.loads(captions.read(first + 500)) == {"next": first + 1, "lines": [], "reset": True}
+    assert json.loads(captions.read(first))["lines"] == [["current", "und", "ltr"]]
+
+
+@pytest.mark.parametrize("after", [0, 12])
+def test_overlay_no_readers_for_two_seconds(overlay, after):
+    captions, clock = overlay
+    captions.read(0)
+    captions.publish("old")
+    clock.return_value = 12.01
+    assert not json.loads(captions.read(after))["lines"]
+    assert captions.disconnected.is_set()
+
+
+def test_overlay_active_reader_does_not_extend_caption_expiry(overlay):
+    captions, clock = overlay
+    cursor = json.loads(captions.read(0))["next"]
+    captions.publish("old")
+    for stamp in (12., 14.):
+        clock.return_value = stamp
+        assert json.loads(captions.read(cursor))["lines"]
+    clock.return_value = 15.
+    assert not json.loads(captions.read(cursor))["lines"]
+    assert not captions.disconnected.is_set()
+
+
 def test_catch_up_and_bound_connections(service):
     for i in range(510):
         service.publish(str(i), "en")

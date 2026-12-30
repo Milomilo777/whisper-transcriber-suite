@@ -137,8 +137,13 @@ class _OBS:
         return 0
 
 
-_FOLD = str.maketrans({"“": '"', "”": '"', "’": "'", "‘": "'", "—": "-", "–": "-",
-                       "…": "...", "ß": "ss", "œ": "oe", "ø": "o", "Ø": "O", "Ł": "L", "ł": "l"})
+# OBS libcaption maps ’ to basic 0x27, but ASCII apostrophe needs an extended pair.
+# https://github.com/obsproject/obs-studio/blob/master/deps/libcaption/src/eia608_from_utf8.c
+_FOLD = str.maketrans({"“": '"', "”": '"', "„": '"', "«": '"', "»": '"', "'": "’", "‘": "’",
+                       "¼": " 1/4", "½": " 1/2", "¾": " 3/4", "¹": "1", "²": "2", "³": "3",
+                       "º": " ", "ª": "a",
+                       "—": "-", "–": "-", "…": "...", "ß": "ss", "ẞ": "SS", "œ": "oe", "Œ": "OE",
+                       "æ": "ae", "Æ": "AE", "ø": "o", "Ø": "O", "Ł": "L", "ł": "l"})
 
 
 def capture_time(session: Any) -> float:
@@ -150,12 +155,17 @@ def capture_time(session: Any) -> float:
 def pages(text: str, overlay: bool = False) -> list[str]:
     text = " ".join(text.split())
     if not overlay:
-        text = text.translate(_FOLD)
-        if any(ord(c) > 255 and c not in "ŠšŽž" for c in text):
-            return []
-        text = "".join(c for c in unicodedata.normalize("NFD", text) if not unicodedata.combining(c))
-        if not text.isascii() or any(c in "*\\^_\x60{|}~" or not c.isprintable() for c in text):
-            return []
+        basic = []
+        for c in unicodedata.normalize("NFC", text).translate(_FOLD):
+            if ord(c) <= 255 or c in "ŠšŽž":
+                c = unicodedata.normalize("NFD", c)[0]
+            if c == "’" or (" " <= c <= "~" and c not in "*\\^_`{|}~"):
+                basic.append(c)
+            elif unicodedata.category(c)[0] in "PS" or c in "\ufe0e\ufe0f\u200d":
+                basic.append(" ")
+            else:
+                return []
+        text = " ".join("".join(basic).split())
     # Keep two rows and their controls within one GA94 packet (31 pairs).
     wide = overlay and any(unicodedata.east_asian_width(c) in "WF" for c in text)
     width = 14 if wide else 30 if overlay else 24

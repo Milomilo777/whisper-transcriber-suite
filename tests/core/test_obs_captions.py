@@ -15,6 +15,29 @@ def test_script(text):
     assert obs.pages("Simple Latin text.") == ["Simple Latin text."]
 
 
+@pytest.mark.parametrize("text, expected", [
+    ("¿Qué tal? ¡Sí!", "Que tal? Si!"),
+    ("«Ça va?»", '"Ca va?"'),
+    ("„Grüße“ 20° £5", '"Grusse" 20 5'),
+    ("L'e\u0301te\u0301 *ici* ☀️", "L’ete ici"),
+    ("A_B|C~D", "A B C D"),
+    ("Œuvre et cœur", "OEuvre et coeur"),
+    ("Mix ½ cup", "Mix 1/2 cup"),
+    ("Mix 1½ cups", "Mix 1 1/2 cups"),
+    ("La 1ª edición", "La 1a edicion"),
+    ("Area 30 m²", "Area 30 m2"),
+    ("20º C", "20 C"),
+])
+def test_basic_symbols(text, expected):
+    assert obs.pages(text) == [expected]
+    assert obs.pages(text, overlay=True) == [text]
+
+
+@pytest.mark.parametrize("text", ["£Я", "Hi! 文", "«می‌روم»", "¡عربي!", "°ไทย", "£Việt"])
+def test_symbols_never_hide_unsupported_letters(text):
+    assert not obs.pages(text)
+
+
 def test_pages():
     text = "This is a caption. " * 16 + "x"*65
     parts = obs.pages(text)
@@ -226,7 +249,7 @@ def test_input_clock():
     assert obs.capture_time(session) == 2.
 
 
-def test_reload_disarms():
+def test_reload_clears_only_that_page():
     from core.live_share import CaptionShare
     share = CaptionShare()
     share.overlay = True
@@ -234,8 +257,11 @@ def test_reload_disarms():
     cursor = json.loads(share.read(0))["next"]
     share.publish("second")
     assert json.loads(share.read(cursor))["lines"]
-    assert not json.loads(share.read(0))["lines"]
-    assert share.disconnected.is_set()
+    reload = json.loads(share.read(0))
+    assert reload["reset"] and not reload["lines"]
+    assert not share.disconnected.is_set()
+    share.publish("third")
+    assert json.loads(share.read(reload["next"]))["lines"][0][0] == "third"
 
 
 def test_late_speech_expires():

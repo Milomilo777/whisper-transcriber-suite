@@ -280,14 +280,18 @@ class CaptionShare:
         with self._lock:
             if self.overlay:
                 now = time.monotonic()
-                if self.last_read and (not after or now - self.last_read > 2):
+                if self.last_read and now - self.last_read > 2:
                     self.disconnected.set()
+                joining = after == 0 and self.last_read != 0
                 self.last_read = now
-            if self.overlay and self._lines and (self.disconnected.is_set() or time.monotonic() >= self._expires):
-                self._lines.clear()
-                self._base += 1
-            if self.overlay and after > self._base + len(self._lines):
-                after = 0
+                if self._lines and (self.disconnected.is_set() or now >= self._expires):
+                    self._lines.clear()
+                    self._base += 1
+                # A new or reloaded page starts at the live edge. Other pages
+                # may still need the current caption, so leave it in place.
+                end = self._base + len(self._lines)
+                if joining or after > end:
+                    return json.dumps({"next": end, "lines": [], "reset": True}).encode()
             index = max(0, after - self._base)
             lines = self._lines[index:index + 200]
             result = {"next": self._base + index + len(lines), "lines": lines}
