@@ -42,6 +42,11 @@ def test_changed_download_is_rejected_before_dispatch(tmp_path, monkeypatch):
     from app.services import transcription_service
     from app.services.transcription_service import TranscriptionService
 
+    from core import media_audio
+
+    # Force the background reader to begin only after the replacement.
+    pending = []
+    monkeypatch.setattr(media_audio, "start_recording_samples", pending.append)
     message = "The selected file changed. Choose it again."
     monkeypatch.setattr(transcription_service, "_", lambda text, **kw: "translated " + text)
     media = tmp_path / "talk.mp4"
@@ -59,6 +64,7 @@ def test_changed_download_is_rejected_before_dispatch(tmp_path, monkeypatch):
     App.enqueue_transcription_from_download(app, str(media), "en", download)
     queued, = app.queue
     media.write_bytes(b"another recording")
+    media_audio._observe_recordings(pending.pop())
     service = TranscriptionService(app)
     service._dispatch_command_async = Mock()
     service.dispatch_waiting()
@@ -66,3 +72,17 @@ def test_changed_download_is_rejected_before_dispatch(tmp_path, monkeypatch):
     assert queued.status == "error" and download.status == "finished"
     assert queued.error_reason == "translated " + message
     assert transcription_service.failure_reason(str(media), message) == queued.error_reason
+
+
+def test_sample_before_append_still_identifies_growth(tmp_path):
+    from core import media_audio
+    from core.task import TranscriptionTask, source_growing
+
+    media = tmp_path / "录音.mp4"
+    media.write_bytes(b"first")
+    queued = TranscriptionTask(str(media))
+    queued.source_identity = media_audio.repair_identity(media)
+    media_audio._observe_recordings([queued])
+    with media.open("ab") as stream:
+        stream.write(b"second")
+    assert source_growing(queued)

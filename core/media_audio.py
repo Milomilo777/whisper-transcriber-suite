@@ -469,7 +469,10 @@ def _observe_recordings(tasks: list[TranscriptionTask]) -> None:
 
     for task in tasks:
         if task.source_identity and not task.source_head:
-            task.source_head = input_head(task.file_path, task.source_identity[0])
+            size = task.source_identity[0]
+            task.source_head = selected_digest(
+                Path(task.file_path), task.source_identity, lambda path: input_head(str(path), size)
+            )
     sample_recordings(tasks)
     for task in tasks:
         if task.source_identity and not task.source_sample:
