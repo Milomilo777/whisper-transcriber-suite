@@ -387,7 +387,7 @@ def install(root: Path, source: str, target: str, approved: list[str],
 
 
 # Keep boundaries outside the model. Even emoji placeholders can disappear.
-_LABEL = re.compile(r"^[ \t]*(?:[-–—][ \t]*)?([\w.'’ -]{1,48})[:：](?!//|\d)[ \t]*", re.M)
+_LABEL = re.compile(r"^[ \t]*(?:[-–—][ \t]*)?([\w.'’ \u200c-]{1,48})[:：](?!//|\d)[ \t]*", re.M)
 _SPEAKER = re.compile(r"(?:speaker|گوینده)[ _]\d+", re.I)
 _PROTECTED = re.compile(
     r"("
@@ -425,7 +425,9 @@ def translate_line(text: str, infer: Callable[[str], str], target: str = "",
             parts.append("\n")
         if match := _LABEL.match(row):
             name = match[1].strip()
-            short_name = name.isalpha() and len(name) <= 16 and (name.istitle() or name.isupper())
+            short_name = (len(name) <= 16 and len(name.split()) <= 2
+                          and all(part.rstrip(".").isalpha() for part in name.split())
+                          and (name.istitle() or name.isupper()))
             if name in speakers or _SPEAKER.fullmatch(name) or short_name:
                 parts.extend(("", match[0]))
                 row = row[match.end():]
@@ -467,7 +469,9 @@ def fill(draft: Draft, source: str, infer: Callable[[str], str],
     total = draft.empty
     labels = Counter(m[1].strip() for line in draft.lines
                      for m in _LABEL.finditer(line.payload or line.original))
-    speakers = frozenset(name for name, count in labels.items() if count > 1 and any(c.isalpha() for c in name))
+    speakers = frozenset(name for name, count in labels.items()
+                         if count > 1 and any(c.isalpha() for c in name)
+                         and (len(name.split()) <= 2 or name.istitle() or name.isupper()))
     done = 0
     for i, line in enumerate(draft.lines):
         if cancel.is_set():

@@ -57,10 +57,13 @@ def test_colon_is_dialogue(sentence):
 def test_repeated_speaker_across_cues(tmp_path):
     d = Draft.open(tmp_path / "x.json", "fa", folder=tmp_path, segments=[
         dict(start=i, end=i+1, text=text) for i, text in enumerate(
-            ["مریم: Go", "- مریم: Run", "SPEAKER_00: Stop", "Speaker 1: Listen", "- John: Here"])])
+            ["مریم: Go", "- مریم: Run", "SPEAKER_00: Stop", "Speaker 1: Listen", "- John: Here",
+             "Mary Jane: Hi", "Dr. Smith: Hello", "He told me: wait", "He told me: go",
+             "علی‌رضا: Wait", "علی‌رضا: Go"])])
     seen = []
     tt.fill(d, "en", lambda s: seen.append(s) or "سلام", threading.Event(), lambda *_: None)
-    assert seen == ["Go", "Run", "Stop", "Listen", "Here"]
+    assert seen == ["Go", "Run", "Stop", "Listen", "Here", "Hi", "Hello", "He told me: wait",
+                    "He told me: go", "Wait", "Go"]
 
 
 def test_clear_machine_preserves_human_work_and_unlocks_source(tmp_path):
