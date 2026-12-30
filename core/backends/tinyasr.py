@@ -277,8 +277,14 @@ def _segments(pieces: list[Any], offset: float, seconds: float, language: str) -
     return cues
 
 
-class TinyASR(Backend):
-    name = "tinyasr"
+class DenoASR(Backend):
+    """One five-second PCM block per reply, bounded by the foreground pause/cancel loop."""
+
+    label: str
+    parse: Callable[..., list[dict[str, Any]]]
+
+    def _prepare(self, language: str | None) -> tuple[str, Any, Path, Callable[[str], list[str]]]:
+        raise NotImplementedError
 
     def __init__(self, language: str = "") -> None:
         """``language``: the one that must be ready. Without it any installed one will do, as each job
@@ -289,21 +295,6 @@ class TinyASR(Backend):
     def device(self) -> str:
         return "cpu"
 
-    def load(self, status_cb=None, progress_cb=None, cancel_event=None) -> bool:
-        if not find_deno():
-            raise RuntimeError(_RUNTIME)
-        if not self._installed():
-            raise RuntimeError(_MISSING)
-        return True
-
-    def is_ready(self) -> bool:
-        return bool(find_deno()) and self._installed()
-
-    def _installed(self) -> bool:
-        # One language of each model is enough: the others need the same files.
-        wanted = [self.language] if self.language else {row.model: code for code, row in TINY_LANGUAGES.items()}.values()
-        return any((folder() / f"{TINY_LANGUAGES[code].model}.tzf.gz").exists() and verified(code) for code in wanted)
-
     def transcribe_to_segments(
         self, audio_path: str, *, language: str | None = None,
         progress_cb: Callable[[int], None] | None = None,
@@ -311,27 +302,30 @@ class TinyASR(Backend):
         paused: Callable[[], bool] | None = None, duration: float = 0,
         prior: list[dict[str, Any]] | None = None, checkpoint=None, **kwargs: Any,
     ) -> tuple[list[dict[str, Any]], LanguageInfo]:
-        code = tiny_language(language)
-        if not code:
-            raise ValueError(_LANGUAGE)
+        code, lock, cwd, command = self._prepare(language)
         rows = list(prior or [])
         offset = float(rows[-1]["end"]) if rows else 0.0
+        # A forced Kirinki cut has no silence. Replay its two seconds of
+        # context via the private pipe, never the command line or logs.
+        tail = rows[-1].get("kirinki_tail") if self.name == "kirinki" and offset >= 2 else None
+        replay = tail[-256:].encode("utf8") if isinstance(tail, str) else b""
+        trim = offset - 2 if replay else offset
         cmd = [bundled_binary("ffmpeg"), "-nostdin", "-v", "error", "-protocol_whitelist", "file", "-i", audio_path,
-               "-map", "0:a:0", "-af", f"aresample=16000:async=1:first_pts=0,atrim=start={offset}",
+               "-map", "0:a:0", "-af", f"aresample=16000:async=1:first_pts=0,atrim=start={trim}",
                "-ar", "16000", "-ac", "1", "-f", "f32le", "-"]
         flags = subprocess.CREATE_NO_WINDOW if os.name == "nt" else 0
-        with _lock():
-            TinyASR(code).load()
+        with lock:
+            type(self)(code).load()
             with subprocess.Popen(cmd, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
                                   stderr=subprocess.DEVNULL, creationflags=flags) as decoder:
                 try:
-                    with subprocess.Popen(_command(code), cwd=folder(), stdin=subprocess.PIPE,
+                    with subprocess.Popen(command(code) + (["--replay"] if replay else []), cwd=cwd, stdin=subprocess.PIPE,
                                           stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
                                           env={**os.environ, "DENO_NO_UPDATE_CHECK": "1"},
                                           creationflags=flags) as child:
                         try:
                             self._read(decoder, child, rows, offset, duration, cancelled, paused,
-                                       progress_cb, checkpoint, code)
+                                       progress_cb, checkpoint, code, replay)
                         finally:
                             child.kill()
                             if child.stdin:
@@ -341,14 +335,20 @@ class TinyASR(Backend):
                     decoder.kill()
         return rows, LanguageInfo(code)
 
-    @staticmethod
-    def _read(decoder, child, rows, offset, duration, cancelled, paused, progress_cb, checkpoint, language):
+    @classmethod
+    def _read(cls, decoder, child, rows, offset, duration, cancelled, paused, progress_cb, checkpoint, language, replay=b""):
         results: queue.Queue[Any] = queue.Queue()
         advance = threading.Event()
         stopped = threading.Event()
 
         def exchange():
             try:
+                if replay:
+                    context = decoder.stdout.read(128000)
+                    if len(context) != 128000:
+                        raise EOFError
+                    child.stdin.write(len(replay).to_bytes(4, "little") + replay + context)
+                sent = 0
                 while advance.wait() and not stopped.is_set():
                     advance.clear()
                     pcm = decoder.stdout.read(320000)
@@ -360,7 +360,12 @@ class TinyASR(Backend):
                     line = child.stdout.readline(1 << 20)
                     if not line:
                         raise EOFError
-                    results.put(json.loads(line))
+                    sent += len(pcm)
+                    packet = json.loads(line)
+                    if (sent % 4 or packet[0] != sent // 4 or packet[2] is not (len(pcm) < 320000)
+                            or not isinstance(packet[1], list) or len(packet) != 3):
+                        raise ValueError("Incomplete recognition response")
+                    results.put(packet)
                     if len(pcm) < 320000:
                         return
             except Exception as error:
@@ -380,17 +385,17 @@ class TinyASR(Backend):
                     reply = results.get(timeout=.1)
                 except queue.Empty:
                     if time.monotonic() > deadline:
-                        raise RuntimeError("TinyASR stopped responding. Check the recording and try again.")
+                        raise RuntimeError(f"{cls.label} stopped responding. Check the recording and try again.")
                     continue
                 if isinstance(reply, Exception):
-                    raise RuntimeError("TinyASR stopped. Check Deno and CPU SIMD support or use another engine.") from reply
+                    raise RuntimeError(f"{cls.label} stopped. Check Deno and CPU SIMD support or use another engine.") from reply
                 samples, pieces, done = reply
-                rows.extend(_segments(pieces, offset, samples / 16000, language))
+                rows.extend(cls.parse(pieces, offset, samples / 16000, language))
                 if done:
                     if decoder.wait(10) or not samples:
                         raise RuntimeError("Could not decode the audio. Check the file and selected track.")
                     if child.wait(10):
-                        raise RuntimeError("TinyASR stopped before finishing. Try another engine.")
+                        raise RuntimeError(f"{cls.label} stopped before finishing. Try another engine.")
                     break
                 if checkpoint and pieces:
                     checkpoint(rows)
@@ -404,3 +409,30 @@ class TinyASR(Backend):
             decoder.kill()
             advance.set()
             thread.join(5)
+
+
+class TinyASR(DenoASR):
+    name = "tinyasr"
+    label = "TinyASR"
+    parse = staticmethod(_segments)
+
+    def _prepare(self, language: str | None):
+        code = tiny_language(language)
+        if not code:
+            raise ValueError(_LANGUAGE)
+        return code, _lock(), folder(), _command
+
+    def load(self, status_cb=None, progress_cb=None, cancel_event=None) -> bool:
+        if not find_deno():
+            raise RuntimeError(_RUNTIME)
+        if not self._installed():
+            raise RuntimeError(_MISSING)
+        return True
+
+    def is_ready(self) -> bool:
+        return bool(find_deno()) and self._installed()
+
+    def _installed(self) -> bool:
+        # One language of each model is enough: the others need the same files.
+        wanted = [self.language] if self.language else {row.model: code for code, row in TINY_LANGUAGES.items()}.values()
+        return any((folder() / f"{TINY_LANGUAGES[code].model}.tzf.gz").exists() and verified(code) for code in wanted)

@@ -660,6 +660,9 @@ def _find_saved_part(task: TranscriptionTask, cfg: dict[str, Any], project: dict
     merged = {**cfg, **settings, **project}
     model = merged.get("model")
     name = str((model.get("name") if isinstance(model, dict) else "") or merged.get("whisper_model") or "")
+    if merged.get("transcribe_backend") == "kirinki":
+        from core.backends.kirinki_be import PIN
+        name = PIN
     try:
         task.saved_part = _checkpoint.unfinished_part(
             task.file_path, merged, model_name=name, language=task.language,
@@ -4682,7 +4685,7 @@ class App(tk.Tk):
         self._apply_update_setting()
 
     def _pick_tinyasr_language(self, *, changed: bool = False) -> None:
-        """Put TinyASR's language in the Language box: this engine cannot run on Auto.
+        """Put the small engine's language in the Language box: this engine cannot run on Auto.
 
         ``changed``: it was just chosen in Advanced settings, so it also replaces another pick."""
         from core.language_models import startup_language
@@ -5538,14 +5541,17 @@ class App(tk.Tk):
                 continue
             kind, model = actions[slot]
             language = self._language_label(model.language)
-            if model.engine == lm.ENGINE_TINY:
-                from .dialogs.advanced import tinyasr_offer, tinyasr_source
+            if model.engine in lm.SMALL_ENGINES:
+                from .dialogs.advanced import kirinki_source, tinyasr_offer, tinyasr_source
 
                 if kind == "offer":
-                    var.set(display(tinyasr_offer() + "\n" + tinyasr_source(model.language)))
+                    kirinki = model.engine == lm.ENGINE_KIRINKI
+                    source = kirinki_source if kirinki else tinyasr_source
+                    var.set(display(tinyasr_offer(kirinki=kirinki) + "\n" + source(model.language)))
                     button.configure(text=_("Use it"))
                 else:
-                    var.set(display("TinyASR · Telegram · " + language))
+                    name = lm.KIRINKI_LABEL if model.engine == lm.ENGINE_KIRINKI else "TinyASR · Telegram"
+                    var.set(display(name + " · " + language))
                     button.configure(text=self._switch_back_text())
             elif kind == "offer":
                 var.set(_("A better model for {language} is available: {name} (about {size} GB).",
@@ -5578,10 +5584,14 @@ class App(tk.Tk):
 
         language = self._selected_transcribe_language()
         actions = lm.suggestions(self.app_config, language or _inst_attr(self, "_finished_language"))
-        # TinyASR cannot detect the language. Never offer it on Auto, even after Persian.
+        # The small engines require an explicit language. Never offer it on Auto, even after Persian.
         if not language:
-            return [(kind, row) for kind, row in actions if kind == "leave" or row.engine != lm.ENGINE_TINY]
+            return [(kind, row) for kind, row in actions if kind == "leave" or row.engine not in lm.SMALL_ENGINES]
         current = lm.active(self.app_config)
+        if current is not None and current.engine == lm.ENGINE_KIRINKI:
+            # The same archive covers every Kirinki language.
+            current_pick = lm.KIRINKI_MODELS.get(lm.kirinki_language(language), current)
+            return [(kind, current_pick if kind == "leave" else row) for kind, row in actions]
         picked = lm.TINY_MODELS.get(lm.tiny_language(language))
         if picked is not None and current is not None and current.engine == lm.ENGINE_TINY:
             from core.backends import tinyasr
@@ -5630,16 +5640,19 @@ class App(tk.Tk):
             return
         kind, model = actions[slot]
         language = self._language_label(model.language)
-        if kind == "offer" and model.engine == lm.ENGINE_TINY and not prepared:
+        if kind == "offer" and model.engine in lm.SMALL_ENGINES and not prepared:
             from .dialogs.advanced import tinyasr_files
 
             def select_download() -> None:
                 if actions == _inst_attr(self, "_language_model_actions"):
                     self._on_language_model_button(slot, prepared=True)
 
-            tinyasr_files(self, model.language, select_download)
+            if model.engine == lm.ENGINE_KIRINKI:
+                tinyasr_files(self, model.language, select_download, kirinki=True)
+            else:
+                tinyasr_files(self, model.language, select_download)
             return
-        if kind == "offer" and model.engine != lm.ENGINE_TINY:
+        if kind == "offer" and model.engine not in lm.SMALL_ENGINES:
             # Only the first paragraph, the question: the figures, their address and the licence are
             # English expert text and stand in README.md (the table of language models).
             text = _(
@@ -5680,7 +5693,7 @@ class App(tk.Tk):
             show_error(self, _("Settings not saved"), str(e))
             return
         for key in ("transcribe_backend", "whisper_model", "model", "model_path",
-                    "nvidia_asr_model_id", lm.TINY_LANGUAGE_KEY, "model_choice", lm.PREVIOUS_KEY):
+                    "nvidia_asr_model_id", lm.TINY_LANGUAGE_KEY, lm.KIRINKI_LANGUAGE_KEY, "model_choice", lm.PREVIOUS_KEY):
             if key in candidate:
                 self.app_config[key] = candidate[key]
             else:

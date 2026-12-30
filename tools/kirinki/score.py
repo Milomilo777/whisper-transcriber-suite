@@ -55,10 +55,6 @@ def distance(ref: list[str], hyp: list[str]) -> int:
     return prev[-1]
 
 
-def choose(tiny: int, kirinki: int) -> str:
-    return "Kirinki" if kirinki < tiny else "TinyASR"
-
-
 def validate_pair(names: set[str], files: list[str]) -> None:
     if len(files) != 50 or len(names) != 50 or set(files) != names:
         raise ValueError("Expected the same 50 distinct recordings")
@@ -95,12 +91,12 @@ def compare(lang: str, audio: Path, baseline: Path, output: Path, manifests: Pat
         new += distance(ref, tokens(record["text"], lang))
     if round(100 * old / units, 1) != BASE[lang]:
         raise ValueError(f"TinyASR rate changed for {lang}")
-    return lang, units, old, new, round(100 * new / units, 1), choose(old, new)
+    return lang, units, old, new, round(100 * new / units, 1)
 
 
 if __name__ == "__main__":
     paths = list(map(Path, sys.argv[1:]))
     results = [compare(code, *paths) for code in GROUP]
-    print("Language Units TinyASR_errors Kirinki_errors Kirinki_% Preferred")
+    print("Language Units TinyASR_errors Kirinki_errors Kirinki_%")
     for result in results:
         print(*result)

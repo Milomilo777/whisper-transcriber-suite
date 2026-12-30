@@ -12,7 +12,7 @@ NAMES = "Names and unusual words"
 @pytest.mark.parametrize("engine, ignored", [
     ("faster_whisper", ()), ("cloud_stt", ()), (None, ()), ("future", ()),
     ("whisper_cpp", (NAMES,)), ("mlx_whisper", (NAMES,)),
-    ("nvidia_asr", (PROMPT, NAMES)), ("tinyasr", (PROMPT, NAMES)),
+    ("nvidia_asr", (PROMPT, NAMES)), ("tinyasr", (PROMPT, NAMES)), ("kirinki", (PROMPT, NAMES)),
     ("google_cloud_stt", (PROMPT, NAMES)),
 ])
 def test_hint_matrix(engine, ignored):
@@ -95,3 +95,21 @@ def test_tinyasr_warning_uses_existing_translation(monkeypatch):
     missing = "TinyASR files for this language are missing or damaged. Download them in Advanced settings."
     advanced.AdvancedDialog._set_engine_warning(dialog, advanced.EngineStatus("tinyasr", False, missing, True))
     assert "(open its setup line below)" in dialog._engine_warning_var.set.call_args.args[0]
+
+
+def test_kirinki_language_and_removal(make_dialog, monkeypatch):
+    from tkinter import messagebox
+    from app.dialogs import advanced as adv
+
+    dlg = make_dialog(transcribe_backend="kirinki", kirinki_language="ja", tinyasr_language="fa",
+                      telemetry_opt_in=False, work_offline=True, update_check_enabled=False)
+    assert dlg._engine_setup_frames["kirinki"].winfo_manager() == "pack"
+    assert not dlg._engine_setup_frames["tinyasr"].winfo_manager()
+    assert dlg._kirinki_language.get() == "ja" and dlg._tiny_language.get() == "fa"
+    requests = []
+    monkeypatch.setattr(messagebox, "askyesno", lambda title, text, **kw: requests.append((text, kw)) or False)
+    monkeypatch.setattr(adv, "tinyasr_files", lambda *a, **kw: pytest.fail("cancelled removal"))
+    dlg._tinyasr_files(True, True)
+    text, kw = requests.pop()
+    assert "Kirinki · Feanor Labs" in text and "133 MB" in text and kw["default"] == "no"
+    assert all(adv.tinyasr_labels()[code] in text for code in adv.KIRINKI_MODELS)

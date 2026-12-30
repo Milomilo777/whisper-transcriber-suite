@@ -63,14 +63,12 @@ export async function checkedClip(path, expected, io = Deno) {
 
 if (import.meta.main) {
   const [folder, code, manifest] = Deno.args;
-  if (!languages.includes(code)) throw Error("Expected a candidate language");
-  const files = Object.keys(
-    JSON.parse(await Deno.readTextFile(folder + "/refs.json")),
-  ).sort();
+  if (!languages.includes(code)) throw Error("Unsupported language");
+  const source = JSON.parse(await Deno.readTextFile(manifest));
+  const files = Object.keys(source).sort();
   if (files.length !== 50 || files.some((name) => !/^\d+\.wav$/.test(name))) {
     throw Error("Expected 50 FLEURS recordings");
   }
-  const source = JSON.parse(await Deno.readTextFile(manifest));
   const recognize = await load((name) => Deno.readFile(name));
   for (const file of files) {
     const path = folder + "/" + file;

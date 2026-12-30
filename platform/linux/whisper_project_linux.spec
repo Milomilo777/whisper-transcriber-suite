@@ -19,7 +19,7 @@ hidden += ["pystray._xorg", "_cffi_backend", "_sounddevice", "tkinterdnd2"]
 hidden.append("PIL._tkinter_finder")
 hidden += collect_submodules("Xlib")
 datas = [(str(root / path), path) for path in (
-    "assets", "core/server/static", "core/writers/templates", "app/locales",
+    "assets", "core/backends/kirinki", "core/server/static", "core/writers/templates", "app/locales",
 )]
 datas += [(str(root / "core" / name), "core") for name in (
     "telemetry_registry.json", "opencc.zip", "model_manifest.json",

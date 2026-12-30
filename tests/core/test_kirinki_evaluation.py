@@ -1,7 +1,11 @@
 """Offline controls for the paired Kirinki evaluation."""
+import hashlib
+import json
+
 import pytest
 
-from tools.kirinki.score import choose, tokens, distance, validate_pair
+from tools.kirinki import score
+from tools.kirinki.score import distance, tokens, validate_pair
 
 
 def test_score_units():
@@ -12,9 +16,7 @@ def test_score_units():
     assert distance(["a", "b"], ["b", "b", "a"]) == 2
 
 
-def test_gate():
-    assert choose(31, 30) == "Kirinki"
-    assert choose(31, 31) == choose(31, 32) == "TinyASR"
+def test_unsupported_languages():
     for language in ("fa", "ar", "zh", "vi", "th", "en-US", ""):
         with pytest.raises(ValueError):
             tokens("می‌روم", language)
@@ -27,11 +29,8 @@ def test_pair():
         with pytest.raises(ValueError):
             validate_pair(expected, bad)
 
-def test_same_recordings(tmp_path, monkeypatch):
-    import hashlib
-    import json
-    from tools.kirinki import score
 
+def test_same_recordings(tmp_path, monkeypatch):
     files = [f"{i}.wav" for i in range(50)]
     folder = tmp_path / "می‌روم" / "en"
     folder.mkdir(parents=True)
@@ -51,7 +50,15 @@ def test_same_recordings(tmp_path, monkeypatch):
     source = {row["file"]: dict(raw="don't", sha256=row["sha256"]) for row in kir}
     (tmp_path / "en.json").write_text(json.dumps(source))
     args = ("en", folder.parent, tmp_path, tmp_path, tmp_path)
-    assert score.compare(*args) == ("en", 50, 1, 0, 0.0, "Kirinki")
+    assert score.compare(*args) == ("en", 50, 1, 0, 0.0)
+    kir[0]["text"] = "do"
+    (tmp_path / "en.jsonl").write_text("\n".join(map(json.dumps, kir)))
+    assert score.compare(*args) == ("en", 50, 1, 1, 2.0)
+    kir[0]["text"] = ""
+    kir[1]["text"] = "no"
+    (tmp_path / "en.jsonl").write_text("\n".join(map(json.dumps, kir)))
+    assert score.compare(*args) == ("en", 50, 1, 2, 4.0)
+    kir[0]["text"] = kir[1]["text"] = "dont"
     for other in ("es", None):
         kir[0]["language"] = other
         (tmp_path / "en.jsonl").write_text("\n".join(map(json.dumps, kir)))

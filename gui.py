@@ -134,7 +134,7 @@ def _cli_transcribe(args: argparse.Namespace) -> int:
     if language.lower() == "auto":
         language = ""
     if language:
-        from core.language_models import tiny_language
+        from core.language_models import kirinki_language, tiny_language
         from core.language_prior import WHISPER_LANGUAGE_CODES, normalize_whisper_language
         from core.writers.smtv_docx_writer import language_code
 
@@ -150,8 +150,9 @@ def _cli_transcribe(args: argparse.Namespace) -> int:
     cfg = load_config()
     if language:
         # TinyASR writes a few languages Whisper does not know, and the reverse.
-        tiny = str(cfg.get("transcribe_backend") or "").strip().lower() == "tinyasr"
-        if not (tiny_language(language) if tiny else normalize_whisper_language(language)):
+        engine = str(cfg.get("transcribe_backend") or "").strip().lower()
+        normalize = {"tinyasr": tiny_language, "kirinki": kirinki_language}.get(engine, normalize_whisper_language)
+        if not normalize(language):
             print(f"error: the selected engine does not write {language!r}; choose another language or engine",
                   file=sys.stderr)
             return 2

@@ -78,10 +78,12 @@ def _simulate_child(monkeypatch):
     ("mlx_whisper", "mlx_whisper_be", "MlxWhisperBackend", "medium", "MLX"),
     ("nvidia_asr", "nvidia_asr", "NvidiaAsrBackend", "chosen", "CUDA:1"),
     ("tinyasr", "tinyasr", "TinyASR", "fa", "CPU"),
+    ("kirinki", "kirinki_be", "Kirinki", "ja", "CPU"),
 ])
 def test_alt_local_engine(job, monkeypatch, engine, module, cls, model, device):
     _simulate_child(monkeypatch)
     job.update(transcribe_backend=engine, nvidia_asr_model_id="chosen")
+    code = "ja" if engine == "kirinki" else "fa"
     calls = []
 
     class Local:
@@ -94,15 +96,15 @@ def test_alt_local_engine(job, monkeypatch, engine, module, cls, model, device):
             return True
 
         def transcribe_to_segments(self, path, *, language):
-            assert language == "fa" and path == "recording.m4a"
+            assert language == code and path == "recording.m4a"
             return [dict(start=0, end=1, text="سلام")], None
 
     monkeypatch.setattr(f"core.backends.{module}.{cls}", Local)
-    assert "سلام" in vn.transcribe(Path("recording.m4a"), job, "fa", Event(), report=calls.append)
+    assert "سلام" in vn.transcribe(Path("recording.m4a"), job, code, Event(), report=calls.append)
     assert model in calls[0] and device in calls[0]
     monkeypatch.setattr(Local, "load", lambda self: False)
     with pytest.raises(ValueError):
-        vn.transcribe(Path("recording.m4a"), job, "fa", Event())
+        vn.transcribe(Path("recording.m4a"), job, code, Event())
 
 
 @pytest.mark.parametrize("name", ["cloud_stt", "google_cloud_stt", "scribe", "unknown"])

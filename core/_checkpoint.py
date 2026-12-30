@@ -1205,7 +1205,7 @@ def load_legacy_progress(source_path: str, digest: str) -> dict[str, Any] | None
 
 
 # An empty engine name means a legacy Faster-Whisper run.
-PARTIAL_BACKENDS = ("", "faster_whisper", "tinyasr")
+PARTIAL_BACKENDS = ("", "faster_whisper", "tinyasr", "kirinki")
 
 
 def _resumable_progress(data: dict[str, Any], *, candidate: bool = False) -> dict[str, Any] | None:
@@ -1326,7 +1326,7 @@ def unfinished_part(
     receipt = resume_checkpoint_id(data.get("resume_id"))
     backend = str(cfg.get("transcribe_backend") or "faster_whisper").strip().lower()
     if (not receipt or matching_resume_source(data, source_path, candidate=True) is None
-            or backend != "faster_whisper"
+            or backend not in ("faster_whisper", "kirinki")
             or data.get("whisper_task") != whisper_task
             or (data.get("requested_language") or "") != (language or "")
             or (data.get("languages") or None) != (list(languages) if languages else None)

@@ -20,6 +20,10 @@ from typing import Any, NamedTuple
 ENGINE_WHISPER = "faster_whisper"
 ENGINE_TRANSFORMERS = "nvidia_asr"
 ENGINE_TINY = "tinyasr"
+ENGINE_KIRINKI = "kirinki"
+SMALL_ENGINES = (ENGINE_TINY, ENGINE_KIRINKI)
+KIRINKI_LANGUAGE_KEY = "kirinki_language"
+KIRINKI_LABEL = "Kirinki · Feanor Labs"
 
 #: Config key holding the engine/model in use before "Use it" switched to a language model.
 PREVIOUS_KEY = "language_model_previous"
@@ -132,6 +136,25 @@ TINY_MODELS = {
                         "https://github.com/dkaraush/tinyasr")
     for code in TINY_LANGUAGES
 }
+
+
+# Feanor Labs' FLEURS model card (CER for Japanese and Korean, WER otherwise).
+KIRINKI_RATES = {"en": 4.80, "es": 3.15, "fr": 5.93, "de": 4.92, "it": 2.44,
+                 "pt": 4.36, "pl": 7.85, "ja": 5.01, "ko": 2.70}
+KIRINKI_MODELS = {
+    code: LanguageModel(code, KIRINKI_LABEL, ENGINE_KIRINKI, f"kirinki-{code}", 0.133, "Apache-2.0",
+                        "", "https://huggingface.co/FeanorLabs/Kirinki-Global")
+    for code in KIRINKI_RATES
+}
+
+
+def kirinki_language(tag: str | None) -> str:
+    code = tiny_language(tag)
+    return code if code in KIRINKI_MODELS else ""
+
+
+def kirinki_row(cfg: Mapping[str, Any]) -> LanguageModel:
+    return KIRINKI_MODELS.get(kirinki_language(str(cfg.get(KIRINKI_LANGUAGE_KEY) or "")), KIRINKI_MODELS["en"])
 
 
 def tiny_language(tag: str | None) -> str:
@@ -461,7 +484,7 @@ def quick_start_best(language: str | None, ram_gb: float = 0.0, *, instead_of: s
 
 
 def can_offer(row: LanguageModel) -> bool:
-    if row.engine == ENGINE_TINY:
+    if row.engine in SMALL_ENGINES:
         from .distribution import is_store_build
         return not is_store_build()
     if row.engine == ENGINE_WHISPER:
@@ -493,6 +516,8 @@ def for_language(language: str | None) -> LanguageModel | None:
 def active(cfg: dict[str, Any]) -> LanguageModel | None:
     """The row whose model the config runs now, or None when a general model is in use."""
     engine = str(cfg.get("transcribe_backend") or ENGINE_WHISPER).strip().lower()
+    if engine == ENGINE_KIRINKI:
+        return kirinki_row(cfg)
     if engine == ENGINE_TINY:
         return tiny_row(cfg)
     for row in desktop_models():
@@ -534,11 +559,11 @@ def _migrate_previous_path(cfg: dict[str, Any]) -> None:
 def startup_language(cfg: dict[str, Any]) -> str:
     """The Language box after a launch: Auto, unless the saved engine knows one language only."""
     engine = str(cfg.get("transcribe_backend") or "").strip().lower()
-    if engine != ENGINE_TINY:
+    if engine not in SMALL_ENGINES:
         return "Auto"
     from app.domain.languages import SUBTITLE_LANGUAGES
 
-    wanted = tiny_row(cfg).language
+    wanted = (kirinki_row(cfg) if engine == ENGINE_KIRINKI else tiny_row(cfg)).language
     return next(name for name, tag in SUBTITLE_LANGUAGES if tag and tiny_language(tag) == wanted)
 
 
@@ -557,10 +582,16 @@ def suggestions(cfg: dict[str, Any], language: str | None) -> list[tuple[str, La
     dismissed = dismissed if isinstance(dismissed, list) else []
     actions = [("leave" if row == current else "offer", row) for row in offered_models()
                if row.language == code and (row == current or (row.model not in dismissed and can_offer(row)))]
-    tiny = TINY_MODELS.get(tiny_language(language))
-    if (tiny is not None and tiny != current and can_offer(tiny) and tiny.model not in dismissed
+    picked = tiny_language(language)
+    tiny = TINY_MODELS.get(picked)
+    if current is None and picked in KIRINKI_MODELS:
+        small = KIRINKI_MODELS[picked]
+        if small.model not in dismissed and can_offer(small):
+            actions = [*actions[:1], ("offer", small)]
+    elif (tiny is not None and tiny != current and can_offer(tiny) and tiny.model not in dismissed
             and tiny_suggested(tiny.language)):
-        if current is not None and current.engine == ENGINE_TINY:
+        if current is not None and current.engine in SMALL_ENGINES and (
+                current.engine == ENGINE_TINY or picked not in KIRINKI_MODELS):
             actions = [("offer", tiny)]  # already the engine in use: the other language, then the way back
         elif current is None and len(actions) < 2:
             actions.append(("offer", tiny))
@@ -590,7 +621,7 @@ def apply_language_model(cfg: dict[str, Any], row: LanguageModel) -> dict[str, A
     """
     from .model_manager import DEFAULT_MODEL_SLUG
 
-    if row not in desktop_models() and not (row.engine == ENGINE_TINY and can_offer(row)):
+    if row not in desktop_models() and not (row.engine in SMALL_ENGINES and can_offer(row)):
         raise ValueError("This language model is not offered")
     remembered = cfg.get(PREVIOUS_KEY)
     if active(cfg) is not None and isinstance(remembered, dict):
@@ -623,6 +654,8 @@ def apply_language_model(cfg: dict[str, Any], row: LanguageModel) -> dict[str, A
         _set_whisper_model(cfg, row.model)
     elif row.engine == ENGINE_TRANSFORMERS:
         cfg["nvidia_asr_model_id"] = row.model
+    elif row.engine == ENGINE_KIRINKI:
+        cfg[KIRINKI_LANGUAGE_KEY] = row.language
     elif row.engine == ENGINE_TINY:
         cfg[TINY_LANGUAGE_KEY] = row.language
     return cfg
@@ -700,6 +733,9 @@ def installed_here(row: LanguageModel, cfg: dict[str, Any] | None = None) -> boo
     (an older copy would be upgraded on load, a download) and the model's files are in the Hugging
     Face cache (config plus weights). Never downloads, never raises.
     """
+    if row.engine == ENGINE_KIRINKI:
+        from .backends.kirinki_be import Kirinki
+        return Kirinki(row.language).is_ready()
     if row.engine == ENGINE_TINY:
         from .backends.tinyasr import TinyASR
         return TinyASR(row.language).is_ready()

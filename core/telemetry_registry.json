@@ -156,6 +156,7 @@
         "core.backends.cloud_stt",
         "core.backends.faster_whisper_be",
         "core.backends.google_cloud_stt",
+        "core.backends.kirinki_be",
         "core.backends.mlx_whisper_be",
         "core.backends.nvidia_asr",
         "core.backends.parakeet",

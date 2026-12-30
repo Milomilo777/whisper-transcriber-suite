@@ -9,15 +9,16 @@ from core import transcriber as tr
 from tests.core.test_transcription_endpoint_bounds import endpoint_case, output_task  # noqa: F401
 
 
-def test_restart_routes_only_the_owned_tinyasr_prefix(endpoint_case, monkeypatch):
-    monkeypatch.setitem(tr.config, "transcribe_backend", "tinyasr")
+@pytest.mark.parametrize("backend,code,text", [("tinyasr", "fa", "می‌شود"), ("kirinki", "ja", "日本語です。")])
+def test_restart_routes_only_the_owned_tinyasr_prefix(endpoint_case, monkeypatch, backend, code, text):
+    monkeypatch.setitem(tr.config, "transcribe_backend", backend)
     original = output_task(endpoint_case)
-    original.language = "fa"
-    prior = [{"start": 0.0, "end": 1.0, "text": "می‌شود"}]
-    tr._write_periodic_checkpoint(original, prior, 1.0, "fa", 0.0, None, periodic=True)
+    original.language = code
+    prior = [{"start": 0.0, "end": 1.0, "text": text}]
+    tr._write_periodic_checkpoint(original, prior, 1.0, code, 0.0, None, periodic=True)
 
     resumed = output_task(endpoint_case)
-    resumed.language = "fa"
+    resumed.language = code
     resumed.resume = True
     dispatch = {"owner": resumed.run_id}
     row = {"file_path": resumed.file_path, "run_options": {"checkpoint_dispatch": dispatch}}

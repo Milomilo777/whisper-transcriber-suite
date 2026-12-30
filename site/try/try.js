@@ -25,6 +25,13 @@ const modelInfo = document.querySelector('[data-model-info]');
 const langNote = document.querySelector('[data-lang-note]');
 const awakeNote = document.querySelector('[data-awake]');
 const tinyRadio = document.querySelector('input[name="model"][value="tinyasr"]');
+// Also works with the previous static HTML while translated pages roll out.
+const rates = {en:8.9, es:3.15, fr:5.93, de:4.92, it:2.44, pt:4.36, pl:7.85, ja:5.01, ko:2.7};
+const kirinkiRadio = document.querySelector('input[name="model"][value="kirinki"]') || document.createElement('input');
+let preferred = '';
+try { preferred = localStorage.getItem('try-small-model') || ''; } catch { /* session only */ }
+const stop = document.createElement('button');
+const lighter = document.createElement('button');
 const fallback = document.querySelector('[data-fallback]');
 const smallRadio = document.querySelector('input[name="model"][value="small"]');
 const largeRadio = document.querySelector('input[name="model"][value="large"]');
@@ -159,10 +166,29 @@ function nameLanguages() {
   langSel.value = chosen;
 }
 
+function smallChoice() {
+  const code = languages[langSel.value]?.[0];
+  const english = code === 'en';
+  const label = kirinkiRadio.closest('label');
+  const title = ' Kirinki · Feanor Labs · ' + (english ? '76 MB' : '133 MB');
+  if (label.textContent !== title) label.replaceChildren(kirinkiRadio, title);
+  const memory = navigator.deviceMemory;
+  const eligible = Object.hasOwn(rates, code);
+  const limited = memory ? memory <= 2 : PHONE;
+  kirinkiRadio.closest('label').hidden = !eligible;
+  if (kirinkiRadio.checked || tinyRadio.checked) {
+    (eligible && !limited && preferred !== 'tinyasr' ? kirinkiRadio : tinyRadio).checked = true;
+  }
+  return eligible && !limited;
+}
+
 function languageNote() {
   const row = Object.hasOwn(languages, langSel.value) && languages[langSel.value];
   const tinyOk = Boolean(row && supportsSimd() && globalThis.DecompressionStream && globalThis.crypto?.subtle);
   const whisperOk = !row || row[3] !== null;
+  const fits = smallChoice();
+  kirinkiRadio.disabled = busy || !tinyOk || !fits;
+  if (!tinyOk && kirinkiRadio.checked) tinyRadio.checked = true;
   tinyRadio.disabled = busy || !tinyOk;
   smallRadio.disabled = busy || !whisperOk;
   largeRadio.disabled = busy || !whisperOk || !largeOk;
@@ -172,6 +198,14 @@ function languageNote() {
   allowRun();
   const missing = whisperOk ? ''
     : t('Whisper does not support {language}.', { language: langSel.selectedOptions[0].textContent });
+  if (model() === 'kirinki' && tinyOk) {
+    const n = rates[row[0]].toLocaleString(document.documentElement.lang || 'en');
+    langNote.textContent = (characters.has(langSel.value)
+      ? t('About {n} errors per 100 characters', {n}) : t('About {n} errors per 100 words', {n}))
+      + ' · ' + t('Read speech') + ' (FLEURS) · ' + (row[0] === 'en' ? t('Our test') : 'Feanor Labs');
+    show(langNote, true);
+    return;
+  }
   if (model() === 'tinyasr' && tinyOk) {
     const [, , n, turbo] = row;
     const number = (value) => value.toLocaleString(document.documentElement.lang || 'en');
@@ -214,6 +248,12 @@ async function removeModels() {
   removeBtn.disabled = runBtn.disabled = true;
   let n = 0;
   let failed = false;
+  try {
+    const cached = await caches.open('kirinki');
+    const present = (await cached.keys()).length > 0;
+    if (await caches.delete('kirinki')) n += Number(present);
+    else if (present) failed = true;
+  } catch { failed = true; }
   try {
     const tiny = await caches.open('tinyasr');
     const count = (await tiny.keys()).length;
@@ -313,6 +353,8 @@ function save(kind) {
 }
 
 function finish() {
+  show(stop,false);
+  show(lighter,false);
   if (worker?.tiny) {
     worker.terminate();
     worker = null;
@@ -332,7 +374,9 @@ const files = new Map();  // model file -> [loaded, total]: the download progres
 
 function onMessage(event) {
   const m = event.data || {};
-  if (m.type === 'download') {
+  if (m.type === 'slow') {
+    show(lighter,true);
+  } else if (m.type === 'download') {
     show(progressBox, true);
     files.set(m.file, [m.loaded, m.total]);
     let loaded = 0, total = 0;
@@ -366,6 +410,18 @@ function onMessage(event) {
   } else if (m.type === 'error') {
     show(progressBox, false);
     statusLine.textContent = '';
+    if (model() === 'kirinki') {
+      preferred = 'tinyasr';
+      tinyRadio.checked = true;
+      if (m.code === 'memory') {
+        finish();
+        run();
+        return;
+      }
+      setError(t('Kirinki · Feanor Labs could not run. Try TinyASR · Telegram (33–42 MB).'));
+      finish();
+      return;
+    }
     setError(m.code === 'tinyasr' ? t('TinyASR failed. Check your connection or try Whisper Small.')
       : m.code === 'no-webgpu' ? t('This browser has no WebGPU, which the Large model needs. Pick Small.')
       : t('It did not work in this browser: {error}. The desktop app handles this file.', { error: m.message }));
@@ -418,13 +474,15 @@ async function run() {
   files.clear();
   awaitingReply = true;
   try {
-    const tiny = selectedModel === 'tinyasr';
+    const kirinki = selectedModel === 'kirinki';
+    show(stop,kirinki);
+    const tiny = kirinki || selectedModel === 'tinyasr';
     if (worker && tiny) {
       worker.terminate();
       worker = null;
     }
     if (!worker) {
-      const path = tiny ? './tiny-worker.js?v=20261228b' : './try-worker.js?v=20261026b';
+      const path = kirinki ? './kirinki-worker.js?v=20261230' : tiny ? './tiny-worker.js?v=20261228b' : './try-worker.js?v=20261026b';
       const current = new Worker(new URL(path, import.meta.url), { type: 'module' });
       current.tiny = tiny;
       worker = current;
@@ -439,7 +497,11 @@ async function run() {
 
 async function cacheNote() {
   removeBtn.disabled = busy || removing;
-  if (modelInfo.hasAttribute('data-model-info-static')) return;
+  if (model() === 'kirinki') {
+    const licence = langSel.value === 'english' ? '76 MB · CC BY 4.0' : '133 MB · Apache-2.0';
+    modelInfo.textContent = '\u2066Kirinki · Feanor Labs · Hugging Face · ' + licence + '\u2069. ' + t('This browser may have cached the model.');
+    return;
+  }
   if (model() === 'tinyasr') {
     modelInfo.textContent = '\u2066TinyASR · GitHub · 33–42 MB\u2069. ' + t('This browser may have cached the model.');
     return;
@@ -468,6 +530,33 @@ function init() {
   const base = (tag) => tag.toLowerCase().split('-')[0].replace(/^(nb|nn)$/, 'no');
   const pageLang = base(document.documentElement.lang || 'en');
   const want = pageLang !== 'en' ? pageLang : base(navigator.language || 'en');
+  if (!kirinkiRadio.isConnected) {
+    const label = document.createElement('label');
+    kirinkiRadio.type = 'radio';
+    kirinkiRadio.name = 'model';
+    kirinkiRadio.value = 'kirinki';
+    label.append(kirinkiRadio, ' Kirinki · Feanor Labs · 133 MB');
+    tinyRadio.closest('label').before(label);
+  }
+  for (const button of [stop,lighter]) {
+    button.type = 'button';
+    button.className = 'btn';
+    button.hidden = true;
+    progressBox.append(button);
+  }
+  stop.textContent = t('Cancel');
+  stop.onclick = () => {
+    show(progressBox,false);
+    statusLine.textContent = '';
+    finish();
+  };
+  lighter.textContent = t('Slower than real time. Switch to TinyASR · Telegram (33–42 MB)');
+  lighter.onclick = () => {
+    stop.click();
+    tinyRadio.checked = true;
+    tinyRadio.dispatchEvent(new Event('change'));
+    run();
+  };
   nameLanguages();
   const known = Object.keys(languages).find((name) => base(languages[name][0]) === want);
   if (known) langSel.value = known;
@@ -487,6 +576,10 @@ function init() {
     pick(dropped[0]);
   });
   document.querySelectorAll('input[name="model"]').forEach((r) => r.addEventListener('change', () => {
+    if (r === tinyRadio || r === kirinkiRadio) {
+      preferred = r.value;
+      try { localStorage.setItem('try-small-model', preferred); } catch { /* session only */ }
+    }
     languageNote();
     cacheNote();
   }));

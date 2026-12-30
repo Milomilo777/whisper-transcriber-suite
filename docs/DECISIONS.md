@@ -1477,17 +1477,37 @@ Languages above 25 % errors, or without a clear entry in the app's list, are lef
 Because the engine can return nothing for a whole sentence of a long file, the host reads such a stretch once more and keeps
 text only at the pace of speech.
 
-## Kirinki-Global evaluation — proposed
+## Kirinki · Feanor Labs as a small local option
 
-**Status** Pending the paired [FLEURS comparison](evaluations/kirinki/protocol.md).
+**Decision** Offer Kirinki for English, Spanish, French, German, Italian, Portuguese,
+Polish, Japanese and Korean. The published [Global comparison](https://huggingface.co/FeanorLabs/Kirinki-Global)
+informed the selection. The [paired evaluation](evaluations/kirinki/protocol.md) measures
+error on a smaller sample. Recognition depends on the recording and speaking style.
+Whisper remains the general desktop default. Preserve explicit TinyASR choices and
+offer TinyASR for its other languages. No automatic desktop download or Store engine.
 
-**Context** The published results suggest that a shared 133 MB download could improve recognition
-in nine languages. Its decoder produces text without cue times. The existing TinyASR downloads
-are smaller and include speech detection.
+**Trade-offs** Global shares one 133 MB download across the nine languages.
+Try uses the separate 76 MB [English model](https://huggingface.co/FeanorLabs/Kirinki-110M)
+to reduce computation and memory. Its transcript can differ from Global's. Both use
+verbatim mode. The SDK's alignment heads are absent. The host uses 20 ms audio energy
+frames, looks for pauses and bounds continuous pieces at 28 seconds. The SDK stitches
+its internal overlapping windows. Cue times are estimates. Quiet consonants, noise and
+speech without pauses can shift cuts or affect recognition at a boundary.
 
-**Decision** Evaluate a single WebAssembly build in Deno and the browser before changing the
-small-model offer. Keep Whisper as the application default and preserve explicit TinyASR choices.
-Retain TinyASR wherever there is no measured improvement or the larger model cannot fit.
+**Execution** The app runs local WASM in a read-only Deno process. Workers share
+the matrix memory and take disjoint rows. Try runs the same Global code, using
+threads only on an isolated origin with relaxed SIMD. No service worker intercepts
+navigation or changes other pages' cache or isolation policies. On a low-memory
+browser prefer TinyASR. Time the first speech on the device and offer a switch
+when recognition falls behind. The only model requests go to Hugging Face. The
+browser can discard cached blocks, and removal clears partial downloads too.
 
-**Consequences** The evaluation tools are separate from the app, Store package and Try page.
-Any release still needs evidence for long recordings, timing, memory and recovery after cancellation.
+**Rebuild** Use WASI SDK 35 and Kirinki source archive
+[`cafd4191`](https://github.com/Feanor-Labs/kirinki/archive/cafd4191917b27dcaf65d9595231d7e828ff85bd.tar.gz).
+Run `python tools/kirinki/build.py archive.tar.gz path/to/clang++ fresh-directory variant`
+for each of `simd`, `relaxed`, `threads` and `english`. Copy the resulting engine.wasm
+to core/backends/kirinki as engine.wasm, relaxed.wasm, threads.wasm or english.wasm,
+respectively. Update size and SHA-256 pins in host.mjs after checking the outputs.
+Regenerate the static modules with `python tools/kirinki/page.py`. Keep the SDK and
+model licenses and notices alongside the engines. The English weights are CC BY 4.0
+and Global is Apache-2.0.

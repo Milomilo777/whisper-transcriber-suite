@@ -29,6 +29,8 @@ ENGINE_NAMES = {
     "whisper_cpp": "whisper.cpp",
     "nvidia_asr": "NVIDIA Parakeet",
     "tinyasr": "TinyASR",
+    "kirinki": "Kirinki · Feanor Labs",
+    "scribe": "ElevenLabs Scribe",
     "cloud_stt": "Gemini API",
     "google_cloud_stt": "Google Cloud Speech-to-Text",
     "scribe": "ElevenLabs Scribe",

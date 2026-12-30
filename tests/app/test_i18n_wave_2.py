@@ -433,6 +433,7 @@ def _not_ours() -> set[str]:
     texts |= {adv._FORMAT_LABELS[n] for n in adv._UNTRANSLATED_FORMAT_LABELS}
     texts.add(adv._FORMAT_HELP["smtv_docx"])
     texts |= {"TinyASR · Telegram", *(adv.tinyasr_source(code) for code in adv.tinyasr_labels())}  # name, author, licence, size, address
+    texts |= {adv.kirinki_source(code) for code in adv.KIRINKI_MODELS}  # rates, names, licence and address
     texts |= {MODEL_INFO["label"], MODEL_INFO["info"], "Bare", CORE_USAGE}
     return texts
 

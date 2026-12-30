@@ -346,6 +346,7 @@ a = Analysis(
     ],
     datas=[
         (os.path.join(_REPO_ROOT, 'core', 'telemetry_registry.json'), 'core'),
+        (os.path.join(_REPO_ROOT, 'core', 'backends', 'kirinki'), 'core/backends/kirinki'),
         (os.path.join(_REPO_ROOT, 'core', 'opencc.zip'), 'core'),
         (os.path.join(_REPO_ROOT, 'core', 'model_manifest.json'), 'core'),
         *bin_datas,
@@ -564,6 +565,7 @@ a = Analysis(
         'core.backends.scribe',
         'core.backends.google_cloud_stt',
         'core.backends.nvidia_asr',
+        'core.backends.kirinki_be',
         'core.backends.tinyasr',
         'core.backends.mlx_whisper_be',
         'core.backends.availability',

@@ -145,6 +145,7 @@ a = Analysis(
     ],
     datas=[
         ('core/telemetry_registry.json', 'core'),
+        ('core/backends/kirinki', 'core/backends/kirinki'),
         ('core/opencc.zip', 'core'),
         ('LICENSE', '.'),
         ('THIRD_PARTY_NOTICES.md', '.'),
@@ -341,6 +342,7 @@ a = Analysis(
         'core.backends.scribe',
         'core.backends.google_cloud_stt',
         'core.backends.nvidia_asr',
+        'core.backends.kirinki_be',
         'core.backends.tinyasr',
         'core.backends.mlx_whisper_be',
         'core.backends.availability',

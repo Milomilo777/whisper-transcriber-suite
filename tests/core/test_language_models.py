@@ -63,7 +63,8 @@ def _whisper_cfg(slug="large-v3"):
 def test_offer_when_the_language_has_a_model_not_in_use():
     assert lm.suggestion(_whisper_cfg(), "fa") == ("offer", lm.LANGUAGE_MODELS["fa"])
     assert lm.suggestion(_whisper_cfg(), "zh") == ("offer", lm.LANGUAGE_MODELS["zh"])
-    assert lm.suggestion(_whisper_cfg(), "en") is None
+    assert lm.suggestion(_whisper_cfg(), "en") == ("offer", lm.KIRINKI_MODELS["en"])
+    assert lm.suggestion(_whisper_cfg(), "eu") is None
     assert lm.suggestion(_whisper_cfg(), None) is None
 
 
@@ -254,6 +255,8 @@ def test_a_pinned_row_downloads_only_its_pinned_files(row, monkeypatch, tmp_path
            "model_catalog": {row.model: {"name": "different", "hf_repo": "other/repo"}}}
     before = copy.deepcopy(cfg)
     tiny = [("offer", lm.TINY_MODELS[row.language])] if lm.tiny_suggested(row.language) else []  # second, never first
+    if row.language == "ko":
+        tiny = [("offer", lm.KIRINKI_MODELS["ko"])]
     assert lm.suggestions(cfg, row.language.upper()) == [("offer", row), *tiny]
     lm.apply_language_model(cfg, row)
     assert lm.by_model(row.model.upper()) == lm.active(cfg) == row

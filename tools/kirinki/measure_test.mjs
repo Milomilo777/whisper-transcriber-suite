@@ -1,4 +1,4 @@
-import { load } from "./host.mjs";
+import { expected, load } from "../../core/backends/kirinki/host.mjs";
 import { checkedClip, pcm } from "./measure.mjs";
 
 function check(ok) {
@@ -20,7 +20,7 @@ Deno.test("refuse wrong engine before requesting weights", async () => {
   await rejects(() =>
     load(() => {
       calls++;
-      return new Uint8Array(203330);
+      return new Uint8Array(expected["engine.wasm"][0]);
     }), "Damaged engine.wasm");
   check(calls === 1);
 });

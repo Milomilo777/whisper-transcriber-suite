@@ -45,7 +45,9 @@ from core.config import (
 )
 from core.corrections import parse as parse_corrections
 from core.paths import typed_folder
-from core.language_models import TINY_LANGUAGE_KEY, tiny_row
+from core.language_models import (
+    KIRINKI_LABEL, KIRINKI_LANGUAGE_KEY, KIRINKI_MODELS, KIRINKI_RATES, TINY_LANGUAGE_KEY, kirinki_row, tiny_row,
+)
 from core.stats import forget_install_id
 from core.model_manager import (
     DEFAULT_MODEL_SLUG,
@@ -95,8 +97,10 @@ def _start_model_job(worker: Callable[[], None], name: str) -> None:
         _model_jobs.add(job)
 
 
-def tinyasr_offer() -> str:
+def tinyasr_offer(*, kirinki: bool = False) -> str:
     """The sentence above :func:`tinyasr_source`, whose first line completes it."""
+    if kirinki:
+        return _("Errors in clearly read speech:")
     return _("Small and fast. Errors in clearly read speech:")
 
 
@@ -112,6 +116,15 @@ def tinyasr_source(language: str) -> str:
             f"TinyASR · Telegram · Dmytro Karaush · {row.licence} · {size_mb(language)} MB\n{row.source}")
 
 
+def kirinki_source(language: str) -> str:
+    """Both figures from Feanor Labs' FLEURS table. The Turbo scores use a different sample."""
+    whisper = {"en": 3.95, "es": 2.53, "fr": 5.01, "de": 3.77, "it": 2.09,
+               "pt": 3.37, "pl": 4.49, "ja": 4.61, "ko": 2.69}
+    row = KIRINKI_MODELS[language]
+    return (f"Kirinki {KIRINKI_RATES[language]:.2f}% · Whisper Large v3 {whisper[language]:.2f}%\n"
+            f"{KIRINKI_LABEL} · {row.licence} · 133 MB\n{row.source}")
+
+
 def tinyasr_labels() -> dict[str, str]:
     """The languages TinyASR is offered for, with their names in the interface language, sorted by name."""
     from app.domain.languages import SUBTITLE_LANGUAGES, subtitle_language_label
@@ -122,30 +135,34 @@ def tinyasr_labels() -> dict[str, str]:
     return dict(sorted(names.items(), key=lambda item: item[1].casefold()))
 
 
-def tinyasr_files(app: "App", language: str, refresh: Callable[[], None], *, remove: bool = False) -> None:
-    from core.backends import tinyasr
+def tinyasr_files(app: "App", language: str, refresh: Callable[[], None], *, remove: bool = False,
+                  kirinki: bool = False) -> None:
+    from core.backends import kirinki_be, tinyasr
+
+    files = kirinki_be if kirinki else tinyasr
+    name = KIRINKI_LABEL if kirinki else "TinyASR"
 
     def work() -> None:
         try:
             if remove:
-                tinyasr.remove(language)
+                files.remove(language)
             else:
-                tinyasr.install(language)
-                app.log_threadsafe(_("Downloaded: {name}", name="TinyASR · " + tinyasr_labels()[language]))
+                files.install(language)
+                app.log_threadsafe(_("Downloaded: {name}", name=name + " · " + tinyasr_labels()[language]))
         except Exception as exc:
-            if str(exc) == tinyasr._BUSY or offline.is_refusal(exc):
+            if str(exc) == files._BUSY or offline.is_refusal(exc):
                 message = shown_error(exc)
             elif remove:
-                message = _("Remove") + " · TinyASR · " + _("Failed.")
+                message = _("Remove") + " · " + name + " · " + _("Failed.")
             else:
-                message = _("Could not download the model") + " · TinyASR"
+                message = _("Could not download the model") + " · " + name
             app.log_threadsafe(for_person(message, detail=str(exc), problem=True))
             return
         app.post_to_main(refresh)
 
     if not remove:
         app.log(_("Downloading…"))
-    _start_model_job(work, "tinyasr-files")
+    _start_model_job(work, "kirinki-files" if kirinki else "tinyasr-files")
 
 
 if TYPE_CHECKING:
@@ -527,7 +544,7 @@ def _with_term(term: str, help_text: str) -> str:
 
 
 def _hint_warning(engine: str | None, prompt: str, names: str) -> str:
-    ignores_both = engine in ("nvidia_asr", "tinyasr", "google_cloud_stt", "scribe")
+    ignores_both = engine in ("nvidia_asr", "tinyasr", "kirinki", "google_cloud_stt", "scribe")
     ignored = []
     if ignores_both and prompt.strip():
         ignored.append(_("What it is about (helps with spelling)"))
@@ -541,6 +558,7 @@ class AdvancedDialog(tk.Toplevel):
     _corrections: tk.Text | None = None
     _hint_note: ttk.Label | None = None
     _tiny_language: tk.StringVar | None = None
+    _kirinki_language: tk.StringVar | None = None
     _pointer_used = False  # the last input was a mouse press, not a key
     _corrections_shown: str = ""
     #: Tk variables that show something instead of holding a setting (see _edits).
@@ -630,6 +648,7 @@ class AdvancedDialog(tk.Toplevel):
             value=str(cfg.get("nvidia_asr_model_id") or "")
         )
         self._tiny_language = tk.StringVar(value=tiny_row(cfg).language)
+        self._kirinki_language = tk.StringVar(value=kirinki_row(cfg).language)
         # Backend picker uses a human label internally; map back on save.
         self._backend_display = tk.StringVar(
             value=_BACKEND_VALUE_TO_LABEL.get(
@@ -966,6 +985,7 @@ class AdvancedDialog(tk.Toplevel):
         self._build_gcloud_frame(gcloud_holder).pack(fill="x")
         nvidia = self._build_nvidia_frame(body)
         tiny = self._build_tinyasr_frame(body)
+        kirinki = self._build_tinyasr_frame(body, kirinki=True)
         noise = self._build_noise_section(body)
         watch = self._build_watch_section(body)
         prompt = self._build_prompt_section(body)
@@ -979,6 +999,7 @@ class AdvancedDialog(tk.Toplevel):
             "google_cloud_stt": gcloud,
             "nvidia_asr": nvidia,
             "tinyasr": tiny,
+            "kirinki": kirinki,
         }
         # "Jump to" links in on-screen order; hidden sections are skipped.
         # The labels are English keys (_NAV_GROUP_CAPTIONS looks them up);
@@ -1316,7 +1337,7 @@ class AdvancedDialog(tk.Toplevel):
         text = "" if st.ready or waits else format_engine_status(st, action_hint="")
         # The shared status says "... in Advanced settings" (right on the
         # Transcribe tab); inside this dialog point at the setup line.
-        if text and st.value == "tinyasr" and st.detail:
+        if text and st.value in ("tinyasr", "kirinki") and st.detail:
             detail = shown_error(st.detail)
             text = i18n.with_mark("⚠", st.detail if detail == st.detail else detail)
         text = text.replace(" in Advanced settings", " (open its setup line below)")
@@ -1713,38 +1734,40 @@ class AdvancedDialog(tk.Toplevel):
         cloud.columnconfigure(1, weight=1)
         return cloud
 
-    def _build_tinyasr_frame(self, body: ttk.Frame) -> ttk.LabelFrame:
-        """The TinyASR language: how often it is wrong, its files, and which one a start opens with."""
+    def _build_tinyasr_frame(self, body: ttk.Frame, *, kirinki: bool = False) -> ttk.LabelFrame:
+        """The small model language: how often it is wrong, its files, and which one a start opens with."""
         from app.widgets.tabs import translated_choice_var
 
-        tiny = ttk.LabelFrame(body, text="TinyASR · Telegram", padding=12)
-        stored = self._tiny_language
+        tiny = ttk.LabelFrame(body, text=KIRINKI_LABEL if kirinki else "TinyASR · Telegram", padding=12)
+        stored = self._kirinki_language if kirinki else self._tiny_language
         assert stored is not None
         labels = tinyasr_labels()
+        if kirinki:
+            labels = {code: name for code, name in labels.items() if code in KIRINKI_MODELS}
         row = ttk.Frame(tiny)
         ttk.Label(row, text=_("Language:")).pack(side="left")
         ttk.Combobox(row, textvariable=translated_choice_var(tiny, stored, labels), state="readonly",
                      values=list(labels.values()), width=24).pack(side="left", padx=8)
         row.pack(anchor="w", pady=(0, 6))
-        offer = ttk.Label(tiny, text=tinyasr_offer(), wraplength=560)
+        offer = ttk.Label(tiny, text=tinyasr_offer(kirinki=kirinki), wraplength=560)
         source = ttk.Label(tiny, wraplength=560)
         for label in (offer, source):
             label.pack(anchor="w")
 
         def show(*_args: object) -> None:
-            source.configure(text=tinyasr_source(stored.get()))
+            source.configure(text=kirinki_source(stored.get()) if kirinki else tinyasr_source(stored.get()))
             if _args:
-                self._recheck_tinyasr()
+                self._recheck_tinyasr(kirinki)
 
         show()
         stored.trace_add("write", show)
-        ttk.Button(tiny, text=_("Download"), command=lambda: self._tinyasr_files(False)).pack(side="left")
-        ttk.Button(tiny, text=_("Remove"), command=lambda: self._tinyasr_files(True)).pack(side="left", padx=8)
+        ttk.Button(tiny, text=_("Download"), command=lambda: self._tinyasr_files(False, kirinki)).pack(side="left")
+        ttk.Button(tiny, text=_("Remove"), command=lambda: self._tinyasr_files(True, kirinki)).pack(side="left", padx=8)
         return tiny
 
-    def _recheck_tinyasr(self) -> None:
+    def _recheck_tinyasr(self, kirinki: bool = False) -> None:
         """The files or the language changed: the last verdict on the engine no longer counts."""
-        self._engine_deep_statuses.pop("tinyasr", None)
+        self._engine_deep_statuses.pop("kirinki" if kirinki else "tinyasr", None)
         self._probe_selected_engine()
 
     def _build_nvidia_frame(self, body: ttk.Frame) -> ttk.LabelFrame:
@@ -3262,6 +3285,9 @@ class AdvancedDialog(tk.Toplevel):
         tiny_language = getattr(self, "_tiny_language", None)
         if tiny_language is not None and (cfg["transcribe_backend"] == "tinyasr" or TINY_LANGUAGE_KEY in cfg):
             cfg[TINY_LANGUAGE_KEY] = tiny_language.get()
+        kirinki_language = getattr(self, "_kirinki_language", None)
+        if kirinki_language is not None and (cfg["transcribe_backend"] == "kirinki" or KIRINKI_LANGUAGE_KEY in cfg):
+            cfg[KIRINKI_LANGUAGE_KEY] = kirinki_language.get()
         alignment = "stable_ts" if self._alignment_enabled.get() else "none"
         # Missing means off. Materializing it in a merged save would undo
         # another window's later choice even when the box was untouched.
@@ -3660,26 +3686,29 @@ class AdvancedDialog(tk.Toplevel):
         model = _llm.installed_model()
         return _("Downloaded: {name}", name=model.label) if model is not None else ""
 
-    def _tinyasr_files(self, remove: bool) -> None:
+    def _tinyasr_files(self, remove: bool, kirinki: bool = False) -> None:
         from tkinter import messagebox
 
-        assert self._tiny_language is not None
-        language = self._tiny_language.get()
+        stored = self._kirinki_language if kirinki else self._tiny_language
+        assert stored is not None
+        language = stored.get()
         if remove:
             from core.backends.tinyasr import same_model, size_mb
 
             labels = tinyasr_labels()
-            what = " · ".join(("TinyASR", ", ".join(labels[code] for code in same_model(language)),
-                               f"{size_mb(language)} MB"))
+            codes = list(KIRINKI_MODELS) if kirinki else same_model(language)
+            what = " · ".join((KIRINKI_LABEL if kirinki else "TinyASR · Telegram",
+                               ", ".join(labels[code] for code in codes),
+                               "133 MB" if kirinki else f"{size_mb(language)} MB"))
             if not messagebox.askyesno(_("Remove"), what, default="no", parent=self):
                 return
 
         def refresh() -> None:
             self.app._refresh_engine_selector()
             if self.winfo_exists():
-                self._recheck_tinyasr()
+                self._recheck_tinyasr(kirinki)
 
-        tinyasr_files(self.app, language, refresh, remove=remove)
+        tinyasr_files(self.app, language, refresh, remove=remove, kirinki=kirinki)
 
     def _download_whisper_cpp_model(self) -> None:
         """Kick off the whisper.cpp model download in a daemon thread.

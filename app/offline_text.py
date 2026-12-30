@@ -27,6 +27,12 @@ def refusal_text(english: str = "") -> RefusalText:
 
 # The worker and CLI keep English diagnostics. Only translate exact known reasons.
 _TINY_ERRORS = (
+    N_("Kirinki is in use. Wait for the other job to finish."),
+    N_("Kirinki files are missing or damaged. Download them in Advanced settings."),
+    N_("Kirinki needs Deno. Install Deno from the Download tab."),
+    N_("Select a language Kirinki supports, or switch to another engine."),
+    N_("Kirinki stopped. Check Deno and CPU SIMD support or use another engine."),
+    N_("Kirinki returned invalid cue times. Try another engine."),
     N_("TinyASR is in use. Wait for the other job to finish."),
     N_("TinyASR files for this language are missing or damaged. Download them in Advanced settings."),
     N_("TinyASR needs Deno. Install Deno from the Download tab."),
@@ -54,7 +60,7 @@ _SCRIBE_ERRORS = (
 def shown_error(error: BaseException | str) -> str:
     """The text of ``error`` for the screen: :class:`RefusalText` for a Work offline refusal."""
     text = str(error)
-    reason = text.removeprefix("tinyasr load failed: ")
+    reason = text.removeprefix("tinyasr load failed: ").removeprefix("kirinki load failed: ")
     reason = reason.removeprefix("scribe load failed: ")
     if reason in _TINY_ERRORS + _SCRIBE_ERRORS:
         return translate(reason)
@@ -62,9 +68,9 @@ def shown_error(error: BaseException | str) -> str:
         return _("Scribe failed (HTTP {code}). Check your account.", code=match[1])
     if match := re.fullmatch(r"Invalid Scribe reply\. Check the recovered text at (.+)\.", reason, re.S):
         return _("Invalid Scribe reply. Check the recovered text at {path}.", path=match[1])
-    if reason == "TinyASR stopped responding. Check the recording and try again.":
+    if reason.replace("Kirinki", "TinyASR") == "TinyASR stopped responding. Check the recording and try again.":
         return _("Stopped because the transcription stopped responding; try the file again")
-    if reason == "TinyASR stopped before finishing. Try another engine.":
+    if reason.replace("Kirinki", "TinyASR") == "TinyASR stopped before finishing. Try another engine.":
         return _("The transcription stopped before it finished; try the file again.")
     if reason == "Could not decode the audio. Check the file and selected track.":
         return _("The audio could not be decoded.")

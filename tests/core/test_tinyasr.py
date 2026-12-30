@@ -519,6 +519,7 @@ def test_server_takes_tinyasr_languages(monkeypatch):
 
 
 @pytest.mark.parametrize(("engine", "language", "refused"), [
+    ("kirinki", "ja", False), ("kirinki", "fa", True),
     ("tinyasr", "ky", False), ("tinyasr", "zh-TW", True), ("tinyasr", "persian", False),
     ("faster_whisper", "ky", True), ("faster_whisper", "zh-TW", False), ("faster_whisper", "xx", True),
 ])

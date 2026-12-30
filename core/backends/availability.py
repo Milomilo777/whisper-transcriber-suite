@@ -46,6 +46,7 @@ def engine_choices(apple_silicon: bool) -> list[tuple[str, str]]:
 _BASE_CHOICES: list[tuple[str, str]] = [
     ("Faster-Whisper — offline, default", "faster_whisper"),
     ("whisper.cpp — offline, low-end CPUs", "whisper_cpp"),
+    ("Kirinki · Feanor Labs", "kirinki"),
     ("TinyASR · Telegram", "tinyasr"),
     (
         "NVIDIA Parakeet TDT v3 — local, multilingual (transformers)",
@@ -404,6 +405,17 @@ def google_cloud_runtime_status(have_key: bool) -> EngineStatus:
     return EngineStatus("google_cloud_stt", True, "")
 
 
+def _kirinki_status(cfg: Mapping[str, Any]) -> EngineStatus:
+    from .kirinki_be import Kirinki
+
+    try:
+        Kirinki().load()
+    except (OSError, RuntimeError) as e:
+        from app.offline_text import shown_error
+        return EngineStatus("kirinki", False, shown_error(e), blocked=True)
+    return EngineStatus("kirinki", True, "")
+
+
 def _tinyasr_status(cfg: Mapping[str, Any]) -> EngineStatus:
     from ..language_models import tiny_row
     from .tinyasr import TinyASR
@@ -417,6 +429,7 @@ def _tinyasr_status(cfg: Mapping[str, Any]) -> EngineStatus:
 
 
 _PROBES: dict[str, Callable[[Mapping[str, Any]], EngineStatus]] = {
+    "kirinki": _kirinki_status,
     "tinyasr": _tinyasr_status,
     "faster_whisper": _faster_whisper_status_deep,
     "mlx_whisper": _mlx_status_deep,
@@ -439,7 +452,7 @@ def engine_status(value: Any, cfg: Mapping[str, Any], *, deep: bool = True) -> E
     """
     engine = normalise_engine(value)
     if not deep:
-        if engine == "tinyasr":
+        if engine in ("tinyasr", "kirinki"):
             from app.i18n import _
             return EngineStatus(engine, False, _("Checking model…"))
         if engine == "google_cloud_stt":

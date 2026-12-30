@@ -84,7 +84,7 @@ def _bare_app(App, language: str = "Auto", **cfg):
 
 
 def test_hidden_for_auto_and_languages_without_a_model(App):
-    for language in ("Auto", "English", "French"):
+    for language in ("Auto", "Basque", "Welsh"):
         a = _bare_app(App, language)
         a._refresh_language_model_hint()
         assert a.language_model_row.shown is False, language
@@ -299,7 +299,7 @@ def test_a_finished_file_offers_the_model_of_its_language(App):
     # A picked language decides over the last file; Auto shows the offer again.
     a.transcribe_lang_var.set("English")
     a._refresh_language_model_hint()
-    assert not a.language_model_row.shown
+    assert a.language_model_row.shown and "Kirinki · Feanor Labs" in a.language_model_hint_var.get()
     a.transcribe_lang_var.set("Auto")
     a._refresh_language_model_hint()
     assert a.language_model_row.shown
@@ -598,3 +598,32 @@ def test_tinyasr_download_keeps_diagnostics_out_of_the_hint(monkeypatch):
     monkeypatch.setattr(tinyasr, "remove", busy)
     advanced.tinyasr_files(app, "fa", lambda: None, remove=True)
     assert lines[-1].person == i18n.translate(tinyasr._BUSY)
+
+
+def test_kirinki_switch_waits_for_the_same_offer(App, monkeypatch):
+    import app.app as app_mod
+    from app.dialogs import advanced
+
+    saved, pending = [], []
+    monkeypatch.setattr(app_mod, "save_config", lambda cfg: saved.append(dict(cfg)))
+    monkeypatch.setattr(advanced, "tinyasr_files",
+                        lambda app, language, callback, kirinki: pending.append((language, kirinki, callback)))
+    a = _bare_app(App, "English", tinyasr_language="fa")
+    a._refresh_language_model_hint()
+    text = a.language_model_hint_var.get()
+    assert text.startswith("Errors in clearly read speech:")
+    assert all(word in text for word in ("Kirinki · Feanor Labs", "133 MB", "4.80%", "Apache-2.0"))
+    a._on_language_model_button()
+    lang, kirinki, finish = pending.pop()
+    assert lang == "en" and kirinki and not saved
+    a.transcribe_lang_var.set("French")
+    a._refresh_language_model_hint()
+    finish()
+    assert not saved
+    a._on_language_model_button()
+    pending.pop()[2]()
+    assert saved[-1]["transcribe_backend"] == "kirinki" and saved[-1]["kirinki_language"] == "fr"
+    assert saved[-1]["tinyasr_language"] == "fa"
+    assert a.language_model_button.text == "Back to Whisper"
+    a._on_language_model_button()
+    assert saved[-1]["transcribe_backend"] == "faster_whisper"

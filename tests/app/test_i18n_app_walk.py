@@ -83,6 +83,7 @@ def _dynamic_allowed() -> set[str]:
     texts |= {voice.label for voice in tts_kokoro.VOICES}
     texts.add(CORE_USAGE)
     texts |= {adv.tinyasr_source(code) for code in adv.tinyasr_labels()}  # name, author, licence, size, address
+    texts |= {adv.kirinki_source(code) for code in adv.KIRINKI_MODELS}  # rates, names, licence and address
     texts |= {lang.endonym for lang in i18n.SUPPORTED_LANGUAGES}
     # Linux with arabic-reshaper and python-bidi: the same names, display-shaped (ltr_base).
     texts |= {rtl_shaping.visual(lang.endonym, base="L") for lang in i18n.SUPPORTED_LANGUAGES}

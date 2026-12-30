@@ -500,6 +500,9 @@ def _local_engine(name: str, model: str, options: dict[str, Any]) -> Any:
     if name == "nvidia_asr":
         from .backends.nvidia_asr import NvidiaAsrBackend
         return NvidiaAsrBackend(config=options)
+    if name == "kirinki":
+        from .backends.kirinki_be import Kirinki
+        return Kirinki(model)
     if name == "tinyasr":
         from .backends.tinyasr import TinyASR
         return TinyASR(model)
@@ -577,6 +580,12 @@ def transcribe(path: Path, config: dict[str, Any], language: str | None, cancel:
                    "nvidia_asr_model_id", "nvidia_asr_chunk_seconds") if key in config}
         model = str(options.get("nvidia_asr_model_id") or DEFAULT_MODEL_ID)
         name, slug, device = "NVIDIA ASR", Path(model).name, str(options.get("nvidia_asr_device") or "auto")
+    elif backend == "kirinki":
+        from .language_models import KIRINKI_LABEL, kirinki_language
+        model = kirinki_language(language)
+        if not model:
+            raise ValueError
+        name, slug, device = KIRINKI_LABEL, model, "cpu"
     elif backend == "tinyasr":
         from .language_models import TINY_LANGUAGES, tiny_language
         model = tiny_language(language)
@@ -585,7 +594,7 @@ def transcribe(path: Path, config: dict[str, Any], language: str | None, cancel:
         name, slug, device = "TinyASR", TINY_LANGUAGES[model].model, "cpu"
     else:
         raise ValueError
-    if not reread.fits("tiny" if backend == "tinyasr" else slug):
+    if not reread.fits("tiny" if backend in ("tinyasr", "kirinki") else slug):
         raise ValueError
     if report:
         report(f"{name} · {slug} · {device.upper()}")

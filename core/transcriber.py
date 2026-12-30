@@ -2004,9 +2004,12 @@ def _current_backend_and_model() -> tuple[str, str]:
         )
     if backend == "scribe":
         return backend, "scribe_v2"
-    if backend == "tinyasr":
-        from .backends.tinyasr import PIN
+    if backend == "kirinki":
+        from .backends.kirinki_be import PIN
         return backend, PIN
+    if backend == "tinyasr":
+        from .backends.tinyasr import PIN as tiny_pin
+        return backend, tiny_pin
     model_info = config.get("model") or {}
     model_name = ""
     if isinstance(model_info, dict):
@@ -3962,7 +3965,7 @@ def _review_script(
     try:
         if (getattr(task, "is_server", False) or task.cancelled or not task.language
                 or task.implicit_language or task.languages or task.whisper_task != "transcribe"
-                or backend not in ("faster_whisper", "whisper_cpp", "mlx_whisper", "nvidia_asr", "tinyasr")):
+                or backend not in ("faster_whisper", "whisper_cpp", "mlx_whisper", "nvidia_asr", "tinyasr", "kirinki")):
             return
         # Completed checkpoints return before the saved language pair is restored.
         if checkpoint is not None and (
@@ -6049,7 +6052,7 @@ def _transcribe_via_alt_backend(
                 task.scribe_seconds = 0
                 extra["check_source"] = lambda: _check_processed_source(task, source_before_processing)
                 task.scribe_consent = False
-            if backend_name == "tinyasr":
+            if backend_name in ("tinyasr", "kirinki"):
                 from .language_models import tiny_language
 
                 # As picked: it also writes languages Whisper does not know.
@@ -6108,7 +6111,7 @@ def _transcribe_via_alt_backend(
             except OSError:
                 pass
 
-    if backend_name in ("whisper_cpp", "nvidia_asr", "tinyasr"):
+    if backend_name in ("whisper_cpp", "nvidia_asr", "tinyasr", "kirinki"):
         from app.i18n import _
 
         missing_words = want_words and any(
@@ -6117,7 +6120,7 @@ def _transcribe_via_alt_backend(
         unavailable = [_("Per-word timestamps")] if missing_words else []
         if str(config.get("hotwords") or "").strip():
             unavailable.append(_("Names and unusual words"))
-        if backend_name in ("nvidia_asr", "tinyasr") and str(config.get("initial_prompt") or "").strip():
+        if backend_name in ("nvidia_asr", "tinyasr", "kirinki") and str(config.get("initial_prompt") or "").strip():
             unavailable.append(_("Initial prompt"))
         if unavailable:
             log(backend_name + " — " + _("Unavailable: {reason}", reason=", ".join(unavailable)), log_cb)
@@ -6943,7 +6946,7 @@ def resume_transcription(
         last_end_time = recovered
         decode_cursor = last_end_time
         prior_segments = list(data.get("segments") or [])
-        if backend == "tinyasr":
+        if backend in ("tinyasr", "kirinki"):
             log(f"Resume: continuing from {last_end_time:.2f}s", log_cb)
             _transcribe_via_alt_backend(backend, task, resume_callback, log_cb, language_cb,
                                         prior=prior_segments, prepared_audio=full_audio, checkpoint=data)

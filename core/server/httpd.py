@@ -769,6 +769,9 @@ def normalize_language(raw: Any) -> str:
     """
     if not isinstance(raw, str):
         return ""
+    if running_backend() == "kirinki":
+        from core.language_models import kirinki_language
+        return kirinki_language(raw.strip())
     if running_backend() == "tinyasr":
         from core.language_models import tiny_language
 
@@ -816,6 +819,11 @@ def english_only_problem(language: str) -> str | None:
     Only the Faster-Whisper engine uses this model catalog; any other engine,
     a custom model or a failed lookup returns ``None`` (never blocks).
     """
+    if running_backend() == "kirinki":
+        from core.language_models import kirinki_language
+        if not kirinki_language(language):
+            return "Kirinki · Feanor Labs requires a supported language. Select a language or switch engines."
+        return None
     if not language or language == "en":
         return None
     models = _english_only_model()
