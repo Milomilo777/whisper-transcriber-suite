@@ -11,6 +11,23 @@ terms. This file is an informational summary — the authoritative text for
 every Python package ships inside the distribution under
 `Lib\site-packages\<package>\` (a `LICENSE` / `COPYING` file per package).
 
+## Kirinki speech recognition
+
+The modified Kirinki Global SDK (Feanor Labs, Apache-2.0) runs in WebAssembly
+and, on supported direct-download Windows and Linux systems, in a native library.
+Changes include in-memory loading, CPU dispatch and matrix kernels. See
+`core/backends/kirinki/LICENSE`, `NOTICE` and `MODEL-NOTICE`. The model
+weights are downloaded separately.
+
+The Windows DLL links LLVM libc++, libc++abi, libunwind and compiler-rt
+(Apache-2.0 with LLVM Exceptions), MinGW-w64 runtime code (including
+public-domain and permissively licensed portions) and winpthreads (MIT
+and BSD notices). Windows supplies the Universal CRT. The Linux library
+links libstdc++ statically and uses libgcc and glibc from the system
+(GCC runtime libraries under GPL-3.0-or-later with the GCC Runtime Library
+Exception 3.1, glibc under LGPL-2.1-or-later). The native builds include
+the toolchain notices in `core/backends/kirinki/native-NOTICE`.
+
 ## Bundled runtime + binaries
 
 | Component | Typical license | Notes |

@@ -2,8 +2,9 @@ name: Windows installer
 
 # Builds the Windows installer and the Portable ZIP from the committed tree on a clean runner,
 # the same way as docs/BUILD.md "Method C":
-#   * every third-party download (python-build-standalone, ffmpeg/ffprobe, yt-dlp, Deno, the two
-#     diarization models, Inno Setup) comes from platform/windows/build-deps.json at a pinned URL
+#   * Kirinki SDK, toolchain and test weights are pinned separately in tools/kirinki/release.py.
+#   * Other binary downloads (python-build-standalone, ffmpeg/ffprobe, yt-dlp, Deno, the two
+#     diarization models, Inno Setup) come from platform/windows/build-deps.json at a pinned URL
 #     and must match the size and SHA-256 recorded there (tools/fetch_windows_build_deps.py);
 #   * build_embed_installer.bat fails the build when a DLL or extension module in the tree imports
 #     a DLL that is neither in the tree nor part of Windows 10 (tools/check_embed_tree.py), and the
@@ -35,6 +36,7 @@ on:
       - tools/smoke_windows_upgrade.py
       - tools/check_installer_upgrade_files.py
       - tools/qa/**
+      - tools/kirinki/**
       - .github/workflows/windows-installer.yml
       # What ships inside the build: a change here can break the install too.
       - gui.py
@@ -152,6 +154,14 @@ jobs:
           $probe | python - "$iscc" "$($sdk.VersionInfo.FileVersion)" "$($sdk.VersionInfo.ProductVersion)" "$($engine.VersionInfo.FileVersion)" "$($engine.VersionInfo.ProductVersion)"
           if ($LASTEXITCODE -ne 0) { throw 'Could not verify the pinned Inno runtime compiler identity' }
 
+      - name: Build native Kirinki and compare speech with WASM
+        shell: pwsh
+        run: |
+          python tools/kirinki/release.py stage
+          if ($LASTEXITCODE -ne 0) { throw 'Kirinki stage failed' }
+          python tools/kirinki/release.py test bin/deno.exe bin/ffmpeg.exe
+          if ($LASTEXITCODE -ne 0) { throw 'Kirinki speech check failed' }
+
       - name: Build the embed tree (build_embed_installer.bat)
         shell: cmd
         run: call build_embed_installer.bat
@@ -159,6 +169,8 @@ jobs:
       - name: Check the bundled binaries in embed_build\ against the pins
         shell: pwsh
         run: |
+          python tools/kirinki/release.py check embed_build
+          if ($LASTEXITCODE -ne 0) { throw 'Kirinki missing or changed in embed_build' }
           python tools/fetch_windows_build_deps.py --check --root embed_build
           if ($LASTEXITCODE -ne 0) { throw 'embed_build\bin does not match the pins' }
           python tools/fetch_windows_build_deps.py --check --select msvc-runtime --root embed_build
@@ -265,6 +277,8 @@ jobs:
           $zip = "dist_installer/WhisperTranscriberSuite-Portable-Windows-v$env:APP_VERSION"
           python -c "import shutil, sys; shutil.make_archive(sys.argv[1], 'zip', 'embed_build')" $zip
           if ($LASTEXITCODE -ne 0) { throw 'zip failed' }
+          python tools/kirinki/release.py check "$zip.zip"
+          if ($LASTEXITCODE -ne 0) { throw 'Kirinki missing or changed in Portable' }
 
       - name: Write the build manifest
         shell: pwsh
@@ -305,6 +319,8 @@ jobs:
           $p = Start-Process -FilePath $setup -Wait -PassThru -ArgumentList @(
             '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', '/SP-', "/DIR=$dir", "/LOG=$log")
           if ($p.ExitCode -ne 0) { Get-Content $log -Tail 40; throw "silent install exited $($p.ExitCode)" }
+          python tools/kirinki/release.py check $dir
+          if ($LASTEXITCODE -ne 0) { throw 'Kirinki missing or changed in Setup' }
           python tools/fetch_windows_build_deps.py --check --root $dir
           if ($LASTEXITCODE -ne 0) { throw 'the installed bin\ does not match the pins' }
           python tools/fetch_windows_build_deps.py --check --select msvc-runtime --root $dir

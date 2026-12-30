@@ -161,11 +161,17 @@ existing build tree before running the builder, which replaces `embed_build`.
 
 ```cmd
 python tools\fetch_windows_build_deps.py --check
+set "RUNNER_TEMP=%TEMP%"
+python tools/kirinki/release.py stage
+python tools/kirinki/release.py test bin/deno.exe bin/ffmpeg.exe
 build_embed_installer.bat
+python tools/kirinki/release.py check embed_build
 "%LOCALAPPDATA%\Programs\Inno Setup 6\ISCC.exe" installer_embed.iss
 python -c "import shutil; shutil.make_archive(r'dist_installer\WhisperTranscriberSuite-Portable-Windows-vX.Y.Z', 'zip', r'embed_build')"
 ```
 
+Stop on any failed command. Run `python tools/kirinki/release.py check <path>`
+on the Portable ZIP and the installed Setup directory, using the same staged checkout.
 Verify the tree with `tools/check_embed_tree.py` before smoke tests create
 bytecode. Record artifact hashes privately. Run the real checks in Step 4 and
 complete Step 6 on the final artifacts. If a fix requires rebuilding, repeat

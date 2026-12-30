@@ -46,14 +46,14 @@ def prepare(src: Path) -> None:
     edit("lut_gemm.cpp", dispatch)
 
 
-def build(archive: Path, compiler: Path, output: Path) -> None:
+def build(archive: Path, compiler: Path, output: Path, *, gcc: str = "15.2.0") -> None:
     # Keep the compiler driver's basename (clang++ and g++ can be symlinks).
     compiler = compiler.absolute()
     version = subprocess.check_output([compiler, "--version"], text=True, creationflags=FLAGS).splitlines()[0]
     target = subprocess.check_output([compiler, "-dumpmachine"], text=True, creationflags=FLAGS).strip()
     library, options, pin = {
         "win32": ("kirinki.dll", ["-shared", "-static", "-Wl,--no-insert-timestamp"], "clang version 20.1.7"),
-        "linux": ("libkirinki.so", ["-shared", "-fPIC", "-pthread"], "15.2.0"),
+        "linux": ("libkirinki.so", ["-shared", "-fPIC", "-pthread", "-static-libstdc++"], gcc),
         "darwin": ("libkirinki.dylib", ["-dynamiclib", "-fPIC", "-pthread"], "clang version 20.1.7"),
     }[sys.platform]
     arch = platform.machine().lower().replace("amd64", "x86_64")

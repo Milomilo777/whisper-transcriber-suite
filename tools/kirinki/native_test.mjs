@@ -79,3 +79,54 @@ if (
     }
   });
 }
+
+function sameSpeech(actual, expected) {
+  if (!expected.trim() || actual !== expected) {
+    throw Error("Empty or different Kirinki transcript");
+  }
+}
+
+Deno.test("compare speech exactly, including whitespace and ZWNJ", () => {
+  for (const text of ["می‌روم", "中文", "speech"]) {
+    sameSpeech(text, text);
+    for (const [a, b] of [[text + " ", text], ["", ""], [text, text + "\u200c"]]) {
+      let rejected = false;
+      try {
+        sameSpeech(a, b);
+      } catch {
+        rejected = true;
+      }
+      check(rejected);
+    }
+  }
+});
+
+if (Deno.args.length) {
+  Deno.test("native and WASM agree on the bundled speech clip", async () => {
+    const { load, relaxed } = await import("../../core/backends/kirinki/host.mjs");
+    const pcm = audio(await Deno.readFile(Deno.args[0]));
+    const read = (name) =>
+      Deno.readFile(
+        name.endsWith(".zip")
+          ? Deno.env.get("KIRINKI_TEST_ARCHIVE")
+          : new URL("../../core/backends/kirinki/" + name, import.meta.url),
+      );
+    const decode = await native(read);
+    if (!decode) throw Error("Native acceleration unavailable");
+    let actual;
+    try {
+      actual = decode(pcm, "en");
+    } finally {
+      decode.close();
+    }
+    const threads = relaxed() ? Math.min(5, navigator.hardwareConcurrency) : 1;
+    const wasm = await load(read, threads, relaxed());
+    try {
+      const expected = wasm(pcm, "en");
+      console.log({ samples: pcm.length, actual, expected });
+      sameSpeech(actual, expected);
+    } finally {
+      wasm.close();
+    }
+  });
+}

@@ -41,6 +41,7 @@ mkdir "$work/xft"
 tar -xJf "$work/libXft.tar.xz" --strip-components=1 -C "$work/xft"
 (cd "$work/xft" && ./configure --quiet --disable-static --prefix="$work/xft/out" && make -s install)
 
+python3 tools/kirinki/release.py test "$work/deno" "$work/ff/bin/ffmpeg"
 python3 -m venv "$work/env"
 py=$work/env/bin/python
 "$py" -m pip install --only-binary=:all: --require-hashes --force-reinstall -r platform/linux/appimage-requirements.txt

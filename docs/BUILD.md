@@ -52,6 +52,10 @@ environment and refresh its record of the installed requirements.
 :: 0. Fill bin\ with the pinned ffmpeg/ffprobe, yt-dlp, Deno and diarization models (SHA-256 checked)
 python tools\fetch_windows_build_deps.py
 
+set "RUNNER_TEMP=%TEMP%"
+python tools/kirinki/release.py stage
+python tools/kirinki/release.py test bin/deno.exe bin/ffmpeg.exe
+
 :: 1. Build the embed tree (downloads Python, installs requirements.txt, copies app/core/bin)
 build_embed_installer.bat
 :: Output: embed_build\
@@ -147,6 +151,9 @@ The installer uses LZMA2 ultra compression and creates an Add/Remove Programs en
 Output: `dist_installer\WhisperTranscriberSuite-vX.Y.Z-Setup-Compact.exe`
 
 ## Method C — Standard installer with embeddable Python
+
+First complete [native Kirinki staging and testing](#native-kirinki-in-direct-downloads)
+for a direct download. Stop on any failure.
 
 ```cmd
 build_embed_installer.bat
@@ -277,7 +284,7 @@ cancelling it. It:
    diarization models and Inno Setup 6.7.3 — at a fixed URL, checked against the recorded size and
    a SHA-256 the upstream project publishes (release checksum file,
    GitHub release asset digest or Hugging Face LFS id);
-2. runs `build_embed_installer.bat`, checks `embed_build\bin\` and the
+2. builds and tests native Kirinki, runs `build_embed_installer.bat`, checks `embed_build\bin\` and the
    runtime DLLs in `embed_build\python\` against the pins again
    (`--check --root embed_build`, `--check --select msvc-runtime --root
    embed_build`), compiles
@@ -355,58 +362,60 @@ can exceed the highest deployment target among the bundled binaries.
 `macos-app.yml` runs on manual dispatch or a push to its own build branches,
 which are listed in the workflow. Pushes to `master` do not trigger it.
 
-## Optional native Kirinki worker
+## Native Kirinki in direct downloads
 
-Release workflows currently build with WebAssembly (WASM). For a native candidate,
-use a separate clean checkout per target and the SDK source archive pinned by
-`tools/kirinki/build.py`. Use LLVM-MinGW 20250613 UCRT x86_64 (Clang 20.1.7)
-on Windows, GCC 15.2.0 on Linux and LLVM 20.1.7 on macOS. From the repository root, run
+The Windows installer workflow builds `kirinki.dll` once for Setup and Portable.
+The Linux AppImage workflow builds `libkirinki.so` on Ubuntu 22.04 x86-64.
+Both stage the library and `native-NOTICE` beside `core/backends/kirinki/run.mjs`.
+Keep all WebAssembly (WASM) files and notices. The Store packager rejects
+native Kirinki libraries under both download policies. Build Store and macOS
+from separate clean checkouts. Both use WASM. No compiler is needed to run from source.
 
-```text
-python tools/kirinki/native.py <SDK.tar.gz> <path-to-clang++-or-g++> <fresh-build-directory>
+Use Python 3.11 with tarfile extraction filters or newer, curl and a clean
+checkout. Set `RUNNER_TEMP` to an existing temporary directory. The
+`kirinki` subfolder holds downloads only. Every use checks byte count and
+SHA-256. For a stale download use a fresh temporary directory.
+`tools/kirinki/release.py` pins the SDK archive from `build.py`, the Global
+test model, LLVM-MinGW 20250613 UCRT x64 (Clang 20.1.7) or Jammy GCC
+11.2.0-19ubuntu1. The Linux build extracts the compiler packages privately
+and uses the runner's binutils and system C headers. Test weights stay out
+of the package. See `THIRD_PARTY_NOTICES.md` for runtime licenses.
+
+Before packaging on Windows, after fetching the pinned binaries, run
+
+```cmd
+python tools/kirinki/release.py stage
+python tools/kirinki/release.py test bin/deno.exe bin/ffmpeg.exe
 ```
 
-Before packaging, copy only the target library into `core/backends/kirinki/`
-beside `run.mjs`. Keep the WASM files and notices. The Windows, Linux and Mac
-specs collect this directory. Record the library SHA-256 before and after
-packaging and investigate any changes beyond expected rewriting or signing.
-Use a clean build directory and the same toolchain and target OS for a repeat
-build. The source checkout needs no compiler to run. On x86 without AVX2,
-FMA or F16C the worker uses WASM. The AVX-512 VNNI tier widens floating-point
-products without quantizing the input to integers.
+Stop on failure. Run `python tools/kirinki/release.py check <path>` on
+`embed_build`, the Portable ZIP and the installed Setup directory. The
+workflow checks the worker and notices against the staged bytes and runs
+`tools/check_embed_tree.py` on the built and installed trees. The Compact
+and onefile specs also collect the worker directory when staged.
 
-To check the staged build, set `KIRINKI_TEST_ARCHIVE` to the local Global ZIP
-and run the following from the project root. Substitute the staged filename
-for `<library>`. Use a path without commas for the permission list.
+On Jammy, run `python3 tools/kirinki/release.py stage` before
+`bash platform/linux/build_appimage.sh`. The script runs the same speech
+test with its pinned Deno and FFmpeg before freezing. After extraction run
+`python3 tools/kirinki/release.py check squashfs-root/usr/bin` and
+`python3 platform/linux/glibc_floor.py squashfs-root`. The glibc ceiling is
+2.35 for both the staged library and the final image.
 
-```text
-deno test --no-config --no-lock --allow-read --allow-env=KIRINKI_TEST_ARCHIVE --allow-ffi=./core/backends/kirinki/<library> tools/kirinki/native_test.mjs
-```
+The test requires native startup, restart and an exact, nonempty match
+with WASM on six seconds of the bundled English sample. At runtime the
+Deno worker alone gets FFI permission for that library. Native code can
+access OS resources outside Deno's permissions. Load only trusted builds.
+A missing or unloadable library or a CPU without AVX2, FMA or F16C falls
+back to WASM. SmartScreen may warn about a new or unsigned download.
+Antivirus software may block or quarantine the unsigned DLL, leaving
+Kirinki slower. Scan the finished package and investigate detections.
 
-* **Windows x64** — Stage `kirinki.dll` before `build_embed_installer.bat`,
-  including the embed step of `windows-installer.yml`.
-  Its recursive copy feeds both Setup and Portable. Check DLL imports with
-  `python tools/check_embed_tree.py embed_build`, then verify the installed and
-  unzipped copies. For Compact and onefile, stage before running the root specs
-  and check the onedir tree or the running onefile extraction directory.
-* **Store** — Use a separate checkout without any native Kirinki library. The
-  Store spec inherits onedir collection under both policies. Check the MSIX
-  inventory for accidental inclusion, including ignored local build outputs.
-* **Linux x86_64** — Build and stage `libkirinki.so` on Ubuntu 22.04 before
-  `platform/linux/build_appimage.sh` in `linux-appimage.yml`. Check under `squashfs-root/usr/bin/core/backends/kirinki/`
-  and run `python3 platform/linux/glibc_floor.py squashfs-root` after extraction.
-* **macOS** — Keep both DMGs in `macos-app.yml` on WASM and verify neither contains a Kirinki
-  library. For a supervised trial only, stage the matching `libkirinki.dylib`
-  before the Mac spec runs. Check architecture, deployment floor and ad-hoc
-  signing after bundling. Verify loading on real hardware before enabling it.
-
-Keep the library out of the Python process. Only the separate Deno worker
-may load it. Pass
-`--allow-ffi=<absolute-library-path>` for that file alone. Native code can
-access OS resources beyond Deno's permissions. Reusing the worker avoids
-another executable and IPC protocol, but an unsigned library still carries
-antivirus and signing risks. Scan the packaged files. Verify native execution
-on a real clip, then repeat with an unstaged build to check WASM fallback.
+For a standalone experiment use
+`python tools/kirinki/native.py <SDK.tar.gz> <compiler> <fresh-output>`
+with LLVM-MinGW as above, GCC 15.2.0 for development on Linux or LLVM
+20.1.7 on each native Mac architecture. Mac acceleration remains disabled
+pending a supervised hardware test. The AVX-512 VNNI tier widens
+floating-point products without quantizing inputs to integers.
 
 ## llama.cpp runtime pins
 

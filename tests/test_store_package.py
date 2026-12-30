@@ -80,6 +80,35 @@ class StorePackageTests(unittest.TestCase):
     def stage(self, **changes):
         return builder.stage_package(**(self.options | changes))
 
+    def test_kirinki_store_is_wasm_only(self):
+        folder = self.payload / "core/backends/kirinki"
+        folder.mkdir(parents=True)
+        (folder / "engine.wasm").write_bytes(b"wasm")
+        for policy in ("retain", "omit"):
+            if policy == "omit":
+                for name in ("yt-dlp.exe", "deno.exe"):
+                    (self.payload / "bin" / name).unlink()
+                marker = self.payload / "STORE_BUILD.json"
+                marker.write_text(marker.read_text().replace("retain", "omit"))
+            for name in ("KIRINKI.DLL", "libkirinki.so", "libkirinki.dylib"):
+                path = folder / "می‌روم 中文" / name
+                path.parent.mkdir(exist_ok=True)
+                path.write_bytes(pe())
+                with self.assertRaisesRegex(ValueError, "forbidden Store"):
+                    builder._validate_payload(self.payload, builder._files(self.payload), policy)
+                path.unlink()
+            builder._validate_payload(self.payload, builder._files(self.payload), policy)
+
+    def test_reinventoried_stage_still_rejects_native_kirinki(self):
+        inventory = self.stage()
+        stage = self.options["destination"]
+        path = stage / "app/Kirinki.dll"
+        path.write_bytes(pe())
+        inventory["app/Kirinki.dll"] = hashlib.sha256(path.read_bytes()).hexdigest()
+        (stage / "payload-sha256.json").write_text(json.dumps(inventory), encoding="utf-8")
+        with self.assertRaisesRegex(ValueError, "forbidden Store"):
+            builder._verified_stage_inventory(stage)
+
     def test_sdk_percent_encoded_zip_names_match_the_original_file_bytes(self):
         cases = (
             ("app/icon@2x.png", "app/icon%402x.png"),

@@ -16,7 +16,9 @@ jobs:
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.11"
-      - name: Build on Jammy
+      - name: Build native Kirinki and check its glibc requirements
+        run: python3 tools/kirinki/release.py stage
+      - name: Compare Kirinki speech with WASM and build on Jammy
         shell: bash
         run: |
           mkdir -p evidence
@@ -30,6 +32,7 @@ jobs:
         run: |
           cd "$RUNNER_TEMP"
           "$IMAGE" --appimage-extract >/dev/null
+          (cd "$GITHUB_WORKSPACE" && python3 tools/kirinki/release.py check "$RUNNER_TEMP/squashfs-root/usr/bin")
           python3 "$GITHUB_WORKSPACE/platform/linux/glibc_floor.py" squashfs-root |
             tee "$GITHUB_WORKSPACE/evidence/glibc.tsv"
       - name: Start without FUSE in Ubuntu 22.04

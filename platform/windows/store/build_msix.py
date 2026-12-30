@@ -110,7 +110,7 @@ def _verified_stage_inventory(stage: Path) -> dict[str, str]:
     inventory_path = stage / "payload-sha256.json"
     files = _files(stage)
     for path in files:
-        _reject_reserved_relationship(path.relative_to(stage).as_posix())
+        _reject_forbidden_path(path.relative_to(stage).as_posix())
     actual = {path.relative_to(stage).as_posix(): _hash(path) for path in files
               if path != inventory_path}
     try:
@@ -122,8 +122,10 @@ def _verified_stage_inventory(stage: Path) -> dict[str, str]:
     return actual | {"payload-sha256.json": _hash(inventory_path)}
 
 
-def _reject_reserved_relationship(name: str) -> None:
+def _reject_forbidden_path(name: str) -> None:
     parts = name.replace("\\", "/").split("/")
+    if parts[-1].casefold() in {"kirinki.dll", "libkirinki.so", "libkirinki.dylib"}:
+        raise ValueError(f"Known forbidden Store payload file: {name}")
     if len(parts) >= 2 and parts[-2].casefold() == "_rels" and parts[-1].casefold().endswith(".rels"):
         raise ValueError(f"MSIX reserved OPC relationship payload path: {name}; do not package unpacked document sources")
 
@@ -230,7 +232,7 @@ def _validate_payload(payload: Path, files: list[Path], download_policy: str) ->
     if not valid_marker:
         raise ValueError("Missing or invalid Store build marker STORE_BUILD.json")
     for path in files:
-        _reject_reserved_relationship(path.relative_to(payload).as_posix())
+        _reject_forbidden_path(path.relative_to(payload).as_posix())
         name = path.name.lower()
         if name in FORBIDDEN_NAMES or (name.startswith("unins") and name.endswith(".exe")):
             raise ValueError(f"Known forbidden Store payload file: {path.relative_to(payload)}")
