@@ -1,6 +1,7 @@
 """One pass over the open transcript. Decisions use the viewer's edit history."""
 from __future__ import annotations
 
+from bisect import bisect_left, bisect_right
 from collections import Counter
 import os
 from pathlib import Path
@@ -51,6 +52,28 @@ def _model(config: dict) -> str:
     return ""
 
 
+def _usable(item: Any, rows: reread.Cues, starts: list[float], ends: list[float]) -> bool:
+    # A gap insertion reindexes every later suggestion, even those not yet displayed.
+    if not isinstance(item, dict) or "index" not in item:
+        return False
+    index = item["index"]
+    try:
+        start, end = reread._at(item, "start"), reread._at(item, "end")
+        for value in (item.get("text"), item.get("language", "")):
+            if not isinstance(value, str):
+                return False
+            value.encode("utf-8")
+    except ValueError:
+        return False
+    if start >= end or item["text"] and not item["text"].strip():
+        return False
+    if index is None:
+        # Every cue starting before this gap ends must finish before it starts.
+        return bisect_left(starts, end) == bisect_right(ends, start)
+    return (type(index) is int and 0 <= index < len(rows)
+            and (start, end) == (rows[index]["start"], rows[index]["end"]))
+
+
 def _check(path: str, track: int | None, revision: reread.Cues, config: dict, history: Any,
            transcript: str, source: Any, cancel: Event) -> tuple[Any, bool, list[dict], int]:
     from app.dialogs import share_page
@@ -91,9 +114,14 @@ def _check(path: str, track: int | None, revision: reread.Cues, config: dict, hi
                    languages=pair, rows=rows, begin=options.get("clip_start") or 0.,
                    limit=options.get("clip_end") or 43200.)
     result: Any = reread.run(request, cancel)
-    if rr._recording(path) != stamp:
+    if rr._recording(path) != stamp or not isinstance(result, list):
         raise ValueError
-    return stamp, bool(model), result, track or 0
+    starts = sorted(r["start"] for r in rows)
+    ends = sorted(r["end"] for r in rows)
+    items = [item for item in result if _usable(item, revision, starts, ends)]
+    if result and not items:
+        raise ValueError
+    return stamp, bool(model), items, track or 0
 
 
 def warning(old: str, new: str) -> str:
@@ -293,6 +321,7 @@ class Review(tk.Toplevel):
             rows = missing_words.revise(self.revision, item["index"], item["start"], item["end"],
                                          item["text"], self.track, item.get("language", ""))
         except ValueError:
+            self.render()
             self.status.configure(text=_("The transcript changed. Close this window and select the lines again."))
             return
         if not self.current() or not self.viewer._apply_edit(rows, _("Check for missing words")):

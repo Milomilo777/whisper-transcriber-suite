@@ -304,9 +304,20 @@ def analyse(source: str, rows: list[dict], cancel: Event) -> list[Pair | None]:
     if child.returncode or cancel.is_set():
         raise ValueError
     pairs = json.loads(output)["pairs"]
-    if len(pairs) != len(rows):
+    if not isinstance(pairs, list) or len(pairs) != len(rows):
         raise ValueError
-    return [None if pair is None else (_unit(pair[0]), _unit(pair[1])) for pair in pairs]
+    # Sample indices are shared with the speaker labels. Never shift a later vote.
+    results: list[Pair | None] = []
+    for pair in pairs:
+        if (isinstance(pair, list) and len(pair) == 2
+                and all(isinstance(v, list) and all(type(x) in (int, float) for x in v) for v in pair)):
+            try:
+                results.append((_unit(pair[0]), _unit(pair[1])))
+                continue
+            except (ValueError, OverflowError):
+                pass
+        results.append(None)
+    return results
 
 
 def signal_ok(samples: Vector) -> bool:
@@ -337,7 +348,10 @@ def extract(source: str, spans: list[list[float]]) -> list[Pair | None]:
             stream_in = extractor.create_stream()
             stream_in.accept_waveform(16000, part)
             stream_in.input_finished()
-            halves.append(_unit(list(extractor.compute(stream_in))))
+            try:
+                halves.append(_unit(list(extractor.compute(stream_in))))
+            except (TypeError, ValueError, OverflowError):
+                return None  # An unusable half supplies no evidence for this window.
         return halves[0], halves[1]
 
     # Amortise seeks and process startup without buffering the recording.

@@ -123,6 +123,46 @@ def test_partial_audio(monkeypatch):
     assert rs.analyse("x", [cue(0), cue(4)], Event()) == [None, (v(), v())]
 
 
+def test_bad_pair_keeps_window_positions(monkeypatch):
+    import json
+    from unittest.mock import MagicMock
+
+    child = MagicMock()
+    child.__enter__.return_value = child
+    child.returncode = 0
+    monkeypatch.setattr(rs.subprocess, "Popen", lambda *a, **kw: child)
+    for bad in ([v(), [0.]*512], [v()], [v(), v(), v()], [[True]*512, v()], "bad"):
+        pairs = [[v(), v()], bad, [v(0, 1), v(0, 1)]]
+        child.communicate.return_value = (json.dumps({"pairs": pairs}), "")
+        assert rs.analyse("x", [cue(0), cue(4), cue(8)], Event()) == [
+            (v(), v()), None, (v(0, 1), v(0, 1))]
+    child.communicate.return_value = ('{"pairs":"abc"}', "")
+    with pytest.raises(ValueError):
+        rs.analyse("x", [cue(0), cue(4), cue(8)], Event())
+
+
+@pytest.mark.parametrize("bad", [[float("nan")]*512, ValueError("bad window")])
+def test_bad_embedding_keeps_other_windows(tmp_path, monkeypatch, bad):
+    import sys
+    from unittest.mock import Mock
+    import numpy as np
+
+    model = tmp_path / "model"
+    model.write_bytes(b"test")
+    monkeypatch.setattr(rs.diarization, "_model_path", lambda name: model)
+    monkeypatch.setattr(rs, "_MODEL", rs.hashlib.sha256(b"test").hexdigest())
+    monkeypatch.setattr(rs.os, "cpu_count", lambda: 1)
+    monkeypatch.setattr(rs, "bundled_binary", lambda name: name)
+    audio = np.tile(np.array([.1, -.1], dtype="<f4"), 12 * 8000)
+    monkeypatch.setattr(rs.subprocess, "run", Mock(return_value=Mock(stdout=audio.tobytes())))
+    sherpa = Mock()
+    monkeypatch.setitem(sys.modules, "sherpa_onnx", sherpa)
+    sherpa.SpeakerEmbeddingExtractor.return_value.compute.side_effect = [
+        v(), v(), v(), bad, v(0, 1), v(0, 1)]
+    assert rs.extract("x", [[0, 4], [4, 8], [8, 12]]) == [
+        (v(), v()), None, (v(0, 1), v(0, 1))]
+
+
 def test_corrupt_profile(monkeypatch, tmp_path):
     monkeypatch.setattr(rs, "user_data_dir", lambda: tmp_path)
     rs.remember("A", "می‌نا", v())

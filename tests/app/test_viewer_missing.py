@@ -156,6 +156,39 @@ def test_reject_wrong_track_before_child(monkeypatch):
         ui._check("test.wav", 1, [dict(start=0, end=1, audio_track=0)], {}, None, "", None, Event())
 
 
+def test_bad_suggestion_keeps_other_reviews(monkeypatch):
+    from threading import Event
+
+    revision = [dict(start=2, end=5, text="old")]
+    gap = dict(index=None, start=0, end=2, text="")
+    change = dict(index=0, start=2, end=5, text="می‌روم ۱۲", language="fa")
+    monkeypatch.setattr(ui.rr, "_recording", lambda _: (1,))
+    monkeypatch.setattr(ui, "_model", lambda cfg: "local")
+
+    def check(reply):
+        monkeypatch.setattr(ui.reread, "run", lambda *a: reply)
+        return ui._check("test.wav", 0, revision, {}, None, "", None, Event())[2]
+
+    for bad in (None, {}, dict(change, text=[]), dict(change, text="\ud800"), dict(change, index=False),
+                dict(change, index=-1), dict(change, index=1), dict(change, end=4),
+                dict(gap, start=float("nan")), dict(gap, end=0), dict(change, language=[]),
+                dict(gap, start=1, end=3, text="wrong"), dict(gap, text="   ")):
+        assert check([gap, bad, change]) == [gap, change]
+    assert check([]) == []
+    for broken in ([None], {}):
+        with pytest.raises(ValueError):
+            check(broken)
+
+
+def test_restore_navigation_on_conflicting_insert():
+    from unittest.mock import Mock
+    review = Mock(at=0, stamp=1, revision=[dict(start=2, end=5)], track=0,
+                  items=[dict(index=None, start=1, end=3, text="wrong")])
+    ui.Review.apply_checked(review, 1)
+    review.render.assert_called_once()
+    review.viewer._apply_edit.assert_not_called()
+
+
 def test_source_changed_before_check(tmp_path, monkeypatch):
     from threading import Event
     from app.dialogs import share_page
