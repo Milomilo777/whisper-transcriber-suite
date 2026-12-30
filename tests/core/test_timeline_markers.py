@@ -76,10 +76,13 @@ def test_clock():
 
 @pytest.mark.parametrize("label", ["می‌شود", "中文", "ไทย", "Việt", "عَرَبي"])
 def test_edl_fields(label):
-    for bad in ("\n", "\r", "|D:", "|M:", "|C:"):
+    for bad in ("|D:", "|M:", "|C:"):
         with pytest.raises(tm.EdlLabelError, match=label):
             tm.Plan.make([(0, label + bad + "2")], "25").render(".edl")
     assert label in tm.Plan.make([(0, label)], "25").render(".edl").decode()
+    for row_break in ("\n", "\r\n"):
+        rendered = tm.Plan.make([(0, label + row_break + "2")], "25").render(".edl").decode()
+        assert f"|M:{label} 2 |D:1" in rendered
     with pytest.raises(ValueError):
         tm.Plan.make([(0, label)], "25", "23:59:59:24").render(".edl")
     assert b"23:59:59:24" in tm.Plan.make([(0, label)], "25", "23:59:59:23").render(".edl")

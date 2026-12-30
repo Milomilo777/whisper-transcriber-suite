@@ -93,7 +93,7 @@ class Plan:
         if not self.rate:
             raise ValueError
         for i, p in enumerate(self.points, 1):
-            if re.search(r"[\r\n]|\|[CMD]:", p.label):
+            if re.search(r"\|[CMD]:", p.label):
                 raise EdlLabelError(f"#{i}  {p.label}")
         timecode(self.rate, self.first + max(p.frame for p in self.points) + 1)
 
@@ -105,9 +105,10 @@ class Plan:
             lines = ["TITLE: Markers", f"FCM: {mode}", ""]
             for i, p in enumerate(self.points, 1):
                 start = self.first + p.frame
+                label = " ".join(p.label.splitlines())  # A caption of two rows is one marker name.
                 pair = f"{timecode(self.rate, start)} {timecode(self.rate, start + 1)}"
                 lines.extend((f"{i:03}  001      V     C        {pair} {pair}",
-                              f" |C:ResolveColorBlue |M:{p.label} |D:1", ""))
+                              f" |C:ResolveColorBlue |M:{label} |D:1", ""))
             return "\r\n".join(lines).encode()
         if suffix == ".csv":
             # LosslessCut treats an empty end as a marker and trims outer whitespace.
