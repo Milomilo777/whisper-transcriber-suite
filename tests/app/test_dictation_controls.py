@@ -14,6 +14,7 @@ def test_switch(built, app, root, monkeypatch):
     monkeypatch.setattr("threading.Thread.start", lambda self: None)
     app.live_source_var.set("System audio (what you hear)")
     source = app.live_source_var.get()
+    app.app_config["live_keep_recording"] = True
     app.live_keep_var.set(True)
     controls.check.invoke()
     assert app.live_source_var.get() == "Microphone"
@@ -45,6 +46,7 @@ def test_switch(built, app, root, monkeypatch):
     controls.copy.invoke()
     app.clipboard_append.assert_called_once_with("می‌روم 🙂")
     assert app.live_source_var.get() == source
+    assert app.live_keep_var.get()
     controls.pending.invoke()
     app.clipboard_append.assert_called_with("你好 ภาษาไทย")
     assert not controls.unsent
