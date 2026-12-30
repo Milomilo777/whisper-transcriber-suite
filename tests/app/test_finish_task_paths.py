@@ -455,8 +455,10 @@ def test_finished_during_full_history(tmp_path, monkeypatch, recover):
     if recover in ("write", "exit"):
         hist._conn.execute("PRAGMA query_only=OFF")
         if recover == "write":
-            hist.insert_transcription("other.wav")
-            assert hist.list_transcriptions()[-1]["status"] == "finished"
+            # A commit can cross a second before the deferred finish retries.
+            hist.insert_transcription("other.wav", started_at=int(time.time()) - 1)
+            finished = next(row for row in hist.list_transcriptions() if row["id"] == task.history_id)
+            assert finished["status"] == "finished" and finished["output_paths"] == [str(out)]
     hist.close()
     marker.with_name("publication.json").unlink(missing_ok=True)
     if recover == "tampered":
