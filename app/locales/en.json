@@ -303,6 +303,7 @@
   "Choose a folder to watch": "Choose a folder to watch",
   "Choose a language or enter a code such as es.": "Choose a language or enter a code such as es.",
   "Choose a line to check its timing.": "Choose a line to check its timing.",
+  "Choose a local speech engine to transcribe voice notes.": "Choose a local speech engine to transcribe voice notes.",
   "Choose a multilingual model for this language.": "Choose a multilingual model for this language.",
   "Choose a new MP4 file name.": "Choose a new MP4 file name.",
   "Choose a new file name in an existing folder.": "Choose a new file name in an existing folder.",
@@ -333,7 +334,9 @@
   "Choose {model} to continue.": "Choose {model} to continue.",
   "Choose {model} to resume, or choose Re-run to start again.": "Choose {model} to resume, or choose Re-run to start again.",
   "Cleans hiss, hum and rumble out of the audio before the speech model hears it, which cuts hallucinated lines on noisy recordings.\n\nThe audio is measured first: recordings that are already clean are left completely untouched, because over-cleaning makes transcripts worse, not better. The result is checked afterwards too — if the filter removed speech instead of noise, the original audio is used.\n\nUses the bundled ffmpeg only: no download, no extra install, works offline. Costs roughly 20-40 seconds per hour of audio.": "Cleans hiss, hum and rumble out of the audio before the speech model hears it, which cuts hallucinated lines on noisy recordings.\n\nThe audio is measured first: recordings that are already clean are left completely untouched, because over-cleaning makes transcripts worse, not better. The result is checked afterwards too — if the filter removed speech instead of noise, the original audio is used.\n\nUses the bundled ffmpeg only: no download, no extra install, works offline. Costs roughly 20-40 seconds per hour of audio.",
+  "Clear all machine drafts? Lines you wrote, edited or kept will stay.": "Clear all machine drafts? Lines you wrote, edited or kept will stay.",
   "Clear list": "Clear list",
+  "Clear machine drafts": "Clear machine drafts",
   "Clear selection": "Clear selection",
   "Click-to-seek on any segment": "Click-to-seek on any segment",
   "Clone my voice / a recording": "Clone my voice / a recording",
@@ -1068,6 +1071,7 @@
   "No findings with this profile.": "No findings with this profile.",
   "No formats found": "No formats found",
   "No gaps can be safely changed.": "No gaps can be safely changed.",
+  "No machine drafts.": "No machine drafts.",
   "No match": "No match",
   "No media file was found alongside the transcript JSON.": "No media file was found alongside the transcript JSON.",
   "No media file was found for this transcript, so the page has no player.": "No media file was found for this transcript, so the page has no player.",
@@ -1705,6 +1709,7 @@
   "The Subtitle Edit path chosen in Advanced > App behaviour does not lead to SubtitleEdit.exe:\n{path}\n\nChoose SubtitleEdit.exe there again. Open the official download page now?": "The Subtitle Edit path chosen in Advanced > App behaviour does not lead to SubtitleEdit.exe:\n{path}\n\nChoose SubtitleEdit.exe there again. Open the official download page now?",
   "The Whisper model must be downloaded before the first transcription. Download it now? (one time only)": "The Whisper model must be downloaded before the first transcription. Download it now? (one time only)",
   "The Whisper model must be downloaded before the first transcription. Download it now? ({size}, one time only)": "The Whisper model must be downloaded before the first transcription. Download it now? ({size}, one time only)",
+  "The answer could not reach the worker.": "The answer could not reach the worker.",
   "The app could not read the saved download settings.": "The app could not read the saved download settings.",
   "The app could not save a pause. That download may start when you restore the queue.": "The app could not save a pause. That download may start when you restore the queue.",
   "The app is not allowed to write there. Choose another download folder and try again.": "The app is not allowed to write there. Choose another download folder and try again.",
@@ -2010,6 +2015,7 @@
   "Unsaved transcript edits": "Unsaved transcript edits",
   "Up or Down adjusts by 0.1 s. Hold Shift for 1 s.": "Up or Down adjusts by 0.1 s. Hold Shift for 1 s.",
   "Up to {count} characters (about 90 minutes of speech; Advanced settings can lift the limit). Before a long text starts, the tab shows how long it takes on this computer, how big the file gets and whether the disk has room. A long text is spoken piece by piece and joined into one audio file at the end: Cancel keeps the finished pieces, and pressing Generate again with the same text and voice continues the job.": "Up to {count} characters (about 90 minutes of speech; Advanced settings can lift the limit). Before a long text starts, the tab shows how long it takes on this computer, how big the file gets and whether the disk has room. A long text is spoken piece by piece and joined into one audio file at the end: Cancel keeps the finished pieces, and pressing Generate again with the same text and voice continues the job.",
+  "Up to {duration}": "Up to {duration}",
   "Update it": "Update it",
   "Update to {version}": "Update to {version}",
   "Updated {names} next to {json_name}.": "Updated {names} next to {json_name}.",
@@ -2080,6 +2086,7 @@
   "Wait for the queue to finish, then try again.": "Wait for the queue to finish, then try again.",
   "Waiting downloads will start. Paused downloads will stay paused.": "Waiting downloads will start. Paused downloads will stay paused.",
   "Waiting for model": "Waiting for model",
+  "Waiting for your answer": "Waiting for your answer",
   "Waiting {seconds} s": "Waiting {seconds} s",
   "Warning": "Warning",
   "Warning: the consent record was not saved (see the log).": "Warning: the consent record was not saved (see the log).",
@@ -2429,6 +2436,10 @@
   "{n} job left, about {duration}. Ready around {clock}.": [
    "{n} job left, about {duration}. Ready around {clock}.",
    "{n} jobs left, about {duration}. Ready around {clock}."
+  ],
+  "{n} line skipped.": [
+   "{n} line skipped.",
+   "{n} lines skipped."
   ],
   "{n} line still needs a translation.": [
    "{n} line still needs a translation.",
