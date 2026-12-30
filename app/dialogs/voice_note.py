@@ -234,6 +234,8 @@ class VoiceMenu(ttk.Menubutton):
                 events.put(("saved", output if action == "revision" else note.path))
             except InterruptedError:
                 events.put(("cancel", None))
+            except vn.LocalEngineNeeded:
+                events.put(("local", None))
             except vn.Occupied:
                 events.put(("occupied", note))
             except Exception:
@@ -277,6 +279,8 @@ class VoiceMenu(ttk.Menubutton):
                 app.log(_("Saved {name}", name=str(value)))
             elif state == "cancel" or cancel.is_set():
                 return
+            elif state == "local":
+                notify(self, _("Choose a local speech engine to transcribe voice notes."))
             elif state == "play":
                 self._play(value)
             elif state == "occupied":

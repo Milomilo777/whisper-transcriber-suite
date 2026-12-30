@@ -11,6 +11,11 @@ from core.media_types import MEDIA_EXTENSIONS
 
 @pytest.fixture
 def job(monkeypatch):
+    from core.backends import mlx_whisper_be as mlx, tinyasr, whisper_cpp
+
+    monkeypatch.setattr(tinyasr, "verified", lambda language: False)
+    monkeypatch.setattr(whisper_cpp, "default_model_present", lambda path: False)
+    monkeypatch.setattr(mlx, "model_present", lambda cfg: False)
     monkeypatch.setattr(reread, "fits", lambda slug: True)
     monkeypatch.setattr(live_model, "is_downloaded", lambda cfg: True)
     monkeypatch.setattr(hardware, "detect_device_for", lambda cfg: ("cuda", "float16"))
@@ -99,7 +104,9 @@ def test_alt_local_engine(job, monkeypatch, engine, module, cls, model, device):
 
 
 @pytest.mark.parametrize("name", ["cloud_stt", "google_cloud_stt", "scribe", "unknown"])
-def test_refuse_remote_or_unknown(job, name):
+def test_refuse_remote_or_unknown(job, name, monkeypatch):
+    if name != "unknown":
+        monkeypatch.setattr(live_model, "is_downloaded", lambda cfg: False)
     job["transcribe_backend"] = name
     with pytest.raises(ValueError):
         vn.transcribe(Path("memo.wav"), job, "fa", Event())
@@ -155,3 +162,72 @@ def test_memory_floor_and_cancelled_result(job, monkeypatch):
     monkeypatch.setattr(reread, "_run", cancelled)
     with pytest.raises(InterruptedError):
         vn.transcribe(Path("memo.wav"), job, "fa", Event())
+
+
+@pytest.mark.parametrize("name", ["cloud_stt", "google_cloud_stt", "scribe"])
+def test_cloud_selection_uses_only_installed_local_model(job, name, monkeypatch):
+    job["transcribe_backend"] = name
+    labels = []
+
+    def run(request, cancel):
+        assert request["backend"] == "faster_whisper" and request["model"] == "regular"
+        assert request["options"] == {} and "unused" not in str(request)
+        return [(0, 1, "می‌روم")]
+
+    monkeypatch.setattr(reread, "_run", run)
+    assert "می‌روم" in vn.transcribe(Path("memo.wav"), job, "fa", Event(), report=labels.append)
+    assert labels == ["Faster-Whisper · medium · CUDA"]
+    assert job["transcribe_backend"] == name
+
+
+def test_cloud_selection_with_only_hub_weights(job, monkeypatch, tmp_path):
+    job.update(transcribe_backend="scribe", hub_folder=str(tmp_path), whisper_model="medium.en")
+    tiny = live_model.live_model_config(job, "tiny")["model_path"]
+    monkeypatch.setattr(live_model, "is_downloaded", lambda cfg: cfg["model_path"] == tiny)
+
+    def run(request, cancel):
+        assert request["model"] == tiny
+        return [(0, 1, "می‌روم")]
+
+    monkeypatch.setattr(reread, "_run", run)
+    assert "می‌روم" in vn.transcribe(Path("memo.wav"), job, "fa", Event())
+    monkeypatch.setattr(live_model, "is_downloaded", lambda cfg: False)
+    with pytest.raises(vn.LocalEngineNeeded):
+        vn.transcribe(Path("memo.wav"), job, "fa", Event())
+
+
+def test_cloud_selection_with_apple_weights(job, monkeypatch):
+    from core.backends import mlx_whisper_be as mlx
+
+    job["transcribe_backend"] = "scribe"
+    monkeypatch.setattr(live_model, "is_downloaded", lambda cfg: False)
+    monkeypatch.setattr(mlx, "usable_for", lambda cfg: True)
+    monkeypatch.setattr(mlx, "model_present", lambda cfg: cfg["whisper_model"] == "base")
+    labels = []
+
+    def run(request, cancel):
+        assert request["backend"] == "mlx_whisper" and request["model"] == "base"
+        return [(0, 1, "می‌روم")]
+
+    monkeypatch.setattr(reread, "_run", run)
+    assert "می‌روم" in vn.transcribe(Path("memo.wav"), job, "fa", Event(), report=labels.append)
+    assert labels == ["MLX Whisper · base · MLX"]
+
+
+@pytest.mark.parametrize("engine", ["tinyasr", "whisper_cpp"])
+def test_cloud_selection_with_other_installed_engine(job, monkeypatch, engine):
+    from core.backends import tinyasr, whisper_cpp
+
+    job["transcribe_backend"] = "cloud_stt"
+    monkeypatch.setattr(live_model, "is_downloaded", lambda cfg: False)
+    monkeypatch.setattr(tinyasr, "verified", lambda language: engine == "tinyasr" and language == "fa")
+    monkeypatch.setattr(whisper_cpp, "default_model_present", lambda path: engine == "whisper_cpp")
+    monkeypatch.setattr(whisper_cpp, "processor_blocked", lambda: False)
+    monkeypatch.setattr(whisper_cpp, "is_available", lambda: True)
+
+    def run(request, cancel):
+        assert request["backend"] == engine
+        return [(0, 1, "متن")]
+
+    monkeypatch.setattr(reread, "_run", run)
+    assert "متن" in vn.transcribe(Path("memo.wav"), job, "fa", Event())

@@ -506,6 +506,40 @@ def _local_engine(name: str, model: str, options: dict[str, Any]) -> Any:
     raise ValueError
 
 
+class LocalEngineNeeded(ValueError):
+    """No compatible local speech model is installed for this note."""
+
+
+def _installed_local(config: dict[str, Any], language: str | None) -> dict[str, Any]:
+    from . import distribution, live_model, model_manager, reread
+    from .backends import mlx_whisper_be as mlx
+
+    selected = str(config.get("whisper_model") or model_manager.DEFAULT_MODEL_SLUG)
+    alternate = not distribution.is_store_build()
+    for slug in dict.fromkeys([selected, *(key for key, _ in model_manager.catalog_models(config))]):
+        if model_manager.english_only_mismatch(config, slug, language):
+            continue
+        if slug == selected and live_model.is_downloaded(config) and reread.fits(slug):
+            return dict(config, transcribe_backend="faster_whisper")
+        candidate = live_model.live_model_config(config, slug)
+        if candidate and live_model.is_downloaded(candidate) and reread.fits(slug):
+            return candidate
+        if alternate and candidate and mlx.usable_for(candidate) and mlx.model_present(candidate) and reread.fits(slug):
+            return dict(candidate, transcribe_backend="mlx_whisper")
+    if alternate:
+        from .backends import tinyasr, whisper_cpp
+        from .language_models import tiny_language
+
+        code = tiny_language(language)
+        if code and tinyasr.verified(code) and reread.fits("tiny"):
+            return dict(config, transcribe_backend="tinyasr")
+        path = whisper_cpp.model_path_for_load(str(config.get("hub_folder") or ""))
+        if (whisper_cpp.default_model_present(path) and not whisper_cpp.processor_blocked()
+                and whisper_cpp.is_available() and reread.fits(path.name)):
+            return dict(config, transcribe_backend="whisper_cpp")
+    raise LocalEngineNeeded
+
+
 def transcribe(path: Path, config: dict[str, Any], language: str | None, cancel: Event,
                *, report: Callable[[str], None] | None = None) -> str:
     """Use the file job's selection. Only engine settings cross the reader pipe."""
@@ -513,6 +547,9 @@ def transcribe(path: Path, config: dict[str, Any], language: str | None, cancel:
 
     _check(cancel)
     backend = str(config.get("transcribe_backend") or "faster_whisper").strip().lower()
+    if backend in ("scribe", "cloud_stt", "google_cloud_stt"):
+        config = _installed_local(config, language)
+        backend = config["transcribe_backend"]
     slug = str(config.get("whisper_model") or model_manager.DEFAULT_MODEL_SLUG)
     if backend in ("faster_whisper", "mlx_whisper") and model_manager.english_only_mismatch(config, slug, language):
         raise ValueError
