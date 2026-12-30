@@ -42,7 +42,7 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 
 - Queues of short local recordings start the next file sooner and check each file only once.
 
-- Phone access can take live speech from a browser or from your own script and send the text back while you speak. It is off until you allow it, and a recording is kept only when both sides agree. See docs/API.md.
+- Phone access can take live speech from a browser or from your own script and send the text back while you speak. Finished lines come from the model you chose for Live, or from Base or Tiny when the computer is busy. It is off until you allow it, and a recording is kept only when both sides agree. See docs/API.md.
 
 - Save marked lines or chapters as timeline markers for LosslessCut, DaVinci Resolve or Final Cut Pro.
 
