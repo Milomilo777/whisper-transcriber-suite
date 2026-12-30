@@ -6044,6 +6044,7 @@ def _transcribe_via_alt_backend(
                 extra["on_saved"] = scribe_cleanup.append
                 extra["consent"] = task.scribe_consent
                 extra["approved_seconds"] = task.scribe_seconds
+                extra["reconfirm"] = task.scribe_reconfirm
                 task.scribe_seconds = 0
                 extra["check_source"] = lambda: _check_processed_source(task, source_before_processing)
                 task.scribe_consent = False

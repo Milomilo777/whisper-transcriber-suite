@@ -237,7 +237,14 @@ def test_dispatch(api, monkeypatch, answer):
                           queue=[task], workers=[worker], history=None, log=lambda x: None,
                           refresh=lambda: None, update_overall_progress=lambda: None)
     svc = service.TranscriptionService(app)
-    commands, prompts = [], []
+    from app.app import App
+    from app.widgets.tabs import queue_status_cell
+    commands, prompts, callbacks, ticks = [], [], [], []
+    app.after_idle = callbacks.append
+    app.transcription_service = svc
+    app._loop_errors = {}
+    app.download_service = SimpleNamespace(process_queue=lambda: ticks.append("download"))
+    app.refresh = lambda: ticks.append("refresh")
     monkeypatch.setattr(svc, "_retire_stale_idle_workers", lambda: None)
     monkeypatch.setattr(svc, "_hold_moved_app", lambda: False)
     monkeypatch.setattr(svc, "idle_workers", lambda: [worker])
@@ -248,7 +255,10 @@ def test_dispatch(api, monkeypatch, answer):
         assert kw["default"] == "no" and str(api.source) in message
         assert "00:00:15" in message
         prompts.append(title)
-        svc.dispatch_waiting()
+        assert queue_status_cell(task) == "Waiting for your answer"
+        ticks.clear()
+        App._loop_once(app)
+        assert ticks == ["refresh", "download"] and not callbacks
         if answer == "changed":
             task.file_path = "another.wav"
         if answer == "range":
@@ -261,7 +271,10 @@ def test_dispatch(api, monkeypatch, answer):
 
     monkeypatch.setattr(messagebox, "askyesno", ask)
     api.module.offline.set_offline(answer == "offline")
-    svc.dispatch_waiting()
+    App._loop_once(app)
+    assert not prompts and ticks[:2] == ["refresh", "download"]
+    callbacks.pop()()
+    assert not callbacks
     assert len(prompts) == (answer != "offline")
     if answer == "yes":
         assert len(commands) == 1 and commands[0]["scribe_consent"] is True
@@ -638,3 +651,76 @@ def test_documented_duration_limit(api):
     config = (Path(__file__).parents[2] / "docs/CONFIG.md").read_text(encoding="utf-8")
     row, = (line for line in config.splitlines() if line.startswith("| ElevenLabs Scribe |"))
     assert f"0.1 seconds to {api.module.MAX_SECONDS // 3600} hours" in row
+
+def test_probe_padding_is_shown_and_bounded(api, monkeypatch):
+    from tkinter import messagebox
+    from app.services.transcription_service import TranscriptionService
+
+    prompts = []
+    monkeypatch.setattr(messagebox, "askyesno", lambda _, msg, **kw: prompts.append(msg) or True)
+    svc = TranscriptionService(SimpleNamespace(app_config={}))
+    cap = svc._confirm_scribe(str(api.source), None, None, None, 60)
+    assert cap == 61 and "00:01:01" in prompts[0]
+    api.seconds = 60.024
+    api.run(consent=True, approved_seconds=cap)
+    assert len(api.calls) == 1
+    assert svc._confirm_scribe(str(api.source), None, None, None, 14400) == 14400
+
+
+@pytest.mark.parametrize("answer", ["yes", "no", "stale", "cancel"])
+def test_measured_consent(api, monkeypatch, answer):
+    from queue import Queue
+    from tkinter import messagebox
+    from app.services import transcription_service as service
+    from app.widgets.tabs import queue_status_cell
+    from core import worker
+    from core.task import TranscriptionTask
+
+    ui = TranscriptionTask(str(api.source))
+    ui.status = "running"
+    task = TranscriptionTask(ui.file_path)
+    task.run_id, task.task_id = ui.run_id, service.task_correlation_id(ui)
+    slot = dict(task=ui, spawn_backend="scribe", id=1, token="test", process=None)
+    callbacks, prompts = [], []
+    app = SimpleNamespace(app_config={"transcribe_backend": "scribe"}, queue=[ui], workers=[slot],
+                          worker_events=Queue(), after_idle=callbacks.append)
+    svc = service.TranscriptionService(app)
+    monkeypatch.setattr(worker, "_current_task", task)
+    monkeypatch.setattr(svc, "_send_command_async", lambda w, cmd: worker._scribe_reply(cmd))
+    monkeypatch.setattr(svc, "idle_workers", lambda: [])
+
+    def ask(title, message, **kw):
+        prompts.append(message)
+        assert "00:01:01" in message and kw["default"] == "no"
+        assert queue_status_cell(ui) == "Waiting for your answer"
+        if answer == "cancel":
+            ui.cancelled = task.cancelled = True
+        return answer != "no"
+
+    def emit(event, **fields):
+        assert not api.calls
+        if answer == "stale":
+            fields["run_id"] = "previous"
+        app.worker_events.put(dict(event=event, _token="test", **fields))
+        svc._poll_once()
+        svc.dispatch_waiting()
+        if answer == "stale":
+            assert not callbacks
+            task.cancelled = True
+        else:
+            callbacks.pop()()
+
+    monkeypatch.setattr(messagebox, "askyesno", ask)
+    monkeypatch.setattr(worker, "emit", emit)
+    api.seconds = 60.024
+    def send():
+        api.run(consent=True, approved_seconds=24, reconfirm=lambda n: worker._ask_scribe(task, n))
+
+    if answer == "yes":
+        send()
+    else:
+        with pytest.raises(RuntimeError):
+            send()
+    assert len(prompts) == (answer != "stale")
+    assert len(api.calls) == (answer == "yes")
+    assert not api.encoded.exists()

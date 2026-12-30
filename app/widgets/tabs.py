@@ -540,6 +540,8 @@ def queue_status_cell(task: object) -> str:
         percent = max(0, min(100, int(float(getattr(task, "progress", 0) or 0))))
     except (TypeError, ValueError, OverflowError):
         percent = 0
+    if status in ("waiting", "running") and getattr(task, "waiting_scribe", False) is True:
+        return _("Waiting for your answer")
     if status == "running":
         if percent <= 0:
             return _opening_stage(task) or status_label("transcribing")

@@ -97,6 +97,9 @@ class TranscriptionTask:
         # worker that happens to be free. Never persist approval across runs.
         self.queue_selection: str = ""
         self.scribe_seconds = 0
+        self.scribe_reconfirm: Callable[[int], bool] | None = None
+        self.scribe_answer: int | None = None
+        self.waiting_scribe = False
         self.scribe_consent = False  # One dispatch only, never serialized for recovery.
         self.follows_model_picker = False
         self.waiting_model = ""

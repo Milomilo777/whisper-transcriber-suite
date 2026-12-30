@@ -3108,6 +3108,14 @@ class TranscriptionService:
                         app.model_status(event.get("message", ""))
                 elif event_type in ("pdf_cues", "cues", "cancel_saved", "text_kept"):
                     self._accept_worker_text(worker, event_type, event)
+                elif event_type == "scribe_length":
+                    task = worker.get("task")
+                    seconds = event.get("seconds")
+                    if (task and worker.get("spawn_backend") == "scribe" and event.get("run_id") == task.run_id
+                            and not self._is_stale_task_event(worker, event) and type(seconds) is int
+                            and 0 < seconds <= 14400):
+                        task.waiting_scribe = True
+                        worker["scribe_question"] = (task, seconds)
                 elif event_type == "low_memory":
                     self._show_low_memory_warning(worker, event)
                 elif event_type == "ready":
@@ -3776,7 +3784,7 @@ class TranscriptionService:
     def _quiet_seconds(self, w: dict[str, Any], task: Any, now: float) -> float:
         loading = w.get("task") is None
         if (task is None or w.get("process") is None or w.get("shutdown_process") is w["process"]
-                or getattr(task, "status", None) == "paused"):
+                or getattr(task, "waiting_scribe", False) is True or getattr(task, "status", None) == "paused"):
             self._clear_stall(w)
             w.pop("work", None)
             return 0
@@ -3952,44 +3960,79 @@ class TranscriptionService:
         self.restart_worker(w)
 
     def _confirm_scribe(self, path: str, track: int | None, start: float | None,
-                        end: float | None, duration: float | None) -> int:
+                        end: float | None, duration: float | None, measured: int = 0) -> int:
         from tkinter import messagebox
         from core import offline
 
         if offline.is_offline(self.app.app_config):
             return 0
-        self._asking_scribe = True
-        try:
-            if track is not None:
-                path += "\n" + _("Track {n}", n=track + 1)
-            if start or end:
-                path += f"\n{start or 0:g} s – " + (f"{end:g} s" if end else "…")
-            finish = min(end, duration) if end and duration else end or duration
-            length = (finish or 0) - (start or 0)
-            if length > 0 and math.isfinite(length):
-                approved = math.ceil(length)
-                minutes, sec = divmod(approved, 60)
-                path += f"\n≈ {minutes // 60:02}:{minutes % 60:02}:{sec:02}"
-            else:
-                approved = 4 * 3600
-                path += "\n" + _("Length unknown. Up to 4 hours.")
-            confirmed = messagebox.askyesno(
-                _("ElevenLabs Scribe"),
-                _("Send this recording to ElevenLabs? Charges may apply.\n\n{path}", path=path),
-                default="no", parent=self.app,
-            )
-            return approved if confirmed else 0
-        finally:
-            self._asking_scribe = False
+        if track is not None:
+            path += "\n" + _("Track {n}", n=track + 1)
+        if start or end:
+            path += f"\n{start or 0:g} s – " + (f"{end:g} s" if end else "…")
+        finish = min(end, duration) if end and duration else end or duration
+        length = measured or (finish or 0) - (start or 0)
+        if length > 0 and math.isfinite(length):
+            # Allow one second of encoder padding only within the displayed cap.
+            approved = min(14400, math.ceil(length) + int(not measured and not start and not end))
+            minutes, sec = divmod(approved, 60)
+            clock = f"{minutes // 60:02}:{minutes % 60:02}:{sec:02}"
+            path += "\n" + _("Up to {duration}", duration=clock)
+        else:
+            approved = 4 * 3600
+            path += "\n" + _("Length unknown. Up to 4 hours.")
+        confirmed = messagebox.askyesno(
+            _("ElevenLabs Scribe"),
+            _("Send this recording to ElevenLabs? Charges may apply.\n\n{path}", path=path),
+            default="no", parent=self.app,
+        )
+        return approved if confirmed else 0
 
-    def dispatch_waiting(self) -> None:
+    def _schedule_scribe(self, worker: dict[str, Any], task: Any, measured: int = 0) -> None:
+        app = self.app
+        self._asking_scribe = task
+        task.waiting_scribe = True
+
+        def scope():
+            return task.file_path, task.audio_track, task.clip_start, task.clip_end, task.media_seconds
+
+        original, run = scope(), task.run_id
+
+        def valid() -> bool:
+            return (not getattr(app, "_closing", False) and not getattr(app, "_exit_waiting", False)
+                    and task in app.queue and not task.cancelled and task.run_id == run and scope() == original
+                    and app.app_config.get("transcribe_backend") == "scribe"
+                    and (worker.get("task") is task if measured else task.status == "waiting"
+                         and worker in self.idle_workers()))
+
+        def ask() -> None:
+            approved = 0
+            try:
+                if valid():
+                    approved = self._confirm_scribe(*original, measured=measured)
+            finally:
+                self._asking_scribe = None
+                task.waiting_scribe = False
+                if measured and worker.get("task") is task and task.run_id == run:
+                    seconds = approved if valid() else 0
+                    worker["scribe_seconds"] = seconds
+                    self._send_command_async(worker, dict(action="scribe_answer", run_id=run,
+                                             task_id=task_correlation_id(task), seconds=seconds))
+            if not measured and valid():
+                self.dispatch_waiting(approval=(task, approved))
+
+        app.after_idle(ask)
+
+    def dispatch_waiting(self, *, approval: tuple[Any, int] | None = None) -> None:
         """Spawn temporary workers as needed and hand them waiting tasks."""
         app = self.app
         # Don't spawn new workers once shutdown has begun (Audit P2-5).
         if getattr(app, "_closing", False):
             return
-        if getattr(self, "_asking_scribe", False):
-            return
+        for worker in app.workers:
+            if not getattr(self, "_asking_scribe", None) and (question := worker.pop("scribe_question", None)):
+                if worker.get("task") is question[0]:
+                    self._schedule_scribe(worker, *question)
         # A worker left running after a declined model / engine change is
         # replaced here, before any job can be handed to it.
         self._retire_stale_idle_workers()
@@ -4012,6 +4055,8 @@ class TranscriptionService:
             if tid in waiting_ids
         }
         occupied = [w["task"] for w in app.workers if w.get("task") is not None]
+        if asking := getattr(self, "_asking_scribe", None):
+            waiting = [t for t in waiting if t is not asking]
         waiting = _dispatchable_sources(waiting, occupied)
         if not waiting:
             return
@@ -4084,14 +4129,11 @@ class TranscriptionService:
             scribe = worker.get("spawn_backend") == "scribe" and not getattr(t, "resume", False)
             approved_seconds = 0
             if scribe:
-                scope = (t.file_path, t.audio_track, t.clip_start, t.clip_end, t.media_seconds)
-                approved_seconds = self._confirm_scribe(*scope)
-                # A modal dialog pumps Tk events. Recheck the job and worker.
-                if (getattr(app, "_closing", False) or t not in app.queue or t.status != "waiting"
-                        or (t.file_path, t.audio_track, t.clip_start, t.clip_end, t.media_seconds) != scope
-                        or worker not in self.idle_workers()
-                        or app.app_config.get("transcribe_backend") != "scribe"):
-                    return
+                if not approval or approval[0] is not t:
+                    if not getattr(self, "_asking_scribe", None):
+                        self._schedule_scribe(worker, t)
+                    continue
+                approved_seconds = approval[1]
                 if not approved_seconds:
                     t.status = "error"
                     t.end_time = _time.time()

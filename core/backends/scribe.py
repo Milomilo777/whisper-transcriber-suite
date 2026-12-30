@@ -317,6 +317,7 @@ class ScribeBackend(Backend):
         paused: Callable[[], bool] | None = None, log_cb: Callable[[str], None] | None = None,
         check_source: Callable[[], None] | None = None,
         approved_seconds: int = MAX_SECONDS,
+        reconfirm: Callable[[int], bool] | None = None,
         on_saved: Callable[[Callable[[], None]], None] | None = None,
         **kwargs: Any,
     ) -> tuple[list[dict[str, Any]], LanguageInfo]:
@@ -332,7 +333,11 @@ class ScribeBackend(Backend):
 
             with prepare(audio_path, duration, cancelled) as (audio, seconds):
                 if seconds > approved_seconds:
-                    raise RuntimeError(_("The audio is longer than approved. Check the recording."))
+                    # Keep this exact stream open. No upload or retry precedes the answer.
+                    if not reconfirm or not reconfirm(math.ceil(seconds)):
+                        raise RuntimeError(_("The audio is longer than approved. Check the recording."))
+                    cloud._check_stop(cancelled)
+                    ensure_online()
                 while paused and paused():
                     cloud._check_stop(cancelled)
                     time.sleep(.1)

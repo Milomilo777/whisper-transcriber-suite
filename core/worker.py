@@ -1206,6 +1206,23 @@ def _report_cues(task: TranscriptionTask, first: int, items: list[tuple[float, f
     emit("cues", task_id=task.task_id, run_id=task.run_id, first=first, items=items)
 
 
+def _ask_scribe(task: TranscriptionTask, seconds: int) -> bool:
+    task.scribe_answer = None
+    emit("scribe_length", task_id=task.task_id, run_id=task.run_id, seconds=seconds)
+    while task.scribe_answer is None and not task.cancelled:
+        time.sleep(.1)
+    return not task.cancelled and task.scribe_answer == seconds
+
+
+def _scribe_reply(command: dict[str, Any]) -> None:
+    with _state_lock:
+        task = _current_task
+        if (task and task.task_id and command.get("task_id") == task.task_id
+                and command.get("run_id") == task.run_id and task.scribe_answer is None):
+            seconds = command.get("seconds")
+            task.scribe_answer = seconds if type(seconds) is int else 0
+
+
 def _report_saved_channel(task: TranscriptionTask, saved: bool) -> None:
     emit("text_kept", channel_saved=saved, path="", run_id=task.run_id,
          file_path=task.file_path, task_id=task.task_id)
@@ -1584,7 +1601,9 @@ def _main() -> int:
                     except (StopIteration, ValueError, TypeError, KeyError):
                         emit("error", task_id=command.get("task_id"), message="Invalid worker command: corrections")
                         continue
-                if command.get("action") in ("cancel", "pause", "resume"):
+                if command.get("action") == "scribe_answer":
+                    _scribe_reply(command)
+                elif command.get("action") in ("cancel", "pause", "resume"):
                     # task_id is add-only/optional: an id-bearing control is
                     # matched (or parked) by id; an id-less one keeps the
                     # legacy apply-to-current semantics.
@@ -1674,6 +1693,8 @@ def _main() -> int:
         try:
             task = TranscriptionTask(file_path)
             task.scribe_consent = command.get("scribe_consent") is True
+            if task.scribe_consent:
+                task.scribe_reconfirm = partial(_ask_scribe, task)
             approved = command.get("scribe_seconds")
             task.scribe_seconds = approved if type(approved) is int else 0
             # A folder override is read later, after the desktop has already
