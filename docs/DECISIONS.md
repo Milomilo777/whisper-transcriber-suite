@@ -1476,3 +1476,18 @@ It is never chosen on Auto: its own language detector was right in 91 % of the c
 Languages above 25 % errors, or without a clear entry in the app's list, are left out.
 Because the engine can return nothing for a whole sentence of a long file, the host reads such a stretch once more and keeps
 text only at the pace of speech.
+
+## Kirinki-Global evaluation — proposed
+
+**Status** Pending the paired [FLEURS comparison](evaluations/kirinki/protocol.md).
+
+**Context** The published results suggest that a shared 133 MB download could improve recognition
+in nine languages. Its decoder produces text without cue times. The existing TinyASR downloads
+are smaller and include speech detection.
+
+**Decision** Evaluate a single WebAssembly build in Deno and the browser before changing the
+small-model offer. Keep Whisper as the application default and preserve explicit TinyASR choices.
+Retain TinyASR wherever there is no measured improvement or the larger model cannot fit.
+
+**Consequences** The evaluation tools are separate from the app, Store package and Try page.
+Any release still needs evidence for long recordings, timing, memory and recovery after cancellation.
