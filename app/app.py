@@ -2751,7 +2751,7 @@ class App(tk.Tk):
         f.add_cascade(label=_("Recent files"), menu=self._recent_menu)
         f.add_command(label=_("Open transcript viewer..."), command=self._open_transcript_viewer_picker)
         f.add_command(label=_("Search transcripts..."), command=self._open_search_dialog)
-        f.add_command(label=_("Choose audio track"), command=lambda: self.browse(choose_track=True))
+        f.add_command(label=_("Audio track or channels…"), command=lambda: self.browse(choose_track=True))
         f.add_separator()
         f.add_command(label=_("Convert transcript..."), command=self.convert_transcript)
         from app.dialogs.translate_subtitles import open_translation

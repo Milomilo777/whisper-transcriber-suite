@@ -34,7 +34,7 @@ def test_file_menu_opens_the_per_file_picker(monkeypatch):
         pytest.skip(str(exc))
     try:
         root._build_menu()
-        _file_menu(root).invoke(i18n._("Choose audio track"))
+        _file_menu(root).invoke(i18n._("Audio track or channels…"))
         root.browse.assert_called_once_with(choose_track=True)
     finally:
         root.destroy()

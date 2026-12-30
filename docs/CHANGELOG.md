@@ -14,6 +14,8 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 
 - Hide private details before you share a transcript. The app suggests e-mail addresses, phone and account numbers and your own search terms, and saves a separate text copy. The original stays as it is.
 
+- Transcribe the left and right channel separately when two people have a microphone each, so that both are written down when they speak at the same time. Choose File, then Audio track or channels….
+
 - Save marked lines or chapters as timeline markers for LosslessCut, DaVinci Resolve or Final Cut Pro.
 
 - ElevenLabs Scribe is available as an optional online engine with your own API key. The app asks before it sends a recording, for files of up to four hours, with word times and speaker labels.
