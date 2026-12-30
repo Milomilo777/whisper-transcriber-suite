@@ -43,6 +43,7 @@ class Preview:
     raw: bytes
     target: str
     changes: tuple[Change, ...]
+    skipped: int = 0
 
 
 @lru_cache(maxsize=2)
@@ -59,13 +60,15 @@ def _dictionary(target: str) -> tuple[dict[str, str], int]:
             for kind in ("Characters", "Phrases"):
                 for line in archive.read(prefix + kind + ".txt").decode().splitlines():
                     key, values = line.split("\t")
-                    words[key] = values.split()[0]
+                    value = values.split()[0]
+                    if len(key) == len(value):
+                        words[key] = value
         return words, max(map(len, words))
     except OSError as exc:
         raise Unavailable from exc
 
 
-def _translate(line: str, words: dict[str, str], longest: int) -> str:
+def _translate(line: str, words: dict[str, str], longest: int) -> str | None:
     def replace(match: re.Match[str]) -> str:
         text = match[0]
         result = []
@@ -82,13 +85,16 @@ def _translate(line: str, words: dict[str, str], longest: int) -> str:
     # Join words across formatting tags only. Preserve entity boundaries
     # and require one replacement character per original position.
     plain = _LITERAL.sub(lambda m: " " if m[0].startswith("&") else "", line)
+    if not _HAN.search(plain):
+        return line
     if any(c in plain for c in "<>{}"):
-        return line
-    if any(unicodedata.category(c)[0] in "LM" for c in _HAN.sub("", plain)):
-        return line
+        return None
+    if any(unicodedata.category(c)[0] in "LM" and not unicodedata.name(c, "").startswith("LATIN ")
+           for c in _HAN.sub("", unicodedata.normalize("NFC", plain))):
+        return None
     translated = _HAN.sub(replace, plain)
     if len(translated) != len(plain):
-        return line
+        return None
     parts = []
     pos = offset = 0
     for literal in _LITERAL.finditer(line):
@@ -106,9 +112,9 @@ def _ticks(clock: str) -> int:
     return value * 1000 + int(clock[-3:])
 
 
-def _payload(lines: list[str], ext: str) -> list[int]:
+def _payload(lines: list[str], ext: str) -> tuple[list[int], int]:
     if ext == ".txt":
-        return list(range(len(lines)))
+        return list(range(len(lines))), 0
     vtt = ext == ".vtt"
     clock = _CLOCK if vtt else _SRT
     timing = re.compile(rf"({clock})[ \t]+-->[ \t]+({clock})(?:[ \t]+.*)?")
@@ -121,6 +127,7 @@ def _payload(lines: list[str], ext: str) -> list[int]:
                 raise ValueError
             pos += 1
     indices = []
+    skipped = 0
     saw_cue = False
     while pos < len(lines):
         if not lines[pos].strip():
@@ -145,11 +152,12 @@ def _payload(lines: list[str], ext: str) -> list[int]:
             raise ValueError
         saw_cue = True
         if any(re.search(r"<lang\s+(?!zh(?:-|>))", line, re.I) for line in lines[start+1:pos]):
+            skipped += sum(bool(_HAN.search(line)) for line in lines[start+1:pos])
             continue
         indices.extend(range(start + 1, pos))
     if not saw_cue:
         raise ValueError
-    return indices
+    return indices, skipped
 
 
 def _decode(raw: bytes) -> tuple[bytes, str, list[str]]:
@@ -182,16 +190,19 @@ def preview(source: Path, target: str, cancel: Event | None = None) -> Preview:
     lines = pieces[::2]
     dictionary = _dictionary(target)
     changes = []
-    for index in _payload(lines, ext):
+    indices, skipped = _payload(lines, ext)
+    for index in indices:
         if cancel and cancel.is_set():
             raise Cancelled
         line = lines[index]
         if len(line) > 32768:
             raise ValueError
         after = _translate(line, *dictionary)
-        if after != line:
+        if after is None:
+            skipped += 1
+        elif after != line:
             changes.append(Change(index, line, after))
-    return Preview(source, raw, target, tuple(changes))
+    return Preview(source, raw, target, tuple(changes), skipped)
 
 
 def save(plan: Preview, keep: set[int], cancel: Event) -> Path:

@@ -20,6 +20,7 @@ from app.theme import tokens
 @pytest.mark.parametrize("text,eligible", [
     ("中文", True), ("漢𛀁", False), ("𠀀", True), ("漢字かな", False), ("漢字カ", False), ("漢字ｶ", False),
     ("中文・書", True), ("می‌روم", False), ("عَرَبِيّ", False),
+    ("汉语かな\nSpeaker 1: 我们", True),
     ("ไทย", False), ("Tiếng Việt", False), ("A" * 65536 + "漢", False),
     ("中文" + "a" * 65532 + "書", True),
 ])

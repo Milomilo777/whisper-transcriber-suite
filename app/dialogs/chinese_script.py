@@ -8,7 +8,7 @@ import tkinter as tk
 from tkinter import messagebox, ttk
 
 from app.dpi import place_over
-from app.i18n import _
+from app.i18n import _, ngettext
 from app.rtl_layout import keep_ltr
 from core import chinese_script as cc
 from core.paths import windows_io_path
@@ -23,9 +23,10 @@ def has_chinese(source: Path) -> bool:
         sample = codecs.getincrementaldecoder(codec)().decode(data)
     except (OSError, UnicodeError):
         return False
-    return bool(re.search(r"[\u3400-\u4dbf\u4e00-\u9fff\uf900-\ufaff\U00020000-\U0002fa1f\U00030000-\U000323af]", sample)
-                and not re.search(r"[\u3041-\u309f\u30a1-\u30fa\u30fc-\u30ff\u31f0-\u31ff\uff66-\uff9f"
-                                  r"\U0001aff0-\U0001afff\U0001b000-\U0001b16f]", sample))
+    return any(re.search(r"[\u3400-\u4dbf\u4e00-\u9fff\uf900-\ufaff\U00020000-\U0002fa1f\U00030000-\U000323af]", line)
+               and not re.search(r"[\u3041-\u309f\u30a1-\u30fa\u30fc-\u30ff\u31f0-\u31ff\uff66-\uff9f"
+                                 r"\U0001aff0-\U0001afff\U0001b000-\U0001b16f]", line)
+               for line in sample.splitlines())
 
 
 def review(parent: tk.Tk, source: Path, target: str) -> None:
@@ -130,6 +131,10 @@ def review(parent: tk.Tk, source: Path, target: str) -> None:
         except Empty:
             parent.after(50, poll)
             return
+        skipped = ""
+        if isinstance(reply, cc.Preview) and reply.skipped:
+            skipped = ngettext("{n} line skipped.", "{n} lines skipped.", reply.skipped)
+            status.configure(text=skipped + "  " + _("Source: {name}", name=source.name))
         if isinstance(reply, cc.Preview) and reply.changes:
             plan = reply
             refresh()
@@ -142,7 +147,7 @@ def review(parent: tk.Tk, source: Path, target: str) -> None:
         if isinstance(reply, Path):
             messagebox.showinfo(_("Chinese writing"), _("Saved {name}", name=str(reply)), parent=dlg)
         elif isinstance(reply, cc.Preview):
-            messagebox.showinfo(_("Chinese writing"), _("No changes."), parent=dlg)
+            messagebox.showinfo(_("Chinese writing"), _("No changes.") + "\n" + skipped, parent=dlg)
         elif isinstance(reply, cc.Unavailable):
             messagebox.showerror(_("Chinese writing"), _("Chinese dictionaries are unavailable."), parent=dlg)
         elif not isinstance(reply, cc.Cancelled):

@@ -15,12 +15,14 @@ def test_exact_copy(tmp_path, ext, encoding):
         "汉语"+suffix for suffix in ("かな", "は", "ABC", "می‌روم", "عَرَبِي١", "ไทย", "Đây", "漢字カナ"))
     src.write_bytes(text.encode(encoding))
     plan = cc.preview(src, "Hant")
-    assert len(plan.changes) == 2
+    assert len(plan.changes) == 4
+    assert plan.skipped == 6
     occupied = src.with_suffix(".Hant."+ext)
     occupied.write_bytes(b"mine")
     out = cc.save(plan, {plan.changes[1].index}, Event())
     assert occupied.read_bytes() == b"mine"
-    assert out.read_bytes() == text.replace("头发</v>&amp;123汉语", "頭髮</v>&amp;123漢語").encode(encoding)
+    expected = text.replace("头发</v>&amp;123汉语", "頭髮</v>&amp;123漢語")
+    assert out.read_bytes() == expected.replace("汉语ABC", "漢語ABC").replace("汉语Đây", "漢語Đây").encode(encoding)
     assert cc.save(cc.preview(out, "Hans"), set(), Event()).read_bytes() == src.read_bytes()
 
 
@@ -58,7 +60,17 @@ def test_markup_and_language(tmp_path):
     src = tmp_path / "x.vtt"
     src.write_text("WEBVTT\n\n00:01.000 --> 00:02.000\n<lang ja>日本\n国</lang>\n\n"
                    "00:02.000 --> 00:03.000\n头<b>发</b>\n书{English}\n", encoding="utf8")
-    assert [c.after for c in cc.preview(src, "Hant").changes] == ["頭<b>髮</b>"]
+    plan = cc.preview(src, "Hant")
+    assert [c.after for c in plan.changes] == ["頭<b>髮</b>"]
+    assert plan.skipped == 3
+
+
+def test_latin_speakers_and_mixed_scripts(tmp_path):
+    src = tmp_path / "x.txt"
+    src.write_text("SPEAKER_00: 这个OK吗\nSpeaker 1: 我们用iPhone开会\n汉语한글\n汉语ｶ\nABC", encoding="utf8")
+    plan = cc.preview(src, "Hant")
+    assert [c.after for c in plan.changes] == ["SPEAKER_00: 這個OK嗎", "Speaker 1: 我們用iPhone開會"]
+    assert plan.skipped == 2
 
 
 def test_limits(tmp_path):
