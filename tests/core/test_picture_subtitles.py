@@ -170,12 +170,13 @@ def test_incomplete(result):
     with pytest.raises(ValueError):
         pic.publish(result, result.rows[:1])
 
-def test_cache_corrupt(tmp_path, monkeypatch):
+@pytest.mark.parametrize("corrupt", ["[", r'["\ud800",false]'])
+def test_cache_corrupt(tmp_path, monkeypatch, corrupt):
     monkeypatch.setattr(pic, "command", lambda *args: tsv(1, "again"))
     rows = [dict(png=b"a", vertical=False, multi=False, doubtful=False)]
     pic.recognize(tmp_path, "", [], "eng", rows, Event())
     path, = tmp_path.glob("*.json")
-    path.write_text("[")
+    path.write_text(corrupt)
     rows[0]["text"] = ""
     pic.recognize(tmp_path, "", [], "eng", rows, Event())
     assert rows[0]["text"] == "again"
@@ -243,3 +244,22 @@ def test_stalled_ocr(monkeypatch):
     with pytest.raises(InterruptedError):
         pic.command(["ocr"], stop)
     assert proc.returncode == -1
+
+
+@pytest.mark.parametrize("start,end,duration,expected", [
+    (-.04, .5, 10, (0, .5)), (3.02, 0, 3, (3.02, 5.02)),
+    (3, 0, 600, (3, 5)), (3, 2, 10, (3, 5)),
+])
+def test_doubtful_clock(result, monkeypatch, start, end, duration, expected):
+    streams = [dict(index=1, codec_name="hdmv_pgs_subtitle", codec_type="subtitle")]
+    track, = pic.tracks(streams)
+    monkeypatch.setattr(pic, "probe", lambda *_: dict(streams=streams))
+    monkeypatch.setattr(pic, "installed", lambda *_: ("ocr", ["fas"]))
+    monkeypatch.setattr(pic, "command", lambda *a: tsv(1, "می‌روم"))
+    frames = sorted([(1, 2), (start, end)])
+    monkeypatch.setattr(pic, "_frames", lambda *_: (
+        (a, b, duration, (800, 600), False, [(b"a", 8, 12, 31, 10, False)]) for a, b in frames))
+    out = pic.extract(result.source, result.identity, track, Event(), lambda *a: None, lang="fas")
+    assert sorted((r["start"], r["end"], r["doubtful"]) for r in out.rows) == sorted([
+        (1, 2, False), (*expected, True)])
+    assert out.paths[0].read_text("utf8").count("می‌روم") == 2

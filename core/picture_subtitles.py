@@ -4,6 +4,7 @@ from __future__ import annotations
 import hashlib
 import io
 import json
+import math
 import os
 import re
 import shutil
@@ -182,6 +183,7 @@ def recognize(folder: Path, exe: str, langs: list[str], lang: str, rows: list[di
             try:
                 text, doubtful = json.loads(record.read_bytes())
                 if isinstance(text, str) and text.strip() and isinstance(doubtful, bool):
+                    text.encode("utf-8")  # Reject unpaired surrogates before export.
                     row["text"] = text
                     row["doubtful"] |= doubtful
                     continue
@@ -439,9 +441,15 @@ def extract(path: Path, identity: tuple[int, int, int], track: Track, stop: Even
     read_batch()
     if not result.rows:
         raise NoObjects
-    for row in active:
-        if not row["end"]:
-            row.update(end=duration, doubtful=True)
+    # Repair decoded clocks only. User edits still have to pass publish unchanged.
+    for row in result.rows:
+        if not 0 <= row["start"] < math.inf:
+            row.update(start=0., doubtful=True)
+        if not row["start"] < row["end"] < math.inf:
+            end = row["start"] + 2.
+            if duration > row["start"]:
+                end = min(duration, end)
+            row.update(end=end, doubtful=True)
     if stop.is_set():
         raise InterruptedError
     result.paths = publish(result, result.rows, stop)
