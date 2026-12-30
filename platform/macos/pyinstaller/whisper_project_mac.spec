@@ -321,6 +321,11 @@ if importlib.util.find_spec('mlx_whisper') is not None:
         _mlx_datas += _d
         _mlx_binaries += _b
         _mlx_hidden += _h
+    # numba's OpenMP pool needs a libomp.dylib that its wheel does not carry, and the bundle check
+    # refuses the missing file. Without the pool numba uses its built-in "workqueue" threads.
+    _mlx_datas = [e for e in _mlx_datas if 'omppool' not in e[0]]
+    _mlx_binaries = [e for e in _mlx_binaries if 'omppool' not in e[0]]
+    _mlx_hidden = [name for name in _mlx_hidden if 'omppool' not in name]
 
 a = Analysis(
     [os.path.join(_REPO_ROOT, 'gui.py')],

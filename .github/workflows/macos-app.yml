@@ -143,6 +143,7 @@ jobs:
           pip install --prefer-binary -c platform/macos/pyinstaller/constraints-macos.txt \
             -r platform/macos/pyinstaller/requirements-apple-silicon.txt
           pip install --no-deps mlx-whisper==0.4.3
+          bash platform/macos/pyinstaller/use_macos14_mlx.sh
           python -c "import mlx.core, mlx_whisper"
 
       # Extra check, never a gate: which native hooks this runner's Python/Tk

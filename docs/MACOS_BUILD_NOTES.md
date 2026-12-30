@@ -179,6 +179,7 @@ ADR 0020. The engine is `core/backends/mlx_whisper_be.py`; its packages are only
 ```bash
 python -m pip install -r platform/macos/pyinstaller/requirements-apple-silicon.txt
 python -m pip install --no-deps mlx-whisper==0.4.3     # --no-deps keeps torch out of the bundle
+bash platform/macos/pyinstaller/use_macos14_mlx.sh     # keeps macOS 14 as the minimum on a newer build Mac
 ```
 
 `macos-app.yml` and `build_mac.sh` install them for arm64, and `smoke_test_app.sh` fails when the built

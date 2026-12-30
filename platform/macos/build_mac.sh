@@ -99,6 +99,7 @@ if [ "$ARCH" = arm64 ]; then
   python -m pip install --prefer-binary -c platform/macos/pyinstaller/constraints-macos.txt \
     -r platform/macos/pyinstaller/requirements-apple-silicon.txt
   python -m pip install --no-deps mlx-whisper==0.4.3
+  bash platform/macos/pyinstaller/use_macos14_mlx.sh
 fi
 
 say_step "3. self-contained tools into bin/"

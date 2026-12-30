@@ -34,6 +34,9 @@ def test_model_setup_failure_preserves_original_config(tmp_path, redirected):
         'def load_config(**kw): return {}\n',
         encoding="utf-8",
     )
+    (core / "backends").mkdir()
+    (core / "backends/__init__.py").touch()
+    (core / "backends/mlx_whisper_be.py").write_text("def is_available(): return False\n", encoding="utf-8")
     (core / "model_manager.py").write_text(
         'def resolve_model_entry(slug):\n'
         '    return {"name": "faster-whisper-" + slug, "hf_repo": "fixture/" + slug}\n'
