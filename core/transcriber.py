@@ -2734,6 +2734,7 @@ def _retry_output_destination(
     written.pdf_segments = retry.pdf_segments
     written.digests.update(retry.digests)
     if retry.missing_glyphs:
+        written.missing_glyphs = True
         log("WARN: Some PDF characters could not be drawn.", log_cb)
     if retry.failure is not None:
         return False
@@ -5990,10 +5991,14 @@ def _transcribe_via_alt_backend(
         raise
     try:
         try:
+            scribe_cleanup: list[Callable[[], None]] = []
             extra: dict[str, Any] = {}
             spoken = _normalize_language(getattr(task, "language", None))
             if backend_name == "scribe":
+                extra["on_saved"] = scribe_cleanup.append
                 extra["consent"] = task.scribe_consent
+                extra["approved_seconds"] = task.scribe_seconds
+                task.scribe_seconds = 0
                 extra["check_source"] = lambda: _check_processed_source(task, source_before_processing)
                 task.scribe_consent = False
             if backend_name == "tinyasr":
@@ -6183,6 +6188,9 @@ def _transcribe_via_alt_backend(
     # whole-file partial (same key, no clip marker).
     if not is_clipped:
         _clear_finished_checkpoint(task)
+    if written and not getattr(written, "missing_glyphs", False):
+        for discard in scribe_cleanup:
+            discard()
     _drop_finished_text(task)
     progress.finish()
     elapsed = time.time() - start

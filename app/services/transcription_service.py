@@ -3683,7 +3683,12 @@ class TranscriptionService:
         step = pace["longest"] if pace is not None and pace["task"] is worker["task"] else 0.0
         paid = worker.get("spawn_backend") in CLOUD_BACKENDS
         floor = self.CANCEL_FINISH_S if step and not paid else self.CANCEL_FINISH_UNMEASURED_S
-        return min(max(floor, step * self.CANCEL_STEP_FACTOR), self.CANCEL_FINISH_MAX_S)
+        limit = min(max(floor, step * self.CANCEL_STEP_FACTOR), self.CANCEL_FINISH_MAX_S)
+        if worker.get("spawn_backend") == "scribe":
+            # A submitted request can still deliver paid text after Stop.
+            wait = min(worker.get("scribe_seconds", 0), 14400) / 4
+            limit = max(limit, wait + self.CANCEL_FINISH_S)
+        return limit
 
     def _sample_work(self, w: dict[str, Any]) -> tuple[float, int | None] | None:
         """:meth:`_work_sample`, but the window never waits long for it.
@@ -3938,23 +3943,34 @@ class TranscriptionService:
         )
         self.restart_worker(w)
 
-    def _confirm_scribe(self, path: str, track: int | None, start: float | None, end: float | None) -> bool:
+    def _confirm_scribe(self, path: str, track: int | None, start: float | None,
+                        end: float | None, duration: float | None) -> int:
         from tkinter import messagebox
         from core import offline
 
         if offline.is_offline(self.app.app_config):
-            return False
+            return 0
         self._asking_scribe = True
         try:
             if track is not None:
                 path += "\n" + _("Track {n}", n=track + 1)
             if start or end:
                 path += f"\n{start or 0:g} s – " + (f"{end:g} s" if end else "…")
-            return messagebox.askyesno(
+            finish = min(end, duration) if end and duration else end or duration
+            length = (finish or 0) - (start or 0)
+            if length > 0 and math.isfinite(length):
+                approved = math.ceil(length)
+                minutes, sec = divmod(approved, 60)
+                path += f"\n≈ {minutes // 60:02}:{minutes % 60:02}:{sec:02}"
+            else:
+                approved = 4 * 3600
+                path += "\n" + _("Length unknown. Up to 4 hours.")
+            confirmed = messagebox.askyesno(
                 _("ElevenLabs Scribe"),
                 _("Send this recording to ElevenLabs? Charges may apply.\n\n{path}", path=path),
                 default="no", parent=self.app,
             )
+            return approved if confirmed else 0
         finally:
             self._asking_scribe = False
 
@@ -4050,16 +4066,17 @@ class TranscriptionService:
             # Completed checkpoints only need export. A failed resume must
             # never authorize a fresh paid run.
             scribe = worker.get("spawn_backend") == "scribe" and not getattr(t, "resume", False)
+            approved_seconds = 0
             if scribe:
-                scope = (t.file_path, t.audio_track, t.clip_start, t.clip_end)
-                confirmed = self._confirm_scribe(*scope)
+                scope = (t.file_path, t.audio_track, t.clip_start, t.clip_end, t.media_seconds)
+                approved_seconds = self._confirm_scribe(*scope)
                 # A modal dialog pumps Tk events. Recheck the job and worker.
                 if (getattr(app, "_closing", False) or t not in app.queue or t.status != "waiting"
-                        or (t.file_path, t.audio_track, t.clip_start, t.clip_end) != scope
+                        or (t.file_path, t.audio_track, t.clip_start, t.clip_end, t.media_seconds) != scope
                         or worker not in self.idle_workers()
                         or app.app_config.get("transcribe_backend") != "scribe"):
                     return
-                if not confirmed:
+                if not approved_seconds:
                     t.status = "error"
                     t.end_time = _time.time()
                     t.error_reason = _("Not started: this engine uploads the audio.")
@@ -4237,6 +4254,8 @@ class TranscriptionService:
             command = transcribe_command(t)
             if scribe:
                 command["scribe_consent"] = True
+                command["scribe_seconds"] = approved_seconds
+                worker["scribe_seconds"] = approved_seconds
             wants_text = app.app_config.get("finish_webhook_url") and app.app_config.get("finish_webhook_include_text")
             if not getattr(t, "open_when_done", False) and (app.app_config.get("obsidian_vault_dir") or wants_text):
                 command["pdf_handoff"] = True
