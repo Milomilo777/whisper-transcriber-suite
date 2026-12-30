@@ -458,3 +458,30 @@ def test_low_space(call, monkeypatch):
     with pytest.raises(media_audio.RepairSpaceError):
         run()
     assert not seen and not list(path.parent.glob("audio-copy*"))
+
+
+@pytest.mark.parametrize("cause", ["cancel", "error"])
+def test_first_side_prefix_is_openable_but_not_resumable(call, cause, monkeypatch):
+    from core import transcriber as t, convert
+    run, _, _, path = call
+    reported = []
+    monkeypatch.setattr(t._checkpoint, "user_data_dir", lambda: path.parent)
+
+    def interrupt(task, *args, side, **kwargs):
+        task.kept_text_cb = reported.append
+        side.prefix([dict(start=0, end=1, text="می‌روم")], 1)
+        if cause == "error":
+            raise RuntimeError("decoder")
+        task.cancelled = True
+
+    monkeypatch.setattr(t, "_whisper_pass", interrupt)
+    if cause == "error":
+        with pytest.raises(RuntimeError, match="decoder"):
+            run()
+    else:
+        task = run()
+        assert not task.channel_saved and not task.output_paths
+    kept, = reported
+    row, = convert.parse_to_segments(kept)
+    assert row["speaker"] == "Left" and row["text"] == "می‌روم"
+    assert list((path.parent / "channels").glob("*/side-0.partial"))

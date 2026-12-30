@@ -50,12 +50,14 @@ class Side:
         self.stamp: os.stat_result | None = None
         self.digest = b""
         self.partial = self.path.with_suffix(".partial")
+        self.pending: list[dict] = []
 
     def prefix(self, rows: list[dict], cursor: float) -> None:
         # Keep the readable prefix on interruption. Re-decode an incomplete
         # side from zero on retry so Whisper has exactly the original context.
         from .config import _write_text_atomic
 
+        self.pending = rows
         try:
             data = dict(rows=rows, cursor=cursor, side=self.path.name)
             _write_text_atomic(self.partial, _encode(data).decode("utf-8"))
@@ -88,6 +90,7 @@ class Side:
 
         if self.check:
             self.check()
+        self.pending = rows
         result = dict(rows=rows, language=language, probability=probability)
         data = _encode(dict(key=self.path.parent.name + "/" + self.path.name, result=result,
                             checksum=hashlib.sha256(_encode(result)).hexdigest()))
@@ -231,13 +234,26 @@ def transcribe(task: TranscriptionTask, runtime: dict[str, Any], progress: Calla
             if progress:
                 progress(min(99, start + percent // 2))
 
-        if not side.path.exists():
-            t._whisper_pass(task, runtime, "faster_whisper", report, log, None, side=side)
-        if task.cancelled:
-            return
-        guard()
-        inputs[index]()
-        result = side.read()
+        try:
+            if not side.path.exists():
+                t._whisper_pass(task, runtime, "faster_whisper", report, log, None, side=side)
+            if task.cancelled:
+                return
+            guard()
+            inputs[index]()
+            result = side.read()
+            side.pending = []
+        finally:
+            # A first-side prefix is not resumable. Give it an independent,
+            # readable home before retry can replace the private partial.
+            if index == 0 and side.pending:
+                try:
+                    rows = [dict(row, speaker=labels[index]) for row in side.pending]
+                    task._finished_copy = t._keep_output_recovery(
+                        task.file_path, rows, task.detected_language, None, "Incomplete left channel")
+                    t._tell_kept_text(task)
+                except Exception:
+                    logging.getLogger(__name__).warning("Could not keep a channel recovery copy", exc_info=True)
         if index == 0:
             saved(True)
         rows, language, probability = result["rows"], result["language"], result["probability"]
