@@ -14,6 +14,8 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 
 - Hide private details before you share a transcript. The app suggests e-mail addresses, phone and account numbers and your own search terms, and saves a separate text copy. The original stays as it is.
 
+- Create a voice note: one Markdown note with the recording and its text side by side, for Obsidian and similar apps. It uses the finished Live text, or a sound or video file from disk.
+
 - Live can show draft words while you speak, on computers with an NVIDIA graphics card. The final text replaces them. Tick Show words as I speak under More options.
 
 - Transcribe the left and right channel separately when two people have a microphone each, so that both are written down when they speak at the same time. Choose File, then Audio track or channels….
