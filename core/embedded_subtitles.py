@@ -125,12 +125,23 @@ def local_video_or_subtitle(path: Path, *, directory: bool = False) -> bool:
     if sys.platform == "darwin":
         return bool(os.statvfs(path).f_flag & 0x1000)  # MNT_LOCAL
     if sys.platform == "linux":
-        device = f"{os.major(info.st_dev)}:{os.minor(info.st_dev)}".encode()
-        with open("/proc/self/mountinfo", "rb") as mounts:
-            return any(line.split()[2] == device and line.split(b" - ")[1].split()[0] in {
-                b"ext2", b"ext3", b"ext4", b"xfs", b"btrfs", b"tmpfs", b"overlay",
-                b"vfat", b"exfat", b"ntfs3", b"zfs", b"f2fs",
-            } for line in mounts)
+        # Btrfs subvolumes can report a different device from their mount.
+        # Keep the descriptor open so the mount ID cannot be recycled.
+        fd = os.open(path, os.O_PATH | os.O_NOFOLLOW)
+        try:
+            if not os.path.samestat(info, os.fstat(fd)):
+                return False
+            with open(f"/proc/self/fdinfo/{fd}", "rb") as details:
+                mount_id = next((line[7:].strip() for line in details if line.startswith(b"mnt_id:")), b"")
+            if not mount_id.isdigit():
+                return False
+            with open("/proc/self/mountinfo", "rb") as mounts:
+                return any(line.startswith(mount_id + b" ") and line.partition(b" - ")[2].partition(b" ")[0] in {
+                    b"ext2", b"ext3", b"ext4", b"xfs", b"btrfs", b"tmpfs", b"overlay",
+                    b"vfat", b"exfat", b"ntfs3", b"zfs", b"f2fs",
+                } for line in mounts)
+        finally:
+            os.close(fd)
     return True
 
 

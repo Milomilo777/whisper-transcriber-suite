@@ -57,3 +57,23 @@ def test_extract(tmp_path, monkeypatch, corruption):
             sub.save(path, identity, track, stop)
         assert len(list(tmp_path.glob("*.srt"))) == 1
     assert path.with_suffix(".srt").read_bytes() == b"original"
+
+
+@pytest.mark.parametrize("mount, local", [(35, True), (36, False), (99, False)])
+def test_linux_btrfs_subvolume_and_nested_network_mount(tmp_path, monkeypatch, mount, local):
+    import io
+    from types import SimpleNamespace
+
+    path = tmp_path / "clip.mkv"
+    path.write_bytes(b"video")
+    info = path.stat()
+    # The Btrfs subvolume has a different st_dev from the enclosing mount.
+    mounts = (b"35 24 0:29 /@home /home rw,relatime - btrfs /dev/sda2 rw,subvol=/@home\n"
+              b"36 35 0:42 / /home/shared\\040files rw - nfs4 host:/share rw\n")
+    files = {"/proc/self/mountinfo": mounts, "/proc/self/fdinfo/7": f"mnt_id:\t{mount}\n".encode()}
+    monkeypatch.setattr(sub, "sys", SimpleNamespace(platform="linux"))
+    monkeypatch.setattr(sub, "os", SimpleNamespace(
+        name="posix", major=lambda _: 0, minor=lambda _: 51, O_PATH=1, O_NOFOLLOW=2,
+        open=lambda *args: 7, close=lambda fd: None, fstat=lambda fd: info, path=sub.os.path))
+    monkeypatch.setattr(sub, "open", lambda name, mode: io.BytesIO(files[name]), raising=False)
+    assert sub.local_video_or_subtitle(path) is local
