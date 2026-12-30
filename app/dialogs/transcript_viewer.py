@@ -53,7 +53,7 @@ from typing import TYPE_CHECKING, Any, Callable, Collection, Literal, NamedTuple
 from app.dialogs import share_page, viewer_ear, viewer_exports, viewer_fixes, viewer_recovery, viewer_sound
 from app.dialogs.ask_text import ask_text
 from app.dialogs.media_audio import pause_transcript_audio, play_transcript_audio, playback_requested
-from app.dialogs import short_subtitles, timed_words
+from app.dialogs import short_subtitles, timed_words, viewer_markers
 from app import mac_native, rtl_layout, rtl_shaping, shortcuts
 from app.i18n import (
     N_, NBSP, SHAPED_PLATFORMS, _, display, embed_rtl, lazy, longest_row, ngettext, one_row, pgettext, plain,
@@ -1887,6 +1887,7 @@ class TranscriptViewer(tk.Toplevel):
         menu.add_separator()
         menu.add_command(label=_("Copy all marked lines with times"), command=self._copy_marked_lines)
         marked_index = menu.index("end")
+        menu.add_command(label=_("Save timeline markers…"), command=lambda: viewer_markers.open_dialog(self))
         menu.add_command(label=_("Copy full transcript"), command=self._copy_full_transcript)
         copy_index = menu.index("end")
         menu.add_separator()
