@@ -10649,6 +10649,16 @@ class App(tk.Tk):
                 ),
             ).pack(side="left", padx=(8, 0))
 
+        # Only offer a direct handoff for outputs recorded by this job.
+        if written and not no_speech:
+            timed = [p for p in existing if p in written and p.lower().endswith((".srt", ".vtt"))]
+            track = json_output if json_output in written else (timed[0] if len(timed) == 1 else None)
+            if track:
+                from app.dialogs.translate_subtitles import open_translation
+                ttk.Button(self.last_result_body, text=_("Translate subtitles…"),
+                           command=lambda: open_translation(self, track, source=task_transcript_language(task))
+                           ).pack(anchor="w", pady=(8, 0))
+
         # The files themselves, folded. A .json is for programs: it stays in the folder, but has
         # no row here and is not counted. The empty files of a silent recording have none either.
         counted = [p for p in existing if not p.lower().endswith(".json")]

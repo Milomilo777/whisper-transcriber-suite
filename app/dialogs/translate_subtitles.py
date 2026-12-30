@@ -4,6 +4,7 @@ from __future__ import annotations
 import queue
 import sqlite3
 import threading
+import time
 import tkinter as tk
 import weakref
 from collections.abc import Callable
@@ -16,9 +17,10 @@ from app import rtl_layout, shortcuts
 from app.dpi import px
 from app.domain.languages import SUBTITLE_LANGUAGES, subtitle_language_label
 from app.i18n import _, ngettext, one_row, reading_order
-from app.theme import script_fonts
+from app.theme import script_fonts, tokens
 from app.widgets.reading_text import EditView, ReadingText, begins_rtl
 from app.widgets.status_bar import clip_to_width
+from core import distribution, offline, tinytranslate as tt
 from core.paths import save_suggestion
 from core.subtitle_translate import (
     Draft, IncompleteDraft, InvalidRow, InvalidTarget, SourceChanged, StaleDraft, UnsupportedFormat, last_target,
@@ -87,7 +89,7 @@ def dismiss_pickers(owner: tk.Misc) -> None:
 
 def open_translation(parent: tk.Misc, path: str = "", segments: list[dict] | None = None,
                      seek: Callable[[float], None] | None = None, *,
-                     current: Callable[[], bool] | None = None) -> None:
+                     current: Callable[[], bool] | None = None, source: str | None = None) -> None:
     def closing() -> bool:
         node: tk.Misc | None = parent
         while node is not None:
@@ -116,6 +118,9 @@ def open_translation(parent: tk.Misc, path: str = "", segments: list[dict] | Non
     ttk.Label(frame, text=_("Target language:")).pack(anchor="w")
     codes = {subtitle_language_label(name): tags.split(",")[0]
              for name, tags in SUBTITLE_LANGUAGES if tags}
+    if not distribution.is_store_build():
+        codes.update({_('Assamese'): 'as', _('Bashkir'): 'ba', _('Cantonese'): 'yue',
+                      _('Odia'): 'or', _('Tatar'): 'tt', _('Turkmen'): 'tk'})
     choice = ttk.Combobox(frame, values=list(codes), width=30)
     choice.pack(fill="x", pady=8)
     ttk.Label(frame, wraplength=320, text=_(
@@ -145,7 +150,7 @@ def open_translation(parent: tk.Misc, path: str = "", segments: list[dict] | Non
                 return
         picker.destroy()
         if not closing():
-            Editor(parent, draft, seek)
+            Editor(parent, draft, seek, source)
 
     def load() -> None:
         if not active() or start.instate(["disabled"]):
@@ -196,7 +201,8 @@ def defer_close(owner: tk.Misc, resume: Callable[[], None]) -> bool:
 
 
 class Editor(tk.Toplevel):
-    def __init__(self, parent: tk.Misc, draft: Draft, seek: Callable[[float], None] | None = None):
+    def __init__(self, parent: tk.Misc, draft: Draft, seek: Callable[[float], None] | None = None,
+                 source: str | None = None):
         super().__init__(parent)
         root: tk.Misc = parent
         while root.master is not None:
@@ -223,6 +229,9 @@ class Editor(tk.Toplevel):
         shortcuts.bind_shortcut(self, "f", search.focus_set)
         ttk.Button(bar, text=_("Find next"), command=lambda: self.find(search.get())).pack(side="left", padx=8)
         ttk.Button(bar, text=_("Next untranslated line"), command=lambda: self.find("")).pack(side="left")
+        self.cancel: threading.Event | None = None
+        if tt.language(draft.target) in tt.LANGUAGES and not distribution.is_store_build():
+            self._machine_bar(body, source)
         footer = ttk.Frame(body)
         footer.pack(side="bottom", fill="x", pady=(8, 0))
         # Leave the whole row for translated warnings, even with long action labels.
@@ -235,15 +244,20 @@ class Editor(tk.Toplevel):
                    style="Accent.TButton").pack(side="right", padx=8)
         fields = ttk.Frame(body)
         fields.pack(side="bottom", fill="x", pady=(8, 0))
-        self.original = ReadingText(fields, width=1, height=3, wrap="word", takefocus=False)
+        self.original = ReadingText(fields, width=1, height=2, wrap="word", takefocus=False)
         self.original.pack(fill="x", pady=(0, 4))
-        self.box = tk.Text(fields, width=1, height=4, wrap="word", undo=True)
+        self.box = tk.Text(fields, width=1, height=2, wrap="word", undo=True)
         self.box.pack(fill="x")
         script_fonts.use_text_font(self.original)
         script_fonts.use_text_font(self.box)
         self.view = EditView(self.box)
+        self.view.configure(height=2)
         shortcuts.bind_shortcut(self.box, "Return", self.advance)
-        self.tree = tree = ttk.Treeview(body, columns=("time", "source", "target"),
+        style = ttk.Style(self)
+        foreground = tokens.themed(tokens.TEXT_MUTED)
+        style.configure("Translation.Treeview", foreground=foreground)
+        style.configure("Translation.Treeview.Heading", foreground=foreground)
+        self.tree = tree = ttk.Treeview(body, style="Translation.Treeview", columns=("time", "source", "target"),
                                         show="headings", selectmode="browse", height=4)
         face = font.Font(root=tree, font=ttk.Style(tree).lookup("Treeview", "font"))
         clock_width = face.measure("⚠ 00:00:00,000") + 20
@@ -282,7 +296,142 @@ class Editor(tk.Toplevel):
         self._show()
         _editors.add(self)
 
+    def _machine_bar(self, parent: ttk.Frame, source: str | None) -> None:
+        row = ttk.Frame(parent)
+        row.pack(fill="x", pady=(0, 8))
+        names = {tt.language(tags.split(",")[0]): subtitle_language_label(name)
+                 for name, tags in SUBTITLE_LANGUAGES if tags}
+        names.update({"as": _("Assamese"), "ba": _("Bashkir"), "yue": _("Cantonese"),
+                      "or": _("Odia"), "tt": _("Tatar"), "tk": _("Turkmen")})
+        target = tt.language(self.draft.target)
+        self.sources = {names[t]: t for t in tt.LANGUAGES if t != target}
+        ttk.Label(row, text=_("From")).pack(side="left")
+        self.origin = ttk.Combobox(row, state="readonly", values=sorted(self.sources), width=12)
+        self.origin.pack(side="left", fill="x", expand=True, padx=8)
+        saved = next((line.machine for line in self.draft.lines if line.machine), "")
+        lang = saved or tt.language(source or "")
+        if lang in names and lang != target:
+            self.origin.set(names[lang])
+        ttk.Label(row, text=_("To {language}", language=names[target])).pack(side="left")
+        self.fill = ttk.Button(row, text=_("Translate missing lines"), command=self._translate)
+        self.fill.pack(side="right")
+        ttk.Label(row, text=_("TinyTranslate · Telegram")).pack(side="right", padx=8)
+
+    def _translate(self) -> None:
+        if self.cancel:
+            self.cancel.set()
+            return
+        if self.busy or self._closing:
+            return
+        source = self.sources.get(self.origin.get())
+        if not source:
+            self.origin.focus_set()
+            self.status.set(_("Choose the original language."))
+            return
+        self._keep(self.current, lambda: self._start_translation(source))
+
+    def _start_translation(self, source: str) -> None:
+        if self._closing:
+            return
+        if not self.draft.empty:
+            self.status.set(_("No untranslated lines."))
+            return
+        if any(line.machine and line.machine != source for line in self.draft.lines):
+            self.status.set(_("Keep or clear the existing machine drafts first."))
+            return
+        self.busy = True
+        self.cancel = stop = threading.Event()
+        self.box.configure(state="disabled")
+        self.origin.configure(state="disabled")
+        self.fill.configure(text=_("Cancel"))
+        target = self.draft.target
+        updates: queue.SimpleQueue[str] = queue.SimpleQueue()
+
+        def poll() -> None:
+            if self.cancel is stop:
+                while not updates.empty():
+                    self.status.set(updates.get())
+                self.after(100, poll)
+
+        def finish(unused: Any, error: Exception | None) -> None:
+            self.cancel = None
+            self.busy = False
+            self.fill.configure(text=_("Translate missing lines"))
+            self.origin.configure(state="readonly")
+            self.box.configure(state="normal")
+            self._show()
+            self._refresh(0)
+            if error and not stop.is_set():
+                if isinstance(error, tt.Unavailable):
+                    message = _("TinyTranslate needs Deno. Install it on the Download tab.")
+                elif isinstance(error, offline.OfflineModeError):
+                    message = _("Work offline is on. Missing files: {files}", files=", ".join(needed))
+                elif isinstance(error, RuntimeError):
+                    message = _("TinyTranslate stopped. Check the download and try again.")
+                else:
+                    message = _error(error)
+                messagebox.showerror(_("Translate subtitles…"), message, parent=self)
+            elif self.draft.empty and not self.draft.lines[self.current].machine:
+                self.status.set(ngettext("{n} line still needs a translation.",
+                                         "{n} lines still need a translation.", self.draft.empty))
+
+        needed: list[str] = []
+
+        def check() -> tuple[Path, list[str], bool]:
+            root = tt.folder()
+            return root, tt.missing(root, source, target), offline.is_offline()
+
+        def checked(result: tuple[Path, list[str], bool], error: Exception | None) -> None:
+            if error or stop.is_set():
+                finish(None, error)
+                return
+            root, missing, disconnected = result
+            needed.extend(missing)
+            if missing:
+                size = sum(tt.files(source, target)[key][0] for key in missing)
+                if disconnected:
+                    finish(None, offline.OfflineModeError("TinyTranslate"))
+                    return
+                if not messagebox.askyesno(
+                        _("Translate subtitles…"),
+                        _("Download TinyTranslate · Telegram ({size} MB) to translate on this computer?",
+                          size=f"{size / 1e6:.1f}") + "\n\n" + "Dmytro Karaush · Apache-2.0\n" +
+                        tt.PROJECT + "\n" + str(root), parent=self, default="no"):
+                    finish(None, None)
+                    return
+
+            if stop.is_set():
+                finish(None, None)
+                return
+
+            def work() -> None:
+                tt.install(root, source, target, needed, stop,
+                           lambda n, total: updates.put(f"TinyTranslate · {n * 100 // total}%"))
+                started = time.monotonic()
+
+                def progress(n: int, total: int) -> None:
+                    seconds = int((time.monotonic() - started) * (total - n) / n)
+                    updates.put(f"TinyTranslate · {n} / {total} · ~{seconds // 60}:{seconds % 60:02d}")
+
+                tt.run(root, self.draft, source, stop, progress)
+
+            _worker(self, work, finish)
+
+        self.status.set(_("TinyTranslate · Telegram"))
+        poll()
+        _worker(self, check, checked)
+
+    def _refresh(self, start: int) -> None:
+        end = min(start + 50, len(self.draft.lines))
+        for i in range(start, end):
+            if self.tree.exists(str(i)):
+                self._row(i)
+        if end < len(self.draft.lines):
+            self.after(1, self._refresh, end)
+
     def destroy(self) -> None:
+        if self.cancel:
+            self.cancel.set()
         _editors.discard(self)
         super().destroy()
 
@@ -302,6 +451,8 @@ class Editor(tk.Toplevel):
     def _row(self, i: int) -> None:
         line = self.draft.lines[i]
         mark = "⚠ " if self.draft.copied(i) or self.draft.warning(i) else ""
+        if line.machine:
+            mark = "✎ " if line.translation and not mark else "⚠ "
         time = mark + fmt_srt_time(line.start)
         values = (time, _cell(line.prefix + line.original), _cell(line.translation))
         tags = script_fonts.tree_row_tags(self.tree, *values, language=self.draft.target)
@@ -358,6 +509,8 @@ class Editor(tk.Toplevel):
         self.view.follow()
         self.box.focus_set()
         details = [f"{self.current + 1} / {len(self.draft.lines)}"]
+        if line.machine:
+            details[0] += " · " + (_("Machine draft") if line.translation else _("Translation failed. Edit this line."))
         if self.draft.copied(self.current):
             details.append(_("This line matches the source. Check the translation."))
         if self.draft.warning(self.current):
@@ -383,12 +536,13 @@ class Editor(tk.Toplevel):
             self._responding = previous
 
     def _keep(self, destination: int, after: Callable[[], None] | None = None,
-              *, closing: bool = False) -> None:
+              *, closing: bool = False, accept: bool = False) -> None:
         if self.busy:
             return
         old = self.current
         text = self.box.get("1.0", "end-1c")
-        if destination == old and text == self.draft.lines[old].translation:
+        if destination == old and text == self.draft.lines[old].translation and not (
+                accept and self.draft.lines[old].machine):
             if after:
                 self._respond(after)
             return
@@ -422,11 +576,17 @@ class Editor(tk.Toplevel):
             if after:
                 after()
 
-        _worker(self, lambda: self.draft.keep(old, text, destination),
+        def write() -> None:
+            if self.draft.lines[old].machine and not accept:
+                self.draft.keep(old, text, destination, accept=False)
+            else:
+                self.draft.keep(old, text, destination)
+
+        _worker(self, write,
                 lambda result, error: self._respond(kept, result, error))
 
     def advance(self, event: tk.Event | None = None) -> str:
-        self._keep(min(self.current + 1, len(self.draft.lines) - 1))
+        self._keep(min(self.current + 1, len(self.draft.lines) - 1), accept=True)
         return "break"
 
     def find(self, query: str) -> None:
@@ -448,6 +608,8 @@ class Editor(tk.Toplevel):
         if self._closing:
             return
         self._closing = True
+        if self.cancel:
+            self.cancel.set()
 
         def finish() -> None:
             continuation, self._after_close = self._after_close, None
@@ -467,6 +629,9 @@ class Editor(tk.Toplevel):
         self._keep(self.current, self._confirm)
 
     def _confirm(self) -> None:
+        if any(line.machine and line.translation for line in self.draft.lines) and not messagebox.askyesno(
+                _("Translate subtitles…"), _("Save unreviewed machine drafts?"), parent=self, default="no"):
+            return
         missing = self.draft.empty
         if missing and not messagebox.askyesno(
             _("Translate subtitles…"),
@@ -517,5 +682,5 @@ class Editor(tk.Toplevel):
                 self.status.set(_("Saved {name}", name=path.name))
 
         _worker(self, lambda: self.draft.save(use_original=originals, destination=destination,
-                                              snapshot=snapshot),
+                                              snapshot=snapshot, allow_machine=True),
                 lambda path, error: self._respond(saved, path, error))

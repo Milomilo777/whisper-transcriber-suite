@@ -686,6 +686,7 @@ def _vtt_block_follows(lines: list[str], at: int, timing_at: int) -> bool:
 
 def _parse_cue_format(
     text: str, path: str, *, vtt: bool = False, keep_lines: bool = False, lint: bool = False,
+    keep_payload: bool = False,
 ) -> list[dict]:
     """Parse SRT or WebVTT cues.
 
@@ -799,7 +800,7 @@ def _parse_cue_format(
         if visible:
             body_lines = visible
         body, speaker = "\n".join(body_lines), ""
-        markup = body if lint and ("<" in body or "{" in body) else ""
+        markup = body if keep_payload or lint and ("<" in body or "{" in body) else ""
         if vtt and keep_lines:
             speaker, body = _vtt_voices(body)
         body = _strip_cue_tags(body, vtt=vtt)
@@ -815,7 +816,7 @@ def _parse_cue_format(
         if body:
             segments.append({"start": start, "end": end, "text": body})
             if markup:
-                segments[-1]["_qc_markup"] = markup
+                segments[-1]["_payload" if keep_payload else "_qc_markup"] = markup
             if speaker:
                 segments[-1]["speaker"] = speaker
     if skipped:

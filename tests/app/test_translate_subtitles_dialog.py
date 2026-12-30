@@ -315,3 +315,49 @@ def test_search_field_shrinks_before_navigation_buttons(editor):
         for button in buttons:
             assert button.winfo_ismapped()
             assert button.winfo_width() >= button.winfo_reqwidth()
+
+
+def test_machine_review(editor, monkeypatch):
+    monkeypatch.setattr(ui.tt, "missing", lambda *a: [])
+    monkeypatch.setattr(ui.tt, "install", lambda *a: None)
+    monkeypatch.setattr(ui.tt, "run", lambda root, d, lang, stop, progress:
+                        ui.tt.fill(d, lang, lambda _: "سلام", stop, progress))
+    editor.box.insert("1.0", "می‌روم")
+    editor.origin.set("English")
+    editor.fill.invoke()
+    wait(editor)
+    assert editor.draft.lines[0].translation == "می‌روم"
+    editor._keep(1)
+    wait(editor)
+    assert editor.draft.lines[1].machine == "en"
+    editor._keep(0)
+    wait(editor)
+    assert editor.draft.lines[1].machine == "en"
+    questions = []
+    monkeypatch.setattr(ui.messagebox, "askyesno", lambda *a, **kw: questions.append(kw["default"]))
+    editor.save()
+    wait(editor)
+    assert questions == ["no"]
+    editor._keep(1)
+    wait(editor)
+    editor.advance()
+    wait(editor)
+    assert not editor.draft.lines[1].machine
+
+
+def test_offline_and_decline(editor, monkeypatch):
+    monkeypatch.setattr(ui.tt, "missing", lambda *a: ["models/en.ttpack.gz"])
+    monkeypatch.setattr(ui.tt, "install", lambda *a: pytest.fail("unexpected download"))
+    errors, prompts = [], []
+    monkeypatch.setattr(ui.messagebox, "showerror", lambda title, message, **kw: errors.append(message))
+    monkeypatch.setattr(ui.messagebox, "askyesno", lambda title, message, **kw: prompts.append(message))
+    editor.origin.set("English")
+    monkeypatch.setattr(ui.offline, "is_offline", lambda: True)
+    editor.fill.invoke()
+    wait(editor)
+    assert "en.ttpack.gz" in errors[0] and not prompts
+    monkeypatch.setattr(ui.offline, "is_offline", lambda: False)
+    editor.fill.invoke()
+    wait(editor)
+    assert "3.4 MB" in prompts[0] and "Apache-2.0" in prompts[0]
+    assert editor.draft.empty == 2
