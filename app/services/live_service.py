@@ -17,6 +17,7 @@ adds only the ``transcribe_live`` action (add-only, see ``core/worker.py``).
 """
 from __future__ import annotations
 
+import base64
 import json
 import logging
 import os
@@ -59,12 +60,14 @@ class LiveTranscriber:
         log: Optional[Callable[[str], None]] = None,
         model_slug: Optional[str] = None,
         expected_main: Optional[str] = None,
+        dictation: bool = False,
     ) -> None:
         self.entry_file = entry_file
         self.language = language
         #: Catalog slug for the worker to load instead of the main model.
         self.model_slug = model_slug
         self.expected_main = expected_main
+        self._dictation = dictation
         #: Set when auto-detect locked onto a language this session.
         self.locked_language = ""
         self.device = ""
@@ -91,7 +94,12 @@ class LiveTranscriber:
 
         env = transcription_worker_env()
         env["WHISPER_WORKER_TOKEN"] = self._token
-        from core.live_model import LIVE_MAIN_ENV, LIVE_MODEL_ENV
+        from core.live_model import DICTATION_ENV, LIVE_MAIN_ENV, LIVE_MODEL_ENV
+
+        env.pop(DICTATION_ENV, None)
+        if self._dictation:
+            env.update(HF_HUB_OFFLINE="1", HF_HUB_DISABLE_IMPLICIT_TOKEN="1")
+            env[DICTATION_ENV] = "1"
 
         env.pop(LIVE_MAIN_ENV, None)
         if self.model_slug:
@@ -151,8 +159,7 @@ class LiveTranscriber:
         self._fail_all_pending("Live session stopped.")
         try:
             if proc.stdin and not proc.stdin.closed:
-                proc.stdin.write(json.dumps({"action": "shutdown"}) + "\n")
-                proc.stdin.flush()
+                self._write(proc, {"action": "shutdown"})
         except (OSError, ValueError):
             pass
         try:
@@ -170,6 +177,17 @@ class LiveTranscriber:
         proc = self._process
         return proc is not None and not self._dead.is_set() and proc.poll() is None
 
+    def memory_mb(self) -> int:
+        """Worker resident memory in MiB, or zero if unavailable."""
+        proc = self._process
+        if proc is None or proc.poll() is not None:
+            return 0
+        try:
+            import psutil
+            return int(psutil.Process(proc.pid).memory_info().rss // (1 << 20))
+        except Exception:  # The worker may have exited since poll().
+            return 0
+
     # ---------- the call core.live.LiveSession makes ------------------
 
     def transcribe_chunk(self, wav_path: str, *, defer_language: bool = False) -> dict[str, Any]:
@@ -179,6 +197,23 @@ class LiveTranscriber:
         timeout; :class:`core.live.LiveSession` catches that, reports it,
         and keeps the session alive for the next chunk.
         """
+        result = self._request({"file_path": wav_path})
+        if not defer_language:
+            self.accept_language(result)
+        return result
+
+    def transcribe_pcm(self, pcm: bytes) -> str:
+        """Decode one key hold. Auto detection starts fresh on every press."""
+        from core.live_model import MAX_DICTATION_BYTES
+
+        if not self._dictation:
+            raise LiveWorkerError("Start a dictation worker first.")
+        if not pcm or len(pcm) % 2 or len(pcm) > MAX_DICTATION_BYTES:
+            raise LiveWorkerError("Invalid dictation audio.")
+        result = self._request({"pcm": base64.b64encode(pcm).decode("ascii")})
+        return str(result["text"])
+
+    def _request(self, source: dict[str, str]) -> dict[str, Any]:
         proc = self._process
         if proc is None or proc.poll() is not None:
             raise LiveWorkerError("The live worker is not running.")
@@ -199,14 +234,11 @@ class LiveTranscriber:
         payload = {
             "action": "transcribe_live",
             "id": chunk_id,
-            "file_path": wav_path,
+            **source,
             "language": self.language or None,
         }
         try:
-            if proc.stdin is None:
-                raise ValueError("live worker process has no stdin pipe")
-            proc.stdin.write(json.dumps(payload) + "\n")
-            proc.stdin.flush()
+            self._write(proc, payload)
         except (OSError, ValueError) as e:
             with self._lock:
                 self._pending.pop(chunk_id, None)
@@ -221,10 +253,29 @@ class LiveTranscriber:
             )
         if slot["error"]:
             raise LiveWorkerError(str(slot["error"]))
-        result = slot["result"] or {"text": "", "language": ""}
-        if not defer_language:
-            self.accept_language(result)
-        return result
+        return slot["result"] or {"text": "", "language": ""}
+
+    def _write(self, proc: subprocess.Popen[str], payload: dict[str, Any]) -> None:
+        if proc.stdin is None:
+            raise ValueError("live worker process has no stdin pipe")
+        # A full minute can fill the pipe before the response timeout starts.
+        # Killing our own stalled reader also releases a concurrent stop().
+        def unblock() -> None:
+            try:
+                proc.kill()
+            except OSError:
+                pass
+
+        timer = threading.Timer(5.0, unblock) if self._dictation else None
+        if timer:
+            timer.daemon = True
+            timer.start()
+        try:
+            proc.stdin.write(json.dumps(payload) + "\n")
+            proc.stdin.flush()
+        finally:
+            if timer:
+                timer.cancel()
 
     def accept_language(self, result: dict[str, Any]) -> None:
         """After auto-detect is confident once, stop re-detecting per chunk."""

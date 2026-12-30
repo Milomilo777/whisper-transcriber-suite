@@ -82,6 +82,7 @@ new field is required of anyone.
 """
 from __future__ import annotations
 
+import base64
 import errno
 import json
 import logging
@@ -95,6 +96,7 @@ from functools import partial
 from typing import Any, Callable, Iterator, cast
 
 from .worker_exit import enable_native_trace, record, record_bootstrap_error
+from .live_model import DICTATION_ENV, MAX_DICTATION_BYTES
 
 if __name__ == "__main__":
     enable_native_trace()
@@ -924,6 +926,7 @@ def read_capped_lines(stream: Any, max_chars: int) -> Iterator[tuple[str, bool]]
                 dropping = not raw.endswith("\n")
                 continue
             yield raw, False
+            del raw  # Release the previous utterance before blocking on readline.
         return
 
     read_attr = getattr(stream, "read", None)
@@ -1301,6 +1304,19 @@ def _guard_smaller_model_retry(task: TranscriptionTask, command: dict[str, Any])
     )
 
 
+# Sixty seconds of base64 PCM plus room for the JSON envelope.
+DICTATION_COMMAND_LIMIT = MAX_DICTATION_BYTES * 4 // 3 + 4096
+
+
+def _dictate(command: dict[str, Any]) -> dict[str, Any]:
+    from .transcriber import transcribe_chunk_to_text
+
+    pcm = base64.b64decode(command["pcm"], validate=True)
+    if not pcm or len(pcm) % 2 or len(pcm) > MAX_DICTATION_BYTES:
+        raise ValueError("Invalid dictation audio.")
+    return transcribe_chunk_to_text(pcm, language=command.get("language") or None)
+
+
 @profile_reader()
 def main() -> int:
     previous_hook = threading.excepthook
@@ -1316,6 +1332,8 @@ def main() -> int:
         _install_log_filters()
         # Third-party downloads obey the existing offline switch.
         from core import offline
+        if os.environ.get(DICTATION_ENV) == "1":
+            offline.set_offline(True)
         offline.install_network_guard()
         _begin_session()
         try:
@@ -1529,11 +1547,9 @@ def _main() -> int:
         logger.exception("Could not read effective device; emitting bare ready")
         emit("ready")
 
-    # Reasonable max line size — a single JSON command should be
-    # under a few KB. Anything past 1 MB is either a runaway parent
-    # or an attempt to OOM the worker; reject loudly instead of
-    # buffering up megabytes of garbage.
-    MAX_COMMAND_BYTES = 1 << 20  # 1 MB
+    # Only a dedicated dictation worker needs more than 1 MiB per line.
+    dictation = os.environ.get(DICTATION_ENV) == "1"
+    MAX_COMMAND_BYTES = DICTATION_COMMAND_LIMIT if dictation else 1 << 20
 
     # Transcribe/shutdown commands are handed to the main thread via this
     # queue; cancel/pause/resume are applied inline by the reader thread.
@@ -1613,6 +1629,8 @@ def _main() -> int:
                     )
                 else:
                     cmd_queue.put(command)
+                if dictation:
+                    del command, line, raw, record
         except BaseException as exc:
             _note_background_failure(exc)
         finally:
@@ -1648,17 +1666,20 @@ def _main() -> int:
         # rather than a flag on "transcribe" — the protocol is add-only,
         # and an older parent that never sends this is unaffected.
         if action == "transcribe_live":
-            chunk_path = command.get("file_path")
+            chunk_path = "" if dictation else str(command.get("file_path") or "")
             chunk_id = command.get("id")
-            if not chunk_path:
+            if not dictation and not chunk_path:
                 emit("live_error", id=chunk_id, message="Missing chunk file")
                 continue
             try:
                 from .transcriber import transcribe_chunk_to_text
 
-                result = transcribe_chunk_to_text(
-                    chunk_path, language=command.get("language") or None
-                )
+                if dictation:
+                    result = _dictate(command)
+                else:
+                    result = transcribe_chunk_to_text(
+                        chunk_path, language=command.get("language") or None
+                    )
                 emit(
                     "live_result",
                     id=chunk_id,
@@ -1673,10 +1694,16 @@ def _main() -> int:
                     return 0
                 # One bad chunk must not end the session; the parent logs
                 # it and keeps feeding the next one.
-                _report_error(e, file_path=chunk_path, event="live_error",
-                              site="worker.segments", chunk_id=chunk_id)
+                if dictation:
+                    # Native decoder exceptions may include audio or private text.
+                    emit("live_error", id=chunk_id, message="Dictation failed.")
+                else:
+                    _report_error(e, file_path=chunk_path, event="live_error",
+                                  site="worker.segments", chunk_id=chunk_id)
                 if not isinstance(e, Exception):
                     return 1
+            finally:
+                command.pop("pcm", None)
             continue
 
         if action != "transcribe":

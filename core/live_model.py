@@ -32,6 +32,8 @@ LIVE_DEFAULT = "tiny"
 #: Environment variable the Live tab sets on its worker subprocess.
 LIVE_MODEL_ENV = "WHISPER_LIVE_MODEL"
 LIVE_MAIN_ENV = "WHISPER_LIVE_MAIN"
+DICTATION_ENV = "WHISPER_LIVE_DICTATION"
+MAX_DICTATION_BYTES = 60 * 16_000 * 2  # mono signed 16-bit PCM
 
 
 def main_model_identity(config: dict[str, Any]) -> str:
@@ -70,8 +72,15 @@ def prepare_worker_model(config: dict[str, Any]) -> str | None:
     expected = os.environ.get(LIVE_MAIN_ENV)
     if expected and expected != main_model_identity(config):
         raise RuntimeError("Live model settings changed. Check the model and press Start again.")
+    engine = str(config.get("transcribe_backend") or "faster_whisper").strip().lower()
     if expected:
-        require_local_engine(str(config.get("transcribe_backend") or "faster_whisper").strip().lower())
+        require_local_engine(engine)
+    if os.environ.get(DICTATION_ENV) == "1":
+        if not expected or engine != "faster_whisper":
+            raise RuntimeError("Dictation needs a local faster-whisper model.")
+        # Without this file faster-whisper tries a pretrained tokenizer from the Hub.
+        if not (Path(config["model_path"]) / "tokenizer.json").is_file():
+            raise RuntimeError("The dictation model is missing its tokenizer.")
     return slug
 
 

@@ -343,6 +343,7 @@ DEFAULT_CONFIG = {
     # Stop. Off: it is deleted (100-350 MB per hour of listening).
     "live_keep_recording": False,
     "live_drafts": False,
+    "dictation_key": "Scroll Lock",  # The on/off switch is never persisted.
     # Live tab caption window: "WxH+X+Y" (size at 96 dpi, place in screen
     # pixels; empty = bottom of the screen) and text height in pixels at 96 dpi.
     "caption_window_geometry": "",
@@ -659,6 +660,7 @@ ONLINE_MODEL_OWNERS: frozenset[str] = frozenset({
 # Subtitle Edit path names a program the app starts, so only the user sets it. The interface
 # language is the user's own choice too.
 LOCAL_ONLY_KEYS: frozenset[str] = frozenset({
+    "dictation_key",
     "model_choice",
     "large_model_gpu",
     "storage_folder",

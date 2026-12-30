@@ -4869,7 +4869,7 @@ def _build_transcribe_kwargs(task: "TranscriptionTask") -> dict[str, Any]:
 
 
 def transcribe_chunk_to_text(
-    audio_path: str,
+    audio_path: str | bytes,
     *,
     language: str | None = None,
     timeout_wait_model_s: float = 120.0,
@@ -4883,6 +4883,7 @@ def transcribe_chunk_to_text(
     files across the disk, and — if the user happens to have diarisation
     enabled — would make live transcription unusably slow.
 
+    Dictation supplies 16 kHz mono int16 PCM bytes instead of a file.
     Returns ``{"text", "segments", "language", "language_probability"}``.
     ``segments`` are chunk-relative (the caller shifts them onto the
     session timeline; the chunk has no idea when it was recorded).
@@ -4903,6 +4904,8 @@ def transcribe_chunk_to_text(
         from .live_model import require_local_engine
 
         require_local_engine(backend_name)
+        if isinstance(audio_path, bytes):
+            raise RuntimeError("Dictation needs a local faster-whisper model.")
         if _ALT_BACKEND is None or _ALT_BACKEND_NAME != backend_name:
             raise RuntimeError("Model is not loaded.")
         segments_iter, info = _ALT_BACKEND.transcribe_to_segments(
@@ -4911,7 +4914,7 @@ def transcribe_chunk_to_text(
     else:
         if MODEL is None:
             raise RuntimeError("Model is not loaded.")
-        task = TranscriptionTask(audio_path)
+        task = TranscriptionTask(audio_path if isinstance(audio_path, str) else "")
         if language:
             task.language = language
         kwargs = _build_transcribe_kwargs(task)
@@ -4919,7 +4922,11 @@ def transcribe_chunk_to_text(
         # batching only add latency here.
         kwargs.pop("batch_size", None)
         kwargs["word_timestamps"] = False
-        segments_iter, info = _whisper_runner(task, live_chunk=True).transcribe(audio_path, **kwargs)
+        audio: Any = audio_path
+        if isinstance(audio_path, bytes):
+            import numpy as np
+            audio = np.frombuffer(audio_path, dtype="<i2").astype(np.float32) / 32768.0
+        segments_iter, info = _whisper_runner(task, live_chunk=True).transcribe(audio, **kwargs)
     from .segment_ops import cue_separator
 
     detected = str(getattr(info, "language", "") or "")

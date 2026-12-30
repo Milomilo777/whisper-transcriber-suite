@@ -1179,6 +1179,12 @@ def build_live_tab(app: Any, parent: Any) -> None:
     app.live_draft_hint.grid(row=3, column=0, columnspan=3, sticky="ew", padx=8, pady=(0, 4))
     app.live_draft_hint.grid_remove()
 
+    if sys.platform == "win32":
+        from app.widgets.dictation_controls import Controls
+        app.dictation = Controls(app, src)
+        app.dictation.frame.grid(row=4, column=0, columnspan=3, sticky="ew",
+                                 padx=tokens.SPACE_SM, pady=(0, tokens.SPACE_XS))
+
     # ── Controls ──────────────────────────────────────────────────────
     ctl = ttk.Frame(parent)
     ctl.grid(row=1, column=0, sticky="ew", padx=15, pady=(0, 6))
@@ -1388,6 +1394,8 @@ def _scan_devices(app: Any, scan: Callable[[], list[Any] | None]) -> None:
     from core import live as _live
 
     app._live_scanning = True
+    if getattr(app, "dictation", None):
+        app.dictation.check.configure(state="disabled")
     button = app.live_refresh_btn
     button.configure(state="disabled")
     app.live_start_btn.configure(state="disabled")
@@ -1420,6 +1428,8 @@ def _scan_devices(app: Any, scan: Callable[[], list[Any] | None]) -> None:
             return
         app._live_scanning = False
         button.configure(state="normal")
+        if getattr(app, "dictation", None):
+            app.dictation.check.configure(state="normal")
         if not getattr(app, "_live_model_downloading", False):
             app.live_start_btn.configure(state="normal")
         if status is not None and status.get() == waiting:
@@ -1567,6 +1577,8 @@ def _show_main_button(app: Any, running: bool) -> None:
 
 
 def _set_running(app: Any, running: bool) -> None:
+    if getattr(app, "dictation", None):
+        app.dictation.check.configure(state="disabled" if running else "normal")
     try:
         _show_main_button(app, running)
     except Exception:  # noqa: BLE001
@@ -2618,6 +2630,8 @@ def _incomplete_note(session: Any) -> str:
 
 def stop_live_session(app: Any) -> None:
     """Tear the session down on app exit. Safe when nothing is running."""
+    if getattr(app, "dictation", None):
+        app.dictation.close()
     _close_phones(app)
     app._live_language_check = None
     captions = getattr(app, "_live_captions", None)
