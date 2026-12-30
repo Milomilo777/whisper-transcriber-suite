@@ -5662,6 +5662,7 @@ def _whisper_pass(
                     transcription_completed=transcript_complete,
                 )
             if side is not None:
+                side.keep_prefix(task)
                 return True
             _keep_interrupted_text(task, segments_data, detected_lang_so_far, log_cb,
                                    clipped=clip is not None, corrected=transcript_complete)

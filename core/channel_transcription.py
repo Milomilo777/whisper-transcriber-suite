@@ -51,6 +51,23 @@ class Side:
         self.digest = b""
         self.partial = self.path.with_suffix(".partial")
         self.pending: list[dict] = []
+        self.index = index
+
+    def keep_prefix(self, task: TranscriptionTask) -> None:
+        """Also called by the cancel timer before a blocked worker exits."""
+        if self.index or not self.pending or task._finished_copy:
+            return
+        from app.i18n import _, plain
+        from . import transcriber as t
+
+        try:
+            rows = [dict(row, speaker=plain(_("Left"))) for row in self.pending]
+            task._finished_copy = t._keep_output_recovery(
+                task.file_path, rows, task.detected_language, None, "Incomplete left channel")
+            t._tell_kept_text(task)
+        except Exception:
+            task.checkpoint_failures += 1
+            logging.getLogger(__name__).warning("Could not keep a channel recovery copy", exc_info=True)
 
     def prefix(self, rows: list[dict], cursor: float) -> None:
         # Keep the readable prefix on interruption. Re-decode an incomplete
@@ -88,9 +105,9 @@ class Side:
     def save(self, rows: list[dict], language: str, probability: float) -> None:
         from .convert import _install_new_output, _remove_staging, _stage_output
 
+        self.pending = rows
         if self.check:
             self.check()
-        self.pending = rows
         result = dict(rows=rows, language=language, probability=probability)
         data = _encode(dict(key=self.path.parent.name + "/" + self.path.name, result=result,
                             checksum=hashlib.sha256(_encode(result)).hexdigest()))
@@ -246,14 +263,7 @@ def transcribe(task: TranscriptionTask, runtime: dict[str, Any], progress: Calla
         finally:
             # A first-side prefix is not resumable. Give it an independent,
             # readable home before retry can replace the private partial.
-            if index == 0 and side.pending:
-                try:
-                    rows = [dict(row, speaker=labels[index]) for row in side.pending]
-                    task._finished_copy = t._keep_output_recovery(
-                        task.file_path, rows, task.detected_language, None, "Incomplete left channel")
-                    t._tell_kept_text(task)
-                except Exception:
-                    logging.getLogger(__name__).warning("Could not keep a channel recovery copy", exc_info=True)
+            side.keep_prefix(task)
         if index == 0:
             saved(True)
         rows, language, probability = result["rows"], result["language"], result["probability"]

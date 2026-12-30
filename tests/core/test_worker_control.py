@@ -230,3 +230,26 @@ def test_native_stage_cancel(endpoint_case, monkeypatch, stage):
     tr.transcribe(task)
     assert checks == [True]
     assert cp.checkpoint_path(task.file_path).exists() == (stage == "alignment")
+
+
+def test_native_exit_keeps_first_side_before_unwind(endpoint_case, monkeypatch):
+    from tests.core.test_channel_transcription import recording
+
+    task = output_task(endpoint_case)
+    recording(endpoint_case.audio)
+    task.audio_track, task.separate_channels = 0, True
+    kept, exits = [], []
+    task.kept_text_cb = kept.append
+    monkeypatch.setattr(cp, "partials_dir", lambda: endpoint_case.audio.parent)
+    monkeypatch.setattr(cp, "scratch_dir", lambda: endpoint_case.audio.parent)
+    monkeypatch.setattr(worker, "_current_task", task)
+    monkeypatch.setattr(worker, "_hard_exit", lambda code: exits.append(list(kept)))
+
+    def decode():
+        yield Segment(0., 1., "می‌روم 中文")
+        task.cancelled = True
+        worker._stop_native_call(task)
+
+    install_model(monkeypatch, decode())
+    tr.transcribe(task)
+    assert len(kept) == 1 and exits == [kept]

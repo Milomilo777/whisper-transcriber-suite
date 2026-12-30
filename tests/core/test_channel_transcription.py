@@ -485,3 +485,25 @@ def test_first_side_prefix_is_openable_but_not_resumable(call, cause, monkeypatc
     row, = convert.parse_to_segments(kept)
     assert row["speaker"] == "Left" and row["text"] == "می‌روم"
     assert list((path.parent / "channels").glob("*/side-0.partial"))
+
+
+def test_first_side_save_check_failure_keeps_decoded_rows(call, monkeypatch):
+    from core import transcriber as t, convert
+
+    run, _, _, path = call
+    monkeypatch.setattr(t._checkpoint, "user_data_dir", lambda: path.parent)
+    reported = []
+
+    def stop():
+        raise OSError("input unavailable")
+
+    def interrupt(task, *args, side, **kwargs):
+        task.kept_text_cb = reported.append
+        side.check = stop
+        side.save([dict(start=0, end=1, text="保留")], "zh", .9)
+
+    monkeypatch.setattr(t, "_whisper_pass", interrupt)
+    with pytest.raises(OSError, match="input unavailable"):
+        run()
+    kept, = reported
+    assert convert.parse_to_segments(kept)[0]["text"] == "保留"
