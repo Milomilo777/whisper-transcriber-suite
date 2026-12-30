@@ -1265,7 +1265,6 @@ def build_live_tab(app: Any, parent: Any) -> None:
     _keep_the_end(app.live_text, bar)
     # A non-selectable sibling, outside all transcript, export and sharing paths.
     app._live_draft = ""
-    app._live_unconfirmed = {}
     row = app.live_draft_row = ttk.Frame(out)
     row.grid(row=1, column=0, columnspan=2, sticky="ew", padx=8, pady=(0, 4))
     row.columnconfigure(1, weight=1)
@@ -1679,7 +1678,6 @@ def _start_session(app: Any, mode: str) -> None:
     from core.live_model import main_model_identity
 
     _expire_take(app)
-    app._live_unconfirmed = {}
     app._live_cues = {}
     if getattr(app, "_live_phones", None) is not None:
         if hasattr(app, "_live_session_start_line"):
@@ -3019,17 +3017,6 @@ def _poll_once(app: Any) -> int:
             elif ev.kind == "text":
                 _show_draft(app, "")
                 cue = getattr(ev, "journal_line", 0)
-                if cue and not getattr(ev, "durable", True):
-                    if not hasattr(app, "_live_unconfirmed"):
-                        app._live_unconfirmed = {}
-                    app._live_unconfirmed[len(app.live_lines)] = cue
-                elif cue and getattr(app, "_live_unconfirmed", None):
-                    # A later verified append includes all earlier failed writes.
-                    for index, pending_cue in list(app._live_unconfirmed.items()):
-                        if pending_cue < cue:
-                            del app._live_unconfirmed[index]
-                            if getattr(app, "_live_phones", None) is not None:
-                                _publish_phone(app, app.live_lines[index], app._live_languages[index])
                 _append_line(app, ev.text, getattr(ev, "language", "") or getattr(session, "language", ""))
                 segments = getattr(app, "_live_segments", None)
                 if ev.text and segments is not None:
@@ -3101,8 +3088,8 @@ def _append_line(app: Any, text: str, language: str = "") -> None:
     app.live_lines.append(text)
     if hasattr(app, "_live_languages"):
         app._live_languages.append(language or "und")
-    if (getattr(app, "_live_phones", None) is not None
-            and len(app.live_lines) - 1 not in getattr(app, "_live_unconfirmed", {})):
+    # Finals follow the screen. Journal retries must never resend a caption.
+    if getattr(app, "_live_phones", None) is not None:
         _publish_phone(app, text, language)
     try:
         widget = app.live_text
@@ -3148,9 +3135,8 @@ def _open_phones(app: Any) -> None:
     if hasattr(app, "live_end_share"):
         app.live_end_share.pack(side="left", padx=(tokens.SPACE_SM, 0))
     start = getattr(app, "_live_session_start_line", 0)
-    for index, (text, language) in enumerate(zip(app.live_lines[start:], app._live_languages[start:]), start):
-        if index not in getattr(app, "_live_unconfirmed", {}):
-            phones.publish(text, language)
+    for text, language in zip(app.live_lines[start:], app._live_languages[start:]):
+        phones.publish(text, language)
     if app.live_session is None and getattr(app, "_live_startup", None) is None:
         phones.stopped()
 
@@ -3586,7 +3572,6 @@ def _clear(app: Any) -> None:
     _show_draft(app, "")
     if session is not None and callable(clear := getattr(session, "clear_draft", None)):
         clear()
-    app._live_unconfirmed = {}
     _close_phones(app)
     app._live_languages = []
     if session is not None:
