@@ -171,8 +171,11 @@ def propose(index: int | None, start: float, end: float, samples: Any, decoder: 
         runs = vad(samples, speech_pad_ms=0, min_silence_duration_ms=300)
         if sum(run["end"] - run["start"] for run in runs) < .8 * _RATE:
             return None
-        end = min(end, start + runs[-1]["end"] / _RATE + .2)
-        start += max(0., runs[0]["start"] / _RATE - .2)
+        left = max(0, runs[0]["start"] - _RATE // 5)
+        right = runs[-1]["end"] + _RATE // 5
+        samples = samples[left:right]
+        end = min(end, start + right / _RATE)
+        start += left / _RATE
     elif (decoder is None and not row.get("doubt")) or (decoder is not None and end - start < 2):
         return None
     text = language = ""

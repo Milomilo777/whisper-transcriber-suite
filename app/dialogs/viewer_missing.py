@@ -53,9 +53,10 @@ def _model(config: dict) -> str:
 
 def _check(path: str, track: int | None, revision: reread.Cues, config: dict, history: Any,
            transcript: str, source: Any, cancel: Event) -> tuple[Any, bool, list[dict], int]:
+    from app.dialogs import share_page
     from app.dialogs.transcript_viewer import _cue_flags
 
-    from app.dialogs import share_page
+    stamp = rr._recording(path)
     share_page.verify_source(source, path)
     lookup = getattr(history, "matched_run_options", None)
     options = (lookup(path, transcript) or {}) if lookup else {}
@@ -63,7 +64,6 @@ def _check(path: str, track: int | None, revision: reread.Cues, config: dict, hi
     tracks.discard(None)
     if track is None:
         track = next(iter(tracks), audio_ordinal(options.get("audio_track")))
-    stamp = rr._recording(path)
     if not stamp or any(r.get("audio_track", track) != track or r.get("audio_repaired") for r in revision):
         raise ValueError
     duration = max((reread._at(r, "end") for r in revision), default=0.)
@@ -78,7 +78,7 @@ def _check(path: str, track: int | None, revision: reread.Cues, config: dict, hi
         doubt = i in collapsed or any(t != "conf_high" for t in flags.tags())
         text = str(row.get("text") or "")
         language = row.get("language")
-        if not language and "en" in pair:
+        if not language and "en" in pair and ("fa" in pair or "ja" in pair):
             if re.search(r"[\u3040-\u30ff\u3400-\u9fff]", text):
                 language = "ja" if "ja" in pair else None
             elif re.search(r"[\u0600-\u06ff]", text):
@@ -271,8 +271,9 @@ class Review(tk.Toplevel):
             value = str(self.revision[item["index"]].get("text") or "")
         dialog = EditCueDialog(self.viewer, value)
         if self.winfo_exists() and dialog.result and dialog.result.strip():
-            item["text"] = dialog.result
-            item["language"] = ""
+            if dialog.result != item["text"]:
+                item["language"] = ""
+                item["text"] = dialog.result
             self.render()
             self.accept()
 

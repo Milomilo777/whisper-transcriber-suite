@@ -205,3 +205,49 @@ def test_wait_for_recovery(viewer):
     store.idle.set()
     pump(win)
     assert len(viewer.segments) == 2 and "Save" in win.status.cget("text")
+
+
+def test_changed_during_history(tmp_path, monkeypatch):
+    from threading import Event
+    media = tmp_path / "m.wav"
+    media.write_bytes(b"first")
+    def lookup(*args):
+        media.write_bytes(b"replacement")
+        return {}
+    monkeypatch.setattr(ui, "_model", lambda cfg: "")
+    monkeypatch.setattr(ui.reread, "run", lambda *a: [])
+    with pytest.raises(ValueError):
+        ui._check(str(media), 0, [], {}, SimpleNamespace(matched_run_options=lookup), "m.json", None, Event())
+
+
+def test_same_script_pair(monkeypatch):
+    from threading import Event
+    history = SimpleNamespace(matched_run_options=lambda *a: {"languages": ["en", "fr"]})
+    sent = []
+    monkeypatch.setattr(ui.rr, "_recording", lambda _: (1,))
+    monkeypatch.setattr(ui, "_model", lambda cfg: "")
+    monkeypatch.setattr(ui.reread, "run", lambda request, cancel: sent.append(request) or [])
+    ui._check("x.wav", 0, [dict(start=0, end=3, text="Bonjour")], {}, history, "x.json", None, Event())
+    assert not sent[0]["rows"][0]["language"]
+
+
+def test_edit_unchanged_language(viewer, monkeypatch):
+    win = viewer._reread
+    win.keep.invoke()
+    win.items[1]["language"] = "fa"
+    monkeypatch.setattr(tv, "EditCueDialog", lambda v, text: SimpleNamespace(result=text))
+    win.edit_btn.invoke()
+    pump(win)
+    assert viewer.segments[0]["language"] == "fa"
+
+
+def test_infer_only_between_distinct_known_scripts(monkeypatch):
+    from threading import Event
+    sent = []
+    monkeypatch.setattr(ui.rr, "_recording", lambda _: (1,))
+    monkeypatch.setattr(ui, "_model", lambda cfg: "")
+    monkeypatch.setattr(ui.reread, "run", lambda request, cancel: sent.append(request) or [])
+    for pair, expected in [(["ar", "fa"], None), (["en", "fa"], "en")]:
+        history = SimpleNamespace(matched_run_options=lambda *a: {"languages": pair})
+        ui._check("test.wav", 0, [dict(start=0, end=3, text="English")], {}, history, "", None, Event())
+        assert sent[-1]["rows"][0]["language"] == expected

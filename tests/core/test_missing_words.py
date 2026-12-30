@@ -90,3 +90,12 @@ def test_vad_bounds_and_language():
     assert mw.revise(rows, 0, 1, 3, "Hello", 1, "en")[0]["language"] == "en"
     assert rows[0]["language"] == "fa"
     assert list(mw.gaps([cue(61, 65)], 90, 60)) == [(60, 61), (65, 90)]
+
+
+def test_decode_only_playable_interval():
+    class Bounded(Decoder):
+        def detect_language(self, samples):
+            assert len(samples) == 22400
+            return super().detect_language(samples)
+    assert mw.propose(None, 5, 10, range(80000), Bounded(), [], [], lambda *a, **kw: [
+        dict(start=32000, end=48000)])["text"]
