@@ -17,12 +17,13 @@ def test_missing_selection_survives_an_unrelated_advanced_save(tmp_path, monkeyp
         _model_picker_disabled_reason=Mock(), _show_model_info=Mock(), _download_selected_model=Mock(),
         _change_model_folder=Mock(), _open_model_folder=Mock(), _download_whisper_cpp_model=Mock(),
         _open_hardware_wizard=Mock(), _move_storage=Mock(), _storage_display=_V("Default"),
-        _use_default_storage=Mock(),
+        _use_default_storage=Mock(), _try_graphics=Mock(),
     )
     for helper in ("ttk", "section_labelframe", "bind_tooltip", "help_icon", "engine_options", "_more_options"):
         monkeypatch.setattr(advanced, helper, Mock())
     advanced.engine_options.return_value = []
     monkeypatch.setattr(advanced.tk, "StringVar", _V)
+    monkeypatch.setattr(advanced.tk, "BooleanVar", _V)
     monkeypatch.setattr(advanced, "save_config", lambda settings: None)
 
     advanced.AdvancedDialog._build_engine_section(dialog, Mock())

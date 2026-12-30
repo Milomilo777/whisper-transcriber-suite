@@ -13,7 +13,7 @@ def test_launch_waits_for_choice(monkeypatch):
     app = SimpleNamespace(_start_ran=False, _quick_start_open=False, _closing=False,
                           after=lambda delay, callback: pending.append(callback), model="old")
     app.open_paths = lambda paths, **kw: ui.App.open_paths(app, paths, **kw)
-    monkeypatch.setattr(ui, "batch_choices", lambda host: seen.append(host.model))
+    monkeypatch.setattr(ui, "batch_choices", lambda host, **kw: seen.append(host.model))
     monkeypatch.setattr(ui.App, "_accept_paths", lambda *args: None)
     app.open_paths(["می‌روم.wav", "中文.wav"])
     assert not seen
