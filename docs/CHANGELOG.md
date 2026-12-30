@@ -34,6 +34,12 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 
 - Turn picture subtitles inside a film, as found on discs, into text subtitles. The app reads the whole track on your computer and marks doubtful lines, which you check beside their picture.
 
+- Pair two computers at home once, then run files from the weaker one on the faster one. The results are saved where you started, and nothing leaves your home network. Local files go on beside it, and the other computer's own work comes first.
+
+- Live can mark who said what after you press Stop, when you keep the microphone audio. The labels are estimates in a separate file, and mixed lines stay without a name.
+
+- Try whisper.cpp on an AMD or Intel graphics chip (experimental, Windows and Linux). The app measures both ways first and suggests the chip only when it is faster. If the chip fails, the processor takes over.
+
 - Save marked lines or chapters as timeline markers for LosslessCut, DaVinci Resolve or Final Cut Pro.
 
 - ElevenLabs Scribe is available as an optional online engine with your own API key. The app asks before it sends a recording, for files of up to four hours, with word times and speaker labels.
