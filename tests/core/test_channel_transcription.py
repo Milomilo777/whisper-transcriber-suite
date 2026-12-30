@@ -205,13 +205,21 @@ def test_only_stereo(call):
     assert not seen
 
 
-def test_source_replaced_mid_call(call):
-    run, seen, failure, path = call
-    def replace(task):
-        path.write_bytes(b"changed recording")
-    failure.append(replace)
-    with pytest.raises(OSError):
+def test_source_replaced_mid_call(call, monkeypatch):
+    from core import transcriber as t
+    from core.paths import AudioInputChanged
+    run, seen, _, path = call
+    decode = t._whisper_pass
+
+    def replace(task, *args, **kw):
+        decode(task, *args, **kw)
+        if len(seen) == 2:
+            path.write_bytes(b"changed recording")
+
+    monkeypatch.setattr(t, "_whisper_pass", replace)
+    with pytest.raises(AudioInputChanged):
         run()
+    assert seen == [901, -542]
     assert not path.with_suffix(".json").exists()
 
 
@@ -424,3 +432,29 @@ def test_verified_side_event(monkeypatch):
     assert task.channel_saved
     worker._report_saved_channel(task, False)
     assert not task.channel_saved
+
+
+def test_damaged_text(call):
+    run, seen, failure, path = call
+    failure.append(lambda task: setattr(task, "cancelled", True))
+    run()
+    left, = (path.parent / "channels").glob("*/side-0.json")
+    data = json.loads(left.read_bytes())
+    data["result"]["rows"][0]["text"] = "متن دیگر"
+    left.write_text(json.dumps(data), encoding="utf-8")
+    with pytest.raises(OSError, match="verify"):
+        run()
+    assert seen == [901, -542]
+
+
+def test_low_space(call, monkeypatch):
+    from core import media_audio
+    run, seen, _, path = call
+    new_copy = media_audio._new_copy
+    def limited(folder):
+        p, limit = new_copy(folder)
+        return p, limit if len(list(folder.glob("audio-copy*"))) == 1 else 64000
+    monkeypatch.setattr(media_audio, "_new_copy", limited)
+    with pytest.raises(media_audio.RepairSpaceError):
+        run()
+    assert not seen and not list(path.parent.glob("audio-copy*"))
