@@ -9,10 +9,11 @@ import pytest
 from core import config, offline
 from core.server import ServerHandle, speech
 from tests.core.test_server_security import _RunningServer, _request, _SHARED, _wait_terminal
+from tests.timing import HANG_TIMEOUT
 
 
 def wait_for(predicate):
-    deadline = time.monotonic() + 5
+    deadline = time.monotonic() + HANG_TIMEOUT
     while not predicate():
         assert time.monotonic() < deadline
         time.sleep(.005)
@@ -26,7 +27,7 @@ def test_stalled_decoder(tmp_path):
         if final:
             heard.append(pcm)
             if len(heard) <= 2:
-                assert gates[len(heard) - 1].wait(5)
+                assert gates[len(heard) - 1].wait(HANG_TIMEOUT)
         return "می‌روم"
 
     stream = speech.Stream(tmp_path / "صدا", True)
@@ -49,7 +50,7 @@ def test_stalled_decoder(tmp_path):
         if not index:
             wait_for(lambda: stream.processed >= 32000 * 12)
     stream.stop(False)
-    thread.join(5)
+    thread.join(HANG_TIMEOUT)
     assert stream.state == "done"
     expected = block * stream.sequence
     assert b"".join(heard) == expected == (stream.folder / "audio.pcm").read_bytes()
