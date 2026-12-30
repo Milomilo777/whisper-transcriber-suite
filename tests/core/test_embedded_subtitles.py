@@ -59,7 +59,7 @@ def test_extract(tmp_path, monkeypatch, corruption):
     assert path.with_suffix(".srt").read_bytes() == b"original"
 
 
-@pytest.mark.parametrize("mount, local", [(35, True), (36, False), (99, False)])
+@pytest.mark.parametrize("mount, local", [(43, True), (35, True), (36, False), (99, False)])
 def test_linux_btrfs_subvolume_and_nested_network_mount(tmp_path, monkeypatch, mount, local):
     import io
     from types import SimpleNamespace
@@ -68,7 +68,9 @@ def test_linux_btrfs_subvolume_and_nested_network_mount(tmp_path, monkeypatch, m
     path.write_bytes(b"video")
     info = path.stat()
     # The Btrfs subvolume has a different st_dev from the enclosing mount.
-    mounts = (b"35 24 0:29 /@home /home rw,relatime - btrfs /dev/sda2 rw,subvol=/@home\n"
+    # Recorded root row plus the two nested mounts.
+    mounts = (b"43 1 8:2 / / rw,relatime shared:1 - ext4 /dev/sda2 rw\n"
+              b"35 43 0:29 /@home /home rw,relatime - btrfs /dev/sda2 rw,subvol=/@home\n"
               b"36 35 0:42 / /home/shared\\040files rw - nfs4 host:/share rw\n")
     files = {"/proc/self/mountinfo": mounts, "/proc/self/fdinfo/7": f"mnt_id:\t{mount}\n".encode()}
     monkeypatch.setattr(sub, "sys", SimpleNamespace(platform="linux"))
