@@ -121,7 +121,7 @@ class PictureReview:
         self.ready = Event()
         self.found: viewer_recovery.Snapshot | None = None
         safe_thread(self.read_draft, name="picture-draft")
-        v.after(100, self.tick)
+        self.timer = v.after(100, self.tick)
 
     def read_draft(self) -> None:
         try:
@@ -155,7 +155,8 @@ class PictureReview:
         self.snapshot()
         if self.store.failed:
             self.saved.configure(text=_("Could not update the recovery copy. Save your changes."))
-        v.after(1000, self.tick)
+        if not v._closing:
+            self.timer = v.after(1000, self.tick)
 
     def snapshot(self) -> None:
         v = self.viewer

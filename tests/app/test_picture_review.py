@@ -9,11 +9,13 @@ import pytest
 
 @pytest.fixture
 def review(monkeypatch, tmp_path):
+    import gc
     from app.dialogs import picture_review, transcript_viewer as tv
     from core.media_audio import repair_identity
     from core.picture_subtitles import Result
 
     monkeypatch.setenv("WTS_PROFILE_DIR", str(tmp_path))
+    gc.collect()  # Finalize earlier Tk variables here, before starting the draft reader.
     root = tk.Tk()
     png = BytesIO()
     Image.new("L", (320, 40), "white").save(png, format="PNG")
@@ -143,6 +145,7 @@ def test_reopen_crash_copy(review, monkeypatch):
     from app.dialogs import transcript_viewer as tv
     v, p, _result = review
     assert p.ready.wait(5)
+    v.after_cancel(p.timer)
     p.found = ([dict(text="corrected", x=30, y=60) for _i in v.segments], None)
     monkeypatch.setattr(tv.messagebox, "askyesno", lambda *args, **kw: True)
     p.tick()
