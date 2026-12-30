@@ -261,9 +261,12 @@
   "Chapter {number}": "Chapter {number}",
   "Chapters": "Chapters",
   "Check Microsoft Store for updates to this app.": "Check Microsoft Store for updates to this app.",
+  "Check for missing words": "Check for missing words",
   "Check for updates": "Check for updates",
   "Check for updates...": "Check for updates...",
   "Check for updates...  ● {version} available": "Check for updates...  ● {version} available",
+  "Check names": "Check names",
+  "Check numbers": "Check numbers",
   "Check privacy": "Check privacy",
   "Check privacy…": "Check privacy…",
   "Check recording and UTF-8 text.": "Check recording and UTF-8 text.",
@@ -511,6 +514,7 @@
   "Don't ask again": "Don't ask again",
   "Don't ask again (to undo: Advanced settings on the Transcribe tab)": "Don't ask again (to undo: Advanced settings on the Transcribe tab)",
   "Don't check for updates": "Don't check for updates",
+  "Done": "Done",
   "Done in {elapsed}s.": "Done in {elapsed}s.",
   "Done: {audio}s of speech in {elapsed}s.": "Done: {audio}s of speech in {elapsed}s.",
   "Done: {audio}s of speech, finished earlier for this text and voice (nothing was spoken again).": "Done: {audio}s of speech, finished earlier for this text and voice (nothing was spoken again).",
@@ -1096,6 +1100,7 @@
   "No matches": "No matches",
   "No media file was found alongside the transcript JSON.": "No media file was found alongside the transcript JSON.",
   "No media file was found for this transcript, so the page has no player.": "No media file was found for this transcript, so the page has no player.",
+  "No multilingual model installed.": "No multilingual model installed.",
   "No reference voice": "No reference voice",
   "No reliable timing match. Nothing changed.": "No reliable timing match. Nothing changed.",
   "No results": "No results",
@@ -1701,6 +1706,7 @@
   "Tagalog": "Tagalog",
   "Tagalog (Filipino)": "Tagalog (Filipino)",
   "Tajik": "Tajik",
+  "Take": "Take",
   "Takes every finished, failed or cancelled download off this list. No file is deleted.": "Takes every finished, failed or cancelled download off this list. No file is deleted.",
   "Takes every finished, failed or cancelled job off this list. No file is deleted.": "Takes every finished, failed or cancelled job off this list. No file is deleted.",
   "Tamil": "Tamil",
@@ -2494,6 +2500,10 @@
   "{n} part missing": [
    "{n} part missing",
    "{n} parts missing"
+  ],
+  "{n} place": [
+   "{n} place",
+   "{n} places"
   ],
   "{n} recording": [
    "{n} recording",

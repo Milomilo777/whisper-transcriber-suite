@@ -26,6 +26,8 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 
 - Make a rough cut from the transcript: leave out words, filler words or long pauses, listen to the joins, and save a new recording with a transcript that fits it. The original recording stays as it is.
 
+- Check a transcript for missing words. The app listens again to speech that has no text and to lines in the wrong language, and suggests text you can play, take or edit.
+
 - Save marked lines or chapters as timeline markers for LosslessCut, DaVinci Resolve or Final Cut Pro.
 
 - ElevenLabs Scribe is available as an optional online engine with your own API key. The app asks before it sends a recording, for files of up to four hours, with word times and speaker labels.
