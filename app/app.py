@@ -4204,6 +4204,12 @@ class App(tk.Tk):
             self._exit_from_tray = False
             return
 
+        def cancel_live_exit() -> None:
+            # The idle hotkey was paused while the remaining exit checks run.
+            session = getattr(_inst_attr(self, "dictation"), "session", None)
+            if session is not None:
+                session.exit_pending = False
+
         # The process ends right after the teardown below and kills worker threads, so a
         # transcript viewer's export rebuild (a Word file can take tens of seconds) is
         # waited for first, within a limit, with the window still showing why.
@@ -4220,10 +4226,12 @@ class App(tk.Tk):
                 if not confirm_unsaved_viewers_before_exit(
                     decided, result_decisions=result_decisions, discarded_edits=discarded_edits,
                 ):
+                    cancel_live_exit()
                     self._exit_from_tray = False
                     return
             except Exception:  # noqa: BLE001 - edits are at stake: stay open
                 logger.exception("Transcript viewer exit check failed")
+                cancel_live_exit()
                 self._exit_from_tray = False
                 return
             finally:
@@ -4234,6 +4242,7 @@ class App(tk.Tk):
 
         # A translation can finish opening during a question or an export.
         if waiting_for_translation():
+            cancel_live_exit()
             return
         # Confirmation passed (or there was nothing to confirm): flip the
         # closing flag so watcher events / stability-checks in flight

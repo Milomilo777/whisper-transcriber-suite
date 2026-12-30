@@ -157,6 +157,7 @@ class SessionTests(WindowlessTests):
         from app.widgets import live_tab
         from app.widgets.dictation_controls import Controls
         session = Mock(events=queue.SimpleQueue())
+        session.pause_if_idle.return_value = False
         app = Mock(live_lines=[], dictation=Mock(session=session, unsent={}))
         controls = app.dictation
         controls.close.side_effect = lambda: Controls.close(controls)
@@ -164,7 +165,7 @@ class SessionTests(WindowlessTests):
         with patch("tkinter.messagebox.askyesno", return_value=False) as ask, \
                 patch.object(live_tab, "_sync_device_state"):
             self.assertFalse(live_tab.save_before_exit(app))
-            session.stop.set.assert_called_once()
+            session.stop.set.assert_not_called()
             self.assertEqual(ask.call_args.kwargs["default"], "no")
             session.thread.is_alive.return_value = False
             session.events.put(("unsent", (1, "می‌روم")))

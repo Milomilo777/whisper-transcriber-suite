@@ -230,6 +230,28 @@ def _exit_environment(monkeypatch,state,live=lambda app:True):
     return App,_ExitApp()
 
 
+def test_late_viewer_veto_preserves_idle_dictation(monkeypatch):
+    from app import app as desktop
+    from app.services.dictation import Microphone, Session
+    from app.widgets.live_tab import save_before_exit
+    from types import SimpleNamespace
+
+    state = _memory_viewer()
+    state._ai_pending_result = None
+    state._dirty = False
+    state._confirm_exit = lambda show_folder: False
+    App, app = _exit_environment(monkeypatch, state, save_before_exit)
+    app.live_lines = []
+    session = Session(120, Microphone(None, None), lambda: None, {})
+    app.dictation = SimpleNamespace(session=session, unsent={})
+    monkeypatch.setattr(desktop, "_dirty_viewers_now", tv.dirty_viewers)
+    monkeypatch.setattr(desktop, "_finish_viewer_exports", lambda app: setattr(state, "_dirty", True))
+    App.on_exit(app)
+    assert state._dirty and not app._closing
+    assert not session.stop.is_set()
+    assert not session.exit_pending
+
+
 def test_actual_app_exit_asks_once_for_unchanged_response_across_both_passes(monkeypatch):
     state=_memory_viewer()
     App,app=_exit_environment(monkeypatch,state)

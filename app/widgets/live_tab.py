@@ -3578,6 +3578,26 @@ def _save(app: Any) -> bool:
     return True
 
 
+def _confirm_dictation_exit(app: Any) -> bool:
+    from tkinter import messagebox
+
+    dictation = getattr(app, "dictation", None)
+    if not dictation:
+        return True
+    pause_if_idle = getattr(dictation.session, "pause_if_idle", None)
+    if not dictation.unsent and (not pause_if_idle or pause_if_idle()):
+        return True
+    if not messagebox.askyesno(
+        _("Hold to dictate"),
+        _("Exiting discards unfinished and unsent dictation. To keep it, choose No, "
+          "then use Copy unsent on the Live tab.\n\nExit anyway?"),
+        parent=app, default="no",
+    ):
+        return False
+    dictation.close()
+    return True
+
+
 def save_before_exit(app: Any) -> bool:
     """Exit hook: offer to save unsaved live text. False = cancel the exit.
 
@@ -3588,18 +3608,8 @@ def save_before_exit(app: Any) -> bool:
     app._live_exit_prefix = None
     from tkinter import messagebox
 
-    dictation = getattr(app, "dictation", None)
-    if dictation and (dictation.session or dictation.unsent):
-        dictation.close()
-        if not messagebox.askyesno(
-            _("Hold to dictate"),
-            _("Exiting discards unfinished and unsent dictation. To keep it, choose No, "
-              "then use Copy unsent on the Live tab.\n\nExit anyway?"),
-            parent=app, default="no",
-        ):
-            return False
     if not has_unsaved_transcript(app):
-        return True
+        return _confirm_dictation_exit(app)
     visible = (app.live_lines, len(app.live_lines))
     answer = messagebox.askyesnocancel(
         _("Unsaved live transcript"),
@@ -3607,13 +3617,14 @@ def save_before_exit(app: Any) -> bool:
           "Save it before exiting?"),
         parent=app,
     )
-    if answer is None:
+    if answer is None or (answer and not _save(app)):
+        return False
+    if not _confirm_dictation_exit(app):
         return False
     if answer is False:
         app._live_exit_discard = True
         app._live_exit_prefix = visible
-        return True
-    return _save(app)
+    return True
 
 
 def autosave_unsaved_transcript(app: Any, *, first: int = 0) -> str:

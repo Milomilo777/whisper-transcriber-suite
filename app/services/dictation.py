@@ -83,12 +83,25 @@ class Session:
         self.vk, self.mic, self.load, self.labels = vk, microphone, load, labels
         self.stop = threading.Event()
         self._capturing = self._lost = False
-        self.events: queue.SimpleQueue[tuple[str, Any]] = queue.SimpleQueue()
+        self.events: queue.Queue[tuple[str, Any]] = queue.Queue()
         self._jobs: queue.Queue[tuple[win.Target, bytes]] = queue.Queue(2)
+        self._holding = False
+        self.exit_pending = False
         self._answers: queue.SimpleQueue[tuple[str, object]] = queue.SimpleQueue()
         self._last: tuple[win.Window, int, tuple[int, ...], int] | None = None
         self._probe = threading.Lock()
         self.thread = threading.Thread(target=self.run, name="dictation", daemon=True)
+
+    def pause_if_idle(self) -> bool:
+        """Exclude new holds while checking everything not yet delivered to Tk."""
+        with self._jobs.mutex:
+            if self._holding or self.mic.recording or self._jobs.unfinished_tasks:
+                return False
+            with self.events.mutex:
+                if any(kind == "unsent" for kind, _ in self.events.queue):
+                    return False
+            self.exit_pending = True
+            return True
 
     def run(self) -> None:
         decoder = None
@@ -149,6 +162,7 @@ class Session:
             # The listener can enqueue a final partial hold after stop.
             # Keep the worker alive until all recoverable text reaches Tk.
             self._capturing = False
+            self._holding = False
             if consumer and consumer.is_alive():
                 consumer.join()
             if self._lost or not self._jobs.empty():
@@ -281,8 +295,15 @@ class Session:
                         ticket = None
                         note, until = self.labels["mic"], now + 8
                     active = None
+                    self._holding = False
             if pressed and held and accessible and gap <= 1:
                 if pending < 2:
+                    with self._jobs.mutex:
+                        if self.stop.is_set():
+                            return
+                        if self.exit_pending:
+                            continue
+                        self._holding = True
                     started = now
                     active = pressed
                     threading.Thread(target=self._inspect, args=(active,), daemon=True).start()
