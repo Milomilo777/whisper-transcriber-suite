@@ -5,6 +5,8 @@ interface shows one translated sentence instead, and keeps it apart from other e
 """
 from __future__ import annotations
 
+import re
+
 from app.i18n import N_, _, pgettext, translate
 from core import offline
 
@@ -32,14 +34,34 @@ _TINY_ERRORS = (
     N_("TinyASR stopped. Check Deno and CPU SIMD support or use another engine."),
     N_("TinyASR returned invalid word times. Try another engine."),
 )
+_SCRIBE_ERRORS = (
+    N_("Scribe is unavailable in this edition."),
+    N_("For Scribe, select 0.1 seconds to 4 hours of audio."),
+    N_("The recording is unavailable."),
+    N_("Choose automatic language detection for Scribe."),
+    N_("Enter your ElevenLabs API key in Advanced settings."),
+    N_("ElevenLabs rejected the API key. Check Advanced settings."),
+    N_("ElevenLabs reached a usage limit. Check your account."),
+    N_("Scribe timed out. Check usage before retrying."),
+    N_("Scribe connection failed. Check usage before retrying."),
+    N_("Scribe returned no speech. Check the recording."),
+    N_("Scribe returned incomplete or invalid data. Check usage before retrying."),
+    N_("The audio is longer than approved. Check the recording."),
+    N_("Not started: this engine uploads the audio."),
+)
 
 
 def shown_error(error: BaseException | str) -> str:
     """The text of ``error`` for the screen: :class:`RefusalText` for a Work offline refusal."""
     text = str(error)
     reason = text.removeprefix("tinyasr load failed: ")
-    if reason in _TINY_ERRORS:
+    reason = reason.removeprefix("scribe load failed: ")
+    if reason in _TINY_ERRORS + _SCRIBE_ERRORS:
         return translate(reason)
+    if match := re.fullmatch(r"Scribe failed \(HTTP (\d+)\)\. Check your account\.", reason):
+        return _("Scribe failed (HTTP {code}). Check your account.", code=match[1])
+    if match := re.fullmatch(r"Invalid Scribe reply\. Check the recovered text at (.+)\.", reason, re.S):
+        return _("Invalid Scribe reply. Check the recovered text at {path}.", path=match[1])
     if reason == "TinyASR stopped responding. Check the recording and try again.":
         return _("Stopped because the transcription stopped responding; try the file again")
     if reason == "TinyASR stopped before finishing. Try another engine.":
