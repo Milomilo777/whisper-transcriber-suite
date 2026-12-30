@@ -134,6 +134,15 @@ def test_measured_choice(profile, monkeypatch, delay, changed):
         assert vk.enabled()
 
 
+def test_other_rounding_is_not_another_text():
+    words = "one two three four five six seven eight nine ten".split()
+    cpu = [[0, 900, " ".join(words[:5])], [950, 1800, " ".join(words[5:])]]
+    assert vk._agrees([[0, 1790, "One two, three four five; six seven eight nine ten."]], cpu)
+    assert not vk._agrees([[0, 1790, " ".join(words[:8])]], cpu)
+    assert not vk._agrees([[0, 1500, " ".join(words)]], cpu)
+    assert not vk._agrees([[0, 1800, " ".join(["one"] * 10)]], cpu)
+
+
 def test_timeout_reaps_child(profile, monkeypatch):
     import numpy as np
     child = Mock()
