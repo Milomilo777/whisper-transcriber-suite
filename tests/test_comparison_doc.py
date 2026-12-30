@@ -31,6 +31,7 @@ ENGINE_NAMES = {
     "tinyasr": "TinyASR",
     "cloud_stt": "Gemini API",
     "google_cloud_stt": "Google Cloud Speech-to-Text",
+    "scribe": "ElevenLabs Scribe",
 }
 
 RIVALS = ("Subtitle Edit", "Vibe", "Buzz", "noScribe", "aTrain")
