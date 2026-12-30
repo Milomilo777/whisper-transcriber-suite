@@ -552,6 +552,7 @@ a = Analysis(
         'core.backends.faster_whisper_be',
         'core.backends.whisper_cpp',
         'core.backends.cloud_stt',
+        'core.backends.scribe',
         'core.backends.google_cloud_stt',
         'core.backends.nvidia_asr',
         'core.backends.tinyasr',

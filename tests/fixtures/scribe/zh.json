@@ -1,0 +1,152 @@
+{
+  "language_code": "zho",
+  "language_probability": 0.999316930770874,
+  "text": "摄影师的汽车司机未必会面临刑事指控。",
+  "words": [
+    {
+      "text": "摄",
+      "start": 49.12,
+      "end": 49.28,
+      "type": "word",
+      "speaker_id": "speaker_0",
+      "logprob": 0.0
+    },
+    {
+      "text": "影",
+      "start": 49.28,
+      "end": 49.5,
+      "type": "word",
+      "speaker_id": "speaker_0",
+      "logprob": 0.0
+    },
+    {
+      "text": "师",
+      "start": 49.5,
+      "end": 50.0,
+      "type": "word",
+      "speaker_id": "speaker_0",
+      "logprob": 0.0
+    },
+    {
+      "text": "的",
+      "start": 50.0,
+      "end": 50.0,
+      "type": "word",
+      "speaker_id": "speaker_0",
+      "logprob": 0.0
+    },
+    {
+      "text": "汽",
+      "start": 50.4,
+      "end": 50.58,
+      "type": "word",
+      "speaker_id": "speaker_0",
+      "logprob": 0.0
+    },
+    {
+      "text": "车",
+      "start": 50.58,
+      "end": 50.78,
+      "type": "word",
+      "speaker_id": "speaker_0",
+      "logprob": 0.0
+    },
+    {
+      "text": "司",
+      "start": 50.78,
+      "end": 50.96,
+      "type": "word",
+      "speaker_id": "speaker_0",
+      "logprob": 0.0
+    },
+    {
+      "text": "机",
+      "start": 50.96,
+      "end": 50.96,
+      "type": "word",
+      "speaker_id": "speaker_0",
+      "logprob": 0.0
+    },
+    {
+      "text": "未",
+      "start": 51.74,
+      "end": 51.9,
+      "type": "word",
+      "speaker_id": "speaker_0",
+      "logprob": 0.0
+    },
+    {
+      "text": "必",
+      "start": 51.9,
+      "end": 51.92,
+      "type": "word",
+      "speaker_id": "speaker_0",
+      "logprob": 0.0
+    },
+    {
+      "text": "会",
+      "start": 52.7,
+      "end": 52.94,
+      "type": "word",
+      "speaker_id": "speaker_0",
+      "logprob": 0.0
+    },
+    {
+      "text": "面",
+      "start": 52.94,
+      "end": 53.18,
+      "type": "word",
+      "speaker_id": "speaker_0",
+      "logprob": 0.0
+    },
+    {
+      "text": "临",
+      "start": 53.18,
+      "end": 53.44,
+      "type": "word",
+      "speaker_id": "speaker_0",
+      "logprob": 0.0
+    },
+    {
+      "text": "刑",
+      "start": 53.44,
+      "end": 53.7,
+      "type": "word",
+      "speaker_id": "speaker_0",
+      "logprob": 0.0
+    },
+    {
+      "text": "事",
+      "start": 53.7,
+      "end": 53.9,
+      "type": "word",
+      "speaker_id": "speaker_0",
+      "logprob": 0.0
+    },
+    {
+      "text": "指",
+      "start": 53.9,
+      "end": 54.04,
+      "type": "word",
+      "speaker_id": "speaker_0",
+      "logprob": 0.0
+    },
+    {
+      "text": "控",
+      "start": 54.06,
+      "end": 54.24,
+      "type": "word",
+      "speaker_id": "speaker_0",
+      "logprob": 0.0
+    },
+    {
+      "text": "。",
+      "start": 54.24,
+      "end": 54.24,
+      "type": "word",
+      "speaker_id": "speaker_0",
+      "logprob": 0.0
+    }
+  ],
+  "audio_duration_secs": 100.38
+}

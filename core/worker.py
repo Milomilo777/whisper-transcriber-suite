@@ -1668,6 +1668,9 @@ def _main() -> int:
         task: TranscriptionTask | None = None
         try:
             task = TranscriptionTask(file_path)
+            task.scribe_consent = command.get("scribe_consent") is True
+            approved = command.get("scribe_seconds")
+            task.scribe_seconds = approved if type(approved) is int else 0
             # A folder override is read later, after the desktop has already
             # admitted another model using this worker's startup batch size.
             from .hardware import full_size_large

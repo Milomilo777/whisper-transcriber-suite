@@ -12382,7 +12382,7 @@ class App(tk.Tk):
                     # An interruption is not permission to upload the full
                     # recording. Require an explicit new job for that.
                     if _inst_attr(self, "app_config", {}).get("transcribe_backend") in (
-                        "google_cloud_stt", "cloud_stt",
+                        "google_cloud_stt", "cloud_stt", "scribe",
                     ):
                         self.log(for_person(
                             about_file(task.file_path, _("Not started: this engine uploads the audio.")), problem=True,

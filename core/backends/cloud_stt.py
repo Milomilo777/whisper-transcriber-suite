@@ -1496,7 +1496,7 @@ def ffprobe_is_usable() -> bool:
 
 
 def _encode_chunk_flac(
-    audio_path: str, start_seconds: float, end_seconds: float
+    audio_path: str, start_seconds: float, end_seconds: float, *, strip_metadata: bool = False,
 ) -> str:
     """Decode ``audio_path[start:end]`` to a temp 16 kHz mono FLAC file.
 
@@ -1521,9 +1521,13 @@ def _encode_chunk_flac(
 
     ffmpeg = bundled_binary("ffmpeg")
     cmd = [ffmpeg, "-nostdin", "-loglevel", "error", "-y"]
+    if strip_metadata:
+        cmd += ["-protocol_whitelist", "file", "-xerror"]
     if start_seconds > 0:
         cmd += ["-ss", f"{start_seconds:.3f}"]
     cmd += ["-i", audio_path, "-map", "0:a:0"]
+    if strip_metadata:
+        cmd += ["-map_metadata", "-1", "-map_chapters", "-1"]
     if end_seconds > start_seconds:
         cmd += ["-t", f"{end_seconds - start_seconds:.3f}"]
     # Silence for a gap in the audio: the times count from the start of the media.

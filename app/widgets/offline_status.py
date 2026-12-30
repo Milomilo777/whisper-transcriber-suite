@@ -67,6 +67,7 @@ LIMITS = (
 
 #: Cloud transcription backends (core.config ``transcribe_backend``) -> display label.
 _CLOUD_BACKENDS: dict[str, str] = {
+    "scribe": N_("ElevenLabs Scribe"),
     "cloud_stt": N_("Google Gemini API"),
     "google_cloud_stt": N_("Google Cloud Speech-to-Text"),
 }
