@@ -101,8 +101,8 @@ def check(root):
     archive = zipfile.ZipFile(root) if root.is_file() else None
     try:
         for name in ("run.mjs", "native.mjs", "host.mjs", "rows.mjs", "speech.mjs", "engine.wasm",
-                     "relaxed.wasm", "threads.wasm", "english.wasm", "LICENSE", "NOTICE", "MODEL-NOTICE",
-                     "english-LICENSE", "english-NOTICE", LIB, "native-NOTICE"):
+                     "relaxed.wasm", "threads.wasm", "LICENSE", "NOTICE", "MODEL-NOTICE",
+                     LIB, "native-NOTICE"):
             path = WORKER / name
             if not archive and (root / path).is_symlink():
                 raise ValueError(f"Unexpected packaged symlink: {path}")

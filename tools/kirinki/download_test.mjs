@@ -1,17 +1,18 @@
 // Run with deno test. No network or disk cache permissions.
-import { englishModel, expected } from "../../site/try/kirinki-host.js";
+import { expected } from "../../site/try/kirinki-host.js";
 import { download } from "../../site/try/kirinki-worker.js";
+const model = "kirinki-global-v1.zip";
 function check(ok) {
   if (!ok) throw Error("unexpected result");
 }
 const block = 4194304;
 async function scenario(status, tail, cached = true) {
-  const old = expected[englishModel], headers = [], progress = [];
+  const old = expected[model], headers = [], progress = [];
   const original = Object.getOwnPropertyDescriptors(globalThis);
   const part = new Uint8Array(block).fill(5);
   const kept = new Map();
   try {
-    expected[englishModel] = [block + 1, "test"];
+    expected[model] = [block + 1, "test"];
     Object.defineProperty(globalThis, "caches", {
       configurable: true,
       value: {
@@ -27,7 +28,7 @@ async function scenario(status, tail, cached = true) {
       value: (m) => progress.push(m),
     });
     globalThis.fetch = (url, opts) => {
-      check(url.endsWith("/portable/" + englishModel));
+      check(url.endsWith("/portable/" + model));
       check(
         opts.credentials === "omit" && opts.referrerPolicy === "no-referrer" &&
           opts.cache === "no-store",
@@ -35,7 +36,7 @@ async function scenario(status, tail, cached = true) {
       headers.push(opts.headers);
       return Promise.resolve(new Response(tail, { status }));
     };
-    const bytes = await download(englishModel);
+    const bytes = await download(model);
     check(
       headers.length === 1 &&
         headers[0].Range === (cached ? "bytes=4194304-" : undefined),
@@ -44,7 +45,7 @@ async function scenario(status, tail, cached = true) {
     check(kept.size === (status === 200 ? 2 : 1));
     return bytes;
   } finally {
-    expected[englishModel] = old;
+    expected[model] = old;
     for (const key of ["postMessage", "fetch", "caches"]) {
       if (original[key]) Object.defineProperty(globalThis, key, original[key]);
       else Reflect.deleteProperty(globalThis, key);

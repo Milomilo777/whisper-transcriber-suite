@@ -38,8 +38,7 @@ def test_packaged_worker(release, tmp_path, monkeypatch, portable):
     monkeypatch.chdir(tmp_path)
     release.WORKER.mkdir(parents=True)
     names = ["run.mjs", "native.mjs", "host.mjs", "rows.mjs", "speech.mjs", "engine.wasm",
-             "relaxed.wasm", "threads.wasm", "english.wasm", "LICENSE", "NOTICE", "MODEL-NOTICE",
-             "english-LICENSE", "english-NOTICE"]
+             "relaxed.wasm", "threads.wasm", "LICENSE", "NOTICE", "MODEL-NOTICE"]
     names.extend([release.LIB, "native-NOTICE"])
     for name in names:
         (release.WORKER / name).write_bytes(name.encode())

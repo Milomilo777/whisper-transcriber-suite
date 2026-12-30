@@ -1487,9 +1487,8 @@ Whisper remains the general desktop default. Preserve explicit TinyASR choices a
 offer TinyASR for its other languages. No automatic desktop download or Store engine.
 
 **Trade-offs** Global shares one 133 MB download across the nine languages.
-Try uses the separate 76 MB [English model](https://huggingface.co/FeanorLabs/Kirinki-110M)
-to reduce computation and memory. Its transcript can differ from Global's. Both use
-verbatim mode. The SDK's alignment heads are absent. The host uses 20 ms audio energy
+The separate 76 MB [English model](https://huggingface.co/FeanorLabs/Kirinki-110M) is faster but
+made more errors than TinyASR in English, so Try uses Global too. It runs in verbatim mode. The SDK's alignment heads are absent. The host uses 20 ms audio energy
 frames, looks for pauses and bounds continuous pieces at 28 seconds. The SDK stitches
 its internal overlapping windows. Cue times are estimates. Quiet consonants, noise and
 speech without pauses can shift cuts or affect recognition at a boundary.
@@ -1505,9 +1504,9 @@ browser can discard cached blocks, and removal clears partial downloads too.
 **Rebuild** Use WASI SDK 35 and Kirinki source archive
 [`cafd4191`](https://github.com/Feanor-Labs/kirinki/archive/cafd4191917b27dcaf65d9595231d7e828ff85bd.tar.gz).
 Run `python tools/kirinki/build.py archive.tar.gz path/to/clang++ fresh-directory variant`
-for each of `simd`, `relaxed`, `threads` and `english`. Copy the resulting engine.wasm
-to core/backends/kirinki as engine.wasm, relaxed.wasm, threads.wasm or english.wasm,
+for each of `simd`, `relaxed` and `threads`. Copy the resulting engine.wasm
+to core/backends/kirinki as engine.wasm, relaxed.wasm or threads.wasm,
 respectively. Update size and SHA-256 pins in host.mjs after checking the outputs.
 Regenerate the static modules with `python tools/kirinki/page.py`. Keep the SDK and
-model licenses and notices alongside the engines. The English weights are CC BY 4.0
-and Global is Apache-2.0.
+model licenses and notices alongside the engines. The Global weights
+are Apache-2.0.

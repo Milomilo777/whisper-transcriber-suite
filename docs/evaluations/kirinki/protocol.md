@@ -23,12 +23,12 @@ TinyASR made 75 errors and Kirinki made 93 across 886 reference words. With 50 c
 a few names or numbers can change the ranking. These short readings do not measure noise,
 overlapping voices or long recordings.
 
-### English in the browser
+### The smaller English model
 
 The 76 MB [Kirinki-110M v2 model](https://huggingface.co/FeanorLabs/Kirinki-110M/tree/8ac5740cafdc1a3b3dbb1d7af26cead32ed9e716)
 trades accuracy for speed. On those same 1,070 English words it made 95 errors
-(8.9%), against 69 for TinyASR (6.4%) and 52 for Global (4.9%). The smaller
-English model is only used on Try. Its weights are CC BY 4.0.
+(8.9%), against 69 for TinyASR (6.4%) and 52 for Global (4.9%). For
+that reason neither the app nor Try uses it. Its weights are CC BY 4.0.
 To reproduce this row, use the `english` build as `english.wasm` alongside
 `portable/kirinki-110m-v2-719d142a0191ac46.zip` (copy the ZIP beside the WASM).
 Append `110m` to the English measurement command below and score the result

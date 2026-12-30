@@ -1,12 +1,10 @@
 // Fixed public model URL only. Neither the audio nor its name leaves this worker.
-import { englishModel, expected, languages, load, relaxed, speech } from './kirinki-host.js';
+import { expected, languages, load, relaxed, speech } from './kirinki-host.js';
 import { languages as rows } from './tiny.js?v=20261228a';
 
 const part = 4 * 1024 * 1024;
 export async function download(model) {
-  const repo = model === englishModel ? 'Kirinki-110M/resolve/8ac5740cafdc1a3b3dbb1d7af26cead32ed9e716'
-    : 'Kirinki-Global/resolve/89ee3f888432076d31830bc5373405cdd62b317a';
-  const url = 'https://huggingface.co/FeanorLabs/' + repo + '/portable/' + model;
+  const url = 'https://huggingface.co/FeanorLabs/Kirinki-Global/resolve/89ee3f888432076d31830bc5373405cdd62b317a/portable/' + model;
   const total = expected[model][0];
   // Cache complete blocks. An interrupted request resumes at the last block.
   // Never persist the redirect URL, audio, a file name or the transcript.
@@ -55,8 +53,7 @@ export async function download(model) {
 
 async function read(name) {
   if (name.endsWith('.zip')) return download(name);
-  const engine = name === 'english.wasm' ? await import('./kirinki-english.js')
-    : name === 'engine.wasm' ? await import('./kirinki-engine.js')
+  const engine = name === 'engine.wasm' ? await import('./kirinki-engine.js')
     : name === 'threads.wasm' ? await import('./kirinki-threads.js') : await import('./kirinki-relaxed.js');
   return Uint8Array.from(atob(engine.default), c => c.charCodeAt(0));
 }
@@ -68,7 +65,7 @@ self.onmessage = async ({data:{language,audio}}) => {
     if (!languages.includes(code)) throw Error('Language');
     const threads = self.crossOriginIsolated && self.SharedArrayBuffer && relaxed()
       ? Math.min(navigator.hardwareConcurrency, 5) : 1;
-    decode = await load(read, threads, relaxed(), code === 'en');
+    decode = await load(read, threads, relaxed());
     postMessage({type:'transcribing'});
     const chunks = [];
     const push = speech(pcm => decode(pcm,code));

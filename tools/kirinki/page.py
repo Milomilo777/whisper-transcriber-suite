@@ -16,8 +16,8 @@ host = (engine / "host.mjs").read_text(encoding="utf8")
 write("host", host.replace("./rows.mjs", "./kirinki-rows.js") + "\n" +
       (engine / "speech.mjs").read_text(encoding="utf8"))
 write("rows", (engine / "rows.mjs").read_text(encoding="utf8").replace("./host.mjs", "./kirinki-host.js"))
-notice = "\n".join((engine / name).read_text(encoding="utf8") for name in ("LICENSE", "NOTICE", "MODEL-NOTICE", "english-LICENSE", "english-NOTICE"))
-for filename in ("engine", "relaxed", "threads", "english"):
+notice = "\n".join((engine / name).read_text(encoding="utf8") for name in ("LICENSE", "NOTICE", "MODEL-NOTICE"))
+for filename in ("engine", "relaxed", "threads"):
     encoded = base64.b64encode((engine / (filename + ".wasm")).read_bytes()).decode("ascii")
     write(filename, "/*\n" + notice + "\nModified for WebAssembly SIMD, in-memory loading and worker execution.\n*/\n"
           + 'export default "' + encoded + '";')

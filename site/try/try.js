@@ -26,8 +26,8 @@ const langNote = document.querySelector('[data-lang-note]');
 const awakeNote = document.querySelector('[data-awake]');
 const tinyRadio = document.querySelector('input[name="model"][value="tinyasr"]');
 // Also works with the previous static HTML while translated pages roll out.
-// FLEURS, 50 clips per language. Try uses 110M for English and Global elsewhere.
-const rates = {en: 8.9, es: 3.3, fr: 6.1, de: 4.5, it: 3.3, pt: 4.9, pl: 10.5, ja: 6.0, ko: 3.4};
+// FLEURS, 50 clips per language. Kirinki Global.
+const rates = {en: 4.9, es: 3.3, fr: 6.1, de: 4.5, it: 3.3, pt: 4.9, pl: 10.5, ja: 6.0, ko: 3.4};
 const kirinkiRadio = document.querySelector('input[name="model"][value="kirinki"]') || document.createElement('input');
 let preferred = '';
 try { preferred = localStorage.getItem('try-small-model') || ''; } catch { /* session only */ }
@@ -169,9 +169,8 @@ function nameLanguages() {
 
 function smallChoice() {
   const code = languages[langSel.value]?.[0];
-  const english = code === 'en';
   const label = kirinkiRadio.closest('label');
-  const title = ' Kirinki · Feanor Labs · ' + (english ? '76 MB' : '133 MB');
+  const title = ' Kirinki · Feanor Labs · 133 MB';
   if (label.textContent !== title) label.replaceChildren(kirinkiRadio, title);
   const memory = navigator.deviceMemory;
   const eligible = Object.hasOwn(rates, code);
@@ -483,7 +482,7 @@ async function run() {
       worker = null;
     }
     if (!worker) {
-      const path = kirinki ? './kirinki-worker.js?v=20261230' : tiny ? './tiny-worker.js?v=20261228b' : './try-worker.js?v=20261026b';
+      const path = kirinki ? './kirinki-worker.js?v=20261231' : tiny ? './tiny-worker.js?v=20261228b' : './try-worker.js?v=20261026b';
       const current = new Worker(new URL(path, import.meta.url), { type: 'module' });
       current.tiny = tiny;
       worker = current;
@@ -499,8 +498,7 @@ async function run() {
 async function cacheNote() {
   removeBtn.disabled = busy || removing;
   if (model() === 'kirinki') {
-    const licence = langSel.value === 'english' ? '76 MB · CC BY 4.0' : '133 MB · Apache-2.0';
-    modelInfo.textContent = '\u2066Kirinki · Feanor Labs · Hugging Face · ' + licence + '\u2069. ' + t('This browser may have cached the model.');
+    modelInfo.textContent = '\u2066Kirinki · Feanor Labs · Hugging Face · 133 MB · Apache-2.0\u2069. ' + t('This browser may have cached the model.');
     return;
   }
   if (model() === 'tinyasr') {
