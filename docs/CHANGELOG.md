@@ -42,6 +42,8 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 
 - Queues of short local recordings start the next file sooner and check each file only once.
 
+- Phone access can take live speech from a browser or from your own script and send the text back while you speak. It is off until you allow it, and a recording is kept only when both sides agree. See docs/API.md.
+
 - Save marked lines or chapters as timeline markers for LosslessCut, DaVinci Resolve or Final Cut Pro.
 
 - ElevenLabs Scribe is available as an optional online engine with your own API key. The app asks before it sends a recording, for files of up to four hours, with word times and speaker labels.
