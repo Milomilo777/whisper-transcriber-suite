@@ -40,6 +40,8 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 
 - Try whisper.cpp on an AMD or Intel graphics chip (experimental, Windows and Linux). The app measures both ways first and suggests the chip only when it is faster. If the chip fails, the processor takes over.
 
+- Queues of short local recordings start the next file sooner and check each file only once.
+
 - Save marked lines or chapters as timeline markers for LosslessCut, DaVinci Resolve or Final Cut Pro.
 
 - ElevenLabs Scribe is available as an optional online engine with your own API key. The app asks before it sends a recording, for files of up to four hours, with word times and speaker labels.
