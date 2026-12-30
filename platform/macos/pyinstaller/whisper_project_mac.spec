@@ -323,9 +323,13 @@ if importlib.util.find_spec('mlx_whisper') is not None:
         _mlx_hidden += _h
     # numba's OpenMP pool needs a libomp.dylib that its wheel does not carry, and the bundle check
     # refuses the missing file. Without the pool numba uses its built-in "workqueue" threads.
-    _mlx_datas = [e for e in _mlx_datas if 'omppool' not in e[0]]
-    _mlx_binaries = [e for e in _mlx_binaries if 'omppool' not in e[0]]
-    _mlx_hidden = [name for name in _mlx_hidden if 'omppool' not in name]
+    # Analysis finds it again through numba.np.ufunc.parallel, so it is also in excludes below.
+    # The packages' own test suites are dead weight in an app.
+    def _mlx_wanted(path):
+        return 'omppool' not in path and 'tests' not in path.replace('\\', '/').replace('/', '.').split('.')
+    _mlx_datas = [e for e in _mlx_datas if _mlx_wanted(e[0])]
+    _mlx_binaries = [e for e in _mlx_binaries if _mlx_wanted(e[0])]
+    _mlx_hidden = [name for name in _mlx_hidden if _mlx_wanted(name)]
 
 a = Analysis(
     [os.path.join(_REPO_ROOT, 'gui.py')],
@@ -706,7 +710,7 @@ a = Analysis(
     # Diverts multiprocessing's resource-tracker helper re-launch (see file).
     runtime_hooks=[os.path.join(_REPO_ROOT, 'platform', 'rthook_pyz.py'),
                    os.path.join(SPECPATH, 'rthook_mp_helpers.py')],
-    excludes=[],
+    excludes=['numba.np.ufunc.omppool'],
     noarchive=False,
 )
 
