@@ -12,7 +12,7 @@ from core.subtitle_qc import valid_word_times
 
 Interval = tuple[float, float]
 Row = dict[str, Any]
-FILLERS = "um, uh, umm, uhm, äh, ähm, amm, اِم, اوم, اممم, اِمم, آآ"
+PERSIAN_FILLERS = ("اِم", "اِمم", "اممم", "آآ")
 
 
 @dataclass(frozen=True)
@@ -106,9 +106,14 @@ class Script:
                     self.items.append(gaps.pop(w.end))
             self.lines.append(line)
 
-    def fillers(self, words: str) -> set[int]:
+    def fillers(self, words: str, language: str = "") -> set[int]:
+        """A cue marked with another language keeps its words: "um" is a filler in English only."""
         wanted = {_key(w) for w in re.split(r"[,،;\s]+", words)} - {""}
-        return {i for i, w in enumerate(self.items) if w.row >= 0 and _key(w.text) in wanted}
+        def own(row: Row) -> bool:
+            tag = str(row.get("language") or "").lower().replace("_", "-").split("-")[0]
+            return not language or not tag or tag == language
+        return {i for i, w in enumerate(self.items)
+                if w.row >= 0 and _key(w.text) in wanted and own(self.rows[w.row])}
 
     def pauses(self, length: float) -> set[int]:
         return {i for i, w in enumerate(self.items) if w.row < 0 and w.end-w.start >= length}

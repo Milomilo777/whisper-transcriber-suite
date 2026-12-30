@@ -87,3 +87,9 @@ def test_overlap_at_end():
     assert s.overlap({1})
     assert [r["text"] for r in s.transcript({1}, [(1, 2)])] == ["keep"]
     assert s.transcript(set(), [])[1]["end"] == 2
+
+
+def test_a_filler_of_one_language_is_a_word_in_another():
+    script = Script([cue("um", "acht", language="de"), cue("Um,", "yes", start=2)], 4)
+    assert [script.items[i].row for i in script.fillers("um", "en")] == [1]
+    assert len(script.fillers("um")) == 2

@@ -16,7 +16,7 @@ from app.theme import script_fonts
 from app.widgets.notice import notify
 from app.widgets.reading_text import ReadingText, begins_rtl
 from core.paths import windows_io_path
-from core.rough_cut import FILLERS
+from core.rough_cut import PERSIAN_FILLERS
 
 
 def open_cut(viewer: Any) -> None:
@@ -72,7 +72,10 @@ class CutView(ttk.Frame):
         helper = row()
         button(helper, _("Leave out filler words"), self._fillers)
         self.words = ttk.Entry(helper, width=12, exportselection=False)
-        self.words.insert(0, FILLERS)
+        # "um" is a word in German and Portuguese: suggest only the list of the transcript's language.
+        from app.dialogs.transcript_viewer import _filler_words_for, _language_code
+        self.language = _language_code(viewer.language)
+        self.words.insert(0, ", ".join(PERSIAN_FILLERS if self.language == "fa" else _filler_words_for(self.language)))
         add(self.words, True)
         pauses = row()
         button(pauses, _("Leave out long pauses"), self._pauses)
@@ -199,8 +202,11 @@ class CutView(ttk.Frame):
         return "break"
 
     def _fillers(self) -> None:
-        if self.job:
-            self._change(self.job.script.fillers(self.words.get()), False)
+        if not self.words.get().strip():
+            self.words.focus_set()
+            self.status.configure(text=_("Type the filler words, separated by commas."))
+        elif self.job:
+            self._change(self.job.script.fillers(self.words.get(), self.language), False)
 
     def _pauses(self) -> None:
         try:

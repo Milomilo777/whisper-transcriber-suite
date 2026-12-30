@@ -25,6 +25,7 @@ def test_select_and_restore(tmp_path, monkeypatch):
     (tmp_path / "Interview.json").write_text(json.dumps(root.segments), encoding="utf8")
     root._disk_stamp = file_stamp(root.json_path)
     root._export_source = None
+    root.language = "en"
     root._chosen_audio_track = lambda: 0
     root._run_file_job = lambda work, name, done, path: (work(), done())
     monkeypatch.setattr(viewer_cut.rough_files.rough_render, "probe",
@@ -33,6 +34,10 @@ def test_select_and_restore(tmp_path, monkeypatch):
         cut = viewer_cut.CutView(root)
         root.update()
         assert cut.job and not cut.job.omitted
+        assert "um" in cut.words.get() and "ähm" not in cut.words.get()
+        cut._fillers()
+        assert len(cut.job.omitted) == 1
+        cut.words.insert("end", ", ähm")
         cut._fillers()
         assert len(cut.job.omitted) == 2
         cut._pauses()
