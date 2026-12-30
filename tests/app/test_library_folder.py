@@ -26,7 +26,19 @@ def test_folder_to_viewer(tmp_path, monkeypatch, language):
     missing.write_bytes(b"new audio")
     side = media.with_suffix(".json")
     side.write_text('[{"start":0,"end":1,"text":"first"},{"start":8.75,"end":9,"text":"می‌روم"}]', encoding="utf-8")
+    if language != "en":
+        side.unlink()
+        side = media.with_suffix(".fa.vtt" if language == "fa" else ".de.srt")
+        side.write_text(("WEBVTT\n\n" if language == "fa" else "") +
+                        "1\n00:00:00.000 --> 00:00:01.000\nfirst\n\n2\n00:00:08.750 --> 00:00:09.000\nمی‌روم", encoding="utf8")
+    bad = folder / "bad.wav"
+    bad.write_bytes(b"media")
+    bad.with_suffix(".json").write_text("[]")
     monkeypatch.setattr("tkinter.filedialog.askdirectory", lambda **kw: str(folder))
+    ask = Mock(side_effect=[False, True])
+    monkeypatch.setattr("tkinter.messagebox.askyesno", ask)
+    sample = Mock()
+    monkeypatch.setattr("core.media_audio.start_recording_samples", sample)
     windows = []
     original = transcript_viewer.open_viewer
 
@@ -56,16 +68,16 @@ def test_folder_to_viewer(tmp_path, monkeypatch, language):
         assert bar.cancel.is_set()
         bar.loaded(None)
         bar.add_btn.invoke()
-        until(lambda: bar.review is not None)
-        assert not bar.review.tree.selection()
-        bar.review.tree.selection_set("0")
-        until(lambda: bar.review.accept.instate(["!disabled"]))
-        bar.review.accept.invoke()
-        until(lambda: bar.review is not None)
-        bar.review.tree.selection_set("0")
-        until(lambda: bar.review.accept.instate(["!disabled"]))
-        bar.review.accept.invoke()
         until(lambda: not bar.busy)
+        root.update()
+        assert dialog._open_btn.winfo_ismapped()
+        assert not any(isinstance(w, tk.Toplevel) for w in dialog.winfo_children())
+        assert bar.queue_btn.winfo_ismapped() and bar.skipped.winfo_ismapped()
+        assert "bad.json" in str(bar.skipped.item("0", "values"))
+        assert not ask.called
+        bar.queue_btn.invoke()
+        assert not root._bulk_enqueue.called
+        bar.queue_btn.invoke()
         root._bulk_enqueue.assert_called_once()
         paths, = root._bulk_enqueue.call_args.args
         assert paths == [str(missing)]
@@ -81,7 +93,9 @@ def test_folder_to_viewer(tmp_path, monkeypatch, language):
         dialog._open_selected()
         until(lambda: opened.called)
         args = opened.call_args
-        assert args.args[1] == str(side)
+        sample.assert_not_called()
+        assert args.args[1] == str(side) + ("" if language == "en" else ".json")
+        assert set(folder.iterdir()) == {media, side, missing, bad, bad.with_suffix(".json")}
         assert args.kwargs["media_path"] == args.kwargs["prepared"].media == str(media)
         assert args.kwargs["initial_seek_seconds"] == 8.75
         assert args.kwargs["initial_segment_index"] == 1
@@ -94,20 +108,20 @@ def test_folder_to_viewer(tmp_path, monkeypatch, language):
         callbacks = []
         monkeypatch.setattr(dialog, "_run_worker", lambda name, work, failed: callbacks.append(work()))
         dialog._open_selected()
-        media.write_bytes(b"other")
+        media.write_bytes(b"other file")
         callbacks.pop()()
         monkeypatch.delattr(dialog, "_run_worker")
         until(lambda: not bar.busy)
         assert not dialog._hits and opened.call_count == 1
         bar.forget_btn.invoke()
         until(lambda: not bar.busy)
-        assert not lib.current() and side.exists() and media.read_bytes() == b"other"
+        assert not lib.current() and side.exists() and media.read_bytes() == b"other file"
     finally:
         root.destroy()
         i18n.set_language(old)
 
 
-def test_reconfirmed_media_cannot_reuse_old_player(tmp_path, monkeypatch):
+def test_reindexed_media_cannot_reuse_old_player(tmp_path, monkeypatch):
     from types import SimpleNamespace
     from app.dialogs import transcript_viewer as tv
     from core import library_index as lib
@@ -121,7 +135,7 @@ def test_reconfirmed_media_cannot_reuse_old_player(tmp_path, monkeypatch):
     media.write_bytes(b"first")
 
     def hit():
-        lib.confirm(scope, lib.refresh(scope, Event()).pending, Event())
+        lib.refresh(scope, Event())
         return lib.search(scope, "hello")[0]
 
     first = hit()
@@ -136,7 +150,55 @@ def test_reconfirmed_media_cannot_reuse_old_player(tmp_path, monkeypatch):
     monkeypatch.setattr(tv, "notify", Mock())
     tv.open_viewer(None, str(side), prepared=prepared, search_hit=first)
     viewer._seek_to.assert_called_once_with(3.75)
-    media.write_bytes(b"other")
+    media.write_bytes(b"other file")
     tv.open_viewer(None, str(side), prepared=prepared, search_hit=hit())
     assert viewer._seek_to.call_count == 1
     tv.notify.assert_called_once()
+
+
+def test_defer_sound_until_play(monkeypatch):
+    from app.dialogs import viewer_sound
+    monkeypatch.setattr(viewer_sound, "SoundPlayer", Mock())
+    prepare = Mock(return_value=("movie.mp4", 0, 60000))
+    monkeypatch.setattr(viewer_sound, "prepare", prepare)
+    for play in (False, True):
+        sound = viewer_sound.Playback()
+        sound.open("movie.mp4", None, 8750, defer=True)
+        assert not sound.ready.wait(.1)
+        if play:
+            sound.play()
+        else:
+            sound.close()
+        assert sound.ready.wait(3)
+        assert prepare.call_count == int(play)
+        if play:
+            sound.poll()
+            sound.child.open.assert_called_once_with("movie.mp4", 0, 8750)
+            sound.close()
+
+
+def test_defer_vlc_and_picture_probe(monkeypatch):
+    from app.dialogs import transcript_viewer as tv
+
+    viewer = tv.TranscriptViewer.__new__(tv.TranscriptViewer)
+    viewer.vlc_instance = Mock()
+    viewer.vlc_mod = Mock()
+    viewer.vlc_player = Mock()
+    viewer.media_path = "movie.mp4"
+    viewer._caption = Mock()
+    viewer._apply_speed = Mock()
+    viewer._defer_media = True
+    viewer._pending_seek_ms = 8750
+    viewer._playback_audio_track = None
+    viewer._sound = None
+    viewer.after = Mock()
+    thread = Mock()
+    monkeypatch.setattr(tv.threading, "Thread", thread)
+    viewer._fit_recording()
+    thread.assert_not_called()
+    viewer._load_media()
+    viewer._vlc_media.parse_with_options.assert_not_called()
+    viewer._vlc_media.add_option.assert_called_once_with(":start-time=8.750")
+    viewer._defer_media = False
+    viewer._load_media()
+    viewer._vlc_media.parse_with_options.assert_called_once()

@@ -1,15 +1,17 @@
-"""Optional folder scope in Search. Only the user can accept a proposed pairing."""
+"""Optional folder scope in Search."""
 from __future__ import annotations
 
+import json
 import tkinter as tk
 from dataclasses import replace
 from pathlib import Path
 from threading import Event
-from tkinter import filedialog, ttk
+from tkinter import filedialog, messagebox, ttk
 from typing import TYPE_CHECKING, Callable
 
-from app.dpi import place_over, px, scaled_size
-from app.i18n import _, pgettext
+from app import rtl_layout
+from app.dpi import px
+from app.i18n import _, ngettext
 from app.theme.bidi_display import ltr_base
 from core import library_index as lib
 
@@ -17,64 +19,30 @@ if TYPE_CHECKING:
     from .search_dialog import SearchDialog
 
 
-class Review(tk.Toplevel):
-    def __init__(self, parent: SearchDialog, scope: lib.Scope, files: list[lib.Pair] | list[lib.File],
-                 done: Callable[[list[int]], None]) -> None:
-        super().__init__(parent)
-        self.transient(parent)
-        pairing = isinstance(files[0], lib.Pair)
-        self.title(_("Matching pairs") if pairing else _("Missing transcripts"))
-        w, h = scaled_size(self, 680, 390)
-        self.geometry(f"{w}x{h}")
-        place_over(self, parent, w, h)
-        box = ttk.Frame(self, padding=8)
-        box.pack(fill="both", expand=True)
-        ttk.Label(box, text=ltr_base(str(scope.root))).pack(fill="x")
-        buttons = ttk.Frame(box)
-        buttons.pack(side="bottom", fill="x", pady=6)
-        columns = ("media", "side") if pairing else ("media",)
-        tree = self.tree = ttk.Treeview(box, columns=columns, show="headings")
-        tree.heading("media", text=pgettext("column", "File"))
-        if pairing:
-            tree.heading("side", text=_("Transcript JSON"))
-        for i, file in enumerate(files):
-            names = [str(file.media.relative_to(scope.root))]
-            if isinstance(file, lib.Pair):
-                names.append(str(file.side.relative_to(scope.root)))
-            tree.insert("", "end", iid=str(i), values=tuple(map(ltr_base, names)))
-        for column in columns:
-            width = max(len(str(tree.set(row, column))) for row in tree.get_children())
-            tree.column(column, width=px(max(300, width * 12)), stretch=True)
-        horizontal = ttk.Scrollbar(box, orient="horizontal", command=tree.xview)
-        vertical = ttk.Scrollbar(box, orient="vertical", command=tree.yview)
-        tree.configure(xscrollcommand=horizontal.set, yscrollcommand=vertical.set)
-        horizontal.pack(side="bottom", fill="x")
-        vertical.pack(side="right", fill="y")
-        tree.pack(fill="both", expand=True)
+def prepare_hit(hit: lib.Hit):
+    """Import subtitle cues in memory. Save may create JSON, never replace the subtitle."""
+    from .transcript_viewer import PreparedTranscript, prepare_transcript
 
-        def finish(rows: tuple[str, ...] = ()) -> None:
-            self.destroy()
-            done([int(row) for row in rows])
-
-        self.accept = ttk.Button(buttons, text=_("Confirm pairs") if pairing else _("Add to queue"),
-                                 command=lambda: finish(tree.selection()), state="disabled")
-        self.accept.pack(side="right")
-        tree.bind("<<TreeviewSelect>>", lambda e: self.accept.state(
-            ["!disabled" if tree.selection() else "disabled"]))
-        ttk.Button(buttons, text=_("Skip"), command=finish).pack(side="right", padx=6)
-        ttk.Button(buttons, text=_("Select all"),
-                   command=lambda: tree.selection_set(tree.get_children())).pack(side="left")
-        self.protocol("WM_DELETE_WINDOW", finish)
-        self.bind("<Escape>", lambda e: finish())
-        self.grab_set()
-        tree.focus_set()
+    path = hit.json_path
+    side = hit.pair.side
+    source = str(hit.pair.media)
+    if side.suffix.lower() == ".json":
+        prepared = prepare_transcript(path, None)
+        if prepared.raw.decode("utf-8-sig").lstrip().startswith("["):
+            return path, replace(prepared, media=source, linked=True, library=True)
+        raw = prepared.raw
+    else:
+        raw = side.read_bytes()
+    imported = json.dumps(lib.segments(side, raw), ensure_ascii=False).encode()
+    target = path + ".json"
+    return target, PreparedTranscript(imported, None, target, None, [], True, source, None, library=True)
 
 
 class LibraryBar:
     def __init__(self, dialog: SearchDialog, parent: ttk.Frame) -> None:
         self.dialog = dialog
         self.scope: lib.Scope | None = None
-        self.review: Review | None = None
+        self.scan = lib.Scan()
         self.cancel = Event()
         self.busy = False
         self.enabled = tk.BooleanVar(dialog)
@@ -91,6 +59,26 @@ class LibraryBar:
         self.cancel_btn.grid(row=0, column=3)
         self.progress = ttk.Progressbar(bar, mode="indeterminate", length=px(80))
         self.progress.grid(row=0, column=4, padx=4)
+        self.summary = ttk.Frame(bar)
+        self.summary.grid(row=1, columnspan=5, sticky="ew", pady=4)
+        self.count = ttk.Label(self.summary)
+        self.count.pack(side="left")
+        self.queue_btn = ttk.Button(self.summary, text=_("Add to queue"), command=self._queue)
+        self.queue_btn.pack(side="left", padx=8)
+        self.details = ttk.Frame(bar)
+        self.details.grid(row=2, columnspan=5, sticky="ew", pady=4)
+        self.skipped = ttk.Treeview(self.details, columns=("reason", "file"), show="headings", height=3)
+        rtl_layout.keep_ltr(self.skipped)
+        self.skipped.heading("file", text=_("Skipped files and folders"), anchor="w")
+        self.skipped.heading("reason", text=_("Reason"), anchor="w")
+        self.skipped.column("reason", width=px(160), stretch=False)
+        self.skipped.column("file", stretch=False)
+        vertical = ttk.Scrollbar(self.details, command=self.skipped.yview)
+        horizontal = ttk.Scrollbar(self.details, orient="horizontal", command=self.skipped.xview)
+        self.skipped.configure(yscrollcommand=vertical.set, xscrollcommand=horizontal.set)
+        vertical.pack(side="right", fill="y")
+        horizontal.pack(side="bottom", fill="x")
+        self.skipped.pack(fill="both", expand=True)
         self._state(False)
         self.add_btn.state(["disabled"])
 
@@ -100,6 +88,8 @@ class LibraryBar:
             widget.state(["disabled" if busy else "!disabled"])
         for widget, visible in ((self.add_btn, not self.scope), (self.folder, self.scope),
                                 (self.forget_btn, self.scope), (self.cancel_btn, busy),
+                                (self.summary, self.active() and self.scan.missing and not busy),
+                                (self.details, self.active() and self.scan.skipped and not busy),
                                 (self.progress, busy)):
             if visible:
                 widget.grid()
@@ -111,6 +101,9 @@ class LibraryBar:
             self.progress.stop()
 
     def loaded(self, scope: lib.Scope | None) -> None:
+        if scope != self.scope:
+            self.scan = lib.Scan()
+            self.skipped.delete(*self.skipped.get_children())
         self.scope = scope
         self.folder.configure(text=ltr_base(str(scope.root)) if scope else "")
         if not scope:
@@ -121,6 +114,7 @@ class LibraryBar:
         return self.scope if self.enabled.get() else None
 
     def _switch(self) -> None:
+        self._state(False)
         self.dialog._skipped = ""
         self.dialog._run_search()
 
@@ -179,75 +173,64 @@ class LibraryBar:
 
         def scan() -> Callable[[], None]:
             found = lib.refresh(scope, self.cancel)
-            return lambda: review(found)
-
-        def review(found: lib.Scan) -> None:
-            if self.cancel.is_set():
-                finish(found)
-            elif found.pending:
-                self.review = Review(self.dialog, scope, found.pending, lambda rows: confirm(found, rows))
-            else:
-                missing(found)
-
-        def confirm(found: lib.Scan, rows: list[int]) -> None:
-            self.review = None
-
-            def save() -> Callable[[], None]:
-                count = lib.confirm(scope, [found.pending[i] for i in rows], self.cancel)
-                found.skipped += len(rows) - count
-                return lambda: missing(found)
-
-            self.dialog._run_worker("library-save", save, self._failed)
-
-        def missing(found: lib.Scan) -> None:
-            if found.missing and not self.cancel.is_set():
-                self.review = Review(self.dialog, scope, found.missing, lambda rows: queue(found, rows))
-            else:
-                finish(found)
-
-        def queue(found: lib.Scan, rows: list[int]) -> None:
-            self.review = None
-
-            selected = {str(found.missing[i].media): found.missing[i] for i in rows}
-            if selected and not self.cancel.is_set():
-                getattr(self.dialog.master, "_bulk_enqueue")(
-                    list(selected), folder=True, still_selected=lambda path: lib.still_missing(selected[path]))
-            finish(found)
+            return lambda: finish(found)
 
         def finish(found: lib.Scan) -> None:
-            self._state(False)
-            self.dialog._skipped = _("Skipped files and folders") if found.skipped else ""
-            self.dialog._run_search()
+            self.scan = found if not self.cancel.is_set() else lib.Scan()
+            self.count.configure(text=ngettext("{n} without transcript", "{n} without transcript",
+                                               len(self.scan.missing)))
+            reasons = {"unreadable": _("Unreadable"), "untimed": _("No times"),
+                       "alternate": _("Lower priority")}
+            self.skipped.delete(*self.skipped.get_children())
+            width = 440
+            for i, (path, reason) in enumerate(self.scan.skipped.items()):
+                name = str(path.relative_to(scope.root)) if path != scope.root else str(path)
+                self.skipped.insert("", "end", iid=str(i), values=(reasons[reason], ltr_base(name)))
+                width = max(width, len(name) * 14)
+            self.skipped.column("file", width=px(width), minwidth=px(width), stretch=True)
+            self._switch()
 
         self.dialog._run_worker("library-scan", scan, self._failed)
 
+    def _queue(self) -> None:
+        selected = {str(item.media): item for item in self.scan.missing}
+        if selected and messagebox.askyesno(
+            _("Add files"),
+            ngettext("Add {n} file to the queue? Each one becomes its own transcription job.",
+                     "Add {n} files to the queue? Each one becomes its own transcription job.", len(selected)),
+            parent=self.dialog, default="no",
+        ):
+            cache: dict[Path, tuple[int, set[Path]]] = {}
+            getattr(self.dialog.master, "_bulk_enqueue")(
+                list(selected), folder=True, still_selected=lambda path: lib.still_missing(selected[path], cache))
+
     def open(self, hit: lib.Hit) -> None:
-        from .transcript_viewer import open_viewer, prepare_transcript
+        from .transcript_viewer import open_viewer
         scope = self.active()
         if self.busy or not scope:
             return
         self._begin(clear=False)
 
         def check() -> Callable[[], None]:
-            if not lib.verify(scope, hit, self.cancel):
+            if self.cancel.is_set() or not lib.verify(scope, hit):
                 return changed
-            prepared = prepare_transcript(hit.json_path, None)
-            if not prepared.stamp or prepared.stamp[2] != hit.pair.side_hash or not lib.ready(hit.pair):
+            path, prepared = prepare_hit(hit)
+            if not lib.ready(hit.pair):
                 return changed
             source = str(hit.pair.media)
 
             def show() -> None:
-                # Close the delivery gap after the off-thread content checks.
-                if not lib.ready(hit.pair):
+                # Close the delivery gap after the worker returns.
+                if not lib.unchanged(hit.pair):
                     changed()
                     return
                 self._state(False)
                 self.dialog.status_var.set("")
                 if not self.cancel.is_set():
-                    open_viewer(self.dialog._master_window, hit.json_path,
+                    open_viewer(self.dialog._master_window, path,
                                 initial_seek_seconds=hit.start_seconds, initial_segment_index=hit.segment_index,
                                 media_path=source, search_hit=hit, allow_media_guess=False, output_paths=[],
-                                prepared=replace(prepared, media=source, linked=True))
+                                prepared=prepared)
             return show
 
         def changed() -> None:

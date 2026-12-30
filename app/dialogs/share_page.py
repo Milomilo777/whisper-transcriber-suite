@@ -34,7 +34,7 @@ ACTION_SAVE = "save"
 ACTION_SAVE_OPEN = "open"
 
 
-def export_source(path: str | None) -> TranscriptionTask | None:
+def export_source(path: str | None, *, sample: bool = True) -> TranscriptionTask | None:
     """Bind a viewer to the recording it opened. Sample slow files away from Tk."""
     if not path:
         return None
@@ -49,7 +49,8 @@ def export_source(path: str | None) -> TranscriptionTask | None:
         task.source_identity = (-1, 0, 0)
     else:
         task.export_digest = ""
-        start_recording_samples([task])
+        if sample:
+            start_recording_samples([task])
     return task
 
 

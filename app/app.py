@@ -7374,7 +7374,11 @@ class App(tk.Tk):
             tasks, skipped, unreadable, too_long = [], [], [], []
             for task in pending:
                 path = task.file_path
-                if folder and not is_local_file(path):
+                # Library selection checks resident cloud items and the whole ancestry.
+                if still_selected is not None and not still_selected(path):
+                    skipped.append(path)
+                    continue
+                if folder and still_selected is None and not is_local_file(path):
                     unreadable.append(path)
                     continue
                 if path and os.path.isfile(path):
@@ -7386,9 +7390,6 @@ class App(tk.Tk):
                             task.source_identity = repair_identity(Path(path))
                         except OSError:
                             pass  # A temporary share failure is not evidence of a swap.
-                        if still_selected is not None and not still_selected(path):
-                            skipped.append(path)
-                            continue
                         tasks.append(task)
                     else:
                         skipped.append(path)

@@ -464,6 +464,7 @@ class PreparedTranscript:
     linked: bool
     media: str | None
     repair: str | None
+    library: bool = False
 
 
 def prepare_transcript(path: str, task: Any) -> PreparedTranscript:
@@ -1546,7 +1547,9 @@ class TranscriptViewer(tk.Toplevel):
             self._refresh_media_label()
             if self.media_path is None:
                 self._disable_embedded_playback()
-        self._export_source = share_page.export_source(self.media_path)
+        self._defer_media = bool(prepared and prepared.library)
+        self._export_source = (share_page.export_source(self.media_path, sample=False) if self._defer_media
+                               else share_page.export_source(self.media_path))
         self._populate_listbox()
         if prepared is not None:
             self.chapters = prepared.chapters
@@ -5546,6 +5549,8 @@ class TranscriptViewer(tk.Toplevel):
             caption.set_audio_only(True)
             return
         caption.set_audio_only(False)
+        if getattr(self, "_defer_media", False):
+            return
         generation = self._picture_check = object()
         result: list[bool] = []
 
@@ -5632,7 +5637,8 @@ class TranscriptViewer(tk.Toplevel):
                     self._sound.close()
                 self._sound = viewer_sound.Playback()
                 self.vlc_player = self._sound
-                self._sound.open(self.media_path, self._chosen_audio_track(), self._pending_seek_ms or 0)
+                self._sound.open(self.media_path, self._chosen_audio_track(), self._pending_seek_ms or 0,
+                                 defer=getattr(self, "_defer_media", False))
                 self._pending_seek_ms = None
                 self._apply_speed()
             return
@@ -5643,7 +5649,8 @@ class TranscriptViewer(tk.Toplevel):
             media.add_option(f":start-time={self._pending_seek_ms / 1000:.3f}")
         try:
             # The length is known before the first Play, so the slider works then too.
-            media.parse_with_options(self.vlc_mod.MediaParseFlag.local, 0)
+            if not getattr(self, "_defer_media", False):
+                media.parse_with_options(self.vlc_mod.MediaParseFlag.local, 0)
         except Exception:  # noqa: BLE001 - an old libvlc: the length comes with playback
             logger.debug("Could not read the recording's length early", exc_info=True)
         self._vlc_media = media

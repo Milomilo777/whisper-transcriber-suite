@@ -121,7 +121,6 @@ class SearchDialog(tk.Toplevel):
 
         self.library = LibraryBar(self, outer)
         tree_frame = ttk.Frame(outer)
-        tree_frame.pack(fill="both", expand=True, pady=(0, 6))
         cols = ("file", "time", "text")
         self.tree = ttk.Treeview(tree_frame, columns=cols, show="headings")
         self.tree.heading("file", text=pgettext("column", "File"))
@@ -141,7 +140,8 @@ class SearchDialog(tk.Toplevel):
         self.tree.bind("<<TreeviewSelect>>", lambda _e: self._sync_open_button())
 
         btns = ttk.Frame(outer)
-        btns.pack(fill="x")
+        btns.pack(side="bottom", fill="x")
+        tree_frame.pack(fill="both", expand=True, pady=(0, 6))
         ttk.Label(btns, textvariable=self.status_var, foreground=tokens.themed(tokens.TEXT_MUTED)).pack(
             side="right"
         )

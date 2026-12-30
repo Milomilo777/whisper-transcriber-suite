@@ -1,13 +1,9 @@
-"""One local, user-confirmed collection, independent of transcription history.
-
-A matching filename is a proposal only. Confirmations cover both revisions
-and the collection generation. No filesystem changes or automatic scans.
-"""
+"""One opt-in folder of timed transcripts, independent of transcription history."""
 from __future__ import annotations
 
-import hashlib
 import json
 import os
+import re
 import sqlite3
 import stat
 from contextlib import closing
@@ -17,8 +13,7 @@ from threading import Event
 from uuid import uuid4
 
 from .config import user_data_dir
-from .media_types import MEDIA_EXTENSIONS
-from .paths import change_time, input_stamp
+from .media_types import MEDIA_EXTENSIONS, VIDEO_EXTENSIONS
 from .search import SearchHit, normalize_search_text
 from .writers.base import MAX_SECONDS, unwrapped_text
 
@@ -39,15 +34,13 @@ class File:
 class Pair(File):
     side: Path
     side_stamp: str
-    media_hash: bytes
-    side_hash: bytes
 
 
 @dataclass
 class Scan:
-    pending: list[Pair] = field(default_factory=list)
+    indexed: int = 0
     missing: list[File] = field(default_factory=list)
-    skipped: int = 0
+    skipped: dict[Path, str] = field(default_factory=dict)
 
 
 @dataclass(kw_only=True)
@@ -87,7 +80,7 @@ def add(root: Path) -> Scope:
         db.execute("CREATE TABLE IF NOT EXISTS folder(root, token UNIQUE, singleton UNIQUE DEFAULT 1)")
         db.execute("""CREATE TABLE IF NOT EXISTS pairs(
             id TEXT PRIMARY KEY, token REFERENCES folder(token) ON DELETE CASCADE,
-            media UNIQUE, stamp, side, side_stamp, media_hash, side_hash)""")
+            media UNIQUE, stamp, side, side_stamp)""")
         db.execute("""CREATE TABLE IF NOT EXISTS cues(
             pair REFERENCES pairs(id) ON DELETE CASCADE, idx, start, end, text, norm,
             PRIMARY KEY(pair, idx)) WITHOUT ROWID""")
@@ -100,13 +93,23 @@ def forget(scope: Scope) -> None:
         db.execute("DELETE FROM folder WHERE token=?", (scope.token,))
 
 
-_UNAVAILABLE = 0x400 | 0x1000 | 0x40000 | 0x400000  # Reparse point, offline or recall on access.
+_RECALL = 0x1000 | 0x40000 | 0x400000  # Offline, recall on open or on data access.
+_FORMATS = (".json", ".vtt", ".srt")
 
 
-def _directory(path: Path) -> None:
-    for parent in (*reversed(path.parents), path):
+def _unavailable(info: os.stat_result) -> bool:
+    # Resident cloud items can be reparse points too. Exclude junctions, not all tags.
+    return bool(getattr(info, "st_file_attributes", 0) & _RECALL
+                or getattr(info, "st_reparse_tag", 0) & 0x20000000)
+
+
+def _directory(path: Path, root: Path | None = None) -> None:
+    # Recheck the route inside the chosen tree. A refresh already checked the
+    # share and the ancestors above its root, often many remote round trips.
+    parents = path.parents if root is None else path.parents[:len(path.relative_to(root).parts)]
+    for parent in (*reversed(parents), path):
         info = parent.lstat()
-        if not stat.S_ISDIR(info.st_mode) or getattr(info, "st_file_attributes", 0) & _UNAVAILABLE:
+        if not stat.S_ISDIR(info.st_mode) or _unavailable(info):
             raise OSError("Linked or unavailable folder")
         try:
             (parent / ".wts-skip").lstat()
@@ -115,36 +118,52 @@ def _directory(path: Path) -> None:
         raise OSError("Excluded folder")
 
 
-def _stamp(path: Path) -> str:
-    _directory(path.parent)
-    info = path.lstat()
-    if (not stat.S_ISREG(info.st_mode) or info.st_nlink != 1 or not info.st_size
-            or getattr(info, "st_file_attributes", 0) & _UNAVAILABLE):
-        raise OSError("Not an independent file")
-    with path.open("rb") as stream:
-        if not os.path.samestat(info, os.fstat(stream.fileno())):
-            raise OSError("Changed file")
-        changed = change_time(path, info)
-        if not changed:
-            raise OSError("Unknown file revision")
-    return str((*input_stamp(info), changed))
+def _revision(info: os.stat_result) -> str:
+    if not stat.S_ISREG(info.st_mode) or _unavailable(info):
+        raise OSError("Unavailable file")
+    return f"{info.st_size}:{info.st_mtime_ns}"
 
 
-def _digest(path: Path, cancel: Event) -> bytes:
-    digest = hashlib.sha256()
-    with path.open("rb") as stream:
-        while block := stream.read(1024 * 1024):
-            if cancel.is_set():
-                raise InterruptedError
-            digest.update(block)
-    return digest.digest()
+def _stamp(path: Path, info: os.stat_result | None = None) -> str:
+    info = info or path.lstat()
+    revision = _revision(info)
+    if path.suffix.lower() in _FORMATS:
+        # Check read permission even on Windows where access() checks existence.
+        with path.open("rb"):
+            pass
+    elif not info.st_size or not os.access(path, os.R_OK):
+        raise PermissionError
+    return revision
 
 
-def _cues(raw: bytes):
+def _side_stamp(media: Path, side: Path, recordings: set[tuple[int, int]] | None = None) -> str:
+    info = side.lstat()
+    if getattr(info, "st_ino", 0):
+        if recordings is None:
+            alias = os.path.samestat(info, media.lstat())
+        else:
+            alias = (info.st_dev, info.st_ino) in recordings
+        if alias:
+            raise OSError("Recording alias")
+    return _stamp(side, info)
+
+
+def segments(side: Path, raw: bytes) -> list[dict]:
+    if side.suffix.lower() != ".json":
+        from .convert import _parse_bytes
+        return _parse_bytes(raw, str(side), keep_lines=True)
     data = json.loads(raw.decode("utf-8-sig"))
+    if isinstance(data, dict):
+        data = data.get("segments")
     if not isinstance(data, list) or not data:
         raise ValueError
-    for i, cue in enumerate(data):
+    return data
+
+
+def _cues(side: Path, cancel: Event):
+    for i, cue in enumerate(segments(side, side.read_bytes())):
+        if cancel.is_set():
+            return
         if not isinstance(cue, dict) or not isinstance(cue.get("text"), str):
             raise ValueError
         start, end = cue.get("start"), cue.get("end")
@@ -157,36 +176,124 @@ def _cues(raw: bytes):
         yield i, start, end, text
 
 
-def ready(item: File) -> bool:
+def unchanged(pair: Pair) -> bool:
+    """Final delivery check after the worker verified access and ancestry."""
     try:
-        return _stamp(item.media) == item.stamp and (
-            not isinstance(item, Pair) or _stamp(item.side) == item.side_stamp)
+        return (_revision(pair.media.lstat()) == pair.stamp
+                and _revision(pair.side.lstat()) == pair.side_stamp)
     except OSError:
         return False
 
 
-def still_missing(item: File) -> bool:
-    """Queue only this revision and only while it lacks a sidecar."""
+def ready(item: File, root: Path | None = None) -> bool:
     try:
-        return ready(item) and not any(
-            p.stem.casefold() == item.media.stem.casefold() and p.suffix.lower() == ".json"
-            for p in item.media.parent.iterdir())
+        _directory(item.media.parent, root)
+        return _stamp(item.media) == item.stamp and (
+            not isinstance(item, Pair) or _side_stamp(item.media, item.side) == item.side_stamp)
+    except OSError:
+        return False
+
+
+# One output number, optional retry and translation/language suffixes.
+_COPY = r"(?: \([1-9][0-9]*\))?"
+_SUFFIX = re.compile(
+    r"(?:\.retry-[a-f0-9]{12})?" + _COPY +
+    r"(?:\.en-translated|\.bilingual\.[^.]+|\.[a-z]{2,3}(?:[-_][a-z0-9]{2,8})*(?:\.sdh|\.cc)?)?"
+    + _COPY, re.IGNORECASE)
+
+
+def _groups(paths: list[Path]):
+    media: dict[str, list[Path]] = {}
+    sides: dict[str, list[Path]] = {}
+    for path in paths:
+        if path.suffix.lower() in MEDIA_EXTENSIONS:
+            media.setdefault(os.path.normcase(path.stem), []).append(path)
+    folded: dict[str, list[str]] = {}
+    for name in media:
+        folded.setdefault(name.lower(), []).append(name)
+    for path in paths:
+        if path.suffix.lower() not in _FORMATS:
+            continue
+        stem = os.path.normcase(path.stem)
+        # A literal recording named "talk (2)" or "talk.fa" owns its outputs first.
+        for end in [len(stem), *(m.start() for m in reversed(list(re.finditer(r"\.| \(", stem))))]:
+            base = stem[:end]
+            matches = folded.get(base.lower(), [])
+            if base not in media and len(matches) == 1:
+                base = matches[0]
+            if base in media and _SUFFIX.fullmatch(stem[end:]):
+                sides.setdefault(base, []).append(path)
+                break
+    for stem, recordings in media.items():
+        recordings.sort(key=lambda p: (p.suffix.lower() not in VIDEO_EXTENSIONS,
+                                       MEDIA_EXTENSIONS.index(p.suffix.lower()), p.name))
+        candidates = sides.get(stem, [])
+        candidates.sort(key=lambda p: (_FORMATS.index(p.suffix.lower()), os.path.normcase(p.stem) != stem, p.name))
+        yield recordings, candidates
+
+
+def still_missing(item: File, cache: dict[Path, tuple[int, set[Path]]] | None = None) -> bool:
+    """Never queue a changed recording or one with a newly arrived transcript."""
+    try:
+        if not ready(item):
+            return False
+        folder = item.media.parent
+        revision = folder.stat().st_mtime_ns
+        if cache is None:
+            cache = {}
+        if folder not in cache or cache[folder][0] != revision:
+            missing = set()
+            for files, sides in _groups(list(folder.iterdir())):
+                if not sides:
+                    for path in files:
+                        try:
+                            _stamp(path)
+                        except OSError:
+                            continue
+                        missing.add(path)
+                        break
+            cache[folder] = revision, missing
+        return item.media in cache[folder][1]
     except OSError:
         return False
 
 
 def _pair(row: tuple) -> Pair:
-    media, stamp, side, side_stamp, media_hash, side_hash = row
-    return Pair(Path(media), stamp, Path(side), side_stamp, media_hash, side_hash)
+    media, stamp, side, side_stamp = row
+    return Pair(Path(media), stamp, Path(side), side_stamp)
+
+
+def _store(db: sqlite3.Connection, scope: Scope, pair: Pair, recordings: list[Path],
+           rows: list, cancel: Event) -> bool:
+    key = uuid4().hex
+    with db:
+        # Cancellation after promotion must not leave the old recording searchable too.
+        db.executemany("DELETE FROM pairs WHERE token=? AND media=?",
+                       ((scope.token, str(path)) for path in recordings))
+        db.execute("DELETE FROM pairs WHERE token=? AND side=?", (scope.token, str(pair.side)))
+        inserted = db.execute("""INSERT INTO pairs(id,token,media,stamp,side,side_stamp)
+            SELECT ?,token,?,?,?,? FROM folder WHERE token=?""",
+            (key, str(pair.media), pair.stamp, str(pair.side), pair.side_stamp, scope.token))
+        if not inserted.rowcount:
+            return False
+        db.executemany("INSERT INTO cues VALUES(?,?,?,?,?,?)", ((key, *row) for row in rows))
+        if cancel.is_set():
+            db.rollback()
+            return False
+    return True
 
 
 def refresh(scope: Scope, cancel: Event) -> Scan:
-    """Propose new pairs, pruning stale entries only after a complete walk."""
+    """Commit complete recordings during the walk. Prune only after a complete pass."""
     scan = Scan()
     with closing(_connect()) as db:
+        db.execute("""CREATE TABLE IF NOT EXISTS rejected(
+            token REFERENCES folder(token) ON DELETE CASCADE, side, stamp, reason, PRIMARY KEY(token,side))""")
+        invalid = {path: (stamp, reason) for path, stamp, reason in db.execute(
+            "SELECT side,stamp,reason FROM rejected WHERE token=?", (scope.token,))}
+        rejected = {}
         old = {row[1]: (row[0], _pair(row[1:])) for row in db.execute(
-            "SELECT id,media,stamp,side,side_stamp,media_hash,side_hash FROM pairs WHERE token=?",
-            (scope.token,))}
+            "SELECT id,media,stamp,side,side_stamp FROM pairs WHERE token=?", (scope.token,))}
         folders = [scope.root]
         inaccessible: list[Path] = []
         while folders:
@@ -194,13 +301,14 @@ def refresh(scope: Scope, cancel: Event) -> Scan:
                 return scan
             folder = folders.pop()
             try:
-                _directory(folder)
+                _directory(folder, scope.root if folder != scope.root else None)
                 entries = list(folder.iterdir())
             except OSError:
-                scan.skipped += 1
+                scan.skipped[folder] = "unreadable"
                 inaccessible.append(folder)
                 continue
-            groups: dict[str, list[Path]] = {}
+            paths = []
+            identities = set()
             for path in entries:
                 if cancel.is_set():
                     return scan
@@ -211,104 +319,80 @@ def refresh(scope: Scope, cancel: Event) -> Scan:
                         continue
                     if stat.S_ISDIR(info.st_mode):
                         folders.append(path)
-                    elif path.suffix.lower() in (*MEDIA_EXTENSIONS, ".json"):
-                        groups.setdefault(path.stem.casefold(), []).append(path)
+                    elif path.suffix.lower() in (*MEDIA_EXTENSIONS, *_FORMATS):
+                        paths.append(path)
+                        if path.suffix.lower() in MEDIA_EXTENSIONS and getattr(info, "st_ino", 0):
+                            identities.add((info.st_dev, info.st_ino))
                 except OSError:
-                    scan.skipped += 1
-            for paths in groups.values():
+                    scan.skipped[path] = "unreadable"
+            for recordings, sides in _groups(paths):
                 if cancel.is_set():
                     return scan
-                recordings = [p for p in paths if p.suffix.lower() != ".json"]
-                if not recordings:
+                for media in recordings:
+                    try:
+                        stamp = _stamp(media)
+                        break
+                    except OSError:
+                        scan.skipped[media] = "unreadable"
+                else:
                     continue
-                if len(recordings) != 1 or len(paths) > 2:
-                    scan.skipped += len(recordings)
+                for alternate in recordings:
+                    if alternate != media:
+                        scan.skipped.setdefault(alternate, "alternate")
+                if not sides:
+                    scan.missing.append(File(media, stamp))
                     continue
-                media, = recordings
-                try:
-                    stamp = _stamp(media)
-                    if len(paths) == 1:
-                        scan.missing.append(File(media, stamp))
-                        continue
-                    side = next(p for p in paths if p != media)
-                    side_stamp = _stamp(side)
-                    prior = old.get(str(media))
-                    if prior and (prior[1].stamp, str(prior[1].side), prior[1].side_stamp) == (
-                            stamp, str(side), side_stamp):
-                        del old[str(media)]
-                        continue
-                    raw = side.read_bytes()
-                    for _ in _cues(raw):
-                        if cancel.is_set():
-                            return scan
-                    pair = Pair(media, stamp, side, side_stamp, _digest(media, cancel),
-                                hashlib.sha256(raw).digest())
-                    if ready(pair):
-                        scan.pending.append(pair)
-                except (OSError, ValueError, RecursionError):
-                    scan.skipped += 1
+                for n, side in enumerate(sides):
+                    if cancel.is_set():
+                        return scan
+                    side_stamp = ""
+                    try:
+                        side_stamp = _side_stamp(media, side, identities)
+                        pair = Pair(media, stamp, side, side_stamp)
+                        prior = old.get(str(media))
+                        if prior and prior[1] == pair:
+                            del old[str(media)]
+                        else:
+                            previous = invalid.get(str(side))
+                            if previous and previous[0] == side_stamp:
+                                rejected[str(side)] = previous
+                                scan.skipped[side] = previous[1]
+                                continue
+                            rows = [(i, start, end, text, normalize_search_text(text))
+                                    for i, start, end, text in _cues(side, cancel) if text]
+                            if cancel.is_set():
+                                return scan
+                            if not rows:
+                                raise ValueError
+                            if not ready(pair, scope.root):
+                                raise OSError
+                            scan.indexed += _store(db, scope, pair, recordings, rows, cancel)
+                        for alternate in sides[n + 1:]:
+                            scan.skipped[alternate] = "alternate"
+                        break
+                    except OSError:
+                        scan.skipped[side] = "unreadable"
+                    except (ValueError, RecursionError, OverflowError) as exc:
+                        damaged = isinstance(exc, (json.JSONDecodeError, UnicodeError, RecursionError))
+                        reason = "unreadable" if damaged else "untimed"
+                        scan.skipped[side] = reason
+                        rejected[str(side)] = (side_stamp, reason)
         if not cancel.is_set():
             with db:
                 stale = [(k,) for k, pair in old.values()
                          if not any(parent in pair.media.parents for parent in inaccessible)]
                 db.executemany("DELETE FROM pairs WHERE id=?", stale)
+                if invalid != rejected:
+                    db.execute("DELETE FROM rejected WHERE token=?", (scope.token,))
+                    db.executemany("INSERT INTO rejected SELECT token,?,?,? FROM folder WHERE token=?",
+                                   ((p, *failure, scope.token) for p, failure in rejected.items()))
     return scan
 
 
-def confirm(scope: Scope, selected: list[Pair], cancel: Event) -> int:
-    """Commit one complete recording at a time. Never revive a forgotten folder."""
-    count = 0
+def verify(scope: Scope, hit: Hit) -> bool:
     with closing(_connect()) as db:
-        for pair in selected:
-            if cancel.is_set():
-                break
-            if not ready(pair):
-                continue
-            try:
-                raw = pair.side.read_bytes()
-                if hashlib.sha256(raw).digest() != pair.side_hash:
-                    continue
-                key = uuid4().hex
-                rows = []
-                for i, start, end, text in _cues(raw):
-                    if cancel.is_set():
-                        return count
-                    if text:
-                        rows.append((key, i, start, end, text, normalize_search_text(text)))
-                if not rows or not ready(pair):
-                    continue
-            except (OSError, ValueError, RecursionError):
-                continue
-            with db:
-                inserted = db.execute("""INSERT OR IGNORE INTO pairs
-                    SELECT ?,token,?,?,?,?,?,? FROM folder WHERE token=?""",
-                    (key, str(pair.media), pair.stamp, str(pair.side), pair.side_stamp,
-                     pair.media_hash, pair.side_hash, scope.token))
-                if not inserted.rowcount:
-                    continue
-                db.executemany("INSERT INTO cues VALUES(?,?,?,?,?,?)", rows)
-                if cancel.is_set():
-                    db.rollback()
-                    break
-            count += 1
-    return count
-
-
-def verify(scope: Scope, hit: Hit, cancel: Event | None = None) -> bool:
-    """Check the exact binding again at open, including the full media content."""
-    pair = hit.pair
-    try:
-        return (_bound(scope, hit) and ready(pair) and _digest(pair.media, cancel or Event()) == pair.media_hash
-                and hashlib.sha256(pair.side.read_bytes()).digest() == pair.side_hash
-                and ready(pair) and _bound(scope, hit))
-    except OSError:
-        return False
-
-
-def _bound(scope: Scope, hit: Hit) -> bool:
-    with closing(_connect()) as db:
-        return bool(db.execute("SELECT 1 FROM pairs WHERE id=? AND token=?",
-                               (hit.pair_id, scope.token)).fetchone())
+        return ready(hit.pair) and bool(db.execute("SELECT 1 FROM pairs WHERE id=? AND token=?",
+                                                   (hit.pair_id, scope.token)).fetchone())
 
 
 def search(scope: Scope, query: str, limit: int = 101) -> list[Hit]:
@@ -319,7 +403,7 @@ def search(scope: Scope, query: str, limit: int = 101) -> list[Hit]:
     where = " AND ".join("instr(norm, ?) > 0" for _ in terms)
     hits: list[Hit] = []
     with closing(_connect()) as db:
-        pairs = db.execute("""SELECT id,media,stamp,side,side_stamp,media_hash,side_hash
+        pairs = db.execute("""SELECT id,media,stamp,side,side_stamp
             FROM pairs WHERE token=? ORDER BY media""", (scope.token,)).fetchall()
         for key, *values in pairs:
             pair = _pair(tuple(values))
