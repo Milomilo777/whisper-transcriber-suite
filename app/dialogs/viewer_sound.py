@@ -209,7 +209,7 @@ class Playback:
             return False
 
     def open(self, source: str, track: int | None, start_ms: int, *,
-             verify: Callable[[], bool] | None = None) -> None:
+             verify: Callable[[], bool] | None = None, defer: bool = False) -> None:
         self._verify = verify
         self.position = start_ms
         self.child.warm()
@@ -217,6 +217,10 @@ class Playback:
         def run() -> None:
             cleanup: list[Callable[[], None]] = []
             try:
+                if defer:
+                    self.first_play.wait()
+                    if self.cancel.is_set():
+                        return
                 if not self._matches():
                     self.obsolete = True
                     return

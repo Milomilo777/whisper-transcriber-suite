@@ -23,11 +23,13 @@ from tkinter import ttk
 from typing import Any
 
 from app import rtl_shaping
+from app.dialogs.library import LibraryBar
 from app.dpi import place_over, px, scaled_size
 from app.i18n import _, ngettext, pgettext
 from app.theme import script_fonts
 from app.theme import tokens
 from app.theme.bidi_display import ltr_base
+from core import library_index as lib
 from core.writers.base import is_rtl_text
 
 #: Rows of one search; "100+ results" says that there are more.
@@ -117,8 +119,8 @@ class SearchDialog(tk.Toplevel):
         self._reindex_btn.pack(side="left", padx=(12, 0))
         self.status_var = tk.StringVar(value=_("Indexing…"))
 
+        self.library = LibraryBar(self, outer)
         tree_frame = ttk.Frame(outer)
-        tree_frame.pack(fill="both", expand=True, pady=(0, 6))
         cols = ("file", "time", "text")
         self.tree = ttk.Treeview(tree_frame, columns=cols, show="headings")
         self.tree.heading("file", text=pgettext("column", "File"))
@@ -138,7 +140,8 @@ class SearchDialog(tk.Toplevel):
         self.tree.bind("<<TreeviewSelect>>", lambda _e: self._sync_open_button())
 
         btns = ttk.Frame(outer)
-        btns.pack(fill="x")
+        btns.pack(side="bottom", fill="x")
+        tree_frame.pack(fill="both", expand=True, pady=(0, 6))
         ttk.Label(btns, textvariable=self.status_var, foreground=tokens.themed(tokens.TEXT_MUTED)).pack(
             side="right"
         )
@@ -213,6 +216,13 @@ class SearchDialog(tk.Toplevel):
         # Single flight: a second pass while one runs would only repeat the work.
         if getattr(self, "_reindexing", False):
             return
+        if (bar := getattr(self, "library", None)) and (scope := bar.active()):
+            if not bar.busy:
+                bar.refresh(scope)
+            return
+        if bar:
+            bar.folder.state(["disabled"])
+            bar.forget_btn.state(["disabled"])
         self._reindexing = True
         self._reindex_btn.state(["disabled"])
         self.status_var.set(_("Indexing…"))
@@ -221,9 +231,17 @@ class SearchDialog(tk.Toplevel):
             from core import search as _search
             stats = _search.ReindexStats()
             _search.reindex_all_history(stats=stats)
-            return lambda: self._finish_reindex("", missing_json=stats.missing_json)
+            scope = lib.current() if bar else None
+
+            def finish() -> None:
+                if bar:
+                    bar.loaded(scope)
+                self._finish_reindex("", missing_json=stats.missing_json)
+            return finish
 
         def failed(error: Exception) -> None:
+            if bar:
+                bar.loaded(bar.scope)
             logger.warning("Transcript reindex failed: %s", error)
             self._finish_reindex(_("Indexing failed: {error}", error=error), failed=True)
 
@@ -254,6 +272,10 @@ class SearchDialog(tk.Toplevel):
     # -- search --------------------------------------------------------------
 
     def _run_search(self) -> None:
+        bar = getattr(self, "library", None)
+        scope = bar.active() if bar else None
+        if bar and bar.busy and not getattr(self, "_reindexing", False):
+            return
         query = (self.query_var.get() or "").strip()
         self._search_seq += 1
         seq = self._search_seq
@@ -266,7 +288,8 @@ class SearchDialog(tk.Toplevel):
 
         def _worker() -> Callable[[], None]:
             from core import search as _search
-            hits = _search.search(query, limit=_SHOWN_MAX + 1, passages=True)
+            hits = (list(lib.search(scope, query, _SHOWN_MAX + 1)) if scope else
+                    _search.search(query, limit=_SHOWN_MAX + 1, passages=True))
             return lambda: self._finish_search(hits, None, seq)
 
         self._run_worker("search-query", _worker, lambda e: self._finish_search([], str(e), seq))
@@ -288,6 +311,8 @@ class SearchDialog(tk.Toplevel):
         query = self.query_var.get()
         for i, hit in enumerate(hits):
             name = os.path.basename(hit.json_path)
+            if isinstance(hit, lib.Hit) and self.library.scope:
+                name = str(hit.pair.media.relative_to(self.library.scope.root))
             self.tree.insert(
                 "", "end", iid=str(i),
                 values=(ltr_base(name), _fmt_hms(hit.start_seconds),
@@ -314,6 +339,9 @@ class SearchDialog(tk.Toplevel):
         if idx < 0 or idx >= len(self._hits):
             return
         hit = self._hits[idx]
+        if isinstance(hit, lib.Hit):
+            self.library.open(hit)
+            return
         if not os.path.isfile(hit.json_path):
             from tkinter import messagebox
             messagebox.showerror(
@@ -342,10 +370,19 @@ class SearchDialog(tk.Toplevel):
         self.destroy()
 
     def destroy(self) -> None:
+        if bar := getattr(self, "library", None):
+            bar.cancel.set()
         for timer in getattr(self, "_worker_timers", ()):
             self.after_cancel(timer)
         super().destroy()
 
 
 def open_search_dialog(master: "tk.Tk | tk.Toplevel") -> None:
+    # Forget must clear every visible library snippet, including pending results.
+    for child in master.winfo_children():
+        if isinstance(child, SearchDialog) and not child._closing:
+            child.deiconify()
+            child.lift()
+            child._entry.focus_set()
+            return
     SearchDialog(master)

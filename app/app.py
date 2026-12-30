@@ -7389,7 +7389,8 @@ class App(tk.Tk):
             add_folder(self, [folder])
 
     def _bulk_enqueue(self, paths: list[str], *, folder: bool = False,
-                      choices: BatchChoices | None = None) -> None:
+                      choices: BatchChoices | None = None,
+                      still_selected: Callable[[str], bool] | None = None) -> None:
         """Validate and prepare the Browse or drop batch before starting a worker."""
         from core.watcher import is_transcribable
 
@@ -7419,7 +7420,11 @@ class App(tk.Tk):
             tasks, skipped, unreadable, too_long = [], [], [], []
             for task in pending:
                 path = task.file_path
-                if folder and not is_local_file(path):
+                # Library selection checks resident cloud items and the whole ancestry.
+                if still_selected is not None and not still_selected(path):
+                    skipped.append(path)
+                    continue
+                if folder and still_selected is None and not is_local_file(path):
                     unreadable.append(path)
                     continue
                 if path and os.path.isfile(path):
