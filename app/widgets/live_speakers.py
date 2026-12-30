@@ -68,7 +68,7 @@ def sync(app: Any) -> None:
     if not hasattr(app, "live_speakers_check"):
         return
     enabled = app.live_keep_var.get() and app.live_source_var.get() == _SOURCE_MIC
-    label = (_("Label speakers after Stop") if enabled else _("Requires microphone and Keep the audio"))
+    label = (_("Label speakers after Stop") if enabled else _("Label speakers (keep microphone audio)"))
     app.live_speakers_check.configure(state="normal" if enabled else "disabled", text=label)
     if enabled and app.live_speakers_var.get() and app.live_projects:
         app.live_project.grid()
@@ -89,6 +89,7 @@ class Review:
     saved: Path | None = None
     message: str = ""
     progress: float = 0.
+    speaker_count: int = 0
 
     def run(self, session: Any, audio: str) -> None:
         from core.live import _same_version
@@ -127,8 +128,9 @@ class Review:
         labels: dict[str, int] = {}
         for row in self.rows:
             if label := row.get("speaker"):
-                number = labels.setdefault(label, len(labels)+1)
+                number = labels.setdefault(label, self.speaker_count + len(labels) + 1)
                 row["speaker"] = plain(_("Speaker {number}?", number=number))
+        self.speaker_count += len(labels)
         if not labels:
             self.message = _("No speaker labels found.")
             return
@@ -181,7 +183,7 @@ def snapshot(app: Any, session: Any) -> Review | None:
     if not rows or any(r.get("speaker") for r in rows) or [r["text"] for r in rows] != app.live_lines[first:]:
         return None
     project = app.live_project.get() if app.live_project.current() > 0 else ""
-    return Review(first, rows, project)
+    return Review(first, rows, project, speaker_count=getattr(app, "_live_speaker_count", 0))
 
 
 def request_stop(app: Any) -> None:
@@ -245,6 +247,7 @@ def begin(app: Any, session: Any, *, previous: Review | None = None) -> None:
                 for i, row in enumerate(job.rows, job.first):
                     app._live_segments[i]["speaker"] = row["speaker"]
                     app.live_lines[i] = line(row)
+                app._live_speaker_count = job.speaker_count
                 _redraw_review(app)
         else:
             app.live_status_var.set(job.message or _("Could not identify speakers."))

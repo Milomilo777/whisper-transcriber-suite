@@ -285,3 +285,12 @@ def test_retry_identity_and_original(take, adverse):
     else:
         assert retry.saved and retry.original.read_text(encoding="utf8") == "می‌روم\nhello\n"
     assert app._live_deliveries and session.deliver_recording.called
+
+
+def test_numbering_across_takes(take):
+    app, session, audio = take
+    app._live_segments[0].update(speaker="Speaker 1?")
+    app._live_speaker_count = 1
+    job = ls.snapshot(app, session)
+    job.run(session, str(audio))
+    assert job.saved.read_text(encoding="utf8").startswith("Speaker 2?:")

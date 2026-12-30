@@ -2548,10 +2548,13 @@ def _deliver_recording(app: Any, session: Any, kept: str, *, now: bool = False) 
             failed()  # the capture has not ended
         elif now:
             tell(paths)
-        elif paths:
-            app.post_to_main(lambda: tell(paths))
-        if review:
-            live_speakers.finish(review, session, paths)
+        else:
+            try:
+                if paths:
+                    app.post_to_main(lambda: tell(paths))
+            finally:
+                if review:
+                    live_speakers.finish(review, session, paths)
 
     if now:
         work()
@@ -2628,7 +2631,8 @@ def _stopped(app: Any, kept: str = "") -> None:
         reason = _("Some audio may be missing from this recording.")
         show_error(app, _("Live transcription stopped"), reason, detail=detail)
     app.live_status_var.set(_("Stopped: {reason}", reason=reason) if reason else _("Stopped."))
-    if (kept and getattr(session, "unreported_text_events", 0) and hasattr(app, "live_speakers_var")
+    if (kept and session is not None and getattr(session, "unreported_text_events", 0)
+            and hasattr(app, "live_speakers_var")
             and app.live_speakers_var.get() and session.mode == "mic"):
         app.live_status_var.set(_("Incomplete transcript."))
     app.log("Live transcription stopped.")
@@ -3664,6 +3668,7 @@ def _clear(app: Any) -> None:
             logger.debug("Could not log the kept session", exc_info=True)
     app._live_held = []
     app._live_decorations = {}
+    app._live_speaker_count = 0
     app.live_lines = []
     app._live_segments = []
     app._live_offset = 0.0
