@@ -1,13 +1,13 @@
 """Windowed checks run only on the virtual test display."""
 import json
 import os
-import pytest
-
-from app import i18n
 import time
 import tkinter as tk
 from types import SimpleNamespace
 
+import pytest
+
+from app import i18n
 from app.dialogs import viewer_voices as ui
 
 
@@ -22,7 +22,7 @@ def test_dialog(tmp_path, monkeypatch):
     root.report_callback_exception = lambda *args: errors.append(args)
     viewer = tk.Toplevel(root)
     viewer.segments = viewer._saved_segments = [
-        dict(text="می‌روم", start=i*4, end=i*4+4, speaker="S") for i in range(2)]
+        dict(text="می‌روم", start=i*4, end=i*4+4, speaker=f"Speaker {i//3+1}") for i in range(12)]
     viewer._dirty = viewer._closing = False
     path = tmp_path / "字幕.json"
     path.write_text(json.dumps(viewer.segments), encoding="utf8")
@@ -32,64 +32,68 @@ def test_dialog(tmp_path, monkeypatch):
     (tmp_path / "گفت‌وگو.wav").write_bytes(b"voice")
     root.history = SimpleNamespace(original_recording=lambda *args: 1)
     monkeypatch.setattr(ui.voices, "user_data_dir", lambda: tmp_path)
-    monkeypatch.setattr(ui, "ask_text", lambda *a: "می‌نا")
-    jobs = []
-    def file_job(work, name, done, path):
-        jobs.append(path)
-        work()
-        done()
-    viewer._run_file_job = file_job
-    target = tmp_path / "สำเนา.json"
-    monkeypatch.setattr(ui.filedialog, "asksaveasfilename", lambda **kw: str(target))
-    monkeypatch.setattr(ui, "notify", lambda *args: None)
+    edits = []
+    monkeypatch.setattr(ui.messagebox, "askyesno", lambda *a, **k: True)
+    viewer._apply_speaker_names = lambda names: edits.append(names) or True
     a, b = [1., 0.] + [0.]*510, [0., 1.] + [0.]*510
-    monkeypatch.setattr(ui, "prepare", lambda src, *a_: ([0,1], src.check(), [(a,a),(b,b)]))
+    c, d = [.99,.1] + [0.]*510, [.1,.99] + [0.]*510
+    pairs = [(a,a),(a,c),(c,a),(b,b),(b,d),(d,b),(a,a),(b,b),None,(a,a),None,(a,c)]
+    monkeypatch.setattr(ui, "prepare", lambda src, saved, cues, stop: (*ui.voices.plan(cues), src.check(), pairs))
 
     def wait_for(test):
         end = time.monotonic() + 6
         while not test() and time.monotonic() < end and not errors:
             root.update()
             time.sleep(.01)
-        assert not errors and test()
+        assert not errors and test(), errors
 
     def open_dialog():
-        dlg = ui.Review(viewer, [0,1])
+        dlg = ui.Review(viewer)
         wait_for(lambda: not dlg.busy)
-        dlg.project.set("جلسه‌ی ۱")
         root.update()
-        print("geometry", dlg.winfo_width(), dlg.winfo_height())
         assert dlg.winfo_width() <= 960 and dlg.winfo_height() <= 640
         return dlg
 
     try:
+        viewer.segments = [dict(c, speaker="می‌نا") if i < 3 else c for i,c in enumerate(viewer.segments)]
         dlg = open_dialog()
         assert not ui.voices.catalog()
-        dlg.remember.invoke()
+        monkeypatch.setattr(ui, "ask_text", lambda *args: "Speaker 2")
+        dlg.actions[3].invoke()
+        assert not ui.voices.catalog()
+        dlg.actions[1].invoke()
         wait_for(lambda: not dlg.busy)
-        assert dlg.suggestion == "می‌نا" and not dlg.accepted
-        dlg.use.invoke()
-        dlg.next.invoke()
-        assert not dlg.suggestion and dlg.use.instate(["disabled"])
-        assert dlg.accepted == {0:"می‌نا"}
+        assert not any(t.get() for t in dlg.ticks.values()) and ui.voices.catalog()["Default"][0].name == "می‌نا"
         dlg.cancel()
-        assert not target.exists()
+        viewer.segments = viewer._saved_segments
+        ui.voices.remember("Default", "Lina", b)
         dlg = open_dialog()
-        assert not dlg.accepted
-        dlg.use.invoke()
+        assert set(dlg.ticks) == {"Speaker 1","Speaker 2","Speaker 4"}
+        assert dlg.results["Speaker 3"].mixed
+        dlg.ticks["Speaker 1"].set(True)
+        dlg.refresh()
+        dlg.cancel()
+        assert not edits
+        dlg = open_dialog()
+        assert not any(t.get() for t in dlg.ticks.values())
+        for tick in dlg.ticks.values():
+            tick.set(True)
+        dlg.refresh()
         dlg.save.invoke()
         wait_for(lambda: not dlg.winfo_exists())
-        assert jobs == [str(target)]
-        assert [r["speaker"] for r in json.loads(target.read_bytes())] == ["می‌نا","S"]
+        assert edits == [{0:"می‌نا",1:"می‌نا",2:"می‌نا",3:"Lina",4:"Lina",5:"Lina",9:"می‌نا",11:"می‌نا"}]
         assert viewer.segments == json.loads(path.read_bytes())
         dlg = open_dialog()
-        dlg.saved.current(0)
-        dlg.refresh()
-        dlg.forget.invoke()
-        wait_for(lambda: not dlg.busy)
-        assert not ui.voices.catalog() and not dlg.suggestion
+        assert dlg.forget.instate(["disabled"])
+        for _i in range(2):
+            dlg.saved.current(1)
+            dlg.refresh()
+            dlg.forget.invoke()
+            wait_for(lambda: not dlg.busy)
+        assert not ui.voices.catalog() and not dlg.ticks
         dlg.cancel()
         dlg = open_dialog()
-        assert not dlg.suggestion
+        assert not dlg.ticks
         dlg.cancel()
     finally:
         root.destroy()

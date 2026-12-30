@@ -1,7 +1,8 @@
 """Explicit project voices. No global profiles, media references or automatic edits."""
 from __future__ import annotations
 
-from collections.abc import Iterable
+from concurrent.futures import ThreadPoolExecutor
+from dataclasses import dataclass, field
 from contextlib import closing
 import hashlib
 import json
@@ -11,7 +12,6 @@ from pathlib import Path
 import sqlite3
 import subprocess
 from threading import Event
-import sys
 import time
 import unicodedata
 
@@ -21,7 +21,7 @@ from .paths import bundled_binary
 
 _MODEL = "357a834f702b80161e5b981182c038e18553c1f2ca752ed6cec2052365d4129b"
 _SCOPE = "cam++/1/" + _MODEL + "/"
-_LIMIT = 12
+_LIMIT = 2048
 Vector = list[float]
 Pair = tuple[Vector, Vector]
 Catalog = dict[str, list[voiceprint.EnrolledVoice]]
@@ -35,19 +35,12 @@ def database() -> Path:
         import ctypes
         if ctypes.windll.kernel32.GetDriveTypeW(path.anchor) != 3:
             raise ValueError
-    elif sys.platform == "linux":
-        parent = next(p for p in path.parents if p.exists())
-        device = parent.stat().st_dev
-        number = f"{os.major(device)}:{os.minor(device)}".encode()
-        with open("/proc/self/mountinfo", "rb") as mounts:
-            if not any(line.split()[2] == number and line.split(b" - ")[1].split()[0] in {
-                b"ext2", b"ext3", b"ext4", b"xfs", b"btrfs", b"tmpfs", b"overlay", b"zfs", b"f2fs",
-            } for line in mounts):
-                raise ValueError
-    elif sys.platform == "darwin":
-        parent = next(p for p in path.parents if p.exists())
-        if not os.statvfs(parent).f_flag & 0x1000:  # MNT_LOCAL
-            raise ValueError
+    from . import embedded_subtitles
+    parent = next(p for p in path.parents if p.exists())
+    if not embedded_subtitles.local_video_or_subtitle(parent, directory=True):
+        raise ValueError
+    if path.exists() and not embedded_subtitles.local_video_or_subtitle(path):
+        raise ValueError
     return path
 
 
@@ -134,31 +127,120 @@ def match(pair: Pair, bank: dict[int, Vector]) -> int | None:
     return winners[0] if winners[0] == winners[1] else None
 
 
-def select(rows: list[dict], indices: Iterable[int]) -> list[int]:
-    """Require ordered timings. Even unselected neighbours can overlap a line."""
-    last = prior_end = 0.
+@dataclass
+class Label:
+    seconds: float = 0.
+    lines: set[int] = field(default_factory=set)
+    samples: dict[int, tuple[int, ...]] = field(default_factory=dict)
+    conflict: bool = False
+
+
+def plan(rows: list[dict]) -> tuple[dict[str, Label], list[dict]]:
+    """Cover the timeline, never extrapolating to a skipped or overlapping cue."""
+    labels: dict[str, Label] = {}
+    spans: list[dict] = []
     blocked: set[int] = set()
+    last = prior_end = 0.
     for i, row in enumerate(rows):
         a, b = row.get("start"), row.get("end")
         if (not isinstance(a, (float, int)) or not isinstance(b, (float, int))
-                or isinstance(a, bool) or isinstance(b, bool)
-                or not last <= a < b < math.inf):
-            return []
+                or isinstance(a, bool) or isinstance(b, bool) or not last <= a < b <= 1e9):
+            raise ValueError
         if a < prior_end:
             blocked.update((i-1, i))
         last, prior_end = a, max(b, prior_end)
-    result = []
-    for i in indices:
-        row = rows[i]
-        speaker = row.get("speaker")
-        words = row.get("words") or []
-        if (i not in blocked and isinstance(speaker, str) and speaker.strip()
-                and 4 <= row["end"] - row["start"] <= 8 and isinstance(words, list)
-                and all(isinstance(w, dict) and w.get("speaker") in (None, "", speaker) for w in words)):
-            result.append(i)
-            if len(result) == _LIMIT:
-                break
-    return result
+
+    first = 0
+    previous = ""
+    for i, row in enumerate(rows):
+        name = row.get("speaker")
+        if not isinstance(name, str) or not name.strip():
+            previous = ""
+            continue
+        name = name.strip()
+        label = labels.setdefault(name, Label())
+        label.lines.add(i)
+        label.seconds += row["end"] - row["start"]
+        words = row.get("words")
+        if words is None:
+            words = []
+        if (i in blocked or not isinstance(words, list)
+                or any(not isinstance(w, dict) or w.get("speaker") not in (None, "", name) for w in words)):
+            label.conflict = True
+            previous = ""
+            continue
+        if previous != name or row["start"] - rows[i-1]["end"] > .25:
+            first = i
+        start, end = rows[first]["start"], row["end"]
+        if end-start < 4:
+            previous = name
+            continue
+        previous = ""
+        count = math.ceil((end-start)/8)
+        if len(spans)+count > _LIMIT:
+            raise OverflowError
+        for j in range(count):
+            label.samples[len(spans)] = tuple(range(first, i+1))
+            spans.append(dict(start=start+(end-start)*j/count, end=end if j+1 == count else start+(end-start)*(j+1)/count))
+    return labels, spans
+
+
+@dataclass
+class Decision:
+    key: int | None
+    lines: set[int]
+    mixed: bool
+    vector: Vector | None
+    previews: list[int]
+
+
+def assess(label: Label, pairs: list[Pair | None], bank: dict[int, Vector]) -> Decision:
+    """Two independent windows minimum. A split cue needs every part."""
+    if label.conflict:
+        return Decision(None, set(), True, None, list(label.samples))
+    hits: dict[int, int] = {}
+    anchor = None
+    vector = None
+    for i in label.samples:
+        if (pair := pairs[i]) is None:
+            continue
+        key = match(pair, bank)
+        if key is not None:
+            hits[i] = key
+        if vector is None and (vector := reference(pair)) is not None:
+            anchor = i
+
+    rivals = len(set(hits.values())) > 1
+    mixed = rivals or bool(hits and len(hits) < len(label.samples))
+    key = next(iter(hits.values())) if not rivals and len(hits) >= 2 else None
+    lines: set[int] = set()
+    if key is not None:
+        for i in hits:
+            lines.update(label.samples[i])
+        for i in label.samples.keys() - hits.keys():
+            lines.difference_update(label.samples[i])
+        mixed |= lines != label.lines
+    previews = [i for i in hits if lines.issuperset(label.samples[i])]
+    # A repeated clip (for example, the show's intro) is only one observation.
+    if not previews or all(pairs[i] == pairs[previews[0]] for i in previews):
+        lines.clear()
+        previews = list(label.samples)
+    elif len(previews) > 2:
+        previews.insert(1, previews.pop())
+    if vector is not None and anchor is not None and not hits:
+        # The stored reference is the first preview. Require independent
+        # corroboration, as far away from it as the clean samples permit.
+        other = next((i for i in reversed(previews) if pairs[i] != pairs[anchor]
+                      and (probe := pairs[i]) is not None and match(probe, {1: vector}) == 1), None)
+        mixed |= any((candidate := pairs[i]) is not None and reference(candidate) is not None
+                     and match(candidate, {1: vector}) is None for i in previews)
+        if other is None or mixed:
+            vector = None
+        else:
+            previews = [anchor, other]
+    else:
+        vector = None
+    return Decision(key if lines else None, lines, mixed, vector, previews)
 
 
 def analyse(source: str, rows: list[dict], cancel: Event) -> list[Pair | None]:
@@ -167,7 +249,7 @@ def analyse(source: str, rows: list[dict], cancel: Event) -> list[Pair | None]:
         raise InterruptedError
     spans = [(row["start"], row["end"]) for row in rows]
     request = json.dumps({"audio_path": os.path.abspath(source), "voice_windows": spans}) + "\n"
-    deadline = time.monotonic() + 90
+    deadline = time.monotonic() + max(90, len(spans))
     with subprocess.Popen(diarization._worker_command(), stdin=subprocess.PIPE, stdout=subprocess.PIPE,
                           stderr=subprocess.DEVNULL, text=True, encoding="utf-8", cwd=Path(__file__).resolve().parents[1],
                           **_proc.new_session_kwargs()) as child:
@@ -210,27 +292,42 @@ def extract(source: str, spans: list[list[float]]) -> list[Pair | None]:
         raise ValueError
     extractor = sherpa_onnx.SpeakerEmbeddingExtractor(
         sherpa_onnx.SpeakerEmbeddingExtractorConfig(model=model, num_threads=1))
-    pairs = []
-    for start, end in spans:
-        if not (0 <= start < end < math.inf and 4 <= end - start <= 8):
-            raise ValueError
-        audio = subprocess.run(
-            [bundled_binary("ffmpeg"), "-v", "error", "-protocol_whitelist", "file",
-             "-ss", f"{start:.6f}", "-i", os.path.abspath(source), "-map", "0:a:0",
-             "-t", f"{end-start:.6f}", "-ac", "1", "-ar", "16000", "-f", "f32le", "-"],
-            check=True, timeout=8, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
-            stderr=subprocess.DEVNULL, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
-        x = np.frombuffer(audio.stdout, dtype="<f4")
-        if abs(len(x) - round((end-start)*16000)) > 2:
-            pairs.append(None)
-            continue
+    def embed(x: np.ndarray) -> Pair | None:
         halves = []
         for part in np.array_split(x, 2):
             if not signal_ok(part.tolist()):
-                break
+                return None
             stream_in = extractor.create_stream()
             stream_in.accept_waveform(16000, part)
             stream_in.input_finished()
             halves.append(_unit(list(extractor.compute(stream_in))))
-        pairs.append((halves[0], halves[1]) if len(halves) == 2 else None)
+        return halves[0], halves[1]
+
+    # Amortise seeks and process startup without buffering the recording.
+    prior = 0.
+    for start, end in spans:
+        if not (prior <= start < end < math.inf and 4 <= end - start <= 8):
+            raise ValueError
+        prior = end
+    pairs: list[Pair | None] = []
+    with ThreadPoolExecutor(max_workers=min(6, os.cpu_count() or 1)) as pool:
+        while len(pairs) < len(spans):
+            i = len(pairs)
+            start, end = spans[i]
+            j = i+1
+            while j < len(spans) and spans[j][1]-start <= 90:
+                end = spans[j][1]
+                j += 1
+            audio = subprocess.run(
+                [bundled_binary("ffmpeg"), "-v", "error", "-protocol_whitelist", "file",
+                 "-ss", f"{start:.6f}", "-i", os.path.abspath(source), "-map", "0:a:0",
+                 "-t", f"{end-start:.6f}", "-ac", "1", "-ar", "16000", "-f", "f32le", "-"],
+                check=True, timeout=15, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
+                stderr=subprocess.DEVNULL, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+            x = np.frombuffer(audio.stdout, dtype="<f4")
+            if abs(len(x) - round((end-start)*16000)) > 2:
+                pairs.extend([None] * (j-i))
+                continue
+            pairs.extend(pool.map(embed, (x[round((a-start)*16000):round((b-start)*16000)]
+                                          for a, b in spans[i:j])))
     return pairs

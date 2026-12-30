@@ -4551,7 +4551,7 @@ class TranscriptViewer(tk.Toplevel):
             def review() -> None:
                 if self.segments is revision:
                     from app.dialogs.viewer_voices import Review
-                    Review(self, lines)
+                    Review(self)
             menu.add_command(label=_("Suggest names"), command=review)
         if idx >= 0 and self._word_preview():
             menu.add_command(label=_("Repair word timing…"), command=lambda: self._repair_word_timing(seg))
@@ -5227,21 +5227,21 @@ class TranscriptViewer(tk.Toplevel):
                 parent=self, default="no",
             ):
                 return
-        renamed = 0
+        self._apply_speaker_names({i: new_clean for i, seg in enumerate(self.segments)
+                                   if _seg_text(seg, "speaker").strip() == current})
+
+    def _apply_speaker_names(self, names: dict[int, str]) -> bool:
         segments = self.segments.copy()
-        for index, seg in enumerate(self.segments):
-            if _seg_text(seg, "speaker").strip() == current:
-                changed = _with_speaker(seg, current, new_clean)
-                if changed is None:
-                    notify(self, _("The words and the line have different speakers. Nothing was renamed."),
-                           "warning")
-                    return
-                segments[index] = changed
-                renamed += 1
-        if renamed:
-            self._apply_edit(segments, _("Rename speaker"))
-            if self.segments is not segments:
-                return
+        for index, name in names.items():
+            seg = segments[index]
+            changed = _with_speaker(seg, _seg_text(seg, "speaker").strip(), name)
+            if changed is None:
+                notify(self, _("The words and the line have different speakers. Nothing was renamed."),
+                       "warning")
+                return False
+            segments[index] = changed
+        renamed = len(names)
+        if renamed and self._apply_edit(segments, _("Rename speaker")):
             notify(
                 self,
                 ngettext("Renamed {n} segment(s). Use Save changes ({shortcut}) to write.",
@@ -5249,6 +5249,8 @@ class TranscriptViewer(tk.Toplevel):
                          renamed, shortcut=shortcuts.accel_text('s')),
                 "success",
             )
+            return True
+        return False
 
     def _open_edit_timestamp(self, idx: int) -> None:
         if idx < 0 or idx >= len(self.segments):

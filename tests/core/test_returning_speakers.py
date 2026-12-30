@@ -60,11 +60,11 @@ def cue(t, **kw):
 
 def test_spans():
     rows = [cue(0), cue(4), cue(7), cue(12, words=[{"speaker":"T"}]), cue(16)]
-    assert rs.select(rows, range(5)) == [0, 4]
-    assert rs.select([cue(i*4) for i in range(900)], range(900)) == list(range(12))
-    assert rs.select([cue(0), cue(1)], range(2)) == []
-    for end in (3.99, 9, float("nan")):
-        assert not rs.select([dict(cue(0), end=end)], [0])
+    labels, spans = rs.plan(rows)
+    assert [r["start"] for r in spans] == [0, 16]
+    assert labels["S"].conflict
+    assert not rs.plan([cue(0), cue(1)])[1]
+    assert len(rs.plan([cue(i*4) for i in range(900)])[1]) == 900
 
 
 def test_cancel_before_decode(monkeypatch):
@@ -140,3 +140,86 @@ def test_visible():
     assert rs.valid("می‌روم")
     assert not rs.valid("\u200c")
     assert not rs.valid("x/y")
+
+def test_auto_windows():
+    rows = [dict(cue(i*2), end=i*2+2) for i in range(600)]
+    labels, spans = rs.plan(rows)
+    assert len(spans) == 300 and spans[0] == dict(start=0,end=4) and spans[-1]["end"] == 1200
+    assert labels["S"].seconds == 1200
+    assert labels["S"].samples[299] == (598,599)
+    rows[1]["speaker"] = "王"
+    assert rs.plan(rows)[1][0]["start"] == 4
+    rows[1].update(speaker="S", start=2.5)
+    assert rs.plan(rows)[1][0]["start"] > 0
+    assert not rs.plan([dict(cue(0),end=3.99)])[1]
+    assert len(rs.plan([dict(cue(0),end=13)])[1]) == 2
+    for end in (True, float("nan"), float("inf"), 1e100):
+        with pytest.raises(ValueError):
+            rs.plan([dict(cue(0),end=end)])
+
+
+def test_agreement():
+    a, b = (v(),v()), (v(0,1),v(0,1))
+    bank = {1:v(),2:v(0,1)}
+    label = rs.plan([cue(0),cue(4),cue(8)])[0]["S"]
+    c = v(.9), v()
+    ok = rs.assess(label,[a,c,a],bank)
+    assert ok.key == 1 and ok.lines == {0,1,2} and not ok.mixed
+    for pairs in ([a,a,b],[a,None,b]):
+        result = rs.assess(label,pairs,bank)
+        assert result.mixed and not result.lines and result.key is None and result.vector is None
+    for other in (None,b):
+        result = rs.assess(label,[a,other,c],{1:v()})
+        assert result.mixed and result.lines == {0,2}
+    assert not rs.assess(label,[None,a,None],bank).lines
+    assert rs.assess(label,[a,c,a],{}).vector == v()
+    assert rs.assess(label,[a,b,b],{}).vector is None
+    assert rs.assess(label,[a,c,b],{}).mixed
+    long = rs.plan([cue(0),cue(4),dict(cue(8),end=21)])[0]["S"]
+    assert rs.assess(long,[a,c,a,None],bank).lines == {0,1}
+
+
+def test_shared_mount(tmp_path, monkeypatch):
+    from core import embedded_subtitles
+    monkeypatch.setattr(rs, "user_data_dir", lambda: tmp_path)
+    monkeypatch.setattr(embedded_subtitles, "local_video_or_subtitle", lambda *a, **kw: False)
+    with pytest.raises(ValueError):
+        rs.database()
+
+def test_confirmed_enrolment_samples():
+    label = rs.plan([cue(0),cue(4),cue(8)])[0]["S"]
+    a = v(), v()
+    result = rs.assess(label,[a,None,(v(.9),v())],{})
+    assert result.vector == v() and result.previews == [0,2]
+    assert rs.assess(label,[a,None,None],{}).vector is None
+    assert rs.assess(label,[None,None,None],{}).vector is None
+
+
+def test_duplicate_or_rejected_sample():
+    a, other = (v(), v()), (v(.9), v())
+    bank = {1:v()}
+    label = rs.plan([cue(0),cue(4)])[0]["S"]
+    assert not rs.assess(label,[a,a],bank).lines
+    assert rs.assess(label,[a,a],{}).vector is None
+    assert rs.assess(label,[a,other],bank).lines == {0,1}
+    split = rs.plan([dict(cue(0),end=13),cue(13)])[0]["S"]
+    assert not rs.assess(split,[a,None,other],bank).lines
+    assert not rs.plan([cue(0,words={})])[1]
+
+
+def test_large_recording():
+    with pytest.raises(OverflowError):
+        rs.plan([cue(i*4) for i in range(2049)])
+
+
+@pytest.mark.parametrize("name", ["می‌نا", "عَلِيّ", "汉字", "ไทย", "Việt", "Mina"])
+def test_conflicted_label_abstains(name):
+    rows = [dict(cue(t), speaker=name) for t in (0,4,8)]
+    a, c = (v(), v()), (v(.9), v())
+    label = rs.plan(rows)[0][name]
+    assert rs.assess(label, [a,c,a], {1:v()}).lines == {0,1,2}
+    for damaged in (rows+[cue(9)], [*rows[:2],dict(rows[2],words=[dict(speaker="Other")])]):
+        label = rs.plan(damaged)[0][name]
+        result = rs.assess(label, [a,c], {1:v()})
+        assert result.mixed and not result.lines and result.key is None
+        assert rs.assess(label, [a,c], {}).vector is None

@@ -1,4 +1,4 @@
-"""Review individual returning speakers beside the viewer's manual rename."""
+"""Review returning speakers beside the viewer's manual rename."""
 from __future__ import annotations
 
 from collections.abc import Callable
@@ -8,17 +8,17 @@ from queue import Empty, SimpleQueue
 from threading import Event, Thread
 import time
 import tkinter as tk
-from tkinter import filedialog, ttk
+from tkinter import messagebox, ttk
 from typing import Any
 
-from app import rtl_layout
+from app import rtl_layout, rtl_shaping
 from app.dialogs import viewer_exports, viewer_reread
 from app.dialogs.ask_text import ask_text
 from app.dialogs.media_audio import pause_other_viewers, pause_transcript_audio, playback_requested
 from app.dpi import place_over, px
 from app.i18n import _
 from app.widgets.grab import take_grab_over
-from app.widgets.notice import notify
+from app.widgets.tabs import fit_or_scroll
 from core import diarization, media_audio, returning_speakers as voices, speech_collect
 from core.sound_player import SoundPlayer
 
@@ -50,36 +50,27 @@ class Source:
         return recording, run
 
 
-def publish(source: Source, identity: tuple, cues: list[dict], accepted: dict[int, str], target: str) -> None:
-    from app.dialogs.transcript_viewer import _with_speaker
-
-    if not target.lower().endswith(".json") or not accepted or source.check() != identity:
+def verify(source: Source, identity: tuple, saved: list[dict], cues: list[dict]) -> None:
+    if source.check() != identity:
         raise ValueError
     with open(source.path, encoding="utf-8-sig") as f:
         rows = json.load(f)
-    slots = [i for i, c in enumerate(rows) if isinstance(c, dict)]
-    if ([rows[i] for i in slots] != cues or voices.select(cues, accepted) != list(accepted)):
+    if [row for row in rows if isinstance(row, dict)] != saved or len(saved) != len(cues):
         raise ValueError
-    for i, name in accepted.items():
-        changed = _with_speaker(cues[i], cues[i]["speaker"].strip(), name)
-        if not changed:
-            raise ValueError
-        rows[slots[i]] = changed
-    data = json.dumps(rows, ensure_ascii=False, allow_nan=False, indent=2).encode()
-    if source.check() != identity:
+    # Allow unsaved speaker corrections, never transfer samples to edited times.
+    if any((a.get("start"), a.get("end")) != (b.get("start"), b.get("end"))
+           for a, b in zip(saved, cues)):
         raise ValueError
-    stamp = viewer_exports.write_atomically(target, data, create_only=True, source=(source.path, source.stamp))
-    if viewer_exports.file_stamp(target) != stamp:
-        raise OSError
 
 
-def prepare(source: Source, cues: list[dict], lines: list[int], cancel: Event) -> tuple:
+def prepare(source: Source, saved: list[dict], cues: list[dict], cancel: Event) -> tuple:
     if not diarization.is_available():
         raise FileNotFoundError
-    indices = voices.select(cues, lines)
-    if not indices:
+    labels, spans = voices.plan(cues)
+    if not labels:
         raise IndexError
     identity = source.check()
+    verify(source, identity, saved, cues)
 
     def check() -> None:
         if cancel.is_set():
@@ -89,17 +80,28 @@ def prepare(source: Source, cues: list[dict], lines: list[int], cancel: Event) -
     if (len(media_audio.probe_audio_tracks(source.audio)) != 1 or media_audio.audio_delay(source.audio) != 0
             or any(speech_collect._read_packet_clock(source.audio, check, strict=True))):
         raise ValueError
-    pairs = voices.analyse(source.audio, [cues[i] for i in indices], cancel)
+    pairs = voices.analyse(source.audio, spans, cancel) if spans else []
     if source.check() != identity:
         raise ValueError
-    return indices, identity, pairs
+    return labels, spans, identity, pairs
+
+
+def row_status(remembered: bool, mixed: bool) -> str:
+    if mixed:
+        return _("Possible mix. Rename manually.")
+    return _("Remembered") if remembered else _("Unknown")
+
+
+def generic(name: str) -> bool:
+    return name.lower().startswith("speaker ") and name[8:].isdigit()
 
 
 class Review(tk.Toplevel):
-    def __init__(self, viewer: Any, lines: list[int]):
+    def __init__(self, viewer: Any):
         super().__init__(viewer)
         self.viewer = viewer
         self.cues = viewer.segments
+        self.original = viewer._saved_segments
         self.source = Source(viewer.media_path, viewer.json_path, viewer._disk_stamp,
                              getattr(viewer.master, "history", None))
         self.stop = Event()
@@ -109,87 +111,88 @@ class Review(tk.Toplevel):
         self.writing = False
         self.busy = False
         self.identity: tuple = ()
-        self.indices: list[int] = []
+        self.labels: dict[str, voices.Label] = {}
+        self.spans: list[dict] = []
         self.pairs: list[voices.Pair | None] = []
         self.catalog: voices.Catalog = {}
-        self.accepted: dict[int, str] = {}
-        self.pos = 0
+        self.results: dict[str, voices.Decision] = {}
+        self.ticks: dict[str, tk.BooleanVar] = {}
+        self.actions: list[ttk.Button | ttk.Checkbutton] = []
+        self.positions: dict[str, int] = {}
+        self.project = "Default"
         self.title(_("Suggest names"))
         self.transient(viewer)
         self.protocol("WM_DELETE_WINDOW", self.cancel)
         self.bind("<Escape>", lambda e: self.cancel())
-        body = ttk.Frame(self, padding=10)
+        body = ttk.Frame(self, padding=12)
         body.pack(fill="both", expand=True)
-        body.columnconfigure(1, weight=1)
-        ttk.Label(body, text=_("Project")).grid(row=0, column=0, sticky="w")
-        self.project = tk.StringVar(self)
-        self.projects = ttk.Combobox(body, textvariable=self.project, exportselection=False)
-        self.projects.grid(row=0, column=1, columnspan=2, sticky="ew", pady=4)
-        self.saved = ttk.Combobox(body, state="readonly", exportselection=False)
-        self.saved.grid(row=1, column=0, columnspan=2, sticky="ew")
+        body.columnconfigure(0, weight=1)
+        body.rowconfigure(2, weight=1)
+        top = ttk.Frame(body)
+        top.grid(row=0, column=0, sticky="ew")
+        top.columnconfigure(1, weight=1)
+        top.columnconfigure(2, weight=1)
+        ttk.Label(top, text=_("Group")).grid(row=0,column=0,padx=5)
+        self.projects = ttk.Combobox(top, width=12, state="readonly", exportselection=False)
+        self.projects.grid(row=0, column=1, sticky="ew", padx=5)
+        self.projects.bind("<<ComboboxSelected>>", self.switch)
+        self.saved = ttk.Combobox(top, width=12, state="readonly", exportselection=False)
+        self.saved.grid(row=0, column=2, sticky="ew", padx=5)
         self.saved.bind("<<ComboboxSelected>>", lambda e: self.refresh())
-        self.forget = ttk.Button(body, text=_("Forget voice"), command=self.remove)
-        self.forget.grid(row=1, column=2)
-        self.status = ttk.Label(body, wraplength=px(410))
-        self.status.grid(row=2, column=0, columnspan=3, sticky="w", pady=5)
+        self.forget = ttk.Button(top, text=_("Forget voice"), command=self.remove)
+        self.forget.grid(row=0, column=3)
         self.bar = ttk.Progressbar(body, mode="indeterminate")
-        self.bar.grid(row=3, column=0, columnspan=3, sticky="ew")
-        self.prev = ttk.Button(body, text=_("Previous"), command=lambda: self.move(-1))
-        self.prev.grid(row=4, column=0)
-        self.time = ttk.Label(body)
-        rtl_layout.keep_ltr(self.time)
-        self.time.grid(row=4, column=1, padx=6)
-        self.next = ttk.Button(body, text=_("Next"), command=lambda: self.move(1))
-        self.next.grid(row=4, column=2)
-        self.line = ttk.Label(body, wraplength=px(410))
-        self.line.grid(row=5, column=0, columnspan=3, pady=6)
-        self.play = ttk.Button(body, text=_("Play again"), command=self.listen)
-        self.play.grid(row=6, column=0)
-        self.confirmed = tk.BooleanVar(self)
-        self.use = ttk.Checkbutton(body, variable=self.confirmed, command=self.toggle)
-        self.use.grid(row=6, column=1, sticky="w", padx=8)
-        self.name_label = ttk.Label(body, wraplength=px(200))
-        self.name_label.grid(row=6, column=1, columnspan=2, padx=32)
-        self.name_label.bind("<Button-1>", lambda e: self.use.invoke())
-        ttk.Label(body, text=_("One speaker only. Voices stay on this computer."),
-                  wraplength=px(410)).grid(row=7, column=0, columnspan=3, pady=6)
-        self.remember = ttk.Button(body, text=_("Remember voice"), command=self.enrol)
-        self.remember.grid(row=8, column=0, columnspan=3)
-        self.close = ttk.Button(body, text=_("Cancel"), command=self.cancel)
-        self.close.grid(row=9, column=0, pady=6)
-        self.save = ttk.Button(body, text=_("Save copy"), command=self.export, style="Accent.TButton")
-        self.save.grid(row=9, column=2)
-        self.project.trace_add("write", self.switch)
+        self.bar.grid(row=1, column=0, sticky="ew", pady=8)
+        self.hint = ttk.Label(body, wraplength=px(540))
+        self.hint.grid(row=1, column=0, sticky="w", pady=8)
+        area = ttk.Frame(body)
+        area.grid(row=2, column=0, sticky="nsew")
+        self.rows = fit_or_scroll(area)
+        self.rows.columnconfigure(0, weight=1)
+        self.status = ttk.Label(body, wraplength=px(520))
+        self.status.grid(row=3, column=0, sticky="w")
+        self.consent = ttk.Label(body, wraplength=px(520))
+        self.consent.grid(row=4, column=0, sticky="w", pady=6)
+        buttons = ttk.Frame(body)
+        buttons.grid(row=5, column=0, sticky="ew")
+        self.close = ttk.Button(buttons, text=_("Cancel"), command=self.cancel)
+        self.close.pack(side="left")
+        self.save = ttk.Button(buttons, text=_("Apply names"), command=self.apply, style="Accent.TButton")
+        self.save.pack(side="right")
         rtl_layout.mirror_window(self)
-        place_over(self, viewer)
+        width = min(px(680), self.winfo_screenwidth()-40)
+        height = min(px(440), self.winfo_screenheight()-80)
+        self.geometry(f"{width}x{height}")
+        place_over(self, viewer, width, height)
         take_grab_over(viewer, self)
-        self.projects.focus_set()
-        self.run(voices.catalog, lambda book: self.load(book, lines))
+        self.run(voices.catalog, self.load)
 
-    def load(self, book: voices.Catalog, lines: list[int]) -> None:
+    def load(self, book: voices.Catalog) -> None:
         self.update_book(book)
         if not self.current():
             self.status.configure(text=_("Use the original full recording and its saved transcript."))
             return
-        source, cues, stop = self.source, self.cues, self.stop
-        self.run(lambda: prepare(source, cues, lines, stop), self.ready)
+        source, saved, cues, stop = self.source, self.original, self.cues, self.stop
+        self.run(lambda: prepare(source, saved, cues, stop), self.ready)
 
     def current(self) -> bool:
         v = self.viewer
-        return (not v._closing and not v._dirty and v.segments is self.cues is v._saved_segments
+        return (not v._closing and v.segments is self.cues and v._saved_segments is self.original
                 and v.media_path and v.media_path == self.source.audio and v.json_path == self.source.path
                 and v._disk_stamp == self.source.stamp and not v.__dict__.get("_cue_drafts"))
 
     def ready(self, result: tuple) -> None:
         if self.current():
-            self.indices, self.identity, self.pairs = result
-            self.refresh()
+            self.labels, self.spans, self.identity, self.pairs = result
+            self.score()
 
-    def run(self, job: Callable[[], Any], done: Callable[[Any], None], *, write: bool = False, target: str = "") -> None:
+    def run(self, job: Callable[[], Any], done: Callable[[Any], None], *, write: bool = False) -> None:
         replies: SimpleQueue[Any] = SimpleQueue()
         self.writing, self.busy = write, True
         self.stop_audio()
         self.status.configure(text="")
+        self.hint.grid_remove()
+        self.bar.grid()
         self.bar.start()
         self.refresh()
 
@@ -214,105 +217,159 @@ class Review(tk.Toplevel):
                 return
             self.busy = self.writing = False
             self.bar.stop()
+            self.bar.grid_remove()
+            self.hint.grid()
             self.refresh()
             if isinstance(answer, type):
                 if write:
                     msg = _("Could not save the file")
                 elif answer is FileNotFoundError:
                     msg = _("Install the speaker models first.")
+                elif answer is OverflowError:
+                    msg = _("Too much speech. Rename speakers manually.")
                 elif answer is IndexError:
-                    msg = _("Select 4–8-second lines.")
+                    msg = _("No speakers found.")
                 else:
                     msg = _("Use the original full recording and its saved transcript.")
                 self.status.configure(text=msg)
             else:
                 done(answer)
 
-        if target:
-            self.viewer._run_file_job(worker, "speaker-copy", lambda: None, target)
-        else:
-            if not write:
-                _analyses[stop] = finished
-            try:
-                Thread(target=worker, daemon=True, name="speaker-review").start()
-            except (RuntimeError, OSError):
-                _analyses.pop(stop, None)
-                replies.put(RuntimeError)
+        if not write:
+            _analyses[stop] = finished
+        try:
+            Thread(target=worker, daemon=True, name="speaker-review").start()
+        except (RuntimeError, OSError):
+            _analyses.pop(stop, None)
+            replies.put(RuntimeError)
         poll()
 
     def update_book(self, book: voices.Catalog) -> None:
         self.catalog = book
-        self.projects.configure(values=sorted(book))
-        self.switch()
+        self.groups = ["Default", *sorted((set(book) | {self.project}) - {"Default"})]
+        self.projects.configure(values=[_("Default"), *map(rtl_shaping.screen, self.groups[1:]), _("New group…")])
+        self.projects.current(self.groups.index(self.project))
+        names = [rtl_shaping.screen(r.name) for r in book.get(self.project, [])]
+        self.saved.configure(values=[_("Saved voices") if names else _("No saved voices"), *names])
+        self.saved.current(0)
+        self.score()
 
-    def switch(self, *args: Any) -> None:
-        self.saved.set("")
-        self.saved.configure(values=[row.name for row in self.catalog.get(self.project.get(), [])])
-        self.accepted.clear()
+    def switch(self, event: tk.Event) -> None:
+        index = self.projects.current()
+        if index == len(self.groups):
+            name = (ask_text(self, _("New group…"), _("Group")) or "").strip()
+            if voices.valid(name):
+                self.project = name
+        elif index >= 0:
+            self.project = self.groups[index]
+        self.update_book(self.catalog)
+
+    def score(self) -> None:
+        if not self.labels:
+            self.refresh()
+            return
+        self.draw({})
+        bank = {r.id: r.vector for r in self.catalog.get(self.project, [])}
+        labels, pairs = self.labels, self.pairs
+        self.run(lambda: {k: voices.assess(v, pairs, bank) for k, v in labels.items()}, self.draw)
+
+    def draw(self, results: dict[str, voices.Decision]) -> None:
+        from app.dialogs.transcript_viewer import _fmt_hms
+        hint = _("Play samples, then tick the names to apply.") if self.catalog.get(self.project) else _(
+            "Play samples before remembering a voice.")
+        self.hint.configure(text=hint if results else "")
+        self.results = results
+        self.consent.configure(text=_("One speaker only. Voices stay on this computer.")
+                               if any(r.vector is not None for r in results.values()) else "")
+        self.ticks.clear()
+        self.actions.clear()
+        self.positions.clear()
+        for widget in self.rows.winfo_children():
+            widget.destroy()
+        names = {r.id: r.name for r in self.catalog.get(self.project, [])}
+        self.suggestions: dict[str, str] = {}
+        for i, (name, result) in enumerate(results.items()):
+            label = self.labels[name]
+            row = ttk.Frame(self.rows, padding=4)
+            row.grid(row=i, column=0, sticky="ew")
+            row.columnconfigure(0, weight=1, uniform="label")
+            row.columnconfigure(2, weight=1, uniform="label")
+            ttk.Label(row, text=rtl_shaping.screen(name), wraplength=px(160)).grid(row=0,column=0,sticky="w")
+            duration = ttk.Label(row, text=_fmt_hms(label.seconds))
+            rtl_layout.keep_ltr(duration)
+            duration.grid(row=0, column=1, padx=8)
+            play = ttk.Button(row, text=_("Play"), width=7, command=lambda k=name: self.listen(k))
+            play.grid(row=0, column=3, padx=4)
+            if result.previews:
+                self.actions.append(play)
+            else:
+                play.state(["disabled"])
+            suggestion = names.get(result.key) if result.key is not None else None
+            if suggestion and suggestion != name:
+                self.suggestions[name] = suggestion
+                tick = self.ticks[name] = tk.BooleanVar(self)
+                check = ttk.Checkbutton(row, variable=tick, command=self.refresh)
+                check.grid(row=0, column=2, sticky="w")
+                self.actions.append(check)
+                text = ttk.Label(row, text=rtl_shaping.screen(suggestion), wraplength=px(130))
+                text.grid(row=0,column=2,sticky="w",padx=(36,0))
+                text.bind("<Button-1>", lambda e, c=check: c.invoke())
+                if result.mixed:
+                    ttk.Label(row, text=_("Possible mix. Rename {matched} of {total} lines.",
+                                         matched=len(result.lines), total=len(label.lines)),
+                              wraplength=px(400)).grid(row=1,column=0,columnspan=4,sticky="w")
+            elif result.vector is not None and voices.valid(name) and name not in names.values():
+                title = _("Name and remember…") if generic(name) else _("Remember voice")
+                button = ttk.Button(row, text=title, command=lambda k=name: self.enrol(k))
+                button.grid(row=0, column=2, sticky="w")
+                self.actions.append(button)
+            else:
+                status = row_status(suggestion == name, result.mixed)
+                ttk.Label(row, text=status, wraplength=px(150)).grid(row=0, column=2, sticky="w")
+            rtl_layout.mirror_tree(row)
         self.refresh()
 
     def refresh(self) -> None:
-        def enable(button: ttk.Button | ttk.Checkbutton, value: bool) -> None:
-            button.configure(state="normal" if value and not self.busy else "disabled")
-
-        project = self.project.get()
-        book = self.catalog.get(project, [])
-        self.projects.configure(state="disabled" if self.writing or self.accepted else "normal")
+        checked = any(t.get() for t in self.ticks.values())
+        locked = self.busy or checked
+        self.projects.configure(state="disabled" if locked else "readonly")
+        self.saved.configure(state="disabled" if locked or not self.catalog.get(self.project) else "readonly")
         self.close.configure(state="disabled" if self.writing else "normal")
-        enable(self.forget, not self.accepted and self.saved.current() >= 0)
-        enable(self.prev, self.pos > 0)
-        enable(self.next, self.pos+1 < len(self.indices))
-        enable(self.save, bool(self.accepted))
-        enable(self.play, bool(self.indices))
-        self.suggestion = ""
-        self.vector: voices.Vector | None = None
-        if self.indices:
-            i = self.indices[self.pos]
-            row = self.cues[i]
-            self.time.configure(text=f'{self.pos+1}/{len(self.indices)}   {row["start"]:.2f} – {row["end"]:.2f}')
-            self.line.configure(text=" ".join(str(row.get("text", ""))[:300].split())[:100])
-            pair = self.pairs[self.pos]
-            self.vector = voices.reference(pair) if pair else None
-            key = voices.match(pair, {r.id: r.vector for r in book}) if pair else None
-            self.suggestion = next((r.name for r in book if r.id == key), "")
-            self.confirmed.set(i in self.accepted)
-        self.name_label.configure(text=self.suggestion or _("Unknown"))
-        enable(self.use, bool(self.suggestion))
-        enable(self.remember, not self.accepted and self.vector is not None and voices.valid(project))
+        self.forget.configure(state="normal" if not locked and self.saved.current() > 0 else "disabled")
+        self.save.configure(state="normal" if checked and not self.busy else "disabled")
+        for widget in self.actions:
+            disabled = self.busy or (checked and widget.cget("text") in (_("Remember voice"), _("Name and remember…")))
+            widget.configure(state="disabled" if disabled else "normal")
 
-    def toggle(self) -> None:
-        i = self.indices[self.pos]
-        if self.confirmed.get() and self.suggestion:
-            self.accepted[i] = self.suggestion
-        else:
-            self.accepted.pop(i, None)
-        self.refresh()
-
-    def move(self, delta: int) -> None:
-        self.stop_audio()
-        self.pos += delta
-        self.refresh()
-
-    def enrol(self) -> None:
-        vector, project = self.vector, self.project.get()
-        name = ask_text(self, _("Remember voice"), _("New speaker name"))
-        if not name or vector is None or not self.current():
+    def enrol(self, name: str) -> None:
+        vector, project = self.results[name].vector, self.project
+        if vector is None or not self.current():
             return
+        if generic(name):
+            name = (ask_text(self, _("Remember voice"), _("New speaker name")) or "").strip()
+            if not voices.valid(name) or generic(name) or not self.current():
+                return
         source, identity, book = self.source, self.identity, self.catalog.copy()
+        saved, cues = self.original, self.cues
 
         def write() -> voices.Catalog:
-            if source.check() != identity:
-                raise ValueError
-            row = voices.remember(project, name.strip(), vector)
+            verify(source, identity, saved, cues)
+            row = voices.remember(project, name, vector)
             book[project] = sorted([*book.get(project, []), row], key=lambda v: v.name)
             return book
 
-        self.run(write, self.update_book, write=True)
+        def remembered(updated: voices.Catalog) -> None:
+            self.update_book(updated)
+            self.status.configure(text=_("Remembered {name}", name=rtl_shaping.screen(name)))
+
+        self.run(write, remembered, write=True)
 
     def remove(self) -> None:
-        project = self.project.get()
+        project = self.project
         book = self.catalog.copy()
-        row = book[project][self.saved.current()]
+        if self.saved.current() <= 0:
+            return
+        row = book[project][self.saved.current()-1]
         book[project] = [r for r in book[project] if r.id != row.id]
         if not book[project]:
             del book[project]
@@ -323,30 +380,39 @@ class Review(tk.Toplevel):
 
         self.run(write, self.update_book, write=True)
 
-    def export(self) -> None:
-        target = filedialog.asksaveasfilename(parent=self, title=_("Save copy"), defaultextension=".json",
-                                               filetypes=[("JSON", "*.json")], confirmoverwrite=False)
-        if not target or not self.current():
+    def apply(self) -> None:
+        if not self.current():
             return
-        source, identity, cues, accepted = self.source, self.identity, self.cues, self.accepted.copy()
-        project, book = self.project.get(), self.catalog
+        names = {i: self.suggestions[k] for k, tick in self.ticks.items() if tick.get()
+                 for i in self.results[k].lines}
+        selected = [self.suggestions[k] for k, tick in self.ticks.items() if tick.get()]
+        for target in {n for n in selected if n in self.labels or selected.count(n) > 1}:
+            if not messagebox.askyesno(_("Rename speaker"), _("Merge with {name}?", name=target),
+                                       parent=self, default="no"):
+                return
+        source, identity, saved, cues = self.source, self.identity, self.original, self.cues
+        project, book = self.project, self.catalog
 
-        def write() -> None:
+        def check() -> None:
+            verify(source, identity, saved, cues)
             if voices.catalog().get(project) != book.get(project):
                 raise ValueError
-            publish(source, identity, cues, accepted, target)
 
-        def saved(_result: Any) -> None:
-            self.destroy()
-            notify(self.viewer, _("Saved {name}", name="JSON"), "success")
+        def checked(_result: Any) -> None:
+            if self.current() and self.viewer._apply_speaker_names(names):
+                self.destroy()
 
-        self.run(write, saved, write=True, target=target)
+        self.run(check, checked)
 
-    def listen(self) -> None:
+    def listen(self, name: str) -> None:
         self.stop_audio()
         if not self.current():
             return
-        row = self.cues[self.indices[self.pos]]
+        choices = self.results[name].previews
+        pos = self.positions.get(name, 0)
+        row = self.spans[choices[pos]]
+        self.positions[name] = (pos+1) % len(choices)
+        self.end = row["end"]
         source, identity = self.source, self.identity
 
         def start(valid: bool) -> None:
@@ -355,6 +421,8 @@ class Review(tk.Toplevel):
             pause_other_viewers(self.viewer)
             if self.viewer.vlc_player and playback_requested(self.viewer):
                 pause_transcript_audio(self.viewer)
+            from app.dialogs.transcript_viewer import _fmt_hms
+            self.status.configure(text=_fmt_hms(row["start"]) + " – " + _fmt_hms(row["end"]))
             self.player = SoundPlayer()
             self.player.open(source.audio, 0, round(row["start"]*1000))
             self.player.play()
@@ -367,7 +435,7 @@ class Review(tk.Toplevel):
         if self.player:
             if self.player.state == "Error":
                 self.status.configure(text=_("Could not play this recording."))
-            elif self.player.is_playing() and self.player.get_time() < self.cues[self.indices[self.pos]]["end"]*1000:
+            elif self.player.is_playing() and self.player.get_time() < self.end*1000:
                 self.listen_timer = self.after(30, self.poll_audio)
                 return
             self.stop_audio()

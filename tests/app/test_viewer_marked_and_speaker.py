@@ -297,3 +297,13 @@ def test_turn_abort(viewer, monkeypatch, case):
     assert not viewer._dirty and [r["speaker"] for r in viewer.segments] == ["A", "A", "B"]
     if case == "mixed":
         tv.notify.assert_called_once()
+
+def test_confirmed_speakers_share_undo(viewer):
+    before = viewer.segments
+    assert viewer._apply_speaker_names({0:"می‌نا",1:"می‌نا",2:"王"})
+    assert [x["speaker"] for x in viewer.segments] == ["می‌نا","می‌نا","王"]
+    assert viewer._dirty
+    viewer._undo_edit()
+    assert viewer.segments is before
+    viewer._redo_edit()
+    assert viewer.segments[2]["speaker"] == "王"
