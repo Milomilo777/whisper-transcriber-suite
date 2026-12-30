@@ -43,7 +43,7 @@ from app.dpi import scaled
 from app.i18n import N_, _, display, ngettext, pgettext, plain, translate
 from app.model_text import localize_model_label, localize_size_text
 from app.theme import script_fonts, tokens
-from app.widgets.caption_window import CaptionWindow
+from app.widgets.caption_window import CaptionWindow, display_line
 from app.widgets.disclosure import Disclosure
 from app.widgets.error_dialog import show_error
 from app.widgets.reading_text import ReadingText, begins_rtl
@@ -51,7 +51,7 @@ from app.widgets.tabs import translated_choice_var
 from app.widgets.tooltip import help_icon, section_labelframe
 from app.widgets.wrap_row import WrapRow, wrap_to_width
 from core import corrections, distribution, recording_recovery
-from core.writers.base import replace_lone_surrogates
+from core.writers.base import is_rtl_text, replace_lone_surrogates
 from core.keep_awake import keep_awake
 from core.verified_download import replace_with_retry
 
@@ -362,6 +362,8 @@ def _download_finished(app: Any, slug: str, error: str | None) -> None:
         app.log(f"Live: downloaded the '{slug}' model.")
     _rebuild_model_menu(app)
     _refresh_model_status(app)
+    if slug in ("base", "tiny") and hasattr(app, "live_drafts_check"):
+        _check_drafts(app, refreshed=True)
 
 
 def _on_keep_toggled(app: Any) -> None:
@@ -408,6 +410,8 @@ def _on_live_model_selected(app: Any) -> None:
     if app.app_config.get("live_model") == value:
         return
     app.app_config["live_model"] = value
+    if hasattr(app, "live_drafts_check"):
+        _check_drafts(app)
     from core.config import save_config
 
     try:
@@ -428,6 +432,128 @@ def _live_device(config: dict[str, Any]) -> str:
         return str(query("device", request=request).get("device") or "cpu")
     except Exception:  # noqa: BLE001
         return "cpu"
+
+
+def _draft_hint(app: Any, status: str) -> None:
+    hint = app.live_draft_hint
+    if status == "unsupported":
+        text = _("Drafts need one source, faster-whisper and NVIDIA graphics.")
+    elif status == "cores":
+        text = _("Drafts need eight CPU threads.")
+    elif status == "missing":
+        text = _("Drafts need Base or Tiny.")
+    elif status == "busy":
+        text = _("Drafts off. Computer busy.")
+    elif status == "offline":
+        text = _("Not downloaded yet, and Work offline is on: turn it off to download this model.")
+    elif status == "failed":
+        text = _("Drafts unavailable.")
+    else:
+        text = ""
+    try:
+        if hint.cget("text") != text:
+            hint.configure(text=text)
+            if text:
+                hint.grid()
+            else:
+                hint.grid_remove()
+    except Exception:
+        logger.debug("Could not refresh draft status")
+
+
+def _check_drafts(app: Any, *, refreshed: bool = False) -> None:
+    """Check on showing More options. Start never waits for a draft probe."""
+    from core import live_draft
+
+    if getattr(app, "_live_drafts_running", False):
+        return
+    check = app.live_drafts_check
+    cfg = dict(app.app_config)
+    check.configure(state="disabled")
+    if app.live_source_var.get() == _SOURCE_DUAL:
+        app._live_draft_probe = None
+        _draft_hint(app, "unsupported")
+        return
+    if getattr(app, "_live_draft_probe", None) is not None:
+        if refreshed:
+            app._live_draft_recheck = True
+        return
+    app._live_draft_recheck = False
+    app._live_draft_probe = cfg
+    result: list[str] = []
+
+    def probe() -> None:
+        try:
+            main = cfg.get("live_model") in ("main", "auto")
+            if ((main and cfg.get("transcribe_backend", "faster_whisper") != "faster_whisper")
+                    or _live_device(cfg) != "cuda"):
+                result.append("unsupported")
+            elif not live_draft.enough_cores():
+                result.append("cores")
+            elif not live_draft.installed_model(cfg):
+                result.append("missing" if live_draft.draft_config(cfg, "tiny") else "failed")
+            else:
+                result.append("")
+        except Exception:
+            result.append("failed")
+
+    def settle() -> None:
+        if (getattr(app, "_closing", False) or app._live_draft_probe is not cfg
+                or app.live_drafts_check is not check or not check.winfo_exists()):
+            return
+        if not result:
+            app.after(_POLL_MS, settle)
+            return
+        app._live_draft_probe = None
+        if app._live_draft_recheck or any(cfg.get(k) != app.app_config.get(k) for k in (
+                "device", "compute_type", "transcribe_backend", "live_model", "hub_folder", "model_catalog")):
+            _check_drafts(app)
+            return
+        status = app._live_draft_status = result[0]
+        _draft_hint(app, "" if status == "missing" and not app.live_drafts_var.get() else status)
+        if status in ("", "missing"):
+            check.configure(state="normal")
+
+    try:
+        threading.Thread(target=probe, name="live-draft-check", daemon=True).start()
+    except RuntimeError:
+        result.append("failed")
+    settle()
+
+
+def _toggle_drafts(app: Any) -> None:
+    from tkinter import messagebox
+    from app.dialogs.model_download import ModelDownloadDialog
+    from core import offline
+
+    value = app.live_drafts_var.get()
+    if value and app._live_draft_status:
+        app.live_drafts_var.set(False)
+        if app._live_draft_status != "missing":
+            return
+        _draft_hint(app, "missing")
+        if offline.is_offline():
+            _draft_hint(app, "offline")
+            return
+        # Don't claim main-model queue continuations during this optional download.
+        app._model_question_open = True
+        try:
+            if not messagebox.askyesno(_("Show words as I speak"), _("Download Tiny (about 75 MB)?"),
+                                       parent=app, default="no") or _exit_in_progress(app):
+                return
+            dialog = ModelDownloadDialog(app, draft=True)
+            app.wait_window(dialog)
+        finally:
+            app._model_question_open = False
+        if _exit_in_progress(app) or not dialog.success:
+            return
+        app._live_draft_status = ""
+        app.live_drafts_var.set(True)
+        _rebuild_model_menu(app)
+        _refresh_model_status(app)
+    app.app_config["live_drafts"] = value
+    _save_config(app)
+    _draft_hint(app, "")
 
 
 def _english_only_slug(app: Any, language: str | None, device: str) -> str | None:
@@ -1040,6 +1166,19 @@ def build_live_tab(app: Any, parent: Any) -> None:
           "the Download button next to the picker."),
     ).grid(row=1, column=2, sticky="nw", padx=8, pady=(scaled(more, 9), 4))
 
+    app._live_drafts_running = False
+    app._live_draft_probe = None
+    app.live_drafts_var = tk.BooleanVar(value=app.app_config.get("live_drafts") is True)
+    app.live_drafts_check = ttk.Checkbutton(
+        more, text=_("Show words as I speak"), variable=app.live_drafts_var,
+        command=lambda: _toggle_drafts(app), state="disabled",
+    )
+    app.live_drafts_check.grid(row=2, column=1, sticky="w", pady=4)
+    app.live_drafts_check.bind("<Map>", lambda _e: _check_drafts(app))
+    app.live_draft_hint = wrap_to_width(ttk.Label(src, foreground=tokens.themed(tokens.TEXT_MUTED)))
+    app.live_draft_hint.grid(row=3, column=0, columnspan=3, sticky="ew", padx=8, pady=(0, 4))
+    app.live_draft_hint.grid_remove()
+
     # ── Controls ──────────────────────────────────────────────────────
     ctl = ttk.Frame(parent)
     ctl.grid(row=1, column=0, sticky="ew", padx=15, pady=(0, 6))
@@ -1124,6 +1263,16 @@ def build_live_tab(app: Any, parent: Any) -> None:
     bar = ttk.Scrollbar(out, orient="vertical", command=app.live_text.yview)
     bar.grid(row=0, column=1, sticky="ns", padx=(0, 8), pady=8)
     _keep_the_end(app.live_text, bar)
+    # A non-selectable sibling, outside all transcript, export and sharing paths.
+    app._live_draft = ""
+    app._live_unconfirmed = {}
+    row = app.live_draft_row = ttk.Frame(out)
+    row.grid(row=1, column=0, columnspan=2, sticky="ew", padx=8, pady=(0, 4))
+    row.columnconfigure(1, weight=1)
+    ttk.Label(row, text=_("Draft")).grid(row=0, column=0, padx=(0, 8))
+    app.live_draft_label = ttk.Label(row, width=1, foreground=tokens.themed(tokens.TEXT_MUTED))
+    app.live_draft_label.grid(row=0, column=1, sticky="ew")
+    row.grid_remove()
 
     actions = WrapRow(parent, gap=tokens.SPACE_SM)
     app.live_accurate_btn = ttk.Button(
@@ -1339,6 +1488,8 @@ def _sync_device_state(app: Any) -> None:
             return
         dual = source == _SOURCE_DUAL
         app.live_keep_check.configure(state="disabled" if dual else "normal")
+        if hasattr(app, "live_drafts_check") and app.live_more_options.is_open:
+            _check_drafts(app)
         app.live_keep_var.set(dual or bool(app.app_config.get("live_keep_recording", False)))
         if dual:
             hint = _("Both recordings are kept. Use headphones to reduce echo.")
@@ -1414,6 +1565,12 @@ def _set_running(app: Any, running: bool) -> None:
     except Exception:  # noqa: BLE001
         logger.debug("Could not swap the live buttons", exc_info=True)
     try:
+        if hasattr(app, "live_drafts_check"):
+            app._live_draft_probe = None
+            app._live_drafts_running = running
+            _draft_hint(app, "")
+            if running:
+                app.live_drafts_check.configure(state="disabled")
         app.live_start_btn.configure(state=("disabled" if running else "normal"))
         app.live_stop_btn.configure(state=("normal" if running else "disabled"))
         if getattr(app, "live_refresh_btn", None) is not None:
@@ -1514,6 +1671,7 @@ def _start_session(app: Any, mode: str) -> None:
     from core.live_model import main_model_identity
 
     _expire_take(app)
+    app._live_unconfirmed = {}
     app._live_cues = {}
     if getattr(app, "_live_phones", None) is not None:
         if hasattr(app, "_live_session_start_line"):
@@ -1540,6 +1698,7 @@ def _start_session(app: Any, mode: str) -> None:
     worker_log = _live_log(app)
 
     language = _selected_language_code(app)
+    drafts = (mode != "dual" and hasattr(app, "live_drafts_var") and app.live_drafts_var.get())
     model_snapshot = dict(app.app_config)
     device_index = _selected_device_index(app) if mode != "loopback" else None
     expected_mic = (getattr(app, "live_device_keys", {}).get(app.live_device_var.get())
@@ -1648,6 +1807,14 @@ def _start_session(app: Any, mode: str) -> None:
             if callable(running) and not running():
                 raise RuntimeError("The live worker exited while loading the model.")
             session.start()
+            if drafts:
+                try:
+                    from core.live_draft import start as start_drafts
+                    # Preserve an explicit Base/Tiny path when Live overrides the main model.
+                    draft_cfg = dict(model_snapshot, transcribe_backend=expected.get("transcribe_backend", "faster_whisper"))
+                    start_drafts(session, draft_cfg, decoder.device, lambda: decoder.language, decoder.is_running)
+                except Exception:
+                    logger.debug("Live previews unavailable")
             with startup.lock:
                 claimed_by_exit = app._live_startup is not startup
                 if not claimed_by_exit:
@@ -1959,6 +2126,7 @@ def _stop(app: Any) -> None:
     # whole backlog here to a fixed 10 s join timeout. The button turns
     # into "Discard rest" for anyone who does not want to wait.
     app._live_draining = True
+    _show_draft(app, "")
     _show_waiting_audio(app, time.monotonic())
     if getattr(app, "live_mark_btn", None) is not None:
         app.live_mark_btn.configure(state="disabled")
@@ -2386,6 +2554,7 @@ def _release_all(app: Any, *, discard: bool = True) -> None:
 
 def _stopped(app: Any, kept: str = "") -> None:
     session = app.live_session
+    _show_draft(app, "")
     _show_capture_gap(app, session)
     # Drain whatever the tail produced before dropping the session.
     while _poll_once(app):
@@ -2805,6 +2974,22 @@ def _place_mark(app: Any, moment: float) -> None:
             widget.see("end")
 
 
+def _show_draft(app: Any, text: str) -> None:
+    if text == getattr(app, "_live_draft", ""):
+        return
+    app._live_draft = text
+    _refresh_captions(app)
+    try:
+        if not text:
+            app.live_draft_row.grid_remove()
+        rtl = is_rtl_text(text)
+        app.live_draft_label.configure(text=display_line(text, rtl), anchor="e" if rtl else "w")
+        if text:
+            app.live_draft_row.grid()
+    except Exception:  # a broken preview widget must never cost a final
+        logger.debug("Could not refresh preview")
+
+
 def _poll_once(app: Any) -> int:
     session = app.live_session
     if session is None:
@@ -2816,7 +3001,23 @@ def _poll_once(app: Any) -> int:
         return 0
     for ev in events:
         try:
-            if ev.kind == "text":
+            if ev.kind == "draft":
+                if not getattr(app, "_live_draining", False):
+                    _show_draft(app, ev.text)
+            elif ev.kind == "text":
+                _show_draft(app, "")
+                cue = getattr(ev, "journal_line", 0)
+                if cue and not getattr(ev, "durable", True):
+                    if not hasattr(app, "_live_unconfirmed"):
+                        app._live_unconfirmed = {}
+                    app._live_unconfirmed[len(app.live_lines)] = cue
+                elif cue and getattr(app, "_live_unconfirmed", None):
+                    # A later verified append includes all earlier failed writes.
+                    for index, pending_cue in list(app._live_unconfirmed.items()):
+                        if pending_cue < cue:
+                            del app._live_unconfirmed[index]
+                            if getattr(app, "_live_phones", None) is not None:
+                                _publish_phone(app, app.live_lines[index], app._live_languages[index])
                 _append_line(app, ev.text, getattr(ev, "language", "") or getattr(session, "language", ""))
                 segments = getattr(app, "_live_segments", None)
                 if ev.text and segments is not None:
@@ -2826,7 +3027,6 @@ def _poll_once(app: Any) -> int:
                         "text": replace_lone_surrogates(getattr(ev, "raw_text", "") or ev.text),
                         "start": offset + ev.start, "end": offset + ev.end,
                     })
-                    cue = getattr(ev, "journal_line", 0)
                     if cue:
                         if not hasattr(app, "_live_cues"):
                             app._live_cues = {}
@@ -2868,7 +3068,16 @@ def _poll_once(app: Any) -> int:
                 "Microphone off — transcribing {n} remaining parts… (Discard rest to skip)",
                 left,
             ))
+    if hasattr(app, "live_draft_hint"):
+        _draft_hint(app, "" if getattr(app, "_live_draining", False) else getattr(session, "draft_status", ""))
     return len(events)
+
+
+def _publish_phone(app: Any, text: str, language: str) -> None:
+    try:
+        app._live_phones.publish(text, language or "und")
+    except Exception:
+        logger.warning("Could not publish a caption")
 
 
 def _append_line(app: Any, text: str, language: str = "") -> None:
@@ -2880,12 +3089,9 @@ def _append_line(app: Any, text: str, language: str = "") -> None:
     app.live_lines.append(text)
     if hasattr(app, "_live_languages"):
         app._live_languages.append(language or "und")
-    phones = getattr(app, "_live_phones", None)
-    if phones is not None:
-        try:
-            phones.publish(text, language or "und")
-        except Exception:
-            logger.warning("Could not publish a caption")
+    if (getattr(app, "_live_phones", None) is not None
+            and len(app.live_lines) - 1 not in getattr(app, "_live_unconfirmed", {})):
+        _publish_phone(app, text, language)
     try:
         widget = app.live_text
         at_bottom = widget.yview()[1] >= 0.999
@@ -2930,8 +3136,9 @@ def _open_phones(app: Any) -> None:
     if hasattr(app, "live_end_share"):
         app.live_end_share.pack(side="left", padx=(tokens.SPACE_SM, 0))
     start = getattr(app, "_live_session_start_line", 0)
-    for text, language in zip(app.live_lines[start:], app._live_languages[start:]):
-        phones.publish(text, language)
+    for index, (text, language) in enumerate(zip(app.live_lines[start:], app._live_languages[start:]), start):
+        if index not in getattr(app, "_live_unconfirmed", {}):
+            phones.publish(text, language)
     if app.live_session is None and getattr(app, "_live_startup", None) is None:
         phones.stopped()
 
@@ -2961,6 +3168,7 @@ def _open_captions(app: Any) -> None:
     app._live_captions = CaptionWindow(
         app.live_text.winfo_toplevel(), app.app_config, read_lines=lambda: app.live_lines, read_hint=hint,
         read_language=lambda: _selected_language_code(app), on_close=closed,
+        read_draft=lambda: getattr(app, "_live_draft", ""),
     )
     if sys.platform == "darwin" and not getattr(app, "_caption_mouse_bound", False):
         # Aqua sometimes routes the end of a quick drag to the main window.
@@ -3363,6 +3571,10 @@ def _clear(app: Any) -> None:
             app.live_status_var.set(_("Could not save the transcript"))
             return
     _expire_take(app)
+    _show_draft(app, "")
+    if session is not None and callable(clear := getattr(session, "clear_draft", None)):
+        clear()
+    app._live_unconfirmed = {}
     _close_phones(app)
     app._live_languages = []
     if session is not None:

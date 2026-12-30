@@ -342,6 +342,7 @@ DEFAULT_CONFIG = {
     # Keep the Live tab's full-session recording (live-session.wav) after
     # Stop. Off: it is deleted (100-350 MB per hour of listening).
     "live_keep_recording": False,
+    "live_drafts": False,
     # Live tab caption window: "WxH+X+Y" (size at 96 dpi, place in screen
     # pixels; empty = bottom of the screen) and text height in pixels at 96 dpi.
     "caption_window_geometry": "",

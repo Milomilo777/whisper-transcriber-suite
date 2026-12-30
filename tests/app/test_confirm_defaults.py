@@ -44,6 +44,7 @@ DESTRUCTIVE = {
 
 # "Yes" is the helpful, harmless answer (open, save, download, show, continue).
 HARMLESS = {
+    ("app/widgets/live_tab.py", "'Show words as I speak'"),  # optional model download
     ("app/dialogs/timed_words.py", "title"),  # regrouping, one edit with undo
     ("app/dialogs/viewer_speakers.py", "title"),  # speaker labels, one edit with undo
     ("app/dialogs/viewer_recovery.py", "'Unsaved transcript edits'"),  # restore as one edit

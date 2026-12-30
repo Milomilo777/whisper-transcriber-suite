@@ -202,6 +202,7 @@
         "core.language_prior",
         "core.library_index",
         "core.live",
+        "core.live_draft",
         "core.live_dual",
         "core.live_echo",
         "core.live_mix",

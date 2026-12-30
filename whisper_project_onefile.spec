@@ -363,6 +363,7 @@ a = Analysis(
         'core.search',
         'core.denoise',
         'core.live',
+        'core.live_draft',
         'core.live_dual',
         'sounddevice',
         'pyaudiowpatch',

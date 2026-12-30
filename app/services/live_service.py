@@ -67,6 +67,7 @@ class LiveTranscriber:
         self.expected_main = expected_main
         #: Set when auto-detect locked onto a language this session.
         self.locked_language = ""
+        self.device = ""
         self._log = log
         self._process: Optional[subprocess.Popen[str]] = None
         self._reader: Optional[threading.Thread] = None
@@ -281,6 +282,7 @@ class LiveTranscriber:
     def _handle(self, msg: dict[str, Any]) -> None:
         event = str(msg.get("event") or "")
         if event == "ready":
+            self.device = str(msg.get("device") or "")
             self._ready.set()
             return
         if event == "startup_error":

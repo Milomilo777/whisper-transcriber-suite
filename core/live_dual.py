@@ -610,7 +610,7 @@ class DualSession(live.LiveSession):
     def _publish_later(self) -> None:
         waiting, self._later = self._later, []
         for cue, line in waiting:
-            super()._publish_text(*line, self.labels[1], journaled=cue)
+            super()._publish_text(*line, self.labels[1], journaled=cue, source="loopback")
 
     def _aligned_reference(self, start: float, size: int) -> bytes:
         rate = self.config.sample_rate
@@ -623,7 +623,7 @@ class DualSession(live.LiveSession):
         return bytes(window)
 
     def _publish_text(self, result: Any, text: str, language: str, start_s: float,
-                      size: int, speaker: str = "", *, journaled: int = 0) -> None:
+                      size: int, speaker: str = "", *, journaled: int = 0, source: str = "") -> None:
         if self._source == 1:
             self._heard = text
             mic = self._tracks[0].next
@@ -635,4 +635,5 @@ class DualSession(live.LiveSession):
                 return
         elif self._played and same_words(text, self._played, exact=self._spoken):
             return
-        super()._publish_text(result, text, language, start_s, size, self.labels[self._source])
+        super()._publish_text(result, text, language, start_s, size, self.labels[self._source],
+                              source=("mic", "loopback")[self._source])

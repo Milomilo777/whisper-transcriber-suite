@@ -2149,3 +2149,295 @@ def test_waiting_audio_poll(built):
     live_tab._show_waiting_audio(built, 4.1)
     assert not label.grid_info()
     assert built.live_status_var.get() == "Warning"
+
+
+def test_replaceable_words_stay_out_of_finals_and_phones(built, root):
+    from core.live import LiveEvent
+
+    assert not built.live_drafts_var.get()
+    phones = built._live_phones = Mock()
+    events = [LiveEvent("text", text="Confirmed"), LiveEvent("draft", text="می‌روم")]
+    built.live_session = _fake_session(events)
+    live_tab._poll_once(built)
+    live_tab._check_health(built)
+    assert built._live_draft == "می‌روم"
+    assert built.live_lines == ["Confirmed"]
+    assert [s["text"] for s in built._live_segments] == ["Confirmed"]
+    assert "می‌روم" not in live_tab._transcript_text(built)
+    phones.publish.assert_called_once_with("Confirmed", "und")
+    events[:] = [LiveEvent("draft", text="今天" * 64)]
+    live_tab._poll_once(built)
+    live_tab._open_captions(built)
+    try:
+        _update(root)
+        window = built._live_captions
+        window._draw()
+        lines = [window.canvas.itemcget(i, "text") for i in window.canvas.find_all()]
+        assert any("Confirmed" in line for line in lines)
+        assert any("Draft" in line for line in lines)
+        assert built._live_draft == "今天" * 64
+        events[:] = [LiveEvent("draft")]
+        live_tab._poll_once(built)
+        assert not built._live_draft
+        assert not built.live_draft_row.winfo_manager()
+        assert built.live_lines == ["Confirmed"]
+        assert phones.publish.call_count == 1
+    finally:
+        built._live_captions.close()
+
+
+def test_clear_dismisses_draft_and_blocks_old_audio(built):
+    from core.live import LiveEvent
+
+    built.live_session = _fake_session([LiveEvent("draft", text="Live فارسی")])
+    built.live_session.clear_draft = Mock()
+    live_tab._poll_once(built)
+    live_tab._clear(built)
+    assert not built._live_draft
+    built.live_session.clear_draft.assert_called_once()
+
+
+def test_no_phone_publication_until_verified_journal(built, monkeypatch):
+    from core.live import LiveEvent
+
+    phones = built._live_phones = Mock()
+    events = [LiveEvent("text", text="می‌روم", journal_line=1)]
+    built.live_session = _fake_session(events)
+    live_tab._poll_once(built)
+    assert built.live_lines == ["می‌روم"]
+    phones.publish.assert_not_called()
+    from app.widgets import live_share_window
+    monkeypatch.setattr(live_share_window, "PhoneWindow", lambda app: phones)
+    monkeypatch.setattr(live_tab.distribution, "is_store_build", lambda: False)
+    built._live_phones = None
+    live_tab._open_phones(built)
+    phones.publish.assert_not_called()
+    events[:] = [LiveEvent("text", text="第二行", journal_line=2, durable=True)]
+    live_tab._poll_once(built)
+    assert [c.args[0] for c in phones.publish.call_args_list] == ["می‌روم", "第二行"]
+
+
+def test_draft_cleanup_failure_cannot_cost_a_final(built, monkeypatch):
+    from core.live import LiveEvent
+
+    built._live_draft = "وقت"
+    built.live_session = _fake_session([LiveEvent("text", text="final")])
+    monkeypatch.setattr(built.live_draft_label, "configure", Mock(side_effect=RuntimeError()))
+    live_tab._poll_once(built)
+    assert built.live_lines == ["final"]
+    assert not built.live_draft_row.winfo_manager()
+
+
+@pytest.mark.parametrize("device,engine,model,allowed", [
+    ("cpu", "faster_whisper", "small", False),
+    ("cuda", "whisper_cpp", "main", False),
+    ("cuda", "mlx_whisper", "auto", False),
+    ("cuda", "nvidia_asr", "main", False),
+    ("cuda", "nvidia_asr", "large-v3-turbo", True),
+    ("cuda", "faster_whisper", "main", True),
+])
+def test_draft_availability(built, monkeypatch, device, engine, model, allowed):
+    built.app_config.update(live_model=model, transcribe_backend=engine)
+    monkeypatch.setattr(live_tab.os, "cpu_count", lambda: 8)
+    monkeypatch.setattr(live_tab, "_live_device", lambda cfg: device)
+    monkeypatch.setattr(live_tab.threading.Thread, "start", lambda t: t.run())
+    live_tab._check_drafts(built)
+    assert built.live_drafts_check.instate(["!disabled"]) == allowed
+    assert bool(built.live_draft_hint.cget("text")) != allowed
+    built.live_more_options.set_open(True, remember=False)
+    built.live_source_var.set(live_tab._SOURCE_DUAL)
+    live_tab._sync_device_state(built)
+    assert built.live_drafts_check.instate(["disabled"])
+    assert built.live_draft_hint.cget("text")
+
+
+@pytest.mark.parametrize("case", ["installed", "offline", "declined", "cancelled", "accepted"])
+def test_draft_consent_and_preference(built, monkeypatch, case):
+    from core import config, live_draft, offline
+    from tkinter import messagebox
+    saved = []
+    monkeypatch.setattr(config, "save_config", lambda cfg: saved.append(cfg.copy()))
+    monkeypatch.setattr(live_tab.os, "cpu_count", lambda: 8)
+    monkeypatch.setattr(live_tab, "_live_device", lambda cfg: "cuda")
+    monkeypatch.setattr(live_tab.threading.Thread, "start", lambda t: t.run())
+    monkeypatch.setattr(offline, "is_offline", lambda: case == "offline")
+    monkeypatch.setattr(live_draft, "installed_model", lambda cfg: "base" if case == "installed" else None)
+    ask = Mock(return_value=case != "declined")
+    monkeypatch.setattr(messagebox, "askyesno", ask)
+    built.wait_window = Mock()
+    modal = Mock(return_value=types.SimpleNamespace(success=case == "accepted"))
+    monkeypatch.setattr("app.dialogs.model_download.ModelDownloadDialog", modal)
+    live_tab._check_drafts(built)
+    built.live_drafts_check.invoke()
+    assert ask.call_count == int(case not in ("installed", "offline"))
+    if ask.called:
+        assert "75 MB" in ask.call_args.args[1] and "Tiny" in ask.call_args.args[1]
+    if case in ("accepted", "cancelled"):
+        modal.assert_called_once_with(built, draft=True)
+    else:
+        modal.assert_not_called()
+    assert built.live_drafts_var.get() == (case in ("accepted", "installed"))
+    if built.live_drafts_var.get():
+        assert saved[-1]["live_drafts"] is True
+        built.live_drafts_check.invoke()
+        assert saved[-1]["live_drafts"] is False
+    else:
+        assert not saved and built.live_draft_hint.cget("text")
+
+
+def test_remembered_draft_never_downloads_and_busy_clears(app, root, monkeypatch):
+    from core import live_draft
+    from tkinter import messagebox
+    app.app_config["live_drafts"] = True
+    monkeypatch.setattr(live_tab.os, "cpu_count", lambda: 8)
+    monkeypatch.setattr(live_tab, "_live_device", lambda cfg: "cuda")
+    monkeypatch.setattr(live_tab, "_scan_devices", lambda *a: None)
+    monkeypatch.setattr(live_tab.threading.Thread, "start", lambda t: t.run())
+    monkeypatch.setattr(live_draft, "installed_model", lambda cfg: None)
+    ask = Mock()
+    monkeypatch.setattr(messagebox, "askyesno", ask)
+    live_tab.build_live_tab(app, ttk.Frame(root))
+    live_tab._check_drafts(app)
+    assert app.live_drafts_var.get() and "Tiny" in app.live_draft_hint.cget("text")
+    ask.assert_not_called()
+    app.live_session = _fake_session([])
+    for status in ("busy", "missing", "unsupported", "failed", ""):
+        app.live_session.draft_status = status
+        live_tab._poll_once(app)
+        assert bool(app.live_draft_hint.winfo_manager()) == bool(status)
+
+
+def test_draft_hint_failure_keeps_stop_and_poll(built, monkeypatch):
+    monkeypatch.setattr(built.live_draft_hint, "cget", Mock(side_effect=tk.TclError()))
+    live_tab._set_running(built, True)
+    assert built.live_stop_btn.instate(["!disabled"])
+    built.live_session = _fake_session([])
+    built.live_session.draft_status = "busy"
+    assert live_tab._poll_once(built) == 0
+
+
+def test_draft_probe_invalidated_before_consent(built, monkeypatch):
+    from core import live_draft, offline
+    from tkinter import messagebox
+    monkeypatch.setattr(live_tab.os, "cpu_count", lambda: 8)
+    monkeypatch.setattr(live_tab, "_live_device", lambda cfg: "cuda")
+    monkeypatch.setattr(live_draft, "installed_model", lambda cfg: None)
+    monkeypatch.setattr(offline, "is_offline", lambda: False)
+    ask = Mock(return_value=True)
+    monkeypatch.setattr(messagebox, "askyesno", ask)
+    threads, callbacks = [], []
+    monkeypatch.setattr(live_tab.threading.Thread, "start", lambda t: threads.append(t))
+    built.after = lambda ms, fn: callbacks.append(fn)
+    live_tab._check_drafts(built)
+    built.app_config["device"] = "cpu"
+    threads.pop().run()
+    callbacks.pop()()
+    ask.assert_not_called()
+    assert len(threads) == 1 and built.live_drafts_check.instate(["disabled"])
+    assert not built.live_drafts_var.get()
+
+
+def test_draft_download_does_not_claim_main_setup(built, monkeypatch):
+    from app.dialogs import model_download
+    from core import live_draft, offline
+    from tkinter import messagebox
+
+    built.model_setup_running = False
+    seen = []
+    built.wait_window = lambda dialog: seen.append(built.model_setup_running)
+    modal = Mock(return_value=types.SimpleNamespace(success=False))
+    monkeypatch.setattr(model_download, "ModelDownloadDialog", modal)
+    monkeypatch.setattr(messagebox, "askyesno", lambda *a, **kw: True)
+    monkeypatch.setattr(live_tab.os, "cpu_count", lambda: 8)
+    monkeypatch.setattr(live_tab, "_live_device", lambda cfg: "cuda")
+    monkeypatch.setattr(live_tab.threading.Thread, "start", lambda t: t.run())
+    monkeypatch.setattr(live_draft, "installed_model", lambda cfg: None)
+    monkeypatch.setattr(offline, "is_offline", lambda: False)
+    live_tab._check_drafts(built)
+    built.live_drafts_check.invoke()
+    assert seen == [False] and not built.live_drafts_var.get()
+
+
+def test_immediate_start_keeps_draft_choice(built, monkeypatch):
+    from core import live_draft
+    monkeypatch.setattr(live_tab.os, "cpu_count", lambda: 8)
+    monkeypatch.setattr(live_tab, "_live_device", lambda cfg: "cuda")
+    monkeypatch.setattr(live_tab.threading.Thread, "start", lambda t: t.run())
+    monkeypatch.setattr(live_draft, "installed_model", lambda cfg: "base")
+    monkeypatch.setattr(live_tab, "_save_config", lambda app: None)
+    live_tab._check_drafts(built)
+    monkeypatch.setattr(live_tab.threading.Thread, "start", lambda t: None)
+    built.live_drafts_check.invoke()
+    live_tab._set_running(built, True)
+    assert built.live_drafts_var.get() and built.app_config["live_drafts"]
+
+
+def test_draft_rechecks_after_live_download(built, monkeypatch):
+    from core import live_draft
+    monkeypatch.setattr(live_tab.os, "cpu_count", lambda: 8)
+    monkeypatch.setattr(live_tab, "_live_device", lambda cfg: "cuda")
+    monkeypatch.setattr(live_tab.threading.Thread, "start", lambda t: t.run())
+    monkeypatch.setattr(live_draft, "installed_model", lambda cfg: None)
+    live_tab._check_drafts(built)
+    assert built._live_draft_status == "missing"
+    monkeypatch.setattr(live_draft, "installed_model", lambda cfg: "base")
+    live_tab._download_finished(built, "base", None)
+    assert not built._live_draft_status
+
+
+def test_draft_probes_coalesce_and_survive_cancelled_exit(built, monkeypatch):
+    threads, callbacks = [], []
+    monkeypatch.setattr(live_tab.os, "cpu_count", lambda: 8)
+    monkeypatch.setattr(live_tab, "_live_device", lambda cfg: "cpu")
+    monkeypatch.setattr(live_tab.threading.Thread, "start", lambda t: threads.append(t))
+    built.after = lambda ms, fn: callbacks.append(fn)
+    live_tab._check_drafts(built)
+    built.app_config["live_model"] = "base"
+    live_tab._check_drafts(built)
+    assert len(threads) == 1
+    built._exit_prompt_open = True
+    threads.pop().run()
+    callbacks.pop()()
+    built._exit_prompt_open = False
+    live_tab._check_drafts(built)
+    assert len(threads) == 1
+    threads.pop().run()
+    callbacks.pop()()
+    assert built.live_draft_hint.cget("text")
+
+
+def test_draft_never_offers_download_below_cpu_floor(built, monkeypatch):
+    from core import live_draft
+    monkeypatch.setattr(live_tab, "_live_device", lambda cfg: "cuda")
+    monkeypatch.setattr(live_tab.threading.Thread, "start", lambda t: t.run())
+    monkeypatch.setattr(live_draft, "installed_model", lambda cfg: None)
+    for count in (4, 8):
+        monkeypatch.setattr(live_draft.os, "cpu_count", lambda: count)
+        live_tab._check_drafts(built)
+        assert built.live_drafts_check.instate(["disabled"]) == (count < 8)
+        assert bool(built.live_draft_hint.cget("text")) == (count < 8)
+
+
+def test_live_override_keeps_draft_path_and_effective_engine(built, root, monkeypatch, tmp_path):
+    from core import live, live_draft
+    from app.services import live_service
+    cfg = live_draft.draft_config({"hub_folder": str(tmp_path)}, "base")
+    cfg.update(live_model="large-v3-turbo", transcribe_backend="whisper_cpp",
+               model_path=str(tmp_path / "می‌روم"), live_drafts=True)
+    built.app_config.update(cfg)
+    built.live_drafts_var.set(True)
+    decoder = Mock(device="cuda", language="fa")
+    monkeypatch.setattr(live_service, "LiveTranscriber", Mock(return_value=decoder))
+    monkeypatch.setattr(live, "LiveSession", Mock(return_value=Mock()))
+    monkeypatch.setattr(live, "is_available", lambda mode="mic": True)
+    monkeypatch.setattr(live_tab, "_prepare_live_model", lambda app, lang: "large-v3-turbo")
+    start = Mock()
+    monkeypatch.setattr(live_draft, "start", start)
+    built.post_to_main = built.posted.append
+    live_tab._start(built)
+    _drain_posted(built, root, lambda: built.live_session is not None)
+    assert start.call_count == 1
+    passed = start.call_args.args[1]
+    assert passed["model_path"] == cfg["model_path"]
+    assert passed["transcribe_backend"] == "faster_whisper"
+    assert built.app_config["transcribe_backend"] == "whisper_cpp"

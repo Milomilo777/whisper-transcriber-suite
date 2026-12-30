@@ -202,7 +202,8 @@ def fmt_duration(seconds: float | int | None) -> str:
 
 
 class ModelDownloadDialog(tk.Toplevel):
-    def __init__(self, master: "tk.Tk | tk.Toplevel", *, sample: bool = False) -> None:
+    def __init__(self, master: "tk.Tk | tk.Toplevel", *, sample: bool = False, draft: bool = False) -> None:
+        self._draft = draft
         self._sample = sample
         super().__init__(master)
         self.title(_("Preparing Whisper model"))
@@ -342,13 +343,23 @@ class ModelDownloadDialog(tk.Toplevel):
             from core import task_settings
             cfg = load_config()
             task_settings.require_model_selection(getattr(self, "_selection", None), cfg)
-            if getattr(self, "_sample", False) is True:
+            if getattr(self, "_draft", False) is True:
+                from core.live_draft import draft_config
+                target = draft_config(cfg, "tiny")
+                if target is None:
+                    raise ValueError("Draft model unavailable")
+                cfg = target
+            elif getattr(self, "_sample", False) is True:
                 from core import live_model, sample_clip
                 target = live_model.live_model_config(cfg, sample_clip.SAMPLE_MODEL)
                 if target is None:
                     raise ValueError("Sample model unavailable")
                 cfg = target
             ensure_model(cfg, status, progress, self.cancel_event)
+            if getattr(self, "_draft", False) is True:
+                from core.live_draft import installed_model
+                if not installed_model(cfg):
+                    raise ValueError("Draft model incomplete")
             self.success = True
         except DownloadCancelled:
             self.success = False

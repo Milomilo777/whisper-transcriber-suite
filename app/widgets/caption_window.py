@@ -183,10 +183,12 @@ class CaptionWindow:
 
     def __init__(self, parent: tk.Misc, config: dict[str, Any], *,
                  read_lines: Callable[[], Sequence[str]], read_hint: Callable[[], str],
-                 read_language: Callable[[], str | None], on_close: Callable[[], None]) -> None:
+                 read_language: Callable[[], str | None], on_close: Callable[[], None],
+                 read_draft: Callable[[], str] = lambda: "") -> None:
         self._config = config
         self._read_lines, self._read_hint, self._read_language = read_lines, read_hint, read_language
         self._on_close = on_close
+        self._read_draft = read_draft
         self._fonts: dict[tuple[str, int], tkfont.Font] = {}
         self._redraw_id = self._bar_id = ""
         self._drag: tuple[str, int, int, Rect] | None = None
@@ -437,7 +439,8 @@ class CaptionWindow:
         installed = script_fonts.installed_families(self.window)
         lines = [part for line in list(self._read_lines())[-LINES:] for part in line.splitlines() if part.strip()]
         colour, size = tokens.CAPTION_FG, float(self.font_size)
-        if not lines:
+        draft = self._read_draft()
+        if not lines and not draft:
             lines, colour = [i18n.plain(self._read_hint())], tokens.CAPTION_HINT
             size = max(self.font_size * 0.6, FONT_SIZES[0])
         _x, _y, width, height = self.rect()
@@ -445,6 +448,26 @@ class CaptionWindow:
         room = width - 2 * pad
         self.canvas.delete("all")
         bottom, top = height - pad // 2, self._px(_BAR)
+        if draft:
+            # One row at most. In a very short window the final takes precedence.
+            font = self._font(script_fonts.family_for(draft, self._read_language(), installed=installed)
+                              or base, max(size * .7, FONT_SIZES[0]))
+            label = i18n.plain(i18n._("Draft"))
+            available = room - font.measure(label) - pad
+            height_needed = font.metrics("linespace")
+            if lines:
+                family = script_fonts.family_for(lines[-1], self._read_language(), installed=installed)
+                height_needed += self._font(family or base, size).metrics("linespace")
+            if available > pad and bottom - top >= height_needed:
+                rtl = is_rtl_text(draft)
+                pieces = wrap(draft, lambda s: font.measure(display_line(s, rtl)) <= available)
+                if pieces:
+                    self.canvas.create_text(pad, bottom, anchor="sw", text=label,
+                                            font=font, fill=tokens.CAPTION_HINT)
+                    self.canvas.create_text(width - pad if rtl else width - pad - available, bottom,
+                                            anchor="se" if rtl else "sw", text=display_line(pieces[0], rtl),
+                                            font=font, fill=tokens.CAPTION_HINT)
+                    bottom -= font.metrics("linespace")
         for line in reversed(lines):
             rtl = is_rtl_text(line)
             font = self._font(script_fonts.family_for(line, self._read_language(), installed=installed) or base, size)
