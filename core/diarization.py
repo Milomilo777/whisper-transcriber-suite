@@ -801,6 +801,7 @@ def _speech_spans(turns: list[DiarSegment]) -> list[_SpeechSpan]:
 def assign_speakers_to_segments(
     transcript_segments: list[dict],
     diar_segments: list[DiarSegment],
+    *, unambiguous: bool = False,
 ) -> list[dict]:
     """Label cues in place by total speech time. Preserve misses and invalid cues."""
     if not transcript_segments or not diar_segments:
@@ -837,6 +838,10 @@ def assign_speakers_to_segments(
             continue
 
         peak = max(totals.values())
+        # One Live line can span several replies. Do not give them all
+        # to the longest voice or replace a source label.
+        if unambiguous and (seg.get("speaker") or len(totals) != 1 or peak < max(.5, (e-s)/2)):
+            continue
         # Allow for subtraction rounding at the inclusive microsecond boundary.
         epsilon = 1e-6 + min(1e-9, len(hits) * math.ulp(max(abs(s), abs(e))))
         tied = {k for k, v in totals.items() if v >= peak - epsilon}

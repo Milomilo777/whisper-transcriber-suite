@@ -43,6 +43,7 @@ from app.dpi import scaled
 from app.i18n import N_, _, display, ngettext, pgettext, plain, translate
 from app.model_text import localize_model_label, localize_size_text
 from app.theme import script_fonts, tokens
+from app.widgets import live_speakers
 from app.widgets.caption_window import CaptionWindow, display_line
 from app.widgets.disclosure import Disclosure
 from app.widgets.error_dialog import show_error
@@ -367,6 +368,7 @@ def _download_finished(app: Any, slug: str, error: str | None) -> None:
 
 
 def _on_keep_toggled(app: Any) -> None:
+    live_speakers.sync(app)
     value = bool(app.live_keep_var.get())
     if bool(app.app_config.get("live_keep_recording", False)) == value:
         return
@@ -1214,9 +1216,13 @@ def build_live_tab(app: Any, parent: Any) -> None:
           "It may stay longer to recover text or missing speech."),
     ).pack(side="left", padx=(4, 0))
     # Beside the button and wrapped: this line says when no sound arrives and what to check.
-    wrap_to_width(ttk.Label(
+    app.live_status_text = wrap_to_width(ttk.Label(
         ctl, textvariable=app.live_status_var, foreground=tokens.themed(tokens.TEXT_MUTED),
-    )).pack(side="left", fill="x", expand=True, padx=(16, 0))
+    ))
+    app.live_status_text.pack(side="left", fill="x", expand=True, padx=(16, 0))
+
+    if not distribution.is_store_build():
+        live_speakers.controls(app, more, ctl)
 
     # ── Level meter ───────────────────────────────────────────────────
     # iOS 9 Siri waves ported from SiriWave (MIT) plus a peak meter (see
@@ -1508,6 +1514,7 @@ def _sync_device_state(app: Any) -> None:
         if hasattr(app, "live_drafts_check") and app.live_more_options.is_open:
             _check_drafts(app)
         app.live_keep_var.set(dual or bool(app.app_config.get("live_keep_recording", False)))
+        live_speakers.sync(app)
         if dual:
             hint = _("Both recordings are kept. Use headphones to reduce echo.")
         elif not app._live_system_available:
@@ -2275,6 +2282,7 @@ def _finish_take(app: Any, session: Any, keep: bool) -> str:
 
 
 def _expire_take(app: Any) -> None:
+    live_speakers.cancel(app)
     session = getattr(app, "_live_take", None)
     if session is None:
         return
@@ -2498,7 +2506,8 @@ def _recording_folder(config: dict[str, Any]) -> str:
 
 def _deliver_recording(app: Any, session: Any, kept: str, *, now: bool = False) -> None:
     """Copy the recording the person keeps out of the cache and say where it is. ``now``: at exit."""
-    if not now and getattr(session, "_delivery_pending", False) and session._deliver_lock.locked():
+    if (not now and getattr(session, "_delivery_pending", False) and session._deliver_lock.locked()
+            and not getattr(session, "speaker_review", None)):
         return  # The active copy also handles transcript release.
     note = _incomplete_note(session)
     deliver = getattr(session, "deliver_recording", None)
@@ -2507,6 +2516,9 @@ def _deliver_recording(app: Any, session: Any, kept: str, *, now: bool = False) 
         app.log(f"Live: the session audio was kept at {kept}{note}")
         return
     folder = _output_folder(app)
+    review = getattr(session, "speaker_review", None) if not now else None
+    if review:
+        session.speaker_review = None  # Only the first delivery owns this review.
 
     def tell(paths: list[str]) -> None:
         if paths:  # two sources: their folder
@@ -2524,6 +2536,8 @@ def _deliver_recording(app: Any, session: Any, kept: str, *, now: bool = False) 
         try:
             paths = list(session.deliver_recording(folder, wait=not now))
         except Exception:  # noqa: BLE001 - whatever fails, the recording is not lost
+            if review:
+                review.done.set()
             logger.exception("Could not copy the live recording to %s", folder)
             if now:
                 failed()
@@ -2536,6 +2550,8 @@ def _deliver_recording(app: Any, session: Any, kept: str, *, now: bool = False) 
             tell(paths)
         elif paths:
             app.post_to_main(lambda: tell(paths))
+        if review:
+            live_speakers.finish(review, session, paths)
 
     if now:
         work()
@@ -2544,6 +2560,8 @@ def _deliver_recording(app: Any, session: Any, kept: str, *, now: bool = False) 
     try:
         thread.start()
     except RuntimeError:
+        if review:
+            review.done.set()
         logger.exception("Could not start the thread that copies the live recording")
         if getattr(session, "_delivery_requested", False):
             session.delivery_failed()
@@ -2585,6 +2603,8 @@ def _stopped(app: Any, kept: str = "") -> None:
     if phones is not None:
         phones.stopped()
     if session is not None:
+        if kept:
+            live_speakers.begin(app, session)
         unsaved = getattr(session, "unsaved_text", False)
         _hold_session(app, session)
         if unsaved and not session.unsaved_text:
@@ -2608,6 +2628,9 @@ def _stopped(app: Any, kept: str = "") -> None:
         reason = _("Some audio may be missing from this recording.")
         show_error(app, _("Live transcription stopped"), reason, detail=detail)
     app.live_status_var.set(_("Stopped: {reason}", reason=reason) if reason else _("Stopped."))
+    if (kept and getattr(session, "unreported_text_events", 0) and hasattr(app, "live_speakers_var")
+            and app.live_speakers_var.get() and session.mode == "mic"):
+        app.live_status_var.set(_("Incomplete transcript."))
     app.log("Live transcription stopped.")
     if kept:
         _deliver_recording(app, session, kept)
@@ -2632,6 +2655,7 @@ def stop_live_session(app: Any) -> None:
     """Tear the session down on app exit. Safe when nothing is running."""
     if getattr(app, "dictation", None):
         app.dictation.close()
+    live_speakers.cancel(app)
     _close_phones(app)
     app._live_language_check = None
     captions = getattr(app, "_live_captions", None)
@@ -2989,6 +3013,9 @@ def _place_mark(app: Any, moment: float) -> None:
         bottom = widget.yview()[1] >= .999
         minutes, seconds = divmod(int(moment), 60)
         line = f"★ {minutes:02}:{seconds:02}\n"
+        if not hasattr(app, "_live_decorations"):
+            app._live_decorations = {}
+        app._live_decorations.setdefault(len(getattr(app, "live_lines", [])), []).append(line)
         widget.tag_configure("live_mark", foreground=tokens.themed(tokens.TEXT_MUTED))
         if isinstance(widget, ReadingText):
             widget.add_text(line, line, "live_mark")
@@ -3125,6 +3152,31 @@ def _append_line(app: Any, text: str, language: str = "") -> None:
     except Exception:  # noqa: BLE001
         logger.debug("Could not append live text", exc_info=True)
     _refresh_captions(app)
+
+
+def _redraw_review(app: Any) -> None:
+    """Replace displayed lines without sending the finals to listeners again."""
+    widget = app.live_text
+    position = widget.yview()[0]
+    if isinstance(widget, ReadingText):
+        widget.clear_text()
+    else:
+        widget.delete("1.0", "end")
+    marks = getattr(app, "_live_decorations", {})
+    for i in range(len(app.live_lines)+1):
+        for mark in marks.get(i, ()):
+            if isinstance(widget, ReadingText):
+                widget.add_text(mark, mark, "live_mark")
+            else:
+                widget.insert("end", mark, "live_mark")
+        if i < len(app.live_lines):
+            text = app.live_lines[i] + "\n"
+            if isinstance(widget, ReadingText):
+                widget.add_text(text, text, rtl=begins_rtl(app._live_segments[i]["text"]))
+            else:
+                widget.insert("end", text)
+    script_fonts.tag_script_lines(widget, "1.0", "end", language=_selected_language_code(app))
+    widget.yview_moveto(position)
 
 
 # -------------------------------------------------------- caption window
@@ -3611,6 +3663,7 @@ def _clear(app: Any) -> None:
         except Exception:  # noqa: BLE001
             logger.debug("Could not log the kept session", exc_info=True)
     app._live_held = []
+    app._live_decorations = {}
     app.live_lines = []
     app._live_segments = []
     app._live_offset = 0.0

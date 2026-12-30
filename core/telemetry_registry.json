@@ -131,6 +131,7 @@
         "app.widgets.grab",
         "app.widgets.hardware_wizard",
         "app.widgets.live_share_window",
+        "app.widgets.live_speakers",
         "app.widgets.live_tab",
         "app.widgets.notice",
         "app.widgets.offline_status",

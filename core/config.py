@@ -344,6 +344,7 @@ DEFAULT_CONFIG = {
     "live_keep_recording": False,
     "live_drafts": False,
     "dictation_key": "F9",  # The on/off switch is never persisted.
+    "live_speakers": False,
     # Live tab caption window: "WxH+X+Y" (size at 96 dpi, place in screen
     # pixels; empty = bottom of the screen) and text height in pixels at 96 dpi.
     "caption_window_geometry": "",

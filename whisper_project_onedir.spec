@@ -290,6 +290,7 @@ a = Analysis(
         'app.widgets.read_along',
         'app.widgets.subtitle_edit',
         'app.widgets.live_share_window',
+        'app.widgets.live_speakers',
         'app.widgets.live_tab',
         'app.widgets.caption_window',
         'app.widgets.smtv_tab',
