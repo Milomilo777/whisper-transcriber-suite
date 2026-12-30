@@ -132,7 +132,7 @@ class Script:
     def fillers(self, words: str, language: str = "") -> set[int]:
         """A cue marked with another language keeps its words: "um" is a filler in English only."""
         wanted: dict[str, set[tuple[str, ...]]] = {}
-        for entry in re.split("[,،，、]", words):
+        for entry in re.split("[,،，、;؛]", words):
             phrase = tuple(_key(w) for w in entry.split())
             if phrase and all(phrase):
                 wanted.setdefault(phrase[0], set()).add(phrase)
@@ -185,14 +185,25 @@ class Script:
 
     def transcript(self, omitted: set[int], cuts: list[Interval]) -> list[Row]:
         clock = Clock(cuts)
+        duration = clock(self.duration)
+        if duration <= 0:
+            return []
         result = []
-        for row, indices in zip(self.rows, self.lines):
-            kept = [self.items[i] for i in indices if (i not in omitted or self.items[i].row in self.repaired) and
-                    clock(self.items[i].start) < clock(min(self.duration, self.items[i].end))]
+        for number, (row, indices) in enumerate(zip(self.rows, self.lines)):
+            if number in self.repaired:
+                kept = [self.items[indices[0]]]
+            else:
+                kept = [self.items[i] for i in indices if i not in omitted and
+                        clock(self.items[i].start) < clock(min(self.duration, self.items[i].end))]
             if not kept:
                 continue
             out = {key: row[key] for key in ("speaker", "language", "marked") if key in row}
-            out.update(start=clock(row["start"]), end=clock(min(row["end"], self.duration)),
+            start, end = clock(row["start"]), clock(min(row["end"], self.duration))
+            if number in self.repaired and start >= end:
+                # A guessed time inside a cut says nothing about where the speech was.
+                end = min(duration, round(start + .001, 6))
+                start = max(0., round(end - .001, 6))
+            out.update(start=start, end=end,
                        text=row["text"] if len(kept) == len(indices)
                        else "".join(w.before + w.text for w in kept).strip())
             if kept[0].word >= 0:
