@@ -343,7 +343,7 @@ DEFAULT_CONFIG = {
     # Stop. Off: it is deleted (100-350 MB per hour of listening).
     "live_keep_recording": False,
     "live_drafts": False,
-    "dictation_key": "Scroll Lock",  # The on/off switch is never persisted.
+    "dictation_key": "F9",  # The on/off switch is never persisted.
     # Live tab caption window: "WxH+X+Y" (size at 96 dpi, place in screen
     # pixels; empty = bottom of the screen) and text height in pixels at 96 dpi.
     "caption_window_geometry": "",

@@ -7,9 +7,9 @@ from typing import Any
 
 from app.i18n import _, plain
 from app.services.dictation import Microphone, Session
+from app.services.dictation_win import KEYS
 from app.theme import tokens
-
-_KEYS = {"Scroll Lock": 0x91, "F8": 0x77, "F9": 0x78, "F13": 0x7C, "F14": 0x7D}
+from app.widgets.tooltip import bind_tooltip
 
 
 class Controls:
@@ -20,14 +20,17 @@ class Controls:
         self.unsent: dict[object, str] = {}
         self.previous_source = ""
         self.error = ""
+        self.memory: int | None = None
         self.frame = row = ttk.Frame(parent)
         self.enabled = tk.BooleanVar(row)
         self.check = ttk.Checkbutton(row, text=_("Hold to dictate"), variable=self.enabled,
                                      command=self.toggle)
         self.check.pack(side="left")
-        self.key = ttk.Combobox(row, state="readonly", values=list(_KEYS), width=13)
+        bind_tooltip(self.check, self.memory_tip)
+        self.key = ttk.Combobox(row, state="readonly", values=list(KEYS), width=13)
         saved = str(app.app_config.get("dictation_key"))
-        self.key.set(saved if saved in _KEYS else "Scroll Lock")
+        self.preferred = saved if saved in KEYS else "F9"
+        self.key.set(self.preferred)
         self.key.pack(side="left", padx=tokens.SPACE_SM)
         self.key.bind("<<ComboboxSelected>>", self.save)
         self.copy = ttk.Button(row, text=_("Copy last"), command=lambda: self.copy_text(self.last),
@@ -36,7 +39,14 @@ class Controls:
         self.pending = ttk.Button(row, text=_("Copy unsent"), command=self.copy_unsent)
         self.pending.pack(side="left", padx=tokens.SPACE_SM)
         self.pending.configure(state="disabled")
+        self.notice = ttk.Label(row)
+        self.notice.pack(side="left", fill="x", expand=True)
         row.bind("<Destroy>", lambda _event: self.close())
+
+    def memory_tip(self) -> str:
+        if self.session:
+            return _("Model stays loaded · {mb} MiB RAM", mb=self.memory or "?")
+        return _("The model stays loaded while dictation is on.")
 
     def save(self, _event: Any) -> None:
         from app.widgets.live_tab import _save_config
@@ -108,9 +118,16 @@ class Controls:
 
         labels = {"listen": _("Listening…"), "busy": _("Transcribing…"),
                   "copy": _("Copy"), "empty": _("No speech detected"),
-                  "mic": _("Check your microphone."), "failed": _("Dictation failed.")}
+                  "mic": _("Check your microphone."), "failed": _("Dictation failed."),
+                  "reason": _("{reason} · Copy"),
+                  "password": _("Password field"), "readonly": _("Read-only field"),
+                  "disabled": _("Field disabled"), "rights": _("Higher permissions needed"),
+                  "focus": _("Focus changed"), "locked": _("Screen locked"),
+                  "timeout": _("Target timed out"), "interrupted": _("Dictation interrupted"),
+                  "incomplete": _("Text may be incomplete"), "unsupported": _("Unsupported text here")}
         self.error = ""
-        self.session = Session(_KEYS[self.key.get()], mic, load, {k: plain(v) for k, v in labels.items()})
+        self.preferred = self.key.get()
+        self.session = Session(KEYS[self.preferred], mic, load, {k: plain(v) for k, v in labels.items()})
         self.previous_source = app.live_source_var.get()
         app.live_source_var.set(live_tab._SOURCE_MIC)
         live_tab._sync_device_state(app)
@@ -144,15 +161,25 @@ class Controls:
                     del self.unsent[value]
                     if not self.unsent:
                         self.pending.configure(state="disabled")
+            elif event == "key":
+                actual = next(key for key, vk in KEYS.items() if vk == value)
+                if actual != self.preferred:
+                    self.key.set(actual)
+                    self.notice.configure(text=_("{key} unavailable.", key=self.preferred))
             elif event == "ready":
-                status.set(_("Model stays loaded · {mb} MiB RAM", mb=value or "?"))
+                self.memory = value
+                status.set(_("Hold {key} and speak. The text appears at your cursor.", key=self.key.get()))
             elif event == "error":
                 self.error = {"model": _("Choose a downloaded Whisper model in More options."),
-                              "key": _("Choose another key."), "mic": _("Check your microphone.")}[value]
+                              "key": _("{key} unavailable. No free key found.", key=self.preferred),
+                              "mic": _("Check your microphone.")}[value]
         if alive:
             self.frame.after(80, self.poll)
         else:
             self.session = None
+            self.memory = None
+            self.key.set(self.preferred)
+            self.notice.configure(text="")
             self.enabled.set(False)
             self.check.configure(state="normal")
             self.busy(False)

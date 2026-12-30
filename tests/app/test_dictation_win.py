@@ -5,7 +5,12 @@ from unittest.mock import Mock, patch
 from app.services import dictation_win as win
 
 
-class TargetTests(unittest.TestCase):
+class WindowlessTests(unittest.TestCase):
+    def setUp(self):
+        self.enterContext(patch.object(win, "_class_name", return_value="Edit"))
+
+
+class TargetTests(WindowlessTests):
     def test_unicode(self):
         for sentence in ("می‌خواهم 🙂", "هَلْ ١٢", "你好", "ภาษาไทย", "Tiếng Việt", "plain" * 800):
             packets = win.packets(sentence)
@@ -21,12 +26,20 @@ class TargetTests(unittest.TestCase):
     def test_no_commands(self):
         self.assertEqual(win.single_line("中\r\nمی‌روم\tไทย\x1b\u2028a\0\n"), "中 می‌روم ไทย a")
 
-    def test_editable(self):
-        valid = dict(kind=50004, password=False, enabled=True, focused=True, readonly=False)
-        self.assertTrue(win.editable(**valid))
-        for key, bad in [("kind", 50000), ("password", True), ("password", None),
-                         ("enabled", False), ("focused", False), ("readonly", True), ("readonly", None)]:
-            self.assertFalse(win.editable(**{**valid, key: bad}), key)
+    def test_metadata(self):
+        self.assertEqual(win.restriction(None, None, None), "")
+        self.assertEqual(win.restriction(False, True, False), "")
+        self.assertEqual(win.restriction(True, None, None), "password")
+        self.assertEqual(win.restriction(None, False, None), "disabled")
+        self.assertEqual(win.restriction(None, None, True), "readonly")
+
+    def test_integrity(self):
+        for own, other, allow in [(8192, 12288, False), (12288, 12288, True),
+                                  (8192, 8192, True), (12288, 8192, True),
+                                  (None, 8192, False), (12288, None, False)]:
+            with patch.object(win, "_integrity", side_effect=lambda pid: other if pid == 42 else own):
+                self.assertEqual(win._ordinary(42), allow, (own, other))
+
 
     def test_once(self):
         for changed in ("window", "field", "late", "cancel", "expired", "partial", "crash", "none"):
@@ -54,7 +67,8 @@ class TargetTests(unittest.TestCase):
                     self.assertFalse(deliver())
                     self.assertEqual(send.call_count, int(changed in ("partial", "crash", "none")))
 
-class SessionTests(unittest.TestCase):
+
+class SessionTests(WindowlessTests):
     def test_capture_bounds(self):
         for event, duration, gap, active, expected in [
             ("up", 10, .02, True, "finish"), ("down", 59.9, .02, True, "listen"),
@@ -64,10 +78,19 @@ class SessionTests(unittest.TestCase):
             self.assertEqual(win.action(event == "down", duration, gap, active), expected)
 
     def test_native(self):
-        for style in [0, 32, 2048, 2080]:
-            self.assertEqual(win.native_edit("Edit", style, 1, 1), style == 0)
-        self.assertFalse(win.native_edit("Button", 0, 1, 1))
-        self.assertFalse(win.native_edit("Edit", 0, 1, 2))
+        for name in ["Edit", "RICHEDIT50W", "edit", "WindowsForms10.EDIT.app.0.abcd"]:
+            for style, reason in [(0, ""), (32, "password"), (2048, "readonly"), (2080, "password")]:
+                self.assertEqual(win.native_reason(name, style), reason)
+        self.assertEqual(win.native_reason("Button", 32), "")
+        self.assertEqual(win.native_reason("Qt", 0x08000000), "disabled")
+
+    def test_collision(self):
+        user = Mock()
+        user.RegisterHotKey.side_effect = [False, False, True]
+        with win.hotkey(user, 0x91) as key:
+            self.assertEqual(key, 0x77)
+        self.assertEqual([c.args[-1] for c in user.RegisterHotKey.call_args_list], [145, 120, 119])
+        user.UnregisterHotKey.assert_called_once()
 
     def test_hotkey_cleanup(self):
         user = Mock()
@@ -111,8 +134,9 @@ class SessionTests(unittest.TestCase):
 
     def test_elevated_and_unknown(self):
         with patch.object(win, "_ordinary", return_value=False), patch.object(win, "_call") as call:
-            self.assertIsNone(win.field(None, 42))
+            self.assertEqual(win.field((1, 2, 42)), (None, "rights"))
             call.assert_not_called()
+
 
     def test_late_result(self):
         from app.services.dictation import Session, Microphone
@@ -166,25 +190,49 @@ class SessionTests(unittest.TestCase):
                 desk._invalidate(None, 3, None, 0, 0, 1, event)
                 self.assertEqual(desk.target(key).generation, expected)
 
-    def test_selection(self):
-        # Script the COM replies. Only range counts and endpoints may be queried.
-        def invoke(obj, slot, *args):
-            if slot == 14:
-                self.assertEqual(args[0], 10014)
-                args[2]._obj.value = 111
-            elif slot == 5 and obj.value == 111:
-                args[0]._obj.value = 112
-            elif slot == 3:
-                args[0]._obj.value = 1
-            elif slot == 4:
-                args[1]._obj.value = 113
-            elif slot == 5:
-                args[-1]._obj.value = distance
-            else:
-                self.assertEqual(slot, 2)
-        with patch.object(win, "_call", invoke):
-            for distance in (0, -8):
-                self.assertEqual(win.empty_selection(win.P(110)), distance == 0)
+    def test_selection_and_unknown(self):
+        # Neither the selection nor document content may be read.
+        from contextlib import nullcontext
+        for password in (True, None, False):
+            def property_value(_, number):
+                self.assertIn(number, (30019, 30010, 30046))
+                if number == 30019:
+                    return password
+                raise OSError()
+            with patch.object(win, "_ordinary", return_value=True), \
+                    patch.object(win, "_native", return_value=""), \
+                    patch.object(win, "automation", return_value=nullcontext()), \
+                    patch.object(win, "_call") as call, patch.object(win, "_property", property_value), \
+                    patch.object(win, "_runtime", side_effect=OSError):
+                self.assertEqual(win.field((1, 2, 3)), (None, "password") if password else ((), ""))
+                self.assertEqual([c.args[1] for c in call.call_args_list], [8])
+
+    def test_spacing(self):
+        from app.services.dictation import Session, Microphone
+        session = Session(120, Microphone(None, None), Mock(), {})
+        desk = Mock(generation=1)
+        window = (1, 2, 3)
+        def insert(s, text, field=(9,), generation=1):
+            desk.generation = generation
+            with patch.object(s, "_inspect", lambda check: setattr(check, "field", field)), \
+                    patch.object(win, "_send", side_effect=len), patch.object(win, "unlocked", return_value=True), \
+                    patch.object(win, "foreground", return_value=window), patch.object(win, "packets", wraps=win.packets) as keys:
+                self.assertTrue(s._deliver(win.Target(window, generation, field), text, desk))
+                return keys.call_args.args[0]
+
+        self.assertEqual(insert(session, "one."), "one.")
+        for text in ["Two", "می‌روم", "عربي", "Tiếng Việt", "🙂", "Straße", "Visit 東京"]:
+            self.assertEqual(insert(session, text), " " + text)
+        desk.activity = 9
+        self.assertEqual(insert(session, "manual"), "manual")
+        for text in ["中文", "「あ」", "カナ", "ภาษาไทย"]:
+            self.assertEqual(insert(session, text), text)
+        self.assertEqual(insert(session, "new", (8,)), "new")
+        self.assertEqual(insert(session, "back", (8,), 3), "back")
+        self.assertEqual(insert(Session(120, session.mic, Mock(), {}), "fresh", (8,), 3), "fresh")
+        self.assertEqual(insert(session, "again", (), 4), "again")
+        self.assertEqual(insert(session, "again", (), 4), " again")
+
 
     def test_delivery_rechecks(self):
         from app.services.dictation import Session, Microphone
@@ -204,3 +252,141 @@ class SessionTests(unittest.TestCase):
                     patch.object(win, "unlocked", return_value=changed != "lock"):
                 self.assertEqual(session._deliver(target, "هَلْ ١٢", desk), changed == "none")
                 self.assertEqual(send.call_count, int(changed == "none"))
+
+    def test_activity(self):
+        desk = object.__new__(win.Desktop)
+        desk.user = Mock()
+        desk.user.PeekMessageW.return_value = False
+        desk.activity = 0
+        with patch.object(win, "input_tick", side_effect=[10, 10, 11, 12, 13]):
+            desk.typed()
+            desk.pump()
+            self.assertEqual(desk.activity, 0)
+            desk.pump()
+            self.assertEqual(desk.activity, 1)
+            desk.typed()
+            desk.user.PeekMessageW.side_effect = self.messages(0x312)
+            desk.target = Mock()
+            desk.pump()
+            self.assertEqual(desk.activity, 1)
+
+    @staticmethod
+    def messages(*values):
+        stream = iter(values)
+        def peek(ptr, *_):
+            msg = ptr._obj
+            msg.message, msg.hWnd, msg.wParam = next(stream, 0), 99, 1
+            return bool(msg.message)
+        return peek
+
+    def test_click_ticket(self):
+        desk = object.__new__(win.Desktop)
+        desk.note, desk.user = win.P(99), Mock()
+        desk._input_tick = None
+        for replace in (True, False):
+            desk.note_ticket = object()
+            desk.user.PeekMessageW.side_effect = self.messages(0x201)
+            self.assertFalse(desk.pump()[1])
+            if replace:
+                desk.note_ticket = object()
+            desk.user.PeekMessageW.side_effect = self.messages(0x202)
+            self.assertEqual(desk.pump()[1], not replace)
+
+    def test_slow_probe(self):
+        from app.services.dictation import Session, Microphone
+        session = Session(120, Microphone(None, None), Mock(), {})
+        cap = win.Target((1, 2, 3), 1)
+        def inspect(window):
+            self.assertEqual(cap.reason, "timeout")
+            return (), ""
+        with patch.object(win, "field", inspect), patch.object(win, "foreground", return_value=cap.window):
+            session._inspect(cap)
+        self.assertEqual(cap.field, ())
+
+    def test_native_gate(self):
+        with patch.object(win, "_ordinary", return_value=True), patch.object(win, "_native", return_value="password"), \
+                patch.object(win, "automation", side_effect=OSError) as probe:
+            self.assertEqual(win.field((1, 2, 3)), (None, "password"))
+            probe.assert_not_called()
+
+    def test_focus_owner(self):
+        from types import SimpleNamespace
+        def resolve(_, ptr):
+            ptr._obj.value = 4
+            return 1
+        user = Mock()
+        user.GetWindowThreadProcessId.side_effect = resolve
+        user.GetWindowLongW.return_value = 0
+        with patch.object(win.c, "windll", SimpleNamespace(user32=user), create=True), \
+                patch.object(win, "_ordinary", side_effect=lambda pid: pid == 3):
+            self.assertEqual(win._native(2, 3), "rights")
+            self.assertEqual(win._native(2, 4), "")
+
+    def test_final_password_and_unknown(self):
+        from app.services.dictation import Session, Microphone
+        session = Session(120, Microphone(None, None), Mock(), {})
+        desk = Mock(generation=1)
+        for initial, final, allowed in [((7,), None, False), ((), None, False), ((7,), (), True), ((), (7,), True)]:
+            target = win.Target((1, 2, 3), 1, initial)
+            with patch.object(win, "field", return_value=(final, "password" if final is None else "")), \
+                    patch.object(win, "_send", side_effect=len) as send, \
+                    patch.object(win, "foreground", return_value=target.window), patch.object(win, "unlocked", return_value=True):
+                self.assertEqual(session._deliver(target, "می‌روم", desk), allowed)
+                self.assertEqual(send.call_count, int(allowed))
+                if not allowed:
+                    self.assertEqual(target.reason, "password")
+
+    def test_copy_reason(self):
+        from app.services.dictation import Session, Microphone
+        labels = dict(busy="Busy", password="Password field", reason="{reason} · Copy")
+        for second in ("sent", "password"):
+            session = Session(120, Microphone(None, None), Mock(), labels)
+            desk, decoder = Mock(generation=5), Mock()
+            tickets = [object(), object()]
+            def pump():
+                session._answers.put(("password", tickets[0]))
+                yield None, False
+                session._answers.put((second, tickets[1]))
+                yield None, False
+                yield None, True
+            decoder.is_running.side_effect = [True, True, True, False]
+            desk.pump.side_effect = pump()
+            with patch.object(win, "unlocked", return_value=True):
+                session._listen(decoder, desk)
+            self.assertEqual(desk.show.call_args_list[0].args, ("Password field · Copy",))
+            copied = []
+            while not session.events.empty():
+                kind, value = session.events.get()
+                if kind == "copy":
+                    copied.append(value)
+            self.assertEqual(copied, [tickets[1]] if second == "password" else [])
+
+    def test_activity_after_release(self):
+        desk = object.__new__(win.Desktop)
+        desk.user = Mock()
+        desk.user.PeekMessageW.return_value = False
+        desk.user.GetAsyncKeyState.side_effect = [0x8000, 0]
+        desk.activity, desk.vk, desk._input_tick = 0, 120, None
+        with patch.object(win, "input_tick", side_effect=[15, 18]):
+            self.assertTrue(desk.held())
+            self.assertIsNone(desk._input_tick)
+            self.assertFalse(desk.held())
+            desk.pump()
+            self.assertEqual(desk.activity, 1)
+
+    def test_qt_mixed_surrogates(self):
+        for name, text, blocked in [
+            ("Qt6121QWindowIcon", "Abc 🙂", True), ("Qt6121QWindowIcon", " 🙂", True),
+            ("Qt6121QWindowIcon", "می‌روم🙂", True), ("Qt6121QWindowIcon", "🙂", False),
+            ("Qt6121QWindowIcon", "می‌روم", False), ("ConsoleWindowClass", "می‌روم 🙂", False),
+            ("Edit", "Abc 🙂", False),
+        ]:
+            self.assertEqual(win.reorders_text(name, text), blocked)
+            target = win.Target((1, 2, 3), 4, ())
+            with patch.object(win, "_class_name", return_value=name), \
+                    patch.object(win, "foreground", return_value=target.window), \
+                    patch.object(win, "_send", side_effect=len) as send:
+                self.assertEqual(target.deliver(text, lambda: 4, float("inf")), not blocked)
+                self.assertEqual(send.called, not blocked)
+                if blocked:
+                    self.assertEqual(target.reason, "unsupported")

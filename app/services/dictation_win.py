@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import ctypes as c
 import ctypes.wintypes as w
+import os
 import re
 import time
 from collections.abc import Callable
@@ -85,78 +86,103 @@ def automation() -> Iterator[P]:
         ole.CoUninitialize()
 
 
-def editable(kind: Any, password: Any, enabled: Any, focused: Any, readonly: Any) -> bool:
-    return (kind in (50004, 50030) and password is False and enabled is True
-            and focused is True and readonly is False)
+KEYS = {"F9": 0x78, "F8": 0x77, "Scroll Lock": 0x91, "F13": 0x7C, "F14": 0x7D}
 
 
-def _ordinary(pid: int) -> bool:
-    """Only inspect TokenElevation on the recipient. Unknown fails closed."""
+def restriction(password: Any, enabled: Any, readonly: Any) -> str:
+    if password is True:
+        return "password"
+    if enabled is False:
+        return "disabled"
+    return "readonly" if readonly is True else ""
+
+
+def _integrity(pid: int) -> int | None:
+    """TokenIntegrityLevel is a mandatory label whose SID ends in the integrity RID."""
     kernel = c.WinDLL("kernel32")
     kernel.OpenProcess.restype = P
     process = P(kernel.OpenProcess(0x1000, False, pid))
     if not process:
-        return False
-    token, elevation, size = P(), w.DWORD(), w.DWORD()
+        return None
+    token, size = P(), w.DWORD()
     try:
-        security = c.windll.advapi32
-        return bool(security.OpenProcessToken(process, 8, ref(token))
-                    and security.GetTokenInformation(token, 20, ref(elevation), 4, ref(size))
-                    and size.value == 4 and not elevation.value)
+        security = c.WinDLL("advapi32")
+        # TOKEN_MANDATORY_LABEL plus its SID (SECURITY_MAX_SID_SIZE is 68).
+        label = c.create_string_buffer(128)
+        if not (security.OpenProcessToken(process, 8, ref(token))
+                and security.GetTokenInformation(token, 25, label, len(label), ref(size))):
+            return None
+        sid = P.from_buffer(label)
+        security.GetSidSubAuthorityCount.restype = c.POINTER(c.c_ubyte)
+        security.GetSidSubAuthority.restype = c.POINTER(w.DWORD)
+        count = security.GetSidSubAuthorityCount(sid)[0]
+        return security.GetSidSubAuthority(sid, count - 1)[0] if count else None
     finally:
         if token:
             kernel.CloseHandle(token)
         kernel.CloseHandle(process)
 
 
-def empty_selection(element: P) -> bool:
-    """Compare TextPattern endpoints without fetching the selected characters."""
-    with _interface() as text, _interface() as ranges, _interface() as selection:
-        iid = UUID("32eba289-3583-42c9-9c59-3b6d9a1e9b6a").bytes_le
-        _call(element, 14, 10014, iid, ref(text))  # GetCurrentPatternAs
-        _call(text, 5, ref(ranges))  # GetSelection
-        count = c.c_int()
-        _call(ranges, 3, ref(count))
-        if count.value != 1:
-            return False
-        _call(ranges, 4, 0, ref(selection))
-        distance = c.c_int()
-        _call(selection, 5, 0, selection, 1, ref(distance))  # CompareEndpoints
-        return distance.value == 0
+def _ordinary(pid: int) -> bool:
+    own, other = _integrity(os.getpid()), _integrity(pid)
+    return own is not None and other is not None and other <= own
 
 
-def field(client: Any, pid: int) -> tuple[int, ...] | None:
-    """Read metadata only, never Name, Value, selection text or document content."""
+def native_reason(name: str, style: int) -> str:
+    kind = name.lower()
+    edit = kind == "edit" or kind.startswith(("richedit", "windowsforms10.edit.", "windowsforms10.richedit"))
+    return restriction(edit and bool(style & 0x20), not style & 0x08000000,
+                       edit and bool(style & 0x800))
+
+
+def _class_name(handle: P) -> str:
+    name = c.create_unicode_buffer(256)
+    c.windll.user32.GetClassNameW(handle, name, len(name))
+    return name.value
+
+
+def reorders_text(name: str, text: str) -> bool:
+    # Qt 6 QLineEdit moved a surrogate pair ahead of preceding text.
+    # A lone emoji, BMP text and both console hosts round-tripped correctly.
+    return (bool(re.fullmatch(r"Qt[0-9]+QWindowIcon", name)) and len(text) > 1
+            and not text.isascii() and any(ord(ch) > 0xffff for ch in text))
+
+
+def _native(focus: int, pid: int) -> str:
+    user = c.windll.user32
+    handle, owner = P(focus), w.DWORD()
+    if not user.GetWindowThreadProcessId(handle, ref(owner)):
+        return "focus"
+    if owner.value != pid and not _ordinary(owner.value):
+        return "rights"
+    return native_reason(_class_name(handle), user.GetWindowLongW(handle, -16))
+
+
+def field(window: Window) -> tuple[tuple[int, ...] | None, str]:
+    """None means refused. An empty tuple means the provider has no runtime ID."""
+    _, focus, pid = window
     if not _ordinary(pid):
-        return None
-    with _interface() as element:
-        _call(client, 8, ref(element))  # IUIAutomation::GetFocusedElement
-        if _property(element, 30002) != pid:
-            return None
-        if not editable(*[_property(element, n) for n in (30003, 30019, 30010, 30008, 30046)]):
-            return None
-        # Classic editors have an independent native password/read-only flag.
-        handle = _property(element, 30020)
-        native = False
-        if handle:
-            user = c.windll.user32
-            name = c.create_unicode_buffer(256)
-            if not user.GetClassNameW(P(handle), name, 256):
-                return None
-            if name.value == "Edit":
-                current = foreground()
-                if not current or not native_edit(name.value, user.GetWindowLongW(P(handle), -16),
-                                                  handle, current[1]):
-                    return None
-                start, end = w.DWORD(), w.DWORD()
-                if not user.SendMessageTimeoutW(P(handle), 0xb0, ref(start), ref(end), 2, 150, None):
-                    return None
-                if start.value != end.value:
-                    return None
-                native = True
-        if not native and not empty_selection(element):
-            return None
-        return _runtime(element) or None
+        return None, "rights"
+    reason = _native(focus, pid)
+    if reason:
+        return None, reason
+    # Console and browser providers can have another PID. Never ask for
+    # content, the selection or even the control type.
+    try:
+        with automation() as client, _interface() as element:
+            _call(client, 8, ref(element))
+            values = []
+            for number in (30019, 30010, 30046):
+                try:
+                    values.append(_property(element, number))
+                except OSError:
+                    values.append(None)
+            reason = restriction(*values)
+            if reason:
+                return None, reason
+            return _runtime(element), ""
+    except OSError:
+        return (), ""
 
 
 class _Gui(c.Structure):
@@ -210,6 +236,7 @@ class Target:
     generation: int
     field: tuple[int, ...] | None = None
     spent: bool = False
+    reason: str = "focus"
 
     def deliver(self, text: str, generation: Callable[[], int], deadline: float) -> bool:
         if self.spent:
@@ -217,7 +244,11 @@ class Target:
         self.spent = True  # Even an ambiguous partial write must never be replayed.
         try:
             line = single_line(text)
-            if not line or not self.window or not self.field or self.window != foreground():
+            if not line or not self.window or self.field is None or self.window != foreground():
+                return False
+            line = (" " if text.startswith(" ") else "") + line
+            if reorders_text(_class_name(P(self.window[1])), line):
+                self.reason = "unsupported"
                 return False
             events = packets(line)
             # UI Automation may have stalled while focus changed. Splitting
@@ -225,13 +256,10 @@ class Target:
             if (self.window != foreground() or self.generation != generation()
                     or time.monotonic() > deadline):
                 return False
+            self.reason = "incomplete"
             return _send(events) == len(events)
         except (ValueError, OSError):
             return False
-
-
-def native_edit(name: str, style: int, handle: int, focus: int) -> bool:
-    return name == "Edit" and handle == focus and not style & (0x20 | 0x800)
 
 
 def action(held: bool, elapsed: float, gap: float, active: bool) -> str:
@@ -243,11 +271,14 @@ def action(held: bool, elapsed: float, gap: float, active: bool) -> str:
 
 
 @contextmanager
-def hotkey(user: Any, vk: int) -> Iterator[None]:
-    if not user.RegisterHotKey(None, 1, 0x4000, vk):  # MOD_NOREPEAT
+def hotkey(user: Any, vk: int) -> Iterator[int]:
+    for candidate in dict.fromkeys([vk, *KEYS.values()]):
+        if user.RegisterHotKey(None, 1, 0x4000, candidate):  # MOD_NOREPEAT
+            break
+    else:
         raise OSError("Key unavailable")
     try:
-        yield
+        yield candidate
     finally:
         user.UnregisterHotKey(None, 1)
 
@@ -262,6 +293,12 @@ def unlocked() -> bool:
         P(desktop), 6, ref(active), 4, None) and active.value)  # UOI_IO
 
 
+def input_tick() -> int | None:
+    # LASTINPUTINFO has just two DWORDs. No keys or mouse positions.
+    info = (w.DWORD * 2)(8, 0)
+    return info[1] if c.windll.user32.GetLastInputInfo(ref(info)) else None
+
+
 class Desktop:
     """One registered key. Observe focus changes (including away and back), never keystrokes."""
 
@@ -271,6 +308,10 @@ class Desktop:
         self.generation = 0
         self._focus_tick: int | None = None
         self.note: Any = None
+        self.note_ticket: object | None = None
+        self._down_ticket: object | None = None
+        self.activity = 0
+        self._input_tick: int | None = None
         self._hooks: list[Any] = []
         self._changed = c.WINFUNCTYPE(None, P, w.DWORD, P, w.LONG, w.LONG, w.DWORD, w.DWORD)(
             self._invalidate)
@@ -288,7 +329,7 @@ class Desktop:
         return Target(foreground(), -1 if ambiguous else self.generation)
 
     def __enter__(self) -> Desktop:
-        self._registration.__enter__()
+        self.vk = self._registration.__enter__()
         try:
             self.user.SetWinEventHook.restype = P
             for event in (3, 0x8005):  # foreground, object focus
@@ -331,18 +372,36 @@ class Desktop:
         user.SetWindowTextW(self.note, message)
         user.ShowWindow(self.note, 4)  # SW_SHOWNOACTIVATE
 
+    def typed(self) -> None:
+        self._input_tick = input_tick()
+
     def pump(self) -> tuple[Target | None, bool]:
+        baseline = self._input_tick
+        tick = input_tick() if baseline is not None else None
         msg = w.MSG()
         pressed = None
         clicked = False
         while self.user.PeekMessageW(ref(msg), None, 0, 0, 1):
             if msg.message == 0x312 and msg.wParam == 1:
                 pressed = self.target(msg.time)
+            elif msg.message == 0x201 and self.note and msg.hWnd == self.note.value:
+                self._down_ticket = self.note_ticket
             elif msg.message == 0x202 and self.note and msg.hWnd == self.note.value:
-                clicked = True
+                clicked = self.note_ticket is not None and self.note_ticket is self._down_ticket
+                self._down_ticket = None
             else:
                 self.user.DispatchMessageW(ref(msg))
+        # The hotkey itself counts as input. Stop comparing at the next hold.
+        if pressed:
+            self._input_tick = None
+        elif tick != baseline and baseline == self._input_tick:
+            self.activity += 1
+            self._input_tick = None
         return pressed, clicked
 
     def held(self) -> bool:
-        return bool(self.user.GetAsyncKeyState(self.vk) & 0x8000)
+        if self.user.GetAsyncKeyState(self.vk) & 0x8000:
+            return True
+        # Notice editing after release while the decoder is still running.
+        self._input_tick = input_tick()
+        return False

@@ -2,12 +2,20 @@
 from __future__ import annotations
 
 import queue
+import re
 import threading
 import time
 from collections.abc import Callable
 from typing import Any
 
 from app.services import dictation_win as win
+
+
+# Scripts that normally join words without spaces, including CJK extensions.
+_UNSPACED = re.compile(
+    r"[\u0e00-\u0e7f\u3040-\u30ff\u31f0-\u31ff\u3400-\u9fff\uf900-\ufaff"
+    r"\uff66-\uff9f\U00020000-\U000323af]"
+)
 
 
 class Microphone:
@@ -77,6 +85,7 @@ class Session:
         self.events: queue.SimpleQueue[tuple[str, Any]] = queue.SimpleQueue()
         self._jobs: queue.Queue[tuple[win.Target, bytes]] = queue.Queue(2)
         self._answers: queue.SimpleQueue[tuple[str, object]] = queue.SimpleQueue()
+        self._last: tuple[win.Window, int, tuple[int, ...], int] | None = None
         self._probe = threading.Lock()
         self.thread = threading.Thread(target=self.run, name="dictation", daemon=True)
 
@@ -113,6 +122,7 @@ class Session:
                 with self.mic:
                     consumer = threading.Thread(target=self._decode, args=(decoder, desk), daemon=True)
                     consumer.start()
+                    self.events.put(("key", desk.vk))
                     self.events.put(("ready", decoder.memory_mb()))
                     self._listen(decoder, desk)
                     error = "model"
@@ -132,34 +142,52 @@ class Session:
                     consumer.join()
 
     def _inspect(self, target: win.Target) -> None:
-        if target.generation < 0 or not target.window or not self._probe.acquire(False):
+        if target.generation < 0 or not target.window:
+            return
+        target.reason = "timeout"
+        if not self._probe.acquire(False):
             return
         try:
-            with win.automation() as client:
-                stamp = win.field(client, target.window[2])
-                if target.window == win.foreground():
-                    target.field = stamp
-        except Exception:
-            pass
+            stamp, reason = win.field(target.window)
+            target.reason = "focus"
+            if target.window == win.foreground():
+                target.reason = reason or "focus"
+                target.field = stamp
+        except OSError:
+            target.reason = "rights"
         finally:
             self._probe.release()
 
     def _deliver(self, target: win.Target, text: str, desk: win.Desktop) -> bool:
-        if target.generation < 0 or not target.field or self.stop.is_set():
+        previous, self._last = self._last, None
+        if self.stop.is_set() or target.generation < 0 or not target.window or target.field is None:
             return False
-        # Only the reader can time out. The decoder alone makes the write,
-        # waits for its result and never retries, even if the target stalls.
+        # Only the reader can time out. The decoder alone makes the write.
         verified = win.Target(target.window, target.generation)
         check = threading.Thread(target=self._inspect, args=(verified,), daemon=True)
         check.start()
         check.join(2)
-        if check.is_alive() or verified.field != target.field:
+        if check.is_alive() or verified.field is None:
+            target.reason = "timeout" if check.is_alive() else verified.reason
+            return False
+        if target.field and verified.field and verified.field != target.field:
             return False
 
         def generation() -> int:
-            return desk.generation if win.unlocked() and not self.stop.is_set() else -1
+            if not win.unlocked():
+                target.reason = "locked"
+                return -1
+            return desk.generation if not self.stop.is_set() else -1
 
-        return target.deliver(text, generation, time.monotonic() + .5)
+        identity = target.window, target.generation, target.field or verified.field, desk.activity
+        first = next((ch for ch in text if ch.isalpha()), "")
+        if previous == identity and not _UNSPACED.match(first):
+            text = " " + text
+        if target.deliver(text, generation, time.monotonic() + .5):
+            desk.typed()
+            self._last = identity
+            return True
+        return False
 
     def _decode(self, decoder: Any, desk: win.Desktop) -> None:
         from core.live import RateConverter
@@ -182,10 +210,12 @@ class Session:
                     ticket = object()
                     if not sent:
                         self.events.put(("unsent", (ticket, text)))
-                    self._answers.put(("sent" if sent else "copy", ticket))
+                    self._answers.put(("sent" if sent else target.reason, ticket))
                 else:
+                    self._last = None
                     self._answers.put(("empty", ""))
             except Exception:
+                self._last = None
                 self._answers.put(("failed", ""))
             finally:
                 del data
@@ -205,13 +235,17 @@ class Session:
             accessible = win.unlocked()
             if gap > 1 or not accessible:
                 desk.generation += 1
-            if clicked and shown == self.labels["copy"]:
+            if clicked and ticket and shown == note and now < until:
                 self.events.put(("copy", ticket))
                 until = 0
             while not self._answers.empty():
                 outcome, ticket = self._answers.get()
                 pending -= 1
-                note = "" if outcome == "sent" else self.labels[outcome]
+                if outcome in ("sent", "empty", "failed"):
+                    note = "" if outcome == "sent" else self.labels[outcome]
+                    ticket = None
+                else:
+                    note = self.labels["reason"].format(reason=self.labels[outcome])
                 until = now + 8
                 self.events.put(("ready", decoder.memory_mb()))
             held = desk.held() if active or pressed else False
@@ -222,11 +256,13 @@ class Session:
                     data = self.mic.finish()
                     if state != "finish" or self.mic.damaged:
                         active.generation = -1
+                        active.reason = "interrupted" if accessible else "locked"
                     if data:
                         self._jobs.put_nowait((active, data))
                         pending += 1
                         del data
                     else:
+                        ticket = None
                         note, until = self.labels["mic"], now + 8
                     active = None
             if pressed and held and accessible and gap <= 1:
@@ -238,9 +274,11 @@ class Session:
                     shown = self.labels["listen"]
                     self.mic.start()
                 else:
+                    ticket = None
                     note, until = self.labels["busy"], now + 3
             message = (self.labels["listen"] if active else note if now < until and note
                        else self.labels["busy"] if pending else "")
+            desk.note_ticket = ticket if message == note and message else None
             if message != shown:
                 desk.show(message)
                 shown = message
