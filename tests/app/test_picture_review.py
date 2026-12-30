@@ -116,3 +116,36 @@ def test_invalid_position_in_hidden_row_can_be_fixed_and_saved_on_exit(review, m
     ass, = folder.glob("*.ass")
     assert "? corrected" in srt.read_text("utf-8")
     assert r"\pos(280,20)" in ass.read_text("utf-8")
+
+
+def test_draft_and_new_target(review, monkeypatch):
+    from app.dialogs import viewer_recovery
+    from core import picture_subtitles
+    v, p, result = review
+    p.box.insert("end", " edited")
+    p.x.set("27")
+    v.update()
+    p.snapshot()
+    assert p.store.idle.wait(4)
+    monkeypatch.setattr(viewer_recovery, "pid_alive", lambda _: False)
+    from app.dialogs.picture_review import recovery_store
+    store = recovery_store(result)
+    data = store.read()
+    assert data and data[0][0]["text"] == "? edited" and str(data[0][0]["x"]) == "27"
+    assert recovery_store(picture_subtitles.Result(result.source, result.identity, result.rows, track=9)).read() is None
+    v._save_changes()
+    assert v.json_path.endswith("film.srt") and "film.srt" in v.title()
+    assert p.store.idle.wait(4)
+    assert store.read() is None
+
+
+def test_reopen_crash_copy(review, monkeypatch):
+    from app.dialogs import transcript_viewer as tv
+    v, p, _result = review
+    assert p.ready.wait(5)
+    p.found = ([dict(text="corrected", x=30, y=60) for _i in v.segments], None)
+    monkeypatch.setattr(tv.messagebox, "askyesno", lambda *args, **kw: True)
+    p.tick()
+    assert v._dirty and p.box.get("1.0", "end-1c") == "corrected"
+    assert p.x.get() == "30" and p.y.get() == "60"
+    assert p.store.idle.wait(5)

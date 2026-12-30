@@ -6457,6 +6457,8 @@ class TranscriptViewer(tk.Toplevel):
 
     def destroy(self) -> None:
         # Also reached when the main window goes away with the viewer open.
+        if self._pictures is not None:
+            self._pictures.store.submit(None, None)
         if cancel := self.__dict__.get("_speaker_cancel"):
             cancel.set()
         self._close_sound()

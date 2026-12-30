@@ -12,6 +12,7 @@ def test_tracks():
                     tags={"language": "fas"}) for i, c in enumerate(
                         ["hdmv_pgs_subtitle", "dvd_subtitle", "dvb_subtitle", "ass"])]
     assert [t.forced for t in pic.tracks(streams)] == [True, False, False]
+    assert pic.language("sv") == "swe"
     assert pic.language("per") == "fas"
     assert pic.language("ger") == "deu"
     assert pic.language("chi") == "chi_sim"
@@ -23,6 +24,8 @@ def test_positions_and_flags():
     pgs.feed(bytes.fromhex("16 001b 07800438 10000080000002 0000004000e1005f 0001010000e10398"))
     assert pgs.size == (1920, 1080)
     assert pgs.forced == [True, False]
+    with pytest.raises(ValueError):
+        pic.Composition().feed(bytes.fromhex("17 0005 00"))
     with pytest.raises(ValueError):
         pgs.feed(bytes.fromhex("16 0004 00"))
 
@@ -161,3 +164,82 @@ def test_whole_track(result, monkeypatch):
     out = pic.extract(*args)
     assert [(r["start"], r["end"], r["doubtful"]) for r in out.rows] == [(1, 3, True), (1, 3, True), (5, 6, False)]
     assert [r["x"] for r in pic.extract(*args, forced_only=True).rows] == [8]
+
+
+def test_incomplete(result):
+    with pytest.raises(ValueError):
+        pic.publish(result, result.rows[:1])
+
+def test_cache_corrupt(tmp_path, monkeypatch):
+    monkeypatch.setattr(pic, "command", lambda *args: tsv(1, "again"))
+    rows = [dict(png=b"a", vertical=False, multi=False, doubtful=False)]
+    pic.recognize(tmp_path, "", [], "eng", rows, Event())
+    path, = tmp_path.glob("*.json")
+    path.write_text("[")
+    rows[0]["text"] = ""
+    pic.recognize(tmp_path, "", [], "eng", rows, Event())
+    assert rows[0]["text"] == "again"
+
+
+def test_black_letters():
+    from io import BytesIO
+    from types import SimpleNamespace
+
+    from PIL import Image
+    rect = SimpleNamespace(width=30, height=20, x=0, y=0,
+                           planes=[(bytes(10) + bytes([1])*10 + bytes(10))*20])
+    state = pic.Composition()
+    state.feed(bytes.fromhex("14 000c 0000 0010808000 01108080ff"))
+    (png, *_), = pic.pictures(rect, state.palettes[0])
+    assert Image.open(BytesIO(png)).getextrema() == (0, 255)
+
+
+def test_cancel_publication(result, monkeypatch):
+    stop = Event()
+    stage = pic.stage
+
+    def cancel(target, data):
+        stage(target, data)
+        stop.set()
+
+    monkeypatch.setattr(pic, "stage", cancel)
+    with pytest.raises(InterruptedError):
+        pic.publish(result, result.rows, stop)
+    assert not result.source.with_suffix(".srt").exists()
+
+
+def test_preexisting_identical(result):
+    path = result.source.with_suffix(".srt")
+    path.write_text(pic.srt.write(result.rows), encoding="utf8", newline="")
+    assert pic.publish(result, result.rows)[0] != path
+
+
+def test_stalled_ocr(monkeypatch):
+    import subprocess
+
+    stop = Event()
+
+    class Process:
+        returncode = None
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *args):
+            pass
+
+        def communicate(self, data, timeout):
+            stop.set()
+            raise subprocess.TimeoutExpired("ocr", timeout)
+
+        def poll(self):
+            return self.returncode
+
+        def kill(self):
+            self.returncode = -1
+
+    proc = Process()
+    monkeypatch.setattr(pic.subprocess, "Popen", lambda *a, **kw: proc)
+    with pytest.raises(InterruptedError):
+        pic.command(["ocr"], stop)
+    assert proc.returncode == -1

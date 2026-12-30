@@ -9,6 +9,7 @@ import re
 import shutil
 import subprocess
 import tempfile
+import time
 from dataclasses import dataclass, field
 from pathlib import Path
 from threading import Event
@@ -23,7 +24,9 @@ _CODECS = {"hdmv_pgs_subtitle": "pgssub", "dvd_subtitle": "dvdsub", "dvb_subtitl
 _LANG = dict(en="eng", de="deu", ger="deu", fa="fas", per="fas", ar="ara", ja="jpn",
              zh="chi_sim", chi="chi_sim", zho="chi_sim", fr="fra", fre="fra", es="spa",
              it="ita", ko="kor", ru="rus", pt="por", nl="nld", dut="nld", pl="pol",
-             tr="tur", th="tha", vi="vie", he="heb", hi="hin", uk="ukr", cs="ces", cze="ces")
+             tr="tur", th="tha", vi="vie", he="heb", hi="hin", uk="ukr", cs="ces", cze="ces",
+             sv="swe", no="nor", da="dan", fi="fin", el="ell", gre="ell", hu="hun", ro="ron",
+             rum="ron", bg="bul", hr="hrv", sl="slv", sk="slk", id="ind", bn="ben", ur="urd")
 
 OCR_LANGUAGES = {value: key for key, value in _LANG.items() if len(key) == 2}
 OCR_LANGUAGES.update(chi_sim="zh-Hans", chi_tra="zh-Hant")
@@ -66,14 +69,28 @@ def command(args: list[str], stop: Event, data: bytes = b"", cwd: Path | None = 
     if "LD_LIBRARY_PATH_ORIG" in env:
         env["LD_LIBRARY_PATH"] = env["LD_LIBRARY_PATH_ORIG"]
     try:
-        with subprocess.Popen(args, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
-                              stderr=subprocess.DEVNULL, env=env, cwd=cwd,
-                              creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0)) as proc:
-            try:
-                output, _ = proc.communicate(data, timeout=30)
-            finally:
-                if proc.poll() is None:
-                    proc.kill()
+        with tempfile.TemporaryFile() as source:
+            source.write(data)
+            source.seek(0)
+            with subprocess.Popen(args, stdin=source, stdout=subprocess.PIPE,
+                                  stderr=subprocess.DEVNULL, env=env, cwd=cwd,
+                                  creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0)) as proc:
+                deadline = time.monotonic() + 30
+                try:
+                    while not stop.is_set():
+                        try:
+                            output, _ = proc.communicate(None, timeout=.25)
+                            break
+                        except subprocess.TimeoutExpired:
+                            if time.monotonic() >= deadline:
+                                raise
+                    else:
+                        raise InterruptedError
+                finally:
+                    if proc.poll() is None:
+                        proc.kill()
+    except InterruptedError:
+        raise
     except OSError as exc:
         raise MissingOCR from exc
     if stop.is_set():
@@ -160,11 +177,15 @@ def recognize(folder: Path, exe: str, langs: list[str], lang: str, rows: list[di
         key = hashlib.sha256(("v1:" + model + psm).encode() + row["png"]).hexdigest()
         record = folder / (key + ".json")
         if record.is_file():
-            text, doubtful = json.loads(record.read_bytes())
-            row["text"] = text
-            row["doubtful"] |= doubtful
-        else:
-            groups.setdefault((model, psm), {}).setdefault(record, []).append(row)
+            try:
+                text, doubtful = json.loads(record.read_bytes())
+                if isinstance(text, str) and text.strip() and isinstance(doubtful, bool):
+                    row["text"] = text
+                    row["doubtful"] |= doubtful
+                    continue
+            except (TypeError, ValueError, RecursionError):
+                pass  # Leave damaged records alone and read the image again.
+        groups.setdefault((model, psm), {}).setdefault(record, []).append(row)
     for (model, psm), group in groups.items():
         args = [exe, "stdin", "stdout", "-l", model, "--psm", psm, "-c", "tessedit_create_tsv=1"]
         with tempfile.TemporaryDirectory() as tmp:
@@ -240,7 +261,8 @@ class Composition:
                 palette = self.palettes.setdefault(body[0], [255] * 256)
                 for i in range(2, len(body), 5):
                     index, y, _, _, alpha = body[i:i+5]
-                    palette[index] = 255 - max(0, min(255, round((y - 16) * alpha / 219)))
+                    # Keep dark opaque strokes distinct from transparency.
+                    palette[index] = -alpha if y <= 16 and alpha else 255 - min(255, round((y - 16) * alpha / 219))
 
 
 def pictures(rect: Any, palette: list[int] | None) -> Iterator[tuple[bytes, int, int, int, int, bool]]:
@@ -251,7 +273,9 @@ def pictures(rect: Any, palette: list[int] | None) -> Iterator[tuple[bytes, int,
         raise ValueError
     image = Image.frombytes("L", (w, h), bytes(rect.planes[0]))
     if palette:
-        ink = image.point(palette)
+        ink = image.point([255 if v < 0 else v for v in palette])
+        if not any(ink.histogram()[:223]):
+            ink = image.point([255 + min(0, v) for v in palette])
     else:
         hist = image.histogram()
         bg = max(range(256), key=hist.__getitem__)
@@ -382,11 +406,11 @@ def extract(path: Path, identity: tuple[int, int, int], track: Track, stop: Even
             row.update(end=duration, doubtful=True)
     if stop.is_set():
         raise InterruptedError
-    result.paths = publish(result, result.rows)
+    result.paths = publish(result, result.rows, stop)
     return result
 
 
-def publish(result: Result, rows: list[dict]) -> list[Path]:
+def publish(result: Result, rows: list[dict], stop: Event | None = None) -> list[Path]:
     """Verify a revision, then finish any missing part of an interrupted save."""
     result.check()
     positioned = False
@@ -426,6 +450,8 @@ def publish(result: Result, rows: list[dict]) -> list[Path]:
         else:
             for path, data in zip(paths, parts.values()):
                 result.check()
+                if stop and stop.is_set():
+                    raise InterruptedError
                 if not os.path.lexists(path):
                     try:
                         stage(path, data)

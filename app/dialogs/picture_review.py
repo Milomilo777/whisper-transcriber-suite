@@ -1,16 +1,19 @@
 """Review extracted pictures in the transcript viewer without losing cue identity."""
 from __future__ import annotations
 
+import hashlib
 from io import BytesIO
 from pathlib import Path
+from threading import Event
 import tkinter as tk
 from tkinter import ttk
 from typing import TYPE_CHECKING
 
 from PIL import Image
 
-from app import rtl_layout
-from app.dialogs import transcript_viewer as tv
+from app import mac_native, rtl_layout
+from app.dialogs import transcript_viewer as tv, viewer_recovery
+from core._threads import safe_thread
 from app.dpi import px
 from app.i18n import _, pgettext
 from app.theme import fonts, script_fonts, tokens
@@ -23,6 +26,14 @@ if TYPE_CHECKING:
 
 def open_review(app: tk.Tk | tk.Toplevel, result: Result) -> tv.TranscriptViewer:
     return tv.TranscriptViewer(app, str(result.paths[0]), pictures=result, allow_media_guess=False)
+
+
+def recovery_store(result: Result) -> viewer_recovery.Recovery:
+    # Never load a text edit onto a different object, language or forced subset.
+    digest = hashlib.sha256(repr((result.identity, result.track)).encode())
+    for row in result.rows:
+        digest.update(repr(tuple(row[k] for k in ("start", "end", "x", "y", "w", "h", "text"))).encode())
+    return viewer_recovery.Recovery(str(result.source), (0, 0, digest.digest()))
 
 
 class PictureReview:
@@ -105,6 +116,52 @@ class PictureReview:
         self.edit_view = EditView(self.box)
         self.box.bind("<<Modified>>", lambda e: self.capture(), add="+")
         v.search_var.trace_add("write", lambda *_: self.refresh())
+        self.store = recovery_store(result)
+        self.last = v.segments
+        self.ready = Event()
+        self.found: viewer_recovery.Snapshot | None = None
+        safe_thread(self.read_draft, name="picture-draft")
+        v.after(100, self.tick)
+
+    def read_draft(self) -> None:
+        try:
+            self.found = self.store.read()
+        finally:
+            self.ready.set()
+
+    def tick(self) -> None:
+        v = self.viewer
+        if v._closing:
+            return
+        if self.ready.is_set() and self.found:
+            edits = self.found[0]
+            self.found = None
+            if not v._dirty and len(edits) == len(v.segments) and all(
+                    isinstance(e.get("text"), str) and all(isinstance(e.get(k), (str, int)) for k in ("x", "y"))
+                    for e in edits):
+                before = v.segments
+                recover = tv.messagebox.askyesno(_("Unsaved transcript edits"),
+                                                 _("Recover the unsaved corrections?"), parent=v)
+                if before is v.segments and not v._closing:
+                    if recover:
+                        self.store.accepted = True
+                        self.index = None
+                        v.segments = [dict(row, text=e["text"], x=e["x"], y=e["y"])
+                                      for row, e in zip(before, edits)]
+                        self.changed()
+                        self.refresh()
+                    else:
+                        self.store.decline()
+        self.snapshot()
+        if self.store.failed:
+            self.saved.configure(text=_("Could not update the recovery copy. Save your changes."))
+        v.after(1000, self.tick)
+
+    def snapshot(self) -> None:
+        v = self.viewer
+        if v._dirty and (v.segments is not self.last or self.store.failed):
+            self.last = v.segments
+            self.store.submit([{key: row[key] for key in ("text", "x", "y")} for row in v.segments], None)
 
     def show_paths(self, paths: list[Path]) -> None:
         self.saved.configure(text=_("Saved {name}", name="  ·  ".join(p.name for p in paths)))
@@ -199,12 +256,15 @@ class PictureReview:
         v.segments[self.index] = dict(row, text=text, x=x, y=y)
         if (x, y) != (str(row["x"]), str(row["y"])):
             self.placement()
-        v._dirty = True
-        v.title("* " + v._title)
-        self.save_button.state(["!disabled"])
+        self.changed()
         if text != row["text"] and v.tree.exists(str(self.index)):
             v._cut_rows.discard(self.index)
             v.tree.set(str(self.index), "text", v._row_for_cell(tv._cue_row_text(text)))
+
+    def changed(self) -> None:
+        self.viewer._dirty = True
+        self.viewer.title("* " + self.viewer._title)
+        self.save_button.state(["!disabled"])
 
     def save(self) -> None:
         from core import picture_subtitles
@@ -251,7 +311,12 @@ class PictureReview:
             tv.show_error(v, _("Save failed"), _("Could not save subtitles"))
             return
         self.show_paths(paths)
+        v.json_path = str(paths[0])
+        mac_native.set_title_path(v, v.json_path)
+        v._title = _("Transcript — {name}", name=paths[0].name)
+        v.title("* " + v._title)
         if v.segments is revision:
+            self.store.submit(None, None)
             v._dirty = False
             v.title(v._title)
             self.save_button.state(["disabled"])
