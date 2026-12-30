@@ -331,64 +331,71 @@ class Stream:
                 if not backup and not primary:
                     self.waiting = self.busy()
 
-            def resume(model: Choice) -> Decode:
+            def wait_ready(model: Choice, interrupted: bool) -> None:
                 # A file job interrupted the only installed decoder. Keep the
                 # accepted utterance and apply backpressure until it can resume.
                 self.waiting = True
-                while self.busy() or not fits(model):
+                while interrupted or self.busy() or not fits(model):
                     if self.cancel.wait(.25):
                         raise InterruptedError
-                decoder = selected.enter_context(self._decoder(model, True))
-                self.waiting = False
-                return decoder
+                    now = time.monotonic()
+                    if now - self.last >= IDLE or now - self.started >= 7200:
+                        raise InterruptedError
+                    interrupted = False
 
             def decode(pcm: bytes, final: bool) -> str:
                 nonlocal primary, small
-                if final and choice and not backup and not primary:
-                    primary = resume(choice)
-                retried_timeout = retried_interrupt = False
-                while primary and choice and final:
+                if not final and (not backup or self.busy() or not live_draft.spare_capacity()):
+                    return ""
+                retried = interrupted = False
+                while not self.cancel.is_set():
+                    preferred = final and (primary is not None or not backup)
+                    model = choice if preferred else backup
+                    if not model:
+                        break
+                    if interrupted or (preferred and primary is None):
+                        wait_ready(model, interrupted)
                     try:
-                        self.model = choice.name
-                        return primary(pcm, True)
+                        if preferred:
+                            if primary is None:
+                                primary = selected.enter_context(self._decoder(model, True))
+                            decoder = primary
+                        else:
+                            if small is None:
+                                small = load_backup(model, preview=not final)
+                            model = backup or model  # Base may have yielded to Tiny.
+                            decoder = small
+                        self.waiting = False
+                        self.model = model.name
+                        return decoder(pcm, final)
                     except Exception as exc:
-                        release()
+                        if preferred:
+                            release()
+                        else:
+                            fallback.close()
+                            small = None
+                        if not final:
+                            return ""
                         if self.cancel.is_set():
                             raise InterruptedError from exc
-                        if backup:
-                            break
-                        if not choice.folder and isinstance(exc, TimeoutError):
-                            if retried_timeout:
+                        if preferred and backup:
+                            retried = isinstance(exc, TimeoutError)
+                            continue
+                        interrupted = isinstance(exc, InterruptedError)
+                        if interrupted:
+                            continue
+                        if isinstance(exc, TimeoutError):
+                            if retried:
                                 # Preserve the gap in the final warning and drain later audio.
+                                self.waiting = False
                                 self.session._failed_chunks += 1
                                 return ""
-                            retried_timeout = True
-                        elif isinstance(exc, InterruptedError) and not retried_interrupt:
-                            retried_interrupt = True
-                        else:
+                        elif preferred or retried:
                             raise
-                        primary = resume(choice)
-                if not backup or self.cancel.is_set():
-                    if final:
-                        raise InterruptedError
-                    return ""
-                if not final and (self.busy() or not live_draft.spare_capacity()):
-                    return ""
-                try:
-                    if small is None:
-                        small = load_backup(backup, preview=not final)
-                    self.model = backup.name
-                    return small(pcm, final)
-                except Exception:
-                    fallback.close()
-                    small = None
-                    if not final:
-                        return ""
-                    if self.cancel.is_set():
-                        raise
-                    small = load_backup(backup)
-                    self.model = backup.name
-                    return small(pcm, True)
+                        retried = True
+                if final:
+                    raise InterruptedError
+                return ""
 
             self.run(decode, check)
 

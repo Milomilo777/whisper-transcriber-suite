@@ -761,9 +761,9 @@ def test_backpressure_is_activity(tmp_path, waiting):
     assert s.feed(1, b"ab")[0] == 409
 
 
-@pytest.mark.parametrize("model", ["kirinki-de", "tinyasr-fa"])
+@pytest.mark.parametrize("model", ["kirinki-de", "tinyasr-fa", "small", "base", "tiny", "handoff", "same"])
 @pytest.mark.parametrize("timeouts", [1, 2])
-def test_sole_deno_timeout_drains_queue(tmp_path, monkeypatch, model, timeouts):
+def test_model_timeout_drains_queue(tmp_path, monkeypatch, model, timeouts):
     from contextlib import nullcontext
     s = speech.Stream(tmp_path / "صدا", False)
     monkeypatch.setattr(speech, "fits", lambda _: True)
@@ -781,13 +781,39 @@ def test_sole_deno_timeout_drains_queue(tmp_path, monkeypatch, model, timeouts):
     for i in range(49):
         assert s.feed(i, b"ab" * 4000)[0] == 200
     s.stop(False)
-    s.worker(speech.Choice(model), None)
+    if model in ("same", "handoff"):
+        backup = speech.Choice("base", "folder")
+        s.worker(backup if model == "same" else speech.Choice("small", "main"), backup)
+    elif model in ("base", "tiny"):
+        s.worker(None, speech.Choice(model, "folder"))
+    else:
+        s.worker(speech.Choice(model, "folder" if model == "small" else ""), None)
     page = s.read(0)[1]
     assert page["state"] == "done" and s.processed == s.accepted
     assert len(heard) == 3 and heard[0] == heard[1] != heard[2]
     assert bool(page["warning"]) == (timeouts == 2)
     assert [x["start"] for x in page["finals"]] == ([0, 192000] if timeouts == 1 else [192000])
     assert Path(s.session.journal_path).read_text(encoding="utf8") == "می‌روم\n" * (3 - timeouts)
+
+
+def test_backup_reload_timeouts_release_backpressure(tmp_path, monkeypatch):
+    from contextlib import nullcontext
+    from unittest.mock import Mock
+
+    s = speech.Stream(tmp_path / "stream", False)
+    decoder = Mock(side_effect=[nullcontext(Mock(side_effect=InterruptedError)), TimeoutError, TimeoutError])
+    monkeypatch.setattr(speech, "fits", lambda _: True)
+    monkeypatch.setattr(s, "_decoder", decoder)
+
+    def run(decode, check):
+        s.state = "open"
+        assert decode(b"ab", True) == ""
+        check()
+        assert decoder.call_count == 3 and s.session.incomplete_reason
+        assert s.feed(0, b"ab")[0] == 200
+
+    monkeypatch.setattr(s, "run", run)
+    s.worker(None, speech.Choice("base", "folder"))
 
 
 def test_deno_cold_start_allowance(monkeypatch):
@@ -812,8 +838,59 @@ def test_deno_cold_start_allowance(monkeypatch):
     engine.live_text(b"ab", lambda: False)
 
 
-@pytest.mark.parametrize("failure", ["cancel", "crash", "interrupt"])
-def test_sole_deno_retry_is_bounded(tmp_path, monkeypatch, failure):
+@pytest.mark.parametrize("model", ["kirinki-de", "tinyasr-fa", "small", "base", "tiny"])
+@pytest.mark.parametrize("reload", [False, True])
+def test_model_repeated_interruptions(tmp_path, monkeypatch, model, reload):
+    from contextlib import nullcontext
+    s = speech.Stream(tmp_path / "صدا", False)
+    monkeypatch.setattr(speech, "fits", lambda _: True)
+    heard = []
+    loads = []
+    waits = []
+    busy = False
+
+    def decoder(choice, *_):
+        assert not busy
+        loads.append(choice)
+        if reload and len(loads) in (2, 3):
+            raise InterruptedError
+
+        def decode(pcm, final):
+            nonlocal busy
+            heard.append(pcm)
+            if len(loads) <= 3:
+                busy = True
+                raise InterruptedError
+            s.stop(False)
+            return "می‌روم"
+        return nullcontext(decode)
+
+    def wait(delay):
+        nonlocal busy
+        waits.append((delay, s.feed(s.sequence, b"ab")[0]))
+        if len(waits) % 2 == 0:
+            busy = False
+        return False
+
+    s.busy = lambda: busy
+    monkeypatch.setattr(s.cancel, "wait", wait)
+    monkeypatch.setattr(s, "_decoder", decoder)
+    s.state = "open"
+    for i in range(49):
+        assert s.feed(i, b"ab" * 4000)[0] == 200
+    if model in ("base", "tiny"):
+        s.worker(None, speech.Choice(model, "folder"))
+    else:
+        s.worker(speech.Choice(model, "folder" if model == "small" else ""), None)
+    assert s.state == "done" and s.processed == s.accepted
+    assert len(waits) >= 3 and all(delay > 0 and code == 429 for delay, code in waits)
+    assert heard == [b"ab" * 192000] * (2 if reload else 4) + [(b"ab" * 4000).ljust(12800, b"\0")]
+    assert [x["start"] for x in s.finals] == [0, 192000]
+    assert Path(s.session.journal_path).read_text(encoding="utf8") == "می‌روم\n" * 2
+
+
+@pytest.mark.parametrize("failure", ["cancel", "crash", "idle", "wall", "wait_cancel"])
+def test_sole_model_retry_is_bounded(tmp_path, monkeypatch, failure):
     from contextlib import nullcontext
     s = speech.Stream(tmp_path / "test", False)
     monkeypatch.setattr(speech, "fits", lambda _: True)
@@ -823,18 +900,28 @@ def test_sole_deno_retry_is_bounded(tmp_path, monkeypatch, failure):
         calls.append(pcm)
         if failure == "crash" or len(calls) > 2:
             raise RuntimeError
-        if failure == "interrupt":
+        if failure in ("idle", "wall", "wait_cancel"):
             raise InterruptedError
         s.cancel.set()
         raise TimeoutError
 
+    def wait(delay):
+        if failure == "idle":
+            s.last -= speech.IDLE
+        elif failure == "wall":
+            s.started -= 7200
+        else:
+            s.stop(True)
+        return s.cancel.is_set()
+
     monkeypatch.setattr(s, "_decoder", lambda *_: nullcontext(decode))
+    monkeypatch.setattr(s.cancel, "wait", wait)
     s.state = "open"
     assert s.feed(0, b"ab" * 4000)[0] == 200
     s.stop(False)
     s.worker(speech.Choice("tinyasr-fa"), None)
-    assert s.state == ("cancelled" if failure == "cancel" else "failed")
-    assert len(calls) == (2 if failure == "interrupt" else 1)
+    assert s.state == ("cancelled" if "cancel" in failure else "failed")
+    assert len(calls) == 1
     assert not s.finals
 
 
