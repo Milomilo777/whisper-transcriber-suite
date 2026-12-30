@@ -582,6 +582,11 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 ## Optional separate speech engine
 
+[TinyTranslate](https://github.com/dkaraush/tinytranslate) by Dmytro Karaush, including its
+model packs and WebAssembly runtime, is licensed under the
+[Apache License 2.0](https://github.com/dkaraush/tinytranslate/blob/7a5531ca12c0712394664dd7dc9f94d888c9a6c5/LICENSE).
+The app downloads these optional files on request. The local runner adapts the web demo's loading and streaming code.
+
 [TinyASR](https://github.com/dkaraush/tinyasr) by Dmytro Karaush is licensed under
 [GPL-3.0-or-later](https://github.com/dkaraush/tinyasr/blob/39021c5372df3d311c9968583c60331e03ab097b/LICENSE).
 The application distributes none of its code, WebAssembly or model files. A user who chooses it downloads

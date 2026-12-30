@@ -319,3 +319,16 @@ def test_retained_speech_card_only_suggests_language(root, tmp_path):
     texts = _texts(fake)
     assert texts.count("No words recognized. Check the language.") == 1
     assert not any("No speech was found" in text or "recording has sound" in text for text in texts)
+
+
+def test_translation_uses_only_recorded_outputs(root, tmp_path, monkeypatch):
+    from app.dialogs import translate_subtitles
+    opened = []
+    monkeypatch.setattr(translate_subtitles, "open_translation",
+                        lambda parent, path, **kw: opened.append(path))
+    fake, paths, _ = _card(root, tmp_path, 1, names=["clip (2).srt", "clip.chapters.json"])
+    next(b for b in _buttons(fake.last_result_body) if b["text"] == "Translate subtitles…").invoke()
+    assert opened == [paths[0]]
+    for count, names in enumerate([["a.srt", "b.srt"], ["clip.chapters.json"], ["clip.txt"]], 2):
+        fake, paths, _ = _card(root, tmp_path, count, names=names)
+        assert not any(b["text"] == "Translate subtitles…" for b in _buttons(fake.last_result_body))

@@ -275,6 +275,7 @@
         "core.text_metrics",
         "core.tiling",
         "core.timeline_markers",
+        "core.tinytranslate",
         "core.tls_trust",
         "core.transcriber",
         "core.transcript_qa",

@@ -10,7 +10,7 @@ import time
 import unicodedata
 from collections import Counter
 from contextlib import closing, suppress
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 
 from core import convert, subtitle_qc
@@ -69,6 +69,13 @@ class Line:
     prefix: str
     translation: str = ""
     number: str = ""
+    payload: str = ""
+    machine: str = ""
+
+    @property
+    def key_text(self) -> str:
+        # Formatted machine output is only portable to the same markup.
+        return self.payload if self.payload and any(c in self.payload for c in "<{&") else self.original
 
 
 _NON_TEXT = re.compile(
@@ -135,7 +142,7 @@ def _read(path: Path, raw: bytes, *, require_order: bool = False,
     vtt = ext == ".vtt"
     if lint and vtt and not re.match(r"WEBVTT(?:[ \t\r\n]|$)", text):
         raise ValueError("Missing WebVTT header.")
-    rows = convert._parse_cue_format(text, str(path), vtt=vtt, keep_lines=True, lint=lint)
+    rows = convert._parse_cue_format(text, str(path), vtt=vtt, keep_lines=True, lint=lint, keep_payload=not lint)
     timings: list[tuple[float, str]] = []
     note = False
     block_start = True
@@ -216,10 +223,11 @@ class Draft:
         if segments is None and source.suffix.lower() in (".srt", ".vtt"):
             for line, row in zip(lines, rows):
                 line.number = row.get("cue_number", "")
+                line.payload = row.get("_payload", "")
         if not lines or any(not normalize_subtitle_text(line.original) or
                             not 0 <= line.start <= line.end <= 1e12 for line in lines):
             raise ValueError("Check the subtitle text and times.")
-        identity = [target.lower(), [(s.start, s.end, s.original, s.prefix) for s in lines]]
+        identity = [target.lower(), [(s.start, s.end, s.key_text, s.prefix) for s in lines]]
         key = hashlib.sha256(json.dumps(identity).encode()).hexdigest()
         root = folder or _root()
         root.mkdir(parents=True, exist_ok=True)
@@ -259,7 +267,7 @@ class Draft:
 
     def _carry(self, source: str) -> None:
         """Seed a new version from one related draft. Never align by time alone."""
-        current = [(line.prefix, line.original) for line in self.lines]
+        current = [(line.prefix, line.key_text) for line in self.lines]
         counts = Counter(current)
         best = None
         for path in self.database.parent.glob(f"*.{self.target.lower()}.sqlite3"):
@@ -297,7 +305,8 @@ class Draft:
                 line.translation = translation
             self.carried = len(self.lines) - self.empty
 
-    def _restore(self, db: sqlite3.Connection, *, legacy: bool = False, verify: bool = False) -> None:
+    def _restore(self, db: sqlite3.Connection, *, legacy: bool = False, verify: bool = False,
+                 plain: bool = False) -> None:
         state = db.execute("SELECT position, revision FROM state").fetchone()
         prefix = "''" if legacy else "prefix"
         saved = db.execute(f"SELECT id, translation, original, start, end, {prefix} FROM cues ORDER BY id").fetchall()
@@ -305,18 +314,29 @@ class Draft:
             raise IncompleteDraft("Incomplete translation draft.")
         if verify and state != (self.position, self.revision):
             raise StaleDraft
+        suggestions = {} if legacy or plain else {
+            i: (lang, text, payload) for i, lang, text, payload in db.execute("SELECT * FROM suggestions")
+        }
         for i, (row_id, translation, original, a, b, label) in enumerate(saved):
             line = self.lines[i]
-            expected = line.prefix + line.original if legacy else line.original
+            expected = line.prefix + line.original if legacy else line.original if plain else line.key_text
             if (row_id != i or not isinstance(translation, str)
                     or (original, a, b) != (expected, line.start, line.end)
                     or (not legacy and label != line.prefix)):
                 raise IncompleteDraft("Incomplete translation draft.")
+            lang = ""
+            if not translation and i in suggestions:
+                src, value, payload = suggestions[i]
+                if payload == line.payload:
+                    if not isinstance(value, str) or not isinstance(src, str) or not src:
+                        raise IncompleteDraft
+                    lang, translation = src, value
             if verify:
-                if line.translation != translation:
+                if line.translation != translation or line.machine != lang:
                     raise StaleDraft
             else:
                 line.translation = translation
+                line.machine = lang
         if not verify:
             self.position, self.revision = state
 
@@ -337,13 +357,27 @@ class Draft:
             except sqlite3.DatabaseError as exc:
                 raise IncompleteDraft("Cannot read the old draft.") from exc
         else:
+            # Before markup was retained these files shared the plain-text draft.
+            # Read it once, without ever writing formatted text back to it.
+            if any(line.key_text != line.original for line in self.lines):
+                plain = [self.target.lower(), identity[2]]
+                digest = hashlib.sha256(json.dumps(plain).encode()).hexdigest()
+                previous = self.database.with_name(f"{digest}.{self.target.lower()}.sqlite3")
+                private = replace(self, database=previous)._private_path(source)
+                if private.is_file():
+                    previous = private
+                if previous.is_file():
+                    with closing(sqlite3.connect(previous.absolute().as_uri() + "?mode=ro", uri=True)) as db:
+                        db.execute("BEGIN")
+                        self._restore(db, plain=True)
+                        return
             self._carry(source)
 
     def _sync_edits(self, db: sqlite3.Connection, source: str) -> None:
         """Follow actual edits across revisions, including explicit clears."""
         db.execute("CREATE TABLE IF NOT EXISTS edits (id INTEGER PRIMARY KEY, edited INTEGER)")
         latest = dict(db.execute("SELECT id, edited FROM edits"))
-        dialogue = [(line.prefix, line.original) for line in self.lines]
+        dialogue = [(line.prefix, line.key_text) for line in self.lines]
         counts = Counter(dialogue)
         unique = {key: i for i, key in enumerate(dialogue) if counts[key] == 1}
         changes = {}
@@ -380,6 +414,7 @@ class Draft:
                     and db.execute("SELECT 1 FROM sources WHERE path<>?", (source,)).fetchone()):
                 for i, text in changes.items():
                     self.lines[i].translation = text
+                    self.lines[i].machine = ""
                 self.revision += 1
                 self.database = self._private_path(source)
                 self._load(seed_edits=latest)
@@ -388,6 +423,8 @@ class Draft:
                 return
             for i, text in changes.items():
                 self.lines[i].translation = text
+                self.lines[i].machine = ""
+                db.execute("DELETE FROM suggestions WHERE id=?", (i,))
                 db.execute("UPDATE cues SET translation=? WHERE id=?", (text, i))
                 db.execute("INSERT OR REPLACE INTO edits VALUES (?, ?)", (i, latest[i]))
             self.revision += 1
@@ -429,6 +466,8 @@ class Draft:
             db.execute("INSERT OR IGNORE INTO sources VALUES (?)", (source,))
             db.execute("CREATE TABLE IF NOT EXISTS cues (id INTEGER PRIMARY KEY, prefix TEXT, original TEXT, "
                        "start REAL, end REAL, translation TEXT)")
+            db.execute("CREATE TABLE IF NOT EXISTS suggestions "
+                       "(id INTEGER PRIMARY KEY, language TEXT, translation TEXT, payload TEXT)")
             if existing:
                 self._restore(db)
             else:
@@ -436,16 +475,35 @@ class Draft:
                     self._seed(source)
                 db.execute("INSERT INTO state VALUES (?, ?)", (self.position, self.revision))
                 db.executemany("INSERT INTO cues VALUES (?, ?, ?, ?, ?, ?)",
-                               ((i, s.prefix, s.original, s.start, s.end, s.translation)
+                               ((i, s.prefix, s.key_text, s.start, s.end, "" if s.machine else s.translation)
                                 for i, s in enumerate(lines)))
 
+                db.executemany("INSERT INTO suggestions VALUES (?, ?, ?, ?)",
+                               ((i, s.machine, s.translation, s.payload)
+                                for i, s in enumerate(lines) if s.machine))
                 if seed_edits is not None:
                     db.execute("CREATE TABLE edits (id INTEGER PRIMARY KEY, edited INTEGER)")
                     db.executemany("INSERT INTO edits VALUES (?, ?)", seed_edits.items())
                     return
             self._sync_edits(db, source)
 
-    def keep(self, index: int, text: str, position: int) -> None:
+    def suggest(self, index: int, source: str, text: str) -> None:
+        """An empty suggestion records a failed attempt. Never seed another cut with it."""
+        line = self.lines[index]
+        if line.translation or not source:
+            raise StaleDraft
+        with closing(sqlite3.connect(self.database)) as db, db:
+            updated = db.execute("UPDATE state SET revision=revision+1 WHERE revision=?", (self.revision,))
+            if updated.rowcount != 1 or not db.execute(
+                    "SELECT 1 FROM cues WHERE id=? AND original=? AND prefix=? AND start=? AND end=? "
+                    "AND translation=''", (index, line.key_text, line.prefix, line.start, line.end)).fetchone():
+                raise StaleDraft
+            db.execute("INSERT OR REPLACE INTO suggestions VALUES (?, ?, ?, ?)",
+                       (index, source, text, line.payload))
+        self.revision += 1
+        line.machine, line.translation = source, text
+
+    def keep(self, index: int, text: str, position: int, *, accept: bool = True) -> None:
         if not 0 <= position < len(self.lines) or not 0 <= index < len(self.lines):
             raise IndexError
         if not subtitle_qc.has_visible_text(normalize_subtitle_text(text)):
@@ -456,16 +514,22 @@ class Draft:
             if updated.rowcount != 1:
                 raise StaleDraft("The draft changed in another window. Copy your text and reopen it.")
             line = self.lines[index]
+            promote = not line.machine or text != line.translation or accept
+            stored = "" if line.machine else line.translation
             changed = db.execute(
                 "UPDATE cues SET translation=? WHERE id=? AND original=? AND prefix=? "
                 "AND start=? AND end=? AND translation=?",
-                (text, index, line.original, line.prefix, line.start, line.end, line.translation),
+                (text if promote else stored, index, line.key_text, line.prefix, line.start, line.end, stored),
             )
             if changed.rowcount != 1:
                 raise IncompleteDraft("Incomplete translation draft.")
-            if text != line.translation:
+            if promote:
+                db.execute("DELETE FROM suggestions WHERE id=?", (index,))
+            if promote and text != stored:
                 db.execute("INSERT OR REPLACE INTO edits VALUES (?, ?)", (index, time.time_ns()))
         self.revision += 1
+        if promote:
+            line.machine = ""
         self.lines[index].translation = text
         self.position = position
 
@@ -511,7 +575,9 @@ class Draft:
         return save_suggestion(self.source.stem, suffix)
 
     def save(self, *, use_original: bool = False, folder: Path | None = None,
-             destination: Path | None = None, snapshot: bool = False) -> Path:
+             destination: Path | None = None, snapshot: bool = False, allow_machine: bool = False) -> Path:
+        if not allow_machine and any(s.machine for s in self.lines):
+            raise ValueError("Confirm machine drafts before saving.")
         if self.empty and not use_original:
             raise ValueError("Untranslated lines remain.")
         vtt = self.source.suffix.lower() == ".vtt"
@@ -527,6 +593,16 @@ class Draft:
         next_number = 1
         for i, line in enumerate(self.lines, 1):
             text = normalize_subtitle_text(line.prefix + (line.translation or line.original))
+            rendered = escape(text)
+            # Only reinstate tags/entities already present in the input, in order.
+            if vtt and line.payload and (line.machine or line.translation):
+                raw = line.translation or line.payload
+                tags = r"</?[^<>\n]+>"
+                expected = re.findall(tags, line.payload)
+                if re.findall(tags, raw) == expected:
+                    tokens = rf"({tags}|&(?:#\d+|#x[\da-fA-F]+|[a-zA-Z]+);)"
+                    rendered = "".join(part if j % 2 and part in line.payload else escape(part)
+                                       for j, part in enumerate(re.split(tokens, normalize_subtitle_text(raw))))
             if line.number:
                 parts.append(f"{line.number}\n")
             elif not vtt:
@@ -535,7 +611,7 @@ class Draft:
                     next_number += 1
                 parts.append(f"{next_number}\n")
                 next_number += 1
-            parts.append(f"{clock(line.start)} --> {clock(line.end)}\n{escape(text)}\n\n")
+            parts.append(f"{clock(line.start)} --> {clock(line.end)}\n{rendered}\n\n")
         payload = "".join(parts).encode("utf8")
         # Hold the writer lock through publication so no other keep can supersede this check.
         with closing(sqlite3.connect(self.database)) as db, db:

@@ -395,6 +395,7 @@ a = Analysis(
         'core.subtitle_split',
         'core.subtitle_sync',
         'core.subtitle_translate',
+        'core.tinytranslate',
         'app',
         'app.app',
         'app.dialogs',
