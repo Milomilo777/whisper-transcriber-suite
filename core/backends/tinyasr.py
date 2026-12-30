@@ -295,6 +295,45 @@ class DenoASR(Backend):
     def device(self) -> str:
         return "cpu"
 
+    def live_text(self, pcm: bytes, cancelled: Callable[[], bool]) -> str:
+        """Supply a bounded utterance to the file engine without a temp recording."""
+        import io
+        import numpy as np
+        from ..segment_ops import cue_separator
+
+        class Audio:
+            stdout = io.BytesIO((np.frombuffer(pcm, "<i2").astype("<f4") / 32768).tobytes())
+            wait = staticmethod(lambda timeout: 0)
+            kill = stdout.close
+
+        # Both Deno hosts hash the files they read. Leave the exclusive
+        # engine lock free so a desktop file can start during this call.
+        code, _, cwd, command = self._prepare(self.language)
+        rows: list[dict[str, Any]] = []
+        self.load()
+        if cancelled():
+            raise InterruptedError
+        with subprocess.Popen(command(code), cwd=cwd, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+                              stderr=subprocess.DEVNULL, env={**os.environ, "DENO_NO_UPDATE_CHECK": "1"},
+                              creationflags=subprocess.CREATE_NO_WINDOW if os.name == "nt" else 0) as child:
+            deadline = time.monotonic() + max(5., len(pcm) / 32000)
+
+            def check() -> bool:
+                if time.monotonic() >= deadline:
+                    raise TimeoutError
+                if cancelled():
+                    raise InterruptedError
+                return False
+
+            self._read(Audio(), child, rows, 0, 0, check, None, None, None, code)
+            if cancelled():
+                raise InterruptedError
+        text = ""
+        for row in rows:
+            part = row["text"].strip()
+            text += cue_separator(text, part, code) + part
+        return text
+
     def transcribe_to_segments(
         self, audio_path: str, *, language: str | None = None,
         progress_cb: Callable[[int], None] | None = None,

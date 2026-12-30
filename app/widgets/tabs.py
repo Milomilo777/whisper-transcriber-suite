@@ -1453,14 +1453,17 @@ def _build_destination(app: Any, row: ttk.Frame, local: ttk.Frame, options: ttk.
     show(initial=True)
 
 
+def local_queue_busy(app: Any) -> bool:
+    return any(t.status in ("waiting", "running", "paused", "cancelling")
+               for t in list(vars(app).get("queue", ())) if not getattr(t, "lan_host", ""))
+
+
 def _build_sharing(app: Any, parent: ttk.Frame) -> None:
     from core import lan_pair as pair, offline
 
     def busy() -> bool:
         web = vars(app).get("_server_handle")
-        return bool(web and web.active_jobs()) or any(
-            t.status in ("waiting", "running", "paused", "cancelling")
-            for t in list(vars(app).get("queue", ())) if not getattr(t, "lan_host", ""))
+        return bool(web and web.active_jobs()) or local_queue_busy(app)
 
     sharing = app._lan_sharing = pair.Sharing(
         busy, lambda: bool((web := vars(app).get("_server_handle")) and web.is_running()))

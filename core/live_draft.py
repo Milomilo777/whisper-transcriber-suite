@@ -34,13 +34,13 @@ def draft_config(config: dict[str, Any], slug: str) -> dict[str, Any] | None:
     return None
 
 
-def installed_model(config: dict[str, Any]) -> str | None:
+def installed_model(config: dict[str, Any], *, tiny_only: bool = False) -> str | None:
     """Prefer multilingual Base even when a different model writes finals."""
     from .hub import model_weights_present
     from .model_download import load_manifest, weights_match
 
     manifest = load_manifest()
-    for slug in ("base", "tiny"):
+    for slug in (("tiny",) if tiny_only else ("base", "tiny")):
         target = draft_config(config, slug)
         if not target:
             continue
@@ -190,8 +190,28 @@ def start(session: LiveSession, config: dict[str, Any], device: str,
         session.draft_status = "failed"
 
 
+def final_text(segments: Any, language: str) -> tuple[str, bool]:
+    from .backends.faster_whisper_be import corrupt_repetition
+    from .segment_ops import cue_separator
+
+    text = previous = ""
+    suspect = False
+    for segment in segments:
+        raw = segment.text
+        part = raw.strip()
+        if not part:
+            continue
+        if previous:
+            text += (" " if previous[-1].isspace() or raw[0].isspace()
+                     else cue_separator(previous, part, language))
+        text += part
+        previous = raw
+        suspect |= corrupt_repetition(segment)
+    return text, suspect
+
+
 def main() -> int:
-    """Read bounded, in-memory mono PCM. No journal, language lock or network."""
+    """Read bounded, in-memory mono PCM. No journal or network."""
     if sys.stdin is None or sys.stdout is None:
         from .sound_player import _restore_windows_pipes
         _restore_windows_pipes()
@@ -205,14 +225,40 @@ def main() -> int:
     from faster_whisper import WhisperModel
 
     folder = setup["model"]
-    if not _small_model(Path(folder)):
+    slug = setup.get("live_slug")
+    device = setup.get("device", "cpu")
+    if slug:
+        if not Path(folder).is_absolute() or not (Path(folder) / "tokenizer.json").is_file():
+            return 1
+        if device == "cuda":
+            from .hardware import prepare_cuda_runtime
+            prepare_cuda_runtime()
+    elif not _small_model(Path(folder)):
         return 1
-    model = WhisperModel(folder, device="cpu", compute_type="int8", cpu_threads=3, local_files_only=True)
+    model = WhisperModel(folder, device=device, compute_type="float16" if device == "cuda" else "int8",
+                         cpu_threads=3, local_files_only=True)
+    locked = None
     print(json.dumps("ready"), flush=True)
     while line := sys.stdin.readline(600000):
         request = json.loads(line)
         pcm = base64.b64decode(request["pcm"], validate=True)
         samples = np.frombuffer(pcm, dtype="<i2").astype(np.float32) / 32768
+        if slug and request.get("final"):
+            from .language_models import running_row
+            from .language_prior import LANGUAGE_LOCK_MIN_PROB
+
+            row = running_row(slug)
+            segments, info = model.transcribe(
+                samples, language=request["language"] or locked or (row.language if row else None),
+                vad_filter=setup["vad"] is not None, vad_parameters=setup["vad"],
+                **(dict(row.decode) if row else {}),
+            )
+            text, suspect = final_text(segments, info.language)
+            if (text and not suspect and not locked
+                    and LANGUAGE_LOCK_MIN_PROB <= info.language_probability <= 1):
+                locked = info.language
+            print(json.dumps(text), flush=True)
+            continue
         if request.get("final"):
             # The HTTP stream shares this local worker. Never apply preview
             # length or repetition filters to a finished utterance.

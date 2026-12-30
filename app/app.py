@@ -9955,7 +9955,12 @@ class App(tk.Tk):
                 host = HOST_LAN if share_lan else HOST_LOOPBACK
                 # The GUI already handled downloads with consent. The saved
                 # model may have changed in another window since that check.
+                from app.widgets.tabs import local_queue_busy
+
                 handle = ServerHandle(allow_model_download=False)
+                handle.desktop_busy = lambda: bool(
+                    local_queue_busy(self) or vars(self).get("live_session") or vars(self).get("_live_startup")
+                )
                 if speech:
                     handle.configure_speech(True, keep)
                 # Register the handle BEFORE start(). start() can block on a

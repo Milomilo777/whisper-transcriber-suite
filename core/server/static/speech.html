@@ -14,22 +14,23 @@
 <h1>Live speech API</h1>
 <p>Try these requests with this browser’s microphone. The desktop app saves
 finished text. This example does not keep audio.</p>
+<label>Language code (blank for Auto) <input id="language" placeholder="e.g. de" size="8"></label>
 <button id="start">Start microphone</button>
 <button id="finish" disabled>Finish</button>
 <button id="cancel" disabled>Cancel</button>
 <p role="status" id="status"></p>
-<small id="saved"></small>
+<small id="model"></small> <small id="saved"></small>
 <div id="text"></div>
 <div id="draft"><span id="label"></span><bdi id="words"></bdi></div>
 <h2><code>/api/speech/</code></h2>
 <p>Use the server login. Send the private key in <code>X-Speech-Key</code>
 after start. Never put it in a URL.</p>
 <ol>
-<li><code>POST start</code> returns a key. Wait for <code>open</code>.</li>
+<li><code>POST start</code> returns a key. Optionally use <code>start?language=de</code>. Wait for <code>open</code>.</li>
 <li><code>POST audio?seq=0</code> sends up to 250 ms of mono 16 kHz PCM16
 (little-endian, application/octet-stream). Increment after a 200 reply.
 Retry identical frames on 429 or lost replies.</li>
-<li><code>GET read?cursor=0</code> returns finals and a replaceable draft.
+<li><code>GET read?cursor=0</code> returns finals with their <code>model</code> and a replaceable draft.
 Continue from the returned cursor until terminal and no more pages.</li>
 <li><code>POST finish?seq=N</code> drains through frame N−1.</li>
 <li><code>POST cancel</code> ends early. Saved text stays.</li>
@@ -66,7 +67,7 @@ class Frames extends AudioWorkletProcessor {
 }
 registerProcessor("frames", Frames);`;
 el("start").onclick = async () => {
-  el("start").disabled = true;
+  el("language").disabled = el("start").disabled = true;
   el("cancel").disabled = false;
   const queue = [];
   let key, mic, ctx, node, cancelled = false, ended = false, finishing = false;
@@ -86,7 +87,7 @@ el("start").onclick = async () => {
         });
         if (reply.ok) return await reply.json();
       } catch (e) {
-        if (path === "start" || path === "cancel") throw e;
+        if (path.startsWith("start") || path === "cancel") throw e;
         reply = null;
       }
       if (reply && reply.status !== 429) throw Error(path + " · HTTP " + reply.status);
@@ -98,7 +99,10 @@ el("start").onclick = async () => {
     const r = await request("read?cursor=" + cursor);
     acknowledged = r.next;
     cursor = r.cursor;
-    for (const line of r.finals) el("text").append(line.text + "\n");
+    for (const line of r.finals) {
+      el("text").append(line.text + "\n");
+      el("model").textContent = "Last final model: " + line.model;
+    }
     el("label").textContent = r.draft ? "Draft · " : "";
     el("words").textContent = r.draft?.text || "";
     if (cursor) el("saved").textContent = "speech/" + r.id + "/" + r.journal;
@@ -115,7 +119,9 @@ el("start").onclick = async () => {
     if (ctx.sampleRate !== 16000) throw Error("16 kHz audio unavailable");
     const url = URL.createObjectURL(new Blob([processor], {type:"text/javascript"}));
     try { await ctx.audioWorklet.addModule(url); } finally { URL.revokeObjectURL(url); }
-    const session = await request("start");
+    const code = (el("language").value || "").trim().toLowerCase();
+    const session = await request(code ? "start?language=" + encodeURIComponent(code) : "start");
+    el("model").textContent = "";
     key = session.key;
     el("saved").textContent = "speech/" + session.id;
     el("text").textContent = "";
@@ -180,7 +186,7 @@ el("start").onclick = async () => {
     await ctx?.close();
     el("label").textContent = el("words").textContent = "";
     el("cancel").disabled = el("finish").disabled = true;
-    el("start").disabled = false;
+    el("language").disabled = el("start").disabled = false;
   }
 };
 </script>

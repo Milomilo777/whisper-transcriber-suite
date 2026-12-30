@@ -593,6 +593,7 @@ class ServerHandle:
         self._manager: JobManager | None = None
         self._server: JobHTTPServer | None = None
         self._speech_options = (False, False)
+        self.desktop_busy: Callable[[], bool] = lambda: False
         self._thread: threading.Thread | None = None
         # start() is between its guard and publishing the server; stop()
         # during that window sets _start_cancelled (see start()).
@@ -764,6 +765,7 @@ class ServerHandle:
                     ssl_context=ssl_context,
                 )
                 server.speech_access = speech_access
+                server.speech.desktop_busy = self.desktop_busy
                 cleanup.callback(server.server_close)
                 with self._lock:
                     if self._start_cancelled:

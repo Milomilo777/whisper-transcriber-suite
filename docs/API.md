@@ -1,6 +1,6 @@
 # Send live speech to the desktop app
 
-Install the local faster-whisper Base or Tiny model first. In **Phone access**,
+Choose an installed model in **Live**. Keep faster-whisper Base or Tiny installed for fallback. In **Phone access**,
 set an **Access password**, open **More options**, turn on **Accept live audio**
 (off by default), then click **Start web access**. The client supplies the
 audio. The desktop app never opens its microphone for this request.
@@ -18,9 +18,19 @@ and [HTTPS](SERVER.md#https-self-signed-certificate). Use a verified HTTPS
 connection to the host instead of the loopback connection below. [Work offline](WORK_OFFLINE.md)
 allows incoming phone page requests but blocks new LAN speech sessions.
 
-One stream at a time uses a separate Live preview worker on CPU. Ordinary jobs
-and desktop Live can keep running. If loading or decoding falls behind, the
-sender waits and retries. Buffer at the microphone if it cannot pause.
+One stream at a time. Finals use the saved Live faster-whisper choice, including
+Automatic. With the main model selected, TinyASR and Kirinki also work for a
+named language supported by the installed engine. Leave **Language code**
+blank for Whisper detection or enter a code such as `fa`, `en`, `zh` or `de`.
+The page shows the model that wrote the latest finished line.
+
+Desktop Live and file jobs take priority. If the chosen model is unavailable,
+short of memory, interrupted or too slow, the server uses local CPU Base,
+then Tiny if Base is absent or too large for available memory.
+If the desktop interrupts the only usable model, the stream pauses intake
+and retries the unfinished line when the desktop is free. Those models also provide optional previews.
+No model downloads or cloud recognition. If no usable model remains, the
+session fails. Buffer at the microphone if it cannot pause.
 
 ## Python client
 
@@ -143,7 +153,7 @@ Under `/api/speech/`, send `X-Auth-Token` on every request and
 
 | Request | Success |
 | --- | --- |
-| `POST start` | 202 with `key`, recovery folder `id` and `keep`. Recording requires both `X-Keep-Recording: 1` and **Keep recording** on the host. |
+| `POST start` | Optionally append `?language=fa`. Use one lowercase Whisper or TinyASR language code. TinyASR-only languages need that engine and have no Whisper fallback. Unknown or repeated codes return 400. 202 with `key`, recovery folder `id` and `keep`. Recording requires both `X-Keep-Recording: 1` and **Keep recording** on the host. |
 | `POST audio?seq=0` | 200 with `next`. Number frames from zero. Send 2–8,000 bytes in whole samples as `application/octet-stream`. Limit 72,000 frames or two hours. |
 | `GET read?cursor=0` | 200 with `state`, `error`, `warning`, `id`, `journal`, `next`, `samples`, `cursor`, `more`, `finals` and nullable `draft`. Use the returned cursor for the next read. |
 | `POST finish?seq=N` | 200 with `state`. Use the next expected sequence. Idle streams automatically finish after 60 seconds. |
@@ -154,6 +164,8 @@ sequence**. Changed retries and skipped numbers are rejected. Finish and
 cancel are repeatable. Never blindly repeat start. HTTP 410 indicates a gap
 in expired history. Restart closes sessions.
 
+Each entry in `finals` has a `model` string such as `small`, `tinyasr-fa`,
+`kirinki-de` or `base`. Check it per line because the model can change during a session.
 Each draft or final has `turn`, `revision`, `text` and sample offsets
 `start` (inclusive) and `end` (exclusive). Replace drafts as revisions arrive
 and commit only finals. Keep reading through `starting`, `open` and `finishing`

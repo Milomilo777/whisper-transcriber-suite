@@ -1,5 +1,6 @@
 """Local PCM ingress. Loopback only, no device or provider."""
 import json
+from pathlib import Path
 import threading
 import time
 
@@ -443,3 +444,342 @@ def test_failed_start_releases_lease(local, monkeypatch):
         assert local.server.speech.start(False)[0] == 503
     assert not local.server.speech.active()
     start(local)
+
+
+@pytest.mark.parametrize("code", ["xx", "zh-Hant", "fa%00", "en,de", "fa&language=ar"])
+def test_invalid_speech_language(local, code):
+    local.server.speech.configure(True, False)
+    assert call(local, "start?language=" + code)[0] == 400
+    assert not local.server.speech.active()
+
+
+@pytest.mark.parametrize("code", ["fa", "ar", "zh", "th", "vi", "de", "haw"])
+def test_speech_language(local, code):
+    local.server.speech.configure(True, False)
+    status, _ = call(local, "start?language=" + code)
+    assert status == 202
+    assert local.server.speech.current.language == code
+
+
+@pytest.mark.parametrize("engine, language, expected", [
+    ("tinyasr", "fa", "tinyasr-fa"), ("tinyasr", "zh", "tinyasr-zh"),
+    ("kirinki", "de", "kirinki-de"), ("kirinki", "fa", None),
+    ("kirinki", None, None), ("openai", "en", None),
+])
+def test_named_main_only(monkeypatch, engine, language, expected):
+    from core import language_models
+    monkeypatch.setattr(language_models, "installed_here", lambda *a: True)
+    choice = speech.preferred(dict(live_model="main", transcribe_backend=engine, device="cpu"), language)
+    assert (choice.name if choice else None) == expected
+    monkeypatch.setattr(language_models, "installed_here", lambda *a: False)
+    assert not speech.preferred(dict(live_model="main", transcribe_backend=engine, device="cpu"), language)
+
+
+def test_live_selection(tmp_path, monkeypatch):
+    from core import live_model, model_download
+    cfg = dict(hub_folder=str(tmp_path), device="cpu", live_model="auto", transcribe_backend="cloud")
+    folder = Path(live_model.live_model_config(cfg, "small")["model_path"])
+    folder.mkdir(parents=True)
+    (folder / "model.bin").write_bytes(b"x")
+    monkeypatch.setattr(model_download, "weights_match", lambda *a: True)
+    assert not speech.preferred(cfg, "fa")
+    (folder / "tokenizer.json").write_text("{}")
+    assert speech.preferred(cfg, "fa").name == "small"
+    assert not speech.preferred(cfg, "en")
+    cfg["live_model"] = "small.en"
+    english = Path(live_model.live_model_config(cfg, "small.en")["model_path"])
+    english.mkdir()
+    (english / "model.bin").write_bytes(b"x")
+    (english / "tokenizer.json").write_text("{}")
+    assert speech.preferred(cfg, "en").name == "small.en"
+    assert not speech.preferred(cfg, "de")
+    monkeypatch.setattr(model_download, "weights_match", lambda *a: False)
+    assert not speech.preferred(cfg, "en")
+
+
+@pytest.mark.parametrize("failure", ["busy", "ram", "crash", "slow", "cancel", "none"])
+def test_final_handoff(tmp_path, monkeypatch, failure):
+    from contextlib import contextmanager
+    from core import hardware
+    s = speech.Stream(tmp_path / "speech", False)
+    s.language = "fa"
+    main = speech.Choice("small", "folder")
+    backup = speech.Choice("base", "backup")
+    heard = []
+    loaded = []
+    monkeypatch.setattr(hardware, "available_ram_mb", lambda: 2800 if failure == "ram" else 8192)
+    s.busy = lambda: failure == "busy"
+
+    @contextmanager
+    def decoder(choice, *args):
+        loaded.append(choice)
+        def decode(pcm, final):
+            heard.append((choice.name, pcm))
+            if choice == main:
+                if failure == "cancel":
+                    s.cancel.set()
+                    raise InterruptedError
+                if failure == "crash":
+                    raise EOFError
+                if failure == "slow":
+                    raise TimeoutError
+            return "می‌خواهم"
+        yield decode
+
+    monkeypatch.setattr(s, "_decoder", decoder)
+    pcm = b"ab" * 8000
+    s.pending.append(pcm)
+    s.accepted = len(pcm)
+    s.stop(False)
+    s.worker(main, backup)
+    if failure in ("busy", "ram"):
+        assert loaded == [backup]
+    if failure == "cancel":
+        assert s.state == "cancelled" and not s.finals and heard == [("small", pcm)]
+        return
+    assert s.state == "done"
+    name = "small" if failure == "none" else "base"
+    assert s.read(0)[1]["finals"][0]["model"] == name
+    assert heard == ([("small", pcm)] if failure in ("slow", "crash") else []) + [(name, pcm)]
+    assert Path(s.session.journal_path).read_text(encoding="utf8") == "می‌خواهم\n"
+
+
+def test_speech_preview_crash_and_desktop_priority(tmp_path, monkeypatch):
+    from contextlib import contextmanager
+    from core import hardware
+    s = speech.Stream(tmp_path / "test", False)
+    main, small = speech.Choice("small", "a"), speech.Choice("base", "b")
+    monkeypatch.setattr(hardware, "available_ram_mb", lambda: 8000)
+    monkeypatch.setattr(speech.live_draft, "spare_capacity", lambda: True)
+    closed = []
+
+    @contextmanager
+    def decoder(choice, *args):
+        def decode(pcm, final):
+            if not final:
+                raise EOFError
+            return choice.name
+        try:
+            yield decode
+        finally:
+            closed.append(choice)
+
+    def run(decode, check=lambda: None):
+        assert decode(b"ab", False) == ""
+        assert decode(b"ab", True) == "small"
+        s.busy = lambda: True
+        check()
+        assert main in closed
+        assert decode(b"cd", True) == "base"
+
+    monkeypatch.setattr(s, "_decoder", decoder)
+    monkeypatch.setattr(s, "run", run)
+    s.worker(main, small)
+    assert closed == [small, main, small]
+
+
+def test_speech_load_before_admission(tmp_path, monkeypatch):
+    s = speech.Stream(tmp_path / "test", False)
+    monkeypatch.setattr(speech, "fits", lambda _: True)
+    monkeypatch.setattr(s, "_decoder", lambda *_: (_ for _ in ()).throw(EOFError()))
+    monkeypatch.setattr(s, "run", lambda *_: pytest.fail("accepted without a decoder"))
+    with pytest.raises(EOFError):
+        s.worker(speech.Choice("small", "folder"), None)
+
+
+def test_speech_busy():
+    from types import SimpleNamespace
+    counts = {"running": 0, "queued": 0}
+    r = speech.Receiver(SimpleNamespace(queue_counts=lambda: counts))
+    assert not r.busy()
+    for key in counts:
+        counts[key] = 1
+        assert r.busy()
+        counts[key] = 0
+    r.desktop_busy = lambda: True
+    assert r.busy()
+
+
+def test_gpu_headroom(tmp_path, monkeypatch):
+    from core import hardware
+    monkeypatch.setattr(hardware, "available_ram_mb", lambda: 10000)
+    (tmp_path / "model.bin").write_bytes(b"test")
+    gpu = speech.Choice("small", str(tmp_path), "cuda")
+    monkeypatch.setattr(hardware, "cuda_free_memory_mb", lambda: 100)
+    assert not speech.fits(gpu)
+    monkeypatch.setattr(hardware, "cuda_free_memory_mb", lambda: 4096)
+    assert speech.fits(gpu)
+
+
+@pytest.mark.parametrize("code, a, b, expected", [
+    ("fa", "هم‌خانه", "من", "هم‌خانه من"), ("ar", "بيت", "جميل", "بيت جميل"),
+    ("zh", "我", "好", "我好"), ("zh", "我", " 好", "我 好"),
+    ("th", "คน", "ไทย", "คนไทย"), ("vi", "xin", "chào", "xin chào"),
+    ("de", "Hallo", "Welt", "Hallo Welt"),
+])
+def test_live_cue_edges(code, a, b, expected):
+    from types import SimpleNamespace
+    lines = [SimpleNamespace(text=text) for text in (a, b)]
+    assert speech.live_draft.final_text(lines, code) == (expected, False)
+    bad = SimpleNamespace(text="!" * 128, tokens=[0] * 128, avg_logprob=float("nan"))
+    assert speech.live_draft.final_text([bad], code)[1]
+
+
+def test_transient_busy_deno(monkeypatch):
+    from contextlib import nullcontext
+    from core.backends.tinyasr import TinyASR
+    engine = TinyASR("fa")
+    monkeypatch.setattr(engine, "_prepare", lambda _: ("fa", nullcontext(), ".", lambda _: []))
+    monkeypatch.setattr(engine, "load", lambda: True)
+    monkeypatch.setattr(speech.subprocess, "Popen", lambda *a, **kw: nullcontext())
+    busy = False
+
+    def partial(source, child, rows, offset, duration, check, *args):
+        nonlocal busy
+        rows.append({"text": "partial"})
+        busy = True
+        check()
+        busy = False
+
+    monkeypatch.setattr(engine, "_read", partial)
+    with pytest.raises(InterruptedError):
+        engine.live_text(b"ab", lambda: busy)
+
+
+def test_no_cold_fallback_below_floor(tmp_path, monkeypatch):
+    from core import hardware
+    monkeypatch.setattr(hardware, "available_ram_mb", lambda: 2300)
+    s = speech.Stream(tmp_path / "test", False)
+    monkeypatch.setattr(s, "_decoder", lambda *_: pytest.fail("loaded below floor"))
+    with pytest.raises(MemoryError):
+        s.worker(None, speech.Choice("base", "folder"))
+
+
+def test_tiny_only_language(local):
+    local.server.speech.configure(True, False)
+    assert call(local, "start?language=ky")[0] == 202
+    assert local.server.speech.current.language == "ky"
+
+
+def test_decoder_deadlines_and_priority(tmp_path, monkeypatch):
+    from types import SimpleNamespace
+    from contextlib import nullcontext
+
+    s = speech.Stream(tmp_path / "speech", False)
+    s.language = "fa"
+    seen = []
+    child = SimpleNamespace(poll=lambda: 1)
+    monkeypatch.setattr(speech.subprocess, "Popen", lambda *a, **kw: nullcontext(child))
+
+    def request(child, msg, active, deadline):
+        assert active()
+        seen.append((msg, deadline))
+        return "ready" if "model" in msg else "result"
+
+    monkeypatch.setattr(speech.live_draft, "_request", request)
+    with s._decoder(speech.Choice("small", "a"), True) as decode:
+        assert decode(bytes(320000), True) == "result"
+        s.busy = lambda: True
+        with pytest.raises(InterruptedError):
+            decode(b"ab", True)
+    assert seen[0][0]["live_slug"] == "small"
+    assert seen[1][0]["language"] == "fa" and seen[1][1] == 10
+    s.busy = lambda: False
+    with s._decoder(speech.Choice("base", "b"), False, preview=True) as decode:
+        assert decode(b"ab", False) == "result"
+    assert seen[2][1] <= 2 and seen[3][1] <= 2
+
+
+@pytest.mark.parametrize("slug", ["tiny", "base"])
+def test_fallback_identity(tmp_path, monkeypatch, slug):
+    cfg = dict(hub_folder=str(tmp_path), device="cpu", live_model="missing")
+    folder = Path(speech.live_draft.draft_config(cfg, slug)["model_path"])
+    folder.mkdir()
+    (folder / "model.bin").write_bytes(b"\x07\0\0\0weights")
+    (folder / "tokenizer.json").write_text("{}")
+    monkeypatch.setattr(config, "load_config", lambda **kw: cfg)
+    s = speech.Stream(tmp_path / "test", False)
+    results = []
+    monkeypatch.setattr(s, "worker", lambda *args: results.append(args))
+    speech.launch(s)
+    assert results == [(None, speech.Choice(slug, str(folder)))]
+    s.language = "ky"
+    speech.launch(s)
+    assert len(results) == 1 and s.state == "failed"
+
+
+def test_sole_model_yields_and_resumes(tmp_path, monkeypatch):
+    from contextlib import contextmanager
+    s = speech.Stream(tmp_path / "test", False)
+    monkeypatch.setattr(speech, "fits", lambda _: True)
+    starts = []
+
+    @contextmanager
+    def decoder(choice, *_):
+        starts.append(choice)
+        def decode(pcm, final):
+            if len(starts) == 1:
+                raise InterruptedError
+            return "text"
+        yield decode
+
+    def run(decode, check):
+        s.state = "open"
+        assert decode(b"ab", True) == "text"
+        s.busy = lambda: True
+        check()
+        assert s.feed(0, b"ab")[0] == 429
+        s.busy = lambda: False
+        check()
+        assert s.feed(0, b"ab")[0] == 200
+        assert decode(b"cd", True) == "text"
+
+    monkeypatch.setattr(s, "_decoder", decoder)
+    monkeypatch.setattr(s, "run", run)
+    s.worker(speech.Choice("tinyasr-ky"), None)
+    assert len(starts) == 3
+
+
+def test_use_tiny_when_base_will_not_fit(tmp_path, monkeypatch):
+    from contextlib import nullcontext
+    from core import hardware
+    monkeypatch.setattr(hardware, "available_ram_mb", lambda: 2500)
+    cfg = dict(hub_folder=str(tmp_path), device="cpu", live_model="missing")
+    for slug in ("base", "tiny"):
+        folder = Path(speech.live_draft.draft_config(cfg, slug)["model_path"])
+        folder.mkdir()
+        (folder / "model.bin").write_bytes(b"\x07\0\0\0weights")
+        (folder / "tokenizer.json").write_text("{}")
+    monkeypatch.setattr(config, "load_config", lambda **kw: cfg)
+    s = speech.Stream(tmp_path / "test", False)
+    monkeypatch.setattr(s, "_decoder", lambda choice, *_: nullcontext(lambda *args: choice.name))
+    results = []
+    def run(decode, check):
+        results.append(decode(b"ab", True))
+        assert s.model == "tiny"
+
+    monkeypatch.setattr(s, "run", run)
+    speech.launch(s)
+    assert results == ["tiny"]
+
+
+def test_late_tiny_label(tmp_path, monkeypatch):
+    from contextlib import nullcontext
+    s = speech.Stream(tmp_path / "test", False)
+    s.tiny = speech.Choice("tiny", "c")
+    monkeypatch.setattr(speech, "fits", lambda model: model.name != "base")
+
+    def decoder(choice, *_):
+        def work(*args):
+            if choice.name == "small":
+                raise EOFError
+            return choice.name
+        return nullcontext(work)
+
+    def run(decode, check):
+        assert decode(b"ab", True) == "tiny"
+        assert s.model == "tiny"
+
+    monkeypatch.setattr(s, "_decoder", decoder)
+    monkeypatch.setattr(s, "run", run)
+    s.worker(speech.Choice("small", "a"), speech.Choice("base", "b"))

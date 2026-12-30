@@ -1362,7 +1362,7 @@ class JobHTTPServer(ThreadingHTTPServer):
             self.address_family = socket.AF_INET6
         self.manager = manager
         from .speech import Receiver
-        self.speech = Receiver()
+        self.speech = Receiver(manager)
         self.token = token
         # Slows down repeated wrong access passwords per client address.
         self.auth_throttle = AuthThrottle()
@@ -2091,7 +2091,17 @@ class JobRequestHandler(BaseHTTPRequestHandler):
                     self._send_body(200, page.read(), "text/html; charset=utf-8")
                 return
             if action == "start":
-                status, result = receiver.start(self.headers.get("X-Keep-Recording") == "1")
+                from core.language_models import TINY_LANGUAGES
+                from core.language_prior import WHISPER_LANGUAGE_CODES
+
+                codes = urllib.parse.parse_qs(urllib.parse.urlsplit(self.path).query,
+                                             keep_blank_values=True).get("language", [])
+                if codes and (len(codes) != 1 or (
+                        codes[0] not in WHISPER_LANGUAGE_CODES and codes[0] not in TINY_LANGUAGES)):
+                    self._send_error_json_close(400, "Unknown speech language")
+                    return
+                status, result = receiver.start(self.headers.get("X-Keep-Recording") == "1",
+                                                codes[0] if codes else None)
             else:
                 value = route.query.get("cursor" if action == "read" else "seq",
                                         "0" if action in ("read", "cancel") else "")

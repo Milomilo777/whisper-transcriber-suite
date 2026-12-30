@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import base64
 from collections import deque
+from contextlib import ExitStack, contextmanager
 import hashlib
 import os
 from pathlib import Path
@@ -12,7 +13,7 @@ import subprocess
 import sys
 import threading
 import time
-from typing import Any, Callable
+from typing import Any, Callable, Iterator, NamedTuple
 
 from .. import live, live_draft
 from .._checkpoint import _strict_sync
@@ -29,6 +30,60 @@ TERMINAL = ("done", "cancelled", "failed")
 
 def error(status: int, message: str) -> Reply:
     return status, {"error": message}
+
+
+class Choice(NamedTuple):
+    name: str
+    folder: str = ""
+    device: str = "cpu"
+
+
+def preferred(cfg: dict[str, Any], language: str | None) -> Choice | None:
+    from .. import language_models as lm, live_model, model_download, model_manager
+    from ..hardware_probe import query
+
+    device = "cpu"
+    if cfg.get("device") != "cpu":
+        request = {key: cfg.get(key) for key in ("device", "compute_type")}
+        if query("device", request=request).get("device") == "cuda":
+            device = "cuda"
+    slug = live_model.resolve_live_slug(cfg, language, device)
+    engine = cfg.get("transcribe_backend", "faster_whisper")
+    if slug is None and engine != lm.ENGINE_WHISPER:
+        rows = {lm.ENGINE_TINY: lm.TINY_MODELS, lm.ENGINE_KIRINKI: lm.KIRINKI_MODELS}
+        row = rows.get(engine, {}).get(language or "")
+        return Choice(row.model) if row and lm.installed_here(row, cfg) else None
+
+    from ..language_prior import WHISPER_LANGUAGE_CODES
+    if language and language not in WHISPER_LANGUAGE_CODES:
+        return None
+    name = live_model.effective_live_slug(cfg, language, device)
+    target = live_model.live_model_config(cfg, name)
+    if not target or model_manager.english_only_mismatch(cfg, name, language):
+        return None
+    if not slug and cfg.get("model_path"):
+        target["model_path"] = cfg["model_path"]
+    folder = Path(target["model_path"])
+    row = lm.running_row(name)
+    if row and language and row.language != language:
+        return None
+    entry = model_download.load_manifest().get(target["model"]["hf_repo"])
+    if (folder.is_absolute() and (folder / "tokenizer.json").is_file()
+            and live_model.is_downloaded(target) and model_download.weights_match(folder, entry)):
+        return Choice(name, str(folder), device)
+    return None
+
+
+def fits(choice: Choice) -> bool:
+    from .. import hardware
+
+    need = hardware.estimate_model_ram_mb(choice.name, choice.device) or 1024
+    if (hardware.available_ram_mb() or 0) < 2048 + need:
+        return False
+    if choice.device == "cuda":
+        size = (Path(choice.folder) / "model.bin").stat().st_size // 1048576
+        return (hardware.cuda_free_memory_mb() or 0) >= size + 1024
+    return True
 
 
 class _Input(live.LiveSession):
@@ -53,6 +108,12 @@ class Stream:
     def __init__(self, folder: Path, keep: bool):
         self.folder = folder
         self.keep = keep
+        self.language: str | None = None
+        self.model = ""
+        self.waiting = False
+        self.tiny: Choice | None = None
+        self.busy: Callable[[], bool] = lambda: False
+        self.vad: dict[str, Any] | None = None
         self.secret = secrets.token_hex(32)
         self.state = "starting"
         self.reason = ""
@@ -89,7 +150,7 @@ class Stream:
                     return error(409, "Unexpected sequence or closed input")
                 if self.accepted + len(block) > LIMIT or number >= 72000:
                     return error(413, "Finish this session")
-                if self.state == "starting" or self.accepted + len(block) - self.processed > WINDOW:
+                if self.waiting or self.state == "starting" or self.accepted + len(block) - self.processed > WINDOW:
                     return error(429, "Retry this frame")
                 if self.state != "open":
                     return error(409, "Stream unavailable")
@@ -169,7 +230,7 @@ class Stream:
             if not s.journal_durable(event.journal_line):
                 raise OSError
             with self.lock:
-                self.finals.append(dict(text=text, turn=event.turn, revision=event.revision,
+                self.finals.append(dict(text=text, model=self.model, turn=event.turn, revision=event.revision,
                                         start=event.start_sample, end=event.end_sample))
         if self.closing or self.cancel.is_set() or self.accepted - self.processed > 16000:
             return
@@ -193,7 +254,7 @@ class Stream:
                 if fp.read(len(expected) + 1) != expected:
                     raise OSError
 
-    def run(self, decode: Decode) -> None:
+    def run(self, decode: Decode, check: Callable[[], None] = lambda: None) -> None:
         try:
             self.folder.mkdir(parents=True, exist_ok=False)
             self.last = time.monotonic()
@@ -201,6 +262,7 @@ class Stream:
                 if not self.closing:
                     self.state = "open"
             while not self.cancel.is_set():
+                check()
                 with self.lock:
                     now = time.monotonic()
                     if now - self.last >= IDLE or now - self.started >= 7200:
@@ -230,28 +292,136 @@ class Stream:
             self.reason = self.reason or reason
             self.state = "failed" if self.reason else "cancelled" if self.cancel.is_set() else "done"
 
-    def worker(self, model: str, language: str | None = None) -> None:
+    def worker(self, choice: Choice | None, backup: Choice | None) -> None:
+        # Retry the same uncommitted PCM before journal publication.
+        with ExitStack() as selected, ExitStack() as fallback:
+            primary: Decode | None = None
+            small: Decode | None = None
+
+            if choice:
+                try:
+                    if self.busy() or not fits(choice):
+                        raise InterruptedError
+                    primary = selected.enter_context(self._decoder(choice, True))
+                except Exception:
+                    if self.cancel.is_set() or not backup:
+                        raise
+
+            def load_backup(model: Choice, preview: bool = False) -> Decode:
+                nonlocal backup
+                if not fits(model):
+                    if self.tiny is None or not fits(self.tiny):
+                        raise MemoryError
+                    backup = model = self.tiny
+                return fallback.enter_context(self._decoder(model, False, preview))
+
+            if not primary and backup:
+                small = load_backup(backup)
+
+            def release() -> None:
+                nonlocal primary
+                selected.close()
+                primary = None
+
+            def check() -> None:
+                if primary and self.busy():
+                    release()
+                if not backup and not primary:
+                    self.waiting = self.busy()
+
+            def resume(model: Choice) -> Decode:
+                # A file job interrupted the only installed decoder. Keep the
+                # accepted utterance and apply backpressure until it can resume.
+                self.waiting = True
+                while self.busy() or not fits(model):
+                    if self.cancel.wait(.25):
+                        raise InterruptedError
+                decoder = selected.enter_context(self._decoder(model, True))
+                self.waiting = False
+                return decoder
+
+            def decode(pcm: bytes, final: bool) -> str:
+                nonlocal primary, small
+                if final and choice and not backup and not primary:
+                    primary = resume(choice)
+                if primary and choice and final:
+                    try:
+                        self.model = choice.name
+                        return primary(pcm, True)
+                    except Exception as exc:
+                        release()
+                        if self.cancel.is_set():
+                            raise
+                        if not backup:
+                            if not isinstance(exc, InterruptedError):
+                                raise
+                            primary = resume(choice)
+                            return primary(pcm, True)
+                if not backup or self.cancel.is_set():
+                    if final:
+                        raise InterruptedError
+                    return ""
+                if not final and (self.busy() or not live_draft.spare_capacity()):
+                    return ""
+                try:
+                    if small is None:
+                        small = load_backup(backup, preview=not final)
+                    self.model = backup.name
+                    return small(pcm, final)
+                except Exception:
+                    fallback.close()
+                    small = None
+                    if not final:
+                        return ""
+                    if self.cancel.is_set():
+                        raise
+                    small = load_backup(backup)
+                    self.model = backup.name
+                    return small(pcm, True)
+
+            self.run(decode, check)
+
+    @contextmanager
+    def _decoder(self, choice: Choice, preferred_model: bool, preview: bool = False) -> Iterator[Decode]:
+        if not choice.folder:
+            from ..backends.kirinki_be import Kirinki
+            from ..backends.tinyasr import TinyASR
+
+            engine = Kirinki if choice.name.startswith("kirinki-") else TinyASR
+            yield lambda pcm, _: engine(self.language or "").live_text(
+                pcm, lambda: self.cancel.is_set() or self.busy())
+            return
+
         command = ([sys.executable, "--live-draft"] if getattr(sys, "frozen", False)
                    else [*python_command(), "-m", "core.live_draft"])
         env = dict(os.environ, HF_HUB_OFFLINE="1", HF_HUB_DISABLE_TELEMETRY="1",
                    OMP_NUM_THREADS="3", OPENBLAS_NUM_THREADS="1")
 
         def active() -> bool:
-            return not self.cancel.is_set()
+            return not self.cancel.is_set() and (not preferred_model or not self.busy())
 
+        if not active():
+            raise InterruptedError
         with subprocess.Popen(command, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
                               stderr=subprocess.DEVNULL, text=True, encoding="ascii",
                               env=env, cwd=Path(__file__).resolve().parents[2],
                               **new_session_kwargs()) as child:
             try:
-                if live_draft._request(child, {"model": model, "parent": os.getpid()},
-                                       active, 45) != "ready":
+                setup = dict(model=choice.folder, parent=os.getpid(), device=choice.device,
+                             live_slug=choice.name if preferred_model else None, vad=self.vad)
+                load_timeout = 2 if preview else 15 if preferred_model else 45
+                if live_draft._request(child, setup, active, load_timeout) != "ready":
                     raise RuntimeError
 
                 def decode(pcm: bytes, final: bool) -> str:
+                    if not active():
+                        raise InterruptedError
+                    timeout = max(5., len(pcm) / 32000) if preferred_model else 90
+                    if not final:
+                        timeout = 2
                     return live_draft._request(child, dict(pcm=base64.b64encode(pcm).decode(),
-                                                          language=language, final=final), active, 90)
-                self.run(decode)
+                                                          language=self.language, final=final), active, timeout)
+                yield decode
             finally:
                 if child.poll() is None:
                     child.kill()
@@ -271,17 +441,37 @@ def allowed_peer(address: str, shared: bool, tls: bool, starting: bool) -> bool:
 
 def launch(stream: Stream) -> None:
     from ..config import load_config
+    from ..language_prior import WHISPER_LANGUAGE_CODES
 
     try:
-        model = live_draft.installed_model(load_config(fetch_online=False))
-        if not model:
-            stream.end("Install faster-whisper Base or Tiny in Models")
+        cfg = load_config(fetch_online=False)
+        whisper = not stream.language or stream.language in WHISPER_LANGUAGE_CODES
+        model = live_draft.installed_model(cfg) if whisper else None
+        backup = None
+        if model:
+            base = live_draft.draft_config(cfg, "base")
+            is_base = base and (model == base["model_path"] or (
+                cfg.get("whisper_model") == "base" and model == cfg.get("model_path")))
+            backup = Choice("base" if is_base else "tiny", model)
+            if is_base and (tiny := live_draft.installed_model(cfg, tiny_only=True)):
+                stream.tiny = Choice("tiny", tiny)
+        choice = None
+        try:
+            if not stream.busy():
+                choice = preferred(cfg, stream.language)
+        except Exception:
+            choice = None
+        if not choice and not backup:
+            stream.end("Install faster-whisper Base or Tiny in Models" if whisper else "TinyASR unavailable")
             return
         stream.folder.parent.mkdir(parents=True, exist_ok=True)
         if shutil.disk_usage(stream.folder.parent).free < (LIMIT if stream.keep else 0) + 64 * 1024**2:
             stream.end("Not enough disk space")
             return
-        stream.worker(model)
+        if cfg.get("vad_enabled", True):
+            stream.vad = dict(min_silence_duration_ms=cfg.get("vad_min_silence_ms", 500),
+                              threshold=cfg.get("vad_threshold", .5), speech_pad_ms=cfg.get("vad_speech_pad_ms", 400))
+        stream.worker(choice, backup)
     except Exception:
         stream.end("" if stream.cancel.is_set() else "Speech worker unavailable")
 
@@ -289,7 +479,9 @@ def launch(stream: Stream) -> None:
 class Receiver:
     """One decoder lease. Slow readers keep only a bounded final history."""
 
-    def __init__(self) -> None:
+    def __init__(self, manager: Any = None) -> None:
+        self.manager = manager
+        self.desktop_busy: Callable[[], bool] = lambda: False
         self.lock = threading.Lock()
         self.enabled = self.keep = False
         self.paused = False
@@ -317,7 +509,13 @@ class Receiver:
     def active(self) -> bool:
         return self.current is not None and self.current.state not in TERMINAL
 
-    def start(self, record: bool) -> Reply:
+    def busy(self) -> bool:
+        from . import _ENGINE_LOCK
+
+        counts = self.manager.queue_counts() if self.manager else {}
+        return bool(self.desktop_busy() or _ENGINE_LOCK.locked() or counts.get("queued") or counts.get("running"))
+
+    def start(self, record: bool, language: str | None = None) -> Reply:
         from ..config import user_data_dir
 
         folder = user_data_dir() / "speech" / secrets.token_hex(16)
@@ -329,6 +527,8 @@ class Receiver:
             if self.current:
                 self.history.append(self.current)
             stream = Stream(folder, record and self.keep)
+            stream.language = language
+            stream.busy = self.busy
             self.current = stream
             try:
                 self.thread = threading.Thread(target=launch, args=(stream,), daemon=True)
