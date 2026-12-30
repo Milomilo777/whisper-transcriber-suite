@@ -1,4 +1,6 @@
-"""One changed line per page. File I/O stays on a worker."""
+"""Review changed physical lines together. File I/O stays on a worker."""
+import codecs
+import re
 from pathlib import Path
 from queue import Empty, Queue
 from threading import Event, Thread
@@ -9,6 +11,21 @@ from app.dpi import place_over
 from app.i18n import _
 from app.rtl_layout import keep_ltr
 from core import chinese_script as cc
+from core.paths import windows_io_path
+
+
+def has_chinese(source: Path) -> bool:
+    """Sample only the prefix, tolerating an incomplete final code point."""
+    try:
+        with Path(windows_io_path(str(source))).open("rb") as stream:
+            data = stream.read(65536)
+        codec = "utf-16" if data.startswith((codecs.BOM_UTF16_LE, codecs.BOM_UTF16_BE)) else "utf-8"
+        sample = codecs.getincrementaldecoder(codec)().decode(data)
+    except (OSError, UnicodeError):
+        return False
+    return bool(re.search(r"[\u3400-\u4dbf\u4e00-\u9fff\uf900-\ufaff\U00020000-\U0002fa1f\U00030000-\U000323af]", sample)
+                and not re.search(r"[\u3041-\u309f\u30a1-\u30fa\u30fc-\u30ff\u31f0-\u31ff\uff66-\uff9f"
+                                  r"\U0001aff0-\U0001afff\U0001b000-\U0001b16f]", sample))
 
 
 def review(parent: tk.Tk, source: Path, target: str) -> None:
@@ -21,43 +38,84 @@ def review(parent: tk.Tk, source: Path, target: str) -> None:
     status.pack(fill="x")
     pane = ttk.Frame(body)
     pane.pack(fill="both", expand=True, pady=8)
-    text = tk.Text(pane, width=48, height=10, wrap="char", state="disabled")
-    keep_ltr(text)
-    scroll = ttk.Scrollbar(pane, command=text.yview)
-    text.configure(yscrollcommand=scroll.set)
+    tree = ttk.Treeview(pane, columns=("line", "before", "after", "keep"),
+                        show="headings", height=12, selectmode="extended")
+    keep_ltr(tree)
+    tree.column("line", width=64, stretch=False, anchor="center")
+    tree.column("keep", width=152, stretch=False, anchor="center")
+    for column in ("before", "after"):
+        tree.column(column, width=280, minwidth=160)
+    tree.heading("before", text=_("Original"))
+    tree.heading("after", text=_("Simplified") if target == "Hans" else _("Traditional"))
+    tree.heading("keep", text=_("Keep this line"))
+    scroll = ttk.Scrollbar(pane, command=tree.yview)
+    horizontal = ttk.Scrollbar(pane, orient="horizontal", command=tree.xview)
+    tree.configure(yscrollcommand=scroll.set, xscrollcommand=horizontal.set)
+    horizontal.pack(side="bottom", fill="x")
     scroll.pack(side="right", fill="y")
-    text.pack(fill="both", expand=True)
+    tree.pack(fill="both", expand=True)
+    # Tree cells clip long cues. Keep the full pair readable at any width.
+    detail = ttk.Frame(body)
+    detail.pack(fill="x")
+    text = tk.Text(detail, width=1, height=4, wrap="char", state="disabled")
+    keep_ltr(text)
+    vertical = ttk.Scrollbar(detail, command=text.yview)
+    vertical.pack(side="right", fill="y")
+    text.configure(yscrollcommand=vertical.set)
+    text.pack(fill="x", expand=True)
+
+    def show_pair(event: tk.Event) -> None:
+        item = tree.focus()
+        if item:
+            _, before, after, _kept = tree.item(item, "values")
+            text.configure(state="normal")
+            text.delete("1.0", "end")
+            text.insert("end", f"{before}\n→ {after}")
+            text.yview_moveto(0)
+            text.configure(state="disabled")
+
+    tree.bind("<<TreeviewSelect>>", show_pair)
     cancelled = Event()
     replies: Queue[cc.Preview | Path | Exception] = Queue()
     plan: cc.Preview | None = None
-    page = 0
     kept: set[int] = set()
-    original = tk.BooleanVar(dlg)
     saving = False
+    yes, no = _("Yes"), _("No")
 
-    def toggle() -> None:
-        if plan:
-            index = plan.changes[page].index
-            (kept.add if original.get() else kept.discard)(index)
+    def refresh() -> None:
+        if plan and not saving:
+            count.configure(text=f"{len(kept)} / {len(plan.changes)}")
             save.configure(state="disabled" if len(kept) == len(plan.changes) else "normal")
 
-    def show(delta: int) -> None:
-        nonlocal page
-        if not plan or saving:
+    def toggle(rows: tuple[str, ...]) -> None:
+        if saving:
             return
-        page = max(0, min(page + delta, len(plan.changes) - 1))
-        row = plan.changes[page]
-        original.set(row.index in kept)
-        count.configure(text=f"{page+1} / {len(plan.changes)}")
-        text.configure(state="normal")
-        text.delete("1.0", "end")
-        text.insert("end", f"{row.index+1}   {row.before}\n\n→   {row.after}")
-        text.yview_moveto(0)
-        text.configure(state="disabled")
-        back.configure(state="normal" if page else "disabled")
-        forward.configure(state="normal" if page+1 < len(plan.changes) else "disabled")
-        check.configure(state="normal")
-        toggle()
+        for item in rows:
+            index = int(item)
+            (kept.discard if index in kept else kept.add)(index)
+            tree.set(item, "keep", yes if index in kept else no)
+        refresh()
+
+    def click(event: tk.Event) -> None:
+        # Leave modifier clicks to Tk's extended selection bindings.
+        if not int(event.state) & 0x0005 and tree.identify_region(event.x, event.y) == "cell":
+            toggle((tree.identify_row(event.y),))
+
+    def space(event: tk.Event) -> str:
+        toggle(tree.selection())
+        return "break"
+
+    tree.bind("<Button-1>", click)
+    tree.bind("<space>", space)
+
+    def populate(start: int = 0) -> None:
+        if not plan or cancelled.is_set():
+            return
+        end = start + 250
+        for row in plan.changes[start:end]:
+            tree.insert("", "end", iid=str(row.index), values=(row.index+1, row.before, row.after, no))
+        if end < len(plan.changes):
+            parent.after(1, populate, end)
 
     def close() -> None:
         cancelled.set()
@@ -65,14 +123,21 @@ def review(parent: tk.Tk, source: Path, target: str) -> None:
 
     def poll() -> None:
         nonlocal plan, saving
+        if cancelled.is_set():
+            return
         try:
             reply = replies.get_nowait()
         except Empty:
-            dlg.after(50, poll)
+            parent.after(50, poll)
             return
         if isinstance(reply, cc.Preview) and reply.changes:
             plan = reply
-            show(0)
+            refresh()
+            populate()
+            tree.focus_set()
+            first = str(plan.changes[0].index)
+            tree.focus(first)
+            tree.selection_set(first)
             return
         if isinstance(reply, Path):
             messagebox.showinfo(_("Chinese writing"), _("Saved {name}", name=str(reply)), parent=dlg)
@@ -86,7 +151,7 @@ def review(parent: tk.Tk, source: Path, target: str) -> None:
             messagebox.showerror(_("Chinese writing"), error, parent=dlg)
             if saving and isinstance(reply, OSError):
                 saving = False
-                show(0)
+                refresh()
                 return
         close()
 
@@ -101,21 +166,15 @@ def review(parent: tk.Tk, source: Path, target: str) -> None:
         if saving:
             return
         saving = plan is not None
-        for widget in (check, back, forward, save):
-            widget.configure(state="disabled")
+        save.configure(state="disabled")
         count.configure(text="…")
         Thread(target=run, args=(plan, kept.copy()), daemon=True).start()
-        dlg.after(50, poll)
+        parent.after(50, poll)
 
-    check = ttk.Checkbutton(body, text=_("Keep this line"), variable=original, command=toggle)
-    check.pack(anchor="w")
     bar = ttk.Frame(body)
-    bar.pack(fill="x", pady=6)
-    back = ttk.Button(bar, text=_("Back"), command=lambda: show(-1))
+    bar.pack(fill="x", pady=4)
     count = ttk.Label(bar)
-    forward = ttk.Button(bar, text=_("Next"), command=lambda: show(1))
-    for control in (back, count, forward):
-        control.pack(side="left", padx=3)
+    count.pack(side="left")
     save = ttk.Button(bar, text=_("Save"), command=launch, style="Accent.TButton")
     save.pack(side="right")
     ttk.Button(bar, text=_("Cancel"), command=close).pack(side="right", padx=6)

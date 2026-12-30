@@ -3846,13 +3846,29 @@ class App(tk.Tk):
             values=choices, width=max(26, max(map(len, choices))),
         )
         formats.pack(anchor="w", pady=(4, 12))
-        writing = None
-        if src_ext in ("txt", "srt", "vtt"):
-            ttk.Label(body, text=_("Chinese writing")).pack(anchor="w")
+        writing: ttk.Combobox | None = None
+        detected: Queue[bool] = Queue()
+
+        def _probe() -> None:
+            from app.dialogs.chinese_script import has_chinese
+            detected.put(has_chinese(Path(in_path)))
+
+        def _offer_script() -> None:
+            nonlocal writing
+            if not dlg.winfo_exists():
+                return
+            try:
+                if not detected.get_nowait():
+                    return
+            except Empty:
+                self.after(40, _offer_script)
+                return
+            anchor = hint.pack_info()["anchor"]
+            ttk.Label(body, text=_("Chinese writing")).pack(before=hint, anchor=anchor)
             writing = ttk.Combobox(body, state="readonly", values=(
                 _("Keep original"), _("Simplified"), _("Traditional")))
             writing.current(0)
-            writing.pack(anchor="w", pady=4)
+            writing.pack(before=hint, anchor=anchor, pady=4)
 
             def _script_changed(_event: tk.Event) -> None:
                 if writing is None:
@@ -3862,6 +3878,7 @@ class App(tk.Tk):
                 formats.configure(state="disabled" if active else "readonly")
 
             writing.bind("<<ComboboxSelected>>", _script_changed)
+
         hint = ttk.Label(body)
         hint.pack(anchor="w")
         fmt_var.trace_add("write", lambda *_args: hint.configure(
@@ -3890,6 +3907,9 @@ class App(tk.Tk):
         dlg.bind("<Escape>", lambda _e: _cancel())
         place_over(dlg, self)
         dlg.grab_set()
+        if src_ext in ("txt", "srt", "vtt"):
+            threading.Thread(target=_probe, daemon=True).start()
+            self.after(40, _offer_script)
         self.wait_window(dlg)
         return result["fmt"]
 
