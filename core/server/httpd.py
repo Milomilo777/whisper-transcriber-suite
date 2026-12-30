@@ -1659,7 +1659,11 @@ class JobHTTPServer(ThreadingHTTPServer):
             # A plain-HTTP request, a port scan or a client that never spoke
             # TLS. wrap_socket closed its own socket; the caller closes the
             # (now detached) plain one.
-            logger.info("server: TLS handshake failed (%s)", type(e).__name__)
+            if self.speech_access is None:
+                logger.info("server: TLS handshake with %s failed: %s",
+                            client_address[0] if client_address else "?", e)
+            else:
+                logger.info("server: TLS handshake failed (%s)", type(e).__name__)
             return
         try:
             super().finish_request(tls_sock, client_address)
@@ -1675,7 +1679,11 @@ class JobHTTPServer(ThreadingHTTPServer):
         """
         exc = sys.exc_info()[1]
         if isinstance(exc, (ConnectionError, TimeoutError, ssl.SSLError)):
-            logger.info("server: connection ended early (%s)", type(exc).__name__)
+            if self.speech_access is None:
+                logger.info("server: connection from %s ended early: %s",
+                            client_address[0] if client_address else "?", exc)
+            else:
+                logger.info("server: connection ended early (%s)", type(exc).__name__)
             return
         super().handle_error(request, client_address)
 

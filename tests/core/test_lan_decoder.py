@@ -264,8 +264,14 @@ def test_incomplete_result(engine, fault):
     else:
         e.opts["language"] = "en"
     rev = e.decoder.capabilities(e.manager, e.opts)
-    with e.manager.lan_job() as stopped, pytest.raises(ValueError):
-        e.decoder.decode(e.manager, audio(), e.opts, rev, stopped)
+    with e.manager.lan_job() as stopped:
+        if fault == "mismatch":
+            with pytest.raises(ValueError):
+                e.decoder.decode(e.manager, audio(), e.opts, rev, stopped)
+        else:
+            rows = e.decoder.decode(e.manager, audio(), e.opts, rev, stopped)["segments"]
+            assert rows == [dict(start=0, end=1, text=e.word.word, words=None)]
+
 
 def test_padding_is_not_next_block(engine):
     e = engine
@@ -376,3 +382,44 @@ def test_previous_client_gets_a_revision_on_cold_start(engine, monkeypatch):
                         lambda **kw: setattr(e.transcriber, "MODEL_READY", True))
     assert e.decoder.prepare(e.manager, e.opts, False)
     assert e.decoder.capabilities(e.manager, e.opts)
+
+
+@pytest.mark.parametrize("fault", ["reverse", "nan", "probability", "ok"])
+def test_bad_alignment_not_bad_text(engine, fault):
+    e = engine
+    if fault == "reverse":
+        e.word.end = -1.
+    elif fault == "nan":
+        e.word.start = float("nan")
+    elif fault == "probability":
+        e.word.probability = float("nan")
+    rev = e.decoder.capabilities(e.manager, e.opts)
+    with e.manager.lan_job() as stopped:
+        row, = e.decoder.decode(e.manager, audio(), e.opts, rev, stopped)["segments"]
+    assert row["text"] == e.word.word and bool(row["words"]) == (fault == "ok")
+
+
+def test_final_partial_block_exact_clock(engine):
+    from core.backends.lan_speech import validate
+    e = engine
+    e.segment.end = 9.
+    rev = e.decoder.capabilities(e.manager, e.opts)
+    frames = 4928038
+    with e.manager.lan_job() as stopped:
+        reply = e.decoder.decode(e.manager, audio(frames), e.opts, rev, stopped)
+    assert reply["segments"][-1]["end"] == frames/16000
+    assert len(validate(reply, e.opts, frames/16000)["segments"]) == 2
+
+
+@pytest.mark.parametrize("label", ["wrong", "hello"])
+def test_disagreeing_labels_cannot_replace_text_at_end(engine, label):
+    e = engine
+    e.segment.end = 1.4
+    e.segment.text = "hello world"
+    e.word.end, e.word.word = .5, label
+    e.segment.words.append(SimpleNamespace(start=1.1, end=1.2, word=" world", probability=.9))
+    rev = e.decoder.capabilities(e.manager, e.opts)
+    with e.manager.lan_job() as stopped:
+        row, = e.decoder.decode(e.manager, audio(), e.opts, rev, stopped)["segments"]
+    assert row["text"] == ("hello" if label == "hello" else "hello world")
+    assert bool(row["words"]) == (label == "hello")

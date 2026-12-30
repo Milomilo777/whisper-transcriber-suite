@@ -830,6 +830,8 @@ class JobManager:
         # or completion machinery. Its HTTP handler owns the decoder slot.
         self._lan: tuple[int, threading.Event] | None = None
         self.lan_loading = threading.Event()
+        self.lan_access: Any = None
+        self.lan_last_use = 0.0
         self.lan_load_failed = ""
         self._lan_model: weakref.ReferenceType[Any] | None = None
         self._lan_revision = ""

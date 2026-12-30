@@ -409,9 +409,34 @@ def ensure_certificate(
     return str(cert), str(key)
 
 
+def _served_pin(context: ssl.SSLContext) -> str:
+    """Read the actual leaf from the loaded context without opening a port."""
+    import hashlib
+    client = ssl.SSLContext(ssl.PROTOCOL_TLS_CLIENT)
+    client.check_hostname = False
+    client.verify_mode = ssl.CERT_NONE
+    incoming, outgoing = ssl.MemoryBIO(), ssl.MemoryBIO()
+    peer = client.wrap_bio(incoming, outgoing)
+    server = context.wrap_bio(outgoing, incoming, server_side=True)
+    while True:
+        try:
+            peer.do_handshake()
+            break
+        except ssl.SSLWantReadError:
+            try:
+                server.do_handshake()
+            except ssl.SSLWantReadError:
+                pass
+    der = peer.getpeercert(binary_form=True)
+    if not der:
+        raise RuntimeError("Missing speech server certificate")
+    return hashlib.sha256(der).hexdigest()
+
+
 def build_server_ssl_context(
     cert_file: str | os.PathLike[str] | None = None,
     key_file: str | os.PathLike[str] | None = None,
+    *, speech: bool = False,
 ) -> ssl.SSLContext:
     """An ``ssl.SSLContext`` for the job server, generating a cert if needed.
 
@@ -424,9 +449,8 @@ def build_server_ssl_context(
     context.minimum_version = ssl.TLSVersion.TLSv1_2
     try:
         context.load_cert_chain(certfile=cert, keyfile=key)
-        import hashlib
-        der = ssl.PEM_cert_to_DER_cert(Path(cert).read_text(encoding="ascii"))
-        setattr(context, "lan_pin", hashlib.sha256(der).hexdigest())
+        if speech:
+            setattr(context, "lan_pin", _served_pin(context))
     except (OSError, ssl.SSLError) as e:  # pragma: no cover - ensure_certificate ran
         raise RuntimeError(f"could not load the HTTPS certificate: {e}") from e
     return context

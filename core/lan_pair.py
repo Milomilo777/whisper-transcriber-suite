@@ -141,8 +141,9 @@ def disconnect(target: Target) -> None:
 class Sharing:
     """One-use invitation. Only the verifier of the issued key survives a restart."""
 
-    def __init__(self, busy: Callable[[], bool]) -> None:
+    def __init__(self, busy: Callable[[], bool], web_running: Callable[[], bool] = lambda: False) -> None:
         self.busy = busy
+        self.web_running = web_running
         self.lock = threading.RLock()
         self.handle: Any = None
         self.server: Any = None
@@ -179,7 +180,9 @@ class Sharing:
                 raise RuntimeError
             self.handle = handle
         try:
-            handle.start(host, self.port, secrets.token_hex(32), https=True, speech_access=self)
+            # A paired laptop knows only this port, including after a DHCP change.
+            handle.start(host, self.port, secrets.token_hex(32), auto_port=not self.name,
+                         https=True, speech_access=self)
             with self.lock:
                 if self.handle is not handle:
                     raise RuntimeError

@@ -5,7 +5,6 @@ import hashlib
 import http.client
 import ipaddress
 import json
-import math
 import os
 import re
 import socket
@@ -15,6 +14,7 @@ import subprocess
 import tempfile
 import threading
 import time
+import unicodedata
 from dataclasses import dataclass, replace
 from typing import Any, BinaryIO, Callable, cast
 
@@ -80,13 +80,14 @@ def _require(ok: Any) -> None:
 
 
 def _number(value: Any, limit: float) -> bool:
-    return type(value) in (int, float) and math.isfinite(value) and 0 <= value <= limit
+    return type(value) in (int, float) and 0 <= value <= limit
 
 
 def _text(value: Any) -> str:
-    _require(type(value) is str and len(value) <= 16384 and
-             not re.search(r"[\x00-\x1f\x7f<>]|[\ud800-\udfff]", value))
-    return value
+    from core.writers.base import normalize_text
+    _require(type(value) is str and len(value) <= 16384)
+    # Keep boundary spaces. Whisper joins neighbouring pieces verbatim.
+    return normalize_text("|" + value + "|")[1:-1]
 
 
 def _mapping(value: Any) -> dict[str, Any]:
@@ -102,37 +103,86 @@ def validate(data: dict[str, Any], options: dict[str, Any], seconds: float) -> d
     rows = data["segments"]
     _require(type(rows) is list and len(rows) <= 30000)
     count = 0
-    last = 0
+    clean: list[dict[str, Any]] = []
     for entry in rows:
-        row = _mapping(entry)
+        row = _mapping(entry).copy()
         fields = {"text", "start", "end"}
         if options["words"]:
             fields.add("words")
+            row.setdefault("words", None)
         _require(set(row) == fields)
         _require(_number(row["start"], seconds) and _number(row["end"], seconds)
-                 # Adjacent frame endpoints can differ by a floating point rounding error.
-                 and last - 1e-9 <= row["start"] <= row["end"])
-        last = row["end"]
-        text = _text(row["text"])
+                 and row["start"] <= row["end"])
+        row["text"] = _text(row["text"])
         if options["words"]:
-            words = row["words"]
-            if words is None:
-                row["words"] = []
-                continue
-            _require(type(words) is list)
-            count += len(words)
-            _require(count <= 150000)
-            previous = row["start"]
-            for token in words:
-                word = _mapping(token)
-                _require(set(word) == {"word", "probability", "start", "end"})
-                _require(_number(word["probability"], 1) and _number(word["start"], seconds)
-                         and _number(word["end"], seconds) and previous - 1e-9 <= word["start"]
-                         <= word["end"] <= row["end"] + 1e-9)
-                previous = word["end"]
-                _text(word["word"])
-            _require("".join(text.split()) == "".join("".join(w["word"] for w in words).split()))
-    return data
+            if isinstance(row["words"], list):
+                count += len(row["words"])
+                _require(count <= 150000)
+            row["words"] = _alignment(row)
+        clean.append(row)
+
+    # A punctuation-only cue can borrow the following line's entire clock.
+    # Join displaced marks in transcript order without inventing times.
+    def mark(line: dict[str, Any]) -> bool:
+        return all(c.isspace() or unicodedata.category(c).startswith("P") for c in line["text"])
+
+    for i in range(len(clean) - 1, 0, -1):
+        prev, cur = clean[i-1:i+1]
+        if prev["end"] <= cur["start"] + 1e-9:
+            continue
+        _require(mark(prev) or mark(cur))
+        kept = cur if mark(prev) else prev
+        _require(len(prev["text"]) + len(cur["text"]) <= 16384)
+        kept["text"] = prev["text"] + cur["text"]
+        if options["words"]:
+            kept["words"] = []
+        clean[i-1:i+1] = [kept]
+    return dict(data, segments=clean)
+
+
+def _alignment(row: dict[str, Any]) -> list[dict[str, Any]]:
+    """An unusable alignment cannot invalidate a finished line or its neighbours."""
+    words = row["words"]
+    if not isinstance(words, list):
+        return []
+    previous = row["start"]
+    result = []
+    for word in words:
+        if (not isinstance(word, dict) or set(word) != {"word", "probability", "start", "end"}
+                or not isinstance(word["word"], str) or len(word["word"]) > 16384
+                or not _number(word["probability"], 1)
+                or not _number(word["start"], row["end"] + 1e-9)
+                or not _number(word["end"], row["end"] + 1e-9)
+                or not previous - 1e-9 <= word["start"] <= word["end"]):
+            return []
+        previous = word["end"]
+        result.append(dict(word, word=_text(word["word"])))
+    if "".join(row["text"].split()) != "".join("".join(w["word"] for w in result).split()):
+        return []
+    return result
+
+
+def _keep_reply(data: dict[str, Any], kept: Callable[[str], None] | None) -> None:
+    """Keep verified text even when no usable cue sheet can be built."""
+    from core.config import user_data_dir
+    from core.writers.base import replace_lone_surrogates
+
+    rows = data.get("segments")
+    if not rows:
+        return
+    folder = user_data_dir() / "transcript-recovery"
+    folder.mkdir(mode=0o700, parents=True, exist_ok=True)
+    with tempfile.NamedTemporaryFile(dir=folder, prefix="speech-", suffix=".txt", delete=False,
+                                     mode="w", encoding="utf-8") as out:
+        for row in rows if isinstance(rows, list) else [rows]:
+            text = row.get("text") if isinstance(row, dict) else row
+            if not isinstance(text, str):
+                text = json.dumps(row, ensure_ascii=False)
+            out.write(replace_lone_surrogates(text).replace("\0", "\ufffd") + "\n")
+        out.flush()
+        os.fsync(out.fileno())
+    if kept:
+        kept(out.name)
 
 
 def unique_fields(items: list[tuple[str, Any]]) -> dict[str, Any]:
@@ -171,6 +221,36 @@ def _check_pin(sock: ssl.SSLSocket, peer: Peer) -> None:
         raise _WrongPeer(_("The certificate changed. Pair again on both computers."))
 
 
+class _SpeechSocket(ssl.SSLSocket):
+    """Retry below the buffered reader so a slice never loses partial headers."""
+    check: Callable[[], None]
+    silence: float
+    last_read: float
+
+    def recv_into(self, buffer: Any, nbytes: int | None = None, flags: int = 0) -> int:
+        while True:
+            self.check()
+            if time.monotonic() - self.last_read >= self.silence:
+                raise TimeoutError
+            try:
+                n = super().recv_into(buffer, nbytes, flags)
+            except TimeoutError:
+                continue
+            self.last_read = time.monotonic()
+            return n
+
+
+def _keepalive(sock: socket.socket) -> None:
+    sock.setsockopt(socket.SOL_SOCKET, socket.SO_KEEPALIVE, 1)
+    if hasattr(socket, "SIO_KEEPALIVE_VALS"):
+        sock.ioctl(socket.SIO_KEEPALIVE_VALS, (1, 10000, 2000))
+    else:
+        for name, value in (("TCP_KEEPIDLE", 10), ("TCP_KEEPALIVE", 10),
+                            ("TCP_KEEPINTVL", 2), ("TCP_KEEPCNT", 5)):
+            if hasattr(socket, name):
+                sock.setsockopt(socket.IPPROTO_TCP, getattr(socket, name), value)
+
+
 def _request(peer: Peer, options: dict[str, Any], stream: BinaryIO, size: int,
              revision: str, cancelled: Callable[[], bool], progress: Callable[[int], None],
              *, ready: bool = False) -> dict[str, Any]:
@@ -178,64 +258,70 @@ def _request(peer: Peer, options: dict[str, Any], stream: BinaryIO, size: int,
     route = SEND if upload else CHECK
     deadline = time.monotonic() + (12 * 3600 if upload else 15)
     ctx = ssl.SSLContext(ssl.PROTOCOL_TLS_CLIENT)
+    ctx.sslsocket_class = _SpeechSocket
     ctx.check_hostname = False
     ctx.verify_mode = ssl.CERT_NONE  # Exact DER pin below, before even the first header.
     offline.require_online("Speech server")
     _require(not cancelled())
     with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as raw:
         raw.settimeout(6)
-        with ctx.wrap_socket(raw) as sock:
-            done = threading.Event()
+        if upload:
+            _keepalive(raw)
 
-            def watch() -> None:
-                while not done.wait(.2):
-                    if cancelled() or offline.is_offline() or time.monotonic() >= deadline:
-                        try:
-                            sock.shutdown(socket.SHUT_RDWR)
-                        except OSError:
-                            pass
-                        return
+        def check() -> None:
+            _online(cancelled)
+            if time.monotonic() >= deadline:
+                raise TimeoutError
 
-            threading.Thread(target=watch, daemon=True).start()
-            try:
-                sock.connect((peer.host, peer.port))
-                _check_pin(sock, peer)
-                settings = json.dumps(options, ensure_ascii=True, separators=(",", ":"))
-                offline.require_online("Speech server")
-                _require(not cancelled())
-                negotiate = "X-WTS-Ready: 1\r\n" if size and (not upload or ready) else ""
-                sock.sendall((f"POST {route} HTTP/1.1\r\nHost: {peer.host}:{peer.port}\r\n"
-                              f"{negotiate}X-WTS-Key: {peer.key}\r\nX-WTS-Options: {settings}\r\n"
-                              f"X-WTS-Size: {size}\r\nX-WTS-Revision: {revision or '-'}\r\n"
-                              f"Content-Length: {size if upload else 0}\r\nConnection: close\r\n\r\n").encode("ascii"))
-                if ready:
-                    # Only a refusal *here* is retryable. Never retry an
-                    # ambiguous write, a lost reply or a final busy status.
-                    with sock.makefile("rb", buffering=0) as interim:
-                        status = interim.readline(64)
-                        if status.startswith(b"HTTP/1.1 409 "):
-                            raise _BeforeAudio
-                        _require(status == b"HTTP/1.1 100 Continue\r\n" and interim.readline(3) == b"\r\n")
-                if upload:
-                    sent = last = 0
-                    while sent < size:
-                        block = stream.read(min(131072, size - sent))
-                        _require(block and not cancelled())
-                        offline.require_online("Speech server")
-                        sock.sendall(block)
-                        sent += len(block)
-                        percent = sent * 100 // size
-                        if percent > last:
-                            progress(percent)
-                            last = percent
-                    sock.settimeout(12 * 3600)
-                elif size:
-                    sock.settimeout(15)
-                result = _reply(sock, MAX_RESULT if upload else 1024)
-                _require(not cancelled() and time.monotonic() < deadline)
-                return result
-            finally:
-                done.set()
+        with cast(_SpeechSocket, ctx.wrap_socket(raw)) as sock:
+            sock.check = check
+            sock.connect((peer.host, peer.port))
+            _check_pin(sock, peer)
+            settings = json.dumps(options, ensure_ascii=True, separators=(",", ":"))
+            offline.require_online("Speech server")
+            _require(not cancelled())
+            negotiate = "X-WTS-Ready: 1\r\n" if size and (not upload or ready) else ""
+            pulse = False
+            if ready:
+                negotiate += "X-WTS-Pulse: 1\r\n"
+            sock.sendall((f"POST {route} HTTP/1.1\r\nHost: {peer.host}:{peer.port}\r\n"
+                          f"{negotiate}X-WTS-Key: {peer.key}\r\nX-WTS-Options: {settings}\r\n"
+                          f"X-WTS-Size: {size}\r\nX-WTS-Revision: {revision or '-'}\r\n"
+                          f"Content-Length: {size if upload else 0}\r\nConnection: close\r\n\r\n").encode("ascii"))
+            if ready:
+                sock.silence = 6
+                sock.last_read = time.monotonic()
+                sock.settimeout(.5)
+                # Only a refusal *here* is retryable. Never retry an
+                # ambiguous write, a lost reply or a final busy status.
+                with sock.makefile("rb", buffering=0) as interim:
+                    status = interim.readline(64)
+                    if status.startswith(b"HTTP/1.1 409 "):
+                        raise _BeforeAudio
+                    _require(status == b"HTTP/1.1 100 Continue\r\n")
+                    line = interim.readline(64)
+                    pulse = line == b"X-WTS-Pulse: 1\r\n"
+                    _require((interim.readline(3) if pulse else line) == b"\r\n")
+                sock.settimeout(6)
+            if upload:
+                sent = last = 0
+                while sent < size:
+                    block = stream.read(min(131072, size - sent))
+                    _require(block and not cancelled())
+                    check()
+                    sock.sendall(block)
+                    sent += len(block)
+                    percent = sent * 100 // size
+                    if percent > last:
+                        progress(percent)
+                        last = percent
+            sock.silence = (40 if pulse else 12 * 3600) if upload else (15 if size else 6)
+            sock.last_read = time.monotonic()
+            sock.settimeout(.5)
+            result = _reply(sock, MAX_RESULT if upload else 1024)
+            if not upload:
+                check()
+            return result
 
 
 def _online(cancelled: Callable[[], bool]) -> None:
@@ -301,7 +387,8 @@ def _check(peer: Peer, name: str, options: dict[str, Any], stream: BinaryIO, siz
 
 def send(code: str, options: dict[str, Any], stream: BinaryIO, size: int,
          cancelled: Callable[[], bool], progress: Callable[[int], None], *,
-         name: str = "", notify: Callable[[str, str], None] | None = None) -> dict[str, Any]:
+         name: str = "", notify: Callable[[str, str], None] | None = None,
+         kept: Callable[[str], None] | None = None) -> dict[str, Any]:
     from app.i18n import _
     from core.lan_pair import _model
     try:
@@ -357,9 +444,15 @@ def send(code: str, options: dict[str, Any], stream: BinaryIO, size: int,
                 time.sleep(min(.2, left))
             delay = min(15., delay * 2)
         stream.seek(0)
-        _require(not cancelled() and reply.pop("revision") == revision and
+        _require(reply.pop("revision") == revision and
                  reply.pop("sha256") == hashlib.file_digest(cast(Any, stream), "sha256").hexdigest())
-        return validate(reply, options, (size - 44) / 32000)
+        try:
+            _online(cancelled)
+            _require(time.monotonic() < deadline)
+            return validate(reply, options, (size - 44) / 32000)
+        except Exception:
+            _keep_reply(reply, kept)
+            raise
     except (offline.OfflineModeError, Refused):
         raise
     except Exception:
@@ -404,7 +497,7 @@ def run(task: Any, options: dict[str, Any], progress: Callable[[int], None]) -> 
 
         task.lan_address = parse_code(task.lan_code).host
         return send(task.lan_code, options, cast(BinaryIO, audio), size, lambda: task.cancelled, progress,
-                    name=task.lan_host, notify=update)
+                    name=task.lan_host, notify=update, kept=getattr(task, "kept_text_cb", None))
 
 
 def refusal(task: Any, config: dict[str, Any]) -> str:

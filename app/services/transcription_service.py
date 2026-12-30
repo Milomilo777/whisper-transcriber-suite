@@ -1149,6 +1149,7 @@ class TranscriptionService:
         # queue does not respawn a failing worker in a tight loop.
         self._spawn_hold_until: float = 0.0
         self._failed_starts = 0  # rounds in a row, with no healthy worker beside them
+        self._failed_lan_starts = 0
         self._missing_model_notice = False
         self._round_tokens: set[object] = set()  # workers still loading at the last counted failure
         # Show at most one pre-load advisory per batch, even with multiple workers.
@@ -1233,12 +1234,13 @@ class TranscriptionService:
         return [w for w in self.app.workers if w["process"] and w["process"].poll() is None]
 
     def ready_workers(self) -> list[dict[str, Any]]:
-        return [w for w in self.active_workers() if w["ready"]]
+        """Workers available to callers waiting for a local model."""
+        return [w for w in self.active_workers() if w["ready"] and not w.get("lan_worker")]
 
     def loading_workers(self) -> list[dict[str, Any]]:
         return [
             w for w in self.active_workers()
-            if not w["ready"] and w.get("shutdown_process") is not w["process"]
+            if not w["ready"] and not w.get("lan_worker") and w.get("shutdown_process") is not w["process"]
             and not w.get("transport_failed")
         ]
 
@@ -1247,11 +1249,11 @@ class TranscriptionService:
         return bool(self.loading_workers()) or any(
             w.get("restart_ticket") is not None
             or (w.get("process") is not None and w.get("restart_after_exit") is w["process"])
-            for w in self.app.workers
+            for w in self.app.workers if not w.get("lan_worker")
         )
 
     def idle_workers(self) -> list[dict[str, Any]]:
-        return [w for w in self.ready_workers() if w["task"] is None]
+        return [w for w in self.active_workers() if w["ready"] and w["task"] is None]
 
     def worker_limit(self) -> int:
         """How many jobs may run at once: the user's own ``parallel_workers``, or for 0
@@ -1271,12 +1273,11 @@ class TranscriptionService:
         return 2 if gpu and (len(gpu) > 1 or not gpu[0].get("single_gpu_worker")) else 1
 
     def update_model_state(self) -> None:
-        all_ready = self.ready_workers()
-        ready = [w for w in all_ready if not w.get("lan_worker")]
+        ready = self.ready_workers()
         ready_count = len(ready)
         self.app.worker_ready = any(not w.get("sample_model") for w in ready)
         self.app.model_ready = self.app.worker_ready
-        self.app.model_loading = not all_ready
+        self.app.model_loading = not ready and self.model_load_pending()
         if ready_count and not any(w.get("task") for w in ready):
             self.app.status_var.set(
                 ngettext("Model ready ({n} worker)", "Model ready ({n} workers)", ready_count)
@@ -1295,7 +1296,7 @@ class TranscriptionService:
         ``_handle_worker_warning``).
         """
         app = self.app
-        ready = [w for w in self.ready_workers() if not w.get("lan_worker")]
+        ready = self.ready_workers()
         if not ready:
             return
         # Prefer a worker that reported real device info; among those, a
@@ -2835,7 +2836,7 @@ class TranscriptionService:
         # for its own model load, so it does not count.
         healthy = [
             w for w in self.app.workers
-            if w is not failed and w.get("ready") and _alive(w)
+            if w is not failed and not w.get("lan_worker") and w.get("ready") and _alive(w)
         ]
         if not healthy:
             return False
@@ -2886,20 +2887,30 @@ class TranscriptionService:
         counted failure do not count, or two of them would end every job without a second try."""
         app = self.app
         import time as _time
-        if any(w.get("ready") for w in self.active_workers()):
+        remote = bool(failed.get("lan_worker"))
+        if remote:
+            # The only LAN worker died before accepting a command. Its retry
+            # budget is independent of the local model, even during setup.
+            self._failed_lan_starts += 1
+            if self._failed_lan_starts < 2:
+                return False
+        elif self.ready_workers():
             # The working one takes the jobs; no extra worker for a while, as after startup_error.
             self._spawn_hold_until = _time.monotonic() + self.SPAWN_HOLD_S
             return False
-        if getattr(app, "model_setup_running", False) or getattr(app, "_model_setup_scheduled", False):
+        elif getattr(app, "model_setup_running", False) or getattr(app, "_model_setup_scheduled", False):
             return False  # the setup may still supply the model
-        if failed.get("token") in self._round_tokens:
-            return False
-        self._round_tokens = {w.get("token") for w in app.workers if w is not failed}
-        self._failed_starts += 1
-        if self._failed_starts < 2:
-            return False
-        waiting = [t for t in app.queue if t.status == "waiting"]
+        else:
+            if failed.get("token") in self._round_tokens:
+                return False
+            self._round_tokens = {w.get("token") for w in app.workers if w is not failed}
+            self._failed_starts += 1
+            if self._failed_starts < 2:
+                return False
+        waiting = [t for t in app.queue if t.status == "waiting" and _task_loader(t)[1] == remote]
         for task in waiting:
+            if remote:
+                task.lan_code = ""
             task.status = "error"
             task.end_time = _time.time()
             task.failed_backend = str(failed.get("spawn_backend") or "")
@@ -2916,6 +2927,8 @@ class TranscriptionService:
     def _stop_workers_after_startup_error(self, failed: dict[str, Any]) -> None:
         """Retire the failed worker and cancel siblings still starting up."""
         for other in list(self.app.workers):
+            if other.get("lan_worker"):
+                continue
             otask = other.get("task")
             try:
                 if other is failed and otask is not None and getattr(otask, "status", None) not in (
@@ -3177,7 +3190,10 @@ class TranscriptionService:
                         continue
                     worker["ready"] = True
                     worker["loaded"] = True
-                    self._failed_starts = 0
+                    if worker.get("lan_worker"):
+                        self._failed_lan_starts = 0
+                    else:
+                        self._failed_starts = 0
                     # R3: the worker's ready event additively carries the device
                     # it actually loaded onto. .get() defaults keep an OLD worker
                     # (no device fields) working — it just leaves these blank.
@@ -3337,7 +3353,7 @@ class TranscriptionService:
                         else:
                             p = event.get("percent", 0)
                             if worker.get("lan_worker"):
-                                worker["task"].lan_waiting = p == -1
+                                worker["task"].lan_waiting = p in (-1, 100)
                             worker["task"].progress = 0 if p == -1 and worker.get("lan_worker") else p
                             if p == -1 and worker.get("lan_worker"):
                                 _lan_update(app, worker, event)
@@ -3850,6 +3866,7 @@ class TranscriptionService:
         loading = w.get("task") is None
         if (task is None or w.get("process") is None or w.get("shutdown_process") is w["process"]
                 or getattr(task, "lan_waiting", False) is True
+                or (w.get("lan_worker") and getattr(task, "progress", 0) == 100)
                 or getattr(task, "waiting_scribe", False) is True or getattr(task, "status", None) == "paused"):
             self._clear_stall(w)
             w.pop("work", None)
@@ -4127,27 +4144,36 @@ class TranscriptionService:
         if asking := getattr(self, "_asking_scribe", None):
             scribe_selected = app.app_config.get("transcribe_backend") == "scribe"
             waiting = [t for t in waiting if t is not asking and (
-                not scribe_selected or getattr(t, "resume", False) or getattr(t, "sample_model", "")
+                not scribe_selected or getattr(t, "resume", False) or any(_task_loader(t))
             )]
-        if not waiting:
-            return
-        # Neither a sample loader nor a model-free speech server worker can run a local file.
+        # Reserve each source once across both destinations. A busy server
+        # must not block the first local file behind it, or vice versa.
+        remote = [t for t in waiting if _task_loader(t)[1]]
+        local = [t for t in waiting if not _task_loader(t)[1]]
+        if remote:
+            self._dispatch_pool(remote, None)
+        else:
+            for worker in self.idle_workers():
+                if worker.get("lan_worker"):
+                    self.retire_worker(worker)
+        if local and not getattr(app, "_closing", False):
+            self._dispatch_pool(local, approval)
+
+    def _dispatch_pool(self, waiting: list[Any], approval: tuple[Any, int] | None) -> None:
+        app = self.app
         loader = _task_loader(waiting[0])
         sample_model, lan_worker = loader
         waiting = [t for t in waiting if _task_loader(t) == loader]
-        if lan_worker:
-            if any(getattr(row, "lan_host", "") for row in occupied):
-                return
-            waiting = waiting[:1]
         for worker in self.idle_workers():
-            if _worker_loader(worker) != loader:
+            if _worker_loader(worker)[1] == lan_worker and _worker_loader(worker) != loader:
                 self.retire_worker(worker)
-        active_count = len(self.active_workers())
-        idle_count = len(self.idle_workers())
-        limit = self.worker_limit()
+        active_count = sum(_worker_loader(w)[1] == lan_worker for w in self.active_workers())
+        idle_count = sum(_worker_loader(w) == loader for w in self.idle_workers())
+        occupied = sum(_worker_loader(w)[1] == lan_worker for w in app.workers if w.get("task") is not None)
+        limit = 1 if lan_worker else self.worker_limit()
         # A device fallback can lower the limit while extra workers are
         # still loaded. Limit assignments as well as new processes.
-        waiting = waiting[:max(0, limit - len(occupied))]
+        waiting = waiting[:max(0, limit - occupied)]
         if not waiting:
             return
         needed = len(waiting) - idle_count
@@ -4159,7 +4185,7 @@ class TranscriptionService:
                 app.log(for_person(_("Model is required"), detail="Waiting for the selected Whisper model."))
                 self._missing_model_notice = True
             needed = 0
-        else:
+        elif not lan_worker:
             self._missing_model_notice = False
         import time as _t
         for _slot in range(max(0, needed)):
@@ -4167,14 +4193,23 @@ class TranscriptionService:
                 break
             if active_count > 0 and _t.monotonic() < self._spawn_hold_until:
                 break
-            if lan_worker:
-                self.start_worker(temporary=True, lan_worker=True)
-            elif sample_model:
-                if any(w.get("sample_model") for w in self.active_workers()):
-                    break
-                self.start_worker(temporary=True, sample_model=sample_model)
-            else:
-                self.start_worker(temporary=True)
+            try:
+                if lan_worker:
+                    self.start_worker(temporary=True, lan_worker=True)
+                elif sample_model:
+                    if any(w.get("sample_model") for w in self.active_workers()):
+                        break
+                    self.start_worker(temporary=True, sample_model=sample_model)
+                else:
+                    self.start_worker(temporary=True)
+            except (OSError, subprocess.SubprocessError):
+                # No process means no worker_exit to charge the retry budget.
+                # Still dispatch to warm workers here and in the other pool.
+                if active_count:
+                    self._spawn_hold_until = _t.monotonic() + self.SPAWN_HOLD_S
+                else:
+                    self._note_failed_start(dict(lan_worker=lan_worker, token=object()))
+                break
             active_count += 1
         idle = [w for w in self.idle_workers() if _worker_loader(w) == loader]
         if not idle:

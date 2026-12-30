@@ -115,8 +115,211 @@ def test_loader_cannot_cross_between_local_and_lan(queue, monkeypatch, remote):
     monkeypatch.setattr(q.svc, "start_worker", lambda **kw: started.append(kw))
     q.app._needs_model_download = lambda: remote
     q.svc.dispatch_waiting()
-    assert not q.sent and not q.app.workers
+    assert not q.sent
+    assert q.app.workers == ([q.worker] if remote else [])
     assert len(started) == 1 and started[0].get("lan_worker", False) == remote
+
+
+def _queued(q, name, remote=False):
+    path = q.path.with_name(name)
+    path.write_bytes(b"audio")
+    row = q.task.TranscriptionTask(str(path))
+    row.source_identity = q.repair_identity(path)
+    if remote:
+        assign(q, row)
+    q.app.queue.append(row)
+    return row
+
+
+@pytest.mark.parametrize("local_first", [False, True])
+@pytest.mark.parametrize("limit", [1, 2])
+def test_independent_dispatch(queue, monkeypatch, local_first, limit):
+    q = queue
+    q.app.parallel_workers = limit
+    assign(q, q.row)
+    second = _queued(q, "دوم.wav", remote=True)
+    local = [_queued(q, f"本地{i}.wav") for i in range(limit + 1)]
+    if local_first:
+        q.app.queue[:] = local + [q.row, second]
+    warm = [dict(q.worker, id=i + 2, lan_worker=False) for i in range(limit + 1)]
+    q.app.workers.extend(warm)
+    monkeypatch.setattr(q.svc, "retire_worker", lambda w: pytest.fail("lost a warm worker"))
+    monkeypatch.setattr(q.svc, "start_worker", lambda **kw: pytest.fail("redundant load"))
+    for _ in range(3):
+        q.svc.dispatch_waiting()
+    assert q.worker["task"] is q.row and second.status == "waiting"
+    assert [w["task"] for w in warm] == local[:-1] + [None]
+    assert local[-1].status == "waiting"
+    assert len(q.sent) == limit + 1 and sum("lan_code" in cmd for cmd in q.sent) == 1
+    q.row.status, q.worker["task"] = "finished", None
+    q.svc.dispatch_waiting()
+    assert q.worker["task"] is second and local[-1].status == "waiting"
+
+
+def test_local_retry_beside_loading_remote(queue, monkeypatch):
+    q = queue
+    assign(q, q.row)
+    q.worker["ready"] = False
+    failed = _queued(q, "retry.wav", remote=True)
+    failed.status = "error"
+    q.app._rerun_task = lambda task: q.ui.App._rerun_task(q.app, task)
+    monkeypatch.setattr(q.ui.App, "_load_worker", lambda *args: True)
+    q.ui.App._retry_locally(q.app, failed)
+    started = []
+    monkeypatch.setattr(q.svc, "start_worker", lambda **kw: started.append(kw))
+    q.svc.dispatch_waiting()
+    assert started == [dict(temporary=True)] and not q.sent
+    q.app.workers.append(dict(q.worker, id=2, ready=True, lan_worker=False))
+    q.svc.dispatch_waiting()
+    assert q.app.queue[1].status == "running" and q.row.status == "waiting"
+    assert len(q.sent) == 1 and "lan_code" not in q.sent[0]
+
+
+def test_same_source_stays_serial_across_destinations(queue, monkeypatch):
+    q = queue
+    assign(q, q.row)
+    q.app.app_config["transcribe_backend"] = "scribe"
+    q.svc._asking_scribe = object()
+    local = q.task.TranscriptionTask(str(q.path))
+    q.app.queue.append(local)
+    q.app.workers.append(dict(q.worker, id=2, lan_worker=False))
+    monkeypatch.setattr(q.svc, "retire_worker", lambda w: pytest.fail("lost warm worker"))
+    q.svc.dispatch_waiting()
+    assert q.worker["task"] is q.row
+    q.svc._asking_scribe = None
+    q.svc.dispatch_waiting()
+    assert len(q.sent) == 1 and q.row.status == "running" and local.status == "waiting"
+
+
+def test_remote_neither_loads_nor_replaces_local_model(queue, monkeypatch):
+    q = queue
+    q.worker.update(device="cuda", ready=False)
+    assert not q.svc.model_load_pending()
+    q.worker["ready"] = True
+    q.worker["restart_ticket"] = object()
+    assert not q.svc.model_load_pending()
+    assert not q.svc.ready_workers() and q.svc.worker_limit() == 1
+    assign(q, q.row)
+    local = _queued(q, "local.wav")
+    failed = dict(q.worker, ready=False, lan_worker=False, id=2, token=1)
+    q.app.workers.append(failed)
+    monkeypatch.setattr(q.svc, "retire_worker", q.app.workers.remove)
+    assert not q.svc._retire_failed_worker_if_others_healthy(failed)
+    q.svc._stop_workers_after_startup_error(failed)
+    assert q.app.workers == [q.worker]
+    assert not q.svc._note_failed_start(failed)
+    assert q.svc._note_failed_start(dict(failed, token=2))
+    assert local.status == "error" and q.row.status == "waiting"
+
+
+def test_remote_loader_failure_keeps_local_job(queue):
+    q = queue
+    assign(q, q.row)
+    local = _queued(q, "local.wav")
+    q.app.workers[:] = [dict(q.worker, lan_worker=False)]
+    assert not q.svc._note_failed_start(q.worker)
+    assert q.svc._note_failed_start(q.worker)
+    assert q.row.status == "error" and local.status == "waiting"
+
+
+@pytest.mark.parametrize("remote", [True, False])
+def test_ready_resets_only_own_startup_failures(queue, monkeypatch, remote):
+    import queue as events
+    q = queue
+    q.svc._failed_starts = q.svc._failed_lan_starts = 1
+    q.worker.update(ready=False, lan_worker=remote)
+    q.app.worker_events = events.Queue()
+    q.app.worker_events.put(dict(event="ready"))
+    monkeypatch.setattr(q.svc, "worker_for_event", lambda event: q.worker)
+    monkeypatch.setattr(q.svc, "update_model_state", lambda: None)
+    q.svc._poll_once()
+    assert (q.svc._failed_starts, q.svc._failed_lan_starts) == (int(remote), int(not remote))
+
+
+@pytest.mark.parametrize("remote,progress,warn", [(True, 100, False), (True, 99, True), (False, 100, True)])
+def test_remote_decode_quiet_clock(queue, monkeypatch, remote, progress, warn):
+    from app.widgets import notice
+    q = queue
+    if remote:
+        assign(q, q.row)
+    q.worker.update(task=q.row, lan_worker=remote)
+    q.row.status, q.row.progress, q.row.lan_waiting = "running", progress, False
+    notices = []
+    monkeypatch.setattr(notice, "notify", lambda *args: notices.append(args))
+    monkeypatch.setattr(notice, "discard_notice", lambda *args: None)
+    monkeypatch.setattr(q.svc, "_sample_work", lambda w: (1.0, 100))
+    for now in range(1000, 1900, 5):
+        q.svc._quiet_seconds(q.worker, q.row, now)
+    assert bool(notices) is warn
+
+
+def test_upload_finished_allows_local_retry(queue, monkeypatch):
+    import queue as events
+    q = queue
+    assign(q, q.row)
+    q.worker["task"] = q.row
+    q.row.status = "running"
+    q.app.worker_events = events.Queue()
+    monkeypatch.setattr(q.svc, "worker_for_event", lambda event: q.worker)
+    for progress in (50, 100):
+        q.app.worker_events.put(dict(event="progress", percent=progress))
+        q.svc._poll_once()
+        assert q.row.progress == progress and q.row.lan_waiting == (progress == 100)
+    cancelled = []
+    q.app.cancel = cancelled.append
+    q.ui.App._retry_locally(q.app, q.row)
+    assert q.row.lan_retry_local and cancelled == [q.row]
+
+
+@pytest.mark.parametrize("remote", [True, False])
+def test_failed_spawn_leaves_other_pool_running(queue, monkeypatch, remote):
+    from core import hardware
+    q = queue
+    assign(q, q.row)
+    local = _queued(q, "local.wav")
+    failed, running = (q.row, local) if remote else (local, q.row)
+    q.worker["lan_worker"] = not remote
+    q.app.entry_file, q.app.next_worker_id = str(q.path), 2
+    q.app.status_var = SimpleNamespace(set=lambda _: None)
+    attempts = []
+
+    def fail(cmd, **kwargs):
+        attempts.append(kwargs["env"].get("WTS_LAN_WORKER"))
+        raise OSError("launch failed")
+
+    monkeypatch.setattr(hardware, "transcription_worker_env", lambda: {})
+    monkeypatch.setattr(subprocess, "Popen", fail)
+    q.svc.dispatch_waiting()
+    assert q.worker["task"] is running and failed.status == "waiting"
+    for _ in range(4):
+        q.svc.dispatch_waiting()
+    assert attempts == ["1" if remote else None] * 2
+    assert failed.status == "error" and failed.error_reason
+    assert not failed.lan_code
+    assert q.app.workers == [q.worker] and running.status == "running"
+    assert len(q.sent) == 1 and ("lan_code" in q.sent[0]) != remote
+
+
+@pytest.mark.parametrize("ready", [True, False])
+def test_failed_extra_spawn_keeps_existing_worker(queue, monkeypatch, ready):
+    q = queue
+    q.app.parallel_workers = 2
+    q.worker.update(lan_worker=False, ready=ready)
+    other = _queued(q, "local.wav")
+    attempts = []
+
+    def fail(**kw):
+        attempts.append(kw)
+        raise OSError("second worker unavailable")
+
+    monkeypatch.setattr(q.svc, "start_worker", fail)
+    for _ in range(3):
+        q.svc.dispatch_waiting()
+    assert len(q.sent) == int(ready)
+    q.worker["ready"] = True
+    q.svc.dispatch_waiting()
+    assert len(attempts) == len(q.sent) == 1
+    assert q.worker["task"] is q.row and other.status == "waiting"
 
 
 @pytest.mark.parametrize("remote", [True, False])
@@ -252,15 +455,10 @@ def test_save_precedes_notification(queue, monkeypatch):
 
 def test_one_remote_decoder(queue, monkeypatch):
     q = queue
-    other = q.path.with_name("عَرَبي.wav")
-    other.write_bytes(b"other")
-    second = q.task.TranscriptionTask(str(other))
-    second.source_identity = q.repair_identity(other)
-    q.app.queue.append(second)
+    second = _queued(q, "عَرَبي.wav", remote=True)
     q.app.workers.append(dict(q.worker, id=2))
     monkeypatch.setattr(q.svc, "worker_limit", lambda: 2)
-    for row in q.app.queue:
-        assign(q, row)
+    assign(q, q.row)
     q.svc.dispatch_waiting()
     q.svc.dispatch_waiting()
     assert len(q.sent) == 1 and second.status == "waiting"
@@ -429,13 +627,19 @@ def test_lan_normalizes_chinese_language(queue, monkeypatch):
     assign(queue, queue.row)
     queue.row.language = "zh-Hans,zh-CN"
     monkeypatch.setattr(tr, "config", {"whisper_model": "tiny"})
+    rows = [dict(start=0, end=1, text="中文")]
+    saved = []
+    monkeypatch.setattr(tr, "_keep_finished_text", lambda task, data, lang, _: saved.append((data, lang)))
+    monkeypatch.setattr(tr, "_write_task_outputs", lambda *a, **kw: pytest.fail("published after cancel"))
 
     def capture(task, options, progress):
         assert options["language"] == "zh"
         task.cancelled = True
+        return dict(segments=rows, language="zh", duration=1)
 
     monkeypatch.setattr(lan_speech, "run", capture)
     tr._lan_pass(queue.row, None, None)
+    assert saved == [(rows, "zh")]
 
 
 def test_remote_reason_only(queue):

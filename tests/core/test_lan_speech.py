@@ -1,11 +1,11 @@
 """The queue only trusts an explicitly paired, pinned private endpoint."""
-from contextlib import ExitStack
+from contextlib import ExitStack, contextmanager, nullcontext
 from email.message import Message
 import hashlib
 import io
 import ssl
 from types import SimpleNamespace
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
 import pytest
 
@@ -14,7 +14,7 @@ with ExitStack() as guards:
                    "subprocess.Popen", "secrets.token_urlsafe", "secrets.token_hex"):
         guards.enter_context(patch(target, side_effect=AssertionError("unexpected external access")))
     from core.backends import lan_speech as lan
-    from core.server import lan_queue
+    from core.server import httpd, lan_queue, tls
 
 CODE = "wts1:192.168.1.2:8765:" + "a" * 64 + ":" + "b" * 64
 OPTIONS = dict(model="tiny", words=True, language="fa", translate=False)
@@ -54,8 +54,16 @@ def test_reply(text, fault):
         data["duration"] = 2
     if fault == "extra":
         row["path"] = "../" + text
-    with pytest.raises(ValueError):
-        lan.validate(data, OPTIONS, 1)
+    if fault == "script":
+        from core.writers import srt, vtt
+        rows = lan.validate(data, OPTIONS, 1)["segments"]
+        assert rows[0]["text"] == "<script>" + text
+        assert "<script>" not in srt.write(rows) and "<script>" not in vtt.write(rows)
+    elif fault in ("words", "type"):
+        assert lan.validate(data, OPTIONS, 1)["segments"] == [dict(start=0, end=1, text=text, words=[])]
+    else:
+        with pytest.raises(ValueError):
+            lan.validate(data, OPTIONS, 1)
 
 
 class Socket:
@@ -78,6 +86,12 @@ class Socket:
         return self
 
     def __exit__(self, *args):
+        pass
+
+    def setsockopt(self, *args):
+        pass
+
+    def ioctl(self, *args):
         pass
 
     def settimeout(self, value):
@@ -256,10 +270,10 @@ def test_cold_preflight(monkeypatch):
     sock.settimeout = delays.append
     peer = lan.parse_code(connection(monkeypatch, sock))
     lan._request(peer, OPTIONS, io.BytesIO(), 50, "", lambda: False, lambda n: None)
-    assert delays == [6, 15]
+    assert delays == [6, .5] and sock.silence == 15
     delays.clear()
     lan._request(peer, {"action": "preview"}, io.BytesIO(), 0, "", lambda: False, lambda n: None)
-    assert delays == [6]
+    assert delays == [6, .5] and sock.silence == 6
 
 
 @pytest.mark.parametrize("lang", ["fa", "ar", "zh-Hans,zh-CN", "th", "vi", None])
@@ -442,3 +456,204 @@ def test_server_selection_before_continue(monkeypatch, language):
         h.send_response_only = lambda status: pytest.fail("Accepted changed model")
         with pytest.raises(RuntimeError):
             lan_queue._process(h, stack)
+
+
+@pytest.mark.parametrize("text", [" Int -> string", "，再见", "?", " He said “", "می‌روم\t<۳", "عربي\n\n--> ب", "ไทย\x00>", "Việt\r\n<3"])
+def test_finished_text(text):
+    from core.writers import srt
+    from core.writers.base import normalize_text
+    data = result(text)
+    data["segments"][0]["words"][0]["word"] = "misaligned"
+    rows = lan.validate(data, OPTIONS, 1)["segments"]
+    assert rows[0]["text"] == normalize_text("|" + text + "|")[1:-1]
+    assert not rows[0]["words"]
+    output = srt.write(rows)
+    assert output.count("-->") == 1 and "\x00" not in output and "\n\n" not in output.strip()
+
+
+def test_displaced_mark():
+    from core.writers import srt
+    data = result("Hello")
+    line = data["segments"][0]
+    line["words"][0]["word"] += "?"
+    data["duration"] = 8
+    data["segments"] += [dict(text="?", start=6.6, end=8, words=None),
+                         dict(text=" good", start=4, end=8, words=None)]
+    rows = lan.validate(data, OPTIONS, 8)["segments"]
+    assert "".join(r["text"] for r in rows) == "Hello? good"
+    assert all(a["end"] <= b["start"] for a, b in zip(rows, rows[1:]))
+    assert srt.write(rows).count("?") == 1
+
+
+@pytest.mark.parametrize("fault", ["bad_time", "wrong_hash", "cancel", "valid", "bad_word"])
+def test_verified_recovery(fault, tmp_path, monkeypatch):
+    from core import config
+    monkeypatch.setattr(config, "user_data_dir", lambda: tmp_path)
+    data, rev = bytes(32044), "a"*64
+    calls = []
+    def request(*args):
+        calls.append(args[4])
+        if not args[4]:
+            return dict(revision=rev)
+        reply = result("می‌روم -> 中文")
+        if fault == "bad_time":
+            reply["segments"][0]["end"] = -1
+        if fault == "bad_word":
+            reply["segments"][0]["words"][0]["start"] = -1
+        return dict(reply, revision=rev,
+                    sha256="bad" if fault == "wrong_hash" else hashlib.sha256(data).hexdigest())
+    monkeypatch.setattr(lan, "_request", request)
+    with pytest.raises(lan.Refused) if fault not in ("valid", "bad_word") else nullcontext():
+        rows = lan.send(CODE, OPTIONS, io.BytesIO(data), len(data),
+                        lambda: fault == "cancel" and len(calls) == 2, lambda _: None)["segments"]
+        assert rows[0]["text"] == "می‌روم -> 中文"
+        assert bool(rows[0]["words"]) == (fault == "valid")
+    files = list((tmp_path / "transcript-recovery").glob("*.txt"))
+    if fault in ("bad_time", "cancel"):
+        assert len(files) == 1 and "می‌روم -> 中文" in files[0].read_text(encoding="utf8")
+    else:
+        assert not files
+
+
+def test_upload_budget_and_awake(monkeypatch):
+    from core import keep_awake
+    active, seen = [], []
+    @contextmanager
+    def awake():
+        active.append(True)
+        yield
+        active.pop()
+    monkeypatch.setattr(keep_awake, "keep_awake", awake)
+    clock = [0.]
+    monkeypatch.setattr(lan_queue, "time", SimpleNamespace(monotonic=lambda: clock[0]))
+    size = 20 << 20
+    manager = SimpleNamespace(lan_job=lambda: nullcontext(lambda: False))
+    access = SimpleNamespace(check=lambda k: None, busy=lambda: False)
+    srv = SimpleNamespace(token="ok", ssl_context=True, speech_access=access,
+                          manager=manager, max_upload_bytes=size)
+    headers = Message()
+    for k, v in {"X-WTS-Key": "ok", "X-WTS-Revision": "rev", "Content-Length": str(size),
+                 "X-WTS-Options": "{}", "X-WTS-Size": str(size)}.items():
+        headers[k] = v
+    h = SimpleNamespace(_srv=srv, headers=headers, path=lan.SEND, connection=Socket(),
+                        requestline="POST " + lan.SEND + " HTTP/1.1", _reader=SimpleNamespace())
+    monkeypatch.setattr(ssl, "SSLSocket", Socket)
+    h._set_deadline = lambda t: setattr(h._reader, "deadline", t)
+    def read(n):
+        seen.append((clock[0], h._reader.deadline, bool(active)))
+        clock[0] += 3
+        return bytes(n)
+    h.rfile = SimpleNamespace(read=read)
+    monkeypatch.setattr(lan_queue.select, "select", lambda *a: ([],[],[]))
+    monkeypatch.setattr(lan_queue.lan_decoder, "capabilities", lambda *a: "rev")
+    def decode(*args):
+        seen.append((clock[0], None, bool(active)))
+        return dict(duration=(size-44)/32000)
+    monkeypatch.setattr(lan_queue.lan_decoder, "decode", decode)
+    with ExitStack() as stack:
+        lan_queue._process(h, stack)
+    assert all(x[2] for x in seen) and not active
+    assert clock[0] > 900 and all(deadline == t + httpd._UPLOAD_STALL_S for t, deadline, _ in seen[:-1])
+    clock[0] = 0
+    monkeypatch.setattr(httpd, "_UPLOAD_MAX_TOTAL_S", 75)
+    with ExitStack() as stack, pytest.raises(TimeoutError):
+        lan_queue._process(h, stack)
+
+
+@pytest.mark.parametrize("kind", ["handshake", "disconnect"])
+def test_web_diagnostics(kind, caplog):
+    import logging
+    caplog.set_level(logging.INFO, logger=httpd.logger.name)
+    for speech in (None, object()):
+        caplog.clear()
+        srv = SimpleNamespace(ssl_context=Mock(), speech_access=speech)
+        addr = ("192.168.1.22", 12)
+        error = ConnectionResetError("test reason")
+        srv.ssl_context.wrap_socket.side_effect = error
+        if kind == "handshake":
+            httpd.JobHTTPServer.finish_request(srv, Mock(), addr)
+        else:
+            try:
+                raise error
+            except ConnectionError:
+                httpd.JobHTTPServer.handle_error(srv, None, addr)
+        assert ("test reason" in caplog.text) == (speech is None)
+        assert (addr[0] in caplog.text) == (speech is None)
+
+
+def test_actual_leaf_only_on_speech(tmp_path):
+    cert, key = tmp_path/"cert.pem", tmp_path/"key.pem"
+    tls.generate_self_signed_cert(cert, key, hosts=["localhost"])
+    pem = cert.read_bytes()
+    cert.write_bytes("# خانه\nBag Attributes\n".encode() + pem + pem)
+    assert not hasattr(tls.build_server_ssl_context(cert, key), "lan_pin")
+    ctx = tls.build_server_ssl_context(cert, key, speech=True)
+    assert ctx.lan_pin == hashlib.sha256(ssl.PEM_cert_to_DER_cert(pem.decode())).hexdigest()
+
+
+def test_sliced_reply(monkeypatch):
+    import socket
+    sock = http()
+    sock.interim = b"HTTP/1.1 100 Continue\r\nX-WTS-Pulse: 1\r\n\r\n"
+    sock.settimeout = Mock()
+    sock.setsockopt = Mock()
+    sock.ioctl = Mock()
+    peer = lan.parse_code(connection(monkeypatch, sock))
+    assert lan._request(peer, OPTIONS, io.BytesIO(bytes(50)), 50, "a"*64,
+                        lambda: False, lambda p: None, ready=True) == {}
+    sock.setsockopt.assert_any_call(socket.SOL_SOCKET, socket.SO_KEEPALIVE, 1)
+    assert 0 < sock.settimeout.call_args.args[0] <= 1 and sock.silence == 40
+    assert b"X-WTS-Pulse: 1" in sock.writes[0]
+
+
+@pytest.mark.parametrize("action", ["cancel", "offline", "deadline", "silent", "success"])
+def test_slices_check_stop_and_timeout(monkeypatch, action):
+    import socket
+    clock = [0.]
+    monkeypatch.setattr(lan, "time", SimpleNamespace(monotonic=lambda: clock[0]))
+    monkeypatch.setattr(lan.offline, "is_offline", lambda: action == "offline" and clock[0] >= .5)
+    raw = socket.socket()
+    ctx = ssl.SSLContext(ssl.PROTOCOL_TLS_CLIENT)
+    ctx.check_hostname = False
+    ctx.sslsocket_class = lan._SpeechSocket
+    with raw, ctx.wrap_socket(raw) as sock:
+        def check():
+            lan._online(lambda: action == "cancel" and clock[0] >= .5)
+            if action == "deadline" and clock[0] >= 1:
+                raise TimeoutError
+        def read(*args):
+            clock[0] += .5
+            if clock[0] >= 45:
+                pytest.fail("never stopped")
+            if action == "success" and clock[0] >= 15:
+                return 1
+            raise TimeoutError
+        sock.check = check
+        sock.last_read, sock.silence = 0., 40.
+        monkeypatch.setattr(ssl.SSLSocket, "recv_into", read)
+        if action == "success":
+            assert sock.recv_into(bytearray(4)) == 1 and sock.last_read == 15.
+        else:
+            with pytest.raises((TimeoutError, lan.Refused, lan.offline.OfflineModeError)):
+                sock.recv_into(bytearray(4))
+            assert clock[0] == dict(silent=40, deadline=1, offline=.5, cancel=.5)[action]
+
+@pytest.mark.parametrize("start", [False, .1, .25])
+def test_word_bounds_independent_of_line(start):
+    data = result("می‌روم")
+    data["segments"][0]["start"] = .2 if type(start) is float else 0
+    data["segments"][0]["words"][0]["start"] = start
+    row, = lan.validate(data, OPTIONS, 1)["segments"]
+    assert row["text"] == "می‌روم"
+    assert bool(row["words"]) == (start == .25)
+
+
+def test_missing_word_list_is_local_to_line():
+    data = result("سلام")
+    first = data["segments"][0]
+    first["end"] = .5
+    first.pop("words")
+    second = result("，再见")["segments"][0]
+    second["start"] = second["words"][0]["start"] = .5
+    data["segments"].append(second)
+    assert lan.validate(data, OPTIONS, 1)["segments"] == [dict(first, words=[]), second]

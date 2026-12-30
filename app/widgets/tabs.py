@@ -6,9 +6,11 @@ sibling components.
 """
 from __future__ import annotations
 
+import errno
 import logging
 import sys
 import threading
+import time
 import tkinter as tk
 from pathlib import Path
 from tkinter import font as tkfont
@@ -1454,15 +1456,23 @@ def _build_destination(app: Any, row: ttk.Frame, local: ttk.Frame, options: ttk.
 def _build_sharing(app: Any, parent: ttk.Frame) -> None:
     from core import lan_pair as pair, offline
 
+    def busy() -> bool:
+        web = vars(app).get("_server_handle")
+        return bool(web and web.active_jobs()) or any(
+            t.status in ("waiting", "running", "paused", "cancelling")
+            for t in list(vars(app).get("queue", ())) if not getattr(t, "lan_host", ""))
+
     sharing = app._lan_sharing = pair.Sharing(
-        lambda: any(t.status in ("waiting", "running", "paused", "cancelling")
-                    for t in list(vars(app).get("queue", ())) if not getattr(t, "lan_host", "")))
+        busy, lambda: bool((web := vars(app).get("_server_handle")) and web.is_running()))
+    notice = ""
+    changing = False
+    retry_at = 0.0
     ttk.Label(parent, text=_("Computer pairing"), font=fonts.font(parent, "title")).pack(anchor="w")
     row = ttk.Frame(parent)
     row.pack(fill="x", pady=(4, 0))
     start = _("Let my other computer use this one")
     toggle = ttk.Button(row, text=start, command=lambda: change(
-        (lambda: sharing.close(disable=True)) if sharing.server else sharing.start))
+        (lambda: sharing.close(disable=True)) if sharing.enabled else sharing.start))
     toggle.pack(side="left")
     status = ttk.Label(row)
     status.pack(side="left", padx=8)
@@ -1487,7 +1497,7 @@ def _build_sharing(app: Any, parent: ttk.Frame) -> None:
 
     def show() -> None:
         running = sharing.server is not None
-        toggle.configure(text=_("Stop sharing this computer") if running else start)
+        toggle.configure(text=_("Stop sharing this computer") if sharing.enabled else start)
         status.configure(text=sharing.name)
         for button, visible in ((stop, sharing.active()), (forget, bool(sharing.name)),
                                 (new, running and not sharing.invite)):
@@ -1504,37 +1514,53 @@ def _build_sharing(app: Any, parent: ttk.Frame) -> None:
             if value.get():
                 value.set("")
             code.pack_forget()
-            note.configure(text=_("Your paired computer can send audio here over an encrypted connection without starting web access.")
-                           if not running or sharing.name else _("Choose New code to pair a computer."))
+            note.configure(text=notice or (_("Your paired computer can send audio here over an encrypted connection without starting web access.")
+                           if not running or sharing.name else _("Choose New code to pair a computer.")))
 
     def tick() -> None:
+        if vars(app).get("_closing"):
+            return
+        if (sharing.enabled and not sharing.server and not changing
+                and time.monotonic() >= retry_at and not offline.is_offline()):
+            change(sharing.start, automatic=True)
         show()
         row.after(750, tick)
 
-    def change(work: Callable[[], Any]) -> None:
+    def change(work: Callable[[], Any], *, automatic: bool = False) -> None:
+        nonlocal changing
+        changing = True
         toggle.configure(state="disabled")
         forget.configure(state="disabled")
         new.configure(state="disabled")
 
         def finish(result: Any) -> None:
+            nonlocal changing, notice
+            changing = False
+            notice = ""
             for button in (toggle, forget, new):
                 button.configure(state="normal")
             show()
 
         def fail(error: Exception) -> None:
+            nonlocal notice, retry_at
             finish(None)
             reason = _("Connect to your home network and select an installed Faster-Whisper model.")
             if offline.is_offline():
                 reason = _("Offline mode is on")
+            elif isinstance(error, OSError) and error.errno in (errno.EADDRINUSE, 10048):
+                reason = _("The sharing port is busy. Close the other app using it.")
             elif isinstance(error, OSError):
                 reason = _("Check your network and free disk space.")
+            if automatic:
+                notice = reason
+                retry_at = time.monotonic() + 15
+                show()
+                return
             messagebox.showerror(_("Speech server"), reason, parent=app)
 
         _pair_work(app, work, finish, fail)
 
     tick()
-    if sharing.enabled and not offline.is_offline():
-        change(sharing.start)
 
 
 def build_transcribe_tab(app: "App", parent: ttk.Frame) -> None:

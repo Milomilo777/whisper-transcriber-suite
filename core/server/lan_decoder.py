@@ -1,5 +1,5 @@
-"""Private queue route. Only the server's already loaded, local Whisper
-model may see this audio. No ordinary job, model loader, URL or file writer.
+"""Private queue route. Only the server's installed, local Whisper
+model may see this audio. No ordinary job, download, URL or file writer.
 """
 from __future__ import annotations
 
@@ -11,6 +11,7 @@ import math
 import threading
 import time
 import wave
+import weakref
 from contextlib import contextmanager
 from pathlib import Path
 from typing import Any, BinaryIO, Callable, Iterator
@@ -23,17 +24,51 @@ _CHUNK_SECONDS = 300
 _MAX_SECONDS = 7200
 _MAX_SEGMENTS = 30000
 _MAX_WORDS = 150000
+_IDLE_CHECK = 1.0
+
+
+def _watch_weights(manager: JobManager, model: weakref.ReferenceType[Any]) -> None:
+    """Only release our own weights. The web listener may now depend on them."""
+    from core import transcriber
+    from core.server import _ENGINE_LOCK
+
+    access = manager.lan_access
+
+    def in_use() -> bool:
+        return manager.lan_active() or (
+            time.monotonic() - manager.lan_last_use < 300 and not access.busy())
+
+    while model() is not None:
+        stopped = manager._stop.wait(_IDLE_CHECK)
+        if not stopped and in_use():
+            continue
+        with _ENGINE_LOCK:
+            if model() is None or transcriber.MODEL is not model():
+                return
+            if access.web_running():
+                if stopped:
+                    return
+                continue
+            if not stopped and in_use():
+                continue
+            transcriber.release_default_model()
+            return
 
 
 @contextmanager
 def _engine(manager: JobManager, options: dict[str, Any],
             *, decoding: bool = False) -> Iterator[tuple[Any, str]]:
+    from core import server
     from core.server import _ENGINE_LOCK, _real_transcribe
 
     manager.check_lan(require_owner=decoding)
     if not _ENGINE_LOCK.acquire(blocking=False):
         raise RuntimeError("Speech server busy")
     try:
+        if decoding:
+            server._LAN_OWNER = manager
+        if server._WEB_PRIORITY.locked():
+            raise RuntimeError("Speech server busy")
         if manager._transcribe is not _real_transcribe:
             raise ValueError("Local speech engine required")
         from core import transcriber
@@ -70,6 +105,9 @@ def _engine(manager: JobManager, options: dict[str, Any],
                  model.model.device, model.model.compute_type, cfg.get("device"), cfg.get("compute_type"), options)
         yield model, hashlib.sha256(json.dumps(state, sort_keys=True).encode()).hexdigest()
     finally:
+        manager.lan_last_use = time.monotonic()
+        if decoding:
+            server._LAN_OWNER = None
         _ENGINE_LOCK.release()
 
 
@@ -77,7 +115,8 @@ def prepare(manager: JobManager, options: dict[str, Any], polling: bool = True) 
     """Load only on an authenticated preflight, never at desktop startup."""
     from core import transcriber
     from core.lan_pair import selected_model
-    from core.server import _ENGINE_LOCK, _ensure_model_loaded
+    from core.keep_awake import keep_awake
+    from core.server import _ENGINE_LOCK, _WEB_PRIORITY, _ensure_model_loaded
 
     manager.check_lan()
     if options["model"] != selected_model():
@@ -92,11 +131,23 @@ def prepare(manager: JobManager, options: dict[str, Any], polling: bool = True) 
     # load, and a failed load is reported on the next authenticated check.
     slug = options["model"]
 
+    def ready() -> bool:
+        return bool(transcriber.MODEL_READY and transcriber.MODEL is not None
+                    and transcriber.config.get("whisper_model") == slug)
+
+    def load_weights() -> None:
+        with keep_awake():
+            _ensure_model_loaded(allow_download=False, speech_only=True)
+        if not ready():
+            raise ValueError
+        if manager.lan_access is not None:
+            manager.lan_last_use = time.monotonic()
+            threading.Thread(target=_watch_weights, args=(manager, weakref.ref(transcriber.MODEL)),
+                             daemon=True).start()
+
     def load() -> None:
         try:
-            _ensure_model_loaded(allow_download=False, speech_only=True)
-            if not transcriber.MODEL_READY:
-                manager.lan_load_failed = slug
+            load_weights()
         except Exception:
             manager.lan_load_failed = slug
         finally:
@@ -105,13 +156,16 @@ def prepare(manager: JobManager, options: dict[str, Any], polling: bool = True) 
 
     handed_off = False
     try:
+        if _WEB_PRIORITY.locked():
+            raise RuntimeError
         failed, manager.lan_load_failed = manager.lan_load_failed, ""
-        if transcriber.MODEL_READY and transcriber.config.get("whisper_model") == slug:
+        if ready():
+            manager.lan_last_use = time.monotonic()
             return True
         if failed == slug:
             raise ValueError
         if not polling:  # Older clients only understand a final revision.
-            _ensure_model_loaded(allow_download=False, speech_only=True)
+            load_weights()
             return True
         manager.lan_loading.set()
         threading.Thread(target=load, daemon=True).start()
@@ -139,6 +193,7 @@ def decode(manager: JobManager, file: BinaryIO, options: dict[str, Any], revisio
            cancelled: Callable[[], bool]) -> dict[str, Any]:
     """Decode bounded PCM blocks. Never pass an uploaded container to FFmpeg."""
     import numpy as np
+    from core.backends.lan_speech import _alignment
     from core.transcriber import _cap_segment
 
     deadline = time.monotonic() + 12 * 3600
@@ -187,7 +242,7 @@ def decode(manager: JobManager, file: BinaryIO, options: dict[str, Any], revisio
                 if language and info.language != language:
                     raise ValueError("Unexpected speech language")
                 language = info.language
-                offset, length = first / _RATE, count / _RATE
+                offset = first / _RATE
                 for item in items:
                     check()
                     if len(segments) >= _MAX_SEGMENTS:
@@ -202,17 +257,20 @@ def decode(manager: JobManager, file: BinaryIO, options: dict[str, Any], revisio
                             words += 1
                             if words > _MAX_WORDS:
                                 raise ValueError("Speech result too large")
-                            a, b = _span(word, offset)
-                            aligned.append(dict(start=a, end=b, word=word.word,
-                                                probability=float(word.probability)))
-                        # Whisper can align a word beyond its own line. Keep
-                        # the line instead of stretching it or inventing a clock.
-                        segment["words"] = aligned or None
-                        if any(w["start"] < start - 1e-9 or w["end"] > end + 1e-9
-                               for w in aligned):
-                            segment["words"] = None
+                            try:
+                                a, b = _span(word, offset)
+                                probability = float(word.probability)
+                            except (ValueError, TypeError, OverflowError, AttributeError):
+                                # A broken alignment never invalidates the line.
+                                aligned.clear()
+                                break
+                            aligned.append(dict(start=a, end=b, word=word.word, probability=probability))
+                        # Capping may rebuild text from word labels. Check their
+                        # order and spelling before letting them replace a line.
+                        segment["words"] = aligned
+                        segment["words"] = _alignment(segment) or None
                     # Discard only the model's padding, just as a local run does.
-                    capped = _cap_segment(segment, offset + length)
+                    capped = _cap_segment(segment, (first + count) / _RATE)
                     if capped is None:
                         continue
                     segment = capped

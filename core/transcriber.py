@@ -5378,8 +5378,6 @@ def _lan_pass(task: TranscriptionTask, progress_cb: Callable[[int], None] | None
     options = dict(model=config["whisper_model"], language=_normalize_language(task.language) or "",
                    translate=task.whisper_task == "translate", words=effective_word_timestamps(config))
     result = lan_speech.run(task, options, progress_cb or (lambda _: None))
-    if task.cancelled:
-        return
     # The runtime override context restores both keys after this job.
     if slug := result.get("model"):
         config.update(whisper_model=slug, model={"name": slug})
@@ -5387,6 +5385,8 @@ def _lan_pass(task: TranscriptionTask, progress_cb: Callable[[int], None] | None
     task.detected_language = language
     task._audio_end = result["duration"]
     _keep_finished_text(task, rows, language, None)
+    if task.cancelled:
+        return
     _report_audio_length(task, result["duration"])
     if not source_unchanged(task):
         raise RuntimeError("The selected file changed. Choose it again.")

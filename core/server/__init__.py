@@ -65,6 +65,8 @@ HOST_LAN = "0.0.0.0"
 # A new GUI handle can start after a bounded stop while the previous worker
 # still owns the process-wide model and temporary per-job settings.
 _ENGINE_LOCK = threading.Lock()
+_WEB_PRIORITY = threading.Lock()
+_LAN_OWNER: JobManager | None = None
 
 
 def _real_transcribe(
@@ -82,9 +84,14 @@ def _real_transcribe(
     ADR 0016) runs on it; when that model cannot load, the job runs on the server's
     engine and says so in ``task.route_warning``. Only one model is kept in memory.
     """
-    with _ENGINE_LOCK:
+    with _WEB_PRIORITY:
         if not getattr(task, "cancelled", False):
-            _transcribe_locked(task, progress_cb, log_cb, language_cb)
+            owner = _LAN_OWNER
+            if owner is not None:
+                owner.cancel_lan()
+            with _ENGINE_LOCK:
+                if not getattr(task, "cancelled", False):
+                    _transcribe_locked(task, progress_cb, log_cb, language_cb)
 
 
 def _transcribe_locked(task: Any, progress_cb: Any, log_cb: Any, language_cb: Any) -> None:
@@ -687,7 +694,8 @@ class ServerHandle:
             ssl_context = None
             if https:
                 from core.server.tls import build_server_ssl_context
-                ssl_context = build_server_ssl_context()
+                ssl_context = (build_server_ssl_context(speech=True) if speech_access is not None
+                               else build_server_ssl_context())
             if self._load_model:
                 if not _ENGINE_LOCK.acquire(blocking=False):
                     raise RuntimeError("The transcription engine is still busy. Try again shortly.")
@@ -707,6 +715,7 @@ class ServerHandle:
                 webhook_url=webhook_url,
                 webhook_secret=webhook_secret, webhook_header=webhook_header,
             )
+            manager.lan_access = speech_access
             manager.start()
             with ExitStack() as cleanup:
                 cleanup.callback(manager.stop)

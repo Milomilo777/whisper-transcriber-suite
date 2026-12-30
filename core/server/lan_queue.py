@@ -7,6 +7,8 @@ import re
 import select
 import ssl
 import tempfile
+import threading
+import time
 from contextlib import ExitStack
 from typing import Any, BinaryIO, cast
 
@@ -45,6 +47,8 @@ def _process(h: Any, stack: ExitStack) -> dict[str, Any]:
     access.check(key)
     if not 44 < size <= min(server.max_upload_bytes, MAX_AUDIO):
         raise ValueError
+    from core.keep_awake import keep_awake
+    stack.enter_context(keep_awake())
     manager = server.manager
     from core.lan_pair import selected_model
     negotiated = "X-WTS-Ready" in h.headers
@@ -68,29 +72,55 @@ def _process(h: Any, stack: ExitStack) -> dict[str, Any]:
             raise RuntimeError  # Recheck before accepting any audio.
         if revision != lan_decoder.capabilities(manager, options):
             raise ValueError
+        pulse = negotiated and "X-WTS-Pulse" in h.headers and _header(h, "X-WTS-Pulse") == "1"
         if negotiated:
             h.send_response_only(100)
+            if pulse:
+                h.send_header("X-WTS-Pulse", "1")
             h.end_headers()
-        h._set_deadline(900)
+        from core.server import httpd
+        total = time.monotonic() + min(httpd._UPLOAD_MAX_TOTAL_S,
+                                       max(httpd._UPLOAD_MIN_TOTAL_S, size / httpd._UPLOAD_SANITY_RATE_BPS))
         digest = hashlib.sha256()
         left = size
         while left:
             if stopped() or access.busy():
                 raise RuntimeError
-            block = h.rfile.read(min(131072, left))
+            h._reader.deadline = min(total, time.monotonic() + httpd._UPLOAD_STALL_S)
+            block = h.rfile.read(min(httpd._UPLOAD_BLOCK, left))
+            if time.monotonic() >= h._reader.deadline:
+                raise TimeoutError
             if not block:
                 raise ValueError
             audio.write(block)
             digest.update(block)
             left -= len(block)
+        h._set_deadline(None)
+        done = threading.Event()
+
+        def heartbeat() -> None:
+            while not done.wait(10):
+                try:
+                    h.wfile.write(b"HTTP/1.1 100 Continue\r\n\r\n")
+                except OSError:
+                    done.set()
+                    return
 
         def cancelled() -> bool:
             # This protocol never pipelines or half-closes.
-            return stopped() or access.busy() or bool(select.select([h.connection], [], [], 0)[0])
+            return done.is_set() or stopped() or access.busy() or bool(select.select([h.connection], [], [], 0)[0])
 
-        result = lan_decoder.decode(manager, cast(BinaryIO, audio), options, revision, cancelled)
-        if cancelled() or result["duration"] != (size - 44) / 32000:
-            raise ValueError
+        sender = threading.Thread(target=heartbeat, daemon=True) if pulse else None
+        if sender:
+            sender.start()
+        try:
+            result = lan_decoder.decode(manager, cast(BinaryIO, audio), options, revision, cancelled)
+            if cancelled() or result["duration"] != (size - 44) / 32000:
+                raise ValueError
+        finally:
+            done.set()
+            if sender:
+                sender.join()
         return dict(result, revision=revision, sha256=digest.hexdigest())
 
 
