@@ -1,6 +1,7 @@
 """One opt-in folder of timed transcripts, independent of transcription history."""
 from __future__ import annotations
 
+import hashlib
 import json
 import os
 import re
@@ -131,17 +132,23 @@ def _revision(path: Path, info: os.stat_result, fd: int | None = None) -> str:
         handle = (msvcrt.get_osfhandle(fd) if fd is not None else
                   _winapi.CreateFile(str(path), 0x80, 7, 0, 3, 0x00200000, 0))
         try:
-            if not ctypes.windll.kernel32.GetFileInformationByHandleEx(
-                    ctypes.c_void_p(handle), 0, basic, ctypes.sizeof(basic)):
-                raise ctypes.WinError()
+            # A file system without this value leaves zero, which never differs.
+            ctypes.windll.kernel32.GetFileInformationByHandleEx(
+                ctypes.c_void_p(handle), 0, basic, ctypes.sizeof(basic))
             changed = basic[3]
         finally:
             if fd is None:
                 _winapi.CloseHandle(handle)
     else:
         changed = getattr(info, "st_ctime_ns", 0)
-    return (f"{info.st_size}:{info.st_mtime_ns}:{changed}:"
-            f"{getattr(info, 'st_dev', 0)}:{getattr(info, 'st_ino', 0)}")
+    return f"{info.st_size}:{info.st_mtime_ns}:{changed}:{getattr(info, 'st_ino', 0)}"
+
+
+def _kept(now: str, before: str) -> bool:
+    """Attributes, permissions and links move the change time, some shares renumber
+    files. Only a different file under the same name does both."""
+    a, b = now.split(":"), before.split(":")
+    return len(b) >= 4 and a[:2] == b[:2] and (a[2] == b[2] or a[3] == b[3])
 
 
 def _stamp(path: Path, info: os.stat_result | None = None) -> str:
@@ -169,6 +176,18 @@ def _side_stamp(media: Path, side: Path, recordings: set[tuple[int, int]] | None
     return _stamp(side, info)
 
 
+def _digest(raw: bytes) -> str:
+    return hashlib.sha256(raw).hexdigest()
+
+
+def _same_side(side: Path, now: str, before: str) -> bool:
+    """The text itself decides once any metadata of a transcript changed."""
+    known, _, digest = before.rpartition(":")
+    if now == known:
+        return True
+    return now.split(":")[:2] == known.split(":")[:2] and _digest(side.read_bytes()) == digest
+
+
 def segments(side: Path, raw: bytes) -> list[dict]:
     if side.suffix.lower() != ".json":
         from .convert import _parse_bytes
@@ -181,8 +200,8 @@ def segments(side: Path, raw: bytes) -> list[dict]:
     return data
 
 
-def _cues(side: Path, cancel: Event):
-    for i, cue in enumerate(segments(side, side.read_bytes())):
+def _cues(side: Path, raw: bytes, cancel: Event):
+    for i, cue in enumerate(segments(side, raw)):
         if cancel.is_set():
             return
         if not isinstance(cue, dict) or not isinstance(cue.get("text"), str):
@@ -200,8 +219,8 @@ def _cues(side: Path, cancel: Event):
 def unchanged(pair: Pair) -> bool:
     """Final delivery check after the worker verified access and ancestry."""
     try:
-        return (_revision(pair.media, pair.media.lstat()) == pair.stamp
-                and _revision(pair.side, pair.side.lstat()) == pair.side_stamp)
+        return (_kept(_revision(pair.media, pair.media.lstat()), pair.stamp)
+                and _kept(_revision(pair.side, pair.side.lstat()), pair.side_stamp))
     except OSError:
         return False
 
@@ -209,8 +228,9 @@ def unchanged(pair: Pair) -> bool:
 def ready(item: File, root: Path | None = None) -> bool:
     try:
         _directory(item.media.parent, root)
-        return _stamp(item.media) == item.stamp and (
-            not isinstance(item, Pair) or _side_stamp(item.media, item.side) == item.side_stamp)
+        return _kept(_stamp(item.media), item.stamp) and (
+            not isinstance(item, Pair)
+            or _same_side(item.side, _side_stamp(item.media, item.side), item.side_stamp))
     except OSError:
         return False
 
@@ -366,9 +386,14 @@ def refresh(scope: Scope, cancel: Event) -> Scan:
                     side_stamp = ""
                     try:
                         side_stamp = _side_stamp(media, side, identities)
-                        pair = Pair(media, stamp, side, side_stamp)
                         prior = old.get(str(media))
-                        if prior and prior[1] == pair:
+                        if (prior and prior[1].side == side and _kept(stamp, prior[1].stamp)
+                                and _same_side(side, side_stamp, prior[1].side_stamp)):
+                            digest = prior[1].side_stamp.rpartition(":")[2]
+                            if prior[1] != Pair(media, stamp, side, f"{side_stamp}:{digest}"):
+                                with db:
+                                    db.execute("UPDATE pairs SET stamp=?,side_stamp=? WHERE id=?",
+                                               (stamp, f"{side_stamp}:{digest}", prior[0]))
                             del old[str(media)]
                         else:
                             previous = invalid.get(str(side))
@@ -376,8 +401,10 @@ def refresh(scope: Scope, cancel: Event) -> Scan:
                                 rejected[str(side)] = previous
                                 scan.skipped[side] = previous[1]
                                 continue
+                            raw = side.read_bytes()
+                            pair = Pair(media, stamp, side, f"{side_stamp}:{_digest(raw)}")
                             rows = [(i, start, end, text, normalize_search_text(text))
-                                    for i, start, end, text in _cues(side, cancel) if text]
+                                    for i, start, end, text in _cues(side, raw, cancel) if text]
                             if cancel.is_set():
                                 return scan
                             if not rows:

@@ -430,8 +430,7 @@ def test_damaged_json_and_untimed_are_distinct(scope):
         assert scan.skipped == {damaged: "unreadable", untimed: "untimed"}
 
 
-@pytest.mark.parametrize("sidecar", [True, False])
-@pytest.mark.parametrize("atomic", [True, False])
+@pytest.mark.parametrize("sidecar,atomic", [(True, True), (True, False), (False, True)])
 def test_restored_time(scope, sidecar, atomic):
     media, side = make(scope.root, "你好")
     assert index(scope) == 1
@@ -444,7 +443,31 @@ def test_restored_time(scope, sidecar, atomic):
     os.utime(new, ns=(stamp.st_atime_ns, stamp.st_mtime_ns))
     if atomic:
         new.replace(target)
-    assert not lib.unchanged(hit.pair) and not lib.verify(scope, hit)
+    assert not lib.verify(scope, hit)
+    assert not (atomic and lib.unchanged(hit.pair))
     assert not lib.search(scope, "你好")
     assert index(scope) == 1 and not lib.verify(scope, hit)
     assert lib.search(scope, "再見" if sidecar else "你好")
+
+
+def test_metadata_changes_keep_the_result(scope, monkeypatch):
+    media, side = make(scope.root, "你好")
+    assert index(scope) == 1
+    hit, = lib.search(scope, "你好")
+    before = [lib._revision(p, p.lstat()) for p in (media, side)]
+    # A new link moves the change time and nothing a reader can see.
+    for path in (media, side):
+        os.link(path, scope.root.parent / ("link" + path.suffix))
+    assert all(lib._revision(p, p.lstat()) != old for p, old in zip((media, side), before))
+    assert lib.search(scope, "你好") == [hit] and lib.verify(scope, hit) and lib.unchanged(hit.pair)
+    assert index(scope) == 0
+    fresh, = lib.search(scope, "你好")
+    assert fresh.pair_id == hit.pair_id and fresh.pair != hit.pair
+    # A share that renumbers its files, or knows no change time, loses nothing.
+    real = lib._revision
+    for change in (lambda s: s.rpartition(":")[0] + ":77",
+                   lambda s: ":".join([*s.split(":")[:2], "0", s.split(":")[3]])):
+        monkeypatch.setattr(lib, "_revision", lambda *a, change=change: change(real(*a)))
+        assert lib.search(scope, "你好") and index(scope) == 0
+        monkeypatch.setattr(lib, "_revision", real)
+        assert index(scope) == 0

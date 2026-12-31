@@ -283,25 +283,29 @@ def suggest(label: Label, pairs: list[Pair | None], bank: dict[int, Vector]) -> 
     vote = assess(label, pairs, bank)
     if vote.key is None:
         return vote
-    # A sample over several cues cannot tell which of them it heard.
-    proven = [i for i, lines in label.samples.items() if len(lines) == 1
-              and (pair := pairs[i]) is not None and match(pair, bank) == vote.key]
-    complete = (not vote.mixed and len(proven) == len(label.samples)
-                and {n for i in proven for n in label.samples[i]} == label.lines)
-    # Two voices can both match a central profile. Compare all halves
-    # directly, in blocks to bound memory at the window limit.
     import numpy as np
-    halves = np.asarray([[_unit(half) for half in pair] for i in proven
-                         if (pair := pairs[i]) is not None]).reshape(-1, 512)
-    if complete and all((halves[start:start+128] @ halves[start:].T).min() >= _FAR
-                        for start in range(0, len(halves), 128)):
+
+    def agreeing(samples: list[int]) -> list[int]:
+        """Two voices can both match a central profile. Leave out the turns that
+        contradict most others until none do, then ask for a clear majority."""
+        turns = np.asarray([_unit(list(map(sum, zip(*map(_unit, pair))))) for i in samples
+                            if (pair := pairs[i]) is not None]).reshape(-1, 512)
+        clash = turns @ turns.T < _FAR
+        count = clash.sum(axis=1)
+        alive = np.ones(len(turns), bool)
+        while len(turns) and count.max() > 0:
+            worst = int(count.argmax())
+            alive[worst] = False
+            count = np.where(alive, count - clash[worst], 0)
+        return [i for i, good in zip(samples, alive) if good] if alive.sum() * 3 > len(turns) * 2 else []
+
+    proven = [i for i in label.samples if (pair := pairs[i]) is not None and match(pair, bank) == vote.key]
+    if (not vote.mixed and len(proven) == len(label.samples) and len(agreeing(proven)) == len(proven)
+            and {n for i in proven for n in label.samples[i]} == label.lines):
         return vote
-    # Otherwise name only the lines whose own voice proves it and fits the
-    # other proven lines taken together. One line alone is no pattern.
-    turns = halves.reshape(-1, 2, 512)
-    total = halves.sum(axis=0)
-    kept = [i for i, turn in zip(proven, turns)
-            if (turn @ (rest := total - turn.sum(axis=0))).min() >= _FAR * np.linalg.norm(rest) > 0]
+    # Otherwise name only the lines whose own voice proves it. A sample over
+    # several cues cannot tell which of them it heard. One line is no pattern.
+    kept = agreeing([i for i in proven if len(label.samples[i]) == 1])
     lines = {n for i in kept for n in label.samples[i]}
     for i in label.samples.keys() - set(kept):
         lines.difference_update(label.samples[i])

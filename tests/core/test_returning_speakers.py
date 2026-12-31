@@ -375,7 +375,9 @@ def test_each_turn_needs_independent_profile_evidence():
     result = rs.suggest(label, pairs, {1:v()})
     assert (result.key, result.lines, result.mixed, result.previews) == (1, {0, 1}, True, [0, 1])
     joined = rs.plan([dict(cue(0), end=2), dict(cue(2), end=4), cue(4)])[0]["S"]
-    assert not rs.suggest(joined, pairs[:2], {1:v()}).lines
+    # A sample over two cues counts only while every sample agrees.
+    assert rs.suggest(joined, pairs[:2], {1:v()}).lines == {0, 1, 2}
+    assert not rs.suggest(joined, [pairs[0], pairs[2]], {1:v()}).lines
 
 
 def test_only_proven_lines_of_a_shared_label_are_named():
@@ -392,3 +394,16 @@ def test_only_proven_lines_of_a_shared_label_are_named():
     assert rs.suggest(label, [a, b, far, c, d, e], {1:v()}).lines == {0, 1, 3, 4, 5}
     # One proven line is no pattern.
     assert not rs.suggest(label, [a] + [stranger]*5, {1:v()}).lines
+
+
+@pytest.mark.parametrize("hosts,guests,named", [(3, 3, 0), (5, 3, 0), (10, 10, 0), (7, 3, 7)])
+def test_two_voices_near_one_profile(hosts, guests, named):
+    """Both match the stored voice and contradict each other, in alternating order."""
+    side = math.sqrt(1-.36)
+    kinds = [n % 2 and n//2 < guests or n >= 2*hosts for n in range(2*max(hosts, guests))]
+    kinds = [k for n, k in enumerate(kinds) if n//2 < (guests if n % 2 else hosts)]
+    pairs = [(v(.6, -side if guest else side)[:10+n] + [.01] + [0.]*(501-n),)*2 for n, guest in enumerate(kinds)]
+    assert kinds.count(True) == guests and all(rs.match(p, {1:v()}) == 1 for p in pairs)
+    label = rs.plan([cue(n*4) for n in range(len(kinds))])[0]["S"]
+    result = rs.suggest(label, pairs, {1:v()})
+    assert len(result.lines) == named and not any(kinds[n] for n in result.lines)
