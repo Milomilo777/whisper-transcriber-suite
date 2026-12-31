@@ -18,7 +18,7 @@ from typing import Any, NamedTuple
 from . import convert
 from .language_prior import normalize_whisper_language
 from .media_audio import repair_identity
-from .paths import bundled_binary, keeps_file_identity
+from .paths import bundled_binary, darwin_local_volume, keeps_file_identity
 
 FORMATS = {".mp4": "mov", ".mov": "mov", ".m4v": "mov", ".mkv": "matroska", ".webm": "matroska",
            ".m2ts": "mpegts", ".mts": "mpegts", ".ts": "mpegts", ".vob": "mpeg"}
@@ -124,7 +124,7 @@ def local_video_or_subtitle(path: Path, *, directory: bool = False) -> bool:
     if not (stat.S_ISDIR if directory else stat.S_ISREG)(info.st_mode):
         return False
     if sys.platform == "darwin":
-        return bool(os.statvfs(path).f_flag & 0x1000)  # MNT_LOCAL
+        return darwin_local_volume(path)
     if sys.platform == "linux":
         # Btrfs subvolumes can report a different device from their mount.
         # Keep the descriptor open so the mount ID cannot be recycled.

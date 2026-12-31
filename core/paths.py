@@ -35,6 +35,33 @@ APP_AUTHOR = False  # platformdirs: omit author segment on Windows
 PROFILE_ENV = "WTS_PROFILE_DIR"
 
 
+def _darwin_mount_flags(path: Path) -> int:
+    """Darwin statvfs omits MNT_LOCAL. Read statfs(2)'s native flags."""
+    import ctypes
+    import platform
+
+    libc = ctypes.CDLL(None, use_errno=True)
+    # macOS sys/mount.h, __DARWIN_STRUCT_STATFS64. Intel uses the
+    # inode64 symbol, ARM64 has only the 64-bit ABI.
+    machine = platform.machine()
+    if machine not in ("arm64", "x86_64"):
+        raise OSError("Unsupported Darwin ABI")
+    statfs = getattr(libc, "statfs$INODE64" if machine == "x86_64" else "statfs")
+    statfs.argtypes = (ctypes.c_char_p, ctypes.c_void_p)
+    buf = ctypes.create_string_buffer(4096)
+    if statfs(os.fsencode(path), buf) != 0:
+        raise OSError(ctypes.get_errno(), "statfs failed", str(path))
+    # Two uint32s, five uint64s, fsid_t (8 bytes), uid_t and f_type.
+    return ctypes.c_uint32.from_buffer(buf, 64).value
+
+
+def darwin_local_volume(path: Path) -> bool:
+    try:
+        return bool(_darwin_mount_flags(path) & 0x1000)  # MNT_LOCAL
+    except (AttributeError, OSError):
+        return False
+
+
 def save_suggestion(stem: str, ending: str) -> str:
     """Leave room for numbering or a clip extension, even after macOS decomposition."""
     def size(text: str) -> int:
