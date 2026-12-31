@@ -59,6 +59,7 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 ### Fixed
 
 - Remembered names are withheld when individual turns disagree or lack independent voice evidence in transcript review or Live.
+- Folder search checks file identity and change time even when size and modification time stay the same. Refresh existing preview indexes once.
 
 - The Apple-silicon Mac download now contains the engine that uses the Mac's GPU. Earlier downloads left it out and transcribed on the processor.
 

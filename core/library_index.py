@@ -118,22 +118,43 @@ def _directory(path: Path, root: Path | None = None) -> None:
         raise OSError("Excluded folder")
 
 
-def _revision(info: os.stat_result) -> str:
+def _revision(path: Path, info: os.stat_result, fd: int | None = None) -> str:
     if not stat.S_ISREG(info.st_mode) or _unavailable(info):
         raise OSError("Unavailable file")
-    return f"{info.st_size}:{info.st_mtime_ns}"
+    if os.name == "nt":
+        # Windows st_ctime is birth time. Query ChangeTime without reading media.
+        import _winapi
+        import ctypes
+        import msvcrt
+
+        basic = (ctypes.c_longlong * 5)()  # FILE_BASIC_INFO
+        handle = (msvcrt.get_osfhandle(fd) if fd is not None else
+                  _winapi.CreateFile(str(path), 0x80, 7, 0, 3, 0x00200000, 0))
+        try:
+            if not ctypes.windll.kernel32.GetFileInformationByHandleEx(
+                    ctypes.c_void_p(handle), 0, basic, ctypes.sizeof(basic)):
+                raise ctypes.WinError()
+            changed = basic[3]
+        finally:
+            if fd is None:
+                _winapi.CloseHandle(handle)
+    else:
+        changed = getattr(info, "st_ctime_ns", 0)
+    return (f"{info.st_size}:{info.st_mtime_ns}:{changed}:"
+            f"{getattr(info, 'st_dev', 0)}:{getattr(info, 'st_ino', 0)}")
 
 
 def _stamp(path: Path, info: os.stat_result | None = None) -> str:
     info = info or path.lstat()
-    revision = _revision(info)
     if path.suffix.lower() in _FORMATS:
         # Check read permission even on Windows where access() checks existence.
-        with path.open("rb"):
-            pass
+        if not stat.S_ISREG(info.st_mode) or _unavailable(info):
+            raise OSError("Unavailable file")
+        with path.open("rb") as stream:
+            return _revision(path, info, stream.fileno())
     elif not info.st_size or not os.access(path, os.R_OK):
         raise PermissionError
-    return revision
+    return _revision(path, info)
 
 
 def _side_stamp(media: Path, side: Path, recordings: set[tuple[int, int]] | None = None) -> str:
@@ -179,8 +200,8 @@ def _cues(side: Path, cancel: Event):
 def unchanged(pair: Pair) -> bool:
     """Final delivery check after the worker verified access and ancestry."""
     try:
-        return (_revision(pair.media.lstat()) == pair.stamp
-                and _revision(pair.side.lstat()) == pair.side_stamp)
+        return (_revision(pair.media, pair.media.lstat()) == pair.stamp
+                and _revision(pair.side, pair.side.lstat()) == pair.side_stamp)
     except OSError:
         return False
 
