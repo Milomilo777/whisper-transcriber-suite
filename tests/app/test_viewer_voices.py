@@ -120,4 +120,6 @@ def test_interleaved_guest():
         if guest == host:
             assert result.key == 1 and result.lines == set(range(11))
         else:
-            assert result.key == 1 and result.mixed and result.lines == set(range(11)) - {4}
+            # The third guest contradicts row 0 only, so neither of them is proven.
+            left_out = {0, 4} if guest and guest[0][0] else {4}
+            assert result.key == 1 and result.mixed and result.lines == set(range(11)) - left_out

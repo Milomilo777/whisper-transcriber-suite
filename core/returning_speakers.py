@@ -287,16 +287,17 @@ def suggest(label: Label, pairs: list[Pair | None], bank: dict[int, Vector]) -> 
 
     def agreeing(samples: list[int]) -> list[int]:
         """Two voices can both match a central profile. Leave out the turns that
-        contradict most others until none do, then ask for a clear majority."""
+        contradict most others until none do, then ask for a clear majority.
+        Equal contradiction does not show which turn is the guest: drop both."""
         turns = np.asarray([_unit(list(map(sum, zip(*map(_unit, pair))))) for i in samples
                             if (pair := pairs[i]) is not None]).reshape(-1, 512)
         clash = turns @ turns.T < _FAR
         count = clash.sum(axis=1)
         alive = np.ones(len(turns), bool)
         while len(turns) and count.max() > 0:
-            worst = int(count.argmax())
-            alive[worst] = False
-            count = np.where(alive, count - clash[worst], 0)
+            worst = count == count.max()
+            alive &= ~worst
+            count = np.where(alive, count - clash[:, worst].sum(axis=1), 0)
         return [i for i, good in zip(samples, alive) if good] if alive.sum() * 3 > len(turns) * 2 else []
 
     proven = [i for i in label.samples if (pair := pairs[i]) is not None and match(pair, bank) == vote.key]

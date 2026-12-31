@@ -392,6 +392,11 @@ def test_only_proven_lines_of_a_shared_label_are_named():
     (a, b, c, d, e), far = ((v(side[0]+n/100),)*2 for n in range(5)), ([side[0], -side[1]] + [0.]*510,)*2
     assert rs.match(far, {1:v()}) == 1
     assert rs.suggest(label, [a, b, far, c, d, e], {1:v()}).lines == {0, 1, 3, 4, 5}
+    # One contradiction does not tell the guest from the host.
+    guest, host = (v(.6, -.8),)*2, (v(.6, .8),)*2
+    centre = [(v(1-n/1000),)*2 for n in range(6)]
+    longer = rs.plan([cue(i*4) for i in range(8)])[0]["S"]
+    assert rs.suggest(longer, [host, *centre, guest], {1:v()}).lines == {1, 2, 3, 4, 5, 6}
     # One proven line is no pattern.
     assert not rs.suggest(label, [a] + [stranger]*5, {1:v()}).lines
 
