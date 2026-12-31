@@ -121,3 +121,13 @@ def test_phone_access_explains_the_prompt_and_where_to_paste(page, monkeypatch):
 def test_queue_waits_before_and_after_upload(ui, percent, message):
     task = SimpleNamespace(status="running", lan_host="Studio", progress=max(0, percent), lan_waiting=percent == -1)
     assert ui.tabs.queue_status_cell(task) == message
+
+
+def test_sharing_explains_renamed_model_folder(page, monkeypatch):
+    errors = []
+    monkeypatch.setattr(page.tabs.messagebox, "showerror", lambda title, text, **kw: errors.append(text))
+    monkeypatch.setattr(page.tabs, "_pair_work", lambda app, work, done, failed: failed(page.pair.ModelSelectionError()))
+    header = ttk.Frame(page.frame)
+    page.tabs._build_sharing(page.app, header)
+    _named(header, "Let my other computer use this one").invoke()
+    assert "original folder" in errors[-1]

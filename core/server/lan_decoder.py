@@ -13,7 +13,6 @@ import time
 import wave
 import weakref
 from contextlib import contextmanager
-from pathlib import Path
 from typing import Any, BinaryIO, Callable, Iterator
 
 from core import __version__
@@ -73,7 +72,7 @@ def _engine(manager: JobManager, options: dict[str, Any],
         if manager._transcribe is not _real_transcribe:
             raise ValueError("Local speech engine required")
         from core import transcriber
-        from core.hub import model_folder_for
+        from core.lan_pair import matches_model
         from core.model_manager import MODEL_REGISTRY, resolve_model_entry
 
         cfg = transcriber.config
@@ -89,9 +88,8 @@ def _engine(manager: JobManager, options: dict[str, Any],
         entry = resolve_model_entry(slug)
         selected = cfg.get("model")
         path = str(cfg.get("model_path") or "")
-        if (not entry or cfg.get("whisper_model") != slug or not isinstance(selected, dict)
-                or any(selected.get(k) != v for k, v in entry.items())
-                or Path(path).name not in (entry["name"], model_folder_for(".", entry["name"]).name)
+        if (not entry or cfg.get("whisper_model") != slug
+                or not matches_model(selected, path, entry)
                 or MODEL_REGISTRY[slug].get("language")):
             raise ValueError("Model unavailable")
         english = MODEL_REGISTRY[slug].get("english_only")
