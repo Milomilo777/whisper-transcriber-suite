@@ -247,13 +247,18 @@ def test_english_only(recording, monkeypatch):
 
 
 def test_macos_mount(recording, monkeypatch):
-    from core import embedded_subtitles as local
-    from types import SimpleNamespace
+    from core import embedded_subtitles as local, paths
 
     monkeypatch.setattr(local.sys, "platform", "darwin")
-    for flags in (0, 4096):
-        monkeypatch.setattr(local.os, "statvfs", lambda p: SimpleNamespace(f_flag=flags), raising=False)
-        assert local.local_video_or_subtitle(recording) == bool(flags)
+    for flags in (0, 4096, 0x8000, 0x9000):
+        monkeypatch.setattr(paths, "_darwin_mount_flags", lambda p: flags)
+        assert local.local_video_or_subtitle(recording) == bool(flags & 4096)
+
+    def unavailable(path):
+        raise OSError
+
+    monkeypatch.setattr(paths, "_darwin_mount_flags", unavailable)
+    assert not local.local_video_or_subtitle(recording)
 
 
 def test_invalid_audio_and_unowned_target(recording, folder):

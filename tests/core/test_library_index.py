@@ -350,13 +350,20 @@ def test_promotion_cancel_and_empty_video(scope, monkeypatch, promote_side):
 
 
 def test_literal_spelling(scope):
-    for name in ("Straße", "Strasse"):
-        (scope.root / (name + ".mp4")).write_bytes(b"media")
+    # APFS may map both spellings to one inode. Exercise the exact pair
+    # independently of the filesystem, then index two distinct files.
+    first, second, side = (scope.root / name for name in ("Straße.mp4", "Strasse.mp4", "Straße.json"))
+    assert list(lib._groups([first, second, side])) == [([first], [side]), ([second], [])]
+    first.write_bytes(b"media")
+    if second.exists() and second.samefile(first):
+        second = second.with_suffix(".wav")
+    second.write_bytes(b"media")
+    assert not second.samefile(first)
     (scope.root / "Straße.json").write_text('[{"start":0,"end":1,"text":"straße"}]', encoding="utf8")
     result = lib.refresh(scope, Event())
     hit, = lib.search(scope, "straße")
     assert hit.pair.media.name == "Straße.mp4"
-    assert result.missing[0].media.name == "Strasse.mp4"
+    assert [item.media for item in result.missing] == [second]
 
 
 def test_queue_video_arrived(scope):

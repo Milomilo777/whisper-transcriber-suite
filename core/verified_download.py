@@ -565,7 +565,8 @@ def _local_prefix(path: Path, before: os.stat_result) -> bool:
             # Includes mounted ext4 volumes outside the system/home drive.
             local = Path(f"/sys/dev/block/{os.major(before.st_dev)}:{os.minor(before.st_dev)}").exists()
         elif sys.platform == "darwin":
-            local = bool(os.statvfs(resolved).f_flag & 0x1000)  # MNT_LOCAL
+            from .paths import darwin_local_volume
+            local = darwin_local_volume(resolved)
         else:
             local = os.name == "nt" and keeps_file_identity(str(resolved))
         if local:
