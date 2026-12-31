@@ -423,3 +423,46 @@ def test_disagreeing_labels_cannot_replace_text_at_end(engine, label):
         row, = e.decoder.decode(e.manager, audio(), e.opts, rev, stopped)["segments"]
     assert row["text"] == ("hello" if label == "hello" else "hello world")
     assert bool(row["words"]) == (label == "hello")
+
+
+@pytest.mark.parametrize("edge", [0, 1])
+def test_digital_silence_keeps_original_clocks(engine, monkeypatch, edge):
+    e = engine
+    e.segment.end = e.word.end = 3.0
+    monkeypatch.setattr(e.decoder, "_CHUNK_SECONDS", 4)
+    stream = audio(8 * 16000)
+    stream.seek(44)
+    stream.write(bytes(4 * 32000))
+    stream.write(edge.to_bytes(2, "little") * 16000)
+    stream.seek(44 + 6 * 32000)
+    stream.write(bytes(2 * 32000))
+    lengths = []
+
+    def transcribe(samples, **kw):
+        lengths.append(len(samples))
+        return iter([e.segment]), SimpleNamespace(language="zh")
+
+    e.model.transcribe = transcribe
+    rev = e.decoder.capabilities(e.manager, e.opts)
+    with e.manager.lan_job() as stopped:
+        result = e.decoder.decode(e.manager, stream, e.opts, rev, stopped)
+    assert lengths == [16000 * (1 + edge)]
+    row, = result["segments"]
+    assert row["start"] == row["words"][0]["start"] == 5 - edge
+    assert row["end"] == row["words"][0]["end"] == 6
+    assert result["duration"] == 8
+
+
+@pytest.mark.parametrize("language", ["", "zh"])
+def test_silent_recording_cannot_generate_text(engine, language):
+    from core.backends.lan_speech import validate
+    e = engine
+    e.opts["language"] = language
+    stream = audio(32000)
+    stream.seek(44)
+    stream.write(bytes(64000))
+    e.model.transcribe = lambda samples, **kw: (iter([e.segment]), SimpleNamespace(language="zh"))
+    rev = e.decoder.capabilities(e.manager, e.opts)
+    with e.manager.lan_job() as stopped:
+        reply = e.decoder.decode(e.manager, stream, e.opts, rev, stopped)
+    assert not validate(reply, e.opts, 2.0)["segments"]
