@@ -135,7 +135,7 @@ def test_project_selection(take, monkeypatch, project):
         assert list(bank) == [3]
         return SimpleNamespace(key=3, lines=label.lines & {0})
 
-    monkeypatch.setattr(voices, "assess", vote)
+    monkeypatch.setattr(voices, "suggest", vote)
     job = ls.snapshot(app, session)
     job.run(session, str(audio))
     assert book.called == bool(project)
@@ -214,7 +214,7 @@ def test_forgotten_voice(take, monkeypatch):
     person = SimpleNamespace(id=3, vector=[1.0], name="می‌نا")
     monkeypatch.setattr(voices, "catalog", Mock(side_effect=[{"Interview": [person]}, {}]))
     monkeypatch.setattr(voices, "analyse", lambda *a: [None, None])
-    monkeypatch.setattr(voices, "assess", lambda label, *a: SimpleNamespace(key=3, lines=label.lines))
+    monkeypatch.setattr(voices, "suggest", lambda label, *a: SimpleNamespace(key=3, lines=label.lines))
     job = ls.snapshot(app, session)
     job.run(session, str(audio))
     assert "می‌نا" not in job.saved.read_text(encoding="utf8")
@@ -294,3 +294,14 @@ def test_numbering_across_takes(take):
     job = ls.snapshot(app, session)
     job.run(session, str(audio))
     assert job.saved.read_text(encoding="utf8").startswith("Speaker 2?:")
+
+
+def test_bridge_cannot_hide_incompatible_turns(monkeypatch):
+    pairs = [([x, y, z] + [0.]*509,)*2
+             for x, y, z in [(.7, 0, .51**.5), (.8, .6, 0), (.8, -.6, 0)]]
+    rows = [dict(start=i*4, end=i*4+4, speaker="S") for i in range(3)]
+    person = SimpleNamespace(id=1, name="Host", vector=[1.] + [0.]*511)
+    monkeypatch.setattr(voices, "catalog", lambda: {"P": [person]})
+    monkeypatch.setattr(voices, "analyse", lambda *_: pairs)
+    ls.Review._names(SimpleNamespace(rows=rows, project="P", stop=None), "voice.wav")
+    assert all(row["speaker"] == "S" for row in rows)

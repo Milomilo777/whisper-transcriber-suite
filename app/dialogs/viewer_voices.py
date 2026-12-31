@@ -271,7 +271,7 @@ class Review(tk.Toplevel):
         self.draw({})
         bank = {r.id: r.vector for r in self.catalog.get(self.project, [])}
         labels, pairs = self.labels, self.pairs
-        self.run(lambda: {k: voices.assess(v, pairs, bank) for k, v in labels.items()}, self.draw)
+        self.run(lambda: {k: voices.suggest(v, pairs, bank) for k, v in labels.items()}, self.draw)
 
     def draw(self, results: dict[str, voices.Decision]) -> None:
         from app.dialogs.transcript_viewer import _fmt_hms

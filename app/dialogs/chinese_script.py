@@ -1,5 +1,4 @@
 """Review changed physical lines together. File I/O stays on a worker."""
-import codecs
 import re
 from pathlib import Path
 from queue import Empty, Queue
@@ -11,22 +10,18 @@ from app.dpi import place_over
 from app.i18n import _, ngettext
 from app.rtl_layout import keep_ltr
 from core import chinese_script as cc
-from core.paths import windows_io_path
 
 
 def has_chinese(source: Path) -> bool:
-    """Sample only the prefix, tolerating an incomplete final code point."""
+    """Check complete physical lines under the converter's size and encoding limits."""
     try:
-        with Path(windows_io_path(str(source))).open("rb") as stream:
-            data = stream.read(65536)
-        codec = "utf-16" if data.startswith((codecs.BOM_UTF16_LE, codecs.BOM_UTF16_BE)) else "utf-8"
-        sample = codecs.getincrementaldecoder(codec)().decode(data)
-    except (OSError, UnicodeError):
+        _, _, pieces = cc._decode(cc._read(source))
+    except (OSError, ValueError):
         return False
     return any(re.search(r"[\u3400-\u4dbf\u4e00-\u9fff\uf900-\ufaff\U00020000-\U0002fa1f\U00030000-\U000323af]", line)
                and not re.search(r"[\u3041-\u309f\u30a1-\u30fa\u30fc-\u30ff\u31f0-\u31ff\uff66-\uff9f"
                                  r"\U0001aff0-\U0001afff\U0001b000-\U0001b16f]", line)
-               for line in sample.splitlines())
+               for line in pieces)
 
 
 def review(parent: tk.Tk, source: Path, target: str) -> None:

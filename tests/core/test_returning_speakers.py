@@ -258,10 +258,13 @@ def test_skipped_cues_are_not_votes(name):
     a, c = (v(), v()), (v(.9), v())
     label = rs.plan(rows)[0][name]
     assert rs.assess(label, [a,c,a], {1:v()}).lines == {0,1,2}
+    assert rs.suggest(label, [a,c,a], {1:v()}).lines == {0,1,2}
     for damaged in (rows+[cue(9)], [*rows[:2],dict(rows[2],words=[dict(speaker="Other")])]):
         label = rs.plan(damaged)[0][name]
         result = rs.assess(label, [a,c], {1:v()})
         assert len(label.samples) == 2
+        proven = rs.suggest(label, [a,c], {1:v()})
+        assert proven.mixed and proven.lines == {n for n, in label.samples.values()}
         assert not result.mixed and result.lines == {0,1,2} and result.key == 1
         assert rs.assess(label, [a,c], {}).vector == v()
 
@@ -363,3 +366,29 @@ def test_vote_boundaries():
     label = rs.plan([cue(i*4) for i in range(10)])[0]["S"]
     near = (v(.47,.8),v(.51,.8))
     assert not rs.assess(label,same[:9]+[near],{1:v()}).mixed
+
+
+def test_each_turn_needs_independent_profile_evidence():
+    pairs = [(v(x),)*2 for x in (.8, .81, .49)]
+    label = rs.plan([cue(0), cue(4), cue(8)])[0]["S"]
+    assert rs.assess(label, pairs, {1:v()}).key == 1
+    result = rs.suggest(label, pairs, {1:v()})
+    assert (result.key, result.lines, result.mixed, result.previews) == (1, {0, 1}, True, [0, 1])
+    joined = rs.plan([dict(cue(0), end=2), dict(cue(2), end=4), cue(4)])[0]["S"]
+    assert not rs.suggest(joined, pairs[:2], {1:v()}).lines
+
+
+def test_only_proven_lines_of_a_shared_label_are_named():
+    (a, b, c, d), stranger = ((v(), v(.95+n/100)) for n in range(4)), (v(0),)*2
+    label = rs.plan([cue(i*4) for i in range(6)])[0]["S"]
+    # Rows 1 and 4 are a stranger and a turn without usable audio.
+    pairs = [a, stranger, b, c, None, d]
+    result = rs.suggest(label, pairs, {1:v()})
+    assert (result.key, result.lines, result.mixed) == (1, {0, 2, 3, 5}, True)
+    # A guest inside the profile's range but unlike the host stays unnamed.
+    side = [.6, .8]
+    (a, b, c, d, e), far = ((v(side[0]+n/100),)*2 for n in range(5)), ([side[0], -side[1]] + [0.]*510,)*2
+    assert rs.match(far, {1:v()}) == 1
+    assert rs.suggest(label, [a, b, far, c, d, e], {1:v()}).lines == {0, 1, 3, 4, 5}
+    # One proven line is no pattern.
+    assert not rs.suggest(label, [a] + [stranger]*5, {1:v()}).lines

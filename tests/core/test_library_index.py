@@ -435,3 +435,23 @@ def test_damaged_json_and_untimed_are_distinct(scope):
     for _ in range(2):
         scan = lib.refresh(scope, Event())
         assert scan.skipped == {damaged: "unreadable", untimed: "untimed"}
+
+
+@pytest.mark.parametrize("sidecar", [True, False])
+@pytest.mark.parametrize("atomic", [True, False])
+def test_restored_time(scope, sidecar, atomic):
+    media, side = make(scope.root, "你好")
+    assert index(scope) == 1
+    hit, = lib.search(scope, "你好")
+    target = side if sidecar else media
+    stamp = target.stat()
+    data = side.read_bytes().replace("你好".encode(), "再見".encode()) if sidecar else b"other"
+    new = target.with_suffix(".new") if atomic else target
+    new.write_bytes(data)
+    os.utime(new, ns=(stamp.st_atime_ns, stamp.st_mtime_ns))
+    if atomic:
+        new.replace(target)
+    assert not lib.unchanged(hit.pair) and not lib.verify(scope, hit)
+    assert not lib.search(scope, "你好")
+    assert index(scope) == 1 and not lib.verify(scope, hit)
+    assert lib.search(scope, "再見" if sidecar else "你好")

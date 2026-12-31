@@ -21,7 +21,7 @@ from app.theme import tokens
     ("中文", True), ("漢𛀁", False), ("𠀀", True), ("漢字かな", False), ("漢字カ", False), ("漢字ｶ", False),
     ("中文・書", True), ("می‌روم", False), ("عَرَبِيّ", False),
     ("汉语かな\nSpeaker 1: 我们", True),
-    ("ไทย", False), ("Tiếng Việt", False), ("A" * 65536 + "漢", False),
+    ("ไทย", False), ("Tiếng Việt", False), ("A" * 65536 + "漢", True),
     ("中文" + "a" * 65532 + "書", True),
 ])
 def test_sample(tmp_path, text, eligible):
@@ -163,3 +163,11 @@ def test_failed_sample(tmp_path):
     assert not ui.has_chinese(path)
     path.write_bytes("中文".encode() + b"\xff")
     assert not ui.has_chinese(path)
+
+
+@pytest.mark.parametrize("encoding", ["utf-8", "utf-16-le", "utf-16-be"])
+def test_late_han(tmp_path, encoding):
+    path = tmp_path / "長.txt"
+    for text, expected in [(("a"*20000 + "\r\n")*4 + "漢", True), ("漢" + "a"*70000 + "かな", False)]:
+        path.write_bytes(("\ufeff" + text).encode(encoding))
+        assert ui.has_chinese(path) is expected
