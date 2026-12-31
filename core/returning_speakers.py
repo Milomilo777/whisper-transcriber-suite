@@ -279,31 +279,36 @@ def assess(label: Label, pairs: list[Pair | None], bank: dict[int, Vector]) -> D
 
 
 def suggest(label: Label, pairs: list[Pair | None], bank: dict[int, Vector]) -> Decision:
-    """A vote nominates a name. Every turn must independently support applying it."""
+    """A vote nominates a name. Every named line must independently support it."""
     vote = assess(label, pairs, bank)
     if vote.key is None:
         return vote
-    withheld = Decision(None, set(), True, None, list(label.samples))
-    if vote.mixed:
-        return withheld
-    covered = set()
-    turns = []
-    for i, lines in label.samples.items():
-        pair = pairs[i]
-        if len(lines) != 1 or pair is None or match(pair, bank) != vote.key:
-            return withheld
-        covered.update(lines)
-        turns.append(tuple(map(_unit, pair)))
-    if covered != label.lines:
-        return withheld
+    # A sample over several cues cannot tell which of them it heard.
+    proven = [i for i, lines in label.samples.items() if len(lines) == 1
+              and (pair := pairs[i]) is not None and match(pair, bank) == vote.key]
+    complete = (not vote.mixed and len(proven) == len(label.samples)
+                and {n for i in proven for n in label.samples[i]} == label.lines)
     # Two voices can both match a central profile. Compare all halves
     # directly, in blocks to bound memory at the window limit.
     import numpy as np
-    halves = np.asarray(turns).reshape(-1, 512)
-    for start in range(0, len(halves), 128):
-        if (halves[start:start+128] @ halves[start:].T).min() < _FAR:
-            return withheld
-    return vote
+    halves = np.asarray([[_unit(half) for half in pair] for i in proven
+                         if (pair := pairs[i]) is not None]).reshape(-1, 512)
+    if complete and all((halves[start:start+128] @ halves[start:].T).min() >= _FAR
+                        for start in range(0, len(halves), 128)):
+        return vote
+    # Otherwise name only the lines whose own voice proves it and fits the
+    # other proven lines taken together. One line alone is no pattern.
+    turns = halves.reshape(-1, 2, 512)
+    total = halves.sum(axis=0)
+    kept = [i for i, turn in zip(proven, turns)
+            if (turn @ (rest := total - turn.sum(axis=0))).min() >= _FAR * np.linalg.norm(rest) > 0]
+    lines = {n for i in kept for n in label.samples[i]}
+    for i in label.samples.keys() - set(kept):
+        lines.difference_update(label.samples[i])
+    kept = [i for i in kept if lines.issuperset(label.samples[i])]
+    if len(lines) < 2:
+        return Decision(None, set(), True, None, list(label.samples))
+    return Decision(vote.key, lines, True, None, kept)
 
 
 def analyse(source: str, rows: list[dict], cancel: Event) -> list[Pair | None]:

@@ -58,7 +58,7 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 
 ### Fixed
 
-- Remembered names are withheld when individual turns disagree or lack independent voice evidence in transcript review or Live.
+- A remembered name is now suggested only for the lines whose own voice supports it, in transcript review and in Live. Other people under the same speaker label no longer get that name.
 - Folder search checks file identity and change time even when size and modification time stay the same. Refresh existing preview indexes once.
 - Chinese conversion now detects Chinese text after long introductions and checks complete lines for Japanese kana.
 

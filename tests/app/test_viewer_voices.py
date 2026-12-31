@@ -68,8 +68,8 @@ def test_dialog(tmp_path, monkeypatch):
         viewer.segments = viewer._saved_segments
         ui.voices.remember("Default", "Lina", b)
         dlg = open_dialog()
-        assert set(dlg.ticks) == {"Speaker 1","Speaker 2"}
-        assert dlg.results["Speaker 4"].mixed and not dlg.results["Speaker 4"].lines
+        assert set(dlg.ticks) == {"Speaker 1","Speaker 2","Speaker 4"}
+        assert dlg.results["Speaker 4"].mixed and dlg.results["Speaker 4"].lines == {9, 11}
         assert dlg.results["Speaker 3"].mixed
         dlg.ticks["Speaker 1"].set(True)
         dlg.refresh()
@@ -82,7 +82,7 @@ def test_dialog(tmp_path, monkeypatch):
         dlg.refresh()
         dlg.save.invoke()
         wait_for(lambda: not dlg.winfo_exists())
-        assert edits == [{0:"می‌نا",1:"می‌نا",2:"می‌نا",3:"Lina",4:"Lina",5:"Lina"}]
+        assert edits == [{0:"می‌نا",1:"می‌نا",2:"می‌نا",3:"Lina",4:"Lina",5:"Lina",9:"می‌نا",11:"می‌نا"}]
         assert viewer.segments == json.loads(path.read_bytes())
         dlg = open_dialog()
         assert dlg.forget.instate(["disabled"])
@@ -120,4 +120,4 @@ def test_interleaved_guest():
         if guest == host:
             assert result.key == 1 and result.lines == set(range(11))
         else:
-            assert result.key is None and not result.lines
+            assert result.key == 1 and result.mixed and result.lines == set(range(11)) - {4}
