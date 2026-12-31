@@ -158,7 +158,7 @@ class Review:
         names = {p.id: p.name for p in people}
         updates = {}
         for label in labels.values():
-            result = voices.assess(label, pairs, bank)
+            result = voices.suggest(label, pairs, bank)
             if result.key is not None:
                 for i in result.lines:
                     updates[i] = names[result.key] + "?"

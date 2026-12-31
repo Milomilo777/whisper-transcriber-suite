@@ -68,7 +68,8 @@ def test_dialog(tmp_path, monkeypatch):
         viewer.segments = viewer._saved_segments
         ui.voices.remember("Default", "Lina", b)
         dlg = open_dialog()
-        assert set(dlg.ticks) == {"Speaker 1","Speaker 2","Speaker 4"}
+        assert set(dlg.ticks) == {"Speaker 1","Speaker 2"}
+        assert dlg.results["Speaker 4"].mixed and not dlg.results["Speaker 4"].lines
         assert dlg.results["Speaker 3"].mixed
         dlg.ticks["Speaker 1"].set(True)
         dlg.refresh()
@@ -81,7 +82,7 @@ def test_dialog(tmp_path, monkeypatch):
         dlg.refresh()
         dlg.save.invoke()
         wait_for(lambda: not dlg.winfo_exists())
-        assert edits == [{0:"می‌نا",1:"می‌نا",2:"می‌نا",3:"Lina",4:"Lina",5:"Lina",9:"می‌نا",10:"می‌نا",11:"می‌نا"}]
+        assert edits == [{0:"می‌نا",1:"می‌نا",2:"می‌نا",3:"Lina",4:"Lina",5:"Lina"}]
         assert viewer.segments == json.loads(path.read_bytes())
         dlg = open_dialog()
         assert dlg.forget.instate(["disabled"])
@@ -98,3 +99,25 @@ def test_dialog(tmp_path, monkeypatch):
     finally:
         root.destroy()
         i18n.set_language(previous)
+
+
+def test_interleaved_guest():
+    def pair(x, y):
+        return ([x, y] + [0.] * 510,) * 2
+
+    host = pair(1., 0.)
+    profile = SimpleNamespace(id=1, vector=host[0])
+    rows = [dict(start=i*4, end=i*4+4, speaker="S") for i in range(11)]
+    review = SimpleNamespace(project="P", catalog={"P": [profile]}, draw=lambda _: None,
+                             run=lambda work, done: results.update(work()))
+    for guest in [pair(0., 1.), pair(.6, -.8), None, host]:
+        results = {}
+        review.labels, _ = ui.voices.plan(rows)
+        review.pairs = [pair(.6, .8)] + [pair(1., i/100) for i in range(1, 10)]
+        review.pairs.insert(4, guest)
+        ui.Review.score(review)
+        result = results["S"]
+        if guest == host:
+            assert result.key == 1 and result.lines == set(range(11))
+        else:
+            assert result.key is None and not result.lines

@@ -278,6 +278,34 @@ def assess(label: Label, pairs: list[Pair | None], bank: dict[int, Vector]) -> D
     return Decision(key, lines if mixed else label.lines.copy(), mixed, None, agreed)
 
 
+def suggest(label: Label, pairs: list[Pair | None], bank: dict[int, Vector]) -> Decision:
+    """A vote nominates a name. Every turn must independently support applying it."""
+    vote = assess(label, pairs, bank)
+    if vote.key is None:
+        return vote
+    withheld = Decision(None, set(), True, None, list(label.samples))
+    if vote.mixed:
+        return withheld
+    covered = set()
+    turns = []
+    for i, lines in label.samples.items():
+        pair = pairs[i]
+        if len(lines) != 1 or pair is None or match(pair, bank) != vote.key:
+            return withheld
+        covered.update(lines)
+        turns.append(tuple(map(_unit, pair)))
+    if covered != label.lines:
+        return withheld
+    # Two voices can both match a central profile. Compare all halves
+    # directly, in blocks to bound memory at the window limit.
+    import numpy as np
+    halves = np.asarray(turns).reshape(-1, 512)
+    for start in range(0, len(halves), 128):
+        if (halves[start:start+128] @ halves[start:].T).min() < _FAR:
+            return withheld
+    return vote
+
+
 def analyse(source: str, rows: list[dict], cancel: Event) -> list[Pair | None]:
     """Bound native work and keep child diagnostics out of the application log."""
     if cancel.is_set():

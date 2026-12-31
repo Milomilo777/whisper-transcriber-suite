@@ -58,6 +58,8 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 
 ### Fixed
 
+- Remembered names are withheld when individual turns disagree or lack independent voice evidence in transcript review or Live.
+
 - The Apple-silicon Mac download now contains the engine that uses the Mac's GPU. Earlier downloads left it out and transcribed on the processor.
 
 - A fresh install no longer takes python-bidi 0.7, which changed how Persian, Arabic and Hebrew marks are ordered in PDF files and on Linux.
