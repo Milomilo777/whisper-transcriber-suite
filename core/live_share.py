@@ -332,7 +332,7 @@ _PAGE = """<!doctype html><html lang="und"><meta charset="utf-8">
 <title>CC</title><style nonce="NONCE">
 :root{color-scheme:dark;font:180%/1.48 system-ui;background:Canvas;color:CanvasText}
 .light{color-scheme:light}body{margin:auto;max-width:38em;padding:0 .6em 1em;overflow-wrap:anywhere}
-header{position:sticky;top:0;background:Canvas;padding:.35em 0;border-bottom:1px solid GrayText}
+header{position:sticky;top:0;z-index:1;background:Canvas;padding:.35em 0;border-bottom:1px solid GrayText}
 button{font:24px system-ui;padding:.2em .65em}p{white-space:pre-wrap;margin:.5em 0}
 .lost main{opacity:.4}.lost header:after{content:"⚠";float:right}
 </style><header><button>A−</button> <button>A+</button> <button>◐</button></header>

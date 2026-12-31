@@ -42,6 +42,12 @@ def test_readers(service):
     client.close()
 
 
+def test_captions_dimmed_after_the_end_stay_below_the_buttons():
+    # opacity makes the captions a layer of their own, above a sticky header without z-index.
+    assert ".lost main{opacity" in share._PAGE
+    assert "position:sticky;top:0;z-index:1" in share._PAGE
+
+
 def test_only_get_with_correct_host_and_key(service):
     url = urlsplit(service.url)
     for method, path, host in [("POST", url.path, url.netloc), ("GET", "/", url.netloc),

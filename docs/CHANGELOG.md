@@ -86,6 +86,8 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 
 - The Microsoft Store edition no longer offers "Identify speakers…", which it cannot run.
 
+- On the **Show on phones** page, old captions no longer show through the buttons at the top after the connection ends.
+
 ## [2.8.0] - 2026-12-28
 
 ### Added
