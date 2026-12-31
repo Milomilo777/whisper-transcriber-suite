@@ -871,3 +871,5 @@ html[data-motion="calm"] .home .sr { opacity: 1; transform: none; transition: no
 
 .table-hint { display: none; margin-top: 8px; font-size: 0.9rem; color: var(--ink-2); }
 @media (max-width: 760px) { .table-hint { display: block; } }
+
+html:lang(fa) [data-try] :is(button, select) { font-family: var(--font-body); }
