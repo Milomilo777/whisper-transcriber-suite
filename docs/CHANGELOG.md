@@ -62,7 +62,8 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 
 - Kirinki now uses native acceleration in Apple-silicon Mac builds and falls back to WebAssembly if the library cannot load.
 - A remembered name is now suggested only for the lines whose own voice supports it, in transcript review and in Live. Other people under the same speaker label no longer get that name.
-- Folder search checks file identity and change time even when size and modification time stay the same. Refresh existing preview indexes once.
+- Folder search notices a transcript with new text, or a different recording under the same name, even when size and modification time stay the same. Refresh existing preview indexes once.
+- On a Mac, voice notes and picture subtitles accept files on the local disk, and a stopped download can resume there.
 - Chinese conversion now detects Chinese text after long introductions and checks complete lines for Japanese kana.
 
 - The Apple-silicon Mac download now contains the engine that uses the Mac's GPU. Earlier downloads left it out and transcribed on the processor.
