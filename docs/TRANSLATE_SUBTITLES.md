@@ -1,4 +1,4 @@
-# Translate subtitles by hand
+# Translate subtitles
 
 Open **File → Translate subtitles…** and select an SRT, WebVTT or transcript JSON file. To work
 from the transcript you are editing, choose **Translate subtitles…** on the viewer's **AI Tools**
@@ -7,8 +7,17 @@ are when you open it. Later viewer edits do not change that copy. In a narrow wi
 may be labelled **AI** and **Quality**.
 
 Choose the language you are writing in, or type a code such as `es` or `zh-Hans`. Choose **Open**.
-The app remembers the last language you opened. You supply the translation. This works offline,
+The app remembers the last language you opened. You can supply the translation yourself offline,
 without a language model. The optional AI tool that makes a bilingual SRT is a separate action.
+
+## Draft empty lines with TinyTranslate (unreleased after 2.8.0)
+
+Choose the original language and a different supported target language. Select **Translate missing
+lines**. Allow the required model files to download on first use. Translation runs locally and
+leaves filled lines alone. Use **Cancel** to stop processing.
+
+Review the machine drafts before saving. **Clear machine drafts** removes suggestions you have
+not edited or kept. Keep or clear existing suggestions before switching the original language.
 
 ## Work through the lines
 

@@ -180,6 +180,25 @@ Inside the same download thread, before the media phase, when `task.subtitles_en
 
 Typing in the URL field debounces 800 ms (`FormatService.schedule_lookup`), then a `format-lookup` daemon thread runs `yt-dlp --dump-single-json --no-playlist` and posts `("formats", url, info)` or `("error", url, message)` to `format_events`. `FormatService.poll` fills the audio and video combos from `info["formats"]` and captures `current_video_language` from `info["language"]` (falling back to the first key of `info["automatic_captions"]`) for "Automatic" subtitle resolution. A result for a URL that is no longer in the field is dropped.
 
+### New processing paths (unreleased since 2.8.0)
+
+Paths below are relative to `core/` unless they start with `app/`.
+
+| Entry point | Execution and ownership |
+|---|---|
+| Short local jobs | `app/services/transcription_service.py` wakes the dispatcher after history succeeds. `media_audio.py` reuses track information only for an unchanged single-stream input. |
+| Separate channels | `channel_transcription.py` checks each side's saved result before merging two passes on a common clock, retaining overlap. |
+| Paired computer | `lan_pair.py` keeps desktop trust separate from browser access. `backends/lan_speech.py` sends work to `server/lan_queue.py` and `server/lan_decoder.py`. The initiating computer saves results. |
+| Live HTTP input | `server/speech.py` owns one stream per server, limited to two hours of audio and 72,000 blocks. See [API](API.md) for session access and replay. |
+| Live display and delivery | `live_draft.py` keeps provisional words outside the final worker pipe. `app/widgets/live_speakers.py` handles speaker review after Stop. `obs_captions.py` handles local OBS delivery. |
+| Windows dictation | `app/services/dictation.py` runs the session. `dictation_win.py` in the same folder handles the key and destination checks. |
+| Engine selection | `backends/kirinki_be.py` shares one verified archive across languages. `backends/vulkan_runner.py` isolates experimental whisper.cpp decoding from publication so the CPU can take over. `backends/scribe.py` handles a separately approved online request per recording without automatic retries. |
+| Transcript repair | `missing_words.py` and `reread.py` propose local readings for gaps or language changes. `script_timing.py` maps supplied wording to audio for review. |
+| Language and pictures | `chinese_script.py` converts writing systems. `tinytranslate.py` drafts missing translations locally. `picture_subtitles.py` decodes bitmap tracks for OCR and image review. |
+| Search and identity | `library_index.py` indexes timed sidecars in a chosen folder independently of History. `returning_speakers.py` scopes voice profiles to a project and leaves name confirmation to the user. |
+| Editing and export | `timeline_markers.py` maps marks to a chosen destination clock. `rough_cut.py` holds edit decisions and `rough_render.py` renders a new recording. |
+| Separate copies | `private_text.py` reviews a snapshot in memory without indexing it or adding history. `voice_note.py` links a Markdown note to its recording. |
+
 ## Threading rules
 
 - Tkinter is single-threaded. Only code running on the Tk main loop (the service `poll()` methods, `loop`, `_drain_main_calls` and Tk callbacks) touches widgets.

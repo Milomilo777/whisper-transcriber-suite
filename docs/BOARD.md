@@ -5,7 +5,7 @@ New work on `master` ships with the next release.
 
 ## On master since 2.8.0
 
-- Five small repairs, not in the 2.8.0 downloads: see the [unreleased changes](CHANGELOG.md#unreleased). New entries go there.
+- The [unreleased guide](UNRELEASED.md) covers the December additions, including Live, transcript editing, library search, Kirinki and TinyTranslate. See the [changelog](CHANGELOG.md#unreleased) for fixes and other changes. The 2.8.0 downloads predate this work.
 - The Microsoft Store edition 2.8.0 is live and already has the clipboard-shortcut and "Identify speakers…" repairs.
 
 ## Open

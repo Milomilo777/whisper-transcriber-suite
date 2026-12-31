@@ -2,6 +2,8 @@
 
 A short reading order for new contributors, then every document in this folder by purpose.
 
+**Latest desktop release · 2.8.0** · [Guide to unreleased features](UNRELEASED.md)
+
 ## Start here
 
 1. [INSTALL.md](INSTALL.md) — end-user install instructions

@@ -11,6 +11,17 @@ The transcript viewer has an **Export** menu besides the usual files (SRT, VTT, 
 The two word exports need word times: keep **Per-word timestamps** on before transcribing. A word that a
 spreadsheet would calculate, because it starts with `=`, `+`, `-` or `@`, gets an apostrophe in front.
 
+## Viewer exports under development (unreleased after 2.8.0)
+
+| Choose in Export | How to use it |
+|---|---|
+| **Time a script** | Open your corrected text file. Check doubtful matches and adjust times before saving subtitles with your wording. |
+| **Make a rough cut** | Mark words, fillers or pauses to omit. Listen across each join, especially where voices overlap. Save a new recording and matching transcript. |
+| **Save timeline markers…** | Choose marked lines or chapters and the format for LosslessCut, DaVinci Resolve or Final Cut Pro. |
+| **Review private details** | Check suggested email addresses, phone and account numbers and add your own terms. Read the entire separate text copy before sharing it. Matches can be missed and the original still contains the details. |
+
+## Other formats
+
 **Audacity:** convert a transcript to **Audacity labels** and import that text file as labels in Audacity.
 
 **Switchable subtitles:** a copy of an H.264 MP4 can carry its subtitles as a track that the player switches on and

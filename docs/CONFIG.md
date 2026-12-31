@@ -141,7 +141,8 @@ Every outbound connection the app can make. Transcription with a local engine wo
 | Usage statistics | *Automatic when enabled* (on from the start; in the Microsoft Store edition from 2.7.0, off before): after each transcription that ends (finished, failed or cancelled) in the desktop app, and after a failed model or video download | `stats_url`, default `https://stats.whisper-transcriber-suite.com/v1/runs` | A form POST with the fields listed under **Usage statistics (P4-4)** | Untick **Help → Usage statistics** or the same checkbox in **Advanced → App behaviour** (`telemetry_opt_in: false`). | Yes: nothing is posted. |
 | Problem report, technical details | Only when the user clicks **Send**: in **Help → Report a problem…**, or on the bar that offers technical details after a failure without a known cause (never shown while usage statistics are off) | `stats_url`, as for usage statistics | A form POST: the text the user typed, or the filtered error details (they can be read before sending), with the app version, operating system and processor type | Do not click **Send**. **Don't ask again** on the bar stops the offer (`diagnostic_offer: false`). | Yes: nothing is sent. The report window says that Work offline is on; the bar is not shown. |
 | Finish webhook | After each transcription started in the desktop app that finishes successfully, and only when a web address is set | `finish_webhook_url` (https, or http to `localhost` / `127.0.0.1` / `::1` only) | A JSON POST: job id, title, status, language, duration, the names of the output files (no folders), finish time. The transcript text only when `finish_webhook_include_text` is on. The secret, if set, goes in the `X-Whisper-Webhook-Secret` header | Leave **Advanced → App behaviour → More options → Notify a web address** empty (`finish_webhook_url: ""`). | Yes: nothing is sent, and the skipped call is counted in the Network log. |
-| TinyTranslate | **Translate missing lines** in **Translate subtitles…**, after confirmation | `raw.githubusercontent.com/dkaraush/tinytranslate/` at the pinned revision | File names for the runtime and selected language packs only. Translation runs locally. | Cancel or decline the download. | Yes. Installed files work offline. |
+| Kirinki (unreleased) | Model download in Advanced settings | `huggingface.co/FeanorLabs/Kirinki-Global` | One pinned 133 MB archive for all nine languages. No recording is sent. | Decline the download. | Yes. Cached files work offline. |
+| TinyTranslate (unreleased) | **Translate missing lines** in **Translate subtitles…**, after confirmation | `raw.githubusercontent.com/dkaraush/tinytranslate/` at the pinned revision | File names for the runtime and selected language packs only. Translation runs locally. | Cancel or decline the download. | Yes. Installed files work offline. |
 | TinyASR | **Use it** beside TinyASR or **Download** in its settings | `raw.githubusercontent.com/dkaraush/tinyasr/` at the pinned revision | GETs for the licence, engine, voice detector and model | Only on request | Yes. Installed files work offline. |
 | Whisper model download | First transcription with a model that is not on disk (also after switching models) | Hugging Face (`huggingface.co` and its download CDN), with `hf-mirror.com` as a fallback for pinned repositories. Each pinned download must match the manifest size and SHA-256 | GETs | Runs while the model is missing (no non-empty `model.bin`), or to resume a download that was cut off (a `.part` file in the model folder for pinned downloads or an unfinished `.incomplete` file under `.cache` for the Hub client). | Yes: a missing model is not downloaded and the transcription fails with "Offline mode is on: downloading the model … needs the internet". A model already on disk is used. |
 | Experimental graphics for whisper.cpp | Only after accepting the speed test in Advanced settings | [Whisper.net.Runtime.Vulkan 1.9.6](https://www.nuget.org/packages/Whisper.net.Runtime.Vulkan/1.9.6) (MIT) from `api.nuget.org` and the existing whisper.cpp model from Hugging Face if missing | GETs, no audio | Cancel the test or choose **Use the processor instead** to turn acceleration off. | Yes. Verified cached files work offline. |
@@ -168,6 +169,29 @@ leaves sharing active. Use **Stop sharing** or **Clear** to end it immediately.
 After **Stop**, starting again ends sharing. Choose **Show on phones** for a new link.
 
 Opening a link (Help menu, About dialog, release page) hands the URL to the system browser; the app itself sends nothing for it. Work offline does not stop the browser.
+
+## Settings added after 2.8.0 (unreleased)
+
+2.8.0 is the latest release. The following settings describe the development build.
+
+| Field | Default | Effect |
+|---|---|---|
+| `dictation_key` | `"F9"` | Windows hold key. Other choices are F8, Scroll Lock, F13 and F14. Enable dictation again each session. |
+| `live_drafts` | `false` | Show provisional words on supported NVIDIA systems until the final text arrives. |
+| `live_speakers` | `false` | Estimate speakers after Stop using retained microphone audio. |
+| `voice_note_folder` | `""` | Remember the destination for voice notes. |
+| `obs_password`, `obs_overlay_key` | `""` each | Local OBS WebSocket password and overlay link key. Both are stored unencrypted. |
+| `scribe_api_key` | `""` | Local cleartext ElevenLabs key. Each upload still needs approval. |
+| `kirinki_language` | absent | Set when choosing a Kirinki model (`transcribe_backend` = `"kirinki"`). Supported codes are en, es, fr, de, it, pt, pl, ja and ko. |
+
+TinyTranslate is a subtitle editing tool. It needs Deno and the direct edition.
+Choosing it leaves the speech engine and `translate_to_english` setting unchanged.
+
+For the other [unreleased tools](UNRELEASED.md), use the per-file or viewer controls.
+Short-file checks run automatically. Choose channels for each input. Search indexes and
+remembered voices belong to the selected library or project. Review missing words, Chinese
+writing, script timing, private text, rough cuts and timeline markers in the relevant tool.
+Enabling Phone access alone does not enable live speech streaming.
 
 ## TinyASR
 

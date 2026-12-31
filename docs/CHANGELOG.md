@@ -16,7 +16,7 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 
 - Create a voice note: one Markdown note with the recording and its text side by side, for Obsidian and similar apps. It uses the finished Live text, or a sound or video file from disk.
 
-- Live can show draft words while you speak, on computers with an NVIDIA graphics card. The final text replaces them. Tick Show words as I speak under More options.
+- Live can show draft words while you speak when faster-whisper runs on an NVIDIA GPU with CUDA. The final text replaces them. Tick Show words as I speak under More options.
 
 - Transcribe the left and right channel separately when two people have a microphone each, so that both are written down when they speak at the same time. Choose File, then Audio track or channels….
 
@@ -40,7 +40,7 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 
 - Try whisper.cpp on an AMD or Intel graphics chip (experimental, Windows and Linux). The app measures both ways first and suggests the chip only when it is faster. If the chip fails, the processor takes over.
 
-- Queues of short local recordings start the next file sooner and check each file only once.
+- Queues of local recordings up to 30 seconds long can start the next file sooner. For unchanged single-stream WAV, FLAC, MP3, Ogg and AAC files, the app can reuse the duration it read when you added the file.
 
 - Phone access can take live speech from a browser or from your own script and send the text back while you speak. Finished lines come from the model you chose for Live, or from Base or Tiny when the computer is busy. It is off until you allow it, and a recording is kept only when both sides agree. See docs/API.md.
 
