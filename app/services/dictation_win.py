@@ -12,6 +12,8 @@ from contextlib import contextmanager
 from typing import Any, Iterator
 from uuid import UUID
 
+# These ctypes names exist only on Windows, while the module is imported and type-checked everywhere.
+native: Any = c
 P = c.c_void_p
 ref = c.byref
 
@@ -27,7 +29,7 @@ def _call(obj: P, slot: int, *args: Any) -> None:
         raise OSError("Missing UI Automation interface")
     method = c.cast(obj, c.POINTER(c.POINTER(P)))[0][slot]
     types = [c.c_int if isinstance(arg, int) else P for arg in args]
-    c.WINFUNCTYPE(c.HRESULT, P, *types)(method)(obj, *args)
+    native.WINFUNCTYPE(native.HRESULT, P, *types)(method)(obj, *args)
 
 
 @contextmanager
@@ -50,12 +52,12 @@ def _property(element: P, number: int) -> int | bool | None:
             return c.c_int.from_buffer(value, 8).value
         return None
     finally:
-        c.windll.oleaut32.VariantClear(ref(value))
+        native.windll.oleaut32.VariantClear(ref(value))
 
 
 def _runtime(element: P) -> tuple[int, ...]:
     array = P()
-    ole = c.OleDLL("oleaut32")
+    ole = native.OleDLL("oleaut32")
     _call(element, 4, ref(array))  # GetRuntimeId
     if not array:
         raise OSError("Unknown field")
@@ -75,7 +77,7 @@ def _runtime(element: P) -> tuple[int, ...]:
 
 @contextmanager
 def automation() -> Iterator[P]:
-    ole = c.OleDLL("ole32")
+    ole = native.OleDLL("ole32")
     ole.CoInitializeEx(None, 0)
     try:
         with _interface() as client:
@@ -99,14 +101,14 @@ def restriction(password: Any, enabled: Any, readonly: Any) -> str:
 
 def _integrity(pid: int) -> int | None:
     """TokenIntegrityLevel is a mandatory label whose SID ends in the integrity RID."""
-    kernel = c.WinDLL("kernel32")
+    kernel = native.WinDLL("kernel32")
     kernel.OpenProcess.restype = P
     process = P(kernel.OpenProcess(0x1000, False, pid))
     if not process:
         return None
     token, size = P(), w.DWORD()
     try:
-        security = c.WinDLL("advapi32")
+        security = native.WinDLL("advapi32")
         # TOKEN_MANDATORY_LABEL plus its SID (SECURITY_MAX_SID_SIZE is 68).
         label = c.create_string_buffer(128)
         if not (security.OpenProcessToken(process, 8, ref(token))
@@ -137,7 +139,7 @@ def native_reason(name: str, style: int) -> str:
 
 def _class_name(handle: P) -> str:
     name = c.create_unicode_buffer(256)
-    c.windll.user32.GetClassNameW(handle, name, len(name))
+    native.windll.user32.GetClassNameW(handle, name, len(name))
     return name.value
 
 
@@ -149,7 +151,7 @@ def reorders_text(name: str, text: str) -> bool:
 
 
 def _native(focus: int, pid: int) -> str:
-    user = c.windll.user32
+    user = native.windll.user32
     handle, owner = P(focus), w.DWORD()
     if not user.GetWindowThreadProcessId(handle, ref(owner)):
         return "focus"
@@ -202,7 +204,7 @@ Window = tuple[int, int, int]
 def foreground() -> Window | None:
     info, pid = _Gui(), w.DWORD()
     info.size = c.sizeof(info)
-    user = c.windll.user32
+    user = native.windll.user32
     if (user.GetGUIThreadInfo(0, ref(info)) and info.active and info.focus
             and not info.flags & 0x1e and user.GetWindowThreadProcessId(P(info.active), ref(pid))):
         return info.active, info.focus, pid.value
@@ -233,7 +235,7 @@ def packets(text: str) -> Any:
 
 
 def _send(events: Any) -> int:
-    return c.windll.user32.SendInput(len(events), events, c.sizeof(_Input))
+    return native.windll.user32.SendInput(len(events), events, c.sizeof(_Input))
 
 
 @dataclass
@@ -290,8 +292,8 @@ def hotkey(user: Any, vk: int) -> Iterator[int]:
 
 
 def unlocked() -> bool:
-    kernel = c.windll.kernel32
-    user = c.WinDLL("user32")
+    kernel = native.windll.kernel32
+    user = native.WinDLL("user32")
     user.GetThreadDesktop.restype = P
     desktop = user.GetThreadDesktop(kernel.GetCurrentThreadId())
     active = w.BOOL()
@@ -302,7 +304,7 @@ def unlocked() -> bool:
 def input_tick() -> int | None:
     # LASTINPUTINFO has just two DWORDs. No keys or mouse positions.
     info = (w.DWORD * 2)(8, 0)
-    return info[1] if c.windll.user32.GetLastInputInfo(ref(info)) else None
+    return info[1] if native.windll.user32.GetLastInputInfo(ref(info)) else None
 
 
 class Desktop:
@@ -310,7 +312,7 @@ class Desktop:
 
     def __init__(self, vk: int):
         self.vk = vk
-        self.user = c.WinDLL("user32")
+        self.user = native.WinDLL("user32")
         self.generation = 0
         self._focus_tick: int | None = None
         self.note: Any = None
@@ -319,7 +321,7 @@ class Desktop:
         self.activity = 0
         self._input_tick: int | None = None
         self._hooks: list[Any] = []
-        self._changed = c.WINFUNCTYPE(None, P, w.DWORD, P, w.LONG, w.LONG, w.DWORD, w.DWORD)(
+        self._changed = native.WINFUNCTYPE(None, P, w.DWORD, P, w.LONG, w.LONG, w.DWORD, w.DWORD)(
             self._invalidate)
         self._registration = hotkey(self.user, vk)
 

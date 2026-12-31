@@ -11,6 +11,7 @@ import socket
 import ssl
 import struct
 import subprocess
+import sys
 import tempfile
 import threading
 import time
@@ -259,7 +260,7 @@ class _SpeechSocket(ssl.SSLSocket):
 
 def _keepalive(sock: socket.socket) -> None:
     sock.setsockopt(socket.SOL_SOCKET, socket.SO_KEEPALIVE, 1)
-    if hasattr(socket, "SIO_KEEPALIVE_VALS"):
+    if sys.platform == "win32":
         sock.ioctl(socket.SIO_KEEPALIVE_VALS, (1, 10000, 2000))
     else:
         for name, value in (("TCP_KEEPIDLE", 10), ("TCP_KEEPALIVE", 10),

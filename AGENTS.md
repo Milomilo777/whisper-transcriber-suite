@@ -39,7 +39,8 @@ local HTTP API. User docs: `README.md` and `docs/README.md`; code map: `docs/ARC
 - Run from source: `python gui.py` (or `run_from_source.bat`).
 - Gate before every commit; both must pass:
   - `pyright app core`: 0 errors and 0 warnings. The baseline is 0 errors / 0 warnings /
-    0 informations; keep it.
+    0 informations; keep it. CI runs it on Linux too: after a change to Windows-only code also run
+    `pyright --pythonplatform Linux app core`.
   - `python -m pytest tests/ --ignore=tests/smoke -q`: the hermetic suite.
   - `run_tests.bat` runs both on Windows and prints PASS or FAIL.
 - `tests/smoke/` needs a real Whisper model, a test video and a network connection, and skips
