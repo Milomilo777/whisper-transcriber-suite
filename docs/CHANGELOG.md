@@ -58,6 +58,10 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 
 ### Fixed
 
+- On Apple silicon, Stop can now interrupt MLX between speech windows. Unloading the model also clears the GPU allocation cache.
+
+- Kirinki now uses native acceleration in Apple-silicon Mac builds and falls back to WebAssembly if the library cannot load.
+
 - The Apple-silicon Mac download now contains the engine that uses the Mac's GPU. Earlier downloads left it out and transcribed on the processor.
 
 - A fresh install no longer takes python-bidi 0.7, which changed how Persian, Arabic and Hebrew marks are ordered in PDF files and on Linux.
