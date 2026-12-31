@@ -193,3 +193,36 @@ def test_listener_only_accepts_home_sources(home):
     server = SimpleNamespace(speech_access=home[0])
     assert JobHTTPServer.verify_request(server, None, ("192.168.1.3", 12000))
     assert not JobHTTPServer.verify_request(server, None, ("203.0.113.1", 12000))
+
+
+@pytest.mark.parametrize("folder", ["tiny", "custom", "\u0645\u06cc\u200c\u0631\u0648\u0645", "\u4e2d\u6587"])
+def test_sharing_rejects_folder_decoder_will_refuse(monkeypatch, folder):
+    from core import config, hub
+    from core.model_manager import resolve_model_entry
+    cfg = dict(transcribe_backend="faster_whisper", whisper_model="tiny",
+               model=resolve_model_entry("tiny"), model_path="models/" + folder)
+    monkeypatch.setattr(config, "load_config", lambda **kw: cfg)
+    monkeypatch.setattr(hub, "model_weights_present", lambda path: True)
+    with pytest.raises(pair.ModelSelectionError):
+        pair.selected_model()
+
+
+@pytest.mark.parametrize("folder", ["faster-whisper-tiny", "models--Systran--faster-whisper-tiny"])
+def test_sharing_accepts_both_installed_layouts(monkeypatch, folder):
+    from core import config, hub
+    from core.model_manager import resolve_model_entry
+    cfg = dict(transcribe_backend="faster_whisper", whisper_model="tiny",
+               model=resolve_model_entry("tiny"), model_path="models/" + folder)
+    monkeypatch.setattr(config, "load_config", lambda **kw: cfg)
+    monkeypatch.setattr(hub, "model_weights_present", lambda path: True)
+    assert pair.selected_model() == "tiny"
+
+
+def test_sharing_rejects_mismatched_model_metadata(monkeypatch):
+    from core import config, hub
+    cfg = dict(transcribe_backend="faster_whisper", whisper_model="tiny", model_path="models/faster-whisper-tiny",
+               model={"name": "faster-whisper-tiny", "hf_repo": "other/custom"})
+    monkeypatch.setattr(config, "load_config", lambda **kw: cfg)
+    monkeypatch.setattr(hub, "model_weights_present", lambda path: True)
+    with pytest.raises(pair.ModelSelectionError):
+        pair.selected_model()

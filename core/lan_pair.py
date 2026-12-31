@@ -12,6 +12,7 @@ import secrets
 import socket
 import threading
 from dataclasses import asdict, dataclass
+from pathlib import Path
 from typing import Any, Callable
 
 from core import distribution, offline
@@ -45,13 +46,30 @@ def _model(slug: str) -> str:
     return slug
 
 
+class ModelSelectionError(ValueError):
+    """The installed weights cannot be identified by the speech decoder."""
+
+
+def matches_model(selected: object, path: str, entry: dict[str, Any]) -> bool:
+    from core.hub import model_folder_for
+    name = entry["name"]
+    return (isinstance(selected, dict)
+            and all(selected.get(k) == v for k, v in entry.items())
+            and Path(path).name in (name, model_folder_for(".", name).name))
+
+
 def selected_model() -> str:
     from core.config import load_config
     from core.hub import model_weights_present
+    from core.model_manager import resolve_model_entry
     cfg = load_config(fetch_online=False)
     if cfg.get("transcribe_backend") != "faster_whisper" or not model_weights_present(cfg.get("model_path")):
         raise ValueError
-    return _model(cfg["whisper_model"])
+    slug = _model(cfg["whisper_model"])
+    entry = resolve_model_entry(slug)
+    if not entry or not matches_model(cfg.get("model"), str(cfg["model_path"]), entry):
+        raise ModelSelectionError
+    return slug
 
 
 def _read(role: str) -> dict[str, Any]:

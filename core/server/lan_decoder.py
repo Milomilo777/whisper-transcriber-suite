@@ -13,7 +13,6 @@ import time
 import wave
 import weakref
 from contextlib import contextmanager
-from pathlib import Path
 from typing import Any, BinaryIO, Callable, Iterator
 
 from core import __version__
@@ -73,7 +72,7 @@ def _engine(manager: JobManager, options: dict[str, Any],
         if manager._transcribe is not _real_transcribe:
             raise ValueError("Local speech engine required")
         from core import transcriber
-        from core.hub import model_folder_for
+        from core.lan_pair import matches_model
         from core.model_manager import MODEL_REGISTRY, resolve_model_entry
 
         cfg = transcriber.config
@@ -89,9 +88,8 @@ def _engine(manager: JobManager, options: dict[str, Any],
         entry = resolve_model_entry(slug)
         selected = cfg.get("model")
         path = str(cfg.get("model_path") or "")
-        if (not entry or cfg.get("whisper_model") != slug or not isinstance(selected, dict)
-                or any(selected.get(k) != v for k, v in entry.items())
-                or Path(path).name not in (entry["name"], model_folder_for(".", entry["name"]).name)
+        if (not entry or cfg.get("whisper_model") != slug
+                or not matches_model(selected, path, entry)
                 or MODEL_REGISTRY[slug].get("language")):
             raise ValueError("Model unavailable")
         english = MODEL_REGISTRY[slug].get("english_only")
@@ -233,8 +231,18 @@ def decode(manager: JobManager, file: BinaryIO, options: dict[str, Any], revisio
                     raise ValueError("Incomplete speech audio")
                 samples = np.frombuffer(raw, dtype="<i2").astype(np.float32) / 32768.0
                 check()
+                # Long runs of digital silence can make Whisper repeat a line
+                # for minutes. Keep every nonzero sample, even at one PCM bit.
+                signal = samples != 0
+                silent = not signal.any()
+                if silent and (language or first + count < total):
+                    continue
+                # With no speech at all, Auto still needs a language for the
+                # wire result. Detect it on one second and ignore any text.
+                left = int(signal.argmax()) // _RATE * _RATE
+                right = min(count, _RATE) if silent else count - int(signal[::-1].argmax()) // _RATE * _RATE
                 items, info = model.transcribe(
-                    samples, language=language or None,
+                    samples[left:right], language=language or None,
                     task="translate" if options["translate"] else "transcribe",
                     # Sampling fallback produces a different transcript on a repeat run.
                     temperature=0.0, word_timestamps=options["words"],
@@ -243,7 +251,9 @@ def decode(manager: JobManager, file: BinaryIO, options: dict[str, Any], revisio
                 if language and info.language != language:
                     raise ValueError("Unexpected speech language")
                 language = info.language
-                offset = first / _RATE
+                if silent:
+                    continue
+                offset = (first + left) / _RATE
                 for item in items:
                     check()
                     if len(segments) >= _MAX_SEGMENTS:
@@ -271,7 +281,7 @@ def decode(manager: JobManager, file: BinaryIO, options: dict[str, Any], revisio
                         segment["words"] = aligned
                         segment["words"] = _alignment(segment) or None
                     # Discard only the model's padding, just as a local run does.
-                    capped = _cap_segment(segment, (first + count) / _RATE)
+                    capped = _cap_segment(segment, (first + right) / _RATE)
                     if capped is None:
                         continue
                     segment = capped
