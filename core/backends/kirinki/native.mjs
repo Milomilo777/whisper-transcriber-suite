@@ -2,7 +2,9 @@ import { langs, weights } from "./host.mjs";
 
 export async function native(read, runtime = Deno) {
   const name =
-    { windows: "kirinki.dll", linux: "libkirinki.so" }[runtime.build.os];
+    runtime.build.os === "darwin" && runtime.build.arch === "aarch64"
+      ? "libkirinki.dylib"
+      : { windows: "kirinki.dll", linux: "libkirinki.so" }[runtime.build.os];
   if (!name) return;
   const path = new URL(name, import.meta.url);
   let lib;

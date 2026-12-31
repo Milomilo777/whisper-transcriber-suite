@@ -1,6 +1,7 @@
 """Stage, exercise and verify the direct-download Kirinki worker. Run from repo root."""
 import hashlib
 import os
+import platform
 from pathlib import Path
 import shutil
 import subprocess
@@ -14,7 +15,8 @@ from native import FLAGS, build
 
 WORKER = Path("core/backends/kirinki")
 WINDOWS = sys.platform == "win32"
-LIB = "kirinki.dll" if WINDOWS else "libkirinki.so"
+MAC = sys.platform == "darwin" and platform.machine() == "arm64"
+LIB = "libkirinki.dylib" if MAC else ("kirinki.dll" if WINDOWS else "libkirinki.so")
 LLVM = "llvm-mingw-20250613-ucrt-x86_64"
 GCC = {
     "gcc-11-base": (20810, "db854b9af0f94eded5039830177f57a5b2d529f76e2b5b0de8ec0b26f7aedc83"),
@@ -27,7 +29,11 @@ GCC = {
 
 
 def verify(path, size, digest):
-    if path.stat().st_size != size or hashlib.sha256(path.read_bytes()).hexdigest() != digest:
+    with path.open("rb") as stream:
+        actual = hashlib.sha256()
+        for block in iter(lambda: stream.read(1024 * 1024), b""):
+            actual.update(block)
+    if path.stat().st_size != size or actual.hexdigest() != digest:
         raise ValueError(f"Wrong size or SHA-256 for {path.name}")
 
 
@@ -71,6 +77,13 @@ def stage(tmp):
         compiler = root / "bin/x86_64-w64-mingw32-clang++.exe"
         mingw = root / "x86_64-w64-mingw32/share/mingw32"
         notices = [root / "LICENSE.TXT", mingw / "COPYING.MinGW-w64-runtime.txt", mingw / "COPYING.winpthreads.txt"]
+    elif MAC:
+        archive = fetch("llvm.tar.xz", "https://github.com/llvm/llvm-project/releases/download/"
+                        "llvmorg-20.1.7/LLVM-20.1.7-macOS-ARM64.tar.xz", 1449924896,
+                        "6aa75de00575ad0663183b00f00f39992ded611b5136e57649ace1e6a53c0d16")
+        run("tar", "-xf", archive, "-C", tmp)
+        compiler = next(tmp.glob("LLVM*/bin/clang++"))
+        notices = [WORKER / "LICENSE"]
     else:
         for name, pin in GCC.items():
             url = ("https://mirrors.edge.kernel.org/ubuntu/pool/main/g/gcc-11/"
@@ -79,7 +92,9 @@ def stage(tmp):
         compiler = tmp / "usr/bin/g++-11"
         notices = [tmp / "usr/share/doc/gcc-11-base/copyright"]
     build(sdk, compiler, tmp / "out", gcc="11.2.0")
-    if not WINDOWS:
+    if MAC:
+        run("codesign", "--force", "--sign", "-", tmp / "out" / LIB)
+    elif not WINDOWS:
         run(sys.executable, "platform/linux/glibc_floor.py", tmp / "out")
     (WORKER / "native-NOTICE").write_bytes(b"\n\n".join(n.read_bytes() for n in notices))
     shutil.copyfile(tmp / "out" / LIB, WORKER / LIB)

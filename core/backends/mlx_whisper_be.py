@@ -316,6 +316,28 @@ def _decode_audio(path: str) -> Any:
     return np.asarray(decode_audio(path))
 
 
+# ModelHolder is process-wide. Another job must never inherit a temporary
+# encoder wrapper carrying the first job's cancellation callback.
+_MODEL_LOCK = threading.Lock()
+
+
+class _StopInference(Exception):
+    """Leave the upstream transcription loop at an encoder boundary."""
+
+
+@contextmanager
+def _inference_slot(cancelled: Callable[[], bool] | None) -> Iterator[None]:
+    while not _MODEL_LOCK.acquire(timeout=0.1):
+        if cancelled and cancelled():
+            raise _StopInference
+    try:
+        if cancelled and cancelled():
+            raise _StopInference
+        yield
+    finally:
+        _MODEL_LOCK.release()
+
+
 class _EncoderReuse:
     """Encoder wrapper that keeps the last window's output.
 
@@ -323,7 +345,8 @@ class _EncoderReuse:
     words. The input is the same every time, so only the first call has to compute anything.
     """
 
-    def __init__(self, encoder: Any) -> None:
+    def __init__(self, encoder: Any, cancelled: Callable[[], bool] | None = None) -> None:
+        self._cancelled = cancelled
         self._encoder = encoder
         self._mel: Any = None
         self._features: Any = None
@@ -331,6 +354,8 @@ class _EncoderReuse:
     def __call__(self, mel: Any) -> Any:
         import mlx.core as mx  # type: ignore[import-not-found]
 
+        if self._cancelled and self._cancelled():
+            raise _StopInference
         last = self._mel
         if (last is None or last.shape != mel.shape or last.dtype != mel.dtype
                 or not mx.array_equal(last, mel).item()):
@@ -340,10 +365,10 @@ class _EncoderReuse:
 
 
 @contextmanager
-def _reused_encoder(model: Any) -> Iterator[None]:
+def _reused_encoder(model: Any, cancelled: Callable[[], bool] | None = None) -> Iterator[None]:
     """Encode each window once while the block runs, then put the model's encoder back."""
     encoder = model.encoder
-    model.encoder = _EncoderReuse(encoder)
+    model.encoder = _EncoderReuse(encoder, cancelled)
     try:
         yield
     finally:
@@ -434,7 +459,8 @@ class MlxWhisperBackend(Backend):
         import mlx.core as mx  # type: ignore[import-not-found]
         from mlx_whisper.transcribe import ModelHolder  # type: ignore[import-not-found]
 
-        ModelHolder.get_model(model_dir, mx.float16)
+        with _MODEL_LOCK:
+            ModelHolder.get_model(model_dir, mx.float16)
 
     def unload(self) -> None:
         self._ready = False
@@ -442,8 +468,13 @@ class MlxWhisperBackend(Backend):
         try:
             from mlx_whisper.transcribe import ModelHolder  # type: ignore[import-not-found]
 
-            ModelHolder.model = None
-            ModelHolder.model_path = None
+            with _MODEL_LOCK:
+                ModelHolder.model = None
+                ModelHolder.model_path = None
+                # Freed weights otherwise remain in MLX's allocator cache.
+                import mlx.core as mx  # type: ignore[import-not-found]
+
+                mx.clear_cache()
         except Exception:  # noqa: BLE001 -- package absent or already gone
             pass
 
@@ -482,22 +513,21 @@ class MlxWhisperBackend(Backend):
             kwargs["language"] = language
         if initial_prompt:
             kwargs["initial_prompt"] = initial_prompt
-        # One blocking call that returns when the whole file is done: no events
-        # meanwhile, so the liveness tick keeps the parent's watchdog quiet. A Stop
-        # during the call is honoured right after it returns.
+        # There are no progress events between encoder calls.
         if log_cb:
             log_cb("Apple-silicon engine: transcribing (no per-segment progress)")
         if progress_cb:
             progress_cb(0)
-        # The same loaded model transcribe() fetches by this path.
-        model = ModelHolder.get_model(self._model_dir, mx.float16)
-        with liveness_tick(log_cb, "Apple-silicon transcribe"), _reused_encoder(model):
-            result = mlx_whisper.transcribe(audio, **kwargs)
-            # Inference is indivisible. Honor a pending Pause before the
-            # result reaches the export pipeline, and let Stop release it.
-            while paused and paused() and not (cancelled and cancelled()):
-                time.sleep(0.1)
-        if cancelled and cancelled():
+        try:
+            with liveness_tick(log_cb, "Apple-silicon transcribe"):
+                with _inference_slot(cancelled):
+                    with _reused_encoder(ModelHolder.get_model(kwargs["path_or_hf_repo"], mx.float16), cancelled):
+                        result = mlx_whisper.transcribe(audio, **kwargs)
+                while paused and paused() and not (cancelled and cancelled()):
+                    time.sleep(0.1)
+                if cancelled and cancelled():
+                    raise _StopInference
+        except _StopInference:
             if log_cb:
                 log_cb("Task cancelled")
             return [], LanguageInfo(language=language or "", probability=0.0)

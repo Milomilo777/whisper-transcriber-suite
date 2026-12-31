@@ -133,6 +133,7 @@ _YTDLP_DIST = 'yt-dlp_dist'  # onedir yt-dlp folder; bin/yt-dlp links into it
 # .dmg) in one command. Stop with one clear line rather than build an .app
 # that fails on the user's Mac.
 import platform as _platform
+import pathlib as _pathlib
 import subprocess as _sp
 import sys as _sys
 
@@ -346,7 +347,9 @@ a = Analysis(
     ],
     datas=[
         (os.path.join(_REPO_ROOT, 'core', 'telemetry_registry.json'), 'core'),
-        (os.path.join(_REPO_ROOT, 'core', 'backends', 'kirinki'), 'core/backends/kirinki'),
+        *[(str(p), 'core/backends/kirinki') for p in
+          _pathlib.Path(_REPO_ROOT, 'core', 'backends', 'kirinki').iterdir()
+          if p.name != 'libkirinki.dylib'],
         (os.path.join(_REPO_ROOT, 'core', 'opencc.zip'), 'core'),
         (os.path.join(_REPO_ROOT, 'core', 'model_manifest.json'), 'core'),
         *bin_datas,
@@ -1140,6 +1143,13 @@ if os.path.isdir(_app_bin):
         if not (os.path.isdir(_link) if _is_dir else os.path.isfile(_link)):
             raise SystemExit('[mac-spec] symlink for %s did not resolve' % _entry)
     print('[mac-spec] Contents/MacOS/bin symlinks: %s' % ', '.join(sorted(os.listdir(_macos_bin))))
+
+# Keep the tested ad-hoc signed library beside the Deno modules. PyInstaller
+# would otherwise rewrite the binary and leave a symlink, which FFI rejects.
+_kirinki = os.path.join('core', 'backends', 'kirinki', 'libkirinki.dylib')
+_kirinki_src = os.path.join(_REPO_ROOT, _kirinki)
+if _native_target == 'arm64' and os.path.isfile(_kirinki_src):
+    _shutil.copy2(_kirinki_src, os.path.join(_app_path, 'Contents', 'Resources', _kirinki))
 
 # Wheel libraries may retain redundant absolute compiler search directories.
 # Prove all dependency contexts remain bundled, remove those paths and re-sign
