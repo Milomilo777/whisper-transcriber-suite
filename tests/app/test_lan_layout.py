@@ -130,4 +130,4 @@ def test_sharing_explains_renamed_model_folder(page, monkeypatch):
     header = ttk.Frame(page.frame)
     page.tabs._build_sharing(page.app, header)
     _named(header, "Let my other computer use this one").invoke()
-    assert "original folder" in errors[-1]
+    assert "downloaded Whisper model" in errors[-1]

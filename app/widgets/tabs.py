@@ -1551,7 +1551,7 @@ def _build_sharing(app: Any, parent: ttk.Frame) -> None:
             if offline.is_offline():
                 reason = _("Offline mode is on")
             elif isinstance(error, pair.ModelSelectionError):
-                reason = _("Select a Faster-Whisper model in its original folder before sharing.")
+                reason = _("Choose a downloaded Whisper model in More options.")
             elif isinstance(error, OSError) and (
                     error.errno in (errno.EADDRINUSE, 10048) or getattr(error, "winerror", None) == 10013):
                 reason = _("The sharing port is busy. Close the other app using it.")

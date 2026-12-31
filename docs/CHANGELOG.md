@@ -68,6 +68,8 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 
 - The Apple-silicon Mac download now contains the engine that uses the Mac's GPU. Earlier downloads left it out and transcribed on the processor.
 
+- Transcribing on another computer no longer writes invented lines over long digital silence, and it says so when the file changed or the shared model cannot be used, before the first job.
+
 - Hold to dictate now inserts a sentence in one edit in modern Windows Notepad, which could repeat letters or punctuation.
 
 - A fresh install no longer takes python-bidi 0.7, which changed how Persian, Arabic and Hebrew marks are ordered in PDF files and on Linux.
