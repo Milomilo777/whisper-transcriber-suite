@@ -566,3 +566,66 @@ def test_load_with_an_unmapped_model_fails_cleanly(monkeypatch, cfg):
     be = mlx.MlxWhisperBackend(config={**cfg, "whisper_model": "kb-whisper-large-sv"})
     assert be.load() is False
     assert "no model" in (be.get_error() or "")
+
+
+def test_stop_between_windows_restores_encoder_for_next_job(monkeypatch, cfg):
+    windows = [_Mel([1]), _Mel([1]), _Mel([2])]
+    be, holder, encoder, encoded, outputs = _count_encodes(monkeypatch, cfg, windows)
+    progress = []
+    segments, _ = be.transcribe_to_segments("a.wav", language="fa", cancelled=lambda: bool(encoded),
+                                            progress_cb=progress.append)
+    assert len(outputs) == 1 and progress == [0]
+    assert segments == []
+    assert encoded == [(1,)]
+    assert holder.model.encoder is encoder
+    segments, _ = be.transcribe_to_segments("b.wav", language="zh", cancelled=lambda: False)
+    assert segments and encoded == [(1,), (1,), (2,)]
+
+
+def test_shared_model_does_not_share_a_stop(monkeypatch, cfg):
+    from concurrent.futures import ThreadPoolExecutor
+
+    be, holder, encoder, _, _ = _count_encodes(monkeypatch, cfg, [])
+    entered, release, second = threading.Event(), threading.Event(), threading.Event()
+
+    def transcribe(audio, **kwargs):
+        if kwargs["language"] == "fa":
+            entered.set()
+            assert release.wait(5)
+        else:
+            second.set()
+        holder.model.encoder(_Mel([1]))
+        return RESULT
+
+    monkeypatch.setattr(sys.modules["mlx_whisper"], "transcribe", transcribe)
+    with ThreadPoolExecutor(2) as pool:
+        a = pool.submit(be.transcribe_to_segments, "a.wav", language="fa", cancelled=entered.is_set)
+        assert entered.wait(5)
+        b = pool.submit(be.transcribe_to_segments, "b.wav", language="zh")
+        try:
+            assert not second.wait(0.3)
+        finally:
+            release.set()
+        assert not a.result()[0] and b.result()[0]
+    assert holder.model.encoder is encoder
+
+
+def test_unload_releases_metal_cache_after_weights(monkeypatch, cfg):
+    be, _, holder = _loaded_backend(monkeypatch, cfg)
+    clears = []
+    monkeypatch.setattr(sys.modules["mlx.core"], "clear_cache",
+                        lambda: clears.append(holder.model), raising=False)
+    assert be.load()
+    assert be.transcribe_to_segments("a.wav")[0] and not clears
+    be.unload()
+    assert clears == [None]
+
+
+def test_stopped_waiter_exits_before_model_is_free(monkeypatch, cfg):
+    from concurrent.futures import ThreadPoolExecutor
+
+    be, _, _, encoded, _ = _count_encodes(monkeypatch, cfg, [_Mel([1])])
+    with ThreadPoolExecutor(1) as pool, mlx._MODEL_LOCK:
+        queued = pool.submit(be.transcribe_to_segments, "b.wav", cancelled=lambda: True)
+        assert not queued.result(timeout=2)[0]
+    assert not encoded
