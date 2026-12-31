@@ -67,6 +67,8 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 
 - The Apple-silicon Mac download now contains the engine that uses the Mac's GPU. Earlier downloads left it out and transcribed on the processor.
 
+- Hold to dictate now inserts a sentence in one edit in modern Windows Notepad, which could repeat letters or punctuation.
+
 - A fresh install no longer takes python-bidi 0.7, which changed how Persian, Arabic and Hebrew marks are ordered in PDF files and on Linux.
 
 - Opening a relative file path from a terminal now uses the folder where you launched the app, including the Linux AppImage.

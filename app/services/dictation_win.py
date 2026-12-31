@@ -255,16 +255,28 @@ class Target:
             if not line or not self.window or self.field is None or self.window != foreground():
                 return False
             line = (" " if text.startswith(" ") else "") + line
-            if reorders_text(_class_name(P(self.window[1])), line):
+            focus = P(self.window[1])
+            name = _class_name(focus)
+            if reorders_text(name, line):
                 self.reason = "unsupported"
                 return False
-            events = packets(line)
+            notepad = name == "RichEditD2DPT" and _class_name(P(self.window[0])) == "Notepad"
+            events = None if notepad else packets(line)
             # UI Automation may have stalled while focus changed. Splitting
             # a long utterance across calls can strand a prefix in a slow app.
             if (self.window != foreground() or self.generation != generation()
                     or time.monotonic() > deadline):
                 return False
             self.reason = "incomplete"
+            if events is None:
+                # Modern Notepad can repeat a single character even when
+                # SendInput accepts every packet. Make one undoable edit
+                # on the verified control. A timeout must never trigger a retry.
+                result = c.c_size_t()
+                return bool(native.windll.user32.SendMessageTimeoutW(
+                    focus, 0x00C2, 1, c.c_wchar_p(line),  # EM_REPLACESEL
+                    0x23, 1000, ref(result),  # BLOCK | ABORTIFHUNG | ERRORONEXIT
+                ))
             return _send(events) == len(events)
         except (ValueError, OSError):
             return False
