@@ -20,17 +20,19 @@ Deno.test("PCM checks cover replay as well as fresh audio", () => {
   check(audio(new Uint8Array()).length === 0);
 });
 
-Deno.test("no native access on Mac or without permission, refused load falls back", async () => {
+Deno.test("no native access on Intel Mac or without permission, refused load falls back", async () => {
   for (
-    const [os, state, opens] of [
-      ["darwin", "granted", 0],
+    const [os, state, opens, arch] of [
+      ["darwin", "granted", 0, "x86_64"],
+      ["darwin", "prompt", 0, "aarch64"],
+      ["darwin", "granted", 1, "aarch64"],
       ["linux", "prompt", 0],
       ["windows", "granted", 1],
     ]
   ) {
     let attempts = 0;
     const runtime = {
-      build: { os },
+      build: { os, arch },
       permissions: { querySync: () => ({ state }) },
       dlopen() {
         attempts++;

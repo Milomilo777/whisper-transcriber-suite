@@ -58,7 +58,7 @@ def build(archive: Path, compiler: Path, output: Path, *, gcc: str = "15.2.0") -
     }[sys.platform]
     arch = platform.machine().lower().replace("amd64", "x86_64")
     if sys.platform == "darwin":
-        options.extend(["-arch", arch])
+        options.extend(["-arch", arch, "-Wl,-install_name,@rpath/" + library])
     valid = {
         "win32": target == "x86_64-w64-windows-gnu",
         "linux": target == "x86_64-linux-gnu" and "g++" in version.split()[0],

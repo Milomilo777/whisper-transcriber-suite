@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import os
+import platform
 import sys
 from pathlib import Path
 from typing import Any
@@ -77,6 +78,8 @@ def _command(language: str) -> list[str]:
             raise RuntimeError(_PATH)
     ffi = []
     name = {"win32": "kirinki.dll", "linux": "libkirinki.so"}.get(sys.platform)
+    if sys.platform == "darwin" and platform.machine() == "arm64":
+        name = "libkirinki.dylib"
     if name:
         library = ENGINE / name
         if library.is_file() and not library.is_symlink():

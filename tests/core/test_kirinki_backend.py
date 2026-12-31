@@ -220,6 +220,7 @@ def test_forced_boundary_persists_only_the_replay_tail(model):
                                            ("darwin", "libkirinki.dylib")])
 def test_optional_kirinki_library(model, monkeypatch, tmp_path, platform, name):
     import sys
+    monkeypatch.setattr("platform.machine", lambda: "x86_64")
     root = tmp_path / "فارسی‌زبان, 中文"
     root.mkdir()
     monkeypatch.setattr(model, "folder", lambda: root / "模型")
@@ -285,3 +286,18 @@ def test_kirinki_two_unrelated_comma_paths(model, tmp_path, monkeypatch):
     monkeypatch.setattr(model, "ENGINE", tmp_path / "engine,1")
     with pytest.raises(RuntimeError, match="comma"):
         model._command("en")
+
+
+def test_kirinki_arm64_only(model, monkeypatch, tmp_path):
+    import platform
+    import sys
+
+    monkeypatch.setattr(sys, "platform", "darwin")
+    monkeypatch.setattr(model, "ENGINE", tmp_path)
+    monkeypatch.setattr(model, "folder", lambda: tmp_path / "models")
+    lib = tmp_path / "libkirinki.dylib"
+    lib.write_bytes(b"test")
+    for arch in ("x86_64", "arm64"):
+        monkeypatch.setattr(platform, "machine", lambda: arch)
+        ffi = [a for a in model._command("ja") if a.startswith("--allow-ffi")]
+        assert ffi == (["--allow-ffi=" + str(lib)] if arch == "arm64" else [])

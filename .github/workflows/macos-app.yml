@@ -163,8 +163,18 @@ jobs:
       - name: Fetch + verify self-contained bin/ tools
         run: bash platform/macos/pyinstaller/fetch_mac_binaries.sh ${{ matrix.arch }}
 
+      - name: Build and compare Kirinki with WebAssembly
+        if: matrix.arch == 'arm64'
+        run: |
+          SDKROOT="$(xcrun --show-sdk-path)" MACOSX_DEPLOYMENT_TARGET=14.0 python tools/kirinki/release.py stage
+          python tools/kirinki/release.py test bin/deno bin/ffmpeg
+
       - name: Build .app (PyInstaller)
         run: pyinstaller --noconfirm --clean platform/macos/pyinstaller/whisper_project_mac.spec
+
+      - name: Verify packaged Kirinki bytes
+        if: matrix.arch == 'arm64'
+        run: python tools/kirinki/release.py check "dist/Whisper Transcriber Suite.app/Contents/Resources"
 
       - name: Verify bundle (every Mach-O self-contained, right arch, tools run)
         env:
