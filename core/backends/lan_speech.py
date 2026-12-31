@@ -514,7 +514,9 @@ def run(task: Any, options: dict[str, Any], progress: Callable[[int], None]) -> 
                 if process.poll() is None:
                     process.kill()
             size = audio.seek(0, os.SEEK_END)
-            if not 44 < size <= MAX_AUDIO or process.returncode or not source_unchanged(task):
+            if not source_unchanged(task):
+                raise Refused(_("The selected file changed. Choose it again."))
+            if not 44 < size <= MAX_AUDIO or process.returncode:
                 raise Refused(_("Check the audio file. The limit is two hours."))
         audio.seek(0)
         audio.write(struct.pack("<4sI4s4sIHHIIHH4sI", b"RIFF", size-8, b"WAVE", b"fmt ", 16,

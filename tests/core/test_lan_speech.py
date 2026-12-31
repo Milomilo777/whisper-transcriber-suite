@@ -750,3 +750,29 @@ def test_missing_word_list_is_local_to_line():
     second["start"] = second["words"][0]["start"] = .5
     data["segments"].append(second)
     assert lan.validate(data, OPTIONS, 1)["segments"] == [dict(first, words=[]), second]
+
+
+@pytest.mark.parametrize("changed, decoded", [(True, False), (False, False), (True, True)])
+def test_changed_source_after_preparation(monkeypatch, changed, decoded):
+    from core import task
+
+    monkeypatch.setattr(lan.offline, "require_online", lambda *args: None)
+    monkeypatch.setattr(lan, "bundled_binary", lambda name: name)
+    monkeypatch.setattr(task, "source_unchanged", lambda row: not changed)
+    monkeypatch.setattr(lan, "send", lambda *a, **kw: pytest.fail("Sent invalid audio"))
+    row = SimpleNamespace(audio_track=0, file_path="recording.wav")
+    with patch.object(lan.subprocess, "Popen") as start:
+        process = start.return_value.__enter__.return_value
+        if decoded:
+            def emit_pcm():
+                start.call_args.kwargs["stdout"].write(bytes(32000))
+                return 0
+
+            process.poll.side_effect = emit_pcm
+        else:
+            process.poll.return_value = 1
+        process.returncode = 0 if decoded else 1
+        with pytest.raises(lan.Refused) as exc:
+            lan.run(row, OPTIONS, lambda n: None)
+    assert str(exc.value) == ("The selected file changed. Choose it again." if changed else
+                              "Check the audio file. The limit is two hours.")
