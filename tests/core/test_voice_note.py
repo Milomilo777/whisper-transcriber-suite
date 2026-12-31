@@ -228,7 +228,7 @@ def test_recover_in_busy_vault(recording, folder):
     renamed = note.path.rename(folder / "Voice-یادداشت.md")
     (folder / "Notes.md").mkdir()
     (folder / "book.md").write_bytes(b"z" * (17 << 20))
-    (folder / "mention.md").write_text(note.audio.name)
+    (folder / "mention.md").write_text(note.audio.name, encoding="utf-8")
     assert vn.open_note(renamed, Event()).path == renamed
     assert vn.create(recording, folder, Event()).path == renamed
 
