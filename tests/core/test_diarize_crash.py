@@ -129,7 +129,7 @@ def test_request_reaches_the_worker(fake_worker, tmp_path):
 
 @pytest.mark.parametrize("event", ["done", "fallback"])
 @pytest.mark.parametrize("start,end", [(600.25, 690.5), (600.25, None), (0., 15.)])
-def test_clip_worker_gets_range_and_returns_original_times(fake_worker, monkeypatch, event, start, end):
+def test_clip_worker_gets_range_and_returns_original_times(fake_worker, monkeypatch, tmp_path, event, start, end):
     from core import transcriber as tr
 
     fake_worker(f"""
@@ -142,7 +142,7 @@ def test_clip_worker_gets_range_and_returns_original_times(fake_worker, monkeypa
     monkeypatch.setattr(tr, "_release_asr_for_diarization", lambda: None)
     monkeypatch.setattr(tr, "config", {"diarization_enabled": True, "auto_chapters_enabled": False,
                                       "hallucination_detect_enabled": False})
-    task = tr.TranscriptionTask("talk.wav")
+    task = tr.TranscriptionTask(str(tmp_path / "talk.wav"))
     task.clip_start, task.clip_end = start, end
     rows = [{"start": start + i, "end": start + i + 1, "text": "hello"} for i in (1, 3, 4)]
     assert tr._run_post_pipeline(task, rows, "en", None) == 2
@@ -609,11 +609,11 @@ def test_resumed_tail_is_saved_as_complete_and_cancel_keeps_it(t, monkeypatch, t
     assert [s["text"] for s in data["segments"]] == ["first", "second"]
 
 
-def test_post_pipeline_passes_cancel_and_survives_a_failure(monkeypatch):
+def test_post_pipeline_passes_cancel_and_survives_a_failure(monkeypatch, tmp_path):
     from core import transcriber
     from core.task import TranscriptionTask
 
-    task = TranscriptionTask("talk.wav")
+    task = TranscriptionTask(str(tmp_path / "talk.wav"))
     seen: dict[str, Any] = {}
 
     def failing(path, **kwargs):
