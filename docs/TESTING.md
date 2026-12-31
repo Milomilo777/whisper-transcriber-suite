@@ -3,6 +3,28 @@
 A short guide for working on this repo: how to run the tests, what the
 test files are, and how to run the app.
 
+## Real microphone checks
+
+Use an isolated offline profile, known speech and a quiet room with permission to record.
+Measure five seconds of room sound first. Play a short clip at moderate volume and
+check that the microphone signal follows it. A playback capture alone cannot establish
+that the microphone heard the clip. Stop if unrelated speech enters the recording.
+
+* Decode the same excerpt from the file and through the microphone with the same
+  language, model and decoding settings. Report word edits over reference words and
+  first and last word matches separately. Check Persian half-spaces before tokenizing.
+* For dictation, time key release to visible text in a disposable editor. Record decoder
+  latency separately. Repeat in a blank password field and switch focus during a hold.
+  Check that neither case inserts text into the wrong field.
+* For Live, pair each nonempty draft with its final by turn. Reopen the saved text and
+  audio after Stop. For two inputs, check both clocks against timed sounds on each
+  source. Playback can go idle between sounds, so WAV duration alone is insufficient.
+* Alternate two known voices. Check each label against its turn and count unlabeled
+  turns separately. Reopen the voice note and verify both links before removing test data.
+* Follow the [speech client examples](API.md) using a real browser microphone and a
+  recorded copy of the same clip. Compare accepted and processed bytes and reopen
+  the journal. Record the browser's secure context and whether TLS was used.
+
 ## Recognition report
 
 Keep the original and the first result. Use fresh, differently named copies in a separate

@@ -12,6 +12,53 @@ class WindowlessTests(unittest.TestCase):
 
 
 class TargetTests(WindowlessTests):
+    def test_other_rich_edit_host_keeps_key_delivery(self):
+        target = win.Target((1, 2, 3), 4, ())
+        with patch.object(win, "_class_name", return_value="RichEditD2DPT"), \
+                patch.object(win, "foreground", return_value=target.window), \
+                patch.object(win.native, "windll", create=True) as dll, \
+                patch.object(win, "_send", side_effect=len) as send:
+            self.assertTrue(target.deliver("hello", lambda: 4, float("inf")))
+            send.assert_called_once()
+            dll.user32.SendMessageTimeoutW.assert_not_called()
+
+    @staticmethod
+    def _notepad(handle):
+        return "Notepad" if handle.value == 1 else "RichEditD2DPT"
+
+    def test_notepad_one_unicode_edit(self):
+        for line in ("Once more through the morning.", " می‌روم 🙂", "你好", "Tiếng Việt"):
+            target = win.Target((1, 2, 3), 4, ())
+            with patch.object(win, "_class_name", side_effect=self._notepad), \
+                    patch.object(win, "foreground", return_value=target.window), \
+                    patch.object(win.native, "windll", create=True) as dll, \
+                    patch.object(win, "_send", side_effect=len) as send:
+                edit = dll.user32.SendMessageTimeoutW
+                edit.return_value = 1
+                self.assertTrue(target.deliver(line, lambda: 4, float("inf")))
+                send.assert_not_called()
+                edit.assert_called_once()
+                handle, msg, undo, value, flags, timeout, _ = edit.call_args.args
+                self.assertEqual((handle.value, msg, undo, value.value), (2, 0xC2, 1, line))
+                self.assertEqual(flags & 2, 2)
+                self.assertTrue(0 < timeout <= 1500)
+
+    def test_notepad_timeout_never_replays(self):
+        with patch.object(win, "_class_name", side_effect=self._notepad), \
+                patch.object(win, "foreground", return_value=(1, 2, 3)), \
+                patch.object(win.native, "windll", create=True) as dll, \
+                patch.object(win, "_send", side_effect=len) as send:
+            edit = dll.user32.SendMessageTimeoutW
+            edit.return_value = 0
+            target = win.Target((1, 2, 3), 4, ())
+            for _ in range(2):
+                self.assertFalse(target.deliver("hello", lambda: 4, float("inf")))
+            edit.assert_called_once()
+            send.assert_not_called()
+            edit.reset_mock()
+            self.assertFalse(win.Target((1, 2, 3), 4, ()).deliver("hello", lambda: 5, float("inf")))
+            edit.assert_not_called()
+
     def test_unicode(self):
         for sentence in ("می‌خواهم 🙂", "هَلْ ١٢", "你好", "ภาษาไทย", "Tiếng Việt", "plain" * 800):
             packets = win.packets(sentence)
