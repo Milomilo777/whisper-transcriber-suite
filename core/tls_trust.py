@@ -21,6 +21,7 @@ Since Python 3.13 urllib's shared opener keeps the SSL context it made first.
 
 from __future__ import annotations
 
+import importlib
 import logging
 import os
 import ssl
@@ -164,7 +165,7 @@ def configure() -> str:
         # App startup only. Use Security.framework for Keychain trust across
         # urllib, Requests and HTTPX, including new download worker processes.
         try:
-            import truststore
+            truststore = importlib.import_module("truststore")
         except ImportError:
             logger.warning("Native macOS trust unavailable. Using the configured CA bundle.")
         else:

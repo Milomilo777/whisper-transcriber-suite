@@ -3859,7 +3859,7 @@ class TranscriptionService:
                     continue
                 try:
                     if written is not None:
-                        written += proc.io_counters().write_bytes
+                        written += getattr(proc, "io_counters")().write_bytes  # not on macOS
                 except (AttributeError, psutil.Error):
                     written = None
             return cpu, written

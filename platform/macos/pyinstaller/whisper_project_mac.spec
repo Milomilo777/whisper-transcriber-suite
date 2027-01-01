@@ -383,6 +383,7 @@ a = Analysis(
         'core.server.mcp_control',
         'core.server.mcp_files',
         'core.server.mcp_stdio',
+    'truststore',  # core/tls_trust.py imports it by name
     'core.diarization_worker',
     'core.vocal_split',
         *_fw_hidden,
