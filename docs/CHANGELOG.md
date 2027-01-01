@@ -58,6 +58,8 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 
 ### Fixed
 
+- The Japanese Kotoba model no longer crashes on NVIDIA cards, or when word timing is on. It gives no word times.
+
 - On Windows, TinyASR and TinyTranslate no longer set off a false virus alarm. Microsoft Defender could refuse to start them, and TinyASR jobs ended with "Access is denied".
 
 - On Apple silicon, Stop can now interrupt MLX between speech windows. Unloading the model also clears the GPU allocation cache.

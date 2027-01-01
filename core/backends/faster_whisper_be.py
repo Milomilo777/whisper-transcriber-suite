@@ -11,11 +11,13 @@ from __future__ import annotations
 import copy
 import dataclasses
 import gc
+import json
 import logging
 import math
 import os
 import re
 import string
+import struct
 import threading
 import time
 from collections import deque
@@ -300,12 +302,56 @@ def _alignment_tokenizer(tokenizer: Any) -> Any:
     return view
 
 
+def _alignment_heads_fit(folder: Any) -> bool:
+    """Whether every alignment head of a CTranslate2 model names a decoder layer the model has.
+
+    CTranslate2 does not check: align() writes a head of a missing layer outside its table and the
+    process dies. Kotoba-Whisper v2.0 has 2 decoder layers and the head list of Large v3 (7 to 25).
+    """
+    try:
+        heads = json.loads((Path(folder) / "config.json").read_text(encoding="utf-8")).get("alignment_heads")
+        if heads is None:
+            return True  # CTranslate2 itself reports a missing list
+        layers = 0
+        with open(Path(folder) / "model.bin", "rb") as f:
+            def number(form: str) -> int:
+                return struct.unpack(form, f.read(struct.calcsize(form)))[0]
+
+            number("<I")                 # file version
+            f.read(number("<H"))         # name of the model type
+            number("<I")                 # its revision
+            for _ in range(number("<I")):
+                name = f.read(number("<H")).rstrip(b"\0").decode()
+                f.seek(4 * number("<B") + 1, os.SEEK_CUR)  # shape, data type
+                f.seek(number("<I"), os.SEEK_CUR)
+                found = re.match(r"decoder/layer_(\d+)/", name)
+                if found:
+                    layers = max(layers, int(found[1]) + 1)
+        return not layers or (bool(heads) and all(0 <= layer < layers for layer, _head in heads))
+    except (OSError, ValueError, TypeError, AttributeError, struct.error):
+        logger.debug("Could not compare the alignment heads with the decoder layers", exc_info=True)
+        return True
+
+
 class WhisperModel(_WhisperModel):
     """Keep decoded text when optional alignment cannot provide usable bounds.
 
     The sequential and batched upstream paths both call this seam before
     publishing segments. Tokens remain authoritative; word times are optional.
     """
+
+    _heads_fit = True
+
+    def __init__(self, model_size_or_path, *args, **kwargs):
+        super().__init__(model_size_or_path, *args, **kwargs)
+        self._heads_fit = _alignment_heads_fit(model_size_or_path)
+        if not self._heads_fit:
+            logger.warning("This model lists alignment heads it does not have: no word times with it.")
+
+    def find_alignment(self, tokenizer, text_tokens, encoder_output, num_frames, median_filter_width=7):
+        if not self._heads_fit:
+            return []  # as an empty alignment: add_word_timestamps keeps the text and the window times
+        return super().find_alignment(tokenizer, text_tokens, encoder_output, num_frames, median_filter_width)
 
     def get_prompt(self, tokenizer, previous_tokens, without_timestamps=False, prefix=None, hotwords=None):
         # Upstream caps these independently. Reserve the generation half of
