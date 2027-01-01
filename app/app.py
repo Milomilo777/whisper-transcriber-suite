@@ -5581,7 +5581,8 @@ class App(tk.Tk):
         if alternative:
             widgets.append(alternative)
         anchor = _inst_attr(self, "language_model_anchor")
-        actions = self._language_model_suggestions()
+        # The paired computer uses its own model, and the row this line follows is hidden then.
+        actions = [] if _inst_attr(self, "_lan_selected") else self._language_model_suggestions()
         self._language_model_actions = actions
         dismiss_buttons = _inst_attr(self, "language_model_dismiss_buttons") or []
         for slot, (row, var, button) in enumerate(widgets):

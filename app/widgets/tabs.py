@@ -1379,6 +1379,7 @@ def _build_destination(app: Any, row: ttk.Frame, local: ttk.Frame, options: ttk.
             app.sync_transcribe_languages()
         if not initial:
             app._sync_translate_option()
+            app._refresh_language_model_hint()
 
     def lock() -> None:
         for widget in (choice, action, forget):

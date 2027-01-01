@@ -99,6 +99,18 @@ def test_offers_the_persian_model(App):
     assert a.language_model_button.text == "Use it"
 
 
+def test_no_offer_while_the_paired_computer_transcribes(App):
+    """Its row follows one that is hidden then, and the local model is not the one in use."""
+    a = _bare_app(App, "Persian")
+    a._refresh_language_model_hint()
+    a._lan_selected = True
+    a._refresh_language_model_hint()
+    assert a.language_model_row.shown is False
+    a._lan_selected = False
+    a._refresh_language_model_hint()
+    assert a.language_model_row.shown is True
+
+
 def test_use_it_switches_after_a_yes(App, monkeypatch):
     import app.app as app_mod
 

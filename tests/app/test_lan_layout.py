@@ -82,6 +82,27 @@ def test_pairing_disclosure_and_destination_refresh(page, monkeypatch):
     assert not any(w.winfo_manager() for w in (forget, label, picker))
 
 
+def test_model_offer_follows_the_destination(page):
+    """A finished shared job asks for the offer while the row it is packed after is hidden."""
+    from app.app import App
+    from core import language_models as lm
+
+    app = page.app
+    model = next(m for m in lm.LANGUAGE_MODELS.values() if m.engine not in lm.SMALL_ENGINES)
+    app._language_model_suggestions = lambda: [("offer", model)]
+    app._language_label = str
+    app._refresh_language_model_hint = lambda: App._refresh_language_model_hint(app)
+    shown = app.language_model_row.winfo_manager
+    app._lan_refresh(page.pair.Target("new", "Studio", "small", True))
+    assert not app.language_model_anchor.winfo_manager()
+    app._refresh_language_model_hint()
+    assert not shown()
+    app._lan_refresh(page.pair.Target("new", "Studio", "small", False))
+    assert shown()
+    app._lan_refresh(page.pair.Target("new", "Studio", "small", True))
+    assert not shown()
+
+
 def test_pair_connection_help(page, monkeypatch):
     errors = []
     monkeypatch.setattr(page.tabs.messagebox, "showerror", lambda title, text, **kw: errors.append(text))
