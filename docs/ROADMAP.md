@@ -172,5 +172,5 @@ For work after 2.9.0, see [BOARD.md](BOARD.md).
   lightweight desktop app. (The local-network mode already serves a browser page to other devices.)
 - **A Qt rewrite.** sv-ttk gives a modern look without rewriting the UI.
 - **Cloud by default.** Every default path keeps audio on the user's computer. The three cloud engines
-  ([Gemini](CLOUD_STT.md), [Google Cloud](CLOUD_STT_GOOGLE.md)) are opt-in and off until enabled.
+  ([Gemini](CLOUD_STT.md), [Google Cloud](CLOUD_STT_GOOGLE.md) and ElevenLabs Scribe) are opt-in and off until enabled.
 - **A native mobile app, for now.** Phones and tablets can use the desktop machine through the local-network mode.
