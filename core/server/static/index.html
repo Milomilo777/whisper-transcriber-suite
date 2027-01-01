@@ -93,7 +93,11 @@
     #view-jobs th, #view-jobs td { padding: 6px 4px; overflow-wrap: anywhere; }
     #view-jobs th:nth-child(4), #view-jobs td:nth-child(4) { display: none; }
     #view-jobs .src { max-width: none; white-space: normal; }
-    .minibar { width: 100%; }
+    #view-jobs .minibar { width: 100%; }
+    /* Recent jobs: the name has its own line, the status and the bar follow under it. */
+    #recentBox { min-width: 0; }
+    .recent-row { flex-wrap: wrap; }
+    .recent-row .src { flex-basis: 100%; max-width: none; }
     /* On a phone the bubble can't reliably fit beside the icon at all;
        show it as a full-width strip pinned to the bottom of the screen
        instead (tap the icon to show, tap anywhere else to dismiss). */
